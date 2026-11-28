@@ -90,7 +90,7 @@ Windows user names, account names, the PC's name and email addresses are replace
 
 - **About a repair shop's use of your data:** ask the shop that installed the Agent or ran the session. They decide what is
   collected and can delete it.
-- **About the app or the relay:** open an issue at
+- **About the app or the relay:** email [support@peakswc.com](mailto:support@peakswc.com), or open an issue at
   [github.com/budcribar/RemotePCDiagnostics/issues](https://github.com/budcribar/RemotePCDiagnostics/issues).
   The maintainer is [@budcribar](https://github.com/budcribar).
 
