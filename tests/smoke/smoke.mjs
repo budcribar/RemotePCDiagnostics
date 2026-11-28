@@ -131,6 +131,16 @@ try {
   await page.getByTestId('checks-group-stress').waitFor({ state: 'visible', timeout: 15_000 });
   if (await page.getByTestId('checks-group-checks').count()) throw new Error('System checks should not be listed on the Stress tests page');
   if (await page.getByTestId('checks-row-securityaudit').count()) throw new Error('The security audit has its own page');
+  if (noAgent) {
+    for (const id of ['checks-row-dismscanhealth', 'checks-row-sfcverifyonly', 'checks-row-disksurfacescan', 'checks-row-driveselftest'])
+      if (await page.getByTestId(id).count()) throw new Error(`Agent-only module ${id} should be hidden when no Agent is installed`);
+    if (await page.getByTestId('checks-row-cooling').count()) {
+      await page.getByTestId('checks-row-cooling').click();
+      await page.getByTestId('cooling-options').waitFor({ state: 'visible', timeout: 10_000 });
+      if (await page.getByTestId('cooling-switch-modes').count()) throw new Error('cooling-switch-modes should be hidden when no Agent is installed');
+      console.log('No-Agent degradation on Stress page: Agent-only tests and cooling thermal-modes checkbox hidden');
+    }
+  }
   if (await page.getByTestId('checks-run-stress').isDisabled()) throw new Error('Run selected (stress) should be enabled when idle');
   await clearSelection(page, 'checks-selectall-stress', 'checks-run-stress');
   await page.waitForFunction(() => document.querySelector('[data-testid="checks-run-stress"]')?.disabled === true, null, { timeout: 10_000 });
@@ -144,6 +154,8 @@ try {
   await page.getByTestId('interactive-workspace').waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByTestId('interactive-group').waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByTestId('interactive-detail').waitFor({ state: 'visible', timeout: 10_000 });
+  if (noAgent && await page.getByTestId('interactive-row-batterydrain').count())
+    throw new Error('Battery drain & runtime should be hidden on Interactive page when no Agent is installed');
   if (await page.getByTestId('interactive-run-selected').isDisabled()) throw new Error('Run selected (interactive) should be enabled when idle');
   await clearSelection(page, 'interactive-select-all', 'interactive-run-selected');
   await page.waitForFunction(() => document.querySelector('[data-testid="interactive-run-selected"]')?.disabled === true, null, { timeout: 10_000 });
@@ -208,7 +220,13 @@ try {
   await page.screenshot({ path: `${outDir}/certificates.png`, fullPage: true });
 
   // Service workflow + live Named-Pipe Admin Repair Mode helper connection when running in simulated Standard User mode.
-  if (simulateStandardUser && noAgent) {
+  const storeSmoke = process.env.STORE_EDITION_SMOKE === '1';
+  if (storeSmoke) {
+    // Store edition without Agent + no relay: Local only pill is non-clickable, no Agent helper is started.
+    await page.getByTestId('shop-connection-pill-local').waitFor({ state: 'visible', timeout: 10_000 });
+    if (await page.getByTestId('shop-connection-pill').count()) throw new Error('Store no-relay smoke should not show a clickable shop-connection-pill');
+    console.log('Store edition smoke (no Agent, no relay): stayed in Local-only degraded mode cleanly');
+  } else if (simulateStandardUser && noAgent) {
     // Turning on Admin Repair Mode from the Dashboard notice starts the Agent helper; the notice goes once it connects.
     await page.getByTestId('nav-dashboard').click().catch(() => {});
     await page.getByTestId('dashboard-agent-enable').click();

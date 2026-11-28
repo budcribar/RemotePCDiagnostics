@@ -1063,8 +1063,7 @@ jobs:
           pwsh -NoProfile -File installer/Build-Installer.ps1 -StageOnly
           if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 -StageOnly failed ($LASTEXITCODE)" }
 
-      - name: Publish the Store edition for the MSIX
-        if: env.FULL_RELEASE == 'true'
+      - name: Publish the Store edition for the MSIX and smoke test
         shell: pwsh
         run: |
           # The Store app may have no Agent, so it ships the legacy readers and osquery (-p:RpcdEdition=Store).
@@ -1148,6 +1147,47 @@ jobs:
             Remove-Item Env:STORE_SCREENSHOT_DIR -ErrorAction SilentlyContinue
             if ($p.HasExited) {
               "Host exited with code $($p.ExitCode)"
+            } else {
+              & taskkill.exe /F /T /PID $p.Id 2>$null | Out-Null
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
+          exit $code
+
+      - name: Launch Store edition and run Playwright smoke test (no Agent, no relay)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Stop-Process -Name RemotePCDiagnostics.Agent -Force -ErrorAction SilentlyContinue
+          $art = Join-Path $env:GITHUB_WORKSPACE 'artifacts/store-smoke'
+          New-Item -ItemType Directory -Force $art | Out-Null
+          $exe = Get-Item artifacts/installer-stage-store/RemotePCDiagnostics.Host.exe
+          $env:RPD_SIMULATE_STANDARD_USER = '1'
+          $env:STORE_EDITION_SMOKE = '1'
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9223'
+          $env:RPD_LOG_FILE = Join-Path $art 'host-store.log'
+          $p = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -WindowStyle Hidden -PassThru
+          "Store Host started, pid $($p.Id)"
+          $code = 1
+          try {
+            $env:APP_PID = $p.Id
+            $env:CDP_PORT = '9223'
+            $env:ARTIFACT_DIR = $art
+            Push-Location tests/smoke
+            try {
+              node smoke.mjs 2>&1 | Tee-Object -FilePath (Join-Path $art 'store-smoke.txt')
+              $code = $LASTEXITCODE
+            } finally { Pop-Location }
+            if ($code -ne 0) {
+              Get-Content (Join-Path $art 'store-smoke.txt') -Tail 12 -ErrorAction SilentlyContinue | ForEach-Object { "::error title=store-smoke::" + ([string]$_).Replace('%', '%25') }
+              Get-Content (Join-Path $art 'host-store.log') -ErrorAction SilentlyContinue | Select-String -Pattern 'error|exception|fail' | Select-Object -Last 8 | ForEach-Object { "::warning title=host-store.log::" + ([string]$_).Replace('%', '%25') }
+              Get-Content (Join-Path $art 'host-store.log') -ErrorAction SilentlyContinue
+            }
+          } finally {
+            Remove-Item Env:RPD_SIMULATE_STANDARD_USER -ErrorAction SilentlyContinue
+            Remove-Item Env:STORE_EDITION_SMOKE -ErrorAction SilentlyContinue
+            if ($p.HasExited) {
+              "Store Host exited with code $($p.ExitCode)"
             } else {
               & taskkill.exe /F /T /PID $p.Id 2>$null | Out-Null
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
