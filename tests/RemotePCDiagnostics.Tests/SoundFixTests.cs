@@ -220,12 +220,12 @@ public class SoundFixTests
         var r = await fixes.ExecuteAsync(A(RemediationKind.EvenAudioBalance, Spk));
 
         Assert.True(r.Success, r.Message);
-        Assert.Equal([0.8, 0.8], control.Endpoints[Spk].Channels);
+        Assert.Equal([0.8, 0.8], control.Endpoints[Spk].Channels!);
         var rec = Assert.Single(journal.All);
         Assert.Equal($"{Spk}|{AudioTargets.Balance}", rec.Target);
         Assert.Equal("0.800,0.100", rec.Previous);
         await undo.UndoAllAsync("tech");
-        Assert.Equal([0.8, 0.1], control.Endpoints[Spk].Channels);
+        Assert.Equal([0.8, 0.1], control.Endpoints[Spk].Channels!);
     }
 
     [Fact]

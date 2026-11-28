@@ -182,7 +182,7 @@ public sealed class WinVerifyTrustSignatureVerifier : IBiosSignatureVerifier
         var accepted = false;
         var status = VerifyAuthenticodeStatusWindows(filePath, checkRevocation: true, ct, state =>
         {
-            accepted = ReadSignerChain(state) is var (leaf, root) && Accept(leaf, root, verifySigner);
+            accepted = OperatingSystem.IsWindows() && ReadSignerChain(state) is var (leaf, root) && Accept(leaf, root, verifySigner);
         });
         return status == 0 && accepted;
     }

@@ -185,10 +185,10 @@ public sealed class BatteryPowerReplayTests
     }
 
     [Fact]
-    public void Replay_ListsQuestionsTheRecordingDoesNotHold()
+    public async Task Replay_ListsQuestionsTheRecordingDoesNotHold()
     {
         var pc = new ReplayedPc(Sample);
-        var r = pc.Wmi.QueryAsync(@"root\cimv2", "SELECT * FROM Win32_Nothing", TestContext.Current.CancellationToken).Result;
+        var r = await pc.Wmi.QueryAsync(@"root\cimv2", "SELECT * FROM Win32_Nothing", TestContext.Current.CancellationToken);
         Assert.False(r.Success);
         Assert.Equal([@"wmi root\cimv2 ""SELECT * FROM Win32_Nothing"""], pc.Replay.Misses);
     }

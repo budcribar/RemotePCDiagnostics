@@ -125,7 +125,7 @@ jobs:
 
       - name: Upload coverage reports
         if: always() && steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: branch-coverage-opencover
           path: artifacts/coverage/*.opencover.xml

@@ -893,7 +893,7 @@ internal sealed class RecordingProcessLauncher(string role = "Host") : IProcessL
     private readonly List<(Func<RecordedProcessCall, bool> Match, Func<RecordedProcessCall, CancellationToken, Task<ProcessResult>> Handler)> _handlers = [];
     private readonly object _gate = new();
 
-    public string Role { get; } = role;
+    public string Role => role;
     public IReadOnlyList<RecordedProcessCall> Calls => _calls.ToArray();
     public ProcessResult DefaultResult { get; set; } = new(0, "", "");
 

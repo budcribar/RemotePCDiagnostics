@@ -147,6 +147,7 @@ public sealed class WindowsUsbTreeSource(ILogger? log = null) : IUsbTreeSource
         if (!OperatingSystem.IsWindows()) return Task.FromResult(UsbSnapshot.Unavailable("USB devices can only be read on Windows."));
         return Task.Run(() =>
         {
+            if (!OperatingSystem.IsWindows()) return UsbSnapshot.Unavailable("USB devices can only be read on Windows.");
             try { return Platform.WindowsUsbTreeReader.Read(ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)

@@ -123,7 +123,7 @@ public class AutoRunTests
         Assert.False(second.IsCompleted);
         gate.SetResult();
         await Task.WhenAll(first, second).WaitAsync(Wait);
-        Assert.Equal(DiagnosticStatus.Ok, second.Result?.Status);
+        Assert.Equal(DiagnosticStatus.Ok, (await second)?.Status);
         Assert.Null(await AutoRun.ReadHardwareInventoryAsync(svc, store, null).WaitAsync(Wait)); // has a result
         Assert.Equal(1, calls);
 

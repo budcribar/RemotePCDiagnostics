@@ -484,7 +484,7 @@ public sealed class DiskSurfaceScanTests
     }
 
     [Fact]
-    public void Concurrent_start_on_the_same_disk_runs_one_scan_and_disposes_the_extra_device()
+    public async Task Concurrent_start_on_the_same_disk_runs_one_scan_and_disposes_the_extra_device()
     {
         var clock = new FakeClock();
         var hold = new ManualResetEventSlim(false);
@@ -500,7 +500,7 @@ public sealed class DiskSurfaceScanTests
 
         var t1 = Task.Run(() => scans.Run(new(DiskReadScanAction.Start, 0, DiskScanMode.Full, 0)));
         var t2 = Task.Run(() => scans.Run(new(DiskReadScanAction.Start, 0, DiskScanMode.Full, 0)));
-        var results = Task.WhenAll(t1, t2).GetAwaiter().GetResult();
+        var results = await Task.WhenAll(t1, t2);
 
         Assert.All(results, r => Assert.Equal(DiskScanStatus.Running, DiskScanStatus.Parse(r.StdOut)!.State));
         Assert.Equal(2, devices.Count);
