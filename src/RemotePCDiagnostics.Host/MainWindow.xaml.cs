@@ -51,6 +51,13 @@ public partial class MainWindow : Window
         // See Properties/launchSettings.json for the Visual Studio profiles: "Remote Admin" (default), "Remote Admin + voice", "Remote Admin (unattended)", "Local Admin", and "Local User". A remote session is shared: the app shows in this window and control moves between the user and the remote user.
         var pendingReboot = RebootResumeCoordinator.TryReadPendingStateFile();
         var launch = SessionLaunchOptions.Resolve(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable, pendingReboot);
+#if RPCD_STORE
+        // The Store app has no relay: it always runs locally. A relay URL, shop group or remote options on the command line, in
+        // REMOTEPC_* variables or in a saved restart are not used.
+        if (launch.Mode == SessionMode.Remote || launch.ServerUri is not null || launch.Group is not null)
+            Logger.Info("Store edition: remote session options ignored; running locally.");
+        launch = launch with { Mode = SessionMode.Local, ServerUri = null, Group = null, Unattended = false, Voice = false, Admin = false, GiveControl = false };
+#endif
         var mode = launch.Mode;
         _group = launch.Group;
         // --no-window: a remote session that runs with its window hidden (copies started again under the session inherit it).
