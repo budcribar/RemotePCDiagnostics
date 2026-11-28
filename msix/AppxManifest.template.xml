@@ -9,7 +9,7 @@
     Name="{{IDENTITY_NAME}}"
     Publisher="{{PUBLISHER}}"
     Version="{{FOUR_PART_VERSION}}"
-    ProcessorArchitecture="x64" />
+    ProcessorArchitecture="{{ARCHITECTURE}}" />
 
   <Properties>
     <DisplayName>{{DISPLAY_NAME}}</DisplayName>
