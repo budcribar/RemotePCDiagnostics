@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Stages and builds the Microsoft Store MSIX package (RemotePCDiagnostics-<Version>-win-x64.msix)
+  Stages and builds the Microsoft Store MSIX package (RemotePCDiagnostics-<Version>-<Rid>.msix, win-x64 or win-arm64)
   for $0 Partner Center upload (Policy 10.2.9 compliant: asInvoker + allowElevation + zero .sys drivers).
 
 .EXAMPLE
@@ -12,6 +12,8 @@
 [CmdletBinding()]
 param(
     [string] $Version = '',
+    [ValidateSet('win-x64', 'win-arm64')]
+    [string] $Rid = 'win-x64',
     [string] $FourPartVersion = '',
     [string] $StageDir = '',
     [string] $MsixStageDir = '',
@@ -72,10 +74,10 @@ if ([string]::IsNullOrWhiteSpace($PublisherDisplayName)) {
 
 if ([string]::IsNullOrWhiteSpace($StageDir)) {
     # The Store edition's stage (installer/Build-Installer.ps1 -Edition Store -StageOnly), not the Setup edition's.
-    $StageDir = Join-Path $RepoRoot 'artifacts/installer-stage-store'
+    $StageDir = if ($Rid -eq 'win-x64') { Join-Path $RepoRoot 'artifacts/installer-stage-store' } else { Join-Path $RepoRoot "artifacts/installer-stage-$Rid-store" }
 }
 if ([string]::IsNullOrWhiteSpace($MsixStageDir)) {
-    $MsixStageDir = Join-Path $RepoRoot 'artifacts/msix-stage'
+    $MsixStageDir = Join-Path $RepoRoot "artifacts/msix-stage-$Rid"
 }
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     $OutputDir = Join-Path $RepoRoot 'artifacts/msix'
@@ -93,7 +95,7 @@ if ($HostManifestText -notmatch 'level="asInvoker"') {
     throw "Store Policy 10.2.9 violation: $HostManifestPath must declare level=`"asInvoker`"."
 }
 
-# 2) Stage published self-contained win-x64 application layout unless -SkipPublish was supplied.
+# 2) Stage published self-contained $Rid application layout unless -SkipPublish was supplied.
 if (-not $SkipPublish) {
     $BuildInstaller = Join-Path $RepoRoot 'installer/Build-Installer.ps1'
     $StageParams = @{
@@ -102,6 +104,7 @@ if (-not $SkipPublish) {
         OutputDir  = $OutputDir
         StageOnly  = $true
         Edition    = 'Store'
+        Rid        = $Rid
         SkipVerify = $SkipVerify.IsPresent
     }
     if (-not [string]::IsNullOrWhiteSpace($RbwvSourceRoot)) { $StageParams['RbwvSourceRoot'] = $RbwvSourceRoot }
@@ -204,6 +207,7 @@ $TemplatePath = Join-Path $PSScriptRoot 'AppxManifest.template.xml'
 $ManifestContent = Get-Content -LiteralPath $TemplatePath -Raw
 $ManifestContent = $ManifestContent.Replace('{{IDENTITY_NAME}}', (Escape-XmlAttribute $IdentityName))
 $ManifestContent = $ManifestContent.Replace('{{PUBLISHER}}', (Escape-XmlAttribute $Publisher))
+$ManifestContent = $ManifestContent.Replace('{{ARCHITECTURE}}', $(if ($Rid -eq 'win-arm64') { 'arm64' } else { 'x64' }))
 $ManifestContent = $ManifestContent.Replace('{{FOUR_PART_VERSION}}', (Escape-XmlAttribute $FourPartVersion))
 $ManifestContent = $ManifestContent.Replace('{{DISPLAY_NAME}}', (Escape-XmlAttribute $DisplayName))
 $ManifestContent = $ManifestContent.Replace('{{PUBLISHER_DISPLAY_NAME}}', (Escape-XmlAttribute $PublisherDisplayName))
@@ -255,7 +259,7 @@ function Find-MakeAppxExecutable {
 }
 
 $MakeAppx = Find-MakeAppxExecutable -ExplicitPath $MakeAppxPath
-$MsixFileName = "RemotePCDiagnostics-$Version-win-x64.msix"
+$MsixFileName = "RemotePCDiagnostics-$Version-$Rid.msix"
 $MsixPath = Join-Path $OutputDir $MsixFileName
 if (Test-Path -LiteralPath $MsixPath) {
     Remove-Item -LiteralPath $MsixPath -Force
@@ -273,7 +277,7 @@ if (-not (Test-Path -LiteralPath $MsixPath)) {
 
 $MsixSizeBytes = (Get-Item -LiteralPath $MsixPath).Length
 if ($MsixSizeBytes -lt 20MB) {
-    throw "MSIX package is unexpectedly small ($MsixSizeBytes bytes); expected self-contained win-x64 bundle."
+    throw "MSIX package is unexpectedly small ($MsixSizeBytes bytes); expected self-contained $Rid bundle."
 }
 
 $Hash = (Get-FileHash -LiteralPath $MsixPath -Algorithm SHA256).Hash.ToLowerInvariant()

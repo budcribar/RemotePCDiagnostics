@@ -547,6 +547,44 @@ jobs:
 
           "Built ARM64 release assets: $($setup.Name), $testShopBaseName.exe, $agentFileName, $(Split-Path -Leaf $agentMsi)"
 
+      - name: Build Microsoft Store MSIX package (win-arm64)
+        shell: pwsh
+        env:
+          INPUT_MSIX_IDENTITY_NAME: ${{ inputs.msix_identity_name || vars.MSIX_IDENTITY_NAME }}
+          INPUT_MSIX_PUBLISHER: ${{ inputs.msix_publisher || vars.MSIX_PUBLISHER }}
+        run: |
+          # Native ARM64 Store package, so ARM64 PCs don't run the x64 app under emulation.
+          pwsh -NoProfile -File installer/Build-Installer.ps1 -StageOnly -Edition Store -Rid win-arm64 -SkipVerify
+          if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 -StageOnly -Edition Store -Rid win-arm64 failed ($LASTEXITCODE)" }
+          $msixArgs = @('-NoProfile', '-File', 'msix/Build-Msix.ps1', '-SkipPublish', '-Rid', 'win-arm64')
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_MSIX_IDENTITY_NAME)) {
+            $msixArgs += @('-IdentityName', $env:INPUT_MSIX_IDENTITY_NAME.Trim())
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_MSIX_PUBLISHER)) {
+            $msixArgs += @('-Publisher', $env:INPUT_MSIX_PUBLISHER.Trim())
+          }
+          pwsh @msixArgs
+          if ($LASTEXITCODE -ne 0) { throw "Build-Msix.ps1 -Rid win-arm64 failed ($LASTEXITCODE)" }
+          $msix = Get-ChildItem artifacts/msix -Filter 'RemotePCDiagnostics-*-win-arm64.msix' | Select-Object -First 1
+          if (-not $msix) { throw 'ARM64 MSIX package was not produced' }
+          $hostExe = 'artifacts/installer-stage-win-arm64-store/RemotePCDiagnostics.Host.exe'
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $hostExe))
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+          if ($machine -ne 0xAA64) { throw "Expected ARM64 (0xAA64) Store Host, got 0x$($machine.ToString('X4'))" }
+          "Built ARM64 MSIX: $($msix.FullName) ($([Math]::Round($msix.Length / 1MB, 2)) MB)"
+
+      - name: Upload Microsoft Store MSIX package (win-arm64)
+        if: env.PUBLISH_ARTIFACTS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Msix-win-arm64
+          path: |
+            artifacts/msix/RemotePCDiagnostics-*-win-arm64.msix
+            artifacts/msix/RemotePCDiagnostics-*-win-arm64.msix.sha256
+          if-no-files-found: error
+          retention-days: 5
+
       - name: Upload Windows ARM64 installer and Fleet Agent
         if: env.PUBLISH_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
