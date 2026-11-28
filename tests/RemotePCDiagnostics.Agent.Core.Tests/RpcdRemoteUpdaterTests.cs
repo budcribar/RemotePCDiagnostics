@@ -434,6 +434,21 @@ public class RpcdRemoteUpdaterTests
     }
 
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Relaunch_ignores_a_session_record_another_account_wrote(bool writtenByHost, bool relaunched)
+    {
+        var dir = TempDir();
+        var path = Path.Combine(dir, "active-session.json");
+        File.WriteAllText(path, new ActiveSessionInfo(4242, true, Guid.NewGuid().ToString(), null, "Remote", DateTimeOffset.UtcNow).ToJson());
+
+        var args = RpcdRemoteUpdater.RelaunchForActiveSession("https://server.example.com:34544", path, _ => true, DateTimeOffset.UtcNow,
+            (file, pid) => writtenByHost && file == path && pid == 4242);
+
+        Assert.Equal(relaunched, args is not null);
+    }
+
+    [Theory]
     [InlineData(true, null, true)]       // the technician has control as the update starts
     [InlineData(false, -30, true)]       // their page left in control 30 s ago
     [InlineData(false, -600, false)]     // long ago

@@ -125,6 +125,13 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         return true;
     }
 
+    /// <summary>
+    /// Whether the shop API key and diagnostics may be sent to <paramref name="endpoint"/>: https, or plain http only to this PC
+    /// (loopback, for a local test relay). A custom relay or portal over plain http gets nothing.
+    /// </summary>
+    public static bool IsSecureEndpoint(Uri endpoint) =>
+        endpoint.Scheme == Uri.UriSchemeHttps || (endpoint.Scheme == Uri.UriSchemeHttp && endpoint.IsLoopback);
+
     public static string BaseUrl(Uri relayServerUri)
     {
         ArgumentNullException.ThrowIfNull(relayServerUri);
@@ -249,6 +256,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
         var relayBase = ShopApiBaseUrl(relayServerUri);
         var endpoint = new Uri($"{relayBase}/api/reports", UriKind.Absolute);
+        if (!IsSecureEndpoint(endpoint))
+            return new ShopReportPublishResult.InvalidRequest("insecure_url");
 
         try
         {
@@ -328,6 +337,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
         var shopBase = ShopApiBaseUrl(relayServerUri);
         var endpoint = new Uri($"{shopBase}/api/hardware", UriKind.Absolute);
+        if (!IsSecureEndpoint(endpoint))
+            return false;
         try
         {
             var payload = new HardwareUploadBody(machineId.Trim(), string.IsNullOrWhiteSpace(machineName) ? machineId.Trim() : machineName.Trim(), hardware);
@@ -375,6 +386,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
         var shopBase = ShopApiBaseUrl(relayServerUri);
         var endpoint = new Uri($"{shopBase}/api/benchmarks", UriKind.Absolute);
+        if (!IsSecureEndpoint(endpoint))
+            return new ShopBenchmarkUploadResult.InvalidRequest("insecure_url");
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)

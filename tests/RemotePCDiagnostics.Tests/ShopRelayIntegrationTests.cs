@@ -399,4 +399,26 @@ public class ShopRelayIntegrationTests
                 new ShopReportUploadRequest("QA-20261112-ABCD", ShopRelayClient.KindQaCertificate, "Hardware QA", "<!doctype html><html></html>")));
         Assert.Equal("https://admin.remoteblazorwebview.com/r/QA-20261112-ABCD", pub.Url);
     }
+    [Theory]
+    [InlineData("http://relay.example:34544", false)]
+    [InlineData("http://192.168.1.20:34544", false)]
+    [InlineData("http://localhost:34544", true)]
+    [InlineData("https://relay.example:34544", true)]
+    public async Task Reports_go_with_the_shop_key_only_over_https_or_to_this_pc(string relay, bool sent)
+    {
+        var requests = 0;
+        var handler = new StubHttpHandler((_, _) =>
+        {
+            requests++;
+            return Task.FromResult(JsonResponse(HttpStatusCode.Created, """{"id":"QA-20261112-ABCD","url":"https://x/r/QA-20261112-ABCD","shortHash":"ab"}"""));
+        });
+        var client = new ShopRelayClient(new HttpClient(handler));
+
+        var result = await client.PublishReportAsync(new Uri(relay), "rpd_live_testkey",
+            new ShopReportUploadRequest("QA-20261112-ABCD", ShopRelayClient.KindQaCertificate, "Hardware QA", "<!doctype html><html></html>"));
+
+        Assert.Equal(sent ? 1 : 0, requests);
+        if (!sent)
+            Assert.Equal("insecure_url", Assert.IsType<ShopReportPublishResult.InvalidRequest>(result).Error);
+    }
 }

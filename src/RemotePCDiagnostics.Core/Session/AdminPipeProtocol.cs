@@ -1627,6 +1627,9 @@ public sealed record AdminPipeServerOptions
     /// <summary>Folders vendor uninstallers may be run from (null = Program Files, see <see cref="AppRemoval.IsVendorUninstaller"/>). Tests only.</summary>
     public IReadOnlyList<string>? UninstallerRoots { get; set; }
 
+    /// <summary>The machine's Uninstall entries for a product code (null = the registry). Tests only.</summary>
+    public Func<string, IReadOnlyList<UninstallEntry>>? MachineUninstallEntries { get; set; }
+
     /// <summary>Starts <c>update_rpcd</c>. The app's request carries the live busy reason; the returned status is the first snapshot.</summary>
     public Func<RpcdUpdateRequest, IReadOnlyList<string>?, CancellationToken, Task<RpcdUpdateStatus>>? StartUpdate { get; set; }
 
@@ -2796,7 +2799,7 @@ public sealed class AdminPipeServer(
                 AdminPipeFraming.OpRemoveAppx => await AppRemovalAgent.RemoveAppxAsync(_launcher,
                     (a.Packages ?? []).Select(p => (p.Name, p.PublisherId)).ToList(), ct).ConfigureAwait(false),
                 AdminPipeFraming.OpRunUninstaller => await AppRemovalAgent.RunUninstallerAsync(_launcher,
-                    new UninstallCommand(a.Msi, a.Path ?? "", a.Arguments ?? []), ct, options.UninstallerRoots).ConfigureAwait(false),
+                    new UninstallCommand(a.Msi, a.Path ?? "", a.Arguments ?? []), ct, options.UninstallerRoots, options.MachineUninstallEntries).ConfigureAwait(false),
                 _ => await AppRemovalAgent.SetScheduledTaskAsync(_launcher, a.TaskPath, a.Enabled, ct).ConfigureAwait(false),
             };
         }

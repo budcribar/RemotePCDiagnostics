@@ -28,6 +28,13 @@ public partial class MainWindow : Window
     private readonly string? _group;
     private Uri? _serverUri;
     private Uri? _remoteUserUrl;
+
+    /// <summary>The start of a session id for the log: enough to match lines up, not enough to open the session.</summary>
+    private static string ShortId(Guid id) => id == Guid.Empty ? "(none)" : id.ToString("N")[..8];
+
+    /// <summary>Only the relay's scheme, host and port: the path of a session URL carries its id.</summary>
+    private static string ServerOnly(object? url) =>
+        Uri.TryCreate(url?.ToString(), UriKind.Absolute, out var u) ? u.GetLeftPart(UriPartial.Authority) : "(none)";
     private DispatcherTimer? _readyTimer;
     private readonly SessionAudit _audit = new(App.Audit);
     /// <summary>What this window last wrote to the active session file (Remote, once the relay assigned the id).</summary>
@@ -355,7 +362,7 @@ public partial class MainWindow : Window
             // The link to share is the read-only /mirror page: this window holds the app's own page, and the remote user is
             // handed control from the session bar.
             _remoteUserUrl = RemoteLinkInfo.BuildMirrorUrl(e.Url ?? serverUri, e.Id != Guid.Empty ? e.Id : id);
-            Logger.Info($"ReadyToConnect url={e.Url} id={e.Id} link={_remoteUserUrl}");
+            Logger.Info($"ReadyToConnect server={ServerOnly(e.Url)} id={ShortId(e.Id)}"); // the link and full id open the session: kept out of the log
             _provider.GetService<RemoteSessionHealth>()?.ReportReady();
             SetRemoteState(RemoteSessionState.Ready);
             _audit.Started(unattended);
@@ -376,13 +383,13 @@ public partial class MainWindow : Window
         };
         RemoteBlazorWebView.Connected += (_, e) => Dispatcher.BeginInvoke(() =>
         {
-            Logger.Info($"Remote Connected id={e.Id} ip={e.IpAddress} user={e.User}");
+            Logger.Info($"Remote Connected id={ShortId(e.Id)} user={(string.IsNullOrEmpty(e.User) ? "(not signed in)" : "signed in")}");
             _provider.GetService<RemoteSessionHealth>()?.ReportConnected();
             SetRemoteState(RemoteSessionState.RemoteUserConnected);
         });
         RemoteBlazorWebView.Disconnected += (_, e) => Dispatcher.BeginInvoke(() =>
         {
-            Logger.Info($"Remote Disconnected id={e.Id} url={e.Url} error={e.Exception}");
+            Logger.Info($"Remote Disconnected id={ShortId(e.Id)} server={ServerOnly(e.Url)} error={e.Exception}");
             _audit.Ended(e.Exception?.Message ?? "");
             _provider.GetService<RemoteUsers>()?.Set(0);
             // A copy started to reconnect that can't reach the relay yet is still reconnecting, not a session that never started.

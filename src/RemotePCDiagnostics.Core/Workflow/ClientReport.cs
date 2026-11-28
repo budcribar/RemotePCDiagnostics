@@ -242,7 +242,7 @@ public static class ClientReport
                   .Append(s.ResumeTaskRemoved switch { true => "removed it again at the end.", false => "<strong>it couldn't be removed</strong> (see the warning at the top).", null => "<strong>it hasn't been removed yet.</strong>" })
                   .Append("</li>");
             }
-            sb.Append("<li>").Append(s.ReportPath is { } path ? "This report was saved on this PC: " + E(path) : "This report couldn't be saved as a file on this PC.").Append("</li>");
+            sb.Append("<li>").Append(s.ReportPath is { } path ? "This report was saved on this PC as " + E(path[(path.LastIndexOfAny(['\\', '/']) + 1)..]) + "." : "This report couldn't be saved as a file on this PC.").Append("</li>");
             sb.Append("</ul>");
         }
 
