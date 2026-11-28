@@ -71,6 +71,7 @@ public sealed class ScheduledMetricsPass(IMetricsProbes probes, MetricsOutbox ou
 public sealed class CoreMetricsProbes(string? appFolder, Func<CancellationToken, Task<SensorSnapshot?>>? sensors, ILogger? log = null,
     DataSources.IWmiSource? wmi = null, string? driveHistoryPath = null) : IMetricsProbes
 {
+    public string? AppFolder { get; } = appFolder;
     public async Task<IReadOnlyList<DiagnosticResult>> MeasureAsync(string checkId, CancellationToken ct)
     {
         if (string.Equals(checkId, ModuleSlugs.DriveHealth, StringComparison.OrdinalIgnoreCase)) return await DrivesAsync(ct).ConfigureAwait(false);

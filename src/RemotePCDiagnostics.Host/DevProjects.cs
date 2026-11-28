@@ -70,7 +70,7 @@ public static class DevProjects
             while (!(bool)rs.EOF)
             {
                 ct.ThrowIfCancellationRequested();
-                var val = rs.Fields.Item(0).Value?.ToString();
+                string? val = rs.Fields.Item(0).Value?.ToString();
                 if (!string.IsNullOrWhiteSpace(val))
                     results.Add(val.Trim());
                 rs.MoveNext();

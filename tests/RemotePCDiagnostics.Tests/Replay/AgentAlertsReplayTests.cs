@@ -70,7 +70,7 @@ public sealed class AgentAlertsReplayTests : IDisposable
         var pc = new ReplayedPc(RecordingLibrary.Load(name));
         Assert.SkipUnless(pc.HasAlerts, "Recorded before recorder v10: no alert readings.");
         var alerts = await ScanAsync(pc, TestContext.Current.CancellationToken);
-        Assert.Empty(pc.Replay.Misses.Where(m => m.StartsWith("alerts", StringComparison.Ordinal)));
+        Assert.DoesNotContain(pc.Replay.Misses, m => m.StartsWith("alerts", StringComparison.Ordinal));
         AssertSane(alerts, name);
     }
 

@@ -257,7 +257,9 @@ public sealed class DeveloperBenchmarkTests : IDisposable
         });
         var manager = new WindowsDevDriveManager(launcher: launcher, vhdxFolder: _root);
 
+#pragma warning disable CA1416 // Exercised cross-platform with a fake process launcher.
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => manager.CreateAndMountAsync(50, null, canceled.Token));
+#pragma warning restore CA1416
         Assert.True(detached);
         Assert.Empty(Directory.EnumerateFiles(_root, "*.vhdx"));
     }

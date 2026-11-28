@@ -265,7 +265,7 @@ public sealed class DeveloperBuildRunner(
 
         var customPath = string.IsNullOrWhiteSpace(options.CustomSolutionPath) ? null : options.CustomSolutionPath.Trim().Trim('"');
         var isCustomSolution = customPath is not null;
-        if (isCustomSolution)
+        if (customPath is not null)
         {
             var ext = Path.GetExtension(customPath);
             if (!File.Exists(customPath) || !(ext.Equals(".sln", StringComparison.OrdinalIgnoreCase)
