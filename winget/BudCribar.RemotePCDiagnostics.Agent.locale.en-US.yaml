@@ -6,7 +6,7 @@ PackageLocale: en-US
 Publisher: Bud Cribar
 PublisherUrl: https://github.com/budcribar
 PublisherSupportUrl: https://github.com/budcribar/RemotePCDiagnostics/issues
-PrivacyUrl: https://github.com/budcribar/RemotePCDiagnostics#privacy--security-policy
+PrivacyUrl: https://github.com/budcribar/RemotePCDiagnostics/blob/main/PRIVACY.md
 Author: Bud Cribar
 PackageName: Remote PC Diagnostics Agent
 PackageUrl: https://github.com/budcribar/RemotePCDiagnostics
