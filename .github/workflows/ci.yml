@@ -1159,6 +1159,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Stop-Process -Name RemotePCDiagnostics.Agent -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics/preferences.json') -Force -ErrorAction SilentlyContinue
           $art = Join-Path $env:GITHUB_WORKSPACE 'artifacts/store-smoke'
           New-Item -ItemType Directory -Force $art | Out-Null
           $exe = Get-Item artifacts/installer-stage-store/RemotePCDiagnostics.Host.exe
