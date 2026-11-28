@@ -106,16 +106,17 @@ jobs:
           $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/coverage'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
           $suites = @(
-            @{ Name = 'agent-core'; Dll = 'tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests.dll' },
-            @{ Name = 'host';       Dll = 'tests/RemotePCDiagnostics.Host.Tests/bin/Release/net11.0-windows10.0.19041.0/RemotePCDiagnostics.Host.Tests.dll' },
-            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll' }
+            @{ Name = 'agent-core'; Dll = 'tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests.dll'; Args = '' },
+            @{ Name = 'host';       Dll = 'tests/RemotePCDiagnostics.Host.Tests/bin/Release/net11.0-windows10.0.19041.0/RemotePCDiagnostics.Host.Tests.dll'; Args = '' },
+            # Skip CPU-throughput scaling microbenchmark under Coverlet IL hit-counter contention (ci.yml runs it uninstrumented).
+            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll'; Args = ' -nomethod *CpuScore_MoreThreadsMoreWork' }
           )
           foreach ($s in $suites) {
             $outFile = Join-Path $outDir "$($s.Name).opencover.xml"
             Write-Host "Collecting branch coverage for $($s.Name) -> $outFile"
             & $coverlet $s.Dll `
               --target dotnet `
-              --targetargs "exec $($s.Dll)" `
+              --targetargs "exec $($s.Dll)$($s.Args)" `
               --exclude '[*.Tests*]*' `
               --format opencover `
               --output $outFile
@@ -123,7 +124,7 @@ jobs:
           }
 
       - name: Upload coverage reports
-        if: always() && steps.coverage.outcome == 'success'
+        if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: branch-coverage-opencover
