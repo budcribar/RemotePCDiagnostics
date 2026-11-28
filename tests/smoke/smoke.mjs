@@ -222,9 +222,10 @@ try {
   // Service workflow + live Named-Pipe Admin Repair Mode helper connection when running in simulated Standard User mode.
   const storeSmoke = process.env.STORE_EDITION_SMOKE === '1';
   if (storeSmoke) {
-    // Store edition without Agent + no relay: Local only pill is non-clickable, no Agent helper is started.
-    await page.getByTestId('shop-connection-pill-local').waitFor({ state: 'visible', timeout: 10_000 });
-    if (await page.getByTestId('shop-connection-pill').count()) throw new Error('Store no-relay smoke should not show a clickable shop-connection-pill');
+    // Store edition without Agent + no relay: no shop pill at all (nothing to connect to), no Agent helper is started.
+    await page.getByTestId('nav-dashboard').waitFor({ state: 'visible', timeout: 10_000 });
+    if (await page.getByTestId('shop-connection-pill').count()) throw new Error('Store no-relay smoke should not show a shop-connection-pill');
+    if (await page.getByTestId('agent-mode-badge').count()) throw new Error('Store no-relay smoke should not show the Local only pill');
     console.log('Store edition smoke (no Agent, no relay): stayed in Local-only degraded mode cleanly');
   } else if (simulateStandardUser && noAgent) {
     // Turning on Admin Repair Mode from the Dashboard notice starts the Agent helper; the notice goes once it connects.

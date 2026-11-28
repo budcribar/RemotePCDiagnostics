@@ -473,7 +473,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         return !string.IsNullOrEmpty(fromEnv) ? fromEnv : null;
     }
 
-    public async Task<bool> TryConnectPipeAsync(string pipeName, TimeSpan timeout, CancellationToken ct = default)
+    public async Task<bool> TryConnectPipeAsync(string pipeName, TimeSpan timeout, CancellationToken ct = default, bool logFailure = true)
     {
         if (string.IsNullOrWhiteSpace(pipeName)) return false;
         try
@@ -494,7 +494,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         }
         catch (Exception ex)
         {
-            _log?.Warn($"[elevation] Could not connect to initial admin pipe '{pipeName}': {ex.Message}");
+            if (logFailure)
+                _log?.Warn($"[elevation] Could not connect to initial admin pipe '{pipeName}': {ex.Message}");
             return false;
         }
     }
@@ -541,6 +542,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     {
         var connectTimeout = quiet ? TimeSpan.FromMilliseconds(500) : TimeSpan.FromSeconds(3);
         var loops = 0;
+        // With no Agent installed (Store edition) this pipe never answers: say so once, not on every 2 s retry.
+        var failureLogged = false;
         while (Volatile.Read(ref _disposed) == 0)
         {
             loops++;
@@ -561,9 +564,17 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                     {
                         if (!quiet)
                             _log?.Info($"[elevation] Connecting to admin pipe '{pipeName}'.");
-                        var connected = await TryConnectPipeAsync(pipeName, connectTimeout, CancellationToken.None).ConfigureAwait(false);
+                        var connected = await TryConnectPipeAsync(pipeName, connectTimeout, CancellationToken.None,
+                            logFailure: !failureLogged).ConfigureAwait(false);
                         if (connected && quiet)
                             _log?.Info($"[elevation] Connected to Agent service pipe '{pipeName}'.");
+                        if (!connected && !failureLogged)
+                        {
+                            failureLogged = true;
+                            _log?.Info($"[elevation] Admin pipe '{pipeName}' isn't answering; trying again every 2 s without logging each attempt.");
+                        }
+                        else if (connected)
+                            failureLogged = false;
                     }
                 }
                 catch (Exception ex)

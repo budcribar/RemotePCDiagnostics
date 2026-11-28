@@ -33,14 +33,7 @@
                     }
                 </button>
             }
-            else
-            {
-                @* No relay and no shop: nothing to show in the shop dialog, so the pill only says where the app runs. *@
-                <span class="agent-shop-pill @AgentPillCssClass" data-testid="shop-connection-pill-local" title="@AgentPillTooltip">
-                    <Icon Name="net" Size="14" />
-                    <span class="agent-shop-pill-label" data-testid="agent-mode-badge">@AgentPillLabel</span>
-                </span>
-            }
+            @* No relay and no shop: the app can't connect anywhere, so there is no pill (it used to say "Local only"). *@
             <span class="topbar-spacer"></span>
             @if (AvailableUpdate is { UpdateAvailable: true } update)
             {
