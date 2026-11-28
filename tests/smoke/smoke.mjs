@@ -136,7 +136,7 @@ try {
       if (await page.getByTestId(id).count()) throw new Error(`Agent-only module ${id} should be hidden when no Agent is installed`);
     if (await page.getByTestId('checks-row-cooling').count()) {
       await page.getByTestId('checks-row-cooling').click();
-      await page.getByTestId('cooling-options').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.getByTestId('checks-detail-title').waitFor({ state: 'visible', timeout: 10_000 });
       if (await page.getByTestId('cooling-switch-modes').count()) throw new Error('cooling-switch-modes should be hidden when no Agent is installed');
       console.log('No-Agent degradation on Stress page: Agent-only tests and cooling thermal-modes checkbox hidden');
     }
