@@ -54,7 +54,15 @@ jobs:
               $tutorialStub = Join-Path $work 'RemoteBlazorWebViewTutorial'
               New-Item -ItemType Directory -Force $tutorialStub | Out-Null
               Set-Content -Path (Join-Path $tutorialStub 'README.md') -Value '# RemoteBlazorWebView'
-              git clone --branch net11 --depth 1 https://github.com/budcribar/RemoteBlazorWebView.git $srcRoot
+              $commitNode = $props.Project.PropertyGroup | ForEach-Object { $_['RbwvSourceCommit'] } | Where-Object { $_ } | Select-Object -First 1
+              $commit = if ($commitNode -is [System.Xml.XmlElement]) { $commitNode.InnerText.Trim() } else { "$commitNode".Trim() }
+              if (-not $commit) { throw "RbwvSourceCommit is missing from Directory.Build.props." }
+              "PeakSWC.RemoteBlazorWebView $rbwvVer is not on nuget.org: packing it from RemoteBlazorWebView commit $commit."
+              git init -q $srcRoot
+              git -C $srcRoot fetch -q --depth 1 https://github.com/budcribar/RemoteBlazorWebView.git $commit
+              if ($LASTEXITCODE -ne 0) { throw "Fetching RemoteBlazorWebView $commit failed ($LASTEXITCODE)" }
+              git -C $srcRoot checkout -q --detach FETCH_HEAD
+              if ((git -C $srcRoot rev-parse HEAD) -ne $commit) { throw "RemoteBlazorWebView checkout is not $commit" }
               Push-Location (Join-Path $srcRoot 'src/RemoteWebView.Blazor.JS')
               try {
                 corepack enable

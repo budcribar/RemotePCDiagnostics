@@ -39,9 +39,14 @@ public static class AppRemovalAgent
     }
 
     /// <summary>Runs an uninstaller <see cref="AppRemoval.IsAllowedCommand"/> accepts, and waits for it to finish.</summary>
-    public static async Task<Result> RunUninstallerAsync(IProcessLauncher launcher, UninstallCommand command, CancellationToken ct, IReadOnlyList<string>? roots = null)
+    /// <param name="machineEntries">The machine's Uninstall entries named by a product code (tests); null reads the registry.</param>
+    public static async Task<Result> RunUninstallerAsync(IProcessLauncher launcher, UninstallCommand command, CancellationToken ct, IReadOnlyList<string>? roots = null,
+        Func<string, IReadOnlyList<UninstallEntry>>? machineEntries = null)
     {
         if (!AppRemoval.IsAllowedCommand(command, roots)) return new(false, "That uninstaller isn't one this app may run.");
+        // A product code alone says nothing about what it removes: it must be an installed program on the removal list.
+        if (command.Msi && !IsInstalledRemovableProduct(command.Path, (machineEntries ?? ReadMachineEntries)(command.Path), roots))
+            return new(false, "That uninstaller isn't one this app may run.");
         var file = command.Msi ? Path.Combine(Environment.SystemDirectory, "msiexec.exe") : command.Path;
         if (!File.Exists(file)) return new(false, "The uninstaller wasn't found.");
         var r = await launcher.RunAsync(file, command.Arguments, UninstallTimeout, ct).ConfigureAwait(false);
@@ -55,6 +60,40 @@ public static class AppRemovalAgent
             while (File.Exists(file) && DateTime.UtcNow < until) await Task.Delay(1000, ct).ConfigureAwait(false);
         }
         return ok ? new(true, ExitCode: r.ExitCode) : new(false, $"The uninstaller ended with code {r.ExitCode}.", ExitCode: r.ExitCode);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="productCode"/> is a Windows Installer program installed for the machine that matches a program on the
+    /// removal list, with <see cref="AppRemoval.CommandFor"/> building exactly that msiexec command for it.
+    /// </summary>
+    internal static bool IsInstalledRemovableProduct(string productCode, IReadOnlyList<UninstallEntry> entries, IReadOnlyList<string>? roots = null) =>
+        entries.Any(e => string.Equals(e.KeyName, productCode, StringComparison.OrdinalIgnoreCase)
+            && AppRemoval.Programs.Any(app => AppRemoval.CommandFor(app, e, roots) is { Msi: true } c
+                && string.Equals(c.Path, productCode, StringComparison.OrdinalIgnoreCase)));
+
+    private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+
+    /// <summary>The 64-bit and 32-bit machine Uninstall entries for <paramref name="productCode"/> (per-user entries are not the Agent's to remove).</summary>
+    private static IReadOnlyList<UninstallEntry> ReadMachineEntries(string productCode)
+    {
+        var list = new List<UninstallEntry>();
+        if (!OperatingSystem.IsWindows() || !AppRemoval.IsProductCode(productCode)) return list;
+        foreach (var (label, view) in new[] { ("HKLM64", Microsoft.Win32.RegistryView.Registry64), ("HKLM32", Microsoft.Win32.RegistryView.Registry32) })
+        {
+            try
+            {
+                using var root = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, view);
+                using var k = root.OpenSubKey(UninstallKey + "\\" + productCode);
+                if (k?.GetValue("DisplayName") is not string display) continue;
+                list.Add(new UninstallEntry(label, productCode, display, k.GetValue("Publisher") as string, k.GetValue("QuietUninstallString") as string,
+                    k.GetValue("UninstallString") as string, k.GetValue("WindowsInstaller") is int wi && wi == 1));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Unreadable: treated as not installed, so nothing is removed.
+            }
+        }
+        return list;
     }
 
     /// <summary>Turns an allowlisted scheduled task off or on; <see cref="Result.TaskState"/> is its state afterwards.</summary>

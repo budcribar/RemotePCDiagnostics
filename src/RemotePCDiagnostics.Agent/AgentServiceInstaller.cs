@@ -57,7 +57,9 @@ internal static class AgentServiceInstaller
 
         try
         {
-            var existing = AgentPaths.TryLoadConfig(out _);
+            var existing = AgentPaths.TryLoadTrustedConfig(out _, out var untrusted);
+            if (untrusted is not null)
+                Console.WriteLine(untrusted);
             var merged = AgentConfig.ForInstall(existing, args);
             if (args.FromMsi && string.IsNullOrWhiteSpace(merged.Key))
             {

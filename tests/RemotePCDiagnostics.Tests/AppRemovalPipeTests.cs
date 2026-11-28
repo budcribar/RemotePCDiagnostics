@@ -107,6 +107,36 @@ public sealed class AppRemovalPipeTests
         Assert.Empty(launcher.Calls);
     }
 
+    private const string PowerEngageCode = "{3CE8B8E8-B33B-453C-BB7A-821ED6E18A24}";
+    private static readonly UninstallCommand PowerEngageMsi = new(true, PowerEngageCode, ["/x", PowerEngageCode, "/qn", "/norestart"]);
+
+    [Fact]
+    public async Task The_agent_removes_an_msi_product_only_when_the_machine_lists_it_as_a_program_on_the_removal_list()
+    {
+        var launcher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""));
+        const string Refused = "That uninstaller isn't one this app may run.";
+
+        // A well-formed command for a product code that is some other program (security software, say): refused.
+        var other = new UninstallEntry("HKLM64", PowerEngageCode, "Contoso Endpoint Protection", "Contoso", null, "MsiExec.exe /X" + PowerEngageCode, WindowsInstaller: true);
+        var r = await AppRemovalAgent.RunUninstallerAsync(launcher, PowerEngageMsi, CancellationToken.None, machineEntries: _ => [other]);
+        Assert.Equal(Refused, r.Error);
+
+        // Not installed at all: refused.
+        r = await AppRemovalAgent.RunUninstallerAsync(launcher, PowerEngageMsi, CancellationToken.None, machineEntries: _ => []);
+        Assert.Equal(Refused, r.Error);
+
+        // The right name but not a Windows Installer entry: refused.
+        var notMsi = new UninstallEntry("HKLM64", PowerEngageCode, "Brother PowerENGAGE", "Brother Industries", null, null, WindowsInstaller: false);
+        r = await AppRemovalAgent.RunUninstallerAsync(launcher, PowerEngageMsi, CancellationToken.None, machineEntries: _ => [notMsi]);
+        Assert.Equal(Refused, r.Error);
+        Assert.Empty(launcher.Calls);
+
+        // The program on the list: passes the check (on Windows it then runs msiexec).
+        var listed = new UninstallEntry("HKLM32", PowerEngageCode, "Brother PowerENGAGE", "Brother Industries", null, "MsiExec.exe /X" + PowerEngageCode, WindowsInstaller: true);
+        r = await AppRemovalAgent.RunUninstallerAsync(launcher, PowerEngageMsi, CancellationToken.None, machineEntries: _ => [listed]);
+        Assert.NotEqual(Refused, r.Error);
+    }
+
     [Fact]
     public async Task The_agent_turns_allowlisted_tasks_off_and_on_and_reports_their_state()
     {

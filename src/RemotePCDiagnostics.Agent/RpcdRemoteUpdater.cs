@@ -660,14 +660,17 @@ internal sealed class RpcdRemoteUpdater : IDisposable
 
     /// <summary>The restart command line for the session the app published, so Setup brings that same session back.</summary>
     public static IReadOnlyList<string>? RelaunchForActiveSession(string? configuredServer) =>
-        RelaunchForActiveSession(configuredServer, AgentLayout.ActiveSessionPath(), IsHostProcessAlive, DateTimeOffset.UtcNow);
+        RelaunchForActiveSession(configuredServer, AgentLayout.ActiveSessionPath(), IsHostProcessAlive, DateTimeOffset.UtcNow, RecordWrittenByHost);
 
     /// <summary>
     /// The restart command line from the session file at <paramref name="path"/>, only while the Host that wrote it still runs.
     /// A file left behind by a Host that crashed would otherwise reopen the app into a session that is gone.
     /// </summary>
     /// The remote user who had control when the update started gets it back when the relaunched app's page rejoins.
-    internal static IReadOnlyList<string>? RelaunchForActiveSession(string? configuredServer, string path, Func<int, bool> hostAlive, DateTimeOffset nowUtc)
+    /// <param name="writtenByHost">Whether the file at the path belongs to the account the Host process runs as. The sessions folder lets
+    /// every user add files, so a record another account planted (naming someone else's Host) is ignored.</param>
+    internal static IReadOnlyList<string>? RelaunchForActiveSession(string? configuredServer, string path, Func<int, bool> hostAlive, DateTimeOffset nowUtc,
+        Func<string, int, bool>? writtenByHost = null)
     {
         if (!Uri.TryCreate(configuredServer, UriKind.Absolute, out var server))
             return null;
@@ -686,12 +689,74 @@ internal sealed class RpcdRemoteUpdater : IDisposable
             return null;
         if (!info.Running || info.ProcessId <= 0 || !hostAlive(info.ProcessId))
             return null;
+        if (writtenByHost is not null && !writtenByHost(path, info.ProcessId))
+            return null;
         if (!Guid.TryParse(info.SessionId, out var sessionId) || sessionId == Guid.Empty)
             return null;
         var giveControl = SessionAudit.HadControl(info.RemoteControl, info.RemoteLeftInControlUtc, nowUtc);
         var args = SessionLaunchOptions.RestartArguments(server, sessionId, info.Unattended, info.Voice, info.Group, info.Admin, giveControl);
         return SessionLaunchOptions.IsRestartCommandLine(args) ? args : null;
     }
+
+    /// <summary>
+    /// The record is a plain file (not a link) owned by the user the Host process runs as. Only that user, Administrators and SYSTEM
+    /// may change a file in the sessions folder (CREATOR OWNER), so this ties the record to that Host.
+    /// </summary>
+    private static bool RecordWrittenByHost(string path, int processId)
+    {
+        if (!OperatingSystem.IsWindows())
+            return false;
+        try
+        {
+            var file = new FileInfo(path);
+            if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
+                return false;
+            var owner = file.GetAccessControl(System.Security.AccessControl.AccessControlSections.Owner)
+                .GetOwner(typeof(System.Security.Principal.SecurityIdentifier)) as System.Security.Principal.SecurityIdentifier;
+            var user = ProcessUser(processId);
+            return owner is not null && user is not null && owner.Equals(user);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
+        {
+            return false;
+        }
+    }
+
+    private static System.Security.Principal.SecurityIdentifier? ProcessUser(int processId)
+    {
+        const uint ProcessQueryLimitedInformation = 0x1000;
+        const uint TokenQuery = 0x0008;
+        var process = OpenProcess(ProcessQueryLimitedInformation, false, (uint)processId);
+        if (process == IntPtr.Zero)
+            return null;
+        try
+        {
+            if (!OpenProcessToken(process, TokenQuery, out var token) || token == IntPtr.Zero)
+                return null;
+            try
+            {
+                using var identity = new System.Security.Principal.WindowsIdentity(token);
+                return identity.User;
+            }
+            finally
+            {
+                CloseHandle(token);
+            }
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
 
     private static bool IsHostProcessAlive(int processId)
     {

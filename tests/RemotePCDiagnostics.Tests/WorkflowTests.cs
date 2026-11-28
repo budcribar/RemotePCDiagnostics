@@ -977,7 +977,8 @@ public class WorkflowTests
         Assert.Contains("Windows signed the PC back in after each restart by itself. The service never asked for or stored a password.", html);
         Assert.Contains(WorkflowService.ResumeTaskName, html);
         Assert.Contains("removed it again at the end", html);
-        Assert.Contains(@"This report was saved on this PC: C:\Users\Public\Documents\Remote PC Diagnostics\Service report.html", html);
+        Assert.Contains("This report was saved on this PC as Service report.html.", html);
+        Assert.DoesNotContain(@"C:\Users", html);
         Assert.DoesNotContain("class=\"alert\"", html);
 
         // Undo: every journal entry written during the run is in the report, and every recorded change is in the journal.

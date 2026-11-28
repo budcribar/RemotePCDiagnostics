@@ -130,6 +130,40 @@ public static class AgentPaths
     }
 
     /// <summary>
+    /// The settings an earlier install left, for an install or repair to keep. On Windows at the default location they are kept only
+    /// when the data folder already is the secured root and the file could only have been written by Administrators or SYSTEM: any user
+    /// can create %ProgramData%\RemotePCDiagnostics before the first install, and settings planted there would otherwise choose the
+    /// relay, the enrollment key and the consent rules of the elevated install. <paramref name="untrusted"/> says why they were ignored.
+    /// </summary>
+    public static AgentConfig? TryLoadTrustedConfig(out string? readError, out string? untrusted)
+    {
+        untrusted = null;
+        readError = null;
+        var path = ConfigPath();
+        if (!File.Exists(path))
+            return null;
+        if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConfigPathEnvVar)))
+        {
+            var dir = Path.GetDirectoryName(path) ?? ProgramDataDir();
+            bool trusted;
+            try
+            {
+                trusted = ProtectedStateFolder.IsSecuredRoot(dir) && ProtectedStateFolder.IsAdminOnlyFile(new FileInfo(path));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                trusted = false;
+            }
+            if (!trusted)
+            {
+                untrusted = $"'{path}' was not written by an administrator; its settings are ignored.";
+                return null;
+            }
+        }
+        return TryLoadConfig(out readError);
+    }
+
+    /// <summary>
     /// Writes <c>%ProgramData%\RemotePCDiagnostics\agent.json</c> with Administrators + SYSTEM write/read ACL protection.
     /// The parent <c>%ProgramData%\RemotePCDiagnostics</c> directory is taken over first (see <see cref="ProtectedStateFolder.SecureRoot"/>):
     /// owned by Administrators, <c>Users</c> ReadAndExecute so <c>RemotePCDiagnostics.Host.exe</c>'s <c>ProtectedStateFolder</c> check and
@@ -144,7 +178,8 @@ public static class AgentPaths
 
         if (OperatingSystem.IsWindows() && defaultLocation)
         {
-            ProtectedStateFolder.SecureRoot(dir, null);
+            if (!ProtectedStateFolder.SecureRoot(dir, null))
+                throw new IOException($"Not writing '{path}': '{dir}' could not be secured.");
             EnsureSessionsDirectory();
         }
         else

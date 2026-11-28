@@ -135,6 +135,32 @@ public static class ProtectedStateFolder
         return true;
     }
 
+    /// <summary>
+    /// Whether <paramref name="file"/> could only have been written by Administrators or SYSTEM: owned by one of them, not a link,
+    /// and nobody else is allowed to change it. Used before trusting settings left by an earlier install.
+    /// </summary>
+    internal static bool IsAdminOnlyFile(FileInfo file)
+    {
+        if ((file.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+        var acl = file.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+        if (acl.GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier owner || !(owner.Equals(Admins) || owner.Equals(LocalSystem))) return false;
+        foreach (FileSystemAccessRule rule in acl.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)))
+        {
+            if (rule.AccessControlType != AccessControlType.Allow) continue;
+            var who = (SecurityIdentifier)rule.IdentityReference;
+            if (who.Equals(Admins) || who.Equals(LocalSystem)) continue;
+            if ((rule.FileSystemRights & ~ReadOnly) != 0) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Whether <paramref name="appFolder"/> already is the secured root (<see cref="SecureRoot"/>), checked without changing it.</summary>
+    internal static bool IsSecuredRoot(string appFolder)
+    {
+        var dir = new DirectoryInfo(appFolder);
+        return dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) == 0 && IsSecure(dir, readers: true);
+    }
+
     /// <summary>Turns token privileges on for a block and puts them back as they were.</summary>
     private sealed class Privileges : IDisposable
     {
