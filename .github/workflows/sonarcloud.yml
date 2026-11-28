@@ -49,12 +49,13 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Install SonarScanner for .NET
+      - name: Install SonarScanner and Coverlet
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = Join-Path $env:GITHUB_WORKSPACE '.sonar/scanner'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           dotnet tool install dotnet-sonarscanner --tool-path $dir
+          dotnet tool install coverlet.console --tool-path $dir
 
       - name: Begin SonarQube Cloud analysis
         id: begin
@@ -86,7 +87,8 @@ jobs:
             "/d:sonar.token=$env:SONAR_TOKEN" `
             "/d:sonar.exclusions=$exclusions" `
             "/d:sonar.coverage.exclusions=$coverageExclusions" `
-            "/d:sonar.cpd.exclusions=$coverageExclusions"
+            "/d:sonar.cpd.exclusions=$coverageExclusions" `
+            "/d:sonar.cs.opencover.reportsPaths=artifacts/coverage/*.opencover.xml"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build solution
@@ -95,6 +97,39 @@ jobs:
           $ErrorActionPreference = 'Stop'
           dotnet build RemotePCDiagnostics.sln -c Release -p:Platform=x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run unit tests with branch coverage (Coverlet)
+        id: coverage
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $coverlet = Join-Path $env:GITHUB_WORKSPACE '.sonar/scanner/coverlet.exe'
+          $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/coverage'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $suites = @(
+            @{ Name = 'agent-core'; Dll = 'tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests.dll' },
+            @{ Name = 'host';       Dll = 'tests/RemotePCDiagnostics.Host.Tests/bin/Release/net11.0-windows10.0.19041.0/RemotePCDiagnostics.Host.Tests.dll' },
+            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll' }
+          )
+          foreach ($s in $suites) {
+            $outFile = Join-Path $outDir "$($s.Name).opencover.xml"
+            Write-Host "Collecting branch coverage for $($s.Name) -> $outFile"
+            & $coverlet $s.Dll `
+              --target dotnet `
+              --targetargs "exec $($s.Dll)" `
+              --exclude '[*.Tests*]*' `
+              --format opencover `
+              --output $outFile
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Upload coverage reports
+        if: always() && steps.coverage.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-coverage-opencover
+          path: artifacts/coverage/*.opencover.xml
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: End SonarQube Cloud analysis
         if: always() && steps.begin.outcome == 'success' && steps.build.outcome == 'success'
