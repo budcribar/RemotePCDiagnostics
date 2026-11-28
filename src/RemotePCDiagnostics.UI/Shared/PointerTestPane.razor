@@ -449,8 +449,8 @@
 
     private static string VerdictLabel(PointerTestVerdict v) => v switch
     {
-        PointerTestVerdict.Passed => "Passed",
-        PointerTestVerdict.Failed => "Failed",
+        PointerTestVerdict.Passed => CheckRows.OkText,
+        PointerTestVerdict.Failed => CheckRows.ProblemText,
         PointerTestVerdict.Running => "Running",
         PointerTestVerdict.Skipped => "Skipped",
         PointerTestVerdict.Cancelled => "Stopped",

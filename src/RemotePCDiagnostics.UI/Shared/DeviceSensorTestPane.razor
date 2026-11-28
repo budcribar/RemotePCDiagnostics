@@ -215,8 +215,8 @@
 
     private static string Label(SensorTestVerdict v) => v switch
     {
-        SensorTestVerdict.Passed => "Passed",
-        SensorTestVerdict.Failed => "Failed",
+        SensorTestVerdict.Passed => CheckRows.OkText,
+        SensorTestVerdict.Failed => CheckRows.ProblemText,
         SensorTestVerdict.Running => "Running",
         SensorTestVerdict.Skipped => "Skipped",
         SensorTestVerdict.Cancelled => "Stopped",

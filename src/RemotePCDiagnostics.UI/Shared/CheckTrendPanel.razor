@@ -134,8 +134,9 @@
 
     private static string OutcomeText(string outcome) => outcome switch
     {
-        "OK" => "Passed",
-        "Critical" => "Problem",
+        "OK" => CheckRows.OkText,
+        "Warning" => CheckRows.CheckText,
+        "Critical" => CheckRows.ProblemText,
         "" => "Unknown",
         _ => outcome,
     };

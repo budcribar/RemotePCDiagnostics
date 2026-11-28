@@ -27,15 +27,18 @@ public static class CheckRows
 
     private static bool IsCancelled(DiagnosticResult r) => ResultEventLogger.IsCancelled(r) || Cancellation.IsCancelled(r);
 
+    /// <summary>The badge words every page shows for a pass, a warning and a failure (the Dashboard's words): OK, Check, Problem.</summary>
+    public const string OkText = "OK", CheckText = "Check", ProblemText = "Problem";
+
     public static string Text(RowKind k) => k switch
     {
-        RowKind.Passed => "Passed", RowKind.Warning => "Warning", RowKind.Critical => "Critical", RowKind.Running => "Running…",
+        RowKind.Passed => OkText, RowKind.Warning => CheckText, RowKind.Critical => ProblemText, RowKind.Running => "Running…",
         RowKind.Cancelled => "Cancelled", RowKind.CouldNotRun => CouldNotRun.OutcomeText, RowKind.Skipped => "Skipped", RowKind.Blocked => "Blocked",
         _ => "Not run",
     };
 
-    /// <summary>"Passed (extended run)": the mode the result actually ran in (never the currently selected mode).
-    /// The short run is the default, so it adds no suffix ("Passed", not "Passed (short run)").</summary>
+    /// <summary>"OK (extended run)": the mode the result actually ran in (never the currently selected mode).
+    /// The short run is the default, so it adds no suffix ("OK", not "OK (short run)").</summary>
     public static string Label(RowKind k, string? runLabel) =>
         runLabel is { Length: > 0 } && runLabel != StressSuite.RunLabel(StressSuiteMode.Short) && k is RowKind.Passed or RowKind.Warning or RowKind.Critical
             ? $"{Text(k)} ({runLabel})" : Text(k);

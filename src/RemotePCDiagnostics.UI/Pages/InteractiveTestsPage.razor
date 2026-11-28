@@ -2012,8 +2012,8 @@
 
     private static string PointerLabel(PointerTestVerdict v) => v switch
     {
-        PointerTestVerdict.Passed => "Passed",
-        PointerTestVerdict.Failed => "Failed",
+        PointerTestVerdict.Passed => CheckRows.OkText,
+        PointerTestVerdict.Failed => CheckRows.ProblemText,
         PointerTestVerdict.Running => "Running",
         PointerTestVerdict.Skipped => "Skipped",
         PointerTestVerdict.Cancelled => "Stopped",
@@ -2056,8 +2056,8 @@
 
     private static string SensorLabel(SensorTestVerdict v) => v switch
     {
-        SensorTestVerdict.Passed => "Passed",
-        SensorTestVerdict.Failed => "Failed",
+        SensorTestVerdict.Passed => CheckRows.OkText,
+        SensorTestVerdict.Failed => CheckRows.ProblemText,
         SensorTestVerdict.Running => "Running",
         SensorTestVerdict.Skipped => "Skipped",
         SensorTestVerdict.Cancelled => "Stopped",
@@ -2675,22 +2675,9 @@
 
     private static string OutcomeChip(PhysicalCheckOutcome outcome) => ResultBadge.ChipFor(outcome);
 
-    private static string OutcomeLabel(DiagnosticStatus status) => status switch
-    {
-        DiagnosticStatus.Ok => "Passed",
-        DiagnosticStatus.Warning => "Warning",
-        DiagnosticStatus.Error => "Failed",
-        DiagnosticStatus.Running => "Running…",
-        _ => "Not tested",
-    };
+    private static string OutcomeLabel(DiagnosticStatus status) => ResultBadge.TextFor(status);
 
-    private static string OutcomeLabel(PhysicalCheckOutcome outcome) => outcome switch
-    {
-        PhysicalCheckOutcome.Passed => "Passed",
-        PhysicalCheckOutcome.PassedWithNote => "Passed w/ note",
-        PhysicalCheckOutcome.Failed => "Failed",
-        _ => "Not tested",
-    };
+    private static string OutcomeLabel(PhysicalCheckOutcome outcome) => ResultBadge.TextFor(outcome);
 
     private static string DotKind(DiagnosticStatus status) => status switch
     {

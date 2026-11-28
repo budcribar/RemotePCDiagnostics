@@ -43,10 +43,10 @@ public class ChecksScreenTests
     [Fact]
     public void Labels_UseModeTheResultRanIn_WarningNeverPassed()
     {
-        Assert.Equal("Passed", CheckRows.Label(RowKind.Passed, "short run"));
-        Assert.Equal("Warning", CheckRows.Label(RowKind.Warning, "short run"));
-        Assert.Equal("Warning (extended run)", CheckRows.Label(RowKind.Warning, "extended run"));
-        Assert.Equal("Passed", CheckRows.Label(RowKind.Passed, null));
+        Assert.Equal("OK", CheckRows.Label(RowKind.Passed, "short run"));
+        Assert.Equal("Check", CheckRows.Label(RowKind.Warning, "short run"));
+        Assert.Equal("Check (extended run)", CheckRows.Label(RowKind.Warning, "extended run"));
+        Assert.Equal("OK", CheckRows.Label(RowKind.Passed, null));
         Assert.Equal("Cancelled", CheckRows.Label(RowKind.Cancelled, "short run"));
         Assert.Equal("Not run", CheckRows.Label(RowKind.NotRun, "short run"));
     }
@@ -223,7 +223,7 @@ public class ChecksScreenTests
         Assert.Equal(TimeSpan.FromMinutes(5), stress[0].DurationsSeen.Single());
         Assert.Equal("extended run", s.RunLabel("CpuStress"));
         s.Mode = StressSuiteMode.Short; // changing mode later doesn't relabel
-        Assert.Equal("Passed (extended run)", CheckRows.Label(CheckRows.KindOf(store.Get("CpuStress")), s.RunLabel("CpuStress")));
+        Assert.Equal("OK (extended run)", CheckRows.Label(CheckRows.KindOf(store.Get("CpuStress")), s.RunLabel("CpuStress")));
     }
 
     /// <summary>An on-demand test listed on the Stress tests page (like SFC/DISM): a separate step after the stress tests.</summary>

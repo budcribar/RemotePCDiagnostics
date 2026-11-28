@@ -1018,11 +1018,5 @@ else
 
     private static string OutcomeChip(PhysicalCheckOutcome outcome) => ResultBadge.ChipFor(outcome);
 
-    private static string OutcomeLabel(PhysicalCheckOutcome outcome) => outcome switch
-    {
-        PhysicalCheckOutcome.Passed => "Passed",
-        PhysicalCheckOutcome.PassedWithNote => "Passed w/ note",
-        PhysicalCheckOutcome.Failed => "Failed",
-        _ => "Not tested",
-    };
+    private static string OutcomeLabel(PhysicalCheckOutcome outcome) => ResultBadge.TextFor(outcome);
 }

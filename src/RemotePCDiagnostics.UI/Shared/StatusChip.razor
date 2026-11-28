@@ -4,11 +4,7 @@
     [Parameter] public DiagnosticStatus Status { get; set; }
     [Parameter] public string? Text { get; set; }
     [Parameter] public string? TestId { get; set; }
-    public static string Label(DiagnosticStatus s) => s switch
-    {
-        DiagnosticStatus.Ok => "OK", DiagnosticStatus.Warning => "Check", DiagnosticStatus.Error => "Problem",
-        DiagnosticStatus.Running => "Running…", _ => "Not run",
-    };
+    public static string Label(DiagnosticStatus s) => CheckRows.Text(ResultBadge.RowFor(s));
     /// <summary>Chip colour for a status: the shared mapping in <see cref="ResultBadge"/>.</summary>
     public static string Kind(DiagnosticStatus s) => ResultBadge.ChipFor(s);
 }
