@@ -41,7 +41,7 @@
 
 @if (_result is not null)
 {
-    <div class="cards" data-testid="history-summary-cards" style="margin-bottom: 16px;">
+    <div class="cards" data-testid="history-summary-cards" style="margin-bottom: var(--space-8);">
         <div class="card" data-testid="history-summary-disk">
             <div class="card-head"><span class="icon-badge"><Icon Name="disk" /></span><strong>Disk space reclaimed</strong></div>
             <div class="headline">@impact.DiskHeadline</div>
@@ -74,7 +74,7 @@
             <p class="@(undoRes.Success || undoRes.Skipped ? "meta" : "notice")" data-testid="history-fix-undo-result">@undoRes.Change.Label: @undoRes.Message</p>
         }
         <div class="table-scroll">
-        <table class="detail grid sticky-head history-table" data-testid="history-fixes-table" style="margin-bottom: 18px;">
+        <table class="detail grid sticky-head history-table" data-testid="history-fixes-table" style="margin-bottom: var(--space-9);">
             <tr>
                 <th>Time</th>
                 <th>Area</th>
@@ -129,7 +129,7 @@
                                 <span class="history-status"><span class="dot dot-@(fx.Success ? "ok" : "warning")"></span>@(fx.Success ? "Applied" : "Failed")</span>
                                 @if (fx.ImpactBadge is { } badge)
                                 {
-                                    <span class="chip chip-ok" style="margin-left: 6px;">@badge</span>
+                                    <span class="chip chip-ok" style="margin-left: var(--space-3);">@badge</span>
                                 }
                             </td>
                             <td class="summary">@fx.Summary</td>
@@ -185,7 +185,7 @@ else
         </select>
         <select data-testid="history-filter-outcome" aria-label="Filter by result" @bind="_outcome" @bind:after="ResetPaging">
             <option value="">All results</option>
-            @foreach (var o in HistoryQuery.Outcomes) { <option value="@o">@o</option> }
+            @foreach (var o in HistoryQuery.Outcomes) { <option value="@o">@OutcomeText(o)</option> }
         </select>
         <select data-testid="history-filter-range" aria-label="Time range" value="@_range.ToString()" @onchange="SetRange">
             <option value="Last24Hours">Last 24 hours</option>
@@ -283,7 +283,7 @@ else
                         @onclick="() => _open = open ? null : entry" @onkeydown='k => { if (k.Key is "Enter" or " ") _open = open ? null : entry; }'>
                         <td class="history-time" title="@entry.LocalTime.ToString("g")">@entry.LocalTime.ToString("t")</td>
                         <td>@entry.Test@if (!string.IsNullOrEmpty(entry.Instance)) {<span class="meta" data-testid="history-instance"> · @entry.Instance</span>}</td>
-                        <td class="history-result"><span class="history-status"><span class="dot dot-@Dot(entry.Outcome)"></span>@entry.Outcome</span></td>
+                        <td class="history-result"><span class="history-status"><span class="dot dot-@Dot(entry.Outcome)"></span>@OutcomeText(entry.Outcome)</span></td>
                         <td class="summary">@entry.Summary</td>
                         <td>@HistoryQuery.FormatDuration(entry.DurationSeconds)</td>
                     </tr>
@@ -468,5 +468,11 @@ else
     private static string Dot(string outcome) => outcome switch
     {
         "OK" => "ok", "Warning" => "warning", "Critical" => "error", _ => "neutral",
+    };
+
+    /// <summary>A stored outcome in the badge words every page uses (OK, Check, Problem); the filter still matches the stored outcome.</summary>
+    private static string OutcomeText(string outcome) => outcome switch
+    {
+        "OK" => CheckRows.OkText, "Warning" => CheckRows.CheckText, "Critical" => CheckRows.ProblemText, _ => outcome,
     };
 }
