@@ -78,7 +78,7 @@
                 @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
                 <div id="rbwv-session-controls" class="topbar-control" data-restart="true"></div>
             }
-            <ThemeSwitcher />
+            <ThemeSwitcher @key="CurrentLang" />
             <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
     </header>
@@ -86,7 +86,7 @@
     {
         <div class="nav-backdrop" aria-hidden="true" @onclick="() => _navigationOpen = false"></div>
     }
-    <NavRail OnNavigate="() => _navigationOpen = false" />
+    <NavRail @key="CurrentLang" OnNavigate="() => _navigationOpen = false" />
     <main class="content">
         @if (BuildShopWarningBanner() is { } shopWarning)
         {
@@ -622,6 +622,8 @@
     private void RemoteHealthChanged() => _ = InvokeAsync(StateHasChanged);
     private void ElevationChanged() => _ = InvokeAsync(StateHasChanged);
     private void AppUpdateChanged() => _ = InvokeAsync(StateHasChanged);
+    private static string CurrentLang => RemotePCDiagnostics.Core.Localization.SupportedLanguages.CurrentCode;
+
     private void PreferencesChanged() => _ = InvokeAsync(() =>
     {
         RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(App.Preferences?.Current.Language);
