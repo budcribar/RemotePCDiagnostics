@@ -76,12 +76,23 @@ public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
 
         var irqs = resources.Success ? Interrupts(resources.Rows!) : null;
         return new NicHardwareSnapshot(
-            adapters.Rows!.Where(IsPhysicalRow).Select(Adapter).ToList(),
+            WithoutAddresslessSiblings(adapters.Rows!.Where(IsPhysicalRow).Select(Adapter).ToList()),
             speed.Success ? speed.Rows!.Select(Speed).ToList() : null,
             devices.Success ? devices.Rows!.Select(d => new NicDevice(d.Str("DeviceID"), d.Str("Name"), (int)(d.Long("ConfigManagerErrorCode") ?? 0),
                 irqs is not null && irqs.TryGetValue(d.Str("DeviceID"), out var list) ? list : [])).ToList() : null,
             irqs is { Count: > 0 });
     }
+
+    /// <summary>
+    /// Drops an extra interface of a card that shows no address while another interface of the same device (same PnP id) has one: Wi-Fi
+    /// cards with simultaneous bands or multi-link (Qualcomm FastConnect 7800 lists "Wi-Fi", "Wi-Fi 2" and "Wi-Fi 5") keep a companion
+    /// interface that reports no address while idle. That is normal, not a blank EEPROM; the card's own address is judged on its main interface.
+    /// </summary>
+    public static IReadOnlyList<NicAdapter> WithoutAddresslessSiblings(IReadOnlyList<NicAdapter> adapters) =>
+        adapters.Where(a => NicAddress.Check(a.PermanentAddress) != MacProblem.Missing
+            || !adapters.Any(o => !ReferenceEquals(o, a) && o.PnpDeviceId.Length > 0
+                && string.Equals(o.PnpDeviceId, a.PnpDeviceId, StringComparison.OrdinalIgnoreCase)
+                && NicAddress.Check(o.PermanentAddress) != MacProblem.Missing)).ToList();
 
     private static bool IsPhysicalRow(WmiRow r) => r.Bool("Hidden") != true && r.Bool("Virtual") != true;
 
