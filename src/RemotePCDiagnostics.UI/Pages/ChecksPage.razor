@@ -651,74 +651,78 @@
         var history = $"history?module={Uri.EscapeDataString(m.Name)}";
         var done = kind is not (RowKind.NotRun or RowKind.Running);
         var historyOpen = _historyOpen.Contains(m.Name);
+        var showVisual = kind == RowKind.Running && TestRunningVisual.OwnAssetSlugFor(m.Name) is not null;
         @* The selected check's card. Not run: a dashed card with the title, "Not run", History and Play, nothing else (earlier
            results live in History only). After a run: a solid card with a status-coloured left edge, the result's facts as bullets
            and a Details toggle that expands the full result in place. *@
-        <div class="ct-detail-head ct-card ct-card-@(kind == RowKind.NotRun ? "notrun" : kind == RowKind.Running ? "running" : CheckRows.ChipKind(kind))" data-check-id="@m.Name" data-run-state="@kind.ToString().ToLowerInvariant()"
+        <div class="ct-detail-head ct-card ct-card-@(kind == RowKind.NotRun ? "notrun" : kind == RowKind.Running ? "running" : CheckRows.ChipKind(kind)) @(showVisual ? "ct-card-has-visual" : "")" data-check-id="@m.Name" data-run-state="@kind.ToString().ToLowerInvariant()"
              data-run-id="@r.RunId" data-result-run-id="@(kind is RowKind.NotRun or RowKind.Running ? null : r.RunId)"
              data-result-source="@(kind == RowKind.NotRun ? (LastRun(m) is null ? "none" : "history") : kind == RowKind.Running ? "pending" : "current")"
              data-completed-at="@(kind is RowKind.NotRun or RowKind.Running ? null : r.Timestamp.ToString("O"))"
              data-run-message="@(kind is RowKind.NotRun or RowKind.Running ? null : AreaReportExport.Text(r.Message, AreaReportExport.MaxTextLength))">
-            <div class="ct-card-top">
-                <span class="icon-badge"><Icon Name="@Icon.ForModule(m.Name)" /></span>
-                <h2 data-testid="checks-detail-title">@m.DisplayName</h2>
-                @if (m is ICancellableScan scan && kind == RowKind.Running && !_bannerCancel)
-                {
-                    <button type="button" class="btn btn-stop ct-run-one" data-testid="checks-cancel-scan" data-action="cancel-check" data-check-id="@m.Name" @onclick="scan.Cancel">Cancel scan</button>
-                }
-                else if (!HasOwnStart(m))
-                {
-                    var runText = kind == RowKind.NotRun ? "Run this check" : "Refresh this check";
-                    <button type="button" class="icon-refresh-btn ct-run-one" data-testid="checks-run-one" data-check-id="@m.Name" data-action="run-check" data-blocked-by="@Screen.BlockingIntegrityScan(m)?.Name" disabled="@(!canRun)"
-                            aria-label="@runText" title="@(canRun ? runText : ChecksScreenState.UnavailableTooltip)" @onclick="() => { _ = Screen.RunSingleAsync(m); }">
-                        <span class="@(kind == RowKind.Running ? "dash-spin" : "")"><Icon Name="refresh" Size="14" /></span>
-                    </button>
-                }
-                <span class="chip chip-@CheckRows.ChipKind(kind)" data-testid="checks-detail-status" title="@(done ? $"Finished {r.Timestamp.ToLocalTime():g}" : null)">@CheckRows.Label(kind, RunLabel(m))</span>
-                <span class="ct-card-actions">
-                    @* History opens this check's trend in place (its key numbers over time, then its runs); the History page has every run. *@
-                    <button type="button" class="linklike ct-history-link" data-testid="checks-detail-history" data-check-id="@m.Name" aria-expanded="@(historyOpen ? "true" : "false")"
-                            aria-controls="ct-trend-@m.Name" @onclick="() => ToggleHistory(m.Name)"><Icon Name="hist" Size="14" /> History</button>
-                </span>
-            </div>
-            <div class="ct-detail-title meta" data-testid="checks-detail-sub">
-                @if (kind == RowKind.Running) { <span>Started @r.Timestamp.ToLocalTime().ToString("t")</span> }
-                else if (done)
-                {
-                    <CardList Text="@r.Message" Class="ct-result-facts" TestId="checks-detail-facts" />
-                    @if (last is { } l)
-                    {
-                        <div data-testid="checks-detail-last">Last result before it was cancelled: @CheckRows.Label(CheckRows.KindOf(l.Result), l.RunLabel) · @l.Result.Message</div>
-                    }
-                    @if (Collapsible(kind))
-                    {
-                        var open = DetailsOpen(m.Name, kind);
-                        <button type="button" class="linklike ct-details-toggle" data-testid="checks-details-toggle" data-check-id="@m.Name" aria-expanded="@(open ? "true" : "false")"
-                                aria-controls="ct-detail-body-@m.Name" @onclick="() => ToggleDetails(m.Name, kind)"><span class="ct-caret" aria-hidden="true">@(open ? "▾" : "▸")</span> Details</button>
-                    }
-                }
-            </div>
-            @if (kind == RowKind.Running)
-            {
-                @* The standard place for a running test's progress: here in its card, for every test, so the details below get the room. *@
-                var live = LiveFor(m, r);
-                <div class="ct-live" role="status" data-testid="checks-detail-progress" data-check-id="@m.Name">
-                    <div class="ct-live-text">
-                        <div class="ct-live-headline @(live.Headline.Length > 0 && char.IsDigit(live.Headline[0]) ? "is-number" : "")" data-testid="checks-detail-progress-headline">@live.Headline</div>
-                        @if (live.Facts is { Count: > 0 } facts) { <div class="meta ct-live-facts" data-testid="checks-detail-progress-facts">@string.Join(" · ", facts)</div> }
-                        @if (live.Problem is { } problem) { <div class="meta error-text" data-testid="checks-detail-progress-problem">@problem</div> }
-                        @if (live.Fraction is { } share)
+            <div class="ct-card-split">
+                <div class="ct-card-main">
+                    <div class="ct-card-top">
+                        <span class="icon-badge"><Icon Name="@Icon.ForModule(m.Name)" /></span>
+                        <h2 data-testid="checks-detail-title">@m.DisplayName</h2>
+                        @if (m is ICancellableScan scan && kind == RowKind.Running && !_bannerCancel)
                         {
-                            <div class="progress ct-live-bar" aria-label="@($"{m.DisplayName} progress")"><div style="width:@((share * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></div></div>
+                            <button type="button" class="btn btn-stop ct-run-one" data-testid="checks-cancel-scan" data-action="cancel-check" data-check-id="@m.Name" @onclick="scan.Cancel">Cancel scan</button>
+                        }
+                        else if (!HasOwnStart(m))
+                        {
+                            var runText = kind == RowKind.NotRun ? "Run this check" : "Refresh this check";
+                            <button type="button" class="icon-refresh-btn ct-run-one" data-testid="checks-run-one" data-check-id="@m.Name" data-action="run-check" data-blocked-by="@Screen.BlockingIntegrityScan(m)?.Name" disabled="@(!canRun)"
+                                    aria-label="@runText" title="@(canRun ? runText : ChecksScreenState.UnavailableTooltip)" @onclick="() => { _ = Screen.RunSingleAsync(m); }">
+                                <span class="@(kind == RowKind.Running ? "dash-spin" : "")"><Icon Name="refresh" Size="14" /></span>
+                            </button>
+                        }
+                        <span class="chip chip-@CheckRows.ChipKind(kind)" data-testid="checks-detail-status" title="@(done ? $"Finished {r.Timestamp.ToLocalTime():g}" : null)">@CheckRows.Label(kind, RunLabel(m))</span>
+                        <span class="ct-card-actions">
+                            @* History opens this check's trend in place (its key numbers over time, then its runs); the History page has every run. *@
+                            <button type="button" class="linklike ct-history-link" data-testid="checks-detail-history" data-check-id="@m.Name" aria-expanded="@(historyOpen ? "true" : "false")"
+                                    aria-controls="ct-trend-@m.Name" @onclick="() => ToggleHistory(m.Name)"><Icon Name="hist" Size="14" /> History</button>
+                        </span>
+                    </div>
+                    <div class="ct-detail-title meta" data-testid="checks-detail-sub">
+                        @if (kind == RowKind.Running) { <span>Started @r.Timestamp.ToLocalTime().ToString("t")</span> }
+                        else if (done)
+                        {
+                            <CardList Text="@r.Message" Class="ct-result-facts" TestId="checks-detail-facts" />
+                            @if (last is { } l)
+                            {
+                                <div data-testid="checks-detail-last">Last result before it was cancelled: @CheckRows.Label(CheckRows.KindOf(l.Result), l.RunLabel) · @l.Result.Message</div>
+                            }
+                            @if (Collapsible(kind))
+                            {
+                                var open = DetailsOpen(m.Name, kind);
+                                <button type="button" class="linklike ct-details-toggle" data-testid="checks-details-toggle" data-check-id="@m.Name" aria-expanded="@(open ? "true" : "false")"
+                                        aria-controls="ct-detail-body-@m.Name" @onclick="() => ToggleDetails(m.Name, kind)"><span class="ct-caret" aria-hidden="true">@(open ? "▾" : "▸")</span> Details</button>
+                            }
                         }
                     </div>
-                    @* Only a test with its own picture shows one: the same generic picture on every check said nothing. *@
-                    @if (TestRunningVisual.OwnAssetSlugFor(m.Name) is not null)
+                    @if (kind == RowKind.Running)
                     {
-                        <TestRunningVisual Slug="@m.Name" TestId="checks-detail-visual" />
+                        @* The standard place for a running test's progress: here in its card, for every test, so the details below get the room. *@
+                        var live = LiveFor(m, r);
+                        <div class="ct-live" role="status" data-testid="checks-detail-progress" data-check-id="@m.Name">
+                            <div class="ct-live-text">
+                                <div class="ct-live-headline @(live.Headline.Length > 0 && char.IsDigit(live.Headline[0]) ? "is-number" : "")" data-testid="checks-detail-progress-headline">@live.Headline</div>
+                                @if (live.Facts is { Count: > 0 } facts) { <div class="meta ct-live-facts" data-testid="checks-detail-progress-facts">@string.Join(" · ", facts)</div> }
+                                @if (live.Problem is { } problem) { <div class="meta error-text" data-testid="checks-detail-progress-problem">@problem</div> }
+                                @if (live.Fraction is { } share)
+                                {
+                                    <div class="progress ct-live-bar" aria-label="@($"{m.DisplayName} progress")"><div style="width:@((share * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></div></div>
+                                }
+                            </div>
+                        </div>
                     }
                 </div>
-            }
+                @if (showVisual)
+                {
+                    <TestRunningVisual Slug="@m.Name" TestId="checks-detail-visual" />
+                }
+            </div>
             @if (historyOpen)
             {
                 <div id="ct-trend-@m.Name"><CheckTrendPanel Module="@m.Name" Entries="@_trendEntries" Days="TrendDays" HistoryHref="@history" /></div>
