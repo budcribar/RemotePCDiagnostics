@@ -21,7 +21,7 @@
         @ExtraActions
         @if (Running && OnStop.HasDelegate)
         {
-            <button type="button" class="btn btn-stop" data-testid="@StopTestId" disabled="@StopDisabled" @onclick="OnStop">
+            <button type="button" class="btn btn-stop" data-testid="@StopTestId" disabled="@StopDisabled" @onmousedown:preventDefault="true" @onclick="OnStop">
                 @StopLabel
             </button>
         }
