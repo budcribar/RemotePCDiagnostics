@@ -85,34 +85,37 @@ public class TestRunningVisualTests
 
     [Theory]
     [MemberData(nameof(ModuleToAssetCases))]
-    public void Every_long_running_test_maps_to_existing_gif_and_reduced_motion_png(string inputSlug, string expectedAsset)
+    public void Every_long_running_test_maps_to_an_existing_animation_and_reduced_motion_still(string inputSlug, string expectedAsset)
     {
         Assert.Equal(expectedAsset, TestRunningVisual.AssetSlugFor(inputSlug));
 
-        var gifPath = Path.Combine(AssetsDir, $"{expectedAsset}.gif");
-        var pngPath = Path.Combine(AssetsDir, $"{expectedAsset}.png");
-        var lightGifPath = Path.Combine(AssetsDir, "light", $"{expectedAsset}.gif");
-        var lightPngPath = Path.Combine(AssetsDir, "light", $"{expectedAsset}.png");
-
-        foreach (var path in new[] { gifPath, lightGifPath })
+        // Animated WebP (a fifth of the size of the GIFs they were made from) and a still WebP frame for reduced motion, dark and light.
+        foreach (var dir in new[] { AssetsDir, Path.Combine(AssetsDir, "light") })
         {
-            Assert.True(File.Exists(path), $"Missing GIF: {path}");
-            var bytes = File.ReadAllBytes(path);
-            Assert.True(bytes.Length > 10_000, $"Expected animated GIF > 10 KB for {path}");
-            Assert.Equal("GIF89a", System.Text.Encoding.ASCII.GetString(bytes, 0, 6));
-        }
+            var animated = Path.Combine(dir, $"{expectedAsset}.webp");
+            Assert.True(File.Exists(animated), $"Missing animation: {animated}");
+            var bytes = File.ReadAllBytes(animated);
+            Assert.True(bytes.Length > 10_000, $"Expected an animation > 10 KB for {animated}");
+            Assert.True(IsWebP(bytes), $"Not a WebP file: {animated}");
+            Assert.True(HasChunk(bytes, "ANIM"), $"Not an animated WebP: {animated}");
 
-        foreach (var path in new[] { pngPath, lightPngPath })
-        {
-            Assert.True(File.Exists(path), $"Missing PNG: {path}");
-            var bytes = File.ReadAllBytes(path);
-            Assert.True(bytes.Length > 5_000, $"Expected static PNG > 5 KB for {path}");
-            Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, bytes[..4]);
+            var still = Path.Combine(dir, $"{expectedAsset}-still.webp");
+            Assert.True(File.Exists(still), $"Missing still frame: {still}");
+            bytes = File.ReadAllBytes(still);
+            Assert.True(bytes.Length > 2_000, $"Expected a still frame > 2 KB for {still}");
+            Assert.True(IsWebP(bytes), $"Not a WebP file: {still}");
+            Assert.False(HasChunk(bytes, "ANIM"), $"The still frame is animated: {still}");
         }
     }
 
+    private static bool IsWebP(byte[] b) =>
+        b.Length > 12 && System.Text.Encoding.ASCII.GetString(b, 0, 4) == "RIFF" && System.Text.Encoding.ASCII.GetString(b, 8, 4) == "WEBP";
+
+    private static bool HasChunk(byte[] b, string fourCc) => System.Text.Encoding.ASCII.GetString(b, 0, Math.Min(b.Length, 64)).Contains(fourCc);
+    }
+
     [Fact]
-    public async Task TestRunningVisual_renders_gif_and_prefers_reduced_motion_source()
+    public async Task TestRunningVisual_renders_the_animation_and_a_reduced_motion_still()
     {
         using var services = new ServiceCollection().BuildServiceProvider();
         using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -133,10 +136,10 @@ public class TestRunningVisualTests
         Assert.Contains("media=\"(prefers-reduced-motion: reduce)\"", html);
         Assert.Contains("running-visual-dark", html);
         Assert.Contains("running-visual-light", html);
-        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/disk-speed.png", html);
-        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/disk-speed.gif", html);
-        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/light/disk-speed.png", html);
-        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/light/disk-speed.gif", html);
+        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/disk-speed-still.webp", html);
+        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/disk-speed.webp", html);
+        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/light/disk-speed-still.webp", html);
+        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/light/disk-speed.webp", html);
         Assert.Contains("width=\"220\" height=\"124\"", html);
         Assert.DoesNotContain("running-visual-caption", html);
 
