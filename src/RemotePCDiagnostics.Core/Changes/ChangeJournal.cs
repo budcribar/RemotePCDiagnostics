@@ -127,6 +127,10 @@ public sealed class FileChangeJournal : MemoryChangeJournal
     public static string DefaultPath() =>
         ProtectedState.PathFor(ProtectedState.ChangesFile);
 
+    /// <summary>Per-user undo journal (%LocalAppData%\RemotePCDiagnostics\changes.json) used when no Agent is installed (e.g. Microsoft Store edition).</summary>
+    public static string UserDefaultPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", ProtectedState.ChangesFile);
+
     public FileChangeJournal(string path, ILogger? log = null)
     {
         _path = path; _log = log;

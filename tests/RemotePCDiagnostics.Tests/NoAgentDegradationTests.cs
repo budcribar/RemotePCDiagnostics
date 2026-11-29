@@ -165,6 +165,104 @@ public class NoAgentDegradationTests
         Assert.Equal(1, local.Calls);
     }
 
+    [Fact]
+    public void Hkcu_registry_fixes_are_gated_without_agent_while_non_registry_fixes_stay_offerable()
+    {
+        // HKCU registry / user-environment writers are virtualized in MSIX and must require the Agent.
+        foreach (var kind in new[]
+        {
+            RemediationKind.DisableSystemProxy,
+            RemediationKind.EnableStorageSense,
+            RemediationKind.MovePackageCacheToDevDrive,
+            RemediationKind.AllowCapturePrivacy,
+        })
+        {
+            Assert.True(FixAccess.NeedsAgent(kind), $"Expected {kind} to require the Agent");
+        }
+
+        // Non-registry user-level fixes (powercfg / WASAPI Core Audio / Settings) remain offerable in Store mode.
+        foreach (var kind in new[]
+        {
+            RemediationKind.SetBalancedPowerPlan,
+            RemediationKind.ResetMaxProcessorState,
+            RemediationKind.UnmuteAudioEndpoint,
+            RemediationKind.RaiseAudioVolume,
+            RemediationKind.SetDefaultAudioEndpoint,
+            RemediationKind.EnableAudioEndpoint,
+            RemediationKind.ResetAudioFormat,
+            RemediationKind.ToggleAudioEnhancements,
+            RemediationKind.UnmuteAudioSession,
+            RemediationKind.EvenAudioBalance,
+            RemediationKind.OpenSettings,
+        })
+        {
+            Assert.False(FixAccess.NeedsAgent(kind), $"Expected {kind} to stay offerable without the Agent");
+        }
+
+        // MemoryActionType HKCU/HKLM registry writers are gated; non-registry actions stay offerable.
+        foreach (var t in new[]
+        {
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.DisableStartup,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.DisableTransparency,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.DisableSearchHighlights,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.SkipOfficeStartScreen,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.SetPdfDefaultPrinter,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.DisableOfficeOptionalExperiences,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.StopSilentAppInstalls,
+            RemotePCDiagnostics.Core.Optimizations.MemoryActionType.StopBrowserBackground,
+        })
+        {
+            Assert.True(FixAccess.NeedsAgent(t), $"Expected {t} to require the Agent");
+        }
+
+        Assert.False(FixAccess.NeedsAgent(RemotePCDiagnostics.Core.Optimizations.MemoryActionType.CloseApp));
+        Assert.False(FixAccess.NeedsAgent(RemotePCDiagnostics.Core.Optimizations.MemoryActionType.EnableBrowserMemorySaver));
+        Assert.False(FixAccess.NeedsAgent(RemotePCDiagnostics.Core.Optimizations.MemoryActionType.OpenSettings));
+    }
+
+    [Fact]
+    public void User_fallback_journal_persists_across_restarts_when_no_agent_is_connected()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"rpd-user-journal-{Guid.NewGuid():N}");
+        var userPath = Path.Combine(dir, "changes.json");
+        var missingAdminPath = Path.Combine(dir, "nonexistent-admin-dir", "changes.json");
+        try
+        {
+            var rec = RemotePCDiagnostics.Core.Changes.ChangeRecord.New(
+                RemotePCDiagnostics.Core.Changes.ChangeKind.PowerPlan, "", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+                "Power plan switched to Balanced", "Local user");
+
+            using (var j1 = new RemotePCDiagnostics.Core.Changes.AgentChangeJournal(new NotConnected(), null, missingAdminPath, null, userPath))
+            {
+                Assert.True(j1.IsLoaded);
+                Assert.Empty(j1.All);
+                j1.Add(rec);
+                Assert.Equal([rec], j1.All);
+                Assert.Equal(0, j1.UnsentCount);
+            }
+
+            // Simulate app restart with no Agent: saved user record must still be present and undoable.
+            using (var j2 = new RemotePCDiagnostics.Core.Changes.AgentChangeJournal(new NotConnected(), null, missingAdminPath, null, userPath))
+            {
+                Assert.True(j2.IsLoaded);
+                Assert.Equal([rec], j2.All);
+                j2.Remove(rec.Id);
+                Assert.Empty(j2.All);
+            }
+
+            // Simulate second restart after undo: record stays removed.
+            using (var j3 = new RemotePCDiagnostics.Core.Changes.AgentChangeJournal(new NotConnected(), null, missingAdminPath, null, userPath))
+            {
+                Assert.True(j3.IsLoaded);
+                Assert.Empty(j3.All);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+
     private sealed class LocalWmi : IWmiSource
     {
         public int Calls;
