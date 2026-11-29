@@ -63,7 +63,7 @@
 }
 
 <div class="dash-page" data-rpcd-page="dashboard" data-rpcd-contract="@BrowserContract.Dashboard">
-    <h1 class="sr-only" data-testid="dashboard-title">Dashboard</h1>
+    <h1 class="sr-only" data-testid="dashboard-title">@L("Nav.Dashboard")</h1>
 
     @* Zone 1: Compact Machine Identity Strip *@
     <section class="card dash-identity-strip" data-testid="dashboard-identity">
@@ -71,12 +71,12 @@
             <span class="icon-badge"><Icon Name="@Icon.ForModule(ModuleSlugs.Osquery)" /></span>
             <div class="dash-identity-text">
                 <div class="dash-identity-host">
-                    <strong>@(string.IsNullOrWhiteSpace(Session.MachineName) ? "This PC" : Session.MachineName)</strong>
+                    <strong>@(string.IsNullOrWhiteSpace(Session.MachineName) ? L("Dashboard.ThisPc") : Session.MachineName)</strong>
                 </div>
                 <div class="meta dash-identity-specs" data-testid="dashboard-status">
                     @if (hwBusy)
                     {
-                        <span>Querying hardware…</span>
+                        <span>@L("Dashboard.QueryingHardware")</span>
                     }
                     else if (hw.Status == DiagnosticStatus.Error || inv is null)
                     {
@@ -90,7 +90,7 @@
             </div>
         </div>
         <button type="button" class="linklike dash-identity-link" data-testid="dashboard-open-hw" @onclick="() => InspectCardAsync(ModuleSlugs.Osquery)">
-            Hardware inventory →
+            @L("Dashboard.HardwareInventory")
         </button>
     </section>
 
@@ -101,24 +101,24 @@
             <div class="dash-identity-main">
                 <span class="icon-badge"><Icon Name="sec" /></span>
                 <div class="dash-identity-text">
-                    <div class="dash-identity-host"><strong>Get more with the Remote PC Diagnostics Agent</strong></div>
-                    <div class="meta">Repairs, temperature sensors, Windows integrity scans, drive health counters and check history use administrator rights, which the Agent provides.</div>
+                    <div class="dash-identity-host"><strong>@L("Dashboard.AgentTitle")</strong></div>
+                    <div class="meta">@L("Dashboard.AgentBody")</div>
                 </div>
             </div>
             <div class="banner-actions">
-                <a class="btn btn-primary" data-testid="dashboard-upgrade-link" href="@PromoVideos.DefaultLearnMoreUrl" target="_blank" rel="noopener noreferrer">
-                    Upgrade on Relay →
+                <a class="btn btn-primary" data-testid="dashboard-upgrade-link" href="@RemotePCDiagnostics.Core.Localization.SupportedLanguages.AppendLangQuery(PromoVideos.DefaultLearnMoreUrl)" target="_blank" rel="noopener noreferrer">
+                    @L("Upgrade.Button")
                 </a>
                 <button type="button" class="btn btn-outline" data-testid="dashboard-agent-video" @onclick="() => _promoVideo = PromoVideos.AgentOverview">
-                    Watch overview
+                    @L("Common.WatchOverview")
                 </button>
                 @if (App.Elevation is not null)
                 {
                     <button type="button" class="btn btn-outline" data-testid="dashboard-agent-enable" disabled="@_agentStarting" @onclick="StartAgentAsync">
-                        @(_agentStarting ? "Starting…" : "Turn on Admin Repair Mode")
+                        @(_agentStarting ? L("Common.Starting") : L("Dashboard.TurnOnAdmin"))
                     </button>
                 }
-                <button type="button" class="linklike" data-testid="dashboard-agent-dismiss" @onclick="DismissAgentNotice">Dismiss</button>
+                <button type="button" class="linklike" data-testid="dashboard-agent-dismiss" @onclick="DismissAgentNotice">@L("Common.Dismiss")</button>
             </div>
         </section>
     }
@@ -147,24 +147,24 @@
                             <strong class="dash-verdict-title" data-testid="dashboard-verdict-title">
                                 @if (checking)
                                 {
-                                    <span>Checking… (@completedCount / @enabledModules.Count)</span>
+                                    <span>@L("Dashboard.CheckingProgress", completedCount, enabledModules.Count)</span>
                                 }
                                 else
                                 {
-                                    <span>@problems.Count @(problems.Count == 1 ? "thing needs" : "things need") attention</span>
+                                    <span>@L(problems.Count == 1 ? "Dashboard.ThingNeedsAttention" : "Dashboard.ThingsNeedAttention", problems.Count)</span>
                                 }
                             </strong>
                             <span class="chip @(errorCount > 0 ? "chip-bad" : "chip-warn")" data-testid="dashboard-verdict-pill">
-                                @if (errorCount > 0 && warningCount > 0) { @($"{errorCount} {(errorCount == 1 ? "error" : "errors")} · {warningCount} {(warningCount == 1 ? "warning" : "warnings")}") }
-                                else if (errorCount > 0) { @($"{errorCount} {(errorCount == 1 ? "error" : "errors")}") }
-                                else { @($"{warningCount} {(warningCount == 1 ? "warning" : "warnings")}") }
+                                @if (errorCount > 0 && warningCount > 0) { @($"{L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount)} · {L(warningCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warningCount)}") }
+                                else if (errorCount > 0) { @L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount) }
+                                else { @L(warningCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warningCount) }
                             </span>
                             <span class="chevron-icon @(_triageOpen ? "is-open" : "")" aria-hidden="true">▾</span>
                         </div>
                         <div class="meta dash-verdict-sub" data-testid="dashboard-last-checked">
                             @if (checking)
                             {
-                                <span>Cards update as each check finishes.</span>
+                                <span>@L("Dashboard.CardsUpdate")</span>
                             }
                             else
                             {
@@ -185,38 +185,38 @@
                             <strong class="dash-verdict-title" data-testid="dashboard-verdict-title">
                                 @if (enabledModules.Count == 0)
                                 {
-                                    <span>No checks enabled</span>
+                                    <span>@L("Dashboard.NoChecksEnabled")</span>
                                 }
                                 else if (checking)
                                 {
-                                    <span>Checking… (@completedCount / @enabledModules.Count)</span>
+                                    <span>@L("Dashboard.CheckingProgress", completedCount, enabledModules.Count)</span>
                                 }
                                 else if (completedCount > 0 && (stoppedCount > 0 || notRunCount > 0))
                                 {
-                                    <span>No problems found so far</span>
+                                    <span>@L("Dashboard.NoProblemsSoFar")</span>
                                 }
                                 else if (completedCount > 0)
                                 {
-                                    <span>System looks healthy</span>
+                                    <span>@L("Dashboard.SystemHealthy")</span>
                                 }
                                 else
                                 {
-                                    <span>System overview</span>
+                                    <span>@L("Dashboard.SystemOverview")</span>
                                 }
                             </strong>
                             @if (!checking && completedCount > 0 && enabledModules.Count > 0)
                             {
-                                <span class="chip @(notRunCount == 0 && stoppedCount == 0 ? "chip-ok" : "chip-na")" data-testid="dashboard-verdict-pill">@passedCount / @enabledModules.Count passed</span>
+                                <span class="chip @(notRunCount == 0 && stoppedCount == 0 ? "chip-ok" : "chip-na")" data-testid="dashboard-verdict-pill">@L("Dashboard.PassedRatio", passedCount, enabledModules.Count)</span>
                             }
                         </div>
                         <div class="meta dash-verdict-sub" data-testid="dashboard-last-checked">
                             @if (enabledModules.Count == 0)
                             {
-                                <span>Open Customize to enable system checks.</span>
+                                <span>@L("Dashboard.OpenCustomize")</span>
                             }
                             else if (checking)
                             {
-                                <span>Cards update as each check finishes.</span>
+                                <span>@L("Dashboard.CardsUpdate")</span>
                             }
                             else if (stoppedCount > 0)
                             {
@@ -228,11 +228,11 @@
                             }
                             else if (completedCount > 0)
                             {
-                                <span>No errors or warnings in enabled checks.</span>
+                                <span>@L("Dashboard.NoErrorsOrWarnings")</span>
                             }
                             else
                             {
-                                <span>@enabledModules.Count checks ready.</span>
+                                <span>@L("Dashboard.ChecksReady", enabledModules.Count)</span>
                             }
                         </div>
                     </div>
@@ -242,16 +242,16 @@
                 @if (checking && Screen.RunningGroup == CheckGroup.Checks)
                 {
                     <button type="button" class="btn btn-stop" data-testid="dashboard-checks-stop" @onclick="Screen.Stop">
-                        Stop
+                        @L("Common.Stop")
                     </button>
                 }
                 else
                 {
                     @* dashboard-runall and dashboard-checks-stop are the ids Admin's run_checks and stop_checks click. *@
                     var runAllBusy = RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Checks, Screen, Diagnostics, App.BenchQa, App.Workflow);
-                    <button type="button" class="btn btn-primary" data-testid="dashboard-runall" data-busy-reason="@runAllBusy" disabled="@(checking || enabledModules.Count == 0 || runAllBusy is not null)" @onclick="RefreshAll" title="@(runAllBusy ?? "Refresh all enabled checks")">
+                    <button type="button" class="btn btn-primary" data-testid="dashboard-runall" data-busy-reason="@runAllBusy" disabled="@(checking || enabledModules.Count == 0 || runAllBusy is not null)" @onclick="RefreshAll" title="@(runAllBusy ?? L("Dashboard.RefreshTooltip"))">
                         <span class="@(checking ? "dash-spin" : "")"><Icon Name="refresh" Size="14" /></span>
-                        <span>Refresh</span>
+                        <span>@L("Common.Refresh")</span>
                     </button>
                 }
             </div>

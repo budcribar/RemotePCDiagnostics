@@ -168,4 +168,139 @@
   <data name="Upgrade.Button" xml:space="preserve">
     <value>Upgrade on Relay →</value>
   </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Common.Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common.RunAgain" xml:space="preserve">
+    <value>Run again</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Common.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Common.Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Common.Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="Common.WatchOverview" xml:space="preserve">
+    <value>Watch overview</value>
+  </data>
+  <data name="Promo.CloseVideo" xml:space="preserve">
+    <value>Close video</value>
+  </data>
+  <data name="Promo.LoadFailed" xml:space="preserve">
+    <value>Video couldn't be loaded right now (check your internet connection or visit the product page below).</value>
+  </data>
+  <data name="Promo.NoMp4" xml:space="preserve">
+    <value>Your browser doesn't support embedded MP4 playback.</value>
+  </data>
+  <data name="Dashboard.ThisPc" xml:space="preserve">
+    <value>This PC</value>
+  </data>
+  <data name="Dashboard.QueryingHardware" xml:space="preserve">
+    <value>Querying hardware…</value>
+  </data>
+  <data name="Dashboard.HardwareInventory" xml:space="preserve">
+    <value>Hardware inventory →</value>
+  </data>
+  <data name="Dashboard.AgentTitle" xml:space="preserve">
+    <value>Get more with the Remote PC Diagnostics Agent</value>
+  </data>
+  <data name="Dashboard.AgentBody" xml:space="preserve">
+    <value>Repairs, temperature sensors, Windows integrity scans, drive health counters and check history use administrator rights, which the Agent provides.</value>
+  </data>
+  <data name="Dashboard.TurnOnAdmin" xml:space="preserve">
+    <value>Turn on Admin Repair Mode</value>
+  </data>
+  <data name="Dashboard.CheckingProgress" xml:space="preserve">
+    <value>Checking… ({0} / {1})</value>
+  </data>
+  <data name="Dashboard.ThingNeedsAttention" xml:space="preserve">
+    <value>{0} thing needs attention</value>
+  </data>
+  <data name="Dashboard.ThingsNeedAttention" xml:space="preserve">
+    <value>{0} things need attention</value>
+  </data>
+  <data name="Dashboard.CardsUpdate" xml:space="preserve">
+    <value>Cards update as each check finishes.</value>
+  </data>
+  <data name="Dashboard.NoChecksEnabled" xml:space="preserve">
+    <value>No checks enabled</value>
+  </data>
+  <data name="Dashboard.NoProblemsSoFar" xml:space="preserve">
+    <value>No problems found so far</value>
+  </data>
+  <data name="Dashboard.SystemHealthy" xml:space="preserve">
+    <value>System looks healthy</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>System overview</value>
+  </data>
+  <data name="Dashboard.PassedRatio" xml:space="preserve">
+    <value>{0} / {1} passed</value>
+  </data>
+  <data name="Dashboard.OpenCustomize" xml:space="preserve">
+    <value>Open Customize to enable system checks.</value>
+  </data>
+  <data name="Dashboard.NoErrorsOrWarnings" xml:space="preserve">
+    <value>No errors or warnings in enabled checks.</value>
+  </data>
+  <data name="Dashboard.ChecksReady" xml:space="preserve">
+    <value>{0} checks ready.</value>
+  </data>
+  <data name="Dashboard.RefreshTooltip" xml:space="preserve">
+    <value>Refresh all enabled checks</value>
+  </data>
+  <data name="Checks.ChooseChecks" xml:space="preserve">
+    <value>Choose which checks run</value>
+  </data>
+  <data name="Checks.StressLength" xml:space="preserve">
+    <value>Stress test length</value>
+  </data>
+  <data name="Checks.ModeShort" xml:space="preserve">
+    <value>Short (~1 min each)</value>
+  </data>
+  <data name="Checks.ModeExtended" xml:space="preserve">
+    <value>Extended (~5 min each)</value>
+  </data>
+  <data name="Checks.NoTestsRun" xml:space="preserve">
+    <value>No tests run in this session</value>
+  </data>
+  <data name="Checks.NotCheckedYet" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="Benchmark.Title" xml:space="preserve">
+    <value>Performance benchmark</value>
+  </data>
+  <data name="Workflow.StartChecks" xml:space="preserve">
+    <value>Start: run all checks</value>
+  </data>
+  <data name="Certificates.Title" xml:space="preserve">
+    <value>QA Certificate</value>
+  </data>
+  <data name="Certificates.OpenCheck" xml:space="preserve">
+    <value>Open the check</value>
+  </data>
 </root>
