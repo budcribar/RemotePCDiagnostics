@@ -35,8 +35,19 @@ public class TestRunningVisualTests
         { ModuleSlugs.SfcVerifyOnly, "sfc-scan" },
         { ModuleSlugs.DismScanHealth, "dism-scan" },
         { ModuleSlugs.SecurityAudit, "security-audit" },
+        { ModuleSlugs.Network, "network-test" },
+        { ModuleSlugs.DriveHealth, "disk-speed" },
+        { ModuleSlugs.Sound, "audio-test" },
+        { ModuleSlugs.SecurityEssentials, "security-audit" },
         { "benchmark", "benchmark" },
     };
+
+    [Fact]
+    public void A_check_without_its_own_picture_has_none_on_the_Checks_page_but_the_benchmark_one_elsewhere()
+    {
+        Assert.Null(TestRunningVisual.OwnAssetSlugFor(ModuleSlugs.Programs));
+        Assert.Equal("benchmark", TestRunningVisual.AssetSlugFor(ModuleSlugs.Programs));
+    }
 
     [Theory]
     [MemberData(nameof(ModuleToAssetCases))]

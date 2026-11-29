@@ -20,18 +20,25 @@
 
     public string AssetSlug => AssetSlugFor(Slug);
 
-    public static string AssetSlugFor(string? slug) => slug switch
+    public static string AssetSlugFor(string? slug) => OwnAssetSlugFor(slug) ?? "benchmark";
+
+    /// <summary>The test's own picture, or null when it has none (the generic benchmark picture would stand in).</summary>
+    public static string? OwnAssetSlugFor(string? slug) => slug switch
     {
-        ModuleSlugs.CpuStress or "cpu-stress" => "cpu-stress",
-        ModuleSlugs.GpuStress or "gpu-stress" => "gpu-stress",
+        ModuleSlugs.CpuStress or ModuleSlugs.Cooling or "cpu-stress" => "cpu-stress",
+        ModuleSlugs.GpuStress or ModuleSlugs.GpuMemory or ModuleSlugs.VideoPlayback or "gpu-stress" => "gpu-stress",
         ModuleSlugs.MemoryTest or "memory-test" => "memory-test",
-        ModuleSlugs.DiskSpeed or ModuleSlugs.DiskSurfaceScan or "disk-speed" => "disk-speed",
-        ModuleSlugs.NetworkTest or "network-test" => "network-test",
+        ModuleSlugs.DiskSpeed or ModuleSlugs.DiskSurfaceScan or ModuleSlugs.DriveSelfTest or ModuleSlugs.DriveHealth or ModuleSlugs.DiskSpace
+            or ModuleSlugs.DuplicateFiles or "disk-speed" => "disk-speed",
+        ModuleSlugs.NetworkTest or ModuleSlugs.Network or ModuleSlugs.WifiConfig or ModuleSlugs.WifiConnect or ModuleSlugs.EthernetPort
+            or "network-test" => "network-test",
         ModuleSlugs.NpuTest or "npu-test" => "npu-test",
-        ModuleSlugs.MicToSpeaker or ModuleSlugs.SpeakerToMic or "audio-test" => "audio-test",
+        ModuleSlugs.MicToSpeaker or ModuleSlugs.SpeakerToMic or ModuleSlugs.Sound or ModuleSlugs.SoundCheck or ModuleSlugs.AudioDevices
+            or "audio-test" => "audio-test",
         ModuleSlugs.SfcVerifyOnly or "sfc-scan" => "sfc-scan",
-        ModuleSlugs.DismScanHealth or "dism-scan" => "dism-scan",
-        ModuleSlugs.SecurityAudit or "security-audit" => "security-audit",
-        _ => "benchmark",
+        ModuleSlugs.DismScanHealth or ModuleSlugs.WindowsMaintenance or "dism-scan" => "dism-scan",
+        ModuleSlugs.SecurityAudit or ModuleSlugs.SecurityEssentials or "security-audit" => "security-audit",
+        "benchmark" => "benchmark",
+        _ => null,
     };
 }

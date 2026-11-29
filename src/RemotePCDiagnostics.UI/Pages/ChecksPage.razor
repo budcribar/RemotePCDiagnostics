@@ -726,7 +726,11 @@
                             <div class="progress ct-live-bar" aria-label="@($"{m.DisplayName} progress")"><div style="width:@((share * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></div></div>
                         }
                     </div>
-                    <TestRunningVisual Slug="@m.Name" TestId="checks-detail-visual" />
+                    @* Only a test with its own picture shows one: the same generic picture on every check said nothing. *@
+                    @if (TestRunningVisual.OwnAssetSlugFor(m.Name) is not null)
+                    {
+                        <TestRunningVisual Slug="@m.Name" TestId="checks-detail-visual" />
+                    }
                 </div>
             }
             @if (historyOpen)
