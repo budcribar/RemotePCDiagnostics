@@ -40,7 +40,20 @@ else
         <span>@(r.Status switch { DiagnosticStatus.NotRun => "Not run. Press Start to begin.", DiagnosticStatus.Running => "Playing the test tone and listening…", _ => r.Message })</span>
         @if (running) { <span class="running-badge" data-testid="running-badge"><span class="running-badge-dot"></span>Running</span> }
     </p>
-    @if (running) { <div class="run-progress run-progress-indeterminate" data-testid="s2m-run-progress" aria-hidden="true"><div></div></div> }
+    @if (running)
+    {
+        <div class="run-progress run-progress-indeterminate" data-testid="s2m-run-progress" aria-hidden="true"><div></div></div>
+        <div class="cards">
+            <div class="card is-running card-with-visual" data-testid="s2m-live-progress">
+                <div class="card-main">
+                    <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
+                    <div class="headline">@(m.Settings.HalfDuplex ? "Playing test tone, then recording…" : "Playing test tone and listening…")</div>
+                    <div class="meta">Keep the microphone unobstructed</div>
+                </div>
+                <TestRunningVisual Slug="@m.Name" TestId="s2m-visual" />
+            </div>
+        </div>
+    }
     @if (!running && rep?.Notice is { } notice) { <p class="notice" data-testid="s2m-notice">@notice</p> }
     @if (!running && rep is { OfferHalfDuplex: true, HalfDuplex: false })
     {
