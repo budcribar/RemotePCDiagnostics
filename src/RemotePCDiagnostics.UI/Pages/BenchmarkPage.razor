@@ -24,10 +24,10 @@
     // Determine current wizard stage (one clean screen at a time)
     var stage = running
         ? (Bench.ExperimentRunning || Bench.Running == BenchmarkPhase.After || Bench.Settling == BenchmarkPhase.After ? "running-comparison" : "running-baseline")
-        : after is not null
-            ? "results"
-            : _forceSetup
-                ? "setup"
+        : _forceSetup
+            ? "setup"
+            : after is not null
+                ? "results"
                 : hasUnsavedBaseline
                     ? "review-baseline"
                     : before is not null
@@ -661,14 +661,17 @@ else if (stage == "results" && before is not null && after is not null)
                 _progressLog.Add(line);
                 if (_progressLog.Count > 50) _progressLog.RemoveAt(0);
             }
-            if (Bench.Running is null && Bench.Settling is null && !Bench.ExperimentRunning && !Bench.RunningDeveloperAction)
+            var isRunningNow = Bench.Running is not null || Bench.Settling is not null || Bench.ExperimentRunning || Bench.RunningDeveloperAction;
+            if (_wasRunning && !isRunningNow)
             {
                 _forceSetup = false;
             }
+            _wasRunning = isRunningNow;
             _ = InvokeAsync(StateHasChanged);
         }
         catch { }
     }
+    private bool _wasRunning;
 
     public void Dispose() { Bench.Changed -= OnChanged; Uploader.Changed -= OnChanged; }
 

@@ -363,19 +363,19 @@ public static class HardwareIdentityProbe
                 Manufacturer: Text(root, "Manufacturer"),
                 Model: Text(root, "Model"),
                 Processor: Text(root, "Processor"),
-                Cores: Number(root, "Cores") is > 0 and var c ? (int)c : null,
-                LogicalProcessors: Number(root, "Logical") is > 0 and var l ? (int)l : null,
+                Cores: Number(root, "Cores") is > 0 and <= int.MaxValue and var c ? (int)c : null,
+                LogicalProcessors: Number(root, "Logical") is > 0 and <= int.MaxValue and var l ? (int)l : null,
                 MemoryGb: memoryBytes is > 0 and var b ? Math.Round(b / (1024d * 1024 * 1024), 1) : null,
                 Gpu: Text(root, "Gpu"),
                 OperatingSystem: Text(root, "Os"),
                 SystemSku: Text(root, "SystemSku"),
                 SystemFamily: Text(root, "SystemFamily"),
-                FormFactor: Text(root, "FormFactor") ?? (Number(root, "Chassis") is > 0 and var ch ? MapChassisType((int)ch) : null),
+                FormFactor: Text(root, "FormFactor") ?? (Number(root, "Chassis") is > 0 and <= int.MaxValue and var ch ? MapChassisType((int)ch) : null),
                 Motherboard: Text(root, "Motherboard"),
-                MaxClockMhz: Number(root, "MaxClockMhz") is > 0 and var clk ? (int)clk : null,
-                Architecture: Text(root, "Architecture") ?? (Number(root, "Arch") is >= 0 and var ar ? MapArchitecture((int)ar) : null),
-                MemoryType: Text(root, "MemoryType") ?? (Number(root, "MemType") is > 0 and var mt ? MapMemoryType((int)mt) : null),
-                MemorySpeedMhz: Number(root, "MemSpeedMhz") is > 0 and var ms ? (int)ms : null,
+                MaxClockMhz: Number(root, "MaxClockMhz") is > 0 and <= int.MaxValue and var clk ? (int)clk : null,
+                Architecture: Text(root, "Architecture") ?? (Number(root, "Arch") is >= 0 and <= int.MaxValue and var ar ? MapArchitecture((int)ar) : null),
+                MemoryType: Text(root, "MemoryType") ?? (Number(root, "MemType") is > 0 and <= int.MaxValue and var mt ? MapMemoryType((int)mt) : null),
+                MemorySpeedMhz: Number(root, "MemSpeedMhz") is > 0 and <= int.MaxValue and var ms ? (int)ms : null,
                 MemorySlots: Text(root, "MemSlots"),
                 Storage: Text(root, "Storage"),
                 GpuMemoryGb: gpuBytes is > 0 and var gbVal ? Math.Round(gbVal / (1024d * 1024 * 1024), 1) : null,
@@ -428,8 +428,8 @@ public static class HardwareIdentityProbe
     private static double? Number(JsonElement root, string name)
     {
         if (!root.TryGetProperty(name, out var v)) return null;
-        if (v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d)) return d;
-        if (v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var s)) return s;
+        if (v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d)) return d;
+        if (v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && double.IsFinite(s)) return s;
         return null;
     }
 }
