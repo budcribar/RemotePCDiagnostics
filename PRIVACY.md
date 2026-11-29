@@ -23,6 +23,14 @@ Without the Agent and without a remote session, the app reads your PC's hardware
 programs and similar information to show and fix problems. That information stays on the PC, in the app's local data and
 log folders. You can delete it by uninstalling the app or clearing those folders.
 
+Some tests ask Windows for permission first, and you can turn each one off in Settings > Privacy & security:
+
+- **Location**: Windows lists nearby Wi-Fi networks only to apps allowed to use location. The Network check uses it to
+  scan for Wi-Fi networks and their signal strength. The app doesn't read or keep your position.
+- **Microphone**: the sound tests listen for a few seconds to check that the microphone and speakers work. The sound is played back or
+  analysed in memory and not saved or sent.
+- **Camera**: the webcam test shows the camera's picture and checks it in memory. No picture is saved or sent.
+
 The app contacts these services only when the feature that needs them runs:
 
 | Feature | Service contacted | What is sent |
