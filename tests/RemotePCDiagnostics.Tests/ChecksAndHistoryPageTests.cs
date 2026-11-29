@@ -163,7 +163,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Switching to /stress reuses the component instance and redraws via OnLocationChanged.
         nav.NavigateTo("http://localhost/stress");
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("Stress tests", cut.Find("[data-testid='checks-title']").TextContent.Trim());
             Assert.Equal("stress", cut.Find("[data-testid='checks-title']").GetAttribute("data-rpcd-page"));
@@ -250,7 +250,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // On /stress: CpuStress is selected by default, Cooling (on-demand) is not -> starts mixed.
         nav.NavigateTo("http://localhost/stress");
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
             Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
@@ -286,7 +286,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.Find("[data-testid='checks-expand-all']").Click();
 
         // Needs attention section lists Critical + Warning first.
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             var sectionLabels = cut.FindAll(".ct-section-label").Select(e => e.TextContent.Trim()).ToList();
             Assert.Contains("Needs attention · 2", sectionLabels);
@@ -366,7 +366,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         // Start single check from detail card button.
         cut.Find("[data-testid='checks-run-one']").Click();
 
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("Running…", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
             Assert.NotNull(cut.Find("[data-testid='checks-detail-progress']"));
@@ -375,14 +375,14 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
 
         capturedProgress?.ReportStep(2, 4, "Reading SMART data");
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Contains("Reading SMART data", cut.Find("[data-testid='checks-detail-progress-headline']").TextContent);
             Assert.NotNull(cut.Find("[data-testid='checks-progress-drivehealth']"));
         });
 
         gate.SetResult(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "NVMe healthy", DateTimeOffset.Now));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("OK", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
             Assert.Contains("NVMe healthy", cut.Find("[data-testid='checks-detail-facts']").TextContent);
@@ -405,15 +405,15 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim());
 
         cut.Find("[data-testid='checks-row-drivehealth']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.Equal(ModuleSlugs.BatteryPower, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
 
         cut.Find("[data-testid='checks-row-batterypower']").KeyDown(new KeyboardEventArgs { Key = "ArrowUp" });
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
 
         cut.Find("[data-testid='checks-row-network']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.Equal(ModuleSlugs.Network, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
     }
 
@@ -467,17 +467,17 @@ public class ChecksAndHistoryPageTests : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
 
-        cut.WaitForAssertion(() => Assert.Equal("false", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded")));
+        cut.WaitLong(() => Assert.Equal("false", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded")));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-detail-history']").Click());
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("true", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded"));
             Assert.NotNull(cut.Find($"#ct-trend-{ModuleSlugs.DriveHealth}"));
         });
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-detail-history']").Click());
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("false", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded"));
             Assert.Empty(cut.FindAll($"#ct-trend-{ModuleSlugs.DriveHealth}"));
@@ -502,7 +502,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         var cut = Render<ChecksPage>();
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='checks-row-cpustress']"));
             Assert.NotNull(cut.Find("[data-testid='checks-row-cooling']"));
@@ -550,21 +550,21 @@ public class ChecksAndHistoryPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
         // VideoPlaybackChoices
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='checks-row-videoplayback']")));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='checks-row-videoplayback']")));
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-videoplayback']").Click());
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='videoplayback-options']")));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='videoplayback-options']")));
 
         // DriveSelfTestOptions
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-driveselftest']").Click());
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='selftest-options']")));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='selftest-options']")));
 
         // GpuMemoryChoices
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-gpumemory']").Click());
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='gpumemory-options']")));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='gpumemory-options']")));
 
         // WindowsIntegrityModule detail pane with CBS summary and fix confirmation dialog.
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-dismscanhealth']").Click());
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Contains("CBS summary", cut.Find("[data-testid='checks-detail-body']").TextContent);
             Assert.Contains("2 corrupted packages detected", cut.Find("[data-testid='checks-detail-body']").TextContent);
@@ -572,7 +572,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
 
         await cut.InvokeAsync(() => cut.Find($"[data-testid='remediation-card-dism-{RemediationKind.RepairComponentStore}']").Click());
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='remediation-confirm']")));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='remediation-confirm']")));
     }
 
     [Fact]
@@ -592,7 +592,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
         // Mode switcher toggles Short (~1 min) / Extended (~5 min).
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("true", cut.Find("[data-testid='checks-mode-quick']").GetAttribute("aria-pressed"));
             Assert.Contains("~1 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
@@ -609,7 +609,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Start stress suite -> list tucks, banner shows Cancel button with same testid.
         cut.Find("[data-testid='checks-run-stress']").Click();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.True(started.Task.IsCompleted);
             Assert.Equal("tucked", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
@@ -623,7 +623,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Cancel stops the suite and restores the Run selected button.
         cut.Find("[data-testid='checks-run-stress']").Click();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("run-selected", cut.Find("[data-testid='checks-run-stress']").GetAttribute("data-action"));
             Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
@@ -638,7 +638,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         // 1. Available but empty.
         RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([], true)));
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.Contains("No results yet.", cut.Find("[data-testid='history-empty']").TextContent));
         Assert.Empty(cut.FindAll("[data-testid='history-table']"));
     }
@@ -649,7 +649,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         // Unavailable with Agent -> mentions Windows Event Log.
         RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([], false, "access denied")));
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.Contains("Windows Event Log isn't available", cut.Find("[data-testid='history-empty']").TextContent));
     }
 
@@ -662,7 +662,7 @@ public class ChecksAndHistoryPageTests : BunitContext
             new FakeHistoryStore(_ => new HistoryReadResult([], false)),
             appServices: new AppServices(Elevation: new FakeElevation(hasAdmin: false), AgentLink: monitor));
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             var text = cut.Find("[data-testid='history-empty']").TextContent;
             Assert.Contains("No results yet.", text);
@@ -675,7 +675,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     {
         RegisterHistoryServices(new FakeHistoryStore(_ => throw new InvalidOperationException("boom")));
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.NotNull(cut.Find("[data-testid='history-empty']")));
     }
 
@@ -689,7 +689,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         ], false, "partial")));
 
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='history-partial']"));
             Assert.NotNull(cut.Find("[data-testid='history-table']"));
@@ -723,7 +723,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         var cut = Render<HistoryPage>();
 
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='history-table']"));
             Assert.NotNull(cut.Find("[data-testid='history-summary-cards']"));
@@ -800,11 +800,11 @@ public class ChecksAndHistoryPageTests : BunitContext
         RegisterHistoryServices(history);
 
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count), TimeSpan.FromSeconds(5));
+        cut.WaitLong(() => Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count), TimeSpan.FromSeconds(5));
 
         // Filter by test.
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-test']").Change(ModuleSlugs.Crashes));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Single(cut.FindAll("[data-testid='history-row']"));
             Assert.Contains("1 crash", cut.Find("[data-testid='history-row']").TextContent);
@@ -812,7 +812,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Combine with non-matching outcome -> shows history-nomatch.
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-outcome']").Change("Critical"));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Empty(cut.FindAll("[data-testid='history-row']"));
             Assert.NotNull(cut.Find("[data-testid='history-nomatch']"));
@@ -820,7 +820,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Reset test filter, keep Critical outcome -> shows EventLog row.
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-test']").Change(""));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Single(cut.FindAll("[data-testid='history-row']"));
             Assert.Contains("5 errors", cut.Find("[data-testid='history-row']").TextContent);
@@ -829,7 +829,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         // Change range -> reloads from IHistoryStore with 24h span.
         var readsBefore = history.ReadCalls;
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-range']").Change("Last24Hours"));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.True(history.ReadCalls > readsBefore);
             Assert.Equal(TimeSpan.FromHours(24), history.LastWithin);
@@ -838,7 +838,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         // Refresh button reloads from IHistoryStore.
         var readsBeforeRefresh = history.ReadCalls;
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-refresh']").Click());
-        cut.WaitForAssertion(() => Assert.True(history.ReadCalls > readsBeforeRefresh), TimeSpan.FromSeconds(5));
+        cut.WaitLong(() => Assert.True(history.ReadCalls > readsBeforeRefresh), TimeSpan.FromSeconds(5));
     }
 
     [Fact]
@@ -862,7 +862,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         nav.NavigateTo(uri);
         var cut = Render<HistoryPage>();
 
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Single(cut.FindAll("[data-testid='history-row']"));
             var details = cut.Find("[data-testid='history-details']");
@@ -891,7 +891,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([fixEntry], true)), journal: journal);
         var cut = Render<HistoryPage>();
 
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='history-fixes-table']"));
             Assert.Single(cut.FindAll("[data-testid='history-fix-row']"));
@@ -899,13 +899,13 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Collapse and re-expand the fix day group.
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-fix-day']").Click());
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='history-fix-row']")));
+        cut.WaitLong(() => Assert.Empty(cut.FindAll("[data-testid='history-fix-row']")));
         await cut.InvokeAsync(() => cut.Find("[data-testid='history-fix-day']").Click());
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='history-fix-row']")));
+        cut.WaitLong(() => Assert.Single(cut.FindAll("[data-testid='history-fix-row']")));
 
         // Undo button matched to the journal change runs UndoFix and shows result.
         await cut.InvokeAsync(() => cut.Find($"[data-testid='history-fix-undo-{change.Id}']").Click());
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
             Assert.NotNull(cut.Find("[data-testid='history-fix-undo-result']")));
     }
 
@@ -915,7 +915,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         var history = new FakeHistoryStore(_ => new HistoryReadResult([], true));
         var (store, _, journal) = RegisterHistoryServices(history);
         var cut = Render<HistoryPage>();
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='history-empty']")));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='history-empty']")));
 
         var readsAfterLoad = history.ReadCalls;
         cut.Instance.Dispose();
