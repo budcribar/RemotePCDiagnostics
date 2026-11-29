@@ -81,7 +81,7 @@ public class GpuStressTests
         var opts = Opts();
         var r = await Make(FakeGpuFactory.With(dev)).RunAsync(opts, new SyncProgress<GpuStressProgress>(progress.Add));
         Assert.Equal(GpuStressOutcome.Passed, r.Outcome);
-        Assert.Equal("Passed", r.Headline);
+        Assert.StartsWith("Passed: ", r.Headline);
         Assert.Equal(0, r.Mismatches);
         Assert.True(r.Batches >= 50);
         Assert.Equal(r.Batches * opts.ChecksPerBatch, r.ValuesChecked);

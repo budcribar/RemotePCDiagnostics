@@ -37,9 +37,13 @@ public sealed record MemoryTestReport(
     /// <summary>True when memory was never (fully) tested for a non-hardware reason: not a memory fault.</summary>
     public bool CouldNotRun => Outcome is MemoryTestOutcome.CouldNotRun or MemoryTestOutcome.Failed;
 
+    /// <summary>"Passed: 6.2 GB tested, 3 passes, no errors".</summary>
+    [JsonIgnore] public string PassedText =>
+        TestBytes > 0 ? $"Passed: {StressText.Gb(TestBytes)} tested, {Passes} {(Passes == 1 ? "pass" : "passes")}, no errors" : "Passed";
+
     public string Headline => Outcome switch
     {
-        MemoryTestOutcome.Passed => "Passed",
+        MemoryTestOutcome.Passed => PassedText,
         MemoryTestOutcome.MemoryErrors => "Memory errors found",
         MemoryTestOutcome.StoppedByUser => "Stopped by you",
         MemoryTestOutcome.Overheated => "Stopped: too hot",

@@ -150,7 +150,7 @@ public class MemoryTestTests
         var launcher = new FakeHelperLauncher(h => { h.Send(new MemTestMessage.Allocated(1600 * MB)); h.Send(new MemTestMessage.Progress(0, "Zeros", 0.5, 0)); h.Send(new MemTestMessage.Done(1600 * MB, 3, 0)); h.Exit(); });
         var r = await new MemoryTest(new FakeMemoryInfo(16 * GB), launcher, NoSensors(), new FakeStressClock()).RunAsync(Opts);
         Assert.Equal(MemoryTestOutcome.Passed, r.Outcome);
-        Assert.Equal("Passed", r.Headline);
+        Assert.StartsWith("Passed: ", r.Headline);
         Assert.Equal(1600 * MB, launcher.Bytes);
         Assert.Equal(TimeSpan.FromMinutes(1), launcher.Duration);
         Assert.Equal(3, r.Passes);

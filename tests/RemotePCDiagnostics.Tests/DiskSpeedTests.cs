@@ -123,7 +123,7 @@ public class DiskSpeedTests
         var r = await new DiskSpeedTest(fs, NoSensors(), new FakeStressClock())
             .RunAsync(Opts() with { SampleInterval = TimeSpan.FromMilliseconds(100), MaxRandomPhase = TimeSpan.FromSeconds(1) });
         Assert.Equal(DiskSpeedOutcome.Passed, r.Outcome);
-        Assert.Equal("Passed", r.Headline);
+        Assert.StartsWith("Passed: ", r.Headline);
         Assert.Equal(64 * MB, r.TestBytes);
         Assert.True(r.BlocksVerified >= 64 * MB / 4096);
         Assert.Equal(0, r.DataErrors);

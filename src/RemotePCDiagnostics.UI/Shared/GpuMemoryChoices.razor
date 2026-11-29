@@ -28,7 +28,7 @@
                     <tr data-testid="gpumemory-adapter" data-adapter-id="@a.Id">
                         <td>@a.Name</td>
                         <td>@(a.Integrated ? $"Built-in (shares the PC's memory, up to {GpuMemoryModule.Mb(GpuMemoryPlan.MemoryBytes(a))})" : GpuMemoryModule.Mb(a.DedicatedBytes))</td>
-                        <td>@(a.FreeBytes is { } f ? GpuMemoryModule.Mb(f) : "not reported")</td>
+                        <td>@(GpuMemoryPlan.FreeOfMemory(a) is { } f ? GpuMemoryModule.Mb(f) : "not reported")</td>
                         <td>@(target > 0 ? GpuMemoryModule.Mb(target) : "too little free memory")</td>
                     </tr>
                 }

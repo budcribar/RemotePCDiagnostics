@@ -54,6 +54,9 @@ public class AboutPageTests : BunitContext
         var support = cut.Find("[data-testid='about-support-email']");
         Assert.Equal("support@peakswc.com", support.TextContent);
         Assert.Equal("mailto:support@peakswc.com", support.GetAttribute("href"));
+        var privacy = cut.Find("[data-testid='about-privacy']");
+        Assert.Equal("https://github.com/budcribar/RemotePCDiagnostics/blob/main/PRIVACY.md", privacy.GetAttribute("href"));
+        Assert.Equal("_blank", privacy.GetAttribute("target"));
 
         var data = cut.Find("[data-testid='about-report-data']");
         Assert.Equal("1", data.GetAttribute("data-schema"));

@@ -109,6 +109,13 @@ public static class GpuMemoryPlan
         ? Math.Min(IntegratedCap, a.BudgetBytes is > 0 and var b ? b : (a.SharedBytes > 0 ? a.SharedBytes : IntegratedCap))
         : a.DedicatedBytes;
 
+    /// <summary>
+    /// What is free of <see cref="MemoryBytes"/>, for display. Never more than the memory itself: on a chip with a small dedicated
+    /// carve-out that also uses the PC's memory (AMD APUs report 2 GB dedicated), Windows' budget covers the shared memory too, which
+    /// made "Free now 8.1 GB" sit next to "Memory 2 GB".
+    /// </summary>
+    public static long? FreeOfMemory(GpuMemoryAdapter a) => a.FreeBytes is { } f ? Math.Min(f, MemoryBytes(a)) : null;
+
     /// <summary>Bytes to allocate: 80 % of what is free (capped for integrated GPUs), whole blocks only, never more than the chip's memory.</summary>
     public static long Target(GpuMemoryAdapter a, long blockBytes)
     {

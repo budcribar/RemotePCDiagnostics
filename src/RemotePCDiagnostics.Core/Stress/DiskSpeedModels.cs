@@ -64,9 +64,22 @@ public sealed record DiskSpeedReport(
     [JsonIgnore] public bool IsCouldNotRun => Outcome == DiskSpeedOutcome.Failed;
     [JsonIgnore] public bool IsOverheated => Outcome == DiskSpeedOutcome.Overheated;
 
+    /// <summary>"Passed: read 3,412 MB/s, write 2,870 MB/s, data verified" (the large-block speeds).</summary>
+    [JsonIgnore] public string PassedText
+    {
+        get
+        {
+            var parts = new List<string>(3);
+            if (SequentialReadMBps is { } r) parts.Add($"read {StressText.MBps(r)}");
+            if (SequentialWriteMBps is { } w) parts.Add($"write {StressText.MBps(w)}");
+            parts.Add("data verified");
+            return "Passed: " + string.Join(", ", parts);
+        }
+    }
+
     public string Headline => Outcome switch
     {
-        DiskSpeedOutcome.Passed => "Passed",
+        DiskSpeedOutcome.Passed => PassedText,
         DiskSpeedOutcome.SlowDrive => "Slow drive",
         DiskSpeedOutcome.DataErrors => "Data errors found",
         DiskSpeedOutcome.NotEnoughSpace => "Not enough free space to test",

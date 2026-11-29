@@ -111,7 +111,7 @@ public class CpuStressTests
         var progress = new List<CpuStressProgress>();
         var r = await new CpuStressTest(sensors, clock).RunAsync(Opts(), new SyncProgress<CpuStressProgress>(progress.Add));
         Assert.Equal(CpuStressOutcome.Passed, r.Outcome);
-        Assert.Equal("Passed", r.Headline);
+        Assert.StartsWith("Passed: ", r.Headline);
         Assert.Equal(TimeSpan.FromMinutes(1), r.Ran);
         Assert.Equal(6, clock.Delays);
         Assert.Equal(1.0, progress[^1].Fraction);
