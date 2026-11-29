@@ -49,7 +49,14 @@ internal static class ReplayServices
             new MemoryWorkflowStore(),
             session: sp.GetRequiredService<ISessionContext>(),
             journal: sp.GetRequiredService<IChangeJournal>()));
+        var prefsStore = new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore();
+        if (!string.IsNullOrWhiteSpace(options.Language))
+            prefsStore.Save(new RemotePCDiagnostics.Core.Preferences.UserPreferences { Language = RemotePCDiagnostics.Core.Localization.SupportedLanguages.Normalize(options.Language) });
+        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(prefsStore);
+        prefs.Changed += () => RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
+        services.AddSingleton(prefs);
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.AppServices(
+            Preferences: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
             Workflow: sp.GetRequiredService<WorkflowService>(),
             Elevation: options.Store ? new NoAgentElevationContext() : null,
             AgentLink: sp.GetRequiredService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>()));

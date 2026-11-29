@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>Principal</value>
+  </data>
+  <data name="Nav.Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="Nav.Toggle" xml:space="preserve">
+    <value>Alternar navegação</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>Painel</value>
+  </data>
+  <data name="Nav.Workflow" xml:space="preserve">
+    <value>Fluxo de serviço</value>
+  </data>
+  <data name="Nav.Checks" xml:space="preserve">
+    <value>Verificações</value>
+  </data>
+  <data name="Nav.Stress" xml:space="preserve">
+    <value>Testes de estresse</value>
+  </data>
+  <data name="Nav.Interactive" xml:space="preserve">
+    <value>Testes interativos</value>
+  </data>
+  <data name="Nav.SecurityAudit" xml:space="preserve">
+    <value>Auditoria de segurança</value>
+  </data>
+  <data name="Nav.Benchmark" xml:space="preserve">
+    <value>Benchmark</value>
+  </data>
+  <data name="Nav.Certificates" xml:space="preserve">
+    <value>QA e marca</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>Histórico</value>
+  </data>
+  <data name="Nav.HistoryTitle" xml:space="preserve">
+    <value>Histórico e desfazer</value>
+  </data>
+  <data name="Nav.About" xml:space="preserve">
+    <value>Sobre</value>
+  </data>
+  <data name="Nav.ErrorsAndWarnings" xml:space="preserve">
+    <value>{0} erros, {1} avisos</value>
+  </data>
+  <data name="Nav.ErrorSingular" xml:space="preserve">
+    <value>{0} erro</value>
+  </data>
+  <data name="Nav.ErrorPlural" xml:space="preserve">
+    <value>{0} erros</value>
+  </data>
+  <data name="Nav.WarningSingular" xml:space="preserve">
+    <value>{0} aviso</value>
+  </data>
+  <data name="Nav.WarningPlural" xml:space="preserve">
+    <value>{0} avisos</value>
+  </data>
+  <data name="Theme.Label" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>Escuro</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="Theme.Tooltip" xml:space="preserve">
+    <value>Tema {0}</value>
+  </data>
+  <data name="Topbar.SessionControls" xml:space="preserve">
+    <value>Controles de sessão</value>
+  </data>
+  <data name="Topbar.ComputerName" xml:space="preserve">
+    <value>Nome do computador</value>
+  </data>
+  <data name="Topbar.RestrictedMode" xml:space="preserve">
+    <value>Modo restrito</value>
+  </data>
+  <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
+    <value>Agente não conectado. Sensores de hardware de baixo nível e reparos do sistema exigem o Agente.</value>
+  </data>
+  <data name="Topbar.UpdateAvailable" xml:space="preserve">
+    <value>Atualização disponível</value>
+  </data>
+  <data name="Topbar.UpdateVersion" xml:space="preserve">
+    <value>Atualizar {0}</value>
+  </data>
+  <data name="Topbar.StoreUpdateTooltip" xml:space="preserve">
+    <value>Uma atualização da Microsoft Store está disponível</value>
+  </data>
+  <data name="Topbar.ViewShopInfo" xml:space="preserve">
+    <value>Ver info da loja</value>
+  </data>
+  <data name="Language.Heading" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Language.Auto" xml:space="preserve">
+    <value>Seguir o Windows ({0})</value>
+  </data>
+  <data name="Language.Description" xml:space="preserve">
+    <value>Escolha o idioma de exibição para menus, verificações e relatórios exportados.</value>
+  </data>
+  <data name="About.Title" xml:space="preserve">
+    <value>Sobre o Remote PC Diagnostics</value>
+  </data>
+  <data name="About.Version" xml:space="preserve">
+    <value>Versão {0}</value>
+  </data>
+  <data name="About.VersionHint" xml:space="preserve">
+    <value>Use a versão completa da compilação abaixo ao relatar um problema ou comparar logs.</value>
+  </data>
+  <data name="About.Publisher" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="About.Support" xml:space="preserve">
+    <value>Suporte</value>
+  </data>
+  <data name="About.Privacy" xml:space="preserve">
+    <value>Privacidade</value>
+  </data>
+  <data name="About.PrivacyPolicy" xml:space="preserve">
+    <value>Política de privacidade</value>
+  </data>
+  <data name="About.BuildVersion" xml:space="preserve">
+    <value>Versão da compilação</value>
+  </data>
+  <data name="About.GitCommit" xml:space="preserve">
+    <value>Commit do Git</value>
+  </data>
+  <data name="About.Session" xml:space="preserve">
+    <value>Sessão</value>
+  </data>
+  <data name="About.Computer" xml:space="preserve">
+    <value>Computador</value>
+  </data>
+  <data name="About.Runtime" xml:space="preserve">
+    <value>Runtime</value>
+  </data>
+  <data name="About.OS" xml:space="preserve">
+    <value>Sistema operacional</value>
+  </data>
+  <data name="About.Arch" xml:space="preserve">
+    <value>Arquitetura do processo</value>
+  </data>
+  <data name="About.OverviewVideos" xml:space="preserve">
+    <value>Vídeos de visão geral</value>
+  </data>
+  <data name="About.OverviewSubtitle" xml:space="preserve">
+    <value>Veja o que as edições opcionais RPCD Agent e Relay de suporte remoto oferecem.</value>
+  </data>
+  <data name="Upgrade.Button" xml:space="preserve">
+    <value>Fazer upgrade no Relay →</value>
+  </data>
+</root>

@@ -1,6 +1,6 @@
 namespace RpcdReplayHost;
 
-public sealed record ReplayHostOptions(string RecordingFolder, int Port, string? FaultsFile, bool Store)
+public sealed record ReplayHostOptions(string RecordingFolder, int Port, string? FaultsFile, bool Store, string? Language = null)
 {
     public static ReplayHostOptions Current { get; set; } = new("", 5099, null, false);
 
@@ -8,7 +8,7 @@ public sealed record ReplayHostOptions(string RecordingFolder, int Port, string?
 
     public static ReplayHostOptions Parse(string[] args)
     {
-        string? recording = null, faults = null;
+        string? recording = null, faults = null, language = null;
         int port = 5099;
         var store = false;
         for (var i = 0; i < args.Length; i++)
@@ -19,12 +19,13 @@ public sealed record ReplayHostOptions(string RecordingFolder, int Port, string?
                 case "--port": port = int.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--faults": faults = args[++i]; break;
                 case "--store": store = true; break;
-                default: throw new ArgumentException($"Unknown argument {args[i]}. Use --recording <folder> [--port 5099] [--faults plan.json] [--store].");
+                case "--lang": language = args[++i]; break;
+                default: throw new ArgumentException($"Unknown argument {args[i]}. Use --recording <folder> [--port 5099] [--faults plan.json] [--store] [--lang en-US|es|de|fr|pt-BR|ja].");
             }
         }
         if (recording is null || !File.Exists(Path.Combine(recording, "calls.json")))
             throw new ArgumentException("--recording must name a recording folder (one with calls.json).");
-        return new(recording, port, faults, store);
+        return new(recording, port, faults, store, language);
     }
 }
 

@@ -10,32 +10,32 @@
     var errorCount = checkResults.Count(r => r.Status == DiagnosticStatus.Error);
     var warningCount = checkResults.Count(r => r.Status == DiagnosticStatus.Warning);
 }
-<nav id="main-navigation" class="rail" aria-label="Main" @onclick="HandleNavClick">
-    <NavLink title="Dashboard" href="dashboard" Match="NavLinkMatch.All" data-testid="nav-dashboard"><Icon Name="dash" /><span class="nav-text">Dashboard</span></NavLink>
-    <NavLink title="Service workflow" href="workflow" data-testid="nav-workflow"><Icon Name="play" /><span class="nav-text">Service workflow</span></NavLink>
-    <NavLink title="Checks" href="checks" data-testid="nav-checks">
-        <Icon Name="dash" /><span class="nav-text">Checks</span>
+<nav id="main-navigation" class="rail" aria-label="@L("Nav.Main")" @onclick="HandleNavClick">
+    <NavLink title="@L("Nav.Dashboard")" href="dashboard" Match="NavLinkMatch.All" data-testid="nav-dashboard"><Icon Name="dash" /><span class="nav-text">@L("Nav.Dashboard")</span></NavLink>
+    <NavLink title="@L("Nav.Workflow")" href="workflow" data-testid="nav-workflow"><Icon Name="play" /><span class="nav-text">@L("Nav.Workflow")</span></NavLink>
+    <NavLink title="@L("Nav.Checks")" href="checks" data-testid="nav-checks">
+        <Icon Name="dash" /><span class="nav-text">@L("Nav.Checks")</span>
         @if (errorCount > 0 || warningCount > 0)
         {
-            <span class="nav-badges" aria-label="@($"{errorCount} errors, {warningCount} warnings")">
+            <span class="nav-badges" aria-label="@L("Nav.ErrorsAndWarnings", errorCount, warningCount)">
                 @if (errorCount > 0)
                 {
-                    <span class="nav-badge nav-badge-err" data-testid="nav-checks-errors" title="@($"{errorCount} {(errorCount == 1 ? "error" : "errors")}")">@errorCount</span>
+                    <span class="nav-badge nav-badge-err" data-testid="nav-checks-errors" title="@L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount)">@errorCount</span>
                 }
                 @if (warningCount > 0)
                 {
-                    <span class="nav-badge nav-badge-warn" data-testid="nav-checks-warnings" title="@($"{warningCount} {(warningCount == 1 ? "warning" : "warnings")}")">@warningCount</span>
+                    <span class="nav-badge nav-badge-warn" data-testid="nav-checks-warnings" title="@L(warningCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warningCount)">@warningCount</span>
                 }
             </span>
         }
     </NavLink>
-    <NavLink title="Stress tests" href="stress" data-testid="nav-stress"><Icon Name="cpu" /><span class="nav-text">Stress tests</span></NavLink>
-    <NavLink title="Interactive tests" href="interactive" data-testid="nav-interactive"><Icon Name="eye" /><span class="nav-text">Interactive tests</span></NavLink>
-    <NavLink title="Security audit" href="security-audit" data-testid="nav-security-audit"><Icon Name="sec" /><span class="nav-text">Security audit</span></NavLink>
-    <NavLink title="Benchmark" href="benchmark" data-testid="nav-benchmark"><Icon Name="health" /><span class="nav-text">Benchmark</span></NavLink>
-    <NavLink title="QA &amp; branding" href="certificates" data-testid="nav-certificates"><Icon Name="cert" /><span class="nav-text">QA &amp; branding</span></NavLink>
-    <NavLink title="History &amp; Undo" href="history" data-testid="nav-history"><Icon Name="hist" /><span class="nav-text">History</span></NavLink>
-    <NavLink title="About" href="about" data-testid="nav-about"><Icon Name="pc" /><span class="nav-text">About</span></NavLink>
+    <NavLink title="@L("Nav.Stress")" href="stress" data-testid="nav-stress"><Icon Name="cpu" /><span class="nav-text">@L("Nav.Stress")</span></NavLink>
+    <NavLink title="@L("Nav.Interactive")" href="interactive" data-testid="nav-interactive"><Icon Name="eye" /><span class="nav-text">@L("Nav.Interactive")</span></NavLink>
+    <NavLink title="@L("Nav.SecurityAudit")" href="security-audit" data-testid="nav-security-audit"><Icon Name="sec" /><span class="nav-text">@L("Nav.SecurityAudit")</span></NavLink>
+    <NavLink title="@L("Nav.Benchmark")" href="benchmark" data-testid="nav-benchmark"><Icon Name="health" /><span class="nav-text">@L("Nav.Benchmark")</span></NavLink>
+    <NavLink title="@L("Nav.Certificates")" href="certificates" data-testid="nav-certificates"><Icon Name="cert" /><span class="nav-text">@L("Nav.Certificates")</span></NavLink>
+    <NavLink title="@L("Nav.HistoryTitle")" href="history" data-testid="nav-history"><Icon Name="hist" /><span class="nav-text">@L("Nav.History")</span></NavLink>
+    <NavLink title="@L("Nav.About")" href="about" data-testid="nav-about"><Icon Name="pc" /><span class="nav-text">@L("Nav.About")</span></NavLink>
 </nav>
 
 @code {
