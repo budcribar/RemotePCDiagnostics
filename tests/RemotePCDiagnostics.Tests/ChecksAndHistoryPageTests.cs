@@ -212,7 +212,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public void ChecksPage_TriStateSelectAll_AndRunSelectedEnablement()
+    public async Task ChecksPage_TriStateSelectAll_AndRunSelectedEnablement()
     {
         RegisterChecksServices(
         [
@@ -224,29 +224,42 @@ public class ChecksAndHistoryPageTests : BunitContext
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
-        cut.Find("[data-testid='checks-expand-all']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
         // Checks start all selected.
-        Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-        Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
-        Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='checks-select-drivehealth']"));
+            Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+            Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+        });
 
         // Deselect one -> mixed state.
-        cut.Find("[data-testid='checks-select-drivehealth']").Click();
-        Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-        Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
-        Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-select-drivehealth']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+            Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+        });
 
         // Click select-all from mixed -> selects all.
-        cut.Find("[data-testid='checks-selectall-checks']").Click();
-        Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-        Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-checks']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+            Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+        });
 
         // Click select-all from all -> deselects all and disables Run selected.
-        cut.Find("[data-testid='checks-selectall-checks']").Click();
-        Assert.Equal("false", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-        Assert.Equal("0 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
-        Assert.True(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-checks']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("false", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+            Assert.Equal("0 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.True(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+        });
 
         // On /stress: CpuStress is selected by default, Cooling (on-demand) is not -> starts mixed.
         nav.NavigateTo("http://localhost/stress");
@@ -256,9 +269,12 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
         });
 
-        cut.Find("[data-testid='checks-selectall-stress']").Click();
-        Assert.Equal("true", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
-        Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-stress']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
+            Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+        });
     }
 
     [Fact]
