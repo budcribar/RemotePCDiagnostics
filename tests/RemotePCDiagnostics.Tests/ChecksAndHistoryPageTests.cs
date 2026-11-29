@@ -457,7 +457,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Toggle one individual check checkbox off.
         cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click();
-        Assert.Contains("(1 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        cut.WaitLong(() => Assert.Contains("(1 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle first profile on and verify additive profile summary appears.
         var profile = CheckProfiles.All[0];
