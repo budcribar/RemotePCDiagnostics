@@ -965,8 +965,8 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
 .card.card-with-visual { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-8); flex-wrap: wrap; }
 .card.card-with-visual > .card-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
 .card.card-with-visual > .card-main > .meta:last-child { margin-top: auto; padding-top: var(--space-3); margin-bottom: 0; }
-.running-visual { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin-left: auto; flex: none; width: 220px; max-width: 100%; }
-.running-visual-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); background: #f4f6fa; box-shadow: var(--shadow); }
+.running-visual { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin-left: auto; flex: none; width: 228px; max-width: 100%; }
+.running-visual-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(37, 99, 235, .26); background: #f4f6fa; box-shadow: 0 2px 8px rgba(15, 23, 42, .06); }
 [data-theme="dark"] .running-visual-frame { border-color: rgba(0, 229, 255, .32); background: #07090c; box-shadow: 0 4px 16px rgba(0, 0, 0, .55), 0 0 16px rgba(0, 229, 255, .08); }
 .running-visual-frame picture { display: contents; }
 .running-visual-frame .running-visual-dark { display: none; }
@@ -1943,15 +1943,17 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 
 /* A running test's progress in its own card (ChecksPage ct-live): the standard place for every test on Checks and Stress tests. The
    test's page below drops its Progress card and bar, and on Stress tests its Start/Stop toolbar (Cancel is in the Running banner). */
+.ct-card-split { display: flex; align-items: center; gap: var(--space-8); width: 100%; }
+.ct-card-main { flex: 1 1 260px; min-width: 0; }
+.ct-card-has-visual .running-visual { width: 228px; flex: none; }
 .ct-live { display: flex; align-items: center; gap: var(--space-7); margin: var(--space-4) 0 0 46px; flex-wrap: wrap; }
 .ct-live-text { flex: 1 1 220px; min-width: 0; }
 .ct-live-headline.is-number { font-family: var(--font-num); }
 .ct-live-headline { font-size: var(--fs-4xl); font-weight: 700; color: var(--text-strong); line-height: 1.25; }
 .ct-live-facts, .ct-live .error-text { margin: var(--space-1) 0 0; }
-.ct-live .progress.ct-live-bar { height: 4px; margin: var(--space-4) 0 0; max-width: none; }
+.ct-live .progress.ct-live-bar { height: 5px; margin: var(--space-4) 0 0; max-width: none; }
 .ct-live .progress.ct-live-bar > div { background: var(--accent); }
-.ct-live .running-visual { width: 150px; }
-@media (max-width: 560px) { .ct-live { margin-left: 0; } .ct-live .running-visual { display: none; } }
+@media (max-width: 640px) { .ct-card-split { flex-wrap: wrap; } .ct-live { margin-left: 0; } .ct-card-has-visual .running-visual { display: none; } }
 .ct-detail-body.is-running .card.is-running.card-with-visual, .ct-detail-body.is-running .progress.run-progress,
 .ct-detail-body.is-running .run-progress-indeterminate, .ct-detail-body.is-stress-run > .toolbar { display: none; }
 
