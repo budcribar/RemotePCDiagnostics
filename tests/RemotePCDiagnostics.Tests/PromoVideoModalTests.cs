@@ -20,7 +20,7 @@ public sealed class PromoVideoModalTests
         {
             Assert.StartsWith("https://", v.VideoUrl, StringComparison.OrdinalIgnoreCase);
             Assert.EndsWith(".mp4", v.VideoUrl, StringComparison.OrdinalIgnoreCase);
-            Assert.StartsWith("https://", v.LearnMoreUrl, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("https://admin.remoteblazorwebview.com/upgrade", v.LearnMoreUrl);
             Assert.True(v.Highlights.Count >= 3, $"Expected >= 3 highlights for {v.Id}");
         }
     }
