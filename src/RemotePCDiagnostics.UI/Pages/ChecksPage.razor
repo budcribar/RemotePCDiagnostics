@@ -18,7 +18,7 @@
    the selected test's real page on the right. *@
 @{
     var pageModules = Screen.Modules(_group);
-    var summary = DashboardSummary.Build(pageModules.Select(m => { var r = Store.Get(m.Name); return new BannerModule(m.Name, m.DisplayName, !m.IncludeInRunAll, m is IStressSuiteModule, r.Status, r.Message, r.Cancelled, CheckEnableRules.IsTurnedOff(r)); }), Diagnostics.LastStressSuiteProgress);
+    var summary = DashboardSummary.Build(pageModules.Select(m => { var r = Store.Get(m.Name); return new BannerModule(m.Name, m.DisplayName, !m.IncludeInRunAll, m is IStressSuiteModule, r.Status, r.Message, r.Cancelled, CheckRows.IsSkipped(r), CheckRows.IsCouldNotRun(r)); }), Diagnostics.LastStressSuiteProgress);
     // Only this page's tests count: the auto-run sensor and inventory checks alone don't make the Stress tests page say "healthy".
     var anyResult = pageModules.Any(m => { var r = Store.Get(m.Name); return r.Status is not (DiagnosticStatus.NotRun or DiagnosticStatus.Running) && !CheckEnableRules.IsTurnedOff(r); });
     var banner = ChecksBanner.Build(summary, Screen.Progress, anyResult, _group == CheckGroup.Stress ? "No tests run in this session" : "Not checked yet");
