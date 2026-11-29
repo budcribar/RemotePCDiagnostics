@@ -44,7 +44,6 @@
   <Capabilities>
     <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
-    <rescap:Capability Name="allowElevation" />
     <!-- Device capabilities come last. Without location declared, Windows refuses the Wi-Fi scan (error 5) even when the
          person allows location in Settings; microphone and webcam are for the sound and camera tests. -->
     <DeviceCapability Name="location" />

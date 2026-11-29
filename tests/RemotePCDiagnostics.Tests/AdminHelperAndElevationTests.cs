@@ -411,6 +411,27 @@ public sealed class AdminHelperAndElevationTests
     }
 
     [Fact]
+    public async Task ElevationService_StoreEditionNeverStartsTheBundledAgentElevated()
+    {
+        // The Store package ships Agent.exe next to the app, but without allowElevation it must never be started with a UAC prompt.
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rpcd-store-elev-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, ElevationService.AdminHelperExeName), "");
+            using var elevation = new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: dir, isProcessElevated: () => false,
+                canStartHelper: false);
+            Assert.False(((IElevationContext)elevation).CanStartHelper);
+            var r = await elevation.EnableAdminModeAsync();
+            Assert.False(r.Success);
+            Assert.False(r.Cancelled);
+            Assert.Equal(ElevationService.NoHelperInStoreEdition, r.Message);
+            Assert.False(elevation.IsAdminHelperConnected);
+            Assert.True(((IElevationContext)new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: dir)).CanStartHelper);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
     public async Task AdminPipeServer_RejectsUnverifiedClientProcessImmediately()
     {
         var pipeName = $"rpd-reject-{Guid.NewGuid():N}";
@@ -688,7 +709,7 @@ public sealed class AdminHelperAndElevationTests
             Assert.DoesNotContain("requireAdministrator", text);
         }
 
-        // AppxManifest template declares Windows.FullTrustApplication + runFullTrust + allowElevation.
+        // AppxManifest template declares Windows.FullTrustApplication + runFullTrust, and never allowElevation: the Store app doesn't run as administrator.
         var appxPath = Path.Combine(root, "msix", "AppxManifest.template.xml");
         Assert.True(File.Exists(appxPath), $"Missing AppxManifest template: {appxPath}");
         var appxRaw = File.ReadAllText(appxPath);
@@ -697,7 +718,7 @@ public sealed class AdminHelperAndElevationTests
         Assert.Contains("Windows.FullTrustApplication", appxRaw);
         Assert.Contains("RemotePCDiagnostics.Host.exe", appxRaw);
         Assert.Contains("Name=\"runFullTrust\"", appxRaw);
-        Assert.Contains("Name=\"allowElevation\"", appxRaw);
+        Assert.DoesNotContain("allowElevation", appxRaw);
 
         // Visual PNG assets exist with valid PNG signatures and exact pixel dimensions.
         var expectedPngs = new (string Name, int Width, int Height)[]

@@ -33,6 +33,11 @@ public interface IElevationContext
     bool IsProcessElevated { get; }
     bool IsAdminHelperConnected { get; }
     bool HasAdminCapabilities => IsAdminHelperConnected;
+    /// <summary>
+    /// False in the Microsoft Store edition: it never starts anything with administrator rights (no UAC prompt, no allowElevation in the
+    /// package). It only connects to an Agent that was installed separately, so offering "Turn on Admin Repair Mode" there makes no sense.
+    /// </summary>
+    bool CanStartHelper => true;
 
     event Action? Changed;
 
@@ -56,6 +61,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private readonly string _baseDirectory;
     private readonly Func<bool> _isProcessElevated;
     private readonly Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? _customConnector;
+    private readonly bool _canStartHelper;
     private readonly SemaphoreSlim _enableGate = new(1, 1);
     private readonly object _stateLock = new();
 
@@ -71,9 +77,11 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         string? baseDirectory = null,
         Func<bool>? isProcessElevated = null,
         Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? customConnector = null,
-        string? initialPipeName = null)
+        string? initialPipeName = null,
+        bool canStartHelper = true)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _canStartHelper = canStartHelper;
         _log = log;
         _baseDirectory = !string.IsNullOrWhiteSpace(baseDirectory) ? baseDirectory : AppContext.BaseDirectory;
         _isProcessElevated = isProcessElevated ?? DetectProcessElevated;
@@ -111,6 +119,11 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     }
 
     public bool IsProcessElevated => _isProcessElevated();
+
+    public bool CanStartHelper => _canStartHelper;
+
+    /// <summary>What <see cref="EnableAdminModeAsync"/> answers in the Store edition when no Agent service is running.</summary>
+    public const string NoHelperInStoreEdition = "The Remote PC Diagnostics Agent isn't installed on this PC. The Microsoft Store app doesn't use administrator rights on its own.";
 
     public bool IsAdminHelperConnected
     {
@@ -186,6 +199,10 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch { }
             }
+
+            // The Store edition never starts anything elevated: an installed Agent service is the only way to admin work.
+            if (!_canStartHelper && _customConnector is null)
+                return new ElevationResult(false, false, NoHelperInStoreEdition);
 
             var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
             var helperExe = Path.Combine(_baseDirectory, AdminHelperExeName);
