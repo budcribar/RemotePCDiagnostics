@@ -98,7 +98,8 @@ public static class FixAccess
         card.Headline.StartsWith("Needs the Agent", StringComparison.OrdinalIgnoreCase)
         || card.Headline.StartsWith("Skipped: Needs the Agent", StringComparison.OrdinalIgnoreCase)
         || (card.Rows.Count == 0 && (card.EmptyText?.StartsWith("Needs the Agent", StringComparison.OrdinalIgnoreCase) == true
-            || card.EmptyText?.StartsWith("Install the Agent", StringComparison.OrdinalIgnoreCase) == true));
+            || card.EmptyText?.StartsWith("Install the Agent", StringComparison.OrdinalIgnoreCase) == true
+            || card.ErrorText?.Contains(Session.ElevationService.AdminRepairHint, StringComparison.Ordinal) == true));
 
     private static bool IsAgentOnlyRow(AreaRow row) =>
         row.Values.Any(v => v.Equals("Needs the Agent", StringComparison.OrdinalIgnoreCase)

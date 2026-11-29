@@ -280,7 +280,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
     {
         const string Title = "Wake timers";
         string[] cols = ["Set by", "Wakes the PC at", "Why"];
-        if (timers is null) return AreaCard.Failed("timers", Title, "Couldn't read wake timers (this needs administrator rights).");
+        if (timers is null) return AreaCard.Failed("timers", Title, "Couldn't read wake timers. " + RemotePCDiagnostics.Core.Session.ElevationService.AdminRepairHint);
         var byTimer = wakes.Count(w => w.ByTimer);
         var level = byTimer > 0 ? AreaLevel.Warning : timers.Count > 0 ? AreaLevel.Neutral : AreaLevel.Ok;
         var rows = timers.Select(t =>
@@ -308,7 +308,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
     {
         const string Title = "What keeps the PC awake";
         string[] cols = ["Keeps awake", "Requested by", "Why"];
-        if (requests is null) return AreaCard.Failed("blockers", Title, "Couldn't read what keeps the PC awake (this needs administrator rights).");
+        if (requests is null) return AreaCard.Failed("blockers", Title, "Couldn't read what keeps the PC awake. " + RemotePCDiagnostics.Core.Session.ElevationService.AdminRepairHint);
         var blocking = requests.Count(r => r.BlocksSleep);
         var rows = requests.Select(r => new AreaRow(r.BlocksSleep ? AreaLevel.Warning : AreaLevel.Neutral,
             [What(r.Category), $"{SleepWakeParsers.ShortRequester(r.Requester)} ({r.RequesterType.ToLowerInvariant()})", Why(r)])).ToList();

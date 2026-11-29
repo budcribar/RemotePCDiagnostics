@@ -67,6 +67,28 @@ public class NoAgentDegradationTests
     }
 
     [Fact]
+    public void A_card_that_failed_only_for_want_of_administrator_rights_is_omitted_without_an_agent()
+    {
+        var timers = AreaCard.Failed("timers", "Wake timers", "Couldn't read wake timers. " + ElevationService.AdminRepairHint);
+        var other = AreaCard.Failed("other", "Other", "Windows didn't answer.");
+        var report = new AreaReport([timers, other], "s", DiagnosticStatus.Ok);
+        Assert.Same(report, FixAccess.WithoutAgentHints(report, noAgent: false));
+        Assert.Equal("other", Assert.Single(FixAccess.WithoutAgentHints(report, noAgent: true)!.Cards).Id);
+    }
+
+    [Fact]
+    public async Task Sensors_say_nothing_about_administrator_rights_without_an_agent()
+    {
+        var cpu = new SensorReading("AMD Ryzen 7 5700U", HardwareKind.Cpu, "Core (Tctl/Tdie)", SensorKind.Temperature, 53, null, null, "°C");
+        var snap = new SensorSnapshot([cpu], false, "Some readings need administrator rights and may be missing.");
+        var quiet = await new LibreHardwareMonitorModule(new FakeSensorProvider(snap), () => true).RefreshAsync(null);
+        Assert.Null(((SensorReport)quiet.Payload!).Snapshot.Note);
+        Assert.DoesNotContain("administrator", quiet.Message);
+        var withAgent = await new LibreHardwareMonitorModule(new FakeSensorProvider(snap), () => false).RefreshAsync(null);
+        Assert.NotNull(((SensorReport)withAgent.Payload!).Snapshot.Note);
+    }
+
+    [Fact]
     public void Agent_only_cards_and_rows_are_omitted_when_no_agent_is_installed()
     {
         var biosCard = new AreaCard("bios-usb", "USB port BIOS settings", AreaLevel.Neutral, "Needs the Agent",

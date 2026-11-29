@@ -373,7 +373,7 @@ public sealed class WindowsMaintenanceModule(
             : AreaLevel.Neutral;
 
         var headline = restore.AgentRequired
-            ? "Restore points require the Agent"
+            ? "Needs the Agent to read restore points"
             : restore.SystemProtectionEnabled == false
                 ? "System Protection is off"
                 : latest is not null
