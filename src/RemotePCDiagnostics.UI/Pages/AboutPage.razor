@@ -103,9 +103,14 @@
     </section>
 }
 <section class="card about-card" data-testid="about-videos">
-    <h2>Overview videos</h2>
-    <p class="meta">See what the optional RPCD Agent and Relay remote support editions add.</p>
-    <div class="promo-video-grid">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+            <h2 style="margin:0 0 4px">Overview videos</h2>
+            <p class="meta" style="margin:0">See what the optional RPCD Agent and Relay remote support editions add.</p>
+        </div>
+        <a class="btn btn-primary" data-testid="about-upgrade-link" href="@PromoVideos.DefaultLearnMoreUrl" target="_blank" rel="noopener noreferrer">Upgrade on Relay →</a>
+    </div>
+    <div class="promo-video-grid" style="margin-top:var(--space-4)">
         @foreach (var video in PromoVideos.All)
         {
             var v = video;
