@@ -1949,7 +1949,8 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 .ct-live { display: flex; align-items: center; gap: var(--space-7); margin: var(--space-4) 0 0 46px; flex-wrap: wrap; }
 .ct-live-text { flex: 1 1 220px; min-width: 0; }
 .ct-live-headline.is-number { font-family: var(--font-num); }
-.ct-live-headline { font-size: var(--fs-4xl); font-weight: 700; color: var(--text-strong); line-height: 1.25; }
+.ct-live-headline { font-size: var(--fs-4xl); font-weight: 700; color: var(--text-strong); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-live-count-pill { font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 .ct-live-facts, .ct-live .error-text { margin: var(--space-1) 0 0; }
 .ct-live .progress.ct-live-bar { height: 5px; margin: var(--space-4) 0 0; max-width: none; }
 .ct-live .progress.ct-live-bar > div { background: var(--accent); }

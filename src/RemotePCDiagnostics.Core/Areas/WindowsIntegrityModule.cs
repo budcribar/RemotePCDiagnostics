@@ -101,7 +101,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
             if (scan.IsCancellationRequested) return;
             if (!TryAcceptProgressPercent(line, ref lastPercent, ref lastEmitTickMs, out var percent)) return;
             progress.ReportStep((int)Math.Round(percent), 100, "Scanning…");
-            RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, $"Scan {percent:0.#}% complete", started, percent));
+            RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, $"Scan {Math.Round(percent, MidpointRounding.AwayFromZero):0}% complete", started, percent));
         });
     }
 
