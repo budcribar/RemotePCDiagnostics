@@ -268,6 +268,13 @@ public sealed class DiagnosticsService
     /// <summary>Raised when the visible module list changes (a gated module's hardware was found).</summary>
     public event EventHandler? ModulesChanged;
 
+    /// <summary>
+    /// A run has fully ended: its module is no longer in <see cref="RunningModules"/> (<see cref="IsRunning"/> is false). That can be a while
+    /// after its result is stored, because a stress test's cleanup runs after it (deleting the disk speed test's file, freeing the memory
+    /// test's memory), so pages that show "Running" from <see cref="IsAnyStressRunning"/> listen for this as well as for results.
+    /// </summary>
+    public event EventHandler<string>? RunEnded;
+
     /// <summary>Runs each gated module's detection once in the background; never blocks the caller, never throws.</summary>
     private void StartHardwareDetection()
     {
@@ -629,6 +636,7 @@ public sealed class DiagnosticsService
                             _inFlightCleanups.Remove(module.Name);
                             RefreshRunningModulesNoLock();
                         }
+                        try { RunEnded?.Invoke(this, module.Name); } catch (Exception ex) { Log.Warn($"RunEnded handler failed: {ex.Message}"); }
                     }
                     if (err is not null) tcs.SetException(err);
                     else tcs.SetResult(res!);

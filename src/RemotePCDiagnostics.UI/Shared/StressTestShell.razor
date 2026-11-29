@@ -86,7 +86,7 @@ else if (report is not null)
         @if (Explanation is not null)
         {
             <StressCard Id="result" Title="@((report as IStressReport)?.Headline ?? r.Message)" Tone="@StressCard.ToneOf(r.Status)"
-                        Headline="@Explanation(report)" Facts="ResultFacts(report, r)" />
+                        Headline="@Explanation(report)" Prose="true" Facts="ResultFacts(report, r)" />
         }
         @if (ReportCards is not null)
         {

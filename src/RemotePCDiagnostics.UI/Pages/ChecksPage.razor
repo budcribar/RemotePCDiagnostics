@@ -222,6 +222,8 @@
         foreach (var source in Diagnostics.Modules.OfType<ILiveProgressSource>()) { source.LiveProgressChanged += OnLiveProgress; _liveSources.Add(source); }
         if (App.BenchQa is { } qa) qa.Changed += OnScreenChanged;
         if (App.Workflow is { } flow) flow.Changed += OnScreenChanged;
+        // A stress test's result comes before its cleanup ends; the Running banner goes only when the run has fully ended.
+        Diagnostics.RunEnded += OnRunEnded;
         _ = LoadLastRunsAsync();
     }
 
@@ -267,6 +269,8 @@
     private CheckGroup _group => ChecksScreenState.GroupForPath(Nav.ToBaseRelativePath(Nav.Uri));
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) { try { _ = InvokeAsync(StateHasChanged); } catch { } }
 
+    private void OnRunEnded(object? sender, string moduleName) => OnScreenChanged();
+
     private int _renderQueued;
     private void OnScreenChanged()
     {
@@ -302,6 +306,7 @@
         foreach (var source in _liveSources) source.LiveProgressChanged -= OnLiveProgress;
         if (App.BenchQa is { } qa) qa.Changed -= OnScreenChanged;
         if (App.Workflow is { } flow) flow.Changed -= OnScreenChanged;
+        Diagnostics.RunEnded -= OnRunEnded;
         base.Dispose();
     }
 

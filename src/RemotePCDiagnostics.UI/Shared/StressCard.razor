@@ -5,7 +5,7 @@
     <div class="card-head"><span class="dot dot-@Tone"></span><strong>@Title</strong></div>
     @if (Headline is not null)
     {
-        <div class="headline">@Headline</div>
+        <div class="headline @(Prose ? "headline-prose" : "")">@Headline</div>
     }
     @ChildContent
     <CardList Items="Facts" />
@@ -26,6 +26,8 @@
     /// <summary>The dot's color: ok, warning, error, running or neutral.</summary>
     [Parameter] public string Tone { get; set; } = "neutral";
     [Parameter] public string? Headline { get; set; }
+    /// <summary>The headline is a sentence (a result's explanation), not a number: body-sized text instead of the big figure style.</summary>
+    [Parameter] public bool Prose { get; set; }
     [Parameter] public IEnumerable<string?>? Facts { get; set; }
     [Parameter] public string? Note { get; set; }
     /// <summary>Anything else, under the headline (a table).</summary>
