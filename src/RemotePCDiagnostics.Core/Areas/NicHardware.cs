@@ -51,8 +51,10 @@ public interface INicHardwareSource
 /// </summary>
 public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
 {
+    // MSFT_NetAdapter has no MacAddress property (Get-NetAdapter adds that one in PowerShell): naming it made WMI refuse the whole
+    // query (InvalidQuery), so the card never showed. The address in use is the first of NetworkAddresses.
     public const string AdaptersSql =
-        "SELECT Name, InterfaceDescription, PnPDeviceID, NdisPhysicalMedium, InterfaceType, Hidden, Virtual, PermanentAddress, MacAddress, " +
+        "SELECT Name, InterfaceDescription, PnPDeviceID, NdisPhysicalMedium, InterfaceType, Hidden, Virtual, PermanentAddress, NetworkAddresses, " +
         "MediaConnectState, MediaDuplexState, ReceiveLinkSpeed, TransmitLinkSpeed FROM MSFT_NetAdapter WHERE HardwareInterface = TRUE AND Hidden != TRUE AND Virtual != TRUE";
     public const string SpeedDuplexSql =
         "SELECT Name, RegistryValue, DisplayValue, ValidRegistryValues, ValidDisplayValues FROM MSFT_NetAdapterAdvancedPropertySettingData " +
@@ -101,7 +103,7 @@ public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
         };
         return new(
             r.Str("Name"), r.Str("InterfaceDescription"), pnp, medium,
-            r.Str("PermanentAddress"), r.Str("MacAddress"),
+            r.Str("PermanentAddress"), First(r, "NetworkAddresses"),
             r.Long("MediaConnectState") switch { 1 => true, 2 => false, _ => null },
             r.Long("MediaDuplexState") switch { 2 => true, 1 => false, _ => null },
             NetworkAdapter.Positive(r.Long("ReceiveLinkSpeed")), NetworkAdapter.Positive(r.Long("TransmitLinkSpeed")));

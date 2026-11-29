@@ -25,7 +25,7 @@ public sealed class NicHardwareTests
         string permanent = "A0B1C2D3E4F5", long connect = 1, long duplex = 2, long speed = 1_000_000_000, string pnp = @"PCI\VEN_8086&DEV_1A1E&SUBSYS_8B5D103C\3&11583659&0&FE") => new()
     {
         ["Name"] = name, ["InterfaceDescription"] = desc, ["PnPDeviceID"] = pnp, ["NdisPhysicalMedium"] = medium, ["PermanentAddress"] = permanent,
-        ["MacAddress"] = "A0-B1-C2-D3-E4-F5", ["MediaConnectState"] = connect, ["MediaDuplexState"] = duplex, ["ReceiveLinkSpeed"] = speed, ["TransmitLinkSpeed"] = speed,
+        ["NetworkAddresses"] = new[] { "A0B1C2D3E4F5" }, ["MediaConnectState"] = connect, ["MediaDuplexState"] = duplex, ["ReceiveLinkSpeed"] = speed, ["TransmitLinkSpeed"] = speed,
     };
 
     internal static Dictionary<string, object?> Speed(string name = "Ethernet", string value = "0", string display = "Auto Negotiation") => new()

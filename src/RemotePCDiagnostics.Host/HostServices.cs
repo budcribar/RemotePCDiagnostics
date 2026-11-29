@@ -205,6 +205,7 @@ public static class HostServices
             sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>())
         {
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
+            NoAgentInstalled = AgentShopPillState.NoAgent(sp),
         });
         services.AddSingleton(sp => new RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService(
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<ServicesModule>(), sp.GetRequiredService<ServiceActionService>(),

@@ -22,6 +22,9 @@ public sealed class OsqueryNetworkSource(OsqueryRunner runner, SystemCommandRunn
         var q = await runner.RunQueryAsync(Sql, ct).ConfigureAwait(false);
         if (!q.Success) return null;
         var adapters = q.Rows!.Select(NetworkAdapter.FromRow).ToList();
+        // Only in the app (a live command runner): recorded or scripted runs (tests) don't read this PC's network list.
+        if (commands is { IsScripted: false })
+            adapters.AddRange(MissingUpAdapters(adapters, Core.Platform.NetworkInfoReader.ReadUpAdapters()));
         if (adapters.Count == 0 || adapters.Any(a => a.HasCounters)) return adapters;
         if (commands is { IsScripted: true })
         {
@@ -43,6 +46,21 @@ public sealed class OsqueryNetworkSource(OsqueryRunner runner, SystemCommandRunn
         if (commands is not { IsScripted: true }) return Core.Platform.NetworkInfoReader.ReadIpConfig();
         var ipRes = await commands.RunPowerShellAsync(IpConfigScript, ct).ConfigureAwait(false);
         return ipRes is { ExitCode: 0 } ? WifiConfigModule.ParseIpSnapshot(ipRes.StdOut) : null;
+    }
+
+    /// <summary>
+    /// Adapters that are up but that osquery's interface_details doesn't name (it reads Win32_NetworkAdapter): on an HP OmniBook X (arm64)
+    /// the connected Wi-Fi adapter has no connection name or status there, so the check said "Not connected" next to the Wi-Fi signal.
+    /// Windows' own network list names it; it is added as a connected network card, as the Agent's reader does from MSFT_NetAdapter.
+    /// </summary>
+    public static IEnumerable<NetworkAdapter> MissingUpAdapters(IReadOnlyList<NetworkAdapter> known, IReadOnlyList<(string Name, string Description)> up)
+    {
+        var names = known.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return up.Where(u => !names.Contains(u.Name)).Select(u =>
+        {
+            var manufacturer = known.FirstOrDefault(a => a.Description.Equals(u.Description, StringComparison.OrdinalIgnoreCase))?.Manufacturer ?? "";
+            return new NetworkAdapter(u.Name, u.Description, manufacturer, "", "2", true, true, null, null, null, null, null, null, null);
+        }).ToList();
     }
 
     /// <summary>Fills blank counters from Get-NetAdapterStatistics rows (matched on adapter name = connection name).</summary>
