@@ -37,6 +37,23 @@ public class ChecksScreenTests
     }
 
     [Fact]
+    public void A_test_with_nothing_to_test_on_this_PC_is_skipped_not_a_problem()
+    {
+        // The cooling test on a Snapdragon laptop: no CPU temperature or fan speed to read.
+        var report = new RemotePCDiagnostics.Core.Areas.AreaReport([], "Not available on this PC: it reports no CPU temperature or fan speed", DiagnosticStatus.Warning) { NotOnThisPc = true };
+        var cooling = new DiagnosticResult("Cooling", DiagnosticStatus.Warning, report.Summary, DateTimeOffset.Now, report);
+        Assert.True(CheckRows.IsSkipped(cooling));
+        var network = new DiagnosticResult("NetworkTest", DiagnosticStatus.Error, "Unstable connection", DateTimeOffset.Now);
+        Assert.False(CheckRows.IsSkipped(network));
+
+        var summary = DashboardSummary.Build(
+            new[] { cooling, network }.Select(r => new BannerModule(r.ModuleName, r.ModuleName, true, true, r.Status, r.Message, r.Cancelled, CheckRows.IsSkipped(r), CheckRows.IsCouldNotRun(r))),
+            suite: null);
+        Assert.Equal(["NetworkTest"], summary.Problems.Select(p => p.Name));
+        Assert.Equal("1 thing to look at", summary.TitleLead);
+    }
+
+    [Fact]
     public void CouldNotRun_FromAvailabilityPayload() =>
         Assert.Equal(RowKind.CouldNotRun, CheckRows.KindOf(new DiagnosticResult("M", DiagnosticStatus.Error, "no", DateTimeOffset.Now, ModuleAvailability.Unavailable("no"))));
 

@@ -25,6 +25,10 @@ public static class CheckRows
     /// so the Dashboard and the nav badges don't count it as an error or a warning.</summary>
     public static bool IsCouldNotRun(DiagnosticResult r) => KindOf(r) == RowKind.CouldNotRun;
 
+    /// <summary>A check turned off for this PC, or one with nothing to test here ("Not available on this PC", e.g. the cooling test on a
+    /// PC that reports no CPU temperature): shown as Skipped, so the Dashboard and the Checks page banners don't list it as a problem.</summary>
+    public static bool IsSkipped(DiagnosticResult r) => Checks.CheckEnableRules.IsTurnedOff(r) || KindOf(r) == RowKind.Skipped;
+
     private static bool IsCancelled(DiagnosticResult r) => ResultEventLogger.IsCancelled(r) || Cancellation.IsCancelled(r);
 
     /// <summary>The badge words every page shows for a pass, a warning and a failure: Pass, Warning, Fail.</summary>

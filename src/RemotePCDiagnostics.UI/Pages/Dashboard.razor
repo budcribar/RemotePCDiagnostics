@@ -51,7 +51,7 @@
         Diagnostics.Modules.Select(m =>
         {
             var r = Store.Get(m.Name);
-            return new BannerModule(m.Name, m.DisplayName, !m.IncludeInRunAll, m is IStressSuiteModule, r.Status, r.Message, r.Cancelled, CheckEnableRules.IsTurnedOff(r), CheckRows.IsCouldNotRun(r));
+            return new BannerModule(m.Name, m.DisplayName, !m.IncludeInRunAll, m is IStressSuiteModule, r.Status, r.Message, r.Cancelled, CheckRows.IsSkipped(r), CheckRows.IsCouldNotRun(r));
         }),
         Diagnostics.LastStressSuiteProgress,
         // The Stress tests tile counts only what that page lists, not the interactive tests or other on-demand modules.
