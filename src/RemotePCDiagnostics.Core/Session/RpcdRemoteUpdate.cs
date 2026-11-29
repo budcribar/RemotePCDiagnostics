@@ -877,10 +877,8 @@ public static class RpcdGitHubRelease
             if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
                 return new RpcdReleaseFetch(null, "The GitHub release did not list any files.");
 
-            string? x64ExeUrl = null;
-            string? x64ExeName = null;
-            string? arm64ExeUrl = null;
-            string? arm64ExeName = null;
+            var x64Exes = new List<(string Name, string Url)>();
+            var arm64Exes = new List<(string Name, string Url)>();
             var shaByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var x64AgentMsi = new List<(string Name, string Url)>();
             var arm64AgentMsi = new List<(string Name, string Url)>();
@@ -899,16 +897,10 @@ public static class RpcdGitHubRelease
                 }
                 if (name.StartsWith(SetupPrefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (arm64ExeUrl is null && name.EndsWith(SetupArm64Suffix, StringComparison.OrdinalIgnoreCase))
-                    {
-                        arm64ExeName = name;
-                        arm64ExeUrl = url;
-                    }
-                    else if (x64ExeUrl is null && name.EndsWith(SetupSuffix, StringComparison.OrdinalIgnoreCase))
-                    {
-                        x64ExeName = name;
-                        x64ExeUrl = url;
-                    }
+                    if (name.EndsWith(SetupArm64Suffix, StringComparison.OrdinalIgnoreCase))
+                        arm64Exes.Add((name, url));
+                    else if (name.EndsWith(SetupSuffix, StringComparison.OrdinalIgnoreCase))
+                        x64Exes.Add((name, url));
                 }
                 if (name.StartsWith(AgentMsiPrefix, StringComparison.OrdinalIgnoreCase))
                 {
@@ -919,9 +911,9 @@ public static class RpcdGitHubRelease
                 }
             }
 
+            var buildCore = CoreVersion(ParseBuildVersion(notes));
             var preferArm64 = targetArch == Architecture.Arm64;
-            var exeUrl = (preferArm64 && arm64ExeUrl is not null) ? arm64ExeUrl : x64ExeUrl;
-            var exeName = (preferArm64 && arm64ExeUrl is not null) ? arm64ExeName : x64ExeName;
+            var (exeName, exeUrl) = ChooseSetup(preferArm64 && arm64Exes.Count > 0 ? arm64Exes : x64Exes, buildCore);
             var agentMsi = (preferArm64 && arm64AgentMsi.Count > 0) ? arm64AgentMsi : x64AgentMsi;
 
             if (exeUrl is null || exeName is null)
@@ -944,6 +936,37 @@ public static class RpcdGitHubRelease
         {
             return new RpcdReleaseFetch(null, "The GitHub release could not be read.");
         }
+    }
+
+    /// <summary>
+    /// The rolling prerelease keeps every file it was ever given, so after a version bump it lists
+    /// RemotePCDiagnostics-Setup-1.2.0-win-x64.exe before RemotePCDiagnostics-Setup-1.3.0-win-x64.exe.
+    /// Taking the first one reinstalled the old build while the update said the new one.
+    /// The Setup named for the build's version (1.3.0 of 1.3.0-ci.2118.1) wins; otherwise the first one listed.
+    /// </summary>
+    public static (string? Name, string? Url) ChooseSetup(IReadOnlyList<(string Name, string Url)> candidates, string? buildCore)
+    {
+        if (candidates.Count == 0)
+            return (null, null);
+        if (buildCore is not null)
+        {
+            foreach (var item in candidates)
+            {
+                if (string.Equals(FilenameVersion(item.Name), buildCore, StringComparison.OrdinalIgnoreCase))
+                    return item;
+            }
+        }
+        return candidates[0];
+    }
+
+    /// <summary>1.3.0 of 1.3.0-ci.2118.1 (the part a release's file names carry). Null for null.</summary>
+    private static string? CoreVersion(string? version)
+    {
+        var normalized = AppVersionComparer.Normalize(version);
+        if (normalized is null)
+            return null;
+        var dash = normalized.IndexOf('-');
+        return dash > 0 ? normalized[..dash] : normalized;
     }
 
     private static bool Matches(RpcdReleaseChoice choice, string requested) =>
