@@ -89,10 +89,13 @@ public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
     /// interface that reports no address while idle. That is normal, not a blank EEPROM; the card's own address is judged on its main interface.
     /// </summary>
     public static IReadOnlyList<NicAdapter> WithoutAddresslessSiblings(IReadOnlyList<NicAdapter> adapters) =>
-        adapters.Where(a => NicAddress.Check(a.PermanentAddress) != MacProblem.Missing
+        adapters.Where(a => HasAddress(a)
             || !adapters.Any(o => !ReferenceEquals(o, a) && o.PnpDeviceId.Length > 0
-                && string.Equals(o.PnpDeviceId, a.PnpDeviceId, StringComparison.OrdinalIgnoreCase)
-                && NicAddress.Check(o.PermanentAddress) != MacProblem.Missing)).ToList();
+                && string.Equals(o.PnpDeviceId, a.PnpDeviceId, StringComparison.OrdinalIgnoreCase) && HasAddress(o))).ToList();
+
+    // The card judges the burned-in address, or the one in use when Windows gives no burned-in one.
+    private static bool HasAddress(NicAdapter a) =>
+        NicAddress.Check(a.PermanentAddress.Length > 0 ? a.PermanentAddress : a.CurrentAddress) != MacProblem.Missing;
 
     private static bool IsPhysicalRow(WmiRow r) => r.Bool("Hidden") != true && r.Bool("Virtual") != true;
 

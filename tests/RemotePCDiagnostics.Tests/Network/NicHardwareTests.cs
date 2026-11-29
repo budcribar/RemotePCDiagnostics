@@ -112,17 +112,18 @@ public sealed class NicHardwareTests
     {
         // OmniBook (Qualcomm FastConnect 7800): three interfaces of one PCI device; "Wi-Fi 2" shows no address while idle.
         const string pnp = @"PCI\VEN_17CB&DEV_1107&SUBSYS_E107105B&REV_01\4&1c17455d&0&0000";
+        static Dictionary<string, object?> NoAddress(Dictionary<string, object?> nic) { nic["NetworkAddresses"] = Array.Empty<string>(); return nic; }
         var c = await CardAsync(Wmi(adapters:
         [
             Nic("Wi-Fi", "Qualcomm FastConnect 7800 Wi-Fi 7 High Band Simultaneous (HBS) Network Adapter", 9, "58CDC97F9B13", pnp: pnp),
-            Nic("Wi-Fi 2", "Qualcomm FastConnect 7800 Wi-Fi 7 High Band Simultaneous (HBS) Network Adapter #2", 9, "", connect: 0, pnp: pnp),
+            NoAddress(Nic("Wi-Fi 2", "Qualcomm FastConnect 7800 Wi-Fi 7 High Band Simultaneous (HBS) Network Adapter #2", 9, "", connect: 0, pnp: pnp)),
             Nic("Wi-Fi 5", "Qualcomm FastConnect 7800 Wi-Fi 7 High Band Simultaneous (HBS) Network Adapter #3", 9, "7ACDC97F9B13", connect: 2, pnp: pnp),
         ], devices: [Device(pnp, "Qualcomm FastConnect 7800")], resources: [Irq(16, pnp)]));
         Assert.DoesNotContain("Wi-Fi 2", c.Headline);
         Assert.NotEqual(AreaLevel.Error, c.Level);
 
         // A card whose only interface has no address is still a blank card.
-        var alone = await CardAsync(Wmi(adapters: [Nic(permanent: "")]));
+        var alone = await CardAsync(Wmi(adapters: [NoAddress(Nic(permanent: ""))]));
         Assert.Equal(AreaLevel.Error, alone.Level);
     }
 
