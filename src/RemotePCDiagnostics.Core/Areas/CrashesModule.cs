@@ -111,9 +111,11 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         var combinedCards = bsodReport.Cards.Append(graphics).Concat(appSection.Cards).ToList();
         var graphicsStatus = graphics.ErrorText is not null ? DiagnosticStatus.Warning : AreaReport.Worst([graphics.Level]);
         var combinedStatus = (DiagnosticStatus)Math.Max(Math.Max((int)bsodReport.Status, (int)appSection.Status), (int)graphicsStatus);
-        var combinedSummary = graphics.EventCount > 0
-            ? $"{bsodReport.Summary} · {graphics.Headline} · {appSection.Summary}"
-            : $"{bsodReport.Summary} · {appSection.Summary}";
+        var combinedSummary = CombinedSummary([
+            (bsodReport.Status, bsodReport.Summary, bsodReport.Summary == BsodHistoryModule.NoneSummary),
+            (graphicsStatus, graphics.Headline, graphics.EventCount == 0),
+            (appSection.Status, appSection.Summary, appSection.Summary == NoAppCrashesSummary),
+        ]);
         return new(combinedCards, combinedSummary, combinedStatus,
             ReviewedCards: (bsodReport.ReviewedCards ?? []).Append(reviewedGraphics).Concat(appSection.ReviewedCards ?? []).ToList());
     }
@@ -523,11 +525,23 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                 EvidenceOccurrences: g.Select(i => i.Evidence ?? i.Hang).OfType<HangOccurrence>().ToList())).ToList(),
             PreserveRowOrder: true);
 
+    public static readonly string NoAppCrashesSummary = $"No app crashes in the last {Days} days";
+
+    /// <summary>
+    /// The combined check's summary: the sections with something to report, in card order ("1 unexpected restart… · Chrome crashed 3 times…"),
+    /// never an all-clear next to a finding ("No blue screens… · 3 crashes"). With nothing anywhere, one all-clear line.
+    /// </summary>
+    public static string CombinedSummary(IReadOnlyList<(DiagnosticStatus Status, string Summary, bool Clean)> sections)
+    {
+        var findings = sections.Where(x => !x.Clean).Select(x => x.Summary).ToList();
+        return findings.Count == 0 ? $"No crashes, blue screens or unexpected restarts in the last {Days} days" : string.Join(" · ", findings);
+    }
+
     private static string BuildReportSummary(
         int totalCount, int recentCount, int older, int crashCount, int hangCount,
         IGrouping<string, Incident>? repeatApp, IGrouping<string, Incident>? top)
     {
-        if (totalCount == 0) return $"No app crashes in the last {Days} days";
+        if (totalCount == 0) return NoAppCrashesSummary;
         if (recentCount == 0) return $"No crashes in the last {RecentDays} days ({older} older)";
         if (repeatApp is not null) return $"{repeatApp.Key} crashed {repeatApp.Count()} times in the last {RecentDays} days";
         return $"{AreaModuleBase.Plural(crashCount, "crash", "crashes")}, {AreaModuleBase.Plural(hangCount, "freeze")} in the last {Days} days · most: {top!.Key}";

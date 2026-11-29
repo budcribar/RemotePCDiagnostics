@@ -324,10 +324,13 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
     private static string LatestMeta(IReadOnlyList<WinEvent> list) =>
         list.FirstOrDefault() is { } e ? $"Latest: {WindowsEventLog.FormatTime(e.Time)}" : $"In the last {Days} days";
 
+    /// <summary>The summary when the System log has no blue screen, unexpected restart or WHEA error in the window.</summary>
+    public static readonly string NoneSummary = $"No blue screens or unexpected restarts in the last {Days} days";
+
     private static string BuildSummary(int bsodCount, int powerCount, int incidentCount, int wheaCount, int uncorrectedWhea, int recentBsods, int recentPower, int recentWhea)
     {
         if (bsodCount == 0 && powerCount == 0 && wheaCount == 0)
-            return $"No blue screens or unexpected restarts in the last {Days} days";
+            return NoneSummary;
 
         var parts = new List<string>();
         if (bsodCount > 0) parts.Add(Plural(bsodCount, "blue screen"));
