@@ -16,18 +16,22 @@
         @if (FilterSection is null or "keyboard")
         {
             <div class="phys-qa-pane" data-testid="interactive-keyboard-pane">
-            <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                <strong>Keyboard matrix &amp; rollover (NKRO)</strong>
-                <span class="chip chip-@kbChip" data-testid="keyboard-status-chip">@kbLabel</span>
-                <button type="button"
-                        class="btn-small @(_capturingKeys ? "btn-primary" : "")"
-                        data-testid="keyboard-capture-toggle"
-                        disabled="@Blocked"
-                        title="@(IsRemoteDisplay ? HandOffHint : null)"
-                        @onclick="ToggleKeyCapture">
-                    @(_capturingKeys ? "Capturing keys (click to release)" : "Capture keys")
-                </button>
-            </div>
+            <InteractiveTestHeader IconName="keyboard"
+                                   Title="Keyboard matrix & rollover (NKRO)"
+                                   StatusText="@kbLabel"
+                                   StatusChip="@kbChip"
+                                   StatusTestId="keyboard-status-chip"
+                                   Running="@_capturingKeys"
+                                   HasResult="@(snap.KeyboardOutcome != PhysicalCheckOutcome.NotRun)"
+                                   StartTestId="keyboard-capture-toggle"
+                                   StartDisabled="@Blocked"
+                                   StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
+                                   StartLabel="Start"
+                                   OnStart="ToggleKeyCapture"
+                                   StopTestId="keyboard-capture-toggle"
+                                   StopDisabled="@Blocked"
+                                   StopLabel="Stop"
+                                   OnStop="ToggleKeyCapture" />
 
             <label class="kb-layout-picker">
                 Keyboard layout
@@ -57,7 +61,7 @@
                     }
                     else
                     {
-                        <span>Click here or press <strong>Capture keys</strong> to test laptop keys and simultaneous rollover without scrolling the page.</span>
+                        <span>Click here or press <strong>Start</strong> to test laptop keys and simultaneous rollover without scrolling the page.</span>
                     }
                 </div>
 
@@ -118,16 +122,18 @@
         <div class="phys-qa-pane" data-testid="interactive-display-pane"
              @ontouchstart="OnTouchEvent"
              @ontouchmove="OnTouchEvent">
-            <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                <strong>Display dead-pixel &amp; touch check</strong>
-                <span class="chip chip-@dispChip" data-testid="display-status-chip">@dispLabel</span>
-            </div>
-
-            <p class="meta" style="margin-top: 0">
-                Inspect pure black, white, RGB subpixels, and 50% gray uniformity full-screen for stuck/dead pixels, pressure spots, or backlight bleed,
-                then type the three numbers drawn only in red, only in green and only in blue: a number that can't be seen fails that color channel.
-                The test runs on every connected screen in turn. Touchscreens record multi-finger contact count automatically.
-            </p>
+            <InteractiveTestHeader IconName="eye"
+                                   Title="Display dead-pixel & touch check"
+                                   Description="Inspect pure black, white, RGB subpixels, and 50% gray uniformity full-screen for stuck/dead pixels, pressure spots, or backlight bleed, then type the three numbers drawn only in red, only in green and only in blue: a number that can't be seen fails that color channel. The test runs on every connected screen in turn. Touchscreens record multi-finger contact count automatically."
+                                   StatusText="@dispLabel"
+                                   StatusChip="@dispChip"
+                                   StatusTestId="display-status-chip"
+                                   Running="@_displayOverlayOpen"
+                                   HasResult="@(snap.DisplayOutcome != PhysicalCheckOutcome.NotRun)"
+                                   StartTestId="display-test-launch"
+                                   StartDisabled="@Blocked"
+                                   StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
+                                   OnStart="() => LaunchDisplayOverlay(null)" />
 
             <div class="display-swatches" aria-hidden="true">
                 @for (var i = 0; i < Patterns.Length; i++)
@@ -194,16 +200,6 @@
                         <span class="meta">@snap.BlankScreenReason</span>
                     }
                 }
-            </div>
-
-            <div style="margin-bottom: var(--space-4)">
-                <button type="button" class="btn btn-outline" style="width:auto"
-                        data-testid="display-test-launch"
-                        disabled="@Blocked"
-                        title="@(IsRemoteDisplay ? HandOffHint : null)"
-                        @onclick="() => LaunchDisplayOverlay(null)">
-                    <Icon Name="eye" Size="14" /> Launch full-screen color check@(ScreensForTest.Count > 1 ? $" on all {ScreensForTest.Count} screens" : "")
-                </button>
             </div>
 
             <label class="phys-qa-note">

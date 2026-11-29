@@ -554,7 +554,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public void ChecksPage_StressModeSelector_RunningState_TuckedList_AndCancel()
+    public async Task ChecksPage_StressModeSelector_RunningState_TuckedList_AndCancel()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stressMod = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", async (_, ct) =>
@@ -575,17 +575,17 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.Contains("~1 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
         });
 
-        cut.Find("[data-testid='checks-mode-extended']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-mode-extended']").Click());
         Assert.Equal(StressSuiteMode.Extended, screen.Mode);
         Assert.Equal("true", cut.Find("[data-testid='checks-mode-extended']").GetAttribute("aria-pressed"));
         Assert.Contains("~5 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
 
-        cut.Find("[data-testid='checks-mode-quick']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-mode-quick']").Click());
         Assert.Equal(StressSuiteMode.Short, screen.Mode);
         Assert.Contains("~1 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
 
         // Start stress suite -> list tucks, banner shows Cancel button with same testid.
-        cut.Find("[data-testid='checks-run-stress']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-stress']").Click());
         cut.WaitForAssertion(() =>
         {
             Assert.True(started.Task.IsCompleted);
@@ -901,5 +901,122 @@ public class ChecksAndHistoryPageTests : BunitContext
         store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "fine", DateTimeOffset.Now));
         journal.Add(ChangeRecord.New(ChangeKind.Transparency, "Transparency", "1", "Transparency off", "Local user"));
         Assert.Equal(readsAfterLoad, history.ReadCalls);
+    }
+
+    [Fact]
+    public async Task ChecksPage_UncheckingSelectedStressTest_LeavesDetailPaneBlank()
+    {
+        var stressMod = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", (_, _) => Task.FromResult(FakeModule.Ok(ModuleSlugs.CpuStress)));
+        RegisterChecksServices([stressMod]);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+
+        // Initially CpuStress detail card is shown.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-testid='checks-detail']").Children));
+
+        // Unchecking the currently-shown stress test leaves the right detail pane blank.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cpustress'] [role='checkbox']").Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.Find("[data-testid='checks-detail']").Children));
+
+        // Clicking the row directly opens its detail pane on demand.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cpustress']").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find("[data-testid='checks-detail']").Children));
+    }
+
+    [Fact]
+    public async Task InteractiveTestsPage_UncheckClearsDetailPane_And_UsesSharedHeaderTemplate()
+    {
+        RegisterChecksServices([]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive");
+        var cut = Render<InteractiveTestsPage>();
+
+        // Initially keyboard pane is shown with shared InteractiveTestHeader (auto-captures -> Stop, clicking toggles to Start).
+        var toggleBtn = cut.Find("[data-testid='keyboard-capture-toggle']");
+        Assert.Equal("Stop", toggleBtn.TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='keyboard-capture-toggle']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("Start", cut.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim()));
+
+        // Unchecking the currently-shown test clears the right detail pane.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-check-keyboard']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='interactive-detail-empty']"));
+            Assert.Empty(cut.FindAll("[data-testid='interactive-keyboard-pane']"));
+        });
+
+        // Clicking another row opens it on demand with the same shared header template.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-row-charger']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='interactive-charger-pane']"));
+            Assert.Equal("Start", cut.Find("[data-testid='charger-start-btn']").TextContent.Trim());
+        });
+
+        // Since keyboard was unchecked (13/14 selected), first click selects all, second click selects none and clears the detail pane.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='interactive-detail-empty']")));
+
+        // Re-selecting all and starting Run selected tucks the left list with a Show tests toggle.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-run-selected']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("tucked", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state"));
+            Assert.NotNull(cut.Find("[data-testid='interactive-list-toggle']"));
+        });
+
+        // Clicking Show tests untucks the list while still running.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-list-toggle']").Click());
+        cut.WaitForAssertion(() =>
+            Assert.Equal("open", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state")));
+    }
+
+    [Fact]
+    public void InteractiveTestHeader_RendersUniformStartCancelAndRunAgainStates()
+    {
+        var started = false;
+        var stopped = false;
+
+        var cut = Render<RemotePCDiagnostics.UI.Shared.InteractiveTestHeader>(p => p
+            .Add(x => x.IconName, "cam")
+            .Add(x => x.Title, "Webcam test")
+            .Add(x => x.StatusText, "Not run")
+            .Add(x => x.StatusChip, "na")
+            .Add(x => x.StatusTestId, "webcam-status-chip")
+            .Add(x => x.StartTestId, "webcam-start-btn")
+            .Add(x => x.StopTestId, "webcam-cancel-btn")
+            .Add(x => x.OnStart, () => started = true)
+            .Add(x => x.OnStop, () => stopped = true));
+
+        Assert.Equal("Start", cut.Find("[data-testid='webcam-start-btn']").TextContent.Trim());
+        cut.Find("[data-testid='webcam-start-btn']").Click();
+        Assert.True(started);
+
+        cut.Render(p => p
+            .Add(x => x.IconName, "cam")
+            .Add(x => x.Title, "Webcam test")
+            .Add(x => x.Running, true)
+            .Add(x => x.StartTestId, "webcam-start-btn")
+            .Add(x => x.StopTestId, "webcam-cancel-btn")
+            .Add(x => x.OnStart, () => started = true)
+            .Add(x => x.OnStop, () => stopped = true));
+
+        Assert.Equal("Cancel", cut.Find("[data-testid='webcam-cancel-btn']").TextContent.Trim());
+        cut.Find("[data-testid='webcam-cancel-btn']").Click();
+        Assert.True(stopped);
+
+        cut.Render(p => p
+            .Add(x => x.IconName, "cam")
+            .Add(x => x.Title, "Webcam test")
+            .Add(x => x.Running, false)
+            .Add(x => x.HasResult, true)
+            .Add(x => x.StartTestId, "webcam-start-btn")
+            .Add(x => x.StopTestId, "webcam-cancel-btn")
+            .Add(x => x.OnStart, () => started = true)
+            .Add(x => x.OnStop, () => stopped = true));
+
+        Assert.Equal("Run again", cut.Find("[data-testid='webcam-start-btn']").TextContent.Trim());
     }
 }

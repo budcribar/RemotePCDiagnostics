@@ -109,9 +109,9 @@ public class InteractiveTestsTests
 
         const string expectedTooltip = "Interactive tests must run locally on the physical machine";
         Assert.Contains(expectedTooltip, content);
-        Assert.Contains("data-testid=\"keyboard-capture-toggle\"", content);
-        Assert.Contains("data-testid=\"display-test-launch\"", content);
-        Assert.Contains("disabled=\"@Blocked\"", content);
+        Assert.Contains("StartTestId=\"keyboard-capture-toggle\"", content);
+        Assert.Contains("StartTestId=\"display-test-launch\"", content);
+        Assert.Contains("StartDisabled=\"@Blocked\"", content);
         Assert.Contains("ReadyToStartAsync", content);
 
         // Overlay timing enforcement: mousemove must not prematurely show HUD

@@ -8,28 +8,21 @@
 }
 
 <div class="phys-qa-pane" data-testid="interactive-devicesensors-pane">
-    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-        <strong>Sensors (tilt, light &amp; presence)</strong>
-        <span class="chip chip-@Chip(snap.Verdict)" data-testid="devicesensors-status-chip">@Label(snap.Verdict)</span>
-        @if (running)
-        {
-            <button type="button" class="btn-small" data-testid="devicesensors-stop" @onclick="Service.Cancel">Stop</button>
-        }
-        else
-        {
-            <button type="button" class="btn-small btn-primary" data-testid="devicesensors-start"
-                    disabled="@(Blocked || _starting)"
-                    title="@(IsRemoteDisplay ? HandOffHint : null)"
-                    @onclick="StartAsync">
-                @(snap.Verdict == SensorTestVerdict.NotRun ? "Start test" : "Run again")
-            </button>
-        }
-    </div>
-
-    <p class="meta" style="margin-top: 0">
-        Checks the accelerometer (auto-rotate), the light sensor (auto-brightness) and the presence sensor (wake on approach) by hand. Someone
-        has to be at the PC: tilt it, cover the light sensor, and lean away from the screen. Nothing on the PC is changed.
-    </p>
+    <InteractiveTestHeader IconName="sensor"
+                           Title="Sensors (tilt, light &amp; presence)"
+                           Description="Checks the accelerometer (auto-rotate), the light sensor (auto-brightness) and the presence sensor (wake on approach) by hand. Someone has to be at the PC: tilt it, cover the light sensor, and lean away from the screen. Nothing on the PC is changed."
+                           StatusText="@Label(snap.Verdict)"
+                           StatusChip="@Chip(snap.Verdict)"
+                           StatusTestId="devicesensors-status-chip"
+                           Running="@running"
+                           HasResult="@(snap.Verdict != SensorTestVerdict.NotRun)"
+                           StartTestId="devicesensors-start"
+                           StartDisabled="@(Blocked || _starting)"
+                           StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
+                           OnStart="StartAsync"
+                           StopTestId="devicesensors-stop"
+                           StopLabel="Stop"
+                           OnStop="Service.Cancel" />
 
     @if (snap.ReadError is { } readError)
     {

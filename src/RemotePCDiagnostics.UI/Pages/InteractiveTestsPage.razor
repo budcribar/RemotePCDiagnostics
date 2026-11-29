@@ -75,6 +75,9 @@
     var ptrSnap = ActivePointerTest.Current;
     var senSnap = ActiveSensorTest.Current;
     var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || usbRunning || adRunning || dvRunning;
+    if (anyRunning && !_wasRunning) { _wasRunning = true; _listTucked = true; }
+    else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; }
+    var tucked = anyRunning && _listTucked;
 
     var allSelected = _selected.Count == AllTestIds.Length;
     var mixedSelected = _selected.Count > 0 && _selected.Count < AllTestIds.Length;
@@ -123,8 +126,19 @@
         </div>
     </section>
 
-    <div class="ct-workspace" data-testid="interactive-workspace">
+    <div class="ct-workspace @(anyRunning ? "is-running" : "") @(tucked ? "is-tucked" : "")" data-testid="interactive-workspace" data-list-state="@(tucked ? "tucked" : "open")">
         <section class="ct-list" aria-label="Interactive tests">
+            @if (anyRunning)
+            {
+                <button type="button" class="ct-list-toggle" data-testid="interactive-list-toggle"
+                        aria-expanded="@(!tucked ? "true" : "false")"
+                        title="@(tucked ? "Show the list of tests" : "Hide the list of tests to make room")"
+                        @onclick="() => _listTucked = !_listTucked">
+                    <span class="ct-list-toggle-icon" aria-hidden="true">@(tucked ? "›" : "‹")</span>
+                    <span class="ct-list-toggle-text">@(tucked ? "Show tests" : "Hide tests")</span>
+                </button>
+            }
+            <div class="ct-list-body" inert="@tucked">
             <div class="card ct-group" data-testid="interactive-group">
                 <div class="ct-group-head">
                     <button class="ct-check" role="checkbox" aria-checked="@(mixedSelected ? "mixed" : allSelected ? "true" : "false")"
@@ -548,6 +562,7 @@
                     </div>
                 </div>
             </div>
+            </div>
         </section>
 
         <div class="ct-splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0" data-testid="interactive-splitter">
@@ -602,29 +617,20 @@
             else if (_selectedTestId == "webcam")
             {
                 <div class="phys-qa-pane" data-testid="interactive-webcam-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Webcam test</strong>
-                        <span class="chip chip-@camChip" data-testid="webcam-status-chip">@camLabel</span>
-                        @if (camRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="webcam-cancel-btn" @onclick="CancelWebcam">Cancel</button>
-                        }
-                        else
-                        {
-                            <button type="button"
-                                    class="btn-small btn-primary"
-                                    data-testid="webcam-start-btn"
-                                    disabled="@(Diagnostics.IsStressSuiteRunning)"
-                                    title="@(_isRemoteDisplay ? HandOffTitle : null)"
-                                    @onclick="StartWebcamAsync">
-                                @(camResult.Status == DiagnosticStatus.NotRun ? "Start test" : "Run again")
-                            </button>
-                        }
-                    </div>
-
-                    <p class="meta" style="margin-top: 0">
-                        Opens the camera to inspect live video feed, capture resolution, frame rate, stalls, and brightness. A live preview window opens on the PC screen.
-                    </p>
+                    <InteractiveTestHeader IconName="cam"
+                                           Title="Webcam test"
+                                           Description="Opens the camera to inspect live video feed, capture resolution, frame rate, stalls, and brightness. A live preview window opens on the PC screen."
+                                           StatusText="@camLabel"
+                                           StatusChip="@camChip"
+                                           StatusTestId="webcam-status-chip"
+                                           Running="@camRunning"
+                                           HasResult="@(camResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="webcam-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartWebcamAsync"
+                                           StopTestId="webcam-cancel-btn"
+                                           OnStop="CancelWebcam" />
 
                     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
                         <label class="meta">Camera
@@ -708,29 +714,20 @@
             else if (_selectedTestId == "speakertomic")
             {
                 <div class="phys-qa-pane" data-testid="interactive-speakertomic-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Speaker to mic loopback test</strong>
-                        <span class="chip chip-@s2mChip" data-testid="speakertomic-status-chip">@s2mLabel</span>
-                        @if (s2mRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="speakertomic-cancel-btn" @onclick="CancelSpeakerToMic">Cancel</button>
-                        }
-                        else
-                        {
-                            <button type="button"
-                                    class="btn-small btn-primary"
-                                    data-testid="speakertomic-start-btn"
-                                    disabled="@(Diagnostics.IsStressSuiteRunning)"
-                                    title="@(_isRemoteDisplay ? HandOffTitle : null)"
-                                    @onclick="StartSpeakerToMicAsync">
-                                @(s2mResult.Status == DiagnosticStatus.NotRun ? "Start test" : "Run again")
-                            </button>
-                        }
-                    </div>
-
-                    <p class="meta" style="margin-top: 0">
-                        Plays a short 1 kHz tone through the speakers while the microphone listens to verify speaker output and microphone capture automatically.
-                    </p>
+                    <InteractiveTestHeader IconName="sound"
+                                           Title="Speaker to mic loopback test"
+                                           Description="Plays a short 1 kHz tone through the speakers while the microphone listens to verify speaker output and microphone capture automatically."
+                                           StatusText="@s2mLabel"
+                                           StatusChip="@s2mChip"
+                                           StatusTestId="speakertomic-status-chip"
+                                           Running="@s2mRunning"
+                                           HasResult="@(s2mResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="speakertomic-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartSpeakerToMicAsync"
+                                           StopTestId="speakertomic-cancel-btn"
+                                           OnStop="CancelSpeakerToMic" />
 
                     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
                         <label class="meta">Speaker
@@ -800,29 +797,20 @@
             else if (_selectedTestId == "mictospeaker")
             {
                 <div class="phys-qa-pane" data-testid="interactive-mictospeaker-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Mic to speaker live monitor</strong>
-                        <span class="chip chip-@m2sChip" data-testid="mictospeaker-status-chip">@m2sLabel</span>
-                        @if (m2sRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="mictospeaker-cancel-btn" @onclick="CancelMicToSpeaker">Cancel</button>
-                        }
-                        else
-                        {
-                            <button type="button"
-                                    class="btn-small btn-primary"
-                                    data-testid="mictospeaker-start-btn"
-                                    disabled="@(Diagnostics.IsStressSuiteRunning)"
-                                    title="@(_isRemoteDisplay ? HandOffTitle : null)"
-                                    @onclick="StartMicToSpeakerAsync">
-                                @(m2sResult.Status == DiagnosticStatus.NotRun ? "Start monitor" : "Run again")
-                            </button>
-                        }
-                    </div>
-
-                    <p class="meta" style="margin-top: 0">
-                        Plays the microphone through the speakers so someone at the PC can speak and hear themselves live (or recorded in half-duplex). Capped volume and automatic feedback brake.
-                    </p>
+                    <InteractiveTestHeader IconName="sound"
+                                           Title="Mic to speaker live monitor"
+                                           Description="Plays the microphone through the speakers so someone at the PC can speak and hear themselves live (or recorded in half-duplex). Capped volume and automatic feedback brake."
+                                           StatusText="@m2sLabel"
+                                           StatusChip="@m2sChip"
+                                           StatusTestId="mictospeaker-status-chip"
+                                           Running="@m2sRunning"
+                                           HasResult="@(m2sResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="mictospeaker-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartMicToSpeakerAsync"
+                                           StopTestId="mictospeaker-cancel-btn"
+                                           OnStop="CancelMicToSpeaker" />
 
                     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
                         <label class="meta">Speaker
@@ -910,34 +898,32 @@
             {
                 var scLeftDone = scRunning && (scResult.Message ?? "").Contains("right", StringComparison.OrdinalIgnoreCase);
                 <div class="phys-qa-pane" data-testid="interactive-soundcheck-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Sound check (left and right)</strong>
-                        <span class="chip chip-@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "run" : OutcomeChip(scResult.Status))" data-testid="soundcheck-status-chip">
-                            @(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "Waiting for answer" : OutcomeLabel(scResult.Status))
-                        </span>
-                        @if (scRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="soundcheck-cancel-btn" @onclick="CancelSoundCheck">Cancel</button>
-                        }
-                    </div>
-                    <p class="meta" style="margin-top: 0">Plays a short chime on the left speaker, then the right. Say what you heard. Mute and volume are left as they are.</p>
+                    <InteractiveTestHeader IconName="sound"
+                                           Title="Sound check (left and right)"
+                                           Description="Plays a short chime on the left speaker, then the right. Say what you heard. Mute and volume are left as they are."
+                                           StatusText="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "Waiting for answer" : OutcomeLabel(scResult.Status))"
+                                           StatusChip="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "run" : OutcomeChip(scResult.Status))"
+                                           StatusTestId="soundcheck-status-chip"
+                                           Running="@scRunning"
+                                           HasResult="@(scResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="soundcheck-play-btn"
+                                           StartDisabled="@Diagnostics.IsStressSuiteRunning"
+                                           OnStart="StartSoundCheckAsync"
+                                           StopTestId="soundcheck-cancel-btn"
+                                           OnStop="CancelSoundCheck" />
                     <div class="toolbar">
                         <label class="meta">Speaker
                             <select data-testid="soundcheck-output-select" disabled="@scRunning" @onchange="OnAudioOutputChange">
                                 @DeviceOptions(_outputs, _selectedOutputId)
                             </select>
                         </label>
-                        <button type="button" class="btn-small btn-primary" data-testid="soundcheck-play-btn"
-                                disabled="@(scRunning || Diagnostics.IsStressSuiteRunning)" @onclick="StartSoundCheckAsync">
-                            ▶ @(scResult.Status == DiagnosticStatus.NotRun ? "Play test sound" : "Play again")
-                        </button>
                     </div>
                     <div class="sc-lr" data-testid="soundcheck-sides">
                         <div class="sc-side @(scRunning && !scLeftDone ? "on" : "")" data-testid="soundcheck-side-left">Left<b>@(scRunning ? scLeftDone ? "✓ played" : "♪ playing…" : scRep?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyLeft ? "Heard" : scRep?.Answer is not null ? "Not heard" : "")</b></div>
                         <div class="sc-side @(scLeftDone ? "on" : "")" data-testid="soundcheck-side-right">Right<b>@(scLeftDone ? "♪ playing…" : scRep?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyRight ? "Heard" : scRep?.Answer is not null ? "Not heard" : "")</b></div>
                     </div>
                     @if (!scRunning && scRep?.Notice is { } scNotice) { <p class="notice" data-testid="soundcheck-notice">@scNotice</p> }
-                    <p data-testid="soundcheck-status" class="status-line"><span class="@DotClass(scResult.Status)"></span><span>@(scRunning ? "Playing the test sound…" : scResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Play test sound to begin." : scResult.Message)</span></p>
+                    <p data-testid="soundcheck-status" class="status-line"><span class="@DotClass(scResult.Status)"></span><span>@(scRunning ? "Playing the test sound…" : scResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : scResult.Message)</span></p>
                     @if (!scRunning && scRep is not null)
                     {
                         <strong class="sc-q">What did you hear?</strong>
@@ -1045,32 +1031,27 @@
             {
                 var chNaPane = chRep?.RunEnd == RunEnd.CouldNotRun;
                 <div class="phys-qa-pane" data-testid="interactive-charger-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Charger replug</strong>
-                        <span class="chip chip-@(chNaPane ? "na" : OutcomeChip(chResult.Status))" data-testid="charger-status-chip">@(chNaPane ? "Not applicable" : OutcomeLabel(chResult.Status))</span>
-                        @if (chRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="charger-cancel-btn" @onclick="CancelCharger">Cancel</button>
-                        }
-                    </div>
-                    <p class="meta" style="margin-top: 0">
-                        With the charger plugged in, press Start. Unplug the charger when asked, then plug it back in. Windows must see each change
-                        within @ChargerReplug.StepWindow.TotalSeconds.ToString("0") seconds, and the battery must start charging. Nothing on the PC is changed.
-                    </p>
-                    <div class="toolbar">
-                        <button type="button" class="btn-small btn-primary" data-testid="charger-start-btn"
-                                disabled="@(chRunning || Diagnostics.IsStressSuiteRunning)"
-                                title="@(_isRemoteDisplay ? HandOffTitle : null)" @onclick="StartChargerAsync">
-                            ▶ @(chResult.Status == DiagnosticStatus.NotRun ? "Start replug test" : "Run again")
-                        </button>
-                    </div>
+                    <InteractiveTestHeader IconName="battery"
+                                           Title="Charger replug"
+                                           Description="@($"With the charger plugged in, press Start. Unplug the charger when asked, then plug it back in. Windows must see each change within {ChargerReplug.StepWindow.TotalSeconds:0} seconds, and the battery must start charging. Nothing on the PC is changed.")"
+                                           StatusText="@(chNaPane ? "Not applicable" : OutcomeLabel(chResult.Status))"
+                                           StatusChip="@(chNaPane ? "na" : OutcomeChip(chResult.Status))"
+                                           StatusTestId="charger-status-chip"
+                                           Running="@chRunning"
+                                           HasResult="@(chResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="charger-start-btn"
+                                           StartDisabled="@Diagnostics.IsStressSuiteRunning"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartChargerAsync"
+                                           StopTestId="charger-cancel-btn"
+                                           OnStop="CancelCharger" />
                     @if (chRunning)
                     {
                         <p class="notice" data-testid="charger-step" aria-live="assertive"><b>@chResult.Message</b></p>
                     }
                     else
                     {
-                        <p data-testid="charger-status" class="status-line"><span class="@(chNaPane ? "dot dot-na" : DotClass(chResult.Status))"></span><span>@(chResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start replug test to begin." : chResult.Message)</span></p>
+                        <p data-testid="charger-status" class="status-line"><span class="@(chNaPane ? "dot dot-na" : DotClass(chResult.Status))"></span><span>@(chResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : chResult.Message)</span></p>
                     }
                     @if (!chRunning && chRep is { } cr && !chNaPane)
                     {
@@ -1085,32 +1066,27 @@
             else if (_selectedTestId == "batterydrain")
             {
                 <div class="phys-qa-pane" data-testid="interactive-batterydrain-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Battery drain &amp; runtime</strong>
-                        <span class="chip chip-@(bdRunning ? "run" : OutcomeChip(bdResult.Status))" data-testid="batterydrain-status-chip">@OutcomeLabel(bdResult.Status)</span>
-                        @if (bdRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="batterydrain-cancel-btn" @onclick="CancelBatteryDrain">Cancel</button>
-                        }
-                    </div>
-                    <p class="meta" style="margin-top: 0">
-                        Unplug the charger, pick the load, tick the box once your work is saved, then press Start. RPCD drains the battery and
-                        measures what it really delivers against what it reports. Other tests can still be run meanwhile.
-                    </p>
+                    <InteractiveTestHeader IconName="battery"
+                                           Title="Battery drain & runtime"
+                                           Description="Unplug the charger, pick the load, tick the box once your work is saved, then press Start. RPCD drains the battery and measures what it really delivers against what it reports. Other tests can still be run meanwhile."
+                                           StatusText="@OutcomeLabel(bdResult.Status)"
+                                           StatusChip="@(bdRunning ? "run" : OutcomeChip(bdResult.Status))"
+                                           StatusTestId="batterydrain-status-chip"
+                                           Running="@bdRunning"
+                                           HasResult="@(bdResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="batterydrain-start-btn"
+                                           StartDisabled="@(bdModule is null || Diagnostics.IsStressSuiteRunning)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartBatteryDrainAsync"
+                                           StopTestId="batterydrain-cancel-btn"
+                                           OnStop="CancelBatteryDrain" />
                     @if (bdModule is { } drain)
                     {
                         <BatteryDrainPanel Module="drain" Running="@bdRunning" Disabled="@(!bdRunning && Diagnostics.IsStressSuiteRunning)" />
                     }
-                    <div class="toolbar">
-                        <button type="button" class="btn-small btn-primary" data-testid="batterydrain-start-btn"
-                                disabled="@(bdRunning || bdModule is null || Diagnostics.IsStressSuiteRunning)"
-                                title="@(_isRemoteDisplay ? HandOffTitle : null)" @onclick="StartBatteryDrainAsync">
-                            ▶ @(bdResult.Status == DiagnosticStatus.NotRun ? "Start drain test" : "Run again")
-                        </button>
-                    </div>
                     @if (!bdRunning)
                     {
-                        <p data-testid="batterydrain-status" class="status-line"><span class="@DotClass(bdResult.Status)"></span><span>@(bdResult.Status == DiagnosticStatus.NotRun ? "Not run. Unplug the charger and press Start drain test." : bdResult.Message)</span></p>
+                        <p data-testid="batterydrain-status" class="status-line"><span class="@DotClass(bdResult.Status)"></span><span>@(bdResult.Status == DiagnosticStatus.NotRun ? "Not run. Unplug the charger and press Start." : bdResult.Message)</span></p>
                     }
                 </div>
             }
@@ -1121,18 +1097,20 @@
                 var wfNeedsPassword = wfPicked is { HasProfile: false, CanTypePassword: true } && wfPicked.Security is not (WifiRadio.Open or WifiRadio.Owe);
                 var wfCantTest = wfPicked is { HasProfile: false, CanTypePassword: false };
                 <div class="phys-qa-pane" data-testid="interactive-wifi-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Wi-Fi connect</strong>
-                        <span class="chip chip-@(wfNaPane ? "na" : OutcomeChip(wfResult.Status))" data-testid="wifi-status-chip">@(wfNaPane ? "Not run" : OutcomeLabel(wfResult.Status))</span>
-                        @if (wfRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="wifi-cancel-btn" @onclick="CancelWifi">Cancel</button>
-                        }
-                    </div>
-                    <p class="meta" style="margin-top: 0">
-                        Pick a network and press Start. RPCD disconnects the Wi-Fi, connects to that network, pings the router and the internet for
-                        @WifiConnect.PingTime.TotalSeconds.ToString("0") seconds, then goes back to the network the PC was on. A typed password is used once and never saved.
-                    </p>
+                    <InteractiveTestHeader IconName="net"
+                                           Title="Wi-Fi connect"
+                                           Description="@($"Pick a network and press Start. RPCD disconnects the Wi-Fi, connects to that network, pings the router and the internet for {WifiConnect.PingTime.TotalSeconds:0} seconds, then goes back to the network the PC was on. A typed password is used once and never saved.")"
+                                           StatusText="@(wfNaPane ? "Not run" : OutcomeLabel(wfResult.Status))"
+                                           StatusChip="@(wfNaPane ? "na" : OutcomeChip(wfResult.Status))"
+                                           StatusTestId="wifi-status-chip"
+                                           Running="@wfRunning"
+                                           HasResult="@(wfResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="wifi-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || _isRemoteDisplay || wfPicked is null || wfCantTest || (wfNeedsPassword && !WifiConnect.IsValidPassphrase(_wifiPassword)))"
+                                           StartTitle="@(_isRemoteDisplay ? "The person at the PC starts this test: the remote session can drop while the Wi-Fi switches" : null)"
+                                           OnStart="StartWifiAsync"
+                                           StopTestId="wifi-cancel-btn"
+                                           OnStop="CancelWifi" />
                     @if (_wifiDropsSession)
                     {
                         <p class="notice" data-testid="wifi-session-warning">This PC reaches the internet only through this Wi-Fi, so a remote session drops for about a minute while the test runs, and reconnects by itself afterwards.</p>
@@ -1163,20 +1141,13 @@
                     {
                         <p class="meta" data-testid="wifi-needs-profile">@wfPicked!.Security networks need a saved profile: connect to it once from Windows, then test it here.</p>
                     }
-                    <div class="toolbar">
-                        <button type="button" class="btn-small btn-primary" data-testid="wifi-start-btn"
-                                disabled="@(wfRunning || Diagnostics.IsStressSuiteRunning || _isRemoteDisplay || wfPicked is null || wfCantTest || (wfNeedsPassword && !WifiConnect.IsValidPassphrase(_wifiPassword)))"
-                                title="@(_isRemoteDisplay ? "The person at the PC starts this test: the remote session can drop while the Wi-Fi switches" : null)" @onclick="StartWifiAsync">
-                            ▶ @(wfResult.Status == DiagnosticStatus.NotRun ? "Start Wi-Fi test" : "Run again")
-                        </button>
-                    </div>
                     @if (wfRunning)
                     {
                         <p class="notice" data-testid="wifi-step" aria-live="polite"><b>@wfResult.Message</b></p>
                     }
                     else
                     {
-                        <p data-testid="wifi-status" class="status-line"><span class="@DotClass(wfResult.Status)"></span><span>@(wfResult.Status == DiagnosticStatus.NotRun ? "Not run. Pick a network and press Start Wi-Fi test." : wfResult.Message)</span></p>
+                        <p data-testid="wifi-status" class="status-line"><span class="@DotClass(wfResult.Status)"></span><span>@(wfResult.Status == DiagnosticStatus.NotRun ? "Not run. Pick a network and press Start." : wfResult.Message)</span></p>
                     }
                     @if (!wfRunning && wfRep is { } wr && !wfNaPane)
                     {
@@ -1203,19 +1174,20 @@
             {
                 var ethNaPane = ethRep?.RunEnd == RunEnd.CouldNotRun;
                 <div class="phys-qa-pane" data-testid="interactive-ethernet-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Ethernet port</strong>
-                        <span class="chip chip-@(ethNaPane ? "na" : OutcomeChip(ethResult.Status))" data-testid="ethernet-status-chip">@(ethNaPane ? "Not run" : OutcomeLabel(ethResult.Status))</span>
-                        @if (ethRunning)
-                        {
-                            <button type="button" class="btn-small" data-testid="ethernet-cancel-btn" @onclick="CancelEthernet">Cancel</button>
-                        }
-                    </div>
-                    <p class="meta" style="margin-top: 0">
-                        Pick the port and what you'll plug in, then press Start. RPCD waits up to @EthernetPort.LinkWindow.TotalMinutes.ToString("0") minutes for it.
-                        With a cable to the network it pings this PC's own address and the DHCP server and checks the speed and duplex. With a loopback plug
-                        it sends @EthernetPort.LoopbackFrames test frames and checks they come back on the same port. Nothing on the PC is changed.
-                    </p>
+                    <InteractiveTestHeader IconName="net"
+                                           Title="Ethernet port"
+                                           Description="@($"Pick the port and what you'll plug in, then press Start. RPCD waits up to {EthernetPort.LinkWindow.TotalMinutes:0} minutes for it. With a cable to the network it pings this PC's own address and the DHCP server and checks the speed and duplex. With a loopback plug it sends {EthernetPort.LoopbackFrames} test frames and checks they come back on the same port. Nothing on the PC is changed.")"
+                                           StatusText="@(ethNaPane ? "Not run" : OutcomeLabel(ethResult.Status))"
+                                           StatusChip="@(ethNaPane ? "na" : OutcomeChip(ethResult.Status))"
+                                           StatusTestId="ethernet-status-chip"
+                                           Running="@ethRunning"
+                                           HasResult="@(ethResult.Status != DiagnosticStatus.NotRun)"
+                                           StartTestId="ethernet-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || EthernetPicked is null || _isRemoteDisplay)"
+                                           StartTitle="@(_isRemoteDisplay ? "Interactive tests must run locally on the physical machine" : null)"
+                                           OnStart="StartEthernetAsync"
+                                           StopTestId="ethernet-cancel-btn"
+                                           OnStop="CancelEthernet" />
                     @if (_ethDropsSession)
                     {
                         <p class="notice" data-testid="ethernet-session-warning">This PC reaches the internet only through this port, so unplugging its cable drops a remote session until the cable is back in.</p>
@@ -1237,21 +1209,13 @@
                         </select>
                         <button type="button" class="btn-small" data-testid="ethernet-refresh-btn" disabled="@(ethRunning || _ethLoading)" @onclick="LoadEthernetPortsAsync">Refresh ports</button>
                     </div>
-                    <div class="toolbar">
-                        <button type="button" class="btn-small btn-primary" data-testid="ethernet-start-btn"
-                                disabled="@(ethRunning || Diagnostics.IsStressSuiteRunning || EthernetPicked is null || _isRemoteDisplay)"
-                                title="@(_isRemoteDisplay ? "Interactive tests must run locally on the physical machine" : null)"
-                                @onclick="StartEthernetAsync">
-                            ▶ @(ethResult.Status == DiagnosticStatus.NotRun ? "Start port test" : "Run again")
-                        </button>
-                    </div>
                     @if (ethRunning)
                     {
                         <p class="notice" data-testid="ethernet-step" aria-live="polite"><b>@ethResult.Message</b></p>
                     }
                     else
                     {
-                        <p data-testid="ethernet-status" class="status-line"><span class="@DotClass(ethResult.Status)"></span><span>@(ethResult.Status == DiagnosticStatus.NotRun ? "Not run. Pick the port and press Start port test." : ethResult.Message)</span></p>
+                        <p data-testid="ethernet-status" class="status-line"><span class="@DotClass(ethResult.Status)"></span><span>@(ethResult.Status == DiagnosticStatus.NotRun ? "Not run. Pick the port and press Start." : ethResult.Message)</span></p>
                     }
                     @if (!ethRunning && ethRep is { } er && !ethNaPane)
                     {
@@ -1273,31 +1237,33 @@
             {
                 var usbWaitingAnswer = !usbRunning && usbRep is { EveryDeviceWorked: null, Watching: false } && usbResult.Status == DiagnosticStatus.Warning;
                 <div class="phys-qa-pane" data-testid="interactive-usbports-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>USB port check</strong>
-                        <span class="chip chip-@(usbRunning || usbWaitingAnswer ? "run" : OutcomeChip(usbResult.Status))" data-testid="usbports-status-chip">
-                            @(usbRunning ? "Watching…" : usbWaitingAnswer ? "Waiting for answer" : OutcomeLabel(usbResult.Status))
-                        </span>
-                        @if (usbRunning)
-                        {
-                            <button type="button" class="btn-small btn-primary" data-testid="usbports-finish-btn" @onclick="FinishUsbPortCheck">Finish</button>
-                            <button type="button" class="btn-small" data-testid="usbports-cancel-btn" @onclick="CancelUsbPortCheck">Cancel</button>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn-small btn-primary" data-testid="usbports-start-btn"
-                                    disabled="@(Diagnostics.IsStressSuiteRunning || usbModule is null)" title="@(_isRemoteDisplay ? HandOffTitle : null)" @onclick="StartUsbPortCheckAsync">
-                                @(usbRep is null ? "Start watching" : "Start again")
-                            </button>
-                        }
-                    </div>
+                    <InteractiveTestHeader IconName="usb"
+                                           Title="USB port check"
+                                           StatusText="@(usbRunning ? "Watching…" : usbWaitingAnswer ? "Waiting for answer" : OutcomeLabel(usbResult.Status))"
+                                           StatusChip="@(usbRunning || usbWaitingAnswer ? "run" : OutcomeChip(usbResult.Status))"
+                                           StatusTestId="usbports-status-chip"
+                                           Running="@usbRunning"
+                                           HasResult="@(usbRep is not null)"
+                                           StartTestId="usbports-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || usbModule is null)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartUsbPortCheckAsync"
+                                           StopTestId="usbports-cancel-btn"
+                                           OnStop="CancelUsbPortCheck">
+                        <ExtraActions>
+                            @if (usbRunning)
+                            {
+                                <button type="button" class="btn btn-primary" data-testid="usbports-finish-btn" @onclick="FinishUsbPortCheck">Finish</button>
+                            }
+                        </ExtraActions>
+                    </InteractiveTestHeader>
                     <p class="meta" data-testid="usbports-instructions">
                         Plug a USB stick or mouse into each USB port in turn, USB-A and USB-C, and the ports on a dock. Each one shows below with
                         the port it was found on and its speed. Press Finish when every port is done.
                     </p>
                     <p data-testid="usbports-status" class="@(usbRunning ? "status-line is-running" : "status-line")">
                         <span class="@DotClass(usbRunning ? DiagnosticStatus.Running : usbResult.Status)"></span>
-                        <span>@(usbRunning && usbRep is not null ? UsbPortCheck.Outcome(usbRep).Message : usbResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start watching to begin." : usbResult.Message)</span>
+                        <span>@(usbRunning && usbRep is not null ? UsbPortCheck.Outcome(usbRep).Message : usbResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : usbResult.Message)</span>
                         @if (usbRunning)
                         {
                             <span class="running-badge" data-testid="usbports-running-badge"><span class="running-badge-dot"></span>Watching</span>
@@ -1351,15 +1317,15 @@
             else if (_selectedTestId == "audiodevices")
             {
                 <div class="phys-qa-pane" data-testid="interactive-audiodevices-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>@AudioDevicesTest.DisplayName</strong>
-                        <span class="chip chip-@adChip" data-testid="audiodevices-status-chip">@adLabel</span>
-                        @if (adBusyId is not null)
-                        {
-                            <button type="button" class="btn-small" data-testid="audiodevices-cancel-btn" @onclick="CancelAudioDevices">Cancel</button>
-                        }
-                    </div>
-                    <p class="meta" style="margin-top: 0">Tests each speaker and microphone on its own, not only the Windows default. Mute and volume are left as they are, so a muted device shows its fix.</p>
+                    <InteractiveTestHeader IconName="sound"
+                                           Title="@AudioDevicesTest.DisplayName"
+                                           Description="Tests each speaker and microphone on its own, not only the Windows default. Mute and volume are left as they are, so a muted device shows its fix."
+                                           StatusText="@adLabel"
+                                           StatusChip="@adChip"
+                                           StatusTestId="audiodevices-status-chip"
+                                           Running="@(adBusyId is not null)"
+                                           StopTestId="audiodevices-cancel-btn"
+                                           OnStop="CancelAudioDevices" />
                     @if (adRep?.Notice is { } adNotice) { <p class="notice" data-testid="audiodevices-notice">@adNotice</p> }
                     <p data-testid="audiodevices-status" class="status-line"><span class="@DotClass(adRunning ? DiagnosticStatus.Running : adResult.Status)"></span><span>@(adResult.Status == DiagnosticStatus.NotRun ? "Reading the sound devices…" : adResult.Message)</span></p>
                     @if (adRep is not null)
@@ -1454,33 +1420,33 @@
             {
                 var dvWaitingAnswer = !dvRunning && dvRep is { Watching: false, Unanswered: > 0 };
                 <div class="phys-qa-pane" data-testid="interactive-displayoutputs-pane">
-                    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-                        <strong>Video output check</strong>
-                        <span class="chip chip-@(dvRunning || dvWaitingAnswer ? "run" : OutcomeChip(dvResult.Status))" data-testid="displayoutputs-status-chip">
-                            @(dvRunning ? "Watching…" : dvWaitingAnswer ? "Waiting for answer" : OutcomeLabel(dvResult.Status))
-                        </span>
-                        @if (dvRunning)
-                        {
-                            <button type="button" class="btn-small btn-primary" data-testid="displayoutputs-finish-btn" @onclick="FinishDisplayOutputCheck">Finish</button>
-                            <button type="button" class="btn-small" data-testid="displayoutputs-cancel-btn" @onclick="CancelDisplayOutputCheck">Cancel</button>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn-small btn-primary" data-testid="displayoutputs-start-btn"
-                                    disabled="@(Diagnostics.IsStressSuiteRunning || dvModule is null)"
-                                    title="@(_isRemoteDisplay ? HandOffTitle : null)"
-                                    @onclick="StartDisplayOutputCheckAsync">
-                                @(dvRep is null ? "Start watching" : "Start again")
-                            </button>
-                        }
-                    </div>
+                    <InteractiveTestHeader IconName="eye"
+                                           Title="Video output check"
+                                           StatusText="@(dvRunning ? "Watching…" : dvWaitingAnswer ? "Waiting for answer" : OutcomeLabel(dvResult.Status))"
+                                           StatusChip="@(dvRunning || dvWaitingAnswer ? "run" : OutcomeChip(dvResult.Status))"
+                                           StatusTestId="displayoutputs-status-chip"
+                                           Running="@dvRunning"
+                                           HasResult="@(dvRep is not null)"
+                                           StartTestId="displayoutputs-start-btn"
+                                           StartDisabled="@(Diagnostics.IsStressSuiteRunning || dvModule is null)"
+                                           StartTitle="@(_isRemoteDisplay ? HandOffTitle : null)"
+                                           OnStart="StartDisplayOutputCheckAsync"
+                                           StopTestId="displayoutputs-cancel-btn"
+                                           OnStop="CancelDisplayOutputCheck">
+                        <ExtraActions>
+                            @if (dvRunning)
+                            {
+                                <button type="button" class="btn btn-primary" data-testid="displayoutputs-finish-btn" @onclick="FinishDisplayOutputCheck">Finish</button>
+                            }
+                        </ExtraActions>
+                    </InteractiveTestHeader>
                     <p class="meta" data-testid="displayoutputs-instructions">
                         Plug a monitor into each video port in turn: HDMI, DisplayPort, USB-C, VGA and the ports on a dock. Each one shows below
                         with its connector and mode as Windows finds it. Say whether the picture appeared on each, then press Finish.
                     </p>
                     <p data-testid="displayoutputs-status" class="@(dvRunning ? "status-line is-running" : "status-line")">
                         <span class="@DotClass(dvRunning ? DiagnosticStatus.Running : dvResult.Status)"></span>
-                        <span>@(dvRunning && dvRep is not null ? DisplayOutputCheck.Outcome(dvRep).Message : dvResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start watching to begin." : dvResult.Message)</span>
+                        <span>@(dvRunning && dvRep is not null ? DisplayOutputCheck.Outcome(dvRep).Message : dvResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : dvResult.Message)</span>
                         @if (dvRunning)
                         {
                             <span class="running-badge" data-testid="displayoutputs-running-badge"><span class="running-badge-dot"></span>Watching</span>
@@ -1546,6 +1512,10 @@
                     }
                 </div>
             }
+            else
+            {
+                <div class="ct-detail-empty" data-testid="interactive-detail-empty"></div>
+            }
         </section>
     </div>
 </div>
@@ -1608,7 +1578,9 @@
     private static readonly (SoundCheckAnswer Answer, string Text, string Id)[] AnswerButtons =
         [(SoundCheckAnswer.Both, "Heard both", "both"), (SoundCheckAnswer.OnlyLeft, "Only left", "only-left"),
          (SoundCheckAnswer.OnlyRight, "Only right", "only-right"), (SoundCheckAnswer.Nothing, "Nothing", "nothing")];
-    private string _selectedTestId = "keyboard";
+    private string? _selectedTestId = "keyboard";
+    private bool _listTucked;
+    private bool _wasRunning;
 
     private static readonly TimeSpan[] CamDurationChoices = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
     private IReadOnlyList<WebcamDevice> _camDevices = [];
@@ -1627,7 +1599,7 @@
         DiagnosticResult sc, InteractiveExport.SoundCheckHelp help, DiagnosticResult wifi, DiagnosticResult ethernet, DiagnosticResult charger, DiagnosticResult usb, UsbPortCheckReport? usbLive, DiagnosticResult ad, string? adBusyId, DiagnosticResult dv, DisplayOutputCheckReport? dvLive, SensorTestSnapshot sensors,
         DiagnosticResult drain, BatteryDrainModule? drainModule) =>
         InteractiveExport.ToJson(
-            new InteractiveExport.PageState(_selectedTestId, _selected, _isBatchRunning, _isRemoteDisplay, Session.Mode == SessionMode.Remote || _hasRemoteSession, _technicianHasControl),
+            new InteractiveExport.PageState(_selectedTestId ?? "", _selected, _isBatchRunning, _isRemoteDisplay, Session.Mode == SessionMode.Remote || _hasRemoteSession, _technicianHasControl),
             kb, PersonState(cam), PersonState(s2m), PersonState(m2s), PersonState(sc), help, wifi,
             new InteractiveExport.WifiPane(_wifiNetworks, WifiPicked?.Ssid, _wifiPassword.Length > 0, _wifiDropsSession, _wifiScanning),
             ethernet, new InteractiveExport.EthernetPane(_ethPorts, EthernetPicked?.Name, _ethMode, _ethDropsSession, _ethLoading), charger,
@@ -1939,14 +1911,24 @@
 
     private void ToggleItem(string id)
     {
-        if (_selected.Contains(id)) _selected.Remove(id);
-        else _selected.Add(id);
+        if (_selected.Contains(id))
+        {
+            _selected.Remove(id);
+            if (string.Equals(_selectedTestId, id, StringComparison.OrdinalIgnoreCase)) _selectedTestId = null;
+        }
+        else
+        {
+            _selected.Add(id);
+        }
     }
 
     private void ToggleSelectAll()
     {
         if (_selected.Count == AllTestIds.Length)
+        {
             _selected.Clear();
+            _selectedTestId = null;
+        }
         else
         {
             _selected.Clear();
