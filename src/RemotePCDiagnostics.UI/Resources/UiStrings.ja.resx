@@ -168,4 +168,139 @@
   <data name="Upgrade.Button" xml:space="preserve">
     <value>Relay でアップグレード →</value>
   </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>開始</value>
+  </data>
+  <data name="Common.Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="Common.RunAgain" xml:space="preserve">
+    <value>再実行</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="Common.Dismiss" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Common.Finish" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>はい</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>いいえ</value>
+  </data>
+  <data name="Common.Starting" xml:space="preserve">
+    <value>開始中…</value>
+  </data>
+  <data name="Common.WatchOverview" xml:space="preserve">
+    <value>紹介を見る</value>
+  </data>
+  <data name="Promo.CloseVideo" xml:space="preserve">
+    <value>ビデオを閉じる</value>
+  </data>
+  <data name="Promo.LoadFailed" xml:space="preserve">
+    <value>現在ビデオを読み込めません（インターネット接続を確認するか、下の製品ページをご覧ください）。</value>
+  </data>
+  <data name="Promo.NoMp4" xml:space="preserve">
+    <value>お使いのブラウザーは埋め込み MP4 再生に対応していません。</value>
+  </data>
+  <data name="Dashboard.ThisPc" xml:space="preserve">
+    <value>この PC</value>
+  </data>
+  <data name="Dashboard.QueryingHardware" xml:space="preserve">
+    <value>ハードウェアを取得中…</value>
+  </data>
+  <data name="Dashboard.HardwareInventory" xml:space="preserve">
+    <value>ハードウェア一覧 →</value>
+  </data>
+  <data name="Dashboard.AgentTitle" xml:space="preserve">
+    <value>Remote PC Diagnostics エージェントでさらに多くの機能を</value>
+  </data>
+  <data name="Dashboard.AgentBody" xml:space="preserve">
+    <value>修復、温度センサー、Windows 整合性スキャン、ドライブ正常性カウンター、チェック履歴にはエージェントが提供する管理者権限が必要です。</value>
+  </data>
+  <data name="Dashboard.TurnOnAdmin" xml:space="preserve">
+    <value>管理者修復モードを有効にする</value>
+  </data>
+  <data name="Dashboard.CheckingProgress" xml:space="preserve">
+    <value>チェック中… ({0} / {1})</value>
+  </data>
+  <data name="Dashboard.ThingNeedsAttention" xml:space="preserve">
+    <value>{0} 件の要確認項目があります</value>
+  </data>
+  <data name="Dashboard.ThingsNeedAttention" xml:space="preserve">
+    <value>{0} 件の要確認項目があります</value>
+  </data>
+  <data name="Dashboard.CardsUpdate" xml:space="preserve">
+    <value>各チェックの完了に合わせてカードが更新されます。</value>
+  </data>
+  <data name="Dashboard.NoChecksEnabled" xml:space="preserve">
+    <value>有効なチェックがありません</value>
+  </data>
+  <data name="Dashboard.NoProblemsSoFar" xml:space="preserve">
+    <value>これまでのところ問題はありません</value>
+  </data>
+  <data name="Dashboard.SystemHealthy" xml:space="preserve">
+    <value>システムは正常です</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>システム概要</value>
+  </data>
+  <data name="Dashboard.PassedRatio" xml:space="preserve">
+    <value>{0} / {1} 合格</value>
+  </data>
+  <data name="Dashboard.OpenCustomize" xml:space="preserve">
+    <value>「カスタマイズ」を開いてシステムチェックを有効にしてください。</value>
+  </data>
+  <data name="Dashboard.NoErrorsOrWarnings" xml:space="preserve">
+    <value>有効なチェックにエラーや警告はありません。</value>
+  </data>
+  <data name="Dashboard.ChecksReady" xml:space="preserve">
+    <value>{0} 件のチェックが準備完了です。</value>
+  </data>
+  <data name="Dashboard.RefreshTooltip" xml:space="preserve">
+    <value>有効なすべてのチェックを更新</value>
+  </data>
+  <data name="Checks.ChooseChecks" xml:space="preserve">
+    <value>実行するチェックを選択</value>
+  </data>
+  <data name="Checks.StressLength" xml:space="preserve">
+    <value>負荷テストの長さ</value>
+  </data>
+  <data name="Checks.ModeShort" xml:space="preserve">
+    <value>短時間 (各約1分)</value>
+  </data>
+  <data name="Checks.ModeExtended" xml:space="preserve">
+    <value>長時間 (各約5分)</value>
+  </data>
+  <data name="Checks.NoTestsRun" xml:space="preserve">
+    <value>このセッションではまだテストを実行していません</value>
+  </data>
+  <data name="Checks.NotCheckedYet" xml:space="preserve">
+    <value>未チェック</value>
+  </data>
+  <data name="Benchmark.Title" xml:space="preserve">
+    <value>パフォーマンスベンチマーク</value>
+  </data>
+  <data name="Workflow.StartChecks" xml:space="preserve">
+    <value>開始：すべてのチェックを実行</value>
+  </data>
+  <data name="Certificates.Title" xml:space="preserve">
+    <value>QA 証明書</value>
+  </data>
+  <data name="Certificates.OpenCheck" xml:space="preserve">
+    <value>チェックを開く</value>
+  </data>
 </root>

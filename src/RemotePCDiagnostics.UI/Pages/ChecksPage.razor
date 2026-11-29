@@ -21,7 +21,7 @@
     var summary = DashboardSummary.Build(pageModules.Select(m => { var r = Store.Get(m.Name); return new BannerModule(m.Name, m.DisplayName, !m.IncludeInRunAll, m is IStressSuiteModule, r.Status, r.Message, r.Cancelled, CheckRows.IsSkipped(r), CheckRows.IsCouldNotRun(r)); }), Diagnostics.LastStressSuiteProgress);
     // Only this page's tests count: the auto-run sensor and inventory checks alone don't make the Stress tests page say "healthy".
     var anyResult = pageModules.Any(m => { var r = Store.Get(m.Name); return r.Status is not (DiagnosticStatus.NotRun or DiagnosticStatus.Running) && !CheckEnableRules.IsTurnedOff(r); });
-    var banner = ChecksBanner.Build(summary, Screen.Progress, anyResult, _group == CheckGroup.Stress ? "No tests run in this session" : "Not checked yet");
+    var banner = ChecksBanner.Build(summary, Screen.Progress, anyResult, _group == CheckGroup.Stress ? L("Checks.NoTestsRun") : L("Checks.NotCheckedYet"));
     // The pane follows the running test, whoever started it (this page, the QA check or the service workflow): each time a new test
     // starts it is shown. Clicking another test mid-run shows that one until the next test starts.
     var runningHere = pageModules.FirstOrDefault(m => Store.Get(m.Name).Status == DiagnosticStatus.Running);
@@ -57,7 +57,7 @@
     _busyReason = RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(_group == CheckGroup.Checks ? RemotePCDiagnostics.Core.Workflow.RunKind.Checks : RemotePCDiagnostics.Core.Workflow.RunKind.Stress,
         Screen, Diagnostics, App.BenchQa, App.Workflow);
     _bannerCancel = groupRunHere || (stressRunning && !SoloScanRunning(pageModules));
-    if (groupRunHere && Screen.Progress is null && !stressRunning) banner = ("run", "Starting…");
+    if (groupRunHere && Screen.Progress is null && !stressRunning) banner = ("run", L("Common.Starting"));
     if (stressRunning && Screen.Progress is null)
         banner = Diagnostics.IsStressSuiteRunning && Diagnostics.LastStressSuiteProgress is { Finished: false, Index: > 0 } sp
             ? ("run", $"Running {sp.Index} of {sp.Total}: {sp.CurrentDisplayName}")
@@ -74,11 +74,11 @@
     }
     <div class="toolbar ct-toolbar">
         <span class="icon-badge page-icon"><Icon Name="dash" Size="20" /></span>
-        <h1 data-rpcd-page="@(_group == CheckGroup.Stress ? "stress" : "checks")" data-rpcd-contract="@(_group == CheckGroup.Stress ? BrowserContract.Stress : BrowserContract.Checks)" data-testid="checks-title">@(_group == CheckGroup.Stress ? "Stress tests" : "Checks")</h1>
+        <h1 data-rpcd-page="@(_group == CheckGroup.Stress ? "stress" : "checks")" data-rpcd-contract="@(_group == CheckGroup.Stress ? BrowserContract.Stress : BrowserContract.Checks)" data-testid="checks-title">@(_group == CheckGroup.Stress ? L("Nav.Stress") : L("Nav.Checks"))</h1>
         @if (_group == CheckGroup.Checks)
         {
             <button type="button" class="btn-small ct-checks-config-btn" data-testid="checks-settings-toggle"
-                    aria-expanded="@(_checksOpen ? "true" : "false")" title="Choose which checks run"
+                    aria-expanded="@(_checksOpen ? "true" : "false")" title="@L("Checks.ChooseChecks")"
                     @onclick="ToggleChecksPanel">
                 <span>@enabledChecks/@availableChecks.Count</span>
                 <span class="chevron-icon @(_checksOpen ? "is-open" : "")" aria-hidden="true">▾</span>
@@ -87,11 +87,11 @@
         <div class="ct-toolbar-actions">
             @if (_group == CheckGroup.Stress)
             {
-                <div class="theme-switch ct-mode-switch" role="group" aria-label="Stress test length" data-testid="checks-mode">
+                <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.StressLength")" data-testid="checks-mode">
                     <button class="@(Screen.Mode == StressSuiteMode.Short ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Short ? "true" : "false")" disabled="@curRunning"
-                            data-testid="checks-mode-quick" @onclick="() => Screen.Mode = StressSuiteMode.Short">Short (~1&nbsp;min&nbsp;each)</button>
+                            data-testid="checks-mode-quick" @onclick="() => Screen.Mode = StressSuiteMode.Short">@L("Checks.ModeShort")</button>
                     <button class="@(Screen.Mode == StressSuiteMode.Extended ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Extended ? "true" : "false")" disabled="@curRunning"
-                            data-testid="checks-mode-extended" @onclick="() => Screen.Mode = StressSuiteMode.Extended">Extended (~5&nbsp;min&nbsp;each)</button>
+                            data-testid="checks-mode-extended" @onclick="() => Screen.Mode = StressSuiteMode.Extended">@L("Checks.ModeExtended")</button>
                 </div>
             }
             @* While a run goes, Cancel is in the Running banner (with this button's test id), so nothing is drawn here. *@

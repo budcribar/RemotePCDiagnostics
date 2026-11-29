@@ -168,4 +168,139 @@
   <data name="Upgrade.Button" xml:space="preserve">
     <value>Mettre à niveau sur Relay →</value>
   </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>Démarrer</value>
+  </data>
+  <data name="Common.Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Common.RunAgain" xml:space="preserve">
+    <value>Relancer</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Common.Dismiss" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="Common.Finish" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="Common.Starting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="Common.WatchOverview" xml:space="preserve">
+    <value>Voir l'aperçu</value>
+  </data>
+  <data name="Promo.CloseVideo" xml:space="preserve">
+    <value>Fermer la vidéo</value>
+  </data>
+  <data name="Promo.LoadFailed" xml:space="preserve">
+    <value>Impossible de charger la vidéo pour le moment (vérifiez votre connexion Internet ou consultez la page produit ci-dessous).</value>
+  </data>
+  <data name="Promo.NoMp4" xml:space="preserve">
+    <value>Votre navigateur ne prend pas en charge la lecture MP4 intégrée.</value>
+  </data>
+  <data name="Dashboard.ThisPc" xml:space="preserve">
+    <value>Ce PC</value>
+  </data>
+  <data name="Dashboard.QueryingHardware" xml:space="preserve">
+    <value>Analyse du matériel…</value>
+  </data>
+  <data name="Dashboard.HardwareInventory" xml:space="preserve">
+    <value>Inventaire matériel →</value>
+  </data>
+  <data name="Dashboard.AgentTitle" xml:space="preserve">
+    <value>Allez plus loin avec l'Agent Remote PC Diagnostics</value>
+  </data>
+  <data name="Dashboard.AgentBody" xml:space="preserve">
+    <value>Les réparations, capteurs de température, analyses d'intégrité Windows, compteurs SMART et l'historique utilisent des droits administrateur fournis par l'Agent.</value>
+  </data>
+  <data name="Dashboard.TurnOnAdmin" xml:space="preserve">
+    <value>Activer le mode réparation admin</value>
+  </data>
+  <data name="Dashboard.CheckingProgress" xml:space="preserve">
+    <value>Vérification… ({0} / {1})</value>
+  </data>
+  <data name="Dashboard.ThingNeedsAttention" xml:space="preserve">
+    <value>{0} point nécessite votre attention</value>
+  </data>
+  <data name="Dashboard.ThingsNeedAttention" xml:space="preserve">
+    <value>{0} points nécessitent votre attention</value>
+  </data>
+  <data name="Dashboard.CardsUpdate" xml:space="preserve">
+    <value>Les cartes se mettent à jour à la fin de chaque vérification.</value>
+  </data>
+  <data name="Dashboard.NoChecksEnabled" xml:space="preserve">
+    <value>Aucune vérification activée</value>
+  </data>
+  <data name="Dashboard.NoProblemsSoFar" xml:space="preserve">
+    <value>Aucun problème détecté pour l'instant</value>
+  </data>
+  <data name="Dashboard.SystemHealthy" xml:space="preserve">
+    <value>Le système semble sain</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>Vue d'ensemble du système</value>
+  </data>
+  <data name="Dashboard.PassedRatio" xml:space="preserve">
+    <value>{0} / {1} réussies</value>
+  </data>
+  <data name="Dashboard.OpenCustomize" xml:space="preserve">
+    <value>Ouvrez Personnaliser pour activer les vérifications système.</value>
+  </data>
+  <data name="Dashboard.NoErrorsOrWarnings" xml:space="preserve">
+    <value>Aucune erreur ni avertissement dans les vérifications activées.</value>
+  </data>
+  <data name="Dashboard.ChecksReady" xml:space="preserve">
+    <value>{0} vérifications prêtes.</value>
+  </data>
+  <data name="Dashboard.RefreshTooltip" xml:space="preserve">
+    <value>Actualiser toutes les vérifications activées</value>
+  </data>
+  <data name="Checks.ChooseChecks" xml:space="preserve">
+    <value>Choisir les vérifications à exécuter</value>
+  </data>
+  <data name="Checks.StressLength" xml:space="preserve">
+    <value>Durée du test de charge</value>
+  </data>
+  <data name="Checks.ModeShort" xml:space="preserve">
+    <value>Court (~1 min chacun)</value>
+  </data>
+  <data name="Checks.ModeExtended" xml:space="preserve">
+    <value>Étendu (~5 min chacun)</value>
+  </data>
+  <data name="Checks.NoTestsRun" xml:space="preserve">
+    <value>Aucun test exécuté dans cette session</value>
+  </data>
+  <data name="Checks.NotCheckedYet" xml:space="preserve">
+    <value>Pas encore vérifié</value>
+  </data>
+  <data name="Benchmark.Title" xml:space="preserve">
+    <value>Benchmark de performances</value>
+  </data>
+  <data name="Workflow.StartChecks" xml:space="preserve">
+    <value>Démarrer : lancer toutes les vérifications</value>
+  </data>
+  <data name="Certificates.Title" xml:space="preserve">
+    <value>Certificat QA</value>
+  </data>
+  <data name="Certificates.OpenCheck" xml:space="preserve">
+    <value>Ouvrir la vérification</value>
+  </data>
 </root>

@@ -35,7 +35,7 @@
 
 <div class="toolbar">
     <span class="icon-badge page-icon"><Icon Name="cert" Size="20" /></span>
-    <h1 data-rpcd-page="certificates" data-rpcd-contract="@BrowserContract.Certificates" data-testid="branding-title">QA Certificate</h1>
+    <h1 data-rpcd-page="certificates" data-rpcd-contract="@BrowserContract.Certificates" data-testid="branding-title">@L("Certificates.Title")</h1>
     <button type="button" class="btn-small btn-outline" style="margin-left:auto" data-testid="branding-relay-video" @onclick="() => _promoVideo = PromoVideos.RelayRepairShop">Watch Relay overview</button>
 </div>
 <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
@@ -154,7 +154,7 @@ else if (waitingFor is { Length: > 0 })
             <span class="qa-attention-actions">
                 @if (openPage is not null)
                 {
-                    <a class="btn btn-primary" data-testid="qa-guided-open" href="@openPage">Open the check</a>
+                    <a class="btn btn-primary" data-testid="qa-guided-open" href="@openPage">@L("Certificates.OpenCheck")</a>
                 }
                 <button type="button" class="btn btn-outline" data-testid="qa-guided-skip" @onclick="ActiveBenchQa.SkipWaiting">Skip this step</button>
             </span>

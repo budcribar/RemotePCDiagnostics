@@ -19,7 +19,7 @@
     var status = Flow.Status ?? (s.Stage == WorkflowStage.Checking ? "Running checks…" : null);
 }
 <div class="toolbar">
-    <span class="icon-badge page-icon"><Icon Name="play" Size="20" /></span><h1 data-rpcd-page="workflow" data-rpcd-contract="@BrowserContract.Workflow" data-workflow-stage="@s.Stage" data-testid="wf-title">Service workflow</h1>
+    <span class="icon-badge page-icon"><Icon Name="play" Size="20" /></span><h1 data-rpcd-page="workflow" data-rpcd-contract="@BrowserContract.Workflow" data-workflow-stage="@s.Stage" data-testid="wf-title">@L("Nav.Workflow")</h1>
 </div>
 <p class="meta" data-testid="wf-intro">Runs all checks, applies the fixes you pick, and measures before and after. About 20–40 min. <a href="/benchmark">Benchmark only →</a></p>
 
@@ -109,7 +109,7 @@
             @* What the stopped run already did to the PC: the report box, with the same report as the saved file. *@
             <WorkflowReportBox Html="@ReportHtml(s)" MessageChanged="m => _changeMessage = m" />
         }
-        <button class="btn btn-primary" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="RunChecks"><Icon Name="play" Size="12" /> Start: run all checks</button>
+        <button class="btn btn-primary" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="RunChecks"><Icon Name="play" Size="12" /> @L("Workflow.StartChecks")</button>
         @if (BusyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="wf-busy">@why</span> }
         break;
 

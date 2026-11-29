@@ -18,7 +18,7 @@
     --badge-local-bg: #2563eb; --badge-local-fg: #ffffff; --badge-remote-bg: #b45309; --badge-remote-fg: #ffffff;
     --progress-track: #e5e7eb; --progress-fill: #2563eb;
     --chart-bg: #ffffff; --chart-grid: #e5e7eb; --chart-label: #6b7280; --chart-internet: #2563eb; --chart-router: #9ca3af; --chart-lost: #dc2626;
-    --font: "Segoe UI", system-ui, -apple-system, "DejaVu Sans", sans-serif; --font-num: inherit;
+    --font: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, "DejaVu Sans", sans-serif; --font-num: inherit;
     --glow: none; --glow-soft: none; --text-glow: none; --grid-bg: none;
     --banner-bg: linear-gradient(90deg, #eaf7ef 0%, #f6fbff 45%, #ffffff 100%); --icon-badge-bg: #e8f0fe; --icon-badge-border: transparent; --icon-badge-radius: 50%;
     --chip-ok: #16a34a; --chip-warn: #d97706; --chip-err: #dc2626; --chip-na: #6b7280; --rail-bg: #ffffff; --pc-fg: #3f4856;
