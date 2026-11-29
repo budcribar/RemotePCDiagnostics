@@ -526,17 +526,17 @@ public sealed class WebcamTestPageTests : BunitContext
         var options = cut.FindAll("[data-testid='cam-device'] option").Select(o => o.TextContent.Trim()).ToList();
         Assert.Equal([BuiltInCam.Label, UsbCam.Label], options);
 
-        cut.Find("[data-testid='cam-device']").Change("cam-2");
-        Assert.Equal("cam-2", module.DeviceId);
-        cut.Find("[data-testid='cam-device']").Change("");
-        Assert.Null(module.DeviceId);
+        await cut.InvokeAsync(() => cut.Find("[data-testid='cam-device']").Change("cam-2"));
+        cut.WaitForAssertion(() => Assert.Equal("cam-2", module.DeviceId));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='cam-device']").Change(""));
+        cut.WaitForAssertion(() => Assert.Null(module.DeviceId));
 
-        cut.Find("[data-testid='cam-duration']").Change("10");
-        Assert.Equal(TimeSpan.FromSeconds(10), module.Duration);
+        await cut.InvokeAsync(() => cut.Find("[data-testid='cam-duration']").Change("10"));
+        cut.WaitForAssertion(() => Assert.Equal(TimeSpan.FromSeconds(10), module.Duration));
 
         io.DeviceList = [BuiltInCam];
-        await cut.Find("[data-testid='cam-refresh-devices']").ClickAsync(new());
-        Assert.Single(cut.FindAll("[data-testid='cam-device'] option"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='cam-refresh-devices']").ClickAsync(new()));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='cam-device'] option")));
     }
 
     [Fact]
