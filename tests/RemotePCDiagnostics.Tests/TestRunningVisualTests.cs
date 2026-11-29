@@ -112,7 +112,6 @@ public class TestRunningVisualTests
         b.Length > 12 && System.Text.Encoding.ASCII.GetString(b, 0, 4) == "RIFF" && System.Text.Encoding.ASCII.GetString(b, 8, 4) == "WEBP";
 
     private static bool HasChunk(byte[] b, string fourCc) => System.Text.Encoding.ASCII.GetString(b, 0, Math.Min(b.Length, 64)).Contains(fourCc);
-    }
 
     [Fact]
     public async Task TestRunningVisual_renders_the_animation_and_a_reduced_motion_still()
