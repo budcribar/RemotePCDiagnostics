@@ -253,6 +253,15 @@ public sealed class HttpSpeedTester(NetworkTestSettings settings, HttpClient? cl
             return new TransferResult(bytes, sw.Elapsed, FirstPayloadByteAt: content.FirstByteAt, LastPayloadByteAt: content.LastByteAt, ClientObservedBytes: content.BytesWritten);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (content.BytesWritten > 0)
+        {
+            // The time limit ran out mid-upload, as it does on a slow uplink (a few Mbps against a 5 s phase): like a capped download,
+            // the bytes sent so far are the measurement. They are the bytes handed to the connection, so the socket's send buffer makes
+            // this a slight overestimate; the server's own receipt isn't known for a cut-off request.
+            log.Info($"Network test: upload reached its time limit after {content.BytesWritten} B in {sw.Elapsed}; using the partial upload");
+            return new TransferResult(content.BytesWritten, sw.Elapsed, FirstPayloadByteAt: content.FirstByteAt, LastPayloadByteAt: content.LastByteAt,
+                ClientObservedBytes: content.BytesWritten);
+        }
         catch (Exception ex)
         {
             log.Error($"Network test: upload failed: {ex.GetType().Name}: {ex.Message}");

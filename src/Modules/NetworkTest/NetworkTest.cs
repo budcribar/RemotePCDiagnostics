@@ -48,6 +48,8 @@ public sealed class NetworkTest(
         var ctsGate = new object();
         CancellationTokenSource? runCtsRef = runCts, speedCtsRef = speedCts;
         Task? speedTask = null;
+        // When the speed test loaded the line (ticks since start; -1 = not yet): its pings measure bufferbloat, not stability.
+        long speedFromTicks = -1, speedToTicks = -1;
         Task<List<double>>? idleTask = null;
         CancellationTokenSource? idleCts = null;
         var bloatHost = _s.PublicHosts.Count > 0 ? _s.PublicHosts[0] : "1.1.1.1";
@@ -102,6 +104,7 @@ public sealed class NetworkTest(
                     var left = duration - elapsed;
                     if (left > TimeSpan.FromSeconds(2))
                     {
+                        Interlocked.Exchange(ref speedFromTicks, elapsed.Ticks);
                         speedTask = StressTaskScheduler.Run(async () =>
                         {
                             List<double> idleSamples = [];
@@ -139,6 +142,7 @@ public sealed class NetworkTest(
                                 clk,
                                 speedCts.Token).ConfigureAwait(false);
                             up = ulResult;
+                            Interlocked.Exchange(ref speedToTicks, (clk.Elapsed - start).Ticks);
 
                             bufferbloat = BufferbloatResult.Evaluate(idleSamples, dlProbes, ulProbes, dlBudgetExhausted, ulBudgetExhausted);
                             Volatile.Write(ref step, "Checking your connection");
@@ -182,8 +186,10 @@ public sealed class NetworkTest(
         }
         if (!stopped && !hot && !failed) after = await SafeCounters(CancellationToken.None).ConfigureAwait(false);
 
-        var gwStats = PingStats.From(samples.Where(s => s.GatewayTried).Select(s => s.GatewayMs));
-        var netStats = PingStats.From(samples.Select(s => s.InternetMs));
+        var steady = SteadySamples(samples, Interlocked.Read(ref speedFromTicks), Interlocked.Read(ref speedToTicks));
+        if (steady.Count != samples.Count) log.Info($"Network test: stability from {steady.Count} of {samples.Count} pings (the rest ran during the speed test)");
+        var gwStats = PingStats.From(steady.Where(s => s.GatewayTried).Select(s => s.GatewayMs));
+        var netStats = PingStats.From(steady.Select(s => s.InternetMs));
         long? newErr = before is not null && after is not null ? Math.Max(0, after.Errors - before.Errors) : null;
         long? newDrop = before is not null && after is not null ? Math.Max(0, after.Drops - before.Drops) : null;
         var outcome = Verdict(o, stopped, hot, failed, samples.Count, netStats, down, newErr, newDrop);
@@ -375,6 +381,24 @@ public sealed class NetworkTest(
         {
             try { gate.Release(); } catch (ObjectDisposedException) { }
         }
+    }
+
+    /// <summary>Fewest pings outside the speed test for the stability numbers to use only those.</summary>
+    public const int MinSteadySamples = 10;
+
+    /// <summary>
+    /// The pings the stability verdict and numbers use: those outside the speed test (from <paramref name="speedFromTicks"/> to
+    /// <paramref name="speedToTicks"/>, or to the end when it didn't finish). A saturated download or upload queues the pings behind it,
+    /// which is bufferbloat (graded on its own), not an unstable connection. With fewer than <see cref="MinSteadySamples"/> left, all of them.
+    /// The timeline still shows every ping.
+    /// </summary>
+    public static IReadOnlyList<NetworkSample> SteadySamples(IReadOnlyList<NetworkSample> samples, long speedFromTicks, long speedToTicks)
+    {
+        if (speedFromTicks < 0) return samples;
+        var from = TimeSpan.FromTicks(speedFromTicks);
+        var to = speedToTicks >= 0 ? TimeSpan.FromTicks(speedToTicks) : TimeSpan.MaxValue;
+        var steady = samples.Where(s => s.At < from || s.At > to).ToList();
+        return steady.Count >= MinSteadySamples ? steady : samples;
     }
 
     public static NetworkTestOutcome Verdict(NetworkTestOptions o, bool stopped, bool hot, bool failed, int samples, PingStats internet,
