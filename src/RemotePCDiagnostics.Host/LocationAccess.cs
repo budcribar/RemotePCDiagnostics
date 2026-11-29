@@ -7,8 +7,10 @@ namespace RemotePCDiagnostics.Host;
 /// never reads a position: Windows only lists Wi-Fi networks to apps allowed to use location, and requesting access is what makes
 /// Windows show its prompt (once) to a Store install. After the person answers, Windows answers at once without asking again.
 /// </summary>
-public static class LocationAccess
+public sealed class LocationAccess
 {
+    private LocationAccess() { }
+
     public static async Task<bool> RequestAsync(ILogger? log = null)
     {
         var status = await Geolocator.RequestAccessAsync().AsTask().ConfigureAwait(false);
