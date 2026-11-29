@@ -1975,3 +1975,10 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 .promo-video-tile { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); }
 .promo-video-tile .meta { margin: 0; flex: 1; }
 .promo-video-tile button { align-self: flex-start; }
+
+/* Shared Interactive test header (uniform icon, title, status chip, top-right Start/Cancel/Run again) */
+.it-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-6); margin-bottom: var(--space-5); flex-wrap: wrap; }
+.it-head-main { flex: 1 1 260px; min-width: 0; }
+.it-head-desc { margin: var(--space-2) 0 0; }
+.it-head-actions { display: inline-flex; align-items: center; gap: var(--space-3); flex: none; margin-left: auto; }
+.ct-detail-empty { min-height: 180px; }

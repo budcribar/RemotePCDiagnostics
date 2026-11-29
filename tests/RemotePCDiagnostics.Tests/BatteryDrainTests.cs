@@ -521,7 +521,7 @@ public sealed class BatteryDrainTests : IDisposable
         var page = File.ReadAllText(Path.Combine(root!.FullName, "src", "RemotePCDiagnostics.UI", "Pages", "InteractiveTestsPage.razor"));
         Assert.Contains("data-testid=\"interactive-row-batterydrain\"", page);
         Assert.Contains("<BatteryDrainPanel Module=\"drain\"", page);
-        Assert.Contains("data-testid=\"batterydrain-start-btn\"", page);
+        Assert.Contains("StartTestId=\"batterydrain-start-btn\"", page);
         var allIds = page[page.IndexOf("AllTestIds = [", StringComparison.Ordinal)..];
         Assert.DoesNotContain("\"batterydrain\"", allIds[..allIds.IndexOf(']')]);
         var checks = File.ReadAllText(Path.Combine(root.FullName, "src", "RemotePCDiagnostics.UI", "Pages", "ChecksPage.razor"));

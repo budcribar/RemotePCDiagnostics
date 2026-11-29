@@ -11,28 +11,21 @@
 }
 
 <div class="phys-qa-pane" data-testid="interactive-pointer-pane">
-    <div class="card-head" style="margin-bottom: var(--space-4); flex-wrap: wrap">
-        <strong>Mouse, touchpad &amp; touchscreen</strong>
-        <span class="chip chip-@VerdictChip(snap.Verdict)" data-testid="pointer-status-chip">@VerdictLabel(snap.Verdict)</span>
-        @if (running)
-        {
-            <button type="button" class="btn-small" data-testid="pointer-stop" @onclick="Stop">Stop</button>
-        }
-        else
-        {
-            <button type="button" class="btn-small btn-primary" data-testid="pointer-start"
-                    disabled="@(Blocked || selected is null)"
-                    title="@(IsRemoteDisplay ? HandOffHint : null)"
-                    @onclick="Start">
-                @(snap.Verdict == PointerTestVerdict.NotRun ? "Start test" : "Run again")
-            </button>
-        }
-    </div>
-
-    <p class="meta" style="margin-top: 0">
-        Checks pointer movement over the whole screen, each button, scrolling and dragging, the touchpad's taps and fingers, and every part of a
-        touchscreen. Only input from this PC's own hardware counts, so the test can't be passed from a remote session.
-    </p>
+    <InteractiveTestHeader IconName="pointer"
+                           Title="Mouse, touchpad &amp; touchscreen"
+                           Description="Checks pointer movement over the whole screen, each button, scrolling and dragging, the touchpad's taps and fingers, and every part of a touchscreen. Only input from this PC's own hardware counts, so the test can't be passed from a remote session."
+                           StatusText="@VerdictLabel(snap.Verdict)"
+                           StatusChip="@VerdictChip(snap.Verdict)"
+                           StatusTestId="pointer-status-chip"
+                           Running="@running"
+                           HasResult="@(snap.Verdict != PointerTestVerdict.NotRun)"
+                           StartTestId="pointer-start"
+                           StartDisabled="@(Blocked || selected is null)"
+                           StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
+                           OnStart="Start"
+                           StopTestId="pointer-stop"
+                           StopLabel="Stop"
+                           OnStop="Stop" />
 
     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
         <label class="meta">Device

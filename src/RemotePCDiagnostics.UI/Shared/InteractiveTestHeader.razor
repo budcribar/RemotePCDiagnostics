@@ -1,0 +1,58 @@
+@* Shared header template for all Interactive tests: consistent icon, title, status chip, and top-right Start / Cancel / Run again button. *@
+<div class="it-head" data-testid="@HeaderTestId">
+    <div class="it-head-main">
+        <div class="ct-card-top">
+            @if (!string.IsNullOrEmpty(IconName))
+            {
+                <span class="icon-badge"><Icon Name="@IconName" /></span>
+            }
+            <h2 data-testid="@TitleTestId">@Title</h2>
+            @if (!string.IsNullOrEmpty(StatusText))
+            {
+                <span class="chip chip-@StatusChip" data-testid="@StatusTestId">@StatusText</span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <p class="meta it-head-desc">@Description</p>
+        }
+    </div>
+    <div class="it-head-actions">
+        @ExtraActions
+        @if (Running && OnStop.HasDelegate)
+        {
+            <button type="button" class="btn btn-stop" data-testid="@StopTestId" disabled="@StopDisabled" @onclick="OnStop">
+                @StopLabel
+            </button>
+        }
+        else if (OnStart.HasDelegate)
+        {
+            <button type="button" class="btn btn-primary" data-testid="@StartTestId" disabled="@StartDisabled" title="@StartTitle" @onclick="OnStart">
+                @(string.IsNullOrEmpty(StartLabel) ? (HasResult ? "Run again" : "Start") : StartLabel)
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? IconName { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? StatusText { get; set; }
+    [Parameter] public string StatusChip { get; set; } = "na";
+    [Parameter] public string? HeaderTestId { get; set; }
+    [Parameter] public string? TitleTestId { get; set; }
+    [Parameter] public string? StatusTestId { get; set; }
+    [Parameter] public bool Running { get; set; }
+    [Parameter] public bool HasResult { get; set; }
+    [Parameter] public string? StartTestId { get; set; }
+    [Parameter] public bool StartDisabled { get; set; }
+    [Parameter] public string? StartTitle { get; set; }
+    [Parameter] public string? StartLabel { get; set; }
+    [Parameter] public EventCallback OnStart { get; set; }
+    [Parameter] public string? StopTestId { get; set; }
+    [Parameter] public bool StopDisabled { get; set; }
+    [Parameter] public string StopLabel { get; set; } = "Cancel";
+    [Parameter] public EventCallback OnStop { get; set; }
+    [Parameter] public RenderFragment? ExtraActions { get; set; }
+}

@@ -555,4 +555,50 @@ public class ChecksScreenTests
             Task.FromResult(new DiagnosticResult(Name, DiagnosticStatus.Ok, "ok", DateTimeOffset.Now));
         public void Cancel() => Cancelled = true;
     }
+
+    [Fact]
+    public void Unchecking_currently_shown_module_or_selecting_none_clears_detail_pane()
+    {
+        var (_, _, s, _) = Build();
+
+        // Initially CpuStress is shown on Stress page.
+        Assert.Equal("CpuStress", s.SelectedIn(CheckGroup.Stress)!.Name);
+
+        // Unchecking the currently-shown stress test clears the right detail pane.
+        s.SetSelected("CpuStress", false);
+        Assert.Null(s.SelectedIn(CheckGroup.Stress));
+
+        // Clicking a row directly still opens its detail pane on demand.
+        s.SelectedModule = "MemoryTest";
+        Assert.Equal("MemoryTest", s.SelectedIn(CheckGroup.Stress)!.Name);
+
+        // Select none clears the right detail pane too.
+        s.SelectAll(CheckGroup.Stress, false);
+        Assert.Null(s.SelectedIn(CheckGroup.Stress));
+
+        // Same behavior on Checks page.
+        Assert.Equal("A", s.SelectedIn(CheckGroup.Checks)!.Name);
+        s.SetSelected("A", false);
+        Assert.Null(s.SelectedIn(CheckGroup.Checks));
+
+        // Re-selecting a check allows the detail pane to show again.
+        s.SetSelected("B", true);
+        Assert.Equal("B", s.SelectedIn(CheckGroup.Checks)!.Name);
+    }
+
+    [Fact]
+    public void Detail_pane_is_blank_when_nothing_selected_and_no_results_exist()
+    {
+        var (_, store, s, _) = Build();
+
+        // Deselect all modules on Stress page with no history/results -> detail pane stays blank.
+        s.SelectAll(CheckGroup.Stress, false);
+        Assert.Equal(0, s.SelectedCount(CheckGroup.Stress));
+        Assert.Null(s.SelectedIn(CheckGroup.Stress));
+
+        // Even if a result arrives later, explicit click still opens it.
+        store.Set(FakeModule.Ok("CpuStress"));
+        s.SelectedModule = "CpuStress";
+        Assert.Equal("CpuStress", s.SelectedIn(CheckGroup.Stress)!.Name);
+    }
 }

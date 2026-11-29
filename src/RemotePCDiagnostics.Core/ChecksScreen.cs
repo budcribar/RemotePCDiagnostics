@@ -186,6 +186,7 @@ public sealed class ChecksScreenState
 
     public event Action? Changed;
 
+    private readonly ResultStore _store;
     private readonly Preferences.PreferencesService? _prefs;
 
     private readonly Optimizations.MemorySuggestionService? _memory;
@@ -193,6 +194,7 @@ public sealed class ChecksScreenState
     public ChecksScreenState(DiagnosticsService diag, ResultStore store, Preferences.PreferencesService? prefs = null, Optimizations.MemorySuggestionService? memory = null)
     {
         _diag = diag;
+        _store = store;
         _memory = memory;
         _prefs = prefs;
         var saved = prefs?.Current;
@@ -283,13 +285,27 @@ public sealed class ChecksScreenState
         : StressModules.Any(m => string.Equals(m.Name, module, StringComparison.OrdinalIgnoreCase)) ? CheckGroup.Stress : null;
 
     private readonly Dictionary<CheckGroup, string> _selectedByGroup = [];
+    private readonly HashSet<CheckGroup> _clearedGroups = [];
 
-    /// <summary>The selected test on one page (each page remembers its own), or its first test.</summary>
+    private bool HasAnyResult(CheckGroup g) =>
+        Modules(g).Any(m => _store.Get(m.Name).Status != DiagnosticStatus.NotRun);
+
+    /// <summary>The selected test on one page (each page remembers its own), or null when cleared / nothing is selected and no results exist.</summary>
     public IDiagnosticModule? SelectedIn(CheckGroup g)
     {
         var mods = Modules(g);
-        string? name; lock (_gate) name = _selectedByGroup.GetValueOrDefault(g);
-        return mods.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) ?? mods.FirstOrDefault();
+        string? name;
+        bool cleared;
+        lock (_gate)
+        {
+            name = _selectedByGroup.GetValueOrDefault(g);
+            cleared = _clearedGroups.Contains(g);
+        }
+        if (name is not null && mods.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) is { } explicitMod)
+            return explicitMod;
+        if (cleared) return null;
+        if (SelectedCount(g) == 0 && !HasAnyResult(g)) return null;
+        return mods.FirstOrDefault(m => IsSelected(m.Name)) ?? mods.FirstOrDefault();
     }
 
     private bool _collapsedChecks = true, _collapsedStress = true;
@@ -316,7 +332,18 @@ public sealed class ChecksScreenState
     public string? SelectedModule
     {
         get => _selectedModule;
-        set { _selectedModule = value; if (value is not null && GroupOf(value) is { } g) lock (_gate) _selectedByGroup[g] = value; }
+        set
+        {
+            _selectedModule = value;
+            if (value is not null && GroupOf(value) is { } g)
+            {
+                lock (_gate)
+                {
+                    _selectedByGroup[g] = value;
+                    _clearedGroups.Remove(g);
+                }
+            }
+        }
     }
 
     /// <summary>Selects <paramref name="module"/> and expands the group containing it so the row is visible in the left pane.</summary>
@@ -331,7 +358,31 @@ public sealed class ChecksScreenState
     }
 
     public bool IsSelected(string module) { lock (_gate) return _selected.Contains(module); }
-    public void SetSelected(string module, bool on) { lock (_gate) { if (on) _selected.Add(module); else _selected.Remove(module); } SaveSelection(); Raise(); }
+    public void SetSelected(string module, bool on)
+    {
+        var group = GroupOf(module);
+        var currentShown = !on && group is { } g ? SelectedIn(g)?.Name : null;
+        lock (_gate)
+        {
+            if (on)
+            {
+                _selected.Add(module);
+                if (group is { } gOn) _clearedGroups.Remove(gOn);
+            }
+            else
+            {
+                _selected.Remove(module);
+                if (group is { } gOff && string.Equals(currentShown, module, StringComparison.OrdinalIgnoreCase))
+                {
+                    _selectedByGroup.Remove(gOff);
+                    _clearedGroups.Add(gOff);
+                    if (string.Equals(_selectedModule, module, StringComparison.OrdinalIgnoreCase)) _selectedModule = null;
+                }
+            }
+        }
+        SaveSelection();
+        Raise();
+    }
 
     private void SaveSelection()
     {
@@ -349,7 +400,31 @@ public sealed class ChecksScreenState
         return n == 0 ? false : n == total ? true : null;
     }
 
-    public void SelectAll(CheckGroup g, bool on) { lock (_gate) foreach (var m in Modules(g)) { if (on) _selected.Add(m.Name); else _selected.Remove(m.Name); } SaveSelection(); Raise(); }
+    public void SelectAll(CheckGroup g, bool on)
+    {
+        var mods = Modules(g);
+        lock (_gate)
+        {
+            foreach (var m in mods)
+            {
+                if (on) _selected.Add(m.Name);
+                else _selected.Remove(m.Name);
+            }
+            if (on)
+            {
+                _clearedGroups.Remove(g);
+            }
+            else
+            {
+                _selectedByGroup.Remove(g);
+                _clearedGroups.Add(g);
+                if (_selectedModule is not null && mods.Any(m => string.Equals(m.Name, _selectedModule, StringComparison.OrdinalIgnoreCase)))
+                    _selectedModule = null;
+            }
+        }
+        SaveSelection();
+        Raise();
+    }
 
     public CheckGroup? RunningGroup { get; private set; }
     public GroupRunProgress? Progress { get; private set; }
