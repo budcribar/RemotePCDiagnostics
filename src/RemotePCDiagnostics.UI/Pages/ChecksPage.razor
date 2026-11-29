@@ -260,7 +260,7 @@
             _trendEntries = RemotePCDiagnostics.Core.History.HistoryNames.Normalize(read.Entries, Diagnostics.Catalog).ToList();
         }
         catch { _trendEntries = []; /* no history source: the panel says there are no earlier runs */ }
-        await InvokeAsync(StateHasChanged);
+        try { await InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { }
     }
 
     // Which page this is, from the address: /stress is the Stress tests page, anything else (/checks) the Checks page.
