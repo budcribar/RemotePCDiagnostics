@@ -555,6 +555,34 @@
         </div>
 
         <section class="ct-detail" aria-label="Interactive test details" data-testid="interactive-detail">
+            @{
+                var runningVisualSlug = (_selectedTestId switch
+                {
+                    "devicesensors" when senSnap.Verdict == SensorTestVerdict.Running => ModuleSlugs.DeviceSensors,
+                    "webcam" when camRunning => ModuleSlugs.Webcam,
+                    "speakertomic" when s2mRunning => ModuleSlugs.SpeakerToMic,
+                    "mictospeaker" when m2sRunning => ModuleSlugs.MicToSpeaker,
+                    "soundcheck" when scRunning => ModuleSlugs.SoundCheck,
+                    "charger" when chRunning => ModuleSlugs.ChargerReplug,
+                    "batterydrain" when bdRunning => ModuleSlugs.BatteryDrain,
+                    "wifi" when wfRunning => ModuleSlugs.WifiConnect,
+                    "ethernet" when ethRunning => ModuleSlugs.EthernetPort,
+                    "usbports" when usbRunning => ModuleSlugs.UsbPortCheck,
+                    "audiodevices" when adRunning => ModuleSlugs.AudioDevices,
+                    "displayoutputs" when dvRunning => ModuleSlugs.DisplayOutputCheck,
+                    _ => null,
+                });
+            }
+            @if (runningVisualSlug is not null)
+            {
+                <div class="ct-live" role="status" data-testid="interactive-live-visual" style="margin-bottom: var(--space-4)">
+                    <div class="ct-live-text">
+                        <div class="ct-live-headline">Test in progress…</div>
+                        <div class="meta ct-live-facts">Live readings and controls are below.</div>
+                    </div>
+                    <TestRunningVisual Slug="@runningVisualSlug" TestId="interactive-detail-visual" />
+                </div>
+            }
             @if (_selectedTestId == "keyboard")
             {
                 <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" OnOutcomeChanged="OnPhysicalQaOutcomeCompleted" />

@@ -26,27 +26,61 @@ public class TestRunningVisualTests
     {
         { ModuleSlugs.CpuStress, "cpu-stress" },
         { ModuleSlugs.GpuStress, "gpu-stress" },
+        { ModuleSlugs.GpuMemory, "vram" },
         { ModuleSlugs.MemoryTest, "memory-test" },
         { ModuleSlugs.DiskSpeed, "disk-speed" },
+        { ModuleSlugs.DriveHealth, "drive-health" },
+        { ModuleSlugs.DriveSelfTest, "drive-health" },
+        { ModuleSlugs.DiskSpace, "disk-scan" },
+        { ModuleSlugs.DuplicateFiles, "disk-scan" },
+        { ModuleSlugs.DiskSurfaceScan, "disk-scan" },
+        { ModuleSlugs.Cooling, "cooling" },
         { ModuleSlugs.NetworkTest, "network-test" },
+        { ModuleSlugs.Network, "wifi" },
+        { ModuleSlugs.WifiConnect, "wifi" },
+        { ModuleSlugs.WifiConfig, "wifi" },
+        { ModuleSlugs.EthernetPort, "ethernet" },
         { ModuleSlugs.NpuTest, "npu-test" },
         { ModuleSlugs.MicToSpeaker, "audio-test" },
         { ModuleSlugs.SpeakerToMic, "audio-test" },
+        { ModuleSlugs.Sound, "sound" },
+        { ModuleSlugs.SoundCheck, "sound" },
+        { ModuleSlugs.AudioDevices, "sound" },
         { ModuleSlugs.SfcVerifyOnly, "sfc-scan" },
         { ModuleSlugs.DismScanHealth, "dism-scan" },
+        { ModuleSlugs.WindowsMaintenance, "windows-maintenance" },
         { ModuleSlugs.SecurityAudit, "security-audit" },
-        { ModuleSlugs.Network, "network-test" },
-        { ModuleSlugs.DriveHealth, "disk-speed" },
-        { ModuleSlugs.Sound, "audio-test" },
-        { ModuleSlugs.SecurityEssentials, "security-audit" },
+        { ModuleSlugs.SecurityEssentials, "security-essentials" },
+        { ModuleSlugs.Osquery, "hardware-inventory" },
+        { ModuleSlugs.Sensors, "sensors" },
+        { ModuleSlugs.DeviceSensors, "device-sensors" },
+        { ModuleSlugs.DeviceDrivers, "device-drivers" },
+        { ModuleSlugs.UsbPorts, "usb" },
+        { ModuleSlugs.UsbPortCheck, "usb" },
+        { ModuleSlugs.Displays, "displays" },
+        { ModuleSlugs.DisplayOutputCheck, "displays" },
+        { ModuleSlugs.BiosFirmware, "bios" },
+        { ModuleSlugs.ResourceHogs, "resource-hogs" },
+        { ModuleSlugs.BatteryPower, "battery" },
+        { ModuleSlugs.BatteryDrain, "battery" },
+        { ModuleSlugs.ChargerReplug, "charger" },
+        { ModuleSlugs.SleepWake, "sleep-wake" },
+        { ModuleSlugs.Services, "services" },
+        { ModuleSlugs.EventLog, "event-log" },
+        { ModuleSlugs.Crashes, "crashes" },
+        { ModuleSlugs.BsodHistory, "crashes" },
+        { ModuleSlugs.Programs, "programs" },
+        { ModuleSlugs.DeveloperSetup, "developer-setup" },
+        { ModuleSlugs.Webcam, "webcam" },
+        { ModuleSlugs.VideoPlayback, "video-playback" },
         { "benchmark", "benchmark" },
     };
 
     [Fact]
     public void A_check_without_its_own_picture_has_none_on_the_Checks_page_but_the_benchmark_one_elsewhere()
     {
-        Assert.Null(TestRunningVisual.OwnAssetSlugFor(ModuleSlugs.Programs));
-        Assert.Equal("benchmark", TestRunningVisual.AssetSlugFor(ModuleSlugs.Programs));
+        Assert.Null(TestRunningVisual.OwnAssetSlugFor("SomePluginCheck"));
+        Assert.Equal("benchmark", TestRunningVisual.AssetSlugFor("SomePluginCheck"));
     }
 
     [Theory]
