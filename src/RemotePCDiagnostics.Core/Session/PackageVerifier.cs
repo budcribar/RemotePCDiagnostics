@@ -50,10 +50,10 @@ public static class PackageVerifier
             "RemotePCDiagnostics.MemTest.exe",
             "RemotePCDiagnostics.ModuleHost.exe",
             "RemotePCDiagnostics.Agent.exe",
-            "moduleui/RemotePCDiagnostics.ModuleUiHost.exe",
+            "RemotePCDiagnostics.ModuleUiHost.exe",
             "wwwroot/index.html",
         };
-        foreach (var stem in new[] { "RemotePCDiagnostics.MemTest", "RemotePCDiagnostics.ModuleHost", "RemotePCDiagnostics.Agent", "moduleui/RemotePCDiagnostics.ModuleUiHost" })
+        foreach (var stem in new[] { "RemotePCDiagnostics.MemTest", "RemotePCDiagnostics.ModuleHost", "RemotePCDiagnostics.Agent", "RemotePCDiagnostics.ModuleUiHost" })
         {
             // A framework-dependent or multi-file apphost cannot start without both files.
             // Single-file bundles embed them and do not leave a sibling dll.

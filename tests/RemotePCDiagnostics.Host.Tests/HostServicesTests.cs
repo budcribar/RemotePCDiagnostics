@@ -197,6 +197,21 @@ public class HostServicesTests
     }
 
     [Fact]
+    public void The_installed_module_UI_host_is_next_to_the_app_and_a_development_build_s_in_moduleui()
+    {
+        var app = System.IO.Directory.CreateTempSubdirectory("rpd-moduleui-").FullName;
+        try
+        {
+            var dev = System.IO.Path.Combine(app, "moduleui", ModuleUiFrames.HostName + ".exe");
+            Assert.Equal(dev, ModuleUiFrames.HostPath(app));
+            var installed = System.IO.Path.Combine(app, ModuleUiFrames.HostName + ".exe");
+            System.IO.File.WriteAllBytes(installed, []);
+            Assert.Equal(installed, ModuleUiFrames.HostPath(app));
+        }
+        finally { System.IO.Directory.Delete(app, recursive: true); }
+    }
+
+    [Fact]
     public void One_memory_system_is_shared()
     {
         var (provider, services) = Build(SessionMode.Local);

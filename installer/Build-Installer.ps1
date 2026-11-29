@@ -170,11 +170,11 @@ $RequiredFiles = @(
     'RemotePCDiagnostics.ModuleHost.exe'
     'RemotePCDiagnostics.ModuleHost.runtimeconfig.json'
     'RemotePCDiagnostics.ModuleHost.deps.json'
-    'moduleui/RemotePCDiagnostics.ModuleUiHost.exe'
-    'moduleui/RemotePCDiagnostics.ModuleUiHost.runtimeconfig.json'
-    'moduleui/RemotePCDiagnostics.ModuleUiHost.deps.json'
-    'moduleui/wwwroot/index.html'
-    'moduleui/wwwroot/app.css'
+    'RemotePCDiagnostics.ModuleUiHost.exe'
+    'RemotePCDiagnostics.ModuleUiHost.runtimeconfig.json'
+    'RemotePCDiagnostics.ModuleUiHost.deps.json'
+    'wwwroot/moduleui.html'
+    'wwwroot/_content/RemotePCDiagnostics.UI/app.css'
     'tools/HardeningKitty/HardeningKitty.psd1'
     'tools/HardeningKitty/HardeningKitty.psm1'
     'benchmarks/speedometer-3.1.zip'
@@ -191,6 +191,11 @@ if ($Edition -eq 'Store') {
 $Missing = @($RequiredFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $StageDir $_)) })
 if ($Missing.Count -gt 0) {
     throw "Staged publish folder '$StageDir' is missing required files: $($Missing -join ', ')"
+}
+
+# The module UI host shares the app's folder (Installer.pubxml); a second copy of the runtime in moduleui\ would double the package.
+if (Test-Path -LiteralPath (Join-Path $StageDir 'moduleui')) {
+    throw "Staged publish folder '$StageDir' still has a moduleui folder; the module UI host belongs next to the Host exe."
 }
 
 $ModuleDlls = @(Get-ChildItem -LiteralPath (Join-Path $StageDir 'builtin-modules') -Filter '*.dll' -ErrorAction SilentlyContinue)

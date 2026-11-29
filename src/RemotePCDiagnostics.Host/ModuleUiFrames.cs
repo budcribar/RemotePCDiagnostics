@@ -14,7 +14,7 @@ namespace RemotePCDiagnostics.Host;
 /// session's own relay instead, where the remote browser already is, and only for modules that ship with the app (unsigned modules never
 /// load in a remote session). A mirror of the session frames the same UI read-only (RemoteComponentSession.MirrorSource). Then for each
 /// module page it starts the module's UI host
-/// (moduleui\RemotePCDiagnostics.ModuleUiHost.exe) with the restricted token, as a client of that relay under a fresh id. The session it
+/// (RemotePCDiagnostics.ModuleUiHost.exe, next to the app's exe; see <see cref="HostPath"/>) with the restricted token, as a client of that relay under a fresh id. The session it
 /// returns holds the UI host's stdin, over which the module page's ModuleUiFrame sends the module's latest result (the IModuleUi contract).
 /// </summary>
 public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = null, string? directory = null, Uri? remoteRelay = null) : IModuleUiFrames, IDisposable
@@ -29,6 +29,16 @@ public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = n
 
     /// <summary>Local mode frames any module's UI; Remote mode only those of modules that ship with the app.</summary>
     public bool CanOpen(UserModeModule module) => remoteRelay is null || module.Bundled;
+
+    /// <summary>
+    /// The module UI host's exe: next to the app's exe when installed (it shares the app's runtime and files), else in moduleui\ (a
+    /// development build).
+    /// </summary>
+    public static string HostPath(string appDirectory)
+    {
+        var installed = Path.Combine(appDirectory, HostName + ".exe");
+        return File.Exists(installed) ? installed : Path.Combine(appDirectory, "moduleui", HostName + ".exe");
+    }
 
     /// <summary>The address the UI host connects to and the address of its page, for frame <paramref name="id"/> on <paramref name="relay"/>.</summary>
     public static (Uri Base, Uri Grpc, Uri Page) Addresses(Uri relay, Uri? grpc, Guid id)
@@ -63,8 +73,8 @@ public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = n
         Uri relayBase, relayGrpc;
         if (remoteRelay is not null) (relayBase, relayGrpc) = (remoteRelay, remoteRelay);
         else { var local = await RelayAsync(cancellationToken).ConfigureAwait(false); (relayBase, relayGrpc) = (local.BaseUri, local.GrpcUri); }
-        var dir = Path.Combine(directory ?? AppContext.BaseDirectory, "moduleui");
-        var exe = Path.Combine(dir, HostName + ".exe");
+        var exe = HostPath(directory ?? AppContext.BaseDirectory);
+        var dir = Path.GetDirectoryName(exe)!;
         var id = Guid.NewGuid();
         var (baseUri, grpcUri, page) = Addresses(relayBase, relayGrpc, id);
         var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", "moduleui",
