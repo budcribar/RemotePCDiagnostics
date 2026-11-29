@@ -46,9 +46,14 @@ public sealed record GpuStressReport(
     [JsonIgnore] public bool IsCouldNotRun => Outcome == GpuStressOutcome.Failed;
     [JsonIgnore] public bool IsOverheated => Outcome == GpuStressOutcome.Overheated;
 
+    /// <summary>"Passed: 412 billion operations a second for 5 min, no errors".</summary>
+    [JsonIgnore] public string PassedText =>
+        "Passed: " + (BillionOpsPerSecond is { } b and >= 0.05 ? $"{StressText.Ops(b)} billion operations a second for " : "")
+        + $"{StressText.Minutes(Ran)}, no errors";
+
     public string Headline => Outcome switch
     {
-        GpuStressOutcome.Passed => "Passed",
+        GpuStressOutcome.Passed => PassedText,
         GpuStressOutcome.ErrorsFound => "Graphics errors found",
         GpuStressOutcome.DriverReset => "Graphics driver stopped responding",
         GpuStressOutcome.NoGpu => "No graphics chip could be tested",

@@ -40,9 +40,14 @@ public sealed record CpuStressReport(
     /// <summary>Late vs early throughput, e.g. 0.8 = 20% slower at the end.</summary>
     public double? ThroughputRatio => EarlyThroughput is > 0 && LateThroughput is { } l ? l / EarlyThroughput : null;
 
+    /// <summary>"Passed: 8 threads for 5 min, no errors, peak 78°C": what ran, so a pass says more than "Passed".</summary>
+    [JsonIgnore] public string PassedText =>
+        $"Passed: {Threads} {(Threads == 1 ? "thread" : "threads")} for {StressText.Minutes(Ran)}, no errors"
+        + (MaxCpuTemperatureC is { } t ? $", peak {t:0}°C" : "");
+
     public string Headline => Outcome switch
     {
-        CpuStressOutcome.Passed => "Passed",
+        CpuStressOutcome.Passed => PassedText,
         CpuStressOutcome.Overheated => "Stopped: CPU got too hot",
         CpuStressOutcome.StoppedByUser => "Stopped by you",
         CpuStressOutcome.ComputationErrors => "Possible CPU errors found",
