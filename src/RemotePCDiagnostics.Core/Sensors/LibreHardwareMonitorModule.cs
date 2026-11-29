@@ -20,8 +20,9 @@ public sealed class LibreHardwareMonitorModule(ISensorProvider provider, Func<bo
     {
         progress?.Report("Reading sensors…");
         var snap = await Task.Run(provider.Read, cancellationToken).ConfigureAwait(false);
-        var report = BuildReport(snap);
         var quiet = noAgent?.Invoke() == true && !snap.IsElevated;
+        if (quiet) snap = snap with { Note = null }; // no "needs administrator rights" note when there is no Agent to give them
+        var report = BuildReport(snap);
         return new DiagnosticResult<SensorReport>(Name, ToStatus(report, quiet), Summarize(report, quiet), DateTimeOffset.Now, report);
     }
 

@@ -170,6 +170,20 @@ public class SoundTests
     }
 
     [Fact]
+    public void A_microphone_that_does_not_answer_while_the_speakers_do_points_at_the_permission_prompt()
+    {
+        var state = new AudioState([Speaker(), Mic() with { Probe = AudioProbeOutcome.TimedOut }], []);
+        var report = Build(state.Endpoints);
+        var row = RowOf(Card(report, "audio-input"), "Device responds");
+        Assert.Equal("Windows didn't answer", row.Values[1]);
+        Assert.Contains("microphone", row.Values[2]);
+        Assert.DoesNotContain(Card(report, "audio-services").Rows, r => r.Values[1] == "Not responding");
+        Assert.False(AudioFixService.NotAnswering(state));
+        // Speakers not answering too: that's Windows Audio, not a prompt.
+        Assert.True(AudioFixService.NotAnswering(new AudioState([Speaker(probe: AudioProbeOutcome.TimedOut), Mic() with { Probe = AudioProbeOutcome.TimedOut }], [])));
+    }
+
+    [Fact]
     public void Stopped_disabled_and_stuck_services()
     {
         Assert.Equal("Not running", ServiceRow([Svc(SoundModule.AudioSrv, "STOPPED"), Svc(SoundModule.EndpointBuilder)]).Values[1]);

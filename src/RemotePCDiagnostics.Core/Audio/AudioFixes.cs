@@ -188,7 +188,15 @@ public sealed class AudioFixService(IAudioEndpointControl? control, ICapturePriv
 
     /// <summary>A default device whose probe says Windows Audio isn't answering (or isn't running).</summary>
     public static bool NotAnswering(AudioState s) =>
-        s.Endpoints.Any(e => e.IsDefault && e.Probe is AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning);
+        s.Endpoints.Any(e => e.IsDefault && e.Probe is AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning && !MicPromptLikely(s, e));
+
+    /// <summary>
+    /// The default microphone didn't answer while the default speakers did: Windows Audio is working, and the open is most likely
+    /// waiting on the "Let this app use your microphone?" prompt (the first run after install), not a hung service.
+    /// </summary>
+    public static bool MicPromptLikely(AudioState state, AudioEndpointInfo e) =>
+        e.Flow == AudioFlow.Input && e.Probe == AudioProbeOutcome.TimedOut
+        && state.Endpoints.Any(o => o.Flow == AudioFlow.Output && o.IsDefault && o.Probe == AudioProbeOutcome.Ok);
 
     private const string AppsMayNeedRestart = " Apps that were playing or recording sound may need to be restarted.";
 

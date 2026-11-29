@@ -169,15 +169,15 @@ public sealed class DeveloperSetupModule(
             defLevel = AreaLevel.Neutral;
             defHeadline = "Defender exclusions not readable";
             defMeta = "Could not read Defender exclusions. " + ElevationService.AdminRepairHint;
-            defRows.Add(new(AreaLevel.Neutral, ["Exclusions", "Not readable (Agent required)"]));
+            defRows.Add(new(AreaLevel.Neutral, ["Exclusions", "Needs the Agent"]));
         }
         else if (!defender.ExclusionsReadable)
         {
             defLevel = AreaLevel.Neutral;
             defHeadline = defender.Active ? "Real-time protection on (exclusions not readable)" : "Defender not active (exclusions not readable)";
-            defMeta = "Defender exclusions are only readable through the Agent. " + ElevationService.AdminRepairHint;
+            defMeta = ElevationService.AdminRepairHint;
             defRows.Add(new(AreaLevel.Neutral, ["Real-time protection", defender.Active ? "On" : "Off / passive"]));
-            defRows.Add(new(AreaLevel.Neutral, ["Exclusions", "Not readable"]));
+            defRows.Add(new(AreaLevel.Neutral, ["Exclusions", "Needs the Agent"]));
         }
         else
         {

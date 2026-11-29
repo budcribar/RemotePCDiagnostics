@@ -126,7 +126,8 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
 
     public static AreaReport Build(AudioState state, SoundFacts facts)
     {
-        var serviceHung = state.Endpoints.Any(e => e.IsDefault && e.Probe is AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning);
+        var serviceHung = state.Endpoints.Any(e => e.IsDefault && e.Probe is AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning
+            && !AudioFixService.MicPromptLikely(state, e));
         var cards = new List<AreaCard>();
         var generic = GenericDrivers(facts.Drivers);
         if (state.Available)
@@ -157,6 +158,8 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         new(level, [check, result, details], Key: key, Actions: actions);
 
     private static string Percent(double v) => $"{Math.Round(v * 100):0}%";
+
+    public const string MicPromptText = "It may be asking whether this app can use your microphone. Answer that prompt, then run the check again.";
 
     private static AreaCard FlowCard(AudioState state, SoundFacts facts, AudioFlow flow, IReadOnlyList<(AudioDriver Driver, string Vendor)> generic)
     {
@@ -237,6 +240,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
                 AudioProbeOutcome.Ok => Row(AreaLevel.Ok, "Device responds", NoIssues),
                 AudioProbeOutcome.DeviceInUse => Row(AreaLevel.Warning, "Device responds", "Another app has exclusive control of this device",
                     "Close music, recording or game apps that may have taken it over.", "busy", [Busy(state, def)]),
+                AudioProbeOutcome.TimedOut when AudioFixService.MicPromptLikely(state, def) => Row(AreaLevel.Warning, "Device responds", "Windows didn't answer", MicPromptText),
                 AudioProbeOutcome.TimedOut or AudioProbeOutcome.ServiceNotRunning => Row(AreaLevel.Warning, "Device responds", "Windows Audio isn't answering",
                     "See Windows Audio services below."),
                 _ => Row(AreaLevel.Warning, "Device responds", "Windows couldn't open this device", "The driver may have a problem: restart the device or update its driver."),
