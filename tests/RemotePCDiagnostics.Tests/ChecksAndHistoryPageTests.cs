@@ -446,14 +446,14 @@ public class ChecksAndHistoryPageTests : BunitContext
         var toggle = cut.Find("[data-testid='checks-settings-toggle']");
         Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
         toggle.Click();
-        Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded"));
+        cut.WaitLong(() => Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded")));
 
         // Disable all -> 0 enabled; Enable all -> 2 enabled.
         cut.Find("[data-testid='checks-disable-all']").Click();
-        Assert.Contains("(0 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        cut.WaitLong(() => Assert.Contains("(0 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         cut.Find("[data-testid='checks-enable-all']").Click();
-        Assert.Contains("(2 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        cut.WaitLong(() => Assert.Contains("(2 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle one individual check checkbox off.
         cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click();
