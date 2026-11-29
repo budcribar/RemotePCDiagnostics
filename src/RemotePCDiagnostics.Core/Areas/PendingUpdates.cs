@@ -513,9 +513,9 @@ public static class PendingUpdates
     private static long ParseSizeBytes(string raw)
     {
         if (long.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var size))
-            return size;
+            return Math.Max(0, size);
         return decimal.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var big)
-            ? (long)Math.Min(big, long.MaxValue)
+            ? (long)Math.Clamp(big, 0m, long.MaxValue)
             : 0;
     }
 
@@ -658,7 +658,7 @@ public static class PendingUpdates
         var size = u.SizeBytes > 0 ? Osquery.HardwareInventory.FormatBytes(u.SizeBytes) : "";
         return new(AreaLevel.Neutral,
             [u.Title, category, size, u.MayNeedRestart ? "May be needed" : "No"],
-            [null, null, u.SizeBytes.ToString("D20"), null], Key: u.Id,
+            [null, null, u.SizeBytes.ToString("D20", System.Globalization.CultureInfo.InvariantCulture), null], Key: u.Id,
             Actions: [new AreaAction(RemediationKind.InstallUpdate, "Install", u.Id, u.Title)]);
     }
 

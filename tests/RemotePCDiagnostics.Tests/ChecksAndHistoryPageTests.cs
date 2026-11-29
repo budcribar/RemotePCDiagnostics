@@ -1,0 +1,925 @@
+using System.Text.Json;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Agent.Core;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Checks;
+using RemotePCDiagnostics.Core.GpuMemory;
+using RemotePCDiagnostics.Core.History;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Storage;
+using RemotePCDiagnostics.Core.Stress;
+using RemotePCDiagnostics.Core.VideoPlayback;
+using RemotePCDiagnostics.UI;
+using RemotePCDiagnostics.UI.Pages;
+
+namespace RemotePCDiagnostics.Tests;
+
+public class ChecksAndHistoryPageTests : BunitContext
+{
+    private sealed class FakeOnDemandModule(string name, Func<IProgress<string>?, CancellationToken, Task<DiagnosticResult>>? run = null) : IDiagnosticModule
+    {
+        public string Name => name;
+        public Guid Id => TestIds.For(name);
+        public bool IncludeInRunAll => false;
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<DiagnosticResult> RefreshAsync(IProgress<string>? p, CancellationToken ct = default) =>
+            run is not null ? run(p, ct) : Task.FromResult(FakeModule.Ok(name));
+    }
+
+    private sealed class FakeHistoryStore(Func<TimeSpan?, HistoryReadResult> read) : IHistoryStore
+    {
+        public int ReadCalls { get; private set; }
+        public TimeSpan? LastWithin { get; private set; }
+        public HistoryReadResult Read(TimeSpan? within)
+        {
+            ReadCalls++;
+            LastWithin = within;
+            return read(within);
+        }
+    }
+
+    private sealed class InMemoryCheckSettingsStore : ICheckSettingsStore
+    {
+        public CheckSettings? Saved { get; private set; }
+        public CheckSettings? Load() => Saved;
+        public void Save(CheckSettings settings) => Saved = settings;
+    }
+
+    private sealed class FakeSelfTestSource : IDriveSelfTestSource
+    {
+        public Task<SelfTestReply> RunAsync(IReadOnlyList<string> args, CancellationToken ct) =>
+            Task.FromResult(SelfTestReply.Failed("No drives in test fixture"));
+    }
+
+    private sealed class FakeElevation(bool hasAdmin) : IElevationContext
+    {
+        public bool IsProcessElevated => hasAdmin;
+        public bool IsAdminHelperConnected => hasAdmin;
+        public bool HasAdminCapabilities => hasAdmin;
+        public event Action? Changed { add { } remove { } }
+        public Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default) =>
+            Task.FromResult(new ElevationResult(hasAdmin, false, ""));
+    }
+
+    private (ResultStore Store, DiagnosticsService Diagnostics, ChecksScreenState Screen) RegisterChecksServices(
+        IReadOnlyList<IDiagnosticModule> modules,
+        Func<bool>? hasAgent = null,
+        IHistoryStore? history = null,
+        CheckSettingsService? checkSettings = null,
+        RemediationService? remediation = null,
+        SessionMode sessionMode = SessionMode.Local)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var store = new ResultStore();
+        var diagnostics = new DiagnosticsService(store, modules, checks: checkSettings);
+        var screen = new ChecksScreenState(diagnostics, store) { HasAgent = hasAgent };
+        Services.AddSingleton(store);
+        Services.AddSingleton(diagnostics);
+        Services.AddSingleton(screen);
+        Services.AddSingleton<IHistoryStore>(history ?? new NullHistoryStore());
+        Services.AddSingleton<ISessionContext>(new SessionContext(sessionMode));
+        Services.AddSingleton(new AppServices(Remediation: remediation, CheckSettings: checkSettings));
+        return (store, diagnostics, screen);
+    }
+
+    private (ResultStore Store, DiagnosticsService Diagnostics, MemoryChangeJournal Journal) RegisterHistoryServices(
+        IHistoryStore history,
+        MemoryChangeJournal? journal = null,
+        AppServices? appServices = null,
+        params IDiagnosticModule[] modules)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var store = new ResultStore();
+        var diagnostics = new DiagnosticsService(store, modules);
+        var j = journal ?? new MemoryChangeJournal();
+        var commands = new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")));
+        var undo = new UndoService(j, commands);
+        Services.AddSingleton(store);
+        Services.AddSingleton(diagnostics);
+        Services.AddSingleton(history);
+        Services.AddSingleton<IChangeJournal>(j);
+        Services.AddSingleton(undo);
+        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
+        Services.AddSingleton(appServices ?? new AppServices());
+        return (store, diagnostics, j);
+    }
+
+    private static HistoryEntry MakeEntry(
+        DateTimeOffset timeUtc,
+        string module,
+        string test,
+        string outcome,
+        string summary,
+        double? durationSeconds = 1.5,
+        string? suite = null,
+        IReadOnlyList<HistoryMeasurement>? measurements = null,
+        IReadOnlyList<string>? details = null,
+        string? instance = null) =>
+        new(timeUtc, module, test, outcome, summary, durationSeconds, suite,
+            measurements ?? [], "TEST-PC", "2.0.0", details)
+        {
+            ModuleId = TestIds.For(module),
+            Format = 3,
+            Instance = instance,
+        };
+
+    // ==================== ChecksPage.razor (/checks and /stress) ====================
+
+    [Fact]
+    public void ChecksPage_ChecksVsStressRoute_ListsOnlyMatchingModules()
+    {
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower))),
+            new FakeStressModule(ModuleSlugs.CpuStress, "CPU"),
+            new FakeOnDemandModule(ModuleSlugs.Cooling),
+            new FakeOnDemandModule(ModuleSlugs.DiskSurfaceScan),
+        ]);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        Assert.Equal("Checks", cut.Find("[data-testid='checks-title']").TextContent.Trim());
+        Assert.Equal("checks", cut.Find("[data-testid='checks-title']").GetAttribute("data-rpcd-page"));
+        Assert.NotNull(cut.Find("[data-testid='checks-refresh']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-settings']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-group-checks']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-group-stress']"));
+
+        cut.Find("[data-testid='checks-expand-all']").Click();
+        Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-cpustress']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-cooling']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-disksurfacescan']"));
+
+        // Switching to /stress reuses the component instance and redraws via OnLocationChanged.
+        nav.NavigateTo("http://localhost/stress");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Stress tests", cut.Find("[data-testid='checks-title']").TextContent.Trim());
+            Assert.Equal("stress", cut.Find("[data-testid='checks-title']").GetAttribute("data-rpcd-page"));
+        });
+        Assert.Empty(cut.FindAll("[data-testid='checks-refresh']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-settings']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-group-stress']"));
+        Assert.NotNull(cut.Find("[data-testid='stress-data']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-mode']"));
+
+        Assert.NotNull(cut.Find("[data-testid='checks-row-cpustress']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-cooling']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-disksurfacescan']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-batterypower']"));
+    }
+
+    [Fact]
+    public void ChecksPage_ExpandCollapseAll_AndChevron_ToggleGroupRows()
+    {
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+            new FakeModule(ModuleSlugs.Network, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Network))),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        // Starts collapsed by default.
+        Assert.Equal("false", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
+
+        cut.Find("[data-testid='checks-expand-all']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-network']"));
+
+        cut.Find("[data-testid='checks-collapse-all']").Click();
+        Assert.Equal("false", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
+
+        // Group chevron toggles individually.
+        cut.Find("[data-testid='checks-chevron-checks']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
+    }
+
+    [Fact]
+    public void ChecksPage_TriStateSelectAll_AndRunSelectedEnablement()
+    {
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower))),
+            new FakeStressModule(ModuleSlugs.CpuStress, "CPU"),
+            new FakeOnDemandModule(ModuleSlugs.Cooling),
+        ]);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+        cut.Find("[data-testid='checks-expand-all']").Click();
+
+        // Checks start all selected.
+        Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+        Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+        Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+
+        // Deselect one -> mixed state.
+        cut.Find("[data-testid='checks-select-drivehealth']").Click();
+        Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+        Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+        Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+
+        // Click select-all from mixed -> selects all.
+        cut.Find("[data-testid='checks-selectall-checks']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+        Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+
+        // Click select-all from all -> deselects all and disables Run selected.
+        cut.Find("[data-testid='checks-selectall-checks']").Click();
+        Assert.Equal("false", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
+        Assert.Equal("0 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+        Assert.True(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
+
+        // On /stress: CpuStress is selected by default, Cooling (on-demand) is not -> starts mixed.
+        nav.NavigateTo("http://localhost/stress");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
+            Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+        });
+
+        cut.Find("[data-testid='checks-selectall-stress']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
+        Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ChecksPage_RowStates_DetailsDrawer_StatusFilters_AndNeedsAttention()
+    {
+        var (store, _, _) = RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower))),
+            new FakeModule(ModuleSlugs.Crashes, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Crashes))),
+            new FakeModule(ModuleSlugs.Network, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Network))),
+            new FakeModule(ModuleSlugs.EventLog, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.EventLog))),
+        ]);
+
+        // Seed previous completed result for Network before cancelling it so LastCompleted is populated.
+        store.Set(new DiagnosticResult(ModuleSlugs.Network, DiagnosticStatus.Ok, "Wi-Fi connected", DateTimeOffset.Now.AddMinutes(-2)));
+        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "2 drives healthy", DateTimeOffset.Now));
+        store.Set(new DiagnosticResult(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, "Battery wear 35%", DateTimeOffset.Now));
+        store.Set(new DiagnosticResult(ModuleSlugs.Crashes, DiagnosticStatus.Error, "2 unexpected restarts", DateTimeOffset.Now));
+        store.Set(new DiagnosticResult(ModuleSlugs.Network, DiagnosticStatus.Warning, "Cancelled", DateTimeOffset.Now) { Cancelled = true });
+        // EventLog remains NotRun.
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+        cut.Find("[data-testid='checks-expand-all']").Click();
+
+        // Needs attention section lists Critical + Warning first.
+        var sectionLabels = cut.FindAll(".ct-section-label").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Contains("Needs attention · 2", sectionLabels);
+        Assert.Contains("Other checks", sectionLabels);
+
+        // Row statuses match each state.
+        Assert.Equal("OK", cut.Find("[data-testid='checks-status-drivehealth']").TextContent.Trim());
+        Assert.Equal("Check", cut.Find("[data-testid='checks-status-batterypower']").TextContent.Trim());
+        Assert.Equal("Problem", cut.Find("[data-testid='checks-status-crashes']").TextContent.Trim());
+        Assert.Equal("Cancelled", cut.Find("[data-testid='checks-status-network']").TextContent.Trim());
+        Assert.Equal("Not run", cut.Find("[data-testid='checks-status-eventlog']").TextContent.Trim());
+
+        // Passed check: details drawer starts collapsed, toggle opens and closes it.
+        cut.Find("[data-testid='checks-row-drivehealth']").Click();
+        Assert.Equal("false", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
+        Assert.True(cut.Find("[data-testid='checks-detail-body']").HasAttribute("hidden"));
+
+        cut.Find("[data-testid='checks-details-toggle']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
+        Assert.False(cut.Find("[data-testid='checks-detail-body']").HasAttribute("hidden"));
+
+        cut.Find("[data-testid='checks-details-toggle']").Click();
+        Assert.Equal("false", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
+
+        // Warning & Error checks: details drawer starts open.
+        cut.Find("[data-testid='checks-row-batterypower']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
+        Assert.False(cut.Find("[data-testid='checks-detail-body']").HasAttribute("hidden"));
+
+        cut.Find("[data-testid='checks-row-crashes']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
+
+        // Cancelled check: shows last completed result note.
+        cut.Find("[data-testid='checks-row-network']").Click();
+        Assert.Contains("Wi-Fi connected", cut.Find("[data-testid='checks-detail-last']").TextContent);
+
+        // NotRun check: no details toggle.
+        cut.Find("[data-testid='checks-row-eventlog']").Click();
+        Assert.Empty(cut.FindAll("[data-testid='checks-details-toggle']"));
+
+        // Status filter pills narrow visible rows and Clear restores all.
+        cut.Find("[data-testid='checks-filter-warning']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-filter-warning']").GetAttribute("aria-pressed"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
+
+        cut.Find("[data-testid='checks-filter-failed']").Click();
+        Assert.NotNull(cut.Find("[data-testid='checks-row-crashes']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-batterypower']"));
+
+        cut.Find("[data-testid='checks-filter-clear']").Click();
+        Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-row-crashes']"));
+    }
+
+    [Fact]
+    public void ChecksPage_RunSingleCheck_ShowsRunningProgressThenFinalResult()
+    {
+        var gate = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IProgress<string>? capturedProgress = null;
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, (progress, _) =>
+            {
+                capturedProgress = progress;
+                return gate.Task;
+            }),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+        cut.Find("[data-testid='checks-expand-all']").Click();
+
+        Assert.Equal("Not run", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
+
+        // Start single check from detail card button.
+        cut.Find("[data-testid='checks-run-one']").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Running…", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
+            Assert.NotNull(cut.Find("[data-testid='checks-detail-progress']"));
+            Assert.NotNull(cut.Find("[data-testid='checks-detail-visual']"));
+            Assert.Contains("is-running", cut.Find("[data-testid='checks-row-drivehealth']").GetAttribute("class") ?? "");
+        });
+
+        capturedProgress?.ReportStep(2, 4, "Reading SMART data");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Reading SMART data", cut.Find("[data-testid='checks-detail-progress-headline']").TextContent);
+            Assert.NotNull(cut.Find("[data-testid='checks-progress-drivehealth']"));
+        });
+
+        gate.SetResult(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "NVMe healthy", DateTimeOffset.Now));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("OK", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
+            Assert.Contains("NVMe healthy", cut.Find("[data-testid='checks-detail-facts']").TextContent);
+        });
+    }
+
+    [Fact]
+    public void ChecksPage_RowKeyboardNavigation_MovesSelectionWithArrowsAndEnter()
+    {
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower))),
+            new FakeModule(ModuleSlugs.Network, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Network))),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+        cut.Find("[data-testid='checks-expand-all']").Click();
+
+        Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim());
+
+        cut.Find("[data-testid='checks-row-drivehealth']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+        cut.WaitForAssertion(() =>
+            Assert.Equal(ModuleSlugs.BatteryPower, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
+
+        cut.Find("[data-testid='checks-row-batterypower']").KeyDown(new KeyboardEventArgs { Key = "ArrowUp" });
+        cut.WaitForAssertion(() =>
+            Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
+
+        cut.Find("[data-testid='checks-row-network']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        cut.WaitForAssertion(() =>
+            Assert.Equal(ModuleSlugs.Network, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ChecksPage_CheckSettingsPanel_TogglesProfilesAndIndividualChecks()
+    {
+        var settings = new CheckSettingsService(new InMemoryCheckSettingsStore());
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower))),
+        ], checkSettings: settings);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        // Open "Which checks run" settings panel.
+        var toggle = cut.Find("[data-testid='checks-settings-toggle']");
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+        toggle.Click();
+        Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded"));
+
+        // Disable all -> 0 enabled; Enable all -> 2 enabled.
+        cut.Find("[data-testid='checks-disable-all']").Click();
+        Assert.Contains("(0 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+
+        cut.Find("[data-testid='checks-enable-all']").Click();
+        Assert.Contains("(2 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+
+        // Toggle one individual check checkbox off.
+        cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click();
+        Assert.Contains("(1 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+
+        // Toggle first profile on and verify additive profile summary appears.
+        var profile = CheckProfiles.All[0];
+        cut.Find($"[data-testid='checks-profile-{profile.Id}']").Click();
+        Assert.Equal("true", cut.Find($"[data-testid='checks-profile-{profile.Id}']").GetAttribute("aria-pressed"));
+        Assert.Contains(profile.DisplayName, cut.Find("[data-testid='checks-profile-links']").TextContent);
+    }
+
+    [Fact]
+    public async Task ChecksPage_HistoryToggle_OpensAndClosesTrendPanel()
+    {
+        var history = new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(DateTimeOffset.UtcNow.AddHours(-2), ModuleSlugs.DriveHealth, "Drive health & free space", "OK", "2 drives healthy"),
+        ], true));
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
+        ], history: history);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal("false", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded")));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-detail-history']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded"));
+            Assert.NotNull(cut.Find($"#ct-trend-{ModuleSlugs.DriveHealth}"));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-detail-history']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("false", cut.Find("[data-testid='checks-detail-history']").GetAttribute("aria-expanded"));
+            Assert.Empty(cut.FindAll($"#ct-trend-{ModuleSlugs.DriveHealth}"));
+        });
+    }
+
+    [Fact]
+    public async Task ChecksPage_NoAgentMode_HidesRequiresAgentModules_KeepsCpuStressAndCooling()
+    {
+        var commands = new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")));
+        RegisterChecksServices(
+        [
+            new FakeStressModule(ModuleSlugs.CpuStress, "CPU"),
+            new FakeOnDemandModule(ModuleSlugs.Cooling),
+            new FakeOnDemandModule(ModuleSlugs.DiskSurfaceScan),
+            new DriveSelfTestModule(new FakeSelfTestSource(), noAgent: () => true),
+            new DismScanHealthModule(commands),
+            new SfcVerifyOnlyModule(commands),
+        ], hasAgent: () => false);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='checks-row-cpustress']"));
+            Assert.NotNull(cut.Find("[data-testid='checks-row-cooling']"));
+        });
+
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-disksurfacescan']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-driveselftest']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-dismscanhealth']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-sfcverifyonly']"));
+    }
+
+    [Fact]
+    public async Task ChecksPage_SpecialDetailPanes_RenderChoicesAndIntegrityFixes()
+    {
+        var commands = new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")));
+        var remediation = new RemediationService(commands);
+        var dism = new DismScanHealthModule(commands);
+        Assert.False(((IDiagnosticModule)dism).IncludeInRunAll);
+        Assert.False(((IDiagnosticModule)new SfcVerifyOnlyModule(commands)).IncludeInRunAll);
+        var (store, _, _) = RegisterChecksServices(
+        [
+            new VideoPlaybackModule(new NoVideoPlaybackSource()),
+            new DriveSelfTestModule(new FakeSelfTestSource()),
+            new GpuMemoryModule(new NoGpuMemorySource()),
+            dism,
+        ], remediation: remediation);
+
+        // Seed DISM with a repairable component-store report including CBS summary + remediation action.
+        var dismReport = new AreaReport(
+        [
+            new AreaCard(
+                "dism", "Component store", AreaLevel.Warning, "Component store can be repaired",
+                "DISM found repairable corruption.",
+                ["Item", "Detail"],
+                [
+                    new AreaRow(AreaLevel.Warning, ["CBS summary", "2 corrupted packages detected"]),
+                    new AreaRow(AreaLevel.Neutral, ["Command", "dism /Online /Cleanup-Image /ScanHealth"]),
+                ],
+                Actions: [new AreaAction(RemediationKind.RepairComponentStore, "Repair component store")]),
+        ], "Component store can be repaired", DiagnosticStatus.Warning);
+        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now, dismReport));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
+
+        // VideoPlaybackChoices
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='checks-row-videoplayback']")));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-videoplayback']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='videoplayback-options']")));
+
+        // DriveSelfTestOptions
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-driveselftest']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='selftest-options']")));
+
+        // GpuMemoryChoices
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-gpumemory']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='gpumemory-options']")));
+
+        // WindowsIntegrityModule detail pane with CBS summary and fix confirmation dialog.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-dismscanhealth']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("CBS summary", cut.Find("[data-testid='checks-detail-body']").TextContent);
+            Assert.Contains("2 corrupted packages detected", cut.Find("[data-testid='checks-detail-body']").TextContent);
+            Assert.NotNull(cut.Find("[data-testid='checks-scan-fixes']"));
+        });
+
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='remediation-card-dism-{RemediationKind.RepairComponentStore}']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='remediation-confirm']")));
+    }
+
+    [Fact]
+    public async Task ChecksPage_StressModeSelector_RunningState_TuckedList_AndCancel()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stressMod = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", async (_, ct) =>
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            return FakeModule.Ok(ModuleSlugs.CpuStress);
+        });
+        var (_, _, screen) = RegisterChecksServices([stressMod]);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
+
+        // Mode switcher toggles Short (~1 min) / Extended (~5 min).
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("[data-testid='checks-mode-quick']").GetAttribute("aria-pressed"));
+            Assert.Contains("~1 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
+        });
+
+        cut.Find("[data-testid='checks-mode-extended']").Click();
+        Assert.Equal(StressSuiteMode.Extended, screen.Mode);
+        Assert.Equal("true", cut.Find("[data-testid='checks-mode-extended']").GetAttribute("aria-pressed"));
+        Assert.Contains("~5 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
+
+        cut.Find("[data-testid='checks-mode-quick']").Click();
+        Assert.Equal(StressSuiteMode.Short, screen.Mode);
+        Assert.Contains("~1 min", cut.Find("[data-testid='checks-row-cpustress']").TextContent);
+
+        // Start stress suite -> list tucks, banner shows Cancel button with same testid.
+        cut.Find("[data-testid='checks-run-stress']").Click();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(started.Task.IsCompleted);
+            Assert.Equal("tucked", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+            Assert.Equal("cancel-run", cut.Find("[data-testid='checks-run-stress']").GetAttribute("data-action"));
+            Assert.NotNull(cut.Find("[data-testid='checks-banner']"));
+        });
+
+        // Peek tucked list open during run.
+        cut.Find("[data-testid='checks-list-toggle']").Click();
+        Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+
+        // Cancel stops the suite and restores the Run selected button.
+        cut.Find("[data-testid='checks-run-stress']").Click();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("run-selected", cut.Find("[data-testid='checks-run-stress']").GetAttribute("data-action"));
+            Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+        });
+    }
+
+    // ==================== HistoryPage.razor ====================
+
+    [Fact]
+    public void HistoryPage_EmptyState_Available_Unavailable_AndThrowingStore()
+    {
+        // 1. Available but empty.
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([], true)));
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() =>
+            Assert.Contains("No results yet.", cut.Find("[data-testid='history-empty']").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid='history-table']"));
+    }
+
+    [Fact]
+    public void HistoryPage_UnavailableEmpty_ShowsEventLogHint_UnlessNoAgent()
+    {
+        // Unavailable with Agent -> mentions Windows Event Log.
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([], false, "access denied")));
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Windows Event Log isn't available", cut.Find("[data-testid='history-empty']").TextContent));
+    }
+
+    [Fact]
+    public void HistoryPage_NoAgentUnavailableEmpty_ShowsFriendlyNoResultsMessage()
+    {
+        // Unavailable with NoAgent=true -> friendly message without Event Log warning.
+        using var monitor = new AgentModeMonitor(_ => AgentModeSnapshot.LocalOnly, startLoop: false);
+        RegisterHistoryServices(
+            new FakeHistoryStore(_ => new HistoryReadResult([], false)),
+            appServices: new AppServices(Elevation: new FakeElevation(hasAdmin: false), AgentLink: monitor));
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() =>
+        {
+            var text = cut.Find("[data-testid='history-empty']").TextContent;
+            Assert.Contains("No results yet.", text);
+            Assert.DoesNotContain("Admin Repair Mode", text);
+        });
+    }
+
+    [Fact]
+    public void HistoryPage_ThrowingStore_FallsBackGracefullyToEmptyUnavailable()
+    {
+        RegisterHistoryServices(new FakeHistoryStore(_ => throw new InvalidOperationException("boom")));
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() =>
+            Assert.NotNull(cut.Find("[data-testid='history-empty']")));
+    }
+
+    [Fact]
+    public void HistoryPage_PartialUnavailableWithEntries_ShowsPartialNoticeAndTable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now.AddMinutes(-5), ModuleSlugs.DriveHealth, "Drive health & free space", "OK", "C: healthy"),
+        ], false, "partial")));
+
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='history-partial']"));
+            Assert.NotNull(cut.Find("[data-testid='history-table']"));
+            Assert.Single(cut.FindAll("[data-testid='history-row']"));
+        });
+    }
+
+    [Fact]
+    public void HistoryPage_PopulatedTable_Badges_Trends_Sorting_DayGroups_AndDetails()
+    {
+        var now = new DateTimeOffset(DateTimeOffset.Now.Date.AddDays(-1).AddHours(12), DateTimeOffset.Now.Offset).ToUniversalTime();
+        var today1 = now.AddMinutes(-10);
+        var today2 = now.AddMinutes(-20);
+        var today3 = now.AddMinutes(-30);
+        var older = now.AddDays(-2);
+
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(today1, ModuleSlugs.DriveHealth, "Drive health & free space", "OK", "NVMe healthy", 1.5,
+                measurements: [new("MaxDriveTemperatureC", "41")],
+                details: ["SMART status: Healthy"],
+                instance: "Samsung 990 PRO"),
+            MakeEntry(today2, ModuleSlugs.Crashes, "Crashes & unexpected restarts", "Warning", "1 app fault", 12.0),
+            MakeEntry(today3, ModuleSlugs.EventLog, "Windows error log", "Critical", "14 disk errors", 65.0),
+            MakeEntry(older, ModuleSlugs.CpuStress, "CPU stress test", "OK", "Passed 1 min", 60.0,
+                suite: "short run",
+                measurements: [new("MaxCpuTemperatureC", "78")]),
+            // Cancelled entries are stripped by HistoryQuery.WithoutCancelled.
+            MakeEntry(now.AddMinutes(-5), ModuleSlugs.Network, "Network & Wi-Fi", "Cancelled", "Stopped by user", 2.0),
+        ], true)));
+
+        var cut = Render<HistoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='history-table']"));
+            Assert.NotNull(cut.Find("[data-testid='history-summary-cards']"));
+            Assert.NotNull(cut.Find("[data-testid='history-trends']"));
+        });
+
+        // Summary cards and AgentData JSON populated.
+        Assert.Contains("4 diagnostic runs", cut.Find("[data-testid='history-summary-runs']").TextContent);
+        var dataEl = cut.Find("[data-testid='history-data']");
+        using var doc = JsonDocument.Parse(dataEl.GetAttribute("data-report")!);
+        Assert.Equal(4, doc.RootElement.GetProperty("entryCount").GetInt32());
+        Assert.Equal(4, doc.RootElement.GetProperty("entries").GetArrayLength());
+
+        // Latest day is expanded by default (3 rows); older day is collapsed (1 row hidden).
+        Assert.Equal(2, cut.FindAll("[data-testid='history-day']").Count);
+        Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count);
+
+        // Status badges: OK (dot-ok), Check (dot-warning), Problem (dot-error) + instance label.
+        var rows = cut.FindAll("[data-testid='history-row']");
+        Assert.Contains("OK", rows[0].TextContent);
+        Assert.NotNull(rows[0].QuerySelector(".dot-ok"));
+        Assert.Contains("Samsung 990 PRO", rows[0].QuerySelector("[data-testid='history-instance']")?.TextContent ?? "");
+
+        Assert.Contains("Check", rows[1].TextContent);
+        Assert.NotNull(rows[1].QuerySelector(".dot-warning"));
+
+        Assert.Contains("Problem", rows[2].TextContent);
+        Assert.NotNull(rows[2].QuerySelector(".dot-error"));
+
+        // Expand row with measurements & details, then collapse.
+        rows[0].Click();
+        var details = cut.Find("[data-testid='history-details']");
+        Assert.Contains("TEST-PC", details.TextContent);
+        Assert.Contains("Peak drive temperature", details.TextContent);
+        Assert.Contains("SMART status: Healthy", cut.Find("[data-testid='history-details-lines']").TextContent);
+
+        cut.FindAll("[data-testid='history-row']")[0].Click();
+        Assert.Empty(cut.FindAll("[data-testid='history-details']"));
+
+        // Expand row without measurements/details -> shows fallback note.
+        cut.FindAll("[data-testid='history-row']")[1].Click();
+        Assert.Contains("Detailed measurements were not recorded for this result.", cut.Find("[data-testid='history-details']").TextContent);
+
+        // Expand all days -> shows all 4 rows; Collapse all -> shows 0 rows.
+        cut.Find("[data-testid='history-expand-all']").Click();
+        Assert.Equal(4, cut.FindAll("[data-testid='history-row']").Count);
+
+        cut.Find("[data-testid='history-collapse-all']").Click();
+        Assert.Empty(cut.FindAll("[data-testid='history-row']"));
+
+        // Toggle day via keyboard Enter.
+        cut.FindAll("[data-testid='history-day']")[0].KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count);
+
+        // Sortable column header toggles aria-sort.
+        var testTh = cut.Find("[data-testid='history-th-test']");
+        Assert.Equal("none", testTh.GetAttribute("aria-sort"));
+        testTh.QuerySelector("button")!.Click();
+        Assert.Equal("ascending", cut.Find("[data-testid='history-th-test']").GetAttribute("aria-sort"));
+        cut.Find("[data-testid='history-th-test'] button").Click();
+        Assert.Equal("descending", cut.Find("[data-testid='history-th-test']").GetAttribute("aria-sort"));
+    }
+
+    [Fact]
+    public async Task HistoryPage_Filters_ByTest_ByOutcome_ByRange_AndRefresh()
+    {
+        var now = new DateTimeOffset(DateTimeOffset.Now.Date.AddDays(-1).AddHours(12), DateTimeOffset.Now.Offset).ToUniversalTime();
+        var history = new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now.AddHours(-1), ModuleSlugs.DriveHealth, "Drive health & free space", "OK", "C: healthy"),
+            MakeEntry(now.AddHours(-2), ModuleSlugs.Crashes, "Crashes & unexpected restarts", "Warning", "1 crash"),
+            MakeEntry(now.AddHours(-3), ModuleSlugs.EventLog, "Windows error log", "Critical", "5 errors"),
+        ], true));
+        RegisterHistoryServices(history);
+
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count), TimeSpan.FromSeconds(5));
+
+        // Filter by test.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-test']").Change(ModuleSlugs.Crashes));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("[data-testid='history-row']"));
+            Assert.Contains("1 crash", cut.Find("[data-testid='history-row']").TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // Combine with non-matching outcome -> shows history-nomatch.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-outcome']").Change("Critical"));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid='history-row']"));
+            Assert.NotNull(cut.Find("[data-testid='history-nomatch']"));
+        }, TimeSpan.FromSeconds(5));
+
+        // Reset test filter, keep Critical outcome -> shows EventLog row.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-test']").Change(""));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("[data-testid='history-row']"));
+            Assert.Contains("5 errors", cut.Find("[data-testid='history-row']").TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // Change range -> reloads from IHistoryStore with 24h span.
+        var readsBefore = history.ReadCalls;
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-filter-range']").Change("Last24Hours"));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(history.ReadCalls > readsBefore);
+            Assert.Equal(TimeSpan.FromHours(24), history.LastWithin);
+        }, TimeSpan.FromSeconds(5));
+
+        // Refresh button reloads from IHistoryStore.
+        var readsBeforeRefresh = history.ReadCalls;
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-refresh']").Click());
+        cut.WaitForAssertion(() => Assert.True(history.ReadCalls > readsBeforeRefresh), TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void HistoryPage_LinkedQueryParameters_PreselectsModuleAndOpensRun()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var targetTime = now.AddDays(-3);
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now.AddMinutes(-10), ModuleSlugs.EventLog, "Windows error log", "OK", "Clean"),
+            MakeEntry(targetTime, ModuleSlugs.DriveHealth, "Drive health & free space", "Warning", "Drive C 92% full",
+                details: ["Free space: 18 GB"]),
+        ], true)));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var uri = nav.GetUriWithQueryParameters("http://localhost/history", new Dictionary<string, object?>
+        {
+            ["module"] = ModuleSlugs.DriveHealth,
+            ["run"] = targetTime.UtcTicks,
+        });
+        nav.NavigateTo(uri);
+        var cut = Render<HistoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("[data-testid='history-row']"));
+            var details = cut.Find("[data-testid='history-details']");
+            Assert.Contains("Free space: 18 GB", details.TextContent);
+        });
+    }
+
+    [Fact]
+    public async Task HistoryPage_FixesTable_TogglesDayGroup_AndRunsUndo()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var journal = new MemoryChangeJournal();
+        var change = ChangeRecord.New(ChangeKind.Transparency, "Transparency", "1", "Turned off window transparency", "Local user");
+        journal.Add(change);
+
+        var fixEntry = new HistoryEntry(
+            now, HistorySummary.MemoryFixModuleId, "Memory optimization", "OK",
+            "Turned off window transparency", null, null,
+            [new("Actor", "Local user"), new("Kind", "TurnOffTransparency"), new("FreedMemoryBytes", "104857600")],
+            "TEST-PC", "2.0.0")
+        {
+            ModuleId = HistoryIds.MemoryOptimization,
+            Format = 3,
+        };
+
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult([fixEntry], true)), journal: journal);
+        var cut = Render<HistoryPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='history-fixes-table']"));
+            Assert.Single(cut.FindAll("[data-testid='history-fix-row']"));
+        });
+
+        // Collapse and re-expand the fix day group.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-fix-day']").Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='history-fix-row']")));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-fix-day']").Click());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='history-fix-row']")));
+
+        // Undo button matched to the journal change runs UndoFix and shows result.
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='history-fix-undo-{change.Id}']").Click());
+        cut.WaitForAssertion(() =>
+            Assert.NotNull(cut.Find("[data-testid='history-fix-undo-result']")));
+    }
+
+    [Fact]
+    public void HistoryPage_Dispose_UnsubscribesFromStoreAndJournal()
+    {
+        var history = new FakeHistoryStore(_ => new HistoryReadResult([], true));
+        var (store, _, journal) = RegisterHistoryServices(history);
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='history-empty']")));
+
+        var readsAfterLoad = history.ReadCalls;
+        cut.Instance.Dispose();
+
+        // Firing Store.Changed and Journal.Changed after Dispose must not throw or trigger reloads.
+        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "fine", DateTimeOffset.Now));
+        journal.Add(ChangeRecord.New(ChangeKind.Transparency, "Transparency", "1", "Transparency off", "Local user"));
+        Assert.Equal(readsAfterLoad, history.ReadCalls);
+    }
+}
