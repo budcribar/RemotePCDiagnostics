@@ -1019,4 +1019,33 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         Assert.Equal("Run again", cut.Find("[data-testid='webcam-start-btn']").TextContent.Trim());
     }
+
+    [Fact]
+    public async Task ChecksPage_RunningProgress_PinsLargeFilesBadge_AndRoundsScanPercent()
+    {
+        var gate = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IProgress<string>? capturedProgress = null;
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DiskSpace, (progress, _) =>
+            {
+                capturedProgress = progress;
+                return gate.Task;
+            }),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-one']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(capturedProgress));
+
+        capturedProgress!.ReportStep(2, 3, "Scanning x86_wpf-presentationhostproxy_31bf3856ad364e35_10.0.26100.1 (20 large files found)…");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("20 large files", cut.Find("[data-testid='checks-detail-progress-count']").TextContent.Trim());
+            Assert.Equal("Scanning x86_wpf-presentationhostproxy_31bf3856ad364e35_10.0.26100.1…", cut.Find("[data-testid='checks-detail-progress-headline']").TextContent.Trim());
+        });
+
+        gate.SetResult(FakeModule.Ok(ModuleSlugs.DiskSpace));
+    }
 }

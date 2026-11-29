@@ -404,7 +404,7 @@ public static class WindowsRepair
         return commands.RunAsync(exe, args, timeout, ct, line =>
         {
             if (WindowsIntegrityModule.TryAcceptProgressPercent(line, ref last, ref lastEmitTickMs, out var p))
-                progress?.Report($"{verb} {p:0.#}% complete");
+                progress?.Report($"{verb} {Math.Round(p, MidpointRounding.AwayFromZero):0}% complete");
         });
     }
 
