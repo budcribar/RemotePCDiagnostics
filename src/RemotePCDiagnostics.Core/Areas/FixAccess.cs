@@ -1,13 +1,16 @@
+using RemotePCDiagnostics.Core.Optimizations;
+
 namespace RemotePCDiagnostics.Core.Areas;
 
 /// <summary>
-/// Which fixes need the Agent: they run with administrator rights, and the app itself never has them. Without a connected Agent (the
-/// Microsoft Store app with no Agent installed) those buttons are left out, so the PC just offers fewer fixes instead of ones that fail
-/// with "turn on Admin Repair Mode". Fixes that work as the signed-in user (Sound devices, the proxy, Storage Sense, Settings pages) stay.
+/// Which fixes need the Agent: they run with administrator rights (which the app itself never has) or write Windows registry keys
+/// (which MSIX packages virtualize into a private container hive, preventing Windows from seeing the change or cleanly undoing it).
+/// Without a connected Agent (the Microsoft Store app with no Agent installed) those buttons are left out, so the PC only offers fixes
+/// that apply and undo cleanly on real Windows state (Sound Core Audio devices, Power plan / processor state, Settings links).
 /// </summary>
 public static class FixAccess
 {
-    /// <summary>True when <paramref name="kind"/> only runs through the Agent (an Agent script, an admin tool, or an admin setting).</summary>
+    /// <summary>True when <paramref name="kind"/> needs the Agent (admin rights or registry writes virtualized under MSIX).</summary>
     public static bool NeedsAgent(RemediationKind kind) => kind is
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate
         or RemediationKind.RestartDevice or RemediationKind.EnableDevice or RemediationKind.ScanHardwareChanges
@@ -20,9 +23,25 @@ public static class FixAccess
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer
         or RemediationKind.InstallBiosUpdate or RemediationKind.CreatePersistentDevDrive or RemediationKind.InstallDotNetSdk
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
-        or RemediationKind.SetHpBatteryChargeLimit;
+        or RemediationKind.SetHpBatteryChargeLimit
+        // HKCU registry / user-environment writers: virtualized in MSIX without an unvirtualized Agent, so gated in Store no-Agent mode.
+        or RemediationKind.DisableSystemProxy or RemediationKind.EnableStorageSense
+        or RemediationKind.MovePackageCacheToDevDrive or RemediationKind.AllowCapturePrivacy;
+
+    /// <summary>True when <paramref name="type"/> needs the Agent (admin rights or HKCU/HKLM registry writes virtualized under MSIX).</summary>
+    public static bool NeedsAgent(MemoryActionType type) => type is
+        MemoryActionType.StopService or MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled
+        or MemoryActionType.DisableFastStartup or MemoryActionType.AutoManagePageFile or MemoryActionType.IncreasePageFile
+        or MemoryActionType.ReduceHibernateFile or MemoryActionType.DisableWidgets or MemoryActionType.BlockBrowserExtension
+        or MemoryActionType.RemoveApp or MemoryActionType.RemoveXboxApps or MemoryActionType.RemoveNarratorAddons
+        // HKCU / mixed registry writers (virtualized under MSIX):
+        or MemoryActionType.DisableStartup or MemoryActionType.DisableTransparency or MemoryActionType.DisableSearchHighlights
+        or MemoryActionType.SkipOfficeStartScreen or MemoryActionType.SetPdfDefaultPrinter or MemoryActionType.DisableOfficeOptionalExperiences
+        or MemoryActionType.StopSilentAppInstalls or MemoryActionType.StopBrowserBackground;
 
     public static bool CanOffer(AreaAction action, bool agent) => agent || !NeedsAgent(action.Kind);
+
+    public static bool CanOffer(MemoryAction action, bool agent) => agent || !NeedsAgent(action.Type);
 
     /// <summary><paramref name="actions"/> without the ones that need the Agent when it isn't there; null when none are left.</summary>
     public static IReadOnlyList<AreaAction>? Offerable(IReadOnlyList<AreaAction>? actions, bool agent)
@@ -31,6 +50,10 @@ public static class FixAccess
         var left = actions.Where(a => !NeedsAgent(a.Kind)).ToList();
         return left.Count == 0 ? null : left;
     }
+
+    /// <summary><paramref name="actions"/> without memory actions that need the Agent (admin or registry writes) when it isn't there.</summary>
+    public static IReadOnlyList<MemoryAction> Offerable(IReadOnlyList<MemoryAction> actions, bool agent) =>
+        agent || !actions.Any(a => NeedsAgent(a.Type)) ? actions : actions.Where(a => !NeedsAgent(a.Type)).ToList();
 
     /// <summary>
     /// <paramref name="report"/> with every card's and row's fixes that need the Agent left out when it isn't there. The same report

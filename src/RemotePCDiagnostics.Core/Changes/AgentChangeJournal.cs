@@ -18,24 +18,27 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
     private readonly IElevatedCommandBridge _agent;
     private readonly IElevationContext? _connection;
     private readonly string? _fallbackPath;
+    private readonly string? _userFallbackPath;
     private readonly ILogger? _log;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _sync = new(1, 1);
     private List<ChangeRecord> _items = [];
     /// <summary>Records and removals the Agent hasn't saved yet, oldest first.</summary>
     private readonly List<(ChangeRecord? Add, Guid? Remove)> _unsent = [];
-    private bool _loaded, _fromFile, _wasConnected;
+    private bool _loaded, _fromFile, _usingUserFallback, _wasConnected;
+    private string? _activeFilePath;
     /// <summary>Counts this app's records and removals, so a read that crossed one is done again instead of dropping it.</summary>
     private int _version;
 
-    public AgentChangeJournal(IElevatedCommandBridge agent, IElevationContext? connection = null, string? fallbackPath = null, ILogger? log = null)
-        : this(agent, connection, fallbackPath, log, syncNow: true) { }
+    public AgentChangeJournal(IElevatedCommandBridge agent, IElevationContext? connection = null, string? fallbackPath = null, ILogger? log = null, string? userFallbackPath = null)
+        : this(agent, connection, fallbackPath, userFallbackPath, log, syncNow: true) { }
 
-    private AgentChangeJournal(IElevatedCommandBridge agent, IElevationContext? connection, string? fallbackPath, ILogger? log, bool syncNow)
+    private AgentChangeJournal(IElevatedCommandBridge agent, IElevationContext? connection, string? fallbackPath, string? userFallbackPath, ILogger? log, bool syncNow)
     {
         _agent = agent;
         _connection = connection;
         _fallbackPath = fallbackPath;
+        _userFallbackPath = userFallbackPath;
         _log = log;
         if (_connection is not null) _connection.Changed += OnConnectionChanged;
         _wasConnected = agent.IsConnected;
@@ -58,7 +61,7 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
     public static async Task<AgentChangeJournal?> LoadAsync(IElevatedCommandBridge agent, ILogger? log = null, CancellationToken ct = default)
     {
         if (!agent.IsConnected) return null;
-        var journal = new AgentChangeJournal(agent, null, null, log, syncNow: false);
+        var journal = new AgentChangeJournal(agent, null, null, null, log, syncNow: false);
         await journal.SyncAsync(ct).ConfigureAwait(false);
         return journal.IsLoaded ? journal : null;
     }
@@ -97,6 +100,26 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
         await _sync.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            // If changes were persisted to the per-user fallback file while no Agent was connected, migrate them to the Agent now.
+            List<ChangeRecord>? userItemsToMigrate = null;
+            string? userFileToClear = null;
+            lock (_gate)
+            {
+                if (_usingUserFallback && _items.Count > 0)
+                {
+                    userItemsToMigrate = [.. _items];
+                    userFileToClear = _userFallbackPath;
+                }
+            }
+            if (userItemsToMigrate is not null)
+            {
+                foreach (var item in userItemsToMigrate)
+                {
+                    if (!await _agent.AddJournalChangeAsync(item, ct).ConfigureAwait(false)) return;
+                }
+                TryDeleteFile(userFileToClear);
+            }
+
             while (true)
             {
                 (ChangeRecord? Add, Guid? Remove) next;
@@ -124,6 +147,8 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
                     _allSnapshot = [.. _items];
                     _loaded = true;
                     _fromFile = false;
+                    _usingUserFallback = false;
+                    _activeFilePath = null;
                 }
                 Raise();
                 return;
@@ -164,27 +189,66 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
 
     private void TryLoadFile()
     {
-        if (string.IsNullOrEmpty(_fallbackPath)) return;
+        if (TryLoadPath(_fallbackPath, allowCreateDir: false, isUserFallback: false)) return;
+        TryLoadPath(_userFallbackPath, allowCreateDir: true, isUserFallback: true);
+    }
+
+    private bool TryLoadPath(string? path, bool allowCreateDir, bool isUserFallback)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
         try
         {
-            var loaded = File.Exists(_fallbackPath)
-                ? JsonSerializer.Deserialize<List<ChangeRecord>>(File.ReadAllText(_fallbackPath), FileChangeJournal.Json) ?? []
-                : Directory.Exists(Path.GetDirectoryName(_fallbackPath)) && CanWriteNextTo(_fallbackPath) ? [] : null;
-            if (loaded is null) return;
-            lock (_gate) { _items = loaded; _allSnapshot = [.. _items]; _loaded = true; _fromFile = true; }
+            List<ChangeRecord>? loaded;
+            if (File.Exists(path))
+            {
+                loaded = JsonSerializer.Deserialize<List<ChangeRecord>>(File.ReadAllText(path), FileChangeJournal.Json) ?? [];
+                var bootCutoff = MemoryChangeJournal.CurrentBootUtc().AddMinutes(-1);
+                loaded = loaded.Where(x => !(x.Kind == ChangeKind.ServiceRunning && x.TimeUtc < bootCutoff)).ToList();
+            }
+            else if (allowCreateDir)
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (string.IsNullOrEmpty(dir)) return false;
+                Directory.CreateDirectory(dir);
+                loaded = CanWriteNextTo(path) ? [] : null;
+            }
+            else
+            {
+                loaded = Directory.Exists(Path.GetDirectoryName(path)) && CanWriteNextTo(path) ? [] : null;
+            }
+            if (loaded is null) return false;
+            lock (_gate)
+            {
+                _items = loaded;
+                _allSnapshot = [.. _items];
+                _loaded = true;
+                _fromFile = true;
+                _usingUserFallback = isUserFallback;
+                _activeFilePath = path;
+            }
+            return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { /* a standard-user app: wait for the Agent */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { /* a standard-user app: try user fallback or wait for the Agent */ return false; }
     }
 
     private bool TryWriteFile()
     {
+        string? path;
+        bool createDir;
+        string json;
+        lock (_gate)
+        {
+            path = _activeFilePath ?? _fallbackPath;
+            createDir = _usingUserFallback;
+            json = JsonSerializer.Serialize(_items, FileChangeJournal.Json);
+        }
+        if (string.IsNullOrEmpty(path)) return false;
         try
         {
-            string json;
-            lock (_gate) json = JsonSerializer.Serialize(_items, FileChangeJournal.Json);
-            var tmp = _fallbackPath + ".tmp";
+            if (createDir && Path.GetDirectoryName(path) is { Length: > 0 } dir) Directory.CreateDirectory(dir);
+            var tmp = path + ".tmp";
             File.WriteAllText(tmp, json);
-            File.Move(tmp, _fallbackPath!, overwrite: true);
+            File.Move(tmp, path, overwrite: true);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -193,6 +257,13 @@ public sealed class AgentChangeJournal : IChangeJournal, IDisposable
             _log.Warn($"[undo] Saving the undo journal failed: {ex.Message}");
             return false;
         }
+    }
+
+    private void TryDeleteFile(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Warn($"[undo] Clearing migrated user journal failed: {ex.Message}"); }
     }
 
     /// <summary>Whether this process may create files in the (existing) state folder, without leaving anything behind.</summary>

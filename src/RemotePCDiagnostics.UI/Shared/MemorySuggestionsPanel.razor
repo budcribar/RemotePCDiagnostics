@@ -1,6 +1,12 @@
+@using Microsoft.Extensions.DependencyInjection
+@using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Optimizations
 @implements IDisposable
+@inject IServiceProvider Services
 @* "Ways to use less memory" on the Resource hogs page. All actions run on the host PC and only from an explicit click. *@
+@{
+    var agentFixes = Services.GetService<AppServices>()?.AgentFixes ?? true;
+}
 <section class="ms-panel" data-testid="mem-suggest">
     <AgentData TestId="mem-suggest-data" Json="@RemotePCDiagnostics.Core.Areas.AgentExports.MemorySuggestions(Svc)" />
     <div class="ms-head">
@@ -44,6 +50,7 @@
         {
             var res = Svc.ResultFor(s.Id);
             var undo = Svc.UndoFor(s.Id);
+            var actions = FixAccess.Offerable(s.Actions, agentFixes);
             <div class="card ms-card" @key="s.Id" data-testid="mem-sug-@s.Id">
                 <div class="ms-card-head">
                     <strong class="ms-title">@s.Title</strong>
@@ -59,7 +66,7 @@
                 {
                     <ol class="ms-steps meta">@foreach (var st in s.Steps) { <li>@st</li> }</ol>
                 }
-                @if (s.Actions.Count > 0 || res?.CanForceClose == true || undo is not null)
+                @if (actions.Count > 0 || res?.CanForceClose == true || undo is not null)
                 {
                     <div class="ms-actions">
                         @if (_confirm is { } c && c.Id == s.Id)
@@ -70,12 +77,12 @@
                         }
                         else
                         {
-                            @foreach (var a in s.Actions)
+                            @foreach (var a in actions)
                             {
-                                <button class="btn-small @(a == s.Actions[0] ? "btn-outline" : "")" data-testid="mem-act-@a.Type" data-action="mem-act" data-suggestion-id="@s.Id" data-action-type="@a.Type" disabled="@(Svc.Busy is not null || Svc.Scanning)"
+                                <button class="btn-small @(a == actions[0] ? "btn-outline" : "")" data-testid="mem-act-@a.Type" data-action="mem-act" data-suggestion-id="@s.Id" data-action-type="@a.Type" disabled="@(Svc.Busy is not null || Svc.Scanning)"
                                         @onclick="() => Click(s, a)">@(Svc.Busy == s.Id ? "Working…" : a.Label)</button>
                             }
-                            @if (res?.CanForceClose == true && s.Actions.FirstOrDefault(a => a.Type == MemoryActionType.CloseApp) is { } ca)
+                            @if (res?.CanForceClose == true && actions.FirstOrDefault(a => a.Type == MemoryActionType.CloseApp) is { } ca)
                             {
                                 var force = new MemoryAction(MemoryActionType.ForceCloseApp, ca.Target, "Force close", $"Force close {MemoryText.FriendlyAppName(ca.Target)}? Unsaved work in it WILL be lost.");
                                 <button class="btn-small btn-stop" data-testid="mem-force" data-action="mem-force" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null)" @onclick="() => Click(s, force)">Force close</button>

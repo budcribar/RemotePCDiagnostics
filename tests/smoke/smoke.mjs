@@ -190,17 +190,12 @@ try {
   console.log(`Memory suggestions: ${await page.locator('[data-testid^="mem-sug-"]').count()} card(s); ${await page.getByTestId('mem-summary').innerText().catch(() => 'no summary')}`);
   await page.screenshot({ path: `${outDir}/memory-suggestions.png`, fullPage: true });
 
-  // History page (reads the Windows Event Log): shows the results table, or the friendly empty/unavailable state when the source has no events.
-  // Without an Agent there is no History page, so its nav item is left out.
-  if (noAgent) {
-    if (await page.getByTestId('nav-history').count()) throw new Error('History should be hidden when no Agent is installed');
-  } else {
+  // History & Undo page: shows saved undoable changes (per-user journal in Store/no-Agent mode) and past results.
   await page.getByTestId('nav-history').click();
   await page.getByTestId('history-title').waitFor({ state: 'visible', timeout: 15_000 });
   await page.locator('[data-testid="history-empty"], [data-testid="history-table"]').first().waitFor({ state: 'visible', timeout: 15_000 });
   console.log('History page:', await page.getByTestId('history-empty').count() ? 'empty state' : `${await page.getByTestId('history-row').count()} row(s)`);
   await page.screenshot({ path: `${outDir}/history.png`, fullPage: true });
-  }
 
   // QA Certificate page: renders Hardware QA Check (with select all/none) and live 1-page QR certificate preview.
   await page.getByTestId('nav-certificates').click();

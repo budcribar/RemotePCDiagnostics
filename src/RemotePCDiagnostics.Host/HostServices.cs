@@ -114,7 +114,7 @@ public static class HostServices
         // The app isn't elevated, so the Agent reads and saves it (the state folder is for administrators only).
         services.AddSingleton<RemotePCDiagnostics.Core.Changes.IChangeJournal>(sp => new RemotePCDiagnostics.Core.Changes.AgentChangeJournal(
             sp.GetRequiredService<IElevatedCommandBridge>(), sp.GetService<IElevationContext>(), RemotePCDiagnostics.Core.Changes.FileChangeJournal.DefaultPath(),
-            L<RemotePCDiagnostics.Core.Changes.AgentChangeJournal>()));
+            L<RemotePCDiagnostics.Core.Changes.AgentChangeJournal>(), RemotePCDiagnostics.Core.Changes.FileChangeJournal.UserDefaultPath()));
         services.AddSingleton(sp => new ServiceActionService(new WindowsServiceControlBackend(sp.GetRequiredService<IAdminSettingsBackend>()), sp.GetRequiredService<ISessionContext>(), L<ServiceActionService>(),
             journal: sp.GetRequiredService<RemotePCDiagnostics.Core.Changes.IChangeJournal>()));
         services.AddSingleton(sp => new RebootResumeCoordinator(sp.GetRequiredService<SystemCommandRunner>(), RebootResumeCoordinator.DefaultStateFilePath(), log: L<RebootResumeCoordinator>()));
