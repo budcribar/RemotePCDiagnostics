@@ -24,9 +24,10 @@
             apply();
         })();
     </script>
-    <!-- The app's own stylesheet (RemotePCDiagnostics.UI/wwwroot/app.css, linked in at build), so a module UI that uses the app's classes
-         looks the same in and out of process. The frame keeps the page's background showing through. -->
-    <link href="app.css" rel="stylesheet" />
+    <!-- The app's own stylesheet (RemotePCDiagnostics.UI/wwwroot/app.css), at the path the app itself serves it from, so a module UI that
+         uses the app's classes looks the same in and out of process, and the installed app ships the file once. The frame keeps the page's
+         background showing through. -->
+    <link href="_content/RemotePCDiagnostics.UI/app.css" rel="stylesheet" />
     <style>
         body { padding: 12px; background: transparent; background-image: none; }
         .module-ui-error { color: #b42318; }

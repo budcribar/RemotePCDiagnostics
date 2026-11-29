@@ -134,7 +134,7 @@ if ($SysDrivers.Count -gt 0) {
 }
 
 # 4) Verify required executables and ensure embedded Win32 manifests do not request requireAdministrator.
-foreach ($ExeRel in @('RemotePCDiagnostics.Host.exe', 'RemotePCDiagnostics.Agent.exe', 'RemotePCDiagnostics.MemTest.exe', 'RemotePCDiagnostics.ModuleHost.exe', 'moduleui/RemotePCDiagnostics.ModuleUiHost.exe')) {
+foreach ($ExeRel in @('RemotePCDiagnostics.Host.exe', 'RemotePCDiagnostics.Agent.exe', 'RemotePCDiagnostics.MemTest.exe', 'RemotePCDiagnostics.ModuleHost.exe', 'RemotePCDiagnostics.ModuleUiHost.exe')) {
     $ExeFull = Join-Path $StageDir $ExeRel
     if (-not (Test-Path -LiteralPath $ExeFull)) {
         throw "Required executable missing from staged folder: $ExeFull"

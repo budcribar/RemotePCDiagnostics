@@ -327,7 +327,7 @@ jobs:
 
           $installedHost = Join-Path $installDir 'RemotePCDiagnostics.Host.exe'
           $installedAdmin = Join-Path $installDir 'RemotePCDiagnostics.Agent.exe'
-          $installedUiHost = Join-Path $installDir 'moduleui/RemotePCDiagnostics.ModuleUiHost.exe'
+          $installedUiHost = Join-Path $installDir 'RemotePCDiagnostics.ModuleUiHost.exe'
           if (-not (Test-Path -LiteralPath $installedHost)) { throw "Installed Host missing: $installedHost" }
           if (-not (Test-Path -LiteralPath $installedAdmin)) { throw "Installed Admin helper missing: $installedAdmin" }
           if (-not (Test-Path -LiteralPath $installedUiHost)) { throw "Installed ModuleUiHost missing: $installedUiHost" }

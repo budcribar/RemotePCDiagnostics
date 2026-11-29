@@ -132,7 +132,7 @@ public sealed class PackageVerifierTests
 
         public CompleteLayout()
         {
-            foreach (var stem in new[] { "RemotePCDiagnostics.MemTest", "RemotePCDiagnostics.ModuleHost", "RemotePCDiagnostics.Agent", "moduleui/RemotePCDiagnostics.ModuleUiHost" })
+            foreach (var stem in new[] { "RemotePCDiagnostics.MemTest", "RemotePCDiagnostics.ModuleHost", "RemotePCDiagnostics.Agent", "RemotePCDiagnostics.ModuleUiHost" })
                 Write(stem + ".dll");
             foreach (var relative in PackageVerifier.RelativePathsRequired(Path))
                 Write(relative);

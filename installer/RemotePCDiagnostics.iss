@@ -157,6 +157,10 @@ Name: "{app}\checks"
 ; %ProgramData%\RemotePCDiagnostics and its sessions folder are created and permissioned by the Agent (install step below), which
 ; removes links someone may have put there first. Setup doesn't create them: Inno would apply permissions through a planted junction.
 
+[InstallDelete]
+; Older versions kept the module UI host, with a second copy of the .NET runtime, in moduleui\. It now sits next to the app's exe.
+Type: filesandordirs; Name: "{app}\moduleui"
+
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 #if AgentExePath != ""

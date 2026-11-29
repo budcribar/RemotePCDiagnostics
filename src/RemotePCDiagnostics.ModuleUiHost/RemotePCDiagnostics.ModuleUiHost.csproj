@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <!-- Runs one unsigned module's own UI (its details component), started by the app with a restricted, Medium-integrity token. The UI
-       reaches the module page through the app's relay, framed in a sandboxed iframe. Built and copied to moduleui\ next to the Host exe
-       by RemotePCDiagnostics.Host.csproj (not a ProjectReference: the static web assets would collide). -->
+       reaches the module page through the app's relay, framed in a sandboxed iframe. Development builds copy it to moduleui\ under the
+       Host's output (RemotePCDiagnostics.Host.csproj; not a ProjectReference: the static web assets would collide). The installer
+       publish (Installer.pubxml) puts it next to the Host exe, sharing the Host's runtime, assemblies and wwwroot; its page is
+       wwwroot\moduleui.html so it never replaces the Host's index.html. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <!-- Same TFM as the Host: WebView2CompositionControl needs Microsoft.Windows.SDK.NET at runtime. -->
@@ -17,8 +19,9 @@
     <ProjectReference Include="$(RbwvSourceRoot)\src\RemoteBlazorWebView.Wpf\RemoteBlazorWebView.Wpf.csproj" Condition="'$(UseRbwvSource)' == 'true'" />
     <ProjectReference Include="..\RemotePCDiagnostics.ModuleUi\RemotePCDiagnostics.ModuleUi.csproj" />
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The app's stylesheet, served as wwwroot/app.css (index.html), so module UIs match the app. -->
-    <Content Include="..\RemotePCDiagnostics.UI\wwwroot\app.css" Link="wwwroot\app.css" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The app's stylesheet and test pictures, at the app's own _content paths (moduleui.html): the installed app keeps this host next
+         to its own exe, so these are the app's files, not copies. -->
+    <Content Include="..\RemotePCDiagnostics.UI\wwwroot\app.css" Link="wwwroot\_content\RemotePCDiagnostics.UI\app.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\RemotePCDiagnostics.UI\wwwroot\img\tests\**" Link="wwwroot\_content\RemotePCDiagnostics.UI\img\tests\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

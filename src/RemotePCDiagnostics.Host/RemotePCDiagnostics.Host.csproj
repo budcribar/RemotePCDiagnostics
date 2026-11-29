@@ -57,7 +57,8 @@
   </ItemGroup>
   <!-- The modules that ship with the app, one DLL each, in builtin-modules\ next to the exe. -->
   <Import Project="..\..\build\BundledModules.targets" />
-  <!-- The module UI host (an unsigned module's own UI, RemotePCDiagnostics.ModuleUiHost.exe) lands in moduleui\ next to the Host exe.
+  <!-- Development builds: the module UI host (an unsigned module's own UI, RemotePCDiagnostics.ModuleUiHost.exe) lands in moduleui\ under
+       the Host output. The installer publish puts it next to the Host exe instead (Installer.pubxml).
        Built and copied rather than referenced: a ProjectReference would merge its static web assets into the Host's and collide on
        _framework files, and its wwwroot\index.html would overwrite the Host's. -->
   <PropertyGroup>

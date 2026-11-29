@@ -66,10 +66,15 @@ public class ModuleUiContractTests
         Assert.Null(receiver.LastResult);
         // The UI host serves the app's stylesheet and applies the choice the way the app does.
         var dir = Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.ModuleUiHost");
-        var index = File.ReadAllText(Path.Combine(dir, "wwwroot", "index.html"));
-        Assert.Contains("href=\"app.css\"", index);
-        Assert.Contains("window.rpdTheme", index);
-        Assert.Contains("RemotePCDiagnostics.UI\\wwwroot\\app.css", File.ReadAllText(Path.Combine(dir, "RemotePCDiagnostics.ModuleUiHost.csproj")));
+        // Its page isn't index.html: installed, the host shares the app's wwwroot, where index.html is the app's own page.
+        Assert.False(File.Exists(Path.Combine(dir, "wwwroot", "index.html")));
+        var page = File.ReadAllText(Path.Combine(dir, "wwwroot", "moduleui.html"));
+        // The stylesheet at the app's own path, so the installed host uses the app's file.
+        Assert.Contains("href=\"_content/RemotePCDiagnostics.UI/app.css\"", page);
+        Assert.Contains("window.rpdTheme", page);
+        Assert.Contains(@"Include=""..\RemotePCDiagnostics.UI\wwwroot\app.css"" Link=""wwwroot\_content\RemotePCDiagnostics.UI\app.css""",
+            File.ReadAllText(Path.Combine(dir, "RemotePCDiagnostics.ModuleUiHost.csproj")));
+        Assert.Contains("@\"wwwroot\\moduleui.html\"", File.ReadAllText(Path.Combine(dir, "Program.cs")));
     }
 
     [Fact]

@@ -41,7 +41,10 @@ public sealed class InstallerConfigTests
         Assert.Contains("Grpc.Tools", raw);
         Assert.Contains("RemotePCDiagnostics.Agent.deps.json", raw);
         Assert.Contains("--self-contained true", raw);
-        Assert.Contains("moduleui", raw);
+        // The module UI host goes next to the Host exe, adding only files the folder lacks, so the package has one runtime.
+        Assert.DoesNotContain("$(PublishDir)moduleui", raw);
+        Assert.Contains("installer-moduleui", raw);
+        Assert.Contains("!Exists('$(_AgentPublishDir)%(RecursiveDir)%(Filename)%(Extension)')", raw);
     }
 
     [Fact]
