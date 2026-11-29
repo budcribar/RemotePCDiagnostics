@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Report.Title" xml:space="preserve">
+    <value>PC サービスレポート</value>
+  </data>
+  <data name="Report.Technician" xml:space="preserve">
+    <value>担当技術者: {0}</value>
+  </data>
+  <data name="Report.By" xml:space="preserve">
+    <value>担当: {0}</value>
+  </data>
+  <data name="Report.HeadlineStopped" xml:space="preserve">
+    <value>サービスは完了前に停止しました</value>
+  </data>
+  <data name="Report.HeadlineFailed" xml:space="preserve">
+    <value>サービスを完了できませんでした</value>
+  </data>
+  <data name="Report.HeadlineCompleted" xml:space="preserve">
+    <value>サービス完了</value>
+  </data>
+  <data name="Report.TechnicianNotes" xml:space="preserve">
+    <value>技術者メモ</value>
+  </data>
+  <data name="Cert.Title" xml:space="preserve">
+    <value>ハードウェア QA 証明書</value>
+  </data>
+  <data name="Cert.VerdictPass" xml:space="preserve">
+    <value>ハードウェア QA 認定合格</value>
+  </data>
+  <data name="Cert.VerdictPassSub" xml:space="preserve">
+    <value>検証済みサブシステム {1} 件中 {0} 件がエラー・警告なしで合格しました。</value>
+  </data>
+  <data name="Cert.VerdictNotes" xml:space="preserve">
+    <value>注意事項付きで合格</value>
+  </data>
+  <data name="Cert.VerdictAttention" xml:space="preserve">
+    <value>要確認</value>
+  </data>
+  <data name="Cert.VerdictIntake" xml:space="preserve">
+    <value>受付時スナップショット</value>
+  </data>
+  <data name="Cert.Issued" xml:space="preserve">
+    <value>発行日時: {0}</value>
+  </data>
+  <data name="Cert.VerifiedBy" xml:space="preserve">
+    <value>検証担当: {0}</value>
+  </data>
+</root>

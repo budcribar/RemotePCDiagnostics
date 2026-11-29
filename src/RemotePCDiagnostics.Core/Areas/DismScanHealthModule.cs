@@ -33,11 +33,45 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
             @"(?m)^[ \t]*\[[= \t]*\d{1,3}(?:[.,]\d+)?%[= \t]*\][ \t]*\r?(?:\n|$)", "",
             System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
 
+    // Localized Windows DISM /ScanHealth phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja).
+    private static readonly string[] CleanPhrases =
+    [
+        "No component store corruption detected",
+        "No se detectaron daños en el almacén de componentes",
+        "Es wurde keine Komponentenspeicherbeschädigung erkannt",
+        "Aucun endommagement du magasin de composants n'a été détecté",
+        "Nenhuma corrupção do repositório de componentes detectada",
+        "コンポーネント ストアの破損は検出されませんでした",
+    ];
+
+    private static readonly string[] RepairablePhrases =
+    [
+        "component store is repairable",
+        "almacén de componentes es reparable",
+        "Komponentenspeicher kann repariert werden",
+        "magasin de composants est réparable",
+        "repositório de componentes é reparável",
+        "コンポーネント ストアは修復できます",
+    ];
+
+    private static readonly string[] CannotRepairPhrases =
+    [
+        "component store cannot be repaired",
+        "almacén de componentes no se puede reparar",
+        "Komponentenspeicher kann nicht repariert werden",
+        "magasin de composants ne peut pas être réparé",
+        "repositório de componentes não pode ser reparado",
+        "コンポーネント ストアを修復できません",
+    ];
+
+    private static bool ContainsAny(string output, string[] phrases) =>
+        phrases.Any(p => Contains(output, p));
+
     protected override (DiagnosticStatus Status, string Summary) Interpret(string output, RemotePCDiagnostics.Core.Osquery.ProcessResult? result)
     {
-        var cannotRepair = Contains(output, "component store cannot be repaired");
-        var status = Classify(Contains(output, "component store is repairable") || cannotRepair,
-            Contains(output, "No component store corruption detected"), result);
+        var cannotRepair = ContainsAny(output, CannotRepairPhrases);
+        var status = Classify(ContainsAny(output, RepairablePhrases) || cannotRepair,
+            ContainsAny(output, CleanPhrases), result);
         return (status, status switch
         {
             DiagnosticStatus.Ok => "No corruption detected",
