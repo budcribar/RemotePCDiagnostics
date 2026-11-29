@@ -78,7 +78,8 @@ public static class HostServices
             sp.GetRequiredService<IEcFanSource>(),
             sp.GetService<IElevatedCommandBridge>(),
             L<LhmSensorProvider>(),
-            isLocalProcessElevated: () => false));
+            isLocalProcessElevated: () => false,
+            driveTemperatures: new IoctlDriveTemperatureSource()));
         // Cooling test: the same sensors as Temperatures & fans, Windows' CPU times, and the Agent for thermal modes. Registered here so
         // RPCD_LOG / RPCD_REPLAY can record and replay it.
         services.AddSingleton<RemotePCDiagnostics.Core.Cooling.ICoolingSource>(sp => new RemotePCDiagnostics.Core.Cooling.CoolingSource(
