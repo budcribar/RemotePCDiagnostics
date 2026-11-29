@@ -110,7 +110,10 @@ public sealed class LhmSensorProvider(
                 IsGpuEnabled = true,
                 // SuperIO / embedded-controller probes require ring-0 driver access; skip in un-elevated Store launches.
                 IsMotherboardEnabled = elevated,
-                IsStorageEnabled = true,
+                // Off: LHM's storage group (DiskInfoToolkit 1.1.2) starts a device-change thread that copies 260 bytes out of a smaller
+                // SetupAPI buffer, which crashes the process with an access violation that .NET can't catch (seen on an idle OmniBook).
+                // Drive temperatures come from our own readers instead (IoctlDriveTemperatureSource in the app, WMI in the Agent).
+                IsStorageEnabled = false,
                 IsMemoryEnabled = true,
                 IsControllerEnabled = elevated,
             };
