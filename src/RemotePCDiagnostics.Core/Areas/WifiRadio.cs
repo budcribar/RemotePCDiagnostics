@@ -227,7 +227,7 @@ public static class WifiRadio
         {
             level = AreaLevel.Warning;
             headline = "Windows refused the scan (location access is off)";
-            empty = "Turn on location access for desktop apps, then run the check again.";
+            empty = "Windows lists Wi-Fi networks only to apps allowed to use location. Turn on location for this app in Settings > Privacy & security > Location (and \"Let desktop apps access your location\"), then run the check again.";
         }
         else if (networks.Count == 0)
         {
