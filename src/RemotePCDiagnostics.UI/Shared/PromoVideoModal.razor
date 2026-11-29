@@ -1,0 +1,67 @@
+@* User-initiated overview video modal (never autoplays; degrades cleanly offline with feature highlights and a neutral Learn more link). *@
+@if (Video is { } v)
+{
+    <div class="modal-backdrop promo-video-backdrop" data-testid="promo-video-backdrop" @onclick="CloseAsync" @onkeydown="HandleKeyDown" tabindex="-1">
+        <div class="modal-card promo-video-modal" role="dialog" aria-modal="true" aria-labelledby="promo-video-title"
+             data-testid="promo-video-modal" data-video-id="@v.Id" @onclick:stopPropagation="true">
+            <div class="promo-video-head">
+                <div>
+                    <h2 id="promo-video-title" data-testid="promo-video-title">@v.Title</h2>
+                    <p class="meta">@v.Subtitle</p>
+                </div>
+                <button type="button" class="btn-small" data-testid="promo-video-close" aria-label="Close video" @onclick="CloseAsync">Close</button>
+            </div>
+
+            @if (_loadFailed)
+            {
+                <div class="promo-video-fallback" data-testid="promo-video-fallback">
+                    <p class="notice">Video couldn't be loaded right now (check your internet connection or visit the product page below).</p>
+                    <ul class="promo-video-highlights">
+                        @foreach (var h in v.Highlights)
+                        {
+                            <li>@h</li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <div class="promo-video-frame">
+                    <video class="promo-video-player" data-testid="promo-video-player" controls playsinline preload="metadata"
+                           src="@v.VideoUrl" @onerror="OnVideoError">
+                        Your browser doesn't support embedded MP4 playback.
+                    </video>
+                </div>
+            }
+
+            <div class="promo-video-foot">
+                <a class="btn btn-outline" data-testid="promo-video-learn-more" href="@v.LearnMoreUrl" target="_blank" rel="noopener noreferrer">Learn more</a>
+                <button type="button" class="btn" @onclick="CloseAsync">Done</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public PromoVideoInfo? Video { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string? _lastVideoId;
+    private bool _loadFailed;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(_lastVideoId, Video?.Id, StringComparison.Ordinal))
+        {
+            _lastVideoId = Video?.Id;
+            _loadFailed = false;
+        }
+    }
+
+    private void OnVideoError() => _loadFailed = true;
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task HandleKeyDown(KeyboardEventArgs e) =>
+        e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+}
