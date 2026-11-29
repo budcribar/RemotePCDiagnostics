@@ -27,8 +27,8 @@ public static class CheckRows
 
     private static bool IsCancelled(DiagnosticResult r) => ResultEventLogger.IsCancelled(r) || Cancellation.IsCancelled(r);
 
-    /// <summary>The badge words every page shows for a pass, a warning and a failure (the Dashboard's words): OK, Check, Problem.</summary>
-    public const string OkText = "OK", CheckText = "Check", ProblemText = "Problem";
+    /// <summary>The badge words every page shows for a pass, a warning and a failure: Pass, Warning, Fail.</summary>
+    public const string OkText = "Pass", CheckText = "Warning", ProblemText = "Fail";
 
     public static string Text(RowKind k) => k switch
     {
@@ -37,8 +37,8 @@ public static class CheckRows
         _ => "Not run",
     };
 
-    /// <summary>"OK (extended run)": the mode the result actually ran in (never the currently selected mode).
-    /// The short run is the default, so it adds no suffix ("OK", not "OK (short run)").</summary>
+    /// <summary>"Pass (extended run)": the mode the result actually ran in (never the currently selected mode).
+    /// The short run is the default, so it adds no suffix ("Pass", not "Pass (short run)").</summary>
     public static string Label(RowKind k, string? runLabel) =>
         runLabel is { Length: > 0 } && runLabel != StressSuite.RunLabel(StressSuiteMode.Short) && k is RowKind.Passed or RowKind.Warning or RowKind.Critical
             ? $"{Text(k)} ({runLabel})" : Text(k);
@@ -54,13 +54,13 @@ public static class CheckRows
         RowKind.Passed => "ok", RowKind.Warning => "warning", RowKind.Critical => "error", RowKind.Running => "running", _ => "neutral",
     };
 
-    /// <summary>Group pills, e.g. [(ok,"5 passed"), (warn,"1 warning"), (na,"2 not run")]; zero counts omitted.</summary>
+    /// <summary>Group pills, e.g. [(ok,"5 Pass"), (warn,"1 Warning"), (na,"2 not run")]; zero counts omitted.</summary>
     public static IReadOnlyList<(string Kind, string Text)> Pills(IEnumerable<RowKind> kinds)
     {
         var list = kinds.ToList();
         var order = new (RowKind K, string Word)[]
         {
-            (RowKind.Running, "running"), (RowKind.Passed, "passed"), (RowKind.Warning, "warning"), (RowKind.Critical, "critical"),
+            (RowKind.Running, "running"), (RowKind.Passed, OkText), (RowKind.Warning, CheckText), (RowKind.Critical, ProblemText),
             (RowKind.Cancelled, "cancelled"), (RowKind.CouldNotRun, "couldn't run"), (RowKind.Skipped, "skipped"), (RowKind.Blocked, "blocked"),
             (RowKind.NotRun, "not run"),
         };
@@ -78,18 +78,18 @@ public static class CheckRows
     };
 
     /// <summary>
-    /// Clickable status filter pills for the Checks / Stress group header: running, passed, warning, and failed
-    /// (critical / couldn't run / blocked). Includes a pill when its count is non-zero or when it is currently active.
+    /// Clickable status filter pills for the Checks / Stress group header: Running, Pass, Warning, and Fail
+    /// (critical / couldn't run / blocked). Uses the same labels as row chips.
     /// </summary>
     public static IReadOnlyList<CheckFilterPill> FilterPills(IEnumerable<RowKind> kinds, CheckStatusFilter? activeFilter = null)
     {
         var list = kinds.ToList();
         var buckets = new (CheckStatusFilter Filter, string ChipKind, string Word)[]
         {
-            (CheckStatusFilter.Running, "run", "running"),
-            (CheckStatusFilter.Passed, "ok", "passed"),
-            (CheckStatusFilter.Warning, "warn", "warning"),
-            (CheckStatusFilter.Failed, "err", "failed"),
+            (CheckStatusFilter.Running, "run", "Running"),
+            (CheckStatusFilter.Passed, "ok", OkText),
+            (CheckStatusFilter.Warning, "warn", CheckText),
+            (CheckStatusFilter.Failed, "err", ProblemText),
         };
         var result = new List<CheckFilterPill>(buckets.Length);
         foreach (var (filter, chipKind, word) in buckets)

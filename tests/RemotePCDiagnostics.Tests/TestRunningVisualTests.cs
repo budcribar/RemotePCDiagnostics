@@ -91,18 +91,24 @@ public class TestRunningVisualTests
 
         var gifPath = Path.Combine(AssetsDir, $"{expectedAsset}.gif");
         var pngPath = Path.Combine(AssetsDir, $"{expectedAsset}.png");
+        var lightGifPath = Path.Combine(AssetsDir, "light", $"{expectedAsset}.gif");
+        var lightPngPath = Path.Combine(AssetsDir, "light", $"{expectedAsset}.png");
 
-        Assert.True(File.Exists(gifPath), $"Missing GIF: {gifPath}");
-        Assert.True(File.Exists(pngPath), $"Missing PNG: {pngPath}");
+        foreach (var path in new[] { gifPath, lightGifPath })
+        {
+            Assert.True(File.Exists(path), $"Missing GIF: {path}");
+            var bytes = File.ReadAllBytes(path);
+            Assert.True(bytes.Length > 10_000, $"Expected animated GIF > 10 KB for {path}");
+            Assert.Equal("GIF89a", System.Text.Encoding.ASCII.GetString(bytes, 0, 6));
+        }
 
-        var gifBytes = File.ReadAllBytes(gifPath);
-        var pngBytes = File.ReadAllBytes(pngPath);
-
-        Assert.True(gifBytes.Length > 10_000, $"Expected animated GIF > 10 KB for {expectedAsset}");
-        Assert.Equal("GIF89a", System.Text.Encoding.ASCII.GetString(gifBytes, 0, 6));
-
-        Assert.True(pngBytes.Length > 5_000, $"Expected static PNG > 5 KB for {expectedAsset}");
-        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, pngBytes[..4]);
+        foreach (var path in new[] { pngPath, lightPngPath })
+        {
+            Assert.True(File.Exists(path), $"Missing PNG: {path}");
+            var bytes = File.ReadAllBytes(path);
+            Assert.True(bytes.Length > 5_000, $"Expected static PNG > 5 KB for {path}");
+            Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, bytes[..4]);
+        }
     }
 
     [Fact]
@@ -125,8 +131,12 @@ public class TestRunningVisualTests
         Assert.Contains("data-testid=\"diskspeed-visual\"", html);
         Assert.Contains("data-visual=\"disk-speed\"", html);
         Assert.Contains("media=\"(prefers-reduced-motion: reduce)\"", html);
+        Assert.Contains("running-visual-dark", html);
+        Assert.Contains("running-visual-light", html);
         Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/disk-speed.png", html);
         Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/disk-speed.gif", html);
+        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/light/disk-speed.png", html);
+        Assert.Contains("_content/RemotePCDiagnostics.UI/img/tests/light/disk-speed.gif", html);
         Assert.Contains("width=\"220\" height=\"124\"", html);
         Assert.DoesNotContain("running-visual-caption", html);
 

@@ -43,10 +43,10 @@ public class ChecksScreenTests
     [Fact]
     public void Labels_UseModeTheResultRanIn_WarningNeverPassed()
     {
-        Assert.Equal("OK", CheckRows.Label(RowKind.Passed, "short run"));
-        Assert.Equal("Check", CheckRows.Label(RowKind.Warning, "short run"));
-        Assert.Equal("Check (extended run)", CheckRows.Label(RowKind.Warning, "extended run"));
-        Assert.Equal("OK", CheckRows.Label(RowKind.Passed, null));
+        Assert.Equal("Pass", CheckRows.Label(RowKind.Passed, "short run"));
+        Assert.Equal("Warning", CheckRows.Label(RowKind.Warning, "short run"));
+        Assert.Equal("Warning (extended run)", CheckRows.Label(RowKind.Warning, "extended run"));
+        Assert.Equal("Pass", CheckRows.Label(RowKind.Passed, null));
         Assert.Equal("Cancelled", CheckRows.Label(RowKind.Cancelled, "short run"));
         Assert.Equal("Not run", CheckRows.Label(RowKind.NotRun, "short run"));
     }
@@ -55,7 +55,7 @@ public class ChecksScreenTests
     public void Pills_CountRealStates()
     {
         var p = CheckRows.Pills([RowKind.Passed, RowKind.Passed, RowKind.Warning, RowKind.NotRun, RowKind.Cancelled]);
-        Assert.Equal(new[] { ("ok", "2 passed"), ("warn", "1 warning"), ("na", "1 cancelled"), ("na", "1 not run") }, p);
+        Assert.Equal(new[] { ("ok", "2 Pass"), ("warn", "1 Warning"), ("na", "1 cancelled"), ("na", "1 not run") }, p);
         Assert.Empty(CheckRows.Pills([]));
     }
 
@@ -66,18 +66,18 @@ public class ChecksScreenTests
         var pills = CheckRows.FilterPills(kinds);
         Assert.Equal(
         [
-            new CheckFilterPill(CheckStatusFilter.Running, "run", "1 running", 1),
-            new CheckFilterPill(CheckStatusFilter.Passed, "ok", "2 passed", 2),
-            new CheckFilterPill(CheckStatusFilter.Warning, "warn", "1 warning", 1),
-            new CheckFilterPill(CheckStatusFilter.Failed, "err", "3 failed", 3),
+            new CheckFilterPill(CheckStatusFilter.Running, "run", "1 Running", 1),
+            new CheckFilterPill(CheckStatusFilter.Passed, "ok", "2 Pass", 2),
+            new CheckFilterPill(CheckStatusFilter.Warning, "warn", "1 Warning", 1),
+            new CheckFilterPill(CheckStatusFilter.Failed, "err", "3 Fail", 3),
         ], pills);
 
         // An active filter with 0 remaining matches still renders so the user can see and clear it.
         var afterFinish = CheckRows.FilterPills([RowKind.Passed], activeFilter: CheckStatusFilter.Running);
         Assert.Equal(
         [
-            new CheckFilterPill(CheckStatusFilter.Running, "run", "0 running", 0),
-            new CheckFilterPill(CheckStatusFilter.Passed, "ok", "1 passed", 1),
+            new CheckFilterPill(CheckStatusFilter.Running, "run", "0 Running", 0),
+            new CheckFilterPill(CheckStatusFilter.Passed, "ok", "1 Pass", 1),
         ], afterFinish);
     }
 
@@ -223,7 +223,7 @@ public class ChecksScreenTests
         Assert.Equal(TimeSpan.FromMinutes(5), stress[0].DurationsSeen.Single());
         Assert.Equal("extended run", s.RunLabel("CpuStress"));
         s.Mode = StressSuiteMode.Short; // changing mode later doesn't relabel
-        Assert.Equal("OK (extended run)", CheckRows.Label(CheckRows.KindOf(store.Get("CpuStress")), s.RunLabel("CpuStress")));
+        Assert.Equal("Pass (extended run)", CheckRows.Label(CheckRows.KindOf(store.Get("CpuStress")), s.RunLabel("CpuStress")));
     }
 
     /// <summary>An on-demand test listed on the Stress tests page (like SFC/DISM): a separate step after the stress tests.</summary>

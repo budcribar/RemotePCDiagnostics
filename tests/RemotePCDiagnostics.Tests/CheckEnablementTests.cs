@@ -149,10 +149,10 @@ public class CheckEnablementTests
         Assert.Contains("TestId=\"checks-report-data\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"checks-settings-toggle\"", page, StringComparison.Ordinal);
         Assert.Contains("aria-expanded=\"@(_checksOpen ? \"true\" : \"false\")\"", page, StringComparison.Ordinal);
-        Assert.Contains("open=\"@_checksOpen\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-testid=\"checks-settings\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"checks-enable-all\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"checks-disable-all\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-testid=\"checks-refresh\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-testid=\"checks-run-@curId\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"@CheckEnableRules.Control(check.Id)\"", page, StringComparison.Ordinal);
         Assert.Contains("data-check-id=\"@check.Id\"", page, StringComparison.Ordinal);
         Assert.Contains("data-enabled=\"@(check.Enabled ? \"true\" : \"false\")\"", page, StringComparison.Ordinal);

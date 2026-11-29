@@ -109,12 +109,9 @@ try {
   // Sidebar: Checks, Stress tests, Interactive tests and Security audit are separate items.
   for (const id of ['nav-checks', 'nav-stress', 'nav-interactive', 'nav-security-audit']) await page.getByTestId(id).waitFor({ state: 'visible', timeout: 10_000 });
 
-  // Checks screen: loads, the list expands/collapses, a row opens the detail pane, Run buttons enable correctly. Stress tests are never started here.
+  // Checks screen: loads with list open, a row opens the detail pane, Run buttons enable correctly. Stress tests are never started here.
   await page.getByTestId('nav-checks').click();
   await page.getByTestId('checks-title').waitFor({ state: 'visible', timeout: 15_000 });
-  await page.getByTestId('checks-collapse-all').click();
-  await page.locator('[data-testid^="checks-row-"]').first().waitFor({ state: 'detached', timeout: 10_000 });
-  await page.getByTestId('checks-expand-all').click();
   const firstRow = page.locator('[data-testid="checks-group-checks"] [data-testid^="checks-row-"]').first();
   await firstRow.waitFor({ state: 'visible', timeout: 10_000 });
   await firstRow.click();
@@ -168,7 +165,6 @@ try {
 
   // Back to Checks for the resource hogs row.
   await page.getByTestId('nav-checks').click();
-  await page.getByTestId('checks-expand-all').click();
 
   // Resource hogs: "Ways to use less memory" renders (suggestions, or the empty/error state). Actions are never clicked here.
   // A check's card shows nothing below it until it has run: run it, then open its Details (a passed check starts collapsed).
