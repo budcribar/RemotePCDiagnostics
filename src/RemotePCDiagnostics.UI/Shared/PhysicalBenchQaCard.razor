@@ -27,11 +27,11 @@
                                    StartDisabled="@Blocked"
                                    StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
                                    StartLabel="Start"
-                                   OnStart="ToggleKeyCapture"
+                                   OnStart="StartKeyCaptureAsync"
                                    StopTestId="keyboard-capture-toggle"
                                    StopDisabled="@Blocked"
                                    StopLabel="Stop"
-                                   OnStop="ToggleKeyCapture" />
+                                   OnStop="StopKeyCapture" />
 
             <label class="kb-layout-picker">
                 Keyboard layout
@@ -566,14 +566,19 @@ else
         }
     }
 
-    private async Task ToggleKeyCapture()
+    private async Task StartKeyCaptureAsync()
     {
-        if (!_capturingKeys && !await ReadyToStartAsync()) return;
-        _capturingKeys = !_capturingKeys;
-        if (_capturingKeys)
-            _shouldFocusKeyZone = true;
-        else
-            _heldKeys.Clear();
+        if (_capturingKeys) return;
+        if (!await ReadyToStartAsync()) return;
+        _capturingKeys = true;
+        _shouldFocusKeyZone = true;
+    }
+
+    private void StopKeyCapture()
+    {
+        _capturingKeys = false;
+        _shouldFocusKeyZone = false;
+        _heldKeys.Clear();
     }
 
     // Back to the keys once a layout is picked, so typing carries on without another click.
