@@ -46,11 +46,19 @@ public sealed record WifiRadioInterface(string Id, string Description, string St
 /// <param name="ServiceRunning">False when the WLAN AutoConfig service isn't running (nothing else can be read then).</param>
 /// <param name="AirplaneMode">Airplane mode, from the radio manager's registry value; null when not known.</param>
 /// <param name="Error">Why the WLAN service couldn't be read, when it couldn't.</param>
-public sealed record WifiRadioReading(IReadOnlyList<WifiRadioInterface> Interfaces, bool ServiceRunning = true, bool? AirplaneMode = null, string? Error = null)
+/// <param name="NotAnswered">Windows didn't answer in time, most likely because its location prompt is waiting for the person.</param>
+public sealed record WifiRadioReading(IReadOnlyList<WifiRadioInterface> Interfaces, bool ServiceRunning = true, bool? AirplaneMode = null, string? Error = null,
+    bool NotAnswered = false)
 {
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     public static WifiRadioReading Unavailable(string error) => new([], Error: error);
+
+    /// <summary>Windows didn't answer the Wi-Fi read in time.</summary>
+    public static WifiRadioReading NoAnswer() => new([], Error: NoAnswerText, NotAnswered: true);
+
+    public const string NoAnswerText = "Windows didn't answer in time. It may be asking whether this app can use your location, which Windows "
+        + "needs before it lists Wi-Fi networks. Answer that prompt, then run the check again.";
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 
@@ -129,6 +137,8 @@ public static class WifiRadio
     public static IReadOnlyList<AreaCard> BuildCards(WifiRadioReading reading, IReadOnlyList<WifiDeviceProblem>? problems = null, bool hasWifiHardware = false)
     {
         problems ??= [];
+        if (reading.NotAnswered)
+            return [new(RadioCardId, "Wi-Fi radio", AreaLevel.Warning, "Windows didn't answer the Wi-Fi scan", "", [], [], Note: reading.Error ?? WifiRadioReading.NoAnswerText)];
         if (reading.Error is { } error && reading.Interfaces.Count == 0 && reading.ServiceRunning)
             return [AreaCard.Failed(RadioCardId, "Wi-Fi radio", $"Couldn't read the Wi-Fi radio: {error}")];
         if (reading.Interfaces.Count == 0 && problems.Count == 0 && (reading.ServiceRunning || !hasWifiHardware))
