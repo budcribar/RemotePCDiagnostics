@@ -11,9 +11,9 @@ public sealed class ResultCardTests : BunitContext
     private static DiagnosticResult Result(DiagnosticStatus s, string message = "fine") => new("Test", s, message, DateTimeOffset.Now);
 
     [Theory]
-    [InlineData(DiagnosticStatus.Ok, "OK", "chip-ok")]
-    [InlineData(DiagnosticStatus.Warning, "Check", "chip-warn")]
-    [InlineData(DiagnosticStatus.Error, "Problem", "chip-err")]
+    [InlineData(DiagnosticStatus.Ok, "Pass", "chip-ok")]
+    [InlineData(DiagnosticStatus.Warning, "Warning", "chip-warn")]
+    [InlineData(DiagnosticStatus.Error, "Fail", "chip-err")]
     [InlineData(DiagnosticStatus.Running, "Running…", "chip-run")]
     [InlineData(DiagnosticStatus.NotRun, "Not run", "chip-na")]
     public void Badge_ForAStatus_SaysOkCheckOrProblem(DiagnosticStatus status, string text, string chip)
@@ -41,7 +41,7 @@ public sealed class ResultCardTests : BunitContext
     {
         var cut = Render<ResultBadge>(p => p.Add(c => c.Row, RowKind.Passed).Add(c => c.RunLabel, "extended run"));
 
-        Assert.Equal("OK (extended run)", cut.Find(".chip").TextContent);
+        Assert.Equal("Pass (extended run)", cut.Find(".chip").TextContent);
     }
 
     [Fact]
@@ -63,9 +63,9 @@ public sealed class ResultCardTests : BunitContext
     }
 
     [Theory]
-    [InlineData(DiagnosticStatus.Ok, "OK")]
-    [InlineData(DiagnosticStatus.Warning, "Check")]
-    [InlineData(DiagnosticStatus.Error, "Problem")]
+    [InlineData(DiagnosticStatus.Ok, "Pass")]
+    [InlineData(DiagnosticStatus.Warning, "Warning")]
+    [InlineData(DiagnosticStatus.Error, "Fail")]
     [InlineData(DiagnosticStatus.Running, "Running…")]
     public void EveryPage_SaysTheSameWords(DiagnosticStatus status, string text)
     {
@@ -79,9 +79,9 @@ public sealed class ResultCardTests : BunitContext
     {
         Assert.Equal("Not run", StatusChip.Label(DiagnosticStatus.NotRun));
         Assert.Equal("Not tested", ResultBadge.TextFor(DiagnosticStatus.NotRun));
-        Assert.Equal("OK", ResultBadge.TextFor(PhysicalCheckOutcome.Passed));
-        Assert.Equal("OK w/ note", ResultBadge.TextFor(PhysicalCheckOutcome.PassedWithNote));
-        Assert.Equal("Problem", ResultBadge.TextFor(PhysicalCheckOutcome.Failed));
+        Assert.Equal("Pass", ResultBadge.TextFor(PhysicalCheckOutcome.Passed));
+        Assert.Equal("Pass w/ note", ResultBadge.TextFor(PhysicalCheckOutcome.PassedWithNote));
+        Assert.Equal("Fail", ResultBadge.TextFor(PhysicalCheckOutcome.Failed));
         Assert.Equal("Not tested", ResultBadge.TextFor(PhysicalCheckOutcome.NotRun));
     }
 
@@ -100,7 +100,7 @@ public sealed class ResultCardTests : BunitContext
         Assert.Contains("result-card", card.ClassList);
         Assert.Equal("Battery", card.QuerySelector(".card-head strong")!.TextContent);
         Assert.Contains("dot-warning", card.QuerySelector(".card-head .dot")!.ClassList);
-        Assert.Equal("Check", cut.Find("[data-testid='battery-card-badge']").TextContent);
+        Assert.Equal("Warning", cut.Find("[data-testid='battery-card-badge']").TextContent);
         Assert.Equal("71% health", card.QuerySelector(".headline")!.TextContent);
         Assert.Equal("Replace soon", card.QuerySelector("p.meta")!.TextContent);
     }

@@ -149,12 +149,12 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         Assert.Equal("Checks", cut.Find("[data-testid='checks-title']").TextContent.Trim());
         Assert.Equal("checks", cut.Find("[data-testid='checks-title']").GetAttribute("data-rpcd-page"));
-        Assert.NotNull(cut.Find("[data-testid='checks-refresh']"));
-        Assert.NotNull(cut.Find("[data-testid='checks-settings']"));
+        Assert.NotNull(cut.Find("[data-testid='checks-settings-toggle']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-settings']"));
         Assert.NotNull(cut.Find("[data-testid='checks-group-checks']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-group-stress']"));
 
-        cut.Find("[data-testid='checks-expand-all']").Click();
+        // Rows are visible by default (no redundant expand-all step needed).
         Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
         Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-row-cpustress']"));
@@ -168,7 +168,7 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.Equal("Stress tests", cut.Find("[data-testid='checks-title']").TextContent.Trim());
             Assert.Equal("stress", cut.Find("[data-testid='checks-title']").GetAttribute("data-rpcd-page"));
         });
-        Assert.Empty(cut.FindAll("[data-testid='checks-refresh']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-settings-toggle']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-settings']"));
         Assert.NotNull(cut.Find("[data-testid='checks-group-stress']"));
         Assert.NotNull(cut.Find("[data-testid='stress-data']"));
@@ -179,36 +179,6 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='checks-row-disksurfacescan']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-row-batterypower']"));
-    }
-
-    [Fact]
-    public void ChecksPage_ExpandCollapseAll_AndChevron_ToggleGroupRows()
-    {
-        RegisterChecksServices(
-        [
-            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
-            new FakeModule(ModuleSlugs.Network, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Network))),
-        ]);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
-        var cut = Render<ChecksPage>();
-
-        // Starts collapsed by default.
-        Assert.Equal("false", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
-        Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
-
-        cut.Find("[data-testid='checks-expand-all']").Click();
-        Assert.Equal("true", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
-        Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
-        Assert.NotNull(cut.Find("[data-testid='checks-row-network']"));
-
-        cut.Find("[data-testid='checks-collapse-all']").Click();
-        Assert.Equal("false", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
-        Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
-
-        // Group chevron toggles individually.
-        cut.Find("[data-testid='checks-chevron-checks']").Click();
-        Assert.Equal("true", cut.Find("[data-testid='checks-chevron-checks']").GetAttribute("aria-expanded"));
-        Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
     }
 
     [Fact]
@@ -224,14 +194,13 @@ public class ChecksAndHistoryPageTests : BunitContext
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
-        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
-        // Checks start all selected.
+        // Checks start all selected and rows are visible by default.
         cut.WaitForAssertion(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='checks-select-drivehealth']"));
             Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-            Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.Equal("2/2", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
             Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
         });
 
@@ -240,7 +209,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-            Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.Equal("1/2", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
             Assert.False(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
         });
 
@@ -249,7 +218,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("true", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-            Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.Equal("2/2", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
         });
 
         // Click select-all from all -> deselects all and disables Run selected.
@@ -257,7 +226,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("false", cut.Find("[data-testid='checks-selectall-checks']").GetAttribute("aria-checked"));
-            Assert.Equal("0 of 2 selected", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            Assert.Equal("0/2", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
             Assert.True(cut.Find("[data-testid='checks-run-checks']").HasAttribute("disabled"));
         });
 
@@ -266,14 +235,14 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("mixed", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
-            Assert.Equal("1 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+            Assert.Equal("1/2", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
         });
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-stress']").Click());
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("true", cut.Find("[data-testid='checks-selectall-stress']").GetAttribute("aria-checked"));
-            Assert.Equal("2 of 2 selected", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+            Assert.Equal("2/2", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
         });
     }
 
@@ -299,17 +268,16 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
-        cut.Find("[data-testid='checks-expand-all']").Click();
 
-        // Needs attention section lists Critical + Warning first.
-        var sectionLabels = cut.FindAll(".ct-section-label").Select(e => e.TextContent.Trim()).ToList();
-        Assert.Contains("Needs attention · 2", sectionLabels);
-        Assert.Contains("Other checks", sectionLabels);
+        // Critical + Warning are sorted first without redundant section subheadings.
+        var rowIds = cut.FindAll("[data-testid^='checks-row-']").Select(e => e.GetAttribute("data-testid")).ToList();
+        Assert.Equal("checks-row-crashes", rowIds[0]);
+        Assert.Equal("checks-row-batterypower", rowIds[1]);
 
-        // Row statuses match each state.
-        Assert.Equal("OK", cut.Find("[data-testid='checks-status-drivehealth']").TextContent.Trim());
-        Assert.Equal("Check", cut.Find("[data-testid='checks-status-batterypower']").TextContent.Trim());
-        Assert.Equal("Problem", cut.Find("[data-testid='checks-status-crashes']").TextContent.Trim());
+        // Row statuses match each state (unified Pass / Warning / Fail).
+        Assert.Equal("Pass", cut.Find("[data-testid='checks-status-drivehealth']").TextContent.Trim());
+        Assert.Equal("Warning", cut.Find("[data-testid='checks-status-batterypower']").TextContent.Trim());
+        Assert.Equal("Fail", cut.Find("[data-testid='checks-status-crashes']").TextContent.Trim());
         Assert.Equal("Cancelled", cut.Find("[data-testid='checks-status-network']").TextContent.Trim());
         Assert.Equal("Not run", cut.Find("[data-testid='checks-status-eventlog']").TextContent.Trim());
 
@@ -372,7 +340,6 @@ public class ChecksAndHistoryPageTests : BunitContext
         ]);
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
-        cut.Find("[data-testid='checks-expand-all']").Click();
 
         Assert.Equal("Not run", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
 
@@ -397,13 +364,13 @@ public class ChecksAndHistoryPageTests : BunitContext
         gate.SetResult(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "NVMe healthy", DateTimeOffset.Now));
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("OK", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
+            Assert.Equal("Pass", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
             Assert.Contains("NVMe healthy", cut.Find("[data-testid='checks-detail-facts']").TextContent);
         });
     }
 
     [Fact]
-    public void ChecksPage_RowKeyboardNavigation_MovesSelectionWithArrowsAndEnter()
+    public async Task ChecksPage_RowKeyboardNavigation_MovesSelectionWithArrowsAndEnter()
     {
         RegisterChecksServices(
         [
@@ -413,19 +380,18 @@ public class ChecksAndHistoryPageTests : BunitContext
         ]);
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
-        cut.Find("[data-testid='checks-expand-all']").Click();
 
         Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim());
 
-        cut.Find("[data-testid='checks-row-drivehealth']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-drivehealth']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" }));
         cut.WaitForAssertion(() =>
             Assert.Equal(ModuleSlugs.BatteryPower, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
 
-        cut.Find("[data-testid='checks-row-batterypower']").KeyDown(new KeyboardEventArgs { Key = "ArrowUp" });
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-batterypower']").KeyDown(new KeyboardEventArgs { Key = "ArrowUp" }));
         cut.WaitForAssertion(() =>
             Assert.Equal(ModuleSlugs.DriveHealth, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
 
-        cut.Find("[data-testid='checks-row-network']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-network']").KeyDown(new KeyboardEventArgs { Key = "Enter" }));
         cut.WaitForAssertion(() =>
             Assert.Equal(ModuleSlugs.Network, cut.Find("[data-testid='checks-detail-title']").TextContent.Trim()));
     }
@@ -442,22 +408,22 @@ public class ChecksAndHistoryPageTests : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
 
-        // Open "Which checks run" settings panel.
+        // Open "Which checks run" settings panel from Checks (2/2 ▾).
         var toggle = cut.Find("[data-testid='checks-settings-toggle']");
         Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
         toggle.Click();
         Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded"));
 
-        // Disable all -> 0 enabled; Enable all -> 2 enabled.
+        // Disable all -> 0/2; Enable all -> 2/2.
         cut.Find("[data-testid='checks-disable-all']").Click();
-        Assert.Contains("(0 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        Assert.Contains("0/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
 
         cut.Find("[data-testid='checks-enable-all']").Click();
-        Assert.Contains("(2 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
 
         // Toggle one individual check checkbox off.
         cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click();
-        Assert.Contains("(1 of 2 on)", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
 
         // Toggle first profile on and verify additive profile summary appears.
         var profile = CheckProfiles.All[0];
@@ -513,7 +479,7 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
         var cut = Render<ChecksPage>();
-        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
+        await Task.CompletedTask;
 
         cut.WaitForAssertion(() =>
         {
@@ -560,7 +526,6 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
         var cut = Render<ChecksPage>();
-        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
         // VideoPlaybackChoices
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='checks-row-videoplayback']")));
@@ -589,7 +554,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public async Task ChecksPage_StressModeSelector_RunningState_TuckedList_AndCancel()
+    public void ChecksPage_StressModeSelector_RunningState_TuckedList_AndCancel()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stressMod = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", async (_, ct) =>
@@ -602,7 +567,6 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
         var cut = Render<ChecksPage>();
-        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-expand-all']").Click());
 
         // Mode switcher toggles Short (~1 min) / Extended (~5 min).
         cut.WaitForAssertion(() =>
@@ -754,16 +718,16 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.Equal(2, cut.FindAll("[data-testid='history-day']").Count);
         Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count);
 
-        // Status badges: OK (dot-ok), Check (dot-warning), Problem (dot-error) + instance label.
+        // Status badges: Pass (dot-ok), Warning (dot-warning), Fail (dot-error) + instance label.
         var rows = cut.FindAll("[data-testid='history-row']");
-        Assert.Contains("OK", rows[0].TextContent);
+        Assert.Contains("Pass", rows[0].TextContent);
         Assert.NotNull(rows[0].QuerySelector(".dot-ok"));
         Assert.Contains("Samsung 990 PRO", rows[0].QuerySelector("[data-testid='history-instance']")?.TextContent ?? "");
 
-        Assert.Contains("Check", rows[1].TextContent);
+        Assert.Contains("Warning", rows[1].TextContent);
         Assert.NotNull(rows[1].QuerySelector(".dot-warning"));
 
-        Assert.Contains("Problem", rows[2].TextContent);
+        Assert.Contains("Fail", rows[2].TextContent);
         Assert.NotNull(rows[2].QuerySelector(".dot-error"));
 
         // Expand row with measurements & details, then collapse.
