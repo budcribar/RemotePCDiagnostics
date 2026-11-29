@@ -1335,6 +1335,22 @@ jobs:
           INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
           GIT_REF: ${{ github.ref }}
         run: |
+          prune_stale_prerelease_assets() {
+            # The rolling prerelease keeps every file it was ever given. After a version bump the old
+            # RemotePCDiagnostics-Setup-1.2.0-win-x64.exe stayed next to the 1.3.0 one, and Admin's feed handed
+            # the old Setup to every update (PCs reinstalled 1.2.0-ci.1950.1 while the update said 1.3.0-ci.2118.1).
+            # Every asset name carries "-<version>-win-", so drop the ones for any other version.
+            local keep="-$1-win-"
+            gh release view prerelease --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+              while IFS= read -r name; do
+                if [[ -n "$name" && "$name" != *"$keep"* ]]; then
+                  echo "Removing stale prerelease asset $name"
+                  gh release delete-asset prerelease "$name" --yes --repo "$GITHUB_REPOSITORY" \
+                    || echo "::warning::Could not remove stale prerelease asset $name"
+                fi
+              done
+          }
+
           short_sha="${GITHUB_SHA::7}"
           setup_file=$(basename release-assets/RemotePCDiagnostics-Setup-*-win-x64.exe)
           testshop_file=$(basename release-assets/RemotePCDiagnostics-TestShop-Setup-*-win-x64.exe)
@@ -1391,13 +1407,15 @@ jobs:
               --repo "$GITHUB_REPOSITORY"
           else
             # Update rolling pre-release in place without deleting to avoid 404 outages during builds.
+            # Upload and prune before the edit: the edit is what Admin's release webhook reacts to.
             if gh release view prerelease --repo "$GITHUB_REPOSITORY" 2>/dev/null; then
+              gh release upload prerelease release-assets/* \
+                --clobber \
+                --repo "$GITHUB_REPOSITORY"
+              prune_stale_prerelease_assets "$target_version"
               gh release edit prerelease \
                 --title "Remote PC Diagnostics ${target_version} (${GITHUB_SHA:0:7})" \
                 --notes-file release-notes.md \
-                --repo "$GITHUB_REPOSITORY"
-              gh release upload prerelease release-assets/* \
-                --clobber \
                 --repo "$GITHUB_REPOSITORY"
             else
               gh release create prerelease release-assets/* \
@@ -1453,6 +1471,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          prune_stale_prerelease_assets() {
+            # The rolling prerelease keeps every file it was ever given. After a version bump the old
+            # RemotePCDiagnostics-Setup-1.2.0-win-x64.exe stayed next to the 1.3.0 one, and Admin's feed handed
+            # the old Setup to every update (PCs reinstalled 1.2.0-ci.1950.1 while the update said 1.3.0-ci.2118.1).
+            # Every asset name carries "-<version>-win-", so drop the ones for any other version.
+            local keep="-$1-win-"
+            gh release view prerelease --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+              while IFS= read -r name; do
+                if [[ -n "$name" && "$name" != *"$keep"* ]]; then
+                  echo "Removing stale prerelease asset $name"
+                  gh release delete-asset prerelease "$name" --yes --repo "$GITHUB_REPOSITORY" \
+                    || echo "::warning::Could not remove stale prerelease asset $name"
+                fi
+              done
+          }
+
           setup_x64=$(basename release-assets/RemotePCDiagnostics-Setup-*-win-x64.exe)
           setup_arm64=$(basename release-assets/RemotePCDiagnostics-Setup-*-win-arm64.exe)
           testshop_x64=$(basename release-assets/RemotePCDiagnostics-TestShop-Setup-*-win-x64.exe)
@@ -1470,6 +1504,7 @@ jobs:
             gh release upload prerelease release-assets/* \
               --clobber \
               --repo "$GITHUB_REPOSITORY"
+            prune_stale_prerelease_assets "$ver"
             gh release edit prerelease \
               --title "Remote PC Diagnostics ${ver} (${GITHUB_SHA:0:7})" \
               --notes-file release-notes.md \

@@ -404,6 +404,35 @@ public class RpcdRemoteUpdateTests
         Assert.Null(parsed.Choice.AgentMsiError);
     }
 
+    [Theory]
+    [InlineData(System.Runtime.InteropServices.Architecture.X64, "win-x64")]
+    [InlineData(System.Runtime.InteropServices.Architecture.Arm64, "win-arm64")]
+    public void Release_parse_skips_old_version_files_left_on_the_rolling_prerelease(System.Runtime.InteropServices.Architecture arch, string rid)
+    {
+        // Nov 29: the prerelease listed the 1.2.0 files from before the version bump ahead of the 1.3.0 ones,
+        // and updates reinstalled 1.2.0-ci.1950.1 while saying 1.3.0-ci.2118.1.
+        var root = "https://github.com/budcribar/RemotePCDiagnostics/releases/download/prerelease/";
+        var names = new List<string>();
+        foreach (var ver in new[] { "1.2.0", "1.3.0" })
+        {
+            foreach (var r in new[] { "win-arm64", "win-x64" })
+            {
+                names.Add($"RemotePCDiagnostics-Setup-{ver}-{r}.exe");
+                names.Add($"RemotePCDiagnostics.Agent-{ver}-{r}.msi");
+            }
+        }
+        var assets = string.Join(",", names.SelectMany(n => new[] { Asset(n, root + n), Asset(n + ".sha256", root + n + ".sha256") }));
+        var json = "{\"tag_name\":\"prerelease\",\"body\":\"Build version: `1.3.0-ci.2118.1`\\n\",\"assets\":[" + assets + "]}";
+
+        var parsed = RpcdGitHubRelease.Parse(json, null, arch);
+
+        Assert.Null(parsed.Error);
+        Assert.Equal("1.3.0-ci.2118.1", parsed.Choice!.Version);
+        Assert.Equal(root + $"RemotePCDiagnostics-Setup-1.3.0-{rid}.exe", parsed.Choice.InstallerUrl);
+        Assert.Equal(root + $"RemotePCDiagnostics-Setup-1.3.0-{rid}.exe.sha256", parsed.Choice.Sha256Url);
+        Assert.Equal(root + $"RemotePCDiagnostics.Agent-1.3.0-{rid}.msi", parsed.Choice.AgentMsiUrl);
+    }
+
     [Fact]
     public void Release_parse_reports_a_missing_agent_msi_checksum()
     {
