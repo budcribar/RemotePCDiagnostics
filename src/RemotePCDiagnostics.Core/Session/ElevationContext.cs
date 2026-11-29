@@ -54,6 +54,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private readonly ISessionContext _session;
     private readonly ILogger? _log;
     private readonly string _baseDirectory;
+    private readonly string? _installedAgentExePath;
     private readonly Func<bool> _isProcessElevated;
     private readonly Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? _customConnector;
     private readonly SemaphoreSlim _enableGate = new(1, 1);
@@ -71,11 +72,13 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         string? baseDirectory = null,
         Func<bool>? isProcessElevated = null,
         Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? customConnector = null,
-        string? initialPipeName = null)
+        string? initialPipeName = null,
+        string? installedAgentExePath = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _log = log;
         _baseDirectory = !string.IsNullOrWhiteSpace(baseDirectory) ? baseDirectory : AppContext.BaseDirectory;
+        _installedAgentExePath = string.IsNullOrWhiteSpace(installedAgentExePath) ? null : installedAgentExePath;
         _isProcessElevated = isProcessElevated ?? DetectProcessElevated;
         _customConnector = customConnector;
 
@@ -108,6 +111,29 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             // Launched locally (e.g. Desktop icon): connect silently to the persistent Agent service pipe if it is running (zero UAC).
             _ = KeepInitialPipeAsync(ServiceAdminPipeName, quiet: true);
         }
+    }
+
+    /// <summary>
+    /// Resolves the Agent executable for Admin Repair Mode: prefers a side-by-side copy next to the Host (Setup edition),
+    /// then falls back to the standalone Agent MSI install folder so Store MSIX users who install the Agent MSI can elevate cleanly.
+    /// </summary>
+    public static string ResolveHelperExePath(string baseDirectory, string? installedAgentExePath = null)
+    {
+        var localExe = Path.Combine(baseDirectory, AdminHelperExeName);
+        if (File.Exists(localExe))
+            return localExe;
+        if (!OperatingSystem.IsWindows())
+        {
+            var noExt = Path.Combine(baseDirectory, "RemotePCDiagnostics.Agent");
+            if (File.Exists(noExt))
+                return noExt;
+        }
+        var installed = !string.IsNullOrWhiteSpace(installedAgentExePath)
+            ? installedAgentExePath
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RemotePCDiagnosticsAgent", AdminHelperExeName);
+        if (!string.IsNullOrWhiteSpace(installed) && File.Exists(installed))
+            return installed;
+        return localExe;
     }
 
     public bool IsProcessElevated => _isProcessElevated();
@@ -188,13 +214,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             }
 
             var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
-            var helperExe = Path.Combine(_baseDirectory, AdminHelperExeName);
-            if (!File.Exists(helperExe) && !OperatingSystem.IsWindows())
-            {
-                var noExt = Path.Combine(_baseDirectory, "RemotePCDiagnostics.Agent");
-                if (File.Exists(noExt))
-                    helperExe = noExt;
-            }
+            var helperExe = ResolveHelperExePath(_baseDirectory, _installedAgentExePath);
             var clientSid = TryGetCurrentUserSid();
             var request = new AdminHelperStartRequest(helperExe, pipeName, Environment.ProcessId, clientSid);
 
