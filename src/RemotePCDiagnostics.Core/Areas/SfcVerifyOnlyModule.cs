@@ -35,9 +35,33 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         ? [new(RemediationKind.RepairSystemFiles, "Repair system files", "", "Protected system files"), PendingUpdates.RestartAction]
         : null;
 
+    // Localized Windows Resource Protection phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja).
+    private static readonly string[] CleanPhrases =
+    [
+        "did not find any integrity violations",
+        "no encontró ninguna infracción de integridad",
+        "hat keine Integritätsverletzungen gefunden",
+        "n'a trouvé aucune violation d'intégrité",
+        "não encontrou nenhuma violação de integridade",
+        "整合性違反を検出しませんでした",
+    ];
+
+    private static readonly string[] ViolationPhrases =
+    [
+        "found integrity violations",
+        "encontró infracciones de integridad",
+        "hat Integritätsverletzungen gefunden",
+        "a trouvé des violations d'intégrité",
+        "encontrou violações de integridade",
+        "整合性違反が検出されました",
+    ];
+
+    private static bool ContainsAny(string output, string[] phrases) =>
+        phrases.Any(p => Contains(output, p));
+
     protected override (DiagnosticStatus Status, string Summary) Interpret(string output, RemotePCDiagnostics.Core.Osquery.ProcessResult? result)
     {
-        var status = Classify(Contains(output, "found integrity violations"), Contains(output, "did not find any integrity violations"), result);
+        var status = Classify(ContainsAny(output, ViolationPhrases), ContainsAny(output, CleanPhrases), result);
         return (status, status switch
         {
             DiagnosticStatus.Ok => "No corruption detected",

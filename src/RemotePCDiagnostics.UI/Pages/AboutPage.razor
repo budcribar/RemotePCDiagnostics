@@ -164,7 +164,6 @@
         var chosen = SupportedLanguages.Normalize(e.Value?.ToString());
         SupportedLanguages.Apply(chosen);
         App.Preferences?.Update(p => p with { Language = chosen });
-        StateHasChanged();
     }
 
     private void ToggleUnsigned(ChangeEventArgs e)

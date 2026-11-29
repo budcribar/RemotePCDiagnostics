@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Localization;
 using RemotePCDiagnostics.UI.Localization;
 
@@ -67,6 +68,96 @@ public sealed partial class LocalizationTests
         {
             CultureInfo.CurrentUICulture = previous;
         }
+    }
+
+    [Theory]
+    [InlineData("en-US", "PC service report", "Hardware QA Certificate")]
+    [InlineData("es", "Informe de servicio de PC", "Certificado de QA de Hardware")]
+    [InlineData("de", "PC-Servicebericht", "Hardware-QA-Zertifikat")]
+    [InlineData("fr", "Rapport d'intervention PC", "Certificat QA Matériel")]
+    [InlineData("pt-BR", "Relatório de serviço do PC", "Certificado de QA de Hardware")]
+    [InlineData("ja", "PC サービスレポート", "ハードウェア QA 証明書")]
+    public void CoreText_and_html_reports_localize_for_all_tier1_locales(string cultureCode, string expectedReportTitle, string expectedCertTitle)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(cultureCode);
+            Assert.Equal(expectedReportTitle, CoreText.L("Report.Title"));
+            Assert.Equal(expectedCertTitle, CoreText.L("Cert.Title"));
+
+            var wfState = new RemotePCDiagnostics.Core.Workflow.WorkflowState
+            {
+                Machine = "BENCH-PC",
+                Stage = RemotePCDiagnostics.Core.Workflow.WorkflowStage.Done,
+            };
+            var reportHtml = RemotePCDiagnostics.Core.Workflow.ClientReport.Build(
+                wfState, null, null,
+                new RemotePCDiagnostics.Core.Benchmarks.BenchmarkComparison([], null, []),
+                DateTimeOffset.UtcNow);
+            Assert.Contains($"<html lang=\"{cultureCode}\">", reportHtml);
+            Assert.Contains(expectedReportTitle, System.Net.WebUtility.HtmlDecode(reportHtml));
+
+            var certSnap = new RemotePCDiagnostics.Core.Workflow.HardwareQaSnapshot(
+                CertificateId: "QA-1234",
+                VerificationHash: new string('a', 64),
+                QrPayload: "https://example.com/v/QA-1234",
+                Generated: DateTimeOffset.UtcNow,
+                MachineName: "BENCH-PC",
+                ManufacturerModel: "ThinkPad T14",
+                SerialNumber: "SN123",
+                Processor: "Ryzen 7",
+                Memory: "32 GB",
+                Storage: "1 TB NVMe",
+                OperatingSystem: "Windows 11",
+                Verdict: RemotePCDiagnostics.Core.Workflow.HardwareQaVerdict.CertifiedPass,
+                Items: []);
+            var certHtml = RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.BuildHtml(certSnap);
+            Assert.Contains($"<html lang=\"{cultureCode}\">", certHtml);
+            Assert.Contains(expectedCertTitle, System.Net.WebUtility.HtmlDecode(certHtml));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("Der Windows-Ressourcenschutz hat keine Integritätsverletzungen gefunden.", DiagnosticStatus.Ok)]
+    [InlineData("Protección de recursos de Windows no encontró ninguna infracción de integridad.", DiagnosticStatus.Ok)]
+    [InlineData("La Protection des ressources Windows n'a trouvé aucune violation d'intégrité.", DiagnosticStatus.Ok)]
+    [InlineData("A Proteção de Recursos do Windows não encontrou nenhuma violação de integridade.", DiagnosticStatus.Ok)]
+    [InlineData("Windows リソース保護は、整合性違反を検出しませんでした。", DiagnosticStatus.Ok)]
+    [InlineData("Der Windows-Ressourcenschutz hat Integritätsverletzungen gefunden.", DiagnosticStatus.Warning)]
+    [InlineData("Windows リソース保護により、整合性違反が検出されました。", DiagnosticStatus.Warning)]
+    public async Task SfcVerifyOnlyModule_classifies_tier1_localized_windows_output(string stdout, DiagnosticStatus expected)
+    {
+        var launcher = new FakeCommandLauncher(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, ""));
+        var mod = new RemotePCDiagnostics.Core.Areas.SfcVerifyOnlyModule(new RemotePCDiagnostics.Core.Areas.SystemCommandRunner(launcher, isProcessElevated: () => true));
+        var result = await mod.RefreshAsync(null);
+        Assert.Equal(expected, result.Status);
+    }
+
+    [Theory]
+    [InlineData("Es wurde keine Komponentenspeicherbeschädigung erkannt.", DiagnosticStatus.Ok)]
+    [InlineData("No se detectaron daños en el almacén de componentes.", DiagnosticStatus.Ok)]
+    [InlineData("Aucun endommagement du magasin de composants n'a été détecté.", DiagnosticStatus.Ok)]
+    [InlineData("Nenhuma corrupção do repositório de componentes detectada.", DiagnosticStatus.Ok)]
+    [InlineData("コンポーネント ストアの破損は検出されませんでした。", DiagnosticStatus.Ok)]
+    [InlineData("Der Komponentenspeicher kann repariert werden.", DiagnosticStatus.Warning)]
+    [InlineData("コンポーネント ストアは修復できます。", DiagnosticStatus.Warning)]
+    public async Task DismScanHealthModule_classifies_tier1_localized_windows_output(string stdout, DiagnosticStatus expected)
+    {
+        var launcher = new FakeCommandLauncher(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, ""));
+        var mod = new RemotePCDiagnostics.Core.Areas.DismScanHealthModule(new RemotePCDiagnostics.Core.Areas.SystemCommandRunner(launcher, isProcessElevated: () => true));
+        var result = await mod.RefreshAsync(null);
+        Assert.Equal(expected, result.Status);
+    }
+
+    private sealed class FakeCommandLauncher(RemotePCDiagnostics.Core.Osquery.ProcessResult result) : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
+    {
+        public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(result);
     }
 
     [Fact]
