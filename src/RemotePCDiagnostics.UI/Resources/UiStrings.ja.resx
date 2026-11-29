@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>メイン</value>
+  </data>
+  <data name="Nav.Menu" xml:space="preserve">
+    <value>メニュー</value>
+  </data>
+  <data name="Nav.Toggle" xml:space="preserve">
+    <value>ナビゲーションを切り替え</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>ダッシュボード</value>
+  </data>
+  <data name="Nav.Workflow" xml:space="preserve">
+    <value>サービス手順</value>
+  </data>
+  <data name="Nav.Checks" xml:space="preserve">
+    <value>診断チェック</value>
+  </data>
+  <data name="Nav.Stress" xml:space="preserve">
+    <value>負荷テスト</value>
+  </data>
+  <data name="Nav.Interactive" xml:space="preserve">
+    <value>対話型テスト</value>
+  </data>
+  <data name="Nav.SecurityAudit" xml:space="preserve">
+    <value>セキュリティ監査</value>
+  </data>
+  <data name="Nav.Benchmark" xml:space="preserve">
+    <value>ベンチマーク</value>
+  </data>
+  <data name="Nav.Certificates" xml:space="preserve">
+    <value>QA・ブランディング</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>履歴</value>
+  </data>
+  <data name="Nav.HistoryTitle" xml:space="preserve">
+    <value>履歴と元に戻す</value>
+  </data>
+  <data name="Nav.About" xml:space="preserve">
+    <value>アプリ情報</value>
+  </data>
+  <data name="Nav.ErrorsAndWarnings" xml:space="preserve">
+    <value>エラー {0} 件、警告 {1} 件</value>
+  </data>
+  <data name="Nav.ErrorSingular" xml:space="preserve">
+    <value>エラー {0} 件</value>
+  </data>
+  <data name="Nav.ErrorPlural" xml:space="preserve">
+    <value>エラー {0} 件</value>
+  </data>
+  <data name="Nav.WarningSingular" xml:space="preserve">
+    <value>警告 {0} 件</value>
+  </data>
+  <data name="Nav.WarningPlural" xml:space="preserve">
+    <value>警告 {0} 件</value>
+  </data>
+  <data name="Theme.Label" xml:space="preserve">
+    <value>テーマ</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>システム</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="Theme.Tooltip" xml:space="preserve">
+    <value>{0} テーマ</value>
+  </data>
+  <data name="Topbar.SessionControls" xml:space="preserve">
+    <value>セッション操作</value>
+  </data>
+  <data name="Topbar.ComputerName" xml:space="preserve">
+    <value>コンピューター名</value>
+  </data>
+  <data name="Topbar.RestrictedMode" xml:space="preserve">
+    <value>制限モード</value>
+  </data>
+  <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
+    <value>エージェント未接続です。低レベルのハードウェアセンサーとシステム修復にはエージェントが必要です。</value>
+  </data>
+  <data name="Topbar.UpdateAvailable" xml:space="preserve">
+    <value>アップデートあり</value>
+  </data>
+  <data name="Topbar.UpdateVersion" xml:space="preserve">
+    <value>アップデート {0}</value>
+  </data>
+  <data name="Topbar.StoreUpdateTooltip" xml:space="preserve">
+    <value>Microsoft Store にアップデートがあります</value>
+  </data>
+  <data name="Topbar.ViewShopInfo" xml:space="preserve">
+    <value>ショップ情報を表示</value>
+  </data>
+  <data name="Language.Heading" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Language.Auto" xml:space="preserve">
+    <value>Windows の設定に従う ({0})</value>
+  </data>
+  <data name="Language.Description" xml:space="preserve">
+    <value>メニュー、診断チェック、エクスポートレポートの表示言語を選択します。</value>
+  </data>
+  <data name="About.Title" xml:space="preserve">
+    <value>Remote PC Diagnostics について</value>
+  </data>
+  <data name="About.Version" xml:space="preserve">
+    <value>バージョン {0}</value>
+  </data>
+  <data name="About.VersionHint" xml:space="preserve">
+    <value>問題の報告やログの比較には、以下の完全なビルドバージョンを使用してください。</value>
+  </data>
+  <data name="About.Publisher" xml:space="preserve">
+    <value>発行元</value>
+  </data>
+  <data name="About.Support" xml:space="preserve">
+    <value>サポート</value>
+  </data>
+  <data name="About.Privacy" xml:space="preserve">
+    <value>プライバシー</value>
+  </data>
+  <data name="About.PrivacyPolicy" xml:space="preserve">
+    <value>プライバシーポリシー</value>
+  </data>
+  <data name="About.BuildVersion" xml:space="preserve">
+    <value>ビルドバージョン</value>
+  </data>
+  <data name="About.GitCommit" xml:space="preserve">
+    <value>Git コミット</value>
+  </data>
+  <data name="About.Session" xml:space="preserve">
+    <value>セッション</value>
+  </data>
+  <data name="About.Computer" xml:space="preserve">
+    <value>コンピューター</value>
+  </data>
+  <data name="About.Runtime" xml:space="preserve">
+    <value>ランタイム</value>
+  </data>
+  <data name="About.OS" xml:space="preserve">
+    <value>オペレーティングシステム</value>
+  </data>
+  <data name="About.Arch" xml:space="preserve">
+    <value>プロセスアーキテクチャ</value>
+  </data>
+  <data name="About.OverviewVideos" xml:space="preserve">
+    <value>紹介ビデオ</value>
+  </data>
+  <data name="About.OverviewSubtitle" xml:space="preserve">
+    <value>オプションの RPCD エージェントと Relay リモートサポート版で追加される機能をご覧ください。</value>
+  </data>
+  <data name="Upgrade.Button" xml:space="preserve">
+    <value>Relay でアップグレード →</value>
+  </data>
+</root>

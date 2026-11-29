@@ -12,6 +12,9 @@ public sealed record UserPreferences
     /// <summary>"dark", "light" or "system".</summary>
     public string? Theme { get; init; }
 
+    /// <summary>Preferred UI language code ("en-US", "es", "de", "fr", "pt-BR", "ja"), or null to follow Windows.</summary>
+    public string? Language { get; init; }
+
     /// <summary>Service workflow: fixes the remote user ticked or unticked by hand (fix id → ticked). Applied the next time the checks run.</summary>
     public Dictionary<string, bool> WorkflowFixChoices { get; init; } = new(StringComparer.Ordinal);
 

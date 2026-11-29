@@ -23,6 +23,11 @@
 
   <Resources>
     <Resource Language="en-us" />
+    <Resource Language="es" />
+    <Resource Language="de" />
+    <Resource Language="fr" />
+    <Resource Language="pt-br" />
+    <Resource Language="ja" />
   </Resources>
 
   <Applications>

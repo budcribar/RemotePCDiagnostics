@@ -14,9 +14,9 @@
      data-rpcd-machine="@Session.MachineName"
      data-rpcd-control="unknown" data-rpcd-connection="unknown">
     <header class="topbar">
-        <button class="nav-toggle" aria-label="Toggle navigation" aria-controls="main-navigation" aria-expanded="@(_navigationOpen ? "true" : "false")" @onclick="() => _navigationOpen = !_navigationOpen">Menu</button>
+        <button class="nav-toggle" aria-label="@L("Nav.Toggle")" aria-controls="main-navigation" aria-expanded="@(_navigationOpen ? "true" : "false")" @onclick="() => _navigationOpen = !_navigationOpen">@L("Nav.Menu")</button>
         <span class="title"><Icon Name="health" Size="22" Class="logo" />RemotePCDiagnostics</span>
-        <div class="topbar-pills" role="region" aria-label="Session controls">
+        <div class="topbar-pills" role="region" aria-label="@L("Topbar.SessionControls")">
             @if (HasShopToShow)
             {
                 <button type="button"
@@ -40,9 +40,9 @@
                 <button type="button"
                         class="badge app-update-pill"
                         data-testid="app-update-pill"
-                        title="@(update.InstallKind == AppInstallKind.MicrosoftStore ? "A Microsoft Store update is available" : $"Update to Remote PC Diagnostics {AppVersionComparer.ForDisplay(update.LatestVersion)}")"
+                        title="@(update.InstallKind == AppInstallKind.MicrosoftStore ? L("Topbar.StoreUpdateTooltip") : L("Topbar.UpdateVersion", AppVersionComparer.ForDisplay(update.LatestVersion)))"
                         @onclick="OpenUpdateDialog">
-                    <span>@(update.InstallKind == AppInstallKind.MicrosoftStore ? "Update available" : $"Update {AppVersionComparer.ForDisplay(update.LatestVersion)}")</span>
+                    <span>@(update.InstallKind == AppInstallKind.MicrosoftStore ? L("Topbar.UpdateAvailable") : L("Topbar.UpdateVersion", AppVersionComparer.ForDisplay(update.LatestVersion)))</span>
                 </button>
             }
             @* Only when an Agent is installed but not doing admin work. With no Agent at all the app just offers less (the Dashboard says why). *@
@@ -54,21 +54,21 @@
                         <button type="button"
                                 class="badge admin-mode-pill admin-mode-restricted"
                                 data-testid="admin-mode-restricted"
-                                title="Agent not connected. Low-level hardware sensors and system repairs require the Agent."
-                                aria-label="Restricted Mode. Agent not connected. Low-level hardware sensors and system repairs require the Agent."
+                                title="@L("Topbar.RestrictedModeTooltip")"
+                                aria-label="@($"{L("Topbar.RestrictedMode")}. {L("Topbar.RestrictedModeTooltip")}")"
                                 @onclick="OpenConnectDialog">
                             <Icon Name="lock" Size="14" />
-                            <span>Restricted Mode</span>
+                            <span>@L("Topbar.RestrictedMode")</span>
                         </button>
                     }
                     else
                     {
                         <span class="badge admin-mode-pill admin-mode-restricted"
                               data-testid="admin-mode-restricted"
-                              title="Agent not connected. Low-level hardware sensors and system repairs require the Agent."
-                              aria-label="Restricted Mode. Agent not connected. Low-level hardware sensors and system repairs require the Agent.">
+                              title="@L("Topbar.RestrictedModeTooltip")"
+                              aria-label="@($"{L("Topbar.RestrictedMode")}. {L("Topbar.RestrictedModeTooltip")}")">
                             <Icon Name="lock" Size="14" />
-                            <span>Restricted Mode</span>
+                            <span>@L("Topbar.RestrictedMode")</span>
                         </span>
                     }
                 </span>
@@ -79,7 +79,7 @@
                 <div id="rbwv-session-controls" class="topbar-control" data-restart="true"></div>
             }
             <ThemeSwitcher />
-            <span class="pc" title="Computer name"><Icon Name="pc" Size="14" />@Session.MachineName</span>
+            <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
     </header>
     @if (_navigationOpen)
@@ -97,7 +97,7 @@
                     <div class="banner-sub">@shopWarning.Detail</div>
                 </div>
                 <div class="banner-actions">
-                    <button type="button" class="btn btn-outline" @onclick="OpenShopInfoDialog">View shop info</button>
+                    <button type="button" class="btn btn-outline" @onclick="OpenShopInfoDialog">@L("Topbar.ViewShopInfo")</button>
                 </div>
             </section>
         }
@@ -370,6 +370,8 @@
             elevation.Changed += ElevationChanged;
         if (App.AppUpdate is { } updater)
             updater.Changed += AppUpdateChanged;
+        if (App.Preferences is { } prefs)
+            prefs.Changed += PreferencesChanged;
 
         try
         {
@@ -620,6 +622,11 @@
     private void RemoteHealthChanged() => _ = InvokeAsync(StateHasChanged);
     private void ElevationChanged() => _ = InvokeAsync(StateHasChanged);
     private void AppUpdateChanged() => _ = InvokeAsync(StateHasChanged);
+    private void PreferencesChanged() => _ = InvokeAsync(() =>
+    {
+        RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(App.Preferences?.Current.Language);
+        StateHasChanged();
+    });
 
     public void Dispose()
     {
@@ -634,5 +641,7 @@
             elevation.Changed -= ElevationChanged;
         if (App.AppUpdate is { } updater)
             updater.Changed -= AppUpdateChanged;
+        if (App.Preferences is { } prefs)
+            prefs.Changed -= PreferencesChanged;
     }
 }
