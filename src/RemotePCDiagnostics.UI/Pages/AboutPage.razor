@@ -102,6 +102,22 @@
         @if (_unsignedError is not null) { <div class="notice notice-error">@_unsignedError</div> }
     </section>
 }
+<section class="card about-card" data-testid="about-videos">
+    <h2>Overview videos</h2>
+    <p class="meta">See what the optional RPCD Agent and Relay remote support editions add.</p>
+    <div class="promo-video-grid">
+        @foreach (var video in PromoVideos.All)
+        {
+            var v = video;
+            <div class="promo-video-tile" data-testid="about-video-card-@v.Id">
+                <strong>@v.Title</strong>
+                <p class="meta">@v.Subtitle</p>
+                <button type="button" class="btn-small btn-outline" data-testid="about-video-play-@v.Id" @onclick="() => _promoVideo = v">Watch overview</button>
+            </div>
+        }
+    </div>
+</section>
+<PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
 </div>
 
 @code {
@@ -109,6 +125,7 @@
     private string? _unsignedError;
     private bool _pluginsOpen;
     private bool _builtInOpen;
+    private PromoVideoInfo? _promoVideo;
 
     private void ToggleUnsigned(ChangeEventArgs e)
     {

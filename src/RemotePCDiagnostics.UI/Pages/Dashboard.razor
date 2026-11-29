@@ -106,6 +106,9 @@
                 </div>
             </div>
             <div class="banner-actions">
+                <button type="button" class="btn btn-outline" data-testid="dashboard-agent-video" @onclick="() => _promoVideo = PromoVideos.AgentOverview">
+                    Watch overview
+                </button>
                 @if (App.Elevation is not null)
                 {
                     <button type="button" class="btn btn-outline" data-testid="dashboard-agent-enable" disabled="@_agentStarting" @onclick="StartAgentAsync">
@@ -116,6 +119,7 @@
             </div>
         </section>
     }
+    <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
 
     @* Zone 2: Health Verdict Bar + Collapsible Needs Attention List + Single Refresh/Stop Action *@
     <section class="card dash-verdict-bar" data-testid="dashboard-controls">
@@ -509,6 +513,7 @@
     private bool PersistToHost => Session.Mode != SessionMode.Remote;
 
     private bool _agentStarting;
+    private PromoVideoInfo? _promoVideo;
 
     /// <summary>At the PC only (Windows' permission prompt can't be answered remotely), with no Agent here, until closed.</summary>
     private bool ShowAgentNotice =>
