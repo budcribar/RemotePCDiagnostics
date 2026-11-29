@@ -964,12 +964,14 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
 .card.card-with-visual > .card-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
 .card.card-with-visual > .card-main > .meta:last-child { margin-top: auto; padding-top: var(--space-3); margin-bottom: 0; }
 .running-visual { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin-left: auto; flex: none; width: 220px; max-width: 100%; }
-.running-visual-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(0, 229, 255, .22); background: #07090c; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
-[data-theme="dark"] .running-visual-frame { border-color: rgba(0, 229, 255, .32); box-shadow: 0 4px 16px rgba(0, 0, 0, .55), 0 0 16px rgba(0, 229, 255, .08); }
+.running-visual-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); background: #f4f6fa; box-shadow: var(--shadow); }
+[data-theme="dark"] .running-visual-frame { border-color: rgba(0, 229, 255, .32); background: #07090c; box-shadow: 0 4px 16px rgba(0, 0, 0, .55), 0 0 16px rgba(0, 229, 255, .08); }
 .running-visual-frame picture { display: contents; }
+.running-visual-frame .running-visual-dark { display: none; }
+[data-theme="dark"] .running-visual-frame .running-visual-dark { display: contents; }
+[data-theme="dark"] .running-visual-frame .running-visual-light { display: none; }
 .running-visual-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .running-visual-caption { font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-num); letter-spacing: .02em; text-align: center; }
-[data-theme="light"] .running-visual-caption { color: #9fb2c1; }
 
 /* Session control bar (RemoteBlazorWebView SessionControlBar) placed in the header. */
 .topbar-control { display: inline-flex; align-items: center; flex: none; }
