@@ -286,9 +286,12 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.Find("[data-testid='checks-expand-all']").Click();
 
         // Needs attention section lists Critical + Warning first.
-        var sectionLabels = cut.FindAll(".ct-section-label").Select(e => e.TextContent.Trim()).ToList();
-        Assert.Contains("Needs attention · 2", sectionLabels);
-        Assert.Contains("Other checks", sectionLabels);
+        cut.WaitForAssertion(() =>
+        {
+            var sectionLabels = cut.FindAll(".ct-section-label").Select(e => e.TextContent.Trim()).ToList();
+            Assert.Contains("Needs attention · 2", sectionLabels);
+            Assert.Contains("Other checks", sectionLabels);
+        });
 
         // Row statuses match each state.
         Assert.Equal("OK", cut.Find("[data-testid='checks-status-drivehealth']").TextContent.Trim());

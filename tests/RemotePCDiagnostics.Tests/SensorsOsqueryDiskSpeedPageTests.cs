@@ -549,7 +549,9 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
     {
         private long _ticks;
         public TimeSpan Elapsed => TimeSpan.FromMilliseconds(Interlocked.Increment(ref _ticks));
-        public async Task DelayAsync(TimeSpan delay, CancellationToken ct) { ct.ThrowIfCancellationRequested(); Interlocked.Increment(ref _ticks); await Task.Yield(); }
+        // A real (1 ms) wait, not Task.Yield: the drive-temperature monitor loops on DelayAsync, and spinning it used up the run's
+        // ticks before the I/O verified anything, so the result was sometimes SlowDrive (Warning) instead of Passed.
+        public async Task DelayAsync(TimeSpan delay, CancellationToken ct) { ct.ThrowIfCancellationRequested(); Interlocked.Increment(ref _ticks); await Task.Delay(1, ct); }
     }
 
     private sealed class ConfigurableDiskFs(IReadOnlyList<TestDrive> drives, bool throwOnList = false) : IDiskTestFileSystem
