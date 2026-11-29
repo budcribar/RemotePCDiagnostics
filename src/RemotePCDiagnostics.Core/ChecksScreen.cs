@@ -209,9 +209,15 @@ public sealed class ChecksScreenState
     public IReadOnlyList<IDiagnosticModule> ChecksModules => GetChecksModules();
 
     /// <remarks>A module the catalog puts on a page of its own (Interactive tests, Security audit) is never listed here, even when the
-    /// module itself still answers IncludeInRunAll true through <see cref="IDiagnosticModule"/>.</remarks>
-    private IReadOnlyList<IDiagnosticModule> GetChecksModules() =>
-        _diag.Modules.Where(m => m.IncludeInRunAll && _diag.Catalog.Get(m.Id)?.Page is null).ToList();
+    /// module itself still answers IncludeInRunAll true through <see cref="IDiagnosticModule"/>.
+    /// With no Agent installed (<see cref="NoAgentInstalled"/>, the Store app on its own) the checks that need one (DISM, SFC) aren't
+    /// listed either: they could never run. With an Agent that isn't connected they stay, with their "turn on Admin Repair Mode" hint.</remarks>
+    private IReadOnlyList<IDiagnosticModule> GetChecksModules()
+    {
+        var noAgent = NoAgentInstalled?.Invoke() == true;
+        return _diag.Modules.Where(m => m.IncludeInRunAll && _diag.Catalog.Get(m.Id) is var d && d?.Page is null
+            && !(noAgent && (d?.RequiresAgent == true || m is Areas.WindowsIntegrityModule))).ToList();
+    }
 
     private static readonly HashSet<string> ExcludedFromStress = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -230,6 +236,9 @@ public sealed class ChecksScreenState
     /// Agent (the Store app with none installed) the page lists fewer tests instead of ones that can't run. Null (tests) lists them all.
     /// </summary>
     public Func<bool>? HasAgent { get; init; }
+
+    /// <summary>True when no Agent is installed on this PC (<see cref="Session.AgentShopPillState.NoAgent(IServiceProvider)"/>). Null (tests): false.</summary>
+    public Func<bool>? NoAgentInstalled { get; init; }
 
     private IReadOnlyList<IDiagnosticModule> GetStressModules()
     {

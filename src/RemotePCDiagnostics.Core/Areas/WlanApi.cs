@@ -164,6 +164,14 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
 {
     /// <summary>How long a scan takes: Windows gives drivers 4 seconds to finish one.</summary>
     public static readonly TimeSpan ScanTime = TimeSpan.FromSeconds(4);
+    /// <summary>How long the check waits for Windows to answer (the scan included) before it reports the Wi-Fi radio as not answering.</summary>
+    public static TimeSpan ReadTimeout { get; set; } = TimeSpan.FromSeconds(45);
+    /// <summary>
+    /// Asks Windows for location access before a scan (the Host sets it to Geolocator.RequestAccessAsync). Windows lists Wi-Fi networks
+    /// only to an app with location access, and a Store app is asked about it only when it requests it: without this the scan is refused
+    /// (error 5) with no prompt. Windows shows the prompt once; after that it answers at once. Returns whether access is allowed.
+    /// </summary>
+    public static Func<Task<bool>>? RequestLocationAccess { get; set; }
     private const string AirplaneKey = @"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState";
 
     public async Task<WifiRadioReading> ReadAsync(bool scan, CancellationToken ct)
@@ -171,9 +179,25 @@ public sealed class WlanRadioSource(ILogger? log = null, Func<TimeSpan, Cancella
         if (!OperatingSystem.IsWindows()) return WifiRadioReading.Unavailable("Wi-Fi is read on Windows only.");
         try
         {
-            if (scan && StartScans() > 0)
-                await (delay ?? Task.Delay)(ScanTime, ct).ConfigureAwait(false);
-            return Read();
+            // The WLAN calls block while Windows shows its "access your precise location?" prompt (Windows 11 24H2 and later), and
+            // nothing cancels a native call. They run off the check's thread, and the check stops waiting after ReadTimeout or Cancel.
+            var work = Task.Run(async () =>
+            {
+                if (scan && RequestLocationAccess is { } ask)
+                {
+                    try { log.Info($"Wi-Fi: location access {(await ask().ConfigureAwait(false) ? "allowed" : "not allowed")}"); }
+                    catch (Exception ex) { log.Warn($"Wi-Fi: asking for location access failed: {ex.Message}"); }
+                }
+                if (scan && StartScans() > 0)
+                    await (delay ?? Task.Delay)(ScanTime, ct).ConfigureAwait(false);
+                return Read();
+            }, ct);
+            return await work.WaitAsync(ReadTimeout, ct).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            log.Warn($"Wi-Fi radio read: no answer from the WLAN API after {ReadTimeout.TotalSeconds:0} s (a location prompt may be open)");
+            return WifiRadioReading.NoAnswer();
         }
         catch (DllNotFoundException) { return new([], ServiceRunning: true); }   // Server Core without the wireless feature: no Wi-Fi
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -15,6 +15,18 @@ public class NetworkTests
     """;
 
     [Fact]
+    public void MissingUpAdapters_adds_an_up_adapter_osquery_left_unnamed()
+    {
+        // HP OmniBook X (arm64): Win32_NetworkAdapter/osquery has the Wi-Fi card without a connection name, so it was "Not connected".
+        var known = new[] { new NetworkAdapter("Qualcomm FastConnect 7800 Wi-Fi 7", "Qualcomm FastConnect 7800 Wi-Fi 7", "Qualcomm", "", "", true, null, null, null, null, null, null, null, null) };
+        var added = OsqueryNetworkSource.MissingUpAdapters(known, [("Wi-Fi", "Qualcomm FastConnect 7800 Wi-Fi 7"), ("Qualcomm FastConnect 7800 Wi-Fi 7", "x")]).ToList();
+        var a = Assert.Single(added);
+        Assert.Equal("Wi-Fi", a.Name);
+        Assert.Equal("2", a.ConnectionStatus);
+        Assert.Equal("Qualcomm", a.Manufacturer);
+    }
+
+    [Fact]
     public async Task PhysicalAdapters_WithCounters()
     {
         var r = await new NetworkModule(new OsqueryNetworkSource(ScriptedLauncher.Osquery(new ScriptedLauncher((f, a) => ScriptedLauncher.Ok(Json))))).RefreshAsync(null);

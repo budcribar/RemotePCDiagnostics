@@ -51,8 +51,10 @@ public interface INicHardwareSource
 /// </summary>
 public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
 {
+    // MSFT_NetAdapter has no MacAddress property (Get-NetAdapter adds that one in PowerShell): naming it made WMI refuse the whole
+    // query (InvalidQuery), so the card never showed. The address in use is the first of NetworkAddresses.
     public const string AdaptersSql =
-        "SELECT Name, InterfaceDescription, PnPDeviceID, NdisPhysicalMedium, InterfaceType, Hidden, Virtual, PermanentAddress, MacAddress, " +
+        "SELECT Name, InterfaceDescription, PnPDeviceID, NdisPhysicalMedium, InterfaceType, Hidden, Virtual, PermanentAddress, NetworkAddresses, " +
         "MediaConnectState, MediaDuplexState, ReceiveLinkSpeed, TransmitLinkSpeed FROM MSFT_NetAdapter WHERE HardwareInterface = TRUE AND Hidden != TRUE AND Virtual != TRUE";
     public const string SpeedDuplexSql =
         "SELECT Name, RegistryValue, DisplayValue, ValidRegistryValues, ValidDisplayValues FROM MSFT_NetAdapterAdvancedPropertySettingData " +
@@ -74,12 +76,26 @@ public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
 
         var irqs = resources.Success ? Interrupts(resources.Rows!) : null;
         return new NicHardwareSnapshot(
-            adapters.Rows!.Where(IsPhysicalRow).Select(Adapter).ToList(),
+            WithoutAddresslessSiblings(adapters.Rows!.Where(IsPhysicalRow).Select(Adapter).ToList()),
             speed.Success ? speed.Rows!.Select(Speed).ToList() : null,
             devices.Success ? devices.Rows!.Select(d => new NicDevice(d.Str("DeviceID"), d.Str("Name"), (int)(d.Long("ConfigManagerErrorCode") ?? 0),
                 irqs is not null && irqs.TryGetValue(d.Str("DeviceID"), out var list) ? list : [])).ToList() : null,
             irqs is { Count: > 0 });
     }
+
+    /// <summary>
+    /// Drops an extra interface of a card that shows no address while another interface of the same device (same PnP id) has one: Wi-Fi
+    /// cards with simultaneous bands or multi-link (Qualcomm FastConnect 7800 lists "Wi-Fi", "Wi-Fi 2" and "Wi-Fi 5") keep a companion
+    /// interface that reports no address while idle. That is normal, not a blank EEPROM; the card's own address is judged on its main interface.
+    /// </summary>
+    public static IReadOnlyList<NicAdapter> WithoutAddresslessSiblings(IReadOnlyList<NicAdapter> adapters) =>
+        adapters.Where(a => HasAddress(a)
+            || !adapters.Any(o => !ReferenceEquals(o, a) && o.PnpDeviceId.Length > 0
+                && string.Equals(o.PnpDeviceId, a.PnpDeviceId, StringComparison.OrdinalIgnoreCase) && HasAddress(o))).ToList();
+
+    // The card judges the burned-in address, or the one in use when Windows gives no burned-in one.
+    private static bool HasAddress(NicAdapter a) =>
+        NicAddress.Check(a.PermanentAddress.Length > 0 ? a.PermanentAddress : a.CurrentAddress) != MacProblem.Missing;
 
     private static bool IsPhysicalRow(WmiRow r) => r.Bool("Hidden") != true && r.Bool("Virtual") != true;
 
@@ -101,7 +117,7 @@ public sealed class WmiNicHardwareSource(IWmiSource wmi) : INicHardwareSource
         };
         return new(
             r.Str("Name"), r.Str("InterfaceDescription"), pnp, medium,
-            r.Str("PermanentAddress"), r.Str("MacAddress"),
+            r.Str("PermanentAddress"), First(r, "NetworkAddresses"),
             r.Long("MediaConnectState") switch { 1 => true, 2 => false, _ => null },
             r.Long("MediaDuplexState") switch { 2 => true, 1 => false, _ => null },
             NetworkAdapter.Positive(r.Long("ReceiveLinkSpeed")), NetworkAdapter.Positive(r.Long("TransmitLinkSpeed")));

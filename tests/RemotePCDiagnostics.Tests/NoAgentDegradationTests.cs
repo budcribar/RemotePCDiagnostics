@@ -114,12 +114,29 @@ public class NoAgentDegradationTests
         Assert.Contains(withAgentScreen.StressModules, m => m.Name == ModuleSlugs.DriveSelfTest);
     }
 
-    private sealed class OnDemandStub(Guid id, string name) : IDiagnosticModule
+    [Fact]
+    public void Checks_page_leaves_out_DISM_and_SFC_only_when_no_Agent_is_installed()
+    {
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [
+            new OnDemandStub(ModuleIds.DismScanHealth, ModuleSlugs.DismScanHealth, includeInRunAll: true),
+            new OnDemandStub(ModuleIds.SfcVerifyOnly, ModuleSlugs.SfcVerifyOnly, includeInRunAll: true),
+            new OnDemandStub(Guid.NewGuid(), "SomeCheck", includeInRunAll: true),
+        ]);
+        // The Store app on its own: DISM and SFC could never run, so they aren't listed (or counted as failed).
+        var noAgent = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentInstalled = () => true };
+        Assert.Equal(["SomeCheck"], noAgent.ChecksModules.Select(m => m.Name));
+        // An Agent that is installed but not connected: they stay, with their "turn on Admin Repair Mode" hint.
+        var agentDown = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentInstalled = () => false };
+        Assert.Equal(3, agentDown.ChecksModules.Count);
+    }
+
+    private sealed class OnDemandStub(Guid id, string name, bool includeInRunAll = false) : IDiagnosticModule
     {
         public Guid Id => id;
         public string Name => name;
         public string DisplayName => name;
-        public bool IncludeInRunAll => false;
+        public bool IncludeInRunAll => includeInRunAll;
         public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
         public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
         public Task<DiagnosticResult> RefreshAsync(IProgress<string>? p, CancellationToken ct = default) => Task.FromResult(FakeModule.Ok(name));

@@ -98,6 +98,26 @@ public static class NetworkInfoReader
         return (false, "");
     }
 
+    /// <summary>
+    /// The Wi-Fi and Ethernet adapters that are up, as Windows' network list names them ("Wi-Fi"): name and description. A standard user
+    /// can read it. Empty when it can't be read.
+    /// </summary>
+    public static IReadOnlyList<(string Name, string Description)> ReadUpAdapters()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(i => i.OperationalStatus == OperationalStatus.Up
+                            && i.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet
+                            && !string.IsNullOrWhiteSpace(i.Name))
+                .Select(i => (i.Name, i.Description ?? "")).ToList();
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
     public static Dictionary<string, AdapterStats> ReadAdapterStatistics()
     {
         var result = new Dictionary<string, AdapterStats>(StringComparer.OrdinalIgnoreCase);

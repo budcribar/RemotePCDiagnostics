@@ -50,6 +50,10 @@ public class AboutPageTests : BunitContext
         Assert.Equal(AppVersionComparer.ForDisplay(AppBuildInfo.Version), version.TextContent);
         Assert.DoesNotContain("+", version.TextContent);
         Assert.Equal(AppBuildInfo.Version, version.GetAttribute("data-rpcd-version"));
+        Assert.Equal("Peak Software Consulting, LLC", cut.Find("[data-testid='about-publisher']").TextContent);
+        var support = cut.Find("[data-testid='about-support-email']");
+        Assert.Equal("support@peakswc.com", support.TextContent);
+        Assert.Equal("mailto:support@peakswc.com", support.GetAttribute("href"));
 
         var data = cut.Find("[data-testid='about-report-data']");
         Assert.Equal("1", data.GetAttribute("data-schema"));

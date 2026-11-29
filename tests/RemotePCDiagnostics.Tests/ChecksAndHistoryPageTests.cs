@@ -412,18 +412,18 @@ public class ChecksAndHistoryPageTests : BunitContext
         var toggle = cut.Find("[data-testid='checks-settings-toggle']");
         Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
         toggle.Click();
-        Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded"));
+        cut.WaitLong(() => Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded")));
 
         // Disable all -> 0/2; Enable all -> 2/2.
         cut.Find("[data-testid='checks-disable-all']").Click();
-        Assert.Contains("0/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        cut.WaitLong(() => Assert.Contains("0/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         cut.Find("[data-testid='checks-enable-all']").Click();
-        Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        cut.WaitLong(() => Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle one individual check checkbox off.
         cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click();
-        Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent);
+        cut.WaitLong(() => Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle first profile on and verify additive profile summary appears.
         var profile = CheckProfiles.All[0];

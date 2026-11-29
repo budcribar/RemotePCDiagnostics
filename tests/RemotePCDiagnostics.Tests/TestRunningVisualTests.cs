@@ -76,6 +76,13 @@ public class TestRunningVisualTests
         { "benchmark", "benchmark" },
     };
 
+    [Fact]
+    public void A_check_without_its_own_picture_has_none_on_the_Checks_page_but_the_benchmark_one_elsewhere()
+    {
+        Assert.Null(TestRunningVisual.OwnAssetSlugFor("SomePluginCheck"));
+        Assert.Equal("benchmark", TestRunningVisual.AssetSlugFor("SomePluginCheck"));
+    }
+
     [Theory]
     [MemberData(nameof(ModuleToAssetCases))]
     public void Every_long_running_test_maps_to_existing_gif_and_reduced_motion_png(string inputSlug, string expectedAsset)

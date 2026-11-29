@@ -173,7 +173,7 @@ public sealed class SensorsPageAndPluginTests : BunitContext
                 [new SensorGroup("cpu", "CPU temps", [new EvaluatedReading(nullReading, SensorLevel.Neutral, null)], "CPU temperatures")]);
             store.Set(new DiagnosticResult<SensorReport>(LibreHardwareMonitorModule.ModuleName, DiagnosticStatus.Ok, "Read", DateTimeOffset.Now, reportWithNullHottest));
 
-            cut.WaitForAssertion(() => Assert.Contains("Hottest -", cut.Find("[data-testid='lhm-card-cpu']").TextContent));
+            cut.WaitLong(() => Assert.Contains("Hottest -", cut.Find("[data-testid='lhm-card-cpu']").TextContent));
         }
         finally
         {
@@ -215,7 +215,7 @@ public sealed class SensorsPageAndPluginTests : BunitContext
 
             // Force re-render while cooling is Running to verify busy banner branch.
             store.Set(new DiagnosticResult(LibreHardwareMonitorModule.ModuleName, DiagnosticStatus.NotRun, "Idle", DateTimeOffset.Now));
-            cut.WaitForAssertion(() =>
+            cut.WaitLong(() =>
             {
                 Assert.Equal("running", cut.Find("[data-testid='lhm-cooling']").GetAttribute("data-status"));
                 Assert.Equal("true", cut.Find("[data-testid='lhm-cooling-run']").GetAttribute("aria-disabled"));
@@ -233,7 +233,7 @@ public sealed class SensorsPageAndPluginTests : BunitContext
                 await Task.Delay(10);
             Assert.Equal(DiagnosticStatus.Ok, store.Get(cooling.Name).Status);
             store.Set(new DiagnosticResult(LibreHardwareMonitorModule.ModuleName, DiagnosticStatus.NotRun, "Done", DateTimeOffset.Now));
-            cut.WaitForAssertion(() =>
+            cut.WaitLong(() =>
             {
                 Assert.Equal("ok", cut.Find("[data-testid='lhm-cooling']").GetAttribute("data-status"));
                 Assert.Contains("Cooling passed", cut.Find("[data-testid='lhm-cooling-verdict']").TextContent);
@@ -454,7 +454,7 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
 
         // Running keeps showing _lastInventory while busy.
         store.Set(new DiagnosticResult(ModuleSlugs.Osquery, DiagnosticStatus.Running, "Querying…", DateTimeOffset.Now));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Empty(cut.FindAll("[data-testid='osquery-completed']"));
             Assert.NotNull(cut.Find("[data-testid='osquery-card-system']"));
@@ -463,7 +463,7 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
         // Single drive (with 0 bytes) & single adapter & hostname fallback when ComputerName is empty.
         var single = FullInventory(singleDriveAndAdapter: true, emptyComputerName: true);
         store.Set(new DiagnosticResult<HardwareInventory>(ModuleSlugs.Osquery, DiagnosticStatus.Ok, single.FriendlySummary(), DateTimeOffset.Now, single));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Contains("HOST-01", cut.Find("[data-testid='osquery-card-system']").TextContent);
             Assert.Contains("1 drive", cut.Find("[data-testid='osquery-card-disks']").TextContent);
@@ -523,7 +523,7 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
             Bios = OkSection<BiosInfo>(HardwareInventory.BiosSql),
         };
         store.Set(new DiagnosticResult<HardwareInventory>(ModuleSlugs.Osquery, DiagnosticStatus.Ok, "Empty", DateTimeOffset.Now, allEmpty));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.NotNull(cut.Find("[data-testid='osquery-card-system-empty']"));
             Assert.NotNull(cut.Find("[data-testid='osquery-card-cpu-empty']"));
@@ -533,7 +533,7 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
         // 3. All failed + ToolMissing -> all 7 cards show ErrorText and requery button is hidden.
         var allFailed = AllFailedInventory(toolMissing: true);
         store.Set(new DiagnosticResult<HardwareInventory>(ModuleSlugs.Osquery, DiagnosticStatus.Error, OsqueryModule.ToolMissingMessage, DateTimeOffset.Now, allFailed));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Empty(cut.FindAll("[data-testid='osquery-requery']"));
             foreach (var id in new[] { "system", "cpu", "memory", "disks", "gpu", "network", "bios" })
@@ -549,7 +549,9 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
     {
         private long _ticks;
         public TimeSpan Elapsed => TimeSpan.FromMilliseconds(Interlocked.Increment(ref _ticks));
-        public async Task DelayAsync(TimeSpan delay, CancellationToken ct) { ct.ThrowIfCancellationRequested(); Interlocked.Increment(ref _ticks); await Task.Yield(); }
+        // A real (1 ms) wait, not Task.Yield: the drive-temperature monitor loops on DelayAsync, and spinning it used up the run's
+        // ticks before the I/O verified anything, so the result was sometimes SlowDrive (Warning) instead of Passed.
+        public async Task DelayAsync(TimeSpan delay, CancellationToken ct) { ct.ThrowIfCancellationRequested(); Interlocked.Increment(ref _ticks); await Task.Delay(1, ct); }
     }
 
     private sealed class ConfigurableDiskFs(IReadOnlyList<TestDrive> drives, bool throwOnList = false) : IDiskTestFileSystem
@@ -695,7 +697,7 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
 
         // Clicking Start calls ApplyToModule(m), applying D:\ and chosenSize.
         cut.Find("[data-testid='diskspeed-start']").Click();
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Equal("D:\\", mod.DriveRoot);
             Assert.Equal(chosenSize, mod.SizeBytes);
@@ -710,12 +712,12 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
         })
         {
             store.Set(new DiagnosticResult(DriveHealthModule.ModuleName, status, msg, DateTimeOffset.Now));
-            cut.WaitForAssertion(() =>
+            cut.WaitLong(() =>
                 Assert.Contains($"Drive health check: {msg}", cut.Find("[data-testid='diskspeed-health']").TextContent));
         }
 
         store.Set(DiagnosticResult.NotRun(DriveHealthModule.ModuleName));
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='diskspeed-health']")));
+        cut.WaitLong(() => Assert.Empty(cut.FindAll("[data-testid='diskspeed-health']")));
     }
 
     [Fact]
@@ -748,7 +750,7 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
         // 2. TestBytes > 0, DataErrors == 0, BlocksVerified > 0, MaxDriveTemperatureC null.
         var verified = withErrors with { Outcome = DiskSpeedOutcome.Passed, DataErrors = 0, BlocksVerified = 250, MaxDriveTemperatureC = null };
         store.Set(new DiagnosticResult<DiskSpeedReport>(DiskSpeedModule.ModuleName, DiagnosticStatus.Ok, verified.Headline, DateTimeOffset.Now, verified));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Contains("All data matched", cut.Find("[data-testid='diskspeed-speeds']").TextContent);
             Assert.DoesNotContain("Hottest", cut.Find("[data-testid='diskspeed-result']").TextContent);
@@ -757,14 +759,14 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
         // 3. TestBytes > 0, DataErrors == 0, BlocksVerified == 0 -> "—".
         var uncheckedData = verified with { BlocksVerified = 0 };
         store.Set(new DiagnosticResult<DiskSpeedReport>(DiskSpeedModule.ModuleName, DiagnosticStatus.Ok, uncheckedData.Headline, DateTimeOffset.Now, uncheckedData));
-        cut.WaitForAssertion(() => Assert.Contains("—", cut.Find("[data-testid='diskspeed-speeds']").TextContent));
+        cut.WaitLong(() => Assert.Contains("—", cut.Find("[data-testid='diskspeed-speeds']").TextContent));
 
         // 4. TestBytes == 0 -> no speeds card and no "Tested with" fact.
         var noBytes = new DiskSpeedReport(
             DiskSpeedOutcome.NotEnoughSpace, "Windows (C:)", 0, TimeSpan.Zero,
             null, null, null, null, 0, 0, null, CleanedUp: true);
         store.Set(new DiagnosticResult<DiskSpeedReport>(DiskSpeedModule.ModuleName, DiagnosticStatus.Warning, noBytes.Headline, DateTimeOffset.Now, noBytes));
-        cut.WaitForAssertion(() =>
+        cut.WaitLong(() =>
         {
             Assert.Empty(cut.FindAll("[data-testid='diskspeed-speeds']"));
             Assert.DoesNotContain("Tested with", cut.Find("[data-testid='diskspeed-result']").TextContent);

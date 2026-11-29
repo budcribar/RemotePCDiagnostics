@@ -24,7 +24,10 @@
 
     public string AssetSlug => AssetSlugFor(Slug);
 
-    public static string AssetSlugFor(string? slug) => slug switch
+    public static string AssetSlugFor(string? slug) => OwnAssetSlugFor(slug) ?? "benchmark";
+
+    /// <summary>The test's own picture, or null when it has none (the generic benchmark picture would stand in).</summary>
+    public static string? OwnAssetSlugFor(string? slug) => slug switch
     {
         ModuleSlugs.CpuStress or "cpu-stress" => "cpu-stress",
         ModuleSlugs.GpuStress or "gpu-stress" => "gpu-stress",
@@ -63,6 +66,7 @@
         ModuleSlugs.DeveloperSetup or "developer-setup" => "developer-setup",
         ModuleSlugs.Webcam or "webcam" => "webcam",
         ModuleSlugs.VideoPlayback or "video-playback" => "video-playback",
-        _ => "benchmark",
+        "benchmark" => "benchmark",
+        _ => null,
     };
 }

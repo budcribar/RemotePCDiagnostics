@@ -397,6 +397,27 @@ public class StressSuiteTests
         Assert.Contains(log, l => l.Contains("cleanup for CpuStress did not finish"));
         release.Set();
     }
+
+    [Fact]
+    public async Task RunEnded_fires_after_a_slow_cleanup_once_the_module_is_no_longer_running()
+    {
+        // VH1, Nov 28: the Stress page kept "Running a stress test" after Disk speed and Memory test ended. Their result came before
+        // their cleanup, and nothing told the page when the run had really ended.
+        var release = new TaskCompletionSource();
+        var (svc, _, mods, _) = Build();
+        mods[0].OnCleanup = () => release.Task;
+        var ended = new TaskCompletionSource<(string Name, bool StillRunning)>();
+        svc.RunEnded += (_, name) => ended.TrySetResult((name, svc.IsRunning(name)));
+        var run = svc.RunAsync(mods[0].Name);
+        await Task.Delay(200);
+        Assert.False(ended.Task.IsCompleted);
+        Assert.True(svc.IsRunning(mods[0].Name));
+        release.SetResult();
+        var e = await ended.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(mods[0].Name, e.Name);
+        Assert.False(e.StillRunning);
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+    }
 }
 
 public class StressCleanupTests

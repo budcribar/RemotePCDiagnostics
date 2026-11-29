@@ -26,6 +26,19 @@ public class WifiRadioTests
     private static AreaCard Card(IReadOnlyList<AreaCard> cards, string id) => cards.Single(c => c.Id == id);
 
     [Fact]
+    public void A_Wi_Fi_read_Windows_did_not_answer_is_a_warning_that_says_to_answer_the_location_prompt()
+    {
+        var reading = WifiRadioReading.NoAnswer();
+
+        var card = Assert.Single(WifiRadio.BuildCards(reading));
+
+        Assert.Equal(WifiRadio.RadioCardId, card.Id);
+        Assert.Equal(AreaLevel.Warning, card.Level);
+        Assert.Contains("location", card.Note);
+        Assert.True(WifiRadioReading.FromJson(reading.ToJson()).NotAnswered);
+    }
+
+    [Fact]
     public void A_working_radio_that_sees_networks_passes_and_lists_them_strongest_first()
     {
         var reading = new WifiRadioReading([Adapter([Net("Shop", -48, saved: true, connected: true), Net("Cafe", -70, 2437), Net("Far", -88, 2412)])], AirplaneMode: false);
