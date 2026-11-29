@@ -144,6 +144,13 @@ public static class UsbAnalysis
             .Select(g => new UsbDrop(g.Key, g.First().Hub!.Name, [.. g.Where(x => x.Node.Kind == UsbNodeKind.Device).Select(x => x.Node.Name).Distinct(StringComparer.CurrentCultureIgnoreCase)], at))];
     }
 
+    /// <summary>
+    /// Windows couldn't read the device's descriptor, so it has no ID of its own ("Unknown USB Device (Device Descriptor Request Failed)",
+    /// VID 0000): the USB link to it failed, which is a port, cable or device fault. A device Windows identified that then stopped (Code 43
+    /// from its own driver, a missing driver) is a device or driver problem, graded like Device Manager & drivers grades it: a warning.
+    /// </summary>
+    public static bool NotIdentified(UsbNode n) => n.Vid is "0000" || (n.Vid is null && n.Id.StartsWith(@"USB\VID_0000&", StringComparison.OrdinalIgnoreCase));
+
     private static string Plural(int n, string what) => n == 1 ? $"1 {what}" : $"{n} {what}s";
 
     public static AreaReport Build(UsbSnapshot tree, IReadOnlyList<WinEvent>? events, UsbFirmwareReading? firmware, IReadOnlyList<UsbDrop>? drops = null)
@@ -165,7 +172,7 @@ public static class UsbAnalysis
             AddDocks(cards, tree);
         }
         if (drops is { Count: > 0 }) AddDrops(cards, parts, drops);
-        AddEvents(cards, parts, events);
+        AddEvents(cards, parts, events, tree);
         AddFirmware(cards, parts, firmware);
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
@@ -177,6 +184,7 @@ public static class UsbAnalysis
         var rows = new List<AreaRow>();
         var problems = 0;
         var disabled = 0;
+        var driverProblems = 0;
         foreach (var d in devices.OrderBy(d => d.Node.ProblemCode == 0 && !(d.Port is { } p && UsbPortStatus.IsFailure(p.Status)))
                      .ThenBy(d => d.Node.Kind == UsbNodeKind.Hub).ThenBy(d => d.Node.Name, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -184,11 +192,12 @@ public static class UsbAnalysis
             var portFailure = d.Port is { } port && UsbPortStatus.IsFailure(port.Status) ? port.Status : null;
             var problem = n.ProblemCode != 0 ? new ProblemDevice(n.Name, "USB", n.Id, n.ProblemCode, "") : null;
             var level = problem is { IsDisabledOnly: true } ? AreaLevel.Neutral
-                : problem is not null || portFailure is UsbPortStatus.FailedEnumeration or UsbPortStatus.GeneralFailure ? AreaLevel.Error
-                : portFailure is not null || d.Downgraded ? AreaLevel.Warning
+                : (problem is not null && NotIdentified(n)) || portFailure is UsbPortStatus.FailedEnumeration or UsbPortStatus.GeneralFailure ? AreaLevel.Error
+                : problem is not null || portFailure is not null || d.Downgraded ? AreaLevel.Warning
                 : AreaLevel.Ok;
             if (problem is { IsDisabledOnly: true }) disabled++;
-            else if (level == AreaLevel.Error) problems++;
+            else if (problem is not null || level == AreaLevel.Error) problems++;
+            if (problem is { IsDisabledOnly: false }) driverProblems++;
             var state = problem?.FriendlyError ?? (portFailure is not null ? UsbPortStatus.Describe(portFailure) : d.Downgraded ? "Running below its speed" : "Working");
             var id = n.Vid is not null && n.Pid is not null ? $"{n.Vid}:{n.Pid}" : "";
             rows.Add(new AreaRow(level,
@@ -220,7 +229,11 @@ public static class UsbAnalysis
             },
             headline, meta.Count > 0 ? string.Join(" · ", meta) : "Every USB device Windows sees, the port it's on and its speed",
             ["Device", "Connected to", "Speed", "ID", "Status"], rows,
-            EmptyText: "No USB devices are connected."));
+            EmptyText: "No USB devices are connected.")
+            {
+                // The same device is a Device Manager problem too: that check reinstalls its driver and graded it first.
+                RunCheck = driverProblems > 0 ? new AreaCheckLink(ModuleSlugs.DeviceDrivers, "Device Manager & drivers") : null,
+            });
         parts.Add(problems > 0 ? $"{Plural(problems, "USB problem")}" : $"{Plural(count, "USB device")}");
     }
 
@@ -315,7 +328,29 @@ public static class UsbAnalysis
         parts.Add($"{Plural(drops.Count, "dock drop")}");
     }
 
-    private static void AddEvents(List<AreaCard> cards, List<string> parts, IReadOnlyList<WinEvent>? events)
+    /// <summary>
+    /// USBHUB3 event 196, "USB device draining system power when system is idle": on a Modern Standby PC the hub driver tried to turn an idle
+    /// device off and couldn't, because it was still busy (a card reader polling for a card, a camera in use). It's a power notice, logged as a
+    /// warning and often dozens of times a day, not a USB fault: the drain it causes is Sleep, wake &amp; standby drain's job.
+    /// </summary>
+    public static bool IsIdlePowerNotice(WinEvent e) =>
+        e.EventId == 196 && e.Provider.EndsWith("USBHUB3", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>"VID: 0xBDA PID: 0x315" in an idle-power notice, as the tree writes them ("0BDA", "0315"); nulls when the message has none.</summary>
+    public static (string? Vid, string? Pid) NoticeDevice(WinEvent e) => (HexAfter(e.Message, "VID:"), HexAfter(e.Message, "PID:"));
+
+    private static string? HexAfter(string text, string label)
+    {
+        var at = text.IndexOf(label, StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return null;
+        var rest = text.AsSpan(at + label.Length).TrimStart();
+        if (rest.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) rest = rest[2..];
+        var len = 0;
+        while (len < rest.Length && char.IsAsciiHexDigit(rest[len])) len++;
+        return len is > 0 and <= 4 ? rest[..len].ToString().ToUpperInvariant().PadLeft(4, '0') : null;
+    }
+
+    private static void AddEvents(List<AreaCard> cards, List<string> parts, IReadOnlyList<WinEvent>? events, UsbSnapshot tree)
     {
         if (events is null)
         {
@@ -324,19 +359,40 @@ public static class UsbAnalysis
             cards.Add(new("events", "USB errors in the System log", AreaLevel.Neutral, "Not read", why, [], [], Note: why));
             return;
         }
-        var usb = events.Where(IsUsbEvent).ToList();
+        var all = events.Where(IsUsbEvent).ToList();
+        var usb = all.Where(e => !IsIdlePowerNotice(e)).ToList();
+        // One row per device for the idle-power notices, named from the tree when the device is plugged in.
+        var idle = all.Where(IsIdlePowerNotice).GroupBy(NoticeDevice).Select(g =>
+        {
+            var (vid, pid) = g.Key;
+            var name = tree.Nodes.FirstOrDefault(n => n.Kind is UsbNodeKind.Device or UsbNodeKind.Hub
+                && string.Equals(n.Vid, vid, StringComparison.OrdinalIgnoreCase) && string.Equals(n.Pid, pid, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? (vid is not null && pid is not null ? $"USB device {vid}:{pid}" : "A USB device");
+            var last = g.Max(e => e.Time);
+            return (Name: name, Count: g.Count(), Last: last, Sample: g.First(e => e.Time == last));
+        }).OrderByDescending(x => x.Count).ToList();
+
         var overcurrent = usb.Count(e => e.Message.Contains("current", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("surge", StringComparison.OrdinalIgnoreCase));
         var resets = usb.Count(e => e.Message.Contains("reset", StringComparison.OrdinalIgnoreCase));
         var meta = new List<string>();
         if (overcurrent > 0) meta.Add($"{overcurrent} power surge or over-current");
         if (resets > 0) meta.Add($"{Plural(resets, "port reset")}");
+        if (idle.Count > 0) meta.Add($"{idle[0].Name} kept drawing power while the PC was idle ({Plural(idle[0].Count, "time")})"
+            + (idle.Count > 1 ? $" and {Plural(idle.Count - 1, "other device")}" : ""));
+        List<AreaRow> rows =
+        [
+            .. usb.Take(100).Select(e => new AreaRow(AreaLevel.Warning,
+                [e.Time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), e.Source, e.EventId.ToString(CultureInfo.InvariantCulture), e.ShortMessage],
+                [e.Time.UtcTicks.ToString("D20", CultureInfo.InvariantCulture), null, null, null], Detail: e.Message)),
+            .. idle.Select(x => new AreaRow(AreaLevel.Neutral,
+                [x.Last.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), x.Sample.Source, "196",
+                 $"{x.Name} kept drawing power while the PC was idle ({Plural(x.Count, "time")} in {EventDays} days). A power notice, not a USB fault"],
+                [x.Last.UtcTicks.ToString("D20", CultureInfo.InvariantCulture), null, null, null], Detail: x.Sample.Message)),
+        ];
         cards.Add(new("events", "USB errors in the System log", usb.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             usb.Count > 0 ? $"{Plural(usb.Count, "USB error")} in the last {EventDays} days" : $"No USB errors in the last {EventDays} days",
             meta.Count > 0 ? string.Join(" · ", meta) : "Hub and USB controller warnings and errors Windows logged",
-            ["When", "Source", "Event", "Message"],
-            [.. usb.Take(100).Select(e => new AreaRow(AreaLevel.Warning,
-                [e.Time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), e.Source, e.EventId.ToString(CultureInfo.InvariantCulture), e.ShortMessage],
-                [e.Time.UtcTicks.ToString("D20", CultureInfo.InvariantCulture), null, null, null], Detail: e.Message))],
+            ["When", "Source", "Event", "Message"], rows,
             EmptyText: "Windows logged no USB hub or controller errors.") { EventCount = usb.Count });
         if (usb.Count > 0) parts.Add($"{Plural(usb.Count, "USB error")} logged");
     }
