@@ -547,6 +547,34 @@ jobs:
 
           "Built ARM64 release assets: $($setup.Name), $testShopBaseName.exe, $agentFileName, $(Split-Path -Leaf $agentMsi)"
 
+      - name: Upload Windows ARM64 installer and Fleet Agent
+        if: env.PUBLISH_ARTIFACTS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Arm64
+          path: |
+            artifacts/arm64-release/RemotePCDiagnostics-Setup-*-win-arm64.exe
+            artifacts/arm64-release/RemotePCDiagnostics-Setup-*-win-arm64.exe.sha256
+            artifacts/arm64-release/RemotePCDiagnostics-TestShop-Setup-*-win-arm64.exe
+            artifacts/arm64-release/RemotePCDiagnostics-TestShop-Setup-*-win-arm64.exe.sha256
+            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.exe
+            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.exe.sha256
+            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.msi
+            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.msi.sha256
+          if-no-files-found: error
+          retention-days: 5
+
+  msix-arm64:
+    # Its own job so the ARM64 Store package (what ARM64 test PCs install) doesn't wait for the ARM64 Agent, MSI and Setup builds.
+    name: Microsoft Store MSIX (win-arm64)
+    if: ${{ inputs.full_release || inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-release]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[full-release]')) }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rpcd
       - name: Build Microsoft Store MSIX package (win-arm64)
         shell: pwsh
         env:
@@ -582,23 +610,6 @@ jobs:
           path: |
             artifacts/msix/RemotePCDiagnostics-*-win-arm64.msix
             artifacts/msix/RemotePCDiagnostics-*-win-arm64.msix.sha256
-          if-no-files-found: error
-          retention-days: 5
-
-      - name: Upload Windows ARM64 installer and Fleet Agent
-        if: env.PUBLISH_ARTIFACTS == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: RemotePCDiagnostics-Arm64
-          path: |
-            artifacts/arm64-release/RemotePCDiagnostics-Setup-*-win-arm64.exe
-            artifacts/arm64-release/RemotePCDiagnostics-Setup-*-win-arm64.exe.sha256
-            artifacts/arm64-release/RemotePCDiagnostics-TestShop-Setup-*-win-arm64.exe
-            artifacts/arm64-release/RemotePCDiagnostics-TestShop-Setup-*-win-arm64.exe.sha256
-            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.exe
-            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.exe.sha256
-            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.msi
-            artifacts/arm64-release/RemotePCDiagnostics.Agent-*-win-arm64.msi.sha256
           if-no-files-found: error
           retention-days: 5
 
@@ -1260,7 +1271,7 @@ jobs:
   release:
     name: Publish GitHub release
     if: ${{ ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || inputs.release_tag != ''))) && (inputs.full_release || inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-release]'))) }}
-    needs: [service-workflow, build-test, installer, installer-arm64, testshop, agent, smoke]
+    needs: [service-workflow, build-test, installer, installer-arm64, msix-arm64, testshop, agent, smoke]
     runs-on: ubuntu-latest
     concurrency:
       group: github-release
