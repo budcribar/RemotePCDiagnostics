@@ -17,6 +17,23 @@ public class CrashesTests
            "<Data>EXCEL.EXE</Data><Data>16.0</Data>");
 
     [Fact]
+    public void The_combined_summary_never_puts_an_all_clear_next_to_a_finding()
+    {
+        var clean = (DiagnosticStatus.Ok, BsodHistoryModule.NoneSummary, true);
+        var gpuClean = (DiagnosticStatus.Ok, "None", true);
+        var app = (DiagnosticStatus.Error, "RemotePCDiagnostics.Host.exe crashed 3 times in the last 7 days", false);
+        Assert.Equal("RemotePCDiagnostics.Host.exe crashed 3 times in the last 7 days", CrashesModule.CombinedSummary([clean, gpuClean, app]));
+
+        // In card order: restarts, graphics, apps.
+        var restart = (DiagnosticStatus.Warning, "1 unexpected restart in the last 30 days", false);
+        Assert.Equal("1 unexpected restart in the last 30 days · RemotePCDiagnostics.Host.exe crashed 3 times in the last 7 days",
+            CrashesModule.CombinedSummary([restart, gpuClean, app]));
+
+        Assert.Equal("No crashes, blue screens or unexpected restarts in the last 30 days",
+            CrashesModule.CombinedSummary([clean, gpuClean, (DiagnosticStatus.Ok, CrashesModule.NoAppCrashesSummary, true)]));
+    }
+
+    [Fact]
     public async Task Crashes_GroupsByApp()
     {
         var l = new ScriptedLauncher((f, a) => ScriptedLauncher.Ok(CrashXml));
