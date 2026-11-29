@@ -205,6 +205,57 @@ public class NetworkTestTests
         Assert.Equal("https://speed.example.test/__up", handler.Requests[1].RequestUri!.ToString());
     }
 
+    /// <summary>A slow uplink: reads the upload a block at a time, slowly, until the request is cancelled.</summary>
+    private sealed class SlowUploadHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await request.Content!.CopyToAsync(new SlowStream(), ct);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+
+        private sealed class SlowStream : MemoryStream
+        {
+            public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default) => await Task.Delay(40, ct);
+        }
+    }
+
+    [Fact]
+    public async Task HttpSpeedTester_upload_cut_off_by_its_time_limit_measures_what_was_sent()
+    {
+        var t = new HttpSpeedTester(new NetworkTestSettings { SpeedServer = "https://speed.example.test/" }, new HttpClient(new SlowUploadHandler()));
+        var u = await t.UploadAsync(10_000_000, TimeSpan.FromMilliseconds(300), CancellationToken.None);
+        Assert.Null(u.Error);
+        Assert.InRange(u.Bytes, 65_536, 9_999_999);
+        Assert.NotNull(u.Mbps);
+        // The person pressing Stop still cancels.
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => t.UploadAsync(10_000_000, TimeSpan.FromSeconds(10), stop.Token));
+    }
+
+    private static NetworkSample Ping(int second, double? ms) => new(TimeSpan.FromSeconds(second), 2, ms, true);
+
+    [Fact]
+    public void Pings_during_the_speed_test_are_bufferbloat_not_instability()
+    {
+        // 60 pings at 15 ms, except 10 queued behind a saturated upload (seconds 5 to 14) at up to 571 ms.
+        var samples = Enumerable.Range(0, 60).Select(i => Ping(i, i is >= 5 and <= 14 ? (i % 2 == 0 ? 571 : 40) : 15 + i % 2)).ToList();
+        var all = PingStats.From(samples.Select(s => s.InternetMs));
+        Assert.True(all.JitterMs >= new NetworkTestOptions().UnstableJitterMs);
+
+        var steady = NetworkTest.SteadySamples(samples, TimeSpan.FromSeconds(5).Ticks, TimeSpan.FromSeconds(14).Ticks);
+        Assert.Equal(50, steady.Count);
+        var stats = PingStats.From(steady.Select(s => s.InternetMs));
+        Assert.True(stats.JitterMs < 2);
+        Assert.Equal(NetworkTestOutcome.Stable, NetworkTest.Verdict(new NetworkTestOptions(), false, false, false, samples.Count, stats, null, 0, 0));
+
+        // No speed test, or one that left too few calm pings: every ping counts.
+        Assert.Same(samples, NetworkTest.SteadySamples(samples, -1, -1));
+        Assert.Equal(60, NetworkTest.SteadySamples(samples, TimeSpan.FromSeconds(2).Ticks, -1).Count);
+        // A speed test still running at the end runs to the end.
+        Assert.Equal(20, NetworkTest.SteadySamples(samples, TimeSpan.FromSeconds(20).Ticks, -1).Count);
+    }
+
     [Fact]
     public void Settings_FromEnvironment()
     {
