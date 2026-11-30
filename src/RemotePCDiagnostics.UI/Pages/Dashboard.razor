@@ -25,9 +25,11 @@
     var checkModules = CheckEnableRules.ApplyOrder(Screen.ChecksModules, m => m.Name, settings.Order)
         .Where(m => settings.IsEnabled(m.Name) && !string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase))
         .ToList();
-    var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules, groupRunning: Screen.RunningGroup == CheckGroup.Checks);
+    var checksProgress = Screen.Progress is { Group: CheckGroup.Checks } cp ? cp : null;
+    var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules, groupRunning: Screen.RunningGroup == CheckGroup.Checks, runProgress: checksProgress);
 
-    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress), groupRunning: Screen.RunningGroup == CheckGroup.Stress || Diagnostics.IsStressSuiteRunning || Diagnostics.IsAnyStressRunning);
+    var stressProgress = Screen.Progress is { Group: CheckGroup.Stress } sp ? sp : null;
+    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress), groupRunning: Screen.RunningGroup == CheckGroup.Stress || Diagnostics.IsStressSuiteRunning || Diagnostics.IsAnyStressRunning, runProgress: stressProgress);
     var interactiveModules = Diagnostics.Modules
         .Where(m => string.Equals(Diagnostics.Catalog.Find(m.Name)?.Page, ChecksScreenState.InteractiveRoute, StringComparison.OrdinalIgnoreCase))
         .ToList();
@@ -61,11 +63,26 @@
             .OrderBy(i => i.Status == DiagnosticStatus.Error ? 0 : 1)
             .Select(i => new FindingRow(i.Label, i.Status == DiagnosticStatus.Error, i.Summary))
             .ToList();
-        var qaSub = qaRunning
-            ? (!string.IsNullOrWhiteSpace(App.BenchQa?.Status)
-                ? (snap.TestedCount > 0 ? $"{L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount)} · {App.BenchQa!.Status}" : App.BenchQa!.Status!)
-                : (snap.TestedCount > 0 ? $"{L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount)} · {CoreText.L("Status.RunningWord")}…" : $"{CoreText.L("Status.RunningWord")}…"))
-            : L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount);
+        string qaSub;
+        if (qaRunning && App.BenchQa is { } qa)
+        {
+            var progressLabel = qa.RunItemIds.Count > 0
+                ? L("Qa.RunningProgress", qa.CompletedItems, qa.RunItemIds.Count)
+                : qa.TotalSteps > 0
+                    ? L("Qa.RerunningProgress", qa.CompletedSteps, qa.TotalSteps)
+                    : null;
+            qaSub = (progressLabel, !string.IsNullOrWhiteSpace(qa.Status)) switch
+            {
+                ({ } p, true) => $"{p} · {qa.Status}",
+                ({ } p, false) => p,
+                (null, true) => qa.Status!,
+                (null, false) => $"{CoreText.L("Status.RunningWord")}…",
+            };
+        }
+        else
+        {
+            qaSub = L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount);
+        }
         qaGroup = new SummaryCardData(
             Id: "qa",
             Title: L("Dashboard.QaCheck"),
@@ -476,7 +493,7 @@
         _ => "undoable",
     };
 
-    private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules, bool groupRunning = false)
+    private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules, bool groupRunning = false, GroupRunProgress? runProgress = null)
     {
         var results = modules.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
         var runningList = results.Where(x => x.Result.Status == DiagnosticStatus.Running).ToList();
@@ -499,9 +516,11 @@
         {
             var activeLabel = runningList.FirstOrDefault() is { Module: not null } active
                 ? $"{CoreText.ModuleName(active.Module.Name, active.Module.DisplayName)}…"
-                : $"{CoreText.L("Status.RunningWord")}…";
-            subtitle = finished.Count > 0
-                ? $"{L("Dashboard.PassedOfRan", passed, finished.Count)} · {activeLabel}"
+                : !string.IsNullOrWhiteSpace(runProgress?.Current)
+                    ? $"{runProgress.Current}…"
+                    : $"{CoreText.L("Status.RunningWord")}…";
+            subtitle = runProgress is { Total: > 0 }
+                ? $"{runProgress.Index} of {runProgress.Total} · {activeLabel}"
                 : activeLabel;
         }
         else
