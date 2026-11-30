@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Resources;
 
 namespace RemotePCDiagnostics.Core.Localization;
@@ -12,12 +11,13 @@ public static class CoreText
         new("RemotePCDiagnostics.Core.Resources.CoreStrings", typeof(CoreText).Assembly);
 
     public static string L(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+        Resources.GetString(key, SupportedLanguages.ActiveCulture) ?? key;
 
     public static string L(string key, params object?[] args)
     {
-        var template = Resources.GetString(key, CultureInfo.CurrentUICulture);
+        var culture = SupportedLanguages.ActiveCulture;
+        var template = Resources.GetString(key, culture);
         if (template is null) return key;
-        return string.Format(CultureInfo.CurrentUICulture, template, args);
+        return string.Format(culture, template, args);
     }
 }

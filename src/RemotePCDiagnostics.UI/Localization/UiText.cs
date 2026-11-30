@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Resources;
+using RemotePCDiagnostics.Core.Localization;
 
 namespace RemotePCDiagnostics.UI.Localization;
 
@@ -12,15 +12,16 @@ public static class UiText
     public static ResourceManager Resources { get; } =
         new("RemotePCDiagnostics.UI.Resources.UiStrings", typeof(UiText).Assembly);
 
-    /// <summary>Returns the localized string for <paramref name="key"/> in <see cref="CultureInfo.CurrentUICulture"/>.</summary>
+    /// <summary>Returns the localized string for <paramref name="key"/> in <see cref="SupportedLanguages.ActiveCulture"/>.</summary>
     public static string L(string key) =>
-        Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+        Resources.GetString(key, SupportedLanguages.ActiveCulture) ?? key;
 
     /// <summary>Returns the localized composite-formatted string for <paramref name="key"/>.</summary>
     public static string L(string key, params object?[] args)
     {
-        var template = Resources.GetString(key, CultureInfo.CurrentUICulture);
+        var culture = SupportedLanguages.ActiveCulture;
+        var template = Resources.GetString(key, culture);
         if (template is null) return key;
-        return string.Format(CultureInfo.CurrentUICulture, template, args);
+        return string.Format(culture, template, args);
     }
 }
