@@ -3544,7 +3544,7 @@
     <value>Exit</value>
   </data>
   <data name="Pane.DisplayFail" xml:space="preserve">
-    <value>Fail display</value>
+    <value>Fail</value>
   </data>
   <data name="Pane.DisplayHudInstructions" xml:space="preserve">
     <value>Click anywhere, Space, or → for next pattern · ← previous · Touch with multiple fingers · Esc to exit · After the last pattern, type the three color numbers</value>
@@ -3565,7 +3565,7 @@
     <value>Optional display / touch note (e.g. minor lid scuff, IPS glow normal, 10-point touch OK)</value>
   </data>
   <data name="Pane.DisplayNotesPlaceholder" xml:space="preserve">
-    <value>Optional display note…</value>
+    <value>Optional display note (e.g. minor scuff, IPS glow)</value>
   </data>
   <data name="Pane.DisplayNumbersInstructions" xml:space="preserve">
     <value>Type the numbers you see, left to right. Leave a box empty if you can't see a number there.</value>
@@ -3574,7 +3574,7 @@
     <value>Full-screen display dead-pixel and touch inspection</value>
   </data>
   <data name="Pane.DisplayPass" xml:space="preserve">
-    <value>Pass display</value>
+    <value>Pass</value>
   </data>
   <data name="Pane.DisplayPatternBlack" xml:space="preserve">
     <value>Pure Black (stuck subpixels &amp; backlight bleed)</value>

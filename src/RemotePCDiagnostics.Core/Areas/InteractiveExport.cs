@@ -155,7 +155,7 @@ public static class InteractiveExport
             + "and blemishes, then type the three numbers drawn in red, green and blue on black (a number that can't be seen is left empty: "
             + "that colour channel fails). Touch the screen with several fingers if it is a touch screen. Optionally run Screen off and on "
             + "and say whether every screen came back. A failed colour channel or a screen that didn't come back fails the test; otherwise "
-            + "Pass, Note blemish or Fail display.",
+            + "Pass or Fail.",
         reportIf = ReportIf.Display,
     };
 

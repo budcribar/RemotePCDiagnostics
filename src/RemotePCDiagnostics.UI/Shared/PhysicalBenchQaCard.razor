@@ -198,18 +198,17 @@
                 }
             </div>
 
-            <label class="phys-qa-note">
-                <span class="meta">@L("Pane.DisplayNotesLabel")</span>
+            <div class="phys-qa-note">
                 <input data-testid="display-notes"
+                       aria-label="@L("Pane.DisplayNotesPlaceholder")"
                        value="@_displayNotes"
                        @oninput="OnDisplayNotesInput"
                        maxlength="240"
                        placeholder="@L("Pane.DisplayNotesPlaceholder")" />
-            </label>
+            </div>
 
             <div class="phys-qa-actions">
                 <button type="button" class="btn-small btn-primary" data-testid="display-pass" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.DisplayPass")</button>
-                <button type="button" class="btn-small" data-testid="display-note-btn" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.PassedWithNote)">@L("Pane.DisplayNoteBlemish")</button>
                 <button type="button" class="btn-small" data-testid="display-fail" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.DisplayFail")</button>
                 <button type="button" class="btn-small" data-testid="display-reset" @onclick="ResetDisplay">@L("Common.Reset")</button>
             </div>
@@ -942,9 +941,12 @@ else
     private void SetDisplayOutcome(PhysicalCheckOutcome outcome)
     {
         var trimmed = string.IsNullOrWhiteSpace(_displayNotes) ? null : _displayNotes.Trim();
+        var requested = outcome == PhysicalCheckOutcome.Passed && trimmed is not null
+            ? PhysicalCheckOutcome.PassedWithNote
+            : outcome;
         var next = ActiveService.Update(s => s with
         {
-            DisplayOutcome = DisplayColorCheck.Effective(outcome, s.DisplayScreens, s.BlankScreen),
+            DisplayOutcome = DisplayColorCheck.Effective(requested, s.DisplayScreens, s.BlankScreen),
             DisplayNotes = trimmed,
             SolidColorsInspected = Math.Max(s.SolidColorsInspected, _inspectedPatterns.Count),
         });
