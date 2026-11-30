@@ -257,7 +257,9 @@
         try
         {
             var read = await Task.Run(() => History.Read(TimeSpan.FromDays(30)));
-            _lastRuns = RemotePCDiagnostics.Core.History.HistoryQuery.LatestByModule(RemotePCDiagnostics.Core.History.HistoryNames.Normalize(read.Entries, Diagnostics.Catalog));
+            var latest = RemotePCDiagnostics.Core.History.HistoryQuery.LatestByModule(RemotePCDiagnostics.Core.History.HistoryNames.Normalize(read.Entries, Diagnostics.Catalog));
+            if (latest.Count == 0 && _lastRuns.Count == 0) return;
+            _lastRuns = latest;
             await InvokeAsync(StateHasChanged);
         }
         catch { /* no history source: rows just say "Not run" */ }

@@ -247,7 +247,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public void ChecksPage_RowStates_DetailsDrawer_StatusFilters_AndNeedsAttention()
+    public async Task ChecksPage_RowStates_DetailsDrawer_StatusFilters_AndNeedsAttention()
     {
         var (store, _, _) = RegisterChecksServices(
         [
@@ -282,44 +282,44 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.Equal("Not run", cut.Find("[data-testid='checks-status-eventlog']").TextContent.Trim());
 
         // Passed check: details drawer starts collapsed, toggle opens and closes it.
-        cut.Find("[data-testid='checks-row-drivehealth']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-drivehealth']").Click());
         Assert.Equal("false", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
         Assert.True(cut.Find("[data-testid='checks-detail-body']").HasAttribute("hidden"));
 
-        cut.Find("[data-testid='checks-details-toggle']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-details-toggle']").Click());
         Assert.Equal("true", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
         Assert.False(cut.Find("[data-testid='checks-detail-body']").HasAttribute("hidden"));
 
-        cut.Find("[data-testid='checks-details-toggle']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-details-toggle']").Click());
         Assert.Equal("false", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
 
         // Warning & Error checks: details drawer starts open.
-        cut.Find("[data-testid='checks-row-batterypower']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-batterypower']").Click());
         Assert.Equal("true", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
         Assert.False(cut.Find("[data-testid='checks-detail-body']").HasAttribute("hidden"));
 
-        cut.Find("[data-testid='checks-row-crashes']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-crashes']").Click());
         Assert.Equal("true", cut.Find("[data-testid='checks-details-toggle']").GetAttribute("aria-expanded"));
 
         // Cancelled check: shows last completed result note.
-        cut.Find("[data-testid='checks-row-network']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-network']").Click());
         Assert.Contains("Wi-Fi connected", cut.Find("[data-testid='checks-detail-last']").TextContent);
 
         // NotRun check: no details toggle.
-        cut.Find("[data-testid='checks-row-eventlog']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-eventlog']").Click());
         Assert.Empty(cut.FindAll("[data-testid='checks-details-toggle']"));
 
         // Status filter pills narrow visible rows and Clear restores all.
-        cut.Find("[data-testid='checks-filter-warning']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-filter-warning']").Click());
         Assert.Equal("true", cut.Find("[data-testid='checks-filter-warning']").GetAttribute("aria-pressed"));
         Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-row-drivehealth']"));
 
-        cut.Find("[data-testid='checks-filter-failed']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-filter-failed']").Click());
         Assert.NotNull(cut.Find("[data-testid='checks-row-crashes']"));
         Assert.Empty(cut.FindAll("[data-testid='checks-row-batterypower']"));
 
-        cut.Find("[data-testid='checks-filter-clear']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-filter-clear']").Click());
         Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
         Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
         Assert.NotNull(cut.Find("[data-testid='checks-row-crashes']"));
@@ -397,7 +397,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public void ChecksPage_CheckSettingsPanel_TogglesProfilesAndIndividualChecks()
+    public async Task ChecksPage_CheckSettingsPanel_TogglesProfilesAndIndividualChecks()
     {
         var settings = new CheckSettingsService(new InMemoryCheckSettingsStore());
         RegisterChecksServices(
@@ -409,25 +409,24 @@ public class ChecksAndHistoryPageTests : BunitContext
         var cut = Render<ChecksPage>();
 
         // Open "Which checks run" settings panel from Checks (2/2 ▾).
-        var toggle = cut.Find("[data-testid='checks-settings-toggle']");
-        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
-        toggle.Click();
+        Assert.Equal("false", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-settings-toggle']").Click());
         cut.WaitLong(() => Assert.Equal("true", cut.Find("[data-testid='checks-settings-toggle']").GetAttribute("aria-expanded")));
 
         // Disable all -> 0/2; Enable all -> 2/2.
-        cut.Find("[data-testid='checks-disable-all']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-disable-all']").Click());
         cut.WaitLong(() => Assert.Contains("0/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
-        cut.Find("[data-testid='checks-enable-all']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-enable-all']").Click());
         cut.WaitLong(() => Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle one individual check checkbox off.
-        cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click();
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click());
         cut.WaitLong(() => Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle first profile on and verify additive profile summary appears.
         var profile = CheckProfiles.All[0];
-        cut.Find($"[data-testid='checks-profile-{profile.Id}']").Click();
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='checks-profile-{profile.Id}']").Click());
         Assert.Equal("true", cut.Find($"[data-testid='checks-profile-{profile.Id}']").GetAttribute("aria-pressed"));
         Assert.Contains(profile.DisplayName, cut.Find("[data-testid='checks-profile-links']").TextContent);
     }
@@ -595,11 +594,11 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
 
         // Peek tucked list open during run.
-        cut.Find("[data-testid='checks-list-toggle']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
         Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
 
         // Cancel stops the suite and restores the Run selected button.
-        cut.Find("[data-testid='checks-run-stress']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-stress']").Click());
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("run-selected", cut.Find("[data-testid='checks-run-stress']").GetAttribute("data-action"));
@@ -675,7 +674,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public void HistoryPage_PopulatedTable_Badges_Trends_Sorting_DayGroups_AndDetails()
+    public async Task HistoryPage_PopulatedTable_Badges_Trends_Sorting_DayGroups_AndDetails()
     {
         var now = new DateTimeOffset(DateTimeOffset.Now.Date.AddDays(-1).AddHours(12), DateTimeOffset.Now.Offset).ToUniversalTime();
         var today1 = now.AddMinutes(-10);
@@ -731,36 +730,35 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.NotNull(rows[2].QuerySelector(".dot-error"));
 
         // Expand row with measurements & details, then collapse.
-        rows[0].Click();
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-row']")[0].Click());
         var details = cut.Find("[data-testid='history-details']");
         Assert.Contains("TEST-PC", details.TextContent);
         Assert.Contains("Peak drive temperature", details.TextContent);
         Assert.Contains("SMART status: Healthy", cut.Find("[data-testid='history-details-lines']").TextContent);
 
-        cut.FindAll("[data-testid='history-row']")[0].Click();
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-row']")[0].Click());
         Assert.Empty(cut.FindAll("[data-testid='history-details']"));
 
         // Expand row without measurements/details -> shows fallback note.
-        cut.FindAll("[data-testid='history-row']")[1].Click();
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-row']")[1].Click());
         Assert.Contains("Detailed measurements were not recorded for this result.", cut.Find("[data-testid='history-details']").TextContent);
 
         // Expand all days -> shows all 4 rows; Collapse all -> shows 0 rows.
-        cut.Find("[data-testid='history-expand-all']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-expand-all']").Click());
         Assert.Equal(4, cut.FindAll("[data-testid='history-row']").Count);
 
-        cut.Find("[data-testid='history-collapse-all']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-collapse-all']").Click());
         Assert.Empty(cut.FindAll("[data-testid='history-row']"));
 
         // Toggle day via keyboard Enter.
-        cut.FindAll("[data-testid='history-day']")[0].KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-day']")[0].KeyDown(new KeyboardEventArgs { Key = "Enter" }));
         Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count);
 
         // Sortable column header toggles aria-sort.
-        var testTh = cut.Find("[data-testid='history-th-test']");
-        Assert.Equal("none", testTh.GetAttribute("aria-sort"));
-        testTh.QuerySelector("button")!.Click();
+        Assert.Equal("none", cut.Find("[data-testid='history-th-test']").GetAttribute("aria-sort"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-th-test'] button").Click());
         Assert.Equal("ascending", cut.Find("[data-testid='history-th-test']").GetAttribute("aria-sort"));
-        cut.Find("[data-testid='history-th-test'] button").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-th-test'] button").Click());
         Assert.Equal("descending", cut.Find("[data-testid='history-th-test']").GetAttribute("aria-sort"));
     }
 
