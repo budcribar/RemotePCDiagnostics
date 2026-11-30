@@ -303,4 +303,82 @@
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>チェックを開く</value>
   </data>
+  <data name="Dashboard.SystemChecks" xml:space="preserve">
+    <value>システムチェック</value>
+  </data>
+  <data name="Dashboard.QaCheck" xml:space="preserve">
+    <value>QA チェック</value>
+  </data>
+  <data name="Dashboard.Changes" xml:space="preserve">
+    <value>変更履歴</value>
+  </data>
+  <data name="Dashboard.HealthMonitor" xml:space="preserve">
+    <value>ヘルスモニター</value>
+  </data>
+  <data name="Dashboard.HealthMonitorUpgradeBody" xml:space="preserve">
+    <value>バックグラウンド警告、温度センサー、DISM/SFC 修復、履歴と元に戻す機能を追加します。</value>
+  </data>
+  <data name="Dashboard.HealthMonitorHealthy" xml:space="preserve">
+    <value>バックグラウンド警告は検出されていません。</value>
+  </data>
+  <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
+    <value>バックグラウンド監視とイベントログ監視が有効です。</value>
+  </data>
+  <data name="Dashboard.Watch" xml:space="preserve">
+    <value>視聴</value>
+  </data>
+  <data name="Dashboard.Upgrade" xml:space="preserve">
+    <value>アップグレード</value>
+  </data>
+  <data name="Dashboard.Passed" xml:space="preserve">
+    <value>合格</value>
+  </data>
+  <data name="Dashboard.Healthy" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Dashboard.FailedLabel" xml:space="preserve">
+    <value>不合格</value>
+  </data>
+  <data name="Dashboard.WarningLabel" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="Dashboard.IssueLabel" xml:space="preserve">
+    <value>問題</value>
+  </data>
+  <data name="Dashboard.FailedCount" xml:space="preserve">
+    <value>{0} 件不合格</value>
+  </data>
+  <data name="Dashboard.IssueSingular" xml:space="preserve">
+    <value>問題 {0} 件</value>
+  </data>
+  <data name="Dashboard.IssuePlural" xml:space="preserve">
+    <value>問題 {0} 件</value>
+  </data>
+  <data name="Dashboard.PassedOfRan" xml:space="preserve">
+    <value>{1} 件中 {0} 件合格</value>
+  </data>
+  <data name="Dashboard.Baseline" xml:space="preserve">
+    <value>ベースライン</value>
+  </data>
+  <data name="Dashboard.Undoable" xml:space="preserve">
+    <value>元に戻せる</value>
+  </data>
+  <data name="Dashboard.Reinstallable" xml:space="preserve">
+    <value>再インストール可能</value>
+  </data>
+  <data name="Dashboard.Permanent" xml:space="preserve">
+    <value>恒久的</value>
+  </data>
+  <data name="Dashboard.UndoableCount" xml:space="preserve">
+    <value>元に戻せる {0} 件</value>
+  </data>
+  <data name="Dashboard.ReinstallableCount" xml:space="preserve">
+    <value>再インストール可能 {0} 件</value>
+  </data>
+  <data name="Dashboard.PermanentCount" xml:space="preserve">
+    <value>恒久的 {0} 件</value>
+  </data>
+  <data name="Dashboard.ChangesApplied" xml:space="preserve">
+    <value>この PC に {0} 件の変更を適用済み</value>
+  </data>
 </root>

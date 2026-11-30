@@ -303,4 +303,82 @@
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>Abrir la comprobación</value>
   </data>
+  <data name="Dashboard.SystemChecks" xml:space="preserve">
+    <value>Comprobaciones del sistema</value>
+  </data>
+  <data name="Dashboard.QaCheck" xml:space="preserve">
+    <value>Verificación QA</value>
+  </data>
+  <data name="Dashboard.Changes" xml:space="preserve">
+    <value>Cambios</value>
+  </data>
+  <data name="Dashboard.HealthMonitor" xml:space="preserve">
+    <value>Monitor de salud</value>
+  </data>
+  <data name="Dashboard.HealthMonitorUpgradeBody" xml:space="preserve">
+    <value>Añade alertas en segundo plano, sensores de temperatura, reparaciones DISM/SFC e historial y deshacer.</value>
+  </data>
+  <data name="Dashboard.HealthMonitorHealthy" xml:space="preserve">
+    <value>No se detectaron alertas en segundo plano.</value>
+  </data>
+  <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
+    <value>Telemetría en segundo plano y vigilancia del Visor de eventos activas.</value>
+  </data>
+  <data name="Dashboard.Watch" xml:space="preserve">
+    <value>Ver</value>
+  </data>
+  <data name="Dashboard.Upgrade" xml:space="preserve">
+    <value>Actualizar</value>
+  </data>
+  <data name="Dashboard.Passed" xml:space="preserve">
+    <value>Aprobado</value>
+  </data>
+  <data name="Dashboard.Healthy" xml:space="preserve">
+    <value>Saludable</value>
+  </data>
+  <data name="Dashboard.FailedLabel" xml:space="preserve">
+    <value>Falló</value>
+  </data>
+  <data name="Dashboard.WarningLabel" xml:space="preserve">
+    <value>Advertencia</value>
+  </data>
+  <data name="Dashboard.IssueLabel" xml:space="preserve">
+    <value>Problema</value>
+  </data>
+  <data name="Dashboard.FailedCount" xml:space="preserve">
+    <value>{0} fallaron</value>
+  </data>
+  <data name="Dashboard.IssueSingular" xml:space="preserve">
+    <value>{0} problema</value>
+  </data>
+  <data name="Dashboard.IssuePlural" xml:space="preserve">
+    <value>{0} problemas</value>
+  </data>
+  <data name="Dashboard.PassedOfRan" xml:space="preserve">
+    <value>{0} de {1} aprobadas</value>
+  </data>
+  <data name="Dashboard.Baseline" xml:space="preserve">
+    <value>Referencia</value>
+  </data>
+  <data name="Dashboard.Undoable" xml:space="preserve">
+    <value>Reversible</value>
+  </data>
+  <data name="Dashboard.Reinstallable" xml:space="preserve">
+    <value>Reinstalable</value>
+  </data>
+  <data name="Dashboard.Permanent" xml:space="preserve">
+    <value>Permanente</value>
+  </data>
+  <data name="Dashboard.UndoableCount" xml:space="preserve">
+    <value>{0} reversibles</value>
+  </data>
+  <data name="Dashboard.ReinstallableCount" xml:space="preserve">
+    <value>{0} reinstalables</value>
+  </data>
+  <data name="Dashboard.PermanentCount" xml:space="preserve">
+    <value>{0} permanentes</value>
+  </data>
+  <data name="Dashboard.ChangesApplied" xml:space="preserve">
+    <value>{0} cambios aplicados en este equipo</value>
+  </data>
 </root>
