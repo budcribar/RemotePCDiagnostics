@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>Main</value>
+  </data>
+  <data name="Nav.Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="Nav.Toggle" xml:space="preserve">
+    <value>Toggle navigation</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Nav.Workflow" xml:space="preserve">
+    <value>Service workflow</value>
+  </data>
+  <data name="Nav.Checks" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="Nav.Stress" xml:space="preserve">
+    <value>Stress tests</value>
+  </data>
+  <data name="Nav.Interactive" xml:space="preserve">
+    <value>Interactive tests</value>
+  </data>
+  <data name="Nav.SecurityAudit" xml:space="preserve">
+    <value>Security audit</value>
+  </data>
+  <data name="Nav.Benchmark" xml:space="preserve">
+    <value>Benchmark</value>
+  </data>
+  <data name="Nav.Certificates" xml:space="preserve">
+    <value>QA &amp; branding</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Nav.HistoryTitle" xml:space="preserve">
+    <value>History &amp; Undo</value>
+  </data>
+  <data name="Nav.About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Nav.ErrorsAndWarnings" xml:space="preserve">
+    <value>{0} errors, {1} warnings</value>
+  </data>
+  <data name="Nav.ErrorSingular" xml:space="preserve">
+    <value>{0} error</value>
+  </data>
+  <data name="Nav.ErrorPlural" xml:space="preserve">
+    <value>{0} errors</value>
+  </data>
+  <data name="Nav.WarningSingular" xml:space="preserve">
+    <value>{0} warning</value>
+  </data>
+  <data name="Nav.WarningPlural" xml:space="preserve">
+    <value>{0} warnings</value>
+  </data>
+  <data name="Theme.Label" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Theme.Tooltip" xml:space="preserve">
+    <value>{0} theme</value>
+  </data>
+  <data name="Topbar.SessionControls" xml:space="preserve">
+    <value>Session controls</value>
+  </data>
+  <data name="Topbar.ComputerName" xml:space="preserve">
+    <value>Computer name</value>
+  </data>
+  <data name="Topbar.RestrictedMode" xml:space="preserve">
+    <value>Restricted Mode</value>
+  </data>
+  <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
+    <value>Agent not connected. Low-level hardware sensors and system repairs require the Agent.</value>
+  </data>
+  <data name="Topbar.UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="Topbar.UpdateVersion" xml:space="preserve">
+    <value>Update {0}</value>
+  </data>
+  <data name="Topbar.StoreUpdateTooltip" xml:space="preserve">
+    <value>A Microsoft Store update is available</value>
+  </data>
+  <data name="Topbar.ViewShopInfo" xml:space="preserve">
+    <value>View shop info</value>
+  </data>
+  <data name="Language.Heading" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Language.Auto" xml:space="preserve">
+    <value>Follow Windows ({0})</value>
+  </data>
+  <data name="Language.Description" xml:space="preserve">
+    <value>Choose the display language for menus, checks, and exported reports.</value>
+  </data>
+  <data name="About.Title" xml:space="preserve">
+    <value>About Remote PC Diagnostics</value>
+  </data>
+  <data name="About.Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="About.VersionHint" xml:space="preserve">
+    <value>Use the full build version below when reporting a problem or comparing logs.</value>
+  </data>
+  <data name="About.Publisher" xml:space="preserve">
+    <value>Publisher</value>
+  </data>
+  <data name="About.Support" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="About.Privacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="About.PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="About.BuildVersion" xml:space="preserve">
+    <value>Build version</value>
+  </data>
+  <data name="About.GitCommit" xml:space="preserve">
+    <value>Git commit</value>
+  </data>
+  <data name="About.Session" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="About.Computer" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="About.Runtime" xml:space="preserve">
+    <value>Runtime</value>
+  </data>
+  <data name="About.OS" xml:space="preserve">
+    <value>Operating system</value>
+  </data>
+  <data name="About.Arch" xml:space="preserve">
+    <value>Process architecture</value>
+  </data>
+  <data name="About.OverviewVideos" xml:space="preserve">
+    <value>Overview videos</value>
+  </data>
+  <data name="About.OverviewSubtitle" xml:space="preserve">
+    <value>See what the optional RPCD Agent and Relay remote support editions add.</value>
+  </data>
+  <data name="Upgrade.Button" xml:space="preserve">
+    <value>Upgrade on Relay →</value>
+  </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Common.Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common.RunAgain" xml:space="preserve">
+    <value>Run again</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Common.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Common.Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Common.Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="Common.WatchOverview" xml:space="preserve">
+    <value>Watch overview</value>
+  </data>
+  <data name="Promo.CloseVideo" xml:space="preserve">
+    <value>Close video</value>
+  </data>
+  <data name="Promo.LoadFailed" xml:space="preserve">
+    <value>Video couldn't be loaded right now (check your internet connection or visit the product page below).</value>
+  </data>
+  <data name="Promo.NoMp4" xml:space="preserve">
+    <value>Your browser doesn't support embedded MP4 playback.</value>
+  </data>
+  <data name="Dashboard.ThisPc" xml:space="preserve">
+    <value>This PC</value>
+  </data>
+  <data name="Dashboard.QueryingHardware" xml:space="preserve">
+    <value>Querying hardware…</value>
+  </data>
+  <data name="Dashboard.HardwareInventory" xml:space="preserve">
+    <value>Hardware inventory →</value>
+  </data>
+  <data name="Dashboard.AgentTitle" xml:space="preserve">
+    <value>Get more with the Remote PC Diagnostics Agent</value>
+  </data>
+  <data name="Dashboard.AgentBody" xml:space="preserve">
+    <value>Repairs, temperature sensors, Windows integrity scans, drive health counters and check history use administrator rights, which the Agent provides.</value>
+  </data>
+  <data name="Dashboard.TurnOnAdmin" xml:space="preserve">
+    <value>Turn on Admin Repair Mode</value>
+  </data>
+  <data name="Dashboard.CheckingProgress" xml:space="preserve">
+    <value>Checking… ({0} / {1})</value>
+  </data>
+  <data name="Dashboard.ThingNeedsAttention" xml:space="preserve">
+    <value>{0} thing needs attention</value>
+  </data>
+  <data name="Dashboard.ThingsNeedAttention" xml:space="preserve">
+    <value>{0} things need attention</value>
+  </data>
+  <data name="Dashboard.CardsUpdate" xml:space="preserve">
+    <value>Cards update as each check finishes.</value>
+  </data>
+  <data name="Dashboard.NoChecksEnabled" xml:space="preserve">
+    <value>No checks enabled</value>
+  </data>
+  <data name="Dashboard.NoProblemsSoFar" xml:space="preserve">
+    <value>No problems found so far</value>
+  </data>
+  <data name="Dashboard.SystemHealthy" xml:space="preserve">
+    <value>System looks healthy</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>System overview</value>
+  </data>
+  <data name="Dashboard.PassedRatio" xml:space="preserve">
+    <value>{0} / {1} passed</value>
+  </data>
+  <data name="Dashboard.OpenCustomize" xml:space="preserve">
+    <value>Open Customize to enable system checks.</value>
+  </data>
+  <data name="Dashboard.NoErrorsOrWarnings" xml:space="preserve">
+    <value>No errors or warnings in enabled checks.</value>
+  </data>
+  <data name="Dashboard.ChecksReady" xml:space="preserve">
+    <value>{0} checks ready.</value>
+  </data>
+  <data name="Dashboard.RefreshTooltip" xml:space="preserve">
+    <value>Refresh all enabled checks</value>
+  </data>
+  <data name="Checks.ChooseChecks" xml:space="preserve">
+    <value>Choose which checks run</value>
+  </data>
+  <data name="Checks.StressLength" xml:space="preserve">
+    <value>Stress test length</value>
+  </data>
+  <data name="Checks.ModeShort" xml:space="preserve">
+    <value>Short (~1 min each)</value>
+  </data>
+  <data name="Checks.ModeExtended" xml:space="preserve">
+    <value>Extended (~5 min each)</value>
+  </data>
+  <data name="Checks.NoTestsRun" xml:space="preserve">
+    <value>No tests run in this session</value>
+  </data>
+  <data name="Checks.NotCheckedYet" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="Benchmark.Title" xml:space="preserve">
+    <value>Performance benchmark</value>
+  </data>
+  <data name="Workflow.StartChecks" xml:space="preserve">
+    <value>Start: run all checks</value>
+  </data>
+  <data name="Certificates.Title" xml:space="preserve">
+    <value>QA Certificate</value>
+  </data>
+  <data name="Certificates.OpenCheck" xml:space="preserve">
+    <value>Open the check</value>
+  </data>
+</root>

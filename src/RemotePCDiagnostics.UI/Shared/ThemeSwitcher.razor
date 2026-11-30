@@ -4,12 +4,12 @@
 @inject AppServices App
 @* Dark / System / Light segmented control. Applied by window.rpdTheme (index.html); remembered on this PC (preferences.json), so it's the same
    in the local window and for a remote user, and survives a browser that doesn't keep localStorage. *@
-<div class="theme-switch" role="radiogroup" aria-label="Theme" data-testid="theme-switch">
+<div class="theme-switch" role="radiogroup" aria-label="@L("Theme.Label")" data-testid="theme-switch">
     <span class="rpd-seg-thumb" aria-hidden="true"></span>
     @foreach (var (choice, icon) in Options)
     {
-        var name = choice.ToString();
-        <button type="button" role="radio" aria-checked="@(choice == _choice ? "true" : "false")" title="@name theme"
+        var name = L($"Theme.{choice}");
+        <button type="button" role="radio" aria-checked="@(choice == _choice ? "true" : "false")" title="@L("Theme.Tooltip", name)"
                 class="@(choice == _choice ? "on" : null)" data-testid="theme-@ThemePreference.ToStorage(choice)"
                 @onclick="() => SetAsync(choice)"><Icon Name="@icon" Size="14" /> @name</button>
     }

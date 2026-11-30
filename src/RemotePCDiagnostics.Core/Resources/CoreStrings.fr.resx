@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Report.Title" xml:space="preserve">
+    <value>Rapport d'intervention PC</value>
+  </data>
+  <data name="Report.Technician" xml:space="preserve">
+    <value>Technicien : {0}</value>
+  </data>
+  <data name="Report.By" xml:space="preserve">
+    <value>par {0}</value>
+  </data>
+  <data name="Report.HeadlineStopped" xml:space="preserve">
+    <value>L'intervention s'est arrêtée avant la fin</value>
+  </data>
+  <data name="Report.HeadlineFailed" xml:space="preserve">
+    <value>L'intervention n'a pas pu se terminer</value>
+  </data>
+  <data name="Report.HeadlineCompleted" xml:space="preserve">
+    <value>Intervention terminée</value>
+  </data>
+  <data name="Report.TechnicianNotes" xml:space="preserve">
+    <value>Notes du technicien</value>
+  </data>
+  <data name="Cert.Title" xml:space="preserve">
+    <value>Certificat QA Matériel</value>
+  </data>
+  <data name="Cert.VerdictPass" xml:space="preserve">
+    <value>MATÉRIEL CERTIFIÉ CONFORME</value>
+  </data>
+  <data name="Cert.VerdictPassSub" xml:space="preserve">
+    <value>{0} sur {1} sous-systèmes vérifiés réussis sans erreur ni avertissement.</value>
+  </data>
+  <data name="Cert.VerdictNotes" xml:space="preserve">
+    <value>RÉUSSI AVEC REMARQUES</value>
+  </data>
+  <data name="Cert.VerdictAttention" xml:space="preserve">
+    <value>ATTENTION REQUISE</value>
+  </data>
+  <data name="Cert.VerdictIntake" xml:space="preserve">
+    <value>BILAN D'ENTRÉE EN ATELIER</value>
+  </data>
+  <data name="Cert.Issued" xml:space="preserve">
+    <value>Émis le {0}</value>
+  </data>
+  <data name="Cert.VerifiedBy" xml:space="preserve">
+    <value>Vérifié par {0}</value>
+  </data>
+</root>

@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>メイン</value>
+  </data>
+  <data name="Nav.Menu" xml:space="preserve">
+    <value>メニュー</value>
+  </data>
+  <data name="Nav.Toggle" xml:space="preserve">
+    <value>ナビゲーションを切り替え</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>ダッシュボード</value>
+  </data>
+  <data name="Nav.Workflow" xml:space="preserve">
+    <value>サービス手順</value>
+  </data>
+  <data name="Nav.Checks" xml:space="preserve">
+    <value>診断チェック</value>
+  </data>
+  <data name="Nav.Stress" xml:space="preserve">
+    <value>負荷テスト</value>
+  </data>
+  <data name="Nav.Interactive" xml:space="preserve">
+    <value>対話型テスト</value>
+  </data>
+  <data name="Nav.SecurityAudit" xml:space="preserve">
+    <value>セキュリティ監査</value>
+  </data>
+  <data name="Nav.Benchmark" xml:space="preserve">
+    <value>ベンチマーク</value>
+  </data>
+  <data name="Nav.Certificates" xml:space="preserve">
+    <value>QA・ブランディング</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>履歴</value>
+  </data>
+  <data name="Nav.HistoryTitle" xml:space="preserve">
+    <value>履歴と元に戻す</value>
+  </data>
+  <data name="Nav.About" xml:space="preserve">
+    <value>アプリ情報</value>
+  </data>
+  <data name="Nav.ErrorsAndWarnings" xml:space="preserve">
+    <value>エラー {0} 件、警告 {1} 件</value>
+  </data>
+  <data name="Nav.ErrorSingular" xml:space="preserve">
+    <value>エラー {0} 件</value>
+  </data>
+  <data name="Nav.ErrorPlural" xml:space="preserve">
+    <value>エラー {0} 件</value>
+  </data>
+  <data name="Nav.WarningSingular" xml:space="preserve">
+    <value>警告 {0} 件</value>
+  </data>
+  <data name="Nav.WarningPlural" xml:space="preserve">
+    <value>警告 {0} 件</value>
+  </data>
+  <data name="Theme.Label" xml:space="preserve">
+    <value>テーマ</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>システム</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="Theme.Tooltip" xml:space="preserve">
+    <value>{0} テーマ</value>
+  </data>
+  <data name="Topbar.SessionControls" xml:space="preserve">
+    <value>セッション操作</value>
+  </data>
+  <data name="Topbar.ComputerName" xml:space="preserve">
+    <value>コンピューター名</value>
+  </data>
+  <data name="Topbar.RestrictedMode" xml:space="preserve">
+    <value>制限モード</value>
+  </data>
+  <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
+    <value>エージェント未接続です。低レベルのハードウェアセンサーとシステム修復にはエージェントが必要です。</value>
+  </data>
+  <data name="Topbar.UpdateAvailable" xml:space="preserve">
+    <value>アップデートあり</value>
+  </data>
+  <data name="Topbar.UpdateVersion" xml:space="preserve">
+    <value>アップデート {0}</value>
+  </data>
+  <data name="Topbar.StoreUpdateTooltip" xml:space="preserve">
+    <value>Microsoft Store にアップデートがあります</value>
+  </data>
+  <data name="Topbar.ViewShopInfo" xml:space="preserve">
+    <value>ショップ情報を表示</value>
+  </data>
+  <data name="Language.Heading" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Language.Auto" xml:space="preserve">
+    <value>Windows の設定に従う ({0})</value>
+  </data>
+  <data name="Language.Description" xml:space="preserve">
+    <value>メニュー、診断チェック、エクスポートレポートの表示言語を選択します。</value>
+  </data>
+  <data name="About.Title" xml:space="preserve">
+    <value>Remote PC Diagnostics について</value>
+  </data>
+  <data name="About.Version" xml:space="preserve">
+    <value>バージョン {0}</value>
+  </data>
+  <data name="About.VersionHint" xml:space="preserve">
+    <value>問題の報告やログの比較には、以下の完全なビルドバージョンを使用してください。</value>
+  </data>
+  <data name="About.Publisher" xml:space="preserve">
+    <value>発行元</value>
+  </data>
+  <data name="About.Support" xml:space="preserve">
+    <value>サポート</value>
+  </data>
+  <data name="About.Privacy" xml:space="preserve">
+    <value>プライバシー</value>
+  </data>
+  <data name="About.PrivacyPolicy" xml:space="preserve">
+    <value>プライバシーポリシー</value>
+  </data>
+  <data name="About.BuildVersion" xml:space="preserve">
+    <value>ビルドバージョン</value>
+  </data>
+  <data name="About.GitCommit" xml:space="preserve">
+    <value>Git コミット</value>
+  </data>
+  <data name="About.Session" xml:space="preserve">
+    <value>セッション</value>
+  </data>
+  <data name="About.Computer" xml:space="preserve">
+    <value>コンピューター</value>
+  </data>
+  <data name="About.Runtime" xml:space="preserve">
+    <value>ランタイム</value>
+  </data>
+  <data name="About.OS" xml:space="preserve">
+    <value>オペレーティングシステム</value>
+  </data>
+  <data name="About.Arch" xml:space="preserve">
+    <value>プロセスアーキテクチャ</value>
+  </data>
+  <data name="About.OverviewVideos" xml:space="preserve">
+    <value>紹介ビデオ</value>
+  </data>
+  <data name="About.OverviewSubtitle" xml:space="preserve">
+    <value>オプションの RPCD エージェントと Relay リモートサポート版で追加される機能をご覧ください。</value>
+  </data>
+  <data name="Upgrade.Button" xml:space="preserve">
+    <value>Relay でアップグレード →</value>
+  </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>開始</value>
+  </data>
+  <data name="Common.Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="Common.RunAgain" xml:space="preserve">
+    <value>再実行</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="Common.Dismiss" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Common.Finish" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>はい</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>いいえ</value>
+  </data>
+  <data name="Common.Starting" xml:space="preserve">
+    <value>開始中…</value>
+  </data>
+  <data name="Common.WatchOverview" xml:space="preserve">
+    <value>紹介を見る</value>
+  </data>
+  <data name="Promo.CloseVideo" xml:space="preserve">
+    <value>ビデオを閉じる</value>
+  </data>
+  <data name="Promo.LoadFailed" xml:space="preserve">
+    <value>現在ビデオを読み込めません（インターネット接続を確認するか、下の製品ページをご覧ください）。</value>
+  </data>
+  <data name="Promo.NoMp4" xml:space="preserve">
+    <value>お使いのブラウザーは埋め込み MP4 再生に対応していません。</value>
+  </data>
+  <data name="Dashboard.ThisPc" xml:space="preserve">
+    <value>この PC</value>
+  </data>
+  <data name="Dashboard.QueryingHardware" xml:space="preserve">
+    <value>ハードウェアを取得中…</value>
+  </data>
+  <data name="Dashboard.HardwareInventory" xml:space="preserve">
+    <value>ハードウェア一覧 →</value>
+  </data>
+  <data name="Dashboard.AgentTitle" xml:space="preserve">
+    <value>Remote PC Diagnostics エージェントでさらに多くの機能を</value>
+  </data>
+  <data name="Dashboard.AgentBody" xml:space="preserve">
+    <value>修復、温度センサー、Windows 整合性スキャン、ドライブ正常性カウンター、チェック履歴にはエージェントが提供する管理者権限が必要です。</value>
+  </data>
+  <data name="Dashboard.TurnOnAdmin" xml:space="preserve">
+    <value>管理者修復モードを有効にする</value>
+  </data>
+  <data name="Dashboard.CheckingProgress" xml:space="preserve">
+    <value>チェック中… ({0} / {1})</value>
+  </data>
+  <data name="Dashboard.ThingNeedsAttention" xml:space="preserve">
+    <value>{0} 件の要確認項目があります</value>
+  </data>
+  <data name="Dashboard.ThingsNeedAttention" xml:space="preserve">
+    <value>{0} 件の要確認項目があります</value>
+  </data>
+  <data name="Dashboard.CardsUpdate" xml:space="preserve">
+    <value>各チェックの完了に合わせてカードが更新されます。</value>
+  </data>
+  <data name="Dashboard.NoChecksEnabled" xml:space="preserve">
+    <value>有効なチェックがありません</value>
+  </data>
+  <data name="Dashboard.NoProblemsSoFar" xml:space="preserve">
+    <value>これまでのところ問題はありません</value>
+  </data>
+  <data name="Dashboard.SystemHealthy" xml:space="preserve">
+    <value>システムは正常です</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>システム概要</value>
+  </data>
+  <data name="Dashboard.PassedRatio" xml:space="preserve">
+    <value>{0} / {1} 合格</value>
+  </data>
+  <data name="Dashboard.OpenCustomize" xml:space="preserve">
+    <value>「カスタマイズ」を開いてシステムチェックを有効にしてください。</value>
+  </data>
+  <data name="Dashboard.NoErrorsOrWarnings" xml:space="preserve">
+    <value>有効なチェックにエラーや警告はありません。</value>
+  </data>
+  <data name="Dashboard.ChecksReady" xml:space="preserve">
+    <value>{0} 件のチェックが準備完了です。</value>
+  </data>
+  <data name="Dashboard.RefreshTooltip" xml:space="preserve">
+    <value>有効なすべてのチェックを更新</value>
+  </data>
+  <data name="Checks.ChooseChecks" xml:space="preserve">
+    <value>実行するチェックを選択</value>
+  </data>
+  <data name="Checks.StressLength" xml:space="preserve">
+    <value>負荷テストの長さ</value>
+  </data>
+  <data name="Checks.ModeShort" xml:space="preserve">
+    <value>短時間 (各約1分)</value>
+  </data>
+  <data name="Checks.ModeExtended" xml:space="preserve">
+    <value>長時間 (各約5分)</value>
+  </data>
+  <data name="Checks.NoTestsRun" xml:space="preserve">
+    <value>このセッションではまだテストを実行していません</value>
+  </data>
+  <data name="Checks.NotCheckedYet" xml:space="preserve">
+    <value>未チェック</value>
+  </data>
+  <data name="Benchmark.Title" xml:space="preserve">
+    <value>パフォーマンスベンチマーク</value>
+  </data>
+  <data name="Workflow.StartChecks" xml:space="preserve">
+    <value>開始：すべてのチェックを実行</value>
+  </data>
+  <data name="Certificates.Title" xml:space="preserve">
+    <value>QA 証明書</value>
+  </data>
+  <data name="Certificates.OpenCheck" xml:space="preserve">
+    <value>チェックを開く</value>
+  </data>
+</root>

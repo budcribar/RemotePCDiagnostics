@@ -19,6 +19,7 @@ using RpcdReplayHost;
 
 var options = ReplayHostOptions.Parse(args);
 ReplayHostOptions.Current = options;
+var effectiveCulture = RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(options.Language);
 var recording = MachineRecording.Load(options.RecordingFolder);
 var faults = new FaultPlan(options.FaultsFile is { } f ? FaultPlan.Parse(await File.ReadAllTextAsync(f)) : null);
 var pc = new ReplayedPc(recording, faults);
@@ -34,6 +35,16 @@ builder.Services.AddSingleton(errors);
 ReplayServices.Add(builder.Services, pc, options);
 
 var app = builder.Build();
+var supportedCultures = RemotePCDiagnostics.Core.Localization.SupportedLanguages.All
+    .Select(l => new System.Globalization.CultureInfo(l.Code))
+    .ToArray();
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(effectiveCulture, effectiveCulture),
+    SupportedCultures = supportedCultures,
+    SupportedUICultures = supportedCultures,
+    RequestCultureProviders = [],
+});
 app.UseStaticFiles();
 app.UseAntiforgery();
 app.MapStaticAssets();

@@ -21,14 +21,14 @@
         @ExtraActions
         @if (Running && OnStop.HasDelegate)
         {
-            <button type="button" class="btn btn-stop" data-testid="@StopTestId" disabled="@StopDisabled" @onclick="OnStop">
-                @StopLabel
+            <button type="button" class="btn btn-stop" data-testid="@StopTestId" disabled="@StopDisabled" @onmousedown:preventDefault="true" @onclick="OnStop">
+                @(string.IsNullOrEmpty(StopLabel) ? L("Common.Cancel") : StopLabel)
             </button>
         }
         else if (OnStart.HasDelegate)
         {
             <button type="button" class="btn btn-primary" data-testid="@StartTestId" disabled="@StartDisabled" title="@StartTitle" @onclick="OnStart">
-                @(string.IsNullOrEmpty(StartLabel) ? (HasResult ? "Run again" : "Start") : StartLabel)
+                @(string.IsNullOrEmpty(StartLabel) ? (HasResult ? L("Common.RunAgain") : L("Common.Start")) : StartLabel)
             </button>
         }
     </div>
@@ -52,7 +52,7 @@
     [Parameter] public EventCallback OnStart { get; set; }
     [Parameter] public string? StopTestId { get; set; }
     [Parameter] public bool StopDisabled { get; set; }
-    [Parameter] public string StopLabel { get; set; } = "Cancel";
+    [Parameter] public string? StopLabel { get; set; }
     [Parameter] public EventCallback OnStop { get; set; }
     [Parameter] public RenderFragment? ExtraActions { get; set; }
 }

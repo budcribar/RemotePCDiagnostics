@@ -9,13 +9,13 @@
                     <h2 id="promo-video-title" data-testid="promo-video-title">@v.Title</h2>
                     <p class="meta">@v.Subtitle</p>
                 </div>
-                <button type="button" class="btn-small" data-testid="promo-video-close" aria-label="Close video" @onclick="CloseAsync">Close</button>
+                <button type="button" class="btn-small" data-testid="promo-video-close" aria-label="@L("Promo.CloseVideo")" @onclick="CloseAsync">@L("Common.Close")</button>
             </div>
 
             @if (_loadFailed)
             {
                 <div class="promo-video-fallback" data-testid="promo-video-fallback">
-                    <p class="notice">Video couldn't be loaded right now (check your internet connection or visit the product page below).</p>
+                    <p class="notice">@L("Promo.LoadFailed")</p>
                     <ul class="promo-video-highlights">
                         @foreach (var h in v.Highlights)
                         {
@@ -29,14 +29,14 @@
                 <div class="promo-video-frame">
                     <video class="promo-video-player" data-testid="promo-video-player" controls playsinline preload="metadata"
                            src="@v.VideoUrl" @onerror="OnVideoError">
-                        Your browser doesn't support embedded MP4 playback.
+                        @L("Promo.NoMp4")
                     </video>
                 </div>
             }
 
             <div class="promo-video-foot">
-                <a class="btn btn-primary" data-testid="promo-video-learn-more" href="@v.LearnMoreUrl" target="_blank" rel="noopener noreferrer">Upgrade on Relay →</a>
-                <button type="button" class="btn" @onclick="CloseAsync">Done</button>
+                <a class="btn btn-primary" data-testid="promo-video-learn-more" href="@RemotePCDiagnostics.Core.Localization.SupportedLanguages.AppendLangQuery(v.LearnMoreUrl)" target="_blank" rel="noopener noreferrer">@L("Upgrade.Button")</a>
+                <button type="button" class="btn" @onclick="CloseAsync">@L("Common.Done")</button>
             </div>
         </div>
     </div>

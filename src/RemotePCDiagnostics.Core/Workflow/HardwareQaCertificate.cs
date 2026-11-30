@@ -287,24 +287,25 @@ public static class HardwareQaCertificate
     {
         ArgumentNullException.ThrowIfNull(s);
         var b = s.Branding?.Normalized();
-        var shopTitle = b?.ShopName is { Length: > 0 } sn ? sn : "Hardware QA Certificate";
+        var certTitle = Localization.CoreText.L("Cert.Title");
+        var shopTitle = b?.ShopName is { Length: > 0 } sn ? sn : certTitle;
         var (badgeBg, badgeBorder, badgeFg, verdictTitle, verdictSub) = s.Verdict switch
         {
             HardwareQaVerdict.CertifiedPass => (
                 "#ecfdf5", "#10b981", "#065f46",
-                "CERTIFIED HARDWARE PASS",
-                $"{s.PassedCount} of {s.TestedCount} verified subsystems passed with zero errors or warnings."),
+                Localization.CoreText.L("Cert.VerdictPass"),
+                Localization.CoreText.L("Cert.VerdictPassSub", s.PassedCount, s.TestedCount)),
             HardwareQaVerdict.PassedWithNotes => (
                 "#fffbeb", "#f59e0b", "#92400e",
-                "PASSED WITH ADVISORY NOTES",
+                Localization.CoreText.L("Cert.VerdictNotes"),
                 $"{s.PassedCount} passed · {s.WarningCount} advisory note{(s.WarningCount == 1 ? "" : "s")} · 0 failures."),
             HardwareQaVerdict.AttentionRequired => (
                 "#fef2f2", "#ef4444", "#991b1b",
-                "ATTENTION REQUIRED",
+                Localization.CoreText.L("Cert.VerdictAttention"),
                 $"{s.ErrorCount} subsystem failure{(s.ErrorCount == 1 ? "" : "s")} detected during bench QA."),
             _ => (
                 "#f8fafc", "#94a3b8", "#334155",
-                "BENCH INTAKE SNAPSHOT",
+                Localization.CoreText.L("Cert.VerdictIntake"),
                 $"{s.TestedCount} of {s.Items.Count} subsystems checked so far — run full checks + stress suite for complete certification."),
         };
 
@@ -312,11 +313,11 @@ public static class HardwareQaCertificate
         var embeddedSnapshotB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(ToSnapshotJson(s)));
         var sb = new StringBuilder(14_000);
 
-        sb.Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+        sb.Append("<!DOCTYPE html><html lang=\"").Append(E(Localization.SupportedLanguages.CurrentCode)).Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
           .Append("<meta name=\"").Append(EmbeddedSnapshotMetaName).Append("\" content=\"").Append(embeddedSnapshotB64).Append("\">")
           .Append("<title>").Append(E(shopTitle)).Append(" – ").Append(E(s.ManufacturerModel != "Not reported" ? s.ManufacturerModel : s.MachineName)).Append(" (").Append(E(s.CertificateId)).Append(")</title><style>")
           .Append("@page{size:auto;margin:10mm}")
-          .Append("*{box-sizing:border-box}body{overflow-x:hidden;font-family:Segoe UI,system-ui,-apple-system,sans-serif;color:#111827;max-width:860px;margin:20px auto;padding:0 18px;line-height:1.4;background:#fff}")
+          .Append("*{box-sizing:border-box}body{overflow-x:hidden;font-family:Segoe UI,\"Yu Gothic UI\",Meiryo,system-ui,-apple-system,sans-serif;color:#111827;max-width:860px;margin:20px auto;padding:0 18px;line-height:1.4;background:#fff}")
           .Append(".cert-shell{overflow:hidden;border:2px solid #e5e7eb;border-radius:14px;padding:20px 22px}")
           .Append(".top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:14px}")
           .Append(".brand-block{display:flex;align-items:center;gap:14px;min-width:0}")
@@ -347,13 +348,13 @@ public static class HardwareQaCertificate
         sb.Append("<div class=\"top-row\"><div class=\"brand-block\" data-testid=\"qa-brand-header\">");
         if (b?.SafeLogoDataUri is { } logo)
             sb.Append("<img class=\"shop-logo\" data-testid=\"qa-shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(b.ShopName ?? "Shop logo")).Append("\">");
-        sb.Append("<div><h1>").Append(E(b?.ShopName is { Length: > 0 } n ? $"{n} — Hardware QA Certificate" : "Hardware QA Certificate")).Append("</h1>");
+        sb.Append("<div><h1>").Append(E(b?.ShopName is { Length: > 0 } n ? $"{n} — {certTitle}" : certTitle)).Append("</h1>");
         var contactParts = BuildContactParts(b);
         if (contactParts.Count > 0)
             sb.Append("<div class=\"sub\">").Append(string.Join(" · ", contactParts)).Append("</div>");
-        sb.Append("<div class=\"sub\">Issued ").Append(E(s.Generated.ToString("yyyy-MM-dd HH:mm zzz", System.Globalization.CultureInfo.InvariantCulture)));
+        sb.Append("<div class=\"sub\">").Append(E(Localization.CoreText.L("Cert.Issued", s.Generated.ToString("yyyy-MM-dd HH:mm zzz", System.Globalization.CultureInfo.InvariantCulture))));
         if (b?.TechnicianName is { Length: > 0 } tech)
-            sb.Append(" · Verified by ").Append(E(tech));
+            sb.Append(" · ").Append(E(Localization.CoreText.L("Cert.VerifiedBy", tech)));
         sb.Append("</div></div></div>");
 
         sb.Append("<div class=\"qr-card\" data-testid=\"qa-qr-badge\"><div class=\"qr-box\">").Append(qrSvg).Append("</div><div class=\"qr-meta\">")

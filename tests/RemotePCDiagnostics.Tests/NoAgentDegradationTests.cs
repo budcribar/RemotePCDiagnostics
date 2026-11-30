@@ -285,6 +285,35 @@ public class NoAgentDegradationTests
         }
     }
 
+    [Fact]
+    public void Store_msix_elevation_falls_back_to_installed_agent_msi_path()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"rpd-msix-elev-{Guid.NewGuid():N}");
+        var msixDir = Path.Combine(root, "WindowsApps");
+        var agentDir = Path.Combine(root, "RemotePCDiagnosticsAgent");
+        var installedExe = Path.Combine(agentDir, ElevationService.AdminHelperExeName);
+        Directory.CreateDirectory(msixDir);
+        Directory.CreateDirectory(agentDir);
+        try
+        {
+            // Neither side-by-side nor installed Agent exists yet -> returns local path.
+            Assert.Equal(Path.Combine(msixDir, ElevationService.AdminHelperExeName), ElevationService.ResolveHelperExePath(msixDir, installedExe));
+
+            // After installing the standalone Agent MSI, Store MSIX resolves the installed Agent exe cleanly.
+            File.WriteAllText(installedExe, "stub");
+            Assert.Equal(installedExe, ElevationService.ResolveHelperExePath(msixDir, installedExe));
+
+            // If a side-by-side Agent exe exists (Setup edition), side-by-side still wins.
+            var localExe = Path.Combine(msixDir, ElevationService.AdminHelperExeName);
+            File.WriteAllText(localExe, "stub");
+            Assert.Equal(localExe, ElevationService.ResolveHelperExePath(msixDir, installedExe));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
     private sealed class LocalWmi : IWmiSource
     {
         public int Calls;

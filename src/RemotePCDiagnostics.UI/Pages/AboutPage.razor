@@ -7,24 +7,39 @@
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Plugins
 
+@using RemotePCDiagnostics.Core.Localization
+
 <div data-rpcd-page="about" data-rpcd-contract="@BrowserContract.About">
 <AgentData TestId="about-report-data" Json="@ReportJson" />
-<div class="toolbar"><span class="icon-badge page-icon"><Icon Name="pc" Size="20" /></span><h1 data-testid="about-title">About Remote PC Diagnostics</h1></div>
+<div class="toolbar"><span class="icon-badge page-icon"><Icon Name="pc" Size="20" /></span><h1 data-testid="about-title">@L("About.Title")</h1></div>
 <div class="about-accent-line" aria-hidden="true"></div>
+<section class="card about-card" data-testid="about-language">
+    <h2>@L("Language.Heading")</h2>
+    <p class="meta">@L("Language.Description")</p>
+    <div style="margin-top:8px">
+        <select class="select" data-testid="language-select" aria-label="@L("Language.Heading")" value="@SelectedLanguage" @onchange="OnLanguageChanged">
+            <option value="">@L("Language.Auto", SystemLanguageLabel)</option>
+            @foreach (var lang in SupportedLanguages.All)
+            {
+                <option value="@lang.Code">@lang.NativeName</option>
+            }
+        </select>
+    </div>
+</section>
 <section class="card about-card">
-    <h2>Version @AppBuildInfo.Release</h2>
-    <p>Use the full build version below when reporting a problem or comparing logs.</p>
+    <h2>@L("About.Version", AppBuildInfo.Release)</h2>
+    <p>@L("About.VersionHint")</p>
     <dl>
-        <dt>Publisher</dt><dd data-testid="about-publisher">Peak Software Consulting, LLC</dd>
-        <dt>Support</dt><dd><a data-testid="about-support-email" href="mailto:support@peakswc.com">support@peakswc.com</a></dd>
-        <dt>Privacy</dt><dd><a data-testid="about-privacy" href="@AppBuildInfo.PrivacyPolicyUrl" target="_blank" rel="noopener noreferrer">Privacy policy</a></dd>
-        <dt>Build version</dt><dd data-testid="about-version" data-rpcd-version="@AppBuildInfo.Version" style="overflow-wrap:anywhere">@AppVersionComparer.ForDisplay(AppBuildInfo.Version)</dd>
-        <dt>Git commit</dt><dd style="overflow-wrap:anywhere">@AppBuildInfo.Commit</dd>
-        <dt>Session</dt><dd>@Session.Mode</dd>
-        <dt>Computer</dt><dd>@Session.MachineName</dd>
-        <dt>Runtime</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription</dd>
-        <dt>Operating system</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.OSDescription</dd>
-        <dt>Process architecture</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture</dd>
+        <dt>@L("About.Publisher")</dt><dd data-testid="about-publisher">Peak Software Consulting, LLC</dd>
+        <dt>@L("About.Support")</dt><dd><a data-testid="about-support-email" href="mailto:support@peakswc.com">support@peakswc.com</a></dd>
+        <dt>@L("About.Privacy")</dt><dd><a data-testid="about-privacy" href="@AppBuildInfo.PrivacyPolicyUrl" target="_blank" rel="noopener noreferrer">@L("About.PrivacyPolicy")</a></dd>
+        <dt>@L("About.BuildVersion")</dt><dd data-testid="about-version" data-rpcd-version="@AppBuildInfo.Version" style="overflow-wrap:anywhere">@AppVersionComparer.ForDisplay(AppBuildInfo.Version)</dd>
+        <dt>@L("About.GitCommit")</dt><dd style="overflow-wrap:anywhere">@AppBuildInfo.Commit</dd>
+        <dt>@L("About.Session")</dt><dd>@Session.Mode</dd>
+        <dt>@L("About.Computer")</dt><dd>@Session.MachineName</dd>
+        <dt>@L("About.Runtime")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription</dd>
+        <dt>@L("About.OS")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.OSDescription</dd>
+        <dt>@L("About.Arch")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture</dd>
     </dl>
 </section>
 @{
@@ -106,10 +121,10 @@
 <section class="card about-card" data-testid="about-videos">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
         <div>
-            <h2 style="margin:0 0 4px">Overview videos</h2>
-            <p class="meta" style="margin:0">See what the optional RPCD Agent and Relay remote support editions add.</p>
+            <h2 style="margin:0 0 4px">@L("About.OverviewVideos")</h2>
+            <p class="meta" style="margin:0">@L("About.OverviewSubtitle")</p>
         </div>
-        <a class="btn btn-primary" data-testid="about-upgrade-link" href="@PromoVideos.DefaultLearnMoreUrl" target="_blank" rel="noopener noreferrer">Upgrade on Relay →</a>
+        <a class="btn btn-primary" data-testid="about-upgrade-link" href="@SupportedLanguages.AppendLangQuery(PromoVideos.DefaultLearnMoreUrl)" target="_blank" rel="noopener noreferrer">@L("Upgrade.Button")</a>
     </div>
     <div class="promo-video-grid" style="margin-top:var(--space-4)">
         @foreach (var video in PromoVideos.All)
@@ -132,6 +147,24 @@
     private bool _pluginsOpen;
     private bool _builtInOpen;
     private PromoVideoInfo? _promoVideo;
+
+    private string SelectedLanguage => SupportedLanguages.Normalize(App.Preferences?.Current.Language) ?? "";
+
+    private static string SystemLanguageLabel
+    {
+        get
+        {
+            var code = SupportedLanguages.ResolveEffectiveCode(null);
+            return SupportedLanguages.All.FirstOrDefault(l => l.Code == code)?.NativeName ?? "English";
+        }
+    }
+
+    private void OnLanguageChanged(ChangeEventArgs e)
+    {
+        var chosen = SupportedLanguages.Normalize(e.Value?.ToString());
+        SupportedLanguages.Apply(chosen);
+        App.Preferences?.Update(p => p with { Language = chosen });
+    }
 
     private void ToggleUnsigned(ChangeEventArgs e)
     {

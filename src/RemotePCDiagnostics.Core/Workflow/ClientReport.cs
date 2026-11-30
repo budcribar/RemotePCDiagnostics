@@ -22,11 +22,12 @@ public static class ClientReport
         var notApproved = s.Fixes.Where(f => !s.IsApproved(f.Id)).ToList();
         var attempted = s.Outcomes.Select(o => o.FixId).ToHashSet();
         List<WorkflowFix> notAttempted = s.StartedUtc is null ? [] : s.Fixes.Where(f => s.IsApproved(f.Id) && !attempted.Contains(f.Id)).ToList();
-        var pageTitle = brand?.ShopName is { Length: > 0 } sn ? $"{sn} – PC service report – {s.Machine}" : $"PC service report – {s.Machine}";
+        var reportTitle = Localization.CoreText.L("Report.Title");
+        var pageTitle = brand?.ShopName is { Length: > 0 } sn ? $"{sn} – {reportTitle} – {s.Machine}" : $"{reportTitle} – {s.Machine}";
         var sb = new StringBuilder();
-        sb.Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+        sb.Append("<!DOCTYPE html><html lang=\"").Append(E(Localization.SupportedLanguages.CurrentCode)).Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
           .Append("<title>").Append(E(pageTitle)).Append("</title><style>")
-          .Append("body{font-family:Segoe UI,system-ui,sans-serif;color:#1f2937;max-width:860px;margin:32px auto;padding:0 20px;line-height:1.5}")
+          .Append("body{font-family:Segoe UI,\"Yu Gothic UI\",Meiryo,system-ui,sans-serif;color:#1f2937;max-width:860px;margin:32px auto;padding:0 20px;line-height:1.5}")
           .Append("h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 8px;border-bottom:1px solid #e5e7eb;padding-bottom:4px}")
           .Append(".meta{color:#6b7280;font-size:14px}.hero{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px 20px;margin:20px 0}")
           .Append(".hero.same{background:#f3f4f6;border-color:#e5e7eb}.hero.worse{background:#fff7ed;border-color:#fed7aa}.hero strong{font-size:22px;display:block}")
@@ -59,11 +60,11 @@ public static class ClientReport
             sb.Append("</div></header>");
         }
 
-        sb.Append("<h1>PC service report</h1><div class=\"meta\">").Append(E(s.Machine));
+        sb.Append("<h1>").Append(E(reportTitle)).Append("</h1><div class=\"meta\">").Append(E(s.Machine));
         if (s.HardwareSummary.Length > 0) sb.Append(" · ").Append(E(s.HardwareSummary));
         sb.Append("<br>").Append(E(generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)));
-        if (brand?.TechnicianName is { Length: > 0 } techName) sb.Append(" · Technician: ").Append(E(techName));
-        else if (s.Actor is { Length: > 0 } a) sb.Append(" · by ").Append(E(a));
+        if (brand?.TechnicianName is { Length: > 0 } techName) sb.Append(" · ").Append(E(Localization.CoreText.L("Report.Technician", techName)));
+        else if (s.Actor is { Length: > 0 } a) sb.Append(" · ").Append(E(Localization.CoreText.L("Report.By", a)));
         sb.Append("</div>");
 
         // Headline
@@ -71,9 +72,9 @@ public static class ClientReport
         var heroKind = stopped ? " worse" : cmp.OverallPercent switch { >= 2 => "", <= -2 => " worse", _ => " same" };
         var headline = s.Stage switch
         {
-            WorkflowStage.Cancelled => "Service stopped before it finished",
-            WorkflowStage.Failed => "Service couldn't finish",
-            _ => before is not null && after is not null ? cmp.OverallText : "Service completed",
+            WorkflowStage.Cancelled => Localization.CoreText.L("Report.HeadlineStopped"),
+            WorkflowStage.Failed => Localization.CoreText.L("Report.HeadlineFailed"),
+            _ => before is not null && after is not null ? cmp.OverallText : Localization.CoreText.L("Report.HeadlineCompleted"),
         };
         sb.Append("<div class=\"hero").Append(heroKind).Append("\"><strong>").Append(E(headline)).Append("</strong>")
           .Append(applied.Count).Append(" improvement").Append(applied.Count == 1 ? "" : "s").Append(" applied");
@@ -85,7 +86,7 @@ public static class ClientReport
         sb.Append("</div>");
 
         if (brand?.TechnicianNotes is { Length: > 0 } techNotes)
-            sb.Append("<div class=\"tech-notes\" data-testid=\"report-tech-notes\"><strong>Technician notes</strong><div>").Append(E(techNotes)).Append("</div></div>");
+            sb.Append("<div class=\"tech-notes\" data-testid=\"report-tech-notes\"><strong>").Append(E(Localization.CoreText.L("Report.TechnicianNotes"))).Append("</strong><div>").Append(E(techNotes)).Append("</div></div>");
 
         // Anything the service itself couldn't put back goes first, where nobody can miss it.
         if (s.ResumeTaskRemoved == false)

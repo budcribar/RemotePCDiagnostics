@@ -85,12 +85,21 @@ try {
     screenHeight: HEIGHT,
   });
 
+  // Optional Tier 1 locale switch via STORE_LANG (en-US, es, de, fr, pt-BR, ja).
+  const targetLang = process.env.STORE_LANG?.trim();
+  if (targetLang) {
+    await page.getByTestId('nav-about').click();
+    await page.getByTestId('language-select').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByTestId('language-select').selectOption(targetLang);
+    await sleep(400);
+  }
+
   // Use crisp dark desktop theme for Store listing screenshots.
   await page.getByTestId('theme-dark').click();
   await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 10_000 });
 
   // 1) 01-dashboard-overview.png — Dashboard with 10-Minute Bench QA & diagnostic cards
-  await page.locator('#main-navigation a[title="Dashboard"]').click();
+  await page.getByTestId('nav-dashboard').click();
   await page.getByTestId('dashboard-title').waitFor({ state: 'visible', timeout: 20_000 });
   await page.getByTestId('dashboard-runall').waitFor({ state: 'visible', timeout: 10_000 });
   await resetMainScroll();

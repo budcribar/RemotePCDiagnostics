@@ -207,8 +207,11 @@ public static class HostServices
             diag.RejectDependencyCycles(); // now that plugin DependsOn / RunAfter are known
             return diag;
         });
-        services.AddSingleton(new RemotePCDiagnostics.Core.Preferences.PreferencesService(
-            new RemotePCDiagnostics.Core.Preferences.FilePreferencesStore(RemotePCDiagnostics.Core.Preferences.FilePreferencesStore.DefaultPath(), L<RemotePCDiagnostics.Core.Preferences.FilePreferencesStore>())));
+        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(
+            new RemotePCDiagnostics.Core.Preferences.FilePreferencesStore(RemotePCDiagnostics.Core.Preferences.FilePreferencesStore.DefaultPath(), L<RemotePCDiagnostics.Core.Preferences.FilePreferencesStore>()));
+        RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
+        prefs.Changed += () => RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
+        services.AddSingleton(prefs);
         services.AddSingleton(sp => new ChecksScreenState(sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),
             sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
             sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>())
