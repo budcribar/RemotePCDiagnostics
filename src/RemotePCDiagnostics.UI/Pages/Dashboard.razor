@@ -35,7 +35,7 @@
 
     var secModule = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase));
     var securityGroup = secModule is not null
-        ? BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule])
+        ? BuildSecuritySummary(secModule)
         : null;
 
     var benchmarkSvc = Services.GetService<BenchmarkService>();
@@ -92,7 +92,8 @@
                     {
                         <span class="dash-sum-muted-mark" aria-hidden="true">○</span>
                     }
-                    <h2 class="dash-sum-title">@(string.IsNullOrWhiteSpace(Session.MachineName) ? L("Dashboard.ThisPc") : Session.MachineName)</h2>
+                    @{ var machineTitle = string.IsNullOrWhiteSpace(Session.MachineName) ? L("Dashboard.ThisPc") : Session.MachineName; }
+                    <h2 class="dash-sum-title">@machineTitle</h2>
                     <span class="dash-sum-pill">@osLabel</span>
                 </div>
             </div>
@@ -107,7 +108,7 @@
                 }
                 else
                 {
-                    @inv.FriendlySummary()
+                    @FormatHardwareSubtitle(inv, machineTitle)
                 }
             </p>
         </div>
@@ -117,9 +118,10 @@
                 <div class="dash-sum-specs">
                     @if (inv.System.Items.FirstOrDefault() is { } sys)
                     {
-                        @if (!string.IsNullOrWhiteSpace(sys.HardwareModel) || !string.IsNullOrWhiteSpace(sys.HardwareVendor))
+                        var modelLabel = FormatVendorModel(sys.HardwareVendor, sys.HardwareModel);
+                        @if (!string.IsNullOrWhiteSpace(modelLabel))
                         {
-                            <div><span class="dash-sum-spec-k">Model: </span><span class="dash-sum-spec-v">@($"{sys.HardwareVendor} {sys.HardwareModel}".Trim())</span></div>
+                            <div><span class="dash-sum-spec-k">Model: </span><span class="dash-sum-spec-v">@modelLabel</span></div>
                         }
                         @if (!string.IsNullOrWhiteSpace(sys.HardwareSerial))
                         {
@@ -461,6 +463,86 @@
             Ran: finished.Count > 0,
             IsMonitor: false,
             Findings: findings);
+    }
+
+    private SummaryCardData BuildSecuritySummary(IDiagnosticModule secModule)
+    {
+        var r = Store.Get(secModule.Name);
+        if (r.Status is not (DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error)
+            || r.Cancelled
+            || CheckEnableRules.IsTurnedOff(r)
+            || CheckRows.IsCouldNotRun(r))
+        {
+            return new SummaryCardData("security", L("Nav.SecurityAudit"), "", false, false, []);
+        }
+
+        if (r.Payload is RemotePCDiagnostics.Core.Security.SecurityAuditReport rep)
+        {
+            var checkedTotal = rep.Passed + rep.Warnings + rep.Failed;
+            if (checkedTotal == 0) checkedTotal = rep.Shown.Count;
+            var findings = rep.NeedsAttention
+                .OrderBy(f => f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed ? 0 : 1)
+                .Select(f => new FindingRow(
+                    f.Name,
+                    f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed,
+                    string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}"))
+                .ToList();
+            return new SummaryCardData(
+                Id: "security",
+                Title: L("Nav.SecurityAudit"),
+                Subtitle: L("Dashboard.PassedOfRan", rep.Passed, checkedTotal),
+                Ran: checkedTotal > 0,
+                IsMonitor: false,
+                Findings: findings);
+        }
+
+        return BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule]);
+    }
+
+    private static string FormatVendorModel(string? vendor, string? model)
+    {
+        var v = vendor?.Trim() ?? "";
+        var m = model?.Trim() ?? "";
+        if (v.Length == 0) return m;
+        if (m.Length == 0) return v;
+        return m.StartsWith(v, StringComparison.OrdinalIgnoreCase) ? m : $"{v} {m}";
+    }
+
+    private static string FormatHardwareSubtitle(HardwareInventory inv, string machineTitle)
+    {
+        var summary = inv.FriendlySummary();
+        if (string.IsNullOrWhiteSpace(summary)) return "";
+
+        // Strip redundant leading hostname when it already matches the card title ("LAPTOP-XYZ (Model) · CPU...").
+        if (!string.IsNullOrWhiteSpace(machineTitle)
+            && summary.StartsWith(machineTitle, StringComparison.OrdinalIgnoreCase))
+        {
+            var rest = summary[machineTitle.Length..].TrimStart();
+            if (rest.StartsWith("(", StringComparison.Ordinal))
+            {
+                var close = rest.IndexOf(')');
+                if (close > 1)
+                    rest = rest[1..close].Trim() + rest[(close + 1)..];
+            }
+            else if (rest.StartsWith("·", StringComparison.Ordinal))
+            {
+                rest = rest[1..].TrimStart();
+            }
+            summary = rest;
+        }
+
+        // Dedupe repeated vendor prefix like "HP HP OmniBook..." when SMBIOS vendor is already in the model string.
+        if (inv.System.Items.FirstOrDefault() is { } sys
+            && !string.IsNullOrWhiteSpace(sys.HardwareVendor)
+            && !string.IsNullOrWhiteSpace(sys.HardwareModel))
+        {
+            var raw = $"{sys.HardwareVendor.Trim()} {sys.HardwareModel.Trim()}";
+            var clean = FormatVendorModel(sys.HardwareVendor, sys.HardwareModel);
+            if (!string.Equals(raw, clean, StringComparison.Ordinal))
+                summary = summary.Replace(raw, clean, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return summary;
     }
 
     private IReadOnlyList<FindingRow> BuildHealthMonitorFindings()
