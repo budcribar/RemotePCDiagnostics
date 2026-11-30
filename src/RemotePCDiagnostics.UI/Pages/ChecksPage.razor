@@ -47,9 +47,11 @@
     if (stressRunning && Screen.RunningGroup != CheckGroup.Stress && ownerRun is not null) _heldByOwner = true;
     if (ownerRun is null) _heldByOwner = false;
     var heldByOwner = _group == CheckGroup.Stress && _heldByOwner && !stressRunning;
-    var listRunning = stressRunning || heldByOwner || (_group == CheckGroup.Checks && Screen.RunningGroup == CheckGroup.Checks);
+    var listRunning = _listRunning = stressRunning || heldByOwner || (_group == CheckGroup.Checks && Screen.RunningGroup == CheckGroup.Checks);
     if (!listRunning) _listPeek = false;
-    var listTucked = listRunning && !_listPeek;
+    if (_group != CheckGroup.Checks || selected is null) _listTuckedBySelect = false;
+    var listTucked = (listRunning && !_listPeek) || (_group == CheckGroup.Checks && _listTuckedBySelect);
+    var showListToggle = listRunning || (_group == CheckGroup.Checks && _listTuckedBySelect);
     // One Cancel for each running operation: the banner's for a group run or a stress test, the scan card's own Cancel scan for a long
     // scan started on its own. The group's Run selected button is not drawn while the banner has Cancel (they share the test id).
     var groupRunHere = Screen.RunningGroup == _group;
@@ -191,13 +193,13 @@
     }
     <div class="ct-workspace @(listRunning ? "is-running" : "") @(listTucked ? "is-tucked" : "")" data-testid="checks-workspace" data-list-state="@(listTucked ? "tucked" : "open")">
         <section class="ct-list" aria-label="@(_group == CheckGroup.Stress ? L("Nav.Stress") : L("Nav.Checks"))">
-            @if (listRunning)
+            @if (showListToggle)
             {
                 var listToggleText = _group == CheckGroup.Stress
                     ? (listTucked ? L("Checks.ShowTests") : L("Checks.HideTests"))
                     : (listTucked ? L("Checks.ShowChecks") : L("Checks.HideChecks"));
                 <button type="button" class="ct-list-toggle" data-testid="checks-list-toggle" aria-expanded="@(listTucked ? "false" : "true")"
-                        aria-controls="ct-list-body" title="@listToggleText" @onclick="() => _listPeek = !_listPeek">
+                        aria-controls="ct-list-body" title="@listToggleText" @onclick="ToggleList">
                     <span class="ct-list-toggle-icon" aria-hidden="true">@(listTucked ? "›" : "‹")</span><span class="ct-list-toggle-text">@listToggleText</span>
                 </button>
             }
@@ -391,6 +393,15 @@
 
     /// <summary>The tucked list was opened again during a run ("Show tests" / "Show checks"); cleared when the run ends.</summary>
     private bool _listPeek;
+    private bool _listRunning;
+    /// <summary>On the Checks page, clicking a check tucks the master list to the left so the detail card gets the width.</summary>
+    private bool _listTuckedBySelect;
+
+    private void ToggleList()
+    {
+        if (_listRunning) _listPeek = !_listPeek;
+        else _listTuckedBySelect = !_listTuckedBySelect;
+    }
 
     /// <summary>A stress test runs: a Run selected, a test started from its own card, or one an agent started.</summary>
     private bool StressRunning(IReadOnlyList<IDiagnosticModule> mods) =>
@@ -466,10 +477,15 @@
     }
 
     private void Select(IDiagnosticModule m) { Screen.SelectedModule = m.Name; }
-    /// <summary>Row click: select, and in the stacked (narrow) layout scroll the details panel into view.</summary>
+    /// <summary>Row click: select, tuck the Checks master list to the left so the detail card gets the width, and in the stacked (narrow) layout scroll the details panel into view.</summary>
     private async Task SelectAndShowAsync(IDiagnosticModule m)
     {
         Select(m);
+        if (_group == CheckGroup.Checks)
+        {
+            _listTuckedBySelect = true;
+            if (_listRunning) _listPeek = false;
+        }
         StateHasChanged();
         await Task.Yield();
         try { await JS.InvokeVoidAsync("rpdSplit.showDetail"); } catch { /* older host page without the helper */ }
@@ -597,6 +613,9 @@
                         <button type="button" class="btn-small" @onclick="ClearStatusFilter">@L("Checks.ShowAll")</button>
                     </div>
                 }
+                @{
+                    var activeSelected = Screen.SelectedIn(g)?.Name;
+                }
                 @for (var index = 0; index < visibleModules.Count; index++)
                 {
                     var m = visibleModules[index];
@@ -604,7 +623,7 @@
                     var r = Store.Get(m.Name);
                     var kind = CheckRows.KindOf(r);
                     var label = CheckRows.Label(kind, RunLabel(m));
-                    var isSel = string.Equals(Screen.SelectedModule, m.Name, StringComparison.OrdinalIgnoreCase);
+                    var isSel = string.Equals(activeSelected, m.Name, StringComparison.OrdinalIgnoreCase);
                     var prog = kind == RowKind.Running ? Diagnostics.GetProgress(m.Name) : null;
                     var line = kind == RowKind.NotRun ? CoreText.L("Status.NotRun") : kind == RowKind.Running ? (string.IsNullOrWhiteSpace(r.Message) || r.Message == "Running..." ? L("Checks.InProgress") : r.Message) : r.Message;
                     var rowDragging = g == CheckGroup.Checks && string.Equals(_dragCheckId, m.Name, StringComparison.OrdinalIgnoreCase);
