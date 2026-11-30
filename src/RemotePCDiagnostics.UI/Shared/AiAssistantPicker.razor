@@ -1,0 +1,86 @@
+@using RemotePCDiagnostics.Core.Areas
+@inject AppServices App
+
+<div class="ai-picker" data-testid="ai-assistant-picker">
+    <label class="ai-picker-label">
+        <span>AI assistant</span>
+        <select data-testid="ai-assistant-select" value="@SelectedId" @onchange="OnSelectionChanged">
+            @foreach (var p in AiAssistants.All)
+            {
+                <option value="@p.Id">@OptionLabel(p)</option>
+            }
+        </select>
+    </label>
+    @if (string.Equals(SelectedId, AiAssistants.CustomId, StringComparison.OrdinalIgnoreCase))
+    {
+        <input type="url"
+               class="ai-picker-custom-url"
+               data-testid="ai-assistant-custom-url"
+               placeholder="https://your-ai.example.com/?q={prompt}"
+               value="@CustomUrl"
+               @onchange="OnCustomUrlChanged" />
+    }
+    @if (ShowDetectedSummary && _detected.Count > 0)
+    {
+        <span class="meta ai-picker-detected" data-testid="ai-assistant-detected">
+            Detected: @string.Join(", ", _detected.Select(d => d.IsRunning ? $"{d.DisplayName} (running)" : $"{d.DisplayName} (installed)"))
+        </span>
+    }
+</div>
+
+@code {
+    [Parameter] public bool ShowDetectedSummary { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private IReadOnlyList<DetectedAiAssistant> _detected = [];
+
+    private string SelectedId => string.IsNullOrWhiteSpace(App.Preferences?.Current.AiAssistant)
+        ? AiAssistants.AutoId
+        : App.Preferences!.Current.AiAssistant!;
+
+    private string CustomUrl => App.Preferences?.Current.AiAssistantCustomUrl ?? "";
+
+    protected override void OnInitialized()
+    {
+        RefreshDetected();
+    }
+
+    private void RefreshDetected()
+    {
+        try { _detected = App.Copilot?.DetectAvailable() ?? []; }
+        catch { _detected = []; }
+    }
+
+    private string OptionLabel(AiAssistantProvider p)
+    {
+        if (p.Id == AiAssistants.AutoId)
+        {
+            var resolved = AiAssistants.ResolveTarget(AiAssistants.AutoId, _detected);
+            var hit = _detected.FirstOrDefault(d => string.Equals(d.ProviderId, resolved.Id, StringComparison.OrdinalIgnoreCase));
+            return hit is { IsRunning: true }
+                ? $"Auto ({resolved.DisplayName} · running)"
+                : hit is { IsInstalled: true }
+                    ? $"Auto ({resolved.DisplayName} · installed)"
+                    : $"Auto ({resolved.DisplayName})";
+        }
+        var match = _detected.FirstOrDefault(d => string.Equals(d.ProviderId, p.Id, StringComparison.OrdinalIgnoreCase));
+        if (match is { IsRunning: true }) return $"{p.DisplayName} (running)";
+        if (match is { IsInstalled: true }) return $"{p.DisplayName} (installed)";
+        return p.DisplayName;
+    }
+
+    private async Task OnSelectionChanged(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString()?.Trim();
+        var normalized = string.IsNullOrWhiteSpace(value) ? AiAssistants.AutoId : AiAssistants.Find(value).Id;
+        App.Preferences?.Update(p => p with { AiAssistant = normalized });
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task OnCustomUrlChanged(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString()?.Trim();
+        App.Preferences?.Update(p => p with { AiAssistantCustomUrl = string.IsNullOrWhiteSpace(value) ? null : value });
+        await OnChanged.InvokeAsync();
+    }
+}

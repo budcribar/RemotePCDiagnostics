@@ -29,6 +29,11 @@
         <dt>@L("About.Arch")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture</dd>
     </dl>
 </section>
+<section class="card about-card" data-testid="about-ai-assistant">
+    <h2>AI assistant</h2>
+    <p class="meta">Choose which AI opens when reviewing crash, hang, or error summaries. Auto detects running or installed AI apps on this PC.</p>
+    <AiAssistantPicker ShowDetectedSummary="true" />
+</section>
 @{
     var plugins = GetPlugins();
     var builtInDlls = GetBuiltInDlls();

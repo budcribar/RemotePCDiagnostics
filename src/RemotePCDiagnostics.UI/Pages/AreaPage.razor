@@ -160,7 +160,7 @@ else
                                 {
                                     <button type="button" class="btn-small" disabled="@_savingReview" data-action="review-group" data-card-id="@open.Id" data-state="@(showingReviewed ? "reviewed" : "open")"
                                         @onclick="() => SetReview(m.Name, groupKeys, !showingReviewed)">@(showingReviewed ? "Undo group review" : "Mark group as reviewed")</button>
-                                    <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, issueRows)">Review group with Copilot</button>
+                                    <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, issueRows)">Review group with @ActiveAiShortName</button>
                                 }
                             </div>
                         }
@@ -171,20 +171,23 @@ else
                             {
                                 var selected = issueRows.Where(_selectedHangGroups.Contains).ToList();
                                 <button type="button" class="btn-small" disabled="@(selected.Count == 0 || _findingHangEvidence || _sendingCopilot)"
-                                    @onclick="() => CollectHangGroups(crashModule, open, selected)">Collect evidence &amp; review with Copilot (@selected.Count selected)</button>
+                                    @onclick="() => CollectHangGroups(crashModule, open, selected)">Collect evidence &amp; review with @ActiveAiShortName (@selected.Count selected)</button>
                                 @if (_collectingHangGroups) { <p role="status">Collecting the shared timeline…</p> }
                             }
                             @if (_copilotCardId == open.Id && _pendingCopilotPrompt is { } prompt)
                             {
                                 <div class="row-detail-text">@prompt</div>
-                                <button type="button" class="btn-small" disabled="@_sendingCopilot" @onclick="() => SendGroupToCopilot(prompt)">Send to Copilot</button>
+                                <div class="ai-handoff-bar">
+                                    <AiAssistantPicker OnChanged="OnAiPreferenceChanged" />
+                                    <button type="button" class="btn-small" data-testid="ai-send-prompt" disabled="@_sendingCopilot" @onclick="() => SendGroupToCopilot(prompt)">@(ActiveAiProvider.Id == AiAssistants.CopyOnlyId ? "Copy prompt" : $"Send to {ActiveAiShortName}")</button>
+                                </div>
                             }
                             @if (_copilotCardId == open.Id && _copilotGroupStatus is not null)
                             {
                                 <p class="meta" role="status">@_copilotGroupStatus
-                                    @if (_copilotGroupCopied)
+                                    @if (_copilotGroupCopied && _copilotOpenUrl is { } openUrl)
                                     {
-                                        <a href="https://copilot.microsoft.com/" target="_blank" rel="noopener noreferrer">Open Copilot</a>
+                                        <span> </span><a href="@openUrl" target="_blank" rel="noopener noreferrer">Open @ActiveAiShortName</a>
                                     }
                                 </p>
                             }
@@ -331,11 +334,11 @@ else
                                                                 @onchange="e => SelectHangGroup(row, e.Value is true)" /> Include in shared timeline</label>
                                                             <button type="button" class="btn-small" disabled="@_findingHangEvidence"
                                                                 @onclick="() => FindHangEvidence(crashes, row, occurrences)">Find related evidence</button>
-                                                            <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, [row])">Review freeze group with Copilot</button>
+                                                            <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, [row])">Review freeze group with @ActiveAiShortName</button>
                                                         }
                                                         @if (row.ReviewKeys is { Count: > 0 } keys)
                                                         {
-                                                            <button type="button" class="btn-small" disabled="@_collectingCopilotRow" data-action="review-copilot-row" @onclick="() => ReviewRowWithCopilot(m, shown, open, rowRef)">Review with Copilot</button>
+                                                            <button type="button" class="btn-small" disabled="@_collectingCopilotRow" data-action="review-copilot-row" @onclick="() => ReviewRowWithCopilot(m, shown, open, rowRef)">Review with @ActiveAiShortName</button>
                                                             <button type="button" class="btn-small" disabled="@_savingReview" data-action="review-row" data-card-id="@open.Id" data-review-id="@AreaReportExport.ReviewId(row)" data-state="@(showingReviewed ? "reviewed" : "open")"
                                                                 @onclick="() => SetReview(m.Name, keys, !showingReviewed)">@(showingReviewed ? "Undo review" : "Mark as reviewed")</button>
                                                             @if (ReferenceEquals(_copilotRow, row) && _copilotRowStatus is not null)
@@ -574,21 +577,56 @@ else
     private string? _copilotCardId;
     private string? _copilotGroupStatus;
     private bool _copilotGroupCopied;
+    private string? _copilotOpenUrl;
     private bool _sendingCopilot;
     private string? _pendingCopilotPrompt;
+
+    private AiAssistantProvider ActiveAiProvider
+    {
+        get
+        {
+            var prefId = App.Preferences?.Current.AiAssistant;
+            IReadOnlyList<DetectedAiAssistant>? detected = null;
+            if (string.IsNullOrWhiteSpace(prefId) || string.Equals(prefId, AiAssistants.AutoId, StringComparison.OrdinalIgnoreCase))
+            {
+                try { detected = App.Copilot?.DetectAvailable(); } catch { }
+            }
+            return AiAssistants.ResolveTarget(prefId, detected);
+        }
+    }
+
+    private string ActiveAiShortName => ActiveAiProvider.Id switch
+    {
+        AiAssistants.CopilotId => "Copilot",
+        AiAssistants.GeminiId => "Gemini",
+        AiAssistants.CopyOnlyId => "AI",
+        AiAssistants.CustomId => "AI",
+        _ => ActiveAiProvider.DisplayName,
+    };
+
+    private static void OnAiPreferenceChanged() { }
 
     private async Task SendGroupToCopilot(string prompt)
     {
         if (_sendingCopilot) return;
         _sendingCopilot = true;
         _copilotGroupCopied = false;
-        _copilotGroupStatus = "Opening Copilot…";
+        _copilotOpenUrl = null;
+        var target = ActiveAiProvider;
+        _copilotGroupStatus = target.Id == AiAssistants.CopyOnlyId ? "Copying prompt…" : $"Opening {ActiveAiShortName}…";
         try
         {
-            if (App.Copilot is { } handoff && await handoff.TrySendAsync(prompt))
+            var prefId = App.Preferences?.Current.AiAssistant;
+            var customUrl = App.Preferences?.Current.AiAssistantCustomUrl;
+            if (App.Copilot is { } handoff)
             {
-                _copilotGroupStatus = "Prompt sent to Copilot.";
-                return;
+                var outcome = await handoff.SendAsync(prompt, prefId, customUrl);
+                if (outcome.Handled)
+                {
+                    _copilotGroupStatus = outcome.StatusMessage ?? $"Prompt sent to {outcome.ProviderName}.";
+                    _copilotOpenUrl = outcome.LaunchUrl;
+                    return;
+                }
             }
             await CopyCopilotPrompt(prompt);
         }
@@ -759,11 +797,16 @@ else
 
     private async Task CopyCopilotPrompt(string prompt)
     {
+        var target = ActiveAiProvider;
+        var (url, _) = AiAssistants.BuildLaunchUrl(target.Id, prompt, App.Preferences?.Current.AiAssistantCustomUrl);
+        _copilotOpenUrl = url;
         try
         {
             await ClipboardJs.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
             _copilotGroupCopied = true;
-            _copilotGroupStatus = "Group summary copied. Review it before pasting into Copilot.";
+            _copilotGroupStatus = target.Id == AiAssistants.CopyOnlyId
+                ? "Group summary copied to clipboard."
+                : $"Group summary copied. Review it before pasting into {ActiveAiShortName}.";
         }
         catch (JSException)
         {

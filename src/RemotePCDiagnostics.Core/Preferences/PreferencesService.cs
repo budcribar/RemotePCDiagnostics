@@ -46,6 +46,12 @@ public sealed record UserPreferences
     /// <summary>Shop API key (<c>rpd_live_...</c>) used exclusively as a Bearer header when publishing hosted reports/certificates; never embedded in HTML.</summary>
     public string? ShopApiKey { get; init; }
 
+    /// <summary>Preferred AI assistant id ("auto", "copilot", "chatgpt", "claude", "gemini", "perplexity", "grok", "copy", "custom"). Null = auto-detect.</summary>
+    public string? AiAssistant { get; init; }
+
+    /// <summary>Custom AI assistant URL (optionally containing <c>{prompt}</c>) used when <see cref="AiAssistant"/> is <c>"custom"</c>.</summary>
+    public string? AiAssistantCustomUrl { get; init; }
+
     /// <summary>Most remembered fix choices; the oldest are dropped first (fix ids from long-gone apps shouldn't pile up).</summary>
     public const int MaxFixChoices = 500;
 }
