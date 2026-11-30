@@ -68,10 +68,11 @@ public class NewChecksTests
         };
 
         var rep = DeviceDriversModule.Build(problems, drivers);
-        Assert.Equal(DiagnosticStatus.Warning, rep.Status);
+        Assert.Equal(DiagnosticStatus.Error, rep.Status); // Code 43: Windows stopped the device, it doesn't work
 
         var probCard = rep.Cards.Single(c => c.Id == "problems");
-        Assert.Equal(AreaLevel.Warning, probCard.Level);
+        Assert.Equal(AreaLevel.Error, probCard.Level);
+        Assert.Equal(AreaLevel.Error, probCard.Rows[0].Level);
         Assert.Equal("1 device with a problem, 1 disabled", probCard.Headline);
         Assert.Contains("NVIDIA GeForce RTX 4070", probCard.Meta);
         Assert.Contains("Legacy Serial Port", probCard.Meta);
@@ -84,6 +85,23 @@ public class NewChecksTests
         Assert.Contains("1 unsigned driver", drvCard.Meta);
         Assert.Null(drvCard.Actions);
         Assert.Contains(drvCard.Rows, r => r.Level == AreaLevel.Warning && r.Values[0] == "Custom USB Filter");
+    }
+
+    [Theory]
+    [InlineData(14, AreaLevel.Warning)] // restart to finish
+    [InlineData(28, AreaLevel.Warning)] // no driver yet
+    [InlineData(45, AreaLevel.Warning)] // unplugged
+    [InlineData(47, AreaLevel.Warning)] // ready to remove
+    [InlineData(22, AreaLevel.Neutral)] // disabled on purpose
+    [InlineData(10, AreaLevel.Error)]   // can't start
+    [InlineData(43, AreaLevel.Error)]   // stopped
+    [InlineData(31, AreaLevel.Error)]
+    public void Device_problem_codes_grade_by_whether_the_device_works(int code, AreaLevel expected)
+    {
+        var device = new ProblemDevice("Device", "USB", @"USB\VID_1&PID_2\3", code, "Error");
+        Assert.Equal(expected, device.Level);
+        var card = DeviceDriversModule.Build([device], []).Cards.Single(c => c.Id == "problems");
+        Assert.Equal(expected, card.Level);
     }
 
     [Fact]

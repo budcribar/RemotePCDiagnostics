@@ -76,20 +76,24 @@ public class UsbPortsTests
     }
 
     [Fact]
-    public void Device_with_a_problem_code_is_a_warning_like_Device_Manager_with_its_restart()
+    public void Device_with_a_problem_code_grades_like_Device_Manager_with_its_restart()
     {
-        // A device Windows identified that then stopped (a fingerprint reader's Code 43) is a device or driver problem: Device Manager &
-        // drivers shows it as a warning, so this check doesn't fail the PC over the same device.
+        // Graded as Device Manager & drivers grades the same device: stopped (Code 43, a fingerprint reader) fails in both checks.
         var r = Build(Laptop(stickProblem: 43));
-        Assert.Equal(DiagnosticStatus.Warning, r.Status);
+        Assert.Equal(DiagnosticStatus.Error, r.Status);
         var card = Card(r, "devices");
         var row = card.Rows.Single(x => x.Key == Stick);
-        Assert.Equal(AreaLevel.Warning, row.Level);
+        Assert.Equal(AreaLevel.Error, row.Level);
         var fix = Assert.Single(row.Actions!);
         Assert.Equal((RemediationKind.RestartDevice, Stick), (fix.Kind, fix.Target));
         Assert.StartsWith("1 USB device with a problem", card.Headline);
         Assert.Equal("1 USB problem", r.Summary.Split(" · ")[0]);
         Assert.Equal(ModuleSlugs.DeviceDrivers, card.RunCheck?.CheckId);
+
+        // A restart to finish installing is a warning in both.
+        var restart = Build(Laptop(stickProblem: 14));
+        Assert.Equal(DiagnosticStatus.Warning, restart.Status);
+        Assert.StartsWith("1 USB device with a problem", Card(restart, "devices").Headline);
 
         var disabled = Build(Laptop(stickProblem: 22));
         Assert.Equal(DiagnosticStatus.Ok, disabled.Status); // turned off on purpose: shown, with Enable

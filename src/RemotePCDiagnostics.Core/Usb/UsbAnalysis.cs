@@ -146,8 +146,9 @@ public static class UsbAnalysis
 
     /// <summary>
     /// Windows couldn't read the device's descriptor, so it has no ID of its own ("Unknown USB Device (Device Descriptor Request Failed)",
-    /// VID 0000): the USB link to it failed, which is a port, cable or device fault. A device Windows identified that then stopped (Code 43
-    /// from its own driver, a missing driver) is a device or driver problem, graded like Device Manager & drivers grades it: a warning.
+    /// VID 0000): the USB link to it failed, which is a port, cable or device fault, so it fails whatever its code. A device Windows
+    /// identified is graded as Device Manager &amp; drivers grades it (<see cref="ProblemDevice.Level"/>): stopped or can't start fails,
+    /// a restart to finish or no driver yet is a warning.
     /// </summary>
     public static bool NotIdentified(UsbNode n) => n.Vid is "0000" || (n.Vid is null && n.Id.StartsWith(@"USB\VID_0000&", StringComparison.OrdinalIgnoreCase));
 
@@ -192,7 +193,8 @@ public static class UsbAnalysis
             var portFailure = d.Port is { } port && UsbPortStatus.IsFailure(port.Status) ? port.Status : null;
             var problem = n.ProblemCode != 0 ? new ProblemDevice(n.Name, "USB", n.Id, n.ProblemCode, "") : null;
             var level = problem is { IsDisabledOnly: true } ? AreaLevel.Neutral
-                : (problem is not null && NotIdentified(n)) || portFailure is UsbPortStatus.FailedEnumeration or UsbPortStatus.GeneralFailure ? AreaLevel.Error
+                : (problem is not null && (NotIdentified(n) || problem.Level == AreaLevel.Error))
+                  || portFailure is UsbPortStatus.FailedEnumeration or UsbPortStatus.GeneralFailure ? AreaLevel.Error
                 : problem is not null || portFailure is not null || d.Downgraded ? AreaLevel.Warning
                 : AreaLevel.Ok;
             if (problem is { IsDisabledOnly: true }) disabled++;
