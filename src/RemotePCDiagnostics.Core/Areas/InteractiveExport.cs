@@ -377,7 +377,7 @@ public static class InteractiveExport
             personOutcome = m.PersonEntered ? Person(r.Status) : null,
             message = T(r.Message),
             instructions = "Turn the volume up and keep the room quiet. Choose the speaker and microphone, then start the test: RPCD plays a "
-                + "tone and listens for it. The person confirms they heard the tone, then Pass audio, Pass with note or Fail audio.",
+                + "tone and listens for it. The person confirms they heard the tone, then Pass or Fail.",
             reportIf = ReportIf.SpeakerToMic,
         };
     }

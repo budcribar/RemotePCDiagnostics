@@ -777,18 +777,17 @@
                         }
                     }
 
-                    <label class="phys-qa-note">
-                        <span class="meta">@L("Interactive.SpeakerToMic.NoteLabel")</span>
+                    <div class="phys-qa-note">
                         <input data-testid="speakertomic-notes"
+                               aria-label="@L("Interactive.SpeakerToMic.NoteLabel")"
                                value="@_audioNotes"
                                @oninput="OnAudioNotesInput"
                                maxlength="240"
-                               placeholder="@L("Interactive.Audio.NotePlaceholder")" />
-                    </label>
+                               placeholder="@L("Interactive.SpeakerToMic.NoteLabel")" />
+                    </div>
 
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="speakertomic-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Ok)">@L("Interactive.Audio.Pass")</button>
-                        <button type="button" class="btn-small" data-testid="speakertomic-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Warning)">@L("Interactive.Actions.PassWithNote")</button>
                         <button type="button" class="btn-small" data-testid="speakertomic-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Error)">@L("Interactive.Audio.Fail")</button>
                         <button type="button" class="btn-small" data-testid="speakertomic-reset" @onclick="ResetAudio">@L("Common.Reset")</button>
                     </div>
@@ -877,18 +876,17 @@
                         }
                     }
 
-                    <label class="phys-qa-note">
-                        <span class="meta">@L("Interactive.MicToSpeaker.NoteLabel")</span>
+                    <div class="phys-qa-note">
                         <input data-testid="mictospeaker-notes"
+                               aria-label="@L("Interactive.MicToSpeaker.NoteLabel")"
                                value="@_audioNotes"
                                @oninput="OnAudioNotesInput"
                                maxlength="240"
-                               placeholder="@L("Interactive.Audio.NotePlaceholder")" />
-                    </label>
+                               placeholder="@L("Interactive.MicToSpeaker.NoteLabel")" />
+                    </div>
 
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="mictospeaker-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Ok)">@L("Interactive.Audio.Pass")</button>
-                        <button type="button" class="btn-small" data-testid="mictospeaker-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Warning)">@L("Interactive.Actions.PassWithNote")</button>
                         <button type="button" class="btn-small" data-testid="mictospeaker-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Error)">@L("Interactive.Audio.Fail")</button>
                         <button type="button" class="btn-small" data-testid="mictospeaker-reset" @onclick="ResetAudio">@L("Common.Reset")</button>
                     </div>
@@ -1016,13 +1014,12 @@
                                             OnCompleted="() => Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Sound)" />
                     }
 
-                    <label class="phys-qa-note">
-                        <span class="meta">@L("Interactive.SoundCheck.NoteLabel")</span>
-                        <input data-testid="soundcheck-notes" value="@_soundNotes" @oninput="e => _soundNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.Actions.OptionalNotePlaceholder")" />
-                    </label>
+                    <div class="phys-qa-note">
+                        <input data-testid="soundcheck-notes" aria-label="@L("Interactive.SoundCheck.NoteLabel")" value="@_soundNotes" @oninput="e => _soundNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.SoundCheck.NoteLabel")" />
+                    </div>
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small" data-testid="soundcheck-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Warning, _soundNotes)">@L("Interactive.Actions.PassWithNote")</button>
-                        <button type="button" class="btn-small" data-testid="soundcheck-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Error, _soundNotes)">@L("Interactive.Actions.FailWithNote")</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="soundcheck-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Ok, _soundNotes)">@L("Interactive.Audio.Pass")</button>
+                        <button type="button" class="btn-small" data-testid="soundcheck-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Error, _soundNotes)">@L("Interactive.Audio.Fail")</button>
                         <button type="button" class="btn-small" data-testid="soundcheck-reset" @onclick="ResetSoundCheck">@L("Common.Reset")</button>
                     </div>
                 </div>
@@ -1403,14 +1400,13 @@
                         <RemediationActions @ref="_audioDevicesFixUi" Actions="App.Remediation" ShowRecent="false" Origin="@ModuleSlugs.AudioDevices" OnStateChanged="StateHasChanged"
                                             OnCompleted="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)" />
                     }
-                    <label class="phys-qa-note">
-                        <span class="meta">@L("Interactive.AudioDevices.NoteLabel")</span>
-                        <input data-testid="audiodevices-notes" value="@_audioDevicesNotes" @oninput="e => _audioDevicesNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.Actions.OptionalNotePlaceholder")" />
-                    </label>
+                    <div class="phys-qa-note">
+                        <input data-testid="audiodevices-notes" aria-label="@L("Interactive.AudioDevices.NoteLabel")" value="@_audioDevicesNotes" @oninput="e => _audioDevicesNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.AudioDevices.NoteLabel")" />
+                    </div>
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small" data-testid="audiodevices-refresh" disabled="@(adBusyId is not null)" @onclick="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)">@L("Interactive.AudioDevices.CheckAgain")</button>
-                        <button type="button" class="btn-small" data-testid="audiodevices-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Warning, _audioDevicesNotes)">@L("Interactive.Actions.PassWithNote")</button>
-                        <button type="button" class="btn-small" data-testid="audiodevices-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, _audioDevicesNotes)">@L("Interactive.Actions.FailWithNote")</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="audiodevices-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Ok, _audioDevicesNotes)">@L("Interactive.Audio.Pass")</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, _audioDevicesNotes)">@L("Interactive.Audio.Fail")</button>
                         <button type="button" class="btn-small" data-testid="audiodevices-reset" disabled="@(adBusyId is not null)" @onclick="ResetAudioDevices">@L("Common.Reset")</button>
                     </div>
                 </div>
@@ -2631,14 +2627,15 @@
         var r = Store.Get(slug);
         notes ??= _audioNotes;
         var note = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
-        var msg = note ?? (status switch
+        var effective = status == DiagnosticStatus.Ok && note is not null ? DiagnosticStatus.Warning : status;
+        var msg = note ?? (effective switch
         {
             DiagnosticStatus.Ok => L("Interactive.Audio.OutcomeVerified"),
             DiagnosticStatus.Warning => L("Interactive.Audio.OutcomePassedWithNotes"),
             DiagnosticStatus.Error => L("Interactive.Audio.OutcomeFailed"),
             _ => CoreText.L("Status.NotRun")
         });
-        var entered = new DiagnosticResult(slug, status, msg, DateTimeOffset.Now, r.Payload);
+        var entered = new DiagnosticResult(slug, effective, msg, DateTimeOffset.Now, r.Payload);
         Store.Set(entered);
         _personResults[slug] = entered;
     }

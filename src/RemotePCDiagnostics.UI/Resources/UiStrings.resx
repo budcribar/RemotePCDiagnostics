@@ -1984,7 +1984,7 @@
     <value>Find the cause with Can't hear sound →</value>
   </data>
   <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
-    <value>Optional audio note (e.g. speakers clear, tone detected at high SNR)</value>
+    <value>Optional audio note (e.g. muffled speaker, low volume)</value>
   </data>
   <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
     <value>Mic to speaker live monitor</value>
@@ -2029,7 +2029,7 @@
     <value>I didn't hear it</value>
   </data>
   <data name="Interactive.MicToSpeaker.NoteLabel" xml:space="preserve">
-    <value>Optional monitor note (e.g. microphone clear, no latency or echo)</value>
+    <value>Optional mic note (e.g. static, echo)</value>
   </data>
   <data name="Interactive.MicToSpeaker.HeardPassed" xml:space="preserve">
     <value>Passed: the microphone picked up sound and it was heard through the speakers.</value>
@@ -2059,10 +2059,10 @@
     <value>Optional audio note…</value>
   </data>
   <data name="Interactive.Audio.Pass" xml:space="preserve">
-    <value>Pass audio</value>
+    <value>Pass</value>
   </data>
   <data name="Interactive.Audio.Fail" xml:space="preserve">
-    <value>Fail audio</value>
+    <value>Fail</value>
   </data>
   <data name="Interactive.Audio.OutcomeVerified" xml:space="preserve">
     <value>Audio verified by technician</value>
@@ -3850,7 +3850,7 @@
     <value>No reading yet</value>
   </data>
   <data name="Pane.SensorsNotesLabel" xml:space="preserve">
-    <value>Optional note (e.g. screen doesn't auto-rotate, brightness jumps)</value>
+    <value>Optional sensor note (e.g. doesn't auto-rotate, brightness jumps)</value>
   </data>
   <data name="Pane.SensorsPresenceDetected" xml:space="preserve">
     <value>Someone present</value>

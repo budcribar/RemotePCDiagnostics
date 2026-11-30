@@ -118,10 +118,9 @@
         <p class="meta" data-testid="devicesensors-other">@other</p>
     }
 
-    <label class="phys-qa-note">
-        <span class="meta">@L("Pane.SensorsNotesLabel")</span>
-        <input data-testid="devicesensors-notes" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="@L("Pane.OptionalNotePlaceholder")" />
-    </label>
+    <div class="phys-qa-note">
+        <input data-testid="devicesensors-notes" aria-label="@L("Pane.SensorsNotesLabel")" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="@L("Pane.SensorsNotesLabel")" />
+    </div>
 
     <div class="phys-qa-actions">
         <button type="button" class="btn-small" data-testid="devicesensors-reset" disabled="@running" @onclick="Service.Reset">@L("Common.Reset")</button>
