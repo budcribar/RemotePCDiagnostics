@@ -76,19 +76,44 @@ public class UsbPortsTests
     }
 
     [Fact]
-    public void Device_with_a_problem_code_fails_with_Device_Managers_restart()
+    public void Device_with_a_problem_code_grades_like_Device_Manager_with_its_restart()
     {
+        // Graded as Device Manager & drivers grades the same device: stopped (Code 43, a fingerprint reader) fails in both checks.
         var r = Build(Laptop(stickProblem: 43));
         Assert.Equal(DiagnosticStatus.Error, r.Status);
-        var row = Card(r, "devices").Rows.Single(x => x.Key == Stick);
+        var card = Card(r, "devices");
+        var row = card.Rows.Single(x => x.Key == Stick);
         Assert.Equal(AreaLevel.Error, row.Level);
         var fix = Assert.Single(row.Actions!);
         Assert.Equal((RemediationKind.RestartDevice, Stick), (fix.Kind, fix.Target));
-        Assert.StartsWith("1 USB device with a problem", Card(r, "devices").Headline);
+        Assert.StartsWith("1 USB device with a problem", card.Headline);
+        Assert.Equal("1 USB problem", r.Summary.Split(" · ")[0]);
+        Assert.Equal(ModuleSlugs.DeviceDrivers, card.RunCheck?.CheckId);
+
+        // A restart to finish installing is a warning in both.
+        var restart = Build(Laptop(stickProblem: 14));
+        Assert.Equal(DiagnosticStatus.Warning, restart.Status);
+        Assert.StartsWith("1 USB device with a problem", Card(restart, "devices").Headline);
 
         var disabled = Build(Laptop(stickProblem: 22));
         Assert.Equal(DiagnosticStatus.Ok, disabled.Status); // turned off on purpose: shown, with Enable
         Assert.Equal(RemediationKind.EnableDevice, Card(disabled, "devices").Rows.Single(x => x.Key == Stick).Actions![0].Kind);
+        Assert.Null(Card(disabled, "devices").RunCheck);
+    }
+
+    [Fact]
+    public void Device_windows_could_not_identify_fails()
+    {
+        // "Unknown USB Device (Device Descriptor Request Failed)": the link to the device failed, a port, cable or device fault.
+        const string unknown = @"USB\VID_0000&PID_0002\5&1A2B3C&0&5";
+        var tree = Laptop();
+        tree = tree with { Nodes = [.. tree.Nodes.Where(n => n.Id != Stick),
+            new(unknown, Root, UsbNodeKind.Device, "Unknown USB Device (Device Descriptor Request Failed)", "USB", "0000", "0002", 43, Port: 5)] };
+        var r = Build(tree);
+        Assert.Equal(DiagnosticStatus.Error, r.Status);
+        Assert.Equal(AreaLevel.Error, Card(r, "devices").Rows.Single(x => x.Key == unknown).Level);
+        Assert.True(UsbAnalysis.NotIdentified(new(unknown, Root, UsbNodeKind.Device, "x")));
+        Assert.False(UsbAnalysis.NotIdentified(new(Stick, Root, UsbNodeKind.Device, "x", Vid: "0781")));
     }
 
     [Fact]
@@ -200,6 +225,38 @@ public class UsbPortsTests
         Assert.Contains("port reset", events.Meta);
         Assert.Contains("Provider[@Name='Microsoft-Windows-USB-USBHUB3']", UsbAnalysis.EventQuery());
         Assert.Contains("timediff(@SystemTime) <= 604800000", UsbAnalysis.EventQuery());
+    }
+
+    [Fact]
+    public void Idle_power_notices_are_one_row_per_device_and_not_usb_errors()
+    {
+        // USBHUB3 196 on a Modern Standby PC: the card reader stayed busy so the hub couldn't turn it off. Dozens a day, all the same device.
+        var tree = Laptop();
+        tree = tree with { Nodes = [.. tree.Nodes, new(@"USB\VID_0BDA&PID_0315\201006010301", Root, UsbNodeKind.Device, "Realtek USB 3.0 Card Reader", "USB", "0BDA", "0315", Port: 6)] };
+        WinEvent Idle(string how, int minutes) =>
+            new(DateTimeOffset.UnixEpoch.AddMinutes(minutes), "System", "Microsoft-Windows-USB-USBHUB3", 196, 3,
+                $"USB device draining system power when system is idle. USB Device: VID: 0xBDA PID: 0x315 REV: 0x217 Removal action failed: {how}", [], new Dictionary<string, string>());
+        List<WinEvent> events = [.. Enumerable.Range(0, 53).Select(i => Idle(i % 2 == 0 ? "SkippedAsPersistentIoObserved" : "SkippedAsRecentIoObservered", i))];
+
+        var r = Build(tree, events);
+        var card = Card(r, "events");
+        Assert.Equal(AreaLevel.Ok, card.Level);
+        Assert.Equal(0, card.EventCount);
+        Assert.StartsWith("No USB errors", card.Headline);
+        Assert.Contains("Realtek USB 3.0 Card Reader kept drawing power while the PC was idle (53 times)", card.Meta);
+        var row = Assert.Single(card.Rows);
+        Assert.Equal(AreaLevel.Neutral, row.Level);
+        Assert.Contains("53 times", row.Values[3]);
+        Assert.DoesNotContain("USB error", r.Summary);
+        Assert.Equal(DiagnosticStatus.Ok, r.Status);
+
+        // A real hub error alongside them still counts, alone.
+        var mixed = Card(Build(tree, [.. events, Event("Microsoft-Windows-USB-USBHUB3", "The port was reset.")]), "events");
+        Assert.Equal((AreaLevel.Warning, 1, 2), (mixed.Level, mixed.EventCount, mixed.Rows.Count));
+
+        // Unplugged device: named by its IDs.
+        Assert.Contains("USB device 0BDA:0315", Card(Build(Laptop(), events), "events").Meta);
+        Assert.Equal(("0BDA", "0315"), UsbAnalysis.NoticeDevice(events[0]));
     }
 
     [Fact]

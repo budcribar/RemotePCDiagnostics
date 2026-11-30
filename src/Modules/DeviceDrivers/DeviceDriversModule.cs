@@ -75,7 +75,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
             var ordered = problems.OrderBy(p => p.IsDisabledOnly).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var faulting = ordered.Where(p => !p.IsDisabledOnly).ToList();
             var disabled = ordered.Where(p => p.IsDisabledOnly).ToList();
-            var level = faulting.Count > 0 ? AreaLevel.Warning
+            var level = faulting.Count > 0 ? faulting.Max(p => p.Level)
                 : disabled.Count > 0 ? AreaLevel.Neutral
                 : AreaLevel.Ok;
             var headline = ordered.Count == 0 ? "All devices working"
@@ -85,7 +85,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
 
             var rows = ordered
                 .Select(p => new AreaRow(
-                    p.IsDisabledOnly ? AreaLevel.Neutral : AreaLevel.Warning,
+                    p.Level,
                     [p.Name, p.Class.Length > 0 ? p.Class : "Other", p.FriendlyError],
                     Actions: p.DeviceId.Length > 0
                         ? [new AreaAction(p.IsDisabledOnly ? RemediationKind.EnableDevice : RemediationKind.RestartDevice,

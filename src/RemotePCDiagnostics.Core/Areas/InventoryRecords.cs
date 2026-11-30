@@ -25,6 +25,15 @@ public sealed record ProblemDevice(string Name, string Class, string DeviceId, i
 
     public bool IsDisabledOnly => ErrorCode == 22;
 
+    /// <summary>
+    /// Codes that don't mean the device is broken: a restart to finish (14), no driver installed yet (28), unplugged (45) or ready to
+    /// remove (47). Every other code but Disabled (22) means Windows stopped the device or couldn't start it, so it doesn't work.
+    /// </summary>
+    public bool IsMinor => ErrorCode is 14 or 28 or 45 or 47;
+
+    /// <summary>How Device Manager &amp; drivers and the other checks grade it: a device that doesn't work is an error, disabled is neutral.</summary>
+    public AreaLevel Level => IsDisabledOnly ? AreaLevel.Neutral : IsMinor ? AreaLevel.Warning : AreaLevel.Error;
+
     public string FriendlyError => ErrorCode switch
     {
         1 => "Not configured correctly (Code 1)",
