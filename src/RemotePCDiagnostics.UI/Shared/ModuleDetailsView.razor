@@ -27,12 +27,11 @@
     @if (um is { Source.Bundled: false })
     {
         @* Drawn by the app, outside anything the module controls. *@
-        <div class="notice" data-testid="unsigned-module-banner"><strong>Unsigned module.</strong> Runs in user mode in a separate process: it can't
-            change this PC and has no one-click fixes.</div>
+        <div class="notice" data-testid="unsigned-module-banner"><strong>@L("Panel.ModuleDetails.UnsignedTitle")</strong> @L("Panel.ModuleDetails.UnsignedBody")</div>
     }
     @if (layout.Notice is { } notice)
     {
-        <div class="notice" data-testid="module-ui-unavailable">This module's own page isn't shown here: @notice</div>
+        <div class="notice" data-testid="module-ui-unavailable">@L("Panel.ModuleDetails.UiUnavailable", notice)</div>
     }
     @if (layout.OwnUi == ModuleOwnUi.Frame && um is not null)
     {

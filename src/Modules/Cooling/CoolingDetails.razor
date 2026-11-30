@@ -1,28 +1,28 @@
 @using System.Globalization
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Cooling
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Plugins
 @using RemotePCDiagnostics.Core.Session
+@using RemotePCDiagnostics.UI.Localization
 @inject IServiceProvider Services
 @* Above the generic report: the next run's choices, then the temperature-and-load chart (live while it runs, else the last run's).
    After a run the chart draws the "samples" card's rows, so Admin's report data carries the same numbers this draws. *@
 <div class="cooling" data-testid="cooling-options" data-mode="@(Module?.Mode == CoolingTestMode.Full ? "full" : "quick")" data-switch-modes="@(!NoAgent && Module?.SwitchModes != false ? "true" : "false")">
     <div class="toolbar">
-        <label class="meta">Watch low load for
+        <label class="meta">@L("Mod1.Cooling.WatchLowLoadFor")
             <select data-testid="cooling-mode" disabled="@Running" @onchange="SetMode">
-                <option value="quick" selected="@(Module?.Mode != CoolingTestMode.Full)">2 minutes (Quick, about 4 minutes in all)</option>
-                <option value="full" selected="@(Module?.Mode == CoolingTestMode.Full)">5 minutes (Full, about 7 minutes in all)</option>
+                <option value="quick" selected="@(Module?.Mode != CoolingTestMode.Full)">@L("Mod1.Cooling.ModeQuick")</option>
+                <option value="full" selected="@(Module?.Mode == CoolingTestMode.Full)">@L("Mod1.Cooling.ModeFull")</option>
             </select>
         </label>
         @if (!NoAgent)
         {
             <label class="meta"><input type="checkbox" data-testid="cooling-switch-modes" disabled="@Running" checked="@(Module?.SwitchModes != false)" @onchange="SetSwitch" />
-                Switch thermal modes (and HP Omen fans to max), then put them back (Agent)</label>
+                @L("Mod1.Cooling.SwitchThermalModes")</label>
         }
     </div>
-    <p class="meta">Watches the CPU's temperature and load, then runs 90 seconds of full CPU load and checks that the fans speed up and the
-        temperature levels off, then lets it cool for 30 seconds. On HP Omen and Victus laptops it then runs the fans at max for 20 seconds. It fails when the CPU stays within 10 °C of its Tj max for a minute while
-        under 30 % busy, or when the fans don't speed up while it heats. The load stops early near Tj max. Close other apps first.</p>
+    <p class="meta">@L("Mod1.Cooling.Description")</p>
     @if (Points.Count > 1)
     {
         const double W = 600, H = 150, Pad = 4;
@@ -50,14 +50,16 @@
             }
             <polyline points="@Line(p => p.CpuC, top)" fill="none" style="stroke:var(--chart-lost)" stroke-width="1.8" />
         </svg>
-        <div class="meta"><span style="color:var(--chart-lost)">■</span> CPU °C (0 to @top.ToString("0", CultureInfo.InvariantCulture)) · <span style="color:var(--chart-router)">■</span> CPU load % ·
-            @if (hasFan) { <span><span style="color:var(--chart-label)">┅</span> fastest fan (0 to @fanTop.ToString("N0", CultureInfo.InvariantCulture) RPM) · </span> } else { <span>no fan readings · </span> }shaded: full load</div>
+        <div class="meta"><span style="color:var(--chart-lost)">■</span> @L("Mod1.Cooling.LegendCpuTemp", top.ToString("0", CultureInfo.InvariantCulture)) · <span style="color:var(--chart-router)">■</span> @L("Mod1.Cooling.LegendCpuLoad") ·
+            @if (hasFan) { <span><span style="color:var(--chart-label)">┅</span> @L("Mod1.Cooling.LegendFastestFan", fanTop.ToString("N0", CultureInfo.InvariantCulture)) · </span> } else { <span>@L("Mod1.Cooling.LegendNoFan") · </span> }@L("Mod1.Cooling.LegendShadedFullLoad")</div>
     }
 </div>
 
 @code {
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
+
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
 
     private CoolingTestModule? Module => DiagnosticModule as CoolingTestModule;
     private bool Running => LastResult is { Status: DiagnosticStatus.Running };
@@ -92,7 +94,10 @@
     private static string Describe(IReadOnlyList<CoolingSample> pts)
     {
         var temps = pts.Where(p => p.CpuC is not null).Select(p => p.CpuC!.Value).ToList();
-        return temps.Count == 0 ? "Temperature and load over time: no CPU temperature" :
-            $"Temperature and load over time: CPU from {temps[0]:0}°C, hottest {temps.Max():0}°C, now {temps[^1]:0}°C";
+        return temps.Count == 0 ? L("Mod1.Cooling.ChartAriaNoTemp") :
+            L("Mod1.Cooling.ChartAriaTemp",
+                temps[0].ToString("0", SupportedLanguages.ActiveCulture),
+                temps.Max().ToString("0", SupportedLanguages.ActiveCulture),
+                temps[^1].ToString("0", SupportedLanguages.ActiveCulture));
     }
 }

@@ -1,18 +1,20 @@
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Sensors
+@using RemotePCDiagnostics.UI.Localization
 @inherits ModuleDetailsBase
 @implements IAsyncDisposable
 @{
     var r = Shown();
     var report = r.Payload as SensorReport;
 }
-<CheckToolbar IconName="temp" Title="@("Temperatures & fans")" TitleTestId="lhm-title" />
+<CheckToolbar IconName="temp" Title="@L("Mod1.Sensors.Title")" TitleTestId="lhm-title" />
 <CheckStatusLine TestId="lhm-status" Status="r.Status" Message="@r.Message" Busy="@(r.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running && report is null)"
-                 RunningText="Checking temperatures and fan speeds…" ActionTestId="lhm-requery" ActionText="Check again"
+                 RunningText="@L("Mod1.Sensors.Checking")" ActionTestId="lhm-requery" ActionText="@L("Mod1.Sensors.CheckAgain")"
                  ShowAction="@(report is not null)" ActionDisabled="_busy" OnAction="Refresh" />
 
 @if (report is null && r.Status != DiagnosticStatus.Running)
 {
-    <p class="meta">Checking temperatures and fan speeds… (updates every 5 seconds)</p>
+    <p class="meta">@L("Mod1.Sensors.CheckingUpdatesEvery5s")</p>
 }
 @if (report?.Snapshot.Note is { } note)
 {
@@ -25,13 +27,13 @@
     var last = Store.Get(cooling.Name);
     var coolingBusy = last.Status == DiagnosticStatus.Running;
     <div class="notice" data-testid="lhm-cooling" data-status="@last.Status.ToString().ToLowerInvariant()">
-        <strong>Cooling test</strong>:
-        @if (last.Status is DiagnosticStatus.NotRun) { <span>checks that the PC isn't hot at low load and that the fans speed up under a full CPU load (about 4 minutes).</span> }
+        <strong>@L("Mod1.Sensors.CoolingTest")</strong>:
+        @if (last.Status is DiagnosticStatus.NotRun) { <span>@L("Mod1.Sensors.CoolingTestSummary")</span> }
         else { <span class="@DotClass(last.Status)"></span> <span data-testid="lhm-cooling-verdict">@last.Message</span> }
         @* A link, not NavigationManager: this page injects nothing (resultOnlyUi). The click starts the test and the link opens the
            Stress tests page, where on-demand tests (Cooling too) show their progress, choices and chart. *@
         <a class="btn-small status-action" href="@ChecksScreenState.StressRoute" data-testid="lhm-cooling-run" data-action="run-check" data-check-id="@cooling.Name"
-           aria-disabled="@(coolingBusy ? "true" : "false")" @onclick="() => RunCooling(cooling)">@(coolingBusy ? "Running…" : last.Status is DiagnosticStatus.NotRun ? "Test the cooling" : "Test again")</a>
+           aria-disabled="@(coolingBusy ? "true" : "false")" @onclick="() => RunCooling(cooling)">@(coolingBusy ? CoreText.L("Status.Running") : last.Status is DiagnosticStatus.NotRun ? L("Mod1.Sensors.TestCooling") : L("Mod1.Sensors.TestAgain"))</a>
     </div>
 }
 
@@ -44,30 +46,30 @@
             <SummaryCard @key="g.Id" Id="@g.Id" Title="@g.Title" Expanded="@isExpanded" OnOpen="Toggle" Dot="@SensorDot(g.Level)"
                          TestId="@($"lhm-card-{g.Id}")" DetailsTestId="@($"lhm-drawer-{g.Id}")" data-sensor-group="@g.Id">
                 <ChildContent>
-                    @if (g.Readings.Count == 0) { <div class="headline">No sensors</div> }
+                    @if (g.Readings.Count == 0) { <div class="headline">@L("Mod1.Sensors.NoSensors")</div> }
                     else if (g.Id == "fans")
                     {
                         var rpm = g.Readings.Where(x => x.Reading.Value is > 0).ToList();
-                        <div class="headline" data-field="spinning-fan-count" data-unit="count" data-value="@rpm.Count">@rpm.Count of @g.Readings.Count spinning</div>
+                        <div class="headline" data-field="spinning-fan-count" data-unit="count" data-value="@rpm.Count">@L("Mod1.Sensors.FansSpinning", rpm.Count, g.Readings.Count)</div>
                         <span hidden data-field="reported-fan-count" data-unit="count" data-value="@g.Readings.Count"></span>
-                        <CardList Items="@rpm.Take(3).Select(x => $"{x.Reading.Value:0} RPM")" />
+                        <CardList Items="@rpm.Take(3).Select(x => L("Mod1.Sensors.RpmValue", x.Reading.Value?.ToString("0", SupportedLanguages.ActiveCulture) ?? "0"))" />
                     }
                     else
                     {
                         <div class="headline" data-field="hottest-temperature" data-unit="celsius"
-                             data-value="@g.Hottest?.ToString(System.Globalization.CultureInfo.InvariantCulture)">Hottest @(g.Hottest is { } h ? $"{h:0}°C" : "-")</div>
-                        @if (g.Readings.Any(x => x.Reading.IsApproximate)) { <div class="lhm-source-note" data-testid="lhm-approx">Estimate (from Windows)</div> }
-                        @if (g.Readings.Any(x => x.Reading.IsFromWindows)) { <div class="lhm-source-note" data-testid="lhm-from-windows">From Windows (GPU driver)</div> }
-                        <CardList Items="@([ $"{g.Readings.Count} {(g.Readings.Count == 1 ? "sensor" : "sensors")}", .. g.Readings.Select(x => x.Reading.HardwareName).Distinct().Take(2) ])" />
+                             data-value="@g.Hottest?.ToString(System.Globalization.CultureInfo.InvariantCulture)">@L("Mod1.Sensors.HottestReading", g.Hottest is { } h ? $"{h.ToString("0", SupportedLanguages.ActiveCulture)}°C" : "-")</div>
+                        @if (g.Readings.Any(x => x.Reading.IsApproximate)) { <div class="lhm-source-note" data-testid="lhm-approx">@L("Mod1.Sensors.SourceApprox")</div> }
+                        @if (g.Readings.Any(x => x.Reading.IsFromWindows)) { <div class="lhm-source-note" data-testid="lhm-from-windows">@L("Mod1.Sensors.SourceFromWindows")</div> }
+                        <CardList Items="@([ g.Readings.Count == 1 ? L("Mod1.Sensors.OneSensor") : L("Mod1.Sensors.ManySensors", g.Readings.Count), .. g.Readings.Select(x => x.Reading.HardwareName).Distinct().Take(2) ])" />
                     }
                 </ChildContent>
                 <Details>
-                    @if (g.Readings.Count == 0) { <p class="meta" data-testid="detail-empty">Nothing to show here.</p> }
+                    @if (g.Readings.Count == 0) { <p class="meta" data-testid="detail-empty">@L("Mod1.Sensors.DetailEmpty")</p> }
                     else
                     {
                         <div class="card-details-scroll">
                             <table class="detail grid sticky-head">
-                                <tr><th>Device</th><th>Reading</th><th>Value</th><th>Min</th><th>Max</th><th>Warning / critical</th></tr>
+                                <tr><th>@L("Mod1.Sensors.ColDevice")</th><th>@L("Mod1.Sensors.ColReading")</th><th>@L("Mod1.Sensors.ColValue")</th><th>@L("Mod1.Sensors.ColMin")</th><th>@L("Mod1.Sensors.ColMax")</th><th>@L("Mod1.Sensors.ColWarningCritical")</th></tr>
                                 @foreach (var e in g.Readings)
                                 {
                                     <tr @key="(e.Reading.HardwareName, e.Reading.SensorName)">
@@ -78,7 +80,7 @@
                                             data-value="@e.Reading.Value?.ToString(System.Globalization.CultureInfo.InvariantCulture)">@Fmt(e.Reading.Value, e.Reading.Unit)</td>
                                         <td>@Fmt(e.Reading.Min, e.Reading.Unit)</td>
                                         <td>@Fmt(e.Reading.Max, e.Reading.Unit)</td>
-                                        <td title="@e.Threshold?.Basis">@(e.Reading.IsLimit ? "Reported by the drive" : e.Threshold is { } t ? $"{t.Warning:0} / {t.Critical:0} °C" : "No limit set")</td>
+                                        <td title="@e.Threshold?.Basis">@(e.Reading.IsLimit ? L("Mod1.Sensors.LimitReportedByDrive") : e.Threshold is { } t ? L("Mod1.Sensors.LimitRangeC", t.Warning.ToString("0", SupportedLanguages.ActiveCulture), t.Critical.ToString("0", SupportedLanguages.ActiveCulture)) : L("Mod1.Sensors.NoLimitSet"))</td>
                                     </tr>
                                 }
                             </table>
@@ -108,6 +110,8 @@
 }
 
 @code {
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
     private readonly HashSet<string> _expandedCards = new(StringComparer.OrdinalIgnoreCase);
     private void Toggle(string id)
     {
@@ -215,5 +219,5 @@
     };
     private static string LevelClass(SensorLevel l) => "dot dot-" + SensorDot(l);
     // Sensors report whole degrees and whole RPM; a decimal would claim precision they do not have.
-    private static string Fmt(double? v, string unit) => v is null ? "—" : unit == "RPM" ? $"{v:N0} RPM" : $"{v:0} {unit}";
+    private static string Fmt(double? v, string unit) => v is null ? "—" : unit == "RPM" ? L("Mod1.Sensors.RpmValue", v.Value.ToString("N0", SupportedLanguages.ActiveCulture)) : $"{v.Value.ToString("0", SupportedLanguages.ActiveCulture)} {unit}";
 }

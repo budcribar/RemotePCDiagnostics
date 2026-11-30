@@ -4,21 +4,21 @@
    from the card's Run button like any on-demand scan. Browser agents read the same state from selftest-data. *@
 <div class="card selftest-options" data-testid="selftest-options" data-mode="@ModeArg(Module.Mode)">
     <fieldset class="selftest-mode" disabled="@Disabled">
-        <legend>Which test</legend>
+        <legend>@L("Panel.WhichTest")</legend>
         <label>
             <input type="radio" name="selftest-mode" data-testid="selftest-mode-short" checked="@(Module.Mode == SelfTestKind.Short)"
                    @onchange="() => SetMode(SelfTestKind.Short)" />
-            Short <span class="meta">(about @ShortEstimate)</span>
+            @L("Panel.DriveSelfTest.Short") <span class="meta">@L("Panel.DriveSelfTest.ShortMeta", ShortEstimate)</span>
         </label>
         <label>
             <input type="radio" name="selftest-mode" data-testid="selftest-mode-extended" checked="@(Module.Mode == SelfTestKind.Extended)"
                    @onchange="() => SetMode(SelfTestKind.Extended)" />
-            Extended <span class="meta">(@ExtendedEstimate; reads the whole drive)</span>
+            @L("Panel.DriveSelfTest.Extended") <span class="meta">@L("Panel.DriveSelfTest.ExtendedMeta", ExtendedEstimate)</span>
         </label>
     </fieldset>
     @if (_loading && _drives is null)
     {
-        <p class="meta" role="status" data-testid="selftest-loading">Reading the drives…</p>
+        <p class="meta" role="status" data-testid="selftest-loading">@L("Panel.DriveSelfTest.Loading")</p>
     }
     else if (Module.LastPreviewError is { } why && (_drives is null || _drives.Count == 0))
     {
@@ -27,30 +27,30 @@
     else if (_drives is { Count: > 0 } drives)
     {
         <table class="selftest-drives" data-testid="selftest-drives">
-            <thead><tr><th>Test</th><th>Drive</th><th>Bus</th><th>Estimated time</th><th>Last self-test</th></tr></thead>
+            <thead><tr><th>@L("Panel.DriveSelfTest.ColTest")</th><th>@L("Panel.DriveSelfTest.ColDrive")</th><th>@L("Panel.DriveSelfTest.ColBus")</th><th>@L("Panel.DriveSelfTest.ColEstimatedTime")</th><th>@L("Panel.DriveSelfTest.ColLastSelfTest")</th></tr></thead>
             <tbody>
                 @foreach (var d in drives)
                 {
                     var drive = d;
                     <tr data-testid="selftest-drive" data-disk="@drive.Disk" data-supported="@(drive.Supported ? "true" : "false")">
                         <td>
-                            <input type="checkbox" data-testid="selftest-disk-@drive.Disk" aria-label="@($"Test {drive.Label}")"
+                            <input type="checkbox" data-testid="selftest-disk-@drive.Disk" aria-label="@L("Panel.DriveSelfTest.TestDriveAria", drive.Label)"
                                    checked="@(drive.Supported && IsChosen(drive.Disk))" disabled="@(Disabled || !drive.Supported)"
                                    @onchange="e => Choose(drive.Disk, e.Value is true)" />
                         </td>
                         <td>@drive.Label</td>
                         <td>@drive.Bus</td>
                         <td>
-                            @if (!drive.Supported) { <span>Not supported: @drive.Unsupported</span> }
-                            else if (drive.IsRunning) { <span>A self-test is running (@(drive.PercentDone ?? 0)% done); Run follows it</span> }
-                            else { <span>@(drive.MinutesFor(Module.Mode) is { } m ? "about " + DriveSelfTestModule.FormatMinutes(m) : "not reported")</span> }
+                            @if (!drive.Supported) { <span>@L("Panel.DriveSelfTest.NotSupported", drive.Unsupported ?? "")</span> }
+                            else if (drive.IsRunning) { <span>@L("Panel.DriveSelfTest.RunningFollows", drive.PercentDone ?? 0)</span> }
+                            else { <span>@(drive.MinutesFor(Module.Mode) is { } m ? L("Panel.DriveSelfTest.AboutDuration", DriveSelfTestModule.FormatMinutes(m)) : L("Panel.NotReported"))</span> }
                         </td>
-                        <td>@(drive.Log.FirstOrDefault() is { } last ? $"{last.TestName}: {SelfTestDecoder.Describe(last.Outcome)}" : "None in the drive's log")</td>
+                        <td>@(drive.Log.FirstOrDefault() is { } last ? $"{last.TestName}: {SelfTestDecoder.Describe(last.Outcome)}" : L("Panel.DriveSelfTest.NoneInLog"))</td>
                     </tr>
                 }
             </tbody>
         </table>
-        <p class="meta">Keep the PC on while it runs; the app keeps it awake and restores the power plan after.</p>
+        <p class="meta">@L("Panel.DriveSelfTest.KeepAwakeNote")</p>
     }
     <AgentData TestId="selftest-data" CheckId="@Module.Name" Json="@DataJson()" />
 </div>
@@ -89,8 +89,8 @@
         Module.Disks = chosen.Count == _drives.Count(d => d.Supported) ? null : chosen;
     }
 
-    private string ShortEstimate => Estimate(SelfTestKind.Short) ?? "2 min";
-    private string ExtendedEstimate => Estimate(SelfTestKind.Extended) is { } e ? "about " + e : "the drive's own time, often an hour or more";
+    private string ShortEstimate => Estimate(SelfTestKind.Short) ?? L("Panel.DriveSelfTest.DefaultShortEstimate");
+    private string ExtendedEstimate => Estimate(SelfTestKind.Extended) is { } e ? L("Panel.DriveSelfTest.AboutDuration", e) : L("Panel.DriveSelfTest.DefaultExtendedEstimate");
 
     private string? Estimate(SelfTestKind kind)
     {

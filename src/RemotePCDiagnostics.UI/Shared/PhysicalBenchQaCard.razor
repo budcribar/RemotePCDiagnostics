@@ -2,6 +2,7 @@
 @using RemotePCDiagnostics.Core.Workflow
 @using RemotePCDiagnostics.Core.Input
 @using RemotePCDiagnostics.Core.Display
+@using RemotePCDiagnostics.Core.Localization
 @implements IDisposable
 @inject AppServices App
 @inject IJSRuntime JS
@@ -17,7 +18,7 @@
         {
             <div class="phys-qa-pane" data-testid="interactive-keyboard-pane">
             <InteractiveTestHeader IconName="keyboard"
-                                   Title="Keyboard matrix & rollover (NKRO)"
+                                   Title="@L("Pane.KeyboardTitle")"
                                    StatusText="@kbLabel"
                                    StatusChip="@kbChip"
                                    StatusTestId="keyboard-status-chip"
@@ -26,15 +27,15 @@
                                    StartTestId="keyboard-capture-toggle"
                                    StartDisabled="@Blocked"
                                    StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
-                                   StartLabel="Start"
+                                   StartLabel="@L("Common.Start")"
                                    OnStart="StartKeyCaptureAsync"
                                    StopTestId="keyboard-capture-toggle"
                                    StopDisabled="@Blocked"
-                                   StopLabel="Stop"
+                                   StopLabel="@L("Common.Stop")"
                                    OnStop="StopKeyCapture" />
 
             <label class="kb-layout-picker">
-                Keyboard layout
+                @L("Pane.KeyboardLayout")
                 <select data-testid="keyboard-layout" @bind="_layoutId" @bind:after="OnLayoutChosen">
                     @foreach (var candidate in LayoutCandidates)
                     {
@@ -46,7 +47,7 @@
             <div class="kb-zone @(_capturingKeys ? "kb-zone-active" : "")"
                  tabindex="0"
                  role="application"
-                 aria-label="Keyboard rollover and key matrix capture zone"
+                 aria-label="@L("Pane.KeyboardCaptureZoneAria")"
                  data-testid="keyboard-test-zone"
                  @ref="_keyZoneRef"
                  @onclick="ActivateKeyZone"
@@ -57,11 +58,11 @@
                 <div class="meta kb-zone-hint">
                     @if (_capturingKeys)
                     {
-                        <span><strong>Active capture:</strong> sweep across every row &amp; hold a multi-key chord (Tab, Space &amp; F-keys are captured safely). Click outside to release focus.</span>
+                        <span><strong>@L("Pane.KeyboardActiveCaptureLabel")</strong> @L("Pane.KeyboardActiveCaptureHint")</span>
                     }
                     else
                     {
-                        <span>Click here or press <strong>Start</strong> to test laptop keys and simultaneous rollover without scrolling the page.</span>
+                        <span>@L("Pane.KeyboardIdleHint", L("Common.Start"))</span>
                     }
                 </div>
 
@@ -81,38 +82,38 @@
                 </svg>
 
                 <div class="kb-stats meta">
-                    <span><strong data-testid="keyboard-unique-count">@snap.UniqueKeysPressed</strong> unique keys pressed</span>
+                    <span><strong data-testid="keyboard-unique-count">@snap.UniqueKeysPressed</strong> @L("Pane.KeyboardUniqueKeysSuffix")</span>
                     <span> · </span>
-                    <span><strong data-testid="keyboard-rollover-count">@snap.PeakKeyRollover</strong>-key peak rollover</span>
+                    <span><strong data-testid="keyboard-rollover-count">@snap.PeakKeyRollover</strong>@L("Pane.KeyboardPeakRolloverSuffix")</span>
                     @if (_heldKeys.Count > 0)
                     {
-                        <span> · <strong>@_heldKeys.Count</strong> held now</span>
+                        <span> · <strong>@_heldKeys.Count</strong> @L("Pane.KeyboardHeldNowSuffix")</span>
                     }
                     @if (!string.IsNullOrEmpty(_lastKeyDisplay))
                     {
-                        <span> · Last: <code>@_lastKeyDisplay</code></span>
+                        <span> · @L("Pane.KeyboardLastKeyLabel") <code>@_lastKeyDisplay</code></span>
                     }
                     @if (snap.IgnoredKeys > 0)
                     {
-                        <span> · <strong data-testid="keyboard-ignored-count">@snap.IgnoredKeys</strong> not counted (not typed on this PC's keyboard)</span>
+                        <span> · <strong data-testid="keyboard-ignored-count">@snap.IgnoredKeys</strong> @L("Pane.KeyboardIgnoredKeysSuffix")</span>
                     }
                 </div>
             </div>
 
             <label class="phys-qa-note">
-                <span class="meta">Optional keyboard note (e.g. sticky right-arrow cap, US ANSI layout)</span>
+                <span class="meta">@L("Pane.KeyboardNotesLabel")</span>
                 <input data-testid="keyboard-notes"
                        value="@_keyboardNotes"
                        @oninput="OnKeyboardNotesInput"
                        maxlength="240"
-                       placeholder="Optional keyboard note…" />
+                       placeholder="@L("Pane.KeyboardNotesPlaceholder")" />
             </label>
 
             <div class="phys-qa-actions">
-                <button type="button" class="btn-small btn-primary" data-testid="keyboard-pass" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">Pass keyboard</button>
-                <button type="button" class="btn-small" data-testid="keyboard-note-btn" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.PassedWithNote)">Pass with note</button>
-                <button type="button" class="btn-small" data-testid="keyboard-fail" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">Fail keyboard</button>
-                <button type="button" class="btn-small" data-testid="keyboard-reset" @onclick="ResetKeyboard">Reset</button>
+                <button type="button" class="btn-small btn-primary" data-testid="keyboard-pass" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.KeyboardPass")</button>
+                <button type="button" class="btn-small" data-testid="keyboard-note-btn" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.PassedWithNote)">@L("Pane.KeyboardPassWithNote")</button>
+                <button type="button" class="btn-small" data-testid="keyboard-fail" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.KeyboardFail")</button>
+                <button type="button" class="btn-small" data-testid="keyboard-reset" @onclick="ResetKeyboard">@L("Common.Reset")</button>
             </div>
         </div>
     }
@@ -123,8 +124,8 @@
              @ontouchstart="OnTouchEvent"
              @ontouchmove="OnTouchEvent">
             <InteractiveTestHeader IconName="eye"
-                                   Title="Display dead-pixel & touch check"
-                                   Description="Inspect pure black, white, RGB subpixels, and 50% gray uniformity full-screen for stuck/dead pixels, pressure spots, or backlight bleed, then type the three numbers drawn only in red, only in green and only in blue: a number that can't be seen fails that color channel. The test runs on every connected screen in turn. Touchscreens record multi-finger contact count automatically."
+                                   Title="@L("Pane.DisplayTitle")"
+                                   Description="@L("Pane.DisplayDescription")"
                                    StatusText="@dispLabel"
                                    StatusChip="@dispChip"
                                    StatusTestId="display-status-chip"
@@ -142,14 +143,14 @@
                     var seen = _inspectedPatterns.Contains(i) || i < snap.SolidColorsInspected;
                     <span class="display-swatch @(seen ? "display-swatch-seen" : "")"
                           style="background:@p.Hex"
-                          title="@p.Name (@p.Hex)"></span>
+                          title="@($"{L(p.NameKey)} ({p.Hex})")"></span>
                 }
             </div>
 
             <div class="kb-stats meta" style="margin: var(--space-4) 0">
-                <span><strong data-testid="display-colors-count">@snap.SolidColorsInspected</strong> / @Patterns.Length test patterns inspected</span>
+                <span><strong data-testid="display-colors-count">@snap.SolidColorsInspected</strong> / @Patterns.Length @L("Pane.DisplayPatternsInspectedSuffix")</span>
                 <span> · </span>
-                <span><strong data-testid="display-touch-count">@snap.MaxTouchPoints</strong> max touch points</span>
+                <span><strong data-testid="display-touch-count">@snap.MaxTouchPoints</strong> @L("Pane.DisplayMaxTouchPointsSuffix")</span>
             </div>
 
             <div class="display-screens" data-testid="display-screens">
@@ -161,7 +162,7 @@
                             <strong>@screen.Name</strong>
                             @if (screen.Primary && ScreensForTest.Count > 1)
                             {
-                                <span class="meta"> (main)</span>
+                                <span class="meta"> (@L("Pane.DisplayScreenMain"))</span>
                             }
                             @if (screen.Width > 0 && screen.Height > 0)
                             {
@@ -173,7 +174,7 @@
                                 disabled="@Blocked"
                                 title="@(IsRemoteDisplay ? HandOffHint : null)"
                                 @onclick="() => LaunchDisplayOverlay(screen)">
-                            Test this screen
+                            @L("Pane.DisplayTestThisScreen")
                         </button>
                     </div>
                 }
@@ -182,17 +183,17 @@
             <div class="display-blank" data-testid="display-blank">
                 @if (_askBlank)
                 {
-                    <span><strong>Did every screen come back with a normal picture?</strong></span>
-                    <button type="button" class="btn-small btn-primary" data-testid="display-blank-yes" @onclick="() => AnswerBlank(true)">Yes</button>
-                    <button type="button" class="btn-small" data-testid="display-blank-no" @onclick="() => AnswerBlank(false)">No, a screen stayed dark</button>
+                    <span><strong>@L("Pane.DisplayBlankConfirmQuestion")</strong></span>
+                    <button type="button" class="btn-small btn-primary" data-testid="display-blank-yes" @onclick="() => AnswerBlank(true)">@L("Common.Yes")</button>
+                    <button type="button" class="btn-small" data-testid="display-blank-no" @onclick="() => AnswerBlank(false)">@L("Pane.DisplayBlankConfirmNo")</button>
                 }
                 else
                 {
                     <button type="button" class="btn-small" data-testid="display-blank-run"
                             disabled="@(Blocked || _blanking)"
-                            title="@(IsRemoteDisplay ? HandOffHint : "Turns every screen off for 2 seconds, then back on")"
+                            title="@(IsRemoteDisplay ? HandOffHint : L("Pane.DisplayBlankTooltip"))"
                             @onclick="RunBlankAsync">
-                        @(_blanking ? "Screens off…" : "Screen off and on (2 s)")
+                        @(_blanking ? L("Pane.DisplayBlankRunning") : L("Pane.DisplayBlankRun"))
                     </button>
                     <span class="chip chip-@BlankChip(snap.BlankScreen)" data-testid="display-blank-status">@BlankLabel(snap.BlankScreen)</span>
                     @if (snap.BlankScreen == BlankScreenOutcome.NotSupported && !string.IsNullOrEmpty(snap.BlankScreenReason))
@@ -203,19 +204,19 @@
             </div>
 
             <label class="phys-qa-note">
-                <span class="meta">Optional display / touch note (e.g. minor lid scuff, IPS glow normal, 10-point touch OK)</span>
+                <span class="meta">@L("Pane.DisplayNotesLabel")</span>
                 <input data-testid="display-notes"
                        value="@_displayNotes"
                        @oninput="OnDisplayNotesInput"
                        maxlength="240"
-                       placeholder="Optional display note…" />
+                       placeholder="@L("Pane.DisplayNotesPlaceholder")" />
             </label>
 
             <div class="phys-qa-actions">
-                <button type="button" class="btn-small btn-primary" data-testid="display-pass" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">Pass display</button>
-                <button type="button" class="btn-small" data-testid="display-note-btn" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.PassedWithNote)">Note blemish</button>
-                <button type="button" class="btn-small" data-testid="display-fail" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">Fail display</button>
-                <button type="button" class="btn-small" data-testid="display-reset" @onclick="ResetDisplay">Reset</button>
+                <button type="button" class="btn-small btn-primary" data-testid="display-pass" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.DisplayPass")</button>
+                <button type="button" class="btn-small" data-testid="display-note-btn" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.PassedWithNote)">@L("Pane.DisplayNoteBlemish")</button>
+                <button type="button" class="btn-small" data-testid="display-fail" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.DisplayFail")</button>
+                <button type="button" class="btn-small" data-testid="display-reset" @onclick="ResetDisplay">@L("Common.Reset")</button>
             </div>
         </div>
     }
@@ -227,8 +228,8 @@
     <section class="card wf-section" data-testid="physical-qa-card" style="margin-bottom: var(--space-8)">
         <div class="toolbar" style="margin-bottom: var(--space-4)">
             <div>
-                <strong>Interactive bench QA: Keyboard &amp; Display</strong>
-                <span class="meta"> · Quick technician verification rolled onto the 1-page Buyer QR Certificate</span>
+                <strong>@L("Pane.BenchQaCardTitle")</strong>
+                <span class="meta"> · @L("Pane.BenchQaCardSubtitle")</span>
             </div>
         </div>
         <div class="phys-qa-grid">
@@ -251,7 +252,7 @@ else
          tabindex="0"
          role="dialog"
          aria-modal="true"
-         aria-label="Full-screen display dead-pixel and touch inspection"
+         aria-label="@L("Pane.DisplayOverlayAria")"
          data-testid="display-test-overlay"
          data-step="@(_numbersStep ? "numbers" : "patterns")"
          data-screen-id="@current?.Id"
@@ -275,8 +276,8 @@ else
                 </div>
                 <div class="display-qa-number-form">
                     <div>
-                        <strong>@(current?.Name)@(_runQueue.Count > 1 ? $" (screen {_runIndex + 1} of {_runQueue.Count})" : "")</strong>
-                        · Type the numbers you see, left to right. Leave a box empty if you can't see a number there.
+                        <strong>@(current?.Name)@(_runQueue.Count > 1 ? " " + L("Pane.DisplayScreenOfCount", _runIndex + 1, _runQueue.Count) : "")</strong>
+                        · @L("Pane.DisplayNumbersInstructions")
                     </div>
                     <div class="display-qa-answers">
                         @for (var pos = 0; pos < 3; pos++)
@@ -290,8 +291,8 @@ else
                         }
                     </div>
                     <div class="display-qa-hud-actions" @onkeydown="OnNumbersActionKeyDown" @onkeydown:stopPropagation="true">
-                        <button type="button" class="btn-small btn-primary" data-testid="display-numbers-submit" @ref="_submitRef" @onclick="SubmitNumbers">Check numbers</button>
-                        <button type="button" class="btn-small" data-testid="display-overlay-exit" @onclick="CloseDisplayOverlay">Exit</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="display-numbers-submit" @ref="_submitRef" @onclick="SubmitNumbers">@L("Pane.DisplayCheckNumbers")</button>
+                        <button type="button" class="btn-small" data-testid="display-overlay-exit" @onclick="CloseDisplayOverlay">@L("Pane.DisplayExit")</button>
                     </div>
                 </div>
             </div>
@@ -303,29 +304,29 @@ else
                  @onmousemove:stopPropagation="true"
                  @onkeydown:stopPropagation="true">
                 <div class="display-qa-hud-title">
-                    <strong>Pattern @(_patternIndex + 1) of @Patterns.Length: @activePattern.Name (@activePattern.Hex)</strong>
+                    <strong>@L("Pane.DisplayHudPatternTitle", _patternIndex + 1, Patterns.Length, L(activePattern.NameKey), activePattern.Hex)</strong>
                     @if (_runQueue.Count > 1)
                     {
-                        <span> · @(current?.Name) (screen @(_runIndex + 1) of @_runQueue.Count)</span>
+                        <span> · @(current?.Name) @L("Pane.DisplayScreenOfCount", _runIndex + 1, _runQueue.Count)</span>
                     }
                     @if (snap.MaxTouchPoints > 0)
                     {
-                        <span> · @snap.MaxTouchPoints-pt touch verified</span>
+                        <span> · @L("Pane.DisplayTouchVerified", snap.MaxTouchPoints)</span>
                     }
                 </div>
-                <div class="display-qa-hud-sub">Click anywhere, Space, or → for next pattern · ← previous · Touch with multiple fingers · Esc to exit · After the last pattern, type the three color numbers</div>
+                <div class="display-qa-hud-sub">@L("Pane.DisplayHudInstructions")</div>
                 <div class="display-qa-hud-actions">
-                    <button type="button" class="btn-small" data-testid="display-overlay-prev" @onclick="PrevPattern">Prev</button>
+                    <button type="button" class="btn-small" data-testid="display-overlay-prev" @onclick="PrevPattern">@L("Pane.DisplayPrev")</button>
                     @if (_patternIndex >= Patterns.Length - 1)
                     {
                         @* The numbers come after every color, so this replaces Next only on the last pattern. *@
-                        <button type="button" class="btn-small btn-primary" data-testid="display-overlay-numbers" @onclick="ShowNumbers">Color numbers</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="display-overlay-numbers" @onclick="ShowNumbers">@L("Pane.DisplayColorNumbers")</button>
                     }
                     else
                     {
-                        <button type="button" class="btn-small" data-testid="display-overlay-next" @onclick="NextPattern">Next</button>
+                        <button type="button" class="btn-small" data-testid="display-overlay-next" @onclick="NextPattern">@L("Pane.DisplayNext")</button>
                     }
-                    <button type="button" class="btn-small" data-testid="display-overlay-exit" @onclick="CloseDisplayOverlay">Exit</button>
+                    <button type="button" class="btn-small" data-testid="display-overlay-exit" @onclick="CloseDisplayOverlay">@L("Pane.DisplayExit")</button>
                 </div>
             </div>
         }
@@ -340,7 +341,7 @@ else
     /// <summary>The technician (in control) pressed Start: hands control to the person at the PC first. Null: Start stays off on a remote page.</summary>
     [Parameter] public Func<Task<bool>>? HandToPerson { get; set; }
     private bool Blocked => IsRemoteDisplay && HandToPerson is null;
-    private string HandOffHint => HandToPerson is null ? "Interactive tests must run locally on the physical machine" : "Control moves to the person at the PC while this test runs";
+    private string HandOffHint => HandToPerson is null ? L("Pane.RemoteDisabledTooltip") : L("Pane.RemoteHandOffTooltip");
     private async Task<bool> ReadyToStartAsync() => !IsRemoteDisplay || (HandToPerson is not null && await HandToPerson());
     [Parameter] public bool AutoLaunchDisplay { get; set; }
     [Parameter] public Action<string, PhysicalCheckOutcome>? OnOutcomeChanged { get; set; }
@@ -375,7 +376,8 @@ else
     private bool _hudVisible;
 
     // The screens the full-screen test moves through in this run, and where it is.
-    private static readonly ScreenInfo ThisScreen = new("this-screen", "This screen", true, 0, 0, 0, 0);
+    private const string ThisScreenId = "this-screen";
+    private static ScreenInfo CreateThisScreen() => new(ThisScreenId, L("Pane.DisplayThisScreen"), true, 0, 0, 0, 0);
     private IReadOnlyList<ScreenInfo>? _screenList;
     private List<ScreenInfo> _runQueue = [];
     private int _runIndex;
@@ -405,13 +407,13 @@ else
     {
         IReadOnlyList<ScreenInfo> list = [];
         try { list = App.Screens?.ListScreens() ?? []; } catch { }
-        return list.Count > 0 ? list : [ThisScreen];
+        return list.Count > 0 ? list : [CreateThisScreen()];
     }
 
     private static DisplayScreenResult? ResultFor(PhysicalBenchQaSnapshot snap, ScreenInfo screen) =>
         snap.DisplayScreens?.FirstOrDefault(r => string.Equals(r.ScreenId, screen.Id, StringComparison.OrdinalIgnoreCase));
 
-    private static string PositionName(int pos) => pos switch { 0 => "Left", 1 => "Middle", _ => "Right" };
+    private static string PositionName(int pos) => pos switch { 0 => L("Pane.PositionLeft"), 1 => L("Pane.PositionMiddle"), _ => L("Pane.PositionRight") };
     private CancellationTokenSource? _hudTimerCts;
 
     private void StartHudTimer()
@@ -444,16 +446,16 @@ else
         }
     }
 
-    private sealed record DisplayPattern(string Name, string Hex, string ForegroundHex);
+    private sealed record DisplayPattern(string NameKey, string Hex, string ForegroundHex);
 
     private static readonly DisplayPattern[] Patterns =
     [
-        new("Pure Black (stuck subpixels & backlight bleed)", "#000000", "#f8fafc"),
-        new("Pure White (dead pixels & dark spots)", "#FFFFFF", "#0f172a"),
-        new("Pure Red (red subpixels)", "#FF0000", "#ffffff"),
-        new("Pure Green (green subpixels)", "#00FF00", "#0f172a"),
-        new("Pure Blue (blue subpixels)", "#0000FF", "#ffffff"),
-        new("50% Uniformity Gray (panel mura & pressure marks)", "#808080", "#ffffff"),
+        new("Pane.DisplayPatternBlack", "#000000", "#f8fafc"),
+        new("Pane.DisplayPatternWhite", "#FFFFFF", "#0f172a"),
+        new("Pane.DisplayPatternRed", "#FF0000", "#ffffff"),
+        new("Pane.DisplayPatternGreen", "#00FF00", "#0f172a"),
+        new("Pane.DisplayPatternBlue", "#0000FF", "#ffffff"),
+        new("Pane.DisplayPatternGray", "#808080", "#ffffff"),
     ];
 
     private static readonly IReadOnlyList<KeyboardLayout> LayoutCandidates = KeyboardLayout.GetCandidates();
@@ -729,7 +731,7 @@ else
         _screenPatterns.Clear();
         _hudVisible = false;
         StartHudTimer();
-        App.Fullscreen?.RequestFullscreen(true, ReferenceEquals(screen, ThisScreen) ? null : screen.Id);
+        App.Fullscreen?.RequestFullscreen(true, string.Equals(screen.Id, ThisScreenId, StringComparison.Ordinal) ? null : screen.Id);
         ActiveService.Update(s =>
         {
             var existing = ResultFor(s, screen);
@@ -897,7 +899,7 @@ else
         if (_blanking || _disposed || !await ReadyToStartAsync()) return;
         if (App.Screens is not { } screens)
         {
-            ActiveService.Update(s => s with { BlankScreen = BlankScreenOutcome.NotSupported, BlankScreenReason = "This app can't turn the screens off here." });
+            ActiveService.Update(s => s with { BlankScreen = BlankScreenOutcome.NotSupported, BlankScreenReason = L("Pane.DisplayBlankUnsupported") });
             return;
         }
         _blankCts?.Cancel();
@@ -909,7 +911,7 @@ else
         string? reason;
         try { reason = await screens.BlankScreensAsync(DisplayColorCheck.BlankDuration, token); }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) { reason = "The screens couldn't be turned off: " + ex.Message; }
+        catch (Exception ex) { reason = L("Pane.DisplayBlankError", ex.Message); }
         finally
         {
             _blanking = false;
@@ -995,11 +997,11 @@ else
 
     private static string ColorLabel(DisplayScreenResult? r) => r?.ColorCheck switch
     {
-        ColorCheckState.Passed => "Colors OK",
-        ColorCheckState.Failed => $"{char.ToUpperInvariant(DisplayColorCheck.Names(r.FailedChannels)[0])}{DisplayColorCheck.Names(r.FailedChannels)[1..]} failed",
-        ColorCheckState.WaitingForAnswers => "Typing numbers",
-        _ when r is { PatternsInspected: > 0 } => $"{r.PatternsInspected} / {Patterns.Length} patterns",
-        _ => "Not tested",
+        ColorCheckState.Passed => L("Pane.DisplayColorsOk"),
+        ColorCheckState.Failed => L("Pane.DisplayColorFailed", $"{char.ToUpperInvariant(DisplayColorCheck.Names(r.FailedChannels)[0])}{DisplayColorCheck.Names(r.FailedChannels)[1..]}"),
+        ColorCheckState.WaitingForAnswers => L("Pane.DisplayTypingNumbers"),
+        _ when r is { PatternsInspected: > 0 } => L("Pane.DisplayPatternsProgress", r.PatternsInspected, Patterns.Length),
+        _ => L("Pane.NotTested"),
     };
 
     private static string BlankChip(BlankScreenOutcome o) => o switch
@@ -1011,10 +1013,10 @@ else
 
     private static string BlankLabel(BlankScreenOutcome o) => o switch
     {
-        BlankScreenOutcome.Returned => "Came back",
-        BlankScreenOutcome.DidNotReturn => "Stayed dark",
-        BlankScreenOutcome.NotSupported => "Not supported",
-        _ => "Not run",
+        BlankScreenOutcome.Returned => L("Pane.DisplayBlankReturned"),
+        BlankScreenOutcome.DidNotReturn => L("Pane.DisplayBlankDidNotReturn"),
+        BlankScreenOutcome.NotSupported => L("Pane.NotSupported"),
+        _ => CoreText.L("Status.NotRun"),
     };
 
     private static string OutcomeChip(PhysicalCheckOutcome outcome) => ResultBadge.ChipFor(outcome);

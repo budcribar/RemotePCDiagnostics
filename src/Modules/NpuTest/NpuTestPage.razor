@@ -1,4 +1,6 @@
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Npu
+@using RemotePCDiagnostics.UI.Localization
 @inherits ModuleDetailsBase
 @implements IStressTestPage
 @* On-demand NPU test: finds NPUs (PnP + DXCore), checks the driver, and runs a short bounded workload on each one. Fully automatic.
@@ -6,16 +8,16 @@
 @if (Npu is not { } m)
 {
     @* Hidden when no NPU was found (DetectAsync): a direct link lands here instead of on a broken page. *@
-    <p class="meta" data-testid="npu-none">@(Diagnostics.IsDetectingHardware ? "Looking for an NPU…" : "No NPU detected on this machine.")</p>
+    <p class="meta" data-testid="npu-none">@(Diagnostics.IsDetectingHardware ? L("Mod1.NpuTest.LookingForNpu") : L("Mod1.NpuTest.NoNpuDetected"))</p>
 }
 else
 {
     <StressTestShell TReport="NpuTestReport" Page="this" Prefix="npu" Icon="chip" Title="@m.DisplayName" CheckId="@m.Name"
                      StopId="cancel" ProgressId="run-progress"
-                     Description="Checks the NPU (AI accelerator) and its driver, and runs a short workload on it. PCs without one are skipped, not failed."
+                     Description="@L("Mod1.NpuTest.Description")"
                      DurationChoices="NpuTestModule.DurationChoices" Report="@(Report is { Devices.Count: > 0 } shown ? shown : null)">
         <Options>
-            <button class="btn-small" data-testid="npu-refresh-devices" disabled="@Running" @onclick="() => LoadDevices(m)">Refresh devices</button>
+            <button class="btn-small" data-testid="npu-refresh-devices" disabled="@Running" @onclick="() => LoadDevices(m)">@L("Mod1.NpuTest.RefreshDevices")</button>
         </Options>
         <Notices>
             @if (!Running && Report?.Notice is { } notice)
@@ -27,20 +29,20 @@ else
             @foreach (var d in rep.Devices)
             {
                 <StressCard Id="card" Title="@d.Device.Name" Tone="@DeviceTone(d.Verdict)"
-                            Headline="@(d.Gflops is { } g ? $"{g:0.0} GFLOPS" : VerdictHeading(d.Verdict))" Facts="DeviceFacts(d)" />
+                            Headline="@(d.Gflops is { } g ? L("Mod1.NpuTest.Gflops", g.ToString("0.0", SupportedLanguages.ActiveCulture)) : VerdictHeading(d.Verdict))" Facts="DeviceFacts(d)" />
             }
         </ReportCards>
         <ReportFooter Context="rep">
             <table class="detail" data-testid="npu-table">
-                <tr><th>Workload</th><td>@rep.MatrixSize × @rep.MatrixSize float32 matrix multiply, @((int)rep.Budget.TotalSeconds) s</td></tr>
-                <tr><th>CPU reference</th><td>@(rep.Devices.FirstOrDefault()?.CpuAverageMs is { } c ? $"{RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(c)} ms per multiply (one core)" : "–")</td></tr>
+                <tr><th>@L("Mod1.NpuTest.WorkloadHeader")</th><td>@L("Mod1.NpuTest.WorkloadValue", rep.MatrixSize, (int)rep.Budget.TotalSeconds)</td></tr>
+                <tr><th>@L("Mod1.NpuTest.CpuReferenceHeader")</th><td>@(rep.Devices.FirstOrDefault()?.CpuAverageMs is { } c ? L("Mod1.NpuTest.CpuReferenceValue", RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(c)) : "–")</td></tr>
             </table>
         </ReportFooter>
         <ChildContent>
             @if (!Running && Report is null)
             {
                 <table class="detail" data-testid="npu-devices">
-                    <tr><th>NPUs found</th><td>@(_devices.Count == 0 ? "None" : string.Join(", ", _devices.Select(d => d.Name)))</td></tr>
+                    <tr><th>@L("Mod1.NpuTest.NpusFoundHeader")</th><td>@(_devices.Count == 0 ? L("Mod1.NpuTest.None") : string.Join(", ", _devices.Select(d => d.Name)))</td></tr>
                 </table>
             }
         </ChildContent>
@@ -48,6 +50,8 @@ else
 }
 
 @code {
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
     private IReadOnlyList<NpuDevice> _devices = [];
 
     private NpuTestModule? Npu => DiagnosticModule as NpuTestModule;
@@ -61,7 +65,7 @@ else
     bool IStressTestPage.ShowStop => Running;
     bool IStressTestPage.CanStart => Npu is not null;
     TimeSpan IStressTestPage.Duration => Npu?.Settings.Duration ?? TimeSpan.Zero;
-    RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress => Npu is { } m ? new("Testing the NPU…", null, [$"{(int)m.Settings.Duration.TotalSeconds} s matrix-multiply workload"]) : null;
+    RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress => Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null;
     void IStressTestPage.SetDuration(TimeSpan duration) { if (Npu is { } m) m.Settings.Duration = duration; }
     void IStressTestPage.Start() { if (Npu is { } m && !Diagnostics.IsStressSuiteRunning) _ = Diagnostics.RunAsync(m.Name); }
     void IStressTestPage.Stop() => Npu?.Cancel();
@@ -76,15 +80,15 @@ else
 
     private static string VerdictHeading(NpuVerdict v) => v switch
     {
-        NpuVerdict.Pass => "Passed",
-        NpuVerdict.SmokeOnly => "Passed (smoke test)",
-        NpuVerdict.NoAdapter => "Driver healthy",
-        NpuVerdict.DriverProblem => "Driver problem",
-        NpuVerdict.WorkloadFailed => "Workload failed",
-        NpuVerdict.TimedOut => "Timed out",
-        NpuVerdict.Mismatch => "Result mismatch",
-        NpuVerdict.Slow => "Slow",
-        NpuVerdict.NoNpu => "No NPU found",
+        NpuVerdict.Pass => L("Mod1.NpuTest.VerdictPass"),
+        NpuVerdict.SmokeOnly => L("Mod1.NpuTest.VerdictSmokeOnly"),
+        NpuVerdict.NoAdapter => L("Mod1.NpuTest.VerdictNoAdapter"),
+        NpuVerdict.DriverProblem => L("Mod1.NpuTest.VerdictDriverProblem"),
+        NpuVerdict.WorkloadFailed => L("Mod1.NpuTest.VerdictWorkloadFailed"),
+        NpuVerdict.TimedOut => L("Mod1.NpuTest.VerdictTimedOut"),
+        NpuVerdict.Mismatch => L("Mod1.NpuTest.VerdictMismatch"),
+        NpuVerdict.Slow => L("Mod1.NpuTest.VerdictSlow"),
+        NpuVerdict.NoNpu => L("Mod1.NpuTest.VerdictNoNpu"),
         _ => v.ToString(),
     };
 
@@ -93,10 +97,14 @@ else
     private static IEnumerable<string?> DeviceFacts(NpuDeviceReport d) =>
     [
         d.Device.Vendor,
-        $"Driver {d.Device.DriverVersion ?? "unknown"}",
-        d.Device.ProblemCode is { } c ? NpuDetection.ProblemText(c) : d.Device.Status ?? "status unknown",
-        d.AverageMs is { } avg ? $"{d.Iterations} runs · {RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(avg)} ms each · first {(d.FirstRunMs is { } first ? RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(first) : "—")} ms{(d.MaxAbsError is { } e ? $" · max error {e:0.##e+0}" : "")}" : null,
-        d.Adapter is { } a ? $"Ran on: {a}" : null,
+        L("Mod1.NpuTest.FactDriver", d.Device.DriverVersion ?? L("Mod1.NpuTest.Unknown")),
+        d.Device.ProblemCode is { } c ? NpuDetection.ProblemText(c) : d.Device.Status ?? L("Mod1.NpuTest.StatusUnknown"),
+        d.AverageMs is { } avg
+            ? (d.MaxAbsError is { } e
+                ? L("Mod1.NpuTest.FactRunsWithError", d.Iterations, RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(avg), d.FirstRunMs is { } first ? RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(first) : "—", e.ToString("0.##e+0", SupportedLanguages.ActiveCulture))
+                : L("Mod1.NpuTest.FactRuns", d.Iterations, RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(avg), d.FirstRunMs is { } first2 ? RemotePCDiagnostics.Core.History.MeasurementFormat.Significant(first2) : "—"))
+            : null,
+        d.Adapter is { } a ? L("Mod1.NpuTest.FactRanOn", a) : null,
         d.Message,
     ];
 }

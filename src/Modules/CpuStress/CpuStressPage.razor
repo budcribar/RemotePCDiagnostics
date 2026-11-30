@@ -1,15 +1,19 @@
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Stress
+@using RemotePCDiagnostics.UI.Localization
 @inherits StressPageBase<CpuStressModule, CpuStressProgress, CpuStressReport>
-<StressTestShell TReport="CpuStressReport" Page="this" Prefix="cpustress" Icon="cpu" Title="CPU stress test" ProgressCardId="live-time"
-                 Description="Runs every processor core at full load and checks the answers. The PC may get loud and slow. Stops if it gets too hot."
+<StressTestShell TReport="CpuStressReport" Page="this" Prefix="cpustress" Icon="cpu" Title="@L("Mod1.CpuStress.Title")" ProgressCardId="live-time"
+                 Description="@L("Mod1.CpuStress.Description")"
                  DurationChoices="CpuStressOptions.DurationChoices" Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <LiveCards>
-        <StressSensorCards Title="CPU temperature" TemperatureC="Progress?.CpuTemperatureC" SensorsAvailable="Progress?.SensorsAvailable"
+        <StressSensorCards Title="@L("Mod1.Common.CpuTemperature")" TemperatureC="Progress?.CpuTemperatureC" SensorsAvailable="Progress?.SensorsAvailable"
                            LimitC="Progress?.CpuCriticalC" FanRpm="Progress?.FanRpm" />
     </LiveCards>
 </StressTestShell>
 
 @code {
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
     private static IEnumerable<string?> Facts(CpuStressReport r) =>
-        [$"Ran for {Clock(r.Ran)} on {r.Threads} processor threads", r.MaxCpuTemperatureC is { } mt ? $"Hottest {mt:0}°C" : null];
+        [L("Mod1.CpuStress.FactRanThreads", Clock(r.Ran), r.Threads), r.MaxCpuTemperatureC is { } mt ? L("Mod1.Common.HottestTemp", mt.ToString("0", SupportedLanguages.ActiveCulture)) : null];
 }

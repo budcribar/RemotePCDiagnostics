@@ -5,40 +5,40 @@
    numbers per chip, from gpumemory-data. *@
 <div class="card gpumem-options" data-testid="gpumemory-options" data-mode="@GpuMemoryModule.ModeArg(Module.Mode)">
     <fieldset class="gpumem-mode" disabled="@Disabled">
-        <legend>Which test</legend>
+        <legend>@L("Panel.WhichTest")</legend>
         <label>
             <input type="radio" name="gpumemory-mode" data-testid="gpumemory-mode-quick" checked="@(Module.Mode == GpuMemoryMode.Quick)"
                    @onchange="() => SetMode(GpuMemoryMode.Quick)" />
-            Quick <span class="meta">(about @Minutes(GpuMemoryMode.Quick) per graphics chip)</span>
+            @L("Panel.GpuMemory.Quick") <span class="meta">@L("Panel.GpuMemory.QuickMeta", Minutes(GpuMemoryMode.Quick))</span>
         </label>
         <label>
             <input type="radio" name="gpumemory-mode" data-testid="gpumemory-mode-extended" checked="@(Module.Mode == GpuMemoryMode.Extended)"
                    @onchange="() => SetMode(GpuMemoryMode.Extended)" />
-            Extended <span class="meta">(about @Minutes(GpuMemoryMode.Extended) per graphics chip; adds moving inversions and repeats)</span>
+            @L("Panel.GpuMemory.Extended") <span class="meta">@L("Panel.GpuMemory.ExtendedMeta", Minutes(GpuMemoryMode.Extended))</span>
         </label>
     </fieldset>
     @if (_adapters is { Count: > 0 } adapters)
     {
         <table class="gpumem-adapters" data-testid="gpumemory-adapters">
-            <thead><tr><th>Graphics chip</th><th>Memory</th><th>Free now</th><th>Will test</th></tr></thead>
+            <thead><tr><th>@L("Panel.GpuMemory.ColGraphicsChip")</th><th>@L("Panel.GpuMemory.ColMemory")</th><th>@L("Panel.GpuMemory.ColFreeNow")</th><th>@L("Panel.GpuMemory.ColWillTest")</th></tr></thead>
             <tbody>
                 @foreach (var a in adapters)
                 {
                     var target = GpuMemoryPlan.Target(a, BlockBytes);
                     <tr data-testid="gpumemory-adapter" data-adapter-id="@a.Id">
                         <td>@a.Name</td>
-                        <td>@(a.Integrated ? $"Built-in (shares the PC's memory, up to {GpuMemoryModule.Mb(GpuMemoryPlan.MemoryBytes(a))})" : GpuMemoryModule.Mb(a.DedicatedBytes))</td>
-                        <td>@(GpuMemoryPlan.FreeOfMemory(a) is { } f ? GpuMemoryModule.Mb(f) : "not reported")</td>
-                        <td>@(target > 0 ? GpuMemoryModule.Mb(target) : "too little free memory")</td>
+                        <td>@(a.Integrated ? L("Panel.GpuMemory.BuiltInMemory", GpuMemoryModule.Mb(GpuMemoryPlan.MemoryBytes(a))) : GpuMemoryModule.Mb(a.DedicatedBytes))</td>
+                        <td>@(GpuMemoryPlan.FreeOfMemory(a) is { } f ? GpuMemoryModule.Mb(f) : L("Panel.NotReported"))</td>
+                        <td>@(target > 0 ? GpuMemoryModule.Mb(target) : L("Panel.GpuMemory.TooLittleFreeMemory"))</td>
                     </tr>
                 }
             </tbody>
         </table>
-        <p class="meta">Close games and video apps first: it uses up to 80% of free graphics memory. Nothing on the PC is changed.</p>
+        <p class="meta">@L("Panel.GpuMemory.CloseAppsNote")</p>
     }
     else if (_adapters is not null)
     {
-        <p class="meta" data-testid="gpumemory-none">Windows made no graphics chip available to this app. If the PC is reached through Remote Desktop, or only the basic display driver is installed, there is nothing to test.</p>
+        <p class="meta" data-testid="gpumemory-none">@L("Panel.GpuMemory.NoChip")</p>
     }
     <AgentData TestId="gpumemory-data" CheckId="@Module.Name" Json="@DataJson()" />
 </div>
@@ -68,7 +68,7 @@
     private static string Minutes(GpuMemoryMode mode)
     {
         var d = GpuMemoryOptions.DefaultDuration(mode);
-        return d.TotalMinutes < 2 ? $"{d.TotalMinutes:0.#} min" : $"{d.TotalMinutes:0} min";
+        return L("Panel.MinutesShort", d.TotalMinutes < 2 ? d.TotalMinutes.ToString("0.#") : d.TotalMinutes.ToString("0"));
     }
 
     private string DataJson() => JsonSerializer.Serialize(new

@@ -1,5 +1,6 @@
 @using System.Globalization
 @using RemotePCDiagnostics.Core.DeviceSensors
+@using RemotePCDiagnostics.Core.Localization
 @implements IDisposable
 @{
     var snap = Service.Current;
@@ -9,8 +10,8 @@
 
 <div class="phys-qa-pane" data-testid="interactive-devicesensors-pane">
     <InteractiveTestHeader IconName="sensor"
-                           Title="Sensors (tilt, light &amp; presence)"
-                           Description="Checks the accelerometer (auto-rotate), the light sensor (auto-brightness) and the presence sensor (wake on approach) by hand. Someone has to be at the PC: tilt it, cover the light sensor, and lean away from the screen. Nothing on the PC is changed."
+                           Title="@L("Pane.SensorsTitle")"
+                           Description="@L("Pane.SensorsDescription")"
                            StatusText="@Label(snap.Verdict)"
                            StatusChip="@Chip(snap.Verdict)"
                            StatusTestId="devicesensors-status-chip"
@@ -21,12 +22,12 @@
                            StartTitle="@(IsRemoteDisplay ? HandOffHint : null)"
                            OnStart="StartAsync"
                            StopTestId="devicesensors-stop"
-                           StopLabel="Stop"
+                           StopLabel="@L("Common.Stop")"
                            OnStop="Service.Cancel" />
 
     @if (snap.ReadError is { } readError)
     {
-        <p class="notice" data-testid="devicesensors-read-error">The sensors couldn't be read just now: @readError</p>
+        <p class="notice" data-testid="devicesensors-read-error">@L("Pane.SensorsReadError", readError)</p>
     }
 
     @if (running && current is { } step)
@@ -34,7 +35,7 @@
         <div class="sen-step" data-testid="devicesensors-current" data-step="@step.ToString().ToLowerInvariant()">
             <div class="sen-step-head">
                 <b>@DeviceSensorTestService.Title(step)</b>
-                <span class="meta" data-testid="devicesensors-seconds-left">@snap.SecondsLeft s left</span>
+                <span class="meta" data-testid="devicesensors-seconds-left">@L("Pane.SecondsLeft", snap.SecondsLeft)</span>
             </div>
             <p class="meta" data-testid="devicesensors-instructions">@DeviceSensorTestService.Instructions(step)</p>
             @if (step == SensorTestStep.Tilt)
@@ -67,31 +68,31 @@
                 <div class="sen-light" data-testid="devicesensors-light">
                     <div class="sen-lux" data-testid="devicesensors-lux">@Lux(snap.Lux)</div>
                     <span class="sen-bar sen-bar-wide"><span style="width: @share.ToString("0", CultureInfo.InvariantCulture)%"></span><i style="left: @((DeviceSensorTestService.LightDropRatio * 100).ToString("0", CultureInfo.InvariantCulture))%"></i></span>
-                    <span class="meta">Brightest @Lux(snap.LuxHigh) · lowest @Lux(snap.LuxLow) · cover it until the bar is left of the line</span>
+                    <span class="meta">@L("Pane.SensorsLightStats", Lux(snap.LuxHigh), Lux(snap.LuxLow))</span>
                     @if (snap.LuxHigh is < DeviceSensorTestService.MinLightLux)
                     {
-                        <span class="notice" data-testid="devicesensors-too-dark">It's too dark to tell: turn on a light or face the PC toward a window.</span>
+                        <span class="notice" data-testid="devicesensors-too-dark">@L("Pane.SensorsTooDark")</span>
                     }
                 </div>
             }
             else
             {
                 <div class="sen-presence" data-testid="devicesensors-presence" data-present="@(snap.Present switch { true => "true", false => "false", _ => "" })">
-                    <div class="sen-lux">@(snap.Present switch { true => "Someone present", false => "No one detected", _ => "No reading yet" })</div>
+                    <div class="sen-lux">@(snap.Present switch { true => L("Pane.SensorsPresenceDetected"), false => L("Pane.SensorsPresenceNone"), _ => L("Pane.SensorsNoReadingYet") })</div>
                     @if (snap.DistanceMm is { } mm)
                     {
-                        <span class="meta" data-testid="devicesensors-distance">@mm.ToString("0", CultureInfo.InvariantCulture) mm away</span>
+                        <span class="meta" data-testid="devicesensors-distance">@L("Pane.SensorsDistanceAway", mm.ToString("0", CultureInfo.InvariantCulture))</span>
                     }
                     <div class="phys-qa-actions">
-                        <span class="meta">Does it follow you?</span>
-                        <button type="button" class="btn-small btn-primary" data-testid="devicesensors-presence-yes" @onclick="() => Service.ConfirmPresence(true)">Yes</button>
-                        <button type="button" class="btn-small" data-testid="devicesensors-presence-no" @onclick="() => Service.ConfirmPresence(false)">No</button>
+                        <span class="meta">@L("Pane.SensorsPresenceFollowQuestion")</span>
+                        <button type="button" class="btn-small btn-primary" data-testid="devicesensors-presence-yes" @onclick="() => Service.ConfirmPresence(true)">@L("Common.Yes")</button>
+                        <button type="button" class="btn-small" data-testid="devicesensors-presence-no" @onclick="() => Service.ConfirmPresence(false)">@L("Common.No")</button>
                     </div>
                 </div>
             }
             <div class="phys-qa-actions">
-                <button type="button" class="btn-small" data-testid="devicesensors-skip" @onclick="Service.Skip">Skip</button>
-                <button type="button" class="btn-small" data-testid="devicesensors-fail" @onclick="Service.DoesNotWork">Doesn't work</button>
+                <button type="button" class="btn-small" data-testid="devicesensors-skip" @onclick="Service.Skip">@L("Pane.Skip")</button>
+                <button type="button" class="btn-small" data-testid="devicesensors-fail" @onclick="Service.DoesNotWork">@L("Pane.DoesNotWork")</button>
             </div>
         </div>
     }
@@ -118,12 +119,12 @@
     }
 
     <label class="phys-qa-note">
-        <span class="meta">Optional note (e.g. screen doesn't auto-rotate, brightness jumps)</span>
-        <input data-testid="devicesensors-notes" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="Optional note…" />
+        <span class="meta">@L("Pane.SensorsNotesLabel")</span>
+        <input data-testid="devicesensors-notes" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="@L("Pane.OptionalNotePlaceholder")" />
     </label>
 
     <div class="phys-qa-actions">
-        <button type="button" class="btn-small" data-testid="devicesensors-reset" disabled="@running" @onclick="Service.Reset">Reset</button>
+        <button type="button" class="btn-small" data-testid="devicesensors-reset" disabled="@running" @onclick="Service.Reset">@L("Common.Reset")</button>
     </div>
 </div>
 
@@ -133,7 +134,7 @@
     /// <summary>The technician (in control) pressed Start: hands control to the person at the PC first. Null: Start stays off on a remote page.</summary>
     [Parameter] public Func<Task<bool>>? HandToPerson { get; set; }
     private bool Blocked => IsRemoteDisplay && HandToPerson is null;
-    private string HandOffHint => HandToPerson is null ? "Interactive tests must run locally on the physical machine" : "Control moves to the person at the PC while this test runs";
+    private string HandOffHint => HandToPerson is null ? L("Pane.RemoteDisabledTooltip") : L("Pane.RemoteHandOffTooltip");
     private async Task<bool> ReadyToStartAsync() => !IsRemoteDisplay || (HandToPerson is not null && await HandToPerson());
     /// <summary>Run selected: start the test as soon as the pane opens.</summary>
     [Parameter] public bool AutoStart { get; set; }
@@ -188,9 +189,9 @@
     private static string OtherReadings(SensorTestSnapshot s)
     {
         var parts = new List<string>();
-        if (s.HingeDegrees is { } hinge) parts.Add($"Hinge {hinge.ToString("0", CultureInfo.InvariantCulture)}°");
-        if (s.Orientation is { } o) parts.Add("Screen " + DeviceSensorTypes.OrientationText(o).ToLowerInvariant());
-        if (s.HeadingDegrees is { } h) parts.Add($"Heading {h.ToString("0", CultureInfo.InvariantCulture)}°");
+        if (s.HingeDegrees is { } hinge) parts.Add(L("Pane.SensorsHinge", hinge.ToString("0", CultureInfo.InvariantCulture)));
+        if (s.Orientation is { } o) parts.Add(L("Pane.SensorsScreenOrientation", DeviceSensorTypes.OrientationText(o).ToLowerInvariant()));
+        if (s.HeadingDegrees is { } h) parts.Add(L("Pane.SensorsHeading", h.ToString("0", CultureInfo.InvariantCulture)));
         return string.Join(" · ", parts);
     }
 
@@ -210,10 +211,10 @@
     {
         SensorTestVerdict.Passed => CheckRows.OkText,
         SensorTestVerdict.Failed => CheckRows.ProblemText,
-        SensorTestVerdict.Running => "Running",
-        SensorTestVerdict.Skipped => "Skipped",
-        SensorTestVerdict.Cancelled => "Stopped",
-        _ => "Not tested",
+        SensorTestVerdict.Running => CoreText.L("Status.RunningWord"),
+        SensorTestVerdict.Skipped => CoreText.L("Status.Skipped"),
+        SensorTestVerdict.Cancelled => L("Pane.Stopped"),
+        _ => L("Pane.NotTested"),
     };
 
     private static string StepChip(SensorStepState s) => s switch
@@ -226,12 +227,12 @@
 
     private static string StepLabel(SensorStepState s) => s switch
     {
-        SensorStepState.Pending => "Waiting",
-        SensorStepState.Active => "Now",
-        SensorStepState.Passed => "Passed",
-        SensorStepState.Failed => "Failed",
-        SensorStepState.Skipped => "Skipped",
-        _ => "Not supported",
+        SensorStepState.Pending => L("Pane.StepWaiting"),
+        SensorStepState.Active => L("Pane.StepNow"),
+        SensorStepState.Passed => L("Pane.StepPassed"),
+        SensorStepState.Failed => L("Pane.StepFailed"),
+        SensorStepState.Skipped => CoreText.L("Status.Skipped"),
+        _ => L("Pane.NotSupported"),
     };
 
     public void Dispose()

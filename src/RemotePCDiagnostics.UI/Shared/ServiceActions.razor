@@ -13,13 +13,13 @@
         @if (_plan.Warning is { } w) { <p class="svc-warn" data-testid="svc-warning">@w</p> }
         @if (_busy)
         {
-            <p class="meta" data-testid="svc-working">Working… this can take up to @((int)Actions!.Timeout.TotalSeconds) seconds.</p>
-            <div class="buttons"><button data-testid="svc-cancel" @onclick="CancelRun">Cancel</button></div>
+            <p class="meta" data-testid="svc-working">@L("Shared.ServiceActions.Working", (int)Actions!.Timeout.TotalSeconds)</p>
+            <div class="buttons"><button data-testid="svc-cancel" @onclick="CancelRun">@L("Common.Cancel")</button></div>
         }
         else
         {
             <div class="buttons">
-                <button data-testid="svc-cancel" @onclick="CloseDialog">Cancel</button>
+                <button data-testid="svc-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
                 @if (_plan.Allowed) { <button data-testid="svc-confirm-go" @onclick="Run">@ServiceActionService.Verb(_plan.Action)</button> }
             </div>
         }
@@ -34,7 +34,7 @@
 @if (Actions is not null && Actions.Recent.Count > 0)
 {
     <div class="svc-recent" data-testid="svc-recent">
-        <strong>Recent actions</strong>
+        <strong>@L("Shared.ServiceActions.RecentActions")</strong>
         <ul>
             @foreach (var a in Actions.Recent)
             {

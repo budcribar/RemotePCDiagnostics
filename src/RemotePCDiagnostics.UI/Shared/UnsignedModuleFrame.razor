@@ -8,7 +8,7 @@
    page is its height. The module's latest result goes to its process whenever it changes, over the process's stdin. *@
 <ModuleUiFrame Open="OpenAsync" LastResult="@_last" Theme="@App.Preferences?.Current.Theme" Title="@Module.Source.Manifest.DisplayName" class="module-ui-frame" data-testid="module-ui-frame">
     <ProblemContent Context="problem">
-        <div class="notice notice-error" data-testid="module-ui-problem">This module's own UI couldn't start: @problem</div>
+        <div class="notice notice-error" data-testid="module-ui-problem">@L("Shared.UnsignedModuleFrame.CouldNotStart", problem)</div>
     </ProblemContent>
 </ModuleUiFrame>
 
