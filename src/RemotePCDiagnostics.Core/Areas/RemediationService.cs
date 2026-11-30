@@ -135,10 +135,15 @@ public sealed class RemediationService(
             "Searches Windows Update for pending hardware driver updates for this PC.",
             "If driver updates are available, Windows will download and install them (or open Optional Driver Updates if confirmation is needed).",
             "Installing display or network drivers may briefly flicker the screen or reconnect the network.", true),
-        RemediationKind.CheckAndInstallWindowsUpdates => new(action, "Check & install Windows updates?",
-            "Searches Windows Update for pending security and quality updates.",
-            "Windows will scan for pending updates and start downloading and installing them.",
-            "Some updates may require a restart after installation finishes.", true),
+        RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
+            ? new(action, "Close running apps & retry Windows updates?",
+                $"Closes {string.Join(", ", closeProcs)} before scanning and installing Windows updates.",
+                "Stops the running app(s) that may be holding the failed update open, then runs Windows Update.",
+                "Save any open work in those apps before continuing. Some updates may still require a restart.", true)
+            : new(action, "Check & install Windows updates?",
+                "Searches Windows Update for pending security and quality updates.",
+                "Windows will scan for pending updates and start downloading and installing them.",
+                "Some updates may require a restart after installation finishes.", true),
         RemediationKind.RestartDevice => new(action, $"Restart {label}?",
             $"Resets hardware device '{label}' in Device Manager via pnputil.",
             "Windows will stop and restart the device driver without rebooting the PC.",
@@ -603,7 +608,9 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunActionAsync(AreaAction action, CancellationToken ct) => action.Kind switch
     {
         RemediationKind.CheckAndInstallDriverUpdates => await RunWindowsUpdateAsync(driversOnly: true, ct).ConfigureAwait(false),
-        RemediationKind.CheckAndInstallWindowsUpdates => await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false),
+        RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
+            ? await RunCloseAndWindowsUpdateAsync(closeProcs, ct).ConfigureAwait(false)
+            : await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false),
         RemediationKind.RestartDevice => await RunPnpUtilAsync(["/restart-device", action.Target], $"Restarted {Display(action)}", $"Couldn't restart {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
         RemediationKind.EnableDevice => await RunPnpUtilAsync(["/enable-device", action.Target], $"Enabled {Display(action)}", $"Couldn't enable {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
         RemediationKind.ScanHardwareChanges => await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false),
@@ -1295,6 +1302,29 @@ public sealed class RemediationService(
         if (flush is { ExitCode: 0 })
             return new(true, "Flushed DNS cache (IP lease renewal wasn't needed or uses static IP).");
         return new(false, Failure(flush, "Couldn't flush DNS cache or renew IP configuration."));
+    }
+
+    private async Task<RemediationResult> RunCloseAndWindowsUpdateAsync(IReadOnlyList<string> processes, CancellationToken ct)
+    {
+        var closed = new List<string>();
+        long freedMem = 0;
+        foreach (var proc in processes)
+        {
+            if (ProcessProtection.IsProtected(proc)) continue;
+            var stop = await RunEndProcessAsync(new AreaAction(RemediationKind.EndProcessGroup, $"Close {proc}", proc, proc), ct).ConfigureAwait(false);
+            if (stop.Success)
+            {
+                closed.Add(proc);
+                freedMem += stop.FreedMemoryBytes;
+            }
+        }
+        var update = await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false);
+        var prefix = closed.Count > 0 ? $"Closed {string.Join(", ", closed)}. " : "";
+        return update with
+        {
+            Message = prefix + update.Message,
+            FreedMemoryBytes = update.FreedMemoryBytes + freedMem
+        };
     }
 
     private async Task<RemediationResult> RunWindowsUpdateAsync(bool driversOnly, CancellationToken ct)

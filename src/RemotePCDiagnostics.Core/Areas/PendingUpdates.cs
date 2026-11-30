@@ -16,7 +16,8 @@ public sealed record UpdateHistoryEntry(
 
 /// <summary>A Windows Update installation whose most recent attempt failed within the history window.</summary>
 public sealed record FailedUpdate(
-    string Id, string Title, DateTimeOffset LastFailed, int HResult, int FailedAttempts);
+    string Id, string Title, DateTimeOffset LastFailed, int HResult, int FailedAttempts,
+    IReadOnlyList<string>? RunningProcesses = null);
 
 /// <summary>The updates waiting on this PC, whether Windows waits for a restart, and any recently failed updates.</summary>
 public sealed record PendingUpdateList(
@@ -351,7 +352,8 @@ public static class PendingUpdates
                     SafeReleaseCom(entryObj);
                 }
             }
-            return SummarizeFailedHistory(entries, now);
+            var failed = SummarizeFailedHistory(entries, now);
+            return failed.Count == 0 ? failed : AttachRunningProcesses(failed, ReadRunningProcesses());
         }
         catch
         {
@@ -694,6 +696,131 @@ public static class PendingUpdates
         return list.CheckedOnline ? "Checked online with Windows Update just now" : "As of Windows' last check with Windows Update";
     }
 
+    public const string CloseAndUpdatePrefix = "close:";
+
+    /// <summary>Encodes process names to stop before retrying Windows Update into a <see cref="RemediationKind.CheckAndInstallWindowsUpdates"/> target.</summary>
+    public static string CloseAndUpdateTarget(IEnumerable<string> processNames) =>
+        CloseAndUpdatePrefix + string.Join(",", processNames.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).Distinct(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Parses a <c>close:proc1,proc2</c> target into distinct, non-protected process names.</summary>
+    public static bool TryParseCloseAndUpdateTarget(string? target, out IReadOnlyList<string> processes)
+    {
+        if (target is null || !target.StartsWith(CloseAndUpdatePrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            processes = [];
+            return false;
+        }
+        var list = target[CloseAndUpdatePrefix.Length..]
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(p => p.Length > 0 && !ProcessProtection.IsProtected(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        processes = list;
+        return list.Count > 0;
+    }
+
+    private static readonly HashSet<string> GenericUpdateTokens = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "microsoft", "windows", "update", "cumulative", "security", "intelligence", "defender", "driver",
+        "runtime", "framework", "component", "system", "service", "services", "desktop", "app", "apps",
+        "client", "platform", "core", "sdk", "pack", "feature", "quality", "preview", "net", "dotnet",
+        "x64", "x86", "arm64", "win32", "win64", "store", "package", "installer", "version", "for"
+    };
+
+    /// <summary>
+    /// Matches failed update titles (such as Store/AppX packages or named apps) against currently running non-protected
+    /// processes so the user can see which running apps may be blocking the update and close them before retrying.
+    /// </summary>
+    public static IReadOnlyList<FailedUpdate> AttachRunningProcesses(
+        IReadOnlyList<FailedUpdate> failed,
+        IReadOnlyList<(string ProcessName, string? ExecutablePath)> runningProcesses)
+    {
+        if (failed.Count == 0 || runningProcesses.Count == 0) return failed;
+        var candidates = runningProcesses
+            .Where(p => !string.IsNullOrWhiteSpace(p.ProcessName) && !ProcessProtection.IsProtected(p.ProcessName))
+            .ToList();
+        if (candidates.Count == 0) return failed;
+
+        var result = new List<FailedUpdate>(failed.Count);
+        foreach (var item in failed)
+        {
+            var matched = MatchRunningProcesses(item.Title, candidates);
+            result.Add(matched.Count > 0 ? item with { RunningProcesses = matched } : item);
+        }
+        return result;
+    }
+
+    private static IReadOnlyList<string> MatchRunningProcesses(
+        string title,
+        List<(string ProcessName, string? ExecutablePath)> candidates)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return [];
+
+        // Strip leading Microsoft Store product IDs like "9WZDNCRFJ3TJ-" or "9NKRJ3SJ9SDG-".
+        var clean = title.Trim();
+        var dash = clean.IndexOf('-');
+        if (dash is >= 10 and <= 14 && clean[..dash].All(char.IsLetterOrDigit))
+            clean = clean[(dash + 1)..].Trim();
+
+        // Extract dotted package name if present (e.g., "Microsoft.WindowsTerminal" or "Microsoft.WindowsAppRuntime.1.8").
+        string? packageStem = null;
+        var firstSpace = clean.IndexOf(' ');
+        var firstChunk = firstSpace > 0 ? clean[..firstSpace] : clean;
+        if (firstChunk.Contains('.') && firstChunk.Length >= 8)
+            packageStem = firstChunk;
+
+        // Specific non-generic app tokens (e.g., "WindowsTerminal", "ScreenSketch", "Teams", "Acrobat").
+        var tokens = clean
+            .Split(['.', ' ', '-', '_', '(', ')', '/', '\\', ':'], StringSplitOptions.RemoveEmptyEntries)
+            .Where(t => t.Length >= 4
+                && !t.All(c => char.IsDigit(c) || c == '.')
+                && !(t.StartsWith("KB", StringComparison.OrdinalIgnoreCase) && t.Length >= 6 && t[2..].All(char.IsDigit))
+                && !GenericUpdateTokens.Contains(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (procName, exePath) in candidates)
+        {
+            var baseName = Path.GetFileNameWithoutExtension(procName.Trim());
+            if (baseName.Length < 4 || ProcessProtection.IsProtected(baseName)) continue;
+
+            if (packageStem is not null && !string.IsNullOrWhiteSpace(exePath)
+                && exePath.Contains(packageStem, StringComparison.OrdinalIgnoreCase))
+            {
+                matches.Add(baseName);
+                continue;
+            }
+
+            if (tokens.Any(t => string.Equals(baseName, t, StringComparison.OrdinalIgnoreCase)))
+                matches.Add(baseName);
+        }
+
+        return matches.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static IReadOnlyList<(string ProcessName, string? ExecutablePath)> ReadRunningProcesses()
+    {
+        var list = new List<(string, string?)>();
+        try
+        {
+            foreach (var p in System.Diagnostics.Process.GetProcesses())
+            {
+                try
+                {
+                    var name = p.ProcessName;
+                    string? path = null;
+                    try { path = p.MainModule?.FileName; } catch { }
+                    if (!string.IsNullOrWhiteSpace(name)) list.Add((name, path));
+                }
+                catch { }
+                finally { try { p.Dispose(); } catch { } }
+            }
+        }
+        catch { }
+        return list;
+    }
+
     /// <summary>
     /// The card listing Windows updates whose most recent installation attempt failed in the last <see cref="FailedHistoryDays"/> days.
     /// Returns null when there are no failed updates to report.
@@ -707,12 +834,16 @@ public static class PendingUpdates
         var rows = failed.Take(MaxRows).Select(f =>
         {
             var err = DescribeHResult(f.HResult);
+            var running = f.RunningProcesses is { Count: > 0 } procs
+                ? $"Currently running: {string.Join(", ", procs)}"
+                : null;
             var detail = string.Join("\n", new[]
             {
                 f.Title,
                 $"Last failed: {WindowsEventLog.FormatTime(f.LastFailed)}",
                 $"Failed attempts (last {FailedHistoryDays} days): {f.FailedAttempts}",
                 $"Error: {err}",
+                running,
                 string.IsNullOrWhiteSpace(f.Id) ? null : $"Update ID: {f.Id}"
             }.Where(line => line is not null));
             return new AreaRow(
@@ -724,11 +855,28 @@ public static class PendingUpdates
         }).ToList();
 
         var latest = failed[0];
-        var actions = new List<AreaAction>
+        var blocking = failed
+            .SelectMany(f => f.RunningProcesses ?? [])
+            .Where(p => !string.IsNullOrWhiteSpace(p) && !ProcessProtection.IsProtected(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var actions = new List<AreaAction>();
+        if (blocking.Count > 0)
         {
-            new(RemediationKind.CheckAndInstallWindowsUpdates, "Check & install updates")
-        };
+            actions.Add(new(
+                RemediationKind.CheckAndInstallWindowsUpdates,
+                "Close running apps & retry updates",
+                CloseAndUpdateTarget(blocking),
+                string.Join(", ", blocking)));
+        }
+        actions.Add(new(RemediationKind.CheckAndInstallWindowsUpdates, "Check & install updates"));
         if (list!.RebootRequired) actions.Add(RestartAction);
+
+        var note = blocking.Count > 0
+            ? $"From Windows Update history over the last {FailedHistoryDays} days. Currently running: {string.Join(", ", blocking)} — closing them before retrying can let the update finish."
+            : $"From Windows Update history over the last {FailedHistoryDays} days. Updates that later succeeded are not shown.";
 
         return new(
             FailedCardId,
@@ -738,7 +886,7 @@ public static class PendingUpdates
             $"Latest: {latest.Title}, {WindowsEventLog.FormatTime(latest.LastFailed)}",
             columns,
             rows,
-            Note: $"From Windows Update history over the last {FailedHistoryDays} days. Updates that later succeeded are not shown.",
+            Note: note,
             Actions: actions);
     }
 

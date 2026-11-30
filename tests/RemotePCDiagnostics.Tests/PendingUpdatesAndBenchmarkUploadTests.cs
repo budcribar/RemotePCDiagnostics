@@ -1001,6 +1001,67 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Contains("JS disconnected", jsThrow.Message ?? "");
     }
 
+    [Fact]
+    public void FailedUpdates_AttachRunningProcesses_MatchesApps_SkipsProtected_AndAddsCloseAndRetryAction()
+    {
+        var now = new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+        var failed = new List<FailedUpdate>
+        {
+            new("u1", "9WZDNCRFJ3TJ-Microsoft.WindowsTerminal", now, unchecked((int)0x80073D02), 2),
+            new("u2", "2026-11 Cumulative Update for Windows 11 (KB5039999)", now, unchecked((int)0x80070643), 1),
+        };
+        var running = new List<(string ProcessName, string? ExecutablePath)>
+        {
+            ("WindowsTerminal", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.21.0.0_x64\WindowsTerminal.exe"),
+            ("explorer", @"C:\Windows\explorer.exe"),
+            ("RemotePCDiagnostics.Host", @"C:\Program Files\RemotePCDiagnostics\RemotePCDiagnostics.Host.exe"),
+            ("svchost", @"C:\Windows\System32\svchost.exe"),
+        };
+
+        var attached = PendingUpdates.AttachRunningProcesses(failed, running);
+        Assert.Equal(["WindowsTerminal"], attached[0].RunningProcesses);
+        Assert.Null(attached[1].RunningProcesses);
+
+        var card = PendingUpdates.FailedCard(new PendingUpdateList([], RebootRequired: false, FailedUpdates: attached));
+        Assert.NotNull(card);
+        Assert.Contains("Currently running: WindowsTerminal", card!.Rows[0].Detail);
+        Assert.Contains("Currently running: WindowsTerminal", card.Note);
+        var closeAction = card.Actions!.First();
+        Assert.Equal(RemediationKind.CheckAndInstallWindowsUpdates, closeAction.Kind);
+        Assert.Equal("Close running apps & retry updates", closeAction.ButtonText);
+        Assert.Equal("close:WindowsTerminal", closeAction.Target);
+
+        Assert.True(PendingUpdates.TryParseCloseAndUpdateTarget("close:WindowsTerminal,explorer,WindowsTerminal", out var parsed));
+        Assert.Equal(["WindowsTerminal"], parsed);
+    }
+
+    [Fact]
+    public async Task RemediationService_CloseAndRetryUpdates_StopsAppsBeforeRunningWindowsUpdate()
+    {
+        var calls = new List<string>();
+        var launcher = new ScriptedLauncher((file, args) =>
+        {
+            var joined = string.Join(" ", args);
+            calls.Add(joined);
+            if (joined.Contains("WindowsTerminal", StringComparison.OrdinalIgnoreCase))
+                return ScriptedLauncher.Ok("""{"FreedMemoryBytes":1048576}""");
+            return ScriptedLauncher.Ok("""{"Available":1,"Installed":1,"RebootRequired":false,"Titles":["Terminal"]}""");
+        });
+        var rem = new RemediationService(new SystemCommandRunner(launcher), new SessionContext(SessionMode.Local));
+        var action = new AreaAction(RemediationKind.CheckAndInstallWindowsUpdates, "Close running apps & retry updates", "close:WindowsTerminal", "WindowsTerminal");
+
+        var plan = rem.Plan(action);
+        Assert.NotNull(plan);
+        Assert.Equal("Close running apps & retry Windows updates?", plan!.Title);
+        Assert.Contains("WindowsTerminal", plan.WhatItIs);
+
+        var res = await rem.ExecuteAsync(action);
+        Assert.True(res.Success);
+        Assert.Equal(2, calls.Count);
+        Assert.Contains("WindowsTerminal", calls[0]);
+        Assert.StartsWith("Closed WindowsTerminal. ", res.Message);
+    }
+
     // =========================================================================
     // Test helpers
     // =========================================================================
