@@ -35,6 +35,23 @@ public class UpdateServiceRestartTests
     }
 
     [Fact]
+    public void Setup_task_script_with_waitForHost_waits_for_Host_to_exit_before_running_Setup()
+    {
+        var script = ScheduledSetup.BatchScript(
+            @"C:\ProgramData\RemotePCDiagnostics\Updates\Setup.exe",
+            "/VERYSILENT /SUPPRESSMSGBOXES /FORCECLOSEAPPLICATIONS",
+            @"C:\ProgramData\RemotePCDiagnostics\Updates\rpcd-setup-exit.txt",
+            waitForHost: true);
+
+        Assert.True(ScheduledSetup.IsAscii(script));
+        Assert.Contains("RemotePCDiagnostics.Host.exe", script, StringComparison.Ordinal);
+        Assert.Contains("taskkill /F /T /IM RemotePCDiagnostics.Host.exe", script, StringComparison.Ordinal);
+        Assert.Contains(":run", script, StringComparison.Ordinal);
+        Assert.True(script.IndexOf(":run", StringComparison.Ordinal) < script.IndexOf("Setup.exe", StringComparison.Ordinal));
+        Assert.Contains("> C:\\ProgramData\\RemotePCDiagnostics\\Updates\\rpcd-setup-exit.txt echo %ERRORLEVEL%", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Install_seals_a_finished_update_and_a_stopped_service_is_still_terminal()
     {
         var installing = new RpcdUpdateStatus

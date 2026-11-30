@@ -14,13 +14,23 @@ public static class ScheduledSetup
     /// <summary>Task Scheduler's SCHED_S_TASK_RUNNING (0x41301).</summary>
     public const int TaskRunningResult = 267009;
 
-    public static string BatchScript(string setupExe, string arguments, string exitCodePath)
+    public static string BatchScript(string setupExe, string arguments, string exitCodePath, bool waitForHost = false)
     {
         var args = string.IsNullOrWhiteSpace(arguments)
             ? ""
             : " " + arguments.Replace("%", "%%", StringComparison.Ordinal);
+        var waitPrefix = waitForHost
+            ? "for /L %%i in (1,1,15) do (\r\n"
+              + "  tasklist /FI \"IMAGENAME eq RemotePCDiagnostics.Host.exe\" 2>nul | find /I \"RemotePCDiagnostics.Host.exe\" >nul || goto :run\r\n"
+              + "  ping -n 2 127.0.0.1 >nul\r\n"
+              + ")\r\n"
+              + "taskkill /F /T /IM RemotePCDiagnostics.Host.exe >nul 2>&1\r\n"
+              + "ping -n 2 127.0.0.1 >nul\r\n"
+              + ":run\r\n"
+            : "";
         // Redirect first so a one-digit ERRORLEVEL is not eaten as a cmd handle (`echo 1> file`).
         return "@echo off\r\n"
+            + waitPrefix
             + WindowsCommandLine.Quote(setupExe) + args + "\r\n"
             + "> " + WindowsCommandLine.Quote(exitCodePath) + " echo %ERRORLEVEL%\r\n";
     }

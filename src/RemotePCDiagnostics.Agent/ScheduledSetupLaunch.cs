@@ -10,7 +10,7 @@ namespace RemotePCDiagnostics.Agent;
 /// </summary>
 internal static class ScheduledSetupLaunch
 {
-    public static bool TryStart(string setupExe, string arguments, string stagingDirectory, Action<string>? log, out ScheduledSetupWait? wait)
+    public static bool TryStart(string setupExe, string arguments, string stagingDirectory, Action<string>? log, out ScheduledSetupWait? wait, bool waitForHost = false)
     {
         wait = null;
         if (!OperatingSystem.IsWindows())
@@ -32,7 +32,7 @@ internal static class ScheduledSetupLaunch
                 log?.Invoke($"[rpcd-update] Could not clear the previous Setup exit code: {ex.Message}");
             }
 
-            var batch = ScheduledSetup.BatchScript(setupExe, arguments, exitPath);
+            var batch = ScheduledSetup.BatchScript(setupExe, arguments, exitPath, waitForHost);
             if (!ScheduledSetup.IsAscii(batch))
             {
                 log?.Invoke("[rpcd-update] Setup's command line is not ASCII, so it cannot be handed to a cmd task.");

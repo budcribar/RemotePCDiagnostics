@@ -144,9 +144,16 @@ internal static class AgentSelfUpdater
 
         try
         {
-            var arguments = AppUpdateInstaller.BuildSetupArguments(verySilent: true, msiPath, relaunch);
+            var logPath = Path.Combine(stagingDir, RpcdSetupLog.FileName);
+            var arguments = AppUpdateInstaller.BuildSetupArguments(
+                verySilent: true,
+                msiPath,
+                relaunch,
+                preserveAgentSettings: true,
+                logPath: logPath,
+                forceCloseApplications: true);
             log.Info($"[agent-update] Launching silent installer '{installerPath}' (agent MSI: {msiPath ?? "none"}; relaunch: {(relaunch is not null ? "by Setup" : serviceRelaunch is not null ? "by the agent service" : "no")}).");
-            var proc = StartInstaller(installerPath, arguments, stagingDir, log, out var started);
+            var proc = StartInstallerAfterHostExits(installerPath, arguments, stagingDir, log, out var started);
             if (!started)
                 return new AppUpdateResult(false, Error: "Failed to start the RPCD installer.");
 
@@ -359,6 +366,68 @@ internal static class AgentSelfUpdater
         public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => log is not null;
         public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
             log?.Invoke(formatter(state, exception));
+    }
+
+    /// <summary>
+    /// Starts Setup via a detached wrapper that waits for <c>RemotePCDiagnostics.Host.exe</c> to exit and release
+    /// <c>Global\RemotePCDiagnostics.Host</c> before Setup initializes. Without this wait, <c>/VERYSILENT /SUPPRESSMSGBOXES</c>
+    /// answers Inno Setup's AppMutex prompt with Cancel (exit code 1) before CloseApplications can run, leaving the old build installed.
+    /// When running inside a non-breakaway service job (Session 0), falls back to <see cref="ScheduledSetupLaunch"/> so stopping the
+    /// agent service during upgrade does not kill Setup.
+    /// </summary>
+    private static Process? StartInstallerAfterHostExits(string installerPath, string arguments, string stagingDir, ILogger log, out bool started)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var exitPath = Path.Combine(stagingDir, ScheduledSetup.ExitCodeFileName);
+            var batchPath = Path.Combine(stagingDir, ScheduledSetup.BatchFileName);
+            var batch = ScheduledSetup.BatchScript(installerPath, arguments, exitPath, waitForHost: true);
+            if (ScheduledSetup.IsAscii(batch))
+            {
+                try
+                {
+                    TryDelete(exitPath);
+                    File.WriteAllText(batchPath, batch, System.Text.Encoding.ASCII);
+                    var cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+                    var cmdArgs = "/d /c " + WindowsCommandLine.Quote(batchPath);
+
+                    if (JobBreakawayProcess.IsInJob())
+                    {
+                        if (JobBreakawayProcess.TryStart(cmd, cmdArgs, stagingDir, out var detached))
+                        {
+                            started = true;
+                            return detached;
+                        }
+                        log.Info("[agent-update] Process is in a job that does not allow breakaway. Starting Setup as a scheduled task.");
+                        AgentServiceRecovery.ClearFailureRestart(msg => log.Info(msg));
+                        if (ScheduledSetupLaunch.TryStart(installerPath, arguments, stagingDir, msg => log.Info(msg), out var wait, waitForHost: true))
+                        {
+                            wait?.Dispose();
+                            started = true;
+                            return null;
+                        }
+                        AgentServiceRecovery.ApplyAutomatic(msg => log.Info(msg));
+                    }
+
+                    var proc = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = cmd,
+                        Arguments = cmdArgs,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        WorkingDirectory = stagingDir,
+                    });
+                    started = proc is not null;
+                    return proc;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    log.Warn($"[agent-update] Could not write wait-for-host Setup script, falling back to direct launch: {ex.Message}");
+                }
+            }
+        }
+
+        return StartInstaller(installerPath, arguments, stagingDir, log, out started);
     }
 
     /// <summary>
