@@ -40,7 +40,12 @@ public static class HostServices
         services.AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(Microsoft.Extensions.Logging.Logger<>));
         ILogger L<T>() => For<T>(loggerFactory); // each class logs under its own category
         services.AddSingleton<ISessionContext>(session);
+#if RPCD_STORE
+        // The Store package never runs anything as administrator (no allowElevation): it only connects to a separately installed Agent.
+        services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>(), canStartHelper: false));
+#else
         services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>()));
+#endif
         services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
         services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
         // Startup apps, services, hibernation, Fast Startup and DNS changes that need administrator rights: made by the Agent.

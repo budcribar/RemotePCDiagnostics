@@ -1385,7 +1385,7 @@ jobs:
           - **Interactive install:** Run `RemotePCDiagnostics-Setup-*-win-x64.exe`.
           - **Silent install:** `RemotePCDiagnostics-Setup-*-win-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`
           - **Test-Shop Demo Bundle (RPCD + RPCDA):** Run `RemotePCDiagnostics-TestShop-Setup-*-win-x64.exe` to install both the desktop app (`RemotePCDiagnostics.Host.exe`) and the persistent `RemotePCDiagnosticsAgent` Windows Service pre-configured for demo group `test-shop`.
-          - **Microsoft Store MSIX upload:** Upload `RemotePCDiagnostics-*-win-x64.msix` to Microsoft Partner Center (`runFullTrust` + `allowElevation`, zero `.sys` drivers, no background service bundled).
+          - **Microsoft Store MSIX upload:** Upload `RemotePCDiagnostics-*-win-x64.msix` to Microsoft Partner Center (`runFullTrust` only, no `allowElevation`, zero `.sys` drivers, no background service bundled).
           - **MSP / RMM Fleet Agent (Windows Installer `.msi`):** Download a pre-configured `RemotePCDiagnostics-Agent.<mode>.<key>.pkg.msi` from your admin portal and double-click to install, or deploy silently via RMM/Intune/GPO: `msiexec /i RemotePCDiagnostics.Agent-*-win-x64.msi /qn ENROLLMENT_KEY=rpd_live_YOUR_KEY CONSENT=ask LIFETIME=persistent`.
           - **MSP / RMM Fleet Agent (standalone `.exe` CLI):** `RemotePCDiagnostics.Agent-*-win-x64.exe install --server=https://server.remoteblazorwebview.com:34544 --key=rpd_live_YOUR_KEY --consent=ask --lifetime=persistent` (`status` and `uninstall` subcommands included).
           - **Uninstall:** Uninstall **Remote PC Diagnostics** or **Remote PC Diagnostics Agent** from **Windows Settings > Apps > Installed apps**.

@@ -33,6 +33,11 @@ public interface IElevationContext
     bool IsProcessElevated { get; }
     bool IsAdminHelperConnected { get; }
     bool HasAdminCapabilities => IsAdminHelperConnected;
+    /// <summary>
+    /// False in the Microsoft Store edition: it never starts anything with administrator rights (no UAC prompt, no allowElevation in the
+    /// package). It only connects to an Agent that was installed separately, so offering "Turn on Admin Repair Mode" there makes no sense.
+    /// </summary>
+    bool CanStartHelper => true;
 
     event Action? Changed;
 
@@ -57,6 +62,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private readonly string? _installedAgentExePath;
     private readonly Func<bool> _isProcessElevated;
     private readonly Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? _customConnector;
+    private readonly bool _canStartHelper;
     private readonly SemaphoreSlim _enableGate = new(1, 1);
     private readonly object _stateLock = new();
 
@@ -73,9 +79,11 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         Func<bool>? isProcessElevated = null,
         Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? customConnector = null,
         string? initialPipeName = null,
-        string? installedAgentExePath = null)
+        string? installedAgentExePath = null,
+        bool canStartHelper = true)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _canStartHelper = canStartHelper;
         _log = log;
         _baseDirectory = !string.IsNullOrWhiteSpace(baseDirectory) ? baseDirectory : AppContext.BaseDirectory;
         _installedAgentExePath = string.IsNullOrWhiteSpace(installedAgentExePath) ? null : installedAgentExePath;
@@ -128,15 +136,31 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             if (File.Exists(noExt))
                 return noExt;
         }
+        return FindInstalledAgentExe(installedAgentExePath) ?? localExe;
+    }
+
+    /// <summary>
+    /// The Agent.exe of a separately installed Agent MSI (Program Files\RemotePCDiagnosticsAgent), or null when none is installed.
+    /// The Store edition only ever starts this copy elevated, never the Agent.exe inside its own package.
+    /// </summary>
+    public static string? FindInstalledAgentExe(string? installedAgentExePath = null)
+    {
         var installed = !string.IsNullOrWhiteSpace(installedAgentExePath)
             ? installedAgentExePath
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RemotePCDiagnosticsAgent", AdminHelperExeName);
-        if (!string.IsNullOrWhiteSpace(installed) && File.Exists(installed))
-            return installed;
-        return localExe;
+        return !string.IsNullOrWhiteSpace(installed) && File.Exists(installed) ? installed : null;
     }
 
     public bool IsProcessElevated => _isProcessElevated();
+
+    /// <summary>
+    /// True when Admin Repair Mode can start an elevated Agent: always in the Setup edition; in the Store edition only
+    /// once the separate Agent MSI is installed (the package's own Agent.exe is never started elevated).
+    /// </summary>
+    public bool CanStartHelper => _canStartHelper || FindInstalledAgentExe(_installedAgentExePath) is not null;
+
+    /// <summary>What <see cref="EnableAdminModeAsync"/> answers in the Store edition when no Agent service is running.</summary>
+    public const string NoHelperInStoreEdition = "The Remote PC Diagnostics Agent isn't installed on this PC. The Microsoft Store app doesn't use administrator rights on its own.";
 
     public bool IsAdminHelperConnected
     {
@@ -213,8 +237,15 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 catch { }
             }
 
+            // The Store edition never starts its own packaged Agent.exe elevated. Admin work goes through a separately
+            // installed Agent: its service (above) or, failing that, the Agent MSI's Agent.exe with a UAC prompt.
+            string? helperExe;
+            if (_canStartHelper)
+                helperExe = ResolveHelperExePath(_baseDirectory, _installedAgentExePath);
+            else if ((helperExe = FindInstalledAgentExe(_installedAgentExePath)) is null)
+                return new ElevationResult(false, false, NoHelperInStoreEdition);
+
             var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
-            var helperExe = ResolveHelperExePath(_baseDirectory, _installedAgentExePath);
             var clientSid = TryGetCurrentUserSid();
             var request = new AdminHelperStartRequest(helperExe, pipeName, Environment.ProcessId, clientSid);
 

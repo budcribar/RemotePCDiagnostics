@@ -411,6 +411,50 @@ public sealed class AdminHelperAndElevationTests
     }
 
     [Fact]
+    public async Task ElevationService_StoreEditionNeverStartsTheBundledAgentElevated()
+    {
+        // The Store package ships Agent.exe next to the app, but without allowElevation it must never be started with a UAC prompt.
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rpcd-store-elev-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, ElevationService.AdminHelperExeName), "");
+            var noAgentMsi = Path.Combine(dir, "not-installed", ElevationService.AdminHelperExeName);
+            using var elevation = new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: dir, isProcessElevated: () => false,
+                installedAgentExePath: noAgentMsi, canStartHelper: false);
+            Assert.False(((IElevationContext)elevation).CanStartHelper);
+            var r = await elevation.EnableAdminModeAsync();
+            Assert.False(r.Success);
+            Assert.False(r.Cancelled);
+            Assert.Equal(ElevationService.NoHelperInStoreEdition, r.Message);
+            Assert.False(elevation.IsAdminHelperConnected);
+            Assert.True(((IElevationContext)new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: dir)).CanStartHelper);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public async Task ElevationService_StoreEditionStartsOnlyTheInstalledAgentMsiExe()
+    {
+        // Once the separate Agent MSI is installed, the Store app may start that Agent.exe with a UAC prompt, never its packaged copy.
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rpcd-store-msi-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            var pkgDir = Directory.CreateDirectory(Path.Combine(dir, "WindowsApps")).FullName;
+            File.WriteAllText(Path.Combine(pkgDir, ElevationService.AdminHelperExeName), "");
+            var installed = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "RemotePCDiagnosticsAgent")).FullName, ElevationService.AdminHelperExeName);
+            File.WriteAllText(installed, "");
+            string? started = null;
+            using var elevation = new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: pkgDir, isProcessElevated: () => false,
+                customConnector: (req, _) => { started = req.HelperExecutablePath; throw new IOException("stop here"); },
+                installedAgentExePath: installed, canStartHelper: false);
+            Assert.True(((IElevationContext)elevation).CanStartHelper);
+            try { await elevation.EnableAdminModeAsync(); } catch (IOException) { }
+            Assert.Equal(installed, started);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
     public async Task AdminPipeServer_RejectsUnverifiedClientProcessImmediately()
     {
         var pipeName = $"rpd-reject-{Guid.NewGuid():N}";
@@ -688,7 +732,7 @@ public sealed class AdminHelperAndElevationTests
             Assert.DoesNotContain("requireAdministrator", text);
         }
 
-        // AppxManifest template declares Windows.FullTrustApplication + runFullTrust + allowElevation.
+        // AppxManifest template declares Windows.FullTrustApplication + runFullTrust, and never allowElevation: the Store app doesn't run as administrator.
         var appxPath = Path.Combine(root, "msix", "AppxManifest.template.xml");
         Assert.True(File.Exists(appxPath), $"Missing AppxManifest template: {appxPath}");
         var appxRaw = File.ReadAllText(appxPath);
@@ -697,7 +741,7 @@ public sealed class AdminHelperAndElevationTests
         Assert.Contains("Windows.FullTrustApplication", appxRaw);
         Assert.Contains("RemotePCDiagnostics.Host.exe", appxRaw);
         Assert.Contains("Name=\"runFullTrust\"", appxRaw);
-        Assert.Contains("Name=\"allowElevation\"", appxRaw);
+        Assert.DoesNotContain("allowElevation", appxRaw);
 
         // Visual PNG assets exist with valid PNG signatures and exact pixel dimensions.
         var expectedPngs = new (string Name, int Width, int Height)[]
