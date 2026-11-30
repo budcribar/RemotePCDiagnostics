@@ -14,7 +14,7 @@
     <input data-testid="update-rpcd-version" @bind="_version" @bind:event="oninput" />
     <input data-testid="update-rpcd-approved-by" @bind="_approvedBy" @bind:event="oninput" />
     <input type="checkbox" data-testid="update-rpcd-approved" @bind="_approved" />
-    <button type="button" data-testid="update-rpcd-start" @onclick="StartAsync">Start update</button>
+    <button type="button" data-testid="update-rpcd-start" @onclick="StartAsync">@L("Shared.UpdateRpcd.StartUpdate")</button>
     <AgentData TestId="update-rpcd-data" Json="@_json" />
 </div>
 
@@ -81,8 +81,8 @@
             {
                 Stage = RpcdUpdateStages.Failed,
                 Terminal = true,
-                Error = "The agent is not connected, so Remote PC Diagnostics was not changed.",
-                Detail = "The agent is not connected, so Remote PC Diagnostics was not changed.",
+                Error = L("Shared.UpdateRpcd.AgentNotConnected"),
+                Detail = L("Shared.UpdateRpcd.AgentNotConnected"),
                 UpdatedUtc = DateTimeOffset.UtcNow,
             });
             return;
@@ -103,8 +103,8 @@
         {
             Stage = RpcdUpdateStages.Failed,
             Terminal = true,
-            Error = "The agent is not connected, so Remote PC Diagnostics was not changed.",
-            Detail = "The agent is not connected, so Remote PC Diagnostics was not changed.",
+            Error = L("Shared.UpdateRpcd.AgentNotConnected"),
+            Detail = L("Shared.UpdateRpcd.AgentNotConnected"),
             UpdatedUtc = DateTimeOffset.UtcNow,
         };
         Show(status);

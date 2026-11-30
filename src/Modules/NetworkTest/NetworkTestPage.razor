@@ -1,21 +1,22 @@
 @using RemotePCDiagnostics.Core.Stress
+@using RemotePCDiagnostics.UI.Localization
 @inherits StressPageBase<NetworkTestModule, NetworkTestProgress, NetworkTestReport>
-<StressTestShell TReport="NetworkTestReport" Page="this" Prefix="nettest" Icon="net" Title="Network test"
-                 Description="Pings the router and the internet every second, measures speed once and looks for network errors."
+<StressTestShell TReport="NetworkTestReport" Page="this" Prefix="nettest" Icon="net" Title="@L("Mod2.NetworkTest.Title")"
+                 Description="@L("Mod2.NetworkTest.Description")"
                  DurationChoices="NetworkTestOptions.DurationChoices" Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <LiveCards>
         @{
             var p = Progress;
             var live = p is null ? null : PingStats.From(p.Samples.Select(s => s.InternetMs));
         }
-        <StressCard Id="live-latency" Title="Delay right now" Headline="@NetworkTestReport.Ms(p?.Samples.LastOrDefault()?.InternetMs)"
-                    Facts="@([$"Average {NetworkTestReport.Ms(live?.AverageMs)}", LostText(live?.LossPercent)])" />
-        <StressSensorCards Title="CPU temperature" TemperatureC="p?.CpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" FanRpm="p?.FanRpm" />
+        <StressCard Id="live-latency" Title="@L("Mod2.NetworkTest.DelayRightNow")" Headline="@NetworkTestReport.Ms(p?.Samples.LastOrDefault()?.InternetMs)"
+                    Facts="@([L("Mod2.NetworkTest.Average", NetworkTestReport.Ms(live?.AverageMs)), LostText(live?.LossPercent)])" />
+        <StressSensorCards Title="@L("Mod2.NetworkTest.CpuTemperature")" TemperatureC="p?.CpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" FanRpm="p?.FanRpm" />
     </LiveCards>
     <LiveFooter>
         @if (Progress is { Samples.Count: > 0 } p)
         {
-            <h3>Connection over time</h3>
+            <h3>@L("Mod2.NetworkTest.ConnectionOverTime")</h3>
             <LatencyChart Samples="p.Samples" Duration="p.Duration" TestId="nettest-live-chart" />
         }
     </LiveFooter>
@@ -23,42 +24,44 @@
         @if (report.Samples.Count > 0)
         {
             var net = report.Internet;
-            <StressCard Id="card-latency" Title="Latency" Tone="@StressCard.ToneOf(net.AverageMs is null ? null : net.AverageMs < 100)"
-                        Headline="@($"{NetworkTestReport.Ms(net.AverageMs)} average")"
-                        Facts="@([$"Slowest {NetworkTestReport.Ms(net.WorstMs)}", report.HasGateway ? $"Router {NetworkTestReport.Ms(report.Gateway.AverageMs)}" : null])" />
-            <StressCard Id="card-loss" Title="Loss" Tone="@StressCard.ToneOf(net.LossPercent is null || net.Received == 0 ? null : net.LossPercent < 0.5)"
-                        Headline="@(net.Received == 0 ? "No replies" : NetworkTestReport.Pct(net.LossPercent))"
-                        Note="@($"{net.Sent - net.Received} of {net.Sent} checks got no reply")" />
-            <StressCard Id="card-jitter" Title="Jitter" Tone="@StressCard.ToneOf(net.JitterMs is null ? null : net.JitterMs < 30)"
-                        Headline="@NetworkTestReport.Ms(net.JitterMs)" Note="How much the delay jumps around" />
-            <StressCard Id="card-speed" Title="Speed" Tone="@StressCard.ToneOf(report.DownloadMbps is null ? null : true)"
+            <StressCard Id="card-latency" Title="@L("Mod2.NetworkTest.Latency")" Tone="@StressCard.ToneOf(net.AverageMs is null ? null : net.AverageMs < 100)"
+                        Headline="@L("Mod2.NetworkTest.LatencyAverage", NetworkTestReport.Ms(net.AverageMs))"
+                        Facts="@([L("Mod2.NetworkTest.Slowest", NetworkTestReport.Ms(net.WorstMs)), report.HasGateway ? L("Mod2.NetworkTest.Router", NetworkTestReport.Ms(report.Gateway.AverageMs)) : null])" />
+            <StressCard Id="card-loss" Title="@L("Mod2.NetworkTest.Loss")" Tone="@StressCard.ToneOf(net.LossPercent is null || net.Received == 0 ? null : net.LossPercent < 0.5)"
+                        Headline="@(net.Received == 0 ? L("Mod2.NetworkTest.NoReplies") : NetworkTestReport.Pct(net.LossPercent))"
+                        Note="@L("Mod2.NetworkTest.ChecksGotNoReply", net.Sent - net.Received, net.Sent)" />
+            <StressCard Id="card-jitter" Title="@L("Mod2.NetworkTest.Jitter")" Tone="@StressCard.ToneOf(net.JitterMs is null ? null : net.JitterMs < 30)"
+                        Headline="@NetworkTestReport.Ms(net.JitterMs)" Note="@L("Mod2.NetworkTest.JitterNote")" />
+            <StressCard Id="card-speed" Title="@L("Mod2.NetworkTest.Speed")" Tone="@StressCard.ToneOf(report.DownloadMbps is null ? null : true)"
                         Headline="@($"↓ {NetworkTestReport.Speed(report.DownloadMbps)} · ↑ {NetworkTestReport.Speed(report.UploadMbps)}")"
-                        Note="@((report.DownloadMbps is null ? "Speed couldn't be measured" : "Download · Upload") + (!string.IsNullOrWhiteSpace(report.WifiLinkRateText) ? $" · Wi-Fi link {report.WifiLinkRateText}" : ""))" />
+                        Note="@((report.DownloadMbps is null ? L("Mod2.NetworkTest.SpeedCouldNotBeMeasured") : L("Mod2.NetworkTest.DownloadUpload")) + (!string.IsNullOrWhiteSpace(report.WifiLinkRateText) ? L("Mod2.NetworkTest.WifiLinkSuffix", report.WifiLinkRateText) : ""))" />
             @if (report.Bufferbloat is { } bloat)
             {
-                <StressCard Id="card-bufferbloat" Title="Bufferbloat" Tone="@StressCard.ToneOf(bloat.Grade is null ? null : bloat.Grade is "A" or "B")"
+                <StressCard Id="card-bufferbloat" Title="@L("Mod2.NetworkTest.Bufferbloat")" Tone="@StressCard.ToneOf(bloat.Grade is null ? null : bloat.Grade is "A" or "B")"
                             Headline="@bloat.HeadlineText" Facts="@(bloat.Grade is null ? null : BloatFacts(bloat))" Note="@bloat.UngradedReason" />
             }
-            <StressCard Id="card-adapter" Title="Adapter errors"
+            <StressCard Id="card-adapter" Title="@L("Mod2.NetworkTest.AdapterErrors")"
                         Tone="@StressCard.ToneOf(report.NewAdapterErrors is null ? null : report.NewAdapterErrors == 0 && report.NewAdapterDrops == 0)"
-                        Headline="@(report.NewAdapterErrors is null ? "Not reported" : report.NewAdapterErrors == 0 && report.NewAdapterDrops == 0 ? "No new errors" : $"{report.NewAdapterErrors:N0} new errors · {report.NewAdapterDrops:N0} dropped")"
-                        Note="Problems counted by your network adapter during the test" />
+                        Headline="@(report.NewAdapterErrors is null ? L("Mod2.NetworkTest.NotReported") : report.NewAdapterErrors == 0 && report.NewAdapterDrops == 0 ? L("Mod2.NetworkTest.NoNewErrors") : L("Mod2.NetworkTest.NewErrorsDropped", $"{report.NewAdapterErrors:N0}", $"{report.NewAdapterDrops:N0}"))"
+                        Note="@L("Mod2.NetworkTest.AdapterErrorsNote")" />
         }
     </ReportCards>
     <ReportFooter Context="report">
         @if (report.Samples.Count > 0)
         {
-            <h3>Connection over time</h3>
+            <h3>@L("Mod2.NetworkTest.ConnectionOverTime")</h3>
             <LatencyChart Samples="report.Samples" Duration="report.Ran" TestId="nettest-chart" />
         }
     </ReportFooter>
 </StressTestShell>
 
 @code {
-    private static IEnumerable<string?> Facts(NetworkTestReport r) => [$"Ran for {Clock(r.Ran)}"];
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
 
-    private static string LostText(double? pct) => NetworkTestReport.Pct(pct) switch { "None" => "no replies lost", "—" => "loss not measured yet", var p => $"{p} of replies lost" };
+    private static IEnumerable<string?> Facts(NetworkTestReport r) => [L("Mod2.NetworkTest.RanFor", Clock(r.Ran))];
+
+    private static string LostText(double? pct) => NetworkTestReport.Pct(pct) switch { "None" => L("Mod2.NetworkTest.NoRepliesLost"), "—" => L("Mod2.NetworkTest.LossNotMeasuredYet"), var p => L("Mod2.NetworkTest.PercentRepliesLost", p) };
 
     private static IEnumerable<string?> BloatFacts(BufferbloatResult b) =>
-        [$"Idle {NetworkTestReport.Ms(b.IdleMedianMs)}", b.DownloadAddedMs is { } da ? $"↓ +{da:0} ms" : null, b.UploadAddedMs is { } ua ? $"↑ +{ua:0} ms" : null];
+        [L("Mod2.NetworkTest.Idle", NetworkTestReport.Ms(b.IdleMedianMs)), b.DownloadAddedMs is { } da ? $"↓ +{da:0} ms" : null, b.UploadAddedMs is { } ua ? $"↑ +{ua:0} ms" : null];
 }

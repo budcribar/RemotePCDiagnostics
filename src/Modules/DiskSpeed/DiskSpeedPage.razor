@@ -1,21 +1,22 @@
 @using RemotePCDiagnostics.Core.Stress
 @using RemotePCDiagnostics.Core.Osquery
+@using RemotePCDiagnostics.UI.Localization
 @inherits StressPageBase<DiskSpeedModule, DiskSpeedProgress, DiskSpeedReport>
 @{ var health = Store.Get(RemotePCDiagnostics.Core.Areas.DriveHealthModule.ModuleName); }
-<StressTestShell TReport="DiskSpeedReport" Page="this" Prefix="diskspeed" Icon="disk" Title="Disk speed test"
-                 Description="Measures read and write speed and checks the data comes back intact. Uses a temporary file; your files are never touched."
-                 DurationChoices="DiskSpeedOptions.DurationChoices" DurationLabel="Run for at most" ProgressCardId="live-step"
+<StressTestShell TReport="DiskSpeedReport" Page="this" Prefix="diskspeed" Icon="disk" Title="@L("Mod2.DiskSpeed.Title")"
+                 Description="@L("Mod2.DiskSpeed.Description")"
+                 DurationChoices="DiskSpeedOptions.DurationChoices" DurationLabel="@L("Mod2.DiskSpeed.RunForAtMost")" ProgressCardId="live-step"
                  Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <Options>
-        <label class="meta">Drive
+        <label class="meta">@L("Mod2.DiskSpeed.Drive")
             <select data-testid="diskspeed-drive" disabled="@Locked" @onchange="SetDrive">
                 @foreach (var d in _drives)
                 {
-                    <option value="@d.Root" selected="@(d.Root == _drive)">@d.DisplayName · @HardwareInventory.FormatBytes(d.FreeBytes) free</option>
+                    <option value="@d.Root" selected="@(d.Root == _drive)">@L("Mod2.DiskSpeed.DriveOption", d.DisplayName, HardwareInventory.FormatBytes(d.FreeBytes))</option>
                 }
             </select>
         </label>
-        <label class="meta">Test size
+        <label class="meta">@L("Mod2.DiskSpeed.TestSize")
             <select data-testid="diskspeed-size" disabled="@Locked" @onchange="SetSize">
                 @foreach (var s in DiskSpeedOptions.SizeChoices)
                 {
@@ -27,26 +28,26 @@
     <Notices>
         @if (_drives.Count == 0)
         {
-            <div class="notice notice-error">No drives that can be tested were found.</div>
+            <div class="notice notice-error">@L("Mod2.DiskSpeed.NoDrivesFound")</div>
         }
         @if (health.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error)
         {
-            <p data-testid="diskspeed-health" class="status-line"><span class="@DotClass(health.Status)"></span><span>Drive health check: @health.Message</span></p>
+            <p data-testid="diskspeed-health" class="status-line"><span class="@DotClass(health.Status)"></span><span>@L("Mod2.DiskSpeed.DriveHealthCheck", health.Message)</span></p>
         }
     </Notices>
     <LiveCards>
-        <StressSensorCards Title="Drive temperature" TemperatureC="Progress?.DriveTemperatureC" SensorsAvailable="Progress?.SensorsAvailable" FanRpm="Progress?.FanRpm" />
+        <StressSensorCards Title="@L("Mod2.DiskSpeed.DriveTemperature")" TemperatureC="Progress?.DriveTemperatureC" SensorsAvailable="Progress?.SensorsAvailable" FanRpm="Progress?.FanRpm" />
     </LiveCards>
     <ReportCards Context="report">
         @if (report.TestBytes > 0)
         {
-            <StressCard Id="speeds" Title="Speeds" Tone="@StressCard.ToneOf(Result.Status)">
+            <StressCard Id="speeds" Title="@L("Mod2.DiskSpeed.Speeds")" Tone="@StressCard.ToneOf(Result.Status)">
                 <table class="detail">
-                    <tr><th>Reading large files</th><td>@DiskSpeedReport.Speed(report.SequentialReadMBps)</td></tr>
-                    <tr><th>Writing large files</th><td>@DiskSpeedReport.Speed(report.SequentialWriteMBps)</td></tr>
-                    <tr><th>Reading small pieces</th><td>@DiskSpeedReport.Ops(report.RandomReadIops)</td></tr>
-                    <tr><th>Writing small pieces</th><td>@DiskSpeedReport.Ops(report.RandomWriteIops)</td></tr>
-                    <tr><th>Data checked</th><td>@(report.DataErrors > 0 ? $"{report.DataErrors:N0} mismatch(es) found" : report.BlocksVerified > 0 ? "All data matched" : "—")</td></tr>
+                    <tr><th>@L("Mod2.DiskSpeed.ReadingLargeFiles")</th><td>@DiskSpeedReport.Speed(report.SequentialReadMBps)</td></tr>
+                    <tr><th>@L("Mod2.DiskSpeed.WritingLargeFiles")</th><td>@DiskSpeedReport.Speed(report.SequentialWriteMBps)</td></tr>
+                    <tr><th>@L("Mod2.DiskSpeed.ReadingSmallPieces")</th><td>@DiskSpeedReport.Ops(report.RandomReadIops)</td></tr>
+                    <tr><th>@L("Mod2.DiskSpeed.WritingSmallPieces")</th><td>@DiskSpeedReport.Ops(report.RandomWriteIops)</td></tr>
+                    <tr><th>@L("Mod2.DiskSpeed.DataChecked")</th><td>@(report.DataErrors > 0 ? L("Mod2.DiskSpeed.MismatchesFound", $"{report.DataErrors:N0}") : report.BlocksVerified > 0 ? L("Mod2.DiskSpeed.AllDataMatched") : "—")</td></tr>
                 </table>
             </StressCard>
         }
@@ -54,6 +55,8 @@
 </StressTestShell>
 
 @code {
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
     private IReadOnlyList<TestDrive> _drives = [];
     private string? _drive;
     private long _size = DiskSpeedOptions.GB;
@@ -61,7 +64,7 @@
     protected override bool CanStart => Module is not null && _drives.Count > 0;
 
     private static IEnumerable<string?> Facts(DiskSpeedReport r) =>
-        [r.Drive, r.TestBytes > 0 ? $"Tested with {HardwareInventory.FormatBytes(r.TestBytes)}" : null, r.MaxDriveTemperatureC is { } mt ? $"Hottest {mt:0}°C" : null];
+        [r.Drive, r.TestBytes > 0 ? L("Mod2.DiskSpeed.TestedWith", HardwareInventory.FormatBytes(r.TestBytes)) : null, r.MaxDriveTemperatureC is { } mt ? L("Mod2.DiskSpeed.HottestTemp", $"{mt:0}") : null];
 
     protected override void SyncFromModule(DiskSpeedModule m)
     {

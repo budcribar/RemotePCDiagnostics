@@ -111,7 +111,8 @@ public class InteractiveTestsTests
         var content = File.ReadAllText(cardPath);
 
         const string expectedTooltip = "Interactive tests must run locally on the physical machine";
-        Assert.Contains(expectedTooltip, content);
+        Assert.Contains("Pane.RemoteDisabledTooltip", content);
+        Assert.Contains(expectedTooltip, RemotePCDiagnostics.UI.Localization.UiText.L("Pane.RemoteDisabledTooltip"));
         Assert.Contains("StartTestId=\"keyboard-capture-toggle\"", content);
         Assert.Contains("StartTestId=\"display-test-launch\"", content);
         Assert.Contains("StartDisabled=\"@Blocked\"", content);

@@ -1,25 +1,27 @@
-@using RemotePCDiagnostics.Core.Stress
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Osquery
+@using RemotePCDiagnostics.Core.Stress
+@using RemotePCDiagnostics.UI.Localization
 @inherits StressPageBase<MemoryTestModule, MemoryTestProgress, MemoryTestReport>
-<StressTestShell TReport="MemoryTestReport" Page="this" Prefix="memtest" Icon="mem" Title="Memory test"
-                 Description="Writes patterns to memory and reads them back to find faulty spots. Other programs keep working."
+<StressTestShell TReport="MemoryTestReport" Page="this" Prefix="memtest" Icon="mem" Title="@L("Mod1.MemoryTest.Title")"
+                 Description="@L("Mod1.MemoryTest.Description")"
                  DurationChoices="MemoryTestOptions.DurationChoices" Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <Options>
-        <label class="meta">Test
+        <label class="meta">@L("Mod1.MemoryTest.TestLabel")
             <select data-testid="memtest-mode" disabled="@Locked" @onchange="SetMode">
-                <option value="Quick" selected="@(_mode == MemoryTestMode.Quick)">Quick (a small part of memory)</option>
-                <option value="Full" selected="@(_mode == MemoryTestMode.Full)">Full (as much memory as is safe)</option>
+                <option value="Quick" selected="@(_mode == MemoryTestMode.Quick)">@L("Mod1.MemoryTest.ModeQuick")</option>
+                <option value="Full" selected="@(_mode == MemoryTestMode.Full)">@L("Mod1.MemoryTest.ModeFull")</option>
             </select>
         </label>
     </Options>
     <DescriptionExtra>
         @if (!Running)
         {
-            <span data-testid="memtest-plan">@(Module?.PlannedBytes(_mode) is { } pb ? $"This test will check about {HardwareInventory.FormatBytes(pb)} of memory." : "There isn't enough free memory to run this test right now. Close some programs and try again.")</span>
+            <span data-testid="memtest-plan">@(Module?.PlannedBytes(_mode) is { } pb ? L("Mod1.MemoryTest.PlanWillCheck", HardwareInventory.FormatBytes(pb)) : L("Mod1.MemoryTest.PlanNotEnoughMemory"))</span>
         }
     </DescriptionExtra>
     <LiveCards>
-        <StressSensorCards Title="CPU temperature" TemperatureC="Progress?.CpuTemperatureC" SensorsAvailable="Progress?.SensorsAvailable" FanRpm="Progress?.FanRpm" />
+        <StressSensorCards Title="@L("Mod1.Common.CpuTemperature")" TemperatureC="Progress?.CpuTemperatureC" SensorsAvailable="Progress?.SensorsAvailable" FanRpm="Progress?.FanRpm" />
     </LiveCards>
 </StressTestShell>
 
@@ -28,52 +30,52 @@
     var os = off?.State;
 }
 <div class="card" data-testid="memtest-deeper" style="margin-top:16px">
-    <div class="card-head"><span class="@OfflineDot(os)"></span><strong>Windows boot memory test</strong></div>
-    <div class="deeper-text">Windows has its own memory test that runs while the PC restarts, before Windows starts. It can check memory this app can't reach while Windows is running. The PC restarts again by itself when the test is done, and its result shows here.</div>
+    <div class="card-head"><span class="@OfflineDot(os)"></span><strong>@L("Mod1.MemoryTest.BootTestTitle")</strong></div>
+    <div class="deeper-text">@L("Mod1.MemoryTest.BootTestDescription")</div>
     @if (off is not null && os is not null)
     {
         <AgentData TestId="memdiag-data" CheckId="@MemoryTestModule.ModuleName" Json="@OfflineMemoryExport.ToJson(os, _mix, _when, _offlineConfirm)" />
         <div data-testid="memdiag" data-phase="@OfflineMemoryExport.Phase(os.Phase)">
-        @if (os.Phase == OfflineMemoryPhase.Loading) { <div class="meta" data-testid="memdiag-loading">Checking the boot memory test…</div> }
+        @if (os.Phase == OfflineMemoryPhase.Loading) { <div class="meta" data-testid="memdiag-loading">@L("Mod1.MemoryTest.CheckingBootTest")</div> }
         @if (os.LastResult is { } lr)
         {
             <div data-testid="memdiag-result" data-outcome="@(lr.Outcome == OfflineMemoryOutcome.NoErrors ? "no-errors" : "errors")">
                 <div class="headline"><span class="dot @(lr.Outcome == OfflineMemoryOutcome.NoErrors ? "dot-ok" : "dot-error")"></span> @lr.Headline</div>
-                <div class="meta">@(os.Phase == OfflineMemoryPhase.Done ? "Finished" : "Last run") @lr.TimeUtc.ToLocalTime().ToString("g"). @lr.Explanation</div>
+                <div class="meta">@(os.Phase == OfflineMemoryPhase.Done ? L("Mod1.MemoryTest.Finished") : L("Mod1.MemoryTest.LastRun")) @lr.TimeUtc.ToLocalTime().ToString("g"). @lr.Explanation</div>
             </div>
         }
         else if (os.Phase != OfflineMemoryPhase.Loading)
         {
-            <div class="meta" data-testid="memdiag-no-result">Windows has no boot memory test result on this PC yet.</div>
+            <div class="meta" data-testid="memdiag-no-result">@L("Mod1.MemoryTest.NoBootResult")</div>
         }
         @if (OfflineStatus(os) is { Length: > 0 } statusText) { <p class="meta" data-testid="memdiag-status">@statusText</p> }
         @if (os.Message is { } msg) { <div class="meta" data-testid="memdiag-message">@msg</div> }
         @if (os.CanCancel)
         {
-            <button class="btn" data-testid="memdiag-cancel" @onclick="CancelOfflineAsync" disabled="@_offlineBusy">Don't run it</button>
+            <button class="btn" data-testid="memdiag-cancel" @onclick="CancelOfflineAsync" disabled="@_offlineBusy">@L("Mod1.MemoryTest.DontRunIt")</button>
         }
         @if (os.Phase != OfflineMemoryPhase.Loading)
         {
-            <button class="btn" data-testid="memdiag-refresh" @onclick="RefreshOfflineAsync" disabled="@_offlineBusy">Check now</button>
+            <button class="btn" data-testid="memdiag-refresh" @onclick="RefreshOfflineAsync" disabled="@_offlineBusy">@L("Mod1.MemoryTest.CheckNow")</button>
         }
         @if (os.CanSchedule)
         {
             <div class="toolbar" style="margin-top:8px">
-                <label class="meta">Test
+                <label class="meta">@L("Mod1.MemoryTest.TestLabel")
                     <select data-testid="memdiag-mode" disabled="@(_offlineBusy || _offlineConfirm)" @onchange="SetMix">
-                        <option value="standard" selected="@(_mix == OfflineMemoryMix.Standard)">Standard (about 15–30 minutes)</option>
-                        <option value="extended" selected="@(_mix == OfflineMemoryMix.Extended)">Extended (much longer, finds more)</option>
+                        <option value="standard" selected="@(_mix == OfflineMemoryMix.Standard)">@L("Mod1.MemoryTest.MixStandardOption")</option>
+                        <option value="extended" selected="@(_mix == OfflineMemoryMix.Extended)">@L("Mod1.MemoryTest.MixExtendedOption")</option>
                     </select>
                 </label>
-                <label class="meta">When
+                <label class="meta">@L("Mod1.MemoryTest.WhenLabel")
                     <select data-testid="memdiag-when" disabled="@(_offlineBusy || _offlineConfirm)" @onchange="SetWhen">
-                        <option value="now" selected="@(_when == OfflineMemoryWhen.Now)">Restart now</option>
-                        <option value="next" selected="@(_when == OfflineMemoryWhen.NextRestart)">Next time the PC restarts</option>
+                        <option value="now" selected="@(_when == OfflineMemoryWhen.Now)">@L("Mod1.MemoryTest.WhenNow")</option>
+                        <option value="next" selected="@(_when == OfflineMemoryWhen.NextRestart)">@L("Mod1.MemoryTest.WhenNextRestart")</option>
                     </select>
                 </label>
                 @if (!_offlineConfirm)
                 {
-                    <button class="btn" data-testid="memdiag-schedule" disabled="@(_offlineBusy || Running)" @onclick="() => _offlineConfirm = true">Schedule the boot test…</button>
+                    <button class="btn" data-testid="memdiag-schedule" disabled="@(_offlineBusy || Running)" @onclick="() => _offlineConfirm = true">@L("Mod1.MemoryTest.ScheduleBootTest")</button>
                 }
             </div>
             @if (_offlineConfirm)
@@ -81,18 +83,18 @@
                 <div class="notice notice-error" data-testid="memdiag-confirm">
                     @if (_when == OfflineMemoryWhen.Now)
                     {
-                        <p><strong>The PC restarts in 60 seconds.</strong> Programs close and unsaved work is lost: save your work first. The test runs before Windows starts and the PC restarts again when it's done.</p>
+                        <p><strong>@L("Mod1.MemoryTest.ConfirmNowLead")</strong> @L("Mod1.MemoryTest.ConfirmNowBody")</p>
                     }
                     else
                     {
-                        <p><strong>The test runs the next time the PC restarts.</strong> That restart takes longer than usual while the test runs.</p>
+                        <p><strong>@L("Mod1.MemoryTest.ConfirmNextLead")</strong> @L("Mod1.MemoryTest.ConfirmNextBody")</p>
                     }
                     @foreach (var w in OfflineMemoryDiagnostic.Warnings(os.Agent, _when, _mix))
                     {
                         <p data-testid="memdiag-warning" data-warning-id="@w.Id">@(w.Serious ? "⚠ " : "")@w.Text</p>
                     }
-                    <button data-testid="memdiag-confirm-yes" disabled="@_offlineBusy" @onclick="ScheduleOfflineAsync">@(_when == OfflineMemoryWhen.Now ? "Yes, restart and test" : "Yes, test at the next restart")</button>
-                    <button data-testid="memdiag-confirm-no" disabled="@_offlineBusy" @onclick="() => _offlineConfirm = false">Cancel</button>
+                    <button data-testid="memdiag-confirm-yes" disabled="@_offlineBusy" @onclick="ScheduleOfflineAsync">@(_when == OfflineMemoryWhen.Now ? L("Mod1.MemoryTest.ConfirmYesNow") : L("Mod1.MemoryTest.ConfirmYesNext"))</button>
+                    <button data-testid="memdiag-confirm-no" disabled="@_offlineBusy" @onclick="() => _offlineConfirm = false">@L("Common.Cancel")</button>
                 </div>
             }
         }
@@ -102,14 +104,14 @@
     {
         @if (!_confirm)
         {
-            <button class="btn" data-testid="memtest-mdsched" @onclick="() => { _confirm = true; _launchMessage = null; }" disabled="@Running">Open Windows Memory Diagnostic…</button>
+            <button class="btn" data-testid="memtest-mdsched" @onclick="() => { _confirm = true; _launchMessage = null; }" disabled="@Running">@L("Mod1.MemoryTest.OpenWindowsDiag")</button>
         }
         else
         {
             <div class="notice notice-error" data-testid="memtest-mdsched-confirm">
-                <p><strong>This can restart your PC.</strong> Windows will ask whether to restart now or check the next time you start your PC. If you restart, save your work and close your programs first. The check takes several minutes and the PC restarts on its own when it's done.</p>
-                <button data-testid="memtest-mdsched-yes" @onclick="LaunchMdsched">Yes, open it</button>
-                <button data-testid="memtest-mdsched-no" @onclick="() => _confirm = false">Cancel</button>
+                <p><strong>@L("Mod1.MemoryTest.MdschedLead")</strong> @L("Mod1.MemoryTest.MdschedBody")</p>
+                <button data-testid="memtest-mdsched-yes" @onclick="LaunchMdsched">@L("Mod1.MemoryTest.MdschedYes")</button>
+                <button data-testid="memtest-mdsched-no" @onclick="() => _confirm = false">@L("Common.Cancel")</button>
             </div>
         }
     }
@@ -119,12 +121,14 @@
 @code {
     private static readonly TimeSpan OfflinePollInterval = TimeSpan.FromSeconds(15);
 
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
     private static IEnumerable<string?> Facts(MemoryTestReport r) =>
     [
-        r.Mode == MemoryTestMode.Quick ? "Quick test" : "Full test",
-        r.TestBytes > 0 ? $"{HardwareInventory.FormatBytes(r.TestBytes)} checked" : null,
-        r.Passes > 0 ? (r.Passes == 1 ? "1 round" : $"{r.Passes} rounds") : null,
-        r.MaxCpuTemperatureC is { } mt ? $"Hottest {mt:0}°C" : null,
+        r.Mode == MemoryTestMode.Quick ? L("Mod1.MemoryTest.FactQuickTest") : L("Mod1.MemoryTest.FactFullTest"),
+        r.TestBytes > 0 ? L("Mod1.MemoryTest.FactBytesChecked", HardwareInventory.FormatBytes(r.TestBytes)) : null,
+        r.Passes > 0 ? (r.Passes == 1 ? L("Mod1.MemoryTest.FactOneRound") : L("Mod1.MemoryTest.FactManyRounds", r.Passes)) : null,
+        r.MaxCpuTemperatureC is { } mt ? L("Mod1.Common.HottestTemp", mt.ToString("0", SupportedLanguages.ActiveCulture)) : null,
     ];
 
     private MemoryTestMode _mode = MemoryTestMode.Quick;
@@ -232,17 +236,17 @@
     private string OfflineStatus(OfflineMemoryState s) => s.Phase switch
     {
         OfflineMemoryPhase.Loading => "",
-        OfflineMemoryPhase.NeedsAgent => NoAgent ? "" : "Needs the Agent: scheduling the boot test needs administrator rights, which this app gets only through the Agent." + (s.Error is { Length: > 0 } e ? $" ({e})" : ""),
-        OfflineMemoryPhase.Unavailable => "The boot memory test can't be scheduled on this PC: " + s.Error,
-        OfflineMemoryPhase.Scheduled => $"Set to run the next time Windows restarts ({MixText(s.Agent?.Mix)}).",
-        OfflineMemoryPhase.Restarting => $"The PC is restarting into the {MixText(s.Agent?.Mix)}.",
-        OfflineMemoryPhase.WaitingForResult => "The PC has restarted. Windows records the boot test's result a few minutes after sign-in; this page shows it then.",
-        OfflineMemoryPhase.NotRun => "The PC restarted, but Windows recorded no boot memory test result, so the test didn't run. If the PC was shut down with Fast Startup on, schedule it again and use Restart.",
-        OfflineMemoryPhase.Done => "The boot memory test is finished.",
+        OfflineMemoryPhase.NeedsAgent => NoAgent ? "" : L("Mod1.MemoryTest.OfflineNeedsAgent") + (s.Error is { Length: > 0 } e ? $" ({e})" : ""),
+        OfflineMemoryPhase.Unavailable => L("Mod1.MemoryTest.OfflineUnavailable", s.Error ?? ""),
+        OfflineMemoryPhase.Scheduled => L("Mod1.MemoryTest.OfflineScheduled", MixText(s.Agent?.Mix)),
+        OfflineMemoryPhase.Restarting => L("Mod1.MemoryTest.OfflineRestarting", MixText(s.Agent?.Mix)),
+        OfflineMemoryPhase.WaitingForResult => L("Mod1.MemoryTest.OfflineWaiting"),
+        OfflineMemoryPhase.NotRun => L("Mod1.MemoryTest.OfflineNotRun"),
+        OfflineMemoryPhase.Done => L("Mod1.MemoryTest.OfflineDone"),
         _ => "",
     };
 
-    private static string MixText(OfflineMemoryMix? m) => m == OfflineMemoryMix.Extended ? "extended test" : "standard test";
+    private static string MixText(OfflineMemoryMix? m) => m == OfflineMemoryMix.Extended ? L("Mod1.MemoryTest.MixExtended") : L("Mod1.MemoryTest.MixStandard");
 
     protected override void SyncFromModule(MemoryTestModule m) { _mode = m.Mode; _duration = m.Duration; }
     protected override void ApplyToModule(MemoryTestModule m) { m.Mode = _mode; m.Duration = _duration; }
@@ -256,8 +260,8 @@
     {
         _confirm = false;
         _launchMessage = Module?.LaunchWindowsMemoryDiagnostic() == true
-            ? "Windows Memory Diagnostic is open. Choose whether to restart now or check the next time you start your PC."
-            : "Windows Memory Diagnostic couldn't be opened on this PC.";
+            ? L("Mod1.MemoryTest.MdschedOpened")
+            : L("Mod1.MemoryTest.MdschedFailed");
     }
 }
 

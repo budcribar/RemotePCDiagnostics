@@ -2604,4 +2604,2149 @@
   <data name="Interactive.Units.Dbfs" xml:space="preserve">
     <value>{0} dBFS</value>
   </data>
+  <data name="Mod1.Common.CpuTemperature" xml:space="preserve">
+    <value>Température du processeur</value>
+  </data>
+  <data name="Mod1.Common.HottestTemp" xml:space="preserve">
+    <value>Maximale {0}°C</value>
+  </data>
+  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
+    <value>Observer la faible charge pendant</value>
+  </data>
+  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
+    <value>2 minutes (Rapide, environ 4 minutes au total)</value>
+  </data>
+  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
+    <value>5 minutes (Complète, environ 7 minutes au total)</value>
+  </data>
+  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
+    <value>Changer les modes thermiques (et mettre les ventilateurs HP Omen au maximum), puis les rétablir (Agent)</value>
+  </data>
+  <data name="Mod1.Cooling.Description" xml:space="preserve">
+    <value>Observe la température et la charge du processeur, puis exécute 90 secondes de pleine charge CPU et vérifie que les ventilateurs accélèrent et que la température se stabilise, avant de laisser refroidir 30 secondes. Sur les ordinateurs portables HP Omen et Victus, les ventilateurs tournent ensuite au maximum pendant 20 secondes. Le test échoue si le processeur reste à moins de 10 °C de sa Tj max pendant une minute sous 30 % de charge, ou si les ventilateurs n'accélèrent pas en chauffant. La charge s'arrête tôt près de la Tj max. Fermez d'abord les autres applications.</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
+    <value>CPU °C (0 à {0})</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
+    <value>Charge CPU %</value>
+  </data>
+  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
+    <value>ventilateur le plus rapide (0 à {0} tr/min)</value>
+  </data>
+  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
+    <value>aucune lecture de ventilateur</value>
+  </data>
+  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
+    <value>zone ombrée : pleine charge</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
+    <value>Température et charge dans le temps : aucune température CPU</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
+    <value>Température et charge dans le temps : CPU à partir de {0}°C, max {1}°C, maintenant {2}°C</value>
+  </data>
+  <data name="Mod1.CpuStress.Title" xml:space="preserve">
+    <value>Test de charge du processeur</value>
+  </data>
+  <data name="Mod1.CpuStress.Description" xml:space="preserve">
+    <value>Sollicite chaque cœur du processeur à pleine charge et vérifie les résultats. Le PC peut devenir bruyant et lent. S'arrête s'il chauffe trop.</value>
+  </data>
+  <data name="Mod1.CpuStress.FactRanThreads" xml:space="preserve">
+    <value>Exécuté pendant {0} sur {1} threads du processeur</value>
+  </data>
+  <data name="Mod1.GpuStress.Title" xml:space="preserve">
+    <value>Test de charge du GPU</value>
+  </data>
+  <data name="Mod1.GpuStress.Description" xml:space="preserve">
+    <value>Sollicite la puce graphique à pleine charge et vérifie chaque résultat. Le PC peut chauffer et devenir bruyant. S'arrête s'il chauffe trop.</value>
+  </data>
+  <data name="Mod1.GpuStress.AnswersChecked" xml:space="preserve">
+    <value>Résultats vérifiés</value>
+  </data>
+  <data name="Mod1.GpuStress.ValuesCorrect" xml:space="preserve">
+    <value>{0} corrects</value>
+  </data>
+  <data name="Mod1.GpuStress.ValuesWrong" xml:space="preserve">
+    <value>{0} erronés</value>
+  </data>
+  <data name="Mod1.GpuStress.ValuesWrongOfTotal" xml:space="preserve">
+    <value>{0} erronés sur {1}</value>
+  </data>
+  <data name="Mod1.GpuStress.WorkingSpeed" xml:space="preserve">
+    <value>Fonctionne à {0} milliards d'opérations par seconde</value>
+  </data>
+  <data name="Mod1.GpuStress.LastSpeed" xml:space="preserve">
+    <value>Dernière vitesse : {0} milliards d'opérations par seconde</value>
+  </data>
+  <data name="Mod1.GpuStress.GraphicsTemperature" xml:space="preserve">
+    <value>Température graphique</value>
+  </data>
+  <data name="Mod1.GpuStress.HottestGraphicsTemp" xml:space="preserve">
+    <value>Température graphique maximale</value>
+  </data>
+  <data name="Mod1.GpuStress.NotReportedOnThisPc" xml:space="preserve">
+    <value>Non signalée sur ce PC</value>
+  </data>
+  <data name="Mod1.GpuStress.BuiltInGraphicsNote" xml:space="preserve">
+    <value>De nombreux ordinateurs portables à carte graphique intégrée ne signalent pas cette valeur</value>
+  </data>
+  <data name="Mod1.GpuStress.FactRanFor" xml:space="preserve">
+    <value>Exécuté pendant {0}</value>
+  </data>
+  <data name="Mod1.MemoryTest.Title" xml:space="preserve">
+    <value>Test de mémoire</value>
+  </data>
+  <data name="Mod1.MemoryTest.Description" xml:space="preserve">
+    <value>Écrit des motifs en mémoire puis les relit pour détecter les zones défectueuses. Les autres programmes continuent de fonctionner.</value>
+  </data>
+  <data name="Mod1.MemoryTest.TestLabel" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Mod1.MemoryTest.ModeQuick" xml:space="preserve">
+    <value>Rapide (une petite partie de la mémoire)</value>
+  </data>
+  <data name="Mod1.MemoryTest.ModeFull" xml:space="preserve">
+    <value>Complet (autant de mémoire que possible en toute sécurité)</value>
+  </data>
+  <data name="Mod1.MemoryTest.PlanWillCheck" xml:space="preserve">
+    <value>Ce test vérifiera environ {0} de mémoire.</value>
+  </data>
+  <data name="Mod1.MemoryTest.PlanNotEnoughMemory" xml:space="preserve">
+    <value>Il n'y a pas assez de mémoire libre pour exécuter ce test pour le moment. Fermez quelques programmes et réessayez.</value>
+  </data>
+  <data name="Mod1.MemoryTest.BootTestTitle" xml:space="preserve">
+    <value>Test mémoire au démarrage de Windows</value>
+  </data>
+  <data name="Mod1.MemoryTest.BootTestDescription" xml:space="preserve">
+    <value>Windows dispose de son propre test de mémoire qui s'exécute lors du redémarrage du PC, avant le lancement de Windows. Il peut vérifier des zones mémoire inaccessibles à cette application lorsque Windows fonctionne. Le PC redémarre tout seul à la fin du test et le résultat s'affiche ici.</value>
+  </data>
+  <data name="Mod1.MemoryTest.CheckingBootTest" xml:space="preserve">
+    <value>Vérification du test mémoire au démarrage…</value>
+  </data>
+  <data name="Mod1.MemoryTest.Finished" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Mod1.MemoryTest.LastRun" xml:space="preserve">
+    <value>Dernière exécution</value>
+  </data>
+  <data name="Mod1.MemoryTest.NoBootResult" xml:space="preserve">
+    <value>Windows n'a encore aucun résultat de test mémoire au démarrage sur ce PC.</value>
+  </data>
+  <data name="Mod1.MemoryTest.DontRunIt" xml:space="preserve">
+    <value>Ne pas l'exécuter</value>
+  </data>
+  <data name="Mod1.MemoryTest.CheckNow" xml:space="preserve">
+    <value>Vérifier maintenant</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixStandardOption" xml:space="preserve">
+    <value>Standard (environ 15–30 minutes)</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixExtendedOption" xml:space="preserve">
+    <value>Étendu (beaucoup plus long, détecte davantage)</value>
+  </data>
+  <data name="Mod1.MemoryTest.WhenLabel" xml:space="preserve">
+    <value>Quand</value>
+  </data>
+  <data name="Mod1.MemoryTest.WhenNow" xml:space="preserve">
+    <value>Redémarrer maintenant</value>
+  </data>
+  <data name="Mod1.MemoryTest.WhenNextRestart" xml:space="preserve">
+    <value>Au prochain redémarrage du PC</value>
+  </data>
+  <data name="Mod1.MemoryTest.ScheduleBootTest" xml:space="preserve">
+    <value>Planifier le test au démarrage…</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNowLead" xml:space="preserve">
+    <value>Le PC redémarrera dans 60 secondes.</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNowBody" xml:space="preserve">
+    <value>Les programmes se ferment et le travail non enregistré est perdu : enregistrez votre travail d'abord. Le test s'exécute avant le démarrage de Windows et le PC redémarre une fois terminé.</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNextLead" xml:space="preserve">
+    <value>Le test s'exécutera au prochain redémarrage du PC.</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNextBody" xml:space="preserve">
+    <value>Ce redémarrage prendra plus de temps que d'habitude pendant l'exécution du test.</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmYesNow" xml:space="preserve">
+    <value>Oui, redémarrer et tester</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmYesNext" xml:space="preserve">
+    <value>Oui, tester au prochain redémarrage</value>
+  </data>
+  <data name="Mod1.MemoryTest.OpenWindowsDiag" xml:space="preserve">
+    <value>Ouvrir le Diagnostic de mémoire Windows…</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedLead" xml:space="preserve">
+    <value>Cela peut redémarrer votre PC.</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedBody" xml:space="preserve">
+    <value>Windows vous demandera s'il faut redémarrer maintenant ou vérifier au prochain démarrage du PC. Si vous redémarrez, enregistrez votre travail et fermez vos programmes d'abord. La vérification prend plusieurs minutes et le PC redémarre de lui-même une fois terminée.</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedYes" xml:space="preserve">
+    <value>Oui, l'ouvrir</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactQuickTest" xml:space="preserve">
+    <value>Test rapide</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactFullTest" xml:space="preserve">
+    <value>Test complet</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactBytesChecked" xml:space="preserve">
+    <value>{0} vérifiés</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactOneRound" xml:space="preserve">
+    <value>1 passe</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactManyRounds" xml:space="preserve">
+    <value>{0} passes</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineNeedsAgent" xml:space="preserve">
+    <value>Nécessite l'Agent : la planification du test au démarrage exige des droits d'administrateur, que cette application n'obtient que via l'Agent.</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineUnavailable" xml:space="preserve">
+    <value>Impossible de planifier le test mémoire au démarrage sur ce PC : {0}</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineScheduled" xml:space="preserve">
+    <value>Planifié pour le prochain redémarrage de Windows ({0}).</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineRestarting" xml:space="preserve">
+    <value>Le PC redémarre pour lancer le {0}.</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineWaiting" xml:space="preserve">
+    <value>Le PC a redémarré. Windows enregistre le résultat du test au démarrage quelques minutes après l'ouverture de session ; cette page l'affichera alors.</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineNotRun" xml:space="preserve">
+    <value>Le PC a redémarré, mais Windows n'a enregistré aucun résultat de test mémoire au démarrage : le test n'a donc pas été exécuté. Si le PC a été arrêté avec le démarrage rapide activé, planifiez-le à nouveau et utilisez Redémarrer.</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineDone" xml:space="preserve">
+    <value>Le test mémoire au démarrage est terminé.</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixExtended" xml:space="preserve">
+    <value>test étendu</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixStandard" xml:space="preserve">
+    <value>test standard</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedOpened" xml:space="preserve">
+    <value>Le Diagnostic de mémoire Windows est ouvert. Choisissez de redémarrer maintenant ou de vérifier au prochain démarrage du PC.</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedFailed" xml:space="preserve">
+    <value>Impossible d'ouvrir le Diagnostic de mémoire Windows sur ce PC.</value>
+  </data>
+  <data name="Mod1.NpuTest.LookingForNpu" xml:space="preserve">
+    <value>Recherche d'un NPU…</value>
+  </data>
+  <data name="Mod1.NpuTest.NoNpuDetected" xml:space="preserve">
+    <value>Aucun NPU détecté sur cette machine.</value>
+  </data>
+  <data name="Mod1.NpuTest.Description" xml:space="preserve">
+    <value>Vérifie le NPU (accélérateur d'IA) et son pilote, et y exécute une courte charge de travail. Les PC sans NPU sont ignorés, pas en échec.</value>
+  </data>
+  <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
+    <value>Actualiser les appareils</value>
+  </data>
+  <data name="Mod1.NpuTest.Gflops" xml:space="preserve">
+    <value>{0} GFLOPS</value>
+  </data>
+  <data name="Mod1.NpuTest.WorkloadHeader" xml:space="preserve">
+    <value>Charge de travail</value>
+  </data>
+  <data name="Mod1.NpuTest.WorkloadValue" xml:space="preserve">
+    <value>Multiplication matricielle float32 {0} × {0}, {1} s</value>
+  </data>
+  <data name="Mod1.NpuTest.CpuReferenceHeader" xml:space="preserve">
+    <value>Référence CPU</value>
+  </data>
+  <data name="Mod1.NpuTest.CpuReferenceValue" xml:space="preserve">
+    <value>{0} ms par multiplication (un cœur)</value>
+  </data>
+  <data name="Mod1.NpuTest.NpusFoundHeader" xml:space="preserve">
+    <value>NPU trouvés</value>
+  </data>
+  <data name="Mod1.NpuTest.None" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="Mod1.NpuTest.ProgressTesting" xml:space="preserve">
+    <value>Test du NPU en cours…</value>
+  </data>
+  <data name="Mod1.NpuTest.ProgressWorkload" xml:space="preserve">
+    <value>Charge de multiplication matricielle de {0} s</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictPass" xml:space="preserve">
+    <value>Réussi</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictSmokeOnly" xml:space="preserve">
+    <value>Réussi (test rapide)</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictNoAdapter" xml:space="preserve">
+    <value>Pilote sain</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictDriverProblem" xml:space="preserve">
+    <value>Problème de pilote</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictWorkloadFailed" xml:space="preserve">
+    <value>Échec de la charge de travail</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictTimedOut" xml:space="preserve">
+    <value>Délai dépassé</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictMismatch" xml:space="preserve">
+    <value>Résultat non conforme</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictSlow" xml:space="preserve">
+    <value>Lent</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictNoNpu" xml:space="preserve">
+    <value>Aucun NPU trouvé</value>
+  </data>
+  <data name="Mod1.NpuTest.FactDriver" xml:space="preserve">
+    <value>Pilote {0}</value>
+  </data>
+  <data name="Mod1.NpuTest.Unknown" xml:space="preserve">
+    <value>inconnu</value>
+  </data>
+  <data name="Mod1.NpuTest.StatusUnknown" xml:space="preserve">
+    <value>état inconnu</value>
+  </data>
+  <data name="Mod1.NpuTest.FactRuns" xml:space="preserve">
+    <value>{0} exécutions · {1} ms chacune · première {2} ms</value>
+  </data>
+  <data name="Mod1.NpuTest.FactRunsWithError" xml:space="preserve">
+    <value>{0} exécutions · {1} ms chacune · première {2} ms · erreur max {3}</value>
+  </data>
+  <data name="Mod1.NpuTest.FactRanOn" xml:space="preserve">
+    <value>Exécuté sur : {0}</value>
+  </data>
+  <data name="Mod1.Sensors.Title" xml:space="preserve">
+    <value>Températures et ventilateurs</value>
+  </data>
+  <data name="Mod1.Sensors.Checking" xml:space="preserve">
+    <value>Vérification des températures et des vitesses de ventilateur…</value>
+  </data>
+  <data name="Mod1.Sensors.CheckAgain" xml:space="preserve">
+    <value>Vérifier à nouveau</value>
+  </data>
+  <data name="Mod1.Sensors.CheckingUpdatesEvery5s" xml:space="preserve">
+    <value>Vérification des températures et des vitesses de ventilateur… (mise à jour toutes les 5 secondes)</value>
+  </data>
+  <data name="Mod1.Sensors.CoolingTest" xml:space="preserve">
+    <value>Test de refroidissement</value>
+  </data>
+  <data name="Mod1.Sensors.CoolingTestSummary" xml:space="preserve">
+    <value>vérifie que le PC ne chauffe pas à faible charge et que les ventilateurs accélèrent sous pleine charge CPU (environ 4 minutes).</value>
+  </data>
+  <data name="Mod1.Sensors.TestCooling" xml:space="preserve">
+    <value>Tester le refroidissement</value>
+  </data>
+  <data name="Mod1.Sensors.TestAgain" xml:space="preserve">
+    <value>Tester à nouveau</value>
+  </data>
+  <data name="Mod1.Sensors.NoSensors" xml:space="preserve">
+    <value>Aucun capteur</value>
+  </data>
+  <data name="Mod1.Sensors.FansSpinning" xml:space="preserve">
+    <value>{0} sur {1} en rotation</value>
+  </data>
+  <data name="Mod1.Sensors.RpmValue" xml:space="preserve">
+    <value>{0} tr/min</value>
+  </data>
+  <data name="Mod1.Sensors.HottestReading" xml:space="preserve">
+    <value>Maximale {0}</value>
+  </data>
+  <data name="Mod1.Sensors.SourceApprox" xml:space="preserve">
+    <value>Estimation (de Windows)</value>
+  </data>
+  <data name="Mod1.Sensors.SourceFromWindows" xml:space="preserve">
+    <value>De Windows (pilote GPU)</value>
+  </data>
+  <data name="Mod1.Sensors.OneSensor" xml:space="preserve">
+    <value>1 capteur</value>
+  </data>
+  <data name="Mod1.Sensors.ManySensors" xml:space="preserve">
+    <value>{0} capteurs</value>
+  </data>
+  <data name="Mod1.Sensors.DetailEmpty" xml:space="preserve">
+    <value>Rien à afficher ici.</value>
+  </data>
+  <data name="Mod1.Sensors.ColDevice" xml:space="preserve">
+    <value>Appareil</value>
+  </data>
+  <data name="Mod1.Sensors.ColReading" xml:space="preserve">
+    <value>Mesure</value>
+  </data>
+  <data name="Mod1.Sensors.ColValue" xml:space="preserve">
+    <value>Valeur</value>
+  </data>
+  <data name="Mod1.Sensors.ColMin" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="Mod1.Sensors.ColMax" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="Mod1.Sensors.ColWarningCritical" xml:space="preserve">
+    <value>Avertissement / critique</value>
+  </data>
+  <data name="Mod1.Sensors.LimitReportedByDrive" xml:space="preserve">
+    <value>Signalé par le disque</value>
+  </data>
+  <data name="Mod1.Sensors.LimitRangeC" xml:space="preserve">
+    <value>{0} / {1} °C</value>
+  </data>
+  <data name="Mod1.Sensors.NoLimitSet" xml:space="preserve">
+    <value>Aucune limite définie</value>
+  </data>
+  <data name="Mod2.Audio.FeedbackDetected" xml:space="preserve">
+    <value>Un effet Larsen a été détecté.</value>
+  </data>
+  <data name="Mod2.Audio.HalfDuplexLabel" xml:space="preserve">
+    <value>Semi-duplex (lire, puis enregistrer)</value>
+  </data>
+  <data name="Mod2.Audio.Microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="Mod2.Audio.RunAgainHalfDuplex" xml:space="preserve">
+    <value>Relancer en semi-duplex</value>
+  </data>
+  <data name="Mod2.Audio.Speaker" xml:space="preserve">
+    <value>Haut-parleur</value>
+  </data>
+  <data name="Mod2.Common.Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Mod2.Common.NotRunPrompt" xml:space="preserve">
+    <value>Non exécuté. Cliquez sur Démarrer pour commencer.</value>
+  </data>
+  <data name="Mod2.Common.PageNotAvailable" xml:space="preserve">
+    <value>Cette page n'est pas disponible.</value>
+  </data>
+  <data name="Mod2.Common.Progress" xml:space="preserve">
+    <value>Progression</value>
+  </data>
+  <data name="Mod2.Common.RefreshDevices" xml:space="preserve">
+    <value>Actualiser les périphériques</value>
+  </data>
+  <data name="Mod2.Common.Seconds" xml:space="preserve">
+    <value>{0} secondes</value>
+  </data>
+  <data name="Mod2.DiskSpeed.AllDataMatched" xml:space="preserve">
+    <value>Toutes les données correspondent</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DataChecked" xml:space="preserve">
+    <value>Données vérifiées</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Description" xml:space="preserve">
+    <value>Mesure la vitesse de lecture et d'écriture et vérifie que les données reviennent intactes. Utilise un fichier temporaire ; vos fichiers ne sont jamais modifiés.</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Drive" xml:space="preserve">
+    <value>Lecteur</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DriveHealthCheck" xml:space="preserve">
+    <value>Vérification de l'état du lecteur : {0}</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DriveOption" xml:space="preserve">
+    <value>{0} · {1} libres</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DriveTemperature" xml:space="preserve">
+    <value>Température du lecteur</value>
+  </data>
+  <data name="Mod2.DiskSpeed.HottestTemp" xml:space="preserve">
+    <value>Pic à {0} °C</value>
+  </data>
+  <data name="Mod2.DiskSpeed.MismatchesFound" xml:space="preserve">
+    <value>{0} divergence(s) trouvée(s)</value>
+  </data>
+  <data name="Mod2.DiskSpeed.NoDrivesFound" xml:space="preserve">
+    <value>Aucun lecteur pouvant être testé n'a été trouvé.</value>
+  </data>
+  <data name="Mod2.DiskSpeed.ReadingLargeFiles" xml:space="preserve">
+    <value>Lecture de gros fichiers</value>
+  </data>
+  <data name="Mod2.DiskSpeed.ReadingSmallPieces" xml:space="preserve">
+    <value>Lecture de petits blocs</value>
+  </data>
+  <data name="Mod2.DiskSpeed.RunForAtMost" xml:space="preserve">
+    <value>Exécuter au maximum pendant</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Speeds" xml:space="preserve">
+    <value>Vitesses</value>
+  </data>
+  <data name="Mod2.DiskSpeed.TestSize" xml:space="preserve">
+    <value>Taille du test</value>
+  </data>
+  <data name="Mod2.DiskSpeed.TestedWith" xml:space="preserve">
+    <value>Testé avec {0}</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Title" xml:space="preserve">
+    <value>Test de vitesse du disque</value>
+  </data>
+  <data name="Mod2.DiskSpeed.WritingLargeFiles" xml:space="preserve">
+    <value>Écriture de gros fichiers</value>
+  </data>
+  <data name="Mod2.DiskSpeed.WritingSmallPieces" xml:space="preserve">
+    <value>Écriture de petits blocs</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
+    <value>lu au deuxième essai</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
+    <value>{0}–{1} % du disque : {2}</value>
+  </data>
+  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
+    <value>Lit la surface du disque sans jamais y écrire. Le mode rapide lit les premiers, milieux et derniers secteurs ainsi que 1 000 blocs répartis sur tout le disque ; le mode complet lit chaque bloc dans l'ordre. Les blocs plus lents que 50 ms sur un SSD (150 ms sur un disque dur) sont considérés comme lents. Le PC reste éveillé pendant l'analyse, qui ralentit sur batterie sous 30 % ou lorsque le disque chauffe.</value>
+  </data>
+  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
+    <value>{0} heures</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
+    <value>non lu</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
+    <value>lu sans erreur</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
+    <value>deuxième essai</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
+    <value>lent</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
+    <value>illisible</value>
+  </data>
+  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
+    <value>Carte de surface : {0} sur {1} zones avec des blocs illisibles, {2} avec des blocs lents ou relus</value>
+  </data>
+  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
+    <value>Complet (chaque bloc)</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
+    <value>Rapide (environ une minute par disque)</value>
+  </data>
+  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
+    <value>Sans limite</value>
+  </data>
+  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
+    <value>1 heure</value>
+  </data>
+  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
+    <value>Arrêter après</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.DidPersonHear" xml:space="preserve">
+    <value>La personne devant le PC a-t-elle entendu le microphone via {0} ?</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.GainReduced" xml:space="preserve">
+    <value>Le volume a été réduit automatiquement pour éviter l'effet Larsen</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.HalfDuplexTooltip" xml:space="preserve">
+    <value>Enregistre d'abord, puis lit l'enregistrement. Aucun risque d'effet Larsen.</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.IDidntHearIt" xml:space="preserve">
+    <value>Je ne l'ai pas entendu</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.IHeardIt" xml:space="preserve">
+    <value>Je l'ai entendu</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.Intro" xml:space="preserve">
+    <value>Diffuse le microphone dans le haut-parleur afin qu'une personne devant le PC puisse parler et s'entendre. Le volume est plafonné et le test s'arrête de lui-même en cas d'effet Larsen. L'application mesure le niveau du microphone ; seule la personne devant le PC peut confirmer l'avoir entendu. Lors d'une session à distance, vous ne pouvez pas entendre le PC : demandez à la personne sur place.</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.MicrophoneLevel" xml:space="preserve">
+    <value>Niveau du microphone</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.PeakLevel" xml:space="preserve">
+    <value>Crête {0}</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.ProgressFullDuplex" xml:space="preserve">
+    <value>Écoute du microphone…</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.ProgressHalfDuplex" xml:space="preserve">
+    <value>Enregistrement, puis lecture…</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RmsLevel" xml:space="preserve">
+    <value>RMS {0}</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RunFor" xml:space="preserve">
+    <value>Exécuter pendant</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RunningFullDuplex" xml:space="preserve">
+    <value>Diffusion du microphone sur le haut-parleur… parlez maintenant.</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RunningHalfDuplex" xml:space="preserve">
+    <value>Enregistrement, puis lecture… parlez maintenant.</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.SpeakNowDuration" xml:space="preserve">
+    <value>Parlez maintenant · {0} secondes</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.StoppedFeedback" xml:space="preserve">
+    <value>Arrêté : effet Larsen détecté</value>
+  </data>
+  <data name="Mod2.NetworkTest.AdapterErrors" xml:space="preserve">
+    <value>Erreurs de la carte</value>
+  </data>
+  <data name="Mod2.NetworkTest.AdapterErrorsNote" xml:space="preserve">
+    <value>Problèmes comptés par votre carte réseau pendant le test</value>
+  </data>
+  <data name="Mod2.NetworkTest.Average" xml:space="preserve">
+    <value>Moyenne {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Bufferbloat" xml:space="preserve">
+    <value>Bufferbloat</value>
+  </data>
+  <data name="Mod2.NetworkTest.ChecksGotNoReply" xml:space="preserve">
+    <value>{0} vérifications sur {1} sans réponse</value>
+  </data>
+  <data name="Mod2.NetworkTest.ConnectionOverTime" xml:space="preserve">
+    <value>Connexion au fil du temps</value>
+  </data>
+  <data name="Mod2.NetworkTest.CpuTemperature" xml:space="preserve">
+    <value>Température du processeur</value>
+  </data>
+  <data name="Mod2.NetworkTest.DelayRightNow" xml:space="preserve">
+    <value>Délai actuel</value>
+  </data>
+  <data name="Mod2.NetworkTest.Description" xml:space="preserve">
+    <value>Envoie un ping au routeur et à Internet chaque seconde, mesure le débit une fois et recherche les erreurs réseau.</value>
+  </data>
+  <data name="Mod2.NetworkTest.DownloadUpload" xml:space="preserve">
+    <value>Téléchargement · Envoi</value>
+  </data>
+  <data name="Mod2.NetworkTest.Idle" xml:space="preserve">
+    <value>Repos {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Jitter" xml:space="preserve">
+    <value>Gigue</value>
+  </data>
+  <data name="Mod2.NetworkTest.JitterNote" xml:space="preserve">
+    <value>Variation du délai</value>
+  </data>
+  <data name="Mod2.NetworkTest.Latency" xml:space="preserve">
+    <value>Latence</value>
+  </data>
+  <data name="Mod2.NetworkTest.LatencyAverage" xml:space="preserve">
+    <value>{0} en moyenne</value>
+  </data>
+  <data name="Mod2.NetworkTest.Loss" xml:space="preserve">
+    <value>Perte</value>
+  </data>
+  <data name="Mod2.NetworkTest.LossNotMeasuredYet" xml:space="preserve">
+    <value>perte pas encore mesurée</value>
+  </data>
+  <data name="Mod2.NetworkTest.NewErrorsDropped" xml:space="preserve">
+    <value>{0} nouvelles erreurs · {1} perdus</value>
+  </data>
+  <data name="Mod2.NetworkTest.NoNewErrors" xml:space="preserve">
+    <value>Aucune nouvelle erreur</value>
+  </data>
+  <data name="Mod2.NetworkTest.NoReplies" xml:space="preserve">
+    <value>Aucune réponse</value>
+  </data>
+  <data name="Mod2.NetworkTest.NoRepliesLost" xml:space="preserve">
+    <value>aucune réponse perdue</value>
+  </data>
+  <data name="Mod2.NetworkTest.NotReported" xml:space="preserve">
+    <value>Non signalé</value>
+  </data>
+  <data name="Mod2.NetworkTest.PercentRepliesLost" xml:space="preserve">
+    <value>{0} des réponses perdues</value>
+  </data>
+  <data name="Mod2.NetworkTest.RanFor" xml:space="preserve">
+    <value>Exécuté pendant {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Router" xml:space="preserve">
+    <value>Routeur {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Slowest" xml:space="preserve">
+    <value>Plus lent {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Speed" xml:space="preserve">
+    <value>Débit</value>
+  </data>
+  <data name="Mod2.NetworkTest.SpeedCouldNotBeMeasured" xml:space="preserve">
+    <value>Impossible de mesurer le débit</value>
+  </data>
+  <data name="Mod2.NetworkTest.Title" xml:space="preserve">
+    <value>Test réseau</value>
+  </data>
+  <data name="Mod2.NetworkTest.WifiLinkSuffix" xml:space="preserve">
+    <value> · Liaison Wi-Fi {0}</value>
+  </data>
+  <data name="Mod2.Osquery.AdaptersCount" xml:space="preserve">
+    <value>{0} cartes</value>
+  </data>
+  <data name="Mod2.Osquery.Bios" xml:space="preserve">
+    <value>BIOS</value>
+  </data>
+  <data name="Mod2.Osquery.BiosEmpty" xml:space="preserve">
+    <value>Les détails du BIOS ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.BiosError" xml:space="preserve">
+    <value>Impossible de lire les détails du BIOS sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.CheckAgain" xml:space="preserve">
+    <value>Vérifier à nouveau</value>
+  </data>
+  <data name="Mod2.Osquery.ColBank" xml:space="preserve">
+    <value>Banque</value>
+  </data>
+  <data name="Mod2.Osquery.ColComputerName" xml:space="preserve">
+    <value>Nom de l'ordinateur</value>
+  </data>
+  <data name="Mod2.Osquery.ColConnection" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="Mod2.Osquery.ColCores" xml:space="preserve">
+    <value>Cœurs</value>
+  </data>
+  <data name="Mod2.Osquery.ColCurrentLoad" xml:space="preserve">
+    <value>Charge actuelle</value>
+  </data>
+  <data name="Mod2.Osquery.ColCurrentSpeed" xml:space="preserve">
+    <value>Fréquence actuelle</value>
+  </data>
+  <data name="Mod2.Osquery.ColDisplayMode" xml:space="preserve">
+    <value>Mode d'affichage</value>
+  </data>
+  <data name="Mod2.Osquery.ColDriverDate" xml:space="preserve">
+    <value>Date du pilote</value>
+  </data>
+  <data name="Mod2.Osquery.ColDriverVersion" xml:space="preserve">
+    <value>Version du pilote</value>
+  </data>
+  <data name="Mod2.Osquery.ColFormFactor" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Mod2.Osquery.ColManufacturer" xml:space="preserve">
+    <value>Fabricant</value>
+  </data>
+  <data name="Mod2.Osquery.ColMaximumSpeed" xml:space="preserve">
+    <value>Fréquence maximale</value>
+  </data>
+  <data name="Mod2.Osquery.ColModel" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="Mod2.Osquery.ColMotherboard" xml:space="preserve">
+    <value>Carte mère</value>
+  </data>
+  <data name="Mod2.Osquery.ColName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Mod2.Osquery.ColPartNumber" xml:space="preserve">
+    <value>Référence</value>
+  </data>
+  <data name="Mod2.Osquery.ColPartitions" xml:space="preserve">
+    <value>Partitions</value>
+  </data>
+  <data name="Mod2.Osquery.ColReleaseDate" xml:space="preserve">
+    <value>Date de sortie</value>
+  </data>
+  <data name="Mod2.Osquery.ColRevision" xml:space="preserve">
+    <value>Révision</value>
+  </data>
+  <data name="Mod2.Osquery.ColSerialNumber" xml:space="preserve">
+    <value>Numéro de série</value>
+  </data>
+  <data name="Mod2.Osquery.ColSize" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="Mod2.Osquery.ColSlot" xml:space="preserve">
+    <value>Emplacement</value>
+  </data>
+  <data name="Mod2.Osquery.ColSocket" xml:space="preserve">
+    <value>Socket</value>
+  </data>
+  <data name="Mod2.Osquery.ColSpeed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="Mod2.Osquery.ColStatus" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="Mod2.Osquery.ColThreads" xml:space="preserve">
+    <value>Threads</value>
+  </data>
+  <data name="Mod2.Osquery.ColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Mod2.Osquery.ColVendor" xml:space="preserve">
+    <value>Fournisseur</value>
+  </data>
+  <data name="Mod2.Osquery.ColVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Mod2.Osquery.Computer" xml:space="preserve">
+    <value>Ordinateur</value>
+  </data>
+  <data name="Mod2.Osquery.ComputerEmpty" xml:space="preserve">
+    <value>Les détails de l'ordinateur ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.ComputerError" xml:space="preserve">
+    <value>Impossible de lire les détails de l'ordinateur sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.CoresCount" xml:space="preserve">
+    <value>{0} cœurs</value>
+  </data>
+  <data name="Mod2.Osquery.DrivesCount" xml:space="preserve">
+    <value>{0} lecteurs</value>
+  </data>
+  <data name="Mod2.Osquery.EmptySlot" xml:space="preserve">
+    <value>Vide</value>
+  </data>
+  <data name="Mod2.Osquery.Graphics" xml:space="preserve">
+    <value>Graphismes</value>
+  </data>
+  <data name="Mod2.Osquery.GraphicsEmpty" xml:space="preserve">
+    <value>Les détails graphiques ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.GraphicsError" xml:space="preserve">
+    <value>Impossible de lire les détails graphiques sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.InstalledMemory" xml:space="preserve">
+    <value>Mémoire installée</value>
+  </data>
+  <data name="Mod2.Osquery.Memory" xml:space="preserve">
+    <value>Mémoire</value>
+  </data>
+  <data name="Mod2.Osquery.MemoryEmpty" xml:space="preserve">
+    <value>Les détails de la mémoire ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.MemoryError" xml:space="preserve">
+    <value>Impossible de lire les détails de la mémoire sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.NetworkAdapters" xml:space="preserve">
+    <value>Cartes réseau</value>
+  </data>
+  <data name="Mod2.Osquery.NetworkEmpty" xml:space="preserve">
+    <value>Les détails de la carte réseau ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.NetworkError" xml:space="preserve">
+    <value>Impossible de lire les détails de la carte réseau sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.OneAdapter" xml:space="preserve">
+    <value>1 carte</value>
+  </data>
+  <data name="Mod2.Osquery.OneDrive" xml:space="preserve">
+    <value>1 lecteur</value>
+  </data>
+  <data name="Mod2.Osquery.Processor" xml:space="preserve">
+    <value>Processeur</value>
+  </data>
+  <data name="Mod2.Osquery.ProcessorEmpty" xml:space="preserve">
+    <value>Les détails du processeur ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.ProcessorError" xml:space="preserve">
+    <value>Impossible de lire les détails du processeur sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.QueryingHardware" xml:space="preserve">
+    <value>Interrogation du matériel…</value>
+  </data>
+  <data name="Mod2.Osquery.SlotsInUse" xml:space="preserve">
+    <value>{0} emplacements sur {1} utilisés · {2}</value>
+  </data>
+  <data name="Mod2.Osquery.Storage" xml:space="preserve">
+    <value>Stockage</value>
+  </data>
+  <data name="Mod2.Osquery.StorageEmpty" xml:space="preserve">
+    <value>Les détails de stockage ne sont pas disponibles sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.StorageError" xml:space="preserve">
+    <value>Impossible de lire les détails de stockage sur ce PC.</value>
+  </data>
+  <data name="Mod2.Osquery.ThreadsCount" xml:space="preserve">
+    <value>{0} threads</value>
+  </data>
+  <data name="Mod2.Osquery.Title" xml:space="preserve">
+    <value>Inventaire matériel</value>
+  </data>
+  <data name="Mod2.Osquery.UpToGhz" xml:space="preserve">
+    <value>jusqu'à {0} GHz</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.HalfDuplexTooltip" xml:space="preserve">
+    <value>Joue la tonalité deux fois et enregistre la sortie haut-parleur puis le microphone tour à tour, pour les PC ne pouvant pas faire les deux en même temps.</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.Intro" xml:space="preserve">
+    <value>Joue une brève tonalité de 1 kHz sur le haut-parleur (volume plafonné, fondu d'entrée et de sortie) pendant que le microphone écoute et que l'application enregistre ce que Windows envoie au haut-parleur. Elle vérifie ensuite si la tonalité a atteint la sortie haut-parleur et le microphone. Lors d'une session à distance, vous n'entendrez pas la tonalité ; le résultat est mesuré sur le PC.</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.KeepMicUnobstructed" xml:space="preserve">
+    <value>Laissez le microphone dégagé</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.MicMeta" xml:space="preserve">
+    <value>Ce que le microphone a entendu</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ModeFullDuplex" xml:space="preserve">
+    <value>Full duplex (lecture et enregistrement simultanés)</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ModeHalfDuplex" xml:space="preserve">
+    <value>Semi-duplex (un enregistrement à la fois)</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.NoTone" xml:space="preserve">
+    <value>Aucune tonalité</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.NotAvailable" xml:space="preserve">
+    <value>Non disponible</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.NotSupportedByDriver" xml:space="preserve">
+    <value>Non pris en charge par ce pilote</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.PeakRms" xml:space="preserve">
+    <value>Crête {0} · RMS {1}</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.PeakRmsClipping" xml:space="preserve">
+    <value>Crête {0} · RMS {1} · écrêtage</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ProgressFullDuplex" xml:space="preserve">
+    <value>Lecture de la tonalité de test et écoute…</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ProgressHalfDuplex" xml:space="preserve">
+    <value>Lecture de la tonalité de test, puis enregistrement…</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.RawMicMode" xml:space="preserve">
+    <value>Mode microphone brut</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.RunningStatus" xml:space="preserve">
+    <value>Lecture de la tonalité de test et écoute…</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.SpeakerOutput" xml:space="preserve">
+    <value>Sortie haut-parleur</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.SpeakerOutputMeta" xml:space="preserve">
+    <value>Ce que Windows a envoyé au haut-parleur</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.TestTone" xml:space="preserve">
+    <value>Tonalité de test</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.TestToneValue" xml:space="preserve">
+    <value>{0} Hz, {1} dBFS max</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ToneFound" xml:space="preserve">
+    <value>Tonalité détectée</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ToneNoiseSnr" xml:space="preserve">
+    <value>Tonalité {0} · bruit {1} · RSB {2} dB</value>
+  </data>
+  <data name="Mod2.Webcam.BlackFrozenOverexposed" xml:space="preserve">
+    <value>Noires / figées / surexposées</value>
+  </data>
+  <data name="Mod2.Webcam.BrightnessContrast" xml:space="preserve">
+    <value>Luminosité / contraste</value>
+  </data>
+  <data name="Mod2.Webcam.BusBuiltIn" xml:space="preserve">
+    <value> (intégrée)</value>
+  </data>
+  <data name="Mod2.Webcam.BusUsb" xml:space="preserve">
+    <value> (USB)</value>
+  </data>
+  <data name="Mod2.Webcam.Camera" xml:space="preserve">
+    <value>Caméra</value>
+  </data>
+  <data name="Mod2.Webcam.Capturing" xml:space="preserve">
+    <value>Capture depuis la caméra…</value>
+  </data>
+  <data name="Mod2.Webcam.FpsRequestedSuffix" xml:space="preserve">
+    <value>, {0} ips demandées</value>
+  </data>
+  <data name="Mod2.Webcam.Frames" xml:space="preserve">
+    <value>Images</value>
+  </data>
+  <data name="Mod2.Webcam.FramesValue" xml:space="preserve">
+    <value>{0} en {1} s · {2} ips</value>
+  </data>
+  <data name="Mod2.Webcam.Intro" xml:space="preserve">
+    <value>Ouvre la caméra pendant quelques secondes (au maximum 1280×720, 30 ips) et vérifie automatiquement l'image : fréquence d'images, blocages, luminosité, contraste, images noires ou figées et surexposition. Liste également les formats et commandes proposés par la caméra, indique l'application qui utilise une caméra occupée et teste séparément une caméra IR (Windows Hello). Les tests locaux affichent un petit aperçu en direct. Les images restent en mémoire sur le PC testé. Le voyant de la caméra s'allume brièvement.</value>
+  </data>
+  <data name="Mod2.Webcam.Length" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Mod2.Webcam.NoneFound" xml:space="preserve">
+    <value>Aucune trouvée</value>
+  </data>
+  <data name="Mod2.Webcam.Resolution" xml:space="preserve">
+    <value>Résolution</value>
+  </data>
+  <data name="Mod2.Webcam.SecondsShort" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Mod2.Webcam.Sharpness" xml:space="preserve">
+    <value>Netteté</value>
+  </data>
+  <data name="Mod2.Webcam.StallsDropped" xml:space="preserve">
+    <value>Blocages / perdues</value>
+  </data>
+  <data name="Mod2.Webcam.StallsDroppedValue" xml:space="preserve">
+    <value>{0} blocage(s) · environ {1} image(s) perdue(s) · plus long écart {2} ms</value>
+  </data>
+  <data name="Pane.BenchQaCardSubtitle" xml:space="preserve">
+    <value>Vérification rapide par le technicien intégrée au certificat QR acheteur d'une page</value>
+  </data>
+  <data name="Pane.BenchQaCardTitle" xml:space="preserve">
+    <value>Contrôle qualité interactif sur banc : Clavier et écran</value>
+  </data>
+  <data name="Pane.DisplayBlankConfirmNo" xml:space="preserve">
+    <value>Non, un écran est resté noir</value>
+  </data>
+  <data name="Pane.DisplayBlankConfirmQuestion" xml:space="preserve">
+    <value>Tous les écrans ont-ils retrouvé une image normale ?</value>
+  </data>
+  <data name="Pane.DisplayBlankDidNotReturn" xml:space="preserve">
+    <value>Resté noir</value>
+  </data>
+  <data name="Pane.DisplayBlankError" xml:space="preserve">
+    <value>Impossible d'éteindre les écrans : {0}</value>
+  </data>
+  <data name="Pane.DisplayBlankReturned" xml:space="preserve">
+    <value>Rallumé</value>
+  </data>
+  <data name="Pane.DisplayBlankRun" xml:space="preserve">
+    <value>Éteindre et rallumer l'écran (2 s)</value>
+  </data>
+  <data name="Pane.DisplayBlankRunning" xml:space="preserve">
+    <value>Écrans éteints…</value>
+  </data>
+  <data name="Pane.DisplayBlankTooltip" xml:space="preserve">
+    <value>Éteint tous les écrans pendant 2 secondes, puis les rallume</value>
+  </data>
+  <data name="Pane.DisplayBlankUnsupported" xml:space="preserve">
+    <value>Cette application ne peut pas éteindre les écrans ici.</value>
+  </data>
+  <data name="Pane.DisplayCheckNumbers" xml:space="preserve">
+    <value>Vérifier les nombres</value>
+  </data>
+  <data name="Pane.DisplayColorFailed" xml:space="preserve">
+    <value>{0} échoué</value>
+  </data>
+  <data name="Pane.DisplayColorNumbers" xml:space="preserve">
+    <value>Nombres de couleur</value>
+  </data>
+  <data name="Pane.DisplayColorsOk" xml:space="preserve">
+    <value>Couleurs OK</value>
+  </data>
+  <data name="Pane.DisplayDescription" xml:space="preserve">
+    <value>Inspectez en plein écran le noir pur, le blanc, les sous-pixels RVB et l'uniformité du gris à 50 % pour repérer pixels morts ou figés, zones de pression ou fuites de rétroéclairage, puis saisissez les trois nombres tracés uniquement en rouge, uniquement en vert et uniquement en bleu : un nombre illisible fait échouer ce canal de couleur. Le test s'exécute tour à tour sur chaque écran connecté. Les écrans tactiles enregistrent automatiquement le nombre de contacts simultanés.</value>
+  </data>
+  <data name="Pane.DisplayExit" xml:space="preserve">
+    <value>Quitter</value>
+  </data>
+  <data name="Pane.DisplayFail" xml:space="preserve">
+    <value>Échouer l'écran</value>
+  </data>
+  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
+    <value>Cliquez n'importe où, Espace ou → pour le motif suivant · ← précédent · Touchez avec plusieurs doigts · Échap pour quitter · Après le dernier motif, saisissez les trois nombres de couleur</value>
+  </data>
+  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
+    <value>Motif {0} sur {1} : {2} ({3})</value>
+  </data>
+  <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
+    <value>points tactiles max.</value>
+  </data>
+  <data name="Pane.DisplayNext" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="Pane.DisplayNoteBlemish" xml:space="preserve">
+    <value>Noter un défaut</value>
+  </data>
+  <data name="Pane.DisplayNotesLabel" xml:space="preserve">
+    <value>Note facultative écran / tactile (ex. légère rayure sur le capot, lueur IPS normale, tactile 10 points OK)</value>
+  </data>
+  <data name="Pane.DisplayNotesPlaceholder" xml:space="preserve">
+    <value>Note facultative sur l'écran…</value>
+  </data>
+  <data name="Pane.DisplayNumbersInstructions" xml:space="preserve">
+    <value>Saisissez les nombres visibles, de gauche à droite. Laissez une case vide si vous n'y voyez aucun nombre.</value>
+  </data>
+  <data name="Pane.DisplayOverlayAria" xml:space="preserve">
+    <value>Inspection plein écran des pixels morts et du tactile</value>
+  </data>
+  <data name="Pane.DisplayPass" xml:space="preserve">
+    <value>Valider l'écran</value>
+  </data>
+  <data name="Pane.DisplayPatternBlack" xml:space="preserve">
+    <value>Noir pur (sous-pixels figés et fuite de rétroéclairage)</value>
+  </data>
+  <data name="Pane.DisplayPatternBlue" xml:space="preserve">
+    <value>Bleu pur (sous-pixels bleus)</value>
+  </data>
+  <data name="Pane.DisplayPatternGray" xml:space="preserve">
+    <value>Gris uniforme 50 % (mura de dalle et traces de pression)</value>
+  </data>
+  <data name="Pane.DisplayPatternGreen" xml:space="preserve">
+    <value>Vert pur (sous-pixels verts)</value>
+  </data>
+  <data name="Pane.DisplayPatternRed" xml:space="preserve">
+    <value>Rouge pur (sous-pixels rouges)</value>
+  </data>
+  <data name="Pane.DisplayPatternWhite" xml:space="preserve">
+    <value>Blanc pur (pixels morts et taches sombres)</value>
+  </data>
+  <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
+    <value>motifs de test inspectés</value>
+  </data>
+  <data name="Pane.DisplayPatternsProgress" xml:space="preserve">
+    <value>{0} / {1} motifs</value>
+  </data>
+  <data name="Pane.DisplayPrev" xml:space="preserve">
+    <value>Préc.</value>
+  </data>
+  <data name="Pane.DisplayScreenMain" xml:space="preserve">
+    <value>principal</value>
+  </data>
+  <data name="Pane.DisplayScreenOfCount" xml:space="preserve">
+    <value>(écran {0} sur {1})</value>
+  </data>
+  <data name="Pane.DisplayTestThisScreen" xml:space="preserve">
+    <value>Tester cet écran</value>
+  </data>
+  <data name="Pane.DisplayThisScreen" xml:space="preserve">
+    <value>Cet écran</value>
+  </data>
+  <data name="Pane.DisplayTitle" xml:space="preserve">
+    <value>Vérification des pixels morts et du tactile</value>
+  </data>
+  <data name="Pane.DisplayTouchVerified" xml:space="preserve">
+    <value>tactile {0} pts vérifié</value>
+  </data>
+  <data name="Pane.DisplayTypingNumbers" xml:space="preserve">
+    <value>Saisie des nombres</value>
+  </data>
+  <data name="Pane.DoesNotWork" xml:space="preserve">
+    <value>Ne fonctionne pas</value>
+  </data>
+  <data name="Pane.KeyboardActiveCaptureHint" xml:space="preserve">
+    <value>parcourez chaque rangée et maintenez plusieurs touches simultanément (Tab, Espace et touches F sont capturées en toute sécurité). Cliquez à l'extérieur pour relâcher le focus.</value>
+  </data>
+  <data name="Pane.KeyboardActiveCaptureLabel" xml:space="preserve">
+    <value>Capture active :</value>
+  </data>
+  <data name="Pane.KeyboardCaptureZoneAria" xml:space="preserve">
+    <value>Zone de capture de la matrice de touches et du rollover du clavier</value>
+  </data>
+  <data name="Pane.KeyboardFail" xml:space="preserve">
+    <value>Échouer le clavier</value>
+  </data>
+  <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
+    <value>maintenues</value>
+  </data>
+  <data name="Pane.KeyboardIdleHint" xml:space="preserve">
+    <value>Cliquez ici ou appuyez sur {0} pour tester les touches et le rollover simultané sans faire défiler la page.</value>
+  </data>
+  <data name="Pane.KeyboardIgnoredKeysSuffix" xml:space="preserve">
+    <value>non comptabilisées (non saisies sur le clavier de ce PC)</value>
+  </data>
+  <data name="Pane.KeyboardLastKeyLabel" xml:space="preserve">
+    <value>Dernière :</value>
+  </data>
+  <data name="Pane.KeyboardLayout" xml:space="preserve">
+    <value>Disposition du clavier</value>
+  </data>
+  <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
+    <value>Note facultative sur le clavier (ex. flèche droite qui accroche, disposition US ANSI)</value>
+  </data>
+  <data name="Pane.KeyboardNotesPlaceholder" xml:space="preserve">
+    <value>Note facultative sur le clavier…</value>
+  </data>
+  <data name="Pane.KeyboardPass" xml:space="preserve">
+    <value>Valider le clavier</value>
+  </data>
+  <data name="Pane.KeyboardPassWithNote" xml:space="preserve">
+    <value>Valider avec note</value>
+  </data>
+  <data name="Pane.KeyboardPeakRolloverSuffix" xml:space="preserve">
+    <value> touches en rollover max.</value>
+  </data>
+  <data name="Pane.KeyboardTitle" xml:space="preserve">
+    <value>Matrice clavier et rollover (NKRO)</value>
+  </data>
+  <data name="Pane.KeyboardUniqueKeysSuffix" xml:space="preserve">
+    <value>touches distinctes appuyées</value>
+  </data>
+  <data name="Pane.NoneLower" xml:space="preserve">
+    <value>aucun</value>
+  </data>
+  <data name="Pane.NotSupported" xml:space="preserve">
+    <value>Non pris en charge</value>
+  </data>
+  <data name="Pane.NotTested" xml:space="preserve">
+    <value>Non testé</value>
+  </data>
+  <data name="Pane.OptionalNotePlaceholder" xml:space="preserve">
+    <value>Note facultative…</value>
+  </data>
+  <data name="Pane.PointerButtonsDetail" xml:space="preserve">
+    <value>double-clic gauche {0}, droit {1}, milieu {2}</value>
+  </data>
+  <data name="Pane.PointerDescription" xml:space="preserve">
+    <value>Vérifie le déplacement du pointeur sur tout l'écran, chaque bouton, le défilement et le glisser-déposer, les gestes et doigts sur le pavé tactile, ainsi que chaque zone d'un écran tactile. Seules les entrées provenant du matériel propre de ce PC comptent, empêchant de valider le test depuis une session à distance.</value>
+  </data>
+  <data name="Pane.PointerDeviceLabel" xml:space="preserve">
+    <value>Périphérique</value>
+  </data>
+  <data name="Pane.PointerDeviceMouse" xml:space="preserve">
+    <value>{0} (souris)</value>
+  </data>
+  <data name="Pane.PointerDevicePen" xml:space="preserve">
+    <value>{0} (stylet)</value>
+  </data>
+  <data name="Pane.PointerDevicePrecisionTouchpad" xml:space="preserve">
+    <value>{0} (pavé tactile de précision)</value>
+  </data>
+  <data name="Pane.PointerDeviceTouchpad" xml:space="preserve">
+    <value>{0} (pavé tactile)</value>
+  </data>
+  <data name="Pane.PointerDeviceTouchscreen" xml:space="preserve">
+    <value>{0} (écran tactile)</value>
+  </data>
+  <data name="Pane.PointerDragDetail" xml:space="preserve">
+    <value>glisser gauche {0}, glisser droit {1}</value>
+  </data>
+  <data name="Pane.PointerDragLeftTarget" xml:space="preserve">
+    <value>Cible gauche</value>
+  </data>
+  <data name="Pane.PointerDragRightTarget" xml:space="preserve">
+    <value>Cible droite</value>
+  </data>
+  <data name="Pane.PointerFromSoftware" xml:space="preserve">
+    <value>depuis un logiciel : {0}</value>
+  </data>
+  <data name="Pane.PointerGesturesDetail" xml:space="preserve">
+    <value>tapotement {0}, clic à deux doigts {1}, max. doigts {2}</value>
+  </data>
+  <data name="Pane.PointerIgnoredSuffix" xml:space="preserve">
+    <value>entrée(s) non comptabilisée(s) (ne provenant pas de ce périphérique)</value>
+  </data>
+  <data name="Pane.PointerInjectedCount" xml:space="preserve">
+    <value>{0} injectées par logiciel</value>
+  </data>
+  <data name="Pane.PointerMostFingers" xml:space="preserve">
+    <value>Max. doigts {0}</value>
+  </data>
+  <data name="Pane.PointerMoveCorners" xml:space="preserve">
+    <value>{0} sur 4 coins</value>
+  </data>
+  <data name="Pane.PointerNoMiddleButton" xml:space="preserve">
+    <value>Mon périphérique n'a pas de bouton du milieu</value>
+  </data>
+  <data name="Pane.PointerNotesLabel" xml:space="preserve">
+    <value>Note facultative (ex. le bouton gauche double-clique tout seul, coin du pavé tactile inactif)</value>
+  </data>
+  <data name="Pane.PointerOtherDeviceNotice" xml:space="preserve">
+    <value>Votre entrée provient de {0} et non du périphérique testé ; elle n'est donc pas comptabilisée.</value>
+  </data>
+  <data name="Pane.PointerOverlayAria" xml:space="preserve">
+    <value>Test du pointeur et du tactile</value>
+  </data>
+  <data name="Pane.PointerRefreshDevices" xml:space="preserve">
+    <value>Actualiser les périphériques</value>
+  </data>
+  <data name="Pane.PointerScrollDetail" xml:space="preserve">
+    <value>haut {0}, bas {1}, latéral {2}, {3} crans de molette</value>
+  </data>
+  <data name="Pane.PointerScrollDown" xml:space="preserve">
+    <value>Bas {0}</value>
+  </data>
+  <data name="Pane.PointerScrollSideways" xml:space="preserve">
+    <value>Latéral {0}</value>
+  </data>
+  <data name="Pane.PointerScrollUp" xml:space="preserve">
+    <value>Haut {0}</value>
+  </data>
+  <data name="Pane.PointerSecondsLeft" xml:space="preserve">
+    <value>Aucune entrée : {0} s restantes</value>
+  </data>
+  <data name="Pane.PointerSkipStep" xml:space="preserve">
+    <value>Ignorer l'étape</value>
+  </data>
+  <data name="Pane.PointerStepHeading" xml:space="preserve">
+    <value>Étape {0} sur {1} : {2}</value>
+  </data>
+  <data name="Pane.PointerStepsPlan" xml:space="preserve">
+    <value>Étapes : {0}.</value>
+  </data>
+  <data name="Pane.PointerStopTest" xml:space="preserve">
+    <value>Arrêter le test</value>
+  </data>
+  <data name="Pane.PointerTap" xml:space="preserve">
+    <value>Tapotement</value>
+  </data>
+  <data name="Pane.PointerTestInstead" xml:space="preserve">
+    <value>Tester {0} à la place</value>
+  </data>
+  <data name="Pane.PointerThisDevice" xml:space="preserve">
+    <value>ce périphérique</value>
+  </data>
+  <data name="Pane.PointerTitle" xml:space="preserve">
+    <value>Souris, pavé tactile et écran tactile</value>
+  </data>
+  <data name="Pane.PointerTouchGridDetail" xml:space="preserve">
+    <value>{0} sur {1} cases, max. contacts simultanés {2}</value>
+  </data>
+  <data name="Pane.PointerTouchGridLive" xml:space="preserve">
+    <value>{0} sur {1} cases · max. contacts simultanés {2}</value>
+  </data>
+  <data name="Pane.PointerTwoFingerClick" xml:space="preserve">
+    <value>Clic à deux doigts</value>
+  </data>
+  <data name="Pane.PointerUnverifiedDefault" xml:space="preserve">
+    <value>Impossible de vérifier ici l'entrée par rapport au matériel de ce PC.</value>
+  </data>
+  <data name="Pane.PointerUnverifiedRemoteHint" xml:space="preserve">
+    <value>Les entrées ne comptent que lorsqu'aucune session à distance n'est connectée.</value>
+  </data>
+  <data name="Pane.PointerWheelNotches" xml:space="preserve">
+    <value>Crans de molette {0}</value>
+  </data>
+  <data name="Pane.PointerWindowsInputFrom" xml:space="preserve">
+    <value>Entrée Windows depuis {0} :</value>
+  </data>
+  <data name="Pane.PositionLeft" xml:space="preserve">
+    <value>Gauche</value>
+  </data>
+  <data name="Pane.PositionMiddle" xml:space="preserve">
+    <value>Milieu</value>
+  </data>
+  <data name="Pane.PositionRight" xml:space="preserve">
+    <value>Droite</value>
+  </data>
+  <data name="Pane.RemoteDisabledTooltip" xml:space="preserve">
+    <value>Les tests interactifs doivent être exécutés localement sur la machine physique</value>
+  </data>
+  <data name="Pane.RemoteHandOffTooltip" xml:space="preserve">
+    <value>Le contrôle passe à la personne devant le PC pendant l'exécution de ce test</value>
+  </data>
+  <data name="Pane.SecondsLeft" xml:space="preserve">
+    <value>{0} s restantes</value>
+  </data>
+  <data name="Pane.SensorsDescription" xml:space="preserve">
+    <value>Vérifie manuellement l'accéléromètre (rotation automatique), le capteur de luminosité (luminosité automatique) et le capteur de présence (réveil à l'approche). Quelqu'un doit être devant le PC : inclinez-le, couvrez le capteur de lumière et éloignez-vous de l'écran. Rien n'est modifié sur le PC.</value>
+  </data>
+  <data name="Pane.SensorsDistanceAway" xml:space="preserve">
+    <value>à {0} mm</value>
+  </data>
+  <data name="Pane.SensorsHeading" xml:space="preserve">
+    <value>Cap {0}°</value>
+  </data>
+  <data name="Pane.SensorsHinge" xml:space="preserve">
+    <value>Charnière {0}°</value>
+  </data>
+  <data name="Pane.SensorsLightStats" xml:space="preserve">
+    <value>Max. {0} · min. {1} · couvrez-le jusqu'à ce que la barre passe à gauche du repère</value>
+  </data>
+  <data name="Pane.SensorsNoReadingYet" xml:space="preserve">
+    <value>Aucune mesure pour l'instant</value>
+  </data>
+  <data name="Pane.SensorsNotesLabel" xml:space="preserve">
+    <value>Note facultative (ex. l'écran ne pivote pas automatiquement, la luminosité varie brusquement)</value>
+  </data>
+  <data name="Pane.SensorsPresenceDetected" xml:space="preserve">
+    <value>Quelqu'un est présent</value>
+  </data>
+  <data name="Pane.SensorsPresenceFollowQuestion" xml:space="preserve">
+    <value>Est-ce que cela vous suit ?</value>
+  </data>
+  <data name="Pane.SensorsPresenceNone" xml:space="preserve">
+    <value>Personne détecté</value>
+  </data>
+  <data name="Pane.SensorsReadError" xml:space="preserve">
+    <value>Impossible de lire les capteurs pour le moment : {0}</value>
+  </data>
+  <data name="Pane.SensorsScreenOrientation" xml:space="preserve">
+    <value>Écran {0}</value>
+  </data>
+  <data name="Pane.SensorsTitle" xml:space="preserve">
+    <value>Capteurs (inclinaison, lumière et présence)</value>
+  </data>
+  <data name="Pane.SensorsTooDark" xml:space="preserve">
+    <value>Il fait trop sombre pour vérifier : allumez une lumière ou orientez le PC vers une fenêtre.</value>
+  </data>
+  <data name="Pane.Skip" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="Pane.StepFailed" xml:space="preserve">
+    <value>Échoué</value>
+  </data>
+  <data name="Pane.StepNow" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="Pane.StepPassed" xml:space="preserve">
+    <value>Réussi</value>
+  </data>
+  <data name="Pane.StepPending" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Pane.StepWaiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Pane.Stopped" xml:space="preserve">
+    <value>Arrêté</value>
+  </data>
+  <data name="Panel.WhichTest" xml:space="preserve">
+    <value>Quel test</value>
+  </data>
+  <data name="Panel.Yes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="Panel.No" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="Panel.On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="Panel.Off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Panel.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Panel.Undo" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Panel.NotReported" xml:space="preserve">
+    <value>non signalé</value>
+  </data>
+  <data name="Panel.MinutesShort" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Panel.BatteryDrain.LeftoverPcShutOff" xml:space="preserve">
+    <value>Le PC s'est éteint lors de la dernière décharge</value>
+  </data>
+  <data name="Panel.BatteryDrain.LeftoverAppClosed" xml:space="preserve">
+    <value>L'application s'est fermée lors de la dernière décharge</value>
+  </data>
+  <data name="Panel.BatteryDrain.LeftoverTail" xml:space="preserve">
+    <value>à {0} %. Lancez le test pour enregistrer le résultat de cette exécution ; relancez-le pour une nouvelle décharge.</value>
+  </data>
+  <data name="Panel.BatteryDrain.LegendLoad" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Panel.BatteryDrain.MaxLoad" xml:space="preserve">
+    <value>Charge maximale</value>
+  </data>
+  <data name="Panel.BatteryDrain.MaxLoadHint" xml:space="preserve">
+    <value>(tous les cœurs et une partie de la mémoire sollicités, écran allumé : environ 1 à 2 heures)</value>
+  </data>
+  <data name="Panel.BatteryDrain.Balanced" xml:space="preserve">
+    <value>Équilibrée</value>
+  </data>
+  <data name="Panel.BatteryDrain.BalancedHint" xml:space="preserve">
+    <value>(charge légère ; le PC reste utilisable entre-temps : jusqu'à environ 4 heures)</value>
+  </data>
+  <data name="Panel.BatteryDrain.ConfirmShutdown" xml:space="preserve">
+    <value>Mon travail est enregistré : éteindre le PC à {0} %</value>
+  </data>
+  <data name="Panel.BatteryDrain.Instructions" xml:space="preserve">
+    <value>Fonctionne uniquement sur batterie : débranchez d'abord le chargeur. Pendant le test, l'Agent empêche le PC de se mettre en veille, d'assombrir ou d'éteindre l'écran, puis rétablit ces paramètres ensuite. Sans la confirmation ci-dessus, le test s'arrête à {0} % et rien ne s'éteint. Brancher le chargeur le met en pause jusqu'à {1} minutes. Commencez avec une charge complète pour une mesure optimale.</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveCharge" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveOnBattery" xml:space="preserve">
+    <value>Sur batterie</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveDelivered" xml:space="preserve">
+    <value>Fournie</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveAverage" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveVoltage" xml:space="preserve">
+    <value>Tension</value>
+  </data>
+  <data name="Panel.BatteryDrain.ConfirmHint" xml:space="preserve">
+    <value>Enregistrez votre travail et cochez la case ci-dessus, sinon le test s'arrêtera à {0} %.</value>
+  </data>
+  <data name="Panel.BatteryDrain.PluggedInAt" xml:space="preserve">
+    <value>Branché sur secteur à {0} % : débranchez le chargeur pour démarrer.</value>
+  </data>
+  <data name="Panel.BatteryDrain.OnBatteryAt" xml:space="preserve">
+    <value>Sur batterie à {0} %.</value>
+  </data>
+  <data name="Panel.BatteryDrain.FullChargeReported" xml:space="preserve">
+    <value>Charge complète signalée : {0}.</value>
+  </data>
+  <data name="Panel.BatteryDrain.NoBattery" xml:space="preserve">
+    <value>Windows ne signale aucune batterie sur ce PC.</value>
+  </data>
+  <data name="Panel.DriveSelfTest.Short" xml:space="preserve">
+    <value>Court</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ShortMeta" xml:space="preserve">
+    <value>(environ {0})</value>
+  </data>
+  <data name="Panel.DriveSelfTest.Extended" xml:space="preserve">
+    <value>Étendu</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ExtendedMeta" xml:space="preserve">
+    <value>({0} ; lit l'intégralité du lecteur)</value>
+  </data>
+  <data name="Panel.DriveSelfTest.Loading" xml:space="preserve">
+    <value>Lecture des lecteurs…</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColTest" xml:space="preserve">
+    <value>Tester</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColDrive" xml:space="preserve">
+    <value>Lecteur</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColBus" xml:space="preserve">
+    <value>Bus</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColEstimatedTime" xml:space="preserve">
+    <value>Durée estimée</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColLastSelfTest" xml:space="preserve">
+    <value>Dernier autotest</value>
+  </data>
+  <data name="Panel.DriveSelfTest.TestDriveAria" xml:space="preserve">
+    <value>Tester {0}</value>
+  </data>
+  <data name="Panel.DriveSelfTest.NotSupported" xml:space="preserve">
+    <value>Non pris en charge : {0}</value>
+  </data>
+  <data name="Panel.DriveSelfTest.RunningFollows" xml:space="preserve">
+    <value>Un autotest est en cours ({0} % terminé) ; Exécuter le suivra</value>
+  </data>
+  <data name="Panel.DriveSelfTest.AboutDuration" xml:space="preserve">
+    <value>environ {0}</value>
+  </data>
+  <data name="Panel.DriveSelfTest.NoneInLog" xml:space="preserve">
+    <value>Aucun dans le journal du lecteur</value>
+  </data>
+  <data name="Panel.DriveSelfTest.KeepAwakeNote" xml:space="preserve">
+    <value>Laissez le PC allumé pendant l'exécution ; l'application le maintient éveillé et rétablit le mode d'alimentation ensuite.</value>
+  </data>
+  <data name="Panel.DriveSelfTest.DefaultShortEstimate" xml:space="preserve">
+    <value>2 min</value>
+  </data>
+  <data name="Panel.DriveSelfTest.DefaultExtendedEstimate" xml:space="preserve">
+    <value>la durée propre au lecteur, souvent une heure ou plus</value>
+  </data>
+  <data name="Panel.GpuMemory.Quick" xml:space="preserve">
+    <value>Rapide</value>
+  </data>
+  <data name="Panel.GpuMemory.QuickMeta" xml:space="preserve">
+    <value>(environ {0} par puce graphique)</value>
+  </data>
+  <data name="Panel.GpuMemory.Extended" xml:space="preserve">
+    <value>Étendu</value>
+  </data>
+  <data name="Panel.GpuMemory.ExtendedMeta" xml:space="preserve">
+    <value>(environ {0} par puce graphique ; ajoute des inversions mobiles et des répétitions)</value>
+  </data>
+  <data name="Panel.GpuMemory.ColGraphicsChip" xml:space="preserve">
+    <value>Puce graphique</value>
+  </data>
+  <data name="Panel.GpuMemory.ColMemory" xml:space="preserve">
+    <value>Mémoire</value>
+  </data>
+  <data name="Panel.GpuMemory.ColFreeNow" xml:space="preserve">
+    <value>Libre actuellement</value>
+  </data>
+  <data name="Panel.GpuMemory.ColWillTest" xml:space="preserve">
+    <value>Sera testé</value>
+  </data>
+  <data name="Panel.GpuMemory.BuiltInMemory" xml:space="preserve">
+    <value>Intégrée (partage la mémoire du PC, jusqu'à {0})</value>
+  </data>
+  <data name="Panel.GpuMemory.TooLittleFreeMemory" xml:space="preserve">
+    <value>trop peu de mémoire libre</value>
+  </data>
+  <data name="Panel.GpuMemory.CloseAppsNote" xml:space="preserve">
+    <value>Fermez d'abord les jeux et les applications vidéo : jusqu'à 80 % de la mémoire graphique libre est utilisée. Rien n'est modifié sur le PC.</value>
+  </data>
+  <data name="Panel.GpuMemory.NoChip" xml:space="preserve">
+    <value>Windows n'a mis aucune puce graphique à disposition de cette application. Si le PC est accessible via Bureau à distance ou si seul le pilote d'affichage de base est installé, il n'y a rien à tester.</value>
+  </data>
+  <data name="Panel.VideoPlayback.Stress" xml:space="preserve">
+    <value>Stress de lecture</value>
+  </data>
+  <data name="Panel.VideoPlayback.StressMeta" xml:space="preserve">
+    <value>(lit simultanément plusieurs copies d'une vidéo de test 1080p et compte les images perdues)</value>
+  </data>
+  <data name="Panel.VideoPlayback.MediaApps" xml:space="preserve">
+    <value>Applications multimédias</value>
+  </data>
+  <data name="Panel.VideoPlayback.MediaAppsMeta" xml:space="preserve">
+    <value>(environ 5 secondes : vérifie si la vidéo en cours de lecture est décodée sur la puce graphique)</value>
+  </data>
+  <data name="Panel.VideoPlayback.Streams" xml:space="preserve">
+    <value>Flux</value>
+  </data>
+  <data name="Panel.VideoPlayback.RunFor" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Panel.VideoPlayback.TestVideo" xml:space="preserve">
+    <value>Vidéo de test : {0}.</value>
+  </data>
+  <data name="Panel.VideoPlayback.TestVideoWithAudio" xml:space="preserve">
+    <value>Vidéo de test : {0} avec audio.</value>
+  </data>
+  <data name="Panel.VideoPlayback.TestVideoMissing" xml:space="preserve">
+    <value>La vidéo de test est absente de cette installation.</value>
+  </data>
+  <data name="Panel.VideoPlayback.OffscreenNote" xml:space="preserve">
+    <value>Se lit hors écran, donc fonctionne à distance. Ajoutez ou supprimez des flux pendant l'exécution.</value>
+  </data>
+  <data name="Panel.VideoPlayback.MediaAppsNote" xml:space="preserve">
+    <value>Lancez d'abord la vidéo à vérifier (dans un navigateur, VLC, Spotify, Lecteur multimédia…), puis cliquez sur Exécuter. Rien n'est modifié sur le PC.</value>
+  </data>
+  <data name="Panel.VideoPlayback.Starting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="Panel.VideoPlayback.LiveSummary" xml:space="preserve">
+    <value>{0} en lecture · {1} sur {2}</value>
+  </data>
+  <data name="Panel.VideoPlayback.LiveDecodeEngine" xml:space="preserve">
+    <value> · moteur de décodage vidéo {0} %</value>
+  </data>
+  <data name="Panel.VideoPlayback.LiveGpuTemp" xml:space="preserve">
+    <value> · GPU {0} °C</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColStream" xml:space="preserve">
+    <value>Flux</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColFrames" xml:space="preserve">
+    <value>Images</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColLate" xml:space="preserve">
+    <value>En retard</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColDropped" xml:space="preserve">
+    <value>Perdues</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColDecodedOn" xml:space="preserve">
+    <value>Décodé sur</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColAudioGlitches" xml:space="preserve">
+    <value>Coupures audio</value>
+  </data>
+  <data name="Panel.VideoPlayback.StreamRemoved" xml:space="preserve">
+    <value>{0} (supprimé)</value>
+  </data>
+  <data name="Panel.VideoPlayback.DecodedProcessor" xml:space="preserve">
+    <value>Processeur</value>
+  </data>
+  <data name="Panel.VideoPlayback.DecodedGraphicsChip" xml:space="preserve">
+    <value>Puce graphique</value>
+  </data>
+  <data name="Panel.Webcam.UsingCameraNow" xml:space="preserve">
+    <value>Utilise la caméra actuellement</value>
+  </data>
+  <data name="Panel.Webcam.StoreApp" xml:space="preserve">
+    <value>{0} (application du Store)</value>
+  </data>
+  <data name="Panel.Webcam.CloseProcess" xml:space="preserve">
+    <value>Fermer {0}</value>
+  </data>
+  <data name="Panel.Webcam.CloseNeedsAgent" xml:space="preserve">
+    <value>· La fermer d'ici nécessite l'Agent : fermez-la sur le PC.</value>
+  </data>
+  <data name="Panel.Webcam.CloseOnPc" xml:space="preserve">
+    <value>· fermez-la sur le PC</value>
+  </data>
+  <data name="Panel.Webcam.SeeYourselfQuestion" xml:space="preserve">
+    <value>Vous voyez-vous dans l'aperçu ?</value>
+  </data>
+  <data name="Panel.Webcam.PersonAtPcAnswers" xml:space="preserve">
+    <value>La personne devant le PC répond à cette question.</value>
+  </data>
+  <data name="Panel.Webcam.FormatsSummary" xml:space="preserve">
+    <value>Formats proposés : {0}, meilleur {1} × {2} jusqu'à {3} ips</value>
+  </data>
+  <data name="Panel.Webcam.ClassMatches" xml:space="preserve">
+    <value>· le nom indique {0}</value>
+  </data>
+  <data name="Panel.Webcam.ClassBelow" xml:space="preserve">
+    <value>· le nom indique {0} : elle offre moins (pilote incorrect probable)</value>
+  </data>
+  <data name="Panel.Webcam.ColResolution" xml:space="preserve">
+    <value>Résolution</value>
+  </data>
+  <data name="Panel.Webcam.ColFrameRate" xml:space="preserve">
+    <value>Fréquence d'images</value>
+  </data>
+  <data name="Panel.Webcam.ColFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Panel.Webcam.FpsValue" xml:space="preserve">
+    <value>{0} ips</value>
+  </data>
+  <data name="Panel.Webcam.ControlsSummary" xml:space="preserve">
+    <value>Commandes : {0} sur {1} prises en charge</value>
+  </data>
+  <data name="Panel.Webcam.ControlsSummaryUnreadable" xml:space="preserve">
+    <value>Commandes : {0} sur {1} prises en charge, {2} n'ont pas pu être lues</value>
+  </data>
+  <data name="Panel.Webcam.ColControl" xml:space="preserve">
+    <value>Commande</value>
+  </data>
+  <data name="Panel.Webcam.ColRangeStep" xml:space="preserve">
+    <value>Plage (pas)</value>
+  </data>
+  <data name="Panel.Webcam.ColNow" xml:space="preserve">
+    <value>Actuel</value>
+  </data>
+  <data name="Panel.Webcam.ColAuto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Panel.Webcam.NotOnCamera" xml:space="preserve">
+    <value>Non disponible sur cette caméra</value>
+  </data>
+  <data name="Panel.Webcam.RangeStepValue" xml:space="preserve">
+    <value>{0} à {1} ({2})</value>
+  </data>
+  <data name="Panel.Webcam.CouldntBeRead" xml:space="preserve">
+    <value>Impossible à lire</value>
+  </data>
+  <data name="Panel.StorageCleanup.Title" xml:space="preserve">
+    <value>Caches et résidus pouvant être supprimés</value>
+  </data>
+  <data name="Panel.StorageCleanup.Measuring" xml:space="preserve">
+    <value>Mesure en cours…</value>
+  </data>
+  <data name="Panel.StorageCleanup.MeasureAgain" xml:space="preserve">
+    <value>Mesurer à nouveau</value>
+  </data>
+  <data name="Panel.StorageCleanup.FindSpace" xml:space="preserve">
+    <value>Rechercher de l'espace à libérer</value>
+  </data>
+  <data name="Panel.StorageCleanup.Subtitle" xml:space="preserve">
+    <value>Anciens caches, journaux et copies résiduelles que les applications reconstruisent ou retéléchargent au besoin. Leur suppression est irréversible. Chacun est ignoré tant que son application est ouverte.</value>
+  </data>
+  <data name="Panel.StorageCleanup.FreedThisSession" xml:space="preserve">
+    <value>Libéré durant cette session : {0}</value>
+  </data>
+  <data name="Panel.StorageCleanup.MeasuringLong" xml:space="preserve">
+    <value>Mesure des caches et résidus (cela peut prendre une minute)…</value>
+  </data>
+  <data name="Panel.StorageCleanup.Empty" xml:space="preserve">
+    <value>Rien d'utile à supprimer pour le moment.</value>
+  </data>
+  <data name="Panel.StorageCleanup.CantBeUndone" xml:space="preserve">
+    <value>irréversible</value>
+  </data>
+  <data name="Panel.StorageCleanup.OptIn" xml:space="preserve">
+    <value>optionnel</value>
+  </data>
+  <data name="Panel.StorageCleanup.OptInTitle" xml:space="preserve">
+    <value>Non coché par défaut dans le flux de service.</value>
+  </data>
+  <data name="Panel.StorageCleanup.YesDelete" xml:space="preserve">
+    <value>Oui, supprimer</value>
+  </data>
+  <data name="Panel.StorageCleanup.Deleting" xml:space="preserve">
+    <value>Suppression…</value>
+  </data>
+  <data name="Panel.StorageCleanup.Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Title" xml:space="preserve">
+    <value>Moyens d'utiliser moins de mémoire</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Checking" xml:space="preserve">
+    <value>Vérification…</value>
+  </data>
+  <data name="Panel.MemorySuggestions.CheckAgain" xml:space="preserve">
+    <value>Vérifier à nouveau</value>
+  </data>
+  <data name="Panel.MemorySuggestions.RamSummary" xml:space="preserve">
+    <value>RAM : {0} sur {1} Go utilisables en cours d'utilisation ({2} %) · {3} Go disponibles</value>
+  </data>
+  <data name="Panel.MemorySuggestions.PotentialSavings" xml:space="preserve">
+    <value>· Gain potentiel : environ {0} si vous fermez les applications suggérées</value>
+  </data>
+  <data name="Panel.MemorySuggestions.TotalFreed" xml:space="preserve">
+    <value>Total libéré durant cette session : environ {0}</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Scanning" xml:space="preserve">
+    <value>Analyse de l'utilisation de la mémoire…</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Empty" xml:space="preserve">
+    <value>Rien à suggérer pour le moment. L'utilisation de la mémoire semble raisonnable.</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ChangedItem" xml:space="preserve">
+    <value>Modifié : {0} ({1})</value>
+  </data>
+  <data name="Panel.MemorySuggestions.KindOneClick" xml:space="preserve">
+    <value>Un clic</value>
+  </data>
+  <data name="Panel.MemorySuggestions.KindSteps" xml:space="preserve">
+    <value>Étapes</value>
+  </data>
+  <data name="Panel.MemorySuggestions.KindInfo" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="Panel.MemorySuggestions.CheckFirst" xml:space="preserve">
+    <value>À vérifier d'abord</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Working" xml:space="preserve">
+    <value>En cours…</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ForceClose" xml:space="preserve">
+    <value>Forcer la fermeture</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ForceCloseConfirm" xml:space="preserve">
+    <value>Forcer la fermeture de {0} ? Tout travail non enregistré SERA perdu.</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionDisableStartup" xml:space="preserve">
+    <value>ne démarrera plus avec Windows</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionMemorySaver" xml:space="preserve">
+    <value>économiseur de mémoire activé</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionServiceManual" xml:space="preserve">
+    <value>défini sur Manuel</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionServiceDisabled" xml:space="preserve">
+    <value>désactivé</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionTurnedOff" xml:space="preserve">
+    <value>désactivé</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionPdfDefaultPrinter" xml:space="preserve">
+    <value>imprimante par défaut modifiée</value>
+  </data>
+  <data name="Panel.DependencyPrompt.NeedsToPass" xml:space="preserve">
+    <value>{0} nécessite que {1} réussisse d'abord.</value>
+  </data>
+  <data name="Panel.DependencyPrompt.NotPassedSingle" xml:space="preserve">
+    <value>Il n'a pas encore réussi dans cette session.</value>
+  </data>
+  <data name="Panel.DependencyPrompt.NotPassedPlural" xml:space="preserve">
+    <value>Ils n'ont pas encore réussi dans cette session.</value>
+  </data>
+  <data name="Panel.DependencyPrompt.RunFirstSingle" xml:space="preserve">
+    <value>L'exécuter d'abord, puis {0}</value>
+  </data>
+  <data name="Panel.DependencyPrompt.RunFirstPlural" xml:space="preserve">
+    <value>Les exécuter d'abord, puis {0}</value>
+  </data>
+  <data name="Panel.DependencyPrompt.CantRunYet" xml:space="preserve">
+    <value>{0} ne peut pas encore s'exécuter :</value>
+  </data>
+  <data name="Panel.DependencyPrompt.ListAnd" xml:space="preserve">
+    <value>{0} et {1}</value>
+  </data>
+  <data name="Panel.ModuleDetails.UnsignedTitle" xml:space="preserve">
+    <value>Module non signé.</value>
+  </data>
+  <data name="Panel.ModuleDetails.UnsignedBody" xml:space="preserve">
+    <value>S'exécute en mode utilisateur dans un processus séparé : il ne peut pas modifier ce PC et ne propose pas de correctifs en un clic.</value>
+  </data>
+  <data name="Panel.ModuleDetails.UiUnavailable" xml:space="preserve">
+    <value>La page propre à ce module n'est pas affichée ici : {0}</value>
+  </data>
+  <data name="Shared.AppDiagnosis.AppNameLabel" xml:space="preserve">
+    <value>Nom de l'application</value>
+  </data>
+  <data name="Shared.AppDiagnosis.CollectedAt" xml:space="preserve">
+    <value>Collecté le {0}</value>
+  </data>
+  <data name="Shared.AppDiagnosis.CollectingAppEvidence" xml:space="preserve">
+    <value>Collecte des données de l'application.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.Disclaimer" xml:space="preserve">
+    <value>Les résultats sont mis en correspondance par nom. La date de mise à jour fournit un contexte et n'établit pas la cause d'un plantage.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyCrashes" xml:space="preserve">
+    <value>Aucun incident correspondant dans le dernier rapport des 30 derniers jours. Essayez le nom de l'exécutable s'il diffère du nom installé.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyInstalledVersion" xml:space="preserve">
+    <value>Aucun programme installé ne correspond. Essayez le nom de l'application tel qu'il apparaît dans Windows.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyResourceSnapshot" xml:space="preserve">
+    <value>Aucune correspondance parmi les principaux consommateurs de ressources dans le dernier instantané. L'application est peut-être encore en cours d'exécution.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyWindowsUpdates" xml:space="preserve">
+    <value>Aucune mise à jour Windows n'a été enregistrée dans le dernier inventaire.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EnterAppName" xml:space="preserve">
+    <value>Saisissez le nom de l'application installée pour faire correspondre ces données.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EvidenceUnavailable" xml:space="preserve">
+    <value>Données indisponibles. Exécutez ou actualisez la vérification.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.ExecutableNameLabel" xml:space="preserve">
+    <value>Nom de l'exécutable (facultatif)</value>
+  </data>
+  <data name="Shared.AppDiagnosis.Heading" xml:space="preserve">
+    <value>Dépannage des applications</value>
+  </data>
+  <data name="Shared.AppDiagnosis.NoCrashesInReport" xml:space="preserve">
+    <value>Aucun plantage dans le dernier rapport</value>
+  </data>
+  <data name="Shared.AppDiagnosis.ReadingCrashes" xml:space="preserve">
+    <value>Lecture des plantages…</value>
+  </data>
+  <data name="Shared.AppDiagnosis.RecentlyCrashedLabel" xml:space="preserve">
+    <value>Application récemment plantée</value>
+  </data>
+  <data name="Shared.AppDiagnosis.RefreshEvidence" xml:space="preserve">
+    <value>Actualiser les données</value>
+  </data>
+  <data name="Shared.AppDiagnosis.RefreshToLoadCrashes" xml:space="preserve">
+    <value>Actualisez les données pour charger les plantages</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionCrashes" xml:space="preserve">
+    <value>Plantages et blocages</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionInstalledVersion" xml:space="preserve">
+    <value>Version installée et date de mise à jour de l'application</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionResourceSnapshot" xml:space="preserve">
+    <value>Instantané des ressources</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionWindowsUpdates" xml:space="preserve">
+    <value>Mises à jour Windows récentes</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SelectApp" xml:space="preserve">
+    <value>Sélectionner une application</value>
+  </data>
+  <data name="Shared.AppDiagnosis.ShowingMatches" xml:space="preserve">
+    <value>Affichage de {0} sur {1} correspondances.</value>
+  </data>
+  <data name="Shared.AppDiagnosis.Subtitle" xml:space="preserve">
+    <value>Comparez les versions installées, les plantages et blocages enregistrés et le dernier instantané des ressources d'une application.</value>
+  </data>
+  <data name="Shared.CheckTrend.ChartAria" xml:space="preserve">
+    <value>{0} au fil du temps, dernière valeur {1}</value>
+  </data>
+  <data name="Shared.CheckTrend.DriveGroupAria" xml:space="preserve">
+    <value>Lecteur</value>
+  </data>
+  <data name="Shared.CheckTrend.NoChartNumbers" xml:space="preserve">
+    <value>Cette vérification n'a enregistré aucune valeur chiffrée à tracer. Ses exécutions figurent ci-dessous.</value>
+  </data>
+  <data name="Shared.CheckTrend.NoEarlierRuns" xml:space="preserve">
+    <value>Aucune exécution antérieure de cette vérification au cours des {0} derniers jours.</value>
+  </data>
+  <data name="Shared.CheckTrend.OneRunSoFar" xml:space="preserve">
+    <value>Une exécution jusqu'ici</value>
+  </data>
+  <data name="Shared.CheckTrend.OpenInHistory" xml:space="preserve">
+    <value>Ouvrir dans l'historique</value>
+  </data>
+  <data name="Shared.CheckTrend.OutcomeUnknown" xml:space="preserve">
+    <value>Inconnu</value>
+  </data>
+  <data name="Shared.CheckTrend.ReadingHistory" xml:space="preserve">
+    <value>Lecture de l'historique de cette vérification…</value>
+  </data>
+  <data name="Shared.CheckTrend.ShowAllRuns" xml:space="preserve">
+    <value>Afficher les {0} exécutions</value>
+  </data>
+  <data name="Shared.CheckTrend.Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Shared.Common.CollectingEvidence" xml:space="preserve">
+    <value>Collecte des données.</value>
+  </data>
+  <data name="Shared.ServiceActions.RecentActions" xml:space="preserve">
+    <value>Actions récentes</value>
+  </data>
+  <data name="Shared.ServiceActions.Working" xml:space="preserve">
+    <value>Opération en cours… cela peut prendre jusqu'à {0} secondes.</value>
+  </data>
+  <data name="Shared.SupportChecks.AccessHeading" xml:space="preserve">
+    <value>Diagnostic d'accès aux ressources</value>
+  </data>
+  <data name="Shared.SupportChecks.ActiveDisplayStatus" xml:space="preserve">
+    <value>Affichage actif · {0}</value>
+  </data>
+  <data name="Shared.SupportChecks.AllBaselineDetected" xml:space="preserve">
+    <value>Tous les périphériques de référence ont été détectés.</value>
+  </data>
+  <data name="Shared.SupportChecks.BaselineCaptured" xml:space="preserve">
+    <value>Référence capturée avec {0} périphériques.</value>
+  </data>
+  <data name="Shared.SupportChecks.CaptureBaseline" xml:space="preserve">
+    <value>Capturer une référence</value>
+  </data>
+  <data name="Shared.SupportChecks.ColDevice" xml:space="preserve">
+    <value>Périphérique</value>
+  </data>
+  <data name="Shared.SupportChecks.ColKind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Shared.SupportChecks.ColStatus" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="Shared.SupportChecks.ColWindowsGroup" xml:space="preserve">
+    <value>Groupe Windows</value>
+  </data>
+  <data name="Shared.SupportChecks.CompareAfterReconnect" xml:space="preserve">
+    <value>Comparer après reconnexion</value>
+  </data>
+  <data name="Shared.SupportChecks.DetectedDevicesAria" xml:space="preserve">
+    <value>Périphériques détectés</value>
+  </data>
+  <data name="Shared.SupportChecks.DeviceInventoryUnavailable" xml:space="preserve">
+    <value>L'inventaire des périphériques Windows n'est pas disponible.</value>
+  </data>
+  <data name="Shared.SupportChecks.DockDisclaimer" xml:space="preserve">
+    <value>Le regroupement Windows peut aider à corréler les périphériques. Il ne détermine pas quels périphériques appartiennent à une station d'accueil ni si un écran détecté affiche une image.</value>
+  </data>
+  <data name="Shared.SupportChecks.DockHeading" xml:space="preserve">
+    <value>Détection d'écran externe et de station d'accueil</value>
+  </data>
+  <data name="Shared.SupportChecks.DockSubtitle" xml:space="preserve">
+    <value>Analysez ce que Windows détecte actuellement. Pour un contrôle de reconnexion, capturez une référence avec la station connectée, reconnectez-la localement, puis comparez.</value>
+  </data>
+  <data name="Shared.SupportChecks.GroupNumber" xml:space="preserve">
+    <value>Groupe {0}</value>
+  </data>
+  <data name="Shared.SupportChecks.InvalidResourceUrl" xml:space="preserve">
+    <value>Saisissez une URL HTTP ou HTTPS sans identifiants ni chaîne de requête, ou un chemin de partage réseau.</value>
+  </data>
+  <data name="Shared.SupportChecks.InvalidSignInUrl" xml:space="preserve">
+    <value>Saisissez une URL de connexion HTTP ou HTTPS sans identifiants ni chaîne de requête.</value>
+  </data>
+  <data name="Shared.SupportChecks.MissingSinceBaseline" xml:space="preserve">
+    <value>Absents depuis la référence : {0}</value>
+  </data>
+  <data name="Shared.SupportChecks.NewlyDetected" xml:space="preserve">
+    <value>Nouvellement détectés : {0}</value>
+  </data>
+  <data name="Shared.SupportChecks.NoDevicesReported" xml:space="preserve">
+    <value>Aucun périphérique présent correspondant n'a été signalé.</value>
+  </data>
+  <data name="Shared.SupportChecks.PcClockUtc" xml:space="preserve">
+    <value>Horloge du PC (UTC)</value>
+  </data>
+  <data name="Shared.SupportChecks.ProbeNote" xml:space="preserve">
+    <value>La sonde s'exécute depuis ce PC sans identifiants. Utilisez une URL simple sans chaîne de requête ni jeton de connexion.</value>
+  </data>
+  <data name="Shared.SupportChecks.ReportedError" xml:space="preserve">
+    <value>Erreur signalée</value>
+  </data>
+  <data name="Shared.SupportChecks.ReportedErrorLabel" xml:space="preserve">
+    <value>Code ou message d'erreur signalé (facultatif)</value>
+  </data>
+  <data name="Shared.SupportChecks.ResourceUrlLabel" xml:space="preserve">
+    <value>URL de la ressource ou chemin de partage</value>
+  </data>
+  <data name="Shared.SupportChecks.ResourceUrlPlaceholder" xml:space="preserve">
+    <value>https://site.example.com ou \\server\share</value>
+  </data>
+  <data name="Shared.SupportChecks.RunChecks" xml:space="preserve">
+    <value>Exécuter les vérifications</value>
+  </data>
+  <data name="Shared.SupportChecks.ScanDevices" xml:space="preserve">
+    <value>Analyser les périphériques</value>
+  </data>
+  <data name="Shared.SupportChecks.SignInHeading" xml:space="preserve">
+    <value>Diagnostic de connexion</value>
+  </data>
+  <data name="Shared.SupportChecks.SignInUrlLabel" xml:space="preserve">
+    <value>URL de connexion</value>
+  </data>
+  <data name="Shared.SupportChecks.SignInWhereLabel" xml:space="preserve">
+    <value>Où la connexion échoue-t-elle ?</value>
+  </data>
+  <data name="Shared.SupportChecks.Unavailable" xml:space="preserve">
+    <value>Indisponible</value>
+  </data>
+  <data name="Shared.SupportChecks.VerifyLogsNote" xml:space="preserve">
+    <value>Pour la connexion ou les autorisations de cet utilisateur, vérifiez l'erreur signalée dans la session concernée ou les journaux du service.</value>
+  </data>
+  <data name="Shared.SupportChecks.WebSignIn" xml:space="preserve">
+    <value>Connexion à un site web ou une application</value>
+  </data>
+  <data name="Shared.SupportChecks.WindowsSignIn" xml:space="preserve">
+    <value>Connexion Windows</value>
+  </data>
+  <data name="Shared.UnsignedModuleFrame.CouldNotStart" xml:space="preserve">
+    <value>L'interface propre à ce module n'a pas pu démarrer : {0}</value>
+  </data>
+  <data name="Shared.UpdateRpcd.AgentNotConnected" xml:space="preserve">
+    <value>L'agent n'est pas connecté ; Remote PC Diagnostics n'a donc pas été modifié.</value>
+  </data>
+  <data name="Shared.UpdateRpcd.StartUpdate" xml:space="preserve">
+    <value>Démarrer la mise à jour</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ActionAtTime" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ApplyAgain" xml:space="preserve">
+    <value>Appliquer à nouveau</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Applying" xml:space="preserve">
+    <value>Application…</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CollapseAll" xml:space="preserve">
+    <value>Tout réduire</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CouldNotBeApplied" xml:space="preserve">
+    <value>N'a pas pu être appliqué</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CouldNotOpenReport" xml:space="preserve">
+    <value>Impossible d'ouvrir le rapport. Utilisez Afficher l'aperçu à la place.</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CouldNotSave" xml:space="preserve">
+    <value>Le rapport n'a pas pu être enregistré en tant que fichier. Ouvrir le rapport l'affiche dans un onglet du navigateur.</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ExpandAll" xml:space="preserve">
+    <value>Tout développer</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Heading" xml:space="preserve">
+    <value>Rapport client</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.HidePreview" xml:space="preserve">
+    <value>Masquer l'aperçu</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ManyChanges" xml:space="preserve">
+    <value>{0} modifications</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.NothingChanged" xml:space="preserve">
+    <value>Aucune modification durable n'a été effectuée ; il n'y a donc rien à annuler.</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.OneChange" xml:space="preserve">
+    <value>1 modification</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.OpenReport" xml:space="preserve">
+    <value>Ouvrir le rapport</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.OtherArea" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Queued" xml:space="preserve">
+    <value>En file d'attente ×</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.QueuedTooltip" xml:space="preserve">
+    <value>En file d'attente — cliquez pour retirer de la file</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Reinstall" xml:space="preserve">
+    <value>Réinstaller</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Reinstalling" xml:space="preserve">
+    <value>Réinstallation…</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.RemoveAgain" xml:space="preserve">
+    <value>Supprimer à nouveau</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Removing" xml:space="preserve">
+    <value>Suppression…</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.SavedOnPc" xml:space="preserve">
+    <value>Enregistré sur ce PC : {0}</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ShowAll" xml:space="preserve">
+    <value>Tout afficher</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ShowOnlyAria" xml:space="preserve">
+    <value>Afficher uniquement</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ShowPreview" xml:space="preserve">
+    <value>Afficher l'aperçu</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Skipped" xml:space="preserve">
+    <value>Ignoré</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Undo" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.UndoUnavailable" xml:space="preserve">
+    <value>L'annulation n'est pas disponible dans cette fenêtre.</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
+    <value>Annulation…</value>
+  </data>
 </root>

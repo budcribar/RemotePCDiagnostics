@@ -8,61 +8,61 @@
     @if (!Running)
     {
         <fieldset class="vplay-mode" disabled="@Disabled">
-            <legend>Which test</legend>
+            <legend>@L("Panel.WhichTest")</legend>
             <label>
                 <input type="radio" name="videoplayback-mode" data-testid="videoplayback-mode-stress" checked="@(Module.Mode == VideoPlaybackMode.Stress)"
                        @onchange="() => SetMode(VideoPlaybackMode.Stress)" />
-                Playback stress <span class="meta">(plays copies of a 1080p test video at once and counts dropped frames)</span>
+                @L("Panel.VideoPlayback.Stress") <span class="meta">@L("Panel.VideoPlayback.StressMeta")</span>
             </label>
             <label>
                 <input type="radio" name="videoplayback-mode" data-testid="videoplayback-mode-media-apps" checked="@(Module.Mode == VideoPlaybackMode.MediaApps)"
                        @onchange="() => SetMode(VideoPlaybackMode.MediaApps)" />
-                Media apps <span class="meta">(about 5 seconds: checks whether the video playing now is decoded on the graphics chip)</span>
+                @L("Panel.VideoPlayback.MediaApps") <span class="meta">@L("Panel.VideoPlayback.MediaAppsMeta")</span>
             </label>
         </fieldset>
         @if (Module.Mode == VideoPlaybackMode.Stress)
         {
             <div class="vplay-row">
-                <span>Streams</span>
+                <span>@L("Panel.VideoPlayback.Streams")</span>
                 <StreamStepper Module="Module" Disabled="Disabled" Changed="StateHasChanged" />
-                <label>Run for
+                <label>@L("Panel.VideoPlayback.RunFor")
                     <select data-testid="videoplayback-minutes" disabled="@Disabled" @onchange="SetMinutes">
                         @foreach (var m in VideoPlaybackOptions.MinuteChoices)
                         {
-                            <option value="@m" selected="@(Module.Duration == TimeSpan.FromMinutes(m))">@m min</option>
+                            <option value="@m" selected="@(Module.Duration == TimeSpan.FromMinutes(m))">@L("Panel.MinutesShort", m)</option>
                         }
                     </select>
                 </label>
             </div>
-            <p class="meta">@(Module.Clip is { } c ? $"Test video: {c.Label}{(c.HasAudio ? " with audio" : "")}." : "The test video is missing from this install.") Plays offscreen, so it works remotely. Add or remove streams while it runs.</p>
+            <p class="meta">@(Module.Clip is { } c ? (c.HasAudio ? L("Panel.VideoPlayback.TestVideoWithAudio", c.Label) : L("Panel.VideoPlayback.TestVideo", c.Label)) : L("Panel.VideoPlayback.TestVideoMissing")) @L("Panel.VideoPlayback.OffscreenNote")</p>
         }
         else
         {
-            <p class="meta">Start the video you want checked first (in a browser, VLC, Spotify, Media Player…), then press Run. Nothing on the PC is changed.</p>
+            <p class="meta">@L("Panel.VideoPlayback.MediaAppsNote")</p>
         }
     }
     else if (Module.RunningMode == VideoPlaybackMode.Stress)
     {
         var p = Module.LastProgress;
         <div class="vplay-row">
-            <span>Streams</span>
+            <span>@L("Panel.VideoPlayback.Streams")</span>
             <StreamStepper Module="Module" Disabled="false" Changed="StateHasChanged" />
-            <span class="meta">@(p is null ? "Starting…" : $"{p.Running} playing · {VideoPlaybackModule.Clock(p.Elapsed)} of {VideoPlaybackModule.Clock(p.Duration)}"
-                + (p.DecodeEnginePercent is { } d ? $" · video decode engine {d:0}%" : "") + (p.GpuTemperatureC is { } t ? $" · GPU {t:0}°C" : ""))</span>
+            <span class="meta">@(p is null ? L("Panel.VideoPlayback.Starting") : L("Panel.VideoPlayback.LiveSummary", p.Running, VideoPlaybackModule.Clock(p.Elapsed), VideoPlaybackModule.Clock(p.Duration))
+                + (p.DecodeEnginePercent is { } d ? L("Panel.VideoPlayback.LiveDecodeEngine", d.ToString("0")) : "") + (p.GpuTemperatureC is { } t ? L("Panel.VideoPlayback.LiveGpuTemp", t.ToString("0")) : ""))</span>
         </div>
         @if (p is { Streams.Count: > 0 })
         {
             <table class="vplay-streams" data-testid="videoplayback-live">
-                <thead><tr><th>Stream</th><th>Frames</th><th>Late</th><th>Dropped</th><th>Decoded on</th><th>Audio glitches</th></tr></thead>
+                <thead><tr><th>@L("Panel.VideoPlayback.ColStream")</th><th>@L("Panel.VideoPlayback.ColFrames")</th><th>@L("Panel.VideoPlayback.ColLate")</th><th>@L("Panel.VideoPlayback.ColDropped")</th><th>@L("Panel.VideoPlayback.ColDecodedOn")</th><th>@L("Panel.VideoPlayback.ColAudioGlitches")</th></tr></thead>
                 <tbody>
                     @foreach (var s in p.Streams)
                     {
                         <tr data-testid="videoplayback-live-stream" data-stream="@s.Index" data-state="@s.End">
-                            <td>@s.Index@(s.End == VideoStreamEnd.Removed ? " (removed)" : "")</td>
+                            <td>@(s.End == VideoStreamEnd.Removed ? L("Panel.VideoPlayback.StreamRemoved", s.Index) : s.Index.ToString())</td>
                             <td>@s.Frames.ToString("N0")</td>
                             <td>@s.LateFrames.ToString("N0")</td>
                             <td>@s.DroppedFrames.ToString("N0") (@s.DroppedPercent.ToString("0.#")%)</td>
-                            <td>@(s.Frames == 0 ? "—" : s.SoftwareDecode ? "Processor" : "Graphics chip")</td>
+                            <td>@(s.Frames == 0 ? "—" : s.SoftwareDecode ? L("Panel.VideoPlayback.DecodedProcessor") : L("Panel.VideoPlayback.DecodedGraphicsChip"))</td>
                             <td>@s.AudioGlitches.ToString("N0")</td>
                         </tr>
                     }

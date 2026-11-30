@@ -11,15 +11,15 @@
         @if (blocked.Count == 0)
         {
             var names = unmet.Select(g => Diagnostics.Catalog.Get(g.Dependency)?.DisplayName ?? g.Dependency.ToString("D")).ToList();
-            <strong>@Module!.DisplayName needs @Join(names) to pass first.</strong>
-            <span> @(names.Count == 1 ? "It hasn't" : "They haven't") passed in this session.</span>
+            <strong>@L("Panel.DependencyPrompt.NeedsToPass", Module!.DisplayName, Join(names))</strong>
+            <span> @(names.Count == 1 ? L("Panel.DependencyPrompt.NotPassedSingle") : L("Panel.DependencyPrompt.NotPassedPlural"))</span>
             <button class="btn-small status-action" data-testid="run-with-dependencies" @onclick="RunWithDependencies">
-                Run @(names.Count == 1 ? "it" : "them") first, then @Module.DisplayName
+                @(names.Count == 1 ? L("Panel.DependencyPrompt.RunFirstSingle", Module.DisplayName) : L("Panel.DependencyPrompt.RunFirstPlural", Module.DisplayName))
             </button>
         }
         else
         {
-            <strong>@Module!.DisplayName can't run yet:</strong>
+            <strong>@L("Panel.DependencyPrompt.CantRunYet", Module!.DisplayName)</strong>
             <span> @Join(blocked.Select(g => g.Reason).ToList()).</span>
         }
     </div>
@@ -42,6 +42,6 @@
     {
         0 => "",
         1 => items[0],
-        _ => string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1],
+        _ => L("Panel.DependencyPrompt.ListAnd", string.Join(", ", items.Take(items.Count - 1)), items[^1]),
     };
 }

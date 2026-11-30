@@ -1,5 +1,6 @@
 @using RemotePCDiagnostics.Core
 @using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Plugins
 @* The module's own UI: the battery's health and charge as gauges, from the app's last run, with a "Check now" that reads the battery again
    right here (in the module UI host, user mode, its own process; that reading isn't stored in the app). Framed on the module page above the
@@ -7,32 +8,34 @@
 <div style="display: flex; flex-direction: column; gap: var(--space-5)" data-testid="battery-gauges">
     @if (Shown is not { } r)
     {
-        <div data-testid="battery-gauges-empty">@(LastResult is { Status: DiagnosticStatus.Running } ? "Reading the battery…" : "Run the check to see battery health.")</div>
+        <div data-testid="battery-gauges-empty">@(LastResult is { Status: DiagnosticStatus.Running } ? L("Mod.Battery.Reading") : L("Mod.Battery.Empty"))</div>
     }
     else if (Read(r) is not { } b)
     {
-        <div data-testid="battery-none">No battery: this PC runs on wall power.</div>
+        <div data-testid="battery-none">@L("Mod.Battery.None")</div>
     }
     else
     {
-        <Gauge Label="Battery health" Percent="b.Health" Warn="b.Health < BatteryPowerModule.LowBatteryHealthPercent" TestId="battery-health"
-               Text="@(b.Health is { } h ? $"{h}% of its original capacity" : "Not reported")" />
-        <Gauge Label="Charge" Percent="b.Charge" Warn="false" TestId="battery-charge"
-               Text="@(b.Charge is { } c ? $"{c}%{(b.State.Length > 0 ? " · " + b.State : "")}" : "Not reported")" />
+        <Gauge Label="@L("Mod.Battery.HealthLabel")" Percent="b.Health" Warn="b.Health < BatteryPowerModule.LowBatteryHealthPercent" TestId="battery-health"
+               Text="@(b.Health is { } h ? L("Mod.Battery.OriginalCapacity", h) : L("Mod.Battery.NotReported"))" />
+        <Gauge Label="@L("Mod.Battery.ChargeLabel")" Percent="b.Charge" Warn="false" TestId="battery-charge"
+               Text="@(b.Charge is { } c ? $"{c}%{(b.State.Length > 0 ? " · " + b.State : "")}" : L("Mod.Battery.NotReported"))" />
         @if (b.Health < BatteryPowerModule.LowBatteryHealthPercent)
         {
-            <div>Below @BatteryPowerModule.LowBatteryHealthPercent% health a battery holds noticeably less charge than when new.</div>
+            <div>@L("Mod.Battery.LowHealthNote", BatteryPowerModule.LowBatteryHealthPercent)</div>
         }
     }
     @if (LastResult is { Status: not DiagnosticStatus.NotRun } last)
     {
         <div style="display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap">
-            <span style="opacity: .8">From the app's run at @last.Timestamp.ToLocalTime().ToString("T")</span>
+            <span style="opacity: .8">@L("Mod.Battery.FromRunAt", last.Timestamp.ToLocalTime().ToString("T"))</span>
         </div>
     }
 </div>
 
 @code {
+    static string L(string key, params object[] args) => args.Length == 0 ? CoreText.L(key) : CoreText.L(key, args);
+
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
 

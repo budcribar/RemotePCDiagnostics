@@ -1,29 +1,33 @@
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Stress
+@using RemotePCDiagnostics.UI.Localization
 @inherits StressPageBase<GpuStressModule, GpuStressProgress, GpuStressReport>
 @* One result per GPU: the report is the worst one (or the one you stopped). *@
-<StressTestShell TReport="GpuStressReport" Page="this" Prefix="gpustress" Icon="gpu" Title="GPU stress test"
-                 Description="Runs the graphics chip at full load and checks every answer. The PC may get warm and loud. Stops if it gets too hot."
+<StressTestShell TReport="GpuStressReport" Page="this" Prefix="gpustress" Icon="gpu" Title="@L("Mod1.GpuStress.Title")"
+                 Description="@L("Mod1.GpuStress.Description")"
                  DurationChoices="GpuStressOptions.DurationChoices" Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <LiveCards>
         @{ var p = Progress; }
-        <StressCard Id="live-checks" Title="Answers checked" Tone="@(p is null ? "neutral" : p.Mismatches > 0 ? "error" : "ok")"
-                    Headline="@(p is null ? "—" : p.Mismatches == 0 ? $"{p.ValuesChecked:N0} correct" : $"{p.Mismatches:N0} wrong")"
-                    Note="@(p?.BillionOpsPerSecond is { } g ? $"Working at {g:0.0} billion steps per second" : null)" />
-        <StressSensorCards Title="Graphics temperature" TemperatureC="p?.GpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" FanRpm="p?.FanRpm" />
+        <StressCard Id="live-checks" Title="@L("Mod1.GpuStress.AnswersChecked")" Tone="@(p is null ? "neutral" : p.Mismatches > 0 ? "error" : "ok")"
+                    Headline="@(p is null ? "—" : p.Mismatches == 0 ? L("Mod1.GpuStress.ValuesCorrect", p.ValuesChecked.ToString("N0", SupportedLanguages.ActiveCulture)) : L("Mod1.GpuStress.ValuesWrong", p.Mismatches.ToString("N0", SupportedLanguages.ActiveCulture)))"
+                    Note="@(p?.BillionOpsPerSecond is { } g ? L("Mod1.GpuStress.WorkingSpeed", g.ToString("0.0", SupportedLanguages.ActiveCulture)) : null)" />
+        <StressSensorCards Title="@L("Mod1.GpuStress.GraphicsTemperature")" TemperatureC="p?.GpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" FanRpm="p?.FanRpm" />
     </LiveCards>
     <ReportCards Context="report">
         @if (report.Batches > 0)
         {
-            <StressCard Id="card-checks" Title="Answers checked" Tone="@(report.Mismatches == 0 ? "ok" : "error")"
-                        Headline="@(report.Mismatches == 0 ? $"{report.ValuesChecked:N0} correct" : $"{report.Mismatches:N0} wrong out of {report.ValuesChecked:N0}")"
-                        Note="@(report.BillionOpsPerSecond is { } g ? $"Last speed {g:0.0} billion steps per second" : null)" />
-            <StressCard Id="card-temp" Title="Hottest graphics temperature"
-                        Headline="@(report.MaxGpuTemperatureC is { } t ? $"{t:0}°C" : "Not reported on this PC")"
-                        Note="Many laptops with built-in graphics don't report this" />
+            <StressCard Id="card-checks" Title="@L("Mod1.GpuStress.AnswersChecked")" Tone="@(report.Mismatches == 0 ? "ok" : "error")"
+                        Headline="@(report.Mismatches == 0 ? L("Mod1.GpuStress.ValuesCorrect", report.ValuesChecked.ToString("N0", SupportedLanguages.ActiveCulture)) : L("Mod1.GpuStress.ValuesWrongOfTotal", report.Mismatches.ToString("N0", SupportedLanguages.ActiveCulture), report.ValuesChecked.ToString("N0", SupportedLanguages.ActiveCulture)))"
+                        Note="@(report.BillionOpsPerSecond is { } g ? L("Mod1.GpuStress.LastSpeed", g.ToString("0.0", SupportedLanguages.ActiveCulture)) : null)" />
+            <StressCard Id="card-temp" Title="@L("Mod1.GpuStress.HottestGraphicsTemp")"
+                        Headline="@(report.MaxGpuTemperatureC is { } t ? $"{t.ToString("0", SupportedLanguages.ActiveCulture)}°C" : L("Mod1.GpuStress.NotReportedOnThisPc"))"
+                        Note="@L("Mod1.GpuStress.BuiltInGraphicsNote")" />
         }
     </ReportCards>
 </StressTestShell>
 
 @code {
-    private static IEnumerable<string?> Facts(GpuStressReport r) => [r.AdapterName, $"Ran for {Clock(r.Ran)}"];
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
+    private static IEnumerable<string?> Facts(GpuStressReport r) => [r.AdapterName, L("Mod1.GpuStress.FactRanFor", Clock(r.Ran))];
 }

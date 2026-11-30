@@ -5,24 +5,24 @@
 <section class="ms-panel" data-testid="storage-cleanup">
     <AgentData TestId="storage-cleanup-data" Json="@RemotePCDiagnostics.Core.Areas.AgentExports.StorageCleanup(Svc)" />
     <div class="ms-head">
-        <h2 class="section-title" data-testid="storage-cleanup-title">Caches and leftovers you can delete</h2>
+        <h2 class="section-title" data-testid="storage-cleanup-title">@L("Panel.StorageCleanup.Title")</h2>
         <button class="btn-small" data-testid="storage-scan" disabled="@(Svc.ScanningStorage || Svc.Busy is not null)" @onclick="() => Svc.ScanStorageAsync(refresh: Svc.StorageScanned)">
-            @(Svc.ScanningStorage ? "Measuring…" : Svc.StorageScanned ? "Measure again" : "Find space to free up")
+            @(Svc.ScanningStorage ? L("Panel.StorageCleanup.Measuring") : Svc.StorageScanned ? L("Panel.StorageCleanup.MeasureAgain") : L("Panel.StorageCleanup.FindSpace"))
         </button>
     </div>
-    <p class="meta">Old caches, logs and leftover copies that apps rebuild or download again when needed. Deleting them can't be undone. Each one is skipped while its app is open.</p>
-    @if (Svc.StorageFreedBytes > 0) { <p class="meta" data-testid="storage-freed">Freed this session: @StorageCleanupEngine.SizeText(Svc.StorageFreedBytes)</p> }
+    <p class="meta">@L("Panel.StorageCleanup.Subtitle")</p>
+    @if (Svc.StorageFreedBytes > 0) { <p class="meta" data-testid="storage-freed">@L("Panel.StorageCleanup.FreedThisSession", StorageCleanupEngine.SizeText(Svc.StorageFreedBytes))</p> }
     @if (Svc.StorageError is { } err) { <div class="notice notice-error" data-testid="storage-error">@err</div> }
     else if (Svc.ScanningStorage)
     {
         var sp = Svc.StorageScanProgress;
-        <p class="meta" data-testid="storage-scanning">@(sp is not null && !string.IsNullOrWhiteSpace(sp.Message) ? sp.Message : "Measuring caches and leftovers (this can take a minute)…")</p>
+        <p class="meta" data-testid="storage-scanning">@(sp is not null && !string.IsNullOrWhiteSpace(sp.Message) ? sp.Message : L("Panel.StorageCleanup.MeasuringLong"))</p>
         @if (sp is { HasProgress: true })
         {
             <div class="progress run-progress" data-testid="storage-progress"><div class="progress-bar" style="width:@($"{sp.Percent:0.#}%")"></div></div>
         }
     }
-    else if (Svc.StorageScanned && Svc.StorageSuggestions.Count == 0) { <p class="meta" data-testid="storage-empty">Nothing worth deleting right now.</p> }
+    else if (Svc.StorageScanned && Svc.StorageSuggestions.Count == 0) { <p class="meta" data-testid="storage-empty">@L("Panel.StorageCleanup.Empty")</p> }
 
     <div class="ms-list">
         @foreach (var s in Svc.StorageSuggestions)
@@ -32,8 +32,8 @@
             <div class="card ms-card" @key="s.Id" data-testid="storage-sug-@s.Id">
                 <div class="ms-card-head">
                     <strong class="ms-title">@s.Title</strong>
-                    <span class="chip chip-warn" data-testid="storage-permanent">can't be undone</span>
-                    @if (!s.DefaultOn) { <span class="chip chip-na" title="Not ticked in the service workflow by default.">opt-in</span> }
+                    <span class="chip chip-warn" data-testid="storage-permanent">@L("Panel.StorageCleanup.CantBeUndone")</span>
+                    @if (!s.DefaultOn) { <span class="chip chip-na" title="@L("Panel.StorageCleanup.OptInTitle")">@L("Panel.StorageCleanup.OptIn")</span> }
                     @if (item is not null) { <span class="ms-saving" data-testid="storage-size">~@StorageCleanupEngine.SizeText(item.SizeBytes)</span> }
                 </div>
                 <div class="desc">@s.Why</div>
@@ -42,12 +42,12 @@
                     @if (_confirm == s.Id)
                     {
                         <span class="svc-warn" data-testid="storage-confirm">@s.Actions[0].Confirm</span>
-                        <button class="btn-small btn-primary" data-testid="storage-confirm-yes" @onclick="() => Run(s)">Yes, delete</button>
-                        <button class="btn-small" data-testid="storage-confirm-no" @onclick="() => _confirm = null">Cancel</button>
+                        <button class="btn-small btn-primary" data-testid="storage-confirm-yes" @onclick="() => Run(s)">@L("Panel.StorageCleanup.YesDelete")</button>
+                        <button class="btn-small" data-testid="storage-confirm-no" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
                     }
                     else
                     {
-                        <button class="btn-small btn-outline" data-testid="storage-delete" data-action="storage-delete" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null || Svc.ScanningStorage)" @onclick="() => _confirm = s.Id">@(Svc.Busy == s.Id ? "Deleting…" : "Delete")</button>
+                        <button class="btn-small btn-outline" data-testid="storage-delete" data-action="storage-delete" data-suggestion-id="@s.Id" disabled="@(Svc.Busy is not null || Svc.ScanningStorage)" @onclick="() => _confirm = s.Id">@(Svc.Busy == s.Id ? L("Panel.StorageCleanup.Deleting") : L("Panel.StorageCleanup.Delete"))</button>
                     }
                 </div>
                 @if (res is not null) { <div class="@(res.Success ? "svc-result-ok" : "error-text")" data-testid="storage-result">@res.Message</div> }

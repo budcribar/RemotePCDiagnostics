@@ -3,40 +3,40 @@
 @inject ChecksScreenState Screen
 
 <section class="card" data-testid="app-diagnosis">
-    <h3>App troubleshooting</h3>
-    <p class="meta">Compare installed versions, recorded crashes and freezes, and the latest resource snapshot for an app.</p>
+    <h3>@L("Shared.AppDiagnosis.Heading")</h3>
+    <p class="meta">@L("Shared.AppDiagnosis.Subtitle")</p>
     @{ var crashedApps = CrashedApps(); }
     <div class="toolbar">
-        <label>Recently crashed app
+        <label>@L("Shared.AppDiagnosis.RecentlyCrashedLabel")
             <select data-testid="app-diagnosis-crashed-app" @bind="_selectedCrash" @bind:after="SelectCrash" disabled="@(crashedApps.Count == 0)">
-                <option value="">@(crashedApps.Count > 0 ? "Select an app" : IsRunning(ModuleSlugs.Crashes) ? "Reading crashes…" :
-                    CrashCard is null ? "Refresh evidence to load crashes" : "No crashes in the latest report")</option>
+                <option value="">@(crashedApps.Count > 0 ? L("Shared.AppDiagnosis.SelectApp") : IsRunning(ModuleSlugs.Crashes) ? L("Shared.AppDiagnosis.ReadingCrashes") :
+                    CrashCard is null ? L("Shared.AppDiagnosis.RefreshToLoadCrashes") : L("Shared.AppDiagnosis.NoCrashesInReport"))</option>
                 @foreach (var app in crashedApps) { <option value="@app">@app</option> }
             </select>
         </label>
-        <label>App name <input type="search" list="app-diagnosis-apps" @bind="_app" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
+        <label>@L("Shared.AppDiagnosis.AppNameLabel") <input type="search" list="app-diagnosis-apps" @bind="_app" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
         <datalist id="app-diagnosis-apps">
             @foreach (var name in Names()) { <option value="@name"></option> }
         </datalist>
-        <label>Executable name (optional) <input type="search" placeholder="app.exe" @bind="_executable" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
+        <label>@L("Shared.AppDiagnosis.ExecutableNameLabel") <input type="search" placeholder="app.exe" @bind="_executable" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
         <button type="button" class="btn-small" disabled="@(_refreshing || Screen.IsBusy || Sources.Any(IsRunning) || !Sources.Any(Diagnostics.CanRun))"
-                @onclick="RefreshAsync">Refresh evidence</button>
+                @onclick="RefreshAsync">@L("Shared.AppDiagnosis.RefreshEvidence")</button>
     </div>
     @if (_refreshing)
     {
-        <p role="status">Collecting app evidence.</p>
+        <p role="status">@L("Shared.AppDiagnosis.CollectingAppEvidence")</p>
     }
     @if (!string.IsNullOrWhiteSpace(_app) || !string.IsNullOrWhiteSpace(_executable))
     {
-        @Evidence(ModuleSlugs.Programs, "Installed version and app update timing", ["programs"], 0, _app,
-            "No installed program matched. Try the app's name as shown in Windows.")
-        @Evidence(ModuleSlugs.Crashes, "Crashes and freezes", ["crashes", "hangs"], 1, ProcessQuery,
-            "No matching incidents in the latest 30-day report. Try the executable name if it differs from the installed name.")
-        @Evidence(ModuleSlugs.ResourceHogs, "Resource snapshot", ["apps", "memory", "cpu"], 0, ProcessQuery,
-            "No match among the top resource consumers in the latest snapshot. The app may still be running.")
-        @Evidence(ModuleSlugs.Programs, "Recent Windows updates", ["updates"], 0, null,
-            "No Windows updates were recorded in the latest inventory.", limit: 5)
-        <p class="meta">Results are matched by name. Update timing is context and does not establish what caused a crash.</p>
+        @Evidence(ModuleSlugs.Programs, L("Shared.AppDiagnosis.SectionInstalledVersion"), ["programs"], 0, _app,
+            L("Shared.AppDiagnosis.EmptyInstalledVersion"))
+        @Evidence(ModuleSlugs.Crashes, L("Shared.AppDiagnosis.SectionCrashes"), ["crashes", "hangs"], 1, ProcessQuery,
+            L("Shared.AppDiagnosis.EmptyCrashes"))
+        @Evidence(ModuleSlugs.ResourceHogs, L("Shared.AppDiagnosis.SectionResourceSnapshot"), ["apps", "memory", "cpu"], 0, ProcessQuery,
+            L("Shared.AppDiagnosis.EmptyResourceSnapshot"))
+        @Evidence(ModuleSlugs.Programs, L("Shared.AppDiagnosis.SectionWindowsUpdates"), ["updates"], 0, null,
+            L("Shared.AppDiagnosis.EmptyWindowsUpdates"), limit: 5)
+        <p class="meta">@L("Shared.AppDiagnosis.Disclaimer")</p>
     }
 </section>
 
@@ -90,15 +90,15 @@
         <h4>@title</h4>
         @if (query is not null && string.IsNullOrWhiteSpace(query))
         {
-            <p class="meta">Enter the installed app name to match this evidence.</p>
+            <p class="meta">@L("Shared.AppDiagnosis.EnterAppName")</p>
         }
         else if (cards.Count == 0)
         {
-            <p class="meta">@(result.Status == DiagnosticStatus.Running ? "Collecting evidence." : "Evidence unavailable. Run or refresh the check.")</p>
+            <p class="meta">@(result.Status == DiagnosticStatus.Running ? L("Shared.Common.CollectingEvidence") : L("Shared.AppDiagnosis.EvidenceUnavailable"))</p>
         }
         else
         {
-            <p class="meta">Collected @result.Timestamp.ToLocalTime().ToString("g")</p>
+            <p class="meta">@L("Shared.AppDiagnosis.CollectedAt", result.Timestamp.ToLocalTime().ToString("g"))</p>
             @foreach (var card in cards)
             {
                 var matches = card.Rows.Where(row => query is null || (row.Values.Count > nameColumn &&
@@ -116,7 +116,7 @@
                         </tbody>
                     </table>
                 </div>
-                if (matches.Count > limit) { <p class="meta">Showing @limit of @matches.Count matches.</p> }
+                if (matches.Count > limit) { <p class="meta">@L("Shared.AppDiagnosis.ShowingMatches", limit, matches.Count)</p> }
             }
             @if (shown.Count == 0) { <p class="meta">@empty</p> }
         }

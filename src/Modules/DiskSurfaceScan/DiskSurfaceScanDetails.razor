@@ -1,31 +1,30 @@
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Plugins
 @using RemotePCDiagnostics.Core.Storage
+@using RemotePCDiagnostics.UI.Localization
 @* Above the generic report: the next run's mode (and, for Full, its time limit), then each disk's surface map from the last run. The map
    is the "Surface map" row of each disk's card, so Admin's report-data carries the same characters this draws. *@
 <div class="surface-scan" data-testid="surface-scan">
     <div class="toolbar">
-        <label class="meta">Mode
+        <label class="meta">@L("Mod2.Common.Mode")
             <select data-testid="surface-scan-mode" disabled="@Running" @onchange="SetMode">
-                <option value="quick" selected="@(Module?.Mode != DiskScanMode.Full)">Quick (about a minute per disk)</option>
-                <option value="full" selected="@(Module?.Mode == DiskScanMode.Full)">Full (every block)</option>
+                <option value="quick" selected="@(Module?.Mode != DiskScanMode.Full)">@L("Mod2.DiskSurface.ModeQuick")</option>
+                <option value="full" selected="@(Module?.Mode == DiskScanMode.Full)">@L("Mod2.DiskSurface.ModeFull")</option>
             </select>
         </label>
         @if (Module?.Mode == DiskScanMode.Full)
         {
-            <label class="meta">Stop after
+            <label class="meta">@L("Mod2.DiskSurface.StopAfter")
                 <select data-testid="surface-scan-limit" disabled="@Running" @onchange="SetLimit">
                     @foreach (var m in DiskSurfaceScanModule.TimeLimitChoices)
                     {
-                        <option value="@m" selected="@(m == Module.TimeLimitMinutes)">@(m == 0 ? "No limit" : m < 60 ? $"{m} minutes" : m == 60 ? "1 hour" : $"{m / 60} hours")</option>
+                        <option value="@m" selected="@(m == Module.TimeLimitMinutes)">@(m == 0 ? L("Mod2.DiskSurface.NoLimit") : m < 60 ? L("Mod2.DiskSurface.Minutes", m) : m == 60 ? L("Mod2.DiskSurface.OneHour") : L("Mod2.DiskSurface.Hours", m / 60))</option>
                     }
                 </select>
             </label>
         }
     </div>
-    <p class="meta">Reads the disk's surface and never writes to it. Quick reads the first, middle and last sectors and 1,000 blocks spread over the
-        whole disk; Full reads every block in order. Blocks slower than 50 ms on an SSD (150 ms on a hard drive) count as slow. The PC stays
-        awake meanwhile, and the scan slows down on battery below 30 % or when the drive runs hot.</p>
+    <p class="meta">@L("Mod2.DiskSurface.Description")</p>
     @foreach (var card in Cards)
     {
         var map = card.Rows.FirstOrDefault(r => r.Key == DiskSurfaceScanModule.MapRowKey)?.Values.ElementAtOrDefault(1);
@@ -36,15 +35,15 @@
                 @for (var i = 0; i < map.Length; i++)
                 {
                     var c = map[i];
-                    <span class="surface-bin @BinClass(c)" title="@($"{i}–{i + 1} % of the disk: {DiskSurfaceMap.Describe(c)}")"></span>
+                    <span class="surface-bin @BinClass(c)" title="@L("Mod2.DiskSurface.BinTooltip", i, i + 1, DescribeBin(c))"></span>
                 }
             </div>
             <div class="surface-legend meta">
-                <span><span class="surface-bin bin-ok"></span> read fine</span>
-                <span><span class="surface-bin bin-slow"></span> slow</span>
-                <span><span class="surface-bin bin-retried"></span> second try</span>
-                <span><span class="surface-bin bin-bad"></span> unreadable</span>
-                <span><span class="surface-bin bin-none"></span> not read</span>
+                <span><span class="surface-bin bin-ok"></span> @L("Mod2.DiskSurface.LegendOk")</span>
+                <span><span class="surface-bin bin-slow"></span> @L("Mod2.DiskSurface.LegendSlow")</span>
+                <span><span class="surface-bin bin-retried"></span> @L("Mod2.DiskSurface.LegendRetried")</span>
+                <span><span class="surface-bin bin-bad"></span> @L("Mod2.DiskSurface.LegendUnreadable")</span>
+                <span><span class="surface-bin bin-none"></span> @L("Mod2.DiskSurface.LegendNotRead")</span>
             </div>
         </div>
     }
@@ -62,6 +61,8 @@
 </style>
 
 @code {
+    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
 
@@ -87,10 +88,19 @@
         DiskSurfaceMap.Unreadable => "bin-bad", _ => "bin-none",
     };
 
+    private static string DescribeBin(char c) => c switch
+    {
+        DiskSurfaceMap.Unreadable => L("Mod2.DiskSurface.LegendUnreadable"),
+        DiskSurfaceMap.Retried => L("Mod2.DiskSurface.BinRetried"),
+        DiskSurfaceMap.Slow => L("Mod2.DiskSurface.LegendSlow"),
+        DiskSurfaceMap.Ok => L("Mod2.DiskSurface.LegendOk"),
+        _ => L("Mod2.DiskSurface.LegendNotRead"),
+    };
+
     private static string Describe(string map)
     {
         var bad = map.Count(c => c == DiskSurfaceMap.Unreadable);
         var slow = map.Count(c => c is DiskSurfaceMap.Slow or DiskSurfaceMap.Retried);
-        return $"Surface map: {bad} of {map.Length} parts with unreadable blocks, {slow} with slow or retried blocks";
+        return L("Mod2.DiskSurface.MapAriaLabel", bad, map.Length, slow);
     }
 }

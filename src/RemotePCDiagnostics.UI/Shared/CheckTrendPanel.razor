@@ -7,17 +7,17 @@
 <div class="ct-trend" data-testid="checks-trend-panel" data-check-id="@Module">
     @if (Entries is null)
     {
-        <p class="meta" role="status">Reading this check's history…</p>
+        <p class="meta" role="status">@L("Shared.CheckTrend.ReadingHistory")</p>
     }
     else if (_runs.Count == 0)
     {
-        <p class="meta" data-testid="checks-trend-empty">No earlier runs of this check in the last @Days days.</p>
+        <p class="meta" data-testid="checks-trend-empty">@L("Shared.CheckTrend.NoEarlierRuns", Days)</p>
     }
     else
     {
         @if (_instances.Count > 1)
         {
-            <div class="ct-trend-instances" role="group" aria-label="Drive">
+            <div class="ct-trend-instances" role="group" aria-label="@L("Shared.CheckTrend.DriveGroupAria")">
                 @foreach (var (id, label) in _instances)
                 {
                     <button type="button" class="btn-small @(id == _instance ? "is-on" : "")" aria-pressed="@(id == _instance ? "true" : "false")" data-testid="checks-trend-instance" data-instance-id="@id" @onclick="() => Pick(id)">@label</button>
@@ -35,7 +35,7 @@
         }
         else
         {
-            <p class="meta">This check didn't record numbers to chart. Its runs are below.</p>
+            <p class="meta">@L("Shared.CheckTrend.NoChartNumbers")</p>
         }
         <ul class="ct-trend-runs" data-testid="checks-trend-runs">
             @foreach (var r in _runs.Take(_showAll ? int.MaxValue : RunsShown))
@@ -67,7 +67,7 @@
                                     @foreach (var line in details.Take(12)) { <li>@line</li> }
                                 </ul>
                             }
-                            @if (!string.IsNullOrEmpty(r.AppVersion)) { <div class="meta">Version @AppVersionComparer.ForDisplay(r.AppVersion)</div> }
+                            @if (!string.IsNullOrEmpty(r.AppVersion)) { <div class="meta">@L("Shared.CheckTrend.Version", AppVersionComparer.ForDisplay(r.AppVersion))</div> }
                         </div>
                     }
                 </li>
@@ -76,9 +76,9 @@
         <div class="ct-trend-foot">
             @if (_runs.Count > RunsShown && !_showAll)
             {
-                <button type="button" class="linklike" data-testid="checks-trend-more" @onclick="() => _showAll = true">Show all @_runs.Count runs</button>
+                <button type="button" class="linklike" data-testid="checks-trend-more" @onclick="() => _showAll = true">@L("Shared.CheckTrend.ShowAllRuns", _runs.Count)</button>
             }
-            <a href="@HistoryHref" data-testid="checks-trend-open-history">Open in History</a>
+            <a href="@HistoryHref" data-testid="checks-trend-open-history">@L("Shared.CheckTrend.OpenInHistory")</a>
         </div>
     }
 </div>
@@ -137,7 +137,7 @@
         "OK" => CheckRows.OkText,
         "Warning" => CheckRows.CheckText,
         "Critical" => CheckRows.ProblemText,
-        "" => "Unknown",
+        "" => L("Shared.CheckTrend.OutcomeUnknown"),
         _ => outcome,
     };
 
@@ -174,12 +174,12 @@
     // value, date and status of every run on hover.
     private static RenderFragment Chart(TrendSeries s) => __builder =>
     {
-        const double W = 520, H = 150, L = 46, R = 12, T = 12, B = 24;
+        const double W = 520, H = 150, Left = 46, R = 12, T = 12, B = 24;
         var pts = s.Points;
         var (min, max, ticks) = Scale(pts.Min(p => p.Value), pts.Max(p => p.Value), s.Unit == "%");
         var t0 = pts[0].TimeUtc;
         var span = Math.Max(1, (pts[^1].TimeUtc - t0).TotalSeconds);
-        double X(int i) => pts.Count == 1 ? L + (W - L - R) / 2 : L + (pts[i].TimeUtc - t0).TotalSeconds / span * (W - L - R);
+        double X(int i) => pts.Count == 1 ? Left + (W - Left - R) / 2 : Left + (pts[i].TimeUtc - t0).TotalSeconds / span * (W - Left - R);
         double Y(double v) => T + (1 - (v - min) / (max - min)) * (H - T - B);
         var last = pts[^1];
         var change = s.ChangeText();
@@ -187,15 +187,15 @@
             <figcaption class="ct-trend-head">
                 <span class="ct-trend-label">@s.Label</span>
                 <span class="ct-trend-latest" data-testid="checks-trend-latest">@KeyMetricText.Value(last.Value, s.Unit)</span>
-                <span class="ct-trend-change @(s.Worsening ? "is-worse" : "")" data-testid="checks-trend-change">@(s.Worsening ? "⚠ " : "")@(change ?? "One run so far")</span>
+                <span class="ct-trend-change @(s.Worsening ? "is-worse" : "")" data-testid="checks-trend-change">@(s.Worsening ? "⚠ " : "")@(change ?? L("Shared.CheckTrend.OneRunSoFar"))</span>
             </figcaption>
-            <svg viewBox="0 0 @F(W) @F(H)" role="img" aria-label="@s.Label over time, latest @KeyMetricText.Value(last.Value, s.Unit)">
+            <svg viewBox="0 0 @F(W) @F(H)" role="img" aria-label="@L("Shared.CheckTrend.ChartAria", s.Label, KeyMetricText.Value(last.Value, s.Unit))">
                 @foreach (var tick in ticks)
                 {
-                    <line x1="@F(L)" x2="@F(W - R)" y1="@F(Y(tick))" y2="@F(Y(tick))" class="ct-trend-grid" />
-                    @Axis(L - 6, Y(tick) + 4, "end", Tick(tick, s.Unit))
+                    <line x1="@F(Left)" x2="@F(W - R)" y1="@F(Y(tick))" y2="@F(Y(tick))" class="ct-trend-grid" />
+                    @Axis(Left - 6, Y(tick) + 4, "end", Tick(tick, s.Unit))
                 }
-                @Axis(L, H - 6, "start", t0.ToLocalTime().ToString("MMM d", CultureInfo.CurrentCulture))
+                @Axis(Left, H - 6, "start", t0.ToLocalTime().ToString("MMM d", CultureInfo.CurrentCulture))
                 @if (pts.Count > 1)
                 {
                     @Axis(W - R, H - 6, "end", last.TimeUtc.ToLocalTime().ToString("MMM d", CultureInfo.CurrentCulture))

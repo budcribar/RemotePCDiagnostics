@@ -261,4 +261,70 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>Audit de sécurité</value>
   </data>
+  <data name="Mod.Battery.Reading" xml:space="preserve">
+    <value>Lecture de la batterie…</value>
+  </data>
+  <data name="Mod.Battery.Empty" xml:space="preserve">
+    <value>Lancez la vérification pour voir l'état de la batterie.</value>
+  </data>
+  <data name="Mod.Battery.None" xml:space="preserve">
+    <value>Aucune batterie : ce PC fonctionne sur secteur.</value>
+  </data>
+  <data name="Mod.Battery.HealthLabel" xml:space="preserve">
+    <value>État de la batterie</value>
+  </data>
+  <data name="Mod.Battery.OriginalCapacity" xml:space="preserve">
+    <value>{0} % de sa capacité d'origine</value>
+  </data>
+  <data name="Mod.Battery.NotReported" xml:space="preserve">
+    <value>Non signalé</value>
+  </data>
+  <data name="Mod.Battery.ChargeLabel" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
+    <value>En dessous de {0} % d'état, une batterie conserve nettement moins de charge qu'à l'état neuf.</value>
+  </data>
+  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
+    <value>Issu de l'exécution de l'application à {0}</value>
+  </data>
+  <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
+    <value>Rechercher un programme ou une mise à jour (nom, éditeur, numéro KB)</value>
+  </data>
+  <data name="Mod.Programs.SearchAriaLabel" xml:space="preserve">
+    <value>Rechercher un programme ou une mise à jour</value>
+  </data>
+  <data name="Mod.Programs.RecentDaysOnly" xml:space="preserve">
+    <value>Les {0} derniers jours uniquement</value>
+  </data>
+  <data name="Mod.Programs.Reading" xml:space="preserve">
+    <value>Lecture des programmes installés…</value>
+  </data>
+  <data name="Mod.Programs.Empty" xml:space="preserve">
+    <value>Lancez la vérification pour rechercher les programmes installés et les mises à jour.</value>
+  </data>
+  <data name="Mod.Programs.MatchSingular" xml:space="preserve">
+    <value>1 résultat</value>
+  </data>
+  <data name="Mod.Programs.MatchPlural" xml:space="preserve">
+    <value>{0} résultats</value>
+  </data>
+  <data name="Mod.Programs.ShowingFirst" xml:space="preserve">
+    <value>(affichage des {0} premiers)</value>
+  </data>
+  <data name="Mod.Programs.ColName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Mod.Programs.ColVersionType" xml:space="preserve">
+    <value>Version / type</value>
+  </data>
+  <data name="Mod.Programs.ColPublisher" xml:space="preserve">
+    <value>Éditeur</value>
+  </data>
+  <data name="Mod.Programs.ColInstalled" xml:space="preserve">
+    <value>Installé</value>
+  </data>
+  <data name="Mod.Programs.UpdateBadge" xml:space="preserve">
+    <value>mise à jour</value>
+  </data>
 </root>

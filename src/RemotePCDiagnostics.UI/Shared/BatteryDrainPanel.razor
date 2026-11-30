@@ -9,31 +9,28 @@
     @if (_leftover is { } left)
     {
         <div class="notice" data-testid="batterydrain-leftover">
-            <strong>@(left.End == BatteryDrainEnd.PcShutOff ? "The PC turned off during the last drain" : "The app closed during the last drain")</strong>
-            at @(left.Log.Samples.LastOrDefault()?.Percent?.ToString() ?? "?") %. Run the test to record that run's result; run it again for a new drain.
+            <strong>@(left.End == BatteryDrainEnd.PcShutOff ? L("Panel.BatteryDrain.LeftoverPcShutOff") : L("Panel.BatteryDrain.LeftoverAppClosed"))</strong>
+            @L("Panel.BatteryDrain.LeftoverTail", left.Log.Samples.LastOrDefault()?.Percent?.ToString() ?? "?")
         </div>
     }
     <fieldset class="drain-mode" disabled="@(Running || Disabled)">
-        <legend>Load</legend>
+        <legend>@L("Panel.BatteryDrain.LegendLoad")</legend>
         <label>
             <input type="radio" name="batterydrain-mode" data-testid="batterydrain-mode-max" checked="@(Module.Mode == BatteryDrainMode.MaxLoad)"
                    @onchange="() => SetMode(BatteryDrainMode.MaxLoad)" />
-            Maximum load <span class="meta">(every core and some memory busy, the screen on: about 1 to 2 hours)</span>
+            @L("Panel.BatteryDrain.MaxLoad") <span class="meta">@L("Panel.BatteryDrain.MaxLoadHint")</span>
         </label>
         <label>
             <input type="radio" name="batterydrain-mode" data-testid="batterydrain-mode-balanced" checked="@(Module.Mode == BatteryDrainMode.Balanced)"
                    @onchange="() => SetMode(BatteryDrainMode.Balanced)" />
-            Balanced <span class="meta">(a light load; the PC can be used meanwhile: up to about 4 hours)</span>
+            @L("Panel.BatteryDrain.Balanced") <span class="meta">@L("Panel.BatteryDrain.BalancedHint")</span>
         </label>
     </fieldset>
     <label class="drain-confirm">
         <input type="checkbox" data-testid="batterydrain-confirm" checked="@Module.ShutdownConfirmed" @onchange="SetConfirmed" />
-        Work is saved: shut the PC down at @BatteryDrainLimits.StopAtPercent %
+        @L("Panel.BatteryDrain.ConfirmShutdown", BatteryDrainLimits.StopAtPercent)
     </label>
-    <p class="meta">Runs on battery only: unplug the charger first. For the run the Agent keeps the PC from sleeping, dimming or turning
-        off the screen, and puts those settings back afterwards. Without the confirmation above the run stops at
-        @BatteryDrainLimits.ConfirmByPercent % and nothing shuts down. Plugging the charger in pauses it for up to
-        @((int)BatteryDrainLimits.ResumeWindow.TotalMinutes) minutes. Start from a full charge for the best measurement.</p>
+    <p class="meta">@L("Panel.BatteryDrain.Instructions", BatteryDrainLimits.ConfirmByPercent, (int)BatteryDrainLimits.ResumeWindow.TotalMinutes)</p>
     @if (Module.Live is { } live)
     {
         var m = live.Measure;
@@ -41,28 +38,28 @@
         <div class="drain-live" data-testid="batterydrain-live" role="status">
             <div><strong>@live.Message</strong></div>
             <div class="drain-figures">
-                <span>Charge <b>@(last.Percent?.ToString() ?? "–") %</b></span>
-                <span>On battery <b>@BatteryDrainReport.Duration(m.BatterySeconds)</b></span>
-                <span>Delivered <b>@BatteryDrainReport.Wh(m.DeliveredMWh)</b></span>
-                @if (m.AverageWatts is { } w) { <span>Average <b>@w.ToString("0.0") W</b></span> }
-                @if (last.VoltageMv is { } v) { <span>Voltage <b>@((v / 1000.0).ToString("0.00")) V</b></span> }
+                <span>@L("Panel.BatteryDrain.LiveCharge") <b>@(last.Percent?.ToString() ?? "–") %</b></span>
+                <span>@L("Panel.BatteryDrain.LiveOnBattery") <b>@BatteryDrainReport.Duration(m.BatterySeconds)</b></span>
+                <span>@L("Panel.BatteryDrain.LiveDelivered") <b>@BatteryDrainReport.Wh(m.DeliveredMWh)</b></span>
+                @if (m.AverageWatts is { } w) { <span>@L("Panel.BatteryDrain.LiveAverage") <b>@w.ToString("0.0") W</b></span> }
+                @if (last.VoltageMv is { } v) { <span>@L("Panel.BatteryDrain.LiveVoltage") <b>@((v / 1000.0).ToString("0.00")) V</b></span> }
             </div>
             @if (!Module.ShutdownConfirmed)
             {
-                <p class="meta" data-testid="batterydrain-confirm-hint">Save your work and tick the box above, or the run stops at @BatteryDrainLimits.ConfirmByPercent %.</p>
+                <p class="meta" data-testid="batterydrain-confirm-hint">@L("Panel.BatteryDrain.ConfirmHint", BatteryDrainLimits.ConfirmByPercent)</p>
             }
         </div>
     }
     else if (_reading is { } r)
     {
         <p class="meta" data-testid="batterydrain-battery">
-            @(r.OnAc ? $"Plugged in at {r.PercentOrComputed} %: unplug the charger to start." : $"On battery at {r.PercentOrComputed} %.")
-            @if (r.FullChargeMWh is { } full) { <span> Full charge reported: @BatteryDrainReport.Wh(full).</span> }
+            @(r.OnAc ? L("Panel.BatteryDrain.PluggedInAt", r.PercentOrComputed) : L("Panel.BatteryDrain.OnBatteryAt", r.PercentOrComputed))
+            @if (r.FullChargeMWh is { } full) { <span> @L("Panel.BatteryDrain.FullChargeReported", BatteryDrainReport.Wh(full))</span> }
         </p>
     }
     else if (_read)
     {
-        <p class="meta" data-testid="batterydrain-battery">Windows reports no battery on this PC.</p>
+        <p class="meta" data-testid="batterydrain-battery">@L("Panel.BatteryDrain.NoBattery")</p>
     }
     <AgentData TestId="batterydrain-data" CheckId="@Module.Name" Json="@DataJson()" />
 </div>
