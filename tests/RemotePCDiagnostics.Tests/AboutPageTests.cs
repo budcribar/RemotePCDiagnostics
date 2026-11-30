@@ -95,27 +95,40 @@ public class AboutPageTests : BunitContext
     }
 
     [Fact]
-    public void About_page_module_lists_expand_and_collapse()
+    public void Settings_page_module_lists_expand_sort_show_pro_pill_and_toggle_disabled()
     {
-        using var monitor = new AgentModeMonitor(_ => AgentModeSnapshot.LocalOnly, startLoop: false);
+        JSInterop.Mode = JSRuntimeMode.Loose;
         var session = new SessionContext(SessionMode.Local);
+        var prefs = new PreferencesService(new MemoryPreferencesStore());
         var registrar = new RemotePCDiagnostics.Core.Plugins.PluginRegistrar(session, new Version(1, 0));
         registrar.RecordDisabled(new RemotePCDiagnostics.Core.Plugins.PluginRecord("sample.plugin", ModuleSource.Plugin, RemotePCDiagnostics.Core.Plugins.PluginState.Disabled, "unsigned")
         {
             DisplayName = "Sample Plugin",
             Version = "1.2.3",
         });
-        registrar.RecordDisabled(new RemotePCDiagnostics.Core.Plugins.PluginRecord("builtin.sample", ModuleSource.BuiltIn, RemotePCDiagnostics.Core.Plugins.PluginState.Disabled, "test")
+        registrar.RecordDisabled(new RemotePCDiagnostics.Core.Plugins.PluginRecord(ModuleSlugs.Osquery, ModuleSource.BuiltIn, RemotePCDiagnostics.Core.Plugins.PluginState.Loaded)
         {
-            DisplayName = "Sample Built-in",
-            Path = "/app/builtin-modules/Sample.dll",
+            ModuleId = ModuleIds.Osquery,
+            DisplayName = "Hardware inventory",
+            Path = "/app/builtin-modules/RemotePCDiagnostics.Modules.Osquery.dll",
+        });
+        registrar.RecordDisabled(new RemotePCDiagnostics.Core.Plugins.PluginRecord(ModuleSlugs.DeveloperSetup, ModuleSource.BuiltIn, RemotePCDiagnostics.Core.Plugins.PluginState.Loaded)
+        {
+            ModuleId = ModuleIds.DeveloperSetup,
+            DisplayName = "Developer setup",
+            Path = "/app/builtin-modules/RemotePCDiagnostics.Modules.DeveloperSetup.dll",
+        });
+        registrar.RecordDisabled(new RemotePCDiagnostics.Core.Plugins.PluginRecord(ModuleSlugs.DismScanHealth, ModuleSource.BuiltIn, RemotePCDiagnostics.Core.Plugins.PluginState.Loaded)
+        {
+            ModuleId = ModuleIds.DismScanHealth,
+            DisplayName = "Windows component store (DISM)",
+            Path = "/app/builtin-modules/RemotePCDiagnostics.Modules.DismScanHealth.dll",
         });
 
         Services.AddSingleton<ISessionContext>(session);
-        Services.AddSingleton(new AppServices(Plugins: registrar));
-        Services.AddSingleton(monitor);
+        Services.AddSingleton(new AppServices(Plugins: registrar, Preferences: prefs));
 
-        var cut = Render<AboutPage>();
+        var cut = Render<SettingsPage>();
 
         foreach (var testId in new[] { "about-plugins", "about-builtin-modules" })
         {
@@ -136,6 +149,28 @@ public class AboutPageTests : BunitContext
             Assert.False(details.HasAttribute("open"));
             Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
         }
+
+        // Open built-in modules to verify Pro pill, Required badge, sorting, and Enable/Disable persistence.
+        cut.Find("[data-testid='about-builtin-modules-toggle']").Click();
+        Assert.NotEmpty(cut.FindAll("[data-testid='about-pro-pill']"));
+        Assert.NotNull(cut.Find($"[data-testid='module-required-{ModuleIds.Osquery}']"));
+
+        // Sort by File column.
+        var fileTh = cut.Find("[data-testid='about-builtin-th-file']");
+        Assert.Equal("none", fileTh.GetAttribute("aria-sort"));
+        fileTh.QuerySelector("button")!.Click();
+        Assert.Equal("ascending", cut.Find("[data-testid='about-builtin-th-file']").GetAttribute("aria-sort"));
+        cut.Find("[data-testid='about-builtin-th-file'] button").Click();
+        Assert.Equal("descending", cut.Find("[data-testid='about-builtin-th-file']").GetAttribute("aria-sort"));
+
+        // Disable DeveloperSetup and verify it persists and shows restart notice.
+        cut.Find($"[data-testid='module-toggle-{ModuleIds.DeveloperSetup}']").Change(false);
+        Assert.Contains(ModuleIds.DeveloperSetup.ToString(), prefs.Current.DisabledModules!);
+        Assert.NotNull(cut.Find("[data-testid='settings-restart-notice']"));
+
+        // Re-enable DeveloperSetup.
+        cut.Find($"[data-testid='module-toggle-{ModuleIds.DeveloperSetup}']").Change(true);
+        Assert.Null(prefs.Current.DisabledModules);
     }
 
     private static readonly string[] SecretFieldNames =

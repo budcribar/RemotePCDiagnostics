@@ -52,6 +52,9 @@ public sealed record UserPreferences
     /// <summary>Custom AI assistant URL (optionally containing <c>{prompt}</c>) used when <see cref="AiAssistant"/> is <c>"custom"</c>.</summary>
     public string? AiAssistantCustomUrl { get; init; }
 
+    /// <summary>Module slugs or ids disabled by the user in Settings; skipped by ModuleLoader on startup.</summary>
+    public List<string>? DisabledModules { get; init; }
+
     /// <summary>Most remembered fix choices; the oldest are dropped first (fix ids from long-gone apps shouldn't pile up).</summary>
     public const int MaxFixChoices = 500;
 }

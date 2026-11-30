@@ -25,8 +25,10 @@ public sealed record ModuleLoaderOptions
     /// install (the release zip the agent verified, or the build output), so they load into the app process like the app's other DLLs.
     /// Only ids the app already knows (<see cref="BuiltInModules.Descriptors"/>) load from here. Null: none.</summary>
     public string? BundledFolder { get; init; } = DefaultBundledFolder();
-    /// <summary>Where each module that ships with the app runs (the About page's process-mode switch). Default: as each module.json says.</summary>
+    /// <summary>Where each module that ships with the app runs (the Settings page's process-mode switch). Default: as each module.json says.</summary>
     public ModuleProcessModeSetting ProcessModes { get; init; } = new();
+    /// <summary>Module slugs, GUIDs, or plugin ids disabled by the user in Settings. Required core modules are never skipped.</summary>
+    public IReadOnlySet<string>? DisabledModules { get; init; }
 
     public static string DefaultModulesFolder() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RemotePCDiagnostics", "modules");
@@ -69,6 +71,21 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
     public IReadOnlyList<UserModeModule> UserMode => _userMode;
     private readonly List<UserModeModule> _userMode = [];
 
+    /// <summary>Core modules that feed Dashboard identity, QA certificates, and Benchmarks and cannot be disabled.</summary>
+    public static bool IsRequiredModule(Guid? moduleId, string? slugOrPluginId) =>
+        moduleId == ModuleIds.Osquery
+        || string.Equals(slugOrPluginId, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsUserDisabled(Guid? moduleId, string? slug, string? pluginId)
+    {
+        var disabled = options.DisabledModules;
+        if (disabled is null || disabled.Count == 0) return false;
+        if (IsRequiredModule(moduleId, slug) || IsRequiredModule(moduleId, pluginId)) return false;
+        return (!string.IsNullOrWhiteSpace(slug) && disabled.Contains(slug))
+            || (!string.IsNullOrWhiteSpace(pluginId) && disabled.Contains(pluginId))
+            || (moduleId is { } id && disabled.Contains(id.ToString()));
+    }
+
     public void LoadAll(IServiceCollection services, ModuleCatalog? builtIns = null)
     {
         var taken = new Dictionary<Guid, string>();
@@ -92,6 +109,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
                 record = record with { PluginId = pluginId, Version = manifest.Version, ModuleId = manifest.Id, DisplayName = descriptor.DisplayName };
 
                 if (manifest.Problem(options.HostVersion) is { } problem) { registrar.RecordDisabled(record with { Reason = problem }, descriptor); continue; }
+                if (IsUserDisabled(manifest.Id, manifest.Slug, pluginId)) { registrar.RecordDisabled(record with { Reason = "Disabled in Settings" }, descriptor); continue; }
                 if (taken.TryGetValue(manifest.Id, out var owner)) { registrar.RecordDisabled(record with { Reason = $"id {manifest.Id} is already used by {owner}" }); continue; }
                 if (slugs.ContainsKey(manifest.Slug)) { registrar.RecordDisabled(record with { Reason = $"slug {manifest.Slug} is already used" }); continue; }
                 taken[manifest.Id] = manifest.Slug;
@@ -187,6 +205,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
                     : !loaded.Add(manifest.Id) ? $"module {manifest.Slug} was already loaded from another DLL"
                     : manifest.Problem(options.HostVersion, vendorSlug: false);
                 if (why is not null) { registrar.RecordDisabled(record with { Reason = why }); continue; }
+                if (IsUserDisabled(manifest.Id, manifest.Slug, pluginId)) { registrar.RecordDisabled(record with { Reason = "Disabled in Settings" }, d); continue; }
                 var hosting = ModuleHosting.For(manifest, options.ProcessModes.For(manifest.Slug));
                 if (hosting.OutOfProcess && userMode is not null)
                 {

@@ -1,0 +1,322 @@
+@page "/settings"
+@inject ISessionContext Session
+@inject AppServices App
+@using RemotePCDiagnostics.Core.Localization
+@using RemotePCDiagnostics.Core.Plugins
+
+<div data-rpcd-page="settings">
+<div class="toolbar"><span class="icon-badge page-icon"><Icon Name="settings" Size="20" /></span><h1 data-testid="settings-title">Settings</h1></div>
+<div class="about-accent-line" aria-hidden="true"></div>
+
+<section class="card about-card" data-testid="settings-appearance">
+    <h2>Appearance &amp; language</h2>
+    <p class="meta">Choose the app theme and display language.</p>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6)">
+        <ThemeSwitcher />
+        <label class="ai-picker-label">
+            <span>Language</span>
+            <select data-testid="settings-language-select" value="@CurrentLanguage" @onchange="OnLanguageChanged">
+                @foreach (var lang in SupportedLanguages.All)
+                {
+                    <option value="@lang.Code">@lang.NativeName</option>
+                }
+            </select>
+        </label>
+    </div>
+</section>
+
+<section class="card about-card" data-testid="settings-ai-assistant">
+    <h2>AI assistant</h2>
+    <p class="meta">Choose which AI opens when reviewing crash, hang, or error summaries. Auto detects running or installed AI apps on this PC.</p>
+    <AiAssistantPicker ShowDetectedSummary="true" />
+</section>
+
+@{
+    var plugins = GetPlugins();
+    var builtInDlls = GetBuiltInDlls();
+}
+
+@if (_restartNotice)
+{
+    <div class="notice" role="status" data-testid="settings-restart-notice" style="margin-bottom:var(--space-5)">
+        Module changes saved. Restart Remote PC Diagnostics for disabled or re-enabled modules to take effect.
+    </div>
+}
+
+@if (builtInDlls.Count > 0)
+{
+    <details class="card about-card bench-customize" data-testid="about-builtin-modules" open="@_builtInOpen">
+        <summary class="bench-customize-summary" data-testid="about-builtin-modules-toggle" aria-expanded="@(_builtInOpen ? "true" : "false")"
+                 @onclick="() => _builtInOpen = !_builtInOpen" @onclick:preventDefault="true">
+            <span class="bench-customize-title">
+                <span>@L("About.BuiltInModules")</span>
+                <span class="meta">@L("About.BuiltInLoadedCount", builtInDlls.Count(p => p.State == PluginState.Loaded), builtInDlls.Count)</span>
+            </span>
+            <span class="chevron-icon @(_builtInOpen ? "is-open" : "")" aria-hidden="true">▾</span>
+        </summary>
+        <div class="bench-customize-body">
+            <p>@L("About.BuiltInModulesDesc")</p>
+            <table class="about-plugins sortable">
+                <thead>
+                    <tr>
+                        <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.Module)" data-testid="about-builtin-th-module">
+                            <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.Module)">@L("About.ColModule")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.Module)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.File)" data-testid="about-builtin-th-file">
+                            <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.File)">@L("About.ColFile")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.File)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.State)" data-testid="about-builtin-th-state">
+                            <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.State)">@L("About.ColState")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.State)</span></button>
+                        </th>
+                        <th scope="col">Load on startup</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in SortBuiltIn(builtInDlls))
+                {
+                    var rec = p;
+                    var requiresAgent = RequiresAgent(rec);
+                    var required = ModuleLoader.IsRequiredModule(rec.ModuleId, rec.PluginId);
+                    var disabled = IsModuleDisabled(rec);
+                    <tr data-testid="about-builtin-module">
+                        <td>
+                            <div class="about-module-name">
+                                <strong>@(rec.DisplayName ?? rec.PluginId)</strong>
+                                @if (requiresAgent)
+                                {
+                                    @if (App.NoAgent)
+                                    {
+                                        <a class="chip chip-pro" data-testid="about-pro-pill" href="@SupportedLanguages.AppendLangQuery("https://admin.remoteblazorwebview.com/upgrade")" target="_blank" rel="noopener noreferrer" title="Requires RPCD Pro (Agent)">Pro</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="chip chip-pro" data-testid="about-pro-pill" title="Uses RPCD Agent">Pro</span>
+                                    }
+                                }
+                            </div>
+                            @if (rec.ModuleId is { } id) {<div class="meta">@id</div>}
+                        </td>
+                        <td class="meta" style="overflow-wrap:anywhere">@System.IO.Path.GetFileName(rec.Path)</td>
+                        <td>@rec.State@if (rec.Reason is { Length: > 0 }) {<div class="meta">@rec.Reason</div>}</td>
+                        <td>
+                            @if (required)
+                            {
+                                <span class="meta" data-testid="module-required-@ModuleKey(rec)">Required</span>
+                            }
+                            else
+                            {
+                                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+                                    <input type="checkbox"
+                                           data-testid="module-toggle-@ModuleKey(rec)"
+                                           checked="@(!disabled)"
+                                           @onchange="e => ToggleModuleEnabled(rec, e.Value is true)" />
+                                    <span class="meta" style="margin:0">@(disabled ? "Disabled" : "Enabled")</span>
+                                </label>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </details>
+}
+
+@if (plugins.Count > 0)
+{
+    <details class="card about-card bench-customize" data-testid="about-plugins" open="@_pluginsOpen">
+        <summary class="bench-customize-summary" data-testid="about-plugins-toggle" aria-expanded="@(_pluginsOpen ? "true" : "false")"
+                 @onclick="() => _pluginsOpen = !_pluginsOpen" @onclick:preventDefault="true">
+            <span class="bench-customize-title">
+                <span>@L("About.ModulePlugins")</span>
+                <span class="meta">@(plugins.Count == 1 ? L("About.ModuleCountSingular") : L("About.ModuleCountPlural", plugins.Count))</span>
+            </span>
+            <span class="chevron-icon @(_pluginsOpen ? "is-open" : "")" aria-hidden="true">▾</span>
+        </summary>
+        <div class="bench-customize-body">
+            <p>@L("About.ModulePluginsDesc")</p>
+            <table class="about-plugins sortable">
+                <thead>
+                    <tr>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.Module)" data-testid="about-plugins-th-module">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.Module)">@L("About.ColModule")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.Module)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.Version)" data-testid="about-plugins-th-version">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.Version)">@L("About.ColVersion")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.Version)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.Signature)" data-testid="about-plugins-th-signature">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.Signature)">@L("About.ColSignature")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.Signature)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.State)" data-testid="about-plugins-th-state">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.State)">@L("About.ColState")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.State)</span></button>
+                        </th>
+                        <th scope="col">Load on startup</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in SortPlugins(plugins))
+                {
+                    var rec = p;
+                    var disabled = IsModuleDisabled(rec);
+                    <tr data-testid="about-plugin">
+                        <td><strong>@(rec.DisplayName ?? rec.PluginId)</strong><div class="meta">@rec.PluginId@(rec.ModuleId is { } id ? $" · {id}" : "")</div></td>
+                        <td>@(rec.Version ?? "—")</td>
+                        <td>@(rec.Signature ?? "—")</td>
+                        <td>@(rec.UserMode ? L("About.UserMode") : rec.State.ToString())@if (rec.Reason is { Length: > 0 } && !rec.UserMode) {<div class="meta">@rec.Reason</div>}</td>
+                        <td>
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+                                <input type="checkbox"
+                                       data-testid="module-toggle-@ModuleKey(rec)"
+                                       checked="@(!disabled)"
+                                       @onchange="e => ToggleModuleEnabled(rec, e.Value is true)" />
+                                <span class="meta" style="margin:0">@(disabled ? "Disabled" : "Enabled")</span>
+                            </label>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </details>
+}
+
+@if (Session.Mode == SessionMode.Local)
+{
+    <section class="card about-card" data-testid="about-unsigned">
+        <h2>@L("About.UnsignedModules")</h2>
+        <label><input type="checkbox" data-testid="about-unsigned-toggle" checked="@_unsigned" @onchange="ToggleUnsigned" />
+            @L("About.RunUnsignedInUserMode")</label>
+        <p class="meta">@L("About.UnsignedModulesDesc")</p>
+        @if (_unsignedError is not null) { <div class="notice notice-error">@_unsignedError</div> }
+    </section>
+}
+</div>
+
+@code {
+    private bool _unsigned = UnsignedModulesSetting.IsOn();
+    private string? _unsignedError;
+    private bool _pluginsOpen;
+    private bool _builtInOpen;
+    private bool _restartNotice;
+
+    private string CurrentLanguage =>
+        SupportedLanguages.Normalize(App.Preferences?.Current.Language ?? System.Globalization.CultureInfo.CurrentUICulture.Name);
+
+    private void OnLanguageChanged(ChangeEventArgs e)
+    {
+        var code = SupportedLanguages.Normalize(e.Value?.ToString());
+        SupportedLanguages.Apply(code);
+        App.Preferences?.Update(p => p with { Language = code });
+    }
+
+    private void ToggleUnsigned(ChangeEventArgs e)
+    {
+        if (Session.Mode != SessionMode.Local) return;
+        var on = e.Value is true;
+        try { UnsignedModulesSetting.Set(on); _unsigned = on; _unsignedError = null; }
+        catch (Exception ex) { _unsignedError = $"Couldn't change the setting: {ex.Message}"; }
+    }
+
+    private static string ModuleKey(PluginRecord p) =>
+        p.ModuleId?.ToString() ?? p.PluginId;
+
+    private bool IsModuleDisabled(PluginRecord p)
+    {
+        var list = App.Preferences?.Current.DisabledModules;
+        if (list is null || list.Count == 0) return false;
+        return list.Any(x =>
+            string.Equals(x, p.PluginId, StringComparison.OrdinalIgnoreCase)
+            || (p.ModuleId is { } id && string.Equals(x, id.ToString(), StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private void ToggleModuleEnabled(PluginRecord p, bool enabled)
+    {
+        if (ModuleLoader.IsRequiredModule(p.ModuleId, p.PluginId)) return;
+        var key = p.ModuleId?.ToString() ?? p.PluginId;
+        App.Preferences?.Update(prefs =>
+        {
+            var set = new HashSet<string>(prefs.DisabledModules ?? [], StringComparer.OrdinalIgnoreCase);
+            if (enabled)
+            {
+                set.Remove(p.PluginId);
+                if (p.ModuleId is { } id) set.Remove(id.ToString());
+            }
+            else
+            {
+                set.Add(key);
+            }
+            return prefs with { DisabledModules = set.Count > 0 ? set.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList() : null };
+        });
+        _restartNotice = true;
+    }
+
+    private enum BuiltInSortCol { Module, File, State }
+    private enum PluginSortCol { Module, Version, Signature, State }
+
+    private (BuiltInSortCol Col, bool Desc) _builtInSort = (BuiltInSortCol.Module, false);
+    private (PluginSortCol Col, bool Desc) _pluginSort = (PluginSortCol.Module, false);
+
+    private void ToggleBuiltInSort(BuiltInSortCol col) =>
+        _builtInSort = _builtInSort.Col == col ? (col, !_builtInSort.Desc) : (col, false);
+
+    private string BuiltInAriaSort(BuiltInSortCol col) =>
+        _builtInSort.Col == col ? (_builtInSort.Desc ? "descending" : "ascending") : "none";
+
+    private string BuiltInSortArrow(BuiltInSortCol col) =>
+        _builtInSort.Col == col ? (_builtInSort.Desc ? " ▼" : " ▲") : "";
+
+    private IEnumerable<PluginRecord> SortBuiltIn(IReadOnlyList<PluginRecord> items)
+    {
+        Func<PluginRecord, string> key = _builtInSort.Col switch
+        {
+            BuiltInSortCol.File => p => System.IO.Path.GetFileName(p.Path) ?? "",
+            BuiltInSortCol.State => p => p.State.ToString(),
+            _ => p => p.DisplayName ?? p.PluginId,
+        };
+        return _builtInSort.Desc
+            ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase)
+            : items.OrderBy(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void TogglePluginSort(PluginSortCol col) =>
+        _pluginSort = _pluginSort.Col == col ? (col, !_pluginSort.Desc) : (col, false);
+
+    private string PluginAriaSort(PluginSortCol col) =>
+        _pluginSort.Col == col ? (_pluginSort.Desc ? "descending" : "ascending") : "none";
+
+    private string PluginSortArrow(PluginSortCol col) =>
+        _pluginSort.Col == col ? (_pluginSort.Desc ? " ▼" : " ▲") : "";
+
+    private IEnumerable<PluginRecord> SortPlugins(IReadOnlyList<PluginRecord> items)
+    {
+        Func<PluginRecord, string> key = _pluginSort.Col switch
+        {
+            PluginSortCol.Version => p => p.Version ?? "",
+            PluginSortCol.Signature => p => p.Signature ?? "",
+            PluginSortCol.State => p => p.UserMode ? L("About.UserMode") : p.State.ToString(),
+            _ => p => p.DisplayName ?? p.PluginId,
+        };
+        return _pluginSort.Desc
+            ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase)
+            : items.OrderBy(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool RequiresAgent(PluginRecord p)
+    {
+        if (p.ModuleId is { } id)
+        {
+            if (id == ModuleIds.SecurityAudit) return true;
+            var byId = BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == id);
+            if (byId is not null) return byId.RequiresAgent;
+        }
+        var bySlug = BuiltInModules.Descriptors.FirstOrDefault(d => string.Equals(d.Slug, p.PluginId, StringComparison.OrdinalIgnoreCase));
+        return bySlug is { RequiresAgent: true }
+            || string.Equals(p.PluginId, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private IReadOnlyList<PluginRecord> GetBuiltInDlls() =>
+        App.Plugins?.Records.Where(r => r.Source == RemotePCDiagnostics.Core.ModuleSource.BuiltIn && r.Path is not null).ToList() ?? [];
+
+    private IReadOnlyList<PluginRecord> GetPlugins() =>
+        App.Plugins?.Records.Where(r => r.Source == RemotePCDiagnostics.Core.ModuleSource.Plugin).ToList() ?? [];
+}

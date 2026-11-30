@@ -171,11 +171,19 @@ public static class HostServices
         services.AddBuiltInBiosUpdateProviders();
         // "Newer from HP / Lenovo / Dell" rows on the Drivers check's driver-updates card (read only).
         RemotePCDiagnostics.Core.Drivers.VendorDriverServiceCollectionExtensions.AddVendorDriverUpdates(services);
+        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(
+            new RemotePCDiagnostics.Core.Preferences.FilePreferencesStore(RemotePCDiagnostics.Core.Preferences.FilePreferencesStore.DefaultPath(), L<RemotePCDiagnostics.Core.Preferences.FilePreferencesStore>()));
+        RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
+        prefs.Changed += () => RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
+        services.AddSingleton(prefs);
         // Every built-in module goes through the same registration path a plugin uses.
         var plugins = new PluginRegistrar(session, HostVersion(), L<PluginRegistrar>());
         services.AddSingleton(plugins);
         plugins.Register(services, new BuiltInModulesPlugin(), BuiltInModulesPlugin.Id, ModuleSource.BuiltIn);
         var effectiveModulesFolder = modulesFolder ?? ModuleLoaderOptions.DefaultModulesFolder();
+        var disabledModules = prefs.Current.DisabledModules is { Count: > 0 } dm
+            ? new HashSet<string>(dm, StringComparer.OrdinalIgnoreCase)
+            : null;
         services.AddSingleton(LoadModulePlugins(services, plugins, logEvent, loggerFactory, new ModuleLoaderOptions
         {
             HostVersion = HostVersion(),
@@ -186,6 +194,7 @@ public static class HostServices
             AllowUnsigned = session.Mode == SessionMode.Local && UnsignedModulesSetting.IsOn(modulesFolder),
             // All test modules run in-process in user mode (privileged actions run via Agent helper).
             ProcessModes = new ModuleProcessModeSetting { All = ModuleProcessMode.InProcess },
+            DisabledModules = disabledModules,
         }));
         // Modules' own UIs that run in the module UI host, framed on the module page: through a relay in the app in Local mode, through
         // the session's relay in Remote mode (modules that ship with the app only).
@@ -210,11 +219,6 @@ public static class HostServices
             diag.RejectDependencyCycles(); // now that plugin DependsOn / RunAfter are known
             return diag;
         });
-        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(
-            new RemotePCDiagnostics.Core.Preferences.FilePreferencesStore(RemotePCDiagnostics.Core.Preferences.FilePreferencesStore.DefaultPath(), L<RemotePCDiagnostics.Core.Preferences.FilePreferencesStore>()));
-        RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
-        prefs.Changed += () => RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
-        services.AddSingleton(prefs);
         services.AddSingleton(sp => new ChecksScreenState(sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),
             sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
             sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>())
