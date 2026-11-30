@@ -1924,13 +1924,13 @@
     <value>Optional webcam note (e.g. 1080p stream clear, lens clean, autofocus tested)</value>
   </data>
   <data name="Interactive.Webcam.NotePlaceholder" xml:space="preserve">
-    <value>Optional webcam note…</value>
+    <value>Optional webcam note (e.g. lens blurry, shutter stuck)</value>
   </data>
   <data name="Interactive.Webcam.Pass" xml:space="preserve">
-    <value>Pass camera</value>
+    <value>Pass</value>
   </data>
   <data name="Interactive.Webcam.Fail" xml:space="preserve">
-    <value>Fail camera</value>
+    <value>Fail</value>
   </data>
   <data name="Interactive.Webcam.OutcomeVerified" xml:space="preserve">
     <value>Webcam verified by technician</value>

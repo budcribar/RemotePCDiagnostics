@@ -695,18 +695,17 @@
                                              OnAnswer="seen => AnswerWebcam(camResult, seen)" OnHolderClosed="StartWebcamAsync" />
                     }
 
-                    <label class="phys-qa-note">
-                        <span class="meta">@L("Interactive.Webcam.NoteLabel")</span>
+                    <div class="phys-qa-note">
                         <input data-testid="webcam-notes"
+                               aria-label="@L("Interactive.Webcam.NotePlaceholder")"
                                value="@_webcamNotes"
                                @oninput="OnWebcamNotesInput"
                                maxlength="240"
                                placeholder="@L("Interactive.Webcam.NotePlaceholder")" />
-                    </label>
+                    </div>
 
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="webcam-pass" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Ok)">@L("Interactive.Webcam.Pass")</button>
-                        <button type="button" class="btn-small" data-testid="webcam-note-btn" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Warning)">@L("Interactive.Actions.PassWithNote")</button>
                         <button type="button" class="btn-small" data-testid="webcam-fail" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Error)">@L("Interactive.Webcam.Fail")</button>
                         <button type="button" class="btn-small" data-testid="webcam-reset" @onclick="ResetWebcam">@L("Common.Reset")</button>
                     </div>
@@ -2517,14 +2516,15 @@
     {
         var r = CamShown(Store.Get(ModuleSlugs.Webcam));
         var note = string.IsNullOrWhiteSpace(_webcamNotes) ? null : _webcamNotes.Trim();
-        var msg = note ?? (status switch
+        var effective = status == DiagnosticStatus.Ok && note is not null ? DiagnosticStatus.Warning : status;
+        var msg = note ?? (effective switch
         {
             DiagnosticStatus.Ok => L("Interactive.Webcam.OutcomeVerified"),
             DiagnosticStatus.Warning => L("Interactive.Webcam.OutcomePassedWithNotes"),
             DiagnosticStatus.Error => L("Interactive.Webcam.OutcomeFailed"),
             _ => CoreText.L("Status.NotRun")
         });
-        var entered = new DiagnosticResult(ModuleSlugs.Webcam, status, msg, DateTimeOffset.Now, r.Payload);
+        var entered = new DiagnosticResult(ModuleSlugs.Webcam, effective, msg, DateTimeOffset.Now, r.Payload);
         Store.Set(entered);
         _personResults[ModuleSlugs.Webcam] = entered;
     }

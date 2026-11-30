@@ -341,7 +341,7 @@ public static class InteractiveExport
             message = T(r.Message),
             instructions = "Choose the camera and length, then Start test. Look at the live preview on the PC: is the picture clear, "
                 + "correctly exposed and smooth? RPCD measures frames and brightness and lists the formats and controls the camera offers; the person "
-                + "answers Do you see yourself in the preview? (Yes / No) and decides: Pass camera, Pass with note or Fail camera. A camera listed with "
+                + "answers Do you see yourself in the preview? (Yes / No) and decides: Pass or Fail. A camera listed with "
                 + "(IR) is the Windows Hello sensor: it is tested on its own and has no preview question. When another app holds the camera, the pane "
                 + "names it and offers Close.",
             reportIf = ReportIf.Webcam,
