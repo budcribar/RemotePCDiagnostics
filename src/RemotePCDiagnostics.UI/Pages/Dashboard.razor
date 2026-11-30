@@ -25,9 +25,9 @@
     var checkModules = CheckEnableRules.ApplyOrder(Screen.ChecksModules, m => m.Name, settings.Order)
         .Where(m => settings.IsEnabled(m.Name) && !string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase))
         .ToList();
-    var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules);
+    var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules, groupRunning: Screen.RunningGroup == CheckGroup.Checks);
 
-    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress));
+    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress), groupRunning: Screen.RunningGroup == CheckGroup.Stress || Diagnostics.IsStressSuiteRunning);
     var interactiveModules = Diagnostics.Modules
         .Where(m => string.Equals(Diagnostics.Catalog.Find(m.Name)?.Page, ChecksScreenState.InteractiveRoute, StringComparison.OrdinalIgnoreCase))
         .ToList();
@@ -39,6 +39,7 @@
         : null;
 
     var benchmarkSvc = Services.GetService<BenchmarkService>();
+    var benchRunning = benchmarkSvc is not null && (benchmarkSvc.Running is not null || benchmarkSvc.Settling is not null || benchmarkSvc.RunningDeveloperAction);
     var hasBenchmark = benchmarkSvc is not null && (benchmarkSvc.Before is not null || benchmarkSvc.After is not null);
     var benchCmp = hasBenchmark && benchmarkSvc!.Before is not null && benchmarkSvc.After is not null
         ? benchmarkSvc.Comparison
@@ -47,7 +48,8 @@
     var journal = Services.GetService<IChangeJournal>();
     var changes = journal?.All ?? [];
 
-    var qaRan = App.BenchQa is { CompletedItems: > 0 } or { LastSavedCertificatePath: not null };
+    var qaRunning = App.BenchQa is { IsRunning: true };
+    var qaRan = qaRunning || App.BenchQa is { CompletedItems: > 0 } or { LastSavedCertificatePath: not null };
     SummaryCardData? qaGroup = null;
     if (qaRan)
     {
@@ -57,13 +59,19 @@
             .OrderBy(i => i.Status == DiagnosticStatus.Error ? 0 : 1)
             .Select(i => new FindingRow(i.Label, i.Status == DiagnosticStatus.Error, i.Summary))
             .ToList();
+        var qaSub = qaRunning
+            ? (!string.IsNullOrWhiteSpace(App.BenchQa?.Status)
+                ? (snap.TestedCount > 0 ? $"{L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount)} · {App.BenchQa!.Status}" : App.BenchQa!.Status!)
+                : (snap.TestedCount > 0 ? $"{L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount)} · {CoreText.L("Status.RunningWord")}…" : $"{CoreText.L("Status.RunningWord")}…"))
+            : L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount);
         qaGroup = new SummaryCardData(
             Id: "qa",
             Title: L("Dashboard.QaCheck"),
-            Subtitle: L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount),
-            Ran: snap.TestedCount > 0,
+            Subtitle: qaSub,
+            Ran: qaRunning || snap.TestedCount > 0,
             IsMonitor: false,
-            Findings: qaItems);
+            Findings: qaItems,
+            Running: qaRunning);
     }
 
     var monitorFindings = BuildHealthMonitorFindings();
@@ -168,30 +176,42 @@
     }
 
     @* Card 6: Performance benchmark (hidden until run) *@
-    @if (hasBenchmark && benchmarkSvc is not null)
+    @if ((hasBenchmark || benchRunning) && benchmarkSvc is not null)
     {
         var st = GetCardState("benchmark");
         var badgeText = benchCmp is not null ? benchCmp.OverallText : L("Dashboard.Baseline");
-        var subText = benchCmp is not null
-            ? L("Dashboard.BenchmarkMetricsCompared", benchCmp.Deltas.Count)
-            : L("Dashboard.BenchmarkBaselineRecorded", (benchmarkSvc.Before ?? benchmarkSvc.After)!.Measurements.Count);
-        <section class="card dash-sum-card" data-testid="dashboard-summary-benchmark">
-            <div role="button" tabindex="0" class="dash-sum-head is-clickable"
+        var subText = benchRunning
+            ? (!string.IsNullOrWhiteSpace(benchmarkSvc.Progress) ? benchmarkSvc.Progress : $"{CoreText.L("Status.RunningWord")}…")
+            : benchCmp is not null
+                ? L("Dashboard.BenchmarkMetricsCompared", benchCmp.Deltas.Count)
+                : L("Dashboard.BenchmarkBaselineRecorded", (benchmarkSvc.Before ?? benchmarkSvc.After)!.Measurements.Count);
+        <section class="card dash-sum-card @(benchRunning ? "is-running" : "")" data-testid="dashboard-summary-benchmark">
+            <div role="button" tabindex="0" class="dash-sum-head @(hasBenchmark ? "is-clickable" : "")"
                  aria-expanded="@(st.Open ? "true" : "false")"
-                 @onclick='() => ToggleCard("benchmark")'
-                 @onkeydown='e => HandleCardKey(e, () => ToggleCard("benchmark"))'>
+                 @onclick='() => { if (hasBenchmark) ToggleCard("benchmark"); }'
+                 @onkeydown='e => { if (hasBenchmark) HandleCardKey(e, () => ToggleCard("benchmark")); }'>
                 <div class="dash-sum-top">
                     <div class="dash-sum-left">
-                        <span class="dash-sum-caret @(st.Open ? "is-open" : "")" aria-hidden="true">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-                        </span>
+                        @if (hasBenchmark)
+                        {
+                            <span class="dash-sum-caret @(st.Open ? "is-open" : "")" aria-hidden="true">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                            </span>
+                        }
                         <h2 class="dash-sum-title">@L("Benchmark.Title")</h2>
-                        <span class="dash-sum-pill dash-sum-pill-ok">@badgeText</span>
+                        @if (benchRunning)
+                        {
+                            <span class="dash-sum-pill dash-sum-pill-info" data-testid="dashboard-pill-running-benchmark"><span class="dot dot-running"></span>@CoreText.L("Status.RunningWord")</span>
+                        }
+                        else
+                        {
+                            <span class="dash-sum-pill dash-sum-pill-ok">@badgeText</span>
+                        }
                     </div>
                 </div>
                 <p class="dash-sum-sub">@subText</p>
             </div>
-            @if (st.Open)
+            @if (st.Open && hasBenchmark)
             {
                 <div class="dash-sum-drawer" data-testid="dashboard-drawer-benchmark">
                     @if (benchCmp is not null)
@@ -353,7 +373,7 @@
 
 @code {
     private sealed record FindingRow(string Name, bool IsError, string Detail);
-    private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings);
+    private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings, bool Running = false);
     private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
     private readonly Dictionary<string, CardUiState> _cardStates = new(StringComparer.Ordinal);
@@ -361,12 +381,18 @@
     private bool _agentStarting;
     private PromoVideoInfo? _promoVideo;
     private IChangeJournal? _journal;
+    private BenchmarkService? _benchmark;
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         Screen.Changed += OnExternalChanged;
         if (App.BenchQa is { } qa) qa.Changed += OnExternalChanged;
+        if (Services.GetService<BenchmarkService>() is { } bench)
+        {
+            _benchmark = bench;
+            _benchmark.Changed += OnExternalChanged;
+        }
         if (Services.GetService<IChangeJournal>() is { } j)
         {
             _journal = j;
@@ -383,6 +409,7 @@
     {
         Screen.Changed -= OnExternalChanged;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
+        if (_benchmark is not null) _benchmark.Changed -= OnExternalChanged;
         if (_journal is not null) _journal.Changed -= OnExternalChanged;
         base.Dispose();
     }
@@ -440,9 +467,11 @@
         _ => "undoable",
     };
 
-    private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules)
+    private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules, bool groupRunning = false)
     {
         var results = modules.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
+        var runningList = results.Where(x => x.Result.Status == DiagnosticStatus.Running).ToList();
+        var running = groupRunning || runningList.Count > 0;
         var finished = results.Where(x =>
             x.Result.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error
             && !x.Result.Cancelled
@@ -456,18 +485,39 @@
             .Select(x => new FindingRow(CoreText.ModuleName(x.Module.Name, x.Module.DisplayName), x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? ""))
             .ToList();
 
+        string subtitle;
+        if (running)
+        {
+            var activeLabel = runningList.FirstOrDefault() is { Module: not null } active
+                ? $"{CoreText.ModuleName(active.Module.Name, active.Module.DisplayName)}…"
+                : $"{CoreText.L("Status.RunningWord")}…";
+            subtitle = finished.Count > 0
+                ? $"{L("Dashboard.PassedOfRan", passed, finished.Count)} · {activeLabel}"
+                : activeLabel;
+        }
+        else
+        {
+            subtitle = L("Dashboard.PassedOfRan", passed, finished.Count);
+        }
+
         return new SummaryCardData(
             Id: id,
             Title: title,
-            Subtitle: L("Dashboard.PassedOfRan", passed, finished.Count),
-            Ran: finished.Count > 0,
+            Subtitle: subtitle,
+            Ran: finished.Count > 0 || running,
             IsMonitor: false,
-            Findings: findings);
+            Findings: findings,
+            Running: running);
     }
 
     private SummaryCardData BuildSecuritySummary(IDiagnosticModule secModule)
     {
         var r = Store.Get(secModule.Name);
+        if (r.Status == DiagnosticStatus.Running)
+        {
+            var msg = !string.IsNullOrWhiteSpace(r.Message) ? r.Message : $"{CoreText.L("Status.RunningWord")}…";
+            return new SummaryCardData("security", L("Nav.SecurityAudit"), msg, Ran: true, IsMonitor: false, Findings: [], Running: true);
+        }
         if (r.Status is not (DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error)
             || r.Cancelled
             || CheckEnableRules.IsTurnedOff(r)
@@ -582,7 +632,7 @@
             _ => card.Findings,
         };
 
-        <section class="card dash-sum-card" data-testid="dashboard-summary-@card.Id">
+        <section class="card dash-sum-card @(card.Running ? "is-running" : "")" data-testid="dashboard-summary-@card.Id">
             @if (hasFindings)
             {
                 <div role="button" tabindex="0" class="dash-sum-head is-clickable"
@@ -596,6 +646,10 @@
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                             </span>
                             <h2 class="dash-sum-title">@card.Title</h2>
+                            @if (card.Running)
+                            {
+                                <span class="dash-sum-pill dash-sum-pill-info" data-testid="dashboard-pill-running-@card.Id"><span class="dot dot-running"></span>@CoreText.L("Status.RunningWord")</span>
+                            }
                             @if (errCount > 0)
                             {
                                 var active = st.Open && st.Filter == "error";
@@ -654,9 +708,18 @@
                 <div class="dash-sum-head">
                     <div class="dash-sum-top">
                         <div class="dash-sum-left">
-                            <span class="dash-sum-ok-mark" aria-hidden="true">✓</span>
-                            <h2 class="dash-sum-title">@card.Title</h2>
-                            <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-@card.Id">@(card.IsMonitor ? L("Dashboard.Healthy") : L("Dashboard.Passed"))</span>
+                            @if (card.Running)
+                            {
+                                <span class="dot dot-running" aria-hidden="true"></span>
+                                <h2 class="dash-sum-title">@card.Title</h2>
+                                <span class="dash-sum-pill dash-sum-pill-info" data-testid="dashboard-pill-running-@card.Id">@CoreText.L("Status.RunningWord")</span>
+                            }
+                            else
+                            {
+                                <span class="dash-sum-ok-mark" aria-hidden="true">✓</span>
+                                <h2 class="dash-sum-title">@card.Title</h2>
+                                <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-@card.Id">@(card.IsMonitor ? L("Dashboard.Healthy") : L("Dashboard.Passed"))</span>
+                            }
                         </div>
                     </div>
                     <p class="dash-sum-sub">@card.Subtitle</p>
