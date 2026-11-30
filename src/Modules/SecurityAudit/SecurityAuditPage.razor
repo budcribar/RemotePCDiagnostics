@@ -23,17 +23,24 @@ else
     </CheckToolbar>
     <p class="meta" data-testid="audit-intro">Checks this PC's Windows security settings against a recommended baseline. It only reads settings — nothing is changed. The audit runs only when you start it and can take a few minutes (it stops automatically after @SecurityAuditModule.FormatDuration(AuditTimeout(m))).</p>
     @* Red only when the audit ended in an error with no report; a finished audit shows its findings in the cards below. *@
-    <CheckStatusLine TestId="audit-status" Status="r.Status" Error="@(r.Status == DiagnosticStatus.Error && rep is null)">
-        @if (r.Status == DiagnosticStatus.NotRun && _lastRun is { } lr)
-        {
-            @* Not run in this session, but an earlier audit is in the Event Log: say so, so nobody re-runs a 5-minute audit for nothing. *@
-            <span data-testid="audit-lastrun">Not run in this session · last run @lr.LocalTime.ToString("g"): @lr.Outcome · @lr.Summary <a href="@($"history?module={Uri.EscapeDataString(lr.Module)}&run={lr.TimeUtc.UtcTicks}")">View details in History</a></span>
-        }
-        else
-        {
-            <span>@(r.Status switch { DiagnosticStatus.NotRun => "Not run. Press Start audit to begin.", DiagnosticStatus.Running => $"Auditing security settings… {Elapsed}", _ => r.Message })</span>
-        }
-    </CheckStatusLine>
+    @if (running)
+    {
+        <span class="sr-only" data-testid="audit-status">Auditing security settings… @Elapsed</span>
+    }
+    else
+    {
+        <CheckStatusLine TestId="audit-status" Status="r.Status" Error="@(r.Status == DiagnosticStatus.Error && rep is null)">
+            @if (r.Status == DiagnosticStatus.NotRun && _lastRun is { } lr)
+            {
+                @* Not run in this session, but an earlier audit is in the Event Log: say so, so nobody re-runs a 5-minute audit for nothing. *@
+                <span data-testid="audit-lastrun">Not run in this session · last run @lr.LocalTime.ToString("g"): @lr.Outcome · @lr.Summary <a href="@($"history?module={Uri.EscapeDataString(lr.Module)}&run={lr.TimeUtc.UtcTicks}")">View details in History</a></span>
+            }
+            else
+            {
+                <span>@(r.Status == DiagnosticStatus.NotRun ? "Not run. Press Start audit to begin." : r.Message)</span>
+            }
+        </CheckStatusLine>
+    }
     @if (running)
     {
         <RunProgress TestId="audit-run-progress" Indeterminate="true" />
