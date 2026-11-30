@@ -539,3 +539,70 @@ public class OwnSensorSourcesTests
         Assert.Equal(2, wmi.DiskQueries);
     }
 }
+
+public class AppWithoutLhmTests
+{
+    private sealed class Zones(params double[] v) : IThermalZoneReader { public IReadOnlyList<double> ReadTenthsKelvin() => v; }
+    private sealed class Broken : IThermalZoneReader { public IReadOnlyList<double> ReadTenthsKelvin() => throw new UnauthorizedAccessException("Access denied"); }
+
+    // VH1 (Snapdragon X Elite, Nov 30): the counter gives tenths of Kelvin in HighPrecisionTemperature; unfilled zones read 0.
+    [Theory]
+    [InlineData(3446.0, 344.0, 3446.0)]
+    [InlineData(0.0, 312.0, 3120.0)]
+    [InlineData(0.0, 0.0, 0.0)]
+    public void PerfCounter_UsesHighPrecisionElseWholeKelvin(double highPrecision, double kelvin, double expected) =>
+        Assert.Equal(expected, PerfCounterThermalZoneReader.ToTenthsKelvin((uint)highPrecision, (uint)kelvin));
+
+    [Fact]
+    public void PerfCounter_NullPropertiesReadZero() => Assert.Equal(0, PerfCounterThermalZoneReader.ToTenthsKelvin(null, null));
+
+    [Fact]
+    public void FirstReader_SkipsReaderWithOnlyEmptyZones()
+    {
+        var raw = new FirstThermalZoneReader(new Zones(0, 0), new Zones(3138, 2952)).ReadTenthsKelvin();
+        Assert.Equal([3138.0, 2952.0], raw);
+    }
+
+    [Fact]
+    public void FirstReader_FallsBackWhenFirstThrows()
+    {
+        var raw = new FirstThermalZoneReader(new Broken(), new Zones(3186)).ReadTenthsKelvin();
+        Assert.Equal([3186.0], raw);
+    }
+
+    [Fact]
+    public void FirstReader_RethrowsWhenNothingWorks() =>
+        Assert.Throws<UnauthorizedAccessException>(() => new FirstThermalZoneReader(new Zones(0), new Broken()).ReadTenthsKelvin());
+
+    [Fact]
+    public void WithoutLhm_ThermalZoneGivesCpuTemperature()
+    {
+        using var provider = new LhmSensorProvider(new NoEcFanSource(), isLocalProcessElevated: () => false,
+            useLibreHardwareMonitor: false, cpuName: () => "Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) CPU",
+            thermalZones: new Zones(3231.5, 2952, 0));
+
+        Assert.True(provider.CheckAvailability().IsAvailable);
+        var snap = provider.Read();
+
+        var cpu = Assert.Single(snap.Readings, r => r.HardwareType == HardwareKind.Cpu && r.SensorType == SensorKind.Temperature);
+        Assert.Equal(ThermalZoneFallback.HardwareName, cpu.HardwareName);
+        Assert.Equal(50.0, cpu.Value);
+    }
+
+    [Fact]
+    public void WithoutLhm_NothingReadable_ReportsNoSensorsInsteadOfThrowing()
+    {
+        using var provider = new LhmSensorProvider(new NoEcFanSource(), isLocalProcessElevated: () => false,
+            useLibreHardwareMonitor: false, cpuName: () => null, thermalZones: new Zones());
+
+        var snap = provider.Read();
+
+        Assert.DoesNotContain(snap.Readings, r => r.HasData);
+    }
+
+    [Theory]
+    [InlineData(System.Runtime.InteropServices.Architecture.X64, true)]
+    [InlineData(System.Runtime.InteropServices.Architecture.Arm64, false)]
+    public void Agent_LoadsLhmOnlyOnX64(System.Runtime.InteropServices.Architecture arch, bool expected) =>
+        Assert.Equal(expected, LhmSensorProvider.AgentUsesLhm(arch));
+}

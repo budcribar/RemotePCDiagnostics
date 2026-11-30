@@ -367,7 +367,8 @@ internal static class AgentAdminHost
                 var ecFan = LenovoEcFanSource.Create(_log);
                 // The Agent is elevated, so it reads drive temperatures (reliability counters) from WMI itself.
                 var drives = new WmiDriveTemperatureSource(new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(_log));
-                var provider = new LhmSensorProvider(ecFan, logger: _log, driveTemperatures: drives);
+                var provider = new LhmSensorProvider(ecFan, logger: _log, driveTemperatures: drives,
+                    useLibreHardwareMonitor: LhmSensorProvider.AgentUsesLhm(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture));
                 _log.Info($"[lazy-sensors] Hardware sensor provider initialized in {sw.ElapsedMilliseconds} ms");
                 return provider;
             }, LazyThreadSafetyMode.ExecutionAndPublication);

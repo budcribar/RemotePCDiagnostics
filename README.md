@@ -20,7 +20,7 @@ RemotePCDiagnostics is a single Windows desktop application (a WPF or WinForms h
 | Network adapter errors | Per-adapter errors and drops, DHCP and DNS settings | osquery |
 | System errors | Recent System event log errors | osquery |
 | Application crashes | Crash records with exception codes and stack traces | osquery |
-| Live temperatures and fans | CPU/GPU temperatures, fan speeds, voltages | LibreHardwareMonitor (+ Windows GPU temperature fallback) |
+| Live temperatures and fans | CPU/GPU temperatures, fan speeds | Own readers (Windows GPU temperature, drive reliability counters, ACPI thermal zones); LibreHardwareMonitor only in the Agent on x64 |
 | Security baseline audit (optional) | Windows hardening checks against published baselines | HardeningKitty |
 | Speaker to microphone test (optional) | Plays a test tone and checks the speaker output and the microphone heard it | NAudio (WASAPI) |
 | Microphone to speaker test (optional) | Plays the microphone through the speaker, mic level, "I heard it" answer | NAudio (WASAPI) |
