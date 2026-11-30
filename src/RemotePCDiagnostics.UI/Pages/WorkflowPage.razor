@@ -74,7 +74,7 @@
             <span class="wf-legend-item"><span class="wf-swatch wf-swatch-rebooting"></span>@L("Workflow.LegendRebooting")</span>
             <span class="wf-legend-item"><span class="wf-swatch wf-swatch-todo"></span>@CoreText.L("Status.NotRun")</span>
         </div>
-        @if (s.Stage == WorkflowStage.Checking)
+        @if (s.Stage is not (WorkflowStage.Idle or WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed))
         {
             <button type="button" class="btn btn-stop wf-pipeline-cancel" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
         }
@@ -188,7 +188,6 @@
         break;
 
     case WorkflowStage.Review:
-        <p class="meta" data-testid="wf-snapshot">@L("Workflow.SnapshotNote", s.ReviewedUtc is { } reviewed ? reviewed.ToLocalTime().ToString("f") : L("Workflow.ScanTimeUnavailable"))</p>
         <section class="card wf-section" data-testid="wf-findings"><div class="card-head"><strong>@L("Workflow.WhatChecksFound")</strong>
                 <span class="meta" data-testid="wf-check-count">@(s.Findings.Count == 0 ? L("Workflow.RanChecksNothingWrong", checkCount) : L("Workflow.RanChecksFoundSomething", checkCount, s.Findings.Count))</span></div>
             @if (s.Findings.Count > 0) { <ul>@foreach (var f in s.Findings) { <li>@f</li> }</ul> }
@@ -296,10 +295,12 @@
         break;
 
     default:
-        <div class="toolbar">
-            @if (Flow.WaitingForRestart) { <button class="btn btn-outline" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button> }
-            <button class="btn btn-stop" data-testid="wf-cancel" @onclick="Cancel">@L("Workflow.CancelWorkflow")</button>
-        </div>
+        @if (Flow.WaitingForRestart)
+        {
+            <div class="toolbar">
+                <button class="btn btn-outline" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button>
+            </div>
+        }
         @if (s.Stage is WorkflowStage.BeforeBenchmark or WorkflowStage.AfterBenchmark)
         {
             @if (Flow.SettleFraction is { } sf && Flow.SettleRemaining is { } rem && Flow.SettleTotal is { } total)
