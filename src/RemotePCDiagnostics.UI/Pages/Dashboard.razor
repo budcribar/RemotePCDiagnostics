@@ -322,7 +322,7 @@
                         <a class="btn btn-primary btn-small" data-testid="dashboard-upgrade-link" href="@SupportedLanguages.AppendLangQuery(PromoVideos.DefaultLearnMoreUrl)" target="_blank" rel="noopener noreferrer">
                             @L("Dashboard.Upgrade")
                         </a>
-                        @if (App.Elevation is not null)
+                        @if (App.Elevation is { CanStartHelper: true })
                         {
                             <button type="button" class="btn-small btn-outline" data-testid="dashboard-agent-enable" disabled="@_agentStarting" @onclick="StartAgentAsync">
                                 @(_agentStarting ? L("Common.Starting") : L("Dashboard.TurnOnAdmin"))
