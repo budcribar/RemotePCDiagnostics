@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Core;
 /// </summary>
 public static class BrowserContract
 {
-    public const int Dashboard = 2;
+    public const int Dashboard = 3;
     public const int Workflow = 3;
     public const int Checks = 7;
     public const int Stress = 2;

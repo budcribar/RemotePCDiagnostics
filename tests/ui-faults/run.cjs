@@ -86,10 +86,10 @@ async function newPage(browser) {
 }
 
 async function checkNames(page) {
-  await page.goto(base + '/');
-  await page.getByTestId('dashboard-runall').waitFor({ timeout: 30_000 });
-  const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="dashboard-card-"]')].map(e => e.getAttribute('data-testid')));
-  return ids.filter(id => !id.includes('-details-') && !id.includes('-refresh-')).map(id => id.slice('dashboard-card-'.length));
+  await page.goto(base + '/checks');
+  await page.getByTestId('checks-run-checks').waitFor({ timeout: 30_000 });
+  const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="checks-row-"]')].map(e => e.getAttribute('data-testid')));
+  return ids.map(id => id.slice('checks-row-'.length));
 }
 
 /** Opens the check's page, runs it, and waits until it finishes (or the budget runs out). */
@@ -162,19 +162,20 @@ async function judge(page, where, run, seen, baseline) {
   if (logged.length) { await fail(page, where, 'host logged: ' + logged.join(' | ')); await api('DELETE', '/_test/errors'); }
   const bad = nonsenseIn(seen.text).filter(t => !baseline || !nonsenseIn(baseline.text).includes(t));
   if (bad.length) await fail(page, where, `nonsense on the page: ${bad.join(', ')}`);
-  if (!seen.status && !where.startsWith('Dashboard')) await fail(page, where, 'no status line');
+  if (!seen.status && !where.startsWith('Checks Run')) await fail(page, where, 'no status line');
   if (seen.overflow && !(baseline?.overflow)) await fail(page, where, 'a card overflows its box');
 }
 
-/** Clicks Refresh (Run all) unless a run is already going (the Dashboard queries the hardware by itself when it opens). */
+/** Opens /checks and clicks Run selected unless a run is already going. */
 async function startRunAll(page) {
-  await page.goto(base + '/');
-  const runall = page.getByTestId('dashboard-runall'), stop = page.getByTestId('dashboard-checks-stop');
-  await runall.or(stop).first().waitFor({ timeout: 15_000 });
-  if (await runall.isVisible().catch(() => false)) await runall.click();
+  await page.goto(base + '/checks');
+  const runBtn = page.locator('[data-testid="checks-run-checks"][data-action="run-selected"]');
+  const stopBtn = page.locator('[data-testid="checks-run-checks"][data-action="cancel-run"]');
+  await runBtn.or(stopBtn).first().waitFor({ timeout: 15_000 });
+  if (await runBtn.isVisible().catch(() => false)) await runBtn.click();
 }
 
-/** The Agent never connected, and every WMI read hanging, across all checks from the Dashboard; then a clean run to reset. */
+/** The Agent never connected, and every WMI read hanging, across all checks from /checks; then a clean run to reset. */
 async function dashboardFaults(browser, report) {
   for (const fault of ['disconnected', 'hang']) {
     // The Agent reads only WMI; a hang is tried on every source (the Store edition's readers run programs, not WMI).
@@ -182,8 +183,9 @@ async function dashboardFaults(browser, report) {
     await api('POST', '/_test/faults', { rules: [{ source, match: '*', fault }] });
     const page = await newPage(browser);
     await startRunAll(page);
-    const where = `Dashboard Run all / every ${source === '*' ? '' : 'WMI '}answer / ${fault}`;
-    const stop = page.getByTestId('dashboard-checks-stop'), runall = page.getByTestId('dashboard-runall');
+    const where = `Checks Run all / every ${source === '*' ? '' : 'WMI '}answer / ${fault}`;
+    const stop = page.locator('[data-testid="checks-run-checks"][data-action="cancel-run"]');
+    const runall = page.locator('[data-testid="checks-run-checks"][data-action="run-selected"]');
     if (fault === 'hang') {
       // Nothing answers: the checks keep running until Stop, and Stop must end them promptly.
       await sleep(2_000);
@@ -200,11 +202,10 @@ async function dashboardFaults(browser, report) {
       if (!done) await fail(page, where, 'Run all never finished');
     }
     const seen = await readPage(page);
-    await page.screenshot({ path: path.join(out, `dashboard-${fault}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(out, `checks-${fault}.png`), fullPage: true });
     await judge(page, where, { finished: true, ms: 0 }, seen, null);
-    report[`dashboard-${fault}`] = {
-      verdict: (await page.getByTestId('dashboard-verdict-title').innerText().catch(() => '')).trim(),
-      status: (await page.getByTestId('dashboard-status').innerText().catch(() => '')).trim(),
+    report[`checks-${fault}`] = {
+      banner: (await page.getByTestId('checks-banner-title').innerText().catch(() => '')).trim(),
     };
     await page.close();
     await api('DELETE', '/_test/faults');
@@ -212,7 +213,7 @@ async function dashboardFaults(browser, report) {
     const clean = await newPage(browser);
     await startRunAll(clean);
     await sleep(1_000);
-    await clean.getByTestId('dashboard-runall').waitFor({ timeout: RUN_BUDGET_MS * 2 }).catch(() => { });
+    await clean.locator('[data-testid="checks-run-checks"][data-action="run-selected"]').waitFor({ timeout: RUN_BUDGET_MS * 2 }).catch(() => { });
     await clean.close();
   }
 }
