@@ -309,20 +309,28 @@ public static class AgentPaths
 
     public static string GetInstalledOrCachedAppVersion()
     {
+        var installed = TryFindLocalInstalledHostExe();
+        if (installed is not null)
+        {
+            var version = ReadProductVersion(installed);
+            if (!string.IsNullOrEmpty(version))
+                return version;
+        }
+
         var cached = GetCachedVersion(AppCacheRootDir());
         if (!string.IsNullOrEmpty(cached))
             return cached;
 
         // The Store package is checked last: the agent does not launch it, but its Host is the same CI build as the Setup exe's,
         // so its ProductVersion (1.2.0-ci.<run>.<attempt>+<commit>) lets Admin tell a Store PC about a newer build.
-        var installed = TryFindLocalInstalledHostExe() ?? TryFindStoreHostExe();
-        if (installed is not null)
+        var store = TryFindStoreHostExe();
+        if (store is not null)
         {
-            var version = ReadProductVersion(installed);
+            var version = ReadProductVersion(store);
             return string.IsNullOrEmpty(version) ? "installed" : version;
         }
 
-        return "";
+        return installed is not null ? "installed" : "";
     }
 
     private static string ReadProductVersion(string path)
