@@ -779,6 +779,24 @@
         } catch (_) { }
     };
 
+    window.rpdScrollIntoContainer = function (containerSelector, itemSelector) {
+        try {
+            const container = document.querySelector(containerSelector);
+            const el = container ? container.querySelector(itemSelector) : document.querySelector(itemSelector);
+            if (!el) return;
+            if (container && container.scrollHeight > container.clientHeight) {
+                const cRect = container.getBoundingClientRect();
+                const eRect = el.getBoundingClientRect();
+                if (eRect.top < cRect.top || eRect.bottom > cRect.bottom) {
+                    const target = container.scrollTop + (eRect.top - cRect.top) - Math.max(0, (container.clientHeight - eRect.height) / 2);
+                    container.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+                }
+            } else {
+                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        } catch (_) { }
+    };
+
     window.rpdSetIndeterminate = function (el, value) {
         try { if (el) el.indeterminate = !!value; }
         catch (_) { }

@@ -1,4 +1,5 @@
 @page "/workflow"
+@using Microsoft.JSInterop
 @using RemotePCDiagnostics.Core.Workflow
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Benchmarks
@@ -12,6 +13,7 @@
 @inject AppServices App
 @inject ISessionContext Session
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 @* Service workflow: the tech reviews once; the rest (restarts, benchmarks, fixes, report) runs by itself. *@
 @{
     var s = Flow.State;
@@ -96,7 +98,17 @@
     </section>
 }
 
-@if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review)) { <p class="status-line" data-testid="wf-status"><span class="dot dot-@(s.IsRunning || Flow.Busy ? "running" : "ok")"></span><span>@st</span></p> }
+@if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review))
+{
+    <p class="status-line" data-testid="wf-status">
+        <span class="dot dot-@(s.IsRunning || Flow.Busy ? "running" : "ok")"></span>
+        <span>@st</span>
+        @if (s.Stage == WorkflowStage.Checking)
+        {
+            <button class="btn btn-stop status-action" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
+        }
+    </p>
+}
 @if (s.Error is { } err) { <p class="notice notice-error" data-testid="wf-error">@err</p> }
 @if (_message is { } m) { <p class="notice" data-testid="wf-message">@m</p> }
 
@@ -115,9 +127,6 @@
         break;
 
     case WorkflowStage.Checking:
-        <div class="toolbar">
-            <button class="btn btn-stop" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
-        </div>
         @if (Flow.TotalChecksCount > 0)
         {
             <div class="progress run-progress wf-overall-progress" data-testid="wf-checks-progress" role="progressbar" aria-valuemin="0" aria-valuemax="@Flow.TotalChecksCount" aria-valuenow="@Flow.CompletedChecksCount">
@@ -489,6 +498,29 @@
         Nav.LocationChanged += OnLeftWorkflow;
         if (Flow.State.Stage == WorkflowStage.Idle && !Flow.Busy && Flow.HasCompletedCheckModuleResults && BusyReason is null)
             _ = Flow.RunChecksAsync();
+    }
+
+    private string? _lastScrolledRunningCheckId;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Flow.State.Stage == WorkflowStage.Checking)
+        {
+            var activeId = Flow.CheckItems.FirstOrDefault(c => c.Status == DiagnosticStatus.Running)?.Id;
+            if (activeId is not null && !string.Equals(activeId, _lastScrolledRunningCheckId, StringComparison.OrdinalIgnoreCase))
+            {
+                _lastScrolledRunningCheckId = activeId;
+                try
+                {
+                    await JS.InvokeVoidAsync("rpdScrollIntoContainer", ".wf-check-rows", $"[data-testid='wf-check-row-{activeId.ToLowerInvariant()}']");
+                }
+                catch { }
+            }
+        }
+        else
+        {
+            _lastScrolledRunningCheckId = null;
+        }
     }
 
     /// <summary>Leaving this page while a review is only parked drops it. Staying on the page, or a dropped remote session, does not.</summary>

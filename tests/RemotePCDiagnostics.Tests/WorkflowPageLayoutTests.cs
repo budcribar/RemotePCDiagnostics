@@ -75,6 +75,54 @@ public class WorkflowPageLayoutTests : BunitContext
         Assert.Equal(8, cut.FindAll(".wf-step").Count);
         Assert.DoesNotContain("restart →", cut.Find("[data-testid='wf-intro']").TextContent);
     }
+
+    private sealed class PendingCheck(string name, TaskCompletionSource<DiagnosticResult> tcs) : IDiagnosticModule
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+        public string Name => name;
+        public string DisplayName => name;
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken ct = default)
+        {
+            ct.Register(() => tcs.TrySetCanceled(ct));
+            return tcs.Task;
+        }
+    }
+
+    [Fact]
+    public async Task Checking_stage_places_cancel_on_status_line_and_scrolls_active_check()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var results = new ResultStore();
+        var tcs = new TaskCompletionSource<DiagnosticResult>();
+        var diag = new DiagnosticsService(results, [new PendingCheck("SlowCheck", tcs)]);
+        var rem = new RemediationService(new SystemCommandRunner(), new SessionContext(SessionMode.Remote));
+        var bench = new BenchmarkService(new BenchmarkRunner(new NoProbes()), new BStore());
+        var flow = new WorkflowService(diag, results, rem, bench, new Sys(), new Store(new WorkflowState()), session: new SessionContext(SessionMode.Remote));
+        Services.AddSingleton(results); Services.AddSingleton(diag); Services.AddSingleton(bench); Services.AddSingleton(flow);
+        Services.AddSingleton(new ChecksScreenState(diag, results));
+        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
+        Services.AddSingleton(new AppServices());
+
+        var runTask = flow.RunChecksAsync();
+        var cut = Render<WorkflowPage>();
+        cut.WaitForAssertion(() =>
+        {
+            var status = cut.Find("[data-testid='wf-status']");
+            var cancel = status.QuerySelector("[data-testid='wf-cancel']");
+            Assert.NotNull(cancel);
+            Assert.Contains("status-action", cancel!.ClassList);
+            Assert.Single(cut.FindAll("[data-testid='wf-cancel']"));
+        });
+
+        var scrollCall = Assert.Single(JSInterop.Invocations, i => i.Identifier == "rpdScrollIntoContainer");
+        Assert.Equal(".wf-check-rows", scrollCall.Arguments[0]);
+        Assert.Equal("[data-testid='wf-check-row-slowcheck']", scrollCall.Arguments[1]);
+
+        tcs.TrySetResult(new DiagnosticResult("SlowCheck", DiagnosticStatus.Ok, "Done", DateTimeOffset.UtcNow));
+        await runTask;
+    }
 }
 
 /// <summary>Removing the "continue" task: a task that's already gone counts as removed, however COM reports it.</summary>

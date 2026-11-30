@@ -807,7 +807,7 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .wf-outcomes { margin: var(--space-6) 0; }
 .wf-outcomes > summary { cursor: pointer; padding: var(--space-2) 0; }
 .wf-outcomes > table { margin-top: var(--space-3); }
-.wf-check-rows { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
+.wf-check-rows { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); max-height: clamp(240px, 46vh, 480px); overflow-y: auto; padding-right: var(--space-2); }
 .wf-check-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-6); padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .wf-check-row.wf-check-active { border-color: var(--accent); background: var(--surface-active, var(--surface)); box-shadow: var(--glow-soft); }
 .wf-check-main { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex-wrap: wrap; }
