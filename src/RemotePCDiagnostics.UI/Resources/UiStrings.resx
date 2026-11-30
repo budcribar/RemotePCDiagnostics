@@ -637,7 +637,7 @@
     <value>Start audit</value>
   </data>
   <data name="SecurityAudit.Intro" xml:space="preserve">
-    <value>Checks this PC's Windows security settings against a recommended baseline. It only reads settings — nothing is changed. The audit runs only when you start it and can take a few minutes (it stops automatically after {0}).</value>
+    <value>Checks this PC's Windows security settings against a recommended baseline.</value>
   </data>
   <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
     <value>Auditing security settings… {0}</value>

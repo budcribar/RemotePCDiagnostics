@@ -637,7 +637,7 @@
     <value>監査を開始</value>
   </data>
   <data name="SecurityAudit.Intro" xml:space="preserve">
-    <value>この PC の Windows セキュリティ設定を推奨ベースラインと照合します。読み取り専用で設定は変更しません。開始すると数分かかる場合があります（{0} 後に自動停止）。</value>
+    <value>この PC の Windows セキュリティ設定を推奨ベースラインと照合します。</value>
   </data>
   <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
     <value>セキュリティ設定を監査中… {0}</value>

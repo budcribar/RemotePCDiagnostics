@@ -637,7 +637,7 @@
     <value>Lancer l'audit</value>
   </data>
   <data name="SecurityAudit.Intro" xml:space="preserve">
-    <value>Vérifie les paramètres de sécurité Windows de ce PC par rapport à une référence recommandée. Lecture seule — rien n'est modifié. L'audit ne démarre qu'à votre demande et peut prendre quelques minutes (arrêt automatique après {0}).</value>
+    <value>Vérifie les paramètres de sécurité Windows de ce PC par rapport à une référence recommandée.</value>
   </data>
   <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
     <value>Audit des paramètres de sécurité… {0}</value>

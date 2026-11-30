@@ -637,7 +637,7 @@
     <value>Audit starten</value>
   </data>
   <data name="SecurityAudit.Intro" xml:space="preserve">
-    <value>Prüft die Windows-Sicherheitseinstellungen dieses PCs anhand einer empfohlenen Basislinie. Es werden nur Einstellungen gelesen — nichts wird geändert. Das Audit läuft nur nach Start und kann einige Minuten dauern (stoppt automatisch nach {0}).</value>
+    <value>Prüft die Windows-Sicherheitseinstellungen dieses PCs anhand einer empfohlenen Basislinie.</value>
   </data>
   <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
     <value>Sicherheitseinstellungen werden geprüft… {0}</value>

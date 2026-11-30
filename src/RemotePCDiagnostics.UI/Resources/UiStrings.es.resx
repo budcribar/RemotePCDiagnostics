@@ -637,7 +637,7 @@
     <value>Iniciar auditoría</value>
   </data>
   <data name="SecurityAudit.Intro" xml:space="preserve">
-    <value>Comprueba la configuración de seguridad de Windows de este PC frente a una línea base recomendada. Solo lee ajustes — no cambia nada. La auditoría solo se ejecuta al iniciarla y puede tardar unos minutos (se detiene automáticamente tras {0}).</value>
+    <value>Comprueba la configuración de seguridad de Windows de este PC frente a una línea base recomendada.</value>
   </data>
   <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
     <value>Auditando la configuración de seguridad… {0}</value>
