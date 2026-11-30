@@ -713,7 +713,7 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .wf-step.wf-rebooting .wf-step-badge { background: var(--dot-warning); color: var(--on-bright); }
 .wf-step.wf-todo { border: 2px dashed var(--border-strong); background: var(--surface-2); color: var(--text-faint); opacity: .78; }
 .wf-step.wf-todo .wf-step-badge { border: 2px solid var(--border-strong); }
-.wf-step-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--progress-track); border-radius: 0 0 var(--radius-md) var(--radius-md); overflow: hidden; }
+.wf-step-bar { height: 3px; margin-top: 3px; background: var(--progress-track); border-radius: var(--radius-pill); overflow: hidden; }
 .wf-step-bar > div { height: 100%; background: var(--accent); transition: width .2s ease; }
 .wf-connector { flex: 1 1 8px; min-width: 3px; height: 2px; margin: 0 var(--space-1); border-radius: var(--radius-pill); align-self: center; }
 .wf-conn-done { background: var(--dot-ok); }
@@ -803,7 +803,7 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .wf-filter.is-active { box-shadow: 0 0 0 2px currentColor inset; }
 .wf-filter.is-dimmed { opacity: .55; }
 .wf-log { margin-top: var(--space-8); }
-.wf-overall-progress { max-width: 100%; margin: var(--space-4) 0 var(--space-6); }
+.wf-overall-progress { max-width: 100%; margin: var(--space-5) 0 var(--space-8); }
 .wf-outcomes { margin: var(--space-6) 0; }
 .wf-outcomes > summary { cursor: pointer; padding: var(--space-2) 0; }
 .wf-outcomes > table { margin-top: var(--space-3); }
