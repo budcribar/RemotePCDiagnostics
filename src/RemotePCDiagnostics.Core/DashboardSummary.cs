@@ -1,3 +1,5 @@
+using RemotePCDiagnostics.Core.Localization;
+
 namespace RemotePCDiagnostics.Core;
 
 /// <summary>One module as seen by the Dashboard banner.</summary>
@@ -16,7 +18,9 @@ public sealed class DashboardSummary
     private DashboardSummary(IReadOnlyList<BannerProblem> problems, IReadOnlyList<BannerModule> notRun) { Problems = problems; NotRun = notRun; }
 
     /// <summary>"1 thing to look at" / "3 things to look at".</summary>
-    public string TitleLead => $"{Problems.Count} {(Problems.Count == 1 ? "thing" : "things")} to look at";
+    public string TitleLead => Problems.Count == 1
+        ? CoreText.L("Banner.ThingSingular")
+        : CoreText.L("Banner.ThingPlural", Problems.Count);
 
     /// <summary>"On-demand tests not run: 3 (stress tests and security audit)", or null when everything ran.</summary>
     public string? NotRunNote => Note(NotRun);

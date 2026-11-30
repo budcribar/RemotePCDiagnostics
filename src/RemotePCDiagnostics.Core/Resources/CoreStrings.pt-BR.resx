@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -56,5 +56,209 @@
   </data>
   <data name="Cert.VerifiedBy" xml:space="preserve">
     <value>Verificado por {0}</value>
+  </data>
+  <data name="Status.Pass" xml:space="preserve">
+    <value>Aprovado</value>
+  </data>
+  <data name="Status.Warning" xml:space="preserve">
+    <value>Aviso</value>
+  </data>
+  <data name="Status.Fail" xml:space="preserve">
+    <value>Falha</value>
+  </data>
+  <data name="Status.Running" xml:space="preserve">
+    <value>Executando…</value>
+  </data>
+  <data name="Status.RunningWord" xml:space="preserve">
+    <value>Executando</value>
+  </data>
+  <data name="Status.Cancelled" xml:space="preserve">
+    <value>Cancelado</value>
+  </data>
+  <data name="Status.CouldNotRun" xml:space="preserve">
+    <value>Não foi possível executar</value>
+  </data>
+  <data name="Status.Skipped" xml:space="preserve">
+    <value>Ignorado</value>
+  </data>
+  <data name="Status.Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Status.NotRun" xml:space="preserve">
+    <value>Não executado</value>
+  </data>
+  <data name="Status.ExtendedRun" xml:space="preserve">
+    <value>execução estendida</value>
+  </data>
+  <data name="Status.ShortRun" xml:space="preserve">
+    <value>execução curta</value>
+  </data>
+  <data name="Banner.NotCheckedYet" xml:space="preserve">
+    <value>Ainda não verificado</value>
+  </data>
+  <data name="Banner.RunningOfTotal" xml:space="preserve">
+    <value>Executando {0} de {1}: {2}</value>
+  </data>
+  <data name="Banner.PcHealthy" xml:space="preserve">
+    <value>Seu PC parece saudável</value>
+  </data>
+  <data name="Banner.ThingSingular" xml:space="preserve">
+    <value>1 item para verificar</value>
+  </data>
+  <data name="Banner.ThingPlural" xml:space="preserve">
+    <value>{0} itens para verificar</value>
+  </data>
+  <data name="RunGate.ChecksBusy" xml:space="preserve">
+    <value>As verificações precisam parar ou terminar primeiro.</value>
+  </data>
+  <data name="RunGate.StressBusy" xml:space="preserve">
+    <value>Os testes de estresse precisam parar ou terminar primeiro.</value>
+  </data>
+  <data name="RunGate.QaBusy" xml:space="preserve">
+    <value>A verificação de QA precisa parar ou terminar primeiro.</value>
+  </data>
+  <data name="RunGate.WorkflowBusy" xml:space="preserve">
+    <value>O fluxo de serviço precisa parar ou terminar primeiro.</value>
+  </data>
+  <data name="Module.Osquery" xml:space="preserve">
+    <value>Inventário de hardware</value>
+  </data>
+  <data name="Module.Sensors" xml:space="preserve">
+    <value>Temperaturas e ventoinhas</value>
+  </data>
+  <data name="Module.DeviceSensors" xml:space="preserve">
+    <value>Sensores de movimento, luz e presença</value>
+  </data>
+  <data name="Module.DeviceDrivers" xml:space="preserve">
+    <value>Gerenciador de Dispositivos e drivers</value>
+  </data>
+  <data name="Module.UsbPorts" xml:space="preserve">
+    <value>Portas e dispositivos USB</value>
+  </data>
+  <data name="Module.Displays" xml:space="preserve">
+    <value>Telas e saídas de vídeo</value>
+  </data>
+  <data name="Module.BiosFirmware" xml:space="preserve">
+    <value>BIOS e firmware</value>
+  </data>
+  <data name="Module.DriveHealth" xml:space="preserve">
+    <value>Saúde dos discos e espaço livre</value>
+  </data>
+  <data name="Module.ResourceHogs" xml:space="preserve">
+    <value>Consumo de recursos e tempo ativo</value>
+  </data>
+  <data name="Module.BatteryPower" xml:space="preserve">
+    <value>Bateria e plano de energia</value>
+  </data>
+  <data name="Module.SleepWake" xml:space="preserve">
+    <value>Suspensão, ativação e consumo em espera</value>
+  </data>
+  <data name="Module.Network" xml:space="preserve">
+    <value>Rede e Wi-Fi</value>
+  </data>
+  <data name="Module.Services" xml:space="preserve">
+    <value>Serviços</value>
+  </data>
+  <data name="Module.EventLog" xml:space="preserve">
+    <value>Log de erros do Windows</value>
+  </data>
+  <data name="Module.Crashes" xml:space="preserve">
+    <value>Falhas e reinicializações inesperadas</value>
+  </data>
+  <data name="Module.WindowsMaintenance" xml:space="preserve">
+    <value>Manutenção do Windows</value>
+  </data>
+  <data name="Module.Programs" xml:space="preserve">
+    <value>Programas e atualizações</value>
+  </data>
+  <data name="Module.DeveloperSetup" xml:space="preserve">
+    <value>Configuração de desenvolvedor</value>
+  </data>
+  <data name="Module.Sound" xml:space="preserve">
+    <value>Som</value>
+  </data>
+  <data name="Module.SecurityEssentials" xml:space="preserve">
+    <value>Segurança básica</value>
+  </data>
+  <data name="Module.CpuStress" xml:space="preserve">
+    <value>Teste de estresse de CPU</value>
+  </data>
+  <data name="Module.MemoryTest" xml:space="preserve">
+    <value>Teste de memória</value>
+  </data>
+  <data name="Module.DiskSpeed" xml:space="preserve">
+    <value>Teste de velocidade de disco</value>
+  </data>
+  <data name="Module.GpuStress" xml:space="preserve">
+    <value>Teste de estresse de gráficos (GPU)</value>
+  </data>
+  <data name="Module.GpuMemory" xml:space="preserve">
+    <value>Teste de memória gráfica (VRAM)</value>
+  </data>
+  <data name="Module.NetworkTest" xml:space="preserve">
+    <value>Teste de estabilidade de rede</value>
+  </data>
+  <data name="Module.Cooling" xml:space="preserve">
+    <value>Teste de resfriamento</value>
+  </data>
+  <data name="Module.DismScanHealth" xml:space="preserve">
+    <value>Armazenamento de componentes do Windows (DISM)</value>
+  </data>
+  <data name="Module.SfcVerifyOnly" xml:space="preserve">
+    <value>Arquivos protegidos do sistema (SFC)</value>
+  </data>
+  <data name="Module.NpuTest" xml:space="preserve">
+    <value>Teste de NPU (acelerador de IA)</value>
+  </data>
+  <data name="Module.DiskSpace" xml:space="preserve">
+    <value>Arquivos e pastas grandes</value>
+  </data>
+  <data name="Module.DuplicateFiles" xml:space="preserve">
+    <value>Arquivos duplicados</value>
+  </data>
+  <data name="Module.DiskSurfaceScan" xml:space="preserve">
+    <value>Verificação de superfície do disco</value>
+  </data>
+  <data name="Module.DriveSelfTest" xml:space="preserve">
+    <value>Autoteste do disco</value>
+  </data>
+  <data name="Module.VideoPlayback" xml:space="preserve">
+    <value>Teste de reprodução de vídeo</value>
+  </data>
+  <data name="Module.ChargerReplug" xml:space="preserve">
+    <value>Teste de reconexão do carregador</value>
+  </data>
+  <data name="Module.BatteryDrain" xml:space="preserve">
+    <value>Teste de descarga e autonomia da bateria</value>
+  </data>
+  <data name="Module.WifiConnect" xml:space="preserve">
+    <value>Teste de conexão Wi-Fi</value>
+  </data>
+  <data name="Module.EthernetPort" xml:space="preserve">
+    <value>Teste de porta Ethernet</value>
+  </data>
+  <data name="Module.SpeakerToMic" xml:space="preserve">
+    <value>Teste de alto-falante para microfone</value>
+  </data>
+  <data name="Module.MicToSpeaker" xml:space="preserve">
+    <value>Teste de microfone para alto-falante</value>
+  </data>
+  <data name="Module.SoundCheck" xml:space="preserve">
+    <value>Teste de som (esquerdo e direito)</value>
+  </data>
+  <data name="Module.UsbPortCheck" xml:space="preserve">
+    <value>Verificação de portas USB</value>
+  </data>
+  <data name="Module.AudioDevices" xml:space="preserve">
+    <value>Cada alto-falante e microfone</value>
+  </data>
+  <data name="Module.DisplayOutputCheck" xml:space="preserve">
+    <value>Verificação de saída de vídeo</value>
+  </data>
+  <data name="Module.Webcam" xml:space="preserve">
+    <value>Teste de webcam</value>
+  </data>
+  <data name="Module.SecurityAudit" xml:space="preserve">
+    <value>Auditoria de segurança</value>
   </data>
 </root>

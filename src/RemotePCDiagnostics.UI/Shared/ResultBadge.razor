@@ -39,12 +39,12 @@
     };
 
     /// <summary>Badge words for a test someone runs at the PC (interactive tests): OK, Check, Problem, or "Not tested" before it runs.</summary>
-    public static string TextFor(DiagnosticStatus s) => s == DiagnosticStatus.NotRun ? "Not tested" : CheckRows.Text(RowFor(s));
+    public static string TextFor(DiagnosticStatus s) => s == DiagnosticStatus.NotRun ? L("ResultBadge.NotTested") : CheckRows.Text(RowFor(s));
     /// <summary>Badge words for a physical check (keyboard, display) answered by the person at the PC.</summary>
     public static string TextFor(PhysicalCheckOutcome o) => o switch
     {
-        PhysicalCheckOutcome.Passed => CheckRows.OkText, PhysicalCheckOutcome.PassedWithNote => CheckRows.OkText + " w/ note",
-        PhysicalCheckOutcome.Failed => CheckRows.ProblemText, _ => "Not tested",
+        PhysicalCheckOutcome.Passed => CheckRows.Text(RowKind.Passed), PhysicalCheckOutcome.PassedWithNote => L("ResultBadge.OkWithNote", CheckRows.Text(RowKind.Passed)),
+        PhysicalCheckOutcome.Failed => CheckRows.Text(RowKind.Critical), _ => L("ResultBadge.NotTested"),
     };
 
     /// <summary>Dot colour (dot-ok / dot-warning / dot-error / dot-running / dot-notrun) for a status.</summary>

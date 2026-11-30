@@ -121,16 +121,16 @@
                         var modelLabel = FormatVendorModel(sys.HardwareVendor, sys.HardwareModel);
                         @if (!string.IsNullOrWhiteSpace(modelLabel))
                         {
-                            <div><span class="dash-sum-spec-k">Model: </span><span class="dash-sum-spec-v">@modelLabel</span></div>
+                            <div><span class="dash-sum-spec-k">@L("Dashboard.SpecModel")</span><span class="dash-sum-spec-v">@modelLabel</span></div>
                         }
                         @if (!string.IsNullOrWhiteSpace(sys.HardwareSerial))
                         {
-                            <div><span class="dash-sum-spec-k">Serial: </span><span class="dash-sum-spec-v">@sys.HardwareSerial</span></div>
+                            <div><span class="dash-sum-spec-k">@L("Dashboard.SpecSerial")</span><span class="dash-sum-spec-v">@sys.HardwareSerial</span></div>
                         }
                     }
                     @if (inv.Cpus.Items.FirstOrDefault() is { } cpu && !string.IsNullOrWhiteSpace(cpu.Model))
                     {
-                        <div><span class="dash-sum-spec-k">CPU: </span><span class="dash-sum-spec-v">@cpu.Model</span></div>
+                        <div><span class="dash-sum-spec-k">@L("Dashboard.SpecCpu")</span><span class="dash-sum-spec-v">@cpu.Model</span></div>
                     }
                     @if (inv.Memory.Items.Count > 0)
                     {
@@ -138,20 +138,20 @@
                         var totalGb = populated.Sum(m => m.SizeMb ?? 0L) / 1024.0;
                         if (totalGb > 0)
                         {
-                            <div><span class="dash-sum-spec-k">Memory: </span><span class="dash-sum-spec-v">@($"{totalGb:0.#} GB ({populated.Count} {(populated.Count == 1 ? "module" : "modules")})")</span></div>
+                            <div><span class="dash-sum-spec-k">@L("Dashboard.SpecMemory")</span><span class="dash-sum-spec-v">@L(populated.Count == 1 ? "Dashboard.MemoryModulesSingular" : "Dashboard.MemoryModulesPlural", totalGb, populated.Count)</span></div>
                         }
                     }
                     @if (inv.Disks.Items.FirstOrDefault() is { } disk && !string.IsNullOrWhiteSpace(disk.HardwareModel))
                     {
-                        <div><span class="dash-sum-spec-k">Storage: </span><span class="dash-sum-spec-v">@disk.HardwareModel</span></div>
+                        <div><span class="dash-sum-spec-k">@L("Dashboard.SpecStorage")</span><span class="dash-sum-spec-v">@disk.HardwareModel</span></div>
                     }
                     @if (inv.Gpus.Items.FirstOrDefault() is { } gpu && !string.IsNullOrWhiteSpace(gpu.Model))
                     {
-                        <div><span class="dash-sum-spec-k">GPU: </span><span class="dash-sum-spec-v">@gpu.Model</span></div>
+                        <div><span class="dash-sum-spec-k">@L("Dashboard.SpecGpu")</span><span class="dash-sum-spec-v">@gpu.Model</span></div>
                     }
                     @if (inv.Bios.Items.FirstOrDefault() is { } bios && !string.IsNullOrWhiteSpace(bios.Version))
                     {
-                        <div><span class="dash-sum-spec-k">BIOS: </span><span class="dash-sum-spec-v">@bios.Version</span></div>
+                        <div><span class="dash-sum-spec-k">@L("Dashboard.SpecBios")</span><span class="dash-sum-spec-v">@bios.Version</span></div>
                     }
                 </div>
             </div>
@@ -173,8 +173,8 @@
         var st = GetCardState("benchmark");
         var badgeText = benchCmp is not null ? benchCmp.OverallText : L("Dashboard.Baseline");
         var subText = benchCmp is not null
-            ? $"{benchCmp.Deltas.Count} metrics compared"
-            : $"{(benchmarkSvc.Before ?? benchmarkSvc.After)!.Measurements.Count} baseline metrics recorded";
+            ? L("Dashboard.BenchmarkMetricsCompared", benchCmp.Deltas.Count)
+            : L("Dashboard.BenchmarkBaselineRecorded", (benchmarkSvc.Before ?? benchmarkSvc.After)!.Measurements.Count);
         <section class="card dash-sum-card" data-testid="dashboard-summary-benchmark">
             <div role="button" tabindex="0" class="dash-sum-head is-clickable"
                  aria-expanded="@(st.Open ? "true" : "false")"
@@ -453,7 +453,7 @@
         var findings = finished
             .Where(x => x.Result.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning)
             .OrderBy(x => x.Result.Status == DiagnosticStatus.Error ? 0 : 1)
-            .Select(x => new FindingRow(x.Module.DisplayName, x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? ""))
+            .Select(x => new FindingRow(CoreText.ModuleName(x.Module.Name, x.Module.DisplayName), x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? ""))
             .ToList();
 
         return new SummaryCardData(

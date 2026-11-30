@@ -1,3 +1,5 @@
+using RemotePCDiagnostics.Core.Localization;
+
 namespace RemotePCDiagnostics.Core.Workflow;
 
 /// <summary>The long runs that must not overlap: each one's Start is greyed out while another runs.</summary>
@@ -12,10 +14,10 @@ public static class RunGate
     /// <summary>Why <paramref name="self"/> can't start now ("Checks need to stop or finish first."), or null when nothing else runs.</summary>
     public static string? BusyReason(RunKind self, ChecksScreenState? screen, DiagnosticsService diag, BenchQaRunner? qa, WorkflowService? flow)
     {
-        if (self != RunKind.Checks && screen?.RunningGroup == CheckGroup.Checks) return ChecksBusy;
-        if (self != RunKind.Stress && (screen?.RunningGroup == CheckGroup.Stress || diag.IsAnyStressRunning)) return StressBusy;
-        if (self != RunKind.Qa && qa?.IsRunning == true) return QaBusy;
-        if (self != RunKind.Workflow && flow is not null && (flow.Busy || flow.State.IsRunning)) return WorkflowBusy;
+        if (self != RunKind.Checks && screen?.RunningGroup == CheckGroup.Checks) return CoreText.L("RunGate.ChecksBusy");
+        if (self != RunKind.Stress && (screen?.RunningGroup == CheckGroup.Stress || diag.IsAnyStressRunning)) return CoreText.L("RunGate.StressBusy");
+        if (self != RunKind.Qa && qa?.IsRunning == true) return CoreText.L("RunGate.QaBusy");
+        if (self != RunKind.Workflow && flow is not null && (flow.Busy || flow.State.IsRunning)) return CoreText.L("RunGate.WorkflowBusy");
         return null;
     }
 

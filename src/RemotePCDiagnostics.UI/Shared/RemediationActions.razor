@@ -27,7 +27,7 @@
         {
             @if (choices.Count == 0)
             {
-                <p data-testid="remediation-choices-empty">@(_plan.Action.EmptyChoicesText ?? "There's nothing to pick.")</p>
+                <p data-testid="remediation-choices-empty">@(_plan.Action.EmptyChoicesText ?? L("Remediation.EmptyChoices"))</p>
             }
             else
             {
@@ -64,7 +64,7 @@
         }
         @if (_plan.Warning is { } w) { <p class="svc-warn" data-testid="remediation-warning">@w</p> }
         <div class="buttons">
-            <button data-testid="remediation-cancel" @onclick="CloseDialog">Cancel</button>
+            <button data-testid="remediation-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
             @if (_plan.Allowed && _plan.Action.Choices is not { Count: 0 }) { <button data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@_plan.Action.ButtonText</button> }
         </div>
     </div>
@@ -77,7 +77,7 @@
     }
     else if (running is not null && _blocked)
     {
-        <div class="notice" data-testid="remediation-busy">@running.Title is still running. Wait for it to finish before starting another fix.</div>
+        <div class="notice" data-testid="remediation-busy">@L("Remediation.BusyNotice", running.Title)</div>
     }
     @if (last is not null && !mine)
     {
@@ -95,7 +95,7 @@
     @if (recentForOrigin.Count > 0)
     {
         <div class="svc-recent" data-testid="remediation-recent">
-            <strong>Recent automated fixes</strong>
+            <strong>@L("Remediation.RecentHeading")</strong>
             <ul>
                 @foreach (var a in recentForOrigin)
                 {

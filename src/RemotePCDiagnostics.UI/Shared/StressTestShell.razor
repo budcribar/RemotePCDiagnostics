@@ -23,7 +23,7 @@
     @Options
     @if (DurationChoices is { Count: > 0 } choices)
     {
-        <label class="meta">@DurationLabel
+        <label class="meta">@(DurationLabel ?? L("StressShell.RunFor"))
             <select data-testid="@Id("duration")" disabled="@locked" @onchange="SetDuration">
                 @foreach (var d in choices)
                 {
@@ -34,21 +34,21 @@
     }
     @if (Page.ShowStop)
     {
-        <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">Stop</button>
+        <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">@L("Common.Stop")</button>
     }
     else
     {
-        <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">Start</button>
+        <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
     }
 </div>
 <p class="meta" data-testid="@Id("intro")">@Description @DescriptionExtra</p>
 
 <p data-testid="@Id("status")" class="status-line @(running ? "is-running" : "")">
     <span class="@StoreAwareComponent.DotClass(r.Status)"></span>
-    <span>@(r.Status switch { DiagnosticStatus.NotRun => NotRunText, DiagnosticStatus.Running => RunningText, _ => r.Message })</span>
+    <span>@(r.Status switch { DiagnosticStatus.NotRun => NotRunText ?? L("StressShell.NotRunDefault"), DiagnosticStatus.Running => RunningText, _ => r.Message })</span>
     @if (running)
     {
-        <span class="running-badge" data-testid="running-badge"><span class="running-badge-dot"></span>Running</span>
+        <span class="running-badge" data-testid="running-badge"><span class="running-badge-dot"></span>@L("CheckStatus.Running")</span>
     }
 </p>
 @Notices
@@ -66,8 +66,8 @@
     <div class="cards">
         <div class="card is-running card-with-visual" data-testid="@Id(ProgressCardId)">
             <div class="card-main">
-                <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
-                <div class="headline">@(progress?.Headline ?? "Getting ready…")</div>
+                <div class="card-head"><span class="dot dot-running"></span><strong>@L("SecurityAudit.ProgressHeading")</strong></div>
+                <div class="headline">@(progress?.Headline ?? L("Checks.GettingReady"))</div>
                 <CardList Items="progress?.Facts" />
                 @if (progress?.Problem is { Length: > 0 } problem)
                 {
@@ -117,7 +117,7 @@ else if (report is not null)
     [Parameter] public RenderFragment? Options { get; set; }
     /// <summary>The run length choices. None: no run length select.</summary>
     [Parameter] public IReadOnlyList<TimeSpan>? DurationChoices { get; set; }
-    [Parameter] public string DurationLabel { get; set; } = "Run for";
+    [Parameter] public string? DurationLabel { get; set; }
 
     /// <summary>Notices and extra status lines under the status line (no drive to test, the drive health check).</summary>
     [Parameter] public RenderFragment? Notices { get; set; }
@@ -139,7 +139,7 @@ else if (report is not null)
     /// <summary>Always shown last (the memory test's Windows boot memory test).</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    [Parameter] public string NotRunText { get; set; } = "Not run. Press Start when you're ready.";
+    [Parameter] public string? NotRunText { get; set; }
     [Parameter] public string RunningText { get; set; } = "Running…";
 
     /// <summary>The ends of a few data-testids that some pages already used before they shared this layout.</summary>

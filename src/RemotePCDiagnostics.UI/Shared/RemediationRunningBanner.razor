@@ -6,8 +6,8 @@
      data-action-kind="@Run.Action.Kind" data-action-target="@Run.Action.Target">
     <span class="dash-spin" aria-hidden="true"><Icon Name="refresh" Size="14" /></span>
     <strong>@Run.Title</strong>
-    <span class="meta" data-testid="remediation-working">@(Run.Progress ?? "Working… please wait.") (@FormatElapsed(Run.StartedUtc)) · You can leave this page; it keeps running.</span>
-    <button class="btn-small" data-testid="remediation-stop" @onclick="OnCancel">Cancel</button>
+    <span class="meta" data-testid="remediation-working">@(Run.Progress ?? L("Remediation.WorkingDefault")) (@FormatElapsed(Run.StartedUtc)) · @L("Remediation.CanLeavePage")</span>
+    <button class="btn-small" data-testid="remediation-stop" @onclick="OnCancel">@L("Common.Cancel")</button>
 </div>
 
 @code {

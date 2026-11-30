@@ -1,5 +1,6 @@
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Checks
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Session
 @page "/checks"
 @page "/stress"
@@ -49,7 +50,6 @@
     var listRunning = stressRunning || heldByOwner || (_group == CheckGroup.Checks && Screen.RunningGroup == CheckGroup.Checks);
     if (!listRunning) _listPeek = false;
     var listTucked = listRunning && !_listPeek;
-    var listNoun = _group == CheckGroup.Stress ? "tests" : "checks";
     // One Cancel for each running operation: the banner's for a group run or a stress test, the scan card's own Cancel scan for a long
     // scan started on its own. The group's Run selected button is not drawn while the banner has Cancel (they share the test id).
     var groupRunHere = Screen.RunningGroup == _group;
@@ -100,7 +100,7 @@
                 <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-selected" data-check-group="@curId"
                         data-selected-check-ids="@string.Join(" ", pageModules.Where(m => Screen.IsSelected(m.Name)).Select(m => m.Name))" disabled="@(curCount == 0 || curOtherBusy || curRunning || _busyReason is not null)"
                         data-busy-reason="@_busyReason" title="@_busyReason"
-                        @onclick="() => { _ = Screen.RunGroupAsync(_group); }"><Icon Name="play" Size="12" /> Run selected (@curCount)</button>
+                        @onclick="() => { _ = Screen.RunGroupAsync(_group); }"><Icon Name="play" Size="12" /> @L("Checks.RunSelected", curCount)</button>
                 @if (_busyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="checks-busy-@curId">@why</span> }
             }
         </div>
@@ -112,9 +112,9 @@
         <div class="banner-text">
             <div class="banner-title" data-testid="checks-banner-title">@banner.Title</div>
             @if (Screen.Progress is null && Screen.LastRunNote is { } runNote) { <div class="banner-note" data-testid="checks-run-note">@runNote</div> }
-            @if (ownerNote is not null) { <div class="banner-sub" data-testid="checks-run-owner">Started by @ownerNote.</div> }
+            @if (ownerNote is not null) { <div class="banner-sub" data-testid="checks-run-owner">@L("Checks.StartedBy", ownerNote)</div> }
             else if (Screen.Progress is null && !stressRunning && _group == CheckGroup.Stress && summary.StressNotRunNote is { } note) { <div class="banner-note">@note</div> }
-            else if (Screen.Progress is null && !stressRunning) { <div class="banner-sub">Click a test to see its full results on the right.</div> }
+            else if (Screen.Progress is null && !stressRunning) { <div class="banner-sub">@L("Checks.ClickTestHint")</div> }
         </div>
         @if (_bannerCancel)
         {
@@ -122,7 +122,7 @@
                stop_checks keep clicking it. *@
             var groupId = _group.ToString().ToLowerInvariant();
             <button type="button" class="btn btn-stop ct-banner-cancel" data-testid="checks-run-@groupId" data-action="cancel-run" data-check-group="@groupId"
-                    @onclick="Screen.Stop">Cancel</button>
+                    @onclick="Screen.Stop">@L("Common.Cancel")</button>
         }
     </section>
     }
@@ -143,10 +143,10 @@
             <div class="card bench-customize ct-checks-drawer" data-testid="checks-settings">
                 <div class="bench-customize-body">
                     <div class="bench-preset-group" data-testid="checks-profiles">
-                        <strong class="ct-drawer-label">Which checks run</strong>
+                        <strong class="ct-drawer-label">@L("Checks.WhichChecksRun")</strong>
                         @* checks-enable-all and checks-disable-all are what Admin's set_enabled_checks clicks (Checks contract 4). *@
-                        <button type="button" class="btn-small" data-testid="checks-enable-all" disabled="@ChecksLocked" @onclick="() => SetAllChecks(true)">Enable all</button>
-                        <button type="button" class="btn-small" data-testid="checks-disable-all" disabled="@ChecksLocked" @onclick="() => SetAllChecks(false)">Disable all</button>
+                        <button type="button" class="btn-small" data-testid="checks-enable-all" disabled="@ChecksLocked" @onclick="() => SetAllChecks(true)">@L("Checks.EnableAll")</button>
+                        <button type="button" class="btn-small" data-testid="checks-disable-all" disabled="@ChecksLocked" @onclick="() => SetAllChecks(false)">@L("Checks.DisableAll")</button>
                         @foreach (var profile in CheckProfiles.All)
                         {
                             var p = profile;
@@ -190,12 +190,15 @@
         }
     }
     <div class="ct-workspace @(listRunning ? "is-running" : "") @(listTucked ? "is-tucked" : "")" data-testid="checks-workspace" data-list-state="@(listTucked ? "tucked" : "open")">
-        <section class="ct-list" aria-label="@(_group == CheckGroup.Stress ? "Stress tests" : "Checks")">
+        <section class="ct-list" aria-label="@(_group == CheckGroup.Stress ? L("Nav.Stress") : L("Nav.Checks"))">
             @if (listRunning)
             {
+                var listToggleText = _group == CheckGroup.Stress
+                    ? (listTucked ? L("Checks.ShowTests") : L("Checks.HideTests"))
+                    : (listTucked ? L("Checks.ShowChecks") : L("Checks.HideChecks"));
                 <button type="button" class="ct-list-toggle" data-testid="checks-list-toggle" aria-expanded="@(listTucked ? "false" : "true")"
-                        aria-controls="ct-list-body" title="@(listTucked ? $"Show the {listNoun} list" : $"Hide the {listNoun} list")" @onclick="() => _listPeek = !_listPeek">
-                    <span class="ct-list-toggle-icon" aria-hidden="true">@(listTucked ? "›" : "‹")</span><span class="ct-list-toggle-text">@(listTucked ? $"Show {listNoun}" : $"Hide {listNoun}")</span>
+                        aria-controls="ct-list-body" title="@listToggleText" @onclick="() => _listPeek = !_listPeek">
+                    <span class="ct-list-toggle-icon" aria-hidden="true">@(listTucked ? "›" : "‹")</span><span class="ct-list-toggle-text">@listToggleText</span>
                 </button>
             }
             <div class="ct-list-body" id="ct-list-body" inert="@listTucked">
@@ -203,13 +206,13 @@
             {
                 <AgentData TestId="checks-list-data" Json="@AgentExports.Checks(CheckList())" />
             }
-            @if (_group == CheckGroup.Checks) { @Group(CheckGroup.Checks, "System checks", "Quick, read-only checks of Windows logs, drives, services, programs and hardware.") }
-            else { @Group(CheckGroup.Stress, "Hardware stress & deep scans", "Run one at a time · stop automatically if the PC gets too hot.") }
+            @if (_group == CheckGroup.Checks) { @Group(CheckGroup.Checks, L("Dashboard.SystemChecks"), L("Checks.SystemChecksSub")) }
+            else { @Group(CheckGroup.Stress, L("Checks.StressGroupTitle"), L("Checks.StressGroupSub")) }
             </div>
         </section>
         <div class="ct-splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0" data-testid="checks-splitter"
              aria-valuemin="28" aria-valuemax="75"><span class="ct-grip"></span></div>
-        <section class="ct-detail" aria-label="Details" data-testid="checks-detail">
+        <section class="ct-detail" aria-label="@L("Checks.Details")" data-testid="checks-detail">
             @if (selected is not null) { @Detail(selected) }
         </section>
     </div>
@@ -342,10 +345,10 @@
     private bool _heldByOwner;
     /// <summary>The status line of a running QA check or service workflow (the runs that start stress tests themselves), else null.</summary>
     private string? OwnerRunStatus() =>
-        App.BenchQa is { IsRunning: true } qa ? (string.IsNullOrWhiteSpace(qa.Status) ? "QA check running" : qa.Status)
-        : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? "Service workflow running" : null;
+        App.BenchQa is { IsRunning: true } qa ? (string.IsNullOrWhiteSpace(qa.Status) ? L("Checks.QaCheckRunning") : qa.Status)
+        : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? L("Checks.WorkflowRunning") : null;
     private string? OwnerRunName() =>
-        App.BenchQa is { IsRunning: true } ? "the QA check" : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? "the service workflow" : null;
+        App.BenchQa is { IsRunning: true } ? L("Checks.OwnerQaCheck") : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? L("Checks.OwnerWorkflow") : null;
 
     /// <summary>The only thing running is a long scan started on its own (no group run, no stress suite): its card's Cancel scan stops it.</summary>
     private bool SoloScanRunning(IReadOnlyList<IDiagnosticModule> mods)
@@ -358,11 +361,11 @@
     /// <summary>The running test's progress for its card: the test's own live progress, else a scan's percent, else its step message.</summary>
     private LiveProgress LiveFor(IDiagnosticModule m, DiagnosticResult r)
     {
-        if (m is ILiveProgressSource source) return source.LiveProgress ?? new LiveProgress("Getting ready…");
-        if (m is ICancellableScan && ScanPercent(m, r) is { } percent) return new LiveProgress($"{Math.Round(percent, MidpointRounding.AwayFromZero):0}% complete", percent / 100);
+        if (m is ILiveProgressSource source) return source.LiveProgress ?? new LiveProgress(L("Checks.GettingReady"));
+        if (m is ICancellableScan && ScanPercent(m, r) is { } percent) return new LiveProgress(L("Checks.PercentComplete", (int)Math.Round(percent, MidpointRounding.AwayFromZero)), percent / 100);
         if (Diagnostics.GetProgress(m.Name) is { } cp && !string.IsNullOrWhiteSpace(cp.Message))
             return new LiveProgress(cp.Message, cp.HasProgress ? Math.Clamp((double)cp.Step / cp.Total, 0, 1) : null);
-        return new LiveProgress(m is ICancellableScan ? "This can take several minutes." : "Running…");
+        return new LiveProgress(m is ICancellableScan ? L("Checks.SeveralMinutes") : "Running…");
     }
 
     /// <summary>Splits a trailing " (N large files found)…" counter out of a scan headline so it can sit pinned in the header while the path truncates on one line.</summary>
@@ -582,7 +585,7 @@
                     @if (activeFilter is not null)
                     {
                         <button type="button" class="chip chip-na chip-filter" data-testid="checks-filter-clear"
-                                title="Show all checks" @onclick="ClearStatusFilter">Show all</button>
+                                title="@L("Checks.ShowAll")" @onclick="ClearStatusFilter">@L("Checks.ShowAll")</button>
                     }
                 </div>
             </div>
@@ -590,8 +593,8 @@
                 @if (visibleModules.Count == 0 && activeFilter is { } emptyFilter)
                 {
                     <div class="ct-filter-empty meta" data-testid="checks-filter-empty">
-                        No @emptyFilter.ToString().ToLowerInvariant() checks right now.
-                        <button type="button" class="btn-small" @onclick="ClearStatusFilter">Show all</button>
+                        @L("Checks.NoFilteredChecks", emptyFilter.ToString().ToLowerInvariant())
+                        <button type="button" class="btn-small" @onclick="ClearStatusFilter">@L("Checks.ShowAll")</button>
                     </div>
                 }
                 @for (var index = 0; index < visibleModules.Count; index++)
@@ -603,7 +606,7 @@
                     var label = CheckRows.Label(kind, RunLabel(m));
                     var isSel = string.Equals(Screen.SelectedModule, m.Name, StringComparison.OrdinalIgnoreCase);
                     var prog = kind == RowKind.Running ? Diagnostics.GetProgress(m.Name) : null;
-                    var line = kind == RowKind.NotRun ? "Not run" : kind == RowKind.Running ? (string.IsNullOrWhiteSpace(r.Message) || r.Message == "Running..." ? "In progress" : r.Message) : r.Message;
+                    var line = kind == RowKind.NotRun ? CoreText.L("Status.NotRun") : kind == RowKind.Running ? (string.IsNullOrWhiteSpace(r.Message) || r.Message == "Running..." ? L("Checks.InProgress") : r.Message) : r.Message;
                     var rowDragging = g == CheckGroup.Checks && string.Equals(_dragCheckId, m.Name, StringComparison.OrdinalIgnoreCase);
                     var rowDrop = g == CheckGroup.Checks && string.Equals(_dropCheckId, m.Name, StringComparison.OrdinalIgnoreCase) && !rowDragging;
                     var side = SideText(m, r, kind);
@@ -617,12 +620,12 @@
                          @ondrop="() => { if (g == CheckGroup.Checks && activeFilter is null) OnCheckDrop(mod.Name, allRowIds); }"
                          @ondragend="OnCheckDragEnd"
                          data-testid="checks-row-@m.Name.ToLowerInvariant()" @onclick="() => SelectAndShowAsync(mod)" @onkeydown="e => RowKey(e, mod)" @onkeydown:preventDefault="false">
-                        <button class="ct-check" role="checkbox" aria-checked="@(Screen.IsSelected(m.Name) ? "true" : "false")" aria-label="Include @m.DisplayName"
+                        <button class="ct-check" role="checkbox" aria-checked="@(Screen.IsSelected(m.Name) ? "true" : "false")" aria-label="Include @CoreText.ModuleName(m.Name, m.DisplayName)"
                                 disabled="@running" title="@(running ? "Stop running checks to change selection" : null)"
                                 data-testid="checks-select-@m.Name.ToLowerInvariant()" @onclick="() => Screen.SetSelected(mod.Name, !Screen.IsSelected(mod.Name))" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@(Screen.IsSelected(m.Name) ? "✓" : "")</button>
                         <span class="dot dot-@CheckRows.DotKind(kind)"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@m.DisplayName</div>
+                            <div class="ct-row-name">@CoreText.ModuleName(m.Name, m.DisplayName)</div>
                             <div class="ct-row-summary meta" title="@line">@line</div>
                             @if (prog is { HasProgress: true })
                             {
@@ -630,7 +633,7 @@
                             }
                         </div>
                         <div class="ct-row-side">
-                            <span class="chip chip-@CheckRows.ChipKind(kind)" data-testid="checks-status-@m.Name.ToLowerInvariant()" title="@(kind is not (RowKind.NotRun or RowKind.Running) ? $"Finished {r.Timestamp.ToLocalTime():g}" : null)">@label</span>
+                            <span class="chip chip-@CheckRows.ChipKind(kind)" data-testid="checks-status-@m.Name.ToLowerInvariant()" title="@(kind is not (RowKind.NotRun or RowKind.Running) ? L("Checks.FinishedAt", r.Timestamp.ToLocalTime().ToString("g")) : null)">@label</span>
                             @if (side.Length > 0) { <span class="meta">@side</span> }
                         </div>
                     </div>
@@ -656,7 +659,7 @@
             return Diagnostics.GetProgress(m.Name) is { HasProgress: true } cp && cp.Total != 100 && !r.Message.Contains('%')
                 ? $"{cp.Step}/{cp.Total}" : "";
         if (kind is RowKind.NotRun)
-            return m is IStressSuiteModule ? (Screen.Mode == StressSuiteMode.Extended ? "~5 min" : "~1 min") : "";
+            return m is IStressSuiteModule ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
         return "";
     }
 
@@ -686,20 +689,20 @@
                     }
                     <div class="ct-card-top">
                         <span class="icon-badge"><Icon Name="@Icon.ForModule(m.Name)" /></span>
-                        <h2 data-testid="checks-detail-title">@m.DisplayName</h2>
+                        <h2 data-testid="checks-detail-title">@CoreText.ModuleName(m.Name, m.DisplayName)</h2>
                         @if (m is ICancellableScan scan && kind == RowKind.Running && !_bannerCancel)
                         {
-                            <button type="button" class="btn btn-stop ct-run-one" data-testid="checks-cancel-scan" data-action="cancel-check" data-check-id="@m.Name" @onclick="scan.Cancel">Cancel scan</button>
+                            <button type="button" class="btn btn-stop ct-run-one" data-testid="checks-cancel-scan" data-action="cancel-check" data-check-id="@m.Name" @onclick="scan.Cancel">@L("Checks.CancelScan")</button>
                         }
                         else if (!HasOwnStart(m))
                         {
-                            var runText = kind == RowKind.NotRun ? "Run this check" : "Refresh this check";
+                            var runText = kind == RowKind.NotRun ? L("Checks.RunThisCheck") : L("Checks.RefreshThisCheck");
                             <button type="button" class="icon-refresh-btn ct-run-one" data-testid="checks-run-one" data-check-id="@m.Name" data-action="run-check" data-blocked-by="@Screen.BlockingIntegrityScan(m)?.Name" disabled="@(!canRun)"
                                     aria-label="@runText" title="@(canRun ? runText : ChecksScreenState.UnavailableTooltip)" @onclick="() => { _ = Screen.RunSingleAsync(m); }">
                                 <span class="@(kind == RowKind.Running ? "dash-spin" : "")"><Icon Name="refresh" Size="14" /></span>
                             </button>
                         }
-                        <span class="chip chip-@CheckRows.ChipKind(kind)" data-testid="checks-detail-status" title="@(done ? $"Finished {r.Timestamp.ToLocalTime():g}" : null)">@CheckRows.Label(kind, RunLabel(m))</span>
+                        <span class="chip chip-@CheckRows.ChipKind(kind)" data-testid="checks-detail-status" title="@(done ? L("Checks.FinishedAt", r.Timestamp.ToLocalTime().ToString("g")) : null)">@CheckRows.Label(kind, RunLabel(m))</span>
                         @if (liveBadge is not null)
                         {
                             <span class="chip chip-ok ct-live-count-pill" data-testid="checks-detail-progress-count">@liveBadge</span>
@@ -707,23 +710,23 @@
                         <span class="ct-card-actions">
                             @* History opens this check's trend in place (its key numbers over time, then its runs); the History page has every run. *@
                             <button type="button" class="linklike ct-history-link" data-testid="checks-detail-history" data-check-id="@m.Name" aria-expanded="@(historyOpen ? "true" : "false")"
-                                    aria-controls="ct-trend-@m.Name" @onclick="() => ToggleHistory(m.Name)"><Icon Name="hist" Size="14" /> History</button>
+                                    aria-controls="ct-trend-@m.Name" @onclick="() => ToggleHistory(m.Name)"><Icon Name="hist" Size="14" /> @L("Nav.History")</button>
                         </span>
                     </div>
                     <div class="ct-detail-title meta" data-testid="checks-detail-sub">
-                        @if (kind == RowKind.Running) { <span>Started @r.Timestamp.ToLocalTime().ToString("t")</span> }
+                        @if (kind == RowKind.Running) { <span>@L("Checks.StartedAt", r.Timestamp.ToLocalTime().ToString("t"))</span> }
                         else if (done)
                         {
                             <CardList Text="@r.Message" Class="ct-result-facts" TestId="checks-detail-facts" />
                             @if (last is { } l)
                             {
-                                <div data-testid="checks-detail-last">Last result before it was cancelled: @CheckRows.Label(CheckRows.KindOf(l.Result), l.RunLabel) · @l.Result.Message</div>
+                                <div data-testid="checks-detail-last">@L("Checks.LastResultBeforeCancelled", CheckRows.Label(CheckRows.KindOf(l.Result), l.RunLabel), l.Result.Message)</div>
                             }
                             @if (Collapsible(kind))
                             {
                                 var open = DetailsOpen(m.Name, kind);
                                 <button type="button" class="linklike ct-details-toggle" data-testid="checks-details-toggle" data-check-id="@m.Name" aria-expanded="@(open ? "true" : "false")"
-                                        aria-controls="ct-detail-body-@m.Name" @onclick="() => ToggleDetails(m.Name, kind)"><span class="ct-caret" aria-hidden="true">@(open ? "▾" : "▸")</span> Details</button>
+                                        aria-controls="ct-detail-body-@m.Name" @onclick="() => ToggleDetails(m.Name, kind)"><span class="ct-caret" aria-hidden="true">@(open ? "▾" : "▸")</span> @L("Checks.Details")</button>
                             }
                         }
                     </div>

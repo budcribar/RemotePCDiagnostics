@@ -4,7 +4,7 @@
 <StressCard Id="live-temp" Title="@Title" Tone="@Tone" Headline="@Reading" Note="@LimitNote" />
 @if (FanRpm is { } rpm)
 {
-    <StressCard Id="live-fan" Title="Fan speed" Headline="@($"{rpm:0} RPM")" />
+    <StressCard Id="live-fan" Title="@L("StressShell.FanSpeed")" Headline="@($"{rpm:0} RPM")" />
 }
 
 @code {
@@ -18,9 +18,9 @@
     [Parameter] public double? FanRpm { get; set; }
 
     private string Reading => TemperatureC is { } t ? $"{t:0}°C"
-        : SensorsAvailable switch { null => "—", false => "Not available on this PC", true => "Not reported on this PC" };
+        : SensorsAvailable switch { null => "—", false => L("StressShell.NotAvailable"), true => L("StressShell.NotReported") };
 
     private string Tone => TemperatureC is not { } t ? "neutral" : LimitC is { } c && t >= c - 8 ? "warning" : "ok";
 
-    private string LimitNote => LimitC is { } c ? $"Stops by itself at {c:0}°C" : "Stops by itself if anything gets too hot";
+    private string LimitNote => LimitC is { } c ? L("StressShell.AutoStopAt", $"{c:0}") : L("StressShell.AutoStopHot");
 }

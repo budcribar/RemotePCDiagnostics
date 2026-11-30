@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core.Localization;
 using RemotePCDiagnostics.Core.Logging;
 using RemotePCDiagnostics.Core.Security;
 
@@ -36,9 +37,9 @@ public static class CheckRows
 
     public static string Text(RowKind k) => k switch
     {
-        RowKind.Passed => OkText, RowKind.Warning => CheckText, RowKind.Critical => ProblemText, RowKind.Running => "Running…",
-        RowKind.Cancelled => "Cancelled", RowKind.CouldNotRun => CouldNotRun.OutcomeText, RowKind.Skipped => "Skipped", RowKind.Blocked => "Blocked",
-        _ => "Not run",
+        RowKind.Passed => CoreText.L("Status.Pass"), RowKind.Warning => CoreText.L("Status.Warning"), RowKind.Critical => CoreText.L("Status.Fail"), RowKind.Running => CoreText.L("Status.Running"),
+        RowKind.Cancelled => CoreText.L("Status.Cancelled"), RowKind.CouldNotRun => CoreText.L("Status.CouldNotRun"), RowKind.Skipped => CoreText.L("Status.Skipped"), RowKind.Blocked => CoreText.L("Status.Blocked"),
+        _ => CoreText.L("Status.NotRun"),
     };
 
     /// <summary>"Pass (extended run)": the mode the result actually ran in (never the currently selected mode).
@@ -62,11 +63,18 @@ public static class CheckRows
     public static IReadOnlyList<(string Kind, string Text)> Pills(IEnumerable<RowKind> kinds)
     {
         var list = kinds.ToList();
+        var culture = SupportedLanguages.ActiveCulture;
         var order = new (RowKind K, string Word)[]
         {
-            (RowKind.Running, "running"), (RowKind.Passed, OkText), (RowKind.Warning, CheckText), (RowKind.Critical, ProblemText),
-            (RowKind.Cancelled, "cancelled"), (RowKind.CouldNotRun, "couldn't run"), (RowKind.Skipped, "skipped"), (RowKind.Blocked, "blocked"),
-            (RowKind.NotRun, "not run"),
+            (RowKind.Running, CoreText.L("Status.RunningWord").ToLower(culture)),
+            (RowKind.Passed, CoreText.L("Status.Pass")),
+            (RowKind.Warning, CoreText.L("Status.Warning")),
+            (RowKind.Critical, CoreText.L("Status.Fail")),
+            (RowKind.Cancelled, CoreText.L("Status.Cancelled").ToLower(culture)),
+            (RowKind.CouldNotRun, CoreText.L("Status.CouldNotRun").ToLower(culture)),
+            (RowKind.Skipped, CoreText.L("Status.Skipped").ToLower(culture)),
+            (RowKind.Blocked, CoreText.L("Status.Blocked").ToLower(culture)),
+            (RowKind.NotRun, CoreText.L("Status.NotRun").ToLower(culture)),
         };
         return order.Select(o => (o.K, N: list.Count(k => k == o.K))).Where(x => x.N > 0)
             .Select(x => (ChipKind(x.K), $"{x.N} {order.First(o => o.K == x.K).Word}")).ToList();
@@ -90,10 +98,10 @@ public static class CheckRows
         var list = kinds.ToList();
         var buckets = new (CheckStatusFilter Filter, string ChipKind, string Word)[]
         {
-            (CheckStatusFilter.Running, "run", "Running"),
-            (CheckStatusFilter.Passed, "ok", OkText),
-            (CheckStatusFilter.Warning, "warn", CheckText),
-            (CheckStatusFilter.Failed, "err", ProblemText),
+            (CheckStatusFilter.Running, "run", CoreText.L("Status.RunningWord")),
+            (CheckStatusFilter.Passed, "ok", CoreText.L("Status.Pass")),
+            (CheckStatusFilter.Warning, "warn", CoreText.L("Status.Warning")),
+            (CheckStatusFilter.Failed, "err", CoreText.L("Status.Fail")),
         };
         var result = new List<CheckFilterPill>(buckets.Length);
         foreach (var (filter, chipKind, word) in buckets)
@@ -726,8 +734,8 @@ public static class ChecksBanner
     /// <param name="noResultTitle">Title when nothing has run yet.</param>
     public static (string Kind, string Title) Build(DashboardSummary summary, GroupRunProgress? progress, bool anyResult, string noResultTitle = "Not checked yet")
     {
-        if (progress is { } p) return ("run", $"Running {p.Index} of {p.Total}: {p.Current}");
-        if (summary.Problems.Count > 0) return (summary.HasError ? "err" : "warn", $"{summary.TitleLead}: {string.Join(", ", summary.Problems.Select(x => x.DisplayName))}");
-        return anyResult ? ("ok", "Your PC looks healthy") : ("ok", noResultTitle);
+        if (progress is { } p) return ("run", CoreText.L("Banner.RunningOfTotal", p.Index, p.Total, p.Current));
+        if (summary.Problems.Count > 0) return (summary.HasError ? "err" : "warn", $"{summary.TitleLead}: {string.Join(", ", summary.Problems.Select(x => CoreText.ModuleName(x.Name, x.DisplayName)))}");
+        return anyResult ? ("ok", CoreText.L("Banner.PcHealthy")) : ("ok", noResultTitle == "Not checked yet" ? CoreText.L("Banner.NotCheckedYet") : noResultTitle);
     }
 }

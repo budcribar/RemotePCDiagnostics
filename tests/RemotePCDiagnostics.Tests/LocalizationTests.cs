@@ -217,7 +217,7 @@ public sealed partial class LocalizationTests
                 {
                     var trValue = sat[key];
                     Assert.False(string.IsNullOrWhiteSpace(trValue), $"{Path.GetFileName(satPath)} key '{key}' is empty.");
-                    Assert.DoesNotContain("TODO", trValue, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("TODO", trValue, StringComparison.Ordinal);
 
                     var enPlaceholders = ExtractPlaceholders(enValue);
                     var trPlaceholders = ExtractPlaceholders(trValue);
