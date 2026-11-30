@@ -18,10 +18,10 @@
     };
     var verdictLabel = snap.Verdict switch
     {
-        HardwareQaVerdict.CertifiedPass => "Certified pass",
-        HardwareQaVerdict.PassedWithNotes => "Passed with notes",
-        HardwareQaVerdict.AttentionRequired => "Attention required",
-        _ => "Bench intake snapshot",
+        HardwareQaVerdict.CertifiedPass => L("Qa.VerdictCertifiedPass"),
+        HardwareQaVerdict.PassedWithNotes => L("Qa.VerdictPassedWithNotes"),
+        HardwareQaVerdict.AttentionRequired => L("Qa.VerdictAttentionRequired"),
+        _ => L("Qa.VerdictIntakeSnapshot"),
     };
     var benchRunning = ActiveBenchQa.IsRunning;
     // Checks, stress tests or the service workflow running: Start waits for them (one long run at a time), and says why.
@@ -36,23 +36,23 @@
 <div class="toolbar">
     <span class="icon-badge page-icon"><Icon Name="cert" Size="20" /></span>
     <h1 data-rpcd-page="certificates" data-rpcd-contract="@BrowserContract.Certificates" data-testid="branding-title">@L("Certificates.Title")</h1>
-    <button type="button" class="btn-small btn-outline" style="margin-left:auto" data-testid="branding-relay-video" @onclick="() => _promoVideo = PromoVideos.RelayRepairShop">Watch Relay overview</button>
+    <button type="button" class="btn-small btn-outline" style="margin-left:auto" data-testid="branding-relay-video" @onclick="() => _promoVideo = PromoVideos.RelayRepairShop">@L("Qa.WatchRelayOverview")</button>
 </div>
 <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
-<p class="meta">Run a hardware QA check and save or publish a 1-page QR certificate for this PC.</p>
+<p class="meta">@L("Qa.Subtitle")</p>
 
 <section class="card wf-section bench-qa-banner" data-testid="bench-qa-banner" style="margin-bottom: var(--space-8)">
     <div>
-        <strong>Hardware QA Check</strong>
-        <span class="meta"> · SMBIOS, SMART, battery, WHEA, DISM/SFC, optional stress &amp; I/O checks</span>
+        <strong>@L("Qa.BannerHeading")</strong>
+        <span class="meta"> · @L("Qa.BannerSummary")</span>
     </div>
     <div class="bench-qa-options">
         <div class="bench-qa-select-all">
             <label class="bench-kind">
                 <input type="checkbox" data-testid="bench-qa-select-all" checked="@AllQaOptionsSelected" @onchange="ToggleAllQaOptions" disabled="@benchRunning" />
-                <span>Select all / none</span>
+                <span>@L("Qa.SelectAllNone")</span>
             </label>
-            <span class="meta">@_selectedItems.Count of @HardwareQaCertificate.AllSelectableItemIds.Count selected</span>
+            <span class="meta">@L("Qa.SelectedCount", _selectedItems.Count, HardwareQaCertificate.AllSelectableItemIds.Count)</span>
         </div>
         <div class="bench-qa-tree" data-testid="bench-qa-tree">
             @foreach (var group in HardwareQaCertificate.Groups)
@@ -67,7 +67,7 @@
                         <button type="button"
                                 class="bench-qa-toggle"
                                 aria-expanded="@(isExpanded ? "true" : "false")"
-                                aria-label="@(isExpanded ? $"Collapse {g.Label}" : $"Expand {g.Label}")"
+                                aria-label="@(isExpanded ? L("Qa.CollapseGroup", g.Label) : L("Qa.ExpandGroup", g.Label))"
                                 data-testid="bench-qa-toggle-@g.Id"
                                 @onclick="() => ToggleGroupExpanded(g.Id)">
                             @(isExpanded ? "▾" : "▸")
@@ -111,7 +111,7 @@
                 disabled="@(benchRunning || benchBusyElsewhere || _selectedItems.Count == 0)"
                 @onclick="StartBenchQa">
             <Icon Name="@(benchRunning ? "refresh" : "play")" Size="14" />
-            @(benchRunning ? RunningLabel : "Start QA check")
+            @(benchRunning ? RunningLabel : L("Qa.StartQaCheck"))
         </button>
         @if (benchRunning || ActiveBenchQa.IsRecheckRunning)
         {
@@ -128,8 +128,11 @@
     }
     @if (ActiveBenchQa.SkippedItemIds.Count > 0)
     {
+        var skippedList = string.Join(", ", ActiveBenchQa.SkippedItemIds.Select(ItemLabel));
         <p class="meta" style="margin:var(--space-2) 0 0" data-testid="bench-qa-skipped">
-            @ActiveBenchQa.SkippedItemIds.Count of @ActiveBenchQa.SelectedItemIds.Count selected can't run on this PC and @(benchRunning ? "will be" : "were") skipped: @string.Join(", ", ActiveBenchQa.SkippedItemIds.Select(ItemLabel)).
+            @(benchRunning
+                ? L("Qa.SkippedRunning", ActiveBenchQa.SkippedItemIds.Count, ActiveBenchQa.SelectedItemIds.Count, skippedList)
+                : L("Qa.SkippedDone", ActiveBenchQa.SkippedItemIds.Count, ActiveBenchQa.SelectedItemIds.Count, skippedList))
         </p>
     }
     @if (benchRunning && !string.IsNullOrWhiteSpace(ActiveBenchQa.Status))
@@ -156,7 +159,7 @@ else if (waitingFor is { Length: > 0 })
                 {
                     <a class="btn btn-primary" data-testid="qa-guided-open" href="@openPage">@L("Certificates.OpenCheck")</a>
                 }
-                <button type="button" class="btn btn-outline" data-testid="qa-guided-skip" @onclick="ActiveBenchQa.SkipWaiting">Skip this step</button>
+                <button type="button" class="btn btn-outline" data-testid="qa-guided-skip" @onclick="ActiveBenchQa.SkipWaiting">@L("Qa.SkipThisStep")</button>
                 <button type="button" class="btn btn-stop" data-testid="qa-guided-cancel" @onclick="StopBenchQa">@L("Common.Cancel")</button>
             </span>
         </div>
@@ -181,10 +184,10 @@ else if (waitingFor is { Length: > 0 })
 {
     <section class="card wf-section qa-attention" data-testid="qa-attention" data-count="@problems.Count">
         <div class="qa-attention-top">
-            <strong>@(problems.Count == 1 ? "1 item needs attention" : $"{problems.Count} items need attention")</strong>
+            <strong>@(problems.Count == 1 ? L("Qa.AttentionSingular") : L("Qa.AttentionPlural", problems.Count))</strong>
             <button type="button" class="btn btn-outline" data-testid="qa-rerun-failed" disabled="@(!canRecheck || rerunnable.Count == 0)"
                     @onclick="() => RerunItems(rerunnable.Select(i => i.Id))">
-                <Icon Name="refresh" Size="14" /> Re-run @(rerunnable.Count == 1 ? "it" : $"failed ({rerunnable.Count})")
+                <Icon Name="refresh" Size="14" /> @(rerunnable.Count == 1 ? L("Qa.RerunOne") : L("Qa.RerunFailed", rerunnable.Count))
             </button>
         </div>
         <ul class="qa-attention-list">
@@ -194,18 +197,18 @@ else if (waitingFor is { Length: > 0 })
                 var fail = item.Status == DiagnosticStatus.Error;
                 <li data-testid="qa-attention-@item.Id" data-status="@(fail ? "fail" : "note")">
                     <div class="qa-attention-head">
-                        <span class="chip chip-@(fail ? "err" : "warn")">@(fail ? "FAIL" : "NOTE")</span>
+                        <span class="chip chip-@(fail ? "err" : "warn")">@(fail ? L("Qa.ChipFail") : L("Qa.ChipNote"))</span>
                         <strong>@item.Label</strong>
                         <span class="meta">@item.Summary</span>
                         <span class="qa-attention-actions">
                             @if (PageFor(item.Id) is { } path)
                             {
-                                <a class="btn-small" data-testid="qa-open-@item.Id" href="@path">Open</a>
+                                <a class="btn-small" data-testid="qa-open-@item.Id" href="@path">@L("Common.Open")</a>
                             }
                             @if (BenchQaRunner.CanRerun(item.Id))
                             {
                                 <button type="button" class="btn-small" data-testid="qa-rerun-@item.Id" disabled="@(!canRecheck)"
-                                        @onclick="() => RerunItems([item.Id])">Re-run</button>
+                                        @onclick="() => RerunItems([item.Id])">@L("Qa.Rerun")</button>
                             }
                         </span>
                     </div>
@@ -218,7 +221,7 @@ else if (waitingFor is { Length: > 0 })
                                 var fix = RemotePCDiagnostics.Core.Security.SecurityAuditFixes.For(finding) is { } a && RemotePCDiagnostics.Core.Areas.FixAccess.CanOffer(a, App.AgentFixes) && App.Remediation is not null ? a : null;
                                 <li data-testid="qa-security-finding-@finding.Id">
                                     <span>@finding.Name</span>
-                                    <span class="meta"> · now @Blank(finding.CurrentValue), recommended @Blank(finding.RecommendedValue)</span>
+                                    <span class="meta"> · @L("Qa.SecurityNowRecommended", Blank(finding.CurrentValue), Blank(finding.RecommendedValue))</span>
                                     @if (fix is not null)
                                     {
                                         <button type="button" class="btn-small" data-testid="qa-security-fix-@finding.Id" data-action="remediate" data-action-kind="@fix.Kind" data-action-target="@fix.Target"
@@ -226,7 +229,7 @@ else if (waitingFor is { Length: > 0 })
                                     }
                                     else
                                     {
-                                        <span class="meta" data-testid="qa-security-nofix-@finding.Id"> · no automatic fix: change it in Windows, then Re-run</span>
+                                        <span class="meta" data-testid="qa-security-nofix-@finding.Id"> · @L("Qa.SecurityNoAutoFix")</span>
                                     }
                                 </li>
                             }
@@ -246,13 +249,13 @@ else if (waitingFor is { Length: > 0 })
             @if (automatedRunning)
             {
                 @* The preview holds still while the checks run (it showed the store's results changing one by one); it updates when they finish. *@
-                <span class="chip chip-na" data-testid="qa-live-verdict">QA running</span>
-                <span class="meta" data-testid="qa-live-note"> · this is the last certificate; it updates when the automated checks finish</span>
+                <span class="chip chip-na" data-testid="qa-live-verdict">@L("Qa.VerdictRunning")</span>
+                <span class="meta" data-testid="qa-live-note"> · @L("Qa.RunningNote")</span>
             }
             else if (waitingFor is not null)
             {
-                <span class="chip chip-na" data-testid="qa-live-verdict">Waiting on the @WaitingName(waitingFor) check</span>
-                <span class="meta" data-testid="qa-live-note"> · automated checks done; finish the @WaitingName(waitingFor) check to complete the certificate</span>
+                <span class="chip chip-na" data-testid="qa-live-verdict">@L("Qa.WaitingVerdict", WaitingName(waitingFor))</span>
+                <span class="meta" data-testid="qa-live-note"> · @L("Qa.WaitingNote", WaitingName(waitingFor))</span>
             }
             else
             {
@@ -261,11 +264,11 @@ else if (waitingFor is { Length: > 0 })
                 @if (selectedSet.Count > 0)
                 {
                     var checkedSelected = snap.Items.Count(i => selectedSet.Contains(i.Id) && HardwareQaSnapshot.IsTested(i));
-                    <span class="meta"> · @checkedSelected of @selectedSet.Count selected checks tested</span>
+                    <span class="meta"> · @L("Qa.SelectedTestedCount", checkedSelected, selectedSet.Count)</span>
                 }
                 else
                 {
-                    <span class="meta"> · @snap.TestedCount of @snap.Items.Count subsystems checked</span>
+                    <span class="meta"> · @L("Qa.SubsystemsCheckedCount", snap.TestedCount, snap.Items.Count)</span>
                 }
             }
         </div>
@@ -278,7 +281,7 @@ else if (waitingFor is { Length: > 0 })
                         disabled="@(_publishingCert || benchRunning)"
                         @onclick="PublishToAdminAsync">
                     <Icon Name="cert" Size="14" />
-                    @(_publishingCert ? "Publishing…" : "Publish to Admin")
+                    @(_publishingCert ? L("Qa.Publishing") : L("Qa.PublishToAdmin"))
                 </button>
             }
             @if (App.Workflow is not null)
@@ -288,7 +291,7 @@ else if (waitingFor is { Length: > 0 })
                         data-testid="qa-save-html"
                         disabled="@benchRunning"
                         @onclick="SaveCertificate">
-                    <Icon Name="cert" Size="14" /> @(_isRemoteDisplay ? "Download HTML" : "Save HTML")
+                    <Icon Name="cert" Size="14" /> @(_isRemoteDisplay ? L("Qa.DownloadHtml") : L("Qa.SaveHtml"))
                 </button>
             }
         </div>
@@ -301,7 +304,7 @@ else if (waitingFor is { Length: > 0 })
     {
         <div class="svc-result-ok relay-published-banner" style="margin-bottom: var(--space-5)">
             <div>
-                <strong>Published on Admin:</strong>
+                <strong>@L("Qa.PublishedOnAdmin")</strong>
                 <a href="@_publishedCertUrl" target="_blank" rel="noopener noreferrer" data-testid="published-cert-url">@_publishedCertUrl</a>
                 @if (!string.IsNullOrWhiteSpace(_publishedCertShortHash))
                 {
@@ -312,7 +315,7 @@ else if (waitingFor is { Length: > 0 })
     }
     @if ((_savedCertPath ?? ActiveBenchQa.LastSavedCertificatePath) is { } shownCertPath)
     {
-        <p class="meta" data-testid="qa-saved-path">Saved: @shownCertPath (@(_isRemoteDisplay ? "upload on your Admin portal to brand & host, or press Ctrl+P in a browser to print" : "press Ctrl+P in a browser to print")).</p>
+        <p class="meta" data-testid="qa-saved-path">@(_isRemoteDisplay ? L("Qa.SavedPathRemote", shownCertPath) : L("Qa.SavedPathLocal", shownCertPath))</p>
     }
     else if (_saveError is not null)
     {
@@ -321,13 +324,13 @@ else if (waitingFor is { Length: > 0 })
     <details class="qa-preview" data-testid="qa-preview" open="@_previewOpen">
         <summary class="bench-customize-summary qa-preview-summary" data-testid="qa-preview-toggle" aria-expanded="@(_previewOpen ? "true" : "false")"
                  @onclick="() => _previewOpen = !_previewOpen" @onclick:preventDefault="true">
-            <span class="bench-customize-title">Certificate preview</span>
+            <span class="bench-customize-title">@L("Qa.CertificatePreview")</span>
             <span class="chevron-icon @(_previewOpen ? "is-open" : "")" aria-hidden="true">▾</span>
         </summary>
         @if (_previewOpen)
         {
             @* data-keep-scroll: frame-scroll.js keeps the reader's place when a running QA check refreshes the preview. *@
-            <iframe class="wf-report" data-testid="qa-preview-frame" data-keep-scroll sandbox="allow-same-origin" title="Hardware QA certificate preview" srcdoc="@certHtml"></iframe>
+            <iframe class="wf-report" data-testid="qa-preview-frame" data-keep-scroll sandbox="allow-same-origin" title="@L("Qa.CertificatePreviewTitle")" srcdoc="@certHtml"></iframe>
         }
     </details>
 </section>
@@ -392,28 +395,28 @@ else if (waitingFor is { Length: > 0 })
         get
         {
             var (done, total) = ProgressCounts;
-            return ActiveBenchQa.RunItemIds.Count > 0 ? $"Running QA ({done} of {total} checked)…" : $"Re-running ({done}/{total})…";
+            return ActiveBenchQa.RunItemIds.Count > 0 ? L("Qa.RunningProgress", done, total) : L("Qa.RerunningProgress", done, total);
         }
     }
 
     /// <summary>The short name of a guided step for "Waiting on the … check".</summary>
     private static string WaitingName(string itemId) => itemId switch
     {
-        "pointer" => "mouse & touchpad",
-        "charger" => "charger",
-        "usb-port" => "USB port",
-        "video-output" => "video output",
-        "ethernet" => "Ethernet port",
+        "pointer" => L("Qa.WaitingPointer"),
+        "charger" => L("Qa.WaitingCharger"),
+        "usb-port" => L("Qa.WaitingUsbPort"),
+        "video-output" => L("Qa.WaitingVideoOutput"),
+        "ethernet" => L("Qa.WaitingEthernet"),
         _ => itemId,
     };
 
     private static string GuidedHelp(string itemId) => itemId switch
     {
-        "pointer" => "Pick the touchpad, mouse or touchscreen and press Start. Only input from this PC's own hardware counts.",
-        "charger" => "Unplug the charger when asked, then plug it back in. Windows must see each change and the battery must start charging.",
-        "usb-port" => "Open the check, press Start watching, then plug a USB stick or other device into each port in turn and press Finish. This step ends when the check has a result.",
-        "video-output" => "Open the check, press Start watching, then plug a monitor into each video port in turn and press Finish. This step ends when the check has a result.",
-        "ethernet" => "Open the check, pick the port, plug in a network cable or a loopback plug and press Start. This step ends when the check has a result.",
+        "pointer" => L("Qa.GuidedHelpPointer"),
+        "charger" => L("Qa.GuidedHelpCharger"),
+        "usb-port" => L("Qa.GuidedHelpUsbPort"),
+        "video-output" => L("Qa.GuidedHelpVideoOutput"),
+        "ethernet" => L("Qa.GuidedHelpEthernet"),
         _ => "",
     };
 
@@ -641,20 +644,20 @@ else if (waitingFor is { Length: > 0 })
             }
             else if (res.Status == 401)
             {
-                _publishError = "Sign in to your Admin portal in this browser to publish QA certificates.";
+                _publishError = L("Qa.PublishErrorUnauthorized");
             }
             else if (res.Status == 402)
             {
-                _publishError = "Shop subscription or trial is inactive. Activate billing on your Admin portal to publish hosted QR links.";
+                _publishError = L("Qa.PublishErrorSubscriptionInactive");
             }
             else
             {
-                _publishError = $"Could not publish QA certificate: {res.Error ?? $"HTTP {res.Status}"}";
+                _publishError = L("Qa.PublishErrorFailed", res.Error ?? $"HTTP {res.Status}");
             }
         }
         catch (Exception ex)
         {
-            _publishError = $"Could not publish QA certificate: {ex.Message}";
+            _publishError = L("Qa.PublishErrorFailed", ex.Message);
         }
         finally
         {
@@ -674,7 +677,7 @@ else if (waitingFor is { Length: > 0 })
             _savedCertPath = path;
             EnsureCertificateSnapshot(force: true);
         }
-        else _saveError = "Could not write the HTML certificate to disk on this PC.";
+        else _saveError = L("Qa.SaveErrorFailed");
 
         try
         {

@@ -49,7 +49,7 @@
 </div>
 
 @* 4-stage clickable stepper *@
-<nav class="bench-stepper" data-testid="bench-stepper" aria-label="Benchmark workflow steps">
+<nav class="bench-stepper" data-testid="bench-stepper" aria-label="@L("Bench.StepperAria")">
     @{
         var canClickBaseline = !running && (stepIndex > 0 || (stage == "setup" && savedBaselines.Count > 0 && (_newBaselineSelected || _setupCategory is not null)));
         var canClickModify = !running && stepIndex > 1 && before is not null;
@@ -58,14 +58,14 @@
     {
         <button type="button" class="bench-step @(stepIndex > 0 ? "is-done" : "is-active") is-clickable" data-testid="bench-step-baseline" @onclick="GoToBaselineSetup">
             <span class="bench-step-dot">@(stepIndex > 0 ? "✓" : "1")</span>
-            <span class="bench-step-text"><strong>Baseline</strong><span class="meta">@(stage == "running-baseline" ? "Running…" : stage == "review-baseline" ? "Save or delete" : "Select or capture")</span></span>
+            <span class="bench-step-text"><strong>@L("Bench.StepBaseline")</strong><span class="meta">@(stage == "running-baseline" ? L("Bench.StepBaselineRunning") : stage == "review-baseline" ? L("Bench.StepBaselineReview") : L("Bench.StepBaselineSelect"))</span></span>
         </button>
     }
     else
     {
         <div class="bench-step @(stepIndex == 0 ? "is-active" : stepIndex > 0 ? "is-done" : "is-todo")" data-testid="bench-step-baseline">
             <span class="bench-step-dot">@(stepIndex > 0 ? "✓" : "1")</span>
-            <span class="bench-step-text"><strong>Baseline</strong><span class="meta">@(stage == "running-baseline" ? "Running…" : stage == "review-baseline" ? "Save or delete" : "Select or capture")</span></span>
+            <span class="bench-step-text"><strong>@L("Bench.StepBaseline")</strong><span class="meta">@(stage == "running-baseline" ? L("Bench.StepBaselineRunning") : stage == "review-baseline" ? L("Bench.StepBaselineReview") : L("Bench.StepBaselineSelect"))</span></span>
         </div>
     }
 
@@ -73,25 +73,25 @@
     {
         <button type="button" class="bench-step is-done is-clickable" data-testid="bench-step-modify" @onclick="GoToModify">
             <span class="bench-step-dot">✓</span>
-            <span class="bench-step-text"><strong>Modifications</strong><span class="meta">Pick changes to test</span></span>
+            <span class="bench-step-text"><strong>@L("Bench.StepModifications")</strong><span class="meta">@L("Bench.StepModificationsMeta")</span></span>
         </button>
     }
     else
     {
         <div class="bench-step @(stepIndex == 1 ? "is-active" : stepIndex > 1 ? "is-done" : "is-todo")" data-testid="bench-step-modify">
             <span class="bench-step-dot">@(stepIndex > 1 ? "✓" : "2")</span>
-            <span class="bench-step-text"><strong>Modifications</strong><span class="meta">Pick changes to test</span></span>
+            <span class="bench-step-text"><strong>@L("Bench.StepModifications")</strong><span class="meta">@L("Bench.StepModificationsMeta")</span></span>
         </div>
     }
 
     <div class="bench-step @(stepIndex == 2 ? "is-active" : stepIndex > 2 ? "is-done" : "is-todo")" data-testid="bench-step-compare">
         <span class="bench-step-dot">@(stepIndex > 2 ? "✓" : "3")</span>
-        <span class="bench-step-text"><strong>Compare</strong><span class="meta">@(stage == "running-comparison" ? "Applying & measuring…" : "Run After pass")</span></span>
+        <span class="bench-step-text"><strong>@L("Bench.StepCompare")</strong><span class="meta">@(stage == "running-comparison" ? L("Bench.StepCompareRunning") : L("Bench.StepCompareIdle"))</span></span>
     </div>
 
     <div class="bench-step @(stepIndex == 3 ? "is-active" : "is-todo")" data-testid="bench-step-results">
         <span class="bench-step-dot">4</span>
-        <span class="bench-step-text"><strong>Results</strong><span class="meta">@(Uploader.CanUpload || _isRemoteDisplay ? "Save, undo, or upload" : "Save or undo")</span></span>
+        <span class="bench-step-text"><strong>@L("Bench.StepResults")</strong><span class="meta">@(Uploader.CanUpload || _isRemoteDisplay ? L("Bench.StepResultsUpload") : L("Bench.StepResultsLocal"))</span></span>
     </div>
 </nav>
 
@@ -109,10 +109,10 @@
         @* 1a. Saved baselines exist: show ONLY the Baseline picker dropdown *@
         <section class="card bench-wizard-card" data-testid="bench-baseline-picker">
             <div class="bench-inline-field">
-                <label for="bench-baseline-select"><strong>Baseline</strong></label>
+                <label for="bench-baseline-select"><strong>@L("Bench.StepBaseline")</strong></label>
                 <select id="bench-baseline-select" data-testid="bench-baseline-select" class="bench-select" @onchange="OnBaselineSelected">
-                    <option value="" selected>Choose a baseline…</option>
-                    <option value="__new__">+ New baseline</option>
+                    <option value="" selected>@L("Bench.ChooseBaseline")</option>
+                    <option value="__new__">@L("Bench.NewBaseline")</option>
                     @foreach (var sb in savedBaselines)
                     {
                         <option value="@sb.Id">@sb.Name (@sb.SavedUtc.ToLocalTime().ToString("g"))</option>
@@ -126,24 +126,24 @@
         @* 1b. New baseline: first choose category (no tests shown yet) *@
         <section class="card bench-wizard-card" data-testid="bench-goals">
             <div class="card-head">
-                <strong>Choose a baseline category</strong>
-                <span class="meta">Pick what you want to benchmark.</span>
+                <strong>@L("Bench.ChooseCategory")</strong>
+                <span class="meta">@L("Bench.ChooseCategoryHint")</span>
             </div>
             <div class="bench-category-grid">
                 @if (hasDevEnv)
                 {
                     <button type="button" class="bench-category-card" data-testid="bench-goal-build" @onclick="() => SelectCategory(BenchmarkGoals.Build)">
-                        <strong>Build speed</strong>
-                        <span class="meta">C# clean build &amp; disk latency</span>
+                        <strong>@L("Bench.CategoryBuild")</strong>
+                        <span class="meta">@L("Bench.CategoryBuildDesc")</span>
                     </button>
                 }
                 <button type="button" class="bench-category-card" data-testid="bench-goal-browsing" @onclick="() => SelectCategory(BenchmarkGoals.Browsing)">
-                    <strong>Web browsing</strong>
-                    <span class="meta">DNS lookup &amp; web browsing speed</span>
+                    <strong>@L("Bench.CategoryBrowsing")</strong>
+                    <span class="meta">@L("Bench.CategoryBrowsingDesc")</span>
                 </button>
                 <button type="button" class="bench-category-card" data-testid="bench-goal-tuneup" @onclick="() => SelectCategory(BenchmarkGoals.TuneUp)">
-                    <strong>Full tune-up</strong>
-                    <span class="meta">Start-up, memory, CPU, disk &amp; web</span>
+                    <strong>@L("Bench.CategoryTuneUp")</strong>
+                    <span class="meta">@L("Bench.CategoryTuneUpDesc")</span>
                 </button>
             </div>
         </section>
@@ -153,25 +153,25 @@
         @* 1c. Category chosen: choose tests to include & run baseline *@
         var catTitle = _setupCategory switch
         {
-            BenchmarkGoals.Build => "Build speed",
-            BenchmarkGoals.Browsing => "Web browsing",
-            _ => "Full tune-up",
+            BenchmarkGoals.Build => L("Bench.CategoryBuild"),
+            BenchmarkGoals.Browsing => L("Bench.CategoryBrowsing"),
+            _ => L("Bench.CategoryTuneUp"),
         };
         var includesBoot = s.IsEnabled(BenchmarkKind.BootTime);
         var enabledCount = s.Enabled.Count(Bench.IsKindAvailable);
         <section class="card bench-wizard-card" data-testid="bench-settings">
             <div class="bench-card-header-row">
                 <div>
-                    <strong>@catTitle — choose tests to include</strong>
-                    <div class="meta">@enabledCount of @available.Count selected · @s.Runs @(s.Runs == 1 ? "run" : "runs") each · about @Minutes(s.EstimatedSeconds())</div>
+                    <strong>@L("Bench.ChooseTestsTitle", catTitle)</strong>
+                    <div class="meta">@L(s.Runs == 1 ? "Bench.SelectionSummaryOne" : "Bench.SelectionSummaryMany", enabledCount, available.Count, s.Runs, Minutes(s.EstimatedSeconds()))</div>
                 </div>
                 <div class="bench-header-controls">
-                    <label class="meta">Runs
+                    <label class="meta">@L("Bench.RunsLabel")
                         <select data-testid="bench-runs" @onchange="SetRuns">
                             @foreach (var n in BenchmarkSettings.RunChoices) { <option value="@n" selected="@(n == s.Runs)">@n</option> }
                         </select>
                     </label>
-                    <button type="button" class="linklike" data-testid="bench-change-category" @onclick="() => _setupCategory = null">← Change category</button>
+                    <button type="button" class="linklike" data-testid="bench-change-category" @onclick="() => _setupCategory = null">@L("Bench.ChangeCategory")</button>
                 </div>
             </div>
 
@@ -187,7 +187,7 @@
                             @info.Title
                             @if (k == BenchmarkKind.BootTime)
                             {
-                                <span class="meta"> · restarts PC to measure fresh boot</span>
+                                <span class="meta"> @L("Bench.BootTimeNote")</span>
                             }
                         </span>
                     </label>
@@ -197,14 +197,14 @@
             @if (s.HasDeveloperKindEnabled)
             {
                 <div class="bench-inline-field" style="margin-top:var(--space-6)">
-                    <label for="bench-custom-solution" class="meta"><strong>Solution / project (optional):</strong></label>
+                    <label for="bench-custom-solution" class="meta"><strong>@L("Bench.CustomSolutionOptional")</strong></label>
                     <input id="bench-custom-solution"
                            type="text"
                            class="bench-input"
                            data-testid="bench-custom-solution"
                            value="@(s.CustomSolutionPath ?? string.Empty)"
                            @onchange="OnBaselineSolutionChanged"
-                           placeholder="Leave blank for built-in C# benchmark, or paste path to .sln / .slnx / .csproj" />
+                           placeholder="@L("Bench.CustomSolutionPlaceholder")" />
                 </div>
                 <p class="notice" data-testid="bench-dev-warning" style="margin-top:var(--space-5)">@DeveloperScoring.BusyPcWarning</p>
             }
@@ -212,13 +212,13 @@
             <div class="bench-wizard-footer">
                 @if (includesBoot)
                 {
-                    <span class="meta">Includes a Windows restart for Start-up time.</span>
+                    <span class="meta">@L("Bench.IncludesRestartNote")</span>
                 }
                 else
                 {
                     <span></span>
                 }
-                @StartButton(BenchmarkPhase.Before, includesBoot, true, includesBoot ? "Restart & Run Baseline →" : "Run Baseline Benchmark →")
+                @StartButton(BenchmarkPhase.Before, includesBoot, true, includesBoot ? L("Bench.RestartAndRunBaseline") : L("Bench.RunBaseline"))
             </div>
         </section>
     }
@@ -227,19 +227,19 @@
 @* ===================== STAGE 2 / 4: RUNNING (DISTRACTION-FREE, FIXED HEIGHT) ===================== *@
 else if (stage is "running-baseline" or "running-comparison")
 {
-    var runTitle = stage == "running-baseline" ? "Capturing baseline benchmark…" : "Applying changes & running comparison…";
+    var runTitle = stage == "running-baseline" ? L("Bench.RunningBaselineTitle") : L("Bench.RunningComparisonTitle");
     var liveLine = Bench.ExperimentRunning && !string.IsNullOrWhiteSpace(Bench.ExperimentStep)
         ? (Bench.Progress ?? Bench.ExperimentStep)
-        : (Bench.Progress ?? "Starting…");
+        : (Bench.Progress ?? L("Common.Starting"));
     <section class="card bench-running-card" data-testid="bench-live-progress">
         <div class="bench-running-pill">
             <span class="dot dot-running"></span>
-            <span>Running — keep the PC idle for repeatable results</span>
+            <span>@L("Bench.RunningKeepIdle")</span>
         </div>
         <h2 class="bench-running-title">@runTitle</h2>
         @if (Bench.Settling is { } && Bench.SettleFraction is { } sf && Bench.SettleRemaining is { } rem && Bench.SettleTotal is { } total)
         {
-            <p class="meta bench-running-line" data-testid="bench-settle-status">Letting Windows finish starting up… @BenchmarkService.FormatCountdown(rem) left</p>
+            <p class="meta bench-running-line" data-testid="bench-settle-status">@L("Bench.SettlingCountdown", BenchmarkService.FormatCountdown(rem))</p>
             <div class="progress run-progress bench-running-bar" data-testid="bench-settle-progress" role="progressbar" aria-valuemin="0" aria-valuemax="@((int)Math.Ceiling(total.TotalSeconds))" aria-valuenow="@((int)Math.Round(total.TotalSeconds - rem.TotalSeconds))">
                 <div class="progress-bar" style="width:@($"{sf * 100:0.#}%")"></div>
             </div>
@@ -259,7 +259,7 @@ else if (stage is "running-baseline" or "running-comparison")
         </div>
 
         <div class="bench-running-actions">
-            <button type="button" class="btn btn-stop" data-testid="bench-stop" @onclick="Bench.Stop">Stop</button>
+            <button type="button" class="btn btn-stop" data-testid="bench-stop" @onclick="Bench.Stop">@L("Common.Stop")</button>
         </div>
     </section>
 }
@@ -270,14 +270,14 @@ else if (stage == "review-baseline" && before is not null)
     EnsureBaselineNameDefault(before);
     <section class="card bench-wizard-card" data-testid="bench-review-baseline">
         <div class="bench-inline-field">
-            <label for="bench-baseline-name"><strong>Baseline:</strong></label>
+            <label for="bench-baseline-name"><strong>@L("Bench.BaselineLabel")</strong></label>
             <input id="bench-baseline-name"
                    type="text"
                    class="bench-input"
                    data-testid="bench-baseline-name"
                    value="@_baselineNameInput"
                    @oninput="e => _baselineNameInput = e.Value?.ToString() ?? string.Empty"
-                   placeholder="Name this baseline…" />
+                   placeholder="@L("Bench.NameBaselinePlaceholder")" />
         </div>
 
         @{
@@ -291,14 +291,14 @@ else if (stage == "review-baseline" && before is not null)
         <div class="bench-wizard-footer">
             <div class="bench-btn-group">
                 <button type="button" class="btn btn-secondary" data-testid="bench-rerun-baseline" @onclick="RerunBaselineAsync">
-                    <Icon Name="refresh" Size="12" /> Re-run
+                    <Icon Name="refresh" Size="12" /> @L("Bench.Rerun")
                 </button>
                 <button type="button" class="btn btn-danger-outline" data-testid="bench-delete-unsaved" @onclick="DiscardUnsavedBaseline">
-                    Delete
+                    @L("Common.Delete")
                 </button>
             </div>
             <button type="button" class="btn btn-primary" data-testid="bench-save-baseline" @onclick="SaveBaselineAndContinue">
-                Save &amp; Continue →
+                @L("Bench.SaveAndContinue")
             </button>
         </div>
     </section>
@@ -316,7 +316,7 @@ else if (stage == "modify" && before is not null)
         : null;
     var alreadyNotes = new List<string>();
     if (existingDevDriveRoot is not null)
-        alreadyNotes.Add($"Dev Drive on {existingDevDriveRoot}");
+        alreadyNotes.Add(L("Bench.DevDriveOn", existingDevDriveRoot));
     foreach (var applied in allImprovements.Where(i => i.AlreadyApplied))
         alreadyNotes.Add(string.IsNullOrWhiteSpace(applied.AlreadyAppliedNote) ? applied.Title : $"{applied.Title} ({applied.AlreadyAppliedNote})");
 
@@ -342,66 +342,66 @@ else if (stage == "modify" && before is not null)
 
     <section class="card bench-active-baseline-bar" data-testid="bench-active-baseline">
         <div class="bench-active-baseline-info">
-            <span class="chip chip-na">Baseline</span>
+            <span class="chip chip-na">@L("Bench.StepBaseline")</span>
             <strong>@(activeBaseline?.Name ?? BenchmarkService.SuggestRunName(before))</strong>
             <span class="meta">· @before.TimeUtc.ToLocalTime().ToString("g")</span>
         </div>
         @if (activeBaseline is not null)
         {
-            <button type="button" class="btn-small btn-danger-outline" data-testid="bench-delete-baseline" @onclick="() => DeleteActiveBaseline(activeBaseline.Id)">Delete</button>
+            <button type="button" class="btn-small btn-danger-outline" data-testid="bench-delete-baseline" @onclick="() => DeleteActiveBaseline(activeBaseline.Id)">@L("Common.Delete")</button>
         }
     </section>
 
     <section class="card bench-wizard-card" data-testid="bench-improvements">
         <div class="bench-card-header-row">
             <div>
-                <strong>Select modifications to test</strong>
+                <strong>@L("Bench.SelectModifications")</strong>
                 @if (alreadyNotes.Count > 0)
                 {
-                    <div class="meta" data-testid="bench-already-applied">Already in place: @string.Join(" · ", alreadyNotes)</div>
+                    <div class="meta" data-testid="bench-already-applied">@L("Bench.AlreadyInPlace", string.Join(" · ", alreadyNotes))</div>
                 }
                 @if (activeGoal == BenchmarkGoals.Build && impCtx.HasUnmountedDevDrive && existingDevDriveRoot is null)
                 {
                     <div class="notice" data-testid="bench-unmounted-devdrive" style="margin-top:var(--space-3)">
-                        Dev Drive detected, but it has no drive letter assigned. Assign a drive letter (e.g. D:) in Windows Settings → System → Storage → Disks &amp; volumes → Properties to use it for builds and package caches.
+                        @L("Bench.UnmountedDevDrive")
                     </div>
                 }
             </div>
             <label class="bench-kind meta">
                 <input type="checkbox" data-testid="bench-manual-mode" checked="@_manualChangesMode" @onchange="() => _manualChangesMode = !_manualChangesMode" />
-                <span>I made manual changes myself</span>
+                <span>@L("Bench.ManualChangesLabel")</span>
             </label>
         </div>
 
         @if (activeGoal == BenchmarkGoals.Build && hasDevEnv)
         {
             <div class="bench-inline-field" style="margin-top:var(--space-6)">
-                <label for="bench-after-solution" class="meta"><strong>Solution / project:</strong></label>
+                <label for="bench-after-solution" class="meta"><strong>@L("Bench.SolutionProjectLabel")</strong></label>
                 <input id="bench-after-solution"
                        type="text"
                        class="bench-input"
                        data-testid="bench-after-solution"
                        value="@_afterSolutionPath"
                        @oninput="e => _afterSolutionPath = e.Value?.ToString() ?? string.Empty"
-                       placeholder="Built-in C# benchmark (or paste path to .sln / .slnx / .csproj)" />
+                       placeholder="@L("Bench.AfterSolutionPlaceholder")" />
             </div>
         }
 
         @if (_manualChangesMode)
         {
-            <p class="meta" style="margin:var(--space-6) 0">No automatic changes will be applied. Clicking <strong>Run Comparison →</strong> measures the After pass directly against your baseline.</p>
+            <p class="meta" style="margin:var(--space-6) 0">@L("Bench.ManualModePrefix") <strong>@L("Bench.RunComparison")</strong> @L("Bench.ManualModeSuffix")</p>
         }
         else
         {
             <div class="bench-kinds" style="margin-top:var(--space-6)">
                 @if (existingDevDriveRoot is not null && !hasCustomSolution)
                 {
-                    <label class="bench-kind" title="Runs the After build on your existing Dev Drive (@existingDevDriveRoot) without creating a new drive.">
+                    <label class="bench-kind" title="@L("Bench.UseExistingDevDriveTitle", existingDevDriveRoot)">
                         <input type="checkbox"
                                data-testid="bench-use-devdrive"
                                checked="@_useExistingDevDrive"
                                @onchange="() => _useExistingDevDrive = !_useExistingDevDrive" />
-                        <span>Use existing Dev Drive (@existingDevDriveRoot) for the comparison build <span class="meta">· no new drive created</span></span>
+                        <span>@L("Bench.UseExistingDevDrive", existingDevDriveRoot) <span class="meta">@L("Bench.NoNewDriveCreated")</span></span>
                     </label>
                 }
                 @foreach (var imp in actionableImprovements)
@@ -416,7 +416,7 @@ else if (stage == "modify" && before is not null)
                             @imp.Title
                             @if (imp.Reversible)
                             {
-                                <span class="meta"> · reversible</span>
+                                <span class="meta"> @L("Bench.ReversibleNote")</span>
                             }
                         </span>
                     </label>
@@ -425,12 +425,12 @@ else if (stage == "modify" && before is not null)
                 {
                     var altInstalled = installedSdks.Contains(altMajor);
                     var altLabel = altMajor == 10 ? ".NET 10 LTS SDK" : ".NET 11 SDK";
-                    <label class="bench-kind" title="Runs the comparison build on @altLabel (installed silently via Agent if missing).">
+                    <label class="bench-kind" title="@L("Bench.SdkSwitchTitle", altLabel)">
                         <input type="checkbox"
                                data-testid="bench-sdk-@altMajor"
                                checked="@_switchOtherSdk"
                                @onchange="() => _switchOtherSdk = !_switchOtherSdk" />
-                        <span>Test on @altLabel <span class="meta">· @(altInstalled ? "installed" : "silent install if missing")</span></span>
+                        <span>@L("Bench.TestOnSdk", altLabel) <span class="meta">· @(altInstalled ? L("Bench.SdkInstalled") : L("Bench.SdkSilentInstallIfMissing"))</span></span>
                     </label>
                 }
             </div>
@@ -438,15 +438,15 @@ else if (stage == "modify" && before is not null)
             @if (showSdkOption && singleAltSdkMajor is null)
             {
                 <div data-testid="bench-sdk-choice" style="margin-top:var(--space-6);padding-top:var(--space-5);border-top:1px solid var(--border)">
-                    <div class="meta" style="margin-bottom:var(--space-3)"><strong>.NET SDK for comparison</strong></div>
-                    <div class="bench-kinds" role="radiogroup" aria-label=".NET SDK for comparison">
+                    <div class="meta" style="margin-bottom:var(--space-3)"><strong>@L("Bench.SdkForComparison")</strong></div>
+                    <div class="bench-kinds" role="radiogroup" aria-label="@L("Bench.SdkForComparison")">
                         <label class="bench-kind">
                             <input type="radio" name="bench-sdk-target" data-testid="bench-sdk-10" checked="@(_targetDotNetSdkMajor == 10)" @onchange="() => _targetDotNetSdkMajor = 10" />
-                            <span>.NET 10 LTS SDK <span class="meta">@(installedSdks.Contains(10) ? "(installed)" : "(silent install)")</span></span>
+                            <span>.NET 10 LTS SDK <span class="meta">@(installedSdks.Contains(10) ? L("Bench.SdkInstalledParens") : L("Bench.SdkSilentInstallParens"))</span></span>
                         </label>
                         <label class="bench-kind">
                             <input type="radio" name="bench-sdk-target" data-testid="bench-sdk-11" checked="@(_targetDotNetSdkMajor == 11)" @onchange="() => _targetDotNetSdkMajor = 11" />
-                            <span>.NET 11 SDK <span class="meta">@(installedSdks.Contains(11) ? "(installed)" : "(silent install)")</span></span>
+                            <span>.NET 11 SDK <span class="meta">@(installedSdks.Contains(11) ? L("Bench.SdkInstalledParens") : L("Bench.SdkSilentInstallParens"))</span></span>
                         </label>
                     </div>
                 </div>
@@ -456,7 +456,7 @@ else if (stage == "modify" && before is not null)
         @if (Bench.LastExperiment is { Outcomes.Count: > 0 } prevExp && !prevExp.Completed)
         {
             <div data-testid="bench-experiment-summary" style="margin-top:var(--space-5)">
-                <div class="meta"><strong>Last attempt:</strong></div>
+                <div class="meta"><strong>@L("Bench.LastAttempt")</strong></div>
                 <ul class="meta" style="margin:var(--space-2) 0 0 var(--space-9);padding:0">
                     @foreach (var o in prevExp.Outcomes)
                     {
@@ -469,14 +469,14 @@ else if (stage == "modify" && before is not null)
         <div class="bench-wizard-footer">
             <span class="meta">
                 @(_manualChangesMode
-                    ? "Ready to measure against your baseline."
+                    ? L("Bench.FooterReadyManual")
                     : totalSelected == 0
-                        ? (hasCustomSolution ? "Tweaked your solution? Click Run Comparison → or select modifications above." : "Select at least one modification above (or check manual changes).")
-                        : $"{totalSelected} {(totalSelected == 1 ? "modification" : "modifications")} selected")
+                        ? (hasCustomSolution ? L("Bench.FooterCustomSolution") : L("Bench.FooterSelectOne"))
+                        : L(totalSelected == 1 ? "Bench.FooterSelectedOne" : "Bench.FooterSelectedMany", totalSelected))
             </span>
             @if (_manualChangesMode)
             {
-                @StartButton(BenchmarkPhase.After, s.IsEnabled(BenchmarkKind.BootTime), true, s.IsEnabled(BenchmarkKind.BootTime) ? "Restart & Run Comparison →" : "Run Comparison →")
+                @StartButton(BenchmarkPhase.After, s.IsEnabled(BenchmarkKind.BootTime), true, s.IsEnabled(BenchmarkKind.BootTime) ? L("Bench.RestartAndRunComparison") : L("Bench.RunComparison"))
             }
             else
             {
@@ -485,7 +485,7 @@ else if (stage == "modify" && before is not null)
                         data-testid="bench-run-experiment"
                         disabled="@((totalSelected == 0 && !hasCustomSolution) || s.Enabled.Count == 0)"
                         @onclick="() => RunComparisonAsync(selectedImprovements, selectedSdkTarget, selectedDevDriveRoot, afterSolutionClean)">
-                    <Icon Name="play" Size="12" /> @(totalSelected == 0 ? "Run Comparison →" : $"Apply {totalSelected} & Run Comparison →")
+                    <Icon Name="play" Size="12" /> @(totalSelected == 0 ? L("Bench.RunComparison") : L("Bench.ApplyAndRunComparison", totalSelected))
                 </button>
             }
         </div>
@@ -498,24 +498,24 @@ else if (stage == "results" && before is not null && after is not null)
     EnsureAfterNameDefault(after);
     var kind = cmp.OverallPercent switch { >= 2 => "ok", <= -2 => "err", _ => "na" };
     var condCautions = new List<string>();
-    foreach (var c in before.Conditions.FormatCautions()) condCautions.Add($"Before: {c}");
-    foreach (var c in after.Conditions.FormatCautions()) condCautions.Add($"After: {c}");
+    foreach (var c in before.Conditions.FormatCautions()) condCautions.Add(L("Bench.CautionBefore", c));
+    foreach (var c in after.Conditions.FormatCautions()) condCautions.Add(L("Bench.CautionAfter", c));
 
     <section class="card bench-results-card" data-testid="bench-results">
         <div class="bench-results-head" data-testid="bench-overall">
             <div class="bench-card-header-row">
                 <h2 class="bench-verdict bench-verdict-@kind">@cmp.OverallText</h2>
-                <span class="meta">Baseline: <strong>@(activeBaseline?.Name ?? BenchmarkService.SuggestRunName(before))</strong></span>
+                <span class="meta">@L("Bench.BaselineLabel") <strong>@(activeBaseline?.Name ?? BenchmarkService.SuggestRunName(before))</strong></span>
             </div>
             <div class="bench-inline-field" style="margin-top:var(--space-5)">
-                <label for="bench-after-name"><strong>After:</strong></label>
+                <label for="bench-after-name"><strong>@L("Bench.AfterLabel")</strong></label>
                 <input id="bench-after-name"
                        type="text"
                        class="bench-input"
                        data-testid="bench-after-name"
                        value="@_afterNameInput"
                        @oninput="e => _afterNameInput = e.Value?.ToString() ?? string.Empty"
-                       placeholder="Name this result…" />
+                       placeholder="@L("Bench.NameResultPlaceholder")" />
             </div>
         </div>
 
@@ -530,7 +530,7 @@ else if (stage == "results" && before is not null && after is not null)
 
         <div class="table-scroll">
             <table class="detail grid bench-table" data-testid="bench-table">
-                <tr><th scope="col">Test</th><th scope="col">Baseline</th><th scope="col">After</th><th scope="col">Change</th></tr>
+                <tr><th scope="col">@L("Bench.ColTest")</th><th scope="col">@L("Bench.StepBaseline")</th><th scope="col">@L("Bench.ColAfter")</th><th scope="col">@L("Bench.ColChange")</th></tr>
                 @foreach (var info in Benchmarks.All)
                 {
                     var b = before.Get(info.Kind);
@@ -557,13 +557,13 @@ else if (stage == "results" && before is not null && after is not null)
         @if (Bench.LastExperiment is { Outcomes.Count: > 0 } exp)
         {
             <div class="bench-results-meta" data-testid="bench-experiment-summary">
-                <strong>Changes tested:</strong>
+                <strong>@L("Bench.ChangesTested")</strong>
                 @string.Join(" · ", exp.Outcomes.Select(o => $"{(o.Succeeded ? "✓" : o.Skipped ? "–" : "✗")} {o.Title}"))
             </div>
         }
 
         <div class="bench-results-meta" data-testid="bench-conditions">
-            @RunLine("Baseline", before) · @RunLine("After", after)
+            @RunLine(L("Bench.StepBaseline"), before) · @RunLine(L("Bench.ColAfter"), after)
         </div>
 
         @if (Uploader.Message is { } um)
@@ -576,16 +576,16 @@ else if (stage == "results" && before is not null && after is not null)
         <div class="bench-wizard-footer bench-results-footer">
             <div class="bench-btn-group">
                 <button type="button" class="btn btn-secondary" data-testid="bench-toggle-undo" @onclick="() => _showUndo = !_showUndo">
-                    @(_showUndo ? "Hide Undo" : "Undo changes…")
+                    @(_showUndo ? L("Bench.HideUndo") : L("Bench.UndoChanges"))
                 </button>
                 <button type="button" class="btn btn-danger-outline" data-testid="bench-delete-after" @onclick="DeleteAfterResult">
-                    Delete
+                    @L("Common.Delete")
                 </button>
             </div>
             <div class="bench-btn-group">
                 @if (Uploader.CompareUrl is { } compareUrl)
                 {
-                    <a class="linklike" data-testid="bench-upload-link" href="@compareUrl" target="_blank" rel="noopener noreferrer">Open comparison →</a>
+                    <a class="linklike" data-testid="bench-upload-link" href="@compareUrl" target="_blank" rel="noopener noreferrer">@L("Bench.OpenComparison")</a>
                 }
                 @* No relay or shop key here (and not a technician's browser): nowhere to upload to, so no button. *@
                 @if (Uploader.CanUpload || _isRemoteDisplay)
@@ -593,11 +593,11 @@ else if (stage == "results" && before is not null && after is not null)
                     <button type="button" class="btn btn-secondary" data-testid="bench-upload"
                             disabled="@Uploader.Uploading"
                             @onclick="UploadResultsAsync">
-                        <Icon Name="upload" Size="12" /> @(Uploader.Uploading ? "Uploading…" : "Upload to Admin")
+                        <Icon Name="upload" Size="12" /> @(Uploader.Uploading ? L("Bench.Uploading") : L("Bench.UploadToAdmin"))
                     </button>
                 }
                 <button type="button" class="btn btn-primary" data-testid="bench-save-after-baseline" @onclick="SaveAfterAsBaseline">
-                    Save as Baseline →
+                    @L("Bench.SaveAsBaseline")
                 </button>
             </div>
         </div>
@@ -883,27 +883,27 @@ else if (stage == "results" && before is not null && after is not null)
         </button>
     };
 
-    private static string Minutes(int seconds) => seconds < 90 ? $"{seconds} s" : $"{Math.Round(seconds / 60.0, 1):0.#} min";
+    private static string Minutes(int seconds) => seconds < 90 ? L("Bench.DurationSeconds", seconds) : L("Bench.DurationMinutes", $"{Math.Round(seconds / 60.0, 1):0.#}");
 
     private static RenderFragment Cell(BenchmarkInfo info, BenchmarkMeasurement? m) => __builder =>
     {
         if (m?.Median is { } v)
         {
             <span>@info.Show(v)</span>
-            @if (m.Samples.Count > 1) { <div class="meta" title="@string.Join(", ", m.Samples.Select(x => info.Show(x)))">@m.Samples.Count runs · @((m.Spread * 100).ToString("0"))% spread</div> }
+            @if (m.Samples.Count > 1) { <div class="meta" title="@string.Join(", ", m.Samples.Select(x => info.Show(x)))">@L("Bench.RunsSpread", m.Samples.Count, (m.Spread * 100).ToString("0"))</div> }
             @if (m.Detail is { } detail) { <div class="meta">@detail</div> }
         }
         else { <span class="meta">@(m?.Note ?? "—")</span> }
     };
 
     private static string RunLine(string label, BenchmarkRun r) =>
-        $"{label}: {r.TimeUtc.ToLocalTime():g}{Conditions(r.Conditions)}{(r.Completed ? "" : " · stopped early")}";
+        $"{label}: {r.TimeUtc.ToLocalTime():g}{Conditions(r.Conditions)}{(r.Completed ? "" : $" · {L("Bench.StoppedEarly")}")}";
 
     private static string Conditions(BenchmarkConditions c)
     {
         var power = c.PowerMode is { Length: > 0 } m
-            ? (c.PowerPlan is { Length: > 0 } p && !string.Equals(m, p, StringComparison.OrdinalIgnoreCase) ? $" · {m} ({p} plan)" : $" · {m}")
-            : (c.PowerPlan is { Length: > 0 } p2 ? $" · {p2} plan" : "");
-        return (c.OnBattery is { } b ? (b ? " · on battery" : " · plugged in") : "") + (c.CpuTemperatureC is { } t ? $" · CPU {t:0}°C" : "") + power;
+            ? (c.PowerPlan is { Length: > 0 } p && !string.Equals(m, p, StringComparison.OrdinalIgnoreCase) ? $" · {L("Bench.CondPowerModePlan", m, p)}" : $" · {m}")
+            : (c.PowerPlan is { Length: > 0 } p2 ? $" · {L("Bench.CondPowerPlan", p2)}" : "");
+        return (c.OnBattery is { } b ? $" · {(b ? L("Bench.CondOnBattery") : L("Bench.CondPluggedIn"))}" : "") + (c.CpuTemperatureC is { } t ? $" · {L("Bench.CondCpuTemp", $"{t:0}")}" : "") + power;
     }
 }

@@ -816,4 +816,1792 @@
   <data name="Undo.LeftAsIsPermanent" xml:space="preserve">
     <value>Mantido como está (permanente):</value>
   </data>
+  <data name="Workflow.AdminPermissionsAriaLabel" xml:space="preserve">
+    <value>Permissões de reparo de administrador</value>
+  </data>
+  <data name="Workflow.AdminRepairMode" xml:space="preserve">
+    <value>Modo de Reparo de Administrador</value>
+  </data>
+  <data name="Workflow.AdminSubAfter" xml:space="preserve">
+    <value>para aplicar reparos do sistema (DISM, SFC, redefinições de rede): eles são executados no Agente, portanto o aplicativo nunca precisa ser executado como administrador.</value>
+  </data>
+  <data name="Workflow.AdminSubBefore" xml:space="preserve">
+    <value>As verificações de diagnóstico são executadas sem UAC. Ative o</value>
+  </data>
+  <data name="Workflow.ApplyingFixesProgress" xml:space="preserve">
+    <value>Aplicando correções ({0} de {1} concluídas)</value>
+  </data>
+  <data name="Workflow.AreaTickedCount" xml:space="preserve">
+    <value>({0} de {1} marcados)</value>
+  </data>
+  <data name="Workflow.BenchmarkOnlyLink" xml:space="preserve">
+    <value>Somente benchmark →</value>
+  </data>
+  <data name="Workflow.CanTakeAWhile" xml:space="preserve">
+    <value>pode demorar um pouco</value>
+  </data>
+  <data name="Workflow.CancelWorkflow" xml:space="preserve">
+    <value>Cancelar fluxo de trabalho</value>
+  </data>
+  <data name="Workflow.CaptionAppliedCount" xml:space="preserve">
+    <value>{0} aplicadas</value>
+  </data>
+  <data name="Workflow.CaptionApprovedCount" xml:space="preserve">
+    <value>{0} aprovadas</value>
+  </data>
+  <data name="Workflow.CaptionBuilding" xml:space="preserve">
+    <value>Gerando…</value>
+  </data>
+  <data name="Workflow.CaptionCaptured" xml:space="preserve">
+    <value>Capturado</value>
+  </data>
+  <data name="Workflow.CaptionChecksCount" xml:space="preserve">
+    <value>{0} verificações</value>
+  </data>
+  <data name="Workflow.CaptionInProgress" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="Workflow.CaptionMeasuring" xml:space="preserve">
+    <value>Medindo…</value>
+  </data>
+  <data name="Workflow.CaptionReady" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
+  <data name="Workflow.CaptionRebooted" xml:space="preserve">
+    <value>Reiniciado</value>
+  </data>
+  <data name="Workflow.CaptionRestarting" xml:space="preserve">
+    <value>Reiniciando…</value>
+  </data>
+  <data name="Workflow.CaptionSelectedCount" xml:space="preserve">
+    <value>{0} selecionadas</value>
+  </data>
+  <data name="Workflow.CaptionSettling" xml:space="preserve">
+    <value>Estabilizando…</value>
+  </data>
+  <data name="Workflow.ChecksCompletedCount" xml:space="preserve">
+    <value>{0} de {1} concluídas</value>
+  </data>
+  <data name="Workflow.ChecksInProgress" xml:space="preserve">
+    <value>Verificações em andamento</value>
+  </data>
+  <data name="Workflow.ColFix" xml:space="preserve">
+    <value>Correção</value>
+  </data>
+  <data name="Workflow.ColResult" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="Workflow.CollapseAll" xml:space="preserve">
+    <value>Recolher tudo</value>
+  </data>
+  <data name="Workflow.ConfirmingRepairs" xml:space="preserve">
+    <value>Confirmando os reparos ({0} de {1}): {2}</value>
+  </data>
+  <data name="Workflow.DismissReview" xml:space="preserve">
+    <value>Dispensar revisão</value>
+  </data>
+  <data name="Workflow.EnableAdminFailed" xml:space="preserve">
+    <value>Não foi possível ativar o Modo de Reparo de Administrador: {0}</value>
+  </data>
+  <data name="Workflow.EnableAdminRepairMode" xml:space="preserve">
+    <value>Ativar Modo de Reparo de Administrador</value>
+  </data>
+  <data name="Workflow.ExpandAll" xml:space="preserve">
+    <value>Expandir tudo</value>
+  </data>
+  <data name="Workflow.FinishedAt" xml:space="preserve">
+    <value>Fluxo de trabalho concluído em {0}</value>
+  </data>
+  <data name="Workflow.FixResults" xml:space="preserve">
+    <value>Resultados das correções ({0})</value>
+  </data>
+  <data name="Workflow.FixesNote" xml:space="preserve">
+    <value>Sugerido pelas {0} verificações mais as análises de memória, armazenamento e aplicativos. Uma verificação pode sugerir várias correções (cada aplicativo de inicialização, serviço ou cache é uma linha separada).</value>
+  </data>
+  <data name="Workflow.FixesToApply" xml:space="preserve">
+    <value>Correções a aplicar ({0} de {1} marcadas)</value>
+  </data>
+  <data name="Workflow.ForClientToDo" xml:space="preserve">
+    <value>Para o cliente fazer (vai no relatório)</value>
+  </data>
+  <data name="Workflow.HostedReportLive" xml:space="preserve">
+    <value>Relatório de serviço hospedado publicado:</value>
+  </data>
+  <data name="Workflow.Intro" xml:space="preserve">
+    <value>Executa todas as verificações, aplica as correções escolhidas e mede antes e depois. Cerca de 20–40 min.</value>
+  </data>
+  <data name="Workflow.LegendCompleted" xml:space="preserve">
+    <value>Concluído</value>
+  </data>
+  <data name="Workflow.LegendCurrentRunning" xml:space="preserve">
+    <value>Atual / Em execução</value>
+  </data>
+  <data name="Workflow.LegendRebooting" xml:space="preserve">
+    <value>Reiniciando</value>
+  </data>
+  <data name="Workflow.NewWorkflow" xml:space="preserve">
+    <value>Novo fluxo de trabalho</value>
+  </data>
+  <data name="Workflow.NoAutoFixes" xml:space="preserve">
+    <value>As verificações não encontraram nada para corrigir automaticamente.</value>
+  </data>
+  <data name="Workflow.OptIn" xml:space="preserve">
+    <value>opcional</value>
+  </data>
+  <data name="Workflow.OptInTooltip" xml:space="preserve">
+    <value>Não marcado por padrão: marque apenas se valer a pena para este cliente.</value>
+  </data>
+  <data name="Workflow.PipelineAriaLabel" xml:space="preserve">
+    <value>Progresso do fluxo de trabalho de serviço</value>
+  </data>
+  <data name="Workflow.Progress" xml:space="preserve">
+    <value>Progresso</value>
+  </data>
+  <data name="Workflow.PublishHostedReport" xml:space="preserve">
+    <value>Publicar relatório de serviço hospedado</value>
+  </data>
+  <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
+    <value>Configure primeiro uma URL válida do servidor Relay na página QA e marca.</value>
+  </data>
+  <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
+    <value>O Relay rejeitou o envio do relatório de serviço: {0}</value>
+  </data>
+  <data name="Workflow.PublishNetworkError" xml:space="preserve">
+    <value>Não foi possível enviar o relatório de serviço para o Relay: {0}</value>
+  </data>
+  <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
+    <value>A assinatura ou avaliação da loja está inativa (402 Payment Required). Renove a cobrança no portal /shop do Relay.</value>
+  </data>
+  <data name="Workflow.PublishUnauthorized" xml:space="preserve">
+    <value>A chave API da loja foi rejeitada (401 Unauthorized). Verifique sua chave rpd_live_... em QA e marca.</value>
+  </data>
+  <data name="Workflow.Publishing" xml:space="preserve">
+    <value>Publicando…</value>
+  </data>
+  <data name="Workflow.RanChecksFoundSomething" xml:space="preserve">
+    <value>{0} verificações executadas · {1} encontraram algo</value>
+  </data>
+  <data name="Workflow.RanChecksNothingWrong" xml:space="preserve">
+    <value>{0} verificações executadas · nenhum problema encontrado</value>
+  </data>
+  <data name="Workflow.RescanFreshBoot" xml:space="preserve">
+    <value>Verificando novamente após a reinicialização limpa. Isso geralmente leva vários minutos e não mostra porcentagem; iniciado às {0}.</value>
+  </data>
+  <data name="Workflow.RestartNow" xml:space="preserve">
+    <value>Reiniciar agora</value>
+  </data>
+  <data name="Workflow.RestartSignOnCarryOn" xml:space="preserve">
+    <value>O fluxo de trabalho reinicia o PC duas vezes. Se o Windows parar na tela de entrada, o cliente entra e o fluxo de trabalho continua.</value>
+  </data>
+  <data name="Workflow.RestartSignOnMaybe" xml:space="preserve">
+    <value>O Windows pode não entrar novamente neste PC automaticamente após uma reinicialização.</value>
+  </data>
+  <data name="Workflow.RestartSignOnOff" xml:space="preserve">
+    <value>O Windows não entrará novamente neste PC automaticamente: "Usar minhas informações de entrada para concluir automaticamente a configuração após uma atualização" está desativado (Configurações &gt; Contas &gt; Opções de entrada).</value>
+  </data>
+  <data name="Workflow.ResumeTaskNotRemoved" xml:space="preserve">
+    <value>A tarefa agendada "{0}" não pôde ser removida. Exclua-a no Agendador de Tarefas.</value>
+  </data>
+  <data name="Workflow.RiskHigh" xml:space="preserve">
+    <value>Risco alto</value>
+  </data>
+  <data name="Workflow.RiskLabel" xml:space="preserve">
+    <value>Risco {0}</value>
+  </data>
+  <data name="Workflow.RiskMedium" xml:space="preserve">
+    <value>Risco médio</value>
+  </data>
+  <data name="Workflow.RunningChecks" xml:space="preserve">
+    <value>Executando verificações…</value>
+  </data>
+  <data name="Workflow.ScanTimeUnavailable" xml:space="preserve">
+    <value>horário da verificação indisponível para esta revisão salva</value>
+  </data>
+  <data name="Workflow.SelectAll" xml:space="preserve">
+    <value>Selecionar tudo</value>
+  </data>
+  <data name="Workflow.SelectNone" xml:space="preserve">
+    <value>Desmarcar tudo</value>
+  </data>
+  <data name="Workflow.SelectRecommended" xml:space="preserve">
+    <value>Selecionar recomendadas</value>
+  </data>
+  <data name="Workflow.SettleAfterCountdown" xml:space="preserve">
+    <value>Faltam {0} para iniciar o benchmark posterior</value>
+  </data>
+  <data name="Workflow.SettleBeforeCountdown" xml:space="preserve">
+    <value>Faltam {0} para iniciar o benchmark inicial</value>
+  </data>
+  <data name="Workflow.ShowNewItemNotExcluded" xml:space="preserve">
+    <value>Mostrar {0} novo item ainda não excluído</value>
+  </data>
+  <data name="Workflow.ShowNewItemsNotExcluded" xml:space="preserve">
+    <value>Mostrar {0} novos itens ainda não excluídos</value>
+  </data>
+  <data name="Workflow.SignInHeading" xml:space="preserve">
+    <value>Entrada após cada reinicialização</value>
+  </data>
+  <data name="Workflow.SnapshotNote" xml:space="preserve">
+    <value>Instantâneo da verificação salvo: {0}. Os valores de memória e espaço são estimativas dessa verificação. Para atualizar, cancele esta revisão e execute as verificações novamente.</value>
+  </data>
+  <data name="Workflow.StandardUserMode" xml:space="preserve">
+    <value>Modo de Usuário Padrão</value>
+  </data>
+  <data name="Workflow.StartGoPlural" xml:space="preserve">
+    <value>Iniciar: reiniciar, benchmark, aplicar {0} correções, relatório</value>
+  </data>
+  <data name="Workflow.StartGoSingular" xml:space="preserve">
+    <value>Iniciar: reiniciar, benchmark, aplicar {0} correção, relatório</value>
+  </data>
+  <data name="Workflow.StartOver" xml:space="preserve">
+    <value>Recomeçar</value>
+  </data>
+  <data name="Workflow.StepAfterBenchmark" xml:space="preserve">
+    <value>Benchmark posterior</value>
+  </data>
+  <data name="Workflow.StepApplyFixes" xml:space="preserve">
+    <value>Aplicar correções</value>
+  </data>
+  <data name="Workflow.StepBeforeBenchmark" xml:space="preserve">
+    <value>Benchmark inicial</value>
+  </data>
+  <data name="Workflow.StepChecks" xml:space="preserve">
+    <value>Verificações</value>
+  </data>
+  <data name="Workflow.StepReport" xml:space="preserve">
+    <value>Relatório</value>
+  </data>
+  <data name="Workflow.StepRestart" xml:space="preserve">
+    <value>Reiniciar</value>
+  </data>
+  <data name="Workflow.StepReview" xml:space="preserve">
+    <value>Revisão</value>
+  </data>
+  <data name="Workflow.Waiting" xml:space="preserve">
+    <value>Aguardando</value>
+  </data>
+  <data name="Workflow.WhatChecksFound" xml:space="preserve">
+    <value>O que as verificações encontraram</value>
+  </data>
+  <data name="Workflow.WorkflowLog" xml:space="preserve">
+    <value>Log do fluxo de trabalho</value>
+  </data>
+  <data name="Bench.AfterLabel" xml:space="preserve">
+    <value>Depois:</value>
+  </data>
+  <data name="Bench.AfterSolutionPlaceholder" xml:space="preserve">
+    <value>Benchmark C# integrado (ou cole o caminho para .sln / .slnx / .csproj)</value>
+  </data>
+  <data name="Bench.AlreadyInPlace" xml:space="preserve">
+    <value>Já aplicado: {0}</value>
+  </data>
+  <data name="Bench.ApplyAndRunComparison" xml:space="preserve">
+    <value>Aplicar {0} e executar comparação →</value>
+  </data>
+  <data name="Bench.BaselineLabel" xml:space="preserve">
+    <value>Linha de base:</value>
+  </data>
+  <data name="Bench.BootTimeNote" xml:space="preserve">
+    <value>· reinicia o PC para medir uma inicialização limpa</value>
+  </data>
+  <data name="Bench.CategoryBrowsing" xml:space="preserve">
+    <value>Navegação web</value>
+  </data>
+  <data name="Bench.CategoryBrowsingDesc" xml:space="preserve">
+    <value>Consulta DNS e velocidade de navegação web</value>
+  </data>
+  <data name="Bench.CategoryBuild" xml:space="preserve">
+    <value>Velocidade de compilação</value>
+  </data>
+  <data name="Bench.CategoryBuildDesc" xml:space="preserve">
+    <value>Compilação limpa de C# e latência de disco</value>
+  </data>
+  <data name="Bench.CategoryTuneUp" xml:space="preserve">
+    <value>Otimização completa</value>
+  </data>
+  <data name="Bench.CategoryTuneUpDesc" xml:space="preserve">
+    <value>Inicialização, memória, CPU, disco e web</value>
+  </data>
+  <data name="Bench.CautionAfter" xml:space="preserve">
+    <value>Depois: {0}</value>
+  </data>
+  <data name="Bench.CautionBefore" xml:space="preserve">
+    <value>Antes: {0}</value>
+  </data>
+  <data name="Bench.ChangeCategory" xml:space="preserve">
+    <value>← Alterar categoria</value>
+  </data>
+  <data name="Bench.ChangesTested" xml:space="preserve">
+    <value>Alterações testadas:</value>
+  </data>
+  <data name="Bench.ChooseBaseline" xml:space="preserve">
+    <value>Escolha uma linha de base…</value>
+  </data>
+  <data name="Bench.ChooseCategory" xml:space="preserve">
+    <value>Escolha uma categoria de linha de base</value>
+  </data>
+  <data name="Bench.ChooseCategoryHint" xml:space="preserve">
+    <value>Escolha o que você deseja avaliar.</value>
+  </data>
+  <data name="Bench.ChooseTestsTitle" xml:space="preserve">
+    <value>{0} — escolha os testes a incluir</value>
+  </data>
+  <data name="Bench.ColAfter" xml:space="preserve">
+    <value>Depois</value>
+  </data>
+  <data name="Bench.ColChange" xml:space="preserve">
+    <value>Mudança</value>
+  </data>
+  <data name="Bench.ColTest" xml:space="preserve">
+    <value>Teste</value>
+  </data>
+  <data name="Bench.CondCpuTemp" xml:space="preserve">
+    <value>CPU {0}°C</value>
+  </data>
+  <data name="Bench.CondOnBattery" xml:space="preserve">
+    <value>na bateria</value>
+  </data>
+  <data name="Bench.CondPluggedIn" xml:space="preserve">
+    <value>conectado à energia</value>
+  </data>
+  <data name="Bench.CondPowerModePlan" xml:space="preserve">
+    <value>{0} (plano {1})</value>
+  </data>
+  <data name="Bench.CondPowerPlan" xml:space="preserve">
+    <value>plano {0}</value>
+  </data>
+  <data name="Bench.CustomSolutionOptional" xml:space="preserve">
+    <value>Solução / projeto (opcional):</value>
+  </data>
+  <data name="Bench.CustomSolutionPlaceholder" xml:space="preserve">
+    <value>Deixe em branco para o benchmark C# integrado ou cole o caminho para .sln / .slnx / .csproj</value>
+  </data>
+  <data name="Bench.DevDriveOn" xml:space="preserve">
+    <value>Dev Drive em {0}</value>
+  </data>
+  <data name="Bench.DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Bench.DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Bench.FooterCustomSolution" xml:space="preserve">
+    <value>Ajustou sua solução? Clique em Executar comparação → ou selecione modificações acima.</value>
+  </data>
+  <data name="Bench.FooterReadyManual" xml:space="preserve">
+    <value>Pronto para medir em relação à sua linha de base.</value>
+  </data>
+  <data name="Bench.FooterSelectOne" xml:space="preserve">
+    <value>Selecione pelo menos uma modificação acima (ou marque alterações manuais).</value>
+  </data>
+  <data name="Bench.FooterSelectedMany" xml:space="preserve">
+    <value>{0} modificações selecionadas</value>
+  </data>
+  <data name="Bench.FooterSelectedOne" xml:space="preserve">
+    <value>{0} modificação selecionada</value>
+  </data>
+  <data name="Bench.HideUndo" xml:space="preserve">
+    <value>Ocultar desfazer</value>
+  </data>
+  <data name="Bench.IncludesRestartNote" xml:space="preserve">
+    <value>Inclui uma reinicialização do Windows para o tempo de inicialização.</value>
+  </data>
+  <data name="Bench.LastAttempt" xml:space="preserve">
+    <value>Última tentativa:</value>
+  </data>
+  <data name="Bench.ManualChangesLabel" xml:space="preserve">
+    <value>Fiz alterações manuais por conta própria</value>
+  </data>
+  <data name="Bench.ManualModePrefix" xml:space="preserve">
+    <value>Nenhuma alteração automática será aplicada. Clicar em</value>
+  </data>
+  <data name="Bench.ManualModeSuffix" xml:space="preserve">
+    <value>mede a passagem Depois diretamente em relação à sua linha de base.</value>
+  </data>
+  <data name="Bench.NameBaselinePlaceholder" xml:space="preserve">
+    <value>Nomeie esta linha de base…</value>
+  </data>
+  <data name="Bench.NameResultPlaceholder" xml:space="preserve">
+    <value>Nomeie este resultado…</value>
+  </data>
+  <data name="Bench.NewBaseline" xml:space="preserve">
+    <value>+ Nova linha de base</value>
+  </data>
+  <data name="Bench.NoNewDriveCreated" xml:space="preserve">
+    <value>· nenhuma nova unidade criada</value>
+  </data>
+  <data name="Bench.OpenComparison" xml:space="preserve">
+    <value>Abrir comparação →</value>
+  </data>
+  <data name="Bench.Rerun" xml:space="preserve">
+    <value>Executar novamente</value>
+  </data>
+  <data name="Bench.RestartAndRunBaseline" xml:space="preserve">
+    <value>Reiniciar e executar linha de base →</value>
+  </data>
+  <data name="Bench.RestartAndRunComparison" xml:space="preserve">
+    <value>Reiniciar e executar comparação →</value>
+  </data>
+  <data name="Bench.ReversibleNote" xml:space="preserve">
+    <value>· reversível</value>
+  </data>
+  <data name="Bench.RunBaseline" xml:space="preserve">
+    <value>Executar benchmark de linha de base →</value>
+  </data>
+  <data name="Bench.RunComparison" xml:space="preserve">
+    <value>Executar comparação →</value>
+  </data>
+  <data name="Bench.RunningBaselineTitle" xml:space="preserve">
+    <value>Capturando benchmark de linha de base…</value>
+  </data>
+  <data name="Bench.RunningComparisonTitle" xml:space="preserve">
+    <value>Aplicando alterações e executando comparação…</value>
+  </data>
+  <data name="Bench.RunningKeepIdle" xml:space="preserve">
+    <value>Em execução — mantenha o PC ocioso para resultados reproduzíveis</value>
+  </data>
+  <data name="Bench.RunsLabel" xml:space="preserve">
+    <value>Execuções</value>
+  </data>
+  <data name="Bench.RunsSpread" xml:space="preserve">
+    <value>{0} execuções · {1}% de variação</value>
+  </data>
+  <data name="Bench.SaveAndContinue" xml:space="preserve">
+    <value>Salvar e continuar →</value>
+  </data>
+  <data name="Bench.SaveAsBaseline" xml:space="preserve">
+    <value>Salvar como linha de base →</value>
+  </data>
+  <data name="Bench.SdkForComparison" xml:space="preserve">
+    <value>SDK .NET para comparação</value>
+  </data>
+  <data name="Bench.SdkInstalled" xml:space="preserve">
+    <value>instalado</value>
+  </data>
+  <data name="Bench.SdkInstalledParens" xml:space="preserve">
+    <value>(instalado)</value>
+  </data>
+  <data name="Bench.SdkSilentInstallIfMissing" xml:space="preserve">
+    <value>instalação silenciosa se ausente</value>
+  </data>
+  <data name="Bench.SdkSilentInstallParens" xml:space="preserve">
+    <value>(instalação silenciosa)</value>
+  </data>
+  <data name="Bench.SdkSwitchTitle" xml:space="preserve">
+    <value>Executa a compilação de comparação no {0} (instalado silenciosamente pelo Agente se ausente).</value>
+  </data>
+  <data name="Bench.SelectModifications" xml:space="preserve">
+    <value>Selecione as modificações para testar</value>
+  </data>
+  <data name="Bench.SelectionSummaryMany" xml:space="preserve">
+    <value>{0} de {1} selecionados · {2} execuções cada · cerca de {3}</value>
+  </data>
+  <data name="Bench.SelectionSummaryOne" xml:space="preserve">
+    <value>{0} de {1} selecionados · {2} execução cada · cerca de {3}</value>
+  </data>
+  <data name="Bench.SettlingCountdown" xml:space="preserve">
+    <value>Aguardando o Windows concluir a inicialização… {0} restantes</value>
+  </data>
+  <data name="Bench.SolutionProjectLabel" xml:space="preserve">
+    <value>Solução / projeto:</value>
+  </data>
+  <data name="Bench.StepBaseline" xml:space="preserve">
+    <value>Linha de base</value>
+  </data>
+  <data name="Bench.StepBaselineReview" xml:space="preserve">
+    <value>Salvar ou excluir</value>
+  </data>
+  <data name="Bench.StepBaselineRunning" xml:space="preserve">
+    <value>Em execução…</value>
+  </data>
+  <data name="Bench.StepBaselineSelect" xml:space="preserve">
+    <value>Selecionar ou capturar</value>
+  </data>
+  <data name="Bench.StepCompare" xml:space="preserve">
+    <value>Comparar</value>
+  </data>
+  <data name="Bench.StepCompareIdle" xml:space="preserve">
+    <value>Executar passagem Depois</value>
+  </data>
+  <data name="Bench.StepCompareRunning" xml:space="preserve">
+    <value>Aplicando e medindo…</value>
+  </data>
+  <data name="Bench.StepModifications" xml:space="preserve">
+    <value>Modificações</value>
+  </data>
+  <data name="Bench.StepModificationsMeta" xml:space="preserve">
+    <value>Escolha alterações para testar</value>
+  </data>
+  <data name="Bench.StepResults" xml:space="preserve">
+    <value>Resultados</value>
+  </data>
+  <data name="Bench.StepResultsLocal" xml:space="preserve">
+    <value>Salvar ou desfazer</value>
+  </data>
+  <data name="Bench.StepResultsUpload" xml:space="preserve">
+    <value>Salvar, desfazer ou enviar</value>
+  </data>
+  <data name="Bench.StepperAria" xml:space="preserve">
+    <value>Etapas do fluxo de benchmark</value>
+  </data>
+  <data name="Bench.StoppedEarly" xml:space="preserve">
+    <value>interrompido antecipadamente</value>
+  </data>
+  <data name="Bench.TestOnSdk" xml:space="preserve">
+    <value>Testar no {0}</value>
+  </data>
+  <data name="Bench.UndoChanges" xml:space="preserve">
+    <value>Desfazer alterações…</value>
+  </data>
+  <data name="Bench.UnmountedDevDrive" xml:space="preserve">
+    <value>Dev Drive detectado, mas sem letra de unidade atribuída. Atribua uma letra de unidade (ex.: D:) em Configurações do Windows → Sistema → Armazenamento → Discos e volumes → Propriedades para usá-lo em compilações e caches de pacotes.</value>
+  </data>
+  <data name="Bench.UploadToAdmin" xml:space="preserve">
+    <value>Enviar para Admin</value>
+  </data>
+  <data name="Bench.Uploading" xml:space="preserve">
+    <value>Enviando…</value>
+  </data>
+  <data name="Bench.UseExistingDevDrive" xml:space="preserve">
+    <value>Usar o Dev Drive existente ({0}) para a compilação de comparação</value>
+  </data>
+  <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
+    <value>Executa a compilação Depois no seu Dev Drive existente ({0}) sem criar uma nova unidade.</value>
+  </data>
+  <data name="Qa.AttentionPlural" xml:space="preserve">
+    <value>{0} itens precisam de atenção</value>
+  </data>
+  <data name="Qa.AttentionSingular" xml:space="preserve">
+    <value>1 item precisa de atenção</value>
+  </data>
+  <data name="Qa.BannerHeading" xml:space="preserve">
+    <value>Verificação de QA de hardware</value>
+  </data>
+  <data name="Qa.BannerSummary" xml:space="preserve">
+    <value>SMBIOS, SMART, bateria, WHEA, DISM/SFC, testes opcionais de estresse e E/S</value>
+  </data>
+  <data name="Qa.CertificatePreview" xml:space="preserve">
+    <value>Prévia do certificado</value>
+  </data>
+  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
+    <value>Prévia do certificado de QA de hardware</value>
+  </data>
+  <data name="Qa.ChipFail" xml:space="preserve">
+    <value>FALHA</value>
+  </data>
+  <data name="Qa.ChipNote" xml:space="preserve">
+    <value>NOTA</value>
+  </data>
+  <data name="Qa.CollapseGroup" xml:space="preserve">
+    <value>Recolher {0}</value>
+  </data>
+  <data name="Qa.DownloadHtml" xml:space="preserve">
+    <value>Baixar HTML</value>
+  </data>
+  <data name="Qa.ExpandGroup" xml:space="preserve">
+    <value>Expandir {0}</value>
+  </data>
+  <data name="Qa.GuidedHelpCharger" xml:space="preserve">
+    <value>Desconecte o carregador quando solicitado e conecte-o novamente. O Windows deve detectar cada alteração e a bateria deve começar a carregar.</value>
+  </data>
+  <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
+    <value>Abra a verificação, escolha a porta, conecte um cabo de rede ou conector de loopback e pressione Iniciar. Esta etapa termina quando a verificação obtiver um resultado.</value>
+  </data>
+  <data name="Qa.GuidedHelpPointer" xml:space="preserve">
+    <value>Escolha o touchpad, o mouse ou a tela sensível ao toque e pressione Iniciar. Apenas entradas do próprio hardware deste PC são contabilizadas.</value>
+  </data>
+  <data name="Qa.GuidedHelpUsbPort" xml:space="preserve">
+    <value>Abra a verificação, pressione Iniciar monitoramento, conecte um pendrive ou outro dispositivo em cada porta por vez e pressione Concluir. Esta etapa termina quando a verificação obtiver um resultado.</value>
+  </data>
+  <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
+    <value>Abra a verificação, pressione Iniciar monitoramento, conecte um monitor em cada porta de vídeo por vez e pressione Concluir. Esta etapa termina quando a verificação obtiver um resultado.</value>
+  </data>
+  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
+    <value>Publicado no Admin:</value>
+  </data>
+  <data name="Qa.PublishErrorFailed" xml:space="preserve">
+    <value>Não foi possível publicar o certificado de QA: {0}</value>
+  </data>
+  <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
+    <value>A assinatura ou o teste da assistência está inativo. Ative o faturamento no portal Admin para publicar links QR hospedados.</value>
+  </data>
+  <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
+    <value>Faça login no seu portal Admin neste navegador para publicar certificados de QA.</value>
+  </data>
+  <data name="Qa.Publishing" xml:space="preserve">
+    <value>Publicando…</value>
+  </data>
+  <data name="Qa.PublishToAdmin" xml:space="preserve">
+    <value>Publicar no Admin</value>
+  </data>
+  <data name="Qa.Rerun" xml:space="preserve">
+    <value>Executar novamente</value>
+  </data>
+  <data name="Qa.RerunFailed" xml:space="preserve">
+    <value>Reexecutar falhas ({0})</value>
+  </data>
+  <data name="Qa.RerunningProgress" xml:space="preserve">
+    <value>Executando novamente ({0}/{1})…</value>
+  </data>
+  <data name="Qa.RerunOne" xml:space="preserve">
+    <value>Executar novamente</value>
+  </data>
+  <data name="Qa.RunningNote" xml:space="preserve">
+    <value>este é o último certificado; ele será atualizado quando as verificações automáticas terminarem</value>
+  </data>
+  <data name="Qa.RunningProgress" xml:space="preserve">
+    <value>Executando QA ({0} de {1} verificados)…</value>
+  </data>
+  <data name="Qa.SavedPathLocal" xml:space="preserve">
+    <value>Salvo: {0} (pressione Ctrl+P no navegador para imprimir).</value>
+  </data>
+  <data name="Qa.SavedPathRemote" xml:space="preserve">
+    <value>Salvo: {0} (envie no portal Admin para personalizar e hospedar, ou pressione Ctrl+P no navegador para imprimir).</value>
+  </data>
+  <data name="Qa.SaveErrorFailed" xml:space="preserve">
+    <value>Não foi possível gravar o certificado HTML no disco deste PC.</value>
+  </data>
+  <data name="Qa.SaveHtml" xml:space="preserve">
+    <value>Salvar HTML</value>
+  </data>
+  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
+    <value>sem correção automática: altere no Windows e execute novamente</value>
+  </data>
+  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
+    <value>atual {0}, recomendado {1}</value>
+  </data>
+  <data name="Qa.SelectAllNone" xml:space="preserve">
+    <value>Selecionar tudo / nada</value>
+  </data>
+  <data name="Qa.SelectedCount" xml:space="preserve">
+    <value>{0} de {1} selecionados</value>
+  </data>
+  <data name="Qa.SelectedTestedCount" xml:space="preserve">
+    <value>{0} de {1} verificações selecionadas testadas</value>
+  </data>
+  <data name="Qa.SkippedDone" xml:space="preserve">
+    <value>{0} de {1} selecionados não podem ser executados neste PC e foram ignorados: {2}.</value>
+  </data>
+  <data name="Qa.SkippedRunning" xml:space="preserve">
+    <value>{0} de {1} selecionados não podem ser executados neste PC e serão ignorados: {2}.</value>
+  </data>
+  <data name="Qa.SkipThisStep" xml:space="preserve">
+    <value>Pular esta etapa</value>
+  </data>
+  <data name="Qa.StartQaCheck" xml:space="preserve">
+    <value>Iniciar verificação de QA</value>
+  </data>
+  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
+    <value>{0} de {1} subsistemas verificados</value>
+  </data>
+  <data name="Qa.Subtitle" xml:space="preserve">
+    <value>Execute uma verificação de QA de hardware e salve ou publique um certificado QR de 1 página para este PC.</value>
+  </data>
+  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
+    <value>Atenção necessária</value>
+  </data>
+  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
+    <value>Aprovado certificado</value>
+  </data>
+  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
+    <value>Instantâneo de entrada na bancada</value>
+  </data>
+  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
+    <value>Aprovado com observações</value>
+  </data>
+  <data name="Qa.VerdictRunning" xml:space="preserve">
+    <value>QA em andamento</value>
+  </data>
+  <data name="Qa.WaitingCharger" xml:space="preserve">
+    <value>carregador</value>
+  </data>
+  <data name="Qa.WaitingEthernet" xml:space="preserve">
+    <value>porta Ethernet</value>
+  </data>
+  <data name="Qa.WaitingNote" xml:space="preserve">
+    <value>verificações automáticas concluídas; finalize a verificação de {0} para concluir o certificado</value>
+  </data>
+  <data name="Qa.WaitingPointer" xml:space="preserve">
+    <value>mouse e touchpad</value>
+  </data>
+  <data name="Qa.WaitingUsbPort" xml:space="preserve">
+    <value>porta USB</value>
+  </data>
+  <data name="Qa.WaitingVerdict" xml:space="preserve">
+    <value>Aguardando a verificação de {0}</value>
+  </data>
+  <data name="Qa.WaitingVideoOutput" xml:space="preserve">
+    <value>saída de vídeo</value>
+  </data>
+  <data name="Qa.WatchRelayOverview" xml:space="preserve">
+    <value>Assistir visão geral do Relay</value>
+  </data>
+  <data name="History.AllResults" xml:space="preserve">
+    <value>Todos os resultados</value>
+  </data>
+  <data name="History.AllTests" xml:space="preserve">
+    <value>Todos os testes</value>
+  </data>
+  <data name="History.AlreadyUndone" xml:space="preserve">
+    <value>Já foi desfeito ou não está mais listado.</value>
+  </data>
+  <data name="History.AppliedCount" xml:space="preserve">
+    <value>{0} aplicadas</value>
+  </data>
+  <data name="History.CardAutomatedFixes" xml:space="preserve">
+    <value>Correções automáticas</value>
+  </data>
+  <data name="History.CardChecksAndRuns" xml:space="preserve">
+    <value>Verificações e execuções de testes</value>
+  </data>
+  <data name="History.CardDiskReclaimed" xml:space="preserve">
+    <value>Espaço em disco recuperado</value>
+  </data>
+  <data name="History.CardMemorySaved" xml:space="preserve">
+    <value>Memória do sistema economizada</value>
+  </data>
+  <data name="History.ChipCriticalCount" xml:space="preserve">
+    <value>{0} críticos</value>
+  </data>
+  <data name="History.ChipOkCount" xml:space="preserve">
+    <value>{0} OK</value>
+  </data>
+  <data name="History.ChipOtherCount" xml:space="preserve">
+    <value>{0} outros</value>
+  </data>
+  <data name="History.ChipWarningCount" xml:space="preserve">
+    <value>{0} avisos</value>
+  </data>
+  <data name="History.ColAction" xml:space="preserve">
+    <value>Ação</value>
+  </data>
+  <data name="History.ColArea" xml:space="preserve">
+    <value>Área</value>
+  </data>
+  <data name="History.ColDuration" xml:space="preserve">
+    <value>Duração</value>
+  </data>
+  <data name="History.CollapseAll" xml:space="preserve">
+    <value>Recolher tudo</value>
+  </data>
+  <data name="History.ColResult" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="History.ColSummary" xml:space="preserve">
+    <value>Resumo</value>
+  </data>
+  <data name="History.ColTest" xml:space="preserve">
+    <value>Teste</value>
+  </data>
+  <data name="History.ColTime" xml:space="preserve">
+    <value>Hora</value>
+  </data>
+  <data name="History.ColTriggeredBy" xml:space="preserve">
+    <value>Acionado por</value>
+  </data>
+  <data name="History.ColWhatChanged" xml:space="preserve">
+    <value>O que mudou</value>
+  </data>
+  <data name="History.CountSummaryManyDays" xml:space="preserve">
+    <value>{0} de {1} · {2} dias</value>
+  </data>
+  <data name="History.CountSummaryOneDay" xml:space="preserve">
+    <value>{0} de {1} · {2} dia</value>
+  </data>
+  <data name="History.Details" xml:space="preserve">
+    <value>Detalhes</value>
+  </data>
+  <data name="History.EmptyNoEventLog" xml:space="preserve">
+    <value>O Log de Eventos do Windows não está disponível ou ainda não tem resultados. Ative o Modo de Reparo Administrativo uma vez para que o Agente possa registrar a fonte de eventos do aplicativo.</value>
+  </data>
+  <data name="History.EmptyResults" xml:space="preserve">
+    <value>Ainda não há resultados. Os resultados aparecem aqui após o término de uma verificação ou teste.</value>
+  </data>
+  <data name="History.ExpandAll" xml:space="preserve">
+    <value>Expandir tudo</value>
+  </data>
+  <data name="History.FailedCount" xml:space="preserve">
+    <value>{0} com falha</value>
+  </data>
+  <data name="History.FilterByResult" xml:space="preserve">
+    <value>Filtrar por resultado</value>
+  </data>
+  <data name="History.FilterByTest" xml:space="preserve">
+    <value>Filtrar por teste</value>
+  </data>
+  <data name="History.FixCountMany" xml:space="preserve">
+    <value>{0} correções</value>
+  </data>
+  <data name="History.FixCountOne" xml:space="preserve">
+    <value>1 correção</value>
+  </data>
+  <data name="History.FixesSectionTitle" xml:space="preserve">
+    <value>Correções automáticas e otimizações</value>
+  </data>
+  <data name="History.Loading" xml:space="preserve">
+    <value>Carregando…</value>
+  </data>
+  <data name="History.LoadingHistory" xml:space="preserve">
+    <value>Carregando histórico…</value>
+  </data>
+  <data name="History.Measurements" xml:space="preserve">
+    <value>Medições</value>
+  </data>
+  <data name="History.NoMatch" xml:space="preserve">
+    <value>Nenhum resultado corresponde a esses filtros.</value>
+  </data>
+  <data name="History.NoMeasurements" xml:space="preserve">
+    <value>Não foram registradas medições detalhadas para este resultado.</value>
+  </data>
+  <data name="History.PartialHistory" xml:space="preserve">
+    <value>Parte do histórico não pôde ser lida do Log de Eventos do Windows.</value>
+  </data>
+  <data name="History.RangeAll" xml:space="preserve">
+    <value>Tudo</value>
+  </data>
+  <data name="History.RangeLast24Hours" xml:space="preserve">
+    <value>Últimas 24 horas</value>
+  </data>
+  <data name="History.RangeLast30Days" xml:space="preserve">
+    <value>Últimos 30 dias</value>
+  </data>
+  <data name="History.RangeLast7Days" xml:space="preserve">
+    <value>Últimos 7 dias</value>
+  </data>
+  <data name="History.Reinstall" xml:space="preserve">
+    <value>Reinstalar</value>
+  </data>
+  <data name="History.RowMeta" xml:space="preserve">
+    <value>Computador: {0} · Versão do aplicativo {1}</value>
+  </data>
+  <data name="History.RowMetaWithSuite" xml:space="preserve">
+    <value>Parte dos testes de estresse ({0}). Computador: {1} · Versão do aplicativo {2}</value>
+  </data>
+  <data name="History.RunCountMany" xml:space="preserve">
+    <value>{0} execuções</value>
+  </data>
+  <data name="History.RunCountOne" xml:space="preserve">
+    <value>1 execução</value>
+  </data>
+  <data name="History.ShowMore" xml:space="preserve">
+    <value>Mostrar mais {0} ({1} de {2} linhas expandidas exibidas)</value>
+  </data>
+  <data name="History.SourceNoAgent" xml:space="preserve">
+    <value>Alterações reversíveis feitas por este aplicativo e resultados de verificações/testes desta sessão.</value>
+  </data>
+  <data name="History.SourceWithAgent" xml:space="preserve">
+    <value>Resumo das correções automáticas (espaço em disco recuperado, memória do sistema economizada, atualizações e configurações aplicadas) e resultados anteriores de verificações/testes do Log de Eventos do Windows.</value>
+  </data>
+  <data name="History.StatusApplied" xml:space="preserve">
+    <value>Aplicada</value>
+  </data>
+  <data name="History.StatusFailed" xml:space="preserve">
+    <value>Falhou</value>
+  </data>
+  <data name="History.TimeRange" xml:space="preserve">
+    <value>Intervalo de tempo</value>
+  </data>
+  <data name="History.Today" xml:space="preserve">
+    <value>Hoje</value>
+  </data>
+  <data name="History.TrendDownloadSpeed" xml:space="preserve">
+    <value>Velocidade de download</value>
+  </data>
+  <data name="History.TrendLastRuns" xml:space="preserve">
+    <value>{0}, últimas {1} execução(ões)</value>
+  </data>
+  <data name="History.TrendLatest" xml:space="preserve">
+    <value>Mais recente: {0} {1}</value>
+  </data>
+  <data name="History.TrendPeakCpuTemp" xml:space="preserve">
+    <value>Temperatura máxima da CPU</value>
+  </data>
+  <data name="History.TrendPeakGpuTemp" xml:space="preserve">
+    <value>Temperatura máxima da GPU</value>
+  </data>
+  <data name="History.TrendReadSpeed" xml:space="preserve">
+    <value>Velocidade de leitura</value>
+  </data>
+  <data name="History.Undo" xml:space="preserve">
+    <value>Desfazer</value>
+  </data>
+  <data name="History.Undoing" xml:space="preserve">
+    <value>Desfazendo…</value>
+  </data>
+  <data name="History.Yesterday" xml:space="preserve">
+    <value>Ontem</value>
+  </data>
+  <data name="Interactive.Status.WaitingForAnswer" xml:space="preserve">
+    <value>Aguardando resposta</value>
+  </data>
+  <data name="Interactive.Status.InProgress" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="Interactive.Status.NotApplicable" xml:space="preserve">
+    <value>Não aplicável</value>
+  </data>
+  <data name="Interactive.Status.WatchingEllipsis" xml:space="preserve">
+    <value>Observando…</value>
+  </data>
+  <data name="Interactive.Status.Watching" xml:space="preserve">
+    <value>Observando</value>
+  </data>
+  <data name="Interactive.Status.Stopped" xml:space="preserve">
+    <value>Parado</value>
+  </data>
+  <data name="Interactive.Status.NotTested" xml:space="preserve">
+    <value>Não testado</value>
+  </data>
+  <data name="Interactive.Status.NotRunStartTest" xml:space="preserve">
+    <value>Não executado. Pressione Iniciar teste para começar.</value>
+  </data>
+  <data name="Interactive.Status.NotRunStart" xml:space="preserve">
+    <value>Não executado. Pressione Iniciar para começar.</value>
+  </data>
+  <data name="Interactive.Banner.Title" xml:space="preserve">
+    <value>Verificação prática de hardware físico</value>
+  </data>
+  <data name="Interactive.Banner.Description" xml:space="preserve">
+    <value>Selecione e execute testes interativos de hardware (matriz do teclado, uniformidade do LCD e digitalizador tátil, mouse, touchpad e tela sensível ao toque, vídeo ao vivo da webcam, retorno de microfone/alto-falante e sensores de movimento, luz e presença).</value>
+  </data>
+  <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
+    <value>O técnico passou o controle para este PC durante o teste. Ele volta ao técnico quando o teste termina ou após um minuto sem entrada de mouse ou teclado aqui. O técnico também pode retomá-lo.</value>
+  </data>
+  <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
+    <value>Devolver controle agora</value>
+  </data>
+  <data name="Interactive.Remote.TechnicianHasControl" xml:space="preserve">
+    <value>O técnico tem o controle. Pressionar Iniciar em um teste passa o controle para a pessoa no PC enquanto ele é executado e o devolve ao técnico quando termina.</value>
+  </data>
+  <data name="Interactive.Remote.ReleaseControl" xml:space="preserve">
+    <value>Liberar controle</value>
+  </data>
+  <data name="Interactive.Remote.LocalHasControl" xml:space="preserve">
+    <value>O usuário local tem o controle da sessão para interagir com o hardware físico.</value>
+  </data>
+  <data name="Interactive.Remote.HandOffTitle" xml:space="preserve">
+    <value>O controle passa para a pessoa no PC enquanto este teste é executado e volta para você quando termina</value>
+  </data>
+  <data name="Interactive.List.AriaLabel" xml:space="preserve">
+    <value>Testes interativos</value>
+  </data>
+  <data name="Interactive.List.ShowTitle" xml:space="preserve">
+    <value>Mostrar a lista de testes</value>
+  </data>
+  <data name="Interactive.List.HideTitle" xml:space="preserve">
+    <value>Ocultar a lista de testes para liberar espaço</value>
+  </data>
+  <data name="Interactive.List.Show" xml:space="preserve">
+    <value>Mostrar testes</value>
+  </data>
+  <data name="Interactive.List.Hide" xml:space="preserve">
+    <value>Ocultar testes</value>
+  </data>
+  <data name="Interactive.List.SelectAllAria" xml:space="preserve">
+    <value>Selecionar todos os testes interativos</value>
+  </data>
+  <data name="Interactive.Group.Title" xml:space="preserve">
+    <value>Verificações interativas</value>
+  </data>
+  <data name="Interactive.Group.SelectedCount" xml:space="preserve">
+    <value>{0} de {1} selecionados</value>
+  </data>
+  <data name="Interactive.Group.Subtitle" xml:space="preserve">
+    <value>Execute os testes selecionados juntos ou individualmente · clique em qualquer teste para abrir os controles</value>
+  </data>
+  <data name="Interactive.Group.RunSelected" xml:space="preserve">
+    <value>Executar selecionados ({0})</value>
+  </data>
+  <data name="Interactive.Splitter.AriaLabel" xml:space="preserve">
+    <value>Redimensionar painéis</value>
+  </data>
+  <data name="Interactive.Detail.AriaLabel" xml:space="preserve">
+    <value>Detalhes do teste interativo</value>
+  </data>
+  <data name="Interactive.Live.Headline" xml:space="preserve">
+    <value>Teste em andamento…</value>
+  </data>
+  <data name="Interactive.Live.Facts" xml:space="preserve">
+    <value>As leituras ao vivo e os controles estão abaixo.</value>
+  </data>
+  <data name="Interactive.Keyboard.RowName" xml:space="preserve">
+    <value>Matriz do teclado e rollover (NKRO)</value>
+  </data>
+  <data name="Interactive.Keyboard.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de matriz do teclado</value>
+  </data>
+  <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
+    <value>{0} teclas únicas, rollover máximo de {1} teclas</value>
+  </data>
+  <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
+    <value>Testar teclas e rollover simultâneo NKRO</value>
+  </data>
+  <data name="Interactive.Display.RowName" xml:space="preserve">
+    <value>Verificação de pixels mortos e toque na tela</value>
+  </data>
+  <data name="Interactive.Display.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de tela</value>
+  </data>
+  <data name="Interactive.Display.SummaryStats" xml:space="preserve">
+    <value>{0} padrões de cor, toque de {1} pontos</value>
+  </data>
+  <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
+    <value>Inspecionar preto puro, branco, RGB e uniformidade</value>
+  </data>
+  <data name="Interactive.Pointer.RowName" xml:space="preserve">
+    <value>Mouse, touchpad e tela sensível ao toque</value>
+  </data>
+  <data name="Interactive.Pointer.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de mouse, touchpad e tela sensível ao toque</value>
+  </data>
+  <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
+    <value>{0}: {1} de {2} etapas aprovadas</value>
+  </data>
+  <data name="Interactive.Pointer.SummaryDefault" xml:space="preserve">
+    <value>Ponteiro, botões, rolagem, arrastar, dedos no touchpad e cobertura da tela sensível ao toque</value>
+  </data>
+  <data name="Interactive.Webcam.RowName" xml:space="preserve">
+    <value>Transmissão de vídeo da webcam</value>
+  </data>
+  <data name="Interactive.Webcam.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de webcam</value>
+  </data>
+  <data name="Interactive.Webcam.SummaryRunning" xml:space="preserve">
+    <value>Capturando da câmera…</value>
+  </data>
+  <data name="Interactive.Webcam.SummaryDefault" xml:space="preserve">
+    <value>Inspecionar vídeo ao vivo da câmera, resolução e taxa de quadros</value>
+  </data>
+  <data name="Interactive.Webcam.Title" xml:space="preserve">
+    <value>Teste de webcam</value>
+  </data>
+  <data name="Interactive.Webcam.Description" xml:space="preserve">
+    <value>Abre a câmera para inspecionar vídeo ao vivo, resolução de captura, taxa de quadros, travamentos e brilho. Uma janela de visualização ao vivo é aberta na tela do PC.</value>
+  </data>
+  <data name="Interactive.Webcam.CameraLabel" xml:space="preserve">
+    <value>Câmera</value>
+  </data>
+  <data name="Interactive.Webcam.LengthLabel" xml:space="preserve">
+    <value>Duração</value>
+  </data>
+  <data name="Interactive.Webcam.StatusRunning" xml:space="preserve">
+    <value>Capturando da câmera…</value>
+  </data>
+  <data name="Interactive.Webcam.BusBuiltIn" xml:space="preserve">
+    <value> (integrada)</value>
+  </data>
+  <data name="Interactive.Webcam.BusUsb" xml:space="preserve">
+    <value> (USB)</value>
+  </data>
+  <data name="Interactive.Webcam.Resolution" xml:space="preserve">
+    <value>Resolução</value>
+  </data>
+  <data name="Interactive.Webcam.RequestedFps" xml:space="preserve">
+    <value>, {0} fps solicitados</value>
+  </data>
+  <data name="Interactive.Webcam.Frames" xml:space="preserve">
+    <value>Quadros</value>
+  </data>
+  <data name="Interactive.Webcam.FramesValue" xml:space="preserve">
+    <value>{0} em {1} s · {2} fps</value>
+  </data>
+  <data name="Interactive.Webcam.StallsDropped" xml:space="preserve">
+    <value>Travamentos / descartados</value>
+  </data>
+  <data name="Interactive.Webcam.StallsDroppedValue" xml:space="preserve">
+    <value>{0} travamento(s) · ~{1} quadro(s) descartado(s)</value>
+  </data>
+  <data name="Interactive.Webcam.BrightnessContrast" xml:space="preserve">
+    <value>Brilho / contraste</value>
+  </data>
+  <data name="Interactive.Webcam.BrightnessContrastValue" xml:space="preserve">
+    <value>{0} / {1} (0–255)</value>
+  </data>
+  <data name="Interactive.Webcam.Sharpness" xml:space="preserve">
+    <value>Nitidez</value>
+  </data>
+  <data name="Interactive.Webcam.NoteLabel" xml:space="preserve">
+    <value>Nota opcional da webcam (ex.: vídeo 1080p nítido, lente limpa, foco automático testado)</value>
+  </data>
+  <data name="Interactive.Webcam.NotePlaceholder" xml:space="preserve">
+    <value>Nota opcional da webcam…</value>
+  </data>
+  <data name="Interactive.Webcam.Pass" xml:space="preserve">
+    <value>Aprovar câmera</value>
+  </data>
+  <data name="Interactive.Webcam.Fail" xml:space="preserve">
+    <value>Reprovar câmera</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomeVerified" xml:space="preserve">
+    <value>Webcam verificada pelo técnico</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomePassedWithNotes" xml:space="preserve">
+    <value>Webcam aprovada com observações</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomeFailed" xml:space="preserve">
+    <value>Webcam reprovada na inspeção</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.Title" xml:space="preserve">
+    <value>Teste de retorno alto-falante para microfone</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de alto-falante para microfone</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SummaryRunning" xml:space="preserve">
+    <value>Reproduzindo tom e ouvindo…</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SummaryDefault" xml:space="preserve">
+    <value>Verificação automática da saída de alto-falante para o microfone</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.Description" xml:space="preserve">
+    <value>Reproduz um breve tom de 1 kHz nos alto-falantes enquanto o microfone ouve para verificar automaticamente a saída e a captura.</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.StatusRunning" xml:space="preserve">
+    <value>Reproduzindo o tom de teste e ouvindo…</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneLabel" xml:space="preserve">
+    <value>Tom:</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneDetected" xml:space="preserve">
+    <value>Detectado</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneNotDetected" xml:space="preserve">
+    <value>Não detectado</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SnrFormat" xml:space="preserve">
+    <value>(SNR {0} dB)</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.OutputLabel" xml:space="preserve">
+    <value>Saída:</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.RawMicLabel" xml:space="preserve">
+    <value>Microfone bruto:</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.NoSound" xml:space="preserve">
+    <value>Sem som?</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.OpenCantHear" xml:space="preserve">
+    <value>Descubra a causa com Não ouço som →</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
+    <value>Nota de áudio opcional (ex.: alto-falantes nítidos, tom detectado com alto SNR)</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
+    <value>Monitor ao vivo de microfone para alto-falante</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de microfone para alto-falante</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.SummaryRunning" xml:space="preserve">
+    <value>Monitorando microfone…</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.SummaryDefault" xml:space="preserve">
+    <value>Reprodução de voz ao vivo pelos alto-falantes com proteção contra microfonia</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.Description" xml:space="preserve">
+    <value>Reproduz o microfone pelos alto-falantes para que alguém no PC fale e se ouça ao vivo (ou gravado em half-duplex). Volume limitado e proteção automática contra microfonia.</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusRunningHalfDuplex" xml:space="preserve">
+    <value>Gravando e depois reproduzindo… fale agora.</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusRunningLive" xml:space="preserve">
+    <value>Reproduzindo o microfone pelo alto-falante… fale agora.</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusNotRun" xml:space="preserve">
+    <value>Não executado. Pressione Iniciar monitor para começar.</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.PeakLabel" xml:space="preserve">
+    <value>Pico do microfone:</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.RmsLabel" xml:space="preserve">
+    <value>RMS:</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.FeedbackDetected" xml:space="preserve">
+    <value>Microfonia detectada</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardQuestion" xml:space="preserve">
+    <value>A pessoa no PC ouviu o microfone por {0}?</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardYes" xml:space="preserve">
+    <value>Eu ouvi</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardNo" xml:space="preserve">
+    <value>Não ouvi</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.NoteLabel" xml:space="preserve">
+    <value>Nota opcional do monitor (ex.: microfone nítido, sem latência ou eco)</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardPassed" xml:space="preserve">
+    <value>Aprovado: o microfone captou som e ele foi ouvido pelos alto-falantes.</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardFailed" xml:space="preserve">
+    <value>O microfone captou som, mas não foi ouvido pelos alto-falantes. Verifique o alto-falante, o volume e o mudo.</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardPassedShort" xml:space="preserve">
+    <value>Aprovado: microfone audível pelos alto-falantes</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardFailedShort" xml:space="preserve">
+    <value>Reprovado: microfone não ouvido pelos alto-falantes</value>
+  </data>
+  <data name="Interactive.Audio.SpeakerLabel" xml:space="preserve">
+    <value>Alto-falante</value>
+  </data>
+  <data name="Interactive.Audio.MicrophoneLabel" xml:space="preserve">
+    <value>Microfone</value>
+  </data>
+  <data name="Interactive.Audio.HalfDuplexTitle" xml:space="preserve">
+    <value>Reproduz o tom duas vezes ou grava e depois reproduz, para PCs que não conseguem fazer ambos simultaneamente.</value>
+  </data>
+  <data name="Interactive.Audio.HalfDuplex" xml:space="preserve">
+    <value>Half-duplex</value>
+  </data>
+  <data name="Interactive.Audio.NotePlaceholder" xml:space="preserve">
+    <value>Nota de áudio opcional…</value>
+  </data>
+  <data name="Interactive.Audio.Pass" xml:space="preserve">
+    <value>Aprovar áudio</value>
+  </data>
+  <data name="Interactive.Audio.Fail" xml:space="preserve">
+    <value>Reprovar áudio</value>
+  </data>
+  <data name="Interactive.Audio.OutcomeVerified" xml:space="preserve">
+    <value>Áudio verificado pelo técnico</value>
+  </data>
+  <data name="Interactive.Audio.OutcomePassedWithNotes" xml:space="preserve">
+    <value>Áudio aprovado com observações</value>
+  </data>
+  <data name="Interactive.Audio.OutcomeFailed" xml:space="preserve">
+    <value>Áudio reprovado na inspeção</value>
+  </data>
+  <data name="Interactive.Audio.Silent" xml:space="preserve">
+    <value>silencioso</value>
+  </data>
+  <data name="Interactive.SoundCheck.Title" xml:space="preserve">
+    <value>Teste de som (esquerdo e direito)</value>
+  </data>
+  <data name="Interactive.SoundCheck.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de som</value>
+  </data>
+  <data name="Interactive.SoundCheck.SummaryDefault" xml:space="preserve">
+    <value>Som de teste esquerdo/direito e ajuda quando não há som</value>
+  </data>
+  <data name="Interactive.SoundCheck.Description" xml:space="preserve">
+    <value>Reproduz um breve toque no alto-falante esquerdo e depois no direito. Diga o que ouviu. Mudo e volume não são alterados.</value>
+  </data>
+  <data name="Interactive.SoundCheck.StatusPlaying" xml:space="preserve">
+    <value>Reproduzindo o som de teste…</value>
+  </data>
+  <data name="Interactive.SoundCheck.Left" xml:space="preserve">
+    <value>Esquerdo</value>
+  </data>
+  <data name="Interactive.SoundCheck.Right" xml:space="preserve">
+    <value>Direito</value>
+  </data>
+  <data name="Interactive.SoundCheck.SidePlayed" xml:space="preserve">
+    <value>✓ reproduzido</value>
+  </data>
+  <data name="Interactive.SoundCheck.SidePlaying" xml:space="preserve">
+    <value>♪ reproduzindo…</value>
+  </data>
+  <data name="Interactive.SoundCheck.SideHeard" xml:space="preserve">
+    <value>Ouvido</value>
+  </data>
+  <data name="Interactive.SoundCheck.SideNotHeard" xml:space="preserve">
+    <value>Não ouvido</value>
+  </data>
+  <data name="Interactive.SoundCheck.WhatDidYouHear" xml:space="preserve">
+    <value>O que você ouviu?</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerHeardIt" xml:space="preserve">
+    <value>Ouvi</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerHeardBoth" xml:space="preserve">
+    <value>Ouvi ambos</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerOnlyLeft" xml:space="preserve">
+    <value>Só esquerdo</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerOnlyRight" xml:space="preserve">
+    <value>Só direito</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerNothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneSideTitle" xml:space="preserve">
+    <value>Apenas um lado ouvido</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpCantHearTitle" xml:space="preserve">
+    <value>Não ouço som</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneThingToTry" xml:space="preserve">
+    <value>1 coisa para tentar</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpThingsToTry" xml:space="preserve">
+    <value>{0} coisas para tentar</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpNothingFound" xml:space="preserve">
+    <value>Nada encontrado</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpChecking" xml:space="preserve">
+    <value>Verificando as configurações de som…</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpUnread" xml:space="preserve">
+    <value>Não foi possível ler as configurações de som.</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneSideIntro" xml:space="preserve">
+    <value>Um lado ausente aponta para um alto-falante, fone ou cabo, ou para o balanço ou áudio mono.</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpCantHearIntro" xml:space="preserve">
+    <value>Tente estes passos em ordem. Reproduza o som de teste novamente após cada um.</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpServicesTitle" xml:space="preserve">
+    <value>Serviços de Áudio do Windows</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpServicesRunning" xml:space="preserve">
+    <value>Em execução.</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpStillOneSideTitle" xml:space="preserve">
+    <value>Ainda só um lado?</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpStillOneSideText" xml:space="preserve">
+    <value>O alto-falante do lado mudo, o cabo do fone ou um dos lados provavelmente está com defeito. Teste outro fone para confirmar.</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpLooksFineTitle" xml:space="preserve">
+    <value>Os alto-falantes e o Áudio do Windows parecem normais</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpLooksFineText" xml:space="preserve">
+    <value>Se apenas um aplicativo continuar mudo, ele provavelmente está definido para outro dispositivo ou com o volume baixo nas próprias configurações. Execute Alto-falante para microfone para confirmar.</value>
+  </data>
+  <data name="Interactive.SoundCheck.PlayTestSound" xml:space="preserve">
+    <value>Reproduzir som de teste</value>
+  </data>
+  <data name="Interactive.SoundCheck.RunSpeakerToMic" xml:space="preserve">
+    <value>Executar Alto-falante para microfone</value>
+  </data>
+  <data name="Interactive.SoundCheck.CheckAgain" xml:space="preserve">
+    <value>Verificar novamente</value>
+  </data>
+  <data name="Interactive.SoundCheck.NoSoundAtAll" xml:space="preserve">
+    <value>Sem som algum?</value>
+  </data>
+  <data name="Interactive.SoundCheck.CantHearSummary" xml:space="preserve">
+    <value>Encontra o que está impedindo o som e lista as soluções na ordem em que devem ser tentadas.</value>
+  </data>
+  <data name="Interactive.SoundCheck.NoteLabel" xml:space="preserve">
+    <value>Nota opcional (ex.: fone direito chiando)</value>
+  </data>
+  <data name="Interactive.Charger.Title" xml:space="preserve">
+    <value>Reconexão do carregador</value>
+  </data>
+  <data name="Interactive.Charger.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de reconexão do carregador</value>
+  </data>
+  <data name="Interactive.Charger.SummaryDefault" xml:space="preserve">
+    <value>Desconecte e reconecte o carregador; o Windows deve detectar ambos</value>
+  </data>
+  <data name="Interactive.Charger.Description" xml:space="preserve">
+    <value>Com o carregador conectado, pressione Iniciar. Desconecte o carregador quando solicitado e conecte-o novamente. O Windows deve detectar cada alteração em até {0} segundos e a bateria deve começar a carregar. Nada no PC é alterado.</value>
+  </data>
+  <data name="Interactive.Charger.UnpluggedLabel" xml:space="preserve">
+    <value>Desconectado:</value>
+  </data>
+  <data name="Interactive.Charger.PluggedBackInLabel" xml:space="preserve">
+    <value>Reconectado:</value>
+  </data>
+  <data name="Interactive.Charger.SeenAfter" xml:space="preserve">
+    <value>detectado após {0} s</value>
+  </data>
+  <data name="Interactive.Charger.NotSeen" xml:space="preserve">
+    <value>não detectado</value>
+  </data>
+  <data name="Interactive.Charger.ChargingLabel" xml:space="preserve">
+    <value>Carregamento:</value>
+  </data>
+  <data name="Interactive.Charger.ChargingStarted" xml:space="preserve">
+    <value>iniciado</value>
+  </data>
+  <data name="Interactive.Charger.BatteryFull" xml:space="preserve">
+    <value>bateria cheia ({0}%)</value>
+  </data>
+  <data name="Interactive.Charger.NotChecked" xml:space="preserve">
+    <value>não verificado</value>
+  </data>
+  <data name="Interactive.Charger.DidntStart" xml:space="preserve">
+    <value>não iniciou</value>
+  </data>
+  <data name="Interactive.BatteryDrain.Title" xml:space="preserve">
+    <value>Descarga e autonomia da bateria</value>
+  </data>
+  <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
+    <value>Desconecte o carregador; mede o que a bateria realmente entrega (1 a 4 horas)</value>
+  </data>
+  <data name="Interactive.BatteryDrain.ExcludeAria" xml:space="preserve">
+    <value>A descarga da bateria é executada separadamente, não com Executar selecionados</value>
+  </data>
+  <data name="Interactive.BatteryDrain.ExcludeTitle" xml:space="preserve">
+    <value>Executado separadamente (leva horas), não com Executar selecionados</value>
+  </data>
+  <data name="Interactive.BatteryDrain.Description" xml:space="preserve">
+    <value>Desconecte o carregador, escolha a carga, marque a caixa após salvar seu trabalho e pressione Iniciar. O RPCD descarrega a bateria e mede o que ela realmente entrega em relação ao que informa. Outros testes podem continuar sendo executados.</value>
+  </data>
+  <data name="Interactive.BatteryDrain.StatusNotRun" xml:space="preserve">
+    <value>Não executado. Desconecte o carregador e pressione Iniciar.</value>
+  </data>
+  <data name="Interactive.Sensors.RowName" xml:space="preserve">
+    <value>Sensores (inclinação, luz e presença)</value>
+  </data>
+  <data name="Interactive.Sensors.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de sensores</value>
+  </data>
+  <data name="Interactive.Wifi.Title" xml:space="preserve">
+    <value>Conexão Wi-Fi</value>
+  </data>
+  <data name="Interactive.Wifi.IncludeAria" xml:space="preserve">
+    <value>Incluir teste de conexão Wi-Fi</value>
+  </data>
+  <data name="Interactive.Wifi.SummaryDefault" xml:space="preserve">
+    <value>Conectar a uma rede, fazer ping por 30 s e voltar à anterior</value>
+  </data>
+  <data name="Interactive.Wifi.Description" xml:space="preserve">
+    <value>Escolha uma rede e pressione Iniciar. O RPCD desconecta o Wi-Fi, conecta-se a essa rede, faz ping no roteador e na internet por {0} segundos e retorna à rede anterior. Uma senha digitada é usada uma vez e nunca é salva.</value>
+  </data>
+  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
+    <value>A pessoa no PC inicia este teste: a sessão remota pode cair enquanto o Wi-Fi alterna</value>
+  </data>
+  <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
+    <value>Este PC acessa a internet apenas por este Wi-Fi, portanto a sessão remota cairá por cerca de um minuto durante o teste e se reconectará sozinha depois.</value>
+  </data>
+  <data name="Interactive.Wifi.NetworkSelectAria" xml:space="preserve">
+    <value>Rede para conectar</value>
+  </data>
+  <data name="Interactive.Wifi.Scanning" xml:space="preserve">
+    <value>Procurando…</value>
+  </data>
+  <data name="Interactive.Wifi.NoNetworks" xml:space="preserve">
+    <value>Nenhuma rede encontrada ainda</value>
+  </data>
+  <data name="Interactive.Wifi.FindNetworks" xml:space="preserve">
+    <value>Procurar redes</value>
+  </data>
+  <data name="Interactive.Wifi.PasswordLabel" xml:space="preserve">
+    <value>Senha para {0} (usada uma vez, nunca salva)</value>
+  </data>
+  <data name="Interactive.Wifi.NeedsProfile" xml:space="preserve">
+    <value>Redes {0} precisam de um perfil salvo: conecte-se uma vez pelo Windows e depois teste aqui.</value>
+  </data>
+  <data name="Interactive.Wifi.StatusNotRun" xml:space="preserve">
+    <value>Não executado. Escolha uma rede e pressione Iniciar.</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedLabel" xml:space="preserve">
+    <value>Conectado:</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedAfter" xml:space="preserve">
+    <value>após {0} s ({1})</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedNo" xml:space="preserve">
+    <value>não</value>
+  </data>
+  <data name="Interactive.Wifi.RouterPings" xml:space="preserve">
+    <value>Roteador: {0} de {1} respostas ({2}% perdidas)</value>
+  </data>
+  <data name="Interactive.Wifi.RouterPingsWithLatency" xml:space="preserve">
+    <value>Roteador: {0} de {1} respostas ({2}% perdidas), média de {3} ms, pior de {4} ms</value>
+  </data>
+  <data name="Interactive.Wifi.InternetPings" xml:space="preserve">
+    <value>Internet: {0} de {1} respostas ({2}% perdidas)</value>
+  </data>
+  <data name="Interactive.Wifi.InternetPingsWithLatency" xml:space="preserve">
+    <value>Internet: {0} de {1} respostas ({2}% perdidas), média de {3} ms</value>
+  </data>
+  <data name="Interactive.Wifi.Signal" xml:space="preserve">
+    <value>Sinal: {0} a {1} dBm (média de {2} dBm)</value>
+  </data>
+  <data name="Interactive.Wifi.AfterwardsLabel" xml:space="preserve">
+    <value>Depois:</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreBackOn" xml:space="preserve">
+    <value>de volta em {0}</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreDisconnected" xml:space="preserve">
+    <value>desconectado novamente, como antes</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreFailed" xml:space="preserve">
+    <value>ainda reconectando à rede original (o Windows continua tentando)</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreUnchanged" xml:space="preserve">
+    <value>nada foi alterado</value>
+  </data>
+  <data name="Interactive.Wifi.HiddenNetwork" xml:space="preserve">
+    <value>(oculta)</value>
+  </data>
+  <data name="Interactive.Wifi.OptionConnected" xml:space="preserve">
+    <value> · conectada</value>
+  </data>
+  <data name="Interactive.Wifi.OptionSaved" xml:space="preserve">
+    <value> · salva</value>
+  </data>
+  <data name="Interactive.Ethernet.Title" xml:space="preserve">
+    <value>Porta Ethernet</value>
+  </data>
+  <data name="Interactive.Ethernet.IncludeAria" xml:space="preserve">
+    <value>Incluir teste da porta Ethernet</value>
+  </data>
+  <data name="Interactive.Ethernet.SummaryDefault" xml:space="preserve">
+    <value>Testar uma porta com cabo de rede ou conector loopback</value>
+  </data>
+  <data name="Interactive.Ethernet.Description" xml:space="preserve">
+    <value>Escolha a porta e o que será conectado, depois pressione Iniciar. O RPCD aguarda até {0} minutos. Com um cabo de rede, faz ping no próprio endereço do PC e no servidor DHCP, verificando velocidade e duplex. Com um conector loopback, envia {1} quadros de teste e verifica se retornam pela mesma porta. Nada no PC é alterado.</value>
+  </data>
+  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
+    <value>Os testes interativos devem ser executados localmente na máquina física</value>
+  </data>
+  <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
+    <value>Este PC acessa a internet apenas por esta porta, portanto desconectar o cabo derruba a sessão remota até que o cabo seja reconectado.</value>
+  </data>
+  <data name="Interactive.Ethernet.PortSelectAria" xml:space="preserve">
+    <value>Porta para testar</value>
+  </data>
+  <data name="Interactive.Ethernet.FindingPorts" xml:space="preserve">
+    <value>Procurando portas…</value>
+  </data>
+  <data name="Interactive.Ethernet.NoPorts" xml:space="preserve">
+    <value>Nenhuma porta de rede cabeada encontrada</value>
+  </data>
+  <data name="Interactive.Ethernet.PortCableIn" xml:space="preserve">
+    <value> · cabo conectado</value>
+  </data>
+  <data name="Interactive.Ethernet.PortUnplugged" xml:space="preserve">
+    <value> · nada conectado</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeSelectAria" xml:space="preserve">
+    <value>O que está conectado</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeNetwork" xml:space="preserve">
+    <value>Cabo para a rede</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeLoopback" xml:space="preserve">
+    <value>Conector loopback</value>
+  </data>
+  <data name="Interactive.Ethernet.RefreshPorts" xml:space="preserve">
+    <value>Atualizar portas</value>
+  </data>
+  <data name="Interactive.Ethernet.StatusNotRun" xml:space="preserve">
+    <value>Não executado. Escolha a porta e pressione Iniciar.</value>
+  </data>
+  <data name="Interactive.Ethernet.LinkLabel" xml:space="preserve">
+    <value>Link:</value>
+  </data>
+  <data name="Interactive.Ethernet.LinkUp" xml:space="preserve">
+    <value>ativo</value>
+  </data>
+  <data name="Interactive.Ethernet.FullDuplex" xml:space="preserve">
+    <value>, full duplex</value>
+  </data>
+  <data name="Interactive.Ethernet.HalfDuplex" xml:space="preserve">
+    <value>, half duplex</value>
+  </data>
+  <data name="Interactive.Ethernet.CameUpAfter" xml:space="preserve">
+    <value> (ativado após {0} s)</value>
+  </data>
+  <data name="Interactive.Ethernet.PingReplies" xml:space="preserve">
+    <value>{0}: {1} de {2} respostas</value>
+  </data>
+  <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
+    <value>Quadros de teste: {0} enviados, {1} contados na saída, {2} contados no retorno</value>
+  </data>
+  <data name="Interactive.UsbPorts.Title" xml:space="preserve">
+    <value>Verificação de portas USB</value>
+  </data>
+  <data name="Interactive.UsbPorts.IncludeAria" xml:space="preserve">
+    <value>Incluir verificação de portas USB</value>
+  </data>
+  <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
+    <value>Conecte um dispositivo em cada porta USB e veja sua velocidade</value>
+  </data>
+  <data name="Interactive.UsbPorts.Instructions" xml:space="preserve">
+    <value>Conecte um pen drive ou mouse em cada porta USB por vez, USB-A e USB-C, e nas portas de um dock. Cada uma aparece abaixo com a porta encontrada e a velocidade. Pressione Concluir quando terminar todas as portas.</value>
+  </data>
+  <data name="Interactive.UsbPorts.HubDrop" xml:space="preserve">
+    <value>{0} perdeu {1} no mesmo instante: suspeite do dock, do cabo ou da alimentação. </value>
+  </data>
+  <data name="Interactive.UsbPorts.ColDevice" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColPort" xml:space="preserve">
+    <value>Porta</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColSpeed" xml:space="preserve">
+    <value>Velocidade</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Interactive.UsbPorts.WorksUsb2" xml:space="preserve">
+    <value>Funciona, mas em velocidade USB 2</value>
+  </data>
+  <data name="Interactive.UsbPorts.Works" xml:space="preserve">
+    <value>Funciona</value>
+  </data>
+  <data name="Interactive.UsbPorts.DidEveryDeviceWork" xml:space="preserve">
+    <value>Todos os dispositivos funcionaram?</value>
+  </data>
+  <data name="Interactive.AudioDevices.IncludeAria" xml:space="preserve">
+    <value>Incluir Cada alto-falante e microfone</value>
+  </data>
+  <data name="Interactive.AudioDevices.SummaryDefault" xml:space="preserve">
+    <value>Testar cada alto-falante e gravar cada microfone, um por um</value>
+  </data>
+  <data name="Interactive.AudioDevices.Description" xml:space="preserve">
+    <value>Testa cada alto-falante e microfone separadamente, não apenas o padrão do Windows. Mudo e volume não são alterados, para que um dispositivo mudo mostre a correção.</value>
+  </data>
+  <data name="Interactive.AudioDevices.StatusReading" xml:space="preserve">
+    <value>Lendo os dispositivos de som…</value>
+  </data>
+  <data name="Interactive.AudioDevices.SpeakersTitle" xml:space="preserve">
+    <value>Alto-falantes e fones</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoSpeakers" xml:space="preserve">
+    <value>Nenhum alto-falante ou fone encontrado.</value>
+  </data>
+  <data name="Interactive.AudioDevices.MicrophonesTitle" xml:space="preserve">
+    <value>Microfones</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoMicrophones" xml:space="preserve">
+    <value>Nenhum microfone encontrado.</value>
+  </data>
+  <data name="Interactive.AudioDevices.MicLevelAria" xml:space="preserve">
+    <value>Nível do microfone</value>
+  </data>
+  <data name="Interactive.AudioDevices.LevelSummary" xml:space="preserve">
+    <value>Nível {0} · pico {1}</value>
+  </data>
+  <data name="Interactive.AudioDevices.Play" xml:space="preserve">
+    <value>Reproduzir</value>
+  </data>
+  <data name="Interactive.AudioDevices.PlayAgain" xml:space="preserve">
+    <value>Reproduzir novamente</value>
+  </data>
+  <data name="Interactive.AudioDevices.Recording" xml:space="preserve">
+    <value>Gravando…</value>
+  </data>
+  <data name="Interactive.AudioDevices.Record3s" xml:space="preserve">
+    <value>Gravar 3 s</value>
+  </data>
+  <data name="Interactive.AudioDevices.RecordAgain" xml:space="preserve">
+    <value>Gravar novamente</value>
+  </data>
+  <data name="Interactive.AudioDevices.PlayBack" xml:space="preserve">
+    <value>Reproduzir gravação</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoteLabel" xml:space="preserve">
+    <value>Nota opcional (ex.: microfone do headset chiando)</value>
+  </data>
+  <data name="Interactive.AudioDevices.CheckAgain" xml:space="preserve">
+    <value>Verificar dispositivos novamente</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateDisabled" xml:space="preserve">
+    <value>Desabilitado</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateNotConnected" xml:space="preserve">
+    <value>Não conectado</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateMuted" xml:space="preserve">
+    <value>Mudo</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateReady" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
+  <data name="Interactive.AudioDevices.VolumePercent" xml:space="preserve">
+    <value>{0}% volume</value>
+  </data>
+  <data name="Interactive.AudioDevices.LevelPercent" xml:space="preserve">
+    <value>{0}% nível</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Title" xml:space="preserve">
+    <value>Verificação de saídas de vídeo</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.IncludeAria" xml:space="preserve">
+    <value>Incluir verificação de saídas de vídeo</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.SummaryDefault" xml:space="preserve">
+    <value>Conecte um monitor em cada porta de vídeo e verifique a imagem</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Instructions" xml:space="preserve">
+    <value>Conecte um monitor em cada porta de vídeo por vez: HDMI, DisplayPort, USB-C, VGA e as portas de um dock. Cada uma aparece abaixo com o conector e modo detectados pelo Windows. Informe se a imagem apareceu em cada uma e pressione Concluir.</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColMonitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColConnector" xml:space="preserve">
+    <value>Conector</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColGraphics" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColMode" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColNotes" xml:space="preserve">
+    <value>Notas</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColPictureAppeared" xml:space="preserve">
+    <value>A imagem apareceu?</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteNotActive" xml:space="preserve">
+    <value>O Windows não está exibindo nada nele</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteBelowNative" xml:space="preserve">
+    <value>Abaixo da resolução nativa</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteFlapping" xml:space="preserve">
+    <value>Caiu {0} vezes: verifique o cabo</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NotActive" xml:space="preserve">
+    <value>Inativo</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NotesOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Change" xml:space="preserve">
+    <value>Alterar</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalSummary" xml:space="preserve">
+    <value>Nada apareceu em: {0}</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalPrompt" xml:space="preserve">
+    <value>Conectado mas nada apareceu?</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalPlaceholder" xml:space="preserve">
+    <value>Qual porta (por exemplo: HDMI esquerdo)</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalButton" xml:space="preserve">
+    <value>Nada apareceu</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.DefaultPortName" xml:space="preserve">
+    <value>Uma porta de vídeo</value>
+  </data>
+  <data name="Interactive.Device.NoneFound" xml:space="preserve">
+    <value>Nenhum encontrado</value>
+  </data>
+  <data name="Interactive.Device.WindowsDefault" xml:space="preserve">
+    <value>Padrão do Windows</value>
+  </data>
+  <data name="Interactive.Actions.RefreshDevices" xml:space="preserve">
+    <value>Atualizar dispositivos</value>
+  </data>
+  <data name="Interactive.Actions.PassWithNote" xml:space="preserve">
+    <value>Aprovar com nota</value>
+  </data>
+  <data name="Interactive.Actions.FailWithNote" xml:space="preserve">
+    <value>Reprovar com nota</value>
+  </data>
+  <data name="Interactive.Actions.OptionalNotePlaceholder" xml:space="preserve">
+    <value>Nota opcional…</value>
+  </data>
+  <data name="Interactive.Units.Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Interactive.Units.Dbfs" xml:space="preserve">
+    <value>{0} dBFS</value>
+  </data>
 </root>

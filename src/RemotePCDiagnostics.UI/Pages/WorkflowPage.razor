@@ -2,6 +2,7 @@
 @using RemotePCDiagnostics.Core.Workflow
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Benchmarks
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Optimizations
 @implements IDisposable
 @inject WorkflowService Flow
@@ -16,19 +17,19 @@
     var s = Flow.State;
     var approved = s.Fixes.Count(f => s.IsApproved(f.Id));
     var checkCount = Diagnostics.Modules.Count(m => m.IncludeInRunAll); // the same checks as Checks & tests > Run all
-    var status = Flow.Status ?? (s.Stage == WorkflowStage.Checking ? "Running checks…" : null);
+    var status = Flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null);
 }
 <div class="toolbar">
     <span class="icon-badge page-icon"><Icon Name="play" Size="20" /></span><h1 data-rpcd-page="workflow" data-rpcd-contract="@BrowserContract.Workflow" data-workflow-stage="@s.Stage" data-testid="wf-title">@L("Nav.Workflow")</h1>
 </div>
-<p class="meta" data-testid="wf-intro">Runs all checks, applies the fixes you pick, and measures before and after. About 20–40 min. <a href="/benchmark">Benchmark only →</a></p>
+<p class="meta" data-testid="wf-intro">@L("Workflow.Intro") <a href="/benchmark">@L("Workflow.BenchmarkOnlyLink")</a></p>
 
 <AgentData TestId="workflow-data" Json="@WorkflowJson(s)" />
-<section class="card wf-pipeline-card" aria-label="Service workflow progress">
+<section class="card wf-pipeline-card" aria-label="@L("Workflow.PipelineAriaLabel")">
     <ol class="wf-steps" data-testid="wf-steps">
         @for (var i = 0; i < Steps.Length; i++)
         {
-            var (label, stages) = Steps[i];
+            var (labelKey, stages) = Steps[i];
             var state = StepState(s.Stage, stages);
             var isRebootStep = stages[0] is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter;
             var cssClass = state == "now" && isRebootStep
@@ -41,7 +42,7 @@
             <li class="wf-step @cssClass" data-wf-step-state="@state">
                 <span class="wf-step-head">
                     <span class="wf-step-badge" aria-hidden="true">@(state == "done" ? "✓" : state == "now" && isRebootStep ? "↻" : state == "now" ? "•" : "")</span>
-                    <span>@label</span>
+                    <span>@L(labelKey)</span>
                 </span>
                 <span class="wf-step-caption">@caption</span>
                 @if (pct is { } p)
@@ -65,22 +66,22 @@
         }
     </ol>
     <div class="wf-legend" aria-hidden="true">
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-done"></span>Completed</span>
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-now"></span>Current / Running</span>
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-rebooting"></span>Rebooting</span>
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-todo"></span>Not run</span>
+        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-done"></span>@L("Workflow.LegendCompleted")</span>
+        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-now"></span>@L("Workflow.LegendCurrentRunning")</span>
+        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-rebooting"></span>@L("Workflow.LegendRebooting")</span>
+        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-todo"></span>@CoreText.L("Status.NotRun")</span>
     </div>
 </section>
 
 @* Only when an Agent is installed but not connected: with no Agent at all, the workflow simply offers the fixes that run without one. *@
 @if (App.Elevation is { HasAdminCapabilities: false } && !App.NoAgent)
 {
-    <section class="banner banner-warn wf-admin-callout" role="region" aria-label="Administrator repair permissions" data-testid="wf-admin-callout">
+    <section class="banner banner-warn wf-admin-callout" role="region" aria-label="@L("Workflow.AdminPermissionsAriaLabel")" data-testid="wf-admin-callout">
         <span class="banner-icon"><Icon Name="sec" Size="20" /></span>
         <div class="banner-text">
-            <div class="banner-title">Standard User Mode</div>
+            <div class="banner-title">@L("Workflow.StandardUserMode")</div>
             <div class="banner-sub">
-                Diagnostic checks run without UAC. Enable <strong>Admin Repair Mode</strong> to apply system repairs (DISM, SFC, network resets): they run in the Agent, so the app never needs to run as administrator.
+                @L("Workflow.AdminSubBefore") <strong>@L("Workflow.AdminRepairMode")</strong> @L("Workflow.AdminSubAfter")
             </div>
         </div>
         <div class="banner-actions">
@@ -89,7 +90,7 @@
                     data-testid="wf-enable-admin-btn"
                     disabled="@_adminActionBusy"
                     @onclick="EnableWorkflowAdminModeAsync">
-                Enable Admin Repair Mode
+                @L("Workflow.EnableAdminRepairMode")
             </button>
         </div>
     </section>
@@ -99,7 +100,7 @@
 @if (s.Error is { } err) { <p class="notice notice-error" data-testid="wf-error">@err</p> }
 @if (_message is { } m) { <p class="notice" data-testid="wf-message">@m</p> }
 
-@if (s.ResumeTaskRemoved == false) { <p class="notice notice-error" data-testid="wf-task-left">The scheduled task "@WorkflowService.ResumeTaskName" couldn't be removed. Delete it in Task Scheduler.</p> }
+@if (s.ResumeTaskRemoved == false) { <p class="notice notice-error" data-testid="wf-task-left">@L("Workflow.ResumeTaskNotRemoved", WorkflowService.ResumeTaskName)</p> }
 
 @switch (s.Stage)
 {
@@ -121,8 +122,8 @@
             </div>
             <section class="card wf-section" data-testid="wf-checking-list">
                 <div class="card-head">
-                    <strong>Checks in progress</strong>
-                    <span class="meta" data-testid="wf-checking-count">@Flow.CompletedChecksCount of @Flow.TotalChecksCount completed</span>
+                    <strong>@L("Workflow.ChecksInProgress")</strong>
+                    <span class="meta" data-testid="wf-checking-count">@L("Workflow.ChecksCompletedCount", Flow.CompletedChecksCount, Flow.TotalChecksCount)</span>
                 </div>
                 <div class="wf-check-rows">
                     @foreach (var c in Flow.CheckItems)
@@ -145,14 +146,14 @@
                         };
                         var chipLabel = c.Status switch
                         {
-                            DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error => "Done",
-                            DiagnosticStatus.Running => "Running",
-                            _ => "Waiting",
+                            DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error => L("Common.Done"),
+                            DiagnosticStatus.Running => CoreText.L("Status.RunningWord"),
+                            _ => L("Workflow.Waiting"),
                         };
                         <div class="wf-check-row @(c.Status == DiagnosticStatus.Running ? "wf-check-active" : "")" data-testid="wf-check-row-@c.Id.ToLowerInvariant()">
                             <div class="wf-check-main">
                                 <span class="dot dot-@dot"></span>
-                                <strong class="wf-check-name">@c.Title</strong>
+                                <strong class="wf-check-name">@CoreText.ModuleName(c.Id, c.Title)</strong>
                                 <span class="meta wf-check-msg" data-testid="wf-check-msg-@c.Id.ToLowerInvariant()">@c.Message</span>
                             </div>
                             <div class="wf-check-side">
@@ -176,36 +177,36 @@
         break;
 
     case WorkflowStage.Review:
-        <p class="meta" data-testid="wf-snapshot">Saved scan snapshot: @(s.ReviewedUtc is { } reviewed ? reviewed.ToLocalTime().ToString("f") : "scan time unavailable for this saved review"). Memory and space figures are estimates from that scan. To refresh, cancel this review and run the checks again.</p>
-        <section class="card wf-section" data-testid="wf-findings"><div class="card-head"><strong>What the checks found</strong>
-                <span class="meta" data-testid="wf-check-count">Ran @checkCount checks · @(s.Findings.Count == 0 ? "nothing wrong found" : $"{s.Findings.Count} found something")</span></div>
+        <p class="meta" data-testid="wf-snapshot">@L("Workflow.SnapshotNote", s.ReviewedUtc is { } reviewed ? reviewed.ToLocalTime().ToString("f") : L("Workflow.ScanTimeUnavailable"))</p>
+        <section class="card wf-section" data-testid="wf-findings"><div class="card-head"><strong>@L("Workflow.WhatChecksFound")</strong>
+                <span class="meta" data-testid="wf-check-count">@(s.Findings.Count == 0 ? L("Workflow.RanChecksNothingWrong", checkCount) : L("Workflow.RanChecksFoundSomething", checkCount, s.Findings.Count))</span></div>
             @if (s.Findings.Count > 0) { <ul>@foreach (var f in s.Findings) { <li>@f</li> }</ul> }
         </section>
         <section class="card wf-section" data-testid="wf-fixes">
-            <div class="card-head"><strong>Fixes to apply (@approved of @s.Fixes.Count ticked)</strong>
-                <span class="svc-actions"><button class="btn-small" data-testid="wf-expand-all" @onclick="() => ToggleAllAreas(s)">@(AllOpen(s) ? "Collapse all" : "Expand all")</button><button class="btn-small" data-testid="wf-select-recommended" @onclick="Flow.SetRecommendedApproved">Select recommended</button><button class="btn-small" @onclick="() => Flow.SetAllApproved(true)">Select all</button><button class="btn-small" @onclick="() => Flow.SetAllApproved(false)">Select none</button></span></div>
-            @if (s.Fixes.Count == 0) { <p class="meta">The checks didn't find anything to fix automatically.</p> }
-            else { <p class="meta" data-testid="wf-fixes-note">Suggested by the @checkCount checks plus the memory, storage and app scans. One check can suggest several fixes (each startup app, service or cache is its own line).</p> }
+            <div class="card-head"><strong>@L("Workflow.FixesToApply", approved, s.Fixes.Count)</strong>
+                <span class="svc-actions"><button class="btn-small" data-testid="wf-expand-all" @onclick="() => ToggleAllAreas(s)">@(AllOpen(s) ? L("Workflow.CollapseAll") : L("Workflow.ExpandAll"))</button><button class="btn-small" data-testid="wf-select-recommended" @onclick="Flow.SetRecommendedApproved">@L("Workflow.SelectRecommended")</button><button class="btn-small" @onclick="() => Flow.SetAllApproved(true)">@L("Workflow.SelectAll")</button><button class="btn-small" @onclick="() => Flow.SetAllApproved(false)">@L("Workflow.SelectNone")</button></span></div>
+            @if (s.Fixes.Count == 0) { <p class="meta">@L("Workflow.NoAutoFixes")</p> }
+            else { <p class="meta" data-testid="wf-fixes-note">@L("Workflow.FixesNote", checkCount)</p> }
             @foreach (var g in s.Fixes.GroupBy(f => f.GroupKey))
             {
                 var area = g.Key;                 // stable key (remembered open areas)
                 var areaName = g.First().Area;    // what's shown
                 var open = _openAreas.Contains(area);
                 <h3 class="wf-area"><button type="button" class="wf-area-toggle" data-testid="wf-area-toggle" data-action="wf-area" data-area-key="@area" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleArea(area)">
-                    <span class="wf-caret" aria-hidden="true">@(open ? "▾" : "▸")</span> @areaName <span class="meta">(@g.Count(f => s.IsApproved(f.Id)) of @g.Count() ticked)</span></button></h3>
+                    <span class="wf-caret" aria-hidden="true">@(open ? "▾" : "▸")</span> @areaName <span class="meta">@L("Workflow.AreaTickedCount", g.Count(f => s.IsApproved(f.Id)), g.Count())</span></button></h3>
                 @if (!open) { continue; }
                 @foreach (var f in g)
                 {
                     var id = f.Id;
                     <label class="wf-fix" data-testid="wf-fix">
                         <input type="checkbox" data-action="wf-fix" data-fix-id="@id" checked="@s.IsApproved(id)" @onchange="e => Flow.SetApproved(id, e.Value is true)" />
-                        <span><strong>@f.Title</strong>@if (f.Risk != SuggestionRisk.Low) { <span class="chip chip-warn">@f.Risk risk</span> }@if (f.Slow) { <span class="chip chip-na">can take a while</span> }@if (!f.DefaultOn) { <span class="chip chip-na" data-testid="wf-fix-optin" title="Not ticked by default: tick it only if it's worth it for this client.">opt-in</span> }@if ((f.UndoChip ?? RemotePCDiagnostics.Core.Changes.Undoability.Chip(f.Undo)) is { } undoChip) { <span class="chip @(f.Undo == RemotePCDiagnostics.Core.Changes.UndoSupport.None && f.UndoChip is null ? "chip-warn" : "chip-na")" data-testid="wf-fix-undo">@undoChip</span> }
+                        <span><strong>@f.Title</strong>@if (f.Risk != SuggestionRisk.Low) { <span class="chip chip-warn">@(f.Risk == SuggestionRisk.High ? L("Workflow.RiskHigh") : f.Risk == SuggestionRisk.Medium ? L("Workflow.RiskMedium") : L("Workflow.RiskLabel", f.Risk))</span> }@if (f.Slow) { <span class="chip chip-na">@L("Workflow.CanTakeAWhile")</span> }@if (!f.DefaultOn) { <span class="chip chip-na" data-testid="wf-fix-optin" title="@L("Workflow.OptInTooltip")">@L("Workflow.OptIn")</span> }@if ((f.UndoChip ?? RemotePCDiagnostics.Core.Changes.Undoability.Chip(f.Undo)) is { } undoChip) { <span class="chip @(f.Undo == RemotePCDiagnostics.Core.Changes.UndoSupport.None && f.UndoChip is null ? "chip-warn" : "chip-na")" data-testid="wf-fix-undo">@undoChip</span> }
                             <span class="meta wf-why">@f.Why</span></span>
                     </label>
                     @if (f.Details is { Count: > 0 } details)
                     {
                         <details class="wf-fix-details" data-testid="wf-fix-details" style="margin: -4px 0 var(--space-4) 26px;">
-                            <summary class="meta">Show @details.Count new @(details.Count == 1 ? "item" : "items") not yet excluded</summary>
+                            <summary class="meta">@(details.Count == 1 ? L("Workflow.ShowNewItemNotExcluded", details.Count) : L("Workflow.ShowNewItemsNotExcluded", details.Count))</summary>
                             <ul class="meta" style="margin: var(--space-2) 0 0 var(--space-9); padding: 0;">
                                 @foreach (var d in details)
                                 {
@@ -220,24 +221,24 @@
         </section>
         @if (s.Recommendations.Count > 0)
         {
-            <section class="card wf-section"><div class="card-head"><strong>For the client to do (goes in the report)</strong></div>
+            <section class="card wf-section"><div class="card-head"><strong>@L("Workflow.ForClientToDo")</strong></div>
                 <ul>@foreach (var r in s.Recommendations) { <li>@r</li> }</ul></section>
         }
         @if (_signIn is not { SignsInBySelf: true })
         {
             <section class="card wf-section" data-testid="wf-signin">
-                <div class="card-head"><strong>Signing in after each restart</strong></div>
+                <div class="card-head"><strong>@L("Workflow.SignInHeading")</strong></div>
                 <p class="notice" data-testid="wf-restart-sign-on-off">@(_signIn?.RestartSignOn == false
-                    ? "Windows won't sign this PC back in by itself: \"Use my sign-in info to automatically finish setting up after an update\" is off (Settings > Accounts > Sign-in options)."
-                    : "Windows may not sign this PC back in by itself after a restart.")
-                    The workflow restarts the PC twice. If Windows stops at the sign-in screen, the client signs in and the workflow carries on.</p>
+                    ? L("Workflow.RestartSignOnOff")
+                    : L("Workflow.RestartSignOnMaybe"))
+                    @L("Workflow.RestartSignOnCarryOn")</p>
             </section>
         }
         @if (_startError is { } se) { <p class="notice notice-error" role="alert" data-testid="wf-signin-error">@se</p> }
         <div class="toolbar">
-            <button class="btn btn-primary" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || BusyReason is not null)" @onclick="Start"><Icon Name="play" Size="12" /> @(_starting ? "Starting…" : $"Start: restart, benchmark, apply {approved} fix{(approved == 1 ? "" : "es")}, report")</button>
-            <button class="btn-small" data-testid="wf-start-over" @onclick="StartOver">Start over</button>
-            <button type="button" hidden data-testid="wf-dismiss" @onclick="DismissReview">Dismiss review</button>
+            <button class="btn btn-primary" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || BusyReason is not null)" @onclick="Start"><Icon Name="play" Size="12" /> @(_starting ? L("Common.Starting") : approved == 1 ? L("Workflow.StartGoSingular", approved) : L("Workflow.StartGoPlural", approved))</button>
+            <button class="btn-small" data-testid="wf-start-over" @onclick="StartOver">@L("Workflow.StartOver")</button>
+            <button type="button" hidden data-testid="wf-dismiss" @onclick="DismissReview">@L("Workflow.DismissReview")</button>
             @if (BusyReason is { } goWhy) { <span class="meta run-busy-note" role="status" data-testid="wf-busy">@goWhy</span> }
         </div>
         break;
@@ -246,7 +247,7 @@
         @if (Bench.Before is not null && Bench.After is not null) { <section class="banner banner-ok"><div class="banner-text"><div class="banner-title">@Bench.Comparison.OverallText</div></div></section> }
         @* The next action and the run's date come before the report box, so they're visible without scrolling. *@
         <div class="toolbar wf-done-actions">
-            @if (s.FinishedUtc is { } fin) { <span class="meta" data-testid="wf-finished">Workflow finished @fin.ToLocalTime().ToString("g")</span> }
+            @if (s.FinishedUtc is { } fin) { <span class="meta" data-testid="wf-finished">@L("Workflow.FinishedAt", fin.ToLocalTime().ToString("g"))</span> }
             <div class="banner-actions">
                 @if (CanPublishHostedReport)
                 {
@@ -256,11 +257,11 @@
                             disabled="@_publishingReport"
                             @onclick="() => PublishHostedReportAsync(s)">
                         <Icon Name="cert" Size="12" />
-                        @(_publishingReport ? "Publishing…" : "Publish Hosted Service Report")
+                        @(_publishingReport ? L("Workflow.Publishing") : L("Workflow.PublishHostedReport"))
                     </button>
                 }
-                <a class="btn btn-outline" href="certificates" data-testid="wf-branding-link"><Icon Name="cert" Size="12" /> QA &amp; branding</a>
-                <button class="btn btn-outline" data-testid="wf-new" @onclick="ResetWorkflow">New workflow</button>
+                <a class="btn btn-outline" href="certificates" data-testid="wf-branding-link"><Icon Name="cert" Size="12" /> @L("Nav.Certificates")</a>
+                <button class="btn btn-outline" data-testid="wf-new" @onclick="ResetWorkflow">@L("Workflow.NewWorkflow")</button>
             </div>
         </div>
         @if (_publishReportError is not null)
@@ -271,7 +272,7 @@
         {
             <div class="svc-result-ok relay-published-banner">
                 <div>
-                    <strong>Hosted service report live:</strong>
+                    <strong>@L("Workflow.HostedReportLive")</strong>
                     <a href="@_publishedReportUrl" target="_blank" rel="noopener noreferrer" data-testid="published-report-url">@_publishedReportUrl</a>
                     @if (!string.IsNullOrWhiteSpace(_publishedReportShortHash))
                     {
@@ -285,8 +286,8 @@
 
     default:
         <div class="toolbar">
-            @if (Flow.WaitingForRestart) { <button class="btn btn-outline" data-testid="wf-restart-now" @onclick="RestartNow">Restart now</button> }
-            <button class="btn btn-stop" data-testid="wf-cancel" @onclick="Cancel">Cancel workflow</button>
+            @if (Flow.WaitingForRestart) { <button class="btn btn-outline" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button> }
+            <button class="btn btn-stop" data-testid="wf-cancel" @onclick="Cancel">@L("Workflow.CancelWorkflow")</button>
         </div>
         @if (s.Stage is WorkflowStage.BeforeBenchmark or WorkflowStage.AfterBenchmark)
         {
@@ -295,9 +296,9 @@
                 <div class="cards">
                     <div class="card is-running card-with-visual" data-testid="wf-bench-live">
                         <div class="card-main">
-                            <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
-                            <div class="headline">@(s.Stage == WorkflowStage.BeforeBenchmark ? "Before benchmark" : "After benchmark")</div>
-                            <p class="meta" data-testid="wf-settle-countdown">@BenchmarkService.FormatCountdown(rem) remaining before the @(s.Stage == WorkflowStage.BeforeBenchmark ? "before" : "after") benchmark starts</p>
+                            <div class="card-head"><span class="dot dot-running"></span><strong>@L("Workflow.Progress")</strong></div>
+                            <div class="headline">@(s.Stage == WorkflowStage.BeforeBenchmark ? L("Workflow.StepBeforeBenchmark") : L("Workflow.StepAfterBenchmark"))</div>
+                            <p class="meta" data-testid="wf-settle-countdown">@(s.Stage == WorkflowStage.BeforeBenchmark ? L("Workflow.SettleBeforeCountdown", BenchmarkService.FormatCountdown(rem)) : L("Workflow.SettleAfterCountdown", BenchmarkService.FormatCountdown(rem)))</p>
                         </div>
                         <TestRunningVisual Slug="benchmark" TestId="wf-bench-visual" />
                     </div>
@@ -308,8 +309,8 @@
                 <div class="cards">
                     <div class="card is-running card-with-visual" data-testid="wf-bench-live">
                         <div class="card-main">
-                            <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
-                            <div class="headline">@(s.Stage == WorkflowStage.BeforeBenchmark ? "Before benchmark" : "After benchmark")</div>
+                            <div class="card-head"><span class="dot dot-running"></span><strong>@L("Workflow.Progress")</strong></div>
+                            <div class="headline">@(s.Stage == WorkflowStage.BeforeBenchmark ? L("Workflow.StepBeforeBenchmark") : L("Workflow.StepAfterBenchmark"))</div>
                             @if (!string.IsNullOrEmpty(Bench.Progress)) { <p class="meta" data-testid="wf-bench-step">@Bench.Progress</p> }
                         </div>
                         <TestRunningVisual Slug="benchmark" TestId="wf-bench-visual" />
@@ -321,9 +322,9 @@
                 <div class="cards">
                     <div class="card is-running card-with-visual" data-testid="wf-rescan-live">
                         <div class="card-main">
-                            <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
-                            <div class="headline">Confirming the repairs (@rescan.Number of @rescan.Count): @rescan.Title</div>
-                            <p class="meta" data-testid="wf-rescan-step">Scanning again on the fresh boot. This usually takes several minutes and shows no percentage; started at @rescan.StartedUtc.ToLocalTime().ToString("t").</p>
+                            <div class="card-head"><span class="dot dot-running"></span><strong>@L("Workflow.Progress")</strong></div>
+                            <div class="headline">@L("Workflow.ConfirmingRepairs", rescan.Number, rescan.Count, rescan.Title)</div>
+                            <p class="meta" data-testid="wf-rescan-step">@L("Workflow.RescanFreshBoot", rescan.StartedUtc.ToLocalTime().ToString("t"))</p>
                             @if (!string.IsNullOrEmpty(rescan.Message)) { <p class="meta">@rescan.Message</p> }
                         </div>
                         <TestRunningVisual Slug="dism-scan" TestId="wf-rescan-visual" />
@@ -344,8 +345,8 @@
             <div class="cards">
                 <div class="card is-running card-with-visual" data-testid="wf-apply-live">
                     <div class="card-main">
-                        <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
-                        <div class="headline">Applying fixes (@s.Outcomes.Count of @approved completed)</div>
+                        <div class="card-head"><span class="dot dot-running"></span><strong>@L("Workflow.Progress")</strong></div>
+                        <div class="headline">@L("Workflow.ApplyingFixesProgress", s.Outcomes.Count, approved)</div>
                         @if (Flow.Status is { } fs) { <div class="meta">@fs</div> }
                     </div>
                     <TestRunningVisual Slug="dism-scan" TestId="wf-apply-visual" />
@@ -356,8 +357,8 @@
         {
             @* Starts collapsed: the Progress card above says how far along it is; open this for each fix's result. *@
             <details class="wf-outcomes" data-testid="wf-outcomes">
-                <summary class="meta">Fix results (@s.Outcomes.Count)</summary>
-                <table class="detail grid"><tr><th scope="col">Fix</th><th scope="col">Result</th></tr>
+                <summary class="meta">@L("Workflow.FixResults", s.Outcomes.Count)</summary>
+                <table class="detail grid"><tr><th scope="col">@L("Workflow.ColFix")</th><th scope="col">@L("Workflow.ColResult")</th></tr>
                     @foreach (var o in s.Outcomes) { <tr><td>@o.Title</td><td><span class="dot dot-@(o.Success ? "ok" : o.Skipped ? "neutral" : "warning")"></span>@o.Message</td></tr> }
                 </table>
             </details>
@@ -367,7 +368,7 @@
 
 @if (s.Log.Count > 0)
 {
-    <details class="wf-log"><summary class="meta">Workflow log</summary><ul>@foreach (var l in s.Log.Reverse()) { <li class="meta">@l</li> }</ul></details>
+    <details class="wf-log"><summary class="meta">@L("Workflow.WorkflowLog")</summary><ul>@foreach (var l in s.Log.Reverse()) { <li class="meta">@l</li> }</ul></details>
 }
 
 @code {
@@ -393,11 +394,11 @@
         SaveOpenAreas();
     }
 
-    private static readonly (string Label, WorkflowStage[] Stages)[] Steps =
+    private static readonly (string LabelKey, WorkflowStage[] Stages)[] Steps =
     [
-        ("Checks", [WorkflowStage.Checking]), ("Review", [WorkflowStage.Review]), ("Restart", [WorkflowStage.RestartBefore]),
-        ("Before benchmark", [WorkflowStage.BeforeBenchmark]), ("Apply fixes", [WorkflowStage.Applying]), ("Restart", [WorkflowStage.RestartAfter]),
-        ("After benchmark", [WorkflowStage.AfterBenchmark]), ("Report", [WorkflowStage.Reporting, WorkflowStage.Done]),
+        ("Workflow.StepChecks", [WorkflowStage.Checking]), ("Workflow.StepReview", [WorkflowStage.Review]), ("Workflow.StepRestart", [WorkflowStage.RestartBefore]),
+        ("Workflow.StepBeforeBenchmark", [WorkflowStage.BeforeBenchmark]), ("Workflow.StepApplyFixes", [WorkflowStage.Applying]), ("Workflow.StepRestart", [WorkflowStage.RestartAfter]),
+        ("Workflow.StepAfterBenchmark", [WorkflowStage.AfterBenchmark]), ("Workflow.StepReport", [WorkflowStage.Reporting, WorkflowStage.Done]),
     ];
 
     private static string StepState(WorkflowStage current, WorkflowStage[] stages)
@@ -412,22 +413,22 @@
     private string StepCaption(WorkflowState s, WorkflowStage[] stages, string state, int approved, int checkCount) => (stages[0], state) switch
     {
         (WorkflowStage.Checking, "now") when Flow.TotalChecksCount > 0 => $"{Flow.CompletedChecksCount}/{Flow.TotalChecksCount}",
-        (WorkflowStage.Checking, "done") => $"{checkCount} checks",
-        (WorkflowStage.Review, "now") => $"{approved} selected",
-        (WorkflowStage.Review, "done") => $"{approved} approved",
-        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "now") => "Restarting…",
-        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "done") => "Rebooted",
-        (WorkflowStage.BeforeBenchmark, "now") => Bench.Settling is not null ? "Settling…" : "Measuring…",
-        (WorkflowStage.BeforeBenchmark, "done") => "Captured",
+        (WorkflowStage.Checking, "done") => L("Workflow.CaptionChecksCount", checkCount),
+        (WorkflowStage.Review, "now") => L("Workflow.CaptionSelectedCount", approved),
+        (WorkflowStage.Review, "done") => L("Workflow.CaptionApprovedCount", approved),
+        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "now") => L("Workflow.CaptionRestarting"),
+        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "done") => L("Workflow.CaptionRebooted"),
+        (WorkflowStage.BeforeBenchmark, "now") => Bench.Settling is not null ? L("Workflow.CaptionSettling") : L("Workflow.CaptionMeasuring"),
+        (WorkflowStage.BeforeBenchmark, "done") => L("Workflow.CaptionCaptured"),
         (WorkflowStage.Applying, "now") when approved > 0 => $"{s.Outcomes.Count}/{approved}",
-        (WorkflowStage.Applying, "done") => $"{s.Outcomes.Count} applied",
-        (WorkflowStage.AfterBenchmark, "now") => Bench.Settling is not null ? "Settling…" : "Measuring…",
-        (WorkflowStage.AfterBenchmark, "done") => "Captured",
-        (WorkflowStage.Reporting, "now") => "Building…",
-        (WorkflowStage.Reporting, "done") => "Ready",
-        (_, "done") => "Done",
-        (_, "now") => "In progress",
-        _ => "Not run",
+        (WorkflowStage.Applying, "done") => L("Workflow.CaptionAppliedCount", s.Outcomes.Count),
+        (WorkflowStage.AfterBenchmark, "now") => Bench.Settling is not null ? L("Workflow.CaptionSettling") : L("Workflow.CaptionMeasuring"),
+        (WorkflowStage.AfterBenchmark, "done") => L("Workflow.CaptionCaptured"),
+        (WorkflowStage.Reporting, "now") => L("Workflow.CaptionBuilding"),
+        (WorkflowStage.Reporting, "done") => L("Workflow.CaptionReady"),
+        (_, "done") => L("Common.Done"),
+        (_, "now") => L("Workflow.CaptionInProgress"),
+        _ => CoreText.L("Status.NotRun"),
     };
 
     private double? StepProgressPercent(WorkflowState s, WorkflowStage[] stages, string state, int approved) => (stages[0], state) switch
@@ -465,7 +466,7 @@
     private string? _message, _startError, _changeMessage;
 
     /// <summary>The page's state for browser agents (workflow-data).</summary>
-    private string WorkflowJson(WorkflowState s) => WorkflowExport.ToJson(s, Flow.Busy, Flow.WaitingForRestart, Flow.Status ?? (s.Stage == WorkflowStage.Checking ? "Running checks…" : null),
+    private string WorkflowJson(WorkflowState s) => WorkflowExport.ToJson(s, Flow.Busy, Flow.WaitingForRestart, Flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
         _message, Flow.CheckItems, _openAreas,
         new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
 
@@ -543,7 +544,7 @@
         }
         catch (Exception ex)
         {
-            _message = $"Could not enable Admin Repair Mode: {ex.Message}";
+            _message = L("Workflow.EnableAdminFailed", ex.Message);
         }
         finally
         {
@@ -568,7 +569,7 @@
         var apiKey = Prefs?.Current.ShopApiKey?.Trim() ?? "";
         if (!ShopRelayClient.TryParseRelayUri(ConfiguredRelayServerUrl, out var relayUri) || relayUri is null)
         {
-            _publishReportError = "Configure a valid Relay Server URL on the QA & branding page first.";
+            _publishReportError = L("Workflow.PublishInvalidRelayUrl");
             return;
         }
 
@@ -587,19 +588,19 @@
                     break;
 
                 case ShopReportPublishResult.Unauthorized:
-                    _publishReportError = "Shop API key was rejected (401 Unauthorized). Check your rpd_live_... key on QA & branding.";
+                    _publishReportError = L("Workflow.PublishUnauthorized");
                     break;
 
                 case ShopReportPublishResult.PaymentRequired:
-                    _publishReportError = "Shop subscription or trial is inactive (402 Payment Required). Renew billing on the relay /shop portal.";
+                    _publishReportError = L("Workflow.PublishPaymentRequired");
                     break;
 
                 case ShopReportPublishResult.InvalidRequest inv:
-                    _publishReportError = $"Relay rejected service report upload: {inv.Error}";
+                    _publishReportError = L("Workflow.PublishInvalidRequest", inv.Error);
                     break;
 
                 case ShopReportPublishResult.NetworkError net:
-                    _publishReportError = $"Could not upload service report to relay: {net.Message}";
+                    _publishReportError = L("Workflow.PublishNetworkError", net.Message);
                     break;
             }
         }

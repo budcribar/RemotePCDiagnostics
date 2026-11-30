@@ -9,6 +9,7 @@
 @using RemotePCDiagnostics.Core.Display
 @using RemotePCDiagnostics.Core.DeviceSensors
 @using RemotePCDiagnostics.Core.Battery
+@using RemotePCDiagnostics.Core.Localization
 @inherits StoreAwareComponent
 @inject ISessionContext Session
 @inject IJSRuntime JS
@@ -64,7 +65,7 @@
                     && (adAnswer || adRep is { Untested: > 0 });
     var adChip = adRunning ? "run" : adWaiting ? "run" : OutcomeChip(adResult.Status);
     var adDot = adWaiting ? "running" : DotKind(adResult.Status);
-    var adLabel = adRunning ? "Running…" : adAnswer ? "Waiting for answer" : adWaiting ? "In progress" : OutcomeLabel(adResult.Status);
+    var adLabel = adRunning ? CoreText.L("Status.Running") : adAnswer ? L("Interactive.Status.WaitingForAnswer") : adWaiting ? L("Interactive.Status.InProgress") : OutcomeLabel(adResult.Status);
 
     var dvResult = Store.Get(ModuleSlugs.DisplayOutputCheck);
     var dvRunning = dvResult.Status == DiagnosticStatus.Running;
@@ -93,33 +94,33 @@
     <section class="banner banner-neutral ct-banner" data-testid="interactive-guidance-banner" style="margin-bottom: var(--space-8)">
         <span class="banner-icon"><Icon Name="eye" Size="22" /></span>
         <div class="banner-text">
-            <div class="banner-title" data-testid="interactive-banner-title">Hands-on physical hardware verification</div>
+            <div class="banner-title" data-testid="interactive-banner-title">@L("Interactive.Banner.Title")</div>
             <div class="banner-sub" data-testid="interactive-banner-desc">
-                Select and run interactive hardware tests (keyboard matrix, LCD uniformity &amp; touch digitizer, mouse, touchpad &amp; touchscreen, live webcam feed, microphone/speaker loopback, and the motion, light &amp; presence sensors).
+                @L("Interactive.Banner.Description")
             </div>
             @if (Session.Mode == SessionMode.Remote || _hasRemoteSession)
             {
                 <div class="banner-note" data-testid="interactive-remote-note">
                     @if (_handOffTechId is not null && !_isRemoteDisplay)
                     {
-                        <span data-testid="interactive-handoff-note">The technician handed control to this PC for the test. It goes back to them when the test ends, or after a minute with no mouse or keyboard input here. The technician can also take it back.</span>
+                        <span data-testid="interactive-handoff-note">@L("Interactive.Remote.HandOffNote")</span>
                         <button type="button" class="btn btn-small" style="margin-left: var(--space-4)" data-testid="interactive-give-back" @onclick="() => ReturnControlAsync(null)">
-                            Give control back now
+                            @L("Interactive.Remote.GiveControlBack")
                         </button>
                     }
                     else if (_technicianHasControl)
                     {
-                        <span>The technician has control. Pressing Start on a test hands control to the person at the PC while it runs, and gives it back to the technician when it ends.</span>
+                        <span>@L("Interactive.Remote.TechnicianHasControl")</span>
                         @if (_isRemoteDisplay)
                         {
                             <button type="button" class="btn btn-small btn-primary" style="margin-left: var(--space-4)" data-testid="interactive-release-control" @onclick="ReleaseControlAsync">
-                                Release control
+                                @L("Interactive.Remote.ReleaseControl")
                             </button>
                         }
                     }
                     else
                     {
-                        <span>Local user has control of the session to interact with the physical hardware.</span>
+                        <span>@L("Interactive.Remote.LocalHasControl")</span>
                     }
                 </div>
             }
@@ -127,37 +128,37 @@
     </section>
 
     <div class="ct-workspace @(anyRunning ? "is-running" : "") @(tucked ? "is-tucked" : "")" data-testid="interactive-workspace" data-list-state="@(tucked ? "tucked" : "open")">
-        <section class="ct-list" aria-label="Interactive tests">
+        <section class="ct-list" aria-label="@L("Interactive.List.AriaLabel")">
             @if (anyRunning)
             {
                 <button type="button" class="ct-list-toggle" data-testid="interactive-list-toggle"
                         aria-expanded="@(!tucked ? "true" : "false")"
-                        title="@(tucked ? "Show the list of tests" : "Hide the list of tests to make room")"
+                        title="@(tucked ? L("Interactive.List.ShowTitle") : L("Interactive.List.HideTitle"))"
                         @onclick="() => _listTucked = !_listTucked">
                     <span class="ct-list-toggle-icon" aria-hidden="true">@(tucked ? "›" : "‹")</span>
-                    <span class="ct-list-toggle-text">@(tucked ? "Show tests" : "Hide tests")</span>
+                    <span class="ct-list-toggle-text">@(tucked ? L("Interactive.List.Show") : L("Interactive.List.Hide"))</span>
                 </button>
             }
             <div class="ct-list-body" inert="@tucked">
             <div class="card ct-group" data-testid="interactive-group">
                 <div class="ct-group-head">
                     <button class="ct-check" role="checkbox" aria-checked="@(mixedSelected ? "mixed" : allSelected ? "true" : "false")"
-                            aria-label="Select all interactive tests"
+                            aria-label="@L("Interactive.List.SelectAllAria")"
                             data-testid="interactive-select-all" @onclick="ToggleSelectAll">
                         @(mixedSelected ? "–" : allSelected ? "✓" : "")
                     </button>
                     <div class="ct-group-title">
                         <div class="ct-group-line">
-                            <strong>Interactive checks</strong>
-                            <span class="meta" data-testid="interactive-selected-count">@_selected.Count of @AllTestIds.Length selected</span>
+                            <strong>@L("Interactive.Group.Title")</strong>
+                            <span class="meta" data-testid="interactive-selected-count">@L("Interactive.Group.SelectedCount", _selected.Count, AllTestIds.Length)</span>
                         </div>
-                        <div class="meta">Run selected tests together or interact individually · click any test to open controls</div>
+                        <div class="meta">@L("Interactive.Group.Subtitle")</div>
                     </div>
                     <div class="ct-group-actions">
                         @* One Cancel per run: this one for Run selected; a test started on its own is cancelled from its own pane. *@
                         @if (_isBatchRunning)
                         {
-                            <button class="btn btn-stop" data-testid="interactive-stop" @onclick="StopRunning">Cancel</button>
+                            <button class="btn btn-stop" data-testid="interactive-stop" @onclick="StopRunning">@L("Common.Cancel")</button>
                         }
                         else
                         {
@@ -165,7 +166,7 @@
                                     disabled="@(_selected.Count == 0 || anyRunning)"
                                     title="@(_isRemoteDisplay ? HandOffTitle : null)"
                                     @onclick="RunSelectedAsync">
-                                <Icon Name="play" Size="12" /> Run selected (@_selected.Count)
+                                <Icon Name="play" Size="12" /> @L("Interactive.Group.RunSelected", _selected.Count)
                             </button>
                         }
                     </div>
@@ -178,19 +179,19 @@
                         var kbChip = OutcomeChip(kbSnap.KeyboardOutcome);
                         var kbDot = DotKind(kbSnap.KeyboardOutcome);
                         var kbLabel = OutcomeLabel(kbSnap.KeyboardOutcome);
-                        var kbSummary = kbSnap.KeyboardNotes ?? (kbSnap.UniqueKeysPressed > 0 ? $"{kbSnap.UniqueKeysPressed} unique keys, {kbSnap.PeakKeyRollover}-key peak rollover" : "Test key switches and NKRO simultaneous rollover");
+                        var kbSummary = kbSnap.KeyboardNotes ?? (kbSnap.UniqueKeysPressed > 0 ? L("Interactive.Keyboard.SummaryStats", kbSnap.UniqueKeysPressed, kbSnap.PeakKeyRollover) : L("Interactive.Keyboard.SummaryDefault"));
                     }
                     <div class="ct-row @(kbIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(kbIsSel ? "true" : "false")"
                          data-testid="interactive-row-keyboard" @onclick='() => SelectTest("keyboard")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("keyboard") ? "true" : "false")"
-                                aria-label="Include Keyboard matrix test"
+                                aria-label="@L("Interactive.Keyboard.IncludeAria")"
                                 data-testid="interactive-check-keyboard"
                                 @onclick='() => ToggleItem("keyboard")' @onclick:stopPropagation="true">
                             @(_selected.Contains("keyboard") ? "✓" : "")
                         </button>
                         <span class="dot dot-@kbDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Keyboard matrix &amp; rollover (NKRO)</div>
+                            <div class="ct-row-name">@L("Interactive.Keyboard.RowName")</div>
                             <div class="ct-row-summary meta" title="@kbSummary">@kbSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -204,19 +205,19 @@
                         var dispChip = OutcomeChip(kbSnap.DisplayOutcome);
                         var dispDot = DotKind(kbSnap.DisplayOutcome);
                         var dispLabel = OutcomeLabel(kbSnap.DisplayOutcome);
-                        var dispSummary = kbSnap.DisplayNotes ?? (kbSnap.SolidColorsInspected > 0 ? $"{kbSnap.SolidColorsInspected} color patterns, {kbSnap.MaxTouchPoints}-pt touch" : "Inspect pure black, white, RGB and uniformity");
+                        var dispSummary = kbSnap.DisplayNotes ?? (kbSnap.SolidColorsInspected > 0 ? L("Interactive.Display.SummaryStats", kbSnap.SolidColorsInspected, kbSnap.MaxTouchPoints) : L("Interactive.Display.SummaryDefault"));
                     }
                     <div class="ct-row @(dispIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(dispIsSel ? "true" : "false")"
                          data-testid="interactive-row-display" @onclick='() => SelectTest("display")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("display") ? "true" : "false")"
-                                aria-label="Include Display test"
+                                aria-label="@L("Interactive.Display.IncludeAria")"
                                 data-testid="interactive-check-display"
                                 @onclick='() => ToggleItem("display")' @onclick:stopPropagation="true">
                             @(_selected.Contains("display") ? "✓" : "")
                         </button>
                         <span class="dot dot-@dispDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Display dead-pixel &amp; touch check</div>
+                            <div class="ct-row-name">@L("Interactive.Display.RowName")</div>
                             <div class="ct-row-summary meta" title="@dispSummary">@dispSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -230,20 +231,20 @@
                         var ptrChip = PointerChip(ptrSnap.Verdict);
                         var ptrLabel = PointerLabel(ptrSnap.Verdict);
                         var ptrSummary = ptrSnap.Notes ?? (ptrSnap.Device is { } ptrDev
-                            ? $"{ptrDev.Name}: {ptrSnap.Steps.Count(st => st.State == PointerStepState.Passed)} of {ptrSnap.Steps.Count} steps passed"
-                            : "Pointer, buttons, scroll, drag, touchpad fingers and touchscreen coverage");
+                            ? L("Interactive.Pointer.SummaryStats", ptrDev.Name, ptrSnap.Steps.Count(st => st.State == PointerStepState.Passed), ptrSnap.Steps.Count)
+                            : L("Interactive.Pointer.SummaryDefault"));
                     }
                     <div class="ct-row @(ptrIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(ptrIsSel ? "true" : "false")"
                          data-testid="interactive-row-pointer" @onclick='() => SelectTest("pointer")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("pointer") ? "true" : "false")"
-                                aria-label="Include Mouse, touchpad and touchscreen test"
+                                aria-label="@L("Interactive.Pointer.IncludeAria")"
                                 data-testid="interactive-check-pointer"
                                 @onclick='() => ToggleItem("pointer")' @onclick:stopPropagation="true">
                             @(_selected.Contains("pointer") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(ptrChip == "ok" ? "ok" : ptrChip == "err" ? "critical" : ptrChip == "run" ? "running" : "na")"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Mouse, touchpad &amp; touchscreen</div>
+                            <div class="ct-row-name">@L("Interactive.Pointer.RowName")</div>
                             <div class="ct-row-summary meta" title="@ptrSummary">@ptrSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -257,19 +258,19 @@
                         var camChip = OutcomeChip(camResult.Status);
                         var camDot = DotKind(camResult.Status);
                         var camLabel = OutcomeLabel(camResult.Status);
-                        var camSummary = camRunning ? "Capturing from camera…" : camResult.Status == DiagnosticStatus.NotRun ? "Inspect live camera feed, resolution, and frame rate" : camResult.Message;
+                        var camSummary = camRunning ? L("Interactive.Webcam.SummaryRunning") : camResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Webcam.SummaryDefault") : camResult.Message;
                     }
                     <div class="ct-row @(camIsSel ? "selected" : "") @(camRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(camIsSel ? "true" : "false")"
                          data-testid="interactive-row-webcam" @onclick='() => SelectTest("webcam")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("webcam") ? "true" : "false")"
-                                aria-label="Include Webcam test"
+                                aria-label="@L("Interactive.Webcam.IncludeAria")"
                                 data-testid="interactive-check-webcam"
                                 @onclick='() => ToggleItem("webcam")' @onclick:stopPropagation="true">
                             @(_selected.Contains("webcam") ? "✓" : "")
                         </button>
                         <span class="dot dot-@camDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Webcam video stream</div>
+                            <div class="ct-row-name">@L("Interactive.Webcam.RowName")</div>
                             <div class="ct-row-summary meta" title="@camSummary">@camSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -283,19 +284,19 @@
                         var s2mChip = OutcomeChip(s2mResult.Status);
                         var s2mDot = DotKind(s2mResult.Status);
                         var s2mLabel = OutcomeLabel(s2mResult.Status);
-                        var s2mSummary = s2mRunning ? "Playing tone & listening…" : s2mResult.Status == DiagnosticStatus.NotRun ? "Automatic speaker output to microphone verification" : s2mResult.Message;
+                        var s2mSummary = s2mRunning ? L("Interactive.SpeakerToMic.SummaryRunning") : s2mResult.Status == DiagnosticStatus.NotRun ? L("Interactive.SpeakerToMic.SummaryDefault") : s2mResult.Message;
                     }
                     <div class="ct-row @(s2mIsSel ? "selected" : "") @(s2mRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(s2mIsSel ? "true" : "false")"
                          data-testid="interactive-row-speakertomic" @onclick='() => SelectTest("speakertomic")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("speakertomic") ? "true" : "false")"
-                                aria-label="Include Speaker to Microphone test"
+                                aria-label="@L("Interactive.SpeakerToMic.IncludeAria")"
                                 data-testid="interactive-check-speakertomic"
                                 @onclick='() => ToggleItem("speakertomic")' @onclick:stopPropagation="true">
                             @(_selected.Contains("speakertomic") ? "✓" : "")
                         </button>
                         <span class="dot dot-@s2mDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Speaker to mic loopback test</div>
+                            <div class="ct-row-name">@L("Interactive.SpeakerToMic.Title")</div>
                             <div class="ct-row-summary meta" title="@s2mSummary">@s2mSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -309,19 +310,19 @@
                         var m2sChip = OutcomeChip(m2sResult.Status);
                         var m2sDot = DotKind(m2sResult.Status);
                         var m2sLabel = OutcomeLabel(m2sResult.Status);
-                        var m2sSummary = m2sRunning ? "Monitoring microphone…" : m2sResult.Status == DiagnosticStatus.NotRun ? "Live speech playback through speakers with feedback brake" : m2sResult.Message;
+                        var m2sSummary = m2sRunning ? L("Interactive.MicToSpeaker.SummaryRunning") : m2sResult.Status == DiagnosticStatus.NotRun ? L("Interactive.MicToSpeaker.SummaryDefault") : m2sResult.Message;
                     }
                     <div class="ct-row @(m2sIsSel ? "selected" : "") @(m2sRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(m2sIsSel ? "true" : "false")"
                          data-testid="interactive-row-mictospeaker" @onclick='() => SelectTest("mictospeaker")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("mictospeaker") ? "true" : "false")"
-                                aria-label="Include Mic to Speaker test"
+                                aria-label="@L("Interactive.MicToSpeaker.IncludeAria")"
                                 data-testid="interactive-check-mictospeaker"
                                 @onclick='() => ToggleItem("mictospeaker")' @onclick:stopPropagation="true">
                             @(_selected.Contains("mictospeaker") ? "✓" : "")
                         </button>
                         <span class="dot dot-@m2sDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Mic to speaker live monitor</div>
+                            <div class="ct-row-name">@L("Interactive.MicToSpeaker.Title")</div>
                             <div class="ct-row-summary meta" title="@m2sSummary">@m2sSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -335,20 +336,20 @@
                         var scWaiting = !scRunning && scRep is { Answer: null } && scResult.Status == DiagnosticStatus.Warning;
                         var scChip = scWaiting ? "run" : OutcomeChip(scResult.Status);
                         var scDot = scWaiting ? "running" : DotKind(scResult.Status);
-                        var scLabel = scWaiting ? "Waiting for answer" : OutcomeLabel(scResult.Status);
-                        var scSummary = scRunning ? "Playing the test sound…" : scResult.Status == DiagnosticStatus.NotRun ? "Left/right test sound, and help when there's no sound" : scResult.Message;
+                        var scLabel = scWaiting ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(scResult.Status);
+                        var scSummary = scRunning ? L("Interactive.SoundCheck.StatusPlaying") : scResult.Status == DiagnosticStatus.NotRun ? L("Interactive.SoundCheck.SummaryDefault") : scResult.Message;
                     }
                     <div class="ct-row @(scIsSel ? "selected" : "") @(scRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(scIsSel ? "true" : "false")"
                          data-testid="interactive-row-soundcheck" @onclick='() => SelectTest("soundcheck")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("soundcheck") ? "true" : "false")"
-                                aria-label="Include Sound check"
+                                aria-label="@L("Interactive.SoundCheck.IncludeAria")"
                                 data-testid="interactive-check-soundcheck"
                                 @onclick='() => ToggleItem("soundcheck")' @onclick:stopPropagation="true">
                             @(_selected.Contains("soundcheck") ? "✓" : "")
                         </button>
                         <span class="dot dot-@scDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Sound check (left and right)</div>
+                            <div class="ct-row-name">@L("Interactive.SoundCheck.Title")</div>
                             <div class="ct-row-summary meta" title="@scSummary">@scSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -361,20 +362,20 @@
                         var chIsSel = _selectedTestId == "charger";
                         var chNa = chRep?.RunEnd == RunEnd.CouldNotRun;
                         var chChip = chNa ? "na" : OutcomeChip(chResult.Status);
-                        var chLabel = chNa ? "Not applicable" : OutcomeLabel(chResult.Status);
-                        var chSummary = chResult.Status == DiagnosticStatus.NotRun ? "Unplug and plug back in the charger; Windows must see both" : chResult.Message;
+                        var chLabel = chNa ? L("Interactive.Status.NotApplicable") : OutcomeLabel(chResult.Status);
+                        var chSummary = chResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Charger.SummaryDefault") : chResult.Message;
                     }
                     <div class="ct-row @(chIsSel ? "selected" : "") @(chRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(chIsSel ? "true" : "false")"
                          data-testid="interactive-row-charger" @onclick='() => SelectTest("charger")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("charger") ? "true" : "false")"
-                                aria-label="Include Charger replug test"
+                                aria-label="@L("Interactive.Charger.IncludeAria")"
                                 data-testid="interactive-check-charger"
                                 @onclick='() => ToggleItem("charger")' @onclick:stopPropagation="true">
                             @(_selected.Contains("charger") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(chNa ? "na" : DotKind(chResult.Status))"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Charger replug</div>
+                            <div class="ct-row-name">@L("Interactive.Charger.Title")</div>
                             <div class="ct-row-summary meta" title="@chSummary">@chSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -389,15 +390,15 @@
                         var bdChip = OutcomeChip(bdResult.Status);
                         var bdLabel = OutcomeLabel(bdResult.Status);
                         var bdSummary = bdRunning ? bdModule?.Live?.Message ?? bdResult.Message
-                            : bdResult.Status == DiagnosticStatus.NotRun ? "Unplug the charger; measures what the battery really delivers (1 to 4 hours)" : bdResult.Message;
+                            : bdResult.Status == DiagnosticStatus.NotRun ? L("Interactive.BatteryDrain.SummaryDefault") : bdResult.Message;
                     <div class="ct-row @(bdIsSel ? "selected" : "") @(bdRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(bdIsSel ? "true" : "false")"
                          data-testid="interactive-row-batterydrain" @onclick='() => SelectTest("batterydrain")'>
                         <button class="ct-check" role="checkbox" aria-checked="false" disabled
-                                aria-label="Battery drain runs on its own, not with Run selected" title="Runs on its own (it takes hours), not with Run selected"
+                                aria-label="@L("Interactive.BatteryDrain.ExcludeAria")" title="@L("Interactive.BatteryDrain.ExcludeTitle")"
                                 data-testid="interactive-check-batterydrain" @onclick:stopPropagation="true"></button>
                         <span class="dot dot-@(bdRunning ? "running" : DotKind(bdResult.Status))"></span>
                         <div class="ct-row-main">
-                            <div class="ct-row-name">Battery drain &amp; runtime</div>
+                            <div class="ct-row-name">@L("Interactive.BatteryDrain.Title")</div>
                             <div class="ct-row-summary meta" title="@bdSummary">@bdSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -416,14 +417,14 @@
                     <div class="ct-row @(senIsSel ? "selected" : "") @(senRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(senIsSel ? "true" : "false")"
                          data-testid="interactive-row-devicesensors" @onclick='() => SelectTest("devicesensors")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("devicesensors") ? "true" : "false")"
-                                aria-label="Include Sensor test"
+                                aria-label="@L("Interactive.Sensors.IncludeAria")"
                                 data-testid="interactive-check-devicesensors"
                                 @onclick='() => ToggleItem("devicesensors")' @onclick:stopPropagation="true">
                             @(_selected.Contains("devicesensors") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(senChip == "ok" ? "ok" : senChip == "err" ? "critical" : senChip == "run" ? "running" : "na")"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Sensors (tilt, light &amp; presence)</div>
+                            <div class="ct-row-name">@L("Interactive.Sensors.RowName")</div>
                             <div class="ct-row-summary meta" title="@senSummary">@senSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -435,20 +436,20 @@
                         var wfIsSel = _selectedTestId == "wifi";
                         var wfNa = wfRep?.RunEnd == RunEnd.CouldNotRun;
                         var wfChip = wfNa ? "na" : OutcomeChip(wfResult.Status);
-                        var wfLabel = wfNa ? "Not run" : OutcomeLabel(wfResult.Status);
-                        var wfSummary = wfResult.Status == DiagnosticStatus.NotRun ? "Connect to a network, ping for 30 s, then go back" : wfResult.Message;
+                        var wfLabel = wfNa ? CoreText.L("Status.NotRun") : OutcomeLabel(wfResult.Status);
+                        var wfSummary = wfResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Wifi.SummaryDefault") : wfResult.Message;
                     }
                     <div class="ct-row @(wfIsSel ? "selected" : "") @(wfRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(wfIsSel ? "true" : "false")"
                          data-testid="interactive-row-wifi" @onclick='() => SelectTest("wifi")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("wifi") ? "true" : "false")"
-                                aria-label="Include Wi-Fi connect test"
+                                aria-label="@L("Interactive.Wifi.IncludeAria")"
                                 data-testid="interactive-check-wifi"
                                 @onclick='() => ToggleItem("wifi")' @onclick:stopPropagation="true">
                             @(_selected.Contains("wifi") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(wfNa ? "na" : DotKind(wfResult.Status))"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Wi-Fi connect</div>
+                            <div class="ct-row-name">@L("Interactive.Wifi.Title")</div>
                             <div class="ct-row-summary meta" title="@wfSummary">@wfSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -461,20 +462,20 @@
                         var ethIsSel = _selectedTestId == "ethernet";
                         var ethNa = ethRep?.RunEnd == RunEnd.CouldNotRun;
                         var ethChip = ethNa ? "na" : OutcomeChip(ethResult.Status);
-                        var ethLabel = ethNa ? "Not run" : OutcomeLabel(ethResult.Status);
-                        var ethSummary = ethResult.Status == DiagnosticStatus.NotRun ? "Test a wired port with a cable or a loopback plug" : ethResult.Message;
+                        var ethLabel = ethNa ? CoreText.L("Status.NotRun") : OutcomeLabel(ethResult.Status);
+                        var ethSummary = ethResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Ethernet.SummaryDefault") : ethResult.Message;
                     }
                     <div class="ct-row @(ethIsSel ? "selected" : "") @(ethRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(ethIsSel ? "true" : "false")"
                          data-testid="interactive-row-ethernet" @onclick='() => SelectTest("ethernet")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("ethernet") ? "true" : "false")"
-                                aria-label="Include Ethernet port test"
+                                aria-label="@L("Interactive.Ethernet.IncludeAria")"
                                 data-testid="interactive-check-ethernet"
                                 @onclick='() => ToggleItem("ethernet")' @onclick:stopPropagation="true">
                             @(_selected.Contains("ethernet") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(ethNa ? "na" : DotKind(ethResult.Status))"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Ethernet port</div>
+                            <div class="ct-row-name">@L("Interactive.Ethernet.Title")</div>
                             <div class="ct-row-summary meta" title="@ethSummary">@ethSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -488,21 +489,21 @@
                         var usbWaiting = !usbRunning && usbRep is { EveryDeviceWorked: null } && usbResult.Status == DiagnosticStatus.Warning;
                         var usbChip = usbRunning || usbWaiting ? "run" : OutcomeChip(usbResult.Status);
                         var usbDot = usbRunning || usbWaiting ? "running" : DotKind(usbResult.Status);
-                        var usbLabel = usbRunning ? "Watching…" : usbWaiting ? "Waiting for answer" : OutcomeLabel(usbResult.Status);
+                        var usbLabel = usbRunning ? L("Interactive.Status.WatchingEllipsis") : usbWaiting ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(usbResult.Status);
                         var usbSummary = usbRunning && usbRep is not null ? UsbPortCheck.Outcome(usbRep).Message
-                            : usbResult.Status == DiagnosticStatus.NotRun ? "Plug a device into each USB port and see its speed" : usbResult.Message;
+                            : usbResult.Status == DiagnosticStatus.NotRun ? L("Interactive.UsbPorts.SummaryDefault") : usbResult.Message;
                     }
                     <div class="ct-row @(usbIsSel ? "selected" : "") @(usbRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(usbIsSel ? "true" : "false")"
                          data-testid="interactive-row-usbports" @onclick='() => SelectTest("usbports")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("usbports") ? "true" : "false")"
-                                aria-label="Include USB port check"
+                                aria-label="@L("Interactive.UsbPorts.IncludeAria")"
                                 data-testid="interactive-check-usbports"
                                 @onclick='() => ToggleItem("usbports")' @onclick:stopPropagation="true">
                             @(_selected.Contains("usbports") ? "✓" : "")
                         </button>
                         <span class="dot dot-@usbDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">USB port check</div>
+                            <div class="ct-row-name">@L("Interactive.UsbPorts.Title")</div>
                             <div class="ct-row-summary meta" title="@usbSummary">@usbSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -513,19 +514,19 @@
                     @* 7. Every speaker and microphone: play each output, record each input *@
                     @{
                         var adIsSel = _selectedTestId == "audiodevices";
-                        var adSummary = adRunning ? adResult.Message : adResult.Status == DiagnosticStatus.NotRun ? "Play each speaker and record each microphone, one by one" : adResult.Message;
+                        var adSummary = adRunning ? adResult.Message : adResult.Status == DiagnosticStatus.NotRun ? L("Interactive.AudioDevices.SummaryDefault") : adResult.Message;
                     }
                     <div class="ct-row @(adIsSel ? "selected" : "") @(adRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(adIsSel ? "true" : "false")"
                          data-testid="interactive-row-audiodevices" @onclick='() => SelectTest("audiodevices")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("audiodevices") ? "true" : "false")"
-                                aria-label="Include Every speaker and microphone"
+                                aria-label="@L("Interactive.AudioDevices.IncludeAria")"
                                 data-testid="interactive-check-audiodevices"
                                 @onclick='() => ToggleItem("audiodevices")' @onclick:stopPropagation="true">
                             @(_selected.Contains("audiodevices") ? "✓" : "")
                         </button>
                         <span class="dot dot-@adDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@AudioDevicesTest.DisplayName</div>
+                            <div class="ct-row-name">@CoreText.ModuleName(ModuleSlugs.AudioDevices, AudioDevicesTest.DisplayName)</div>
                             <div class="ct-row-summary meta" title="@adSummary">@adSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -539,21 +540,21 @@
                         var dvWaiting = !dvRunning && dvRep is { Watching: false, Unanswered: > 0 };
                         var dvChip = dvRunning || dvWaiting ? "run" : OutcomeChip(dvResult.Status);
                         var dvDot = dvRunning || dvWaiting ? "running" : DotKind(dvResult.Status);
-                        var dvLabel = dvRunning ? "Watching…" : dvWaiting ? "Waiting for answer" : OutcomeLabel(dvResult.Status);
+                        var dvLabel = dvRunning ? L("Interactive.Status.WatchingEllipsis") : dvWaiting ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(dvResult.Status);
                         var dvSummary = dvRunning && dvRep is not null ? DisplayOutputCheck.Outcome(dvRep).Message
-                            : dvResult.Status == DiagnosticStatus.NotRun ? "Plug a monitor into each video port and check the picture" : dvResult.Message;
+                            : dvResult.Status == DiagnosticStatus.NotRun ? L("Interactive.DisplayOutputs.SummaryDefault") : dvResult.Message;
                     }
                     <div class="ct-row @(dvIsSel ? "selected" : "") @(dvRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(dvIsSel ? "true" : "false")"
                          data-testid="interactive-row-displayoutputs" @onclick='() => SelectTest("displayoutputs")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("displayoutputs") ? "true" : "false")"
-                                aria-label="Include video output check"
+                                aria-label="@L("Interactive.DisplayOutputs.IncludeAria")"
                                 data-testid="interactive-check-displayoutputs"
                                 @onclick='() => ToggleItem("displayoutputs")' @onclick:stopPropagation="true">
                             @(_selected.Contains("displayoutputs") ? "✓" : "")
                         </button>
                         <span class="dot dot-@dvDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">Video output check</div>
+                            <div class="ct-row-name">@L("Interactive.DisplayOutputs.Title")</div>
                             <div class="ct-row-summary meta" title="@dvSummary">@dvSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -565,11 +566,11 @@
             </div>
         </section>
 
-        <div class="ct-splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0" data-testid="interactive-splitter">
+        <div class="ct-splitter" role="separator" aria-orientation="vertical" aria-label="@L("Interactive.Splitter.AriaLabel")" tabindex="0" data-testid="interactive-splitter">
             <span class="ct-grip"></span>
         </div>
 
-        <section class="ct-detail" aria-label="Interactive test details" data-testid="interactive-detail">
+        <section class="ct-detail" aria-label="@L("Interactive.Detail.AriaLabel")" data-testid="interactive-detail">
             @{
                 var runningVisualSlug = (_selectedTestId switch
                 {
@@ -592,8 +593,8 @@
             {
                 <div class="ct-live" role="status" data-testid="interactive-live-visual" style="margin-bottom: var(--space-4)">
                     <div class="ct-live-text">
-                        <div class="ct-live-headline">Test in progress…</div>
-                        <div class="meta ct-live-facts">Live readings and controls are below.</div>
+                        <div class="ct-live-headline">@L("Interactive.Live.Headline")</div>
+                        <div class="meta ct-live-facts">@L("Interactive.Live.Facts")</div>
                     </div>
                     <TestRunningVisual Slug="@runningVisualSlug" TestId="interactive-detail-visual" />
                 </div>
@@ -618,8 +619,8 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-webcam-pane">
                     <InteractiveTestHeader IconName="cam"
-                                           Title="Webcam test"
-                                           Description="Opens the camera to inspect live video feed, capture resolution, frame rate, stalls, and brightness. A live preview window opens on the PC screen."
+                                           Title="@L("Interactive.Webcam.Title")"
+                                           Description="@L("Interactive.Webcam.Description")"
                                            StatusText="@camLabel"
                                            StatusChip="@camChip"
                                            StatusTestId="webcam-status-chip"
@@ -633,11 +634,11 @@
                                            OnStop="CancelWebcam" />
 
                     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
-                        <label class="meta">Camera
+                        <label class="meta">@L("Interactive.Webcam.CameraLabel")
                             <select data-testid="webcam-device-select" disabled="@camRunning" @onchange="OnCamDeviceChange">
                                 @if (_camDevices.Count == 0)
                                 {
-                                    <option value="">None found</option>
+                                    <option value="">@L("Interactive.Device.NoneFound")</option>
                                 }
                                 else
                                 {
@@ -648,23 +649,23 @@
                                 }
                             </select>
                         </label>
-                        <label class="meta">Length
+                        <label class="meta">@L("Interactive.Webcam.LengthLabel")
                             <select data-testid="webcam-duration-select" disabled="@camRunning" @onchange="OnCamDurationChange">
                                 @foreach (var d in CamDurationChoices)
                                 {
-                                    <option value="@((int)d.TotalSeconds)" selected="@(d == _camDuration)">@((int)d.TotalSeconds) s</option>
+                                    <option value="@((int)d.TotalSeconds)" selected="@(d == _camDuration)">@L("Interactive.Units.Seconds", (int)d.TotalSeconds)</option>
                                 }
                             </select>
                         </label>
-                        <button type="button" class="btn-small" data-testid="webcam-refresh-btn" disabled="@camRunning" @onclick="RefreshWebcamDevicesAsync">Refresh devices</button>
+                        <button type="button" class="btn-small" data-testid="webcam-refresh-btn" disabled="@camRunning" @onclick="RefreshWebcamDevicesAsync">@L("Interactive.Actions.RefreshDevices")</button>
                     </div>
 
                     <p data-testid="webcam-status" class="@(camRunning ? "status-line is-running" : camResult.Status == DiagnosticStatus.Error && camRep is null ? "status-line error-text" : "status-line")">
                         <span class="@DotClass(camResult.Status)"></span>
-                        <span>@(camRunning ? "Capturing from the camera…" : camResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start test to begin." : camResult.Message)</span>
+                        <span>@(camRunning ? L("Interactive.Webcam.StatusRunning") : camResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStartTest") : camResult.Message)</span>
                         @if (camRunning)
                         {
-                            <span class="running-badge" data-testid="webcam-running-badge"><span class="running-badge-dot"></span>Running</span>
+                            <span class="running-badge" data-testid="webcam-running-badge"><span class="running-badge-dot"></span>@CoreText.L("Status.RunningWord")</span>
                         }
                     </p>
                     @if (camRunning)
@@ -680,12 +681,12 @@
                     @if (!camRunning && camRep is not null && camRep.Stats.Frames > 0)
                     {
                         <table class="detail" data-testid="webcam-table">
-                            <tr><th>Camera</th><td>@camRep.Device@(camRep.Bus switch { WebcamBus.BuiltIn => " (built-in)", WebcamBus.Usb => " (USB)", _ => "" })</td></tr>
-                            <tr><th>Resolution</th><td>@camRep.Width × @camRep.Height@(camRep.Format is { } f ? $" ({f})" : "")@(camRep.RequestedFps > 0 ? $", {camRep.RequestedFps:0.#} fps requested" : "")</td></tr>
-                            <tr><th>Frames</th><td>@camRep.Stats.Frames in @camRep.Duration.TotalSeconds.ToString("0") s · @camRep.Stats.Fps.ToString("0.#") fps</td></tr>
-                            <tr><th>Stalls / dropped</th><td>@camRep.Stats.Stalls stall(s) · ~@camRep.Stats.EstimatedDropped frame(s) dropped</td></tr>
-                            <tr><th>Brightness / contrast</th><td>@camRep.Stats.MeanBrightness.ToString("0") / @camRep.Stats.MeanContrast.ToString("0.0") (0–255)</td></tr>
-                            <tr><th>Sharpness</th><td>@camRep.Stats.Sharpness.ToString("0.0")</td></tr>
+                            <tr><th>@L("Interactive.Webcam.CameraLabel")</th><td>@camRep.Device@(camRep.Bus switch { WebcamBus.BuiltIn => L("Interactive.Webcam.BusBuiltIn"), WebcamBus.Usb => L("Interactive.Webcam.BusUsb"), _ => "" })</td></tr>
+                            <tr><th>@L("Interactive.Webcam.Resolution")</th><td>@camRep.Width × @camRep.Height@(camRep.Format is { } f ? $" ({f})" : "")@(camRep.RequestedFps > 0 ? L("Interactive.Webcam.RequestedFps", camRep.RequestedFps.ToString("0.#")) : "")</td></tr>
+                            <tr><th>@L("Interactive.Webcam.Frames")</th><td>@L("Interactive.Webcam.FramesValue", camRep.Stats.Frames, camRep.Duration.TotalSeconds.ToString("0"), camRep.Stats.Fps.ToString("0.#"))</td></tr>
+                            <tr><th>@L("Interactive.Webcam.StallsDropped")</th><td>@L("Interactive.Webcam.StallsDroppedValue", camRep.Stats.Stalls, camRep.Stats.EstimatedDropped)</td></tr>
+                            <tr><th>@L("Interactive.Webcam.BrightnessContrast")</th><td>@L("Interactive.Webcam.BrightnessContrastValue", camRep.Stats.MeanBrightness.ToString("0"), camRep.Stats.MeanContrast.ToString("0.0"))</td></tr>
+                            <tr><th>@L("Interactive.Webcam.Sharpness")</th><td>@camRep.Stats.Sharpness.ToString("0.0")</td></tr>
                         </table>
                     }
                     @if (!camRunning && camRep is not null)
@@ -695,19 +696,19 @@
                     }
 
                     <label class="phys-qa-note">
-                        <span class="meta">Optional webcam note (e.g. 1080p stream clear, lens clean, autofocus tested)</span>
+                        <span class="meta">@L("Interactive.Webcam.NoteLabel")</span>
                         <input data-testid="webcam-notes"
                                value="@_webcamNotes"
                                @oninput="OnWebcamNotesInput"
                                maxlength="240"
-                               placeholder="Optional webcam note…" />
+                               placeholder="@L("Interactive.Webcam.NotePlaceholder")" />
                     </label>
 
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small btn-primary" data-testid="webcam-pass" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Ok)">Pass camera</button>
-                        <button type="button" class="btn-small" data-testid="webcam-note-btn" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Warning)">Pass with note</button>
-                        <button type="button" class="btn-small" data-testid="webcam-fail" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Error)">Fail camera</button>
-                        <button type="button" class="btn-small" data-testid="webcam-reset" @onclick="ResetWebcam">Reset</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="webcam-pass" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Ok)">@L("Interactive.Webcam.Pass")</button>
+                        <button type="button" class="btn-small" data-testid="webcam-note-btn" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Warning)">@L("Interactive.Actions.PassWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="webcam-fail" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Error)">@L("Interactive.Webcam.Fail")</button>
+                        <button type="button" class="btn-small" data-testid="webcam-reset" @onclick="ResetWebcam">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -715,8 +716,8 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-speakertomic-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="Speaker to mic loopback test"
-                                           Description="Plays a short 1 kHz tone through the speakers while the microphone listens to verify speaker output and microphone capture automatically."
+                                           Title="@L("Interactive.SpeakerToMic.Title")"
+                                           Description="@L("Interactive.SpeakerToMic.Description")"
                                            StatusText="@s2mLabel"
                                            StatusChip="@s2mChip"
                                            StatusTestId="speakertomic-status-chip"
@@ -730,29 +731,29 @@
                                            OnStop="CancelSpeakerToMic" />
 
                     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
-                        <label class="meta">Speaker
+                        <label class="meta">@L("Interactive.Audio.SpeakerLabel")
                             <select data-testid="speakertomic-output-select" disabled="@s2mRunning" @onchange="OnAudioOutputChange">
                                 @DeviceOptions(_outputs, _selectedOutputId)
                             </select>
                         </label>
-                        <label class="meta">Microphone
+                        <label class="meta">@L("Interactive.Audio.MicrophoneLabel")
                             <select data-testid="speakertomic-input-select" disabled="@s2mRunning" @onchange="OnAudioInputChange">
                                 @DeviceOptions(_inputs, _selectedInputId)
                             </select>
                         </label>
-                        <label class="meta" title="Plays the tone twice or records then plays back, for PCs that cannot do both simultaneously.">
+                        <label class="meta" title="@L("Interactive.Audio.HalfDuplexTitle")">
                             <input type="checkbox" data-testid="speakertomic-halfduplex" checked="@_audioHalfDuplex" disabled="@s2mRunning"
-                                   @onchange="e => _audioHalfDuplex = e.Value is true" /> Half-duplex
+                                   @onchange="e => _audioHalfDuplex = e.Value is true" /> @L("Interactive.Audio.HalfDuplex")
                         </label>
-                        <button type="button" class="btn-small" data-testid="speakertomic-refresh-btn" disabled="@s2mRunning" @onclick="RefreshAudioDevicesAsync">Refresh devices</button>
+                        <button type="button" class="btn-small" data-testid="speakertomic-refresh-btn" disabled="@s2mRunning" @onclick="RefreshAudioDevicesAsync">@L("Interactive.Actions.RefreshDevices")</button>
                     </div>
 
                     <p data-testid="speakertomic-status" class="@(s2mRunning ? "status-line is-running" : s2mResult.Status == DiagnosticStatus.Error ? "status-line error-text" : "status-line")">
                         <span class="@DotClass(s2mResult.Status)"></span>
-                        <span>@(s2mRunning ? "Playing the test tone and listening…" : s2mResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start test to begin." : s2mResult.Message)</span>
+                        <span>@(s2mRunning ? L("Interactive.SpeakerToMic.StatusRunning") : s2mResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStartTest") : s2mResult.Message)</span>
                         @if (s2mRunning)
                         {
-                            <span class="running-badge" data-testid="speakertomic-running-badge"><span class="running-badge-dot"></span>Running</span>
+                            <span class="running-badge" data-testid="speakertomic-running-badge"><span class="running-badge-dot"></span>@CoreText.L("Status.RunningWord")</span>
                         }
                     </p>
                     @if (s2mRunning)
@@ -767,30 +768,30 @@
                             <p class="notice" data-testid="speakertomic-notice">@s2mNotice</p>
                         }
                         <div class="kb-stats meta" style="margin: var(--space-2) 0">
-                            <span>Tone: <strong>@(s2mRep.Mic.ToneDetected ? "Detected" : "Not detected")</strong> (SNR @s2mRep.Mic.SnrDb.ToString("0.0") dB)</span>
-                            <span> · Output: <strong>@Db(s2mRep.Loopback?.PeakDbfs ?? s2mRep.Mic.PeakDbfs)</strong></span>
-                            <span> · Raw mic: <strong>@(s2mRep.RawMic ? "Yes" : "No")</strong></span>
+                            <span>@L("Interactive.SpeakerToMic.ToneLabel") <strong>@(s2mRep.Mic.ToneDetected ? L("Interactive.SpeakerToMic.ToneDetected") : L("Interactive.SpeakerToMic.ToneNotDetected"))</strong> @L("Interactive.SpeakerToMic.SnrFormat", s2mRep.Mic.SnrDb.ToString("0.0"))</span>
+                            <span> · @L("Interactive.SpeakerToMic.OutputLabel") <strong>@Db(s2mRep.Loopback?.PeakDbfs ?? s2mRep.Mic.PeakDbfs)</strong></span>
+                            <span> · @L("Interactive.SpeakerToMic.RawMicLabel") <strong>@(s2mRep.RawMic ? L("Common.Yes") : L("Common.No"))</strong></span>
                         </div>
                         @if (SoundCheck.SuggestFor(s2mRep.Verdict))
                         {
-                            <p class="meta" data-testid="speakertomic-cant-hear-link">No sound? <button type="button" class="linklike" data-testid="speakertomic-open-cant-hear" @onclick="OpenCantHearAsync">Find the cause with Can't hear sound →</button></p>
+                            <p class="meta" data-testid="speakertomic-cant-hear-link">@L("Interactive.SpeakerToMic.NoSound") <button type="button" class="linklike" data-testid="speakertomic-open-cant-hear" @onclick="OpenCantHearAsync">@L("Interactive.SpeakerToMic.OpenCantHear")</button></p>
                         }
                     }
 
                     <label class="phys-qa-note">
-                        <span class="meta">Optional audio note (e.g. speakers clear, tone detected at high SNR)</span>
+                        <span class="meta">@L("Interactive.SpeakerToMic.NoteLabel")</span>
                         <input data-testid="speakertomic-notes"
                                value="@_audioNotes"
                                @oninput="OnAudioNotesInput"
                                maxlength="240"
-                               placeholder="Optional audio note…" />
+                               placeholder="@L("Interactive.Audio.NotePlaceholder")" />
                     </label>
 
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small btn-primary" data-testid="speakertomic-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Ok)">Pass audio</button>
-                        <button type="button" class="btn-small" data-testid="speakertomic-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Warning)">Pass with note</button>
-                        <button type="button" class="btn-small" data-testid="speakertomic-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Error)">Fail audio</button>
-                        <button type="button" class="btn-small" data-testid="speakertomic-reset" @onclick="ResetAudio">Reset</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="speakertomic-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Ok)">@L("Interactive.Audio.Pass")</button>
+                        <button type="button" class="btn-small" data-testid="speakertomic-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Warning)">@L("Interactive.Actions.PassWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="speakertomic-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Error)">@L("Interactive.Audio.Fail")</button>
+                        <button type="button" class="btn-small" data-testid="speakertomic-reset" @onclick="ResetAudio">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -798,8 +799,8 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-mictospeaker-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="Mic to speaker live monitor"
-                                           Description="Plays the microphone through the speakers so someone at the PC can speak and hear themselves live (or recorded in half-duplex). Capped volume and automatic feedback brake."
+                                           Title="@L("Interactive.MicToSpeaker.Title")"
+                                           Description="@L("Interactive.MicToSpeaker.Description")"
                                            StatusText="@m2sLabel"
                                            StatusChip="@m2sChip"
                                            StatusTestId="mictospeaker-status-chip"
@@ -813,29 +814,29 @@
                                            OnStop="CancelMicToSpeaker" />
 
                     <div class="toolbar" style="margin-bottom: var(--space-2); flex-wrap: wrap">
-                        <label class="meta">Speaker
+                        <label class="meta">@L("Interactive.Audio.SpeakerLabel")
                             <select data-testid="mictospeaker-output-select" disabled="@m2sRunning" @onchange="OnAudioOutputChange">
                                 @DeviceOptions(_outputs, _selectedOutputId)
                             </select>
                         </label>
-                        <label class="meta">Microphone
+                        <label class="meta">@L("Interactive.Audio.MicrophoneLabel")
                             <select data-testid="mictospeaker-input-select" disabled="@m2sRunning" @onchange="OnAudioInputChange">
                                 @DeviceOptions(_inputs, _selectedInputId)
                             </select>
                         </label>
-                        <label class="meta" title="Plays the tone twice or records then plays back, for PCs that cannot do both simultaneously.">
+                        <label class="meta" title="@L("Interactive.Audio.HalfDuplexTitle")">
                             <input type="checkbox" data-testid="mictospeaker-halfduplex" checked="@_audioHalfDuplex" disabled="@m2sRunning"
-                                   @onchange="e => _audioHalfDuplex = e.Value is true" /> Half-duplex
+                                   @onchange="e => _audioHalfDuplex = e.Value is true" /> @L("Interactive.Audio.HalfDuplex")
                         </label>
-                        <button type="button" class="btn-small" data-testid="mictospeaker-refresh-btn" disabled="@m2sRunning" @onclick="RefreshAudioDevicesAsync">Refresh devices</button>
+                        <button type="button" class="btn-small" data-testid="mictospeaker-refresh-btn" disabled="@m2sRunning" @onclick="RefreshAudioDevicesAsync">@L("Interactive.Actions.RefreshDevices")</button>
                     </div>
 
                     <p data-testid="mictospeaker-status" class="@(m2sRunning ? "status-line is-running" : m2sResult.Status == DiagnosticStatus.Error ? "status-line error-text" : "status-line")">
                         <span class="@DotClass(m2sResult.Status)"></span>
-                        <span>@(m2sRunning ? (_audioHalfDuplex ? "Recording, then playing it back… speak now." : "Playing the microphone through the speaker… speak now.") : m2sResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start monitor to begin." : m2sResult.Message)</span>
+                        <span>@(m2sRunning ? (_audioHalfDuplex ? L("Interactive.MicToSpeaker.StatusRunningHalfDuplex") : L("Interactive.MicToSpeaker.StatusRunningLive")) : m2sResult.Status == DiagnosticStatus.NotRun ? L("Interactive.MicToSpeaker.StatusNotRun") : m2sResult.Message)</span>
                         @if (m2sRunning)
                         {
-                            <span class="running-badge" data-testid="mictospeaker-running-badge"><span class="running-badge-dot"></span>Running</span>
+                            <span class="running-badge" data-testid="mictospeaker-running-badge"><span class="running-badge-dot"></span>@CoreText.L("Status.RunningWord")</span>
                         }
                     </p>
                     @if (m2sRunning)
@@ -850,47 +851,47 @@
                             <p class="notice" data-testid="mictospeaker-notice">@m2sNotice</p>
                         }
                         <div class="kb-stats meta" style="margin: var(--space-2) 0">
-                            <span>Microphone peak: <strong>@Db(m2sRep.MicPeakDbfs)</strong></span>
-                            <span> · RMS: <strong>@Db(m2sRep.MicRmsDbfs)</strong></span>
+                            <span>@L("Interactive.MicToSpeaker.PeakLabel") <strong>@Db(m2sRep.MicPeakDbfs)</strong></span>
+                            <span> · @L("Interactive.MicToSpeaker.RmsLabel") <strong>@Db(m2sRep.MicRmsDbfs)</strong></span>
                             @if (m2sRep.FeedbackDetected)
                             {
-                                <span> · <strong class="error-text">Feedback detected</strong></span>
+                                <span> · <strong class="error-text">@L("Interactive.MicToSpeaker.FeedbackDetected")</strong></span>
                             }
                         </div>
                         @if (m2sRep.MicHeardSomething && !m2sRep.FeedbackDetected)
                         {
                             <div class="toolbar" style="margin-top: var(--space-2); align-items: center">
-                                <span class="meta">Did the person at the PC hear the microphone through @m2sRep.Output?</span>
+                                <span class="meta">@L("Interactive.MicToSpeaker.HeardQuestion", m2sRep.Output)</span>
                                 <button type="button"
                                         class="btn-small @(m2sRep.HeardByListener == true ? "btn-primary" : "")"
                                         data-testid="audio-heard"
                                         @onclick="() => ConfirmAudioHeard(true)">
-                                    I heard it
+                                    @L("Interactive.MicToSpeaker.HeardYes")
                                 </button>
                                 <button type="button"
                                         class="btn-small @(m2sRep.HeardByListener == false ? "btn-primary" : "")"
                                         data-testid="audio-not-heard"
                                         @onclick="() => ConfirmAudioHeard(false)">
-                                    I didn't hear it
+                                    @L("Interactive.MicToSpeaker.HeardNo")
                                 </button>
                             </div>
                         }
                     }
 
                     <label class="phys-qa-note">
-                        <span class="meta">Optional monitor note (e.g. microphone clear, no latency or echo)</span>
+                        <span class="meta">@L("Interactive.MicToSpeaker.NoteLabel")</span>
                         <input data-testid="mictospeaker-notes"
                                value="@_audioNotes"
                                @oninput="OnAudioNotesInput"
                                maxlength="240"
-                               placeholder="Optional audio note…" />
+                               placeholder="@L("Interactive.Audio.NotePlaceholder")" />
                     </label>
 
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small btn-primary" data-testid="mictospeaker-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Ok)">Pass audio</button>
-                        <button type="button" class="btn-small" data-testid="mictospeaker-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Warning)">Pass with note</button>
-                        <button type="button" class="btn-small" data-testid="mictospeaker-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Error)">Fail audio</button>
-                        <button type="button" class="btn-small" data-testid="mictospeaker-reset" @onclick="ResetAudio">Reset</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="mictospeaker-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Ok)">@L("Interactive.Audio.Pass")</button>
+                        <button type="button" class="btn-small" data-testid="mictospeaker-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Warning)">@L("Interactive.Actions.PassWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="mictospeaker-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Error)">@L("Interactive.Audio.Fail")</button>
+                        <button type="button" class="btn-small" data-testid="mictospeaker-reset" @onclick="ResetAudio">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -899,9 +900,9 @@
                 var scLeftDone = scRunning && (scResult.Message ?? "").Contains("right", StringComparison.OrdinalIgnoreCase);
                 <div class="phys-qa-pane" data-testid="interactive-soundcheck-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="Sound check (left and right)"
-                                           Description="Plays a short chime on the left speaker, then the right. Say what you heard. Mute and volume are left as they are."
-                                           StatusText="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "Waiting for answer" : OutcomeLabel(scResult.Status))"
+                                           Title="@L("Interactive.SoundCheck.Title")"
+                                           Description="@L("Interactive.SoundCheck.Description")"
+                                           StatusText="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(scResult.Status))"
                                            StatusChip="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "run" : OutcomeChip(scResult.Status))"
                                            StatusTestId="soundcheck-status-chip"
                                            Running="@scRunning"
@@ -912,26 +913,26 @@
                                            StopTestId="soundcheck-cancel-btn"
                                            OnStop="CancelSoundCheck" />
                     <div class="toolbar">
-                        <label class="meta">Speaker
+                        <label class="meta">@L("Interactive.Audio.SpeakerLabel")
                             <select data-testid="soundcheck-output-select" disabled="@scRunning" @onchange="OnAudioOutputChange">
                                 @DeviceOptions(_outputs, _selectedOutputId)
                             </select>
                         </label>
                     </div>
                     <div class="sc-lr" data-testid="soundcheck-sides">
-                        <div class="sc-side @(scRunning && !scLeftDone ? "on" : "")" data-testid="soundcheck-side-left">Left<b>@(scRunning ? scLeftDone ? "✓ played" : "♪ playing…" : scRep?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyLeft ? "Heard" : scRep?.Answer is not null ? "Not heard" : "")</b></div>
-                        <div class="sc-side @(scLeftDone ? "on" : "")" data-testid="soundcheck-side-right">Right<b>@(scLeftDone ? "♪ playing…" : scRep?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyRight ? "Heard" : scRep?.Answer is not null ? "Not heard" : "")</b></div>
+                        <div class="sc-side @(scRunning && !scLeftDone ? "on" : "")" data-testid="soundcheck-side-left">@L("Interactive.SoundCheck.Left")<b>@(scRunning ? scLeftDone ? L("Interactive.SoundCheck.SidePlayed") : L("Interactive.SoundCheck.SidePlaying") : scRep?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyLeft ? L("Interactive.SoundCheck.SideHeard") : scRep?.Answer is not null ? L("Interactive.SoundCheck.SideNotHeard") : "")</b></div>
+                        <div class="sc-side @(scLeftDone ? "on" : "")" data-testid="soundcheck-side-right">@L("Interactive.SoundCheck.Right")<b>@(scLeftDone ? L("Interactive.SoundCheck.SidePlaying") : scRep?.Answer is SoundCheckAnswer.Both or SoundCheckAnswer.OnlyRight ? L("Interactive.SoundCheck.SideHeard") : scRep?.Answer is not null ? L("Interactive.SoundCheck.SideNotHeard") : "")</b></div>
                     </div>
                     @if (!scRunning && scRep?.Notice is { } scNotice) { <p class="notice" data-testid="soundcheck-notice">@scNotice</p> }
-                    <p data-testid="soundcheck-status" class="status-line"><span class="@DotClass(scResult.Status)"></span><span>@(scRunning ? "Playing the test sound…" : scResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : scResult.Message)</span></p>
+                    <p data-testid="soundcheck-status" class="status-line"><span class="@DotClass(scResult.Status)"></span><span>@(scRunning ? L("Interactive.SoundCheck.StatusPlaying") : scResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : scResult.Message)</span></p>
                     @if (!scRunning && scRep is not null)
                     {
-                        <strong class="sc-q">What did you hear?</strong>
+                        <strong class="sc-q">@L("Interactive.SoundCheck.WhatDidYouHear")</strong>
                         <div class="phys-qa-actions" data-testid="soundcheck-answers">
-                            @foreach (var (ans, text, id) in AnswerButtons)
+                            @foreach (var (ans, key, id) in AnswerButtons)
                             {
                                 <button type="button" class="btn-small @(scRep.Answer == ans ? "btn-primary" : "")" data-testid="soundcheck-answer-@id" data-answer="@id"
-                                        aria-pressed="@(scRep.Answer == ans ? "true" : "false")" @onclick="() => AnswerSoundCheckAsync(ans)">@text</button>
+                                        aria-pressed="@(scRep.Answer == ans ? "true" : "false")" @onclick="() => AnswerSoundCheckAsync(ans)">@L(key)</button>
                             }
                         </div>
                     }
@@ -939,29 +940,29 @@
                     @if (_soundHelp is not null)
                     {
                         <div class="sc-help" data-testid="soundcheck-help" data-mode="@_soundHelp">
-                            <div class="card-head"><strong>@(_soundHelp == "one-side" ? "Only one side heard" : "Can't hear sound")</strong>
+                            <div class="card-head"><strong>@(_soundHelp == "one-side" ? L("Interactive.SoundCheck.HelpOneSideTitle") : L("Interactive.SoundCheck.HelpCantHearTitle"))</strong>
                                 @if (!soundReading && soundRep is not null)
                                 {
                                     <span class="chip chip-@(scSteps.Any(s => s.Row.Level >= AreaLevel.Warning) ? "warn" : "ok")" data-testid="soundcheck-help-chip">
-                                        @(scSteps.Count(s => s.Row.Level >= AreaLevel.Warning || s.Row.Actions is { Count: > 0 }) is var n and > 0 ? $"{n} thing{(n == 1 ? "" : "s")} to try" : "Nothing found")
+                                        @(scSteps.Count(s => s.Row.Level >= AreaLevel.Warning || s.Row.Actions is { Count: > 0 }) is var n and > 0 ? (n == 1 ? L("Interactive.SoundCheck.HelpOneThingToTry") : L("Interactive.SoundCheck.HelpThingsToTry", n)) : L("Interactive.SoundCheck.HelpNothingFound"))
                                     </span>
                                 }
                             </div>
                             @if (soundReading)
                             {
-                                <p class="status-line is-running" data-testid="soundcheck-help-reading"><span class="dot dot-running"></span><span>Checking the sound settings…</span></p>
+                                <p class="status-line is-running" data-testid="soundcheck-help-reading"><span class="dot dot-running"></span><span>@L("Interactive.SoundCheck.HelpChecking")</span></p>
                             }
                             else if (soundRep is null)
                             {
-                                <p class="meta" data-testid="soundcheck-help-unread">@(soundResult.Status == DiagnosticStatus.Error ? soundResult.Message : "The sound settings couldn't be read.")</p>
+                                <p class="meta" data-testid="soundcheck-help-unread">@(soundResult.Status == DiagnosticStatus.Error ? soundResult.Message : L("Interactive.SoundCheck.HelpUnread"))</p>
                             }
                             else
                             {
-                                <p class="meta">@(_soundHelp == "one-side" ? "One side missing points to a speaker, earbud or cable, or to the balance or mono audio." : "Try these in order. Play the test sound again after each one.")</p>
+                                <p class="meta">@(_soundHelp == "one-side" ? L("Interactive.SoundCheck.HelpOneSideIntro") : L("Interactive.SoundCheck.HelpCantHearIntro"))</p>
                                 <ul class="sc-steps" data-testid="soundcheck-steps">
                                     @if (_soundHelp == "cant-hear" && scServicesOk)
                                     {
-                                        <li class="done" data-testid="soundcheck-step-services-ok"><div class="sc-step-text"><b>Windows Audio services</b><div class="meta">Running.</div></div></li>
+                                        <li class="done" data-testid="soundcheck-step-services-ok"><div class="sc-step-text"><b>@L("Interactive.SoundCheck.HelpServicesTitle")</b><div class="meta">@L("Interactive.SoundCheck.HelpServicesRunning")</div></div></li>
                                     }
                                     @foreach (var step in scSteps)
                                     {
@@ -984,20 +985,20 @@
                                     }
                                     @if (_soundHelp == "one-side")
                                     {
-                                        <li data-testid="soundcheck-step-hardware"><div class="sc-step-text"><b>Still only one side?</b><div class="meta">The speaker on the silent side, the headphone cable or one earbud is likely faulty. Try other headphones to tell which.</div></div></li>
+                                        <li data-testid="soundcheck-step-hardware"><div class="sc-step-text"><b>@L("Interactive.SoundCheck.HelpStillOneSideTitle")</b><div class="meta">@L("Interactive.SoundCheck.HelpStillOneSideText")</div></div></li>
                                     }
                                     else if (scSteps.Count == 0)
                                     {
-                                        <li data-testid="soundcheck-step-app"><div class="sc-step-text"><b>The speakers and Windows Audio look fine</b><div class="meta">If one app is still silent, it's probably set to another device or turned down in its own settings. Run Speaker to mic to confirm the speakers play.</div></div></li>
+                                        <li data-testid="soundcheck-step-app"><div class="sc-step-text"><b>@L("Interactive.SoundCheck.HelpLooksFineTitle")</b><div class="meta">@L("Interactive.SoundCheck.HelpLooksFineText")</div></div></li>
                                     }
                                 </ul>
                                 <div class="phys-qa-actions">
-                                    <button type="button" class="btn-small" data-testid="soundcheck-help-play" disabled="@(scRunning || Diagnostics.IsStressSuiteRunning)" @onclick="StartSoundCheckAsync">▶ Play test sound</button>
+                                    <button type="button" class="btn-small" data-testid="soundcheck-help-play" disabled="@(scRunning || Diagnostics.IsStressSuiteRunning)" @onclick="StartSoundCheckAsync">▶ @L("Interactive.SoundCheck.PlayTestSound")</button>
                                     @if (_soundHelp == "cant-hear")
                                     {
-                                        <button type="button" class="btn-small" data-testid="soundcheck-help-s2m" disabled="@(s2mRunning || Diagnostics.IsStressSuiteRunning)" @onclick="RunSpeakerToMicFromHelpAsync">Run Speaker to mic</button>
+                                        <button type="button" class="btn-small" data-testid="soundcheck-help-s2m" disabled="@(s2mRunning || Diagnostics.IsStressSuiteRunning)" @onclick="RunSpeakerToMicFromHelpAsync">@L("Interactive.SoundCheck.RunSpeakerToMic")</button>
                                     }
-                                    <button type="button" class="btn-small" data-testid="soundcheck-help-refresh" disabled="@soundReading" @onclick="() => Diagnostics.RunAsync(ModuleSlugs.Sound)">Check again</button>
+                                    <button type="button" class="btn-small" data-testid="soundcheck-help-refresh" disabled="@soundReading" @onclick="() => Diagnostics.RunAsync(ModuleSlugs.Sound)">@L("Interactive.SoundCheck.CheckAgain")</button>
                                 </div>
                             }
                         </div>
@@ -1005,9 +1006,9 @@
                     else
                     {
                         <div class="sc-help" data-testid="soundcheck-cant-hear-section">
-                            <strong>No sound at all?</strong>
-                            <p class="meta" style="margin: var(--space-1) 0 var(--space-3)">Finds what's stopping sound and lists the fixes in the order to try them.</p>
-                            <button type="button" class="btn-small" data-testid="soundcheck-cant-hear-btn" @onclick="OpenCantHearAsync">Can't hear sound</button>
+                            <strong>@L("Interactive.SoundCheck.NoSoundAtAll")</strong>
+                            <p class="meta" style="margin: var(--space-1) 0 var(--space-3)">@L("Interactive.SoundCheck.CantHearSummary")</p>
+                            <button type="button" class="btn-small" data-testid="soundcheck-cant-hear-btn" @onclick="OpenCantHearAsync">@L("Interactive.SoundCheck.HelpCantHearTitle")</button>
                         </div>
                     }
                     @if (App.Remediation is not null)
@@ -1017,13 +1018,13 @@
                     }
 
                     <label class="phys-qa-note">
-                        <span class="meta">Optional note (e.g. right earbud crackles)</span>
-                        <input data-testid="soundcheck-notes" value="@_soundNotes" @oninput="e => _soundNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="Optional note…" />
+                        <span class="meta">@L("Interactive.SoundCheck.NoteLabel")</span>
+                        <input data-testid="soundcheck-notes" value="@_soundNotes" @oninput="e => _soundNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.Actions.OptionalNotePlaceholder")" />
                     </label>
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small" data-testid="soundcheck-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Warning, _soundNotes)">Pass with note</button>
-                        <button type="button" class="btn-small" data-testid="soundcheck-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Error, _soundNotes)">Fail with note</button>
-                        <button type="button" class="btn-small" data-testid="soundcheck-reset" @onclick="ResetSoundCheck">Reset</button>
+                        <button type="button" class="btn-small" data-testid="soundcheck-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Warning, _soundNotes)">@L("Interactive.Actions.PassWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="soundcheck-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Error, _soundNotes)">@L("Interactive.Actions.FailWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="soundcheck-reset" @onclick="ResetSoundCheck">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -1032,9 +1033,9 @@
                 var chNaPane = chRep?.RunEnd == RunEnd.CouldNotRun;
                 <div class="phys-qa-pane" data-testid="interactive-charger-pane">
                     <InteractiveTestHeader IconName="battery"
-                                           Title="Charger replug"
-                                           Description="@($"With the charger plugged in, press Start. Unplug the charger when asked, then plug it back in. Windows must see each change within {ChargerReplug.StepWindow.TotalSeconds:0} seconds, and the battery must start charging. Nothing on the PC is changed.")"
-                                           StatusText="@(chNaPane ? "Not applicable" : OutcomeLabel(chResult.Status))"
+                                           Title="@L("Interactive.Charger.Title")"
+                                           Description="@L("Interactive.Charger.Description", ChargerReplug.StepWindow.TotalSeconds.ToString("0"))"
+                                           StatusText="@(chNaPane ? L("Interactive.Status.NotApplicable") : OutcomeLabel(chResult.Status))"
                                            StatusChip="@(chNaPane ? "na" : OutcomeChip(chResult.Status))"
                                            StatusTestId="charger-status-chip"
                                            Running="@chRunning"
@@ -1051,14 +1052,14 @@
                     }
                     else
                     {
-                        <p data-testid="charger-status" class="status-line"><span class="@(chNaPane ? "dot dot-na" : DotClass(chResult.Status))"></span><span>@(chResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : chResult.Message)</span></p>
+                        <p data-testid="charger-status" class="status-line"><span class="@(chNaPane ? "dot dot-na" : DotClass(chResult.Status))"></span><span>@(chResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : chResult.Message)</span></p>
                     }
                     @if (!chRunning && chRep is { } cr && !chNaPane)
                     {
                         <ul class="meta" data-testid="charger-measured">
-                            <li data-testid="charger-unplug-seen">Unplugged: @(cr.UnplugSeenAfter is { } u ? $"seen after {u.TotalSeconds:0.0} s" : "not seen")</li>
-                            <li data-testid="charger-plug-seen">Plugged back in: @(cr.PlugSeenAfter is { } pl ? $"seen after {pl.TotalSeconds:0.0} s" : "not seen")</li>
-                            <li data-testid="charger-charging">Charging: @(cr.StartedCharging == true ? "started" : cr.Outcome == ReplugOutcome.Passed && cr.Percent is >= ChargerReplug.FullPercent ? $"battery full ({cr.Percent}%)" : cr.PlugSeenAfter is null ? "not checked" : "didn't start")</li>
+                            <li data-testid="charger-unplug-seen">@L("Interactive.Charger.UnpluggedLabel") @(cr.UnplugSeenAfter is { } u ? L("Interactive.Charger.SeenAfter", u.TotalSeconds.ToString("0.0")) : L("Interactive.Charger.NotSeen"))</li>
+                            <li data-testid="charger-plug-seen">@L("Interactive.Charger.PluggedBackInLabel") @(cr.PlugSeenAfter is { } pl ? L("Interactive.Charger.SeenAfter", pl.TotalSeconds.ToString("0.0")) : L("Interactive.Charger.NotSeen"))</li>
+                            <li data-testid="charger-charging">@L("Interactive.Charger.ChargingLabel") @(cr.StartedCharging == true ? L("Interactive.Charger.ChargingStarted") : cr.Outcome == ReplugOutcome.Passed && cr.Percent is >= ChargerReplug.FullPercent ? L("Interactive.Charger.BatteryFull", cr.Percent) : cr.PlugSeenAfter is null ? L("Interactive.Charger.NotChecked") : L("Interactive.Charger.DidntStart"))</li>
                         </ul>
                     }
                 </div>
@@ -1067,8 +1068,8 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-batterydrain-pane">
                     <InteractiveTestHeader IconName="battery"
-                                           Title="Battery drain & runtime"
-                                           Description="Unplug the charger, pick the load, tick the box once your work is saved, then press Start. RPCD drains the battery and measures what it really delivers against what it reports. Other tests can still be run meanwhile."
+                                           Title="@L("Interactive.BatteryDrain.Title")"
+                                           Description="@L("Interactive.BatteryDrain.Description")"
                                            StatusText="@OutcomeLabel(bdResult.Status)"
                                            StatusChip="@(bdRunning ? "run" : OutcomeChip(bdResult.Status))"
                                            StatusTestId="batterydrain-status-chip"
@@ -1086,7 +1087,7 @@
                     }
                     @if (!bdRunning)
                     {
-                        <p data-testid="batterydrain-status" class="status-line"><span class="@DotClass(bdResult.Status)"></span><span>@(bdResult.Status == DiagnosticStatus.NotRun ? "Not run. Unplug the charger and press Start." : bdResult.Message)</span></p>
+                        <p data-testid="batterydrain-status" class="status-line"><span class="@DotClass(bdResult.Status)"></span><span>@(bdResult.Status == DiagnosticStatus.NotRun ? L("Interactive.BatteryDrain.StatusNotRun") : bdResult.Message)</span></p>
                     }
                 </div>
             }
@@ -1098,48 +1099,48 @@
                 var wfCantTest = wfPicked is { HasProfile: false, CanTypePassword: false };
                 <div class="phys-qa-pane" data-testid="interactive-wifi-pane">
                     <InteractiveTestHeader IconName="net"
-                                           Title="Wi-Fi connect"
-                                           Description="@($"Pick a network and press Start. RPCD disconnects the Wi-Fi, connects to that network, pings the router and the internet for {WifiConnect.PingTime.TotalSeconds:0} seconds, then goes back to the network the PC was on. A typed password is used once and never saved.")"
-                                           StatusText="@(wfNaPane ? "Not run" : OutcomeLabel(wfResult.Status))"
+                                           Title="@L("Interactive.Wifi.Title")"
+                                           Description="@L("Interactive.Wifi.Description", WifiConnect.PingTime.TotalSeconds.ToString("0"))"
+                                           StatusText="@(wfNaPane ? CoreText.L("Status.NotRun") : OutcomeLabel(wfResult.Status))"
                                            StatusChip="@(wfNaPane ? "na" : OutcomeChip(wfResult.Status))"
                                            StatusTestId="wifi-status-chip"
                                            Running="@wfRunning"
                                            HasResult="@(wfResult.Status != DiagnosticStatus.NotRun)"
                                            StartTestId="wifi-start-btn"
                                            StartDisabled="@(Diagnostics.IsStressSuiteRunning || _isRemoteDisplay || wfPicked is null || wfCantTest || (wfNeedsPassword && !WifiConnect.IsValidPassphrase(_wifiPassword)))"
-                                           StartTitle="@(_isRemoteDisplay ? "The person at the PC starts this test: the remote session can drop while the Wi-Fi switches" : null)"
+                                           StartTitle="@(_isRemoteDisplay ? L("Interactive.Wifi.RemoteDisabledTitle") : null)"
                                            OnStart="StartWifiAsync"
                                            StopTestId="wifi-cancel-btn"
                                            OnStop="CancelWifi" />
                     @if (_wifiDropsSession)
                     {
-                        <p class="notice" data-testid="wifi-session-warning">This PC reaches the internet only through this Wi-Fi, so a remote session drops for about a minute while the test runs, and reconnects by itself afterwards.</p>
+                        <p class="notice" data-testid="wifi-session-warning">@L("Interactive.Wifi.SessionWarning")</p>
                     }
                     <div class="toolbar" style="flex-wrap: wrap; gap: var(--space-4)">
-                        <select data-testid="wifi-network-select" aria-label="Network to connect to" disabled="@(wfRunning || _wifiScanning)"
+                        <select data-testid="wifi-network-select" aria-label="@L("Interactive.Wifi.NetworkSelectAria")" disabled="@(wfRunning || _wifiScanning)"
                                 @onchange="e => PickWifi(e.Value?.ToString())">
                             @if (_wifiNetworks.Count == 0)
                             {
-                                <option value="">@(_wifiScanning ? "Scanning…" : "No networks found yet")</option>
+                                <option value="">@(_wifiScanning ? L("Interactive.Wifi.Scanning") : L("Interactive.Wifi.NoNetworks"))</option>
                             }
                             @foreach (var n in _wifiNetworks)
                             {
                                 <option value="@n.Ssid" selected="@(n.Ssid == wfPicked?.Ssid)">@WifiOptionText(n)</option>
                             }
                         </select>
-                        <button type="button" class="btn-small" data-testid="wifi-scan-btn" disabled="@(wfRunning || _wifiScanning)" @onclick="ScanWifiAsync">@(_wifiScanning ? "Scanning…" : "Find networks")</button>
+                        <button type="button" class="btn-small" data-testid="wifi-scan-btn" disabled="@(wfRunning || _wifiScanning)" @onclick="ScanWifiAsync">@(_wifiScanning ? L("Interactive.Wifi.Scanning") : L("Interactive.Wifi.FindNetworks"))</button>
                     </div>
                     @if (wfNeedsPassword)
                     {
                         <label class="phys-qa-note">
-                            <span class="meta">Password for @wfPicked!.Ssid (used once, never saved)</span>
+                            <span class="meta">@L("Interactive.Wifi.PasswordLabel", wfPicked!.Ssid)</span>
                             <input type="password" autocomplete="off" data-testid="wifi-password" maxlength="64" value="@_wifiPassword"
                                    @oninput="e => _wifiPassword = e.Value?.ToString() ?? string.Empty" disabled="@wfRunning" />
                         </label>
                     }
                     @if (wfCantTest)
                     {
-                        <p class="meta" data-testid="wifi-needs-profile">@wfPicked!.Security networks need a saved profile: connect to it once from Windows, then test it here.</p>
+                        <p class="meta" data-testid="wifi-needs-profile">@L("Interactive.Wifi.NeedsProfile", wfPicked!.Security)</p>
                     }
                     @if (wfRunning)
                     {
@@ -1147,25 +1148,25 @@
                     }
                     else
                     {
-                        <p data-testid="wifi-status" class="status-line"><span class="@DotClass(wfResult.Status)"></span><span>@(wfResult.Status == DiagnosticStatus.NotRun ? "Not run. Pick a network and press Start." : wfResult.Message)</span></p>
+                        <p data-testid="wifi-status" class="status-line"><span class="@DotClass(wfResult.Status)"></span><span>@(wfResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Wifi.StatusNotRun") : wfResult.Message)</span></p>
                     }
                     @if (!wfRunning && wfRep is { } wr && !wfNaPane)
                     {
                         <ul class="meta" data-testid="wifi-measured">
-                            <li data-testid="wifi-connect-time">Connected: @(wr.ConnectSeconds is { } cs ? $"after {cs:0.#} s ({wr.Mode})" : "no")</li>
+                            <li data-testid="wifi-connect-time">@L("Interactive.Wifi.ConnectedLabel") @(wr.ConnectSeconds is { } cs ? L("Interactive.Wifi.ConnectedAfter", cs.ToString("0.#"), wr.Mode) : L("Interactive.Wifi.ConnectedNo"))</li>
                             @if (wr.GatewayPings is { } gp)
                             {
-                                <li data-testid="wifi-router-pings">Router: @gp.Received of @gp.Sent replies (@gp.LossPercent.ToString("0.#")% lost)@(gp.AverageMs is { } ga ? $", {ga:0} ms average, {gp.MaxMs:0} ms worst" : "")</li>
+                                <li data-testid="wifi-router-pings">@(gp.AverageMs is { } ga ? L("Interactive.Wifi.RouterPingsWithLatency", gp.Received, gp.Sent, gp.LossPercent.ToString("0.#"), ga.ToString("0"), gp.MaxMs?.ToString("0") ?? "") : L("Interactive.Wifi.RouterPings", gp.Received, gp.Sent, gp.LossPercent.ToString("0.#")))</li>
                             }
                             @if (wr.InternetPings is { } ip)
                             {
-                                <li data-testid="wifi-internet-pings">Internet: @ip.Received of @ip.Sent replies (@ip.LossPercent.ToString("0.#")% lost)@(ip.AverageMs is { } ia ? $", {ia:0} ms average" : "")</li>
+                                <li data-testid="wifi-internet-pings">@(ip.AverageMs is { } ia ? L("Interactive.Wifi.InternetPingsWithLatency", ip.Received, ip.Sent, ip.LossPercent.ToString("0.#"), ia.ToString("0")) : L("Interactive.Wifi.InternetPings", ip.Received, ip.Sent, ip.LossPercent.ToString("0.#")))</li>
                             }
                             @if (wr.RssiMin is { } lo)
                             {
-                                <li data-testid="wifi-rssi">Signal: @lo to @wr.RssiMax dBm (@wr.RssiAverage?.ToString("0") dBm average)</li>
+                                <li data-testid="wifi-rssi">@L("Interactive.Wifi.Signal", lo, wr.RssiMax, wr.RssiAverage?.ToString("0") ?? "")</li>
                             }
-                            <li data-testid="wifi-restore">Afterwards: @(wr.Restore switch { WifiRestoreOutcome.Restored => $"back on {wr.OriginalSsid ?? wr.Ssid}", WifiRestoreOutcome.Disconnected => "disconnected again, as before", WifiRestoreOutcome.Failed => "still reconnecting to the original network (Windows keeps trying)", _ => "nothing was changed" })</li>
+                            <li data-testid="wifi-restore">@L("Interactive.Wifi.AfterwardsLabel") @(wr.Restore switch { WifiRestoreOutcome.Restored => L("Interactive.Wifi.RestoreBackOn", wr.OriginalSsid ?? wr.Ssid), WifiRestoreOutcome.Disconnected => L("Interactive.Wifi.RestoreDisconnected"), WifiRestoreOutcome.Failed => L("Interactive.Wifi.RestoreFailed"), _ => L("Interactive.Wifi.RestoreUnchanged") })</li>
                         </ul>
                     }
                 </div>
@@ -1175,39 +1176,39 @@
                 var ethNaPane = ethRep?.RunEnd == RunEnd.CouldNotRun;
                 <div class="phys-qa-pane" data-testid="interactive-ethernet-pane">
                     <InteractiveTestHeader IconName="net"
-                                           Title="Ethernet port"
-                                           Description="@($"Pick the port and what you'll plug in, then press Start. RPCD waits up to {EthernetPort.LinkWindow.TotalMinutes:0} minutes for it. With a cable to the network it pings this PC's own address and the DHCP server and checks the speed and duplex. With a loopback plug it sends {EthernetPort.LoopbackFrames} test frames and checks they come back on the same port. Nothing on the PC is changed.")"
-                                           StatusText="@(ethNaPane ? "Not run" : OutcomeLabel(ethResult.Status))"
+                                           Title="@L("Interactive.Ethernet.Title")"
+                                           Description="@L("Interactive.Ethernet.Description", EthernetPort.LinkWindow.TotalMinutes.ToString("0"), EthernetPort.LoopbackFrames)"
+                                           StatusText="@(ethNaPane ? CoreText.L("Status.NotRun") : OutcomeLabel(ethResult.Status))"
                                            StatusChip="@(ethNaPane ? "na" : OutcomeChip(ethResult.Status))"
                                            StatusTestId="ethernet-status-chip"
                                            Running="@ethRunning"
                                            HasResult="@(ethResult.Status != DiagnosticStatus.NotRun)"
                                            StartTestId="ethernet-start-btn"
                                            StartDisabled="@(Diagnostics.IsStressSuiteRunning || EthernetPicked is null || _isRemoteDisplay)"
-                                           StartTitle="@(_isRemoteDisplay ? "Interactive tests must run locally on the physical machine" : null)"
+                                           StartTitle="@(_isRemoteDisplay ? L("Interactive.Ethernet.RemoteDisabledTitle") : null)"
                                            OnStart="StartEthernetAsync"
                                            StopTestId="ethernet-cancel-btn"
                                            OnStop="CancelEthernet" />
                     @if (_ethDropsSession)
                     {
-                        <p class="notice" data-testid="ethernet-session-warning">This PC reaches the internet only through this port, so unplugging its cable drops a remote session until the cable is back in.</p>
+                        <p class="notice" data-testid="ethernet-session-warning">@L("Interactive.Ethernet.SessionWarning")</p>
                     }
                     <div class="toolbar" style="flex-wrap: wrap; gap: var(--space-4)">
-                        <select data-testid="ethernet-port-select" aria-label="Port to test" disabled="@ethRunning" @onchange="e => PickEthernet(e.Value?.ToString())">
+                        <select data-testid="ethernet-port-select" aria-label="@L("Interactive.Ethernet.PortSelectAria")" disabled="@ethRunning" @onchange="e => PickEthernet(e.Value?.ToString())">
                             @if (_ethPorts.Count == 0)
                             {
-                                <option value="">@(_ethLoading ? "Finding ports…" : "No wired network port found")</option>
+                                <option value="">@(_ethLoading ? L("Interactive.Ethernet.FindingPorts") : L("Interactive.Ethernet.NoPorts"))</option>
                             }
                             @foreach (var p in _ethPorts)
                             {
-                                <option value="@p.Name" selected="@(p.Name == EthernetPicked?.Name)">@($"{p.Name} · {p.Description}{(p.Connected == true ? " · cable in" : p.Connected == false ? " · nothing plugged in" : "")}")</option>
+                                <option value="@p.Name" selected="@(p.Name == EthernetPicked?.Name)">@($"{p.Name} · {p.Description}{(p.Connected == true ? L("Interactive.Ethernet.PortCableIn") : p.Connected == false ? L("Interactive.Ethernet.PortUnplugged") : "")}")</option>
                             }
                         </select>
-                        <select data-testid="ethernet-mode-select" aria-label="What is plugged in" disabled="@ethRunning" @onchange="OnEthernetModeChange">
-                            <option value="network" selected="@(_ethMode == EthernetPortMode.Network)">Cable to network</option>
-                            <option value="loopback" selected="@(_ethMode == EthernetPortMode.Loopback)">Loopback plug</option>
+                        <select data-testid="ethernet-mode-select" aria-label="@L("Interactive.Ethernet.ModeSelectAria")" disabled="@ethRunning" @onchange="OnEthernetModeChange">
+                            <option value="network" selected="@(_ethMode == EthernetPortMode.Network)">@L("Interactive.Ethernet.ModeNetwork")</option>
+                            <option value="loopback" selected="@(_ethMode == EthernetPortMode.Loopback)">@L("Interactive.Ethernet.ModeLoopback")</option>
                         </select>
-                        <button type="button" class="btn-small" data-testid="ethernet-refresh-btn" disabled="@(ethRunning || _ethLoading)" @onclick="LoadEthernetPortsAsync">Refresh ports</button>
+                        <button type="button" class="btn-small" data-testid="ethernet-refresh-btn" disabled="@(ethRunning || _ethLoading)" @onclick="LoadEthernetPortsAsync">@L("Interactive.Ethernet.RefreshPorts")</button>
                     </div>
                     @if (ethRunning)
                     {
@@ -1215,19 +1216,19 @@
                     }
                     else
                     {
-                        <p data-testid="ethernet-status" class="status-line"><span class="@DotClass(ethResult.Status)"></span><span>@(ethResult.Status == DiagnosticStatus.NotRun ? "Not run. Pick the port and press Start." : ethResult.Message)</span></p>
+                        <p data-testid="ethernet-status" class="status-line"><span class="@DotClass(ethResult.Status)"></span><span>@(ethResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Ethernet.StatusNotRun") : ethResult.Message)</span></p>
                     }
                     @if (!ethRunning && ethRep is { } er && !ethNaPane)
                     {
                         <ul class="meta" data-testid="ethernet-measured">
-                            <li data-testid="ethernet-link">Link: @EthernetLinkText(er)</li>
+                            <li data-testid="ethernet-link">@L("Interactive.Ethernet.LinkLabel") @EthernetLinkText(er)</li>
                             @foreach (var p in er.Pings)
                             {
-                                <li data-testid="ethernet-ping">@p.Target: @p.Replies of @p.Sent replies</li>
+                                <li data-testid="ethernet-ping">@L("Interactive.Ethernet.PingReplies", p.Target, p.Replies, p.Sent)</li>
                             }
                             @if (er.FramesSent is { } fs)
                             {
-                                <li data-testid="ethernet-frames">Test frames: @fs sent, @er.FramesCountedOut counted out, @er.FramesCountedIn counted back in</li>
+                                <li data-testid="ethernet-frames">@L("Interactive.Ethernet.TestFrames", fs, er.FramesCountedOut, er.FramesCountedIn)</li>
                             }
                         </ul>
                     }
@@ -1238,8 +1239,8 @@
                 var usbWaitingAnswer = !usbRunning && usbRep is { EveryDeviceWorked: null, Watching: false } && usbResult.Status == DiagnosticStatus.Warning;
                 <div class="phys-qa-pane" data-testid="interactive-usbports-pane">
                     <InteractiveTestHeader IconName="usb"
-                                           Title="USB port check"
-                                           StatusText="@(usbRunning ? "Watching…" : usbWaitingAnswer ? "Waiting for answer" : OutcomeLabel(usbResult.Status))"
+                                           Title="@L("Interactive.UsbPorts.Title")"
+                                           StatusText="@(usbRunning ? L("Interactive.Status.WatchingEllipsis") : usbWaitingAnswer ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(usbResult.Status))"
                                            StatusChip="@(usbRunning || usbWaitingAnswer ? "run" : OutcomeChip(usbResult.Status))"
                                            StatusTestId="usbports-status-chip"
                                            Running="@usbRunning"
@@ -1253,20 +1254,19 @@
                         <ExtraActions>
                             @if (usbRunning)
                             {
-                                <button type="button" class="btn btn-primary" data-testid="usbports-finish-btn" @onclick="FinishUsbPortCheck">Finish</button>
+                                <button type="button" class="btn btn-primary" data-testid="usbports-finish-btn" @onclick="FinishUsbPortCheck">@L("Common.Finish")</button>
                             }
                         </ExtraActions>
                     </InteractiveTestHeader>
                     <p class="meta" data-testid="usbports-instructions">
-                        Plug a USB stick or mouse into each USB port in turn, USB-A and USB-C, and the ports on a dock. Each one shows below with
-                        the port it was found on and its speed. Press Finish when every port is done.
+                        @L("Interactive.UsbPorts.Instructions")
                     </p>
                     <p data-testid="usbports-status" class="@(usbRunning ? "status-line is-running" : "status-line")">
                         <span class="@DotClass(usbRunning ? DiagnosticStatus.Running : usbResult.Status)"></span>
-                        <span>@(usbRunning && usbRep is not null ? UsbPortCheck.Outcome(usbRep).Message : usbResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : usbResult.Message)</span>
+                        <span>@(usbRunning && usbRep is not null ? UsbPortCheck.Outcome(usbRep).Message : usbResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : usbResult.Message)</span>
                         @if (usbRunning)
                         {
-                            <span class="running-badge" data-testid="usbports-running-badge"><span class="running-badge-dot"></span>Watching</span>
+                            <span class="running-badge" data-testid="usbports-running-badge"><span class="running-badge-dot"></span>@L("Interactive.Status.Watching")</span>
                         }
                     </p>
                     @if (usbRep?.Notice is { } usbNotice) { <p class="notice" data-testid="usbports-notice">@usbNotice</p> }
@@ -1275,14 +1275,14 @@
                         <p class="notice" data-testid="usbports-drops">
                             @foreach (var d in usbRep.Drops)
                             {
-                                <span>@d.HubName lost @string.Join(", ", d.Devices) at the same moment: suspect the dock, its cable or its power. </span>
+                                <span>@L("Interactive.UsbPorts.HubDrop", d.HubName, string.Join(", ", d.Devices))</span>
                             }
                         </p>
                     }
                     @if (usbRep is { PortsTested.Count: > 0 })
                     {
                         <table class="detail" data-testid="usbports-table">
-                            <thead><tr><th>Device</th><th>Port</th><th>Speed</th><th>Status</th></tr></thead>
+                            <thead><tr><th>@L("Interactive.UsbPorts.ColDevice")</th><th>@L("Interactive.UsbPorts.ColPort")</th><th>@L("Interactive.UsbPorts.ColSpeed")</th><th>@L("Interactive.UsbPorts.ColStatus")</th></tr></thead>
                             <tbody>
                                 @foreach (var a in usbRep.PortsTested)
                                 {
@@ -1292,7 +1292,7 @@
                                         <td>@UsbAnalysis.SpeedText(a.Speed, a.Usb4)</td>
                                         <td>@(a.ProblemCode != 0 ? new ProblemDevice(a.Name, "USB", a.DeviceId, a.ProblemCode, "").FriendlyError
                                               : a.PortStatus is { } ps && UsbPortStatus.IsFailure(ps) ? UsbPortStatus.Describe(ps)
-                                              : a.Downgraded ? "Works, but at USB 2 speed" : "Works")</td>
+                                              : a.Downgraded ? L("Interactive.UsbPorts.WorksUsb2") : L("Interactive.UsbPorts.Works"))</td>
                                     </tr>
                                 }
                             </tbody>
@@ -1301,15 +1301,15 @@
                     @if (usbWaitingAnswer)
                     {
                         <div class="phys-qa-actions" data-testid="usbports-answers">
-                            <span>Did every device work?</span>
-                            <button type="button" class="btn-small btn-primary" data-testid="usbports-answer-yes" @onclick="() => AnswerUsbPortCheck(true)">Yes</button>
-                            <button type="button" class="btn-small" data-testid="usbports-answer-no" @onclick="() => AnswerUsbPortCheck(false)">No</button>
+                            <span>@L("Interactive.UsbPorts.DidEveryDeviceWork")</span>
+                            <button type="button" class="btn-small btn-primary" data-testid="usbports-answer-yes" @onclick="() => AnswerUsbPortCheck(true)">@L("Common.Yes")</button>
+                            <button type="button" class="btn-small" data-testid="usbports-answer-no" @onclick="() => AnswerUsbPortCheck(false)">@L("Common.No")</button>
                         </div>
                     }
                     else if (!usbRunning && usbRep is not null)
                     {
                         <div class="phys-qa-actions">
-                            <button type="button" class="btn-small" data-testid="usbports-reset" @onclick="ResetUsbPortCheck">Reset</button>
+                            <button type="button" class="btn-small" data-testid="usbports-reset" @onclick="ResetUsbPortCheck">@L("Common.Reset")</button>
                         </div>
                     }
                 </div>
@@ -1318,8 +1318,8 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-audiodevices-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="@AudioDevicesTest.DisplayName"
-                                           Description="Tests each speaker and microphone on its own, not only the Windows default. Mute and volume are left as they are, so a muted device shows its fix."
+                                           Title="@CoreText.ModuleName(ModuleSlugs.AudioDevices, AudioDevicesTest.DisplayName)"
+                                           Description="@L("Interactive.AudioDevices.Description")"
                                            StatusText="@adLabel"
                                            StatusChip="@adChip"
                                            StatusTestId="audiodevices-status-chip"
@@ -1327,10 +1327,10 @@
                                            StopTestId="audiodevices-cancel-btn"
                                            OnStop="CancelAudioDevices" />
                     @if (adRep?.Notice is { } adNotice) { <p class="notice" data-testid="audiodevices-notice">@adNotice</p> }
-                    <p data-testid="audiodevices-status" class="status-line"><span class="@DotClass(adRunning ? DiagnosticStatus.Running : adResult.Status)"></span><span>@(adResult.Status == DiagnosticStatus.NotRun ? "Reading the sound devices…" : adResult.Message)</span></p>
+                    <p data-testid="audiodevices-status" class="status-line"><span class="@DotClass(adRunning ? DiagnosticStatus.Running : adResult.Status)"></span><span>@(adResult.Status == DiagnosticStatus.NotRun ? L("Interactive.AudioDevices.StatusReading") : adResult.Message)</span></p>
                     @if (adRep is not null)
                     {
-                        foreach (var (flow, title, empty) in new[] { (AudioFlow.Output, "Speakers & headphones", "No speakers or headphones found."), (AudioFlow.Input, "Microphones", "No microphones found.") })
+                        foreach (var (flow, title, empty) in new[] { (AudioFlow.Output, L("Interactive.AudioDevices.SpeakersTitle"), L("Interactive.AudioDevices.NoSpeakers")), (AudioFlow.Input, L("Interactive.AudioDevices.MicrophonesTitle"), L("Interactive.AudioDevices.NoMicrophones")) })
                         {
                             var list = adRep.Devices.Where(d => d.Flow == flow).ToList();
                             <div class="ad-group" data-testid="audiodevices-group-@(flow == AudioFlow.Output ? "output" : "input")">
@@ -1346,42 +1346,42 @@
                                                 <span class="@DotClass(ToStatus(d.Outcome))"></span>
                                                 <div class="ad-dev-name">
                                                     <b>@d.Name</b>
-                                                    <div class="meta">@d.Kind@(d.IsDefault ? " · Windows default" : "") · @StateText(d)</div>
+                                                    <div class="meta">@d.Kind@(d.IsDefault ? $" · {L("Interactive.Device.WindowsDefault")}" : "") · @StateText(d)</div>
                                                 </div>
                                                 <span class="chip chip-@(d.WaitingForAnswer ? "run" : OutcomeChip(ToStatus(d.Outcome)))" data-testid="audiodevices-device-result">@d.Result</span>
                                             </div>
                                             @if (busy && flow == AudioFlow.Input && adModule is not null)
                                             {
-                                                <div class="ad-meter" data-testid="audiodevices-meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@MeterPercent(adModule.LiveLevelDbfs)">
+                                                <div class="ad-meter" data-testid="audiodevices-meter" role="meter" aria-label="@L("Interactive.AudioDevices.MicLevelAria")" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@MeterPercent(adModule.LiveLevelDbfs)">
                                                     <span style="width: @(MeterPercent(adModule.LiveLevelDbfs))%"></span>
                                                 </div>
                                             }
                                             @if (d.Flow == AudioFlow.Input && d.LevelDbfs is { } lvl && !busy)
                                             {
-                                                <div class="meta" data-testid="audiodevices-level">Level @Db(lvl) · peak @Db(d.PeakDbfs ?? AudioMath.SilenceDbfs)</div>
+                                                <div class="meta" data-testid="audiodevices-level">@L("Interactive.AudioDevices.LevelSummary", Db(lvl), Db(d.PeakDbfs ?? AudioMath.SilenceDbfs))</div>
                                             }
                                             @if (d.Hint is { } hint) { <div class="meta" data-testid="audiodevices-hint">@hint</div> }
                                             <div class="phys-qa-actions">
                                                 @if (d.Testable && flow == AudioFlow.Output)
                                                 {
                                                     <button type="button" class="btn-small @(d.Channels is null ? "btn-primary" : "")" data-testid="audiodevices-play" disabled="@(adBusyId is not null || Diagnostics.IsStressSuiteRunning)"
-                                                            @onclick="() => PlayDeviceAsync(d.Id)">▶ @(d.Channels is null ? "Play" : "Play again")</button>
+                                                            @onclick="() => PlayDeviceAsync(d.Id)">▶ @(d.Channels is null ? L("Interactive.AudioDevices.Play") : L("Interactive.AudioDevices.PlayAgain"))</button>
                                                     @if (d.Channels is not null && !busy)
                                                     {
-                                                        @foreach (var (ans, text, id) in d.Channels == 1 ? MonoAnswerButtons : AnswerButtons)
+                                                        @foreach (var (ans, key, id) in d.Channels == 1 ? MonoAnswerButtons : AnswerButtons)
                                                         {
                                                             <button type="button" class="btn-small @(d.Heard == ans ? "btn-primary" : "")" data-testid="audiodevices-answer-@id" data-answer="@id"
-                                                                    aria-pressed="@(d.Heard == ans ? "true" : "false")" @onclick="() => AnswerDevice(d.Id, ans)">@text</button>
+                                                                    aria-pressed="@(d.Heard == ans ? "true" : "false")" @onclick="() => AnswerDevice(d.Id, ans)">@L(key)</button>
                                                         }
                                                     }
                                                 }
                                                 else if (d.Testable)
                                                 {
                                                     <button type="button" class="btn-small @(d.LevelDbfs is null ? "btn-primary" : "")" data-testid="audiodevices-record" disabled="@(adBusyId is not null || Diagnostics.IsStressSuiteRunning)"
-                                                            @onclick="() => RecordDeviceAsync(d.Id)">● @(busy ? "Recording…" : d.LevelDbfs is null ? "Record 3 s" : "Record again")</button>
+                                                            @onclick="() => RecordDeviceAsync(d.Id)">● @(busy ? L("Interactive.AudioDevices.Recording") : d.LevelDbfs is null ? L("Interactive.AudioDevices.Record3s") : L("Interactive.AudioDevices.RecordAgain"))</button>
                                                     @if (adModule?.HasRecording(d.Id) == true)
                                                     {
-                                                        <button type="button" class="btn-small" data-testid="audiodevices-playback" disabled="@(adBusyId is not null)" @onclick="() => PlayBackAsync(d.Id)">Play back</button>
+                                                        <button type="button" class="btn-small" data-testid="audiodevices-playback" disabled="@(adBusyId is not null)" @onclick="() => PlayBackAsync(d.Id)">@L("Interactive.AudioDevices.PlayBack")</button>
                                                     }
                                                 }
                                                 @if (App.Remediation is not null && FixAccess.Offerable(d.Actions, App.AgentFixes) is { Count: > 0 } fixes)
@@ -1405,14 +1405,14 @@
                                             OnCompleted="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)" />
                     }
                     <label class="phys-qa-note">
-                        <span class="meta">Optional note (e.g. headset mic crackles)</span>
-                        <input data-testid="audiodevices-notes" value="@_audioDevicesNotes" @oninput="e => _audioDevicesNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="Optional note…" />
+                        <span class="meta">@L("Interactive.AudioDevices.NoteLabel")</span>
+                        <input data-testid="audiodevices-notes" value="@_audioDevicesNotes" @oninput="e => _audioDevicesNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.Actions.OptionalNotePlaceholder")" />
                     </label>
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small" data-testid="audiodevices-refresh" disabled="@(adBusyId is not null)" @onclick="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)">Check devices again</button>
-                        <button type="button" class="btn-small" data-testid="audiodevices-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Warning, _audioDevicesNotes)">Pass with note</button>
-                        <button type="button" class="btn-small" data-testid="audiodevices-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, _audioDevicesNotes)">Fail with note</button>
-                        <button type="button" class="btn-small" data-testid="audiodevices-reset" disabled="@(adBusyId is not null)" @onclick="ResetAudioDevices">Reset</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-refresh" disabled="@(adBusyId is not null)" @onclick="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)">@L("Interactive.AudioDevices.CheckAgain")</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-note-btn" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Warning, _audioDevicesNotes)">@L("Interactive.Actions.PassWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, _audioDevicesNotes)">@L("Interactive.Actions.FailWithNote")</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-reset" disabled="@(adBusyId is not null)" @onclick="ResetAudioDevices">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -1421,8 +1421,8 @@
                 var dvWaitingAnswer = !dvRunning && dvRep is { Watching: false, Unanswered: > 0 };
                 <div class="phys-qa-pane" data-testid="interactive-displayoutputs-pane">
                     <InteractiveTestHeader IconName="eye"
-                                           Title="Video output check"
-                                           StatusText="@(dvRunning ? "Watching…" : dvWaitingAnswer ? "Waiting for answer" : OutcomeLabel(dvResult.Status))"
+                                           Title="@L("Interactive.DisplayOutputs.Title")"
+                                           StatusText="@(dvRunning ? L("Interactive.Status.WatchingEllipsis") : dvWaitingAnswer ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(dvResult.Status))"
                                            StatusChip="@(dvRunning || dvWaitingAnswer ? "run" : OutcomeChip(dvResult.Status))"
                                            StatusTestId="displayoutputs-status-chip"
                                            Running="@dvRunning"
@@ -1436,52 +1436,51 @@
                         <ExtraActions>
                             @if (dvRunning)
                             {
-                                <button type="button" class="btn btn-primary" data-testid="displayoutputs-finish-btn" @onclick="FinishDisplayOutputCheck">Finish</button>
+                                <button type="button" class="btn btn-primary" data-testid="displayoutputs-finish-btn" @onclick="FinishDisplayOutputCheck">@L("Common.Finish")</button>
                             }
                         </ExtraActions>
                     </InteractiveTestHeader>
                     <p class="meta" data-testid="displayoutputs-instructions">
-                        Plug a monitor into each video port in turn: HDMI, DisplayPort, USB-C, VGA and the ports on a dock. Each one shows below
-                        with its connector and mode as Windows finds it. Say whether the picture appeared on each, then press Finish.
+                        @L("Interactive.DisplayOutputs.Instructions")
                     </p>
                     <p data-testid="displayoutputs-status" class="@(dvRunning ? "status-line is-running" : "status-line")">
                         <span class="@DotClass(dvRunning ? DiagnosticStatus.Running : dvResult.Status)"></span>
-                        <span>@(dvRunning && dvRep is not null ? DisplayOutputCheck.Outcome(dvRep).Message : dvResult.Status == DiagnosticStatus.NotRun ? "Not run. Press Start to begin." : dvResult.Message)</span>
+                        <span>@(dvRunning && dvRep is not null ? DisplayOutputCheck.Outcome(dvRep).Message : dvResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Status.NotRunStart") : dvResult.Message)</span>
                         @if (dvRunning)
                         {
-                            <span class="running-badge" data-testid="displayoutputs-running-badge"><span class="running-badge-dot"></span>Watching</span>
+                            <span class="running-badge" data-testid="displayoutputs-running-badge"><span class="running-badge-dot"></span>@L("Interactive.Status.Watching")</span>
                         }
                     </p>
                     @if (dvRep?.Notice is { } dvNotice) { <p class="notice" data-testid="displayoutputs-notice">@dvNotice</p> }
                     @if (dvRep is { Arrivals.Count: > 0 })
                     {
                         <table class="detail" data-testid="displayoutputs-table">
-                            <thead><tr><th>Monitor</th><th>Connector</th><th>Graphics</th><th>Mode</th><th>Notes</th><th>Did the picture appear?</th></tr></thead>
+                            <thead><tr><th>@L("Interactive.DisplayOutputs.ColMonitor")</th><th>@L("Interactive.DisplayOutputs.ColConnector")</th><th>@L("Interactive.DisplayOutputs.ColGraphics")</th><th>@L("Interactive.DisplayOutputs.ColMode")</th><th>@L("Interactive.DisplayOutputs.ColNotes")</th><th>@L("Interactive.DisplayOutputs.ColPictureAppeared")</th></tr></thead>
                             <tbody>
                                 @foreach (var a in dvRep.Arrivals)
                                 {
                                     var notes = new List<string>();
-                                    if (!a.Active) notes.Add("Windows isn't showing anything on it");
+                                    if (!a.Active) notes.Add(L("Interactive.DisplayOutputs.NoteNotActive"));
                                     if (a.EdidProblem is { } ep) notes.Add(ep);
-                                    if (a.BelowNative) notes.Add("Below its native resolution");
-                                    if (a.Flapping) notes.Add($"Dropped {a.Unplugged} times: check the cable");
+                                    if (a.BelowNative) notes.Add(L("Interactive.DisplayOutputs.NoteBelowNative"));
+                                    if (a.Flapping) notes.Add(L("Interactive.DisplayOutputs.NoteFlapping", a.Unplugged));
                                     <tr data-testid="displayoutputs-port" data-key="@a.Key" data-active="@(a.Active ? "true" : "false")"
                                         data-picture="@(a.PictureAppeared switch { true => "yes", false => "no", _ => "" })">
                                         <td>@a.Monitor</td>
                                         <td>@a.Connector</td>
                                         <td>@a.Adapter</td>
-                                        <td>@(a.Active ? $"{a.Mode} {Displays.Hz(a.RefreshHz)}".Trim() : "Not active")</td>
-                                        <td>@(notes.Count > 0 ? string.Join(" · ", notes) : "OK")</td>
+                                        <td>@(a.Active ? $"{a.Mode} {Displays.Hz(a.RefreshHz)}".Trim() : L("Interactive.DisplayOutputs.NotActive"))</td>
+                                        <td>@(notes.Count > 0 ? string.Join(" · ", notes) : L("Interactive.DisplayOutputs.NotesOk"))</td>
                                         <td>
                                             @if (a.PictureAppeared is null)
                                             {
-                                                <button type="button" class="btn-small btn-primary" data-testid="displayoutputs-answer-yes" @onclick="() => AnswerDisplayOutput(a.Key, true)">Yes</button>
-                                                <button type="button" class="btn-small" data-testid="displayoutputs-answer-no" @onclick="() => AnswerDisplayOutput(a.Key, false)">No</button>
+                                                <button type="button" class="btn-small btn-primary" data-testid="displayoutputs-answer-yes" @onclick="() => AnswerDisplayOutput(a.Key, true)">@L("Common.Yes")</button>
+                                                <button type="button" class="btn-small" data-testid="displayoutputs-answer-no" @onclick="() => AnswerDisplayOutput(a.Key, false)">@L("Common.No")</button>
                                             }
                                             else
                                             {
-                                                <span>@(a.PictureAppeared == true ? "Yes" : "No")</span>
-                                                <button type="button" class="btn-link" data-testid="displayoutputs-answer-change" @onclick="() => AnswerDisplayOutput(a.Key, a.PictureAppeared != true)">Change</button>
+                                                <span>@(a.PictureAppeared == true ? L("Common.Yes") : L("Common.No"))</span>
+                                                <button type="button" class="btn-link" data-testid="displayoutputs-answer-change" @onclick="() => AnswerDisplayOutput(a.Key, a.PictureAppeared != true)">@L("Interactive.DisplayOutputs.Change")</button>
                                             }
                                         </td>
                                     </tr>
@@ -1492,21 +1491,21 @@
                     @if (dvRep is { NoSignal.Count: > 0 })
                     {
                         <p class="notice" data-testid="displayoutputs-nosignal">
-                            Nothing appeared on: @string.Join(", ", dvRep.NoSignal.Select(n => n.Port))
+                            @L("Interactive.DisplayOutputs.NoSignalSummary", string.Join(", ", dvRep.NoSignal.Select(n => n.Port)))
                         </p>
                     }
                     @if (dvRunning || dvRep is { Watching: false })
                     {
                         <div class="phys-qa-actions" data-testid="displayoutputs-nosignal-form">
                             <label>
-                                Plugged in but nothing appeared?
+                                @L("Interactive.DisplayOutputs.NoSignalPrompt")
                                 <input data-testid="displayoutputs-nosignal-port" value="@_noSignalPort" @oninput="e => _noSignalPort = e.Value?.ToString() ?? string.Empty"
-                                       maxlength="80" placeholder="Which port (for example: left HDMI)" />
+                                       maxlength="80" placeholder="@L("Interactive.DisplayOutputs.NoSignalPlaceholder")" />
                             </label>
-                            <button type="button" class="btn-small" data-testid="displayoutputs-nosignal-btn" @onclick="ReportNoSignal">Nothing appeared</button>
+                            <button type="button" class="btn-small" data-testid="displayoutputs-nosignal-btn" @onclick="ReportNoSignal">@L("Interactive.DisplayOutputs.NoSignalButton")</button>
                             @if (!dvRunning)
                             {
-                                <button type="button" class="btn-small" data-testid="displayoutputs-reset" @onclick="ResetDisplayOutputCheck">Reset</button>
+                                <button type="button" class="btn-small" data-testid="displayoutputs-reset" @onclick="ResetDisplayOutputCheck">@L("Common.Reset")</button>
                             }
                         </div>
                     }
@@ -1549,7 +1548,7 @@
         _wifiNetworks.FirstOrDefault(n => n.Ssid == _wifiPickedSsid) ?? _wifiNetworks.FirstOrDefault(n => n.Connected) ?? _wifiNetworks.FirstOrDefault(n => n.HasProfile);
 
     private static string WifiOptionText(WifiNetworkSeen n) =>
-        $"{(n.Ssid.Length > 0 ? n.Ssid : "(hidden)")} · {n.Security} · {WifiRadio.FormatRssi(n.Rssi)}{(n.Connected ? " · connected" : n.HasProfile ? " · saved" : "")}";
+        $"{(n.Ssid.Length > 0 ? n.Ssid : L("Interactive.Wifi.HiddenNetwork"))} · {n.Security} · {WifiRadio.FormatRssi(n.Rssi)}{(n.Connected ? L("Interactive.Wifi.OptionConnected") : n.HasProfile ? L("Interactive.Wifi.OptionSaved") : "")}";
 
     // The Ethernet port pane: the wired ports, the one picked (null = the first), and what is plugged in.
     private IReadOnlyList<EthernetPortChoice> _ethPorts = [];
@@ -1573,11 +1572,11 @@
     private string _audioDevicesNotes = "";
     private IAudioDevicesTestModule? _levelSource;
     private long _lastMeterTick;
-    private static readonly (SoundCheckAnswer Answer, string Text, string Id)[] MonoAnswerButtons =
-        [(SoundCheckAnswer.Both, "Heard it", "both"), (SoundCheckAnswer.Nothing, "Nothing", "nothing")];
-    private static readonly (SoundCheckAnswer Answer, string Text, string Id)[] AnswerButtons =
-        [(SoundCheckAnswer.Both, "Heard both", "both"), (SoundCheckAnswer.OnlyLeft, "Only left", "only-left"),
-         (SoundCheckAnswer.OnlyRight, "Only right", "only-right"), (SoundCheckAnswer.Nothing, "Nothing", "nothing")];
+    private static readonly (SoundCheckAnswer Answer, string Key, string Id)[] MonoAnswerButtons =
+        [(SoundCheckAnswer.Both, "Interactive.SoundCheck.AnswerHeardIt", "both"), (SoundCheckAnswer.Nothing, "Interactive.SoundCheck.AnswerNothing", "nothing")];
+    private static readonly (SoundCheckAnswer Answer, string Key, string Id)[] AnswerButtons =
+        [(SoundCheckAnswer.Both, "Interactive.SoundCheck.AnswerHeardBoth", "both"), (SoundCheckAnswer.OnlyLeft, "Interactive.SoundCheck.AnswerOnlyLeft", "only-left"),
+         (SoundCheckAnswer.OnlyRight, "Interactive.SoundCheck.AnswerOnlyRight", "only-right"), (SoundCheckAnswer.Nothing, "Interactive.SoundCheck.AnswerNothing", "nothing")];
     private string? _selectedTestId = "keyboard";
     private bool _listTucked;
     private bool _wasRunning;
@@ -1709,7 +1708,7 @@
     }
 
     /// <summary>Shown on Start buttons on the technician's page while they have control.</summary>
-    private const string HandOffTitle = "Control moves to the person at the PC while this test runs, and comes back to you when it ends";
+    private static string HandOffTitle => L("Interactive.Remote.HandOffTitle");
 
     /// <summary>The technician's connection while control is with the PC for a test they started (null: no hand-off).</summary>
     private string? _handOffTechId;
@@ -1903,9 +1902,9 @@
         _ethMode = string.Equals(e.Value?.ToString(), "loopback", StringComparison.Ordinal) ? EthernetPortMode.Loopback : EthernetPortMode.Network;
 
     private static string EthernetLinkText(EthernetPortReport r) =>
-        (r.SpeedBps is { } sp ? NetworkAdapter.FormatSpeed(sp) : "up")
-        + (r.FullDuplex switch { true => ", full duplex", false => ", half duplex", _ => "" })
-        + (r.LinkWaitSeconds is { } lw && lw > 1 ? $" (came up after {lw:0} s)" : "");
+        (r.SpeedBps is { } sp ? NetworkAdapter.FormatSpeed(sp) : L("Interactive.Ethernet.LinkUp"))
+        + (r.FullDuplex switch { true => L("Interactive.Ethernet.FullDuplex"), false => L("Interactive.Ethernet.HalfDuplex"), _ => "" })
+        + (r.LinkWaitSeconds is { } lw && lw > 1 ? L("Interactive.Ethernet.CameUpAfter", lw.ToString("0")) : "");
 
     private void CancelEthernet() => (GetEthernetModule() as OnDemandModuleBase)?.Cancel();
 
@@ -2024,10 +2023,10 @@
     {
         PointerTestVerdict.Passed => CheckRows.OkText,
         PointerTestVerdict.Failed => CheckRows.ProblemText,
-        PointerTestVerdict.Running => "Running",
-        PointerTestVerdict.Skipped => "Skipped",
-        PointerTestVerdict.Cancelled => "Stopped",
-        _ => "Not tested",
+        PointerTestVerdict.Running => CoreText.L("Status.RunningWord"),
+        PointerTestVerdict.Skipped => CoreText.L("Status.Skipped"),
+        PointerTestVerdict.Cancelled => L("Interactive.Status.Stopped"),
+        _ => L("Interactive.Status.NotTested"),
     };
 
     /// <summary>Run selected: the pane starts the Sensor test when it opens; waits until it ends (passed, failed, skipped or stopped).</summary>
@@ -2068,10 +2067,10 @@
     {
         SensorTestVerdict.Passed => CheckRows.OkText,
         SensorTestVerdict.Failed => CheckRows.ProblemText,
-        SensorTestVerdict.Running => "Running",
-        SensorTestVerdict.Skipped => "Skipped",
-        SensorTestVerdict.Cancelled => "Stopped",
-        _ => "Not tested",
+        SensorTestVerdict.Running => CoreText.L("Status.RunningWord"),
+        SensorTestVerdict.Skipped => CoreText.L("Status.Skipped"),
+        SensorTestVerdict.Cancelled => L("Interactive.Status.Stopped"),
+        _ => L("Interactive.Status.NotTested"),
     };
 
     private async Task RunSelectedAsync()
@@ -2290,7 +2289,7 @@
     /// <summary>Records a port where the person plugged a monitor in and nothing was seen at all.</summary>
     private void ReportNoSignal()
     {
-        var port = string.IsNullOrWhiteSpace(_noSignalPort) ? "A video port" : _noSignalPort.Trim();
+        var port = string.IsNullOrWhiteSpace(_noSignalPort) ? L("Interactive.DisplayOutputs.DefaultPortName") : _noSignalPort.Trim();
         _noSignalPort = "";
         var latest = Store.Get(ModuleSlugs.DisplayOutputCheck);
         if (latest.Status == DiagnosticStatus.Running) { GetDisplayOutputCheckModule()?.ReportNoSignal(port); return; }
@@ -2418,9 +2417,9 @@
 
     private static string StateText(AudioDeviceRow d)
     {
-        if (!d.IsActive) return d.State == AudioEndpointState.Disabled ? "Disabled" : "Not connected";
-        var parts = new List<string> { d.Muted == true ? "Muted" : "Ready" };
-        if (d.Volume is { } v) parts.Add($"{Math.Round(v * 100):0}% {(d.Flow == AudioFlow.Output ? "volume" : "level")}");
+        if (!d.IsActive) return d.State == AudioEndpointState.Disabled ? L("Interactive.AudioDevices.StateDisabled") : L("Interactive.AudioDevices.StateNotConnected");
+        var parts = new List<string> { d.Muted == true ? L("Interactive.AudioDevices.StateMuted") : L("Interactive.AudioDevices.StateReady") };
+        if (d.Volume is { } v) parts.Add(d.Flow == AudioFlow.Output ? L("Interactive.AudioDevices.VolumePercent", Math.Round(v * 100).ToString("0")) : L("Interactive.AudioDevices.LevelPercent", Math.Round(v * 100).ToString("0")));
         return string.Join(" · ", parts);
     }
 
@@ -2520,10 +2519,10 @@
         var note = string.IsNullOrWhiteSpace(_webcamNotes) ? null : _webcamNotes.Trim();
         var msg = note ?? (status switch
         {
-            DiagnosticStatus.Ok => "Webcam verified by technician",
-            DiagnosticStatus.Warning => "Webcam passed with notes",
-            DiagnosticStatus.Error => "Webcam failed inspection",
-            _ => "Not run"
+            DiagnosticStatus.Ok => L("Interactive.Webcam.OutcomeVerified"),
+            DiagnosticStatus.Warning => L("Interactive.Webcam.OutcomePassedWithNotes"),
+            DiagnosticStatus.Error => L("Interactive.Webcam.OutcomeFailed"),
+            _ => CoreText.L("Status.NotRun")
         });
         var entered = new DiagnosticResult(ModuleSlugs.Webcam, status, msg, DateTimeOffset.Now, r.Payload);
         Store.Set(entered);
@@ -2616,14 +2615,14 @@
             var updatedRep = rep with { HeardByListener = heard };
             var status = heard ? DiagnosticStatus.Ok : DiagnosticStatus.Error;
             var msg = heard
-                ? "Passed: the microphone picked up sound and it was heard through the speakers."
-                : "The microphone picked up sound, but it wasn't heard through the speakers. Check the speaker, volume and mute.";
+                ? L("Interactive.MicToSpeaker.HeardPassed")
+                : L("Interactive.MicToSpeaker.HeardFailed");
             Store.Set(new DiagnosticResult<MicToSpeakerReport>(ModuleSlugs.MicToSpeaker, status, msg, DateTimeOffset.Now, updatedRep));
         }
         else
         {
             Store.Set(new DiagnosticResult(ModuleSlugs.MicToSpeaker, heard ? DiagnosticStatus.Ok : DiagnosticStatus.Error,
-                heard ? "Passed: microphone audible through speakers" : "Failed: microphone not heard through speakers", DateTimeOffset.Now));
+                heard ? L("Interactive.MicToSpeaker.HeardPassedShort") : L("Interactive.MicToSpeaker.HeardFailedShort"), DateTimeOffset.Now));
         }
     }
 
@@ -2634,10 +2633,10 @@
         var note = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         var msg = note ?? (status switch
         {
-            DiagnosticStatus.Ok => "Audio verified by technician",
-            DiagnosticStatus.Warning => "Audio passed with notes",
-            DiagnosticStatus.Error => "Audio failed inspection",
-            _ => "Not run"
+            DiagnosticStatus.Ok => L("Interactive.Audio.OutcomeVerified"),
+            DiagnosticStatus.Warning => L("Interactive.Audio.OutcomePassedWithNotes"),
+            DiagnosticStatus.Error => L("Interactive.Audio.OutcomeFailed"),
+            _ => CoreText.L("Status.NotRun")
         });
         var entered = new DiagnosticResult(slug, status, msg, DateTimeOffset.Now, r.Payload);
         Store.Set(entered);
@@ -2660,7 +2659,7 @@
         {
             builder.OpenElement(0, "option");
             builder.AddAttribute(1, "value", "");
-            builder.AddContent(2, "None found");
+            builder.AddContent(2, L("Interactive.Device.NoneFound"));
             builder.CloseElement();
         }
         else
@@ -2668,7 +2667,7 @@
             builder.OpenElement(3, "option");
             builder.AddAttribute(4, "value", "");
             builder.AddAttribute(5, "selected", selected is null);
-            builder.AddContent(6, "Windows default");
+            builder.AddContent(6, L("Interactive.Device.WindowsDefault"));
             builder.CloseElement();
             foreach (var d in devices)
             {
@@ -2706,5 +2705,5 @@
         _ => "na",
     };
 
-    private static string Db(double v) => v <= AudioMath.SilenceDbfs ? "silent" : $"{v:0.0} dBFS";
+    private static string Db(double v) => v <= AudioMath.SilenceDbfs ? L("Interactive.Audio.Silent") : L("Interactive.Units.Dbfs", v.ToString("0.0"));
 }

@@ -816,4 +816,1792 @@
   <data name="Undo.LeftAsIsPermanent" xml:space="preserve">
     <value>そのまま維持（永続的）:</value>
   </data>
+  <data name="Workflow.AdminPermissionsAriaLabel" xml:space="preserve">
+    <value>管理者修復権限</value>
+  </data>
+  <data name="Workflow.AdminRepairMode" xml:space="preserve">
+    <value>管理者修復モード</value>
+  </data>
+  <data name="Workflow.AdminSubAfter" xml:space="preserve">
+    <value>を有効にすると、システム修復（DISM、SFC、ネットワークリセット）を適用できます。これらはエージェント内で実行されるため、アプリを管理者として実行する必要はありません。</value>
+  </data>
+  <data name="Workflow.AdminSubBefore" xml:space="preserve">
+    <value>診断チェックは UAC なしで実行されます。</value>
+  </data>
+  <data name="Workflow.ApplyingFixesProgress" xml:space="preserve">
+    <value>修復を適用中（{0} / {1} 完了）</value>
+  </data>
+  <data name="Workflow.AreaTickedCount" xml:space="preserve">
+    <value>（{0} / {1} 選択済み）</value>
+  </data>
+  <data name="Workflow.BenchmarkOnlyLink" xml:space="preserve">
+    <value>ベンチマークのみ →</value>
+  </data>
+  <data name="Workflow.CanTakeAWhile" xml:space="preserve">
+    <value>時間がかかることがあります</value>
+  </data>
+  <data name="Workflow.CancelWorkflow" xml:space="preserve">
+    <value>ワークフローをキャンセル</value>
+  </data>
+  <data name="Workflow.CaptionAppliedCount" xml:space="preserve">
+    <value>{0} 件適用</value>
+  </data>
+  <data name="Workflow.CaptionApprovedCount" xml:space="preserve">
+    <value>{0} 件承認</value>
+  </data>
+  <data name="Workflow.CaptionBuilding" xml:space="preserve">
+    <value>作成中…</value>
+  </data>
+  <data name="Workflow.CaptionCaptured" xml:space="preserve">
+    <value>取得済み</value>
+  </data>
+  <data name="Workflow.CaptionChecksCount" xml:space="preserve">
+    <value>{0} 件のチェック</value>
+  </data>
+  <data name="Workflow.CaptionInProgress" xml:space="preserve">
+    <value>進行中</value>
+  </data>
+  <data name="Workflow.CaptionMeasuring" xml:space="preserve">
+    <value>計測中…</value>
+  </data>
+  <data name="Workflow.CaptionReady" xml:space="preserve">
+    <value>準備完了</value>
+  </data>
+  <data name="Workflow.CaptionRebooted" xml:space="preserve">
+    <value>再起動済み</value>
+  </data>
+  <data name="Workflow.CaptionRestarting" xml:space="preserve">
+    <value>再起動中…</value>
+  </data>
+  <data name="Workflow.CaptionSelectedCount" xml:space="preserve">
+    <value>{0} 件選択</value>
+  </data>
+  <data name="Workflow.CaptionSettling" xml:space="preserve">
+    <value>安定待機中…</value>
+  </data>
+  <data name="Workflow.ChecksCompletedCount" xml:space="preserve">
+    <value>{0} / {1} 完了</value>
+  </data>
+  <data name="Workflow.ChecksInProgress" xml:space="preserve">
+    <value>チェックを実行中</value>
+  </data>
+  <data name="Workflow.ColFix" xml:space="preserve">
+    <value>修復</value>
+  </data>
+  <data name="Workflow.ColResult" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="Workflow.CollapseAll" xml:space="preserve">
+    <value>すべて折りたたむ</value>
+  </data>
+  <data name="Workflow.ConfirmingRepairs" xml:space="preserve">
+    <value>修復を確認中（{0} / {1}）: {2}</value>
+  </data>
+  <data name="Workflow.DismissReview" xml:space="preserve">
+    <value>レビューを閉じる</value>
+  </data>
+  <data name="Workflow.EnableAdminFailed" xml:space="preserve">
+    <value>管理者修復モードを有効にできませんでした: {0}</value>
+  </data>
+  <data name="Workflow.EnableAdminRepairMode" xml:space="preserve">
+    <value>管理者修復モードを有効にする</value>
+  </data>
+  <data name="Workflow.ExpandAll" xml:space="preserve">
+    <value>すべて展開</value>
+  </data>
+  <data name="Workflow.FinishedAt" xml:space="preserve">
+    <value>ワークフロー完了: {0}</value>
+  </data>
+  <data name="Workflow.FixResults" xml:space="preserve">
+    <value>修復結果（{0}）</value>
+  </data>
+  <data name="Workflow.FixesNote" xml:space="preserve">
+    <value>{0} 件のチェックとメモリ・ストレージ・アプリのスキャンから提案されました。1 件のチェックで複数の修復が提案される場合があります（スタートアップアプリ、サービス、キャッシュごとに 1 行表示されます）。</value>
+  </data>
+  <data name="Workflow.FixesToApply" xml:space="preserve">
+    <value>適用する修復（{0} / {1} 選択済み）</value>
+  </data>
+  <data name="Workflow.ForClientToDo" xml:space="preserve">
+    <value>お客様向けの作業項目（レポートに記載）</value>
+  </data>
+  <data name="Workflow.HostedReportLive" xml:space="preserve">
+    <value>ホスト型サービスレポートを公開しました:</value>
+  </data>
+  <data name="Workflow.Intro" xml:space="preserve">
+    <value>すべてのチェックを実行し、選択した修復を適用して、前後の性能を計測します。所要時間は約 20〜40 分です。</value>
+  </data>
+  <data name="Workflow.LegendCompleted" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="Workflow.LegendCurrentRunning" xml:space="preserve">
+    <value>現在 / 実行中</value>
+  </data>
+  <data name="Workflow.LegendRebooting" xml:space="preserve">
+    <value>再起動中</value>
+  </data>
+  <data name="Workflow.NewWorkflow" xml:space="preserve">
+    <value>新しいワークフロー</value>
+  </data>
+  <data name="Workflow.NoAutoFixes" xml:space="preserve">
+    <value>自動修復できる項目は見つかりませんでした。</value>
+  </data>
+  <data name="Workflow.OptIn" xml:space="preserve">
+    <value>任意</value>
+  </data>
+  <data name="Workflow.OptInTooltip" xml:space="preserve">
+    <value>既定では選択されていません。このお客様に有効な場合のみ選択してください。</value>
+  </data>
+  <data name="Workflow.PipelineAriaLabel" xml:space="preserve">
+    <value>サービスワークフローの進行状況</value>
+  </data>
+  <data name="Workflow.Progress" xml:space="preserve">
+    <value>進行状況</value>
+  </data>
+  <data name="Workflow.PublishHostedReport" xml:space="preserve">
+    <value>ホスト型サービスレポートを公開</value>
+  </data>
+  <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
+    <value>先に「QA とブランディング」ページで有効な Relay サーバー URL を設定してください。</value>
+  </data>
+  <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
+    <value>Relay がサービスレポートのアップロードを拒否しました: {0}</value>
+  </data>
+  <data name="Workflow.PublishNetworkError" xml:space="preserve">
+    <value>サービスレポートを Relay にアップロードできませんでした: {0}</value>
+  </data>
+  <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
+    <value>ショップのサブスクリプションまたは試用版が無効です（402 Payment Required）。Relay の /shop ポータルで請求を更新してください。</value>
+  </data>
+  <data name="Workflow.PublishUnauthorized" xml:space="preserve">
+    <value>ショップ API キーが拒否されました（401 Unauthorized）。「QA とブランディング」で rpd_live_... キーを確認してください。</value>
+  </data>
+  <data name="Workflow.Publishing" xml:space="preserve">
+    <value>公開中…</value>
+  </data>
+  <data name="Workflow.RanChecksFoundSomething" xml:space="preserve">
+    <value>{0} 件のチェックを実行 · {1} 件で検出あり</value>
+  </data>
+  <data name="Workflow.RanChecksNothingWrong" xml:space="preserve">
+    <value>{0} 件のチェックを実行 · 問題は見つかりませんでした</value>
+  </data>
+  <data name="Workflow.RescanFreshBoot" xml:space="preserve">
+    <value>再起動後に再スキャンしています。通常は数分かかり、進捗率は表示されません（開始時刻: {0}）。</value>
+  </data>
+  <data name="Workflow.RestartNow" xml:space="preserve">
+    <value>今すぐ再起動</value>
+  </data>
+  <data name="Workflow.RestartSignOnCarryOn" xml:space="preserve">
+    <value>ワークフローは PC を 2 回再起動します。サインイン画面で停止した場合は、お客様がサインインするとワークフローが続行されます。</value>
+  </data>
+  <data name="Workflow.RestartSignOnMaybe" xml:space="preserve">
+    <value>再起動後、Windows がこの PC に自動でサインインしない場合があります。</value>
+  </data>
+  <data name="Workflow.RestartSignOnOff" xml:space="preserve">
+    <value>Windows はこの PC に自動で再サインインしません。「更新後にサインイン情報を使用して自動的にセットアップを完了する」がオフになっています（設定 &gt; アカウント &gt; サインイン オプション）。</value>
+  </data>
+  <data name="Workflow.ResumeTaskNotRemoved" xml:space="preserve">
+    <value>スケジュールされたタスク「{0}」を削除できませんでした。タスク スケジューラから削除してください。</value>
+  </data>
+  <data name="Workflow.RiskHigh" xml:space="preserve">
+    <value>高リスク</value>
+  </data>
+  <data name="Workflow.RiskLabel" xml:space="preserve">
+    <value>{0}リスク</value>
+  </data>
+  <data name="Workflow.RiskMedium" xml:space="preserve">
+    <value>中リスク</value>
+  </data>
+  <data name="Workflow.RunningChecks" xml:space="preserve">
+    <value>チェックを実行中…</value>
+  </data>
+  <data name="Workflow.ScanTimeUnavailable" xml:space="preserve">
+    <value>この保存済みレビューのスキャン時刻は利用できません</value>
+  </data>
+  <data name="Workflow.SelectAll" xml:space="preserve">
+    <value>すべて選択</value>
+  </data>
+  <data name="Workflow.SelectNone" xml:space="preserve">
+    <value>選択解除</value>
+  </data>
+  <data name="Workflow.SelectRecommended" xml:space="preserve">
+    <value>推奨項目を選択</value>
+  </data>
+  <data name="Workflow.SettleAfterCountdown" xml:space="preserve">
+    <value>事後ベンチマーク開始まで残り {0}</value>
+  </data>
+  <data name="Workflow.SettleBeforeCountdown" xml:space="preserve">
+    <value>事前ベンチマーク開始まで残り {0}</value>
+  </data>
+  <data name="Workflow.ShowNewItemNotExcluded" xml:space="preserve">
+    <value>未除外の新規項目 {0} 件を表示</value>
+  </data>
+  <data name="Workflow.ShowNewItemsNotExcluded" xml:space="preserve">
+    <value>未除外の新規項目 {0} 件を表示</value>
+  </data>
+  <data name="Workflow.SignInHeading" xml:space="preserve">
+    <value>再起動後のサインイン</value>
+  </data>
+  <data name="Workflow.SnapshotNote" xml:space="preserve">
+    <value>保存済みスキャン スナップショット: {0}。メモリと容量の数値はそのスキャン時点の推定値です。更新するには、このレビューをキャンセルしてチェックを再実行してください。</value>
+  </data>
+  <data name="Workflow.StandardUserMode" xml:space="preserve">
+    <value>標準ユーザーモード</value>
+  </data>
+  <data name="Workflow.StartGoPlural" xml:space="preserve">
+    <value>開始: 再起動・ベンチマーク・{0} 件の修復を適用・レポート</value>
+  </data>
+  <data name="Workflow.StartGoSingular" xml:space="preserve">
+    <value>開始: 再起動・ベンチマーク・{0} 件の修復を適用・レポート</value>
+  </data>
+  <data name="Workflow.StartOver" xml:space="preserve">
+    <value>やり直す</value>
+  </data>
+  <data name="Workflow.StepAfterBenchmark" xml:space="preserve">
+    <value>事後ベンチマーク</value>
+  </data>
+  <data name="Workflow.StepApplyFixes" xml:space="preserve">
+    <value>修復を適用</value>
+  </data>
+  <data name="Workflow.StepBeforeBenchmark" xml:space="preserve">
+    <value>事前ベンチマーク</value>
+  </data>
+  <data name="Workflow.StepChecks" xml:space="preserve">
+    <value>チェック</value>
+  </data>
+  <data name="Workflow.StepReport" xml:space="preserve">
+    <value>レポート</value>
+  </data>
+  <data name="Workflow.StepRestart" xml:space="preserve">
+    <value>再起動</value>
+  </data>
+  <data name="Workflow.StepReview" xml:space="preserve">
+    <value>レビュー</value>
+  </data>
+  <data name="Workflow.Waiting" xml:space="preserve">
+    <value>待機中</value>
+  </data>
+  <data name="Workflow.WhatChecksFound" xml:space="preserve">
+    <value>チェックの検出結果</value>
+  </data>
+  <data name="Workflow.WorkflowLog" xml:space="preserve">
+    <value>ワークフローログ</value>
+  </data>
+  <data name="Bench.AfterLabel" xml:space="preserve">
+    <value>変更後:</value>
+  </data>
+  <data name="Bench.AfterSolutionPlaceholder" xml:space="preserve">
+    <value>組み込みの C# ベンチマーク（または .sln / .slnx / .csproj のパスを貼り付け）</value>
+  </data>
+  <data name="Bench.AlreadyInPlace" xml:space="preserve">
+    <value>適用済み: {0}</value>
+  </data>
+  <data name="Bench.ApplyAndRunComparison" xml:space="preserve">
+    <value>{0} 件を適用して比較を実行 →</value>
+  </data>
+  <data name="Bench.BaselineLabel" xml:space="preserve">
+    <value>ベースライン:</value>
+  </data>
+  <data name="Bench.BootTimeNote" xml:space="preserve">
+    <value>· 新規起動を測定するため PC を再起動します</value>
+  </data>
+  <data name="Bench.CategoryBrowsing" xml:space="preserve">
+    <value>Web ブラウジング</value>
+  </data>
+  <data name="Bench.CategoryBrowsingDesc" xml:space="preserve">
+    <value>DNS 名前解決と Web ブラウジング速度</value>
+  </data>
+  <data name="Bench.CategoryBuild" xml:space="preserve">
+    <value>ビルド速度</value>
+  </data>
+  <data name="Bench.CategoryBuildDesc" xml:space="preserve">
+    <value>C# クリーンビルドとディスク遅延</value>
+  </data>
+  <data name="Bench.CategoryTuneUp" xml:space="preserve">
+    <value>総合チューンアップ</value>
+  </data>
+  <data name="Bench.CategoryTuneUpDesc" xml:space="preserve">
+    <value>起動、メモリ、CPU、ディスク、Web</value>
+  </data>
+  <data name="Bench.CautionAfter" xml:space="preserve">
+    <value>変更後: {0}</value>
+  </data>
+  <data name="Bench.CautionBefore" xml:space="preserve">
+    <value>変更前: {0}</value>
+  </data>
+  <data name="Bench.ChangeCategory" xml:space="preserve">
+    <value>← カテゴリを変更</value>
+  </data>
+  <data name="Bench.ChangesTested" xml:space="preserve">
+    <value>テストした変更:</value>
+  </data>
+  <data name="Bench.ChooseBaseline" xml:space="preserve">
+    <value>ベースラインを選択…</value>
+  </data>
+  <data name="Bench.ChooseCategory" xml:space="preserve">
+    <value>ベースラインのカテゴリを選択</value>
+  </data>
+  <data name="Bench.ChooseCategoryHint" xml:space="preserve">
+    <value>ベンチマークする項目を選択してください。</value>
+  </data>
+  <data name="Bench.ChooseTestsTitle" xml:space="preserve">
+    <value>{0} — 含めるテストを選択</value>
+  </data>
+  <data name="Bench.ColAfter" xml:space="preserve">
+    <value>変更後</value>
+  </data>
+  <data name="Bench.ColChange" xml:space="preserve">
+    <value>変化</value>
+  </data>
+  <data name="Bench.ColTest" xml:space="preserve">
+    <value>テスト</value>
+  </data>
+  <data name="Bench.CondCpuTemp" xml:space="preserve">
+    <value>CPU {0}°C</value>
+  </data>
+  <data name="Bench.CondOnBattery" xml:space="preserve">
+    <value>バッテリー駆動</value>
+  </data>
+  <data name="Bench.CondPluggedIn" xml:space="preserve">
+    <value>電源接続中</value>
+  </data>
+  <data name="Bench.CondPowerModePlan" xml:space="preserve">
+    <value>{0}（{1} プラン）</value>
+  </data>
+  <data name="Bench.CondPowerPlan" xml:space="preserve">
+    <value>{0} プラン</value>
+  </data>
+  <data name="Bench.CustomSolutionOptional" xml:space="preserve">
+    <value>ソリューション / プロジェクト（任意）:</value>
+  </data>
+  <data name="Bench.CustomSolutionPlaceholder" xml:space="preserve">
+    <value>組み込みの C# ベンチマークを使う場合は空欄のまま、または .sln / .slnx / .csproj のパスを貼り付け</value>
+  </data>
+  <data name="Bench.DevDriveOn" xml:space="preserve">
+    <value>{0} の Dev Drive</value>
+  </data>
+  <data name="Bench.DurationMinutes" xml:space="preserve">
+    <value>{0} 分</value>
+  </data>
+  <data name="Bench.DurationSeconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Bench.FooterCustomSolution" xml:space="preserve">
+    <value>ソリューションを調整しましたか？「比較を実行 →」をクリックするか、上から変更を選択してください。</value>
+  </data>
+  <data name="Bench.FooterReadyManual" xml:space="preserve">
+    <value>ベースラインと比較測定する準備ができました。</value>
+  </data>
+  <data name="Bench.FooterSelectOne" xml:space="preserve">
+    <value>上から少なくとも 1 つの変更を選択してください（または手動変更にチェックを入れてください）。</value>
+  </data>
+  <data name="Bench.FooterSelectedMany" xml:space="preserve">
+    <value>{0} 件の変更を選択中</value>
+  </data>
+  <data name="Bench.FooterSelectedOne" xml:space="preserve">
+    <value>{0} 件の変更を選択中</value>
+  </data>
+  <data name="Bench.HideUndo" xml:space="preserve">
+    <value>元に戻すを非表示</value>
+  </data>
+  <data name="Bench.IncludesRestartNote" xml:space="preserve">
+    <value>起動時間の測定のため Windows の再起動が含まれます。</value>
+  </data>
+  <data name="Bench.LastAttempt" xml:space="preserve">
+    <value>前回の試行:</value>
+  </data>
+  <data name="Bench.ManualChangesLabel" xml:space="preserve">
+    <value>自分で手動の変更を行った</value>
+  </data>
+  <data name="Bench.ManualModePrefix" xml:space="preserve">
+    <value>自動変更は適用されません。</value>
+  </data>
+  <data name="Bench.ManualModeSuffix" xml:space="preserve">
+    <value>をクリックすると、ベースラインに対して変更後の計測を直接実行します。</value>
+  </data>
+  <data name="Bench.NameBaselinePlaceholder" xml:space="preserve">
+    <value>このベースラインに名前を付ける…</value>
+  </data>
+  <data name="Bench.NameResultPlaceholder" xml:space="preserve">
+    <value>この結果に名前を付ける…</value>
+  </data>
+  <data name="Bench.NewBaseline" xml:space="preserve">
+    <value>+ 新しいベースライン</value>
+  </data>
+  <data name="Bench.NoNewDriveCreated" xml:space="preserve">
+    <value>· 新しいドライブは作成されません</value>
+  </data>
+  <data name="Bench.OpenComparison" xml:space="preserve">
+    <value>比較を開く →</value>
+  </data>
+  <data name="Bench.Rerun" xml:space="preserve">
+    <value>再実行</value>
+  </data>
+  <data name="Bench.RestartAndRunBaseline" xml:space="preserve">
+    <value>再起動してベースラインを実行 →</value>
+  </data>
+  <data name="Bench.RestartAndRunComparison" xml:space="preserve">
+    <value>再起動して比較を実行 →</value>
+  </data>
+  <data name="Bench.ReversibleNote" xml:space="preserve">
+    <value>· 元に戻せます</value>
+  </data>
+  <data name="Bench.RunBaseline" xml:space="preserve">
+    <value>ベースラインベンチマークを実行 →</value>
+  </data>
+  <data name="Bench.RunComparison" xml:space="preserve">
+    <value>比較を実行 →</value>
+  </data>
+  <data name="Bench.RunningBaselineTitle" xml:space="preserve">
+    <value>ベースラインベンチマークを計測中…</value>
+  </data>
+  <data name="Bench.RunningComparisonTitle" xml:space="preserve">
+    <value>変更を適用して比較を実行中…</value>
+  </data>
+  <data name="Bench.RunningKeepIdle" xml:space="preserve">
+    <value>実行中 — 再現性のある結果を得るため PC を操作しないでください</value>
+  </data>
+  <data name="Bench.RunsLabel" xml:space="preserve">
+    <value>回数</value>
+  </data>
+  <data name="Bench.RunsSpread" xml:space="preserve">
+    <value>{0} 回実行 · ばらつき {1}%</value>
+  </data>
+  <data name="Bench.SaveAndContinue" xml:space="preserve">
+    <value>保存して続行 →</value>
+  </data>
+  <data name="Bench.SaveAsBaseline" xml:space="preserve">
+    <value>ベースラインとして保存 →</value>
+  </data>
+  <data name="Bench.SdkForComparison" xml:space="preserve">
+    <value>比較用の .NET SDK</value>
+  </data>
+  <data name="Bench.SdkInstalled" xml:space="preserve">
+    <value>インストール済み</value>
+  </data>
+  <data name="Bench.SdkInstalledParens" xml:space="preserve">
+    <value>（インストール済み）</value>
+  </data>
+  <data name="Bench.SdkSilentInstallIfMissing" xml:space="preserve">
+    <value>未導入の場合はサイレントインストール</value>
+  </data>
+  <data name="Bench.SdkSilentInstallParens" xml:space="preserve">
+    <value>（サイレントインストール）</value>
+  </data>
+  <data name="Bench.SdkSwitchTitle" xml:space="preserve">
+    <value>{0} で比較ビルドを実行します（未導入の場合はエージェント経由でサイレントインストールされます）。</value>
+  </data>
+  <data name="Bench.SelectModifications" xml:space="preserve">
+    <value>テストする変更を選択</value>
+  </data>
+  <data name="Bench.SelectionSummaryMany" xml:space="preserve">
+    <value>{1} 件中 {0} 件を選択 · 各 {2} 回実行 · 約 {3}</value>
+  </data>
+  <data name="Bench.SelectionSummaryOne" xml:space="preserve">
+    <value>{1} 件中 {0} 件を選択 · 各 {2} 回実行 · 約 {3}</value>
+  </data>
+  <data name="Bench.SettlingCountdown" xml:space="preserve">
+    <value>Windows の起動完了を待機中… 残り {0}</value>
+  </data>
+  <data name="Bench.SolutionProjectLabel" xml:space="preserve">
+    <value>ソリューション / プロジェクト:</value>
+  </data>
+  <data name="Bench.StepBaseline" xml:space="preserve">
+    <value>ベースライン</value>
+  </data>
+  <data name="Bench.StepBaselineReview" xml:space="preserve">
+    <value>保存または削除</value>
+  </data>
+  <data name="Bench.StepBaselineRunning" xml:space="preserve">
+    <value>実行中…</value>
+  </data>
+  <data name="Bench.StepBaselineSelect" xml:space="preserve">
+    <value>選択または計測</value>
+  </data>
+  <data name="Bench.StepCompare" xml:space="preserve">
+    <value>比較</value>
+  </data>
+  <data name="Bench.StepCompareIdle" xml:space="preserve">
+    <value>変更後の計測を実行</value>
+  </data>
+  <data name="Bench.StepCompareRunning" xml:space="preserve">
+    <value>適用して計測中…</value>
+  </data>
+  <data name="Bench.StepModifications" xml:space="preserve">
+    <value>変更内容</value>
+  </data>
+  <data name="Bench.StepModificationsMeta" xml:space="preserve">
+    <value>テストする変更を選択</value>
+  </data>
+  <data name="Bench.StepResults" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="Bench.StepResultsLocal" xml:space="preserve">
+    <value>保存または元に戻す</value>
+  </data>
+  <data name="Bench.StepResultsUpload" xml:space="preserve">
+    <value>保存・元に戻す・アップロード</value>
+  </data>
+  <data name="Bench.StepperAria" xml:space="preserve">
+    <value>ベンチマークのワークフロー手順</value>
+  </data>
+  <data name="Bench.StoppedEarly" xml:space="preserve">
+    <value>途中で停止</value>
+  </data>
+  <data name="Bench.TestOnSdk" xml:space="preserve">
+    <value>{0} でテスト</value>
+  </data>
+  <data name="Bench.UndoChanges" xml:space="preserve">
+    <value>変更を元に戻す…</value>
+  </data>
+  <data name="Bench.UnmountedDevDrive" xml:space="preserve">
+    <value>Dev Drive が検出されましたが、ドライブ文字が割り当てられていません。ビルドやパッケージキャッシュに使用するには、Windows の設定 → システム → ストレージ → ディスクとボリューム → プロパティ でドライブ文字（例: D:）を割り当ててください。</value>
+  </data>
+  <data name="Bench.UploadToAdmin" xml:space="preserve">
+    <value>Admin にアップロード</value>
+  </data>
+  <data name="Bench.Uploading" xml:space="preserve">
+    <value>アップロード中…</value>
+  </data>
+  <data name="Bench.UseExistingDevDrive" xml:space="preserve">
+    <value>既存の Dev Drive（{0}）を比較ビルドに使用</value>
+  </data>
+  <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
+    <value>新しいドライブを作成せず、既存の Dev Drive（{0}）で変更後のビルドを実行します。</value>
+  </data>
+  <data name="Qa.AttentionPlural" xml:space="preserve">
+    <value>{0} 件の項目に注意が必要です</value>
+  </data>
+  <data name="Qa.AttentionSingular" xml:space="preserve">
+    <value>1 件の項目に注意が必要です</value>
+  </data>
+  <data name="Qa.BannerHeading" xml:space="preserve">
+    <value>ハードウェア QA チェック</value>
+  </data>
+  <data name="Qa.BannerSummary" xml:space="preserve">
+    <value>SMBIOS、SMART、バッテリー、WHEA、DISM/SFC、任意の負荷および I/O チェック</value>
+  </data>
+  <data name="Qa.CertificatePreview" xml:space="preserve">
+    <value>証明書のプレビュー</value>
+  </data>
+  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
+    <value>ハードウェア QA 証明書のプレビュー</value>
+  </data>
+  <data name="Qa.ChipFail" xml:space="preserve">
+    <value>不合格</value>
+  </data>
+  <data name="Qa.ChipNote" xml:space="preserve">
+    <value>注意</value>
+  </data>
+  <data name="Qa.CollapseGroup" xml:space="preserve">
+    <value>{0} を折りたたむ</value>
+  </data>
+  <data name="Qa.DownloadHtml" xml:space="preserve">
+    <value>HTML をダウンロード</value>
+  </data>
+  <data name="Qa.ExpandGroup" xml:space="preserve">
+    <value>{0} を展開</value>
+  </data>
+  <data name="Qa.GuidedHelpCharger" xml:space="preserve">
+    <value>指示されたら充電器を抜き、もう一度差し込んでください。Windows が各変化を検出し、バッテリーの充電が開始される必要があります。</value>
+  </data>
+  <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
+    <value>チェックを開き、ポートを選択してネットワークケーブルまたはループバックプラグを差し込み、「開始」を押してください。チェック結果が出るとこの手順は完了します。</value>
+  </data>
+  <data name="Qa.GuidedHelpPointer" xml:space="preserve">
+    <value>タッチパッド、マウス、またはタッチスクリーンを選択して「開始」を押してください。この PC 本体のハードウェアからの入力のみが対象です。</value>
+  </data>
+  <data name="Qa.GuidedHelpUsbPort" xml:space="preserve">
+    <value>チェックを開き、「監視を開始」を押してから各ポートに USB メモリなどのデバイスを順番に差し込み、「完了」を押してください。チェック結果が出るとこの手順は完了します。</value>
+  </data>
+  <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
+    <value>チェックを開き、「監視を開始」を押してから各映像ポートにモニターを順番に接続し、「完了」を押してください。チェック結果が出るとこの手順は完了します。</value>
+  </data>
+  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
+    <value>Admin に公開済み:</value>
+  </data>
+  <data name="Qa.PublishErrorFailed" xml:space="preserve">
+    <value>QA 証明書を公開できませんでした: {0}</value>
+  </data>
+  <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
+    <value>ショップのサブスクリプションまたは試用版が無効です。ホストされた QR リンクを公開するには Admin ポータルで課金を有効にしてください。</value>
+  </data>
+  <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
+    <value>QA 証明書を公開するには、このブラウザーで Admin ポータルにサインインしてください。</value>
+  </data>
+  <data name="Qa.Publishing" xml:space="preserve">
+    <value>公開中…</value>
+  </data>
+  <data name="Qa.PublishToAdmin" xml:space="preserve">
+    <value>Admin に公開</value>
+  </data>
+  <data name="Qa.Rerun" xml:space="preserve">
+    <value>再実行</value>
+  </data>
+  <data name="Qa.RerunFailed" xml:space="preserve">
+    <value>失敗項目を再実行 ({0})</value>
+  </data>
+  <data name="Qa.RerunningProgress" xml:space="preserve">
+    <value>再実行中 ({0}/{1})…</value>
+  </data>
+  <data name="Qa.RerunOne" xml:space="preserve">
+    <value>再実行</value>
+  </data>
+  <data name="Qa.RunningNote" xml:space="preserve">
+    <value>これは前回の証明書です。自動チェックが完了すると更新されます</value>
+  </data>
+  <data name="Qa.RunningProgress" xml:space="preserve">
+    <value>QA を実行中 ({0}/{1} 件完了)…</value>
+  </data>
+  <data name="Qa.SavedPathLocal" xml:space="preserve">
+    <value>保存済み: {0}（ブラウザーで Ctrl+P を押して印刷できます）。</value>
+  </data>
+  <data name="Qa.SavedPathRemote" xml:space="preserve">
+    <value>保存済み: {0}（Admin ポータルにアップロードしてブランド設定・ホストするか、ブラウザーで Ctrl+P を押して印刷できます）。</value>
+  </data>
+  <data name="Qa.SaveErrorFailed" xml:space="preserve">
+    <value>この PC のディスクに HTML 証明書を書き込めませんでした。</value>
+  </data>
+  <data name="Qa.SaveHtml" xml:space="preserve">
+    <value>HTML を保存</value>
+  </data>
+  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
+    <value>自動修正なし: Windows で変更してから再実行してください</value>
+  </data>
+  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
+    <value>現在 {0}、推奨 {1}</value>
+  </data>
+  <data name="Qa.SelectAllNone" xml:space="preserve">
+    <value>すべて選択 / 解除</value>
+  </data>
+  <data name="Qa.SelectedCount" xml:space="preserve">
+    <value>{1} 件中 {0} 件を選択</value>
+  </data>
+  <data name="Qa.SelectedTestedCount" xml:space="preserve">
+    <value>選択した {1} 件中 {0} 件のチェックを実施済み</value>
+  </data>
+  <data name="Qa.SkippedDone" xml:space="preserve">
+    <value>選択した {1} 件中 {0} 件はこの PC で実行できないためスキップされました: {2}。</value>
+  </data>
+  <data name="Qa.SkippedRunning" xml:space="preserve">
+    <value>選択した {1} 件中 {0} 件はこの PC で実行できないためスキップされます: {2}。</value>
+  </data>
+  <data name="Qa.SkipThisStep" xml:space="preserve">
+    <value>この手順をスキップ</value>
+  </data>
+  <data name="Qa.StartQaCheck" xml:space="preserve">
+    <value>QA チェックを開始</value>
+  </data>
+  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
+    <value>{1} 件中 {0} 件のサブシステムを確認済み</value>
+  </data>
+  <data name="Qa.Subtitle" xml:space="preserve">
+    <value>ハードウェア QA チェックを実行し、この PC 用の 1 ページの QR 証明書を保存または公開します。</value>
+  </data>
+  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
+    <value>要確認</value>
+  </data>
+  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
+    <value>認定合格</value>
+  </data>
+  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
+    <value>ベンチ受付スナップショット</value>
+  </data>
+  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
+    <value>注記付き合格</value>
+  </data>
+  <data name="Qa.VerdictRunning" xml:space="preserve">
+    <value>QA 実行中</value>
+  </data>
+  <data name="Qa.WaitingCharger" xml:space="preserve">
+    <value>充電器</value>
+  </data>
+  <data name="Qa.WaitingEthernet" xml:space="preserve">
+    <value>Ethernet ポート</value>
+  </data>
+  <data name="Qa.WaitingNote" xml:space="preserve">
+    <value>自動チェック完了。証明書を完成させるには {0} チェックを完了してください</value>
+  </data>
+  <data name="Qa.WaitingPointer" xml:space="preserve">
+    <value>マウスとタッチパッド</value>
+  </data>
+  <data name="Qa.WaitingUsbPort" xml:space="preserve">
+    <value>USB ポート</value>
+  </data>
+  <data name="Qa.WaitingVerdict" xml:space="preserve">
+    <value>{0} チェックの完了待ち</value>
+  </data>
+  <data name="Qa.WaitingVideoOutput" xml:space="preserve">
+    <value>映像出力</value>
+  </data>
+  <data name="Qa.WatchRelayOverview" xml:space="preserve">
+    <value>Relay の概要を見る</value>
+  </data>
+  <data name="History.AllResults" xml:space="preserve">
+    <value>すべての結果</value>
+  </data>
+  <data name="History.AllTests" xml:space="preserve">
+    <value>すべてのテスト</value>
+  </data>
+  <data name="History.AlreadyUndone" xml:space="preserve">
+    <value>すでに元に戻されているか、一覧にありません。</value>
+  </data>
+  <data name="History.AppliedCount" xml:space="preserve">
+    <value>{0} 件適用</value>
+  </data>
+  <data name="History.CardAutomatedFixes" xml:space="preserve">
+    <value>自動修正</value>
+  </data>
+  <data name="History.CardChecksAndRuns" xml:space="preserve">
+    <value>チェックとテストの実行</value>
+  </data>
+  <data name="History.CardDiskReclaimed" xml:space="preserve">
+    <value>解放されたディスク容量</value>
+  </data>
+  <data name="History.CardMemorySaved" xml:space="preserve">
+    <value>節約されたシステム メモリ</value>
+  </data>
+  <data name="History.ChipCriticalCount" xml:space="preserve">
+    <value>重大 {0}</value>
+  </data>
+  <data name="History.ChipOkCount" xml:space="preserve">
+    <value>正常 {0}</value>
+  </data>
+  <data name="History.ChipOtherCount" xml:space="preserve">
+    <value>その他 {0}</value>
+  </data>
+  <data name="History.ChipWarningCount" xml:space="preserve">
+    <value>警告 {0}</value>
+  </data>
+  <data name="History.ColAction" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="History.ColArea" xml:space="preserve">
+    <value>領域</value>
+  </data>
+  <data name="History.ColDuration" xml:space="preserve">
+    <value>所要時間</value>
+  </data>
+  <data name="History.CollapseAll" xml:space="preserve">
+    <value>すべて折りたたむ</value>
+  </data>
+  <data name="History.ColResult" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="History.ColSummary" xml:space="preserve">
+    <value>概要</value>
+  </data>
+  <data name="History.ColTest" xml:space="preserve">
+    <value>テスト</value>
+  </data>
+  <data name="History.ColTime" xml:space="preserve">
+    <value>時刻</value>
+  </data>
+  <data name="History.ColTriggeredBy" xml:space="preserve">
+    <value>実行元</value>
+  </data>
+  <data name="History.ColWhatChanged" xml:space="preserve">
+    <value>変更内容</value>
+  </data>
+  <data name="History.CountSummaryManyDays" xml:space="preserve">
+    <value>{0} / {1} 件 · {2} 日間</value>
+  </data>
+  <data name="History.CountSummaryOneDay" xml:space="preserve">
+    <value>{0} / {1} 件 · {2} 日</value>
+  </data>
+  <data name="History.Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="History.EmptyNoEventLog" xml:space="preserve">
+    <value>Windows イベント ログが利用できないか、まだ結果がありません。エージェントがアプリのイベント ソースを登録できるよう、管理者修復モードを一度オンにしてください。</value>
+  </data>
+  <data name="History.EmptyResults" xml:space="preserve">
+    <value>まだ結果はありません。チェックまたはテストが完了するとここに表示されます。</value>
+  </data>
+  <data name="History.ExpandAll" xml:space="preserve">
+    <value>すべて展開</value>
+  </data>
+  <data name="History.FailedCount" xml:space="preserve">
+    <value>{0} 件失敗</value>
+  </data>
+  <data name="History.FilterByResult" xml:space="preserve">
+    <value>結果でフィルター</value>
+  </data>
+  <data name="History.FilterByTest" xml:space="preserve">
+    <value>テストでフィルター</value>
+  </data>
+  <data name="History.FixCountMany" xml:space="preserve">
+    <value>{0} 件の修正</value>
+  </data>
+  <data name="History.FixCountOne" xml:space="preserve">
+    <value>1 件の修正</value>
+  </data>
+  <data name="History.FixesSectionTitle" xml:space="preserve">
+    <value>自動修正と最適化</value>
+  </data>
+  <data name="History.Loading" xml:space="preserve">
+    <value>読み込み中…</value>
+  </data>
+  <data name="History.LoadingHistory" xml:space="preserve">
+    <value>履歴を読み込んでいます…</value>
+  </data>
+  <data name="History.Measurements" xml:space="preserve">
+    <value>測定値</value>
+  </data>
+  <data name="History.NoMatch" xml:space="preserve">
+    <value>これらのフィルターに一致する結果はありません。</value>
+  </data>
+  <data name="History.NoMeasurements" xml:space="preserve">
+    <value>この結果の詳細な測定値は記録されていません。</value>
+  </data>
+  <data name="History.PartialHistory" xml:space="preserve">
+    <value>Windows イベント ログから一部の履歴を読み取れませんでした。</value>
+  </data>
+  <data name="History.RangeAll" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="History.RangeLast24Hours" xml:space="preserve">
+    <value>過去 24 時間</value>
+  </data>
+  <data name="History.RangeLast30Days" xml:space="preserve">
+    <value>過去 30 日間</value>
+  </data>
+  <data name="History.RangeLast7Days" xml:space="preserve">
+    <value>過去 7 日間</value>
+  </data>
+  <data name="History.Reinstall" xml:space="preserve">
+    <value>再インストール</value>
+  </data>
+  <data name="History.RowMeta" xml:space="preserve">
+    <value>マシン: {0} · アプリ バージョン {1}</value>
+  </data>
+  <data name="History.RowMetaWithSuite" xml:space="preserve">
+    <value>ストレス テスト ({0}) の一部。マシン: {1} · アプリ バージョン {2}</value>
+  </data>
+  <data name="History.RunCountMany" xml:space="preserve">
+    <value>{0} 回実行</value>
+  </data>
+  <data name="History.RunCountOne" xml:space="preserve">
+    <value>1 回実行</value>
+  </data>
+  <data name="History.ShowMore" xml:space="preserve">
+    <value>さらに {0} 件表示（展開された {2} 行中 {1} 行を表示中）</value>
+  </data>
+  <data name="History.SourceNoAgent" xml:space="preserve">
+    <value>このアプリによる元に戻せる変更と、このセッションのチェックおよびテスト結果です。</value>
+  </data>
+  <data name="History.SourceWithAgent" xml:space="preserve">
+    <value>自動修正（解放されたディスク容量、節約されたシステム メモリ、適用された更新と設定）および Windows イベント ログの過去のチェック・テスト結果の概要です。</value>
+  </data>
+  <data name="History.StatusApplied" xml:space="preserve">
+    <value>適用済み</value>
+  </data>
+  <data name="History.StatusFailed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="History.TimeRange" xml:space="preserve">
+    <value>期間</value>
+  </data>
+  <data name="History.Today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="History.TrendDownloadSpeed" xml:space="preserve">
+    <value>ダウンロード速度</value>
+  </data>
+  <data name="History.TrendLastRuns" xml:space="preserve">
+    <value>{0}、直近 {1} 回の実行</value>
+  </data>
+  <data name="History.TrendLatest" xml:space="preserve">
+    <value>最新: {0} {1}</value>
+  </data>
+  <data name="History.TrendPeakCpuTemp" xml:space="preserve">
+    <value>最大 CPU 温度</value>
+  </data>
+  <data name="History.TrendPeakGpuTemp" xml:space="preserve">
+    <value>最大 GPU 温度</value>
+  </data>
+  <data name="History.TrendReadSpeed" xml:space="preserve">
+    <value>読み取り速度</value>
+  </data>
+  <data name="History.Undo" xml:space="preserve">
+    <value>元に戻す</value>
+  </data>
+  <data name="History.Undoing" xml:space="preserve">
+    <value>元に戻しています…</value>
+  </data>
+  <data name="History.Yesterday" xml:space="preserve">
+    <value>昨日</value>
+  </data>
+  <data name="Interactive.Status.WaitingForAnswer" xml:space="preserve">
+    <value>回答待ち</value>
+  </data>
+  <data name="Interactive.Status.InProgress" xml:space="preserve">
+    <value>進行中</value>
+  </data>
+  <data name="Interactive.Status.NotApplicable" xml:space="preserve">
+    <value>該当なし</value>
+  </data>
+  <data name="Interactive.Status.WatchingEllipsis" xml:space="preserve">
+    <value>監視中…</value>
+  </data>
+  <data name="Interactive.Status.Watching" xml:space="preserve">
+    <value>監視中</value>
+  </data>
+  <data name="Interactive.Status.Stopped" xml:space="preserve">
+    <value>停止済み</value>
+  </data>
+  <data name="Interactive.Status.NotTested" xml:space="preserve">
+    <value>未テスト</value>
+  </data>
+  <data name="Interactive.Status.NotRunStartTest" xml:space="preserve">
+    <value>未実行です。テストを開始するには開始を押してください。</value>
+  </data>
+  <data name="Interactive.Status.NotRunStart" xml:space="preserve">
+    <value>未実行です。開始を押して始めてください。</value>
+  </data>
+  <data name="Interactive.Banner.Title" xml:space="preserve">
+    <value>実機ハードウェアの手動検証</value>
+  </data>
+  <data name="Interactive.Banner.Description" xml:space="preserve">
+    <value>対話型ハードウェアテスト（キーボードマトリックス、LCD均一性とタッチデジタイザー、マウス・タッチパッド・タッチスクリーン、ライブWebカメラ映像、マイク／スピーカーループバック、モーション・光・人感センサー）を選択して実行します。</value>
+  </data>
+  <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
+    <value>技術者がテストのためにこのPCへ操作権を渡しました。テスト終了時、またはここでマウスやキーボードの入力が1分間ない場合に技術者へ戻ります。技術者が取り戻すこともできます。</value>
+  </data>
+  <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
+    <value>今すぐ操作権を戻す</value>
+  </data>
+  <data name="Interactive.Remote.TechnicianHasControl" xml:space="preserve">
+    <value>技術者が操作権を持っています。テストの開始を押すと実行中はPCの前にいる人に操作権が渡され、終了すると技術者に戻ります。</value>
+  </data>
+  <data name="Interactive.Remote.ReleaseControl" xml:space="preserve">
+    <value>操作権を解放</value>
+  </data>
+  <data name="Interactive.Remote.LocalHasControl" xml:space="preserve">
+    <value>ローカルユーザーが物理ハードウェアを操作するためのセッション制御権を持っています。</value>
+  </data>
+  <data name="Interactive.Remote.HandOffTitle" xml:space="preserve">
+    <value>このテストの実行中はPCの前にいる人に操作権が移り、終了するとあなたに戻ります</value>
+  </data>
+  <data name="Interactive.List.AriaLabel" xml:space="preserve">
+    <value>対話型テスト</value>
+  </data>
+  <data name="Interactive.List.ShowTitle" xml:space="preserve">
+    <value>テスト一覧を表示</value>
+  </data>
+  <data name="Interactive.List.HideTitle" xml:space="preserve">
+    <value>スペースを確保するためテスト一覧を非表示にする</value>
+  </data>
+  <data name="Interactive.List.Show" xml:space="preserve">
+    <value>テストを表示</value>
+  </data>
+  <data name="Interactive.List.Hide" xml:space="preserve">
+    <value>テストを非表示</value>
+  </data>
+  <data name="Interactive.List.SelectAllAria" xml:space="preserve">
+    <value>すべての対話型テストを選択</value>
+  </data>
+  <data name="Interactive.Group.Title" xml:space="preserve">
+    <value>対話型チェック</value>
+  </data>
+  <data name="Interactive.Group.SelectedCount" xml:space="preserve">
+    <value>{1}件中{0}件選択</value>
+  </data>
+  <data name="Interactive.Group.Subtitle" xml:space="preserve">
+    <value>選択したテストをまとめて実行または個別に操作 · 各テストをクリックしてコントロールを開く</value>
+  </data>
+  <data name="Interactive.Group.RunSelected" xml:space="preserve">
+    <value>選択項目を実行 ({0})</value>
+  </data>
+  <data name="Interactive.Splitter.AriaLabel" xml:space="preserve">
+    <value>ペインのサイズを変更</value>
+  </data>
+  <data name="Interactive.Detail.AriaLabel" xml:space="preserve">
+    <value>対話型テストの詳細</value>
+  </data>
+  <data name="Interactive.Live.Headline" xml:space="preserve">
+    <value>テスト実行中…</value>
+  </data>
+  <data name="Interactive.Live.Facts" xml:space="preserve">
+    <value>ライブ測定値とコントロールは下に表示されます。</value>
+  </data>
+  <data name="Interactive.Keyboard.RowName" xml:space="preserve">
+    <value>キーボードマトリックスとロールオーバー (NKRO)</value>
+  </data>
+  <data name="Interactive.Keyboard.IncludeAria" xml:space="preserve">
+    <value>キーボードマトリックステストを含める</value>
+  </data>
+  <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
+    <value>{0}個の固有キー、最大{1}キー同時押し</value>
+  </data>
+  <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
+    <value>キースイッチとNKRO同時押しロールオーバーをテスト</value>
+  </data>
+  <data name="Interactive.Display.RowName" xml:space="preserve">
+    <value>ディスプレイのドット抜け・タッチ確認</value>
+  </data>
+  <data name="Interactive.Display.IncludeAria" xml:space="preserve">
+    <value>ディスプレイテストを含める</value>
+  </data>
+  <data name="Interactive.Display.SummaryStats" xml:space="preserve">
+    <value>{0}種類のカラーパターン、{1}点タッチ</value>
+  </data>
+  <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
+    <value>純黒・白・RGB・均一性を検査</value>
+  </data>
+  <data name="Interactive.Pointer.RowName" xml:space="preserve">
+    <value>マウス・タッチパッド・タッチスクリーン</value>
+  </data>
+  <data name="Interactive.Pointer.IncludeAria" xml:space="preserve">
+    <value>マウス・タッチパッド・タッチスクリーンテストを含める</value>
+  </data>
+  <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
+    <value>{0}: {2}ステップ中{1}ステップ合格</value>
+  </data>
+  <data name="Interactive.Pointer.SummaryDefault" xml:space="preserve">
+    <value>ポインター、ボタン、スクロール、ドラッグ、タッチパッド指操作、タッチスクリーン範囲</value>
+  </data>
+  <data name="Interactive.Webcam.RowName" xml:space="preserve">
+    <value>Webカメラ映像ストリーム</value>
+  </data>
+  <data name="Interactive.Webcam.IncludeAria" xml:space="preserve">
+    <value>Webカメラテストを含める</value>
+  </data>
+  <data name="Interactive.Webcam.SummaryRunning" xml:space="preserve">
+    <value>カメラからキャプチャ中…</value>
+  </data>
+  <data name="Interactive.Webcam.SummaryDefault" xml:space="preserve">
+    <value>ライブカメラ映像・解像度・フレームレートを検査</value>
+  </data>
+  <data name="Interactive.Webcam.Title" xml:space="preserve">
+    <value>Webカメラテスト</value>
+  </data>
+  <data name="Interactive.Webcam.Description" xml:space="preserve">
+    <value>カメラを開き、ライブ映像、キャプチャ解像度、フレームレート、停止、明るさを検査します。PC画面にライブプレビューウィンドウが開きます。</value>
+  </data>
+  <data name="Interactive.Webcam.CameraLabel" xml:space="preserve">
+    <value>カメラ</value>
+  </data>
+  <data name="Interactive.Webcam.LengthLabel" xml:space="preserve">
+    <value>長さ</value>
+  </data>
+  <data name="Interactive.Webcam.StatusRunning" xml:space="preserve">
+    <value>カメラからキャプチャ中…</value>
+  </data>
+  <data name="Interactive.Webcam.BusBuiltIn" xml:space="preserve">
+    <value> (内蔵)</value>
+  </data>
+  <data name="Interactive.Webcam.BusUsb" xml:space="preserve">
+    <value> (USB)</value>
+  </data>
+  <data name="Interactive.Webcam.Resolution" xml:space="preserve">
+    <value>解像度</value>
+  </data>
+  <data name="Interactive.Webcam.RequestedFps" xml:space="preserve">
+    <value>、要求 {0} fps</value>
+  </data>
+  <data name="Interactive.Webcam.Frames" xml:space="preserve">
+    <value>フレーム</value>
+  </data>
+  <data name="Interactive.Webcam.FramesValue" xml:space="preserve">
+    <value>{1}秒で{0}フレーム · {2} fps</value>
+  </data>
+  <data name="Interactive.Webcam.StallsDropped" xml:space="preserve">
+    <value>停止 / ドロップ</value>
+  </data>
+  <data name="Interactive.Webcam.StallsDroppedValue" xml:space="preserve">
+    <value>{0}回停止 · 約{1}フレームドロップ</value>
+  </data>
+  <data name="Interactive.Webcam.BrightnessContrast" xml:space="preserve">
+    <value>明るさ / コントラスト</value>
+  </data>
+  <data name="Interactive.Webcam.BrightnessContrastValue" xml:space="preserve">
+    <value>{0} / {1} (0–255)</value>
+  </data>
+  <data name="Interactive.Webcam.Sharpness" xml:space="preserve">
+    <value>鮮明度</value>
+  </data>
+  <data name="Interactive.Webcam.NoteLabel" xml:space="preserve">
+    <value>任意のWebカメラメモ（例：1080p映像鮮明、レンズ清潔、オートフォーカステスト済み）</value>
+  </data>
+  <data name="Interactive.Webcam.NotePlaceholder" xml:space="preserve">
+    <value>任意のWebカメラメモ…</value>
+  </data>
+  <data name="Interactive.Webcam.Pass" xml:space="preserve">
+    <value>カメラ合格</value>
+  </data>
+  <data name="Interactive.Webcam.Fail" xml:space="preserve">
+    <value>カメラ不合格</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomeVerified" xml:space="preserve">
+    <value>技術者によりWebカメラを確認済み</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomePassedWithNotes" xml:space="preserve">
+    <value>Webカメラはメモ付きで合格</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomeFailed" xml:space="preserve">
+    <value>Webカメラ検査に不合格</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.Title" xml:space="preserve">
+    <value>スピーカーからマイクへのループバックテスト</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.IncludeAria" xml:space="preserve">
+    <value>スピーカーからマイクへのテストを含める</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SummaryRunning" xml:space="preserve">
+    <value>トーン再生および録音中…</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SummaryDefault" xml:space="preserve">
+    <value>スピーカー出力からマイク入力への自動検証</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.Description" xml:space="preserve">
+    <value>スピーカーから短い1 kHzトーンを再生しながらマイクで収音し、スピーカー出力とマイク入力を自動で検証します。</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.StatusRunning" xml:space="preserve">
+    <value>テストトーンを再生して収音中…</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneLabel" xml:space="preserve">
+    <value>トーン:</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneDetected" xml:space="preserve">
+    <value>検出</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneNotDetected" xml:space="preserve">
+    <value>未検出</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SnrFormat" xml:space="preserve">
+    <value>(SNR {0} dB)</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.OutputLabel" xml:space="preserve">
+    <value>出力:</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.RawMicLabel" xml:space="preserve">
+    <value>生マイク:</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.NoSound" xml:space="preserve">
+    <value>音が出ませんか？</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.OpenCantHear" xml:space="preserve">
+    <value>「音が聞こえない」で原因を探す →</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
+    <value>任意のオーディオメモ（例：スピーカー明瞭、高SNRでトーン検出）</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
+    <value>マイクからスピーカーへのライブモニター</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.IncludeAria" xml:space="preserve">
+    <value>マイクからスピーカーへのテストを含める</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.SummaryRunning" xml:space="preserve">
+    <value>マイクをモニター中…</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.SummaryDefault" xml:space="preserve">
+    <value>ハウリング防止付きでマイク音声をスピーカーからライブ再生</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.Description" xml:space="preserve">
+    <value>PCの前にいる人が話して自分の声をライブ（または半二重録音再生）で確認できるよう、マイク音声をスピーカーから再生します。音量制限と自動ハウリング防止機能付きです。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusRunningHalfDuplex" xml:space="preserve">
+    <value>録音してから再生します…今話してください。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusRunningLive" xml:space="preserve">
+    <value>マイク音声をスピーカーから再生中…今話してください。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusNotRun" xml:space="preserve">
+    <value>未実行です。モニターを開始を押して始めてください。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.PeakLabel" xml:space="preserve">
+    <value>マイクピーク:</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.RmsLabel" xml:space="preserve">
+    <value>RMS:</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.FeedbackDetected" xml:space="preserve">
+    <value>ハウリングを検出</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardQuestion" xml:space="preserve">
+    <value>PCの前にいる人は{0}からマイク音声が聞こえましたか？</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardYes" xml:space="preserve">
+    <value>聞こえた</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardNo" xml:space="preserve">
+    <value>聞こえなかった</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.NoteLabel" xml:space="preserve">
+    <value>任意のモニターメモ（例：マイク明瞭、遅延やエコーなし）</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardPassed" xml:space="preserve">
+    <value>合格: マイクが音を拾い、スピーカーから聞こえました。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardFailed" xml:space="preserve">
+    <value>マイクは音を拾いましたが、スピーカーから聞こえませんでした。スピーカー・音量・ミュートを確認してください。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardPassedShort" xml:space="preserve">
+    <value>合格: スピーカーからマイク音声を確認</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardFailedShort" xml:space="preserve">
+    <value>不合格: スピーカーからマイク音声が聞こえず</value>
+  </data>
+  <data name="Interactive.Audio.SpeakerLabel" xml:space="preserve">
+    <value>スピーカー</value>
+  </data>
+  <data name="Interactive.Audio.MicrophoneLabel" xml:space="preserve">
+    <value>マイク</value>
+  </data>
+  <data name="Interactive.Audio.HalfDuplexTitle" xml:space="preserve">
+    <value>同時送受信できないPC向けに、トーンを2回再生するか録音後に再生します。</value>
+  </data>
+  <data name="Interactive.Audio.HalfDuplex" xml:space="preserve">
+    <value>半二重</value>
+  </data>
+  <data name="Interactive.Audio.NotePlaceholder" xml:space="preserve">
+    <value>任意のオーディオメモ…</value>
+  </data>
+  <data name="Interactive.Audio.Pass" xml:space="preserve">
+    <value>オーディオ合格</value>
+  </data>
+  <data name="Interactive.Audio.Fail" xml:space="preserve">
+    <value>オーディオ不合格</value>
+  </data>
+  <data name="Interactive.Audio.OutcomeVerified" xml:space="preserve">
+    <value>技術者によりオーディオを確認済み</value>
+  </data>
+  <data name="Interactive.Audio.OutcomePassedWithNotes" xml:space="preserve">
+    <value>オーディオはメモ付きで合格</value>
+  </data>
+  <data name="Interactive.Audio.OutcomeFailed" xml:space="preserve">
+    <value>オーディオ検査に不合格</value>
+  </data>
+  <data name="Interactive.Audio.Silent" xml:space="preserve">
+    <value>無音</value>
+  </data>
+  <data name="Interactive.SoundCheck.Title" xml:space="preserve">
+    <value>サウンドチェック（左右）</value>
+  </data>
+  <data name="Interactive.SoundCheck.IncludeAria" xml:space="preserve">
+    <value>サウンドチェックを含める</value>
+  </data>
+  <data name="Interactive.SoundCheck.SummaryDefault" xml:space="preserve">
+    <value>左右テスト音と音が出ないときのヘルプ</value>
+  </data>
+  <data name="Interactive.SoundCheck.Description" xml:space="preserve">
+    <value>左スピーカー、次に右スピーカーから短いチャイムを鳴らします。聞こえた内容を回答してください。ミュートと音量はそのまま維持されます。</value>
+  </data>
+  <data name="Interactive.SoundCheck.StatusPlaying" xml:space="preserve">
+    <value>テスト音を再生中…</value>
+  </data>
+  <data name="Interactive.SoundCheck.Left" xml:space="preserve">
+    <value>左</value>
+  </data>
+  <data name="Interactive.SoundCheck.Right" xml:space="preserve">
+    <value>右</value>
+  </data>
+  <data name="Interactive.SoundCheck.SidePlayed" xml:space="preserve">
+    <value>✓ 再生済み</value>
+  </data>
+  <data name="Interactive.SoundCheck.SidePlaying" xml:space="preserve">
+    <value>♪ 再生中…</value>
+  </data>
+  <data name="Interactive.SoundCheck.SideHeard" xml:space="preserve">
+    <value>聞こえた</value>
+  </data>
+  <data name="Interactive.SoundCheck.SideNotHeard" xml:space="preserve">
+    <value>聞こえない</value>
+  </data>
+  <data name="Interactive.SoundCheck.WhatDidYouHear" xml:space="preserve">
+    <value>どのように聞こえましたか？</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerHeardIt" xml:space="preserve">
+    <value>聞こえた</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerHeardBoth" xml:space="preserve">
+    <value>両方聞こえた</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerOnlyLeft" xml:space="preserve">
+    <value>左のみ</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerOnlyRight" xml:space="preserve">
+    <value>右のみ</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerNothing" xml:space="preserve">
+    <value>何も聞こえない</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneSideTitle" xml:space="preserve">
+    <value>片側しか聞こえない</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpCantHearTitle" xml:space="preserve">
+    <value>音が聞こえない</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneThingToTry" xml:space="preserve">
+    <value>試せること 1 件</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpThingsToTry" xml:space="preserve">
+    <value>試せること {0} 件</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpNothingFound" xml:space="preserve">
+    <value>問題は見つかりませんでした</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpChecking" xml:space="preserve">
+    <value>サウンド設定を確認中…</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpUnread" xml:space="preserve">
+    <value>サウンド設定を読み取れませんでした。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneSideIntro" xml:space="preserve">
+    <value>片側が聞こえない場合は、スピーカー・イヤホン・ケーブルの故障、またはバランスやモノラルオーディオ設定が原因の可能性があります。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpCantHearIntro" xml:space="preserve">
+    <value>順番に試してください。各手順の後にテスト音をもう一度再生してください。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpServicesTitle" xml:space="preserve">
+    <value>Windows オーディオサービス</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpServicesRunning" xml:space="preserve">
+    <value>実行中。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpStillOneSideTitle" xml:space="preserve">
+    <value>まだ片側しか聞こえませんか？</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpStillOneSideText" xml:space="preserve">
+    <value>音が出ない側のスピーカー、ヘッドホンケーブル、または片側のイヤホンが故障している可能性があります。別のヘッドホンで切り分けてください。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpLooksFineTitle" xml:space="preserve">
+    <value>スピーカーと Windows オーディオに問題は見当たりません</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpLooksFineText" xml:space="preserve">
+    <value>特定のアプリだけ音が出ない場合、別の出力デバイスに設定されているかアプリ側で音量が下がっています。「スピーカーからマイク」を実行してスピーカー出力を確認してください。</value>
+  </data>
+  <data name="Interactive.SoundCheck.PlayTestSound" xml:space="preserve">
+    <value>テスト音を再生</value>
+  </data>
+  <data name="Interactive.SoundCheck.RunSpeakerToMic" xml:space="preserve">
+    <value>スピーカーからマイクを実行</value>
+  </data>
+  <data name="Interactive.SoundCheck.CheckAgain" xml:space="preserve">
+    <value>再確認</value>
+  </data>
+  <data name="Interactive.SoundCheck.NoSoundAtAll" xml:space="preserve">
+    <value>まったく音が聞こえませんか？</value>
+  </data>
+  <data name="Interactive.SoundCheck.CantHearSummary" xml:space="preserve">
+    <value>音が出ない原因を調べ、試すべき対処法を順番に表示します。</value>
+  </data>
+  <data name="Interactive.SoundCheck.NoteLabel" xml:space="preserve">
+    <value>任意のメモ（例：右イヤホンにノイズあり）</value>
+  </data>
+  <data name="Interactive.Charger.Title" xml:space="preserve">
+    <value>充電器の抜き差し</value>
+  </data>
+  <data name="Interactive.Charger.IncludeAria" xml:space="preserve">
+    <value>充電器抜き差しテストを含める</value>
+  </data>
+  <data name="Interactive.Charger.SummaryDefault" xml:space="preserve">
+    <value>充電器を抜いて差し直し、Windowsが両方を検知することを確認</value>
+  </data>
+  <data name="Interactive.Charger.Description" xml:space="preserve">
+    <value>充電器を接続した状態で開始を押してください。指示が出たら充電器を抜き、再度差し込みます。Windowsが{0}秒以内に各変化を検知し、バッテリーの充電が開始される必要があります。PCの設定は変更されません。</value>
+  </data>
+  <data name="Interactive.Charger.UnpluggedLabel" xml:space="preserve">
+    <value>抜去:</value>
+  </data>
+  <data name="Interactive.Charger.PluggedBackInLabel" xml:space="preserve">
+    <value>再接続:</value>
+  </data>
+  <data name="Interactive.Charger.SeenAfter" xml:space="preserve">
+    <value>{0} 秒後に検知</value>
+  </data>
+  <data name="Interactive.Charger.NotSeen" xml:space="preserve">
+    <value>未検知</value>
+  </data>
+  <data name="Interactive.Charger.ChargingLabel" xml:space="preserve">
+    <value>充電:</value>
+  </data>
+  <data name="Interactive.Charger.ChargingStarted" xml:space="preserve">
+    <value>開始済み</value>
+  </data>
+  <data name="Interactive.Charger.BatteryFull" xml:space="preserve">
+    <value>満充電 ({0}%)</value>
+  </data>
+  <data name="Interactive.Charger.NotChecked" xml:space="preserve">
+    <value>未確認</value>
+  </data>
+  <data name="Interactive.Charger.DidntStart" xml:space="preserve">
+    <value>開始せず</value>
+  </data>
+  <data name="Interactive.BatteryDrain.Title" xml:space="preserve">
+    <value>バッテリー放電と駆動時間</value>
+  </data>
+  <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
+    <value>充電器を抜き、バッテリーの実際の駆動性能を測定します（1〜4時間）</value>
+  </data>
+  <data name="Interactive.BatteryDrain.ExcludeAria" xml:space="preserve">
+    <value>バッテリー放電は単独で実行され、「選択項目を実行」には含まれません</value>
+  </data>
+  <data name="Interactive.BatteryDrain.ExcludeTitle" xml:space="preserve">
+    <value>数時間かかるため単独で実行され、「選択項目を実行」には含まれません</value>
+  </data>
+  <data name="Interactive.BatteryDrain.Description" xml:space="preserve">
+    <value>充電器を抜き、負荷を選択し、作業内容を保存したらチェックボックスをオンにして開始を押します。RPCDがバッテリーを放電し、報告値に対する実測値を測定します。その間も他のテストを実行できます。</value>
+  </data>
+  <data name="Interactive.BatteryDrain.StatusNotRun" xml:space="preserve">
+    <value>未実行です。充電器を抜いて開始を押してください。</value>
+  </data>
+  <data name="Interactive.Sensors.RowName" xml:space="preserve">
+    <value>センサー（傾き・光・人感）</value>
+  </data>
+  <data name="Interactive.Sensors.IncludeAria" xml:space="preserve">
+    <value>センサーテストを含める</value>
+  </data>
+  <data name="Interactive.Wifi.Title" xml:space="preserve">
+    <value>Wi-Fi 接続</value>
+  </data>
+  <data name="Interactive.Wifi.IncludeAria" xml:space="preserve">
+    <value>Wi-Fi接続テストを含める</value>
+  </data>
+  <data name="Interactive.Wifi.SummaryDefault" xml:space="preserve">
+    <value>ネットワークに接続して30秒間pingし、元のネットワークに戻る</value>
+  </data>
+  <data name="Interactive.Wifi.Description" xml:space="preserve">
+    <value>ネットワークを選択して開始を押します。RPCDはWi-Fiを切断して選択したネットワークに接続し、ルーターとインターネットへ{0}秒間pingした後、元のネットワークへ戻ります。入力したパスワードは1回のみ使用され保存されません。</value>
+  </data>
+  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
+    <value>Wi-Fi切り替え中にリモートセッションが切断される可能性があるため、このテストはPCの前にいる人が開始します</value>
+  </data>
+  <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
+    <value>このPCはこのWi-Fi経由でのみインターネットに接続しているため、テスト中はリモートセッションが約1分間切断され、終了後に自動再接続します。</value>
+  </data>
+  <data name="Interactive.Wifi.NetworkSelectAria" xml:space="preserve">
+    <value>接続先ネットワーク</value>
+  </data>
+  <data name="Interactive.Wifi.Scanning" xml:space="preserve">
+    <value>スキャン中…</value>
+  </data>
+  <data name="Interactive.Wifi.NoNetworks" xml:space="preserve">
+    <value>ネットワークはまだ見つかっていません</value>
+  </data>
+  <data name="Interactive.Wifi.FindNetworks" xml:space="preserve">
+    <value>ネットワークを検索</value>
+  </data>
+  <data name="Interactive.Wifi.PasswordLabel" xml:space="preserve">
+    <value>{0} のパスワード（1回のみ使用、保存されません）</value>
+  </data>
+  <data name="Interactive.Wifi.NeedsProfile" xml:space="preserve">
+    <value>{0} ネットワークには保存済みプロファイルが必要です。Windowsから一度接続してからここでテストしてください。</value>
+  </data>
+  <data name="Interactive.Wifi.StatusNotRun" xml:space="preserve">
+    <value>未実行です。ネットワークを選択して開始を押してください。</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedLabel" xml:space="preserve">
+    <value>接続:</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedAfter" xml:space="preserve">
+    <value>{0} 秒後 ({1})</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedNo" xml:space="preserve">
+    <value>いいえ</value>
+  </data>
+  <data name="Interactive.Wifi.RouterPings" xml:space="preserve">
+    <value>ルーター: {1}回中{0}回応答（損失 {2}%）</value>
+  </data>
+  <data name="Interactive.Wifi.RouterPingsWithLatency" xml:space="preserve">
+    <value>ルーター: {1}回中{0}回応答（損失 {2}%）、平均 {3} ms、最大 {4} ms</value>
+  </data>
+  <data name="Interactive.Wifi.InternetPings" xml:space="preserve">
+    <value>インターネット: {1}回中{0}回応答（損失 {2}%）</value>
+  </data>
+  <data name="Interactive.Wifi.InternetPingsWithLatency" xml:space="preserve">
+    <value>インターネット: {1}回中{0}回応答（損失 {2}%）、平均 {3} ms</value>
+  </data>
+  <data name="Interactive.Wifi.Signal" xml:space="preserve">
+    <value>信号: {0}〜{1} dBm（平均 {2} dBm）</value>
+  </data>
+  <data name="Interactive.Wifi.AfterwardsLabel" xml:space="preserve">
+    <value>テスト後:</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreBackOn" xml:space="preserve">
+    <value>{0} に復帰</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreDisconnected" xml:space="preserve">
+    <value>元のとおり切断状態に復帰</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreFailed" xml:space="preserve">
+    <value>元のネットワークへ再接続中（Windowsが再試行を継続しています）</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreUnchanged" xml:space="preserve">
+    <value>変更なし</value>
+  </data>
+  <data name="Interactive.Wifi.HiddenNetwork" xml:space="preserve">
+    <value>(非公開)</value>
+  </data>
+  <data name="Interactive.Wifi.OptionConnected" xml:space="preserve">
+    <value> · 接続済み</value>
+  </data>
+  <data name="Interactive.Wifi.OptionSaved" xml:space="preserve">
+    <value> · 保存済み</value>
+  </data>
+  <data name="Interactive.Ethernet.Title" xml:space="preserve">
+    <value>イーサネットポート</value>
+  </data>
+  <data name="Interactive.Ethernet.IncludeAria" xml:space="preserve">
+    <value>イーサネットポートテストを含める</value>
+  </data>
+  <data name="Interactive.Ethernet.SummaryDefault" xml:space="preserve">
+    <value>LANケーブルまたはループバックプラグで有線ポートをテスト</value>
+  </data>
+  <data name="Interactive.Ethernet.Description" xml:space="preserve">
+    <value>ポートと接続するものを選択して開始を押してください。RPCDは最大{0}分間待機します。ネットワークケーブルの場合はこのPC自身のアドレスとDHCPサーバーへpingし、速度とデュプレックスを確認します。ループバックプラグの場合は{1}個のテストフレームを送信し、同じポートに戻ることを確認します。PCの設定は変更されません。</value>
+  </data>
+  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
+    <value>対話型テストは実機上でローカル実行する必要があります</value>
+  </data>
+  <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
+    <value>このPCはこのポート経由でのみインターネットに接続しているため、ケーブルを抜くと再度差し込むまでリモートセッションが切断されます。</value>
+  </data>
+  <data name="Interactive.Ethernet.PortSelectAria" xml:space="preserve">
+    <value>テストするポート</value>
+  </data>
+  <data name="Interactive.Ethernet.FindingPorts" xml:space="preserve">
+    <value>ポートを検索中…</value>
+  </data>
+  <data name="Interactive.Ethernet.NoPorts" xml:space="preserve">
+    <value>有線ネットワークポートが見つかりません</value>
+  </data>
+  <data name="Interactive.Ethernet.PortCableIn" xml:space="preserve">
+    <value> · ケーブル接続済み</value>
+  </data>
+  <data name="Interactive.Ethernet.PortUnplugged" xml:space="preserve">
+    <value> · 未接続</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeSelectAria" xml:space="preserve">
+    <value>接続するもの</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeNetwork" xml:space="preserve">
+    <value>ネットワークケーブル</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeLoopback" xml:space="preserve">
+    <value>ループバックプラグ</value>
+  </data>
+  <data name="Interactive.Ethernet.RefreshPorts" xml:space="preserve">
+    <value>ポートを更新</value>
+  </data>
+  <data name="Interactive.Ethernet.StatusNotRun" xml:space="preserve">
+    <value>未実行です。ポートを選択して開始を押してください。</value>
+  </data>
+  <data name="Interactive.Ethernet.LinkLabel" xml:space="preserve">
+    <value>リンク:</value>
+  </data>
+  <data name="Interactive.Ethernet.LinkUp" xml:space="preserve">
+    <value>接続済み</value>
+  </data>
+  <data name="Interactive.Ethernet.FullDuplex" xml:space="preserve">
+    <value>、全二重</value>
+  </data>
+  <data name="Interactive.Ethernet.HalfDuplex" xml:space="preserve">
+    <value>、半二重</value>
+  </data>
+  <data name="Interactive.Ethernet.CameUpAfter" xml:space="preserve">
+    <value>（{0} 秒後にリンクアップ）</value>
+  </data>
+  <data name="Interactive.Ethernet.PingReplies" xml:space="preserve">
+    <value>{0}: {2}回中{1}回応答</value>
+  </data>
+  <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
+    <value>テストフレーム: 送信 {0}、出力カウント {1}、受信カウント {2}</value>
+  </data>
+  <data name="Interactive.UsbPorts.Title" xml:space="preserve">
+    <value>USBポート確認</value>
+  </data>
+  <data name="Interactive.UsbPorts.IncludeAria" xml:space="preserve">
+    <value>USBポート確認を含める</value>
+  </data>
+  <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
+    <value>各USBポートにデバイスを接続して速度を確認</value>
+  </data>
+  <data name="Interactive.UsbPorts.Instructions" xml:space="preserve">
+    <value>USBメモリやマウスを各USBポート（USB-A、USB-C、ドックのポート）に順番に差し込んでください。検出されたポートと速度が下に表示されます。すべてのポートが終わったら完了を押してください。</value>
+  </data>
+  <data name="Interactive.UsbPorts.HubDrop" xml:space="preserve">
+    <value>{0} で {1} が同時に切断されました。ドック・ケーブル・電源を確認してください。 </value>
+  </data>
+  <data name="Interactive.UsbPorts.ColDevice" xml:space="preserve">
+    <value>デバイス</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColPort" xml:space="preserve">
+    <value>ポート</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColSpeed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColStatus" xml:space="preserve">
+    <value>状態</value>
+  </data>
+  <data name="Interactive.UsbPorts.WorksUsb2" xml:space="preserve">
+    <value>動作するがUSB 2速度</value>
+  </data>
+  <data name="Interactive.UsbPorts.Works" xml:space="preserve">
+    <value>正常動作</value>
+  </data>
+  <data name="Interactive.UsbPorts.DidEveryDeviceWork" xml:space="preserve">
+    <value>すべてのデバイスが動作しましたか？</value>
+  </data>
+  <data name="Interactive.AudioDevices.IncludeAria" xml:space="preserve">
+    <value>すべてのスピーカーとマイクを含める</value>
+  </data>
+  <data name="Interactive.AudioDevices.SummaryDefault" xml:space="preserve">
+    <value>各スピーカーを再生し、各マイクを1つずつ録音して確認</value>
+  </data>
+  <data name="Interactive.AudioDevices.Description" xml:space="preserve">
+    <value>Windowsの既定デバイスだけでなく、各スピーカーとマイクを個別にテストします。ミュートと音量は変更しないため、ミュートされたデバイスには対処法が表示されます。</value>
+  </data>
+  <data name="Interactive.AudioDevices.StatusReading" xml:space="preserve">
+    <value>サウンドデバイスを読み込み中…</value>
+  </data>
+  <data name="Interactive.AudioDevices.SpeakersTitle" xml:space="preserve">
+    <value>スピーカー・ヘッドホン</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoSpeakers" xml:space="preserve">
+    <value>スピーカーまたはヘッドホンが見つかりません。</value>
+  </data>
+  <data name="Interactive.AudioDevices.MicrophonesTitle" xml:space="preserve">
+    <value>マイク</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoMicrophones" xml:space="preserve">
+    <value>マイクが見つかりません。</value>
+  </data>
+  <data name="Interactive.AudioDevices.MicLevelAria" xml:space="preserve">
+    <value>マイクレベル</value>
+  </data>
+  <data name="Interactive.AudioDevices.LevelSummary" xml:space="preserve">
+    <value>レベル {0} · ピーク {1}</value>
+  </data>
+  <data name="Interactive.AudioDevices.Play" xml:space="preserve">
+    <value>再生</value>
+  </data>
+  <data name="Interactive.AudioDevices.PlayAgain" xml:space="preserve">
+    <value>もう一度再生</value>
+  </data>
+  <data name="Interactive.AudioDevices.Recording" xml:space="preserve">
+    <value>録音中…</value>
+  </data>
+  <data name="Interactive.AudioDevices.Record3s" xml:space="preserve">
+    <value>3秒録音</value>
+  </data>
+  <data name="Interactive.AudioDevices.RecordAgain" xml:space="preserve">
+    <value>もう一度録音</value>
+  </data>
+  <data name="Interactive.AudioDevices.PlayBack" xml:space="preserve">
+    <value>再生確認</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoteLabel" xml:space="preserve">
+    <value>任意のメモ（例：ヘッドセットマイクにノイズあり）</value>
+  </data>
+  <data name="Interactive.AudioDevices.CheckAgain" xml:space="preserve">
+    <value>デバイスを再確認</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateDisabled" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateNotConnected" xml:space="preserve">
+    <value>未接続</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateMuted" xml:space="preserve">
+    <value>ミュート</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateReady" xml:space="preserve">
+    <value>準備完了</value>
+  </data>
+  <data name="Interactive.AudioDevices.VolumePercent" xml:space="preserve">
+    <value>音量 {0}%</value>
+  </data>
+  <data name="Interactive.AudioDevices.LevelPercent" xml:space="preserve">
+    <value>レベル {0}%</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Title" xml:space="preserve">
+    <value>映像出力確認</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.IncludeAria" xml:space="preserve">
+    <value>映像出力確認を含める</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.SummaryDefault" xml:space="preserve">
+    <value>各映像ポートにモニターを接続して画面表示を確認</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Instructions" xml:space="preserve">
+    <value>HDMI、DisplayPort、USB-C、VGA、ドックのポートなど各映像ポートにモニターを順番に接続してください。Windowsが検出するとコネクタとモードが下に表示されます。各ポートで映像が表示されたか回答し、完了を押してください。</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColMonitor" xml:space="preserve">
+    <value>モニター</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColConnector" xml:space="preserve">
+    <value>コネクタ</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColGraphics" xml:space="preserve">
+    <value>グラフィックス</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColMode" xml:space="preserve">
+    <value>モード</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColNotes" xml:space="preserve">
+    <value>メモ</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColPictureAppeared" xml:space="preserve">
+    <value>映像は表示されましたか？</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteNotActive" xml:space="preserve">
+    <value>Windowsが何も表示していません</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteBelowNative" xml:space="preserve">
+    <value>ネイティブ解像度未満</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteFlapping" xml:space="preserve">
+    <value>{0}回切断されました：ケーブルを確認してください</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NotActive" xml:space="preserve">
+    <value>非アクティブ</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NotesOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Change" xml:space="preserve">
+    <value>変更</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalSummary" xml:space="preserve">
+    <value>映像が表示されなかったポート: {0}</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalPrompt" xml:space="preserve">
+    <value>接続しても何も表示されませんか？</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalPlaceholder" xml:space="preserve">
+    <value>どのポートか（例：左のHDMI）</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalButton" xml:space="preserve">
+    <value>表示されなかった</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.DefaultPortName" xml:space="preserve">
+    <value>映像ポート</value>
+  </data>
+  <data name="Interactive.Device.NoneFound" xml:space="preserve">
+    <value>見つかりません</value>
+  </data>
+  <data name="Interactive.Device.WindowsDefault" xml:space="preserve">
+    <value>Windows 既定</value>
+  </data>
+  <data name="Interactive.Actions.RefreshDevices" xml:space="preserve">
+    <value>デバイスを更新</value>
+  </data>
+  <data name="Interactive.Actions.PassWithNote" xml:space="preserve">
+    <value>メモ付きで合格</value>
+  </data>
+  <data name="Interactive.Actions.FailWithNote" xml:space="preserve">
+    <value>メモ付きで不合格</value>
+  </data>
+  <data name="Interactive.Actions.OptionalNotePlaceholder" xml:space="preserve">
+    <value>任意のメモ…</value>
+  </data>
+  <data name="Interactive.Units.Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Interactive.Units.Dbfs" xml:space="preserve">
+    <value>{0} dBFS</value>
+  </data>
 </root>
