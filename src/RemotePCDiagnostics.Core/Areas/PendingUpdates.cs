@@ -432,6 +432,9 @@ public static class PendingUpdates
             0x80070005 => "Access denied",
             0x8024001E or 0x80240030 => "Restart required or update service interrupted",
             0x80072EE2 or 0x80072EFD or 0x8024402C or 0x80244022 => "Network or Windows Update server unreachable",
+            0x80073D02 => "App or framework is currently running — close it or restart before retrying",
+            0x80070020 => "File in use by a running app — close it or restart before retrying",
+            0x80070652 => "Another installation is already in progress",
             0x8024200B or 0x80240022 => "Update package failed to install",
             _ => null
         };
