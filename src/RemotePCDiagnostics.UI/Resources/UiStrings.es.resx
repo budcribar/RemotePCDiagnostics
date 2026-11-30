@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -380,5 +380,440 @@
   </data>
   <data name="Dashboard.ChangesApplied" xml:space="preserve">
     <value>{0} cambios aplicados en este equipo</value>
+  </data>
+  <data name="Common.Reset" xml:space="preserve">
+    <value>Restablecer</value>
+  </data>
+  <data name="Common.Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Common.Open" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="Common.CloseDialog" xml:space="preserve">
+    <value>Cerrar diálogo</value>
+  </data>
+  <data name="Dashboard.SpecModel" xml:space="preserve">
+    <value>Modelo: </value>
+  </data>
+  <data name="Dashboard.SpecSerial" xml:space="preserve">
+    <value>N.º de serie: </value>
+  </data>
+  <data name="Dashboard.SpecCpu" xml:space="preserve">
+    <value>CPU: </value>
+  </data>
+  <data name="Dashboard.SpecMemory" xml:space="preserve">
+    <value>Memoria: </value>
+  </data>
+  <data name="Dashboard.MemoryModulesSingular" xml:space="preserve">
+    <value>{0:0.#} GB ({1} módulo)</value>
+  </data>
+  <data name="Dashboard.MemoryModulesPlural" xml:space="preserve">
+    <value>{0:0.#} GB ({1} módulos)</value>
+  </data>
+  <data name="Dashboard.SpecStorage" xml:space="preserve">
+    <value>Almacenamiento: </value>
+  </data>
+  <data name="Dashboard.SpecGpu" xml:space="preserve">
+    <value>GPU: </value>
+  </data>
+  <data name="Dashboard.SpecBios" xml:space="preserve">
+    <value>BIOS: </value>
+  </data>
+  <data name="Dashboard.BenchmarkMetricsCompared" xml:space="preserve">
+    <value>{0} métricas comparadas</value>
+  </data>
+  <data name="Dashboard.BenchmarkBaselineRecorded" xml:space="preserve">
+    <value>{0} métricas de referencia registradas</value>
+  </data>
+  <data name="Checks.ShowChecks" xml:space="preserve">
+    <value>Mostrar comprobaciones</value>
+  </data>
+  <data name="Checks.HideChecks" xml:space="preserve">
+    <value>Ocultar comprobaciones</value>
+  </data>
+  <data name="Checks.ShowTests" xml:space="preserve">
+    <value>Mostrar pruebas</value>
+  </data>
+  <data name="Checks.HideTests" xml:space="preserve">
+    <value>Ocultar pruebas</value>
+  </data>
+  <data name="Checks.RunSelected" xml:space="preserve">
+    <value>Ejecutar seleccionados ({0})</value>
+  </data>
+  <data name="Checks.StartedBy" xml:space="preserve">
+    <value>Iniciado por {0}.</value>
+  </data>
+  <data name="Checks.ClickTestHint" xml:space="preserve">
+    <value>Haz clic en una prueba para ver sus resultados completos a la derecha.</value>
+  </data>
+  <data name="Checks.WhichChecksRun" xml:space="preserve">
+    <value>Qué comprobaciones ejecutar</value>
+  </data>
+  <data name="Checks.EnableAll" xml:space="preserve">
+    <value>Activar todo</value>
+  </data>
+  <data name="Checks.DisableAll" xml:space="preserve">
+    <value>Desactivar todo</value>
+  </data>
+  <data name="Checks.SystemChecksSub" xml:space="preserve">
+    <value>Comprobaciones rápidas de solo lectura de registros de Windows, discos, servicios, programas y hardware.</value>
+  </data>
+  <data name="Checks.StressGroupTitle" xml:space="preserve">
+    <value>Estrés de hardware y análisis profundos</value>
+  </data>
+  <data name="Checks.StressGroupSub" xml:space="preserve">
+    <value>Se ejecutan de una en una · se detienen automáticamente si el PC se calienta demasiado.</value>
+  </data>
+  <data name="Checks.Details" xml:space="preserve">
+    <value>Detalles</value>
+  </data>
+  <data name="Checks.QaCheckRunning" xml:space="preserve">
+    <value>Comprobación de QA en curso</value>
+  </data>
+  <data name="Checks.WorkflowRunning" xml:space="preserve">
+    <value>Flujo de servicio en curso</value>
+  </data>
+  <data name="Checks.OwnerQaCheck" xml:space="preserve">
+    <value>la comprobación de QA</value>
+  </data>
+  <data name="Checks.OwnerWorkflow" xml:space="preserve">
+    <value>el flujo de servicio</value>
+  </data>
+  <data name="Checks.GettingReady" xml:space="preserve">
+    <value>Preparando…</value>
+  </data>
+  <data name="Checks.PercentComplete" xml:space="preserve">
+    <value>{0}% completado</value>
+  </data>
+  <data name="Checks.SeveralMinutes" xml:space="preserve">
+    <value>Esto puede tardar varios minutos.</value>
+  </data>
+  <data name="Checks.ShowAll" xml:space="preserve">
+    <value>Mostrar todo</value>
+  </data>
+  <data name="Checks.NoFilteredChecks" xml:space="preserve">
+    <value>No hay comprobaciones con estado {0} ahora mismo.</value>
+  </data>
+  <data name="Checks.InProgress" xml:space="preserve">
+    <value>En curso</value>
+  </data>
+  <data name="Checks.FinishedAt" xml:space="preserve">
+    <value>Finalizado {0}</value>
+  </data>
+  <data name="Checks.StartedAt" xml:space="preserve">
+    <value>Iniciado {0}</value>
+  </data>
+  <data name="Checks.CancelScan" xml:space="preserve">
+    <value>Cancelar análisis</value>
+  </data>
+  <data name="Checks.RunThisCheck" xml:space="preserve">
+    <value>Ejecutar esta comprobación</value>
+  </data>
+  <data name="Checks.RefreshThisCheck" xml:space="preserve">
+    <value>Actualizar esta comprobación</value>
+  </data>
+  <data name="Checks.Approx5Min" xml:space="preserve">
+    <value>~5 min</value>
+  </data>
+  <data name="Checks.Approx1Min" xml:space="preserve">
+    <value>~1 min</value>
+  </data>
+  <data name="Checks.LastResultBeforeCancelled" xml:space="preserve">
+    <value>Último resultado antes de cancelarlo: {0} · {1}</value>
+  </data>
+  <data name="ShopDialog.Title" xml:space="preserve">
+    <value>Detalles del taller</value>
+  </data>
+  <data name="ShopDialog.Subtitle" xml:space="preserve">
+    <value>Identidad verificada y datos de contacto del taller para esta sesión de diagnóstico remoto.</value>
+  </data>
+  <data name="ShopDialog.VerifiedBadge" xml:space="preserve">
+    <value>Taller verificado</value>
+  </data>
+  <data name="ShopDialog.ActiveSession" xml:space="preserve">
+    <value>Sesión activa</value>
+  </data>
+  <data name="ShopDialog.ShopCode" xml:space="preserve">
+    <value>Código de taller</value>
+  </data>
+  <data name="ShopDialog.Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="ShopDialog.Website" xml:space="preserve">
+    <value>Sitio web</value>
+  </data>
+  <data name="ShopDialog.Address" xml:space="preserve">
+    <value>Dirección</value>
+  </data>
+  <data name="ShopDialog.Email" xml:space="preserve">
+    <value>Correo electrónico</value>
+  </data>
+  <data name="ShopDialog.Relay" xml:space="preserve">
+    <value>Relay</value>
+  </data>
+  <data name="UpdateDialog.Title" xml:space="preserve">
+    <value>Actualizar Remote PC Diagnostics</value>
+  </data>
+  <data name="UpdateDialog.Installed" xml:space="preserve">
+    <value>Instalada:</value>
+  </data>
+  <data name="UpdateDialog.Available" xml:space="preserve">
+    <value>Disponible:</value>
+  </data>
+  <data name="UpdateDialog.StoreExplainer" xml:space="preserve">
+    <value>Esta actualización se descargará e instalará desde Microsoft Store. Remote PC Diagnostics se cerrará al finalizar.</value>
+  </data>
+  <data name="UpdateDialog.SilentExplainer" xml:space="preserve">
+    <value>El Agente descargará la actualización, verificará su suma SHA-256, la instalará sin aviso UAC y reiniciará la aplicación.</value>
+  </data>
+  <data name="UpdateDialog.UacExplainer" xml:space="preserve">
+    <value>Windows solicitará aprobación de administrador. Luego el Agente descargará la actualización y verificará su SHA-256 antes de instalarla.</value>
+  </data>
+  <data name="UpdateDialog.ReleaseNotes" xml:space="preserve">
+    <value>Ver notas de la versión en GitHub</value>
+  </data>
+  <data name="UpdateDialog.Installing" xml:space="preserve">
+    <value>Instalando…</value>
+  </data>
+  <data name="UpdateDialog.Install" xml:space="preserve">
+    <value>Instalar actualización</value>
+  </data>
+  <data name="UpdateDialog.Later" xml:space="preserve">
+    <value>Más tarde</value>
+  </data>
+  <data name="UpdateDialog.Failed" xml:space="preserve">
+    <value>Error al actualizar.</value>
+  </data>
+  <data name="About.ModulePlugins" xml:space="preserve">
+    <value>Complementos de módulos</value>
+  </data>
+  <data name="About.ModuleCountSingular" xml:space="preserve">
+    <value>(1 módulo)</value>
+  </data>
+  <data name="About.ModuleCountPlural" xml:space="preserve">
+    <value>({0} módulos)</value>
+  </data>
+  <data name="About.ModulePluginsDesc" xml:space="preserve">
+    <value>Módulos instalados en la carpeta modules. Los firmados se ejecutan dentro de la app; los no firmados nunca.</value>
+  </data>
+  <data name="About.ColModule" xml:space="preserve">
+    <value>Módulo</value>
+  </data>
+  <data name="About.ColState" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="About.ColVersion" xml:space="preserve">
+    <value>Versión</value>
+  </data>
+  <data name="About.ColSignature" xml:space="preserve">
+    <value>Firma</value>
+  </data>
+  <data name="About.ColFile" xml:space="preserve">
+    <value>Archivo</value>
+  </data>
+  <data name="About.UserMode" xml:space="preserve">
+    <value>Modo usuario</value>
+  </data>
+  <data name="About.BuiltInModules" xml:space="preserve">
+    <value>Módulos integrados</value>
+  </data>
+  <data name="About.BuiltInLoadedCount" xml:space="preserve">
+    <value>({0} de {1} cargados)</value>
+  </data>
+  <data name="About.BuiltInModulesDesc" xml:space="preserve">
+    <value>Módulos incluidos con la app como sus propias DLL (carpeta builtin-modules junto a la app).</value>
+  </data>
+  <data name="About.UnsignedModules" xml:space="preserve">
+    <value>Módulos sin firmar</value>
+  </data>
+  <data name="About.RunUnsignedInUserMode" xml:space="preserve">
+    <value>Ejecutar módulos sin firmar en modo usuario</value>
+  </data>
+  <data name="About.UnsignedModulesDesc" xml:space="preserve">
+    <value>Los módulos sin firmar se ejecutan en un proceso separado sin permisos de administrador y no pueden modificar este PC. Surte efecto al reiniciar la app. Solo alguien en este PC puede cambiarlo.</value>
+  </data>
+  <data name="SecurityAudit.StartAudit" xml:space="preserve">
+    <value>Iniciar auditoría</value>
+  </data>
+  <data name="SecurityAudit.Intro" xml:space="preserve">
+    <value>Comprueba la configuración de seguridad de Windows de este PC frente a una línea base recomendada. Solo lee ajustes — no cambia nada. La auditoría solo se ejecuta al iniciarla y puede tardar unos minutos (se detiene automáticamente tras {0}).</value>
+  </data>
+  <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
+    <value>Auditando la configuración de seguridad… {0}</value>
+  </data>
+  <data name="SecurityAudit.NotRun" xml:space="preserve">
+    <value>Sin ejecutar. Pulsa Iniciar auditoría para comenzar.</value>
+  </data>
+  <data name="SecurityAudit.ProgressHeading" xml:space="preserve">
+    <value>Progreso</value>
+  </data>
+  <data name="SecurityAudit.ReadOnlyBaseline" xml:space="preserve">
+    <value>Comprobación de línea base de solo lectura</value>
+  </data>
+  <data name="SecurityAudit.CardFailed" xml:space="preserve">
+    <value>Fallidos</value>
+  </data>
+  <data name="SecurityAudit.CardFailedDesc" xml:space="preserve">
+    <value>Ajustes importantes que difieren de la recomendación</value>
+  </data>
+  <data name="SecurityAudit.CardWarnings" xml:space="preserve">
+    <value>Advertencias</value>
+  </data>
+  <data name="SecurityAudit.CardWarningsDesc" xml:space="preserve">
+    <value>Ajustes de menor riesgo que difieren</value>
+  </data>
+  <data name="SecurityAudit.CardPassed" xml:space="preserve">
+    <value>Aprobados</value>
+  </data>
+  <data name="SecurityAudit.CardPassedDesc" xml:space="preserve">
+    <value>Ajustes que coinciden con la recomendación</value>
+  </data>
+  <data name="SecurityAudit.CardNotChecked" xml:space="preserve">
+    <value>Sin comprobar</value>
+  </data>
+  <data name="SecurityAudit.CardNotCheckedDesc" xml:space="preserve">
+    <value>Ajustes que no se pudieron leer</value>
+  </data>
+  <data name="SecurityAudit.AllResults" xml:space="preserve">
+    <value>Todos los resultados</value>
+  </data>
+  <data name="SecurityAudit.AllCategories" xml:space="preserve">
+    <value>Todas las categorías</value>
+  </data>
+  <data name="SecurityAudit.SearchPlaceholder" xml:space="preserve">
+    <value>Buscar ajustes…</value>
+  </data>
+  <data name="SecurityAudit.ClearFilters" xml:space="preserve">
+    <value>Limpiar filtros</value>
+  </data>
+  <data name="SecurityAudit.NoMatch" xml:space="preserve">
+    <value>Ningún ajuste coincide con estos filtros.</value>
+  </data>
+  <data name="SecurityAudit.ShowHomeOnly" xml:space="preserve">
+    <value>Mostrar solo ajustes de PC doméstico</value>
+  </data>
+  <data name="SecurityAudit.ShowAllSettings" xml:space="preserve">
+    <value>Mostrar todos los ajustes</value>
+  </data>
+  <data name="SecurityAudit.SettingNeedsAttention" xml:space="preserve">
+    <value>1 ajuste requiere atención</value>
+  </data>
+  <data name="SecurityAudit.SettingsNeedAttention" xml:space="preserve">
+    <value>{0} ajustes requieren atención</value>
+  </data>
+  <data name="PageError.Title" xml:space="preserve">
+    <value>No se pudo mostrar esta página</value>
+  </data>
+  <data name="PageError.Subtitle" xml:space="preserve">
+    <value>Inténtalo de nuevo o usa otra página. Las demás páginas siguen funcionando.</value>
+  </data>
+  <data name="PageError.TryAgain" xml:space="preserve">
+    <value>Intentar de nuevo</value>
+  </data>
+  <data name="PageError.RedirectNotice" xml:space="preserve">
+    <value>No se pudo mostrar la página {0}. Puedes intentarlo de nuevo.</value>
+  </data>
+  <data name="CheckStatus.Running" xml:space="preserve">
+    <value>Ejecutando</value>
+  </data>
+  <data name="CheckStatus.RunCheck" xml:space="preserve">
+    <value>Ejecutar comprobación</value>
+  </data>
+  <data name="CheckStatus.CheckAgain" xml:space="preserve">
+    <value>Comprobar de nuevo</value>
+  </data>
+  <data name="CheckStatus.Checking" xml:space="preserve">
+    <value>Comprobando…</value>
+  </data>
+  <data name="ResultBadge.NotTested" xml:space="preserve">
+    <value>Sin probar</value>
+  </data>
+  <data name="ResultBadge.OkWithNote" xml:space="preserve">
+    <value>{0} con nota</value>
+  </data>
+  <data name="Remediation.EmptyChoices" xml:space="preserve">
+    <value>No hay nada que seleccionar.</value>
+  </data>
+  <data name="Remediation.BusyNotice" xml:space="preserve">
+    <value>{0} sigue ejecutándose. Espera a que termine antes de iniciar otra corrección.</value>
+  </data>
+  <data name="Remediation.RecentHeading" xml:space="preserve">
+    <value>Correcciones automáticas recientes</value>
+  </data>
+  <data name="Remediation.WorkingDefault" xml:space="preserve">
+    <value>Trabajando… por favor, espera.</value>
+  </data>
+  <data name="Remediation.CanLeavePage" xml:space="preserve">
+    <value>Puedes salir de esta página; seguirá ejecutándose.</value>
+  </data>
+  <data name="StressShell.RunFor" xml:space="preserve">
+    <value>Ejecutar durante</value>
+  </data>
+  <data name="StressShell.NotRunDefault" xml:space="preserve">
+    <value>Sin ejecutar. Pulsa Iniciar cuando estés listo.</value>
+  </data>
+  <data name="StressShell.FanSpeed" xml:space="preserve">
+    <value>Velocidad del ventilador</value>
+  </data>
+  <data name="StressShell.NotAvailable" xml:space="preserve">
+    <value>No disponible en este PC</value>
+  </data>
+  <data name="StressShell.NotReported" xml:space="preserve">
+    <value>No informado en este PC</value>
+  </data>
+  <data name="StressShell.AutoStopAt" xml:space="preserve">
+    <value>Se detiene automáticamente a {0}°C</value>
+  </data>
+  <data name="StressShell.AutoStopHot" xml:space="preserve">
+    <value>Se detiene automáticamente si algo se calienta demasiado</value>
+  </data>
+  <data name="Undo.Title" xml:space="preserve">
+    <value>Deshacer cambios</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>Nada que deshacer</value>
+  </data>
+  <data name="Undo.NotReadYet" xml:space="preserve">
+    <value>Cambios guardados aún sin leer</value>
+  </data>
+  <data name="Undo.ShowDetails" xml:space="preserve">
+    <value>Mostrar qué se restaurará</value>
+  </data>
+  <data name="Undo.ExpandAll" xml:space="preserve">
+    <value>Expandir todo</value>
+  </data>
+  <data name="Undo.CollapseAll" xml:space="preserve">
+    <value>Contraer todo</value>
+  </data>
+  <data name="Undo.Undoing" xml:space="preserve">
+    <value>Deshaciendo…</value>
+  </data>
+  <data name="Undo.Reinstall" xml:space="preserve">
+    <value>Reinstalar</value>
+  </data>
+  <data name="Undo.Undo" xml:space="preserve">
+    <value>Deshacer</value>
+  </data>
+  <data name="Undo.UndoSelected" xml:space="preserve">
+    <value>Deshacer seleccionados</value>
+  </data>
+  <data name="Undo.UndoSelectedCount" xml:space="preserve">
+    <value>Deshacer seleccionados ({0})</value>
+  </data>
+  <data name="Undo.UndoAllButton" xml:space="preserve">
+    <value>Deshacer todos los cambios</value>
+  </data>
+  <data name="Undo.ClearList" xml:space="preserve">
+    <value>Limpiar esta lista</value>
+  </data>
+  <data name="Undo.ConfirmAllButton" xml:space="preserve">
+    <value>Sí, deshacer todo</value>
+  </data>
+  <data name="Undo.NeedsRestart" xml:space="preserve">
+    <value>requiere reinicio</value>
+  </data>
+  <data name="Undo.LeftAsIsPermanent" xml:space="preserve">
+    <value>Sin cambios (permanente):</value>
   </data>
 </root>

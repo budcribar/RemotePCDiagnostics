@@ -127,11 +127,11 @@
             <div class="shop-info-head">
                 <div class="shop-info-title-wrap">
                     <Icon Name="cert" Size="20" Class="shop-info-cert-icon" />
-                    <h3 id="shop-info-heading">Repair Shop Details</h3>
+                    <h3 id="shop-info-heading">@L("ShopDialog.Title")</h3>
                 </div>
-                <button type="button" class="btn-small" data-testid="shop-info-close" aria-label="Close dialog" @onclick="CloseShopInfoDialog">Close</button>
+                <button type="button" class="btn-small" data-testid="shop-info-close" aria-label="@L("Common.CloseDialog")" @onclick="CloseShopInfoDialog">@L("Common.Close")</button>
             </div>
-            <p class="meta">Verified repair shop branding and contact details for this remote diagnostic session.</p>
+            <p class="meta">@L("ShopDialog.Subtitle")</p>
 
             <div class="shop-info-card" data-testid="shop-info-card">
                 <div class="shop-info-card-header">
@@ -146,28 +146,28 @@
                             {
                                 <span class="badge badge-remote" data-testid="shop-info-group">@EffectiveShopGroup</span>
                             }
-                            <span class="chip chip-ok">Verified Shop</span>
+                            <span class="chip chip-ok">@L("ShopDialog.VerifiedBadge")</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="shop-info-details">
                     <div class="shop-info-row">
-                        <span class="shop-info-label">Active Session</span>
+                        <span class="shop-info-label">@L("ShopDialog.ActiveSession")</span>
                         <span class="shop-info-value" data-testid="shop-info-users">
                             <strong>@RemoteUsers.Label(Remote.Count)</strong>
                         </span>
                     </div>
 
                     <div class="shop-info-row">
-                        <span class="shop-info-label">Shop Code</span>
+                        <span class="shop-info-label">@L("ShopDialog.ShopCode")</span>
                         <strong class="shop-info-value" data-testid="shop-info-group-value">@(EffectiveShopGroup ?? "—")</strong>
                     </div>
 
                     @if (!string.IsNullOrWhiteSpace(EffectivePhone))
                     {
                         <div class="shop-info-row">
-                            <span class="shop-info-label">Phone</span>
+                            <span class="shop-info-label">@L("ShopDialog.Phone")</span>
                             <span class="shop-info-value" data-testid="shop-info-phone">
                                 <a href="tel:@EffectivePhone">@EffectivePhone</a>
                             </span>
@@ -177,7 +177,7 @@
                     @if (EffectiveWebsiteHref is { } href)
                     {
                         <div class="shop-info-row">
-                            <span class="shop-info-label">Website</span>
+                            <span class="shop-info-label">@L("ShopDialog.Website")</span>
                             <span class="shop-info-value" data-testid="shop-info-website">
                                 <a href="@href" target="_blank" rel="noopener noreferrer">@(EffectiveWebsite ?? href)</a>
                             </span>
@@ -187,7 +187,7 @@
                     @if (!string.IsNullOrWhiteSpace(EffectiveAddress))
                     {
                         <div class="shop-info-row">
-                            <span class="shop-info-label">Address</span>
+                            <span class="shop-info-label">@L("ShopDialog.Address")</span>
                             <span class="shop-info-value" data-testid="shop-info-address">@EffectiveAddress</span>
                         </div>
                     }
@@ -195,7 +195,7 @@
                     @if (!string.IsNullOrWhiteSpace(EffectiveEmail))
                     {
                         <div class="shop-info-row">
-                            <span class="shop-info-label">Email</span>
+                            <span class="shop-info-label">@L("ShopDialog.Email")</span>
                             <span class="shop-info-value" data-testid="shop-info-email">
                                 <a href="mailto:@EffectiveEmail">@EffectiveEmail</a>
                             </span>
@@ -205,7 +205,7 @@
                     @if (Session.ServerUri is { } serverUri)
                     {
                         <div class="shop-info-row shop-info-relay-row">
-                            <span class="shop-info-label">Relay</span>
+                            <span class="shop-info-label">@L("ShopDialog.Relay")</span>
                             <span class="shop-info-value meta">@ShopRelayClient.BaseUrl(serverUri)</span>
                         </div>
                     }
@@ -217,7 +217,7 @@
                         class="btn btn-outline"
                         data-testid="shop-info-done"
                         @onclick="CloseShopInfoDialog">
-                    Close
+                    @L("Common.Close")
                 </button>
             </div>
         </div>
@@ -234,18 +234,18 @@
              data-testid="app-update-dialog"
              @onkeydown="OnDialogKeyDown">
             <div class="shop-info-head">
-                <h2 id="app-update-heading">Update Remote PC Diagnostics</h2>
+                <h2 id="app-update-heading">@L("UpdateDialog.Title")</h2>
                 @if (!_updateInstalling)
                 {
-                    <button type="button" class="btn btn-outline btn-sm" @onclick="CloseUpdateDialog">Close</button>
+                    <button type="button" class="btn btn-outline btn-sm" @onclick="CloseUpdateDialog">@L("Common.Close")</button>
                 }
             </div>
             <div class="app-update-body">
                 <p>
-                    Installed: <strong data-testid="app-update-installed">@AppVersionComparer.ForDisplay(pendingUpdate.InstalledVersion)</strong>
+                    @L("UpdateDialog.Installed") <strong data-testid="app-update-installed">@AppVersionComparer.ForDisplay(pendingUpdate.InstalledVersion)</strong>
                     @if (!string.IsNullOrWhiteSpace(pendingUpdate.LatestVersion))
                     {
-                        <span> &rarr; Available: <strong data-testid="app-update-available">@AppVersionComparer.ForDisplay(pendingUpdate.LatestVersion)</strong></span>
+                        <span> &rarr; @L("UpdateDialog.Available") <strong data-testid="app-update-available">@AppVersionComparer.ForDisplay(pendingUpdate.LatestVersion)</strong></span>
                     }
                 </p>
                 @* Once installing starts, the dialog shows only the versions, the release notes link and the Installing... button. *@
@@ -254,21 +254,21 @@
                 <p class="muted" data-testid="app-update-explainer">
                     @if (pendingUpdate.InstallKind == AppInstallKind.MicrosoftStore)
                     {
-                        <span>This update will be downloaded and installed from the Microsoft Store. Remote PC Diagnostics will close when the update completes.</span>
+                        <span>@L("UpdateDialog.StoreExplainer")</span>
                     }
                     else if (pendingUpdate.CanInstallSilently)
                     {
-                        <span>The elevated agent will download the update, verify its checksum (SHA-256), install it without a UAC prompt, and restart the app.</span>
+                        <span>@L("UpdateDialog.SilentExplainer")</span>
                     }
                     else
                     {
-                        <span>Windows will ask for administrator approval. The elevated agent will then download the update and verify its checksum (SHA-256) before installing it.</span>
+                        <span>@L("UpdateDialog.UacExplainer")</span>
                     }
                 </p>
                 }
                 @if (!string.IsNullOrWhiteSpace(pendingUpdate.ReleaseUrl))
                 {
-                    <p><a href="@pendingUpdate.ReleaseUrl" target="_blank" rel="noopener noreferrer">View release notes on GitHub</a></p>
+                    <p><a href="@pendingUpdate.ReleaseUrl" target="_blank" rel="noopener noreferrer">@L("UpdateDialog.ReleaseNotes")</a></p>
                 }
                 @if (!string.IsNullOrWhiteSpace(_updateError))
                 {
@@ -281,14 +281,14 @@
                         data-testid="app-update-install"
                         disabled="@_updateInstalling"
                         @onclick="InstallAppUpdateAsync">
-                    @(_updateInstalling ? "Installing..." : "Install update")
+                    @(_updateInstalling ? L("UpdateDialog.Installing") : L("UpdateDialog.Install"))
                 </button>
                 @if (!_updateInstalling)
                 {
                     <button type="button"
                             class="btn btn-outline"
                             @onclick="CloseUpdateDialog">
-                        Later
+                        @L("UpdateDialog.Later")
                     </button>
                 }
             </div>
@@ -589,7 +589,7 @@
             }
             else
             {
-                _updateError = result.Error ?? "Update failed.";
+                _updateError = result.Error ?? L("UpdateDialog.Failed");
             }
         }
         catch (Exception ex)

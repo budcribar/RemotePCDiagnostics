@@ -39,15 +39,15 @@
         <summary class="bench-customize-summary" data-testid="about-plugins-toggle" aria-expanded="@(_pluginsOpen ? "true" : "false")"
                  @onclick="() => _pluginsOpen = !_pluginsOpen" @onclick:preventDefault="true">
             <span class="bench-customize-title">
-                <span>Module plugins</span>
-                <span class="meta">(@plugins.Count @(plugins.Count == 1 ? "module" : "modules"))</span>
+                <span>@L("About.ModulePlugins")</span>
+                <span class="meta">@(plugins.Count == 1 ? L("About.ModuleCountSingular") : L("About.ModuleCountPlural", plugins.Count))</span>
             </span>
             <span class="chevron-icon @(_pluginsOpen ? "is-open" : "")" aria-hidden="true">▾</span>
         </summary>
         <div class="bench-customize-body">
-            <p>Modules installed in the modules folder. Signed modules run inside the app; unsigned ones never do.</p>
+            <p>@L("About.ModulePluginsDesc")</p>
             <table class="about-plugins">
-                <thead><tr><th>Module</th><th>Version</th><th>Signature</th><th>State</th></tr></thead>
+                <thead><tr><th>@L("About.ColModule")</th><th>@L("About.ColVersion")</th><th>@L("About.ColSignature")</th><th>@L("About.ColState")</th></tr></thead>
                 <tbody>
                 @foreach (var p in plugins)
                 {
@@ -55,7 +55,7 @@
                         <td><strong>@(p.DisplayName ?? p.PluginId)</strong><div class="meta">@p.PluginId@(p.ModuleId is { } id ? $" · {id}" : "")</div></td>
                         <td>@(p.Version ?? "—")</td>
                         <td>@(p.Signature ?? "—")</td>
-                        <td>@(p.UserMode ? "User mode" : p.State.ToString())@if (p.Reason is { Length: > 0 } && !p.UserMode) {<div class="meta">@p.Reason</div>}</td>
+                        <td>@(p.UserMode ? L("About.UserMode") : p.State.ToString())@if (p.Reason is { Length: > 0 } && !p.UserMode) {<div class="meta">@p.Reason</div>}</td>
                     </tr>
                 }
                 </tbody>
@@ -70,15 +70,15 @@
         <summary class="bench-customize-summary" data-testid="about-builtin-modules-toggle" aria-expanded="@(_builtInOpen ? "true" : "false")"
                  @onclick="() => _builtInOpen = !_builtInOpen" @onclick:preventDefault="true">
             <span class="bench-customize-title">
-                <span>Built-in modules</span>
-                <span class="meta">(@builtInDlls.Count(p => p.State == PluginState.Loaded) of @builtInDlls.Count loaded)</span>
+                <span>@L("About.BuiltInModules")</span>
+                <span class="meta">@L("About.BuiltInLoadedCount", builtInDlls.Count(p => p.State == PluginState.Loaded), builtInDlls.Count)</span>
             </span>
             <span class="chevron-icon @(_builtInOpen ? "is-open" : "")" aria-hidden="true">▾</span>
         </summary>
         <div class="bench-customize-body">
-            <p>Modules that ship with the app as their own DLLs (builtin-modules folder next to the app).</p>
+            <p>@L("About.BuiltInModulesDesc")</p>
             <table class="about-plugins">
-                <thead><tr><th>Module</th><th>File</th><th>State</th></tr></thead>
+                <thead><tr><th>@L("About.ColModule")</th><th>@L("About.ColFile")</th><th>@L("About.ColState")</th></tr></thead>
                 <tbody>
                 @foreach (var p in builtInDlls)
                 {
@@ -97,11 +97,10 @@
 @if (Session.Mode == SessionMode.Local)
 {
     <section class="card about-card" data-testid="about-unsigned">
-        <h2>Unsigned modules</h2>
+        <h2>@L("About.UnsignedModules")</h2>
         <label><input type="checkbox" data-testid="about-unsigned-toggle" checked="@_unsigned" @onchange="ToggleUnsigned" />
-            Run unsigned modules in user mode</label>
-        <p class="meta">Unsigned modules run in a separate process without administrator rights and can't change this PC. Takes effect the next
-            time the app starts. Only someone at this PC can change this.</p>
+            @L("About.RunUnsignedInUserMode")</label>
+        <p class="meta">@L("About.UnsignedModulesDesc")</p>
         @if (_unsignedError is not null) { <div class="notice notice-error">@_unsignedError</div> }
     </section>
 }
@@ -120,7 +119,7 @@
             <div class="promo-video-tile" data-testid="about-video-card-@v.Id">
                 <strong>@v.Title</strong>
                 <p class="meta">@v.Subtitle</p>
-                <button type="button" class="btn-small btn-outline" data-testid="about-video-play-@v.Id" @onclick="() => _promoVideo = v">Watch overview</button>
+                <button type="button" class="btn-small btn-outline" data-testid="about-video-play-@v.Id" @onclick="() => _promoVideo = v">@L("Common.WatchOverview")</button>
             </div>
         }
     </div>

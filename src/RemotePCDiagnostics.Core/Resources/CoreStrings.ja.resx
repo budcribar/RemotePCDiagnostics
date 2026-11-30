@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -56,5 +56,209 @@
   </data>
   <data name="Cert.VerifiedBy" xml:space="preserve">
     <value>検証担当: {0}</value>
+  </data>
+  <data name="Status.Pass" xml:space="preserve">
+    <value>合格</value>
+  </data>
+  <data name="Status.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="Status.Fail" xml:space="preserve">
+    <value>不合格</value>
+  </data>
+  <data name="Status.Running" xml:space="preserve">
+    <value>実行中…</value>
+  </data>
+  <data name="Status.RunningWord" xml:space="preserve">
+    <value>実行中</value>
+  </data>
+  <data name="Status.Cancelled" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="Status.CouldNotRun" xml:space="preserve">
+    <value>実行不可</value>
+  </data>
+  <data name="Status.Skipped" xml:space="preserve">
+    <value>スキップ</value>
+  </data>
+  <data name="Status.Blocked" xml:space="preserve">
+    <value>ブロック</value>
+  </data>
+  <data name="Status.NotRun" xml:space="preserve">
+    <value>未実行</value>
+  </data>
+  <data name="Status.ExtendedRun" xml:space="preserve">
+    <value>拡張テスト</value>
+  </data>
+  <data name="Status.ShortRun" xml:space="preserve">
+    <value>簡易テスト</value>
+  </data>
+  <data name="Banner.NotCheckedYet" xml:space="preserve">
+    <value>未チェック</value>
+  </data>
+  <data name="Banner.RunningOfTotal" xml:space="preserve">
+    <value>{1} 件中 {0} 件目を実行中: {2}</value>
+  </data>
+  <data name="Banner.PcHealthy" xml:space="preserve">
+    <value>PC の状態は良好です</value>
+  </data>
+  <data name="Banner.ThingSingular" xml:space="preserve">
+    <value>確認が必要な項目 1 件</value>
+  </data>
+  <data name="Banner.ThingPlural" xml:space="preserve">
+    <value>確認が必要な項目 {0} 件</value>
+  </data>
+  <data name="RunGate.ChecksBusy" xml:space="preserve">
+    <value>先にチェックを停止または完了してください。</value>
+  </data>
+  <data name="RunGate.StressBusy" xml:space="preserve">
+    <value>先にストレステストを停止または完了してください。</value>
+  </data>
+  <data name="RunGate.QaBusy" xml:space="preserve">
+    <value>先に QA チェックを停止または完了してください。</value>
+  </data>
+  <data name="RunGate.WorkflowBusy" xml:space="preserve">
+    <value>先にサービスワークフローを停止または完了してください。</value>
+  </data>
+  <data name="Module.Osquery" xml:space="preserve">
+    <value>ハードウェア構成</value>
+  </data>
+  <data name="Module.Sensors" xml:space="preserve">
+    <value>温度とファン</value>
+  </data>
+  <data name="Module.DeviceSensors" xml:space="preserve">
+    <value>モーション・照度・人感センサー</value>
+  </data>
+  <data name="Module.DeviceDrivers" xml:space="preserve">
+    <value>デバイスマネージャーとドライバー</value>
+  </data>
+  <data name="Module.UsbPorts" xml:space="preserve">
+    <value>USB ポートとデバイス</value>
+  </data>
+  <data name="Module.Displays" xml:space="preserve">
+    <value>ディスプレイと映像出力</value>
+  </data>
+  <data name="Module.BiosFirmware" xml:space="preserve">
+    <value>BIOS とファームウェア</value>
+  </data>
+  <data name="Module.DriveHealth" xml:space="preserve">
+    <value>ドライブ状態と空き容量</value>
+  </data>
+  <data name="Module.ResourceHogs" xml:space="preserve">
+    <value>高負荷プロセスと稼働時間</value>
+  </data>
+  <data name="Module.BatteryPower" xml:space="preserve">
+    <value>バッテリーと電源プラン</value>
+  </data>
+  <data name="Module.SleepWake" xml:space="preserve">
+    <value>スリープ・復帰・待機電力</value>
+  </data>
+  <data name="Module.Network" xml:space="preserve">
+    <value>ネットワークと Wi-Fi</value>
+  </data>
+  <data name="Module.Services" xml:space="preserve">
+    <value>サービス</value>
+  </data>
+  <data name="Module.EventLog" xml:space="preserve">
+    <value>Windows エラーログ</value>
+  </data>
+  <data name="Module.Crashes" xml:space="preserve">
+    <value>クラッシュと予期しない再起動</value>
+  </data>
+  <data name="Module.WindowsMaintenance" xml:space="preserve">
+    <value>Windows メンテナンス</value>
+  </data>
+  <data name="Module.Programs" xml:space="preserve">
+    <value>プログラムと更新プログラム</value>
+  </data>
+  <data name="Module.DeveloperSetup" xml:space="preserve">
+    <value>開発者環境</value>
+  </data>
+  <data name="Module.Sound" xml:space="preserve">
+    <value>サウンド</value>
+  </data>
+  <data name="Module.SecurityEssentials" xml:space="preserve">
+    <value>基本セキュリティ</value>
+  </data>
+  <data name="Module.CpuStress" xml:space="preserve">
+    <value>CPU ストレステスト</value>
+  </data>
+  <data name="Module.MemoryTest" xml:space="preserve">
+    <value>メモリテスト</value>
+  </data>
+  <data name="Module.DiskSpeed" xml:space="preserve">
+    <value>ディスク速度テスト</value>
+  </data>
+  <data name="Module.GpuStress" xml:space="preserve">
+    <value>グラフィック (GPU) ストレステスト</value>
+  </data>
+  <data name="Module.GpuMemory" xml:space="preserve">
+    <value>ビデオメモリ (VRAM) テスト</value>
+  </data>
+  <data name="Module.NetworkTest" xml:space="preserve">
+    <value>ネットワーク安定性テスト</value>
+  </data>
+  <data name="Module.Cooling" xml:space="preserve">
+    <value>冷却テスト</value>
+  </data>
+  <data name="Module.DismScanHealth" xml:space="preserve">
+    <value>Windows コンポーネントストア (DISM)</value>
+  </data>
+  <data name="Module.SfcVerifyOnly" xml:space="preserve">
+    <value>保護されたシステムファイル (SFC)</value>
+  </data>
+  <data name="Module.NpuTest" xml:space="preserve">
+    <value>NPU (AI アクセラレーター) テスト</value>
+  </data>
+  <data name="Module.DiskSpace" xml:space="preserve">
+    <value>大容量ファイルとフォルダー</value>
+  </data>
+  <data name="Module.DuplicateFiles" xml:space="preserve">
+    <value>重複ファイル</value>
+  </data>
+  <data name="Module.DiskSurfaceScan" xml:space="preserve">
+    <value>ディスク表面スキャン</value>
+  </data>
+  <data name="Module.DriveSelfTest" xml:space="preserve">
+    <value>ドライブ自己診断</value>
+  </data>
+  <data name="Module.VideoPlayback" xml:space="preserve">
+    <value>動画再生テスト</value>
+  </data>
+  <data name="Module.ChargerReplug" xml:space="preserve">
+    <value>充電器抜き差しテスト</value>
+  </data>
+  <data name="Module.BatteryDrain" xml:space="preserve">
+    <value>バッテリー消費・稼働時間テスト</value>
+  </data>
+  <data name="Module.WifiConnect" xml:space="preserve">
+    <value>Wi-Fi 接続テスト</value>
+  </data>
+  <data name="Module.EthernetPort" xml:space="preserve">
+    <value>イーサネットポートテスト</value>
+  </data>
+  <data name="Module.SpeakerToMic" xml:space="preserve">
+    <value>スピーカーからマイクへのテスト</value>
+  </data>
+  <data name="Module.MicToSpeaker" xml:space="preserve">
+    <value>マイクからスピーカーへのテスト</value>
+  </data>
+  <data name="Module.SoundCheck" xml:space="preserve">
+    <value>サウンド確認（左右）</value>
+  </data>
+  <data name="Module.UsbPortCheck" xml:space="preserve">
+    <value>USB ポートチェック</value>
+  </data>
+  <data name="Module.AudioDevices" xml:space="preserve">
+    <value>すべてのスピーカーとマイク</value>
+  </data>
+  <data name="Module.DisplayOutputCheck" xml:space="preserve">
+    <value>映像出力チェック</value>
+  </data>
+  <data name="Module.Webcam" xml:space="preserve">
+    <value>Web カメラテスト</value>
+  </data>
+  <data name="Module.SecurityAudit" xml:space="preserve">
+    <value>セキュリティ監査</value>
   </data>
 </root>

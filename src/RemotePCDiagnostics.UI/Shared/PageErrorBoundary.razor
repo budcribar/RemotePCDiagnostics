@@ -13,8 +13,8 @@
     @if (_failedPage is not null)
     {
         <div class="notice" role="status" data-testid="page-fault-notice" data-fault-seq="@_seq" data-fault-page="@_failedPage">
-            The @PageErrors.Title(_failedPage) page couldn't be shown. You can try it again.
-            <button type="button" class="btn-small" data-testid="page-fault-dismiss" @onclick="() => _failedPage = null">Dismiss</button>
+            @L("PageError.RedirectNotice", PageErrors.Title(_failedPage))
+            <button type="button" class="btn-small" data-testid="page-fault-dismiss" @onclick="() => _failedPage = null">@L("Common.Dismiss")</button>
         </div>
     }
     @ChildContent
@@ -25,11 +25,11 @@ else
              data-error-type="@CurrentException.GetType().Name" data-error-page="@_page">
         <span class="banner-icon"><Icon Name="crash" Size="20" /></span>
         <div class="banner-text">
-            <div class="banner-title">This page couldn't be shown</div>
-            <div class="banner-sub" data-testid="page-error-detail">Try again, or use another page. The other pages still work.</div>
+            <div class="banner-title">@L("PageError.Title")</div>
+            <div class="banner-sub" data-testid="page-error-detail">@L("PageError.Subtitle")</div>
         </div>
         <div class="banner-actions">
-            <button type="button" class="btn btn-outline" data-testid="page-error-retry" @onclick="Recover">Try again</button>
+            <button type="button" class="btn btn-outline" data-testid="page-error-retry" @onclick="Recover">@L("PageError.TryAgain")</button>
         </div>
     </section>
 }

@@ -23,8 +23,8 @@
              @onclick="ToggleOpen" @onclick:preventDefault="true">
         <span class="bench-customize-title">
             <span class="bench-customize-caret" aria-hidden="true">▸</span>
-            <span>Undo changes</span>
-            <span class="meta" data-testid="undo-count">(@(pending.Count == 0 ? (Journal.IsLoaded ? "Nothing to undo" : "Saved changes not read yet") : $"{pending.Count} change{(pending.Count == 1 ? "" : "s")} in {pendingGroups.Count} {(pendingGroups.Count == 1 ? "category" : "categories")}"))</span>
+            <span>@L("Undo.Title")</span>
+            <span class="meta" data-testid="undo-count">(@(pending.Count == 0 ? (Journal.IsLoaded ? L("Undo.NothingToUndo") : L("Undo.NotReadYet")) : $"{pending.Count} change{(pending.Count == 1 ? "" : "s")} in {pendingGroups.Count} {(pendingGroups.Count == 1 ? "category" : "categories")}"))</span>
         </span>
     </summary>
     <div class="bench-customize-body">
@@ -46,7 +46,7 @@
             @if (pending.Count > 0)
             {
             <details data-testid="undo-details" open>
-                <summary class="meta" data-testid="undo-list-toggle">Show what will be put back</summary>
+                <summary class="meta" data-testid="undo-list-toggle">@L("Undo.ShowDetails")</summary>
                 <div class="undo-tree" data-testid="undo-list" role="tree" aria-label="Undoable changes by category">
                     <div class="undo-tree-bar">
                         <label class="undo-tree-select-all">
@@ -61,8 +61,8 @@
                         @if (pendingGroups.Count > 1)
                         {
                             <div class="undo-tree-bar-actions">
-                                <button type="button" class="btn-small" data-testid="undo-expand-all" @onclick="ExpandAll">Expand all</button>
-                                <button type="button" class="btn-small" data-testid="undo-collapse-all" @onclick="() => CollapseAll(pendingGroups)">Collapse all</button>
+                                <button type="button" class="btn-small" data-testid="undo-expand-all" @onclick="ExpandAll">@L("Undo.ExpandAll")</button>
+                                <button type="button" class="btn-small" data-testid="undo-collapse-all" @onclick="() => CollapseAll(pendingGroups)">@L("Undo.CollapseAll")</button>
                             </div>
                         }
                     </div>
@@ -115,10 +115,10 @@
                                                        @onchange="() => ToggleItem(change.Id)" />
                                                 <span>
                                                     @c.Label
-                                                    <span class="meta">· @c.TimeUtc.ToLocalTime().ToString("g") · @c.Actor@(c.NeedsRestart ? " · needs a restart" : "")@(c.Kind == ChangeKind.StoreReinstall ? " · reinstalls from the Microsoft Store (needs internet)" : "")</span>
+                                                    <span class="meta">· @c.TimeUtc.ToLocalTime().ToString("g") · @c.Actor@(c.NeedsRestart ? $" · {L("Undo.NeedsRestart")}" : "")@(c.Kind == ChangeKind.StoreReinstall ? " · reinstalls from the Microsoft Store (needs internet)" : "")</span>
                                                 </span>
                                             </label>
-                                            <button class="btn-small" data-testid="undo-one-@c.Id" disabled="@anyBusy" @onclick="() => UndoOne(change)">@(_busyId == c.Id ? "Undoing…" : c.Kind == ChangeKind.StoreReinstall ? "Reinstall" : "Undo")</button>
+                                            <button class="btn-small" data-testid="undo-one-@c.Id" disabled="@anyBusy" @onclick="() => UndoOne(change)">@(_busyId == c.Id ? L("Undo.Undoing") : c.Kind == ChangeKind.StoreReinstall ? L("Undo.Reinstall") : L("Undo.Undo"))</button>
                                         </li>
                                     }
                                 </ul>
@@ -136,18 +136,18 @@
                             data-testid="undo-selected"
                             disabled="@(anyBusy || selectedIds.Count == 0)"
                             @onclick="() => UndoSelected(selectedIds)">
-                        @(_busy && _busySelected ? "Undoing…" : selectedIds.Count == 0 ? "Undo selected" : $"Undo selected ({selectedIds.Count})")
+                        @(_busy && _busySelected ? L("Undo.Undoing") : selectedIds.Count == 0 ? L("Undo.UndoSelected") : L("Undo.UndoSelectedCount", selectedIds.Count))
                     </button>
                 }
                 @if (_confirm)
                 {
                     <span>@(pending.Count == 0 ? "Nothing can be undone. Clear the list?" : $"Undo all {pending.Count} change{(pending.Count == 1 ? "" : "s")}?")@(permanent.Count > 0 ? $" The {permanent.Count} permanent one{(permanent.Count == 1 ? "" : "s")} will be left as is." : "")</span>
-                    <button class="btn btn-stop" data-testid="undo-confirm" disabled="@anyBusy" @onclick="UndoAll">@(_busy && !_busySelected ? "Undoing…" : "Yes, undo all")</button>
-                    <button class="btn-small" disabled="@anyBusy" @onclick="() => _confirm = false">Cancel</button>
+                    <button class="btn btn-stop" data-testid="undo-confirm" disabled="@anyBusy" @onclick="UndoAll">@(_busy && !_busySelected ? L("Undo.Undoing") : L("Undo.ConfirmAllButton"))</button>
+                    <button class="btn-small" disabled="@anyBusy" @onclick="() => _confirm = false">@L("Common.Cancel")</button>
                 }
                 else
                 {
-                    <button class="btn btn-outline" data-testid="undo-all" disabled="@anyBusy" @onclick="() => _confirm = true">@(pending.Count == 0 ? "Clear this list" : "Undo all changes")</button>
+                    <button class="btn btn-outline" data-testid="undo-all" disabled="@anyBusy" @onclick="() => _confirm = true">@(pending.Count == 0 ? L("Undo.ClearList") : L("Undo.UndoAllButton"))</button>
                 }
             </div>
         }
@@ -159,7 +159,7 @@
         {
             <p class="@(r.Failed > 0 ? "notice" : "meta")" data-testid="undo-result">@r.Summary</p>
             @if (r.Failed > 0) { <ul class="undo-list">@foreach (var i in r.Items.Where(x => !x.Success && !x.Skipped)) { <li>@i.Change.Label: @i.Message</li> }</ul> }
-            @if (r.Skipped > 0) { <p class="meta">Left as is (permanent):</p><ul class="undo-list" data-testid="undo-skipped">@foreach (var i in r.Permanent) { <li>@i.Change.Label</li> }</ul> }
+            @if (r.Skipped > 0) { <p class="meta">@L("Undo.LeftAsIsPermanent")</p><ul class="undo-list" data-testid="undo-skipped">@foreach (var i in r.Permanent) { <li>@i.Change.Label</li> }</ul> }
         }
         <p class="meta">@UndoService.NotUndoableNote@if (!App.NoAgent) { <text> Command line: <code>RemotePCDiagnostics.Host.exe --undo-all [--restart]</code></text> }</p>
     </div>

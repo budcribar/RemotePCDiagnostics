@@ -1,6 +1,8 @@
 @* The security audit module's own page, shown at /security-audit (SecurityAuditRoute in the app's UI) and on its module page. *@
 @using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Security
+@using static RemotePCDiagnostics.UI.Localization.UiText
 @inherits ModuleDetailsBase
 @* On-demand security baseline audit (bundled HardeningKitty, read-only Audit mode). Only friendly text here; detail goes to the log. *@
 @{
@@ -17,15 +19,15 @@ else
     var rep = r.Payload as SecurityAuditReport;
     var running = r.Status == DiagnosticStatus.Running;
     var suiteBusy = Diagnostics.IsStressSuiteRunning;
-    <CheckToolbar IconName="sec" Title="@m.DisplayName" TitleTestId="audit-title" Class="toolbar-grouped">
-        @if (running) { <button data-testid="audit-cancel" @onclick="() => Cancel(m)">Cancel</button> }
-        else { <button data-testid="audit-start" disabled="@suiteBusy" @onclick="() => Start(m)">@(r.Status == DiagnosticStatus.NotRun ? "Start audit" : "Run again")</button> }
+    <CheckToolbar IconName="sec" Title="@CoreText.ModuleName(m.Name, m.DisplayName)" TitleTestId="audit-title" Class="toolbar-grouped">
+        @if (running) { <button data-testid="audit-cancel" @onclick="() => Cancel(m)">@L("Common.Cancel")</button> }
+        else { <button data-testid="audit-start" disabled="@suiteBusy" @onclick="() => Start(m)">@(r.Status == DiagnosticStatus.NotRun ? L("SecurityAudit.StartAudit") : L("Common.RunAgain"))</button> }
     </CheckToolbar>
-    <p class="meta" data-testid="audit-intro">Checks this PC's Windows security settings against a recommended baseline. It only reads settings — nothing is changed. The audit runs only when you start it and can take a few minutes (it stops automatically after @SecurityAuditModule.FormatDuration(AuditTimeout(m))).</p>
+    <p class="meta" data-testid="audit-intro">@L("SecurityAudit.Intro", SecurityAuditModule.FormatDuration(AuditTimeout(m)))</p>
     @* Red only when the audit ended in an error with no report; a finished audit shows its findings in the cards below. *@
     @if (running)
     {
-        <span class="sr-only" data-testid="audit-status">Auditing security settings… @Elapsed</span>
+        <span class="sr-only" data-testid="audit-status">@L("SecurityAudit.AuditingProgress", Elapsed)</span>
     }
     else
     {
@@ -37,7 +39,7 @@ else
             }
             else
             {
-                <span>@(r.Status == DiagnosticStatus.NotRun ? "Not run. Press Start audit to begin." : r.Message)</span>
+                <span>@(r.Status == DiagnosticStatus.NotRun ? L("SecurityAudit.NotRun") : r.Message)</span>
             }
         </CheckStatusLine>
     }
@@ -47,9 +49,9 @@ else
         <div class="cards">
             <div class="card is-running card-with-visual" data-testid="audit-live-progress">
                 <div class="card-main">
-                    <div class="card-head"><span class="dot dot-running"></span><strong>Progress</strong></div>
-                    <div class="headline">Auditing security settings… @Elapsed</div>
-                    <div class="meta">Read-only baseline check</div>
+                    <div class="card-head"><span class="dot dot-running"></span><strong>@L("SecurityAudit.ProgressHeading")</strong></div>
+                    <div class="headline">@L("SecurityAudit.AuditingProgress", Elapsed)</div>
+                    <div class="meta">@L("SecurityAudit.ReadOnlyBaseline")</div>
                 </div>
                 <TestRunningVisual Slug="@m.Name" TestId="audit-visual" />
             </div>
@@ -68,7 +70,7 @@ else
         var recheckable = attention.Count <= SecurityAuditModule.MaxRecheckIds;
         <section class="card audit-attention" data-testid="audit-attention" data-count="@attention.Count">
             <div class="toolbar">
-                <strong>@(attention.Count == 1 ? "1 setting needs attention" : $"{attention.Count} settings need attention")</strong>
+                <strong>@(attention.Count == 1 ? L("SecurityAudit.SettingNeedsAttention") : L("SecurityAudit.SettingsNeedAttention", attention.Count))</strong>
                 <button class="btn-small" data-testid="audit-recheck-failed" disabled="@(suiteBusy || !recheckable)"
                         title="Checks only these settings again, without running the whole audit"
                         @onclick="() => RecheckAttention(m)">Re-check @(attention.Count == 1 ? "it" : $"these {attention.Count}")</button>
@@ -106,14 +108,14 @@ else
             <p class="meta" data-testid="audit-profile">
                 @if (_showAll) { <span>Showing all @rep.Findings.Count settings, including @rep.Hidden enterprise-only ones.</span> }
                 else { <span>This PC is @rep.Profile!.Reason, so the @rep.Hidden settings only organizations use (Group Policy, audit logging, domain sign-in rules) are hidden.</span> }
-                <button class="btn-small" data-testid="audit-show-all" @onclick="() => _showAll = !_showAll">@(_showAll ? "Show only home PC settings" : "Show all settings")</button>
+                <button class="btn-small" data-testid="audit-show-all" @onclick="() => _showAll = !_showAll">@(_showAll ? L("SecurityAudit.ShowHomeOnly") : L("SecurityAudit.ShowAllSettings"))</button>
             </p>
         }
         <div class="cards">
-            @Card("failed", "Failed", "error", Count(AuditOutcome.Failed), "Important settings that differ from the recommendation", AuditOutcome.Failed)
-            @Card("warning", "Warnings", "warning", Count(AuditOutcome.Warning), "Lower-risk settings that differ", AuditOutcome.Warning)
-            @Card("passed", "Passed", "ok", Count(AuditOutcome.Passed), "Settings that match the recommendation", AuditOutcome.Passed)
-            @if (Count(AuditOutcome.NotChecked) > 0) { @Card("notchecked", "Not checked", "neutral", Count(AuditOutcome.NotChecked), "Settings that couldn't be read", AuditOutcome.NotChecked) }
+            @Card("failed", L("SecurityAudit.CardFailed"), "error", Count(AuditOutcome.Failed), L("SecurityAudit.CardFailedDesc"), AuditOutcome.Failed)
+            @Card("warning", L("SecurityAudit.CardWarnings"), "warning", Count(AuditOutcome.Warning), L("SecurityAudit.CardWarningsDesc"), AuditOutcome.Warning)
+            @Card("passed", L("SecurityAudit.CardPassed"), "ok", Count(AuditOutcome.Passed), L("SecurityAudit.CardPassedDesc"), AuditOutcome.Passed)
+            @if (Count(AuditOutcome.NotChecked) > 0) { @Card("notchecked", L("SecurityAudit.CardNotChecked"), "neutral", Count(AuditOutcome.NotChecked), L("SecurityAudit.CardNotCheckedDesc"), AuditOutcome.NotChecked) }
         </div>
 
         var categories = visible.Select(f => f.Category).Where(c => c.Length > 0).Distinct().OrderBy(c => c).ToList();
@@ -121,18 +123,18 @@ else
         var hasFilters = _outcome is not null || _category.Length > 0 || _text.Length > 0;
         <div class="toolbar audit-filters">
             <select data-testid="audit-filter-outcome" aria-label="Filter by result" value="@(_outcome?.ToString() ?? "")" @onchange="SetOutcome">
-                <option value="">All results</option>
-                <option value="Failed">Failed</option>
-                <option value="Warning">Warnings</option>
-                <option value="Passed">Passed</option>
-                <option value="NotChecked">Not checked</option>
+                <option value="">@L("SecurityAudit.AllResults")</option>
+                <option value="Failed">@L("SecurityAudit.CardFailed")</option>
+                <option value="Warning">@L("SecurityAudit.CardWarnings")</option>
+                <option value="Passed">@L("SecurityAudit.CardPassed")</option>
+                <option value="NotChecked">@L("SecurityAudit.CardNotChecked")</option>
             </select>
             <select data-testid="audit-filter-category" aria-label="Filter by category" value="@_category" @onchange="SetCategory">
-                <option value="">All categories</option>
+                <option value="">@L("SecurityAudit.AllCategories")</option>
                 @foreach (var c in categories) { <option value="@c">@c</option> }
             </select>
-            <input type="search" data-testid="audit-filter-text" aria-label="Search settings" placeholder="Search settings…" value="@_text" @oninput="SetText" />
-            @if (hasFilters) { <button class="btn-small" data-testid="audit-filter-clear" @onclick="ClearFilters">Clear filters</button> }
+            <input type="search" data-testid="audit-filter-text" aria-label="Search settings" placeholder="@L("SecurityAudit.SearchPlaceholder")" value="@_text" @oninput="SetText" />
+            @if (hasFilters) { <button class="btn-small" data-testid="audit-filter-clear" @onclick="ClearFilters">@L("SecurityAudit.ClearFilters")</button> }
             <span class="meta">@rows.Count of @visible.Count</span>
         </div>
         @* Its own horizontal scroll on a phone: seven columns are wider than the screen, and the page itself never scrolls sideways. *@
@@ -156,13 +158,13 @@ else
             }
         </table>
         </div>
-        @if (rows.Count == 0) { <p class="meta" data-testid="audit-empty">No settings match these filters.</p> }
+        @if (rows.Count == 0) { <p class="meta" data-testid="audit-empty">@L("SecurityAudit.NoMatch")</p> }
 
         @if (_open is { } o)
         {
             <div class="drawer-backdrop" @onclick="() => _open = null"></div>
             <aside class="drawer" role="dialog" aria-modal="true" aria-label="@o.Name" tabindex="-1" @onkeydown='e => { if (e.Key == "Escape") _open = null; }' data-testid="audit-drawer">
-                <div class="drawer-head"><strong title="@o.Name">@o.Name</strong><button data-testid="audit-drawer-close" @onclick="() => _open = null">Close</button></div>
+                <div class="drawer-head"><strong title="@o.Name">@o.Name</strong><button data-testid="audit-drawer-close" @onclick="() => _open = null">@L("Common.Close")</button></div>
                 <p class="meta"><span class="dot dot-@Dot(o.Outcome)"></span>@o.Explanation</p>
                 <table class="detail">
                     <tr><th>Result</th><td>@o.OutcomeText</td></tr>
