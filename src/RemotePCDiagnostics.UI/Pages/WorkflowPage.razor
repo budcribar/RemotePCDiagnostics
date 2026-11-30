@@ -76,7 +76,13 @@
         </div>
         @if (s.Stage is not (WorkflowStage.Idle or WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed))
         {
-            <button type="button" class="btn btn-stop wf-pipeline-cancel" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
+            <div class="wf-pipeline-actions">
+                @if (Flow.WaitingForRestart)
+                {
+                    <button type="button" class="btn btn-outline" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button>
+                }
+                <button type="button" class="btn btn-stop wf-pipeline-cancel" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
+            </div>
         }
     </div>
 </section>
@@ -104,7 +110,7 @@
     </section>
 }
 
-@if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review or WorkflowStage.Checking))
+@if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review or WorkflowStage.Checking or WorkflowStage.BeforeBenchmark or WorkflowStage.AfterBenchmark or WorkflowStage.Applying))
 {
     <p class="status-line" data-testid="wf-status">
         <span class="dot dot-@(s.IsRunning || Flow.Busy ? "running" : "ok")"></span>
@@ -328,12 +334,6 @@
         break;
 
     default:
-        @if (Flow.WaitingForRestart)
-        {
-            <div class="toolbar">
-                <button class="btn btn-outline" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button>
-            </div>
-        }
         @if (s.Stage is WorkflowStage.BeforeBenchmark or WorkflowStage.AfterBenchmark)
         {
             @if (Flow.SettleFraction is { } sf && Flow.SettleRemaining is { } rem && Flow.SettleTotal is { } total)
@@ -379,20 +379,20 @@
         }
         @if (s.Stage == WorkflowStage.Applying && approved > 0)
         {
-            @if (Flow.RepairFraction is { } rf)
-            {
-                <div class="progress run-progress wf-check-bar" data-testid="wf-repair-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@($"{rf * 100:0}")"><div class="progress-bar" style="width:@($"{rf * 100:0.#}%")"></div></div>
-            }
-            else if (Flow.Busy && Flow.Status is { } rs && rs.Contains("Repair", StringComparison.OrdinalIgnoreCase))
-            {
-                <div class="run-progress run-progress-indeterminate wf-check-bar" data-testid="wf-repair-progress" aria-hidden="true"><div></div></div>
-            }
             <div class="cards">
                 <div class="card is-running card-with-visual" data-testid="wf-apply-live">
                     <div class="card-main">
                         <div class="card-head"><span class="dot dot-running"></span><strong>@L("Workflow.Progress")</strong></div>
                         <div class="headline">@L("Workflow.ApplyingFixesProgress", s.Outcomes.Count, approved)</div>
                         @if (Flow.Status is { } fs) { <div class="meta">@fs</div> }
+                        @if (Flow.RepairFraction is { } rf)
+                        {
+                            <div class="progress run-progress wf-check-bar" data-testid="wf-repair-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@($"{rf * 100:0}")"><div class="progress-bar" style="width:@($"{rf * 100:0.#}%")"></div></div>
+                        }
+                        else if (Flow.Busy && Flow.Status is { } rs && rs.Contains("Repair", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <div class="run-progress run-progress-indeterminate wf-check-bar" data-testid="wf-repair-progress" aria-hidden="true"><div></div></div>
+                        }
                     </div>
                     <TestRunningVisual Slug="dism-scan" TestId="wf-apply-visual" />
                 </div>

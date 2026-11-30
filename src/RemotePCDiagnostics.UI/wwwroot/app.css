@@ -729,7 +729,8 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .wf-conn-todo { background: var(--border-strong); opacity: .55; }
 .wf-pipeline-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--border); }
 .wf-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8); font-size: var(--fs-xs); color: var(--text-muted); }
-.wf-pipeline-cancel { margin-left: auto; }
+.wf-pipeline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-left: auto; }
+.wf-pipeline-cancel { margin-left: 0; }
 .wf-findings-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .wf-findings-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .wf-findings-list li { display: flex; align-items: baseline; gap: var(--space-3); }
