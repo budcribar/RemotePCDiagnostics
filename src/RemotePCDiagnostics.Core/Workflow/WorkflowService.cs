@@ -152,12 +152,15 @@ public sealed class WorkflowService(
             _checkItemsSnapshot = [.. _checkItems];
         }
         Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor });
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _cts = cts;
+        var token = cts.Token;
         try
         {
             Note("Running all checks…");
             foreach (var m in modules)
             {
-                ct.ThrowIfCancellationRequested();
+                token.ThrowIfCancellationRequested();
                 // A check turned off on this PC is skipped even when an earlier result is still stored, so the review doesn't keep that result.
                 var existing = !forceRerun && !diag.IsTurnedOff(m.Name) ? results.Get(m.Name) : null;
                 if (existing is not null && IsCompletedResult(existing))
@@ -175,13 +178,14 @@ public sealed class WorkflowService(
                     Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
                     Raise();
                 });
-                var r = await diag.RunAsync(m.Name, progress, ct).ConfigureAwait(false);
+                var r = await diag.RunAsync(m.Name, progress, token).ConfigureAwait(false);
                 UpdateCheckItem(m.Name, item => item with { Status = r.Status, Message = r.Message, Step = item.Total > 0 ? item.Total : 1, Total = item.Total > 0 ? item.Total : 1 });
                 Note($"{m.DisplayName}: {r.Message} ({CompletedChecksCount} of {TotalChecksCount})");
             }
             IReadOnlyList<MemorySuggestion> suggestions = [];
             if (memory is not null)
             {
+                token.ThrowIfCancellationRequested();
                 UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = "Looking for ways to use less memory…", Step = 1, Total = 5 });
                 Note("Looking for ways to use less memory…");
                 Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
@@ -193,12 +197,13 @@ public sealed class WorkflowService(
                     Raise();
                 });
                 if (forceRerun || memory.Snapshot is null || memory.ScanError is not null)
-                    await memory.ScanAsync(ct, memProgress).ConfigureAwait(false);
+                    await memory.ScanAsync(token, memProgress).ConfigureAwait(false);
                 var memCount = memory.Suggestions.Count;
                 var memMsg = memCount == 0 ? "No memory or startup issues found." : $"{memCount} suggestion{(memCount == 1 ? "" : "s")} found.";
                 UpdateCheckItem("MemoryScan", item => item with { Status = memCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = memMsg, Step = item.Total, Total = item.Total });
                 Note($"Memory, startup & apps: {memMsg} ({CompletedChecksCount} of {TotalChecksCount})");
 
+                token.ThrowIfCancellationRequested();
                 Note("Measuring caches and leftovers that can be deleted…");
                 var storageTotal = Storage.StorageCleanupCatalog.All.Count + 3;
                 UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = "Measuring caches and leftovers that can be deleted…", Step = 1, Total = storageTotal });
@@ -211,7 +216,7 @@ public sealed class WorkflowService(
                     Raise();
                 });
                 if (forceRerun || !memory.StorageScanned || memory.StorageError is not null)
-                    await memory.ScanStorageAsync(refresh: true, ct, storageProgress).ConfigureAwait(false);
+                    await memory.ScanStorageAsync(refresh: true, token, storageProgress).ConfigureAwait(false);
                 var stCount = memory.StorageSuggestions.Count;
                 var stMsg = stCount == 0 ? "Nothing large to clean up." : $"{stCount} cleanup item{(stCount == 1 ? "" : "s")} found.";
                 UpdateCheckItem("StorageScan", item => item with { Status = stCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = stMsg, Step = item.Total, Total = item.Total });
@@ -233,12 +238,23 @@ public sealed class WorkflowService(
             });
             Note($"Checks finished: {fixes.Count} fix{(fixes.Count == 1 ? "" : "es")} to review.");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            Log("checks cancelled");
+            if (State.Stage == WorkflowStage.Checking)
+                Save(s => s with { Stage = WorkflowStage.Cancelled });
+        }
+        catch (Exception ex)
         {
             LogWarn("checks failed: " + ex);
             Save(s => s with { Stage = WorkflowStage.Failed, Error = "The checks couldn't finish. Try again." });
         }
-        finally { lock (_gate) _workflowBusy = false; Raise(); }
+        finally
+        {
+            if (ReferenceEquals(_cts, cts)) _cts = null;
+            lock (_gate) _workflowBusy = false;
+            Raise();
+        }
     }
 
     public void SetApproved(string id, bool on)

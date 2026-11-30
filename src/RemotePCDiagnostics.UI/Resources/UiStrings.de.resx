@@ -928,7 +928,7 @@
     <value>Gehosteter Servicebericht online:</value>
   </data>
   <data name="Workflow.Intro" xml:space="preserve">
-    <value>Führt alle Prüfungen aus, wendet die gewählten Korrekturen an und misst vorher und nachher. Etwa 20–40 Min.</value>
+    <value>Führt alle Prüfungen aus, wendet die gewählten Korrekturen an und misst vorher und nachher.</value>
   </data>
   <data name="Workflow.LegendCompleted" xml:space="preserve">
     <value>Abgeschlossen</value>

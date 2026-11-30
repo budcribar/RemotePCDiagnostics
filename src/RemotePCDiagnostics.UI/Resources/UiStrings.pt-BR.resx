@@ -928,7 +928,7 @@
     <value>Relatório de serviço hospedado publicado:</value>
   </data>
   <data name="Workflow.Intro" xml:space="preserve">
-    <value>Executa todas as verificações, aplica as correções escolhidas e mede antes e depois. Cerca de 20–40 min.</value>
+    <value>Executa todas as verificações, aplica as correções escolhidas e mede antes e depois.</value>
   </data>
   <data name="Workflow.LegendCompleted" xml:space="preserve">
     <value>Concluído</value>
