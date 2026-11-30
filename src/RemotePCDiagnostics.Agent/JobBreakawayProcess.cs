@@ -40,7 +40,7 @@ internal static class JobBreakawayProcess
                 out var pi))
         {
             var error = Marshal.GetLastWin32Error();
-            if (error == ERROR_ACCESS_DENIED)
+            if (IsBreakawayRefusedError(error))
                 return false;
             throw new Win32Exception(error);
         }
@@ -73,10 +73,14 @@ internal static class JobBreakawayProcess
         return IsProcessInJob(GetCurrentProcess(), IntPtr.Zero, out var inJob) && inJob;
     }
 
+    internal static bool IsBreakawayRefusedError(int win32Error) =>
+        win32Error is ERROR_ACCESS_DENIED or ERROR_NOT_SUPPORTED;
+
     private const uint CREATE_BREAKAWAY_FROM_JOB = 0x01000000;
     private const uint CREATE_NO_WINDOW = 0x08000000;
     private const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
     private const int ERROR_ACCESS_DENIED = 5;
+    private const int ERROR_NOT_SUPPORTED = 50;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct STARTUPINFOW

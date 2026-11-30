@@ -167,8 +167,11 @@ internal static class AgentSelfUpdater
         }
         catch (Exception ex)
         {
-            log.Warn($"[agent-update] Failed to launch installer: {ex.Message}");
-            return new AppUpdateResult(false, Error: ex.Message);
+            var detail = ex is System.ComponentModel.Win32Exception w
+                ? $"{ex.Message} (Windows error {w.NativeErrorCode})"
+                : ex.Message;
+            log.Warn($"[agent-update] Failed to launch installer: {detail}");
+            return new AppUpdateResult(false, Error: detail);
         }
     }
 

@@ -41,4 +41,12 @@ public class JobBreakawayProcessTests
         process?.WaitForExit(10_000);
         Assert.True(process is null || process.HasExited);
     }
+
+    [Fact]
+    public void Breakaway_refused_errors_include_access_denied_and_not_supported()
+    {
+        Assert.True(JobBreakawayProcess.IsBreakawayRefusedError(5));  // ERROR_ACCESS_DENIED
+        Assert.True(JobBreakawayProcess.IsBreakawayRefusedError(50)); // ERROR_NOT_SUPPORTED
+        Assert.False(JobBreakawayProcess.IsBreakawayRefusedError(2)); // ERROR_FILE_NOT_FOUND
+    }
 }
