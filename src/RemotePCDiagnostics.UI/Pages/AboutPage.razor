@@ -51,10 +51,25 @@
         </summary>
         <div class="bench-customize-body">
             <p>@L("About.ModulePluginsDesc")</p>
-            <table class="about-plugins">
-                <thead><tr><th>@L("About.ColModule")</th><th>@L("About.ColVersion")</th><th>@L("About.ColSignature")</th><th>@L("About.ColState")</th></tr></thead>
+            <table class="about-plugins sortable">
+                <thead>
+                    <tr>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.Module)" data-testid="about-plugins-th-module">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.Module)">@L("About.ColModule")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.Module)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.Version)" data-testid="about-plugins-th-version">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.Version)">@L("About.ColVersion")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.Version)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.Signature)" data-testid="about-plugins-th-signature">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.Signature)">@L("About.ColSignature")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.Signature)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.State)" data-testid="about-plugins-th-state">
+                            <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.State)">@L("About.ColState")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.State)</span></button>
+                        </th>
+                    </tr>
+                </thead>
                 <tbody>
-                @foreach (var p in plugins)
+                @foreach (var p in SortPlugins(plugins))
                 {
                     <tr data-testid="about-plugin">
                         <td><strong>@(p.DisplayName ?? p.PluginId)</strong><div class="meta">@p.PluginId@(p.ModuleId is { } id ? $" · {id}" : "")</div></td>
@@ -82,13 +97,42 @@
         </summary>
         <div class="bench-customize-body">
             <p>@L("About.BuiltInModulesDesc")</p>
-            <table class="about-plugins">
-                <thead><tr><th>@L("About.ColModule")</th><th>@L("About.ColFile")</th><th>@L("About.ColState")</th></tr></thead>
+            <table class="about-plugins sortable">
+                <thead>
+                    <tr>
+                        <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.Module)" data-testid="about-builtin-th-module">
+                            <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.Module)">@L("About.ColModule")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.Module)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.File)" data-testid="about-builtin-th-file">
+                            <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.File)">@L("About.ColFile")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.File)</span></button>
+                        </th>
+                        <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.State)" data-testid="about-builtin-th-state">
+                            <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.State)">@L("About.ColState")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.State)</span></button>
+                        </th>
+                    </tr>
+                </thead>
                 <tbody>
-                @foreach (var p in builtInDlls)
+                @foreach (var p in SortBuiltIn(builtInDlls))
                 {
+                    var requiresAgent = RequiresAgent(p);
                     <tr data-testid="about-builtin-module">
-                        <td><strong>@(p.DisplayName ?? p.PluginId)</strong>@if (p.ModuleId is { } id) {<div class="meta">@id</div>}</td>
+                        <td>
+                            <div class="about-module-name">
+                                <strong>@(p.DisplayName ?? p.PluginId)</strong>
+                                @if (requiresAgent)
+                                {
+                                    @if (App.NoAgent)
+                                    {
+                                        <a class="chip chip-pro" data-testid="about-pro-pill" href="@SupportedLanguages.AppendLangQuery("https://admin.remoteblazorwebview.com/upgrade")" target="_blank" rel="noopener noreferrer" title="Requires RPCD Pro (Agent)">Pro</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="chip chip-pro" data-testid="about-pro-pill" title="Uses RPCD Agent">Pro</span>
+                                    }
+                                }
+                            </div>
+                            @if (p.ModuleId is { } id) {<div class="meta">@id</div>}
+                        </td>
                         <td class="meta" style="overflow-wrap:anywhere">@System.IO.Path.GetFileName(p.Path)</td>
                         <td>@p.State@if (p.Reason is { Length: > 0 }) {<div class="meta">@p.Reason</div>}</td>
                     </tr>
@@ -145,6 +189,70 @@
         var on = e.Value is true;
         try { UnsignedModulesSetting.Set(on); _unsigned = on; _unsignedError = null; }
         catch (Exception ex) { _unsignedError = $"Couldn't change the setting: {ex.Message}"; }
+    }
+
+    private enum BuiltInSortCol { Module, File, State }
+    private enum PluginSortCol { Module, Version, Signature, State }
+
+    private (BuiltInSortCol Col, bool Desc) _builtInSort = (BuiltInSortCol.Module, false);
+    private (PluginSortCol Col, bool Desc) _pluginSort = (PluginSortCol.Module, false);
+
+    private void ToggleBuiltInSort(BuiltInSortCol col) =>
+        _builtInSort = _builtInSort.Col == col ? (col, !_builtInSort.Desc) : (col, false);
+
+    private string BuiltInAriaSort(BuiltInSortCol col) =>
+        _builtInSort.Col == col ? (_builtInSort.Desc ? "descending" : "ascending") : "none";
+
+    private string BuiltInSortArrow(BuiltInSortCol col) =>
+        _builtInSort.Col == col ? (_builtInSort.Desc ? " ▼" : " ▲") : "";
+
+    private IEnumerable<PluginRecord> SortBuiltIn(IReadOnlyList<PluginRecord> items)
+    {
+        Func<PluginRecord, string> key = _builtInSort.Col switch
+        {
+            BuiltInSortCol.File => p => System.IO.Path.GetFileName(p.Path) ?? "",
+            BuiltInSortCol.State => p => p.State.ToString(),
+            _ => p => p.DisplayName ?? p.PluginId,
+        };
+        return _builtInSort.Desc
+            ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase)
+            : items.OrderBy(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void TogglePluginSort(PluginSortCol col) =>
+        _pluginSort = _pluginSort.Col == col ? (col, !_pluginSort.Desc) : (col, false);
+
+    private string PluginAriaSort(PluginSortCol col) =>
+        _pluginSort.Col == col ? (_pluginSort.Desc ? "descending" : "ascending") : "none";
+
+    private string PluginSortArrow(PluginSortCol col) =>
+        _pluginSort.Col == col ? (_pluginSort.Desc ? " ▼" : " ▲") : "";
+
+    private IEnumerable<PluginRecord> SortPlugins(IReadOnlyList<PluginRecord> items)
+    {
+        Func<PluginRecord, string> key = _pluginSort.Col switch
+        {
+            PluginSortCol.Version => p => p.Version ?? "",
+            PluginSortCol.Signature => p => p.Signature ?? "",
+            PluginSortCol.State => p => p.UserMode ? L("About.UserMode") : p.State.ToString(),
+            _ => p => p.DisplayName ?? p.PluginId,
+        };
+        return _pluginSort.Desc
+            ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase)
+            : items.OrderBy(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool RequiresAgent(PluginRecord p)
+    {
+        if (p.ModuleId is { } id)
+        {
+            if (id == ModuleIds.SecurityAudit) return true;
+            var byId = BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == id);
+            if (byId is not null) return byId.RequiresAgent;
+        }
+        var bySlug = BuiltInModules.Descriptors.FirstOrDefault(d => string.Equals(d.Slug, p.PluginId, StringComparison.OrdinalIgnoreCase));
+        return bySlug is { RequiresAgent: true }
+            || string.Equals(p.PluginId, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase);
     }
 
     private IReadOnlyList<PluginRecord> GetBuiltInDlls() =>

@@ -187,6 +187,9 @@ p.meta.qa-saved-path { max-width: none; overflow-wrap: anywhere; }
 
 /* Chips & icon badges */
 .chip { flex: none; display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; font-size: var(--fs-2xs); font-weight: 700; padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill); }
+.chip-pro { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); text-decoration: none; font-size: 11px; padding: 2px 7px; }
+a.chip-pro:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); text-decoration: none; }
+.about-module-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 .chip .dot { width: 7px; height: 7px; margin: 0; }
 .chip-ok { color: var(--chip-ok); background: var(--ok-bg); } .chip-warn { color: var(--chip-warn); background: var(--warn-bg); }
 .chip-err { color: var(--chip-err); background: var(--error-bg); } .chip-na, .chip-run { color: var(--chip-na); background: var(--badge-bg); }
