@@ -3742,7 +3742,7 @@
     <value>My device has no middle button</value>
   </data>
   <data name="Pane.PointerNotesLabel" xml:space="preserve">
-    <value>Optional note (e.g. left button double-clicks by itself, touchpad corner dead)</value>
+    <value>Optional pointer note (e.g. double-click, dead corner)</value>
   </data>
   <data name="Pane.PointerOtherDeviceNotice" xml:space="preserve">
     <value>Your input is coming from {0}, not the device being tested, so it doesn't count.</value>

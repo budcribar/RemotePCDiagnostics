@@ -77,10 +77,9 @@
         </p>
     }
 
-    <label class="phys-qa-note">
-        <span class="meta">@L("Pane.PointerNotesLabel")</span>
-        <input data-testid="pointer-notes" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="@L("Pane.OptionalNotePlaceholder")" />
-    </label>
+    <div class="phys-qa-note">
+        <input data-testid="pointer-notes" aria-label="@L("Pane.PointerNotesLabel")" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="@L("Pane.PointerNotesLabel")" />
+    </div>
 
     <div class="phys-qa-actions">
         <button type="button" class="btn-small" data-testid="pointer-reset" disabled="@running" @onclick="Service.Reset">@L("Common.Reset")</button>
