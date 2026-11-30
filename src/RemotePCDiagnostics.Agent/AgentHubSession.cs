@@ -66,6 +66,8 @@ public static class BootTime
 public sealed class AgentSessionOptions
 {
     public TimeSpan HeartbeatInterval { get; init; } = TimeSpan.FromSeconds(30);
+    /// <summary>Maximum time to wait for a single gRPC stream write before treating the connection as stalled and reconnecting.</summary>
+    public TimeSpan WriteTimeout { get; init; } = TimeSpan.FromSeconds(15);
     /// <summary>A fixed time between status polls (tests). Unset: <see cref="LaunchRules.PollInterval"/>, often at first and then less so.</summary>
     public TimeSpan? StatusPollInterval { get; init; }
     public int ConsentTimeoutSeconds { get; init; } = AgentCommandLine.DefaultConsentTimeoutSeconds;
@@ -678,6 +680,8 @@ public sealed class AgentHubWorker(
                 {
                     HttpHandler = new SocketsHttpHandler
                     {
+                        ConnectTimeout = TimeSpan.FromSeconds(20),
+                        KeepAlivePingPolicy = HttpKeepAlivePingPolicy.Always,
                         KeepAlivePingDelay = TimeSpan.FromSeconds(30),
                         KeepAlivePingTimeout = TimeSpan.FromSeconds(15),
                         EnableMultipleHttp2Connections = true,
@@ -744,11 +748,20 @@ public sealed class AgentHubWorker(
 
         async Task WriteMessageAsync(AgentMessage msg, CancellationToken writeCt)
         {
-            await writeGate.WaitAsync(writeCt).ConfigureAwait(false);
+            using var writeTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(writeCt);
+            if (_options.WriteTimeout > TimeSpan.Zero && _options.WriteTimeout != Timeout.InfiniteTimeSpan)
+                writeTimeoutCts.CancelAfter(_options.WriteTimeout);
+            var boundedCt = writeTimeoutCts.Token;
+
+            await writeGate.WaitAsync(boundedCt).ConfigureAwait(false);
             try
             {
-                writeCt.ThrowIfCancellationRequested();
-                await call.RequestStream.WriteAsync(msg, writeCt).ConfigureAwait(false);
+                boundedCt.ThrowIfCancellationRequested();
+                await call.RequestStream.WriteAsync(msg, boundedCt).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!writeCt.IsCancellationRequested && writeTimeoutCts.IsCancellationRequested)
+            {
+                throw new TimeoutException($"AgentHub stream write timed out after {_options.WriteTimeout.TotalSeconds:0.#} s.");
             }
             finally
             {
@@ -825,7 +838,7 @@ public sealed class AgentHubWorker(
             catch { /* the next connection says it again */ }
         }
 
-        var heartbeatTask = PumpHeartbeatsAsync(WriteMessageAsync, ct, token);
+        var heartbeatTask = PumpHeartbeatsAsync(WriteMessageAsync, ct, streamCts);
         _options.Metrics?.Attach(WriteMessageAsync);
         _options.Alerts?.Attach(WriteMessageAsync);
         Task? activeLaunchTask = null;
@@ -944,8 +957,9 @@ public sealed class AgentHubWorker(
     private async Task PumpHeartbeatsAsync(
         Func<AgentMessage, CancellationToken, Task> writeAsync,
         CancellationToken stoppingToken,
-        CancellationToken ct)
+        CancellationTokenSource streamCts)
     {
+        var ct = streamCts.Token;
         using var timer = new PeriodicTimer(_options.HeartbeatInterval);
         try
         {
@@ -983,6 +997,11 @@ public sealed class AgentHubWorker(
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // Normal stream shutdown.
+        }
+        catch (Exception ex)
+        {
+            Log($"AgentHub heartbeat failed; recycling connection: {ex.Message}");
+            try { await streamCts.CancelAsync().ConfigureAwait(false); } catch { }
         }
     }
 
