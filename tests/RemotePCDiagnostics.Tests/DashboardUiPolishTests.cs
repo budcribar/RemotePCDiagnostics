@@ -24,7 +24,7 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
-    public void Dashboard_DriveHealthNotRun_ShowsNotRunPillAndSingleRefreshAction()
+    public void Dashboard_FreshLaunch_HidesUnrunGroups_AndHasNoRunButtons()
     {
         var store = new ResultStore();
         var driveMod = new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth)));
@@ -32,79 +32,83 @@ public class DashboardUiPolishTests : BunitContext
 
         var cut = Render<Dashboard>();
 
-        var card = cut.Find("[data-testid='dashboard-card-drivehealth']");
-        Assert.Equal("Not run", card.QuerySelector(".chip")?.TextContent.Trim());
-        Assert.DoesNotContain("Not checked yet", card.TextContent, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Updated ", card.TextContent, StringComparison.OrdinalIgnoreCase);
-
-        // Verdict bar has single Refresh button and no 10-min QA / stress suite clutter.
-        Assert.NotNull(cut.Find("[data-testid='dashboard-runall']"));
-        Assert.Empty(cut.FindAll("[data-testid='dashboard-bench-qa']"));
-        Assert.Empty(cut.FindAll("[data-testid='dashboard-runall-stress-short']"));
+        Assert.NotNull(cut.Find("[data-testid='dashboard-identity']"));
+        Assert.NotNull(cut.Find("[data-testid='dashboard-summary-health-monitor']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-checks']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-stress']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-interactive']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-security']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-benchmark']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-changes']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-summary-qa']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-runall']"));
     }
 
-    /// <summary>Found by the fault-injection UI tests: after Stop, a check stopped before it finished was counted as passed.</summary>
     [Fact]
-    public void Dashboard_Verdict_CountsOnlyFinishedGoodResultsAsPassed()
+    public void Dashboard_ChecksSummary_StartsCollapsed_AndFiltersByPillType()
     {
         var store = new ResultStore();
         var drive = new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth)));
+        var crashes = new FakeModule(ModuleSlugs.Crashes, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Crashes)));
         var battery = new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower)));
-        RegisterDashboardServices(store, drive, battery);
-        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "2 drives", DateTimeOffset.Now));
-        store.Set(new DiagnosticResult(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, "Cancelled", DateTimeOffset.Now) { Cancelled = true });
+        RegisterDashboardServices(store, drive, crashes, battery);
+        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Error, "SMART failure", DateTimeOffset.Now));
+        store.Set(new DiagnosticResult(ModuleSlugs.Crashes, DiagnosticStatus.Warning, "2 app crashes", DateTimeOffset.Now));
+        store.Set(new DiagnosticResult(ModuleSlugs.BatteryPower, DiagnosticStatus.Ok, "Healthy", DateTimeOffset.Now));
 
         var cut = Render<Dashboard>();
 
-        var line = cut.Find("[data-testid='dashboard-last-checked']").TextContent;
-        Assert.Contains("1 of 2 enabled checks passed.", line);
-        Assert.Contains("1 stopped before finishing.", line);
-        Assert.DoesNotContain("healthy", cut.Find("[data-testid='dashboard-verdict-title']").TextContent);
-        Assert.Contains("1 / 2 passed", cut.Find("[data-testid='dashboard-verdict-pill']").TextContent);
+        // Starts collapsed by default.
+        var toggle = cut.Find("[data-testid='dashboard-toggle-checks']");
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-drawer-checks']"));
+
+        // Clicking the Failed pill expands and filters to failed items only.
+        cut.Find("[data-testid='dashboard-pill-error-checks']").Click();
+        var findings = cut.FindAll("[data-testid='dashboard-finding-checks']");
+        Assert.Single(findings);
+        Assert.Contains("SMART failure", findings[0].TextContent);
+
+        // Clicking the Warning pill switches filter to warnings only.
+        cut.Find("[data-testid='dashboard-pill-warning-checks']").Click();
+        findings = cut.FindAll("[data-testid='dashboard-finding-checks']");
+        Assert.Single(findings);
+        Assert.Contains("2 app crashes", findings[0].TextContent);
+
+        // Clicking the active Warning pill again collapses the drawer.
+        cut.Find("[data-testid='dashboard-pill-warning-checks']").Click();
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-drawer-checks']"));
+
+        // Clicking the card header/caret expands all findings.
+        cut.Find("[data-testid='dashboard-toggle-checks']").Click();
+        Assert.Equal(2, cut.FindAll("[data-testid='dashboard-finding-checks']").Count);
     }
 
-    /// <summary>Bud, Nov 28 (VH1): "System looks healthy, 1 / 28 passed" while nearly every check was Not run.</summary>
     [Fact]
-    public void Dashboard_Verdict_NotHealthyWhileMostChecksHaventRun()
+    public void Dashboard_ChangesCard_FiltersByUndoableReinstallableAndPermanentPills()
     {
         var store = new ResultStore();
-        RegisterDashboardServices(store,
-            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
-            new FakeModule(ModuleSlugs.BatteryPower, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower))),
-            new FakeModule(ModuleSlugs.Network, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Network))));
-        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "2 drives", DateTimeOffset.Now));
+        var journal = new RemotePCDiagnostics.Core.Changes.MemoryChangeJournal();
+        journal.Add(RemotePCDiagnostics.Core.Changes.ChangeRecord.New(RemotePCDiagnostics.Core.Changes.ChangeKind.StartupApp, "Teams", "02", "Disable Teams startup", "local"));
+        journal.Add(RemotePCDiagnostics.Core.Changes.ChangeRecord.New(RemotePCDiagnostics.Core.Changes.ChangeKind.StoreReinstall, "Pkg1", "9WZ", "Remove OEM app", "local"));
+        journal.Add(RemotePCDiagnostics.Core.Changes.ChangeRecord.New(RemotePCDiagnostics.Core.Changes.ChangeKind.TempFiles, "Temp", "10:1024", "Clean temp files", "local"));
+        Services.AddSingleton<RemotePCDiagnostics.Core.Changes.IChangeJournal>(journal);
+        RegisterDashboardServices(store, new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))));
 
         var cut = Render<Dashboard>();
 
-        var title = cut.Find("[data-testid='dashboard-verdict-title']").TextContent;
-        Assert.DoesNotContain("healthy", title);
-        Assert.Contains("No problems found so far", title);
-        Assert.Contains("2 of 3 checks haven't run yet", cut.Find("[data-testid='dashboard-last-checked']").TextContent);
-        var pill = cut.Find("[data-testid='dashboard-verdict-pill']");
-        Assert.Contains("1 / 3 passed", pill.TextContent);
-        Assert.Contains("chip-na", pill.ClassName);
+        Assert.NotNull(cut.Find("[data-testid='dashboard-summary-changes']"));
+        Assert.Empty(cut.FindAll("[data-testid='dashboard-drawer-changes']"));
 
-        // Once every check has run with no problem, it is healthy.
-        store.Set(new DiagnosticResult(ModuleSlugs.BatteryPower, DiagnosticStatus.Ok, "fine", DateTimeOffset.Now));
-        store.Set(new DiagnosticResult(ModuleSlugs.Network, DiagnosticStatus.Ok, "fine", DateTimeOffset.Now));
-        cut.WaitForAssertion(() => Assert.Contains("System looks healthy", cut.Find("[data-testid='dashboard-verdict-title']").TextContent));
-        Assert.Contains("chip-ok", cut.Find("[data-testid='dashboard-verdict-pill']").ClassName);
-    }
+        cut.Find("[data-testid='dashboard-changes-pill-permanent']").Click();
+        var items = cut.FindAll("[data-testid='dashboard-drawer-changes'] details");
+        Assert.Single(items);
+        Assert.Contains("Clean temp files", items[0].TextContent);
 
-    /// <summary>Bud, Nov 28 (VH1): the Dashboard still listed Battery drain after it moved to the Interactive tests page. The Dashboard
-    /// lists what the Checks page lists.</summary>
-    [Fact]
-    public void Dashboard_ListsTheChecksPageChecks_NotTestsOnOtherPages()
-    {
-        var store = new ResultStore();
-        RegisterDashboardServices(store,
-            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
-            new FakeModule(ModuleSlugs.BatteryDrain, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryDrain)))); // catalog Page = interactive
-
-        var cut = Render<Dashboard>();
-
-        Assert.NotNull(cut.Find("[data-testid='dashboard-card-drivehealth']"));
-        Assert.Empty(cut.FindAll($"[data-testid='dashboard-card-{ModuleSlugs.BatteryDrain.ToLowerInvariant()}']"));
+        cut.Find("[data-testid='dashboard-changes-pill-reinstallable']").Click();
+        items = cut.FindAll("[data-testid='dashboard-drawer-changes'] details");
+        Assert.Single(items);
+        Assert.Contains("Remove OEM app", items[0].TextContent);
     }
 
     /// <summary>Bud, Nov 28: hardware should be read first so the header shows up. Opening the Dashboard reads it when nothing has.</summary>
@@ -124,55 +128,9 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Equal(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.DriveHealth).Status); // only the hardware inventory, not the checks
     }
 
-    private sealed class FakeOnDemand(string name) : IDiagnosticModule
-    {
-        public string Name => name;
-        public Guid Id => TestIds.For(name);
-        public bool IncludeInRunAll => false;
-        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
-        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
-        public Task<DiagnosticResult> RefreshAsync(IProgress<string>? p, CancellationToken ct = default) => Task.FromResult(FakeModule.Ok(name));
-    }
-
-    /// <summary>Bud, Nov 28: the Dashboard said "Stress tests: 18 not run" while the Stress tests page listed 8. The tile counted every
-    /// on-demand module, the interactive tests too; it now counts only what the Stress tests page lists.</summary>
+    /// <summary>VH1: a check that couldn't run is never counted as a failure on the Dashboard or NavRail.</summary>
     [Fact]
-    public void Dashboard_StressTile_CountsOnlyTheStressTestsPage()
-    {
-        var store = new ResultStore();
-        RegisterDashboardServices(store,
-            new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
-            new FakeStressModule(ModuleSlugs.CpuStress, "CPU"),
-            new FakeOnDemand(ModuleSlugs.DiskSurfaceScan),
-            new FakeOnDemand(ModuleSlugs.Webcam),        // Interactive tests page
-            new FakeOnDemand(ModuleSlugs.SoundCheck));   // Interactive tests page
-
-        var stressPage = Services.GetRequiredService<ChecksScreenState>().Modules(CheckGroup.Stress).Select(m => m.Name).ToList();
-        Assert.Equal([ModuleSlugs.CpuStress, ModuleSlugs.DiskSurfaceScan], stressPage);
-
-        var cut = Render<Dashboard>();
-        Assert.Equal("2 not run", cut.Find("[data-testid='dashboard-tool-stress'] strong").TextContent.Trim());
-    }
-
-    [Fact]
-    public void Dashboard_Card_ExpandsInPlace_WithInlineRefreshButton()
-    {
-        var store = new ResultStore();
-        var driveMod = new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth)));
-        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "C: 164 GB free", DateTimeOffset.Now));
-        RegisterDashboardServices(store, driveMod);
-
-        var cut = Render<Dashboard>();
-        Assert.Empty(cut.FindAll("[data-testid='dashboard-card-details-drivehealth']"));
-
-        cut.Find("[data-testid='dashboard-card-drivehealth'] .dash-card-head").Click();
-        Assert.NotNull(cut.Find("[data-testid='dashboard-card-details-drivehealth']"));
-        Assert.NotNull(cut.Find("[data-testid='dashboard-card-refresh-drivehealth']"));
-    }
-
-    /// <summary>VH1: the graphics memory test couldn't list the chips (a software failure) and the card showed a red "Problem".</summary>
-    [Fact]
-    public void Dashboard_CouldNotRun_ShowsGreyPill_AndIsNotAnError()
+    public void Dashboard_CouldNotRun_IsNotCountedAsFailed()
     {
         var store = new ResultStore();
         var drive = new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth)));
@@ -181,9 +139,7 @@ public class DashboardUiPolishTests : BunitContext
         store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Error, report.Summary, DateTimeOffset.Now, report));
 
         var dash = Render<Dashboard>();
-        var chip = dash.Find("[data-testid='dashboard-card-drivehealth'] .chip");
-        Assert.Equal("Couldn't run", chip.TextContent.Trim());
-        Assert.DoesNotContain("chip-err", chip.ClassName);
+        Assert.Empty(dash.FindAll("[data-testid='dashboard-pill-error-checks']"));
 
         var nav = Render<NavRail>();
         Assert.Empty(nav.FindAll("[data-testid='nav-checks-errors']"));
@@ -205,29 +161,6 @@ public class DashboardUiPolishTests : BunitContext
 
         Assert.Equal("1", cut.Find("[data-testid='nav-checks-errors']").TextContent.Trim());
         Assert.Equal("2", cut.Find("[data-testid='nav-checks-warnings']").TextContent.Trim());
-    }
-
-    [Fact]
-    public void Dashboard_SensorsCard_OmitsUnreadGpuAndUnreportedFanSpeed()
-    {
-        var store = new ResultStore();
-        var sensorMod = new FakeModule(LibreHardwareMonitorModule.ModuleName, _ => Task.FromResult(FakeModule.Ok(LibreHardwareMonitorModule.ModuleName)));
-        RegisterDashboardServices(store, sensorMod);
-        var snap = new SensorSnapshot([
-            new("Snapdragon X Elite", HardwareKind.Cpu, "CPU Package", SensorKind.Temperature, 65, 55, 70, "°C"),
-            new("NVMe Drive", HardwareKind.Storage, "Composite Temperature", SensorKind.Temperature, 42, 38, 45, "°C"),
-        ], IsElevated: true);
-        var report = LibreHardwareMonitorModule.BuildReport(snap);
-        var msg = LibreHardwareMonitorModule.Summarize(report);
-        store.Set(new DiagnosticResult<SensorReport>(LibreHardwareMonitorModule.ModuleName, DiagnosticStatus.Ok, msg, DateTimeOffset.Now, report));
-
-        var cut = Render<Dashboard>();
-
-        var thermal = cut.Find("[data-testid='dashboard-thermal']");
-        var items = thermal.QuerySelectorAll("li").Select(li => li.TextContent.Trim()).ToList();
-        Assert.Equal(["CPU 65°C", "Storage 42°C"], items);
-        Assert.DoesNotContain("GPU", thermal.TextContent, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("fan speed not reported", thermal.TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -332,36 +265,6 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Contains("function updateDocumentTitle()", dialogsJs);
         Assert.Contains("document.querySelector('.app[data-rpcd-machine]')", dialogsJs);
         Assert.Contains("document.title = machine;", dialogsJs);
-    }
-
-    [Fact]
-    public void Dashboard_NeedsAttention_StartsCollapsed_AndExpandsAndCollapses()
-    {
-        var store = new ResultStore();
-        var crashes = new FakeModule(ModuleSlugs.Crashes, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Crashes)));
-        var eventLog = new FakeModule(ModuleSlugs.EventLog, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.EventLog)));
-        RegisterDashboardServices(store, crashes, eventLog);
-        store.Set(new DiagnosticResult(ModuleSlugs.Crashes, DiagnosticStatus.Warning, "1 unexpected restart", DateTimeOffset.Now));
-        store.Set(new DiagnosticResult(ModuleSlugs.EventLog, DiagnosticStatus.Warning, "128 Windows errors", DateTimeOffset.Now));
-
-        var cut = Render<Dashboard>();
-
-        var toggle = cut.Find("[data-testid='dashboard-triage-toggle']");
-        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
-        Assert.Contains("2 things need attention", toggle.TextContent);
-        Assert.Empty(cut.FindAll("[data-testid='dashboard-triage']"));
-
-        toggle.Click();
-        toggle = cut.Find("[data-testid='dashboard-triage-toggle']");
-        Assert.Equal("true", toggle.GetAttribute("aria-expanded"));
-        Assert.NotNull(cut.Find("[data-testid='dashboard-triage']"));
-        Assert.NotNull(cut.Find("[data-testid='dashboard-triage-crashes']"));
-        Assert.NotNull(cut.Find("[data-testid='dashboard-triage-eventlog']"));
-
-        toggle.Click();
-        toggle = cut.Find("[data-testid='dashboard-triage-toggle']");
-        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
-        Assert.Empty(cut.FindAll("[data-testid='dashboard-triage']"));
     }
 
     [Fact]

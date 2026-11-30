@@ -98,10 +98,10 @@ try {
   await page.getByTestId('theme-dark').click();
   await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 10_000 });
 
-  // 1) 01-dashboard-overview.png — Dashboard with 10-Minute Bench QA & diagnostic cards
+  // 1) 01-dashboard-overview.png — Pure summary Dashboard
   await page.getByTestId('nav-dashboard').click();
   await page.getByTestId('dashboard-title').waitFor({ state: 'visible', timeout: 20_000 });
-  await page.getByTestId('dashboard-runall').waitFor({ state: 'visible', timeout: 10_000 });
+  await page.getByTestId('dashboard-identity').waitFor({ state: 'visible', timeout: 10_000 });
   await resetMainScroll();
   await capture1080p('01-dashboard-overview.png');
 

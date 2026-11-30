@@ -46,12 +46,9 @@ try {
   console.log('Dashboard visible:', await title.textContent());
   await page.screenshot({ path: `${outDir}/dashboard.png`, fullPage: true });
 
-  // The Dashboard has one Refresh button (dashboard-runall, which Admin's run_checks clicks). While checks run it becomes Stop
-  // (dashboard-checks-stop), and startup runs the enabled checks, so either one may be showing. Stress tests start from their own page.
-  await page.locator('[data-testid="dashboard-runall"], [data-testid="dashboard-checks-stop"]').first().waitFor({ state: 'visible', timeout: 10_000 });
-  for (const id of ['dashboard-runall', 'dashboard-checks-stop'])
-    if (await page.getByTestId(id).isVisible().catch(() => false)) console.log(`Button ${id}:`, (await page.getByTestId(id).textContent())?.trim());
-  for (const id of ['dashboard-runall-stress-short', 'dashboard-runall-stress-extended'])
+  // The Dashboard is a pure read-only summary page; tests are started from their own nav pages.
+  await page.getByTestId('dashboard-identity').waitFor({ state: 'visible', timeout: 10_000 });
+  for (const id of ['dashboard-runall', 'dashboard-runall-stress-short', 'dashboard-runall-stress-extended'])
     if (await page.getByTestId(id).count()) throw new Error(`${id} should no longer be on the Dashboard`);
 
   // Top-bar shop connection pill opens the read-only shop info modal and closes cleanly when present.

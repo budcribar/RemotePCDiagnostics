@@ -303,4 +303,82 @@
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>Prüfung öffnen</value>
   </data>
+  <data name="Dashboard.SystemChecks" xml:space="preserve">
+    <value>Systemprüfungen</value>
+  </data>
+  <data name="Dashboard.QaCheck" xml:space="preserve">
+    <value>QA-Prüfung</value>
+  </data>
+  <data name="Dashboard.Changes" xml:space="preserve">
+    <value>Änderungen</value>
+  </data>
+  <data name="Dashboard.HealthMonitor" xml:space="preserve">
+    <value>Zustandsmonitor</value>
+  </data>
+  <data name="Dashboard.HealthMonitorUpgradeBody" xml:space="preserve">
+    <value>Erhalten Sie Hintergrundwarnungen, Temperatursensoren, DISM/SFC-Reparaturen sowie Verlauf &amp; Rückgängig.</value>
+  </data>
+  <data name="Dashboard.HealthMonitorHealthy" xml:space="preserve">
+    <value>Keine Hintergrundwarnungen erkannt.</value>
+  </data>
+  <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
+    <value>Hintergrund-Telemetrie &amp; Ereignisprotokoll-Überwachung aktiv.</value>
+  </data>
+  <data name="Dashboard.Watch" xml:space="preserve">
+    <value>Ansehen</value>
+  </data>
+  <data name="Dashboard.Upgrade" xml:space="preserve">
+    <value>Upgrade</value>
+  </data>
+  <data name="Dashboard.Passed" xml:space="preserve">
+    <value>Bestanden</value>
+  </data>
+  <data name="Dashboard.Healthy" xml:space="preserve">
+    <value>Gesund</value>
+  </data>
+  <data name="Dashboard.FailedLabel" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="Dashboard.WarningLabel" xml:space="preserve">
+    <value>Warnung</value>
+  </data>
+  <data name="Dashboard.IssueLabel" xml:space="preserve">
+    <value>Problem</value>
+  </data>
+  <data name="Dashboard.FailedCount" xml:space="preserve">
+    <value>{0} fehlgeschlagen</value>
+  </data>
+  <data name="Dashboard.IssueSingular" xml:space="preserve">
+    <value>{0} Problem</value>
+  </data>
+  <data name="Dashboard.IssuePlural" xml:space="preserve">
+    <value>{0} Probleme</value>
+  </data>
+  <data name="Dashboard.PassedOfRan" xml:space="preserve">
+    <value>{0} von {1} bestanden</value>
+  </data>
+  <data name="Dashboard.Baseline" xml:space="preserve">
+    <value>Basiswert</value>
+  </data>
+  <data name="Dashboard.Undoable" xml:space="preserve">
+    <value>Rückgängig</value>
+  </data>
+  <data name="Dashboard.Reinstallable" xml:space="preserve">
+    <value>Neu installierbar</value>
+  </data>
+  <data name="Dashboard.Permanent" xml:space="preserve">
+    <value>Dauerhaft</value>
+  </data>
+  <data name="Dashboard.UndoableCount" xml:space="preserve">
+    <value>{0} rückgängig</value>
+  </data>
+  <data name="Dashboard.ReinstallableCount" xml:space="preserve">
+    <value>{0} neu installierbar</value>
+  </data>
+  <data name="Dashboard.PermanentCount" xml:space="preserve">
+    <value>{0} dauerhaft</value>
+  </data>
+  <data name="Dashboard.ChangesApplied" xml:space="preserve">
+    <value>{0} Änderungen auf diesem PC angewendet</value>
+  </data>
 </root>

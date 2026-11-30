@@ -1,698 +1,585 @@
 @page "/"
 @page "/dashboard"
-@using Microsoft.JSInterop
+@using Microsoft.Extensions.DependencyInjection
+@using RemotePCDiagnostics.Core.Benchmarks
+@using RemotePCDiagnostics.Core.Changes
 @using RemotePCDiagnostics.Core.Checks
+@using RemotePCDiagnostics.Core.History
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Osquery
-@using RemotePCDiagnostics.Core.Sensors
 @using RemotePCDiagnostics.Core.Session
+@using RemotePCDiagnostics.Core.Workflow
 @inherits StoreAwareComponent
-@inject NavigationManager Nav
 @inject ChecksScreenState Screen
 @inject ISessionContext Session
 @inject AppServices App
-@inject IJSRuntime JS
-@implements IAsyncDisposable
+@inject IServiceProvider Services
+@implements IDisposable
 @{
     var hw = Store.Get(ModuleSlugs.Osquery);
     var inv = hw.Payload as HardwareInventory;
     var hwBusy = hw.Status is DiagnosticStatus.Running or DiagnosticStatus.NotRun;
-
-    var th = Store.Get(LibreHardwareMonitorModule.ModuleName);
-    var thBusy = th.Status is DiagnosticStatus.Running or DiagnosticStatus.NotRun;
-    var sensors = th.Payload as SensorReport;
-    var cpuGroup = sensors?.Groups.FirstOrDefault(g => g.Id == "cpu");
-    var cpuTemp = cpuGroup?.Hottest;
+    var osLabel = System.Runtime.InteropServices.RuntimeInformation.OSDescription;
 
     var settings = App.CheckSettings?.Settings ?? new CheckSettings();
-    // The same list as the Checks page: a test moved to the Stress tests or Interactive tests page isn't a system check here either.
-    var allCheckModules = Screen.ChecksModules;
-    var orderedAll = CheckEnableRules.ApplyOrder(allCheckModules, m => m.Name, settings.Order);
-    var enabledModules = orderedAll.Where(m => settings.IsEnabled(m.Name)).ToList();
-
-    var enabledResults = enabledModules.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
-    var runningCount = enabledResults.Count(x => x.Result.Status == DiagnosticStatus.Running);
-    var completedCount = enabledResults.Count(x => x.Result.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !x.Result.Cancelled);
-    var checking = Screen.RunningGroup == CheckGroup.Checks || runningCount > 0;
-
-    var problems = enabledResults
-        .Where(x => x.Result.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning
-                    && !x.Result.Cancelled && !CheckEnableRules.IsTurnedOff(x.Result) && !CheckRows.IsCouldNotRun(x.Result))
-        .OrderBy(x => x.Result.Status == DiagnosticStatus.Error ? 0 : 1)
+    var checkModules = CheckEnableRules.ApplyOrder(Screen.ChecksModules, m => m.Name, settings.Order)
+        .Where(m => settings.IsEnabled(m.Name) && !string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase))
         .ToList();
-    // Only a finished, good result counts as passed: a check stopped before it finished (or not run yet) didn't pass.
-    var passedCount = enabledResults.Count(x => x.Result.Status == DiagnosticStatus.Ok && !x.Result.Cancelled);
-    var stoppedCount = enabledResults.Count(x => x.Result.Cancelled);
-    // "Healthy" only once every enabled check has an answer: one passed check out of 28 says nothing about the other 27.
-    var notRunCount = enabledResults.Count(x => x.Result.Status == DiagnosticStatus.NotRun);
-    var errorCount = problems.Count(x => x.Result.Status == DiagnosticStatus.Error);
-    var warningCount = problems.Count(x => x.Result.Status == DiagnosticStatus.Warning);
+    var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules);
 
-    var summary = DashboardSummary.Build(
-        Diagnostics.Modules.Select(m =>
-        {
-            var r = Store.Get(m.Name);
-            return new BannerModule(m.Name, m.DisplayName, !m.IncludeInRunAll, m is IStressSuiteModule, r.Status, r.Message, r.Cancelled, CheckRows.IsSkipped(r), CheckRows.IsCouldNotRun(r));
-        }),
-        Diagnostics.LastStressSuiteProgress,
-        // The Stress tests tile counts only what that page lists, not the interactive tests or other on-demand modules.
-        Screen.Modules(CheckGroup.Stress).Select(m => m.Name));
+    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress));
+    var interactiveModules = Diagnostics.Modules
+        .Where(m => string.Equals(Diagnostics.Catalog.Find(m.Name)?.Page, ChecksScreenState.InteractiveRoute, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+    var interactiveGroup = BuildModuleSummary("interactive", L("Nav.Interactive"), interactiveModules);
 
-    var checkChoices = Diagnostics.CheckChoices();
-    var availableChoices = checkChoices.Where(c => c.Available).ToList();
-    var allOrderIds = orderedAll.Select(m => m.Name).ToList();
+    var secModule = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase));
+    var securityGroup = secModule is not null
+        ? BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule])
+        : null;
+
+    var benchmarkSvc = Services.GetService<BenchmarkService>();
+    var hasBenchmark = benchmarkSvc is not null && (benchmarkSvc.Before is not null || benchmarkSvc.After is not null);
+    var benchCmp = hasBenchmark && benchmarkSvc!.Before is not null && benchmarkSvc.After is not null
+        ? benchmarkSvc.Comparison
+        : null;
+
+    var journal = Services.GetService<IChangeJournal>();
+    var changes = journal?.All ?? [];
+
+    var qaRan = App.BenchQa is { CompletedItems: > 0 } or { LastSavedCertificatePath: not null };
+    SummaryCardData? qaGroup = null;
+    if (qaRan)
+    {
+        var snap = HardwareQaCertificate.Capture(Store, Session.MachineName);
+        var qaItems = snap.Items
+            .Where(i => i.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !i.Cancelled)
+            .OrderBy(i => i.Status == DiagnosticStatus.Error ? 0 : 1)
+            .Select(i => new FindingRow(i.Label, i.Status == DiagnosticStatus.Error, i.Summary))
+            .ToList();
+        qaGroup = new SummaryCardData(
+            Id: "qa",
+            Title: L("Dashboard.QaCheck"),
+            Subtitle: L("Dashboard.PassedOfRan", snap.PassedCount, snap.TestedCount),
+            Ran: snap.TestedCount > 0,
+            IsMonitor: false,
+            Findings: qaItems);
+    }
+
+    var monitorFindings = BuildHealthMonitorFindings();
 }
 
-<div class="dash-page" data-rpcd-page="dashboard" data-rpcd-contract="@BrowserContract.Dashboard">
+<div class="dash-page dash-sum-list" data-rpcd-page="dashboard" data-rpcd-contract="@BrowserContract.Dashboard">
     <h1 class="sr-only" data-testid="dashboard-title">@L("Nav.Dashboard")</h1>
 
-    @* Zone 1: Compact Machine Identity Strip *@
-    <section class="card dash-identity-strip" data-testid="dashboard-identity">
-        <div class="dash-identity-main">
-            <span class="icon-badge"><Icon Name="@Icon.ForModule(ModuleSlugs.Osquery)" /></span>
-            <div class="dash-identity-text">
-                <div class="dash-identity-host">
-                    <strong>@(string.IsNullOrWhiteSpace(Session.MachineName) ? L("Dashboard.ThisPc") : Session.MachineName)</strong>
-                </div>
-                <div class="meta dash-identity-specs" data-testid="dashboard-status">
-                    @if (hwBusy)
+    @* Card 1: Computer configuration (always shown, starts collapsed) *@
+    <section class="card dash-sum-card" data-testid="dashboard-identity">
+        <div role="button" tabindex="0"
+             class="dash-sum-head @(inv is not null ? "is-clickable" : "")"
+             aria-expanded="@(_hwOpen ? "true" : "false")"
+             data-testid="dashboard-identity-toggle"
+             @onclick="ToggleHardware"
+             @onkeydown="e => HandleCardKey(e, ToggleHardware)">
+            <div class="dash-sum-top">
+                <div class="dash-sum-left">
+                    @if (inv is not null)
                     {
-                        <span>@L("Dashboard.QueryingHardware")</span>
-                    }
-                    else if (hw.Status == DiagnosticStatus.Error || inv is null)
-                    {
-                        <span>@hw.Message</span>
+                        <span class="dash-sum-caret @(_hwOpen ? "is-open" : "")" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                        </span>
                     }
                     else
                     {
-                        <span>@inv.FriendlySummary()</span>
+                        <span class="dash-sum-muted-mark" aria-hidden="true">○</span>
                     }
+                    <h2 class="dash-sum-title">@(string.IsNullOrWhiteSpace(Session.MachineName) ? L("Dashboard.ThisPc") : Session.MachineName)</h2>
+                    <span class="dash-sum-pill">@osLabel</span>
                 </div>
             </div>
-        </div>
-        <button type="button" class="linklike dash-identity-link" data-testid="dashboard-open-hw" @onclick="() => InspectCardAsync(ModuleSlugs.Osquery)">
-            @L("Dashboard.HardwareInventory")
-        </button>
-    </section>
-
-    @* No Agent on this PC (the Store app on its own): the one place that says what the Agent adds. Everything that needs it is just hidden. *@
-    @if (ShowAgentNotice)
-    {
-        <section class="card dash-identity-strip dash-agent-notice" role="note" data-testid="dashboard-agent-notice">
-            <div class="dash-identity-main">
-                <span class="icon-badge"><Icon Name="sec" /></span>
-                <div class="dash-identity-text">
-                    <div class="dash-identity-host"><strong>@L("Dashboard.AgentTitle")</strong></div>
-                    <div class="meta">@L("Dashboard.AgentBody")</div>
-                </div>
-            </div>
-            <div class="banner-actions">
-                <a class="btn btn-primary" data-testid="dashboard-upgrade-link" href="@RemotePCDiagnostics.Core.Localization.SupportedLanguages.AppendLangQuery(PromoVideos.DefaultLearnMoreUrl)" target="_blank" rel="noopener noreferrer">
-                    @L("Upgrade.Button")
-                </a>
-                <button type="button" class="btn btn-outline" data-testid="dashboard-agent-video" @onclick="() => _promoVideo = PromoVideos.AgentOverview">
-                    @L("Common.WatchOverview")
-                </button>
-                @if (App.Elevation is { CanStartHelper: true })
+            <p class="dash-sum-sub" data-testid="dashboard-status">
+                @if (hwBusy)
                 {
-                    <button type="button" class="btn btn-outline" data-testid="dashboard-agent-enable" disabled="@_agentStarting" @onclick="StartAgentAsync">
-                        @(_agentStarting ? L("Common.Starting") : L("Dashboard.TurnOnAdmin"))
-                    </button>
+                    @L("Dashboard.QueryingHardware")
                 }
-                <button type="button" class="linklike" data-testid="dashboard-agent-dismiss" @onclick="DismissAgentNotice">@L("Common.Dismiss")</button>
-            </div>
-        </section>
-    }
-    <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
-
-    @* Zone 2: Health Verdict Bar + Collapsible Needs Attention List + Single Refresh/Stop Action *@
-    <section class="card dash-verdict-bar" data-testid="dashboard-controls">
-        <div class="dash-verdict-head">
-            @{
-                var verdictKind = enabledModules.Count == 0 ? "na"
-                    : checking ? "run"
-                    : errorCount > 0 ? "bad"
-                    : warningCount > 0 ? "warn"
-                    : completedCount > 0 && notRunCount == 0 ? "ok" : "na";
-                var canExpandTriage = problems.Count > 0;
-            }
-            @if (canExpandTriage)
-            {
-                <button type="button" class="dash-verdict-main dash-verdict-toggle" data-testid="dashboard-triage-toggle"
-                        aria-expanded="@(_triageOpen ? "true" : "false")" @onclick="() => _triageOpen = !_triageOpen">
-                    <span class="dash-verdict-icon dash-verdict-@verdictKind" aria-hidden="true">
-                        <Icon Name="@(checking ? "refresh" : "crash")" Size="20" />
-                    </span>
-                    <div class="dash-verdict-text">
-                        <div class="dash-verdict-top">
-                            <strong class="dash-verdict-title" data-testid="dashboard-verdict-title">
-                                @if (checking)
-                                {
-                                    <span>@L("Dashboard.CheckingProgress", completedCount, enabledModules.Count)</span>
-                                }
-                                else
-                                {
-                                    <span>@L(problems.Count == 1 ? "Dashboard.ThingNeedsAttention" : "Dashboard.ThingsNeedAttention", problems.Count)</span>
-                                }
-                            </strong>
-                            <span class="chip @(errorCount > 0 ? "chip-bad" : "chip-warn")" data-testid="dashboard-verdict-pill">
-                                @if (errorCount > 0 && warningCount > 0) { @($"{L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount)} · {L(warningCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warningCount)}") }
-                                else if (errorCount > 0) { @L(errorCount == 1 ? "Nav.ErrorSingular" : "Nav.ErrorPlural", errorCount) }
-                                else { @L(warningCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warningCount) }
-                            </span>
-                            <span class="chevron-icon @(_triageOpen ? "is-open" : "")" aria-hidden="true">▾</span>
-                        </div>
-                        <div class="meta dash-verdict-sub" data-testid="dashboard-last-checked">
-                            @if (checking)
-                            {
-                                <span>@L("Dashboard.CardsUpdate")</span>
-                            }
-                            else
-                            {
-                                <span>@passedCount of @enabledModules.Count enabled checks passed.@(stoppedCount > 0 ? $" {stoppedCount} stopped before finishing." : "")</span>
-                            }
-                        </div>
-                    </div>
-                </button>
-            }
-            else
-            {
-                <div class="dash-verdict-main">
-                    <span class="dash-verdict-icon dash-verdict-@verdictKind" aria-hidden="true">
-                        <Icon Name="@(checking ? "refresh" : "sec")" Size="20" />
-                    </span>
-                    <div class="dash-verdict-text">
-                        <div class="dash-verdict-top">
-                            <strong class="dash-verdict-title" data-testid="dashboard-verdict-title">
-                                @if (enabledModules.Count == 0)
-                                {
-                                    <span>@L("Dashboard.NoChecksEnabled")</span>
-                                }
-                                else if (checking)
-                                {
-                                    <span>@L("Dashboard.CheckingProgress", completedCount, enabledModules.Count)</span>
-                                }
-                                else if (completedCount > 0 && (stoppedCount > 0 || notRunCount > 0))
-                                {
-                                    <span>@L("Dashboard.NoProblemsSoFar")</span>
-                                }
-                                else if (completedCount > 0)
-                                {
-                                    <span>@L("Dashboard.SystemHealthy")</span>
-                                }
-                                else
-                                {
-                                    <span>@L("Dashboard.SystemOverview")</span>
-                                }
-                            </strong>
-                            @if (!checking && completedCount > 0 && enabledModules.Count > 0)
-                            {
-                                <span class="chip @(notRunCount == 0 && stoppedCount == 0 ? "chip-ok" : "chip-na")" data-testid="dashboard-verdict-pill">@L("Dashboard.PassedRatio", passedCount, enabledModules.Count)</span>
-                            }
-                        </div>
-                        <div class="meta dash-verdict-sub" data-testid="dashboard-last-checked">
-                            @if (enabledModules.Count == 0)
-                            {
-                                <span>@L("Dashboard.OpenCustomize")</span>
-                            }
-                            else if (checking)
-                            {
-                                <span>@L("Dashboard.CardsUpdate")</span>
-                            }
-                            else if (stoppedCount > 0)
-                            {
-                                <span>@passedCount of @enabledModules.Count enabled checks passed. @stoppedCount stopped before finishing.</span>
-                            }
-                            else if (completedCount > 0 && notRunCount > 0)
-                            {
-                                <span>@notRunCount of @enabledModules.Count checks haven't run yet. Refresh runs them all.</span>
-                            }
-                            else if (completedCount > 0)
-                            {
-                                <span>@L("Dashboard.NoErrorsOrWarnings")</span>
-                            }
-                            else
-                            {
-                                <span>@L("Dashboard.ChecksReady", enabledModules.Count)</span>
-                            }
-                        </div>
-                    </div>
-                </div>
-            }
-            <div class="dash-verdict-actions">
-                @if (checking && Screen.RunningGroup == CheckGroup.Checks)
+                else if (hw.Status == DiagnosticStatus.Error || inv is null)
                 {
-                    <button type="button" class="btn btn-stop" data-testid="dashboard-checks-stop" @onclick="Screen.Stop">
-                        @L("Common.Stop")
-                    </button>
+                    @hw.Message
                 }
                 else
                 {
-                    @* dashboard-runall and dashboard-checks-stop are the ids Admin's run_checks and stop_checks click. *@
-                    var runAllBusy = RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Checks, Screen, Diagnostics, App.BenchQa, App.Workflow);
-                    <button type="button" class="btn btn-primary" data-testid="dashboard-runall" data-busy-reason="@runAllBusy" disabled="@(checking || enabledModules.Count == 0 || runAllBusy is not null)" @onclick="RefreshAll" title="@(runAllBusy ?? L("Dashboard.RefreshTooltip"))">
-                        <span class="@(checking ? "dash-spin" : "")"><Icon Name="refresh" Size="14" /></span>
-                        <span>@L("Common.Refresh")</span>
-                    </button>
+                    @inv.FriendlySummary()
                 }
-            </div>
+            </p>
         </div>
-        @if (canExpandTriage && _triageOpen)
+        @if (_hwOpen && inv is not null)
         {
-            <div class="dash-triage-list" data-testid="dashboard-triage">
-                @foreach (var item in problems)
-                {
-                    var mod = item.Module;
-                    var res = item.Result;
-                    var isErr = res.Status == DiagnosticStatus.Error;
-                    <div class="dash-triage-row" data-testid="dashboard-triage-@mod.Name.ToLowerInvariant()">
-                        <span class="dot @(isErr ? "dot-error" : "dot-warning")"></span>
-                        <div class="dash-triage-body">
-                            <strong>@mod.DisplayName</strong>
-                            <div class="meta">@res.Message</div>
-                        </div>
-                        <button type="button" class="btn-small" data-testid="dashboard-inspect-@mod.Name.ToLowerInvariant()" @onclick="() => InspectCardAsync(mod.Name)">
-                            Inspect →
+            <div class="dash-sum-drawer" data-testid="dashboard-identity-details">
+                <div class="dash-sum-specs">
+                    @if (inv.System.Items.FirstOrDefault() is { } sys)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(sys.HardwareModel) || !string.IsNullOrWhiteSpace(sys.HardwareVendor))
+                        {
+                            <div><span class="dash-sum-spec-k">Model: </span><span class="dash-sum-spec-v">@($"{sys.HardwareVendor} {sys.HardwareModel}".Trim())</span></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(sys.HardwareSerial))
+                        {
+                            <div><span class="dash-sum-spec-k">Serial: </span><span class="dash-sum-spec-v">@sys.HardwareSerial</span></div>
+                        }
+                    }
+                    @if (inv.Cpus.Items.FirstOrDefault() is { } cpu && !string.IsNullOrWhiteSpace(cpu.Model))
+                    {
+                        <div><span class="dash-sum-spec-k">CPU: </span><span class="dash-sum-spec-v">@cpu.Model</span></div>
+                    }
+                    @if (inv.Memory.Items.Count > 0)
+                    {
+                        var populated = inv.Memory.Items.Where(m => m.IsPopulated).ToList();
+                        var totalGb = populated.Sum(m => m.SizeMb ?? 0L) / 1024.0;
+                        if (totalGb > 0)
+                        {
+                            <div><span class="dash-sum-spec-k">Memory: </span><span class="dash-sum-spec-v">@($"{totalGb:0.#} GB ({populated.Count} {(populated.Count == 1 ? "module" : "modules")})")</span></div>
+                        }
+                    }
+                    @if (inv.Disks.Items.FirstOrDefault() is { } disk && !string.IsNullOrWhiteSpace(disk.HardwareModel))
+                    {
+                        <div><span class="dash-sum-spec-k">Storage: </span><span class="dash-sum-spec-v">@disk.HardwareModel</span></div>
+                    }
+                    @if (inv.Gpus.Items.FirstOrDefault() is { } gpu && !string.IsNullOrWhiteSpace(gpu.Model))
+                    {
+                        <div><span class="dash-sum-spec-k">GPU: </span><span class="dash-sum-spec-v">@gpu.Model</span></div>
+                    }
+                    @if (inv.Bios.Items.FirstOrDefault() is { } bios && !string.IsNullOrWhiteSpace(bios.Version))
+                    {
+                        <div><span class="dash-sum-spec-k">BIOS: </span><span class="dash-sum-spec-v">@bios.Version</span></div>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+
+    @* Cards 2–5: System checks, Stress tests, Interactive tests, Security audit (hidden until run) *@
+    @foreach (var group in new[] { checksGroup, stressGroup, interactiveGroup, securityGroup })
+    {
+        if (group is { Ran: true })
+        {
+            @RenderSummaryCard(group)
+        }
+    }
+
+    @* Card 6: Performance benchmark (hidden until run) *@
+    @if (hasBenchmark && benchmarkSvc is not null)
+    {
+        var st = GetCardState("benchmark");
+        var badgeText = benchCmp is not null ? benchCmp.OverallText : L("Dashboard.Baseline");
+        var subText = benchCmp is not null
+            ? $"{benchCmp.Deltas.Count} metrics compared"
+            : $"{(benchmarkSvc.Before ?? benchmarkSvc.After)!.Measurements.Count} baseline metrics recorded";
+        <section class="card dash-sum-card" data-testid="dashboard-summary-benchmark">
+            <div role="button" tabindex="0" class="dash-sum-head is-clickable"
+                 aria-expanded="@(st.Open ? "true" : "false")"
+                 @onclick='() => ToggleCard("benchmark")'
+                 @onkeydown='e => HandleCardKey(e, () => ToggleCard("benchmark"))'>
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        <span class="dash-sum-caret @(st.Open ? "is-open" : "")" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                        </span>
+                        <h2 class="dash-sum-title">@L("Benchmark.Title")</h2>
+                        <span class="dash-sum-pill dash-sum-pill-ok">@badgeText</span>
+                    </div>
+                </div>
+                <p class="dash-sum-sub">@subText</p>
+            </div>
+            @if (st.Open)
+            {
+                <div class="dash-sum-drawer" data-testid="dashboard-drawer-benchmark">
+                    @if (benchCmp is not null)
+                    {
+                        foreach (var d in benchCmp.Deltas)
+                        {
+                            <div class="dash-sum-metric">
+                                <span class="dash-sum-spec-k">@d.Info.Title</span>
+                                <span class="dash-sum-spec-v">@(d.ImprovementPercent is { } pct ? $"{(pct >= 0 ? "+" : "")}{pct:0}%" : d.Verdict.ToString())</span>
+                            </div>
+                        }
+                    }
+                    else if ((benchmarkSvc.Before ?? benchmarkSvc.After) is { } run)
+                    {
+                        foreach (var m in run.Measurements)
+                        {
+                            var info = Benchmarks.Info(m.Kind);
+                            <div class="dash-sum-metric">
+                                <span class="dash-sum-spec-k">@info.Title</span>
+                                <span class="dash-sum-spec-v">@(m.Samples.Count > 0 ? info.Show(m.Samples[m.Samples.Count / 2]) : m.Note ?? "—")</span>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    @* Card 7: Changes (hidden when 0 changes; clickable Undoable / Reinstallable / Permanent filter pills) *@
+    @if (changes.Count > 0)
+    {
+        var st = GetCardState("changes");
+        var undoableCount = changes.Count(c => ClassifyChange(c) == "undoable");
+        var reinstallCount = changes.Count(c => ClassifyChange(c) == "reinstallable");
+        var permCount = changes.Count(c => ClassifyChange(c) == "permanent");
+        var filteredChanges = st.Filter == "all" ? changes : changes.Where(c => ClassifyChange(c) == st.Filter).ToList();
+        <section class="card dash-sum-card" data-testid="dashboard-summary-changes">
+            <div role="button" tabindex="0" class="dash-sum-head is-clickable"
+                 aria-expanded="@(st.Open ? "true" : "false")"
+                 @onclick='() => ToggleCard("changes")'
+                 @onkeydown='e => HandleCardKey(e, () => ToggleCard("changes"))'>
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        <span class="dash-sum-caret @(st.Open ? "is-open" : "")" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                        </span>
+                        <h2 class="dash-sum-title">@L("Dashboard.Changes")</h2>
+                        @if (undoableCount > 0)
+                        {
+                            var active = st.Open && st.Filter == "undoable";
+                            <button type="button" class="dash-sum-pill dash-sum-pill-btn dash-sum-pill-ok @(active ? "is-active" : "")"
+                                    data-testid="dashboard-changes-pill-undoable" aria-pressed="@(active ? "true" : "false")"
+                                    @onclick:stopPropagation="true" @onclick='() => TogglePill("changes", "undoable")'>
+                                <span class="dash-sum-dot dash-sum-dot-ok"></span>@L("Dashboard.UndoableCount", undoableCount)
+                            </button>
+                        }
+                        @if (reinstallCount > 0)
+                        {
+                            var active = st.Open && st.Filter == "reinstallable";
+                            <button type="button" class="dash-sum-pill dash-sum-pill-btn dash-sum-pill-info @(active ? "is-active" : "")"
+                                    data-testid="dashboard-changes-pill-reinstallable" aria-pressed="@(active ? "true" : "false")"
+                                    @onclick:stopPropagation="true" @onclick='() => TogglePill("changes", "reinstallable")'>
+                                <span class="dash-sum-dot dash-sum-dot-info"></span>@L("Dashboard.ReinstallableCount", reinstallCount)
+                            </button>
+                        }
+                        @if (permCount > 0)
+                        {
+                            var active = st.Open && st.Filter == "permanent";
+                            <button type="button" class="dash-sum-pill dash-sum-pill-btn dash-sum-pill-err @(active ? "is-active" : "")"
+                                    data-testid="dashboard-changes-pill-permanent" aria-pressed="@(active ? "true" : "false")"
+                                    @onclick:stopPropagation="true" @onclick='() => TogglePill("changes", "permanent")'>
+                                <span class="dash-sum-dot dash-sum-dot-err"></span>@L("Dashboard.PermanentCount", permCount)
+                            </button>
+                        }
+                    </div>
+                </div>
+                <p class="dash-sum-sub">@L("Dashboard.ChangesApplied", changes.Count)</p>
+            </div>
+            @if (st.Open)
+            {
+                <div class="dash-sum-drawer" data-testid="dashboard-drawer-changes">
+                    @foreach (var c in filteredChanges)
+                    {
+                        var kind = ClassifyChange(c);
+                        var (pillCls, dotCls, label) = kind switch
+                        {
+                            "reinstallable" => ("dash-sum-pill-info", "dash-sum-dot-info", L("Dashboard.Reinstallable")),
+                            "permanent" => ("dash-sum-pill-err", "dash-sum-dot-err", L("Dashboard.Permanent")),
+                            _ => ("dash-sum-pill-ok", "dash-sum-dot-ok", L("Dashboard.Undoable")),
+                        };
+                        <details class="dash-sum-item">
+                            <summary>
+                                <span class="dash-sum-caret" aria-hidden="true">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                                </span>
+                                <span class="dash-sum-dot @dotCls"></span>
+                                <span class="dash-sum-item-name">@c.Label</span>
+                                <span class="dash-sum-pill @pillCls">@label</span>
+                            </summary>
+                            <div class="dash-sum-item-body">
+                                <p>@c.Target</p>
+                            </div>
+                        </details>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    @* Card 8: QA check (hidden until run) *@
+    @if (qaGroup is { Ran: true })
+    {
+        @RenderSummaryCard(qaGroup)
+    }
+
+    @* Card 9: Health monitor (Store upgrade card when no Agent; live monitor summary when Agent present) *@
+    @if (App.NoAgent)
+    {
+        <section class="card dash-sum-card" role="note" data-testid="dashboard-agent-notice">
+            <div class="dash-sum-head">
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        <span class="dash-sum-muted-mark" aria-hidden="true">○</span>
+                        <h2 class="dash-sum-title">@L("Dashboard.HealthMonitor")</h2>
+                    </div>
+                    <div class="dash-sum-actions">
+                        <button type="button" class="dash-sum-watch-pill" data-testid="dashboard-agent-video" @onclick="() => _promoVideo = PromoVideos.AgentOverview">
+                            <span aria-hidden="true">▶</span> @L("Dashboard.Watch")
                         </button>
-                    </div>
-                }
-            </div>
-        }
-    </section>
-
-    @* Zone 4: Customizable, Drag-and-Drop System Checks Grid (In-Place Expand/Collapse) *@
-    <section class="dash-checks-section">
-        <div class="dash-section-head">
-            <h2 class="ct-section-label">System checks (@enabledModules.Count)</h2>
-            @if (App.CheckSettings is not null)
-            {
-                <button type="button" class="btn-small" data-testid="dashboard-customize" @onclick="OpenCustomize">
-                    Customize
-                </button>
-            }
-        </div>
-
-        @if (enabledModules.Count == 0)
-        {
-            <div class="card dash-empty" data-testid="dashboard-empty">
-                <p class="meta">No checks enabled. Click <strong>Customize</strong> to turn checks on.</p>
-            </div>
-        }
-        else
-        {
-            <div class="dash-grid">
-                @foreach (var mod in enabledModules)
-                {
-                    var m = mod;
-                    var name = m.Name;
-                    var r = Store.Get(name);
-                    var expanded = _expanded.Contains(name);
-                    var isDragging = string.Equals(_dragId, name, StringComparison.OrdinalIgnoreCase);
-                    var isDropTarget = string.Equals(_dropId, name, StringComparison.OrdinalIgnoreCase) && !isDragging;
-                    var isRunning = r.Status == DiagnosticStatus.Running;
-                    var cardClasses = $"card dash-card drag-card {(expanded ? "dash-card-expanded" : "")} {(isDragging ? "dragging" : "")} {(isDropTarget ? "drop-target" : "")}";
-
-                    <div @key="name"
-                         class="@cardClasses"
-                         data-testid="dashboard-card-@name.ToLowerInvariant()"
-                         draggable="true"
-                         @ondragstart="() => OnDragStart(name)"
-                         @ondragover="() => OnDragOver(name)"
-                         @ondragover:preventDefault="true"
-                         @ondragleave="() => OnDragLeave(name)"
-                         @ondrop="() => OnDropAsync(name, allOrderIds)"
-                         @ondragend="OnDragEnd">
-                        <div class="card-head dash-card-head" role="button" tabindex="0" aria-expanded="@(expanded ? "true" : "false")"
-                             @onclick="() => ToggleExpand(name)" @onkeydown="e => CardKey(e, name)">
-                            <span class="dash-grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
-                            <span class="icon-badge icon-@StatusChip.Kind(r.Status)"><Icon Name="@Icon.ForModule(name)" /></span>
-                            <strong class="dash-card-title" title="@m.DisplayName">@m.DisplayName</strong>
-                            @if (expanded)
-                            {
-                                <button type="button"
-                                        class="icon-refresh-btn"
-                                        data-testid="dashboard-card-refresh-@name.ToLowerInvariant()"
-                                        title="Refresh @m.DisplayName"
-                                        aria-label="Refresh @m.DisplayName"
-                                        disabled="@isRunning"
-                                        @onclick="() => RunSingle(m)"
-                                        @onclick:stopPropagation="true">
-                                    <span class="@(isRunning ? "dash-spin" : "")"><Icon Name="refresh" Size="14" /></span>
-                                </button>
-                            }
-                            <span class="dash-card-head-right">
-                                @if (name == LibreHardwareMonitorModule.ModuleName)
-                                {
-                                    <StatusChip Status="@(cpuTemp is null && !thBusy ? DiagnosticStatus.NotRun : th.Status)" Text="@(cpuTemp is null && !thBusy ? "No reading" : null)" />
-                                }
-                                else if (CheckRows.IsCouldNotRun(r))
-                                {
-                                    @* No verdict (e.g. the test couldn't start): not a hardware problem, so no red "Problem" pill. *@
-                                    <StatusChip Status="DiagnosticStatus.NotRun" Text="@CouldNotRun.OutcomeText" TestId="@($"dash-chip-couldnotrun-{name.ToLowerInvariant()}")" />
-                                }
-                                else
-                                {
-                                    <StatusChip Status="@r.Status" />
-                                }
-                                <span class="chevron-icon @(expanded ? "is-open" : "")" aria-hidden="true">▾</span>
-                            </span>
-                        </div>
-
-                        @if (!expanded)
+                        <a class="btn btn-primary btn-small" data-testid="dashboard-upgrade-link" href="@SupportedLanguages.AppendLangQuery(PromoVideos.DefaultLearnMoreUrl)" target="_blank" rel="noopener noreferrer">
+                            @L("Dashboard.Upgrade")
+                        </a>
+                        @if (App.Elevation is { CanStartHelper: true })
                         {
-                            <div class="dash-card-body" @onclick="() => ToggleExpand(name)">
-                                @if (name == LibreHardwareMonitorModule.ModuleName)
-                                {
-                                    <div class="dash-sensor-compact">
-                                        <div class="gauge gauge-compact gauge-@Level(cpuGroup)" data-testid="dashboard-cpu-gauge">
-                                            <svg viewBox="0 0 120 120" role="img" aria-label="@(cpuTemp is { } a ? $"CPU temperature {a:0} degrees" : "No CPU temperature reading")">
-                                                <circle class="gauge-track" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 60 60)" />
-                                                @if (cpuTemp is { } t)
-                                                {
-                                                    <circle class="gauge-fill" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="@($"{Math.Clamp(t, 0, 100) * 0.75:0.#} 100")" transform="rotate(135 60 60)" />
-                                                }
-                                                <text class="gauge-num" x="60" y="62" text-anchor="middle">@(cpuTemp is { } v ? $"{v:0}°C" : "—")</text>
-                                                <text class="gauge-sub" x="60" y="80" text-anchor="middle">@(cpuTemp is null ? (thBusy ? "Checking…" : "No reading") : "CPU temp")</text>
-                                            </svg>
-                                        </div>
-                                        <div class="desc" data-testid="dashboard-thermal">
-                                            @if (thBusy) { <span>Checking temperatures…</span> }
-                                            else { <CardList Text="@th.Message" /> }
-                                        </div>
-                                    </div>
-                                }
-                                else if (name == ModuleSlugs.Osquery)
-                                {
-                                    <div class="@(hw.Status == DiagnosticStatus.Error ? "card-msg error-text" : "card-msg card-msg-full")">
-                                        @if (hwBusy) { <span>Querying hardware…</span> }
-                                        else if (hw.Status == DiagnosticStatus.Error || inv is null) { <span>@hw.Message</span> }
-                                        else { <CardList Text="@inv.FriendlySummary()" Strong="true" /> }
-                                    </div>
-                                }
-                                else if (isRunning)
-                                {
-                                    <div class="card-msg card-msg-full"><span>Checking…</span></div>
-                                }
-                                else if (r.Status != DiagnosticStatus.NotRun)
-                                {
-                                    <div class="card-msg card-msg-full"><CardList Text="@r.Message" Strong="true" /></div>
-                                }
-                            </div>
-                        }
-
-                        @if (expanded)
-                        {
-                            <div class="dash-card-details" data-testid="dashboard-card-details-@name.ToLowerInvariant()">
-                                <ModuleDetailsView DiagnosticModule="m" Embedded="true" />
-                            </div>
+                            <button type="button" class="btn-small btn-outline" data-testid="dashboard-agent-enable" disabled="@_agentStarting" @onclick="StartAgentAsync">
+                                @(_agentStarting ? L("Common.Starting") : L("Dashboard.TurnOnAdmin"))
+                            </button>
                         }
                     </div>
-                }
+                </div>
+                <p class="dash-sum-sub">@L("Dashboard.HealthMonitorUpgradeBody")</p>
             </div>
-        }
-    </section>
+        </section>
+    }
+    else
+    {
+        var monitorGroup = new SummaryCardData(
+            Id: "health-monitor",
+            Title: L("Dashboard.HealthMonitor"),
+            Subtitle: monitorFindings.Count == 0 ? L("Dashboard.HealthMonitorHealthy") : L("Dashboard.HealthMonitorActive"),
+            Ran: true,
+            IsMonitor: true,
+            Findings: monitorFindings);
+        @RenderSummaryCard(monitorGroup)
+    }
 
-    @* Zone 5: Other Tools Coverage Strip *@
-    <section class="dash-tools-section">
-        <h2 class="ct-section-label">Other tools</h2>
-        <div class="dash-tools-grid">
-            <a class="card dash-tool-tile" href="stress" data-testid="dashboard-tool-stress">
-                <span class="meta">Stress tests</span>
-                <strong>@(summary.StressNotRunCount > 0 ? $"{summary.StressNotRunCount} not run" : "Completed")</strong>
-            </a>
-            <a class="card dash-tool-tile" href="security-audit" data-testid="dashboard-tool-audit">
-                <span class="meta">Security audit</span>
-                <strong>@(summary.AuditNotRun ? "Not run" : "Completed")</strong>
-            </a>
-            @if (!App.NoAgent)
-            {
-                <a class="card dash-tool-tile" href="history" data-testid="dashboard-tool-history">
-                    <span class="meta">History</span>
-                    <strong>View past runs →</strong>
-                </a>
-            }
-        </div>
-    </section>
+    <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
 </div>
 
-@* Customize Modal (Mobile + Desktop friendly, shares CheckSettings with Checks page) *@
-@if (_customizeOpen && App.CheckSettings is not null)
-{
-    var orderedChoices = CheckEnableRules.ApplyOrder(availableChoices, c => c.Id, settings.Order);
-    var enabledChoices = orderedChoices.Where(c => c.Enabled).ToList();
-    var disabledChoices = orderedChoices.Where(c => !c.Enabled).ToList();
-    var modalList = enabledChoices.Concat(disabledChoices).ToList();
-    var allOn = availableChoices.Count > 0 && enabledChoices.Count == availableChoices.Count;
-
-    <div class="dash-modal-backdrop" data-testid="dashboard-customize-modal" @onclick="CloseCustomize">
-        <div class="card dash-modal" role="dialog" aria-modal="true" aria-label="Customize checks" @onclick:stopPropagation="true">
-            <div class="dash-modal-head">
-                <div>
-                    <strong>Customize checks</strong>
-                    <div class="meta">@enabledChoices.Count of @availableChoices.Count enabled</div>
-                </div>
-                <button type="button" class="btn-small" data-testid="dashboard-customize-close" @onclick="CloseCustomize">Done</button>
-            </div>
-            <div class="dash-modal-toolbar">
-                <label class="dash-master-check">
-                    <input type="checkbox"
-                           @ref="_modalMasterCheckbox"
-                           data-testid="dashboard-customize-toggle-all"
-                           checked="@allOn"
-                           disabled="@ChecksLocked"
-                           @onclick="() => ToggleAllChecksAsync(!allOn)"
-                           @onclick:preventDefault="true" />
-                    <span>@(allOn ? "Disable all" : "Enable all")</span>
-                </label>
-            </div>
-            <div class="dash-modal-list">
-                @for (var i = 0; i < modalList.Count; i++)
-                {
-                    var choice = modalList[i];
-                    var idx = i;
-                    var isEnabled = choice.Enabled;
-                    <div @key="choice.Id"
-                         class="dash-modal-row @(isEnabled ? "is-enabled" : "")"
-                         draggable="@(isEnabled ? "true" : "false")"
-                         @ondragstart="() => OnDragStart(choice.Id)"
-                         @ondragover="() => OnDragOver(choice.Id)"
-                         @ondragover:preventDefault="true"
-                         @ondrop="() => OnDropAsync(choice.Id, orderedChoices.Select(c => c.Id))"
-                         @ondragend="OnDragEnd">
-                        <label class="dash-modal-check">
-                            <input type="checkbox"
-                                   data-testid="dash-check-toggle-@choice.Id"
-                                   checked="@isEnabled"
-                                   disabled="@ChecksLocked"
-                                   @onclick="() => ToggleCheckAsync(choice)"
-                                   @onclick:preventDefault="true" />
-                            <span>@choice.Title</span>
-                        </label>
-                        @if (isEnabled)
-                        {
-                            <div class="dash-modal-move">
-                                <button type="button" class="btn-small" title="Move up" aria-label="Move @choice.Title up"
-                                        disabled="@(idx == 0)" @onclick="() => MoveOrderAsync(choice.Id, -1, enabledChoices.Select(c => c.Id).ToList())">↑</button>
-                                <button type="button" class="btn-small" title="Move down" aria-label="Move @choice.Title down"
-                                        disabled="@(idx >= enabledChoices.Count - 1)" @onclick="() => MoveOrderAsync(choice.Id, +1, enabledChoices.Select(c => c.Id).ToList())">↓</button>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-}
-
 @code {
-    private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
-    private bool _triageOpen;
-    private bool _customizeOpen;
-    private bool _remotePrefsLoaded;
-    private string? _dragId;
-    private string? _dropId;
-    private ElementReference _modalMasterCheckbox;
+    private sealed record FindingRow(string Name, bool IsError, string Detail);
+    private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings);
+    private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
-    private bool ChecksLocked => Screen.IsBusy || Diagnostics.IsAnyRunning;
-    private bool PersistToHost => Session.Mode != SessionMode.Remote;
-
+    private readonly Dictionary<string, CardUiState> _cardStates = new(StringComparer.Ordinal);
+    private bool _hwOpen;
     private bool _agentStarting;
     private PromoVideoInfo? _promoVideo;
-
-    /// <summary>At the PC only (Windows' permission prompt can't be answered remotely), with no Agent here, until closed.</summary>
-    private bool ShowAgentNotice =>
-        App.NoAgent && Session.Mode == SessionMode.Local && App.Preferences?.Current.AgentNoticeDismissed != true;
+    private IChangeJournal? _journal;
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        Screen.Changed += OnScreenChanged;
-        if (App.CheckSettings is { } cs) cs.Changed += OnScreenChanged;
-        if (App.Elevation is { } elevation) elevation.Changed += OnScreenChanged;
-        if (App.AgentLink is { } link) link.Changed += OnScreenChanged;
-        if (App.BenchQa is { } qa) qa.Changed += OnScreenChanged;
-        if (App.Workflow is { } flow) flow.Changed += OnScreenChanged;
+        Screen.Changed += OnExternalChanged;
+        if (App.BenchQa is { } qa) qa.Changed += OnExternalChanged;
+        if (Services.GetService<IChangeJournal>() is { } j)
+        {
+            _journal = j;
+            _journal.Changed += OnExternalChanged;
+        }
+        if (Store.Get(ModuleSlugs.Osquery).Status == DiagnosticStatus.NotRun
+            && Diagnostics.Modules.Any(m => string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase)))
+        {
+            _ = Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Osquery);
+        }
     }
 
-    /// <summary>Starts the Agent's on-demand helper (Windows asks for permission). Declining leaves the app as it was, without a message.</summary>
+    public new void Dispose()
+    {
+        Screen.Changed -= OnExternalChanged;
+        if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
+        if (_journal is not null) _journal.Changed -= OnExternalChanged;
+        base.Dispose();
+    }
+
+    private void OnExternalChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private CardUiState GetCardState(string id)
+    {
+        if (!_cardStates.TryGetValue(id, out var st))
+        {
+            st = new CardUiState();
+            _cardStates[id] = st;
+        }
+        return st;
+    }
+
+    private void ToggleHardware() => _hwOpen = !_hwOpen;
+
+    private void ToggleCard(string id)
+    {
+        var st = GetCardState(id);
+        if (st.Open && st.Filter != "all")
+            st.Filter = "all";
+        else
+        {
+            st.Open = !st.Open;
+            st.Filter = "all";
+        }
+    }
+
+    private void TogglePill(string id, string filter)
+    {
+        var st = GetCardState(id);
+        if (st.Open && st.Filter == filter)
+        {
+            st.Open = false;
+            st.Filter = "all";
+        }
+        else
+        {
+            st.Open = true;
+            st.Filter = filter;
+        }
+    }
+
+    private static void HandleCardKey(KeyboardEventArgs e, Action action)
+    {
+        if (e.Key is "Enter" or " ") action();
+    }
+
+    private static string ClassifyChange(ChangeRecord c) => c.Kind switch
+    {
+        ChangeKind.StoreReinstall => "reinstallable",
+        ChangeKind.NotUndoable or ChangeKind.TempFiles => "permanent",
+        _ => "undoable",
+    };
+
+    private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules)
+    {
+        var results = modules.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
+        var finished = results.Where(x =>
+            x.Result.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error
+            && !x.Result.Cancelled
+            && !CheckEnableRules.IsTurnedOff(x.Result)
+            && !CheckRows.IsCouldNotRun(x.Result)).ToList();
+
+        var passed = finished.Count(x => x.Result.Status == DiagnosticStatus.Ok);
+        var findings = finished
+            .Where(x => x.Result.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning)
+            .OrderBy(x => x.Result.Status == DiagnosticStatus.Error ? 0 : 1)
+            .Select(x => new FindingRow(x.Module.DisplayName, x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? ""))
+            .ToList();
+
+        return new SummaryCardData(
+            Id: id,
+            Title: title,
+            Subtitle: L("Dashboard.PassedOfRan", passed, finished.Count),
+            Ran: finished.Count > 0,
+            IsMonitor: false,
+            Findings: findings);
+    }
+
+    private IReadOnlyList<FindingRow> BuildHealthMonitorFindings()
+    {
+        var list = new List<FindingRow>();
+        var monitorSlugs = new[] { ModuleSlugs.Sensors, ModuleSlugs.DismScanHealth, ModuleSlugs.SfcVerifyOnly };
+        foreach (var slug in monitorSlugs)
+        {
+            var mod = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, slug, StringComparison.OrdinalIgnoreCase));
+            if (mod is null) continue;
+            var r = Store.Get(mod.Name);
+            if (r.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !r.Cancelled && !CheckRows.IsCouldNotRun(r))
+                list.Add(new FindingRow(mod.DisplayName, r.Status == DiagnosticStatus.Error, r.Message ?? ""));
+        }
+        return list;
+    }
+
     private async Task StartAgentAsync()
     {
-        if (App.Elevation is not { } elevation || _agentStarting) return;
+        if (App.Elevation is null || _agentStarting) return;
         _agentStarting = true;
-        try { await elevation.EnableAdminModeAsync(); }
+        try { await App.Elevation.EnableAdminModeAsync(); }
         catch { }
         finally { _agentStarting = false; }
     }
 
-    private void DismissAgentNotice() => App.Preferences?.Update(p => p with { AgentNoticeDismissed = true });
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private RenderFragment RenderSummaryCard(SummaryCardData card) => __builder =>
     {
-        if (firstRender)
+        var st = GetCardState(card.Id);
+        var errCount = card.Findings.Count(f => f.IsError);
+        var warnCount = card.Findings.Count(f => !f.IsError);
+        var hasFindings = card.Findings.Count > 0;
+        var filtered = st.Filter switch
         {
-            RemotePCDiagnostics.Core.StartupProfiler.Mark("DashboardFirstRender");
-            // The header shows the hardware inventory: read it now if nothing has yet (a remote session, or results were cleared).
-            // It goes through the Agent: wait for it (up to 30 s) rather than fail before its pipe is up.
-            var elevation = App.Elevation;
-            _ = AutoRun.ReadHardwareInventoryAsync(Diagnostics, Store, null,
-                elevation is null ? null : () => elevation.IsAdminHelperConnected, agentWait: TimeSpan.FromSeconds(30));
-            if (Session.Mode == SessionMode.Remote && !_remotePrefsLoaded && App.CheckSettings is { } cs)
+            "error" => card.Findings.Where(f => f.IsError).ToList(),
+            "warning" => card.Findings.Where(f => !f.IsError).ToList(),
+            _ => card.Findings,
+        };
+
+        <section class="card dash-sum-card" data-testid="dashboard-summary-@card.Id">
+            @if (hasFindings)
             {
-                _remotePrefsLoaded = true;
-                await HydrateRemotePrefsAsync(cs);
+                <div role="button" tabindex="0" class="dash-sum-head is-clickable"
+                     aria-expanded="@(st.Open ? "true" : "false")"
+                     data-testid="dashboard-toggle-@card.Id"
+                     @onclick="() => ToggleCard(card.Id)"
+                     @onkeydown="e => HandleCardKey(e, () => ToggleCard(card.Id))">
+                    <div class="dash-sum-top">
+                        <div class="dash-sum-left">
+                            <span class="dash-sum-caret @(st.Open ? "is-open" : "")" aria-hidden="true">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                            </span>
+                            <h2 class="dash-sum-title">@card.Title</h2>
+                            @if (errCount > 0)
+                            {
+                                var active = st.Open && st.Filter == "error";
+                                var errText = card.IsMonitor
+                                    ? L(errCount == 1 ? "Dashboard.IssueSingular" : "Dashboard.IssuePlural", errCount)
+                                    : L("Dashboard.FailedCount", errCount);
+                                <button type="button" class="dash-sum-pill dash-sum-pill-btn dash-sum-pill-err @(active ? "is-active" : "")"
+                                        data-testid="dashboard-pill-error-@card.Id" aria-pressed="@(active ? "true" : "false")"
+                                        @onclick:stopPropagation="true" @onclick='() => TogglePill(card.Id, "error")'>
+                                    <span class="dash-sum-dot dash-sum-dot-err"></span>@errText
+                                </button>
+                            }
+                            @if (warnCount > 0)
+                            {
+                                var active = st.Open && st.Filter == "warning";
+                                <button type="button" class="dash-sum-pill dash-sum-pill-btn dash-sum-pill-warn @(active ? "is-active" : "")"
+                                        data-testid="dashboard-pill-warning-@card.Id" aria-pressed="@(active ? "true" : "false")"
+                                        @onclick:stopPropagation="true" @onclick='() => TogglePill(card.Id, "warning")'>
+                                    <span class="dash-sum-dot dash-sum-dot-warn"></span>@L(warnCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", warnCount)
+                                </button>
+                            }
+                        </div>
+                    </div>
+                    <p class="dash-sum-sub">@card.Subtitle</p>
+                </div>
+                @if (st.Open)
+                {
+                    <div class="dash-sum-drawer" data-testid="dashboard-drawer-@card.Id">
+                        @foreach (var f in filtered)
+                        {
+                            var pillCls = f.IsError ? "dash-sum-pill-err" : "dash-sum-pill-warn";
+                            var dotCls = f.IsError ? "dash-sum-dot-err" : "dash-sum-dot-warn";
+                            var label = f.IsError ? (card.IsMonitor ? L("Dashboard.IssueLabel") : L("Dashboard.FailedLabel")) : L("Dashboard.WarningLabel");
+                            <details class="dash-sum-item" data-testid="dashboard-finding-@card.Id">
+                                <summary>
+                                    <span class="dash-sum-caret" aria-hidden="true">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                                    </span>
+                                    <span class="dash-sum-dot @dotCls"></span>
+                                    <span class="dash-sum-item-name">@f.Name</span>
+                                    <span class="dash-sum-pill @pillCls">@label</span>
+                                </summary>
+                                @if (!string.IsNullOrWhiteSpace(f.Detail))
+                                {
+                                    <div class="dash-sum-item-body">
+                                        <p>@f.Detail</p>
+                                    </div>
+                                }
+                            </details>
+                        }
+                    </div>
+                }
             }
-        }
-
-        if (_customizeOpen && App.CheckSettings is not null)
-        {
-            var available = Diagnostics.CheckChoices().Where(c => c.Available).ToList();
-            var enabledCount = available.Count(c => c.Enabled);
-            var indeterminate = enabledCount > 0 && enabledCount < available.Count;
-            try { await JS.InvokeVoidAsync("rpdSetIndeterminate", _modalMasterCheckbox, indeterminate); } catch { }
-        }
-    }
-
-    private async Task HydrateRemotePrefsAsync(CheckSettingsService cs)
-    {
-        try
-        {
-            var json = await JS.InvokeAsync<string?>("rpdCheckPrefs.load");
-            var prefs = CheckSettings.FromJson(json);
-            if (prefs is null) return;
-            cs.ApplyRemotePrefs(prefs);
-            StateHasChanged();
-        }
-        catch { }
-    }
-
-    private async Task SaveRemotePrefsIfNeededAsync()
-    {
-        if (Session.Mode != SessionMode.Remote || App.CheckSettings is null) return;
-        try { await JS.InvokeVoidAsync("rpdCheckPrefs.save", App.CheckSettings.Settings.ToJson()); } catch { }
-    }
-
-    private int _renderQueued;
-    private void OnScreenChanged()
-    {
-        if (Interlocked.Exchange(ref _renderQueued, 1) != 0) return;
-        try
-        {
-            _ = InvokeAsync(() =>
+            else
             {
-                Interlocked.Exchange(ref _renderQueued, 0);
-                StateHasChanged();
-            });
-        }
-        catch { Interlocked.Exchange(ref _renderQueued, 0); }
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        Screen.Changed -= OnScreenChanged;
-        if (App.CheckSettings is { } cs) cs.Changed -= OnScreenChanged;
-        if (App.Elevation is { } elevation) elevation.Changed -= OnScreenChanged;
-        if (App.AgentLink is { } link) link.Changed -= OnScreenChanged;
-        if (App.BenchQa is { } qa) qa.Changed -= OnScreenChanged;
-        if (App.Workflow is { } flow) flow.Changed -= OnScreenChanged;
-        Dispose();
-        return ValueTask.CompletedTask;
-    }
-
-    private void RefreshAll() => _ = Screen.RunAllChecksAsync();
-
-    private void RunSingle(IDiagnosticModule m) => _ = Screen.RunSingleAsync(m);
-
-    private void ToggleExpand(string name)
-    {
-        if (!_expanded.Remove(name)) _expanded.Add(name);
-    }
-
-    private void CardKey(KeyboardEventArgs e, string name)
-    {
-        if (e.Key is "Enter" or " ") ToggleExpand(name);
-    }
-
-    private async Task InspectCardAsync(string name)
-    {
-        if (App.CheckSettings is { } cs && !cs.IsEnabled(name))
-        {
-            cs.SetEnabled(name, on: true, available: true, persistToHost: PersistToHost);
-            await SaveRemotePrefsIfNeededAsync();
-        }
-        _expanded.Add(name);
-        StateHasChanged();
-        await Task.Yield();
-        try { await JS.InvokeVoidAsync("rpdScrollTo", $"[data-testid='dashboard-card-{name.ToLowerInvariant()}']"); } catch { }
-    }
-
-    private void OpenCustomize() => _customizeOpen = true;
-    private void CloseCustomize() => _customizeOpen = false;
-
-    private async Task ToggleCheckAsync(CheckChoice check)
-    {
-        if (ChecksLocked || App.CheckSettings is null) return;
-        var nextOn = !check.Enabled;
-        App.CheckSettings.SetEnabled(check.Id, nextOn, check.Available, persistToHost: PersistToHost);
-        await SaveRemotePrefsIfNeededAsync();
-        if (nextOn)
-        {
-            var mod = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, check.Id, StringComparison.OrdinalIgnoreCase));
-            if (mod is not null && Store.Get(mod.Name).Status == DiagnosticStatus.NotRun)
-                _ = Screen.RunSingleAsync(mod);
-        }
-    }
-
-    private async Task ToggleAllChecksAsync(bool on)
-    {
-        if (ChecksLocked || App.CheckSettings is null) return;
-        var availableIds = Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id).ToList();
-        App.CheckSettings.SetAll(availableIds, on, persistToHost: PersistToHost);
-        await SaveRemotePrefsIfNeededAsync();
-    }
-
-    private async Task MoveOrderAsync(string id, int delta, List<string> enabledOrder)
-    {
-        if (App.CheckSettings is null) return;
-        var i = enabledOrder.FindIndex(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase));
-        var target = i + delta;
-        if (i < 0 || target < 0 || target >= enabledOrder.Count) return;
-        App.CheckSettings.Reorder(id, enabledOrder[target], enabledOrder, persistToHost: PersistToHost);
-        await SaveRemotePrefsIfNeededAsync();
-    }
-
-    private void OnDragStart(string id) { _dragId = id; _dropId = null; }
-    private void OnDragOver(string id) { if (_dragId is not null && !string.Equals(_dragId, id, StringComparison.OrdinalIgnoreCase)) _dropId = id; }
-    private void OnDragLeave(string id) { if (string.Equals(_dropId, id, StringComparison.OrdinalIgnoreCase)) _dropId = null; }
-    private void OnDragEnd() { _dragId = null; _dropId = null; }
-
-    private async Task OnDropAsync(string targetId, IEnumerable<string> allIds)
-    {
-        var fromId = _dragId;
-        _dragId = null;
-        _dropId = null;
-        if (App.CheckSettings is null || string.IsNullOrWhiteSpace(fromId) || string.Equals(fromId, targetId, StringComparison.OrdinalIgnoreCase)) return;
-        App.CheckSettings.Reorder(fromId, targetId, allIds, persistToHost: PersistToHost);
-        await SaveRemotePrefsIfNeededAsync();
-    }
-
-    private static string Level(SensorGroup? g) => g is null || g.Readings.Count == 0 ? "na" : g.Level switch { SensorLevel.Critical => "err", SensorLevel.Warning => "warn", _ => "ok" };
+                <div class="dash-sum-head">
+                    <div class="dash-sum-top">
+                        <div class="dash-sum-left">
+                            <span class="dash-sum-ok-mark" aria-hidden="true">✓</span>
+                            <h2 class="dash-sum-title">@card.Title</h2>
+                            <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-@card.Id">@(card.IsMonitor ? L("Dashboard.Healthy") : L("Dashboard.Passed"))</span>
+                        </div>
+                    </div>
+                    <p class="dash-sum-sub">@card.Subtitle</p>
+                </div>
+            }
+        </section>
+    };
 }

@@ -303,4 +303,82 @@
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>Open the check</value>
   </data>
+  <data name="Dashboard.SystemChecks" xml:space="preserve">
+    <value>System checks</value>
+  </data>
+  <data name="Dashboard.QaCheck" xml:space="preserve">
+    <value>QA check</value>
+  </data>
+  <data name="Dashboard.Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="Dashboard.HealthMonitor" xml:space="preserve">
+    <value>Health monitor</value>
+  </data>
+  <data name="Dashboard.HealthMonitorUpgradeBody" xml:space="preserve">
+    <value>Add background alerts, temperature sensors, DISM/SFC repairs, and history &amp; undo.</value>
+  </data>
+  <data name="Dashboard.HealthMonitorHealthy" xml:space="preserve">
+    <value>No background alerts detected.</value>
+  </data>
+  <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
+    <value>Background telemetry &amp; Event Log watch active.</value>
+  </data>
+  <data name="Dashboard.Watch" xml:space="preserve">
+    <value>Watch</value>
+  </data>
+  <data name="Dashboard.Upgrade" xml:space="preserve">
+    <value>Upgrade</value>
+  </data>
+  <data name="Dashboard.Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Dashboard.Healthy" xml:space="preserve">
+    <value>Healthy</value>
+  </data>
+  <data name="Dashboard.FailedLabel" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Dashboard.WarningLabel" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Dashboard.IssueLabel" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="Dashboard.FailedCount" xml:space="preserve">
+    <value>{0} failed</value>
+  </data>
+  <data name="Dashboard.IssueSingular" xml:space="preserve">
+    <value>{0} issue</value>
+  </data>
+  <data name="Dashboard.IssuePlural" xml:space="preserve">
+    <value>{0} issues</value>
+  </data>
+  <data name="Dashboard.PassedOfRan" xml:space="preserve">
+    <value>{0} of {1} passed</value>
+  </data>
+  <data name="Dashboard.Baseline" xml:space="preserve">
+    <value>Baseline</value>
+  </data>
+  <data name="Dashboard.Undoable" xml:space="preserve">
+    <value>Undoable</value>
+  </data>
+  <data name="Dashboard.Reinstallable" xml:space="preserve">
+    <value>Reinstallable</value>
+  </data>
+  <data name="Dashboard.Permanent" xml:space="preserve">
+    <value>Permanent</value>
+  </data>
+  <data name="Dashboard.UndoableCount" xml:space="preserve">
+    <value>{0} undoable</value>
+  </data>
+  <data name="Dashboard.ReinstallableCount" xml:space="preserve">
+    <value>{0} reinstallable</value>
+  </data>
+  <data name="Dashboard.PermanentCount" xml:space="preserve">
+    <value>{0} permanent</value>
+  </data>
+  <data name="Dashboard.ChangesApplied" xml:space="preserve">
+    <value>{0} changes applied on this PC</value>
+  </data>
 </root>
