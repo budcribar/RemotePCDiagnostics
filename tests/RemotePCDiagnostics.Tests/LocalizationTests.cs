@@ -49,6 +49,28 @@ public sealed partial class LocalizationTests
             SupportedLanguages.AppendLangQuery("https://admin.remoteblazorwebview.com/upgrade?plan=solo", "pt-BR"));
     }
 
+    [Fact]
+    public void Apply_persists_across_execution_contexts_with_stale_CurrentUICulture()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("es");
+            // Simulate a Blazor Dispatcher / ThreadPool execution context that captured en-US at startup.
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal("es", SupportedLanguages.CurrentCode);
+            Assert.Equal("Panel", UiText.L("Nav.Dashboard"));
+            Assert.Equal("Informe de servicio de PC", CoreText.L("Report.Title"));
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Theory]
     [InlineData("en-US", "Dashboard")]
     [InlineData("es", "Panel")]

@@ -56,25 +56,39 @@ public static class SupportedLanguages
         return null;
     }
 
+    private static readonly CultureInfo StartupSystemUiCulture = CultureInfo.CurrentUICulture;
+    private static volatile CultureInfo? _activeCulture;
+
+    /// <summary>
+    /// The active UI culture applied via <see cref="Apply"/> (process-wide, so Blazor Dispatcher / ThreadPool
+    /// execution contexts that captured the startup culture still render in the user's chosen language).
+    /// Falls back to <see cref="CultureInfo.CurrentUICulture"/> if <see cref="Apply"/> has not been called.
+    /// </summary>
+    public static CultureInfo ActiveCulture => _activeCulture ?? CultureInfo.CurrentUICulture;
+
     /// <summary>Resolves the effective Tier 1 language code from an explicit preference (if any) or the OS UI culture.</summary>
     public static string ResolveEffectiveCode(string? preference, CultureInfo? systemUiCulture = null) =>
         Normalize(preference)
-        ?? Normalize((systemUiCulture ?? CultureInfo.InstalledUICulture).Name)
+        ?? Normalize((systemUiCulture ?? StartupSystemUiCulture).Name)
         ?? DefaultCode;
 
-    /// <summary>Returns the canonical Tier 1 code for the current thread's UI culture.</summary>
+    /// <summary>Returns the canonical Tier 1 code for the active UI culture.</summary>
     public static string CurrentCode =>
-        Normalize(CultureInfo.CurrentUICulture.Name) ?? DefaultCode;
+        Normalize(ActiveCulture.Name) ?? DefaultCode;
 
-    /// <summary>Applies the resolved UI culture to the current thread and as the default for new threads.</summary>
+    /// <summary>Applies the resolved UI culture process-wide, to the current thread, and as the default for new threads.</summary>
     public static CultureInfo Apply(string? preference, CultureInfo? systemUiCulture = null)
     {
         var code = ResolveEffectiveCode(preference, systemUiCulture);
         var culture = CultureInfo.GetCultureInfo(code);
+        _activeCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentUICulture = culture;
         return culture;
     }
+
+    /// <summary>Clears the process-wide override (intended for unit tests restoring thread-local culture).</summary>
+    internal static void ResetActiveCultureForTests() => _activeCulture = null;
 
     /// <summary>Appends <c>?lang=&lt;code&gt;</c> (or <c>&amp;lang=&lt;code&gt;</c>) to an external Relay URL when the UI is non-English.</summary>
     public static string AppendLangQuery(string url, string? effectiveCode = null)
