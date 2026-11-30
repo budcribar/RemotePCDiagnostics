@@ -601,4 +601,19 @@ public class ChecksScreenTests
         s.SelectedModule = "CpuStress";
         Assert.Equal("CpuStress", s.SelectedIn(CheckGroup.Stress)!.Name);
     }
+
+    [Fact]
+    public void Stop_stops_stress_suite_modules_started_individually()
+    {
+        var (_, _, s, mods) = Build();
+        var cpu = mods.OfType<FakeStressModule>().Single(m => m.Name == "CpuStress");
+        var mem = mods.OfType<FakeStressModule>().Single(m => m.Name == "MemoryTest");
+        Assert.Equal(0, cpu.StopCalls);
+        Assert.Equal(0, mem.StopCalls);
+
+        s.Stop();
+
+        Assert.Equal(1, cpu.StopCalls);
+        Assert.Equal(1, mem.StopCalls);
+    }
 }
