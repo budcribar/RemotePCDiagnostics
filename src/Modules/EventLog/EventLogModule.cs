@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace RemotePCDiagnostics.Core.Areas;
 
 /// <summary>Critical events and errors from the Windows System and Application logs over the last week (via <see cref="WindowsEventLog"/>).
 /// In user mode (the module host) <paramref name="host"/> is set: the event logs and the reviewed list are read by the app
 /// (<c>eventlog.query</c>, <c>events.reviewed</c>).</summary>
 /// <param name="clock">The report's time zone (<see cref="ReportClock"/>); the PC's when null.</param>
-public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCrashEvents = false, Plugins.IHostQueries? host = null, TimeProvider? clock = null)
+public sealed partial class EventLogModule(SystemCommandRunner commands, bool excludeCrashEvents = false, Plugins.IHostQueries? host = null, TimeProvider? clock = null)
     : AreaModuleBase(commands.Log)
 {
     public const string ModuleName = ModuleSlugs.EventLog;
@@ -65,23 +67,64 @@ public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCra
         return m.Length > MaxDetailChars ? m[..MaxDetailChars] + "…" : m;
     }
 
+    // Strip per-process / per-thread IDs from grouping keys so repeated errors from different instances
+    // (for example .NET Runtime 1022 "Process ID (decimal): 4148") collapse into one row.
+    [GeneratedRegex(@"\b(Process|Thread)\s+ID(\s*\(decimal\))?\s*[:=]?\s*\d+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ProcessOrThreadIdPattern();
+
+    [GeneratedRegex(@"\(\s*PID\s*[:=]?\s*\d+\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ParenPidPattern();
+
+    /// <summary>Normalizes per-instance process/thread IDs out of a message so repeated errors group together.</summary>
+    public static string GroupMessageKey(string message)
+    {
+        var key = ProcessOrThreadIdPattern().Replace(message, "$1 ID$2: #");
+        return ParenPidPattern().Replace(key, "(PID: #)");
+    }
+
     /// <summary>
-    /// Identical events (same source, level and message) collapse into one row with a count; expanding it shows when each
-    /// happened (newest first) and the full message. Rows stay newest first.
+    /// Plain-English explanation when an error event is well-known Windows or .NET noise that does not indicate a real
+    /// problem, or <see langword="null"/> for normal errors. Critical events (level 1) are never treated as benign.
     /// </summary>
-    public static IReadOnlyList<AreaRow> GroupedRows(IEnumerable<WinEvent> events) =>
-        events.GroupBy(e => (Source: e.Source.ToUpperInvariant(), e.Level, e.ShortMessage))
+    public static string? BenignReason(WinEvent e)
+    {
+        if (e.Level == 1) return null;
+        if (e.Source.Equals(".NET Runtime", StringComparison.OrdinalIgnoreCase) && e.EventId == 1022
+            && e.Message.Contains("profiling API attach infrastructure", StringComparison.OrdinalIgnoreCase))
+            return "A sandboxed or restricted .NET Framework process couldn't open a profiler attach channel. The app still runs normally.";
+        if (e.Source.Equals("DistributedCOM", StringComparison.OrdinalIgnoreCase) && e.EventId == 10016)
+            return "Expected by design in Windows (Microsoft KB4022522): a component checked a restricted COM permission and fell back normally.";
+        if (e.Source.Equals("DeviceSetupManager", StringComparison.OrdinalIgnoreCase) && e.EventId == 131)
+            return "Windows couldn't fetch optional device icon or description metadata from Microsoft's servers. Hardware and drivers are unaffected.";
+        if (e.Source.Equals("Kernel-EventTracing", StringComparison.OrdinalIgnoreCase) && e.EventId == 2
+            && (e.Message.Contains("0xC0000035", StringComparison.OrdinalIgnoreCase)
+                || e.Message.Contains("Cloud Files Diagnostic Event Listener", StringComparison.OrdinalIgnoreCase)))
+            return "A built-in Windows diagnostic trace session was already running or skipped. Normal PC operation is unaffected.";
+        if (e.Source.Equals("Perflib", StringComparison.OrdinalIgnoreCase) && e.EventId is 1008 or 1023)
+            return "An optional Windows performance counter couldn't be loaded. Normal apps and system stability are unaffected.";
+        return null;
+    }
+
+    public static bool IsBenign(WinEvent e) => BenignReason(e) is not null;
+
+    /// <summary>
+    /// Identical events (same source, level and normalized message) collapse into one row with a count; expanding it shows
+    /// when each happened (newest first) and the full message. Rows stay newest first.
+    /// </summary>
+    public static IReadOnlyList<AreaRow> GroupedRows(IEnumerable<WinEvent> events, bool benign = false) =>
+        events.GroupBy(e => (Source: e.Source.ToUpperInvariant(), e.Level, Message: GroupMessageKey(e.ShortMessage)))
             .Select(g =>
             {
                 var list = g.OrderByDescending(e => e.Time).ToList();
                 var e = list[0];
+                var reason = benign && BenignReason(e) is { } r ? "Why it's likely benign: " + r : null;
                 var times = list.Count > 1
                     ? "Happened " + list.Count + " times: " + string.Join(", ", list.Take(MaxListedTimes).Select(x => WindowsEventLog.FormatTime(x.Time))) + (list.Count > MaxListedTimes ? ", …" : "")
                     : null;
-                var detail = string.Join("\n\n", new[] { times, FullMessage(e) }.Where(x => x is not null));
-                return new AreaRow(e.Level == 1 ? AreaLevel.Error : AreaLevel.Warning,
-                    [WindowsEventLog.FormatTime(e.Time), SourceOf(e), e.Level == 1 ? "Critical" : "Error", list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), e.ShortMessage],
-                    [AreaSort.TimeKey(e.Time), null, e.Level == 1 ? "2" : "1", list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), null],
+                var detail = string.Join("\n\n", new[] { reason, times, FullMessage(e) }.Where(x => x is not null));
+                return new AreaRow(benign ? AreaLevel.Neutral : e.Level == 1 ? AreaLevel.Error : AreaLevel.Warning,
+                    [WindowsEventLog.FormatTime(e.Time), SourceOf(e), benign ? "Benign" : e.Level == 1 ? "Critical" : "Error", list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), e.ShortMessage],
+                    [AreaSort.TimeKey(e.Time), null, benign ? "0" : e.Level == 1 ? "2" : "1", list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), null],
                     Detail: detail.Length > 0 ? detail : null, GetHelpUri: GetHelpFor(e), EventCopyText: CopyText(e), ReviewKeys: list.Select(EventReviews.Key).ToList());
             })
             .OrderByDescending(r => r.SortKeys![0], StringComparer.Ordinal).ToList();
@@ -90,9 +133,13 @@ public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCra
 
     /// <summary>The distinct messages a source logged (most frequent first, with counts), for the "Most frequent" drill-down.</summary>
     public static string SourceDetail(IEnumerable<WinEvent> events) =>
-        string.Join("\n", events.GroupBy(e => e.ShortMessage).OrderByDescending(m => m.Count()).ThenByDescending(m => m.Max(e => e.Time))
+        string.Join("\n", events.GroupBy(e => GroupMessageKey(e.ShortMessage)).OrderByDescending(m => m.Count()).ThenByDescending(m => m.Max(e => e.Time))
             .Take(MaxSourceMessages)
-            .Select(m => $"{m.Count()}× (last {WindowsEventLog.FormatTime(m.Max(e => e.Time))}): {m.Key}"));
+            .Select(m =>
+            {
+                var latest = m.OrderByDescending(e => e.Time).First();
+                return $"{m.Count()}× (last {WindowsEventLog.FormatTime(latest.Time)}): {latest.ShortMessage}";
+            }));
 
     /// <summary>
     /// Full, untruncated copy text for a "Most frequent" source row, including Event IDs, counts,
@@ -105,7 +152,7 @@ public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCra
         var first = list[0];
         var header = $"Source: {first.Provider}\nLog: {first.Channel}";
         var blocks = list
-            .GroupBy(e => (e.EventId, e.ShortMessage))
+            .GroupBy(e => (e.EventId, Message: GroupMessageKey(e.ShortMessage)))
             .OrderByDescending(m => m.Count())
             .ThenByDescending(m => m.Max(e => e.Time))
             .Take(MaxSourceMessages)
@@ -121,9 +168,12 @@ public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCra
     public static AreaReport Build(IReadOnlyList<WinEvent>? system, IReadOnlyList<WinEvent>? app)
     {
         if (system is null && app is null) return AreaReport.Failed("Couldn't read the Windows error log on this PC.");
-        var all = (system ?? []).Concat(app ?? []).OrderByDescending(e => e.Time).ToList();
+        var systemReal = system?.Where(e => !IsBenign(e)).ToList();
+        var appReal = app?.Where(e => !IsBenign(e)).ToList();
+        var benign = (system ?? []).Concat(app ?? []).Where(IsBenign).OrderByDescending(e => e.Time).ToList();
+        var all = (systemReal ?? []).Concat(appReal ?? []).OrderByDescending(e => e.Time).ToList();
         var critical = all.Where(e => e.Level == 1).ToList();
-        // Yellow only for critical problems or 5+ errors from the same source; routine/isolated errors stay green but listed.
+        // Yellow only for critical problems or 5+ non-benign errors from the same source; routine/isolated errors stay green but listed.
         static (string Source, string Channel) Key(WinEvent e) => (e.Source.ToUpperInvariant(), e.Channel.ToUpperInvariant());
         var repeated = all.Where(e => e.Level is 1 or 2).GroupBy(Key).Where(g => g.Count() >= RepeatErrors).Select(g => g.Key).ToHashSet();
         var cards = new List<AreaCard>
@@ -140,8 +190,12 @@ public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCra
                 events.Count == 0 ? "No errors" : AreaModuleBase.Plural(events.Count, "error") + (events.Count >= MaxPerLog ? " or more" : ""),
                 $"In the last {Days} days", GroupedCols, GroupedRows(events),
                 Note: "Most PCs log some errors; they only matter if they repeat or match a problem you're seeing. Identical errors are grouped; click a row for the full message.");
-        cards.Add(LogCard("system", "Windows errors", system, "Windows' own error list"));
-        cards.Add(LogCard("apps", "App errors", app, "the app error list"));
+        cards.Add(LogCard("system", "Windows errors", systemReal, "Windows' own error list"));
+        cards.Add(LogCard("apps", "App errors", appReal, "the app error list"));
+        cards.Add(new("benign", "Likely benign", AreaLevel.Ok,
+            benign.Count == 0 ? "None" : AreaModuleBase.Plural(benign.Count, "event"),
+            $"In the last {Days} days", GroupedCols, GroupedRows(benign, benign: true),
+            Note: "Known Windows and .NET log entries that usually don't affect apps or stability. Use \"Mark group as reviewed\" to clear them all at once."));
 
         var groups = all.GroupBy(Key).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(e => e.Time)).ToList();
         var top = groups.FirstOrDefault();
@@ -154,13 +208,14 @@ public sealed class EventLogModule(SystemCommandRunner commands, bool excludeCra
                 Detail: SourceDetail(g), EventCopyText: SourceCopyText(g), ReviewKeys: g.Select(EventReviews.Key).ToList())).ToList(),
             Note: "Click a source to see what it reported."));
 
-        var summary = system is not null && app is not null && all.Count == 0
+        var summary = system is not null && app is not null && all.Count == 0 && benign.Count == 0
             ? $"No errors in the last {Days} days"
             : $"Last {Days} days: " + string.Join(", ", new[]
             {
                 critical.Count > 0 ? AreaModuleBase.Plural(critical.Count, "critical problem") : null,
-                system is not null ? $"{system.Count(e => e.Level == 2)} Windows errors" : "couldn't read Windows errors",
-                app is not null ? $"{app.Count(e => e.Level == 2)} app errors" : "couldn't read app errors",
+                systemReal is not null ? $"{systemReal.Count(e => e.Level == 2)} Windows errors" : "couldn't read Windows errors",
+                appReal is not null ? $"{appReal.Count(e => e.Level == 2)} app errors" : "couldn't read app errors",
+                benign.Count > 0 ? $"{benign.Count} likely benign" : null,
             }.Where(x => x is not null));
         var status = critical.Count > 0 || repeated.Count > 0 || system is null || app is null ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
         return new(cards, summary, status);

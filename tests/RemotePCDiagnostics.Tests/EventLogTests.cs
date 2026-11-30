@@ -141,4 +141,85 @@ public class EventLogTests
         Assert.Contains("BucketId: abc123", row.EventCopyText);
         Assert.Contains("BaseBoardProduct:8CBE;FirmwareVersion:F.34", row.EventCopyText);
     }
+
+    [Fact]
+    public void AppErrors_DifferentProcessIds_GroupTogether_LikeWindowsErrors()
+    {
+        const string template = "Worker crashed unexpectedly.  Process ID (decimal): {0}.  Exit code: 0xC0000005.";
+
+        var xml =
+            Ev("CustomApp", 1001, 2, "2026-11-27T00:57:06.4287192Z", string.Format(template, 4148), channel: "Application") +
+            Ev("CustomApp", 1001, 2, "2026-11-26T22:10:00.0000000Z", string.Format(template, 9120), channel: "Application") +
+            Ev("CustomApp", 1001, 2, "2026-11-25T18:05:00.0000000Z", string.Format(template, 14208), channel: "Application");
+
+        var appEvents = WindowsEventLog.Parse(xml, "Application").ToList();
+        var rep = EventLogModule.Build([], appEvents);
+
+        var apps = rep.Cards.Single(c => c.Id == "apps");
+        Assert.Equal("3 errors", apps.Headline);
+        var row = Assert.Single(apps.Rows);
+        Assert.Equal("CustomApp", row.Values[1]);
+        Assert.Equal("3", row.Values[3]);
+        Assert.Contains("Happened 3 times", row.Detail);
+        Assert.Equal(3, row.ReviewKeys!.Count);
+
+        var src = Assert.Single(rep.Cards.Single(c => c.Id == "sources").Rows);
+        Assert.StartsWith("3× ", src.Detail);
+        Assert.DoesNotContain("1× ", src.Detail);
+        Assert.Contains("3× | Event ID: 1001", src.EventCopyText);
+    }
+
+    [Fact]
+    public void BenignEvents_GroupedInOwnCard_DoNotWarn_AndHaveExplanation()
+    {
+        const string clrTemplate =
+            ".NET Runtime version 4.0.30319.0 - There was a failure initializing profiling API attach infrastructure.  " +
+            "This process will not allow a profiler to attach.  HRESULT: 0x80004005.  Process ID (decimal): {0}.  Message ID: [0x2509].";
+
+        var appXml = string.Concat(Enumerable.Range(0, 6).Select(i =>
+            Ev(".NET Runtime", 1022, 2, $"2026-11-2{i + 1}T00:57:06.4287192Z", string.Format(clrTemplate, 4100 + i), channel: "Application")));
+        var sysXml =
+            Ev("Microsoft-Windows-DistributedCOM", 10016, 2, "2026-11-27T01:00:00Z", "The application-specific permission settings do not grant Local Activation permission.") +
+            Ev("Microsoft-Windows-DeviceSetupManager", 131, 2, "2026-11-27T02:00:00Z", "Metadata staging failed, result=0x80070490 for container '{00000000-0000-0000-FFFF-FFFFFFFFFFFF}'") +
+            Ev("Microsoft-Windows-Kernel-EventTracing", 2, 2, "2026-11-27T03:00:00Z", "Session \"PerfDiag Logger\" failed to start with the following error: 0xC0000035") +
+            Ev("Microsoft-Windows-Perflib", 1008, 2, "2026-11-27T04:00:00Z", "The Open Procedure for service \"BITS\" in DLL \"C:\\Windows\\System32\\bitsperf.dll\" failed.");
+
+        var rep = EventLogModule.Build(
+            WindowsEventLog.Parse(sysXml, "System").ToList(),
+            WindowsEventLog.Parse(appXml, "Application").ToList());
+
+        // Even 6 repeated benign events do not trigger a warning.
+        Assert.Equal(DiagnosticStatus.Ok, rep.Status);
+        Assert.Empty(rep.Cards.Single(c => c.Id == "system").Rows);
+        Assert.Empty(rep.Cards.Single(c => c.Id == "apps").Rows);
+        Assert.Empty(rep.Cards.Single(c => c.Id == "sources").Rows);
+        Assert.Contains("10 likely benign", rep.Summary);
+
+        var benign = rep.Cards.Single(c => c.Id == "benign");
+        Assert.Equal(AreaLevel.Ok, benign.Level);
+        Assert.Equal("10 events", benign.Headline);
+        Assert.Equal(5, benign.Rows.Count); // 6 .NET Runtime 1022 collapsed into 1 row + 4 distinct system benign rows
+
+        var clrRow = benign.Rows.Single(r => r.Values[1] == ".NET Runtime");
+        Assert.Equal(AreaLevel.Neutral, clrRow.Level);
+        Assert.Equal("Benign", clrRow.Values[2]);
+        Assert.Equal("6", clrRow.Values[3]);
+        Assert.Contains("Why it's likely benign:", clrRow.Detail);
+        Assert.Contains("Happened 6 times", clrRow.Detail);
+        Assert.Equal(6, clrRow.ReviewKeys!.Count);
+    }
+
+    [Fact]
+    public void GroupMessageKey_NormalizesProcessAndThreadIds_LeavesHardwareIdsUntouched()
+    {
+        Assert.Equal(
+            EventLogModule.GroupMessageKey("Error in Process ID (decimal): 4148. Thread ID: 12."),
+            EventLogModule.GroupMessageKey("Error in Process ID (decimal): 9999. Thread ID: 88."));
+        Assert.Equal(
+            EventLogModule.GroupMessageKey("Worker failed (PID 1234)"),
+            EventLogModule.GroupMessageKey("Worker failed (PID: 5678)"));
+        Assert.NotEqual(
+            EventLogModule.GroupMessageKey("USB device VID_045E&PID_07A5 failed"),
+            EventLogModule.GroupMessageKey("USB device VID_045E&PID_07A6 failed"));
+    }
 }
