@@ -2610,42 +2610,6 @@
   <data name="Mod1.Common.HottestTemp" xml:space="preserve">
     <value>Höchste {0}°C</value>
   </data>
-  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
-    <value>Niedrige Last beobachten für</value>
-  </data>
-  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
-    <value>2 Minuten (Schnell, insgesamt etwa 4 Minuten)</value>
-  </data>
-  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
-    <value>5 Minuten (Vollständig, insgesamt etwa 7 Minuten)</value>
-  </data>
-  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Wärmemodi umschalten (und HP-Omen-Lüfter auf Maximum) und dann zurücksetzen (Agent)</value>
-  </data>
-  <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>Beobachtet Temperatur und Auslastung der CPU, führt dann 90 Sekunden volle CPU-Last aus und prüft, ob die Lüfter hochdrehen und sich die Temperatur stabilisiert, und lässt sie danach 30 Sekunden abkühlen. Auf HP-Omen- und Victus-Laptops laufen die Lüfter anschließend 20 Sekunden auf Maximum. Der Test schlägt fehl, wenn die CPU bei unter 30 % Auslastung eine Minute lang innerhalb von 10 °C ihrer Tj max bleibt oder die Lüfter beim Erwärmen nicht schneller werden. Nahe Tj max stoppt die Last vorzeitig. Schließen Sie zuerst andere Apps.</value>
-  </data>
-  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
-    <value>CPU °C (0 bis {0})</value>
-  </data>
-  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
-    <value>CPU-Last %</value>
-  </data>
-  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
-    <value>schnellster Lüfter (0 bis {0} RPM)</value>
-  </data>
-  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
-    <value>keine Lüfterwerte</value>
-  </data>
-  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
-    <value>schattiert: volle Last</value>
-  </data>
-  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
-    <value>Temperatur und Last im Zeitverlauf: keine CPU-Temperatur</value>
-  </data>
-  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
-    <value>Temperatur und Last im Zeitverlauf: CPU ab {0}°C, höchste {1}°C, jetzt {2}°C</value>
-  </data>
   <data name="Mod1.CpuStress.Title" xml:space="preserve">
     <value>CPU-Stresstest</value>
   </data>
@@ -3086,54 +3050,6 @@
   </data>
   <data name="Mod2.DiskSpeed.WritingSmallPieces" xml:space="preserve">
     <value>Kleine Blöcke schreiben</value>
-  </data>
-  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
-    <value>beim zweiten Versuch gelesen</value>
-  </data>
-  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
-    <value>{0}–{1} % des Datenträgers: {2}</value>
-  </data>
-  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
-    <value>Liest die Oberfläche des Datenträgers, ohne jemals darauf zu schreiben. Schnell liest die ersten, mittleren und letzten Sektoren sowie 1.000 über den gesamten Datenträger verteilte Blöcke; Vollständig liest jeden Block der Reihe nach. Blöcke langsamer als 50 ms auf einer SSD (150 ms auf einer Festplatte) gelten als langsam. Der PC bleibt währenddessen wach, und der Scan verlangsamt sich bei unter 30 % Akku oder heißem Laufwerk.</value>
-  </data>
-  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
-    <value>{0} Stunden</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
-    <value>nicht gelesen</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
-    <value>fehlerfrei gelesen</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
-    <value>zweiter Versuch</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
-    <value>langsam</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
-    <value>unlesbar</value>
-  </data>
-  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
-    <value>Oberflächenkarte: {0} von {1} Abschnitten mit unlesbaren Blöcken, {2} mit langsamen oder wiederholten Blöcken</value>
-  </data>
-  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
-    <value>{0} Minuten</value>
-  </data>
-  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
-    <value>Vollständig (jeder Block)</value>
-  </data>
-  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
-    <value>Schnell (etwa eine Minute pro Datenträger)</value>
-  </data>
-  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
-    <value>Kein Limit</value>
-  </data>
-  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
-    <value>1 Stunde</value>
-  </data>
-  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
-    <value>Stoppen nach</value>
   </data>
   <data name="Mod2.MicToSpeaker.DidPersonHear" xml:space="preserve">
     <value>Hat die Person am PC das Mikrofon über {0} gehört?</value>

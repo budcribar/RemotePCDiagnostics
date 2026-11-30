@@ -2610,42 +2610,6 @@
   <data name="Mod1.Common.HottestTemp" xml:space="preserve">
     <value>Máxima {0}°C</value>
   </data>
-  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
-    <value>Observar carga baixa por</value>
-  </data>
-  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
-    <value>2 minutos (Rápido, cerca de 4 minutos no total)</value>
-  </data>
-  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
-    <value>5 minutos (Completo, cerca de 7 minutos no total)</value>
-  </data>
-  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Alternar modos térmicos (e ventoinhas HP Omen no máximo) e restaurar depois (Agente)</value>
-  </data>
-  <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>Observa a temperatura e a carga da CPU, executa 90 segundos de carga total na CPU e verifica se as ventoinhas aceleram e a temperatura se estabiliza, depois deixa esfriar por 30 segundos. Em notebooks HP Omen e Victus, as ventoinhas rodam no máximo por 20 segundos em seguida. Falha quando a CPU permanece a até 10 °C do seu Tj max por um minuto com menos de 30 % de uso, ou quando as ventoinhas não aceleram ao aquecer. A carga para cedo perto de Tj max. Feche outros aplicativos primeiro.</value>
-  </data>
-  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
-    <value>CPU °C (0 a {0})</value>
-  </data>
-  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
-    <value>Carga da CPU %</value>
-  </data>
-  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
-    <value>ventoinha mais rápida (0 a {0} RPM)</value>
-  </data>
-  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
-    <value>sem leituras de ventoinha</value>
-  </data>
-  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
-    <value>sombreado: carga total</value>
-  </data>
-  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
-    <value>Temperatura e carga ao longo do tempo: sem temperatura da CPU</value>
-  </data>
-  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
-    <value>Temperatura e carga ao longo do tempo: CPU a partir de {0}°C, máxima {1}°C, agora {2}°C</value>
-  </data>
   <data name="Mod1.CpuStress.Title" xml:space="preserve">
     <value>Teste de estresse da CPU</value>
   </data>
@@ -3086,54 +3050,6 @@
   </data>
   <data name="Mod2.DiskSpeed.WritingSmallPieces" xml:space="preserve">
     <value>Gravação de blocos pequenos</value>
-  </data>
-  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
-    <value>lido na segunda tentativa</value>
-  </data>
-  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
-    <value>{0}–{1} % do disco: {2}</value>
-  </data>
-  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
-    <value>Lê a superfície do disco e nunca grava nele. O modo rápido lê os primeiros, intermediários e últimos setores e 1.000 blocos distribuídos por todo o disco; o modo completo lê todos os blocos em ordem. Blocos mais lentos que 50 ms em um SSD (150 ms em um disco rígido) contam como lentos. O PC permanece ativo durante o processo, e a verificação desacelera na bateria abaixo de 30 % ou quando a unidade esquenta.</value>
-  </data>
-  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
-    <value>{0} horas</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
-    <value>não lido</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
-    <value>lido sem erros</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
-    <value>segunda tentativa</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
-    <value>lento</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
-    <value>ilegível</value>
-  </data>
-  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
-    <value>Mapa de superfície: {0} de {1} partes com blocos ilegíveis, {2} com blocos lentos ou relidos</value>
-  </data>
-  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
-    <value>{0} minutos</value>
-  </data>
-  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
-    <value>Completo (todos os blocos)</value>
-  </data>
-  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
-    <value>Rápido (cerca de um minuto por disco)</value>
-  </data>
-  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
-    <value>Sem limite</value>
-  </data>
-  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
-    <value>1 hora</value>
-  </data>
-  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
-    <value>Parar após</value>
   </data>
   <data name="Mod2.MicToSpeaker.DidPersonHear" xml:space="preserve">
     <value>A pessoa no PC ouviu o microfone por meio de {0}?</value>

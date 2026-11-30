@@ -327,4 +327,91 @@
   <data name="Mod.Programs.UpdateBadge" xml:space="preserve">
     <value>更新</value>
   </data>
+  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
+    <value>低負荷の監視時間</value>
+  </data>
+  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
+    <value>2 分（クイック、合計約 4 分）</value>
+  </data>
+  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
+    <value>5 分（フル、合計約 7 分）</value>
+  </data>
+  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
+    <value>サーマルモードを切り替え（HP Omen のファンを最大にし）、終了後に元に戻す（エージェント）</value>
+  </data>
+  <data name="Mod1.Cooling.Description" xml:space="preserve">
+    <value>CPU の温度と負荷を監視した後、90 秒間のフル CPU 負荷をかけてファンが加速し温度が安定することを確認し、30 秒間冷却します。HP Omen および Victus ノート PC では、続いてファンを 20 秒間最大速度で回転させます。CPU 使用率が 30% 未満の状態で 1 分間 Tj max から 10 °C 以内に留まった場合や、加熱時にファンが加速しない場合は不合格になります。Tj max に近づくと負荷は早めに停止します。先に他のアプリを閉じてください。</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
+    <value>CPU °C (0〜{0})</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
+    <value>CPU 負荷 %</value>
+  </data>
+  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
+    <value>最速ファン (0〜{0} RPM)</value>
+  </data>
+  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
+    <value>ファン読み取りなし</value>
+  </data>
+  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
+    <value>網掛け: フル負荷</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
+    <value>温度と負荷の推移: CPU 温度なし</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
+    <value>温度と負荷の推移: CPU 開始 {0}°C、最高 {1}°C、現在 {2}°C</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
+    <value>2回目で読み取り成功</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
+    <value>ディスクの {0}–{1}%: {2}</value>
+  </data>
+  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
+    <value>ディスクの表面を読み取るだけで、書き込みは一切行いません。クイックは先頭・中央・末尾のセクタとディスク全体に分散した 1,000 ブロックを読み取り、フルはすべてのブロックを順番に読み取ります。SSD で 50 ms（HDD で 150 ms）を超えるブロックは低速として扱われます。スキャン中 PC はスリープせず、バッテリー残量が 30% 未満またはドライブが高温になると速度を落とします。</value>
+  </data>
+  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
+    <value>{0} 時間</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
+    <value>未読み取り</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
+    <value>正常に読み取り</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
+    <value>再試行</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
+    <value>低速</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
+    <value>読み取り不可</value>
+  </data>
+  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
+    <value>サーフェスマップ: {1} 区画中 {0} 区画に読み取り不可ブロック、{2} 区画に低速または再試行ブロック</value>
+  </data>
+  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
+    <value>{0} 分</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
+    <value>フル（全ブロック）</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
+    <value>クイック（ディスクあたり約 1 分）</value>
+  </data>
+  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
+    <value>制限なし</value>
+  </data>
+  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
+    <value>1 時間</value>
+  </data>
+  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
+    <value>停止までの時間</value>
+  </data>
+  <data name="Mod2.Common.Mode" xml:space="preserve">
+    <value>モード</value>
+  </data>
 </root>

@@ -327,4 +327,91 @@
   <data name="Mod.Programs.UpdateBadge" xml:space="preserve">
     <value>actualización</value>
   </data>
+  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
+    <value>Observar carga baja durante</value>
+  </data>
+  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
+    <value>2 minutos (Rápida, unos 4 minutos en total)</value>
+  </data>
+  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
+    <value>5 minutos (Completa, unos 7 minutos en total)</value>
+  </data>
+  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
+    <value>Cambiar modos térmicos (y ventiladores HP Omen al máximo) y luego restaurarlos (Agente)</value>
+  </data>
+  <data name="Mod1.Cooling.Description" xml:space="preserve">
+    <value>Observa la temperatura y la carga de la CPU, luego aplica 90 segundos de carga completa a la CPU y comprueba que los ventiladores aceleren y la temperatura se estabilice, y después deja que se enfríe durante 30 segundos. En portátiles HP Omen y Victus luego hace funcionar los ventiladores al máximo durante 20 segundos. Falla cuando la CPU permanece a menos de 10 °C de su Tj max durante un minuto con menos del 30 % de uso, o cuando los ventiladores no aceleran al calentarse. La carga se detiene antes cerca de Tj max. Cierra otras aplicaciones primero.</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
+    <value>CPU °C (0 a {0})</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
+    <value>Carga de CPU %</value>
+  </data>
+  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
+    <value>ventilador más rápido (0 a {0} RPM)</value>
+  </data>
+  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
+    <value>sin lecturas de ventilador</value>
+  </data>
+  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
+    <value>sombreado: carga completa</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
+    <value>Temperatura y carga en el tiempo: sin temperatura de CPU</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
+    <value>Temperatura y carga en el tiempo: CPU desde {0}°C, máxima {1}°C, ahora {2}°C</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
+    <value>leído en el segundo intento</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
+    <value>{0}–{1} % del disco: {2}</value>
+  </data>
+  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
+    <value>Lee la superficie del disco y nunca escribe en él. El modo rápido lee los sectores iniciales, intermedios y finales y 1.000 bloques repartidos por todo el disco; el modo completo lee cada bloque en orden. Los bloques más lentos que 50 ms en un SSD (150 ms en un disco duro) se consideran lentos. El PC permanece despierto mientras tanto, y el análisis se ralentiza con batería por debajo del 30 % o cuando la unidad se calienta.</value>
+  </data>
+  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
+    <value>{0} horas</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
+    <value>sin leer</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
+    <value>leído bien</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
+    <value>segundo intento</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
+    <value>lento</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
+    <value>ilegible</value>
+  </data>
+  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
+    <value>Mapa de superficie: {0} de {1} partes con bloques ilegibles, {2} con bloques lentos o reintentados</value>
+  </data>
+  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
+    <value>{0} minutos</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
+    <value>Completo (cada bloque)</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
+    <value>Rápido (aproximadamente un minuto por disco)</value>
+  </data>
+  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
+    <value>Sin límite</value>
+  </data>
+  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
+    <value>1 hora</value>
+  </data>
+  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
+    <value>Detener después de</value>
+  </data>
+  <data name="Mod2.Common.Mode" xml:space="preserve">
+    <value>Modo</value>
+  </data>
 </root>

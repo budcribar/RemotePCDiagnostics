@@ -327,4 +327,91 @@
   <data name="Mod.Programs.UpdateBadge" xml:space="preserve">
     <value>update</value>
   </data>
+  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
+    <value>Watch low load for</value>
+  </data>
+  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
+    <value>2 minutes (Quick, about 4 minutes in all)</value>
+  </data>
+  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
+    <value>5 minutes (Full, about 7 minutes in all)</value>
+  </data>
+  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
+    <value>Switch thermal modes (and HP Omen fans to max), then put them back (Agent)</value>
+  </data>
+  <data name="Mod1.Cooling.Description" xml:space="preserve">
+    <value>Watches the CPU's temperature and load, then runs 90 seconds of full CPU load and checks that the fans speed up and the temperature levels off, then lets it cool for 30 seconds. On HP Omen and Victus laptops it then runs the fans at max for 20 seconds. It fails when the CPU stays within 10 °C of its Tj max for a minute while under 30 % busy, or when the fans don't speed up while it heats. The load stops early near Tj max. Close other apps first.</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
+    <value>CPU °C (0 to {0})</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
+    <value>CPU load %</value>
+  </data>
+  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
+    <value>fastest fan (0 to {0} RPM)</value>
+  </data>
+  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
+    <value>no fan readings</value>
+  </data>
+  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
+    <value>shaded: full load</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
+    <value>Temperature and load over time: no CPU temperature</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
+    <value>Temperature and load over time: CPU from {0}°C, hottest {1}°C, now {2}°C</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
+    <value>read on the second try</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
+    <value>{0}–{1} % of the disk: {2}</value>
+  </data>
+  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
+    <value>Reads the disk's surface and never writes to it. Quick reads the first, middle and last sectors and 1,000 blocks spread over the whole disk; Full reads every block in order. Blocks slower than 50 ms on an SSD (150 ms on a hard drive) count as slow. The PC stays awake meanwhile, and the scan slows down on battery below 30 % or when the drive runs hot.</value>
+  </data>
+  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
+    <value>not read</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
+    <value>read fine</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
+    <value>second try</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
+    <value>slow</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
+    <value>unreadable</value>
+  </data>
+  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
+    <value>Surface map: {0} of {1} parts with unreadable blocks, {2} with slow or retried blocks</value>
+  </data>
+  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
+    <value>Full (every block)</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
+    <value>Quick (about a minute per disk)</value>
+  </data>
+  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
+    <value>Stop after</value>
+  </data>
+  <data name="Mod2.Common.Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
 </root>
