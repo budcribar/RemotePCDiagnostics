@@ -113,9 +113,9 @@
             <Icon Name="@(benchRunning ? "refresh" : "play")" Size="14" />
             @(benchRunning ? RunningLabel : "Start QA check")
         </button>
-        @if (benchRunning)
+        @if (benchRunning || ActiveBenchQa.IsRecheckRunning)
         {
-            <button type="button" class="btn btn-outline" data-testid="bench-qa-stop" @onclick="StopBenchQa">Stop</button>
+            <button type="button" class="btn btn-stop" data-testid="bench-qa-stop" @onclick="StopBenchQa">@L("Common.Cancel")</button>
         }
         @if (busyReason is not null) { <span class="meta run-busy-note" role="status" data-testid="bench-qa-busy">@busyReason</span> }
     </div>
@@ -157,6 +157,7 @@ else if (waitingFor is { Length: > 0 })
                     <a class="btn btn-primary" data-testid="qa-guided-open" href="@openPage">@L("Certificates.OpenCheck")</a>
                 }
                 <button type="button" class="btn btn-outline" data-testid="qa-guided-skip" @onclick="ActiveBenchQa.SkipWaiting">Skip this step</button>
+                <button type="button" class="btn btn-stop" data-testid="qa-guided-cancel" @onclick="StopBenchQa">@L("Common.Cancel")</button>
             </span>
         </div>
         <p class="meta" data-testid="qa-guided-help">@GuidedHelp(waitingFor)</p>
@@ -255,8 +256,17 @@ else if (waitingFor is { Length: > 0 })
             }
             else
             {
+                var selectedSet = ActiveBenchQa.SelectedItemIds;
                 <span class="chip chip-@verdictChip" data-testid="qa-live-verdict">@verdictLabel</span>
-                <span class="meta"> · @snap.TestedCount of @snap.Items.Count subsystems checked</span>
+                @if (selectedSet.Count > 0)
+                {
+                    var checkedSelected = snap.Items.Count(i => selectedSet.Contains(i.Id) && HardwareQaSnapshot.IsTested(i));
+                    <span class="meta"> · @checkedSelected of @selectedSet.Count selected checks tested</span>
+                }
+                else
+                {
+                    <span class="meta"> · @snap.TestedCount of @snap.Items.Count subsystems checked</span>
+                }
             }
         </div>
         <div class="banner-actions">
