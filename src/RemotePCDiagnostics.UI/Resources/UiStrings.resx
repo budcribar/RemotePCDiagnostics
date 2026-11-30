@@ -3637,7 +3637,7 @@
     <value>Keyboard rollover and key matrix capture zone</value>
   </data>
   <data name="Pane.KeyboardFail" xml:space="preserve">
-    <value>Fail keyboard</value>
+    <value>Fail</value>
   </data>
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>held now</value>
@@ -3658,10 +3658,10 @@
     <value>Optional keyboard note (e.g. sticky right-arrow cap, US ANSI layout)</value>
   </data>
   <data name="Pane.KeyboardNotesPlaceholder" xml:space="preserve">
-    <value>Optional keyboard note…</value>
+    <value>Optional keyboard note (e.g. sticky right-arrow)</value>
   </data>
   <data name="Pane.KeyboardPass" xml:space="preserve">
-    <value>Pass keyboard</value>
+    <value>Pass</value>
   </data>
   <data name="Pane.KeyboardPassWithNote" xml:space="preserve">
     <value>Pass with note</value>

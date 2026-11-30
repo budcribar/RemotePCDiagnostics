@@ -93,25 +93,20 @@
                     {
                         <span> · @L("Pane.KeyboardLastKeyLabel") <code>@_lastKeyDisplay</code></span>
                     }
-                    @if (snap.IgnoredKeys > 0)
-                    {
-                        <span> · <strong data-testid="keyboard-ignored-count">@snap.IgnoredKeys</strong> @L("Pane.KeyboardIgnoredKeysSuffix")</span>
-                    }
                 </div>
             </div>
 
-            <label class="phys-qa-note">
-                <span class="meta">@L("Pane.KeyboardNotesLabel")</span>
+            <div class="phys-qa-note">
                 <input data-testid="keyboard-notes"
+                       aria-label="@L("Pane.KeyboardNotesPlaceholder")"
                        value="@_keyboardNotes"
                        @oninput="OnKeyboardNotesInput"
                        maxlength="240"
                        placeholder="@L("Pane.KeyboardNotesPlaceholder")" />
-            </label>
+            </div>
 
             <div class="phys-qa-actions">
                 <button type="button" class="btn-small btn-primary" data-testid="keyboard-pass" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.KeyboardPass")</button>
-                <button type="button" class="btn-small" data-testid="keyboard-note-btn" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.PassedWithNote)">@L("Pane.KeyboardPassWithNote")</button>
                 <button type="button" class="btn-small" data-testid="keyboard-fail" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.KeyboardFail")</button>
                 <button type="button" class="btn-small" data-testid="keyboard-reset" @onclick="ResetKeyboard">@L("Common.Reset")</button>
             </div>
@@ -606,29 +601,18 @@ else
         _heldKeys.Clear();
     }
 
-    private async Task OnKeyDown(KeyboardEventArgs e)
+    private void OnKeyDown(KeyboardEventArgs e)
     {
-        if (!_capturingKeys) return;
+        if (!_capturingKeys || IsRemoteDisplay) return;
 
         var id = NormalizeKeyCode(e);
         if (string.IsNullOrEmpty(id)) return;
-        // Held keys are tracked at once, before the hardware check: the key's keyup can arrive while the check waits, and adding it
-        // afterwards would leave it held for good.
         var repeat = !_heldKeys.Add(id);
         _lastKeyDisplay = string.IsNullOrWhiteSpace(e.Code) || string.Equals(e.Code, e.Key, StringComparison.OrdinalIgnoreCase)
             ? e.Key
             : $"{e.Key} ({e.Code})";
         var heldNow = _heldKeys.Count;
         if (repeat && _pressedKeys.Contains(id)) return;
-
-        if (_keyGate is { } gate)
-        {
-            gate.Start();
-            var counted = await gate.AcceptAsync(PhysicalInputKind.Key);
-            var ignored = gate.Ignored;
-            ActiveService.Update(s => s with { IgnoredKeys = Math.Max(s.IgnoredKeys, ignored), KeysVerified = gate.Verified });
-            if (!counted) return;
-        }
 
         _pressedKeys.Add(id);
         if (heldNow > _peakRollover)
@@ -671,14 +655,17 @@ else
     private void SetKeyboardOutcome(PhysicalCheckOutcome outcome)
     {
         var trimmed = string.IsNullOrWhiteSpace(_keyboardNotes) ? null : _keyboardNotes.Trim();
+        var effective = outcome == PhysicalCheckOutcome.Passed && trimmed is not null
+            ? PhysicalCheckOutcome.PassedWithNote
+            : outcome;
         ActiveService.Update(s => s with
         {
-            KeyboardOutcome = outcome,
+            KeyboardOutcome = effective,
             KeyboardNotes = trimmed,
             UniqueKeysPressed = Math.Max(s.UniqueKeysPressed, _pressedKeys.Count),
             PeakKeyRollover = Math.Max(s.PeakKeyRollover, _peakRollover),
         });
-        OnOutcomeChanged?.Invoke("keyboard", outcome);
+        OnOutcomeChanged?.Invoke("keyboard", effective);
     }
 
     private void ResetKeyboard()

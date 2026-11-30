@@ -144,7 +144,7 @@
 @if (waitingFor is "keyboard" or "display")
 {
     @* The run waits on this check, not the page: leaving the page and coming back shows it again, and the run carries on. *@
-    <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="@waitingFor" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
+    <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="@waitingFor" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
 }
 else if (waitingFor is { Length: > 0 })
 {

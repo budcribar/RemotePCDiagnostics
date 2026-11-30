@@ -616,22 +616,26 @@ public class PointerTestPageTests : BunitContext
     }
 
     [Fact]
-    public void Keys_the_keyboard_did_not_press_are_not_counted()
+    public void Keyboard_counts_local_keys_uses_pass_fail_and_blocks_remote_display()
     {
         var hw = new FakePhysicalInput(Mouse);
         var bench = new PhysicalBenchQaService();
         var page = Render(hw, new PointerTestService(hw), bench, "keyboard");
         var zone = page.Find("[data-testid='keyboard-test-zone']");
 
-        // The remote viewer's key: the page sees it, Windows doesn't.
         zone.KeyDown(new KeyboardEventArgs { Code = "KeyA", Key = "a" });
-        page.WaitForAssertion(() => Assert.Equal(1, bench.Current.IgnoredKeys), TimeSpan.FromSeconds(3));
-        Assert.Equal(0, bench.Current.UniqueKeysPressed);
-
-        hw.Send(new PhysicalInputEvent(DateTimeOffset.UtcNow, PhysicalInputKind.Key));
-        zone.KeyDown(new KeyboardEventArgs { Code = "KeyB", Key = "b" });
         page.WaitForAssertion(() => Assert.Equal(1, bench.Current.UniqueKeysPressed), TimeSpan.FromSeconds(3));
-        Assert.True(bench.Current.KeysVerified);
-        Assert.Contains("not counted", page.Find("[data-testid='interactive-keyboard-pane']").TextContent);
+        Assert.Equal(0, bench.Current.IgnoredKeys);
+        Assert.DoesNotContain("not counted", page.Find("[data-testid='interactive-keyboard-pane']").TextContent);
+
+        Assert.Equal("Pass", page.Find("[data-testid='keyboard-pass']").TextContent.Trim());
+        Assert.Equal("Fail", page.Find("[data-testid='keyboard-fail']").TextContent.Trim());
+        Assert.Empty(page.FindAll("[data-testid='keyboard-note-btn']"));
+
+        // Entering a note and clicking Pass automatically records PassedWithNote.
+        page.Find("[data-testid='keyboard-notes']").Input("sticky right-arrow");
+        page.Find("[data-testid='keyboard-pass']").Click();
+        Assert.Equal(PhysicalCheckOutcome.PassedWithNote, bench.Current.KeyboardOutcome);
+        Assert.Equal("sticky right-arrow", bench.Current.KeyboardNotes);
     }
 }

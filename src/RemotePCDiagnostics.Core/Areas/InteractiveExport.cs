@@ -127,7 +127,7 @@ public static class InteractiveExport
         personOutcome = b.KeyboardOutcome == PhysicalCheckOutcome.NotRun ? null : Physical(b.KeyboardOutcome),
         notes = T(b.KeyboardNotes),
         instructions = "Open the keyboard test, choose the matching layout, click Capture keys, then press every key once and a few keys "
-            + "together to check rollover. Keys light up as they register. Then choose Pass keyboard, Pass with note or Fail keyboard.",
+            + "together to check rollover. Keys light up as they register. Then choose Pass or Fail.",
         reportIf = ReportIf.Keyboard,
     };
 
