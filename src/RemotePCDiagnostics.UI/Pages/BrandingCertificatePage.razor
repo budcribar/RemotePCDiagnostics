@@ -438,6 +438,14 @@ else if (waitingFor is { Length: > 0 })
     private HardwareQaSnapshot? _cachedSnap;
     private string _cachedCertHtml = "";
     private bool _wasBenchRunning;
+    private bool _wasRecheckRunning;
+    private string? _wasWaitingFor;
+    private int _renderPending;
+    private long _lastRenderTick;
+    private bool _pageDisposed;
+
+    protected override bool ShouldReactTo(DiagnosticResult r) =>
+        !(ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null) && !ActiveBenchQa.IsRecheckRunning;
 
     private Uri? EffectiveRelayUri =>
         Session.ServerUri
@@ -450,9 +458,9 @@ else if (waitingFor is { Length: > 0 })
 
     private HardwareQaSnapshot EnsureCertificateSnapshot(bool force = false)
     {
-        // While the automated checks run, keep the certificate as it was: rebuilding it from the store after every result made it (and its
-        // ID and hash) change all through the run. It is built again when they finish and once more when the run ends.
-        if (!force && _cachedSnap is not null && ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null)
+        // While the automated checks or a re-check run, keep the certificate as it was: rebuilding it from the store after every result
+        // made it (and its ID and hash) change all through the run. It is built again when they finish and once more when the run ends.
+        if (!force && _cachedSnap is not null && ((ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null) || ActiveBenchQa.IsRecheckRunning))
             return _cachedSnap;
         _cachedSnap = HardwareQaCertificate.Capture(Store, Session.MachineName, _certGeneratedAt, _sessionBranding, physicalQa: ActivePhysicalQa.Current);
         _cachedCertHtml = HardwareQaCertificate.BuildHtml(_cachedSnap);
@@ -522,23 +530,72 @@ else if (waitingFor is { Length: > 0 })
     }
 
     /// <summary>Checks or the service workflow started or ended: Start is greyed out (or back) with the reason.</summary>
-    private void OnOtherRunChanged() { try { _ = InvokeAsync(StateHasChanged); } catch { } }
+    private void OnOtherRunChanged()
+    {
+        // Ignore high-frequency progress ticks from Screen while our own QA run is active.
+        if (ActiveBenchQa.IsRunning || ActiveBenchQa.IsRecheckRunning) return;
+        ScheduleRender(immediate: false);
+    }
 
     private void OnBenchStateChanged()
     {
         SyncActiveBenchOptions();
         var isRunning = ActiveBenchQa.IsRunning;
-        if (_wasBenchRunning && !isRunning)
+        var isRecheck = ActiveBenchQa.IsRecheckRunning;
+        var waiting = ActiveBenchQa.WaitingFor;
+        var transition = isRunning != _wasBenchRunning || isRecheck != _wasRecheckRunning || waiting != _wasWaitingFor;
+        if ((_wasBenchRunning && !isRunning) || (_wasRecheckRunning && !isRecheck))
         {
             _certGeneratedAt = DateTimeOffset.Now;
             EnsureCertificateSnapshot(force: true);
         }
         _wasBenchRunning = isRunning;
-        _ = InvokeAsync(StateHasChanged);
+        _wasRecheckRunning = isRecheck;
+        _wasWaitingFor = waiting;
+        ScheduleRender(immediate: transition);
+    }
+
+    /// <summary>
+    /// Coalesces and throttles renders to at most ~1 per 150 ms during progress ticks so high-frequency QA/stress updates
+    /// cannot flood the Blazor dispatcher queue and make Cancel unresponsive. State transitions flush immediately.
+    /// </summary>
+    private void ScheduleRender(bool immediate)
+    {
+        if (_pageDisposed) return;
+        if (Interlocked.Exchange(ref _renderPending, 1) != 0) return;
+
+        var now = Environment.TickCount64;
+        var elapsed = now - Volatile.Read(ref _lastRenderTick);
+        var delayMs = immediate || elapsed >= 150 ? 0 : (int)(150 - elapsed);
+
+        _ = Task.Run(async () =>
+        {
+            if (delayMs > 0)
+                await Task.Delay(delayMs).ConfigureAwait(false);
+            if (_pageDisposed)
+            {
+                Interlocked.Exchange(ref _renderPending, 0);
+                return;
+            }
+            try
+            {
+                await InvokeAsync(() =>
+                {
+                    Volatile.Write(ref _lastRenderTick, Environment.TickCount64);
+                    Interlocked.Exchange(ref _renderPending, 0);
+                    if (!_pageDisposed) StateHasChanged();
+                }).ConfigureAwait(false);
+            }
+            catch
+            {
+                Interlocked.Exchange(ref _renderPending, 0);
+            }
+        });
     }
 
     public override void Dispose()
     {
+        _pageDisposed = true;
         ActivePhysicalQa.Changed -= OnBenchStateChanged;
         ActiveBenchQa.Changed -= OnBenchStateChanged;
         Screen.Changed -= OnOtherRunChanged;
