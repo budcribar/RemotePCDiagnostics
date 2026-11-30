@@ -166,7 +166,7 @@
     <value>See what the optional RPCD Agent and Relay remote support editions add.</value>
   </data>
   <data name="Upgrade.Button" xml:space="preserve">
-    <value>Upgrade on Relay →</value>
+    <value>Upgrade to Pro →</value>
   </data>
   <data name="Common.Start" xml:space="preserve">
     <value>Start</value>
@@ -1534,7 +1534,7 @@
     <value>video output</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
-    <value>Watch Relay overview</value>
+    <value>Watch overview</value>
   </data>
   <data name="History.AllResults" xml:space="preserve">
     <value>All results</value>

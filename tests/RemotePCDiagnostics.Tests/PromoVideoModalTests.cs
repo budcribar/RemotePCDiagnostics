@@ -49,7 +49,7 @@ public sealed class PromoVideoModalTests
         var video = cut.Find("[data-testid='promo-video-player']");
         Assert.Equal(PromoVideos.AgentOverview.VideoUrl, video.GetAttribute("src"));
         Assert.True(video.HasAttribute("controls"));
-        Assert.False(video.HasAttribute("autoplay"));
+        Assert.True(video.HasAttribute("autoplay"));
 
         var learnMore = cut.Find("[data-testid='promo-video-learn-more']");
         Assert.Equal(PromoVideos.AgentOverview.LearnMoreUrl, learnMore.GetAttribute("href"));

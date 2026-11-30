@@ -27,7 +27,7 @@
             else
             {
                 <div class="promo-video-frame">
-                    <video class="promo-video-player" data-testid="promo-video-player" controls playsinline preload="metadata"
+                    <video class="promo-video-player" data-testid="promo-video-player" controls autoplay playsinline preload="auto"
                            src="@v.VideoUrl" @onerror="OnVideoError">
                         @L("Promo.NoMp4")
                     </video>
