@@ -241,18 +241,14 @@ else if (waitingFor is { Length: > 0 })
     </section>
 }
 
-<section class="card wf-section @(automatedRunning ? "qa-cert-updating" : "")" data-testid="qa-cert-card" data-running="@(benchRunning ? "true" : "false")">
+@if (!automatedRunning)
+{
+<section class="card wf-section" data-testid="qa-cert-card" data-running="@(benchRunning ? "true" : "false")">
     <div class="toolbar" style="margin-bottom: var(--space-4)">
         <div>
             <strong data-testid="qa-live-id">@snap.CertificateId</strong>
             <span> · </span>
-            @if (automatedRunning)
-            {
-                @* The preview holds still while the checks run (it showed the store's results changing one by one); it updates when they finish. *@
-                <span class="chip chip-na" data-testid="qa-live-verdict">@L("Qa.VerdictRunning")</span>
-                <span class="meta" data-testid="qa-live-note"> · @L("Qa.RunningNote")</span>
-            }
-            else if (waitingFor is not null)
+            @if (waitingFor is not null)
             {
                 <span class="chip chip-na" data-testid="qa-live-verdict">@L("Qa.WaitingVerdict", WaitingName(waitingFor))</span>
                 <span class="meta" data-testid="qa-live-note"> · @L("Qa.WaitingNote", WaitingName(waitingFor))</span>
@@ -321,19 +317,23 @@ else if (waitingFor is { Length: > 0 })
     {
         <p class="notice notice-error" role="alert">@_saveError</p>
     }
-    <details class="qa-preview" data-testid="qa-preview" open="@_previewOpen">
-        <summary class="bench-customize-summary qa-preview-summary" data-testid="qa-preview-toggle" aria-expanded="@(_previewOpen ? "true" : "false")"
-                 @onclick="() => _previewOpen = !_previewOpen" @onclick:preventDefault="true">
-            <span class="bench-customize-title">@L("Qa.CertificatePreview")</span>
-            <span class="chevron-icon @(_previewOpen ? "is-open" : "")" aria-hidden="true">▾</span>
-        </summary>
-        @if (_previewOpen)
-        {
-            @* data-keep-scroll: frame-scroll.js keeps the reader's place when a running QA check refreshes the preview. *@
-            <iframe class="wf-report" data-testid="qa-preview-frame" data-keep-scroll sandbox="allow-same-origin" title="@L("Qa.CertificatePreviewTitle")" srcdoc="@certHtml"></iframe>
-        }
-    </details>
+    @if (!benchRunning)
+    {
+        <details class="qa-preview" data-testid="qa-preview" open="@_previewOpen">
+            <summary class="bench-customize-summary qa-preview-summary" data-testid="qa-preview-toggle" aria-expanded="@(_previewOpen ? "true" : "false")"
+                     @onclick="() => _previewOpen = !_previewOpen" @onclick:preventDefault="true">
+                <span class="bench-customize-title">@L("Qa.CertificatePreview")</span>
+                <span class="chevron-icon @(_previewOpen ? "is-open" : "")" aria-hidden="true">▾</span>
+            </summary>
+            @if (_previewOpen)
+            {
+                @* data-keep-scroll: frame-scroll.js keeps the reader's place when a running QA check refreshes the preview. *@
+                <iframe class="wf-report" data-testid="qa-preview-frame" data-keep-scroll sandbox="allow-same-origin" title="@L("Qa.CertificatePreviewTitle")" srcdoc="@certHtml"></iframe>
+            }
+        </details>
+    }
 </section>
+}
 
 @code {
     private readonly PhysicalBenchQaService _fallbackPhysicalQa = new();
