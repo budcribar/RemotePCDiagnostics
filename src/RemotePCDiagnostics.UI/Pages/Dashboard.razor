@@ -27,11 +27,13 @@
         .ToList();
     var checksGroup = BuildModuleSummary("checks", L("Dashboard.SystemChecks"), checkModules, groupRunning: Screen.RunningGroup == CheckGroup.Checks);
 
-    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress), groupRunning: Screen.RunningGroup == CheckGroup.Stress || Diagnostics.IsStressSuiteRunning);
+    var stressGroup = BuildModuleSummary("stress", L("Nav.Stress"), Screen.Modules(CheckGroup.Stress), groupRunning: Screen.RunningGroup == CheckGroup.Stress || Diagnostics.IsStressSuiteRunning || Diagnostics.IsAnyStressRunning);
     var interactiveModules = Diagnostics.Modules
         .Where(m => string.Equals(Diagnostics.Catalog.Find(m.Name)?.Page, ChecksScreenState.InteractiveRoute, StringComparison.OrdinalIgnoreCase))
         .ToList();
-    var interactiveGroup = BuildModuleSummary("interactive", L("Nav.Interactive"), interactiveModules);
+    var interactiveRunning = App.PointerTest?.Current.Verdict == RemotePCDiagnostics.Core.Input.PointerTestVerdict.Running
+        || App.SensorTest?.IsRunning == true;
+    var interactiveGroup = BuildModuleSummary("interactive", L("Nav.Interactive"), interactiveModules, groupRunning: interactiveRunning);
 
     var secModule = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase));
     var securityGroup = secModule is not null
@@ -48,7 +50,7 @@
     var journal = Services.GetService<IChangeJournal>();
     var changes = journal?.All ?? [];
 
-    var qaRunning = App.BenchQa is { IsRunning: true };
+    var qaRunning = App.BenchQa is { IsRunning: true } or { IsRecheckRunning: true };
     var qaRan = qaRunning || App.BenchQa is { CompletedItems: > 0 } or { LastSavedCertificatePath: not null };
     SummaryCardData? qaGroup = null;
     if (qaRan)
@@ -387,7 +389,10 @@
     {
         base.OnInitialized();
         Screen.Changed += OnExternalChanged;
+        Diagnostics.RunEnded += OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed += OnExternalChanged;
+        if (App.PointerTest is { } ptr) ptr.Changed += OnExternalChanged;
+        if (App.SensorTest is { } sen) sen.Changed += OnExternalChanged;
         if (Services.GetService<BenchmarkService>() is { } bench)
         {
             _benchmark = bench;
@@ -408,12 +413,16 @@
     public new void Dispose()
     {
         Screen.Changed -= OnExternalChanged;
+        Diagnostics.RunEnded -= OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
+        if (App.PointerTest is { } ptr) ptr.Changed -= OnExternalChanged;
+        if (App.SensorTest is { } sen) sen.Changed -= OnExternalChanged;
         if (_benchmark is not null) _benchmark.Changed -= OnExternalChanged;
         if (_journal is not null) _journal.Changed -= OnExternalChanged;
         base.Dispose();
     }
 
+    private void OnRunEnded(object? sender, string moduleName) => OnExternalChanged();
     private void OnExternalChanged() => _ = InvokeAsync(StateHasChanged);
 
     private CardUiState GetCardState(string id)
