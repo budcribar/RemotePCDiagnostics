@@ -155,6 +155,49 @@ public class WorkflowPageLayoutTests : BunitContext
         Assert.Single(cut.FindAll("[data-testid='wf-cancel']"));
         Assert.Empty(cut.FindAll("[data-testid='wf-status']"));
     }
+
+    [Theory]
+    [InlineData(WorkflowStage.Idle, false, null)]
+    [InlineData(WorkflowStage.BeforeBenchmark, true, "Running")]
+    [InlineData(WorkflowStage.Applying, true, "Running")]
+    [InlineData(WorkflowStage.Review, true, "Review")]
+    [InlineData(WorkflowStage.Done, true, "Done")]
+    public void Dashboard_shows_service_workflow_card_when_active_or_done(WorkflowStage stage, bool expectedVisible, string? expectedPill)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, []);
+        var rem = new RemediationService(new SystemCommandRunner(), new SessionContext(SessionMode.Remote));
+        var bench = new BenchmarkService(new BenchmarkRunner(new NoProbes()), new BStore());
+        var state = new WorkflowState
+        {
+            ReviewRulesVersion = WorkflowService.CurrentReviewRulesVersion,
+            Stage = stage,
+            StartedUtc = stage == WorkflowStage.Idle ? null : DateTimeOffset.UtcNow,
+            FinishedUtc = stage == WorkflowStage.Done ? DateTimeOffset.UtcNow : null,
+            Fixes = [new WorkflowFix("f1", "Fix 1", "Why", "Windows", SuggestionRisk.Low, FixSource.Remediation, 0)],
+            Approved = ["f1"],
+        };
+        var flow = new WorkflowService(diag, results, rem, bench, new Sys(), new Store(state), session: new SessionContext(SessionMode.Remote));
+        Services.AddSingleton(results); Services.AddSingleton(diag); Services.AddSingleton(bench); Services.AddSingleton(flow);
+        Services.AddSingleton(new ChecksScreenState(diag, results));
+        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
+        Services.AddSingleton(new AppServices());
+
+        var cut = Render<Dashboard>();
+        var cards = cut.FindAll("[data-testid='dashboard-summary-workflow']");
+        if (!expectedVisible)
+        {
+            Assert.Empty(cards);
+            return;
+        }
+
+        var card = Assert.Single(cards);
+        var pillTestId = stage == WorkflowStage.Done ? "dashboard-pill-ok-workflow" : "dashboard-pill-running-workflow";
+        Assert.Equal(expectedPill, card.QuerySelector($"[data-testid='{pillTestId}']")?.TextContent.Trim());
+        Assert.Equal(stage != WorkflowStage.Done, card.ClassList.Contains("is-running"));
+        Assert.Equal("workflow", card.QuerySelector("[data-testid='dashboard-workflow-open']")?.GetAttribute("href"));
+    }
 }
 
 /// <summary>Removing the "continue" task: a task that's already gone counts as removed, however COM reports it.</summary>

@@ -42,6 +42,11 @@
         ? BuildSecuritySummary(secModule)
         : null;
 
+    var workflowSvc = Services.GetService<WorkflowService>();
+    var wfState = workflowSvc?.State;
+    var wfActive = workflowSvc is not null && wfState is not null && (workflowSvc.Busy || wfState.Stage is not (WorkflowStage.Idle or WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed));
+    var wfShow = wfActive || wfState?.Stage == WorkflowStage.Done;
+
     var benchmarkSvc = Services.GetService<BenchmarkService>();
     var benchRunning = benchmarkSvc is not null && (benchmarkSvc.Running is not null || benchmarkSvc.Settling is not null || benchmarkSvc.RunningDeveloperAction);
     var hasBenchmark = benchmarkSvc is not null && (benchmarkSvc.Before is not null || benchmarkSvc.After is not null);
@@ -184,6 +189,47 @@
             </div>
         }
     </section>
+
+    @* Card 1b: Service workflow (hidden when idle/cancelled/failed) *@
+    @if (wfShow && workflowSvc is not null && wfState is not null)
+    {
+        var wfDone = !wfActive && wfState.Stage == WorkflowStage.Done;
+        var wfPillText = wfDone
+            ? L("Common.Done")
+            : wfState.Stage switch
+            {
+                WorkflowStage.Review => L("Workflow.StepReview"),
+                WorkflowStage.RestartBefore or WorkflowStage.RestartAfter => L("Workflow.CaptionRestarting"),
+                _ => CoreText.L("Status.RunningWord"),
+            };
+        <section class="card dash-sum-card @(wfActive ? "is-running" : "")" data-testid="dashboard-summary-workflow">
+            <div class="dash-sum-head">
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        @if (wfActive)
+                        {
+                            <span class="dot dot-running" aria-hidden="true"></span>
+                        }
+                        else
+                        {
+                            <span class="dash-sum-ok-mark" aria-hidden="true">✓</span>
+                        }
+                        <h2 class="dash-sum-title">@L("Nav.Workflow")</h2>
+                        @if (wfDone)
+                        {
+                            <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-workflow">@wfPillText</span>
+                        }
+                        else
+                        {
+                            <span class="dash-sum-pill dash-sum-pill-info" data-testid="dashboard-pill-running-workflow">@wfPillText</span>
+                        }
+                    </div>
+                    <a class="qa-open-link" href="workflow" title="@L("Nav.Workflow")" aria-label="@L("Nav.Workflow")" data-testid="dashboard-workflow-open">→</a>
+                </div>
+                <p class="dash-sum-sub" data-testid="dashboard-workflow-sub">@FormatWorkflowSubtitle(workflowSvc, wfState, benchmarkSvc)</p>
+            </div>
+        </section>
+    }
 
     @* Cards 2–5: System checks, Stress tests, Interactive tests, Security audit (hidden until run) *@
     @foreach (var group in new[] { checksGroup, stressGroup, interactiveGroup, securityGroup })
@@ -401,6 +447,7 @@
     private PromoVideoInfo? _promoVideo;
     private IChangeJournal? _journal;
     private BenchmarkService? _benchmark;
+    private WorkflowService? _workflow;
 
     protected override void OnInitialized()
     {
@@ -410,6 +457,11 @@
         if (App.BenchQa is { } qa) qa.Changed += OnExternalChanged;
         if (App.PointerTest is { } ptr) ptr.Changed += OnExternalChanged;
         if (App.SensorTest is { } sen) sen.Changed += OnExternalChanged;
+        if (Services.GetService<WorkflowService>() is { } wf)
+        {
+            _workflow = wf;
+            _workflow.Changed += OnExternalChanged;
+        }
         if (Services.GetService<BenchmarkService>() is { } bench)
         {
             _benchmark = bench;
@@ -434,9 +486,46 @@
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
         if (App.PointerTest is { } ptr) ptr.Changed -= OnExternalChanged;
         if (App.SensorTest is { } sen) sen.Changed -= OnExternalChanged;
+        if (_workflow is not null) _workflow.Changed -= OnExternalChanged;
         if (_benchmark is not null) _benchmark.Changed -= OnExternalChanged;
         if (_journal is not null) _journal.Changed -= OnExternalChanged;
         base.Dispose();
+    }
+
+    private string FormatWorkflowSubtitle(WorkflowService flow, WorkflowState s, BenchmarkService? bench)
+    {
+        var approved = s.Fixes.Count(f => s.IsApproved(f.Id));
+        return s.Stage switch
+        {
+            WorkflowStage.Checking => flow.TotalChecksCount > 0
+                ? $"{L("Workflow.StepChecks")} · {L("Workflow.ChecksCompletedCount", flow.CompletedChecksCount, flow.TotalChecksCount)}"
+                : L("Workflow.RunningChecks"),
+            WorkflowStage.Review => $"{L("Workflow.StepReview")} · {L("Workflow.CaptionSelectedCount", approved)}",
+            WorkflowStage.RestartBefore or WorkflowStage.RestartAfter => !string.IsNullOrWhiteSpace(flow.Status) ? flow.Status : L("Workflow.CaptionRestarting"),
+            WorkflowStage.BeforeBenchmark => FormatWorkflowBenchSubtitle(L("Workflow.StepBeforeBenchmark"), flow, bench, isBefore: true),
+            WorkflowStage.AfterBenchmark => FormatWorkflowBenchSubtitle(L("Workflow.StepAfterBenchmark"), flow, bench, isBefore: false),
+            WorkflowStage.Applying => approved > 0
+                ? (!string.IsNullOrWhiteSpace(flow.Status)
+                    ? $"{L("Workflow.ApplyingFixesProgress", s.Outcomes.Count, approved)} · {flow.Status}"
+                    : L("Workflow.ApplyingFixesProgress", s.Outcomes.Count, approved))
+                : (!string.IsNullOrWhiteSpace(flow.Status) ? flow.Status : L("Workflow.StepApplyFixes")),
+            WorkflowStage.Reporting => !string.IsNullOrWhiteSpace(flow.Status) ? flow.Status : L("Workflow.CaptionBuilding"),
+            WorkflowStage.Done => s.FinishedUtc is { } fin ? L("Workflow.FinishedAt", fin.ToLocalTime().ToString("g")) : L("Workflow.CaptionReady"),
+            _ => !string.IsNullOrWhiteSpace(flow.Status) ? flow.Status : $"{CoreText.L("Status.RunningWord")}…",
+        };
+    }
+
+    private string FormatWorkflowBenchSubtitle(string stepLabel, WorkflowService flow, BenchmarkService? bench, bool isBefore)
+    {
+        if (flow.SettleRemaining is { } rem)
+            return $"{stepLabel} · {(isBefore ? L("Workflow.SettleBeforeCountdown", BenchmarkService.FormatCountdown(rem)) : L("Workflow.SettleAfterCountdown", BenchmarkService.FormatCountdown(rem)))}";
+        if (!string.IsNullOrWhiteSpace(bench?.Progress))
+            return $"{stepLabel} · {bench.Progress}";
+        if (flow.Rescan is { } rescan)
+            return $"{stepLabel} · {L("Workflow.ConfirmingRepairs", rescan.Number, rescan.Count, rescan.Title)}";
+        if (!string.IsNullOrWhiteSpace(flow.Status))
+            return flow.Status;
+        return $"{stepLabel} · {L("Workflow.CaptionMeasuring")}";
     }
 
     private void OnRunEnded(object? sender, string moduleName) => OnExternalChanged();
