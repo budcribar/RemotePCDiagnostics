@@ -67,11 +67,17 @@
             }
         }
     </ol>
-    <div class="wf-legend" aria-hidden="true">
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-done"></span>@L("Workflow.LegendCompleted")</span>
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-now"></span>@L("Workflow.LegendCurrentRunning")</span>
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-rebooting"></span>@L("Workflow.LegendRebooting")</span>
-        <span class="wf-legend-item"><span class="wf-swatch wf-swatch-todo"></span>@CoreText.L("Status.NotRun")</span>
+    <div class="wf-pipeline-foot">
+        <div class="wf-legend" aria-hidden="true">
+            <span class="wf-legend-item"><span class="wf-swatch wf-swatch-done"></span>@L("Workflow.LegendCompleted")</span>
+            <span class="wf-legend-item"><span class="wf-swatch wf-swatch-now"></span>@L("Workflow.LegendCurrentRunning")</span>
+            <span class="wf-legend-item"><span class="wf-swatch wf-swatch-rebooting"></span>@L("Workflow.LegendRebooting")</span>
+            <span class="wf-legend-item"><span class="wf-swatch wf-swatch-todo"></span>@CoreText.L("Status.NotRun")</span>
+        </div>
+        @if (s.Stage == WorkflowStage.Checking)
+        {
+            <button type="button" class="btn btn-stop wf-pipeline-cancel" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
+        }
     </div>
 </section>
 
@@ -98,15 +104,11 @@
     </section>
 }
 
-@if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review))
+@if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review or WorkflowStage.Checking))
 {
     <p class="status-line" data-testid="wf-status">
         <span class="dot dot-@(s.IsRunning || Flow.Busy ? "running" : "ok")"></span>
         <span>@st</span>
-        @if (s.Stage == WorkflowStage.Checking)
-        {
-            <button class="btn btn-stop status-action" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
-        }
     </p>
 }
 @if (s.Error is { } err) { <p class="notice notice-error" data-testid="wf-error">@err</p> }
@@ -129,9 +131,6 @@
     case WorkflowStage.Checking:
         @if (Flow.TotalChecksCount > 0)
         {
-            <div class="progress run-progress wf-overall-progress" data-testid="wf-checks-progress" role="progressbar" aria-valuemin="0" aria-valuemax="@Flow.TotalChecksCount" aria-valuenow="@Flow.CompletedChecksCount">
-                <div class="progress-bar" style="width:@($"{Flow.CheckProgressFraction * 100:0.#}%")"></div>
-            </div>
             <section class="card wf-section" data-testid="wf-checking-list">
                 <div class="card-head">
                     <strong>@L("Workflow.ChecksInProgress")</strong>

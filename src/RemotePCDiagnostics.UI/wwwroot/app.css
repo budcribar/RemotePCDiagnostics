@@ -727,7 +727,9 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .wf-conn-active { background-image: repeating-linear-gradient(90deg, var(--accent) 0 7px, transparent 7px 13px); background-size: 24px 2px; animation: wfDashFlow .9s linear infinite; }
 .wf-conn-rebooting { background-image: repeating-linear-gradient(90deg, var(--dot-warning) 0 7px, transparent 7px 13px); background-size: 24px 2px; animation: wfDashFlow .9s linear infinite; }
 .wf-conn-todo { background: var(--border-strong); opacity: .55; }
-.wf-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8); margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-muted); }
+.wf-pipeline-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.wf-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8); font-size: var(--fs-xs); color: var(--text-muted); }
+.wf-pipeline-cancel { margin-left: auto; }
 .wf-legend-item { display: inline-flex; align-items: center; gap: var(--space-3); }
 .wf-swatch { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
 .wf-swatch-done { border: 2px solid var(--dot-ok); background: var(--ok-bg); }

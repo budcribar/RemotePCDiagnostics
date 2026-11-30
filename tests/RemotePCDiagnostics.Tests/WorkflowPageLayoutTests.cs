@@ -109,11 +109,11 @@ public class WorkflowPageLayoutTests : BunitContext
         var cut = Render<WorkflowPage>();
         cut.WaitForAssertion(() =>
         {
-            var status = cut.Find("[data-testid='wf-status']");
-            var cancel = status.QuerySelector("[data-testid='wf-cancel']");
+            var pipeline = cut.Find(".wf-pipeline-card");
+            var cancel = pipeline.QuerySelector("[data-testid='wf-cancel']");
             Assert.NotNull(cancel);
-            Assert.Contains("status-action", cancel!.ClassList);
             Assert.Single(cut.FindAll("[data-testid='wf-cancel']"));
+            Assert.Empty(cut.FindAll("[data-testid='wf-checks-progress']"));
         });
 
         var scrollCall = Assert.Single(JSInterop.Invocations, i => i.Identifier == "rpdScrollIntoContainer");
