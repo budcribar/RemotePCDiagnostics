@@ -8,7 +8,7 @@ Reuse existing `data-testid` selectors for buttons where they already identify t
 
 | Proposed page ID | Existing selectors to keep | Add or clarify |
 | --- | --- | --- |
-| `dashboard` | `dashboard-title`, `dashboard-runall`, `dashboard-checks-stop`, `dashboard-card-osquery` | Stable IDs for summary targets and exact freshness metadata on each result. Distinguish the check suite from the short and extended stress actions. |
+| `dashboard` | `dashboard-title`, `dashboard-identity`, `dashboard-summary-*`, `dashboard-agent-notice` | Read-only summary view; tests are started from their own pages (`checks`, `stress`, `interactive`, `security-audit`, `benchmark`, `certificates`). |
 | `checks` | `checks-title`, `checks-row-{slug}`, `checks-select-{slug}`, `checks-detail`, `checks-run-one`, `checks-run-{group}`, `checks-settings-toggle`, `check-enable-{checkId}`, `checks-enable-all`, `checks-disable-all` | Put the selected check ID on the detail panel and its run action. Publish selected check IDs for batch actions. Keep details selection distinct from the Include checkbox. `check-enable-{checkId}` turns one diagnostic check on or off; checkId is the id `list_checks` returns. |
 | `stress` | Shared Checks selectors plus `checks-mode-quick` and `checks-mode-extended` | Give this route its own marker despite the shared component. Expose the selected mode, test scope, phase, and terminal status per test. |
 | `interactive` | `interactive-run-selected`, `interactive-stop`, device-specific cancel and outcome IDs | Identify keyboard, display, webcam, and each audio direction by stable test ID. Expose waiting for a person, active device, layout selection, and whether an outcome was measured or entered by a person. |
@@ -34,6 +34,7 @@ Every page marker carries its page's contract version: `[data-rpcd-page="checks"
 | --- | --- | --- |
 | dashboard | 1 | Metadata on RPCD main when versions were introduced (November 2026) |
 | dashboard | 2 | Same change as checks 7 inside an expanded card (`dashboard-card-details-{slug}`): the check page's own header is not rendered there, and its status test id (`area-status`) stays as a hidden copy of the status text |
+| dashboard | 3 | Pure read-only Summary Dashboard: `dashboard-runall`, `dashboard-checks-stop`, and `dashboard-card-*` are removed (tests run from `/checks` and their own pages). Adds `dashboard-identity`, `dashboard-summary-*`, `dashboard-pill-*`, and `dashboard-changes-pill-*`. |
 | workflow | 1 | Same, including `workflow-data` |
 | workflow | 2 | `workflow-data` schema 2: once the run has finished (Done, Cancelled or Failed), `changes` lists the client report's lines (`changeId`, `fixId`, `fixTitle`, `text`, `tag`, `label`, `undoneAt`, and `actions`: `undo`, `reinstall` or `reapply`), with `canChange` (whether the buttons work now) and `changeMessage` (the last Undo, Reinstall or Apply again result). The `wf-change-undo` and `wf-change-reapply` buttons carry `data-change-id` and `data-fix-id`, the same ids as `changes` |
 | workflow | 3 | No account or password on the page: the restarts sign back in through Windows (`shutdown /g`). `signIn` is `automatic`, `restartSignOn`, `canStart`; `wf-user`, `wf-password` and `wf-client-signs-in` are gone |
