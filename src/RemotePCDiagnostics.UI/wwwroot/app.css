@@ -170,7 +170,10 @@ svg.chart { background: var(--chart-bg); border: 1px solid var(--border); border
 .qa-attention-top .btn-outline { width: auto; }
 .qa-attention-list, .qa-attention-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
 .qa-attention-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
-.qa-attention-actions { margin-left: auto; display: inline-flex; gap: var(--space-3); }
+.qa-attention-head .meta { margin: 0; }
+.qa-attention-actions { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-3); }
+.qa-open-arrow { padding-inline: 8px; font-weight: 600; text-decoration: none; }
+p.meta.qa-saved-path { max-width: none; overflow-wrap: anywhere; }
 .qa-attention-findings { margin: var(--space-3) 0 0 var(--space-9); gap: var(--space-3); }
 .qa-attention-findings li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .qa-attention-findings .btn-small { margin-left: auto; }

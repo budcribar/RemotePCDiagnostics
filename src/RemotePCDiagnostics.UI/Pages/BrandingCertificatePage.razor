@@ -185,10 +185,13 @@ else if (waitingFor is { Length: > 0 })
     <section class="card wf-section qa-attention" data-testid="qa-attention" data-count="@problems.Count">
         <div class="qa-attention-top">
             <strong>@(problems.Count == 1 ? L("Qa.AttentionSingular") : L("Qa.AttentionPlural", problems.Count))</strong>
-            <button type="button" class="btn btn-outline" data-testid="qa-rerun-failed" disabled="@(!canRecheck || rerunnable.Count == 0)"
-                    @onclick="() => RerunItems(rerunnable.Select(i => i.Id))">
-                <Icon Name="refresh" Size="14" /> @(rerunnable.Count == 1 ? L("Qa.RerunOne") : L("Qa.RerunFailed", rerunnable.Count))
-            </button>
+            @if (rerunnable.Count > 1)
+            {
+                <button type="button" class="btn btn-outline" data-testid="qa-rerun-failed" disabled="@(!canRecheck)"
+                        @onclick="() => RerunItems(rerunnable.Select(i => i.Id))">
+                    <Icon Name="refresh" Size="14" /> @L("Qa.RerunFailed", rerunnable.Count)
+                </button>
+            }
         </div>
         <ul class="qa-attention-list">
             @foreach (var problem in problems)
@@ -201,14 +204,14 @@ else if (waitingFor is { Length: > 0 })
                         <strong>@item.Label</strong>
                         <span class="meta">@item.Summary</span>
                         <span class="qa-attention-actions">
-                            @if (PageFor(item.Id) is { } path)
-                            {
-                                <a class="btn-small" data-testid="qa-open-@item.Id" href="@path">@L("Common.Open")</a>
-                            }
                             @if (BenchQaRunner.CanRerun(item.Id))
                             {
                                 <button type="button" class="btn-small" data-testid="qa-rerun-@item.Id" disabled="@(!canRecheck)"
                                         @onclick="() => RerunItems([item.Id])">@L("Qa.Rerun")</button>
+                            }
+                            @if (PageFor(item.Id) is { } path)
+                            {
+                                <a class="btn-small qa-open-arrow" data-testid="qa-open-@item.Id" href="@path" aria-label="@L("Common.Open")" title="@L("Common.Open")"><span aria-hidden="true">&rarr;</span></a>
                             }
                         </span>
                     </div>
@@ -311,7 +314,7 @@ else if (waitingFor is { Length: > 0 })
     }
     @if ((_savedCertPath ?? ActiveBenchQa.LastSavedCertificatePath) is { } shownCertPath)
     {
-        <p class="meta" data-testid="qa-saved-path">@(_isRemoteDisplay ? L("Qa.SavedPathRemote", shownCertPath) : L("Qa.SavedPathLocal", shownCertPath))</p>
+        <p class="meta qa-saved-path" data-testid="qa-saved-path">@(_isRemoteDisplay ? L("Qa.SavedPathRemote", shownCertPath) : L("Qa.SavedPathLocal", shownCertPath))</p>
     }
     else if (_saveError is not null)
     {
