@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
       Name="Remote PC Diagnostics Agent"
-      Manufacturer="Remote PC Diagnostics"
+      Manufacturer="Peak Software Consulting, LLC"
       Version="$(var.AppNumericVersion)"
       UpgradeCode="D4B8E7A2-91F3-4C65-8E12-7F3A9C5D21E4"
       Scope="perMachine"
@@ -10,7 +10,7 @@
 
     <SummaryInformation
         Description="Remote PC Diagnostics Windows Service Agent"
-        Manufacturer="Remote PC Diagnostics" />
+        Manufacturer="Peak Software Consulting, LLC" />
 
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />

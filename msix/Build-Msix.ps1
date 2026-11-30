@@ -69,7 +69,7 @@ if ([string]::IsNullOrWhiteSpace($DisplayName)) {
     $DisplayName = if ($env:MSIX_DISPLAY_NAME) { $env:MSIX_DISPLAY_NAME.Trim() } else { 'Remote PC Diagnostics' }
 }
 if ([string]::IsNullOrWhiteSpace($PublisherDisplayName)) {
-    $PublisherDisplayName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME.Trim() } else { 'Peak Software Consulting LLC' }
+    $PublisherDisplayName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME.Trim() } else { 'Peak Software Consulting, LLC' }
 }
 
 if ([string]::IsNullOrWhiteSpace($StageDir)) {
