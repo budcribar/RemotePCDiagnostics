@@ -599,20 +599,20 @@ public class PointerTestPageTests : BunitContext
     {
         var hw = new FakePhysicalInput(Mouse);
         var page = Render(hw, new PointerTestService(hw), new PhysicalBenchQaService(), "keyboard");
-        var toggle = () => page.Find("[data-testid='keyboard-capture-toggle']").TextContent;
-        Assert.Contains("Capturing keys", toggle());
+        var toggle = () => page.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim();
+        Assert.Equal("Stop", toggle());
 
         // Clicking the layout list takes focus from the keys; the page then re-renders before the choice is made.
         page.Find("[data-testid='keyboard-test-zone']").Blur();
         page.Render();
-        Assert.DoesNotContain("Capturing keys", toggle());
+        Assert.NotEqual("Stop", toggle());
 
         var select = page.Find("[data-testid='keyboard-layout']");
         var other = select.QuerySelectorAll("option").Select(o => o.GetAttribute("value")).Skip(1).First();
         select.Change(other);
         page.Render();
         Assert.Equal(other, page.Find("[data-testid='keyboard-layout']").GetAttribute("value"));
-        Assert.Contains("Capturing keys", toggle());
+        Assert.Equal("Stop", toggle());
     }
 
     [Fact]
