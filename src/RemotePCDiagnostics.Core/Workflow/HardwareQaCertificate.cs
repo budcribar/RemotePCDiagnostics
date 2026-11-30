@@ -54,7 +54,7 @@ public sealed record HardwareQaSnapshot(
     public int WarningCount => Items.Count(i => i.Status == DiagnosticStatus.Warning && !i.Cancelled);
     public int ErrorCount => Items.Count(i => i.Status == DiagnosticStatus.Error && !i.Cancelled);
 
-    private static bool IsTested(HardwareQaItem i) =>
+    public static bool IsTested(HardwareQaItem i) =>
         i.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !i.Cancelled;
 }
 
