@@ -78,6 +78,13 @@
                 @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
                 <div id="rbwv-session-controls" class="topbar-control" data-restart="true"></div>
             }
+            <select class="topbar-lang" data-testid="language-select" aria-label="@L("Language.Heading")" title="@L("Language.Heading")" value="@SelectedLanguage" @onchange="OnLanguageChanged">
+                <option value="">@L("Language.Auto", SystemLanguageLabel)</option>
+                @foreach (var lang in RemotePCDiagnostics.Core.Localization.SupportedLanguages.All)
+                {
+                    <option value="@lang.Code">@lang.NativeName</option>
+                }
+            </select>
             <ThemeSwitcher @key="CurrentLang" />
             <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
@@ -104,7 +111,7 @@
         <AppFaultData />
         <AppActivityData />
         <UpdateRpcdAgent />
-        <PageErrorBoundary>@Body</PageErrorBoundary>
+        <PageErrorBoundary @key="CurrentLang">@Body</PageErrorBoundary>
     </main>
 
     @if (_shopInfoDialogOpen)
@@ -623,6 +630,23 @@
     private void ElevationChanged() => _ = InvokeAsync(StateHasChanged);
     private void AppUpdateChanged() => _ = InvokeAsync(StateHasChanged);
     private static string CurrentLang => RemotePCDiagnostics.Core.Localization.SupportedLanguages.CurrentCode;
+    private string SelectedLanguage => RemotePCDiagnostics.Core.Localization.SupportedLanguages.Normalize(App.Preferences?.Current.Language) ?? "";
+
+    private static string SystemLanguageLabel
+    {
+        get
+        {
+            var code = RemotePCDiagnostics.Core.Localization.SupportedLanguages.ResolveEffectiveCode(null);
+            return RemotePCDiagnostics.Core.Localization.SupportedLanguages.All.FirstOrDefault(l => l.Code == code)?.NativeName ?? "English";
+        }
+    }
+
+    private void OnLanguageChanged(ChangeEventArgs e)
+    {
+        var chosen = RemotePCDiagnostics.Core.Localization.SupportedLanguages.Normalize(e.Value?.ToString());
+        RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(chosen);
+        App.Preferences?.Update(p => p with { Language = chosen });
+    }
 
     private void PreferencesChanged() => _ = InvokeAsync(() =>
     {
