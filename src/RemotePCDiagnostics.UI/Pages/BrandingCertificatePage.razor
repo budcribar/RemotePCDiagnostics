@@ -46,64 +46,67 @@
         <strong>@L("Qa.BannerHeading")</strong>
         <span class="meta"> · @L("Qa.BannerSummary")</span>
     </div>
-    <div class="bench-qa-options">
-        <div class="bench-qa-select-all">
-            <label class="bench-kind">
-                <input type="checkbox" data-testid="bench-qa-select-all" checked="@AllQaOptionsSelected" @onchange="ToggleAllQaOptions" disabled="@benchRunning" />
-                <span>@L("Qa.SelectAllNone")</span>
-            </label>
-            <span class="meta">@L("Qa.SelectedCount", _selectedItems.Count, HardwareQaCertificate.AllSelectableItemIds.Count)</span>
-        </div>
-        <div class="bench-qa-tree" data-testid="bench-qa-tree">
-            @foreach (var group in HardwareQaCertificate.Groups)
-            {
-                var g = group;
-                var isExpanded = _expandedGroups.Contains(g.Id);
-                var selectedCount = g.Items.Count(i => _selectedItems.Contains(i.Id));
-                var allInGroup = selectedCount == g.Items.Count;
-                var partialInGroup = selectedCount > 0 && !allInGroup;
-                <div @key="g.Id" class="bench-qa-group @(isExpanded ? "is-open" : "")" data-testid="bench-qa-node-@g.Id">
-                    <div class="bench-qa-group-head">
-                        <button type="button"
-                                class="bench-qa-toggle"
-                                aria-expanded="@(isExpanded ? "true" : "false")"
-                                aria-label="@(isExpanded ? L("Qa.CollapseGroup", g.Label) : L("Qa.ExpandGroup", g.Label))"
-                                data-testid="bench-qa-toggle-@g.Id"
-                                @onclick="() => ToggleGroupExpanded(g.Id)">
-                            @(isExpanded ? "▾" : "▸")
-                        </button>
-                        <label class="bench-kind bench-qa-group-label">
-                            <input type="checkbox"
-                                   data-testid="bench-qa-group-@g.Id"
-                                   data-partial="@(partialInGroup ? "true" : "false")"
-                                   checked="@allInGroup"
-                                   @onchange="e => ToggleGroupSelection(g, e.Value is true)"
-                                   disabled="@benchRunning" />
-                            <span>@g.Label</span>
-                        </label>
-                        <span class="bench-qa-count @(partialInGroup ? "is-partial" : selectedCount > 0 ? "is-full" : "")">@selectedCount/@g.Items.Count</span>
-                    </div>
-                    @if (isExpanded)
-                    {
-                        <div class="bench-qa-children">
-                            @foreach (var item in g.Items)
-                            {
-                                var it = item;
-                                <label @key="it.Id" class="bench-kind meta bench-qa-child">
-                                    <input type="checkbox"
-                                           data-testid="bench-qa-include-@it.Id"
-                                           checked="@_selectedItems.Contains(it.Id)"
-                                           @onchange="e => ToggleItemSelection(it.Id, e.Value is true)"
-                                           disabled="@benchRunning" />
-                                    <span>@it.Label</span>
-                                </label>
-                            }
+    @if (!benchRunning && !ActiveBenchQa.IsRecheckRunning)
+    {
+        <div class="bench-qa-options">
+            <div class="bench-qa-select-all">
+                <label class="bench-kind">
+                    <input type="checkbox" data-testid="bench-qa-select-all" checked="@AllQaOptionsSelected" @onchange="ToggleAllQaOptions" disabled="@benchRunning" />
+                    <span>@L("Qa.SelectAllNone")</span>
+                </label>
+                <span class="meta">@L("Qa.SelectedCount", _selectedItems.Count, HardwareQaCertificate.AllSelectableItemIds.Count)</span>
+            </div>
+            <div class="bench-qa-tree" data-testid="bench-qa-tree">
+                @foreach (var group in HardwareQaCertificate.Groups)
+                {
+                    var g = group;
+                    var isExpanded = _expandedGroups.Contains(g.Id);
+                    var selectedCount = g.Items.Count(i => _selectedItems.Contains(i.Id));
+                    var allInGroup = selectedCount == g.Items.Count;
+                    var partialInGroup = selectedCount > 0 && !allInGroup;
+                    <div @key="g.Id" class="bench-qa-group @(isExpanded ? "is-open" : "")" data-testid="bench-qa-node-@g.Id">
+                        <div class="bench-qa-group-head">
+                            <button type="button"
+                                    class="bench-qa-toggle"
+                                    aria-expanded="@(isExpanded ? "true" : "false")"
+                                    aria-label="@(isExpanded ? L("Qa.CollapseGroup", g.Label) : L("Qa.ExpandGroup", g.Label))"
+                                    data-testid="bench-qa-toggle-@g.Id"
+                                    @onclick="() => ToggleGroupExpanded(g.Id)">
+                                @(isExpanded ? "▾" : "▸")
+                            </button>
+                            <label class="bench-kind bench-qa-group-label">
+                                <input type="checkbox"
+                                       data-testid="bench-qa-group-@g.Id"
+                                       data-partial="@(partialInGroup ? "true" : "false")"
+                                       checked="@allInGroup"
+                                       @onchange="e => ToggleGroupSelection(g, e.Value is true)"
+                                       disabled="@benchRunning" />
+                                <span>@g.Label</span>
+                            </label>
+                            <span class="bench-qa-count @(partialInGroup ? "is-partial" : selectedCount > 0 ? "is-full" : "")">@selectedCount/@g.Items.Count</span>
                         </div>
-                    }
-                </div>
-            }
+                        @if (isExpanded)
+                        {
+                            <div class="bench-qa-children">
+                                @foreach (var item in g.Items)
+                                {
+                                    var it = item;
+                                    <label @key="it.Id" class="bench-kind meta bench-qa-child">
+                                        <input type="checkbox"
+                                               data-testid="bench-qa-include-@it.Id"
+                                               checked="@_selectedItems.Contains(it.Id)"
+                                               @onchange="e => ToggleItemSelection(it.Id, e.Value is true)"
+                                               disabled="@benchRunning" />
+                                        <span>@it.Label</span>
+                                    </label>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
         </div>
-    </div>
+    }
     <div class="banner-actions">
         <button type="button"
                 class="btn btn-primary"
