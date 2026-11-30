@@ -928,7 +928,7 @@
     <value>ホスト型サービスレポートを公開しました:</value>
   </data>
   <data name="Workflow.Intro" xml:space="preserve">
-    <value>すべてのチェックを実行し、選択した修復を適用して、前後の性能を計測します。所要時間は約 20〜40 分です。</value>
+    <value>すべてのチェックを実行し、選択した修復を適用して、前後の性能を計測します。</value>
   </data>
   <data name="Workflow.LegendCompleted" xml:space="preserve">
     <value>完了</value>

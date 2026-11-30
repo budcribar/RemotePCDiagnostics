@@ -928,7 +928,7 @@
     <value>Hosted service report live:</value>
   </data>
   <data name="Workflow.Intro" xml:space="preserve">
-    <value>Runs all checks, applies the fixes you pick, and measures before and after. About 20–40 min.</value>
+    <value>Runs all checks, applies the fixes you pick, and measures before and after.</value>
   </data>
   <data name="Workflow.LegendCompleted" xml:space="preserve">
     <value>Completed</value>

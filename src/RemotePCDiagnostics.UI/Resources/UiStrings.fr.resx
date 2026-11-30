@@ -928,7 +928,7 @@
     <value>Rapport de service hébergé en ligne :</value>
   </data>
   <data name="Workflow.Intro" xml:space="preserve">
-    <value>Exécute toutes les vérifications, applique les correctifs choisis et mesure avant et après. Environ 20–40 min.</value>
+    <value>Exécute toutes les vérifications, applique les correctifs choisis et mesure avant et après.</value>
   </data>
   <data name="Workflow.LegendCompleted" xml:space="preserve">
     <value>Terminé</value>
