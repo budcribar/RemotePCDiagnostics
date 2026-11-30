@@ -226,15 +226,19 @@ public sealed class WorkflowService(
             var snapshot = results.Snapshot.Values.ToList();
             var fixes = FixCatalog.Build(snapshot, suggestions, remediation, diag.Catalog, journal?.All);
             var notOffered = FixCatalog.NotOffered(snapshot, suggestions, remediation);
-            var findings = snapshot.Where(r => r.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error && !Cancellation.IsCancelled(r) && !CheckEnableRules.IsTurnedOff(r))
-                .Select(r => $"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}").ToList();
+            var findingResults = snapshot
+                .Where(r => r.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error && !Cancellation.IsCancelled(r) && !CheckEnableRules.IsTurnedOff(r))
+                .OrderBy(r => r.Status == DiagnosticStatus.Error ? 0 : 1)
+                .ToList();
+            var findings = findingResults.Select(r => $"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}").ToList();
+            var findingItems = findingResults.Select(r => new WorkflowFinding($"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}", r.Status == DiagnosticStatus.Error)).ToList();
             var hw = results.Get(ModuleSlugs.Osquery).Payload is HardwareInventory inv ? inv.FriendlySummary() : "";
             Save(s => s with
             {
                 Stage = WorkflowStage.Review, ReviewRulesVersion = CurrentReviewRulesVersion, ReviewedUtc = DateTimeOffset.UtcNow,
                 // Ticked: what the remote user chose for this fix last time, otherwise its default (everything except opt-in fixes).
                 Fixes = fixes, Approved = fixes.Where(f => prefs?.IsTicked(f.Id, f.DefaultOn) ?? f.DefaultOn).Select(f => f.Id).ToList(),
-                Findings = findings, NotOffered = notOffered, Recommendations = FixCatalog.Recommendations(suggestions), Machine = session?.MachineName ?? Environment.MachineName, HardwareSummary = hw,
+                Findings = findings, FindingItems = findingItems, NotOffered = notOffered, Recommendations = FixCatalog.Recommendations(suggestions), Machine = session?.MachineName ?? Environment.MachineName, HardwareSummary = hw,
             });
             Note($"Checks finished: {fixes.Count} fix{(fixes.Count == 1 ? "" : "es")} to review.");
         }

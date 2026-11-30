@@ -188,9 +188,42 @@
         break;
 
     case WorkflowStage.Review:
-        <section class="card wf-section" data-testid="wf-findings"><div class="card-head"><strong>@L("Workflow.WhatChecksFound")</strong>
-                <span class="meta" data-testid="wf-check-count">@(s.Findings.Count == 0 ? L("Workflow.RanChecksNothingWrong", checkCount) : L("Workflow.RanChecksFoundSomething", checkCount, s.Findings.Count))</span></div>
-            @if (s.Findings.Count > 0) { <ul>@foreach (var f in s.Findings) { <li>@f</li> }</ul> }
+        var reviewFindings = s.FindingItems.Count > 0
+            ? s.FindingItems
+            : s.Findings.Select(f => new WorkflowFinding(f, IsError: false)).ToList();
+        var reviewFailCount = reviewFindings.Count(f => f.IsError);
+        var reviewWarnCount = reviewFindings.Count(f => !f.IsError);
+        <section class="card wf-section" data-testid="wf-findings">
+            <div class="card-head">
+                <span class="wf-findings-title">
+                    <strong>@L("Workflow.WhatChecksFound")</strong>
+                    @if (reviewFailCount > 0)
+                    {
+                        <span class="dash-sum-pill dash-sum-pill-err" data-testid="wf-findings-fail-pill"><span class="dash-sum-dot dash-sum-dot-err"></span>@L("Dashboard.FailedCount", reviewFailCount)</span>
+                    }
+                    @if (reviewWarnCount > 0)
+                    {
+                        <span class="dash-sum-pill dash-sum-pill-warn" data-testid="wf-findings-warn-pill"><span class="dash-sum-dot dash-sum-dot-warn"></span>@L(reviewWarnCount == 1 ? "Nav.WarningSingular" : "Nav.WarningPlural", reviewWarnCount)</span>
+                    }
+                    @if (reviewFindings.Count == 0)
+                    {
+                        <span class="dash-sum-pill dash-sum-pill-ok" data-testid="wf-findings-ok-pill">@L("Dashboard.Passed")</span>
+                    }
+                </span>
+                <span class="meta" data-testid="wf-check-count">Ran @checkCount checks</span>
+            </div>
+            @if (reviewFindings.Count > 0)
+            {
+                <ul class="wf-findings-list">
+                    @foreach (var f in reviewFindings)
+                    {
+                        <li data-severity="@(f.IsError ? "error" : "warning")">
+                            <span class="dot dot-@(f.IsError ? "error" : "warning")" aria-hidden="true"></span>
+                            <span>@f.Text</span>
+                        </li>
+                    }
+                </ul>
+            }
         </section>
         <section class="card wf-section" data-testid="wf-fixes">
             <div class="card-head"><strong>@L("Workflow.FixesToApply", approved, s.Fixes.Count)</strong>

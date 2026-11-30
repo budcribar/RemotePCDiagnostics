@@ -67,6 +67,9 @@ public sealed record RestartSignInStatus(bool AlreadyAutomatic, bool? RestartSig
     public bool SignsInBySelf => AlreadyAutomatic || RestartSignOn == true;
 }
 
+/// <summary>A check finding shown on the Review card with its severity (error vs warning).</summary>
+public sealed record WorkflowFinding(string Text, bool IsError);
+
 /// <summary>Everything the workflow keeps across restarts (%ProgramData%\RemotePCDiagnostics\state\workflow.json, which only administrators can change). No passwords.</summary>
 public sealed record WorkflowState
 {
@@ -77,6 +80,7 @@ public sealed record WorkflowState
     public IReadOnlyList<string> Approved { get; init; } = [];
     public IReadOnlyList<FixOutcome> Outcomes { get; init; } = [];
     public IReadOnlyList<string> Findings { get; init; } = [];
+    public IReadOnlyList<WorkflowFinding> FindingItems { get; init; } = [];
     public IReadOnlyList<string> Recommendations { get; init; } = [];
     public string Machine { get; init; } = "";
     public string HardwareSummary { get; init; } = "";

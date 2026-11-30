@@ -200,7 +200,8 @@
     private bool _restartNotice;
 
     private string CurrentLanguage =>
-        SupportedLanguages.Normalize(App.Preferences?.Current.Language ?? System.Globalization.CultureInfo.CurrentUICulture.Name);
+        SupportedLanguages.Normalize(App.Preferences?.Current.Language ?? System.Globalization.CultureInfo.CurrentUICulture.Name)
+        ?? SupportedLanguages.All[0].Code;
 
     private void OnLanguageChanged(ChangeEventArgs e)
     {
