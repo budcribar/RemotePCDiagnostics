@@ -207,10 +207,10 @@ public class TestFindingsFixesTests
     [Fact]
     public void TopmostMissing_RecordsTheFirstKeyThatDidntExist()
     {
-        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Software", "Software\\Policies", "Software\\Policies\\Microsoft" };
-        Assert.Equal(@"Software\Policies\Microsoft\Office",
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Software", "Software\\Microsoft" };
+        Assert.Equal(@"Software\Microsoft\Office",
             RegistryKeyCleanup.TopmostMissing(RegistryAllowlist.OfficeOptionalConnectedExperiences.Key, existing.Contains));
-        existing.Add(@"Software\Policies\Microsoft\Office\16.0\Common\Privacy");
+        existing.Add(@"Software\Microsoft\Office\16.0\Common\Privacy");
         Assert.Null(RegistryKeyCleanup.TopmostMissing(RegistryAllowlist.OfficeOptionalConnectedExperiences.Key, existing.Contains)); // already there: nothing to record
         Assert.Equal(@"SOFTWARE\Policies", RegistryKeyCleanup.TopmostMissing(@"SOFTWARE\Policies\Google\Chrome", _ => false)); // never a hive's top-level key
     }
@@ -232,7 +232,7 @@ public class TestFindingsFixesTests
     {
         Assert.True(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.LocalMachine, @"SOFTWARE\Policies\Google"));
         Assert.True(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallBlocklist"));
-        Assert.True(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.CurrentUser, @"Software\Policies\Microsoft\Office\16.0\Common\Privacy"));
+        Assert.True(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.CurrentUser, @"Software\Microsoft\Office\16.0\Common\Privacy"));
         Assert.True(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.CurrentUser, @"Software\Microsoft\Office\16.0\PowerPoint\Options"));
         Assert.False(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.CurrentUser, @"Software\Policies\Google")); // Chrome's policy is HKLM only
         Assert.False(RegistryKeyCleanup.IsCleanupKey(RegistryRoot.LocalMachine, "SOFTWARE"));
@@ -243,11 +243,11 @@ public class TestFindingsFixesTests
     [Fact]
     public void Remove_KeepsKeysThatStillHoldSomething()
     {
-        var sys = new Sys(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Privacy", @"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Roaming");
-        var deleted = RegistryKeyCleanup.Remove(sys, RegistryRoot.CurrentUser, RegistryAllowlist.OfficeOptionalConnectedExperiences.Key, @"Software\Policies\Microsoft\Office");
-        Assert.Equal([@"Software\Policies\Microsoft\Office\16.0\Common\Privacy"], deleted);
-        Assert.True(sys.Has(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common")); // has another subkey: kept, and so are its parents
-        Assert.True(sys.Has(@"HKCU\Software\Policies\Microsoft\Office"));
+        var sys = new Sys(@"HKCU\Software\Microsoft\Office\16.0\Common\Privacy", @"HKCU\Software\Microsoft\Office\16.0\Common\Roaming");
+        var deleted = RegistryKeyCleanup.Remove(sys, RegistryRoot.CurrentUser, RegistryAllowlist.OfficeOptionalConnectedExperiences.Key, @"Software\Microsoft\Office");
+        Assert.Equal([@"Software\Microsoft\Office\16.0\Common\Privacy"], deleted);
+        Assert.True(sys.Has(@"HKCU\Software\Microsoft\Office\16.0\Common")); // has another subkey: kept, and so are its parents
+        Assert.True(sys.Has(@"HKCU\Software\Microsoft\Office"));
 
         var withValue = new Sys(@"HKCU\Software\Microsoft\Office\16.0\PowerPoint\Options");
         withValue.Dwords[@"HKCU\Software\Microsoft\Office\16.0\PowerPoint\Options|Other"] = 1;

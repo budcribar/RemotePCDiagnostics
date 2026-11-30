@@ -117,7 +117,7 @@
     private bool _preview;
     private string? _message;
     private readonly HashSet<string> _firstUndone = [];
-    private readonly HashSet<string> _collapsedAreas = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _openAreas = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, bool> _fixOpenOverrides = new(StringComparer.OrdinalIgnoreCase);
 
     private string? _filter;
@@ -204,12 +204,12 @@
         </li>
     };
 
-    private bool IsAreaOpen(string areaKey) => !_collapsedAreas.Contains(areaKey);
+    private bool IsAreaOpen(string areaKey) => _filter is not null || _openAreas.Contains(areaKey);
 
     private void ToggleArea(string areaKey)
     {
-        if (!_collapsedAreas.Remove(areaKey))
-            _collapsedAreas.Add(areaKey);
+        if (!_openAreas.Remove(areaKey))
+            _openAreas.Add(areaKey);
     }
 
     private bool IsFixOpen(string fixKey, int count, bool hasReapply = false) =>
@@ -227,8 +227,14 @@
     private void ToggleAllTree(List<IGrouping<string, Row>> areaGroups)
     {
         var open = !AllTreeOpen(areaGroups);
-        if (open) _collapsedAreas.Clear();
-        else foreach (var ag in areaGroups) _collapsedAreas.Add(ag.Key);
+        if (open)
+        {
+            foreach (var ag in areaGroups) _openAreas.Add(ag.Key);
+        }
+        else
+        {
+            _openAreas.Clear();
+        }
 
         foreach (var fg in areaGroups.SelectMany(ag => ag.GroupBy(r => r.FixId, StringComparer.OrdinalIgnoreCase)).Where(fg => fg.Count() > 1))
             _fixOpenOverrides[fg.Key] = open;

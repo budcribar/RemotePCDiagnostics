@@ -43,10 +43,9 @@ public static class RegistryAllowlist
     /// (Settings > Bluetooth &amp; devices > Printers &amp; scanners), which keeps switching it to the last printer used.</summary>
     public static readonly RegistrySetting LegacyDefaultPrinterMode = new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows NT\CurrentVersion\Windows", "LegacyDefaultPrinterMode");
 
-    /// <summary>Office policy "Allow the use of additional optional connected experiences in Office" (#18), per account: 2 = disabled.
-    /// Documented in Microsoft's "Use policy settings to manage privacy controls for Microsoft 365 Apps for enterprise". Never
-    /// DisconnectedState (that policy turns off all connected experiences, including co-authoring and OneDrive/SharePoint files).</summary>
-    public static readonly RegistrySetting OfficeOptionalConnectedExperiences = new(RegistryRoot.CurrentUser, @"Software\Policies\Microsoft\Office\16.0\Common\Privacy", "ControllerConnectedServicesEnabled");
+    /// <summary>Office 16.x "Turn on optional connected experiences" (#18), per-account user preference: 2 = disabled.
+    /// Never DisconnectedState (that turns off all connected experiences, including co-authoring and OneDrive/SharePoint files).</summary>
+    public static readonly RegistrySetting OfficeOptionalConnectedExperiences = new(RegistryRoot.CurrentUser, @"Software\Microsoft\Office\16.0\Common\Privacy", "ControllerConnectedServicesEnabled");
 
     /// <summary>Edge Startup Boost machine policy (#19): 0 = Edge doesn't start in the background at sign-in or keep running after it's closed.
     /// Only written when Edge isn't the default browser. Like any Edge policy, Edge then shows "Managed by your organization".</summary>

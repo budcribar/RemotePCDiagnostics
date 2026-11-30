@@ -56,24 +56,25 @@ public class OfficePrivacyTests
     }
 
     [Fact]
-    public void Target_IsTheOptionalExperiencesPolicy_NotDisconnectedState()
+    public void Target_IsTheOptionalExperiencesUserSetting_NotDisconnectedStateOrPolicy()
     {
-        Assert.Equal(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Privacy|ControllerConnectedServicesEnabled", Policy);
+        Assert.Equal(@"HKCU\Software\Microsoft\Office\16.0\Common\Privacy|ControllerConnectedServicesEnabled", Policy);
         Assert.Same(RegistryAllowlist.OfficeOptionalConnectedExperiences, RegistryAllowlist.Find(Policy.ToLowerInvariant()));
         Assert.Same(RegistryAllowlist.OfficeOptionalConnectedExperiences, OfficePrivacy.Setting);
         Assert.Equal(2, OfficePrivacy.Disabled);
-        // All connected experiences (co-authoring, OneDrive files), content analysis, downloads: never written.
+        // All connected experiences (co-authoring, OneDrive files), content analysis, downloads, and admin Policies keys: never written.
+        Assert.Null(RegistryAllowlist.Find(@"HKCU\Software\Microsoft\Office\16.0\Common\Privacy|DisconnectedState"));
         Assert.Null(RegistryAllowlist.Find(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Privacy|DisconnectedState"));
         Assert.Null(RegistryAllowlist.Find(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Privacy|UserContentDisabled"));
         Assert.Null(RegistryAllowlist.Find(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Privacy|DownloadContentDisabled"));
         Assert.Null(RegistryAllowlist.Find(@"HKLM\Software\Policies\Microsoft\Office\16.0\Common\Privacy|ControllerConnectedServicesEnabled"));
-        Assert.Null(RegistryAllowlist.Find(@"HKCU\Software\Microsoft\Office\16.0\Common\Privacy|ControllerConnectedServicesEnabled"));
+        Assert.Null(RegistryAllowlist.Find(@"HKCU\Software\Policies\Microsoft\Office\16.0\Common\Privacy|ControllerConnectedServicesEnabled"));
     }
 
     // ---- engine ----
 
     [Fact]
-    public void Offered_WhenOffice16Installed_AndPolicyNotSet_OptIn()
+    public void Offered_WhenOffice16Installed_AndNotDisabledOrManaged_OptIn()
     {
         var s = MemorySuggestionEngine.Build(Snap(new(true, null, null))).Single(x => x.Id == Id);
         Assert.Equal(SuggestionKind.Automated, s.Kind);
@@ -85,10 +86,12 @@ public class OfficePrivacyTests
         Assert.Contains("online pictures", steps);
         Assert.Contains("co-authoring", steps);
         Assert.Contains("OneDrive and SharePoint", steps);
-        Assert.Contains("managed by your organization", steps);
+        Assert.Contains("Account Privacy", steps);
         Assert.Contains("Copilot isn't changed", steps);
         Assert.EndsWith("Undo brings them back.", s.Steps[^1]);
         Assert.Equal("Office", s.Category);
+        // Also offered when explicitly on (1) in user preferences and not org-managed.
+        Assert.Contains(MemorySuggestionEngine.Build(Snap(new(true, 1, null))), x => x.Id == Id);
     }
 
     [Fact]
@@ -97,7 +100,8 @@ public class OfficePrivacyTests
         Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(null)), x => x.Id == Id);
         Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(new(false, null, null))), x => x.Id == Id);
         Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(new(true, 2, null))), x => x.Id == Id); // already off
-        Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(new(true, 1, null))), x => x.Id == Id); // explicitly allowed (organization): not overridden
+        Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(new(true, null, null, PolicyManaged: true))), x => x.Id == Id); // org policy: not overridden
+        Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(new(true, 1, null, PolicyManaged: true))), x => x.Id == Id); // org policy: not overridden
         Assert.DoesNotContain(MemorySuggestionEngine.Build(Snap(new(true, null, 2))), x => x.Id == Id); // all connected experiences already off
         Assert.Contains(MemorySuggestionEngine.Build(Snap(new(true, null, 1))), x => x.Id == Id);
     }
@@ -122,7 +126,7 @@ public class OfficePrivacyTests
         Assert.Equal(Policy, c.Target);
         Assert.Null(c.Previous);
         Assert.False(c.NeedsRestart);
-        Assert.Equal("Office optional connected experiences turned off for this account (policy was not set)", c.Label);
+        Assert.Equal("Office optional connected experiences turned off for this account (was not set)", c.Label);
         Assert.DoesNotContain(svc.Suggestions, x => x.Id == Id); // rescanned: nothing left to offer
 
         var undone = await svc.UndoAsync(svc.UndoFor(Id)!);

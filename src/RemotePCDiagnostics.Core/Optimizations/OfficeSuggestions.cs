@@ -116,8 +116,8 @@ internal sealed class OfficeSuggestions(SuggestionContext c)
     internal ActionOutcome DisableOfficeOptionalExperiences(MemorySuggestion s)
     {
         if (c.Snapshot is { } snap && !OfficePrivacy.Offer(snap)) return new(false, "Office's optional online extras are already off or managed by your organization.");
-        var w = c.SetDword(OfficePrivacy.Setting, OfficePrivacy.Disabled, was => $"Office optional connected experiences turned off for this account (policy was {was})", restart: false);
-        if (!w.Ok) return new(false, "Windows didn't keep the Office setting (administrator rights needed, or your organization manages Office settings). Nothing was changed.");
+        var w = c.SetDword(OfficePrivacy.Setting, OfficePrivacy.Disabled, was => $"Office optional connected experiences turned off for this account (was {was})", restart: false);
+        if (!w.Ok) return new(false, "Windows didn't keep the Office setting (your organization may manage Office settings). Nothing was changed.");
         if (w.Changed) c.AddUndo(new(s.Id, "Office optional online extras", MemoryActionType.DisableOfficeOptionalExperiences, "", RegistryUndo.Encode([w.Item])));
         return new(true, "Office's optional online extras are off for this account (online pictures, Smart Lookup, Outlook weather, the Office Store for add-ins). OneDrive, SharePoint and co-authoring keep working. Takes effect the next time each Office app opens.");
     }

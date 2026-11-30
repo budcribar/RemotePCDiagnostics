@@ -255,15 +255,27 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             var installed = OfficeStartScreen.AppNames.Any(IsOffice16AppInstalled);
             if (!installed) return new(false, null, null);
             int? disconnected = null;
-            using (var k = Registry.CurrentUser.OpenSubKey(OfficePrivacy.PolicyKey))
-                if (k?.GetValue(OfficePrivacy.DisconnectedStateName) is { } v)
+            var policyManaged = false;
+            foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
+            {
+                using var pk = root.OpenSubKey(OfficePrivacy.PolicyKey);
+                if (pk is null) continue;
+                if (pk.GetValue(OfficePrivacy.Setting.Name) is not null) policyManaged = true;
+                if (pk.GetValue(OfficePrivacy.DisconnectedStateName) is { } pv)
                 {
-                    if (k.GetValueKind(OfficePrivacy.DisconnectedStateName) != RegistryValueKind.DWord || v is not int i) return null;
-                    disconnected = i;
+                    if (pk.GetValueKind(OfficePrivacy.DisconnectedStateName) != RegistryValueKind.DWord || pv is not int pi) return null;
+                    disconnected = pi;
                 }
-            return new(true, ReadDword(OfficePrivacy.Setting), disconnected);
+            }
+            using (var uk = Registry.CurrentUser.OpenSubKey(OfficePrivacy.UserKey))
+                if (disconnected is null && uk?.GetValue(OfficePrivacy.DisconnectedStateName) is { } uv)
+                {
+                    if (uk.GetValueKind(OfficePrivacy.DisconnectedStateName) != RegistryValueKind.DWord || uv is not int ui) return null;
+                    disconnected = ui;
+                }
+            return new(true, ReadDword(OfficePrivacy.Setting), disconnected, policyManaged);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn("Office privacy policy read failed: " + ex.Message); return null; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn("Office privacy read failed: " + ex.Message); return null; }
     }
 
     /// <summary>

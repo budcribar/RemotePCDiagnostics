@@ -877,10 +877,10 @@ public class WorkflowTests
 
         var cut = ctx.Render<RemotePCDiagnostics.UI.Shared.WorkflowReportBox>(ps => ps.Add(x => x.Html, "<html/>"));
 
-        // Categories appear as top-level tree groups (all open by default).
+        // Categories appear as top-level tree groups (all collapsed by default).
         var groups = cut.FindAll("[data-testid='wf-change-group']");
         Assert.Equal(["Browser", "Office", "Windows"], groups.Select(g => g.GetAttribute("data-area-key")));
-        Assert.All(groups, g => Assert.True(g.HasAttribute("open")));
+        Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
 
         // Single-item fix (Browser) is a direct row; multi-item fixes (Office, Apps) are nested sub-groups.
         var fixGroups = cut.FindAll("[data-testid='wf-change-fix-group']");
@@ -893,6 +893,7 @@ public class WorkflowTests
         Assert.Equal("Expand all", cut.Find("[data-testid='wf-changes-expand-all']").TextContent.Trim());
         cut.Find("[data-testid='wf-changes-expand-all']").Click();
         Assert.Equal("Collapse all", cut.Find("[data-testid='wf-changes-expand-all']").TextContent.Trim());
+        Assert.All(cut.FindAll("[data-testid='wf-change-group']"), g => Assert.True(g.HasAttribute("open")));
         Assert.All(cut.FindAll("[data-testid='wf-change-fix-group']"), g => Assert.True(g.HasAttribute("open")));
         cut.Find("[data-testid='wf-changes-expand-all']").Click();
         Assert.All(cut.FindAll("[data-testid='wf-change-group']"), g => Assert.False(g.HasAttribute("open")));

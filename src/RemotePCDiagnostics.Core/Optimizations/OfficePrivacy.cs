@@ -14,15 +14,18 @@ namespace RemotePCDiagnostics.Core.Optimizations;
 /// Same key, DisconnectedState: the policy "Allow the use of connected experiences in Office" (2 = all connected experiences off,
 /// which already includes the optional ones). Only read, never written.
 /// </param>
-public sealed record OfficePrivacyInfo(bool Installed, int? ControllerConnectedServicesEnabled, int? DisconnectedState);
+public sealed record OfficePrivacyInfo(bool Installed, int? ControllerConnectedServicesEnabled, int? DisconnectedState, bool PolicyManaged = false);
 
 /// <summary>When to offer turning off Office's optional connected experiences (#18), and the one value that writes.</summary>
 public static class OfficePrivacy
 {
-    /// <summary>Policy value: disabled.</summary>
+    /// <summary>Value when optional connected experiences are disabled.</summary>
     public const int Disabled = 2;
 
-    /// <summary>The policy key (HKCU); <see cref="RegistryAllowlist.OfficeOptionalConnectedExperiences"/> is the only value written under it.</summary>
+    /// <summary>The user preference key (HKCU); <see cref="RegistryAllowlist.OfficeOptionalConnectedExperiences"/> is the only value written under it.</summary>
+    public const string UserKey = @"Software\Microsoft\Office\16.0\Common\Privacy";
+
+    /// <summary>The policy key (HKCU / HKLM); read only so organization-managed Office privacy policies are never overridden.</summary>
     public const string PolicyKey = @"Software\Policies\Microsoft\Office\16.0\Common\Privacy";
 
     /// <summary>The value read (not written) to tell that all connected experiences are already off.</summary>
@@ -31,10 +34,11 @@ public static class OfficePrivacy
     public static RegistrySetting Setting => RegistryAllowlist.OfficeOptionalConnectedExperiences;
 
     /// <summary>
-    /// Offered when Office 16 is installed and the optional-experiences policy isn't configured yet. Not offered when it's
-    /// already 2, when it's set to anything else (someone, usually the organization, chose it: we don't override that),
-    /// or when all connected experiences are already off (DisconnectedState = 2). Unknown (null) state: not offered.
+    /// Offered when Office 16 is installed, no organization policy manages optional connected experiences, optional experiences aren't
+    /// already off (2), and all connected experiences aren't already off (DisconnectedState = 2). Unknown (null) state: not offered.
     /// </summary>
     public static bool Offer(MemorySnapshot s) =>
-        s.OfficePrivacy is { Installed: true, ControllerConnectedServicesEnabled: null } p && p.DisconnectedState != Disabled;
+        s.OfficePrivacy is { Installed: true, PolicyManaged: false } p
+        && p.ControllerConnectedServicesEnabled != Disabled
+        && p.DisconnectedState != Disabled;
 }
