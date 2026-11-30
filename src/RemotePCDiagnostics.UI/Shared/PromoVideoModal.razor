@@ -9,7 +9,7 @@
                     <h2 id="promo-video-title" data-testid="promo-video-title">@v.Title</h2>
                     <p class="meta">@v.Subtitle</p>
                 </div>
-                <button type="button" class="btn-small" data-testid="promo-video-close" aria-label="@L("Promo.CloseVideo")" @onclick="CloseAsync">@L("Common.Close")</button>
+                <button type="button" class="modal-close-btn" data-testid="promo-video-close" aria-label="@L("Promo.CloseVideo")" title="@L("Common.Close")" @onclick="CloseAsync"><span aria-hidden="true">&times;</span></button>
             </div>
 
             @if (_loadFailed)
@@ -36,7 +36,6 @@
 
             <div class="promo-video-foot">
                 <a class="btn btn-primary" data-testid="promo-video-learn-more" href="@RemotePCDiagnostics.Core.Localization.SupportedLanguages.AppendLangQuery(v.LearnMoreUrl)" target="_blank" rel="noopener noreferrer">@L("Upgrade.Button")</a>
-                <button type="button" class="btn" @onclick="CloseAsync">@L("Common.Done")</button>
             </div>
         </div>
     </div>

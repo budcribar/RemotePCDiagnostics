@@ -60,8 +60,11 @@ public sealed class PromoVideoModalTests
         var fallback = cut.Find("[data-testid='promo-video-fallback']");
         Assert.Contains(PromoVideos.AgentOverview.Highlights[0], fallback.TextContent);
 
-        // Close button and Escape key both invoke OnClose.
-        cut.Find("[data-testid='promo-video-close']").Click();
+        // Single top-right × close button (no redundant footer Done button) and Escape key both invoke OnClose.
+        var closeBtn = cut.Find("[data-testid='promo-video-close']");
+        Assert.Equal("×", closeBtn.TextContent.Trim());
+        Assert.Single(cut.FindAll("button"));
+        closeBtn.Click();
         Assert.Equal(1, closed);
         cut.Find("[data-testid='promo-video-backdrop']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
         Assert.Equal(2, closed);

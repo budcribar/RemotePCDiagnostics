@@ -129,7 +129,7 @@
                     <Icon Name="cert" Size="20" Class="shop-info-cert-icon" />
                     <h3 id="shop-info-heading">@L("ShopDialog.Title")</h3>
                 </div>
-                <button type="button" class="btn-small" data-testid="shop-info-close" aria-label="@L("Common.CloseDialog")" @onclick="CloseShopInfoDialog">@L("Common.Close")</button>
+                <button type="button" class="modal-close-btn" data-testid="shop-info-close" aria-label="@L("Common.CloseDialog")" title="@L("Common.Close")" @onclick="CloseShopInfoDialog"><span aria-hidden="true">&times;</span></button>
             </div>
             <p class="meta">@L("ShopDialog.Subtitle")</p>
 
@@ -212,14 +212,6 @@
                 </div>
             </div>
 
-            <div class="buttons" style="justify-content: flex-end; margin-top: var(--space-7);">
-                <button type="button"
-                        class="btn btn-outline"
-                        data-testid="shop-info-done"
-                        @onclick="CloseShopInfoDialog">
-                    @L("Common.Close")
-                </button>
-            </div>
         </div>
     }
 
@@ -237,7 +229,7 @@
                 <h2 id="app-update-heading">@L("UpdateDialog.Title")</h2>
                 @if (!_updateInstalling)
                 {
-                    <button type="button" class="btn btn-outline btn-sm" @onclick="CloseUpdateDialog">@L("Common.Close")</button>
+                    <button type="button" class="modal-close-btn" data-testid="app-update-close" aria-label="@L("Common.CloseDialog")" title="@L("Common.Close")" @onclick="CloseUpdateDialog"><span aria-hidden="true">&times;</span></button>
                 }
             </div>
             <div class="app-update-body">

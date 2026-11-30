@@ -1962,6 +1962,11 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 /* Why a Start button is greyed out: another long run (checks, stress tests, QA, service workflow) has to stop or finish first. */
 .run-busy-note { margin: 0; color: var(--warn-text, var(--chip-warn)); font-weight: 600; }
 
+/* Standard top-right × close button for non-confirmation dialogs */
+.modal-close-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--muted, var(--text)); font-size: 20px; line-height: 1; cursor: pointer; flex: none; transition: background-color .12s ease, color .12s ease, border-color .12s ease; }
+.modal-close-btn:hover { background: var(--surface-2); color: var(--text-strong); border-color: var(--border); }
+.modal-close-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* Overview video modal & About page video cards */
 .promo-video-backdrop { position: fixed; inset: 0; z-index: 1200; background: var(--backdrop); display: flex; align-items: center; justify-content: center; padding: var(--space-7); }
 .promo-video-modal { width: min(860px, 100%); max-height: 92vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
