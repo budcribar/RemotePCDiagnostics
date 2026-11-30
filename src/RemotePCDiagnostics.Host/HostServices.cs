@@ -84,7 +84,10 @@ public static class HostServices
             sp.GetService<IElevatedCommandBridge>(),
             L<LhmSensorProvider>(),
             isLocalProcessElevated: () => false,
-            driveTemperatures: new IoctlDriveTemperatureSource()));
+            driveTemperatures: new IoctlDriveTemperatureSource(),
+            // The app never loads LibreHardwareMonitor: its native code can crash the process in ways .NET can't catch, and without
+            // admin it read nothing our own readers don't. With the Agent connected, the Agent's readings are used instead.
+            useLibreHardwareMonitor: false));
         // Cooling test: the same sensors as Temperatures & fans, Windows' CPU times, and the Agent for thermal modes. Registered here so
         // RPCD_LOG / RPCD_REPLAY can record and replay it.
         services.AddSingleton<RemotePCDiagnostics.Core.Cooling.ICoolingSource>(sp => new RemotePCDiagnostics.Core.Cooling.CoolingSource(
