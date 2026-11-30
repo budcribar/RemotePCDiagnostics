@@ -99,6 +99,8 @@ code, pre, kbd, samp { font-family: var(--font-mono); background: var(--surface-
 .topbar-pills::-webkit-scrollbar { display: none; }
 .topbar-spacer { flex: 1 1 auto; min-width: 8px; }
 .topbar .pc { display: inline-flex; gap: var(--space-3); align-items: center; height: 30px; padding: 0 11px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-2); font-size: var(--fs-xs); font-weight: 600; line-height: 1; font-family: var(--font-num); color: var(--pc-fg); white-space: nowrap; flex: none; box-sizing: border-box; }
+.topbar-lang { height: 30px; padding: 0 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-2); font-size: var(--fs-xs); font-weight: 600; color: var(--text); cursor: pointer; max-width: 132px; box-sizing: border-box; flex: none; }
+.topbar-lang:hover { border-color: var(--accent); }
 .badge { display: inline-block; padding: var(--space-1) var(--space-5); border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 600; background: var(--badge-bg); color: var(--badge-fg); }
 .badge-local { background: var(--accent-soft); color: var(--accent); }
 [data-theme="light"] .badge-local { background: #e3ecfd; color: var(--brand-blue); }

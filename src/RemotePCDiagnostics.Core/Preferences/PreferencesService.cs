@@ -15,6 +15,9 @@ public sealed record UserPreferences
     /// <summary>Preferred UI language code ("en-US", "es", "de", "fr", "pt-BR", "ja"), or null to follow Windows.</summary>
     public string? Language { get; init; }
 
+    /// <summary>Saved desktop window size, position, and maximized state.</summary>
+    public WindowPlacement? Window { get; init; }
+
     /// <summary>Service workflow: fixes the remote user ticked or unticked by hand (fix id → ticked). Applied the next time the checks run.</summary>
     public Dictionary<string, bool> WorkflowFixChoices { get; init; } = new(StringComparer.Ordinal);
 
@@ -46,6 +49,9 @@ public sealed record UserPreferences
     /// <summary>Most remembered fix choices; the oldest are dropped first (fix ids from long-gone apps shouldn't pile up).</summary>
     public const int MaxFixChoices = 500;
 }
+
+/// <summary>Persisted desktop window bounds and maximized state.</summary>
+public sealed record WindowPlacement(double Width, double Height, double? Left = null, double? Top = null, bool Maximized = false);
 
 public interface IPreferencesStore
 {

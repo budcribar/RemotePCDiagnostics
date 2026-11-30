@@ -252,6 +252,9 @@ public partial class MainWindow : Window
         }
 
         InitializeComponent();
+        if (!StartsHidden)
+            RestoreWindowPlacement(provider.GetService<PreferencesService>());
+        Closing += (_, _) => SaveWindowPlacement(provider.GetService<PreferencesService>());
         Logger.Info($"MainWindow initialized, mode={mode} server={launch.ServerUri} group={launch.Group}");
 
         // CI/diagnostics: pass WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS (e.g. --remote-debugging-port=9222) explicitly
@@ -952,6 +955,56 @@ public partial class MainWindow : Window
         Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
         Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
         App.Log("No-window start: the person opened the app, so the window is shown.");
+    }
+
+    private void RestoreWindowPlacement(PreferencesService? prefs)
+    {
+        var saved = prefs?.Current.Window;
+        if (saved is null) return;
+        const double minW = 640, minH = 480;
+        var work = SystemParameters.WorkArea;
+        if (double.IsFinite(saved.Width) && saved.Width >= minW)
+            Width = Math.Min(saved.Width, Math.Max(minW, work.Width));
+        if (double.IsFinite(saved.Height) && saved.Height >= minH)
+            Height = Math.Min(saved.Height, Math.Max(minH, work.Height));
+        if (saved.Left is { } l && saved.Top is { } t && double.IsFinite(l) && double.IsFinite(t))
+        {
+            var vx = SystemParameters.VirtualScreenLeft;
+            var vy = SystemParameters.VirtualScreenTop;
+            var vw = SystemParameters.VirtualScreenWidth;
+            var vh = SystemParameters.VirtualScreenHeight;
+            var visible = l + 80 > vx && l < vx + vw - 80 && t + 40 > vy && t < vy + vh - 40;
+            if (visible)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = l;
+                Top = t;
+            }
+        }
+        if (saved.Maximized)
+            WindowState = WindowState.Maximized;
+    }
+
+    private void SaveWindowPlacement(PreferencesService? prefs)
+    {
+        if (prefs is null || StartsHidden || _isFullscreen) return;
+        try
+        {
+            var maximized = WindowState == WindowState.Maximized;
+            var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+            if (!double.IsFinite(bounds.Width) || !double.IsFinite(bounds.Height) || bounds.Width < 400 || bounds.Height < 300)
+                return;
+            prefs.Update(p => p with
+            {
+                Window = new WindowPlacement(
+                    Math.Round(bounds.Width),
+                    Math.Round(bounds.Height),
+                    double.IsFinite(bounds.Left) ? Math.Round(bounds.Left) : null,
+                    double.IsFinite(bounds.Top) ? Math.Round(bounds.Top) : null,
+                    maximized),
+            });
+        }
+        catch { }
     }
 
     private WindowStyle _savedStyle = WindowStyle.SingleBorderWindow;

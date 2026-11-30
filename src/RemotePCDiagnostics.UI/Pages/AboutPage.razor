@@ -13,19 +13,6 @@
 <AgentData TestId="about-report-data" Json="@ReportJson" />
 <div class="toolbar"><span class="icon-badge page-icon"><Icon Name="pc" Size="20" /></span><h1 data-testid="about-title">@L("About.Title")</h1></div>
 <div class="about-accent-line" aria-hidden="true"></div>
-<section class="card about-card" data-testid="about-language">
-    <h2>@L("Language.Heading")</h2>
-    <p class="meta">@L("Language.Description")</p>
-    <div style="margin-top:8px">
-        <select class="select" data-testid="language-select" aria-label="@L("Language.Heading")" value="@SelectedLanguage" @onchange="OnLanguageChanged">
-            <option value="">@L("Language.Auto", SystemLanguageLabel)</option>
-            @foreach (var lang in SupportedLanguages.All)
-            {
-                <option value="@lang.Code">@lang.NativeName</option>
-            }
-        </select>
-    </div>
-</section>
 <section class="card about-card">
     <h2>@L("About.Version", AppBuildInfo.Release)</h2>
     <p>@L("About.VersionHint")</p>
@@ -147,24 +134,6 @@
     private bool _pluginsOpen;
     private bool _builtInOpen;
     private PromoVideoInfo? _promoVideo;
-
-    private string SelectedLanguage => SupportedLanguages.Normalize(App.Preferences?.Current.Language) ?? "";
-
-    private static string SystemLanguageLabel
-    {
-        get
-        {
-            var code = SupportedLanguages.ResolveEffectiveCode(null);
-            return SupportedLanguages.All.FirstOrDefault(l => l.Code == code)?.NativeName ?? "English";
-        }
-    }
-
-    private void OnLanguageChanged(ChangeEventArgs e)
-    {
-        var chosen = SupportedLanguages.Normalize(e.Value?.ToString());
-        SupportedLanguages.Apply(chosen);
-        App.Preferences?.Update(p => p with { Language = chosen });
-    }
 
     private void ToggleUnsigned(ChangeEventArgs e)
     {
