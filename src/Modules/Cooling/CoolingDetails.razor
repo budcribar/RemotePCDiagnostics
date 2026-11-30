@@ -4,7 +4,6 @@
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Plugins
 @using RemotePCDiagnostics.Core.Session
-@using RemotePCDiagnostics.UI.Localization
 @inject IServiceProvider Services
 @* Above the generic report: the next run's choices, then the temperature-and-load chart (live while it runs, else the last run's).
    After a run the chart draws the "samples" card's rows, so Admin's report data carries the same numbers this draws. *@
@@ -59,7 +58,7 @@
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
 
-    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+    private static string L(string key, params object?[] args) => args.Length == 0 ? CoreText.L(key) : CoreText.L(key, args);
 
     private CoolingTestModule? Module => DiagnosticModule as CoolingTestModule;
     private bool Running => LastResult is { Status: DiagnosticStatus.Running };

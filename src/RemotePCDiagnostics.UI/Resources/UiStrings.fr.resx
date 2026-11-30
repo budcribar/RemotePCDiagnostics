@@ -2610,42 +2610,6 @@
   <data name="Mod1.Common.HottestTemp" xml:space="preserve">
     <value>Maximale {0}°C</value>
   </data>
-  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
-    <value>Observer la faible charge pendant</value>
-  </data>
-  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
-    <value>2 minutes (Rapide, environ 4 minutes au total)</value>
-  </data>
-  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
-    <value>5 minutes (Complète, environ 7 minutes au total)</value>
-  </data>
-  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Changer les modes thermiques (et mettre les ventilateurs HP Omen au maximum), puis les rétablir (Agent)</value>
-  </data>
-  <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>Observe la température et la charge du processeur, puis exécute 90 secondes de pleine charge CPU et vérifie que les ventilateurs accélèrent et que la température se stabilise, avant de laisser refroidir 30 secondes. Sur les ordinateurs portables HP Omen et Victus, les ventilateurs tournent ensuite au maximum pendant 20 secondes. Le test échoue si le processeur reste à moins de 10 °C de sa Tj max pendant une minute sous 30 % de charge, ou si les ventilateurs n'accélèrent pas en chauffant. La charge s'arrête tôt près de la Tj max. Fermez d'abord les autres applications.</value>
-  </data>
-  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
-    <value>CPU °C (0 à {0})</value>
-  </data>
-  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
-    <value>Charge CPU %</value>
-  </data>
-  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
-    <value>ventilateur le plus rapide (0 à {0} tr/min)</value>
-  </data>
-  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
-    <value>aucune lecture de ventilateur</value>
-  </data>
-  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
-    <value>zone ombrée : pleine charge</value>
-  </data>
-  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
-    <value>Température et charge dans le temps : aucune température CPU</value>
-  </data>
-  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
-    <value>Température et charge dans le temps : CPU à partir de {0}°C, max {1}°C, maintenant {2}°C</value>
-  </data>
   <data name="Mod1.CpuStress.Title" xml:space="preserve">
     <value>Test de charge du processeur</value>
   </data>
@@ -3086,54 +3050,6 @@
   </data>
   <data name="Mod2.DiskSpeed.WritingSmallPieces" xml:space="preserve">
     <value>Écriture de petits blocs</value>
-  </data>
-  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
-    <value>lu au deuxième essai</value>
-  </data>
-  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
-    <value>{0}–{1} % du disque : {2}</value>
-  </data>
-  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
-    <value>Lit la surface du disque sans jamais y écrire. Le mode rapide lit les premiers, milieux et derniers secteurs ainsi que 1 000 blocs répartis sur tout le disque ; le mode complet lit chaque bloc dans l'ordre. Les blocs plus lents que 50 ms sur un SSD (150 ms sur un disque dur) sont considérés comme lents. Le PC reste éveillé pendant l'analyse, qui ralentit sur batterie sous 30 % ou lorsque le disque chauffe.</value>
-  </data>
-  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
-    <value>{0} heures</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
-    <value>non lu</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
-    <value>lu sans erreur</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
-    <value>deuxième essai</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
-    <value>lent</value>
-  </data>
-  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
-    <value>illisible</value>
-  </data>
-  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
-    <value>Carte de surface : {0} sur {1} zones avec des blocs illisibles, {2} avec des blocs lents ou relus</value>
-  </data>
-  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
-    <value>{0} minutes</value>
-  </data>
-  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
-    <value>Complet (chaque bloc)</value>
-  </data>
-  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
-    <value>Rapide (environ une minute par disque)</value>
-  </data>
-  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
-    <value>Sans limite</value>
-  </data>
-  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
-    <value>1 heure</value>
-  </data>
-  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
-    <value>Arrêter après</value>
   </data>
   <data name="Mod2.MicToSpeaker.DidPersonHear" xml:space="preserve">
     <value>La personne devant le PC a-t-elle entendu le microphone via {0} ?</value>

@@ -1,7 +1,7 @@
+@using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Plugins
 @using RemotePCDiagnostics.Core.Storage
-@using RemotePCDiagnostics.UI.Localization
 @* Above the generic report: the next run's mode (and, for Full, its time limit), then each disk's surface map from the last run. The map
    is the "Surface map" row of each disk's card, so Admin's report-data carries the same characters this draws. *@
 <div class="surface-scan" data-testid="surface-scan">
@@ -61,7 +61,7 @@
 </style>
 
 @code {
-    private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
+    private static string L(string key, params object?[] args) => args.Length == 0 ? CoreText.L(key) : CoreText.L(key, args);
 
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
