@@ -586,9 +586,9 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Start stress suite -> list tucks, banner shows Cancel button with same testid.
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-stress']").Click());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         cut.WaitForAssertion(() =>
         {
-            Assert.True(started.Task.IsCompleted);
             Assert.Equal("tucked", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
             Assert.Equal("cancel-run", cut.Find("[data-testid='checks-run-stress']").GetAttribute("data-action"));
             Assert.NotNull(cut.Find("[data-testid='checks-banner']"));
@@ -1024,12 +1024,12 @@ public class ChecksAndHistoryPageTests : BunitContext
     public async Task ChecksPage_RunningProgress_PinsLargeFilesBadge_AndRoundsScanPercent()
     {
         var gate = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        IProgress<string>? capturedProgress = null;
+        var progressCaptured = new TaskCompletionSource<IProgress<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         RegisterChecksServices(
         [
             new FakeModule(ModuleSlugs.DiskSpace, (progress, _) =>
             {
-                capturedProgress = progress;
+                if (progress is not null) progressCaptured.TrySetResult(progress);
                 return gate.Task;
             }),
         ]);
@@ -1037,9 +1037,9 @@ public class ChecksAndHistoryPageTests : BunitContext
         var cut = Render<ChecksPage>();
 
         await ClickRunOneAsync(cut);
-        cut.WaitForAssertion(() => Assert.NotNull(capturedProgress));
+        var capturedProgress = await progressCaptured.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-        capturedProgress!.ReportStep(2, 3, "Scanning x86_wpf-presentationhostproxy_31bf3856ad364e35_10.0.26100.1 (20 large files found)…");
+        capturedProgress.ReportStep(2, 3, "Scanning x86_wpf-presentationhostproxy_31bf3856ad364e35_10.0.26100.1 (20 large files found)…");
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("20 large files", cut.Find("[data-testid='checks-detail-progress-count']").TextContent.Trim());
