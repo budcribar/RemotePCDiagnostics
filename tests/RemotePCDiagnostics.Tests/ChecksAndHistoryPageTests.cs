@@ -326,7 +326,7 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public void ChecksPage_RunSingleCheck_ShowsRunningProgressThenFinalResult()
+    public async Task ChecksPage_RunSingleCheck_ShowsRunningProgressThenFinalResult()
     {
         var gate = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         IProgress<string>? capturedProgress = null;
@@ -344,7 +344,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.Equal("Not run", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
 
         // Start single check from detail card button.
-        cut.Find("[data-testid='checks-run-one']").Click();
+        await ClickRunOneAsync(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -1036,7 +1036,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
         var cut = Render<ChecksPage>();
 
-        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-one']").Click());
+        await ClickRunOneAsync(cut);
         cut.WaitForAssertion(() => Assert.NotNull(capturedProgress));
 
         capturedProgress!.ReportStep(2, 3, "Scanning x86_wpf-presentationhostproxy_31bf3856ad364e35_10.0.26100.1 (20 large files found)…");
@@ -1047,5 +1047,15 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
 
         gate.SetResult(FakeModule.Ok(ModuleSlugs.DiskSpace));
+    }
+
+    /// <summary>
+    /// Clicks the detail card's Run button once the page has settled: the page can re-render right after its first render
+    /// (the button is briefly disabled, or its handler id changes), which made a bare Find().Click() flaky on CI.
+    /// </summary>
+    private static async Task ClickRunOneAsync(IRenderedComponent<ChecksPage> cut)
+    {
+        cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid='checks-run-one']").HasAttribute("disabled")));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-one']").Click());
     }
 }

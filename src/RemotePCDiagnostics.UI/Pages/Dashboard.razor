@@ -112,7 +112,7 @@
                 <button type="button" class="btn btn-outline" data-testid="dashboard-agent-video" @onclick="() => _promoVideo = PromoVideos.AgentOverview">
                     @L("Common.WatchOverview")
                 </button>
-                @if (App.Elevation is not null)
+                @if (App.Elevation is { CanStartHelper: true })
                 {
                     <button type="button" class="btn btn-outline" data-testid="dashboard-agent-enable" disabled="@_agentStarting" @onclick="StartAgentAsync">
                         @(_agentStarting ? L("Common.Starting") : L("Dashboard.TurnOnAdmin"))

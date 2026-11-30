@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Stages and builds the Microsoft Store MSIX package (RemotePCDiagnostics-<Version>-<Rid>.msix, win-x64 or win-arm64)
-  for $0 Partner Center upload (Policy 10.2.9 compliant: asInvoker + allowElevation + zero .sys drivers).
+  for $0 Partner Center upload (Policy 10.2.9 compliant: asInvoker, no allowElevation, zero .sys drivers).
 
 .EXAMPLE
   pwsh -NoProfile -File msix/Build-Msix.ps1
@@ -205,6 +205,9 @@ function Escape-XmlAttribute {
 
 $TemplatePath = Join-Path $PSScriptRoot 'AppxManifest.template.xml'
 $ManifestContent = Get-Content -LiteralPath $TemplatePath -Raw
+if ($ManifestContent.Contains('allowElevation')) {
+    throw "The Store app never runs as administrator: $TemplatePath must not declare the allowElevation capability."
+}
 $ManifestContent = $ManifestContent.Replace('{{IDENTITY_NAME}}', (Escape-XmlAttribute $IdentityName))
 $ManifestContent = $ManifestContent.Replace('{{PUBLISHER}}', (Escape-XmlAttribute $Publisher))
 $ManifestContent = $ManifestContent.Replace('{{ARCHITECTURE}}', $(if ($Rid -eq 'win-arm64') { 'arm64' } else { 'x64' }))
