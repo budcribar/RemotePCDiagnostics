@@ -758,19 +758,29 @@
         }
     }, true);
 
+    function observeRemoteNameHost() {
+        const host = document.getElementById('rbwv-session-controls');
+        if (!host || host.dataset.rpdRemoteNameObserved) return;
+        host.dataset.rpdRemoteNameObserved = '1';
+        new MutationObserver(() => {
+            updateControlStatus();
+        }).observe(host, { attributes: true, attributeFilter: ['data-remote-name'] });
+    }
+
     window.addEventListener('resize', scheduleSegmentedSync);
     new MutationObserver(() => {
         refresh();
         markDesktopHost();
         updateDocumentTitle();
         updateVoiceStatus();
+        observeRemoteNameHost();
         updateControlStatus();
         scheduleSegmentedSync();
         bindTopbarPillScroll();
         notifyControlSubscribers();
         hookVoice();
         hookControl();
-    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-remote-name'] });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
     window.rpdCheckPrefs = {
         load() {
