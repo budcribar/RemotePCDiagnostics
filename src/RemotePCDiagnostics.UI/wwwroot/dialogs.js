@@ -381,7 +381,8 @@
             const span = toggle.querySelector(`[data-side="${side}"] > span:last-child`);
             if (span && span.textContent !== text) span.textContent = text;
         };
-        setLabel('remote', isOwner ? 'Technician' : 'PC');
+        const who = remotePersonName();
+        setLabel('remote', isOwner ? (who || 'Technician') : 'PC');
         setLabel('local', 'You');
 
         toggle.hidden = false;
@@ -397,7 +398,6 @@
             localBtn.classList.toggle('on', localHasControl);
             localBtn.setAttribute('aria-checked', localHasControl ? 'true' : 'false');
 
-            const who = remotePersonName();
             if (localHasControl) {
                 localBtn.disabled = false;
                 remoteBtn.disabled = !giveBtn;
@@ -770,7 +770,7 @@
         notifyControlSubscribers();
         hookVoice();
         hookControl();
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-remote-name'] });
 
     window.rpdCheckPrefs = {
         load() {
