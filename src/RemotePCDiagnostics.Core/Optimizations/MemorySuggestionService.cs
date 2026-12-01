@@ -292,7 +292,9 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         Scanning = true; ScanError = null; Raise();
         try
         {
-            var svcList = services?.Latest.Values.ToList() ?? [];
+            var svcList = services is null ? []
+                : services.Latest.Count > 0 ? services.Latest.Values.ToList()
+                : (await services.RefreshLatestAsync(ct).ConfigureAwait(false)).ToList();
             var tracked = CheckProgressExtensions.Create(cp => { ScanProgress = cp; Raise(); }, progress);
             tracked.ReportStep(1, 5, "Reading memory and running processes…");
             Snapshot = await sys.CaptureAsync(svcList, tracked, ct).ConfigureAwait(false);

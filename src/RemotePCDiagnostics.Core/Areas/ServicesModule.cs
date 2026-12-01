@@ -49,6 +49,14 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
     /// <summary>Services from the last successful check, by service name (used by the row Start/Stop/Restart controls).</summary>
     public IReadOnlyDictionary<string, ServiceInfo> Latest { get; private set; } = new Dictionary<string, ServiceInfo>();
 
+    /// <summary>Reads the current services from <see cref="IServiceSource"/> and refreshes <see cref="Latest"/>.</summary>
+    public async Task<IReadOnlyList<ServiceInfo>> RefreshLatestAsync(CancellationToken ct = default)
+    {
+        if (await source.ReadServicesAsync(ct).ConfigureAwait(false) is not { } list) return Latest.Values.ToList();
+        Latest = list.GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        return list;
+    }
+
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
         progress?.Report("Checking services…");

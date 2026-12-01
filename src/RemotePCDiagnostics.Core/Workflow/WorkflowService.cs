@@ -489,6 +489,24 @@ public sealed class WorkflowService(
         {
             var s = fresh.FirstOrDefault(x => x.Id == f.SuggestionId);
             var action = s?.Actions.FirstOrDefault(x => x.Type == t && x.Target == f.MemoryTarget);
+            if ((s is null || action is null)
+                && t is MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled
+                && !string.IsNullOrWhiteSpace(f.MemoryTarget)
+                && !string.IsNullOrWhiteSpace(f.SuggestionId)
+                && memory.Snapshot is { } snap)
+            {
+                // Startup-type changes don't require the service to be running yet on the fresh boot;
+                // apply as long as the service is still installed, eligible, and still needs the change.
+                var svc = snap.Services?.FirstOrDefault(x => x.Info.Name.Equals(f.MemoryTarget, StringComparison.OrdinalIgnoreCase))?.Info;
+                var candidate = svc is null ? null : MemorySuggestionEngine.CandidateFor(svc);
+                var stillNeeded = svc is not null && candidate is not null && candidate.NeededWhen?.Invoke(snap) != true
+                    && (t == MemoryActionType.SetServiceManual ? svc.IsAutomatic : !svc.IsDisabled);
+                if (stillNeeded)
+                {
+                    action = new(t, svc!.Name, t == MemoryActionType.SetServiceManual ? "Set to Manual" : "Disable");
+                    s = new(f.SuggestionId, f.Title, f.Why, null, f.Risk, SuggestionKind.Automated, [], [action], f.Area);
+                }
+            }
             if (s is null || action is null) return new(f.Id, f.Title, true, "Not needed any more after the restart.", Skipped: true);
             var r = await memory.ApplyAsync(s, action, ct).ConfigureAwait(false);
             return new(f.Id, f.Title, r.Success, r.Message, Skipped: r.Skipped);

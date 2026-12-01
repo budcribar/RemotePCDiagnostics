@@ -1609,4 +1609,96 @@ public class WorkflowTests
         });
         Assert.Equal([weather.StoreId!, todo.StoreId!], mem.Started);
     }
+
+    private sealed class StubServiceSource(IReadOnlyList<ServiceInfo> services) : IServiceSource
+    {
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<IReadOnlyList<ServiceInfo>?> ReadServicesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<ServiceInfo>?>(services);
+    }
+
+    private sealed class ServiceApplyMem : IMemorySystem
+    {
+        public List<(string Name, string StartType)> Changes { get; } = [];
+        public MemoryReading ReadMemory() => new(16L << 30, 8L << 30);
+        public Task<MemorySnapshot> CaptureAsync(IReadOnlyList<ServiceInfo> services, CancellationToken ct) =>
+            Task.FromResult(new MemorySnapshot(ReadMemory(), [],
+                Services: services.Where(s => s.IsRunning || s.IsAutomatic).Select(s => new ServiceUsage(s, s.IsRunning ? 20L << 20 : null)).ToList(),
+                TransparencyOn: false));
+        public Task<ActionOutcome> CloseAppAsync(string p, CancellationToken ct) => Task.FromResult(new ActionOutcome(true, ""));
+        public Task<ActionOutcome> ForceCloseAppAsync(string p, CancellationToken ct) => Task.FromResult(new ActionOutcome(true, ""));
+        public Task<ActionOutcome> RunCommandAsync(string f, IReadOnlyList<string> a, CancellationToken ct) => Task.FromResult(new ActionOutcome(true, ""));
+        public byte[]? GetStartupApproved(string n) => null;
+        public void SetStartupApproved(string n, byte[]? v) { }
+        public bool IsBrowserRunning(BrowserKind k) => false;
+        public string? ReadBrowserLocalState(BrowserKind k) => null;
+        public void WriteBrowserLocalState(BrowserKind k, string json) { }
+        public void OpenUri(string uri) { }
+        public string GetServiceStartType(string n) => "Automatic";
+        public void SetServiceStartType(string n, string t) => Changes.Add((n, t));
+    }
+
+    [Fact]
+    public async Task ServiceManualFix_AppliesAfterRestart_WhenServicesModuleNotRunYet_AndWhenServiceNotRunningYet()
+    {
+        // Fresh boot after RestartBefore: ServicesModule.Latest is empty until refreshed on demand.
+        // DiagTrack is running + Automatic; SysMain is stopped + Automatic (e.g. not started yet after reboot);
+        // SQLWriter is already Manual so it should genuinely be skipped.
+        var servicesModule = new ServicesModule(new StubServiceSource(
+        [
+            new("DiagTrack", "Connected User Experiences and Telemetry", "RUNNING", "AUTO_START", "LocalSystem", ""),
+            new("SysMain", "SysMain", "STOPPED", "AUTO_START", "LocalSystem", ""),
+            new("SQLWriter", "SQL Server VSS Writer", "STOPPED", "DEMAND_START", "LocalSystem", ""),
+        ]));
+        Assert.Empty(servicesModule.Latest);
+
+        var mem = new ServiceApplyMem();
+        var memory = new MemorySuggestionService(mem, services: servicesModule, session: new SessionContext(SessionMode.Remote), settle: TimeSpan.Zero);
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, [servicesModule]);
+        var rem = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), new SessionContext(SessionMode.Remote));
+        var bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new MemBenchStore());
+        var fixes = new List<WorkflowFix>
+        {
+            new("mem:svc-diagtrack:SetServiceManual:DiagTrack", "Set \"Connected User Experiences and Telemetry\" to Manual", "", "Services", SuggestionRisk.Medium, FixSource.Memory, 22,
+                SuggestionId: "svc-diagtrack", MemoryAction: MemoryActionType.SetServiceManual, MemoryTarget: "DiagTrack"),
+            new("mem:svc-sysmain:SetServiceManual:SysMain", "Set \"SysMain\" to Manual", "", "Services", SuggestionRisk.Medium, FixSource.Memory, 22,
+                SuggestionId: "svc-sysmain", MemoryAction: MemoryActionType.SetServiceManual, MemoryTarget: "SysMain"),
+            new("mem:svc-sqlwriter:SetServiceManual:SQLWriter", "Set \"SQL Server VSS Writer\" to Manual", "", "Services", SuggestionRisk.Medium, FixSource.Memory, 22,
+                SuggestionId: "svc-sqlwriter", MemoryAction: MemoryActionType.SetServiceManual, MemoryTarget: "SQLWriter"),
+        };
+        var store = new MemFlowStore
+        {
+            State = new WorkflowState
+            {
+                ReviewRulesVersion = WorkflowService.CurrentReviewRulesVersion,
+                Stage = WorkflowStage.RestartBefore,
+                RestartRequestedUtc = DateTimeOffset.UtcNow.AddMinutes(-2),
+                Fixes = fixes,
+                Approved = fixes.Select(f => f.Id).ToList(),
+                Restarts = [new("before", DateTimeOffset.UtcNow.AddMinutes(-2), true, null)],
+            }
+        };
+        var sys = new Sys { Uptime = TimeSpan.Zero };
+        var flow = new WorkflowService(diag, results, rem, bench, sys, store, memory, session: new SessionContext(SessionMode.Remote),
+            delay: (_, _) => Task.CompletedTask);
+
+        await flow.ResumeAsync();
+
+        Assert.NotEmpty(servicesModule.Latest);
+        Assert.Contains(("DiagTrack", "Manual"), mem.Changes);
+        Assert.Contains(("SysMain", "Manual"), mem.Changes);
+        Assert.DoesNotContain(mem.Changes, c => c.Name == "SQLWriter");
+
+        var diagOutcome = Assert.Single(flow.State.Outcomes, o => o.FixId == fixes[0].Id);
+        Assert.True(diagOutcome.Success);
+        Assert.False(diagOutcome.Skipped);
+
+        var sysMainOutcome = Assert.Single(flow.State.Outcomes, o => o.FixId == fixes[1].Id);
+        Assert.True(sysMainOutcome.Success);
+        Assert.False(sysMainOutcome.Skipped);
+
+        var sqlOutcome = Assert.Single(flow.State.Outcomes, o => o.FixId == fixes[2].Id);
+        Assert.True(sqlOutcome.Success);
+        Assert.True(sqlOutcome.Skipped);
+    }
 }

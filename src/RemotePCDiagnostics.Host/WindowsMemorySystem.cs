@@ -102,7 +102,7 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
             kv.Value.start is { } st ? DateTime.Now - st : null)).ToList();
 
         var pidCounts = svcPid.Values.GroupBy(v => v).ToDictionary(g => g.Key, g => g.Count());
-        var svcUsage = services.Where(s => s.IsRunning).Select(s =>
+        var svcUsage = services.Where(s => s.IsRunning || s.IsAutomatic).Select(s =>
             svcPid.TryGetValue(s.Name, out var pid) ? new ServiceUsage(s, byPid.TryGetValue(pid, out var b) ? b : null, pidCounts[pid]) : new ServiceUsage(s, null))
             .Select(u => AiVmServices.Is(u.Info.Name) ? u with { UsersCanStart = ReadUsersCanStart(u.Info.Name) } : u).ToList();
 
