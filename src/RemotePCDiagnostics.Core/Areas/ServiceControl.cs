@@ -320,8 +320,15 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
         backend.Start(s.Name);
         if (!await backend.WaitForStateAsync(s.Name, ServiceState.Running, Timeout, ct).ConfigureAwait(false))
         {
+            var finalState = SafeState(s.Name);
+            if (finalState == ServiceState.Stopped)
+            {
+                Log($"'{s.Name}' started and stopped right away");
+                return (new(false, $"{s.Label} started and then stopped right away. Some Windows services stop automatically when they have no work to do.", finalState),
+                    stopped ? deps : [], stopped);
+            }
             LogWarn($"Timed out after {Timeout.TotalSeconds:0}s waiting for '{s.Name}' to start");
-            return (new(false, $"Couldn't {verb} {s.Label}: it didn't respond in time.", SafeState(s.Name)),
+            return (new(false, $"Couldn't {verb} {s.Label}: it didn't respond in time.", finalState),
                 stopped ? deps : [], stopped);
         }
 

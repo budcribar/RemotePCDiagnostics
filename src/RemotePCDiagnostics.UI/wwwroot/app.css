@@ -397,8 +397,8 @@ table.sortable .sort-arrow { color: var(--text-muted); }
 
 /* Service actions (Services drawer & recent changes) */
 .svc-actions { display: inline-flex; gap: var(--space-3); align-items: center; flex-wrap: nowrap; }
-.card .svc-actions { display: flex; flex-wrap: wrap; }
-td.svc-actions { display: table-cell; white-space: nowrap; word-break: normal; width: 1%; }
+.card .svc-actions:not(td) { display: flex; flex-wrap: wrap; }
+.card td.svc-actions, td.svc-actions { display: table-cell; white-space: nowrap; word-break: normal; width: 1%; }
 td.svc-actions button + button { margin-left: var(--space-3); }
 .svc-actions button { min-height: 28px; padding: 3px 9px; font-size: var(--fs-xs); white-space: nowrap; word-break: normal; }
 .svc-lock { color: var(--text-faint); font-size: var(--fs-xs); white-space: nowrap; }

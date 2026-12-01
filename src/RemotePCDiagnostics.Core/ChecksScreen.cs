@@ -230,7 +230,9 @@ public sealed class ChecksScreenState
     {
         var noAgent = NoAgentInstalled?.Invoke() == true;
         return _diag.Modules.Where(m => m.IncludeInRunAll && _diag.Catalog.Get(m.Id) is var d && d?.Page is null
-            && !(noAgent && (d?.RequiresAgent == true || m is Areas.WindowsIntegrityModule))).ToList();
+            && !(noAgent && (d?.RequiresAgent == true || m is Areas.WindowsIntegrityModule)))
+            .OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
     }
 
     private static readonly HashSet<string> ExcludedFromStress = new(StringComparer.OrdinalIgnoreCase)

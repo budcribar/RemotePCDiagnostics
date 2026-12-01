@@ -71,11 +71,22 @@ public sealed class WindowsServiceControlBackend(IAdminSettingsBackend admin) : 
     public async Task<bool> WaitForStateAsync(string name, ServiceState target, TimeSpan timeout, CancellationToken ct)
     {
         using var sc = new ServiceController(name);
-        var deadline = DateTime.UtcNow + timeout;
+        var start = DateTime.UtcNow;
+        var deadline = start + timeout;
+        var sawStartPending = false;
         while (true)
         {
             sc.Refresh();
-            if (Map(sc.Status) == target) return true;
+            var current = Map(sc.Status);
+            if (current == target) return true;
+            if (target == ServiceState.Running)
+            {
+                if (current == ServiceState.StartPending) sawStartPending = true;
+                // Short-lived / trigger-start services (e.g. edgeupdate) start and exit back to Stopped immediately.
+                // Stop polling once it transitioned StartPending -> Stopped or stayed Stopped for 2s after SCM accepted Start.
+                if (current == ServiceState.Stopped && (sawStartPending || DateTime.UtcNow - start >= TimeSpan.FromSeconds(2)))
+                    return false;
+            }
             if (DateTime.UtcNow >= deadline) return false;
             await Task.Delay(250, ct).ConfigureAwait(false);
         }
