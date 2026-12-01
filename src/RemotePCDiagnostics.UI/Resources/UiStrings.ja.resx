@@ -163,10 +163,10 @@
     <value>紹介ビデオ</value>
   </data>
   <data name="About.OverviewSubtitle" xml:space="preserve">
-    <value>オプションの RPCD エージェントと Relay リモートサポート版で追加される機能をご覧ください。</value>
+    <value>オプションの RPCD エージェントとポータルリモートサポート版で追加される機能をご覧ください。</value>
   </data>
   <data name="Upgrade.Button" xml:space="preserve">
-    <value>Relay でアップグレード →</value>
+    <value>ポータルでアップグレード →</value>
   </data>
   <data name="Common.Start" xml:space="preserve">
     <value>開始</value>
@@ -550,7 +550,7 @@
     <value>メール</value>
   </data>
   <data name="ShopDialog.Relay" xml:space="preserve">
-    <value>リレー</value>
+    <value>ポータル</value>
   </data>
   <data name="UpdateDialog.Title" xml:space="preserve">
     <value>Remote PC Diagnostics を更新</value>
@@ -961,16 +961,16 @@
     <value>ホスト型サービスレポートを公開</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>先に「QA とブランディング」ページで有効な Relay サーバー URL を設定してください。</value>
+    <value>先に「QA とブランディング」ページで有効なポータル URL を設定してください。</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
-    <value>Relay がサービスレポートのアップロードを拒否しました: {0}</value>
+    <value>ポータルがサービスレポートのアップロードを拒否しました: {0}</value>
   </data>
   <data name="Workflow.PublishNetworkError" xml:space="preserve">
-    <value>サービスレポートを Relay にアップロードできませんでした: {0}</value>
+    <value>サービスレポートをポータルにアップロードできませんでした: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>ショップのサブスクリプションまたは試用版が無効です（402 Payment Required）。Relay の /shop ポータルで請求を更新してください。</value>
+    <value>ショップのサブスクリプションまたは試用版が無効です（402 Payment Required）。ポータルの /shop ページで請求を更新してください。</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
     <value>ショップ API キーが拒否されました（401 Unauthorized）。「QA とブランディング」で rpd_live_... キーを確認してください。</value>
@@ -1357,7 +1357,7 @@
     <value>Dev Drive が検出されましたが、ドライブ文字が割り当てられていません。ビルドやパッケージキャッシュに使用するには、Windows の設定 → システム → ストレージ → ディスクとボリューム → プロパティ でドライブ文字（例: D:）を割り当ててください。</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
-    <value>Admin にアップロード</value>
+    <value>ポータルにアップロード</value>
   </data>
   <data name="Bench.Uploading" xml:space="preserve">
     <value>アップロード中…</value>
@@ -1417,22 +1417,22 @@
     <value>チェックを開き、「監視を開始」を押してから各映像ポートにモニターを順番に接続し、「完了」を押してください。チェック結果が出るとこの手順は完了します。</value>
   </data>
   <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Admin に公開済み:</value>
+    <value>ポータルに公開済み:</value>
   </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>QA 証明書を公開できませんでした: {0}</value>
   </data>
   <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
-    <value>ショップのサブスクリプションまたは試用版が無効です。ホストされた QR リンクを公開するには Admin ポータルで課金を有効にしてください。</value>
+    <value>ショップのサブスクリプションまたは試用版が無効です。ホストされた QR リンクを公開するには ポータルで課金を有効にしてください。</value>
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
-    <value>QA 証明書を公開するには、このブラウザーで Admin ポータルにサインインしてください。</value>
+    <value>QA 証明書を公開するには、このブラウザーで ポータルにサインインしてください。</value>
   </data>
   <data name="Qa.Publishing" xml:space="preserve">
     <value>公開中…</value>
   </data>
   <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Admin に公開</value>
+    <value>ポータルに公開</value>
   </data>
   <data name="Qa.Rerun" xml:space="preserve">
     <value>再実行</value>
@@ -1456,7 +1456,7 @@
     <value>保存済み: {0}（ブラウザーで Ctrl+P を押して印刷できます）。</value>
   </data>
   <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>保存済み: {0}（Admin ポータルにアップロードしてブランド設定・ホストするか、ブラウザーで Ctrl+P を押して印刷できます）。</value>
+    <value>保存済み: {0}（ポータルにアップロードしてブランド設定・ホストするか、ブラウザーで Ctrl+P を押して印刷できます）。</value>
   </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>この PC のディスクに HTML 証明書を書き込めませんでした。</value>
@@ -1534,7 +1534,7 @@
     <value>映像出力</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
-    <value>Relay の概要を見る</value>
+    <value>ポータルの概要を見る</value>
   </data>
   <data name="History.AllResults" xml:space="preserve">
     <value>すべての結果</value>

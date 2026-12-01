@@ -163,7 +163,7 @@
     <value>Overview videos</value>
   </data>
   <data name="About.OverviewSubtitle" xml:space="preserve">
-    <value>See what the optional RPCD Agent and Relay remote support editions add.</value>
+    <value>See what the optional RPCD Agent and Portal remote support editions add.</value>
   </data>
   <data name="Upgrade.Button" xml:space="preserve">
     <value>Upgrade to Pro →</value>
@@ -550,7 +550,7 @@
     <value>Email</value>
   </data>
   <data name="ShopDialog.Relay" xml:space="preserve">
-    <value>Relay</value>
+    <value>Portal</value>
   </data>
   <data name="UpdateDialog.Title" xml:space="preserve">
     <value>Update Remote PC Diagnostics</value>
@@ -961,16 +961,16 @@
     <value>Publish Hosted Service Report</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure a valid Relay Server URL on the QA &amp; branding page first.</value>
+    <value>Configure a valid Portal URL on the QA &amp; branding page first.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
-    <value>Relay rejected service report upload: {0}</value>
+    <value>Portal rejected service report upload: {0}</value>
   </data>
   <data name="Workflow.PublishNetworkError" xml:space="preserve">
-    <value>Could not upload service report to relay: {0}</value>
+    <value>Could not upload service report to the Portal: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>Shop subscription or trial is inactive (402 Payment Required). Renew billing on the relay /shop portal.</value>
+    <value>Shop subscription or trial is inactive (402 Payment Required). Renew billing on the Portal /shop page.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
     <value>Shop API key was rejected (401 Unauthorized). Check your rpd_live_... key on QA &amp; branding.</value>
@@ -1357,7 +1357,7 @@
     <value>Dev Drive detected, but it has no drive letter assigned. Assign a drive letter (e.g. D:) in Windows Settings → System → Storage → Disks &amp; volumes → Properties to use it for builds and package caches.</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
-    <value>Upload to Admin</value>
+    <value>Upload to Portal</value>
   </data>
   <data name="Bench.Uploading" xml:space="preserve">
     <value>Uploading…</value>
@@ -1417,22 +1417,22 @@
     <value>Open the check, press Start watching, then plug a monitor into each video port in turn and press Finish. This step ends when the check has a result.</value>
   </data>
   <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Published on Admin:</value>
+    <value>Published on Portal:</value>
   </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>Could not publish QA certificate: {0}</value>
   </data>
   <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
-    <value>Shop subscription or trial is inactive. Activate billing on your Admin portal to publish hosted QR links.</value>
+    <value>Shop subscription or trial is inactive. Activate billing on the Portal to publish hosted QR links.</value>
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
-    <value>Sign in to your Admin portal in this browser to publish QA certificates.</value>
+    <value>Sign in to the Portal in this browser to publish QA certificates.</value>
   </data>
   <data name="Qa.Publishing" xml:space="preserve">
     <value>Publishing…</value>
   </data>
   <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Publish to Admin</value>
+    <value>Publish to Portal</value>
   </data>
   <data name="Qa.Rerun" xml:space="preserve">
     <value>Re-run</value>
@@ -1456,7 +1456,7 @@
     <value>Saved: {0} (press Ctrl+P in a browser to print).</value>
   </data>
   <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>Saved: {0} (upload on your Admin portal to brand &amp; host, or press Ctrl+P in a browser to print).</value>
+    <value>Saved: {0} (upload on the Portal to brand &amp; host, or press Ctrl+P in a browser to print).</value>
   </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>Could not write the HTML certificate to disk on this PC.</value>

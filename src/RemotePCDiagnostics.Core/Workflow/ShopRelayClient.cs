@@ -415,7 +415,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
                 return new ShopBenchmarkUploadResult.PaymentRequired();
             if ((int)resp.StatusCode is >= 400 and < 500)
                 return new ShopBenchmarkUploadResult.InvalidRequest(serverError ?? $"HTTP {(int)resp.StatusCode}");
-            var msg = $"Admin returned HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}).";
+            var msg = $"Portal returned HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}).";
             LogWarn("UploadBenchmarkAsync failed: " + msg);
             return new ShopBenchmarkUploadResult.NetworkError(msg);
         }

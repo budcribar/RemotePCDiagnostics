@@ -163,10 +163,10 @@
     <value>Übersichtsvideos</value>
   </data>
   <data name="About.OverviewSubtitle" xml:space="preserve">
-    <value>Sehen Sie, was die optionalen RPCD Agent- und Relay-Fernwartungseditionen bieten.</value>
+    <value>Sehen Sie, was die optionalen RPCD Agent- und Portal-Fernwartungseditionen bieten.</value>
   </data>
   <data name="Upgrade.Button" xml:space="preserve">
-    <value>Auf Relay upgraden →</value>
+    <value>Im Portal upgraden →</value>
   </data>
   <data name="Common.Start" xml:space="preserve">
     <value>Starten</value>
@@ -550,7 +550,7 @@
     <value>E-Mail</value>
   </data>
   <data name="ShopDialog.Relay" xml:space="preserve">
-    <value>Relay</value>
+    <value>Portal</value>
   </data>
   <data name="UpdateDialog.Title" xml:space="preserve">
     <value>Remote PC Diagnostics aktualisieren</value>
@@ -961,16 +961,16 @@
     <value>Gehosteten Servicebericht veröffentlichen</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Konfigurieren Sie zuerst eine gültige Relay-Server-URL auf der Seite QA &amp; Branding.</value>
+    <value>Konfigurieren Sie zuerst eine gültige Portal-URL auf der Seite QA &amp; Branding.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
-    <value>Relay hat den Upload des Serviceberichts abgelehnt: {0}</value>
+    <value>Portal hat den Upload des Serviceberichts abgelehnt: {0}</value>
   </data>
   <data name="Workflow.PublishNetworkError" xml:space="preserve">
-    <value>Servicebericht konnte nicht an Relay hochgeladen werden: {0}</value>
+    <value>Servicebericht konnte nicht ins Portal hochgeladen werden: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>Das Shop-Abonnement oder die Testversion ist inaktiv (402 Payment Required). Erneuern Sie die Abrechnung im Relay-Portal /shop.</value>
+    <value>Das Shop-Abonnement oder die Testversion ist inaktiv (402 Payment Required). Erneuern Sie die Abrechnung auf der /shop-Seite im Portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
     <value>Der Shop-API-Schlüssel wurde abgelehnt (401 Unauthorized). Prüfen Sie Ihren rpd_live_...-Schlüssel unter QA &amp; Branding.</value>
@@ -1357,7 +1357,7 @@
     <value>Ein Dev Drive wurde erkannt, hat aber keinen Laufwerksbuchstaben. Weisen Sie unter Windows-Einstellungen → System → Speicher → Datenträger und Volumes → Eigenschaften einen Laufwerksbuchstaben (z. B. D:) zu, um es für Builds und Paket-Caches zu verwenden.</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
-    <value>Zu Admin hochladen</value>
+    <value>Ins Portal hochladen</value>
   </data>
   <data name="Bench.Uploading" xml:space="preserve">
     <value>Wird hochgeladen…</value>
@@ -1417,22 +1417,22 @@
     <value>Öffnen Sie die Prüfung, drücken Sie Überwachung starten, schließen Sie nacheinander einen Monitor an jeden Videoanschluss an und drücken Sie Fertigstellen. Dieser Schritt endet, sobald die Prüfung ein Ergebnis hat.</value>
   </data>
   <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Auf Admin veröffentlicht:</value>
+    <value>Im Portal veröffentlicht:</value>
   </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>QA-Zertifikat konnte nicht veröffentlicht werden: {0}</value>
   </data>
   <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
-    <value>Das Werkstatt-Abonnement oder die Testphase ist inaktiv. Aktivieren Sie die Abrechnung in Ihrem Admin-Portal, um gehostete QR-Links zu veröffentlichen.</value>
+    <value>Das Werkstatt-Abonnement oder die Testphase ist inaktiv. Aktivieren Sie die Abrechnung im Portal, um gehostete QR-Links zu veröffentlichen.</value>
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
-    <value>Melden Sie sich in diesem Browser bei Ihrem Admin-Portal an, um QA-Zertifikate zu veröffentlichen.</value>
+    <value>Melden Sie sich in diesem Browser im Portal an, um QA-Zertifikate zu veröffentlichen.</value>
   </data>
   <data name="Qa.Publishing" xml:space="preserve">
     <value>Wird veröffentlicht…</value>
   </data>
   <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Auf Admin veröffentlichen</value>
+    <value>Im Portal veröffentlichen</value>
   </data>
   <data name="Qa.Rerun" xml:space="preserve">
     <value>Erneut ausführen</value>
@@ -1456,7 +1456,7 @@
     <value>Gespeichert: {0} (drücken Sie Strg+P im Browser zum Drucken).</value>
   </data>
   <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>Gespeichert: {0} (in Ihrem Admin-Portal zum Branden &amp; Hosten hochladen oder Strg+P im Browser zum Drucken drücken).</value>
+    <value>Gespeichert: {0} (im Portal zum Branden &amp; Hosten hochladen oder Strg+P im Browser zum Drucken drücken).</value>
   </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>Das HTML-Zertifikat konnte nicht auf die Festplatte dieses PCs geschrieben werden.</value>
@@ -1534,7 +1534,7 @@
     <value>Videoausgang</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
-    <value>Relay-Übersicht ansehen</value>
+    <value>Portal-Übersicht ansehen</value>
   </data>
   <data name="History.AllResults" xml:space="preserve">
     <value>Alle Ergebnisse</value>

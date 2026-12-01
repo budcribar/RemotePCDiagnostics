@@ -81,13 +81,13 @@ public sealed class BenchmarkUploader
                     Fail("The shop API key was rejected. Check your rpd_live_… key on QA & branding.");
                     break;
                 case ShopBenchmarkUploadResult.PaymentRequired:
-                    Fail("The shop's subscription or trial is inactive. Renew it on the Admin site's Shop page.");
+                    Fail("The shop's subscription or trial is inactive. Renew it on the Portal's Shop page.");
                     break;
                 case ShopBenchmarkUploadResult.InvalidRequest bad:
-                    Fail($"Admin did not accept the results: {bad.Error}");
+                    Fail($"Portal did not accept the results: {bad.Error}");
                     break;
                 case ShopBenchmarkUploadResult.NetworkError net:
-                    Fail($"Could not reach the Admin site: {net.Message}");
+                    Fail($"Could not reach the Portal: {net.Message}");
                     break;
             }
         }
@@ -106,7 +106,7 @@ public sealed class BenchmarkUploader
     }
 
     /// <summary>
-    /// Uploads the latest benchmark pass through the technician's signed-in Admin browser session
+    /// Uploads the latest benchmark pass through the technician's signed-in Portal browser session
     /// (<c>POST /api/shop/benchmarks</c> with same-origin cookie auth), so target PCs do not need a local API key.
     /// </summary>
     public async Task UploadViaBrowserAsync(Microsoft.JSInterop.IJSRuntime js)
@@ -137,11 +137,11 @@ public sealed class BenchmarkUploader
             }
             else if (res.Status == 401)
             {
-                Fail("Sign in to your Admin portal in this browser to upload benchmark results.");
+                Fail("Sign in to the Portal in this browser to upload benchmark results.");
             }
             else if (res.Status == 402)
             {
-                Fail("The shop's subscription or trial is inactive. Renew it on the Admin site's Shop page.");
+                Fail("The shop's subscription or trial is inactive. Renew it on the Portal's Shop page.");
             }
             else
             {

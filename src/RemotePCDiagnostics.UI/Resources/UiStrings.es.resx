@@ -163,10 +163,10 @@
     <value>Videos de presentación</value>
   </data>
   <data name="About.OverviewSubtitle" xml:space="preserve">
-    <value>Descubre lo que añaden las ediciones opcionales RPCD Agent y Relay de soporte remoto.</value>
+    <value>Descubre lo que añaden las ediciones opcionales RPCD Agent y Portal de soporte remoto.</value>
   </data>
   <data name="Upgrade.Button" xml:space="preserve">
-    <value>Actualizar en Relay →</value>
+    <value>Actualizar en el Portal →</value>
   </data>
   <data name="Common.Start" xml:space="preserve">
     <value>Iniciar</value>
@@ -550,7 +550,7 @@
     <value>Correo electrónico</value>
   </data>
   <data name="ShopDialog.Relay" xml:space="preserve">
-    <value>Relay</value>
+    <value>Portal</value>
   </data>
   <data name="UpdateDialog.Title" xml:space="preserve">
     <value>Actualizar Remote PC Diagnostics</value>
@@ -961,16 +961,16 @@
     <value>Publicar informe de servicio alojado</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure primero una URL válida del servidor Relay en la página QA y marca.</value>
+    <value>Configure primero una URL válida del Portal en la página QA y marca.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
-    <value>Relay rechazó la carga del informe de servicio: {0}</value>
+    <value>El Portal rechazó la carga del informe de servicio: {0}</value>
   </data>
   <data name="Workflow.PublishNetworkError" xml:space="preserve">
-    <value>No se pudo subir el informe de servicio a Relay: {0}</value>
+    <value>No se pudo subir el informe de servicio al Portal: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>La suscripción o prueba del taller está inactiva (402 Payment Required). Renueve la facturación en el portal /shop de Relay.</value>
+    <value>La suscripción o prueba del taller está inactiva (402 Payment Required). Renueve la facturación en la página /shop del Portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
     <value>La clave API del taller fue rechazada (401 Unauthorized). Compruebe su clave rpd_live_... en QA y marca.</value>
@@ -1357,7 +1357,7 @@
     <value>Se detectó un Dev Drive, pero no tiene letra de unidad asignada. Asigne una letra de unidad (p. ej. D:) en Configuración de Windows → Sistema → Almacenamiento → Discos y volúmenes → Propiedades para usarlo en compilaciones y cachés de paquetes.</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
-    <value>Subir a Admin</value>
+    <value>Subir al Portal</value>
   </data>
   <data name="Bench.Uploading" xml:space="preserve">
     <value>Subiendo…</value>
@@ -1417,22 +1417,22 @@
     <value>Abra la verificación, pulse Empezar a observar, luego conecte un monitor en cada puerto de vídeo por turno y pulse Finalizar. Este paso finaliza cuando la verificación obtiene un resultado.</value>
   </data>
   <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Publicado en Admin:</value>
+    <value>Publicado en el Portal:</value>
   </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>No se pudo publicar el certificado de QA: {0}</value>
   </data>
   <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
-    <value>La suscripción o prueba del taller está inactiva. Active la facturación en su portal Admin para publicar enlaces QR alojados.</value>
+    <value>La suscripción o prueba del taller está inactiva. Active la facturación en el Portal para publicar enlaces QR alojados.</value>
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
-    <value>Inicie sesión en su portal Admin en este navegador para publicar certificados de QA.</value>
+    <value>Inicie sesión en el Portal en este navegador para publicar certificados de QA.</value>
   </data>
   <data name="Qa.Publishing" xml:space="preserve">
     <value>Publicando…</value>
   </data>
   <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Publicar en Admin</value>
+    <value>Publicar en el Portal</value>
   </data>
   <data name="Qa.Rerun" xml:space="preserve">
     <value>Volver a ejecutar</value>
@@ -1456,7 +1456,7 @@
     <value>Guardado: {0} (pulse Ctrl+P en un navegador para imprimir).</value>
   </data>
   <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>Guardado: {0} (súbalo en su portal Admin para personalizar y alojar, o pulse Ctrl+P en un navegador para imprimir).</value>
+    <value>Guardado: {0} (súbalo en el Portal para personalizar y alojar, o pulse Ctrl+P en un navegador para imprimir).</value>
   </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>No se pudo guardar el certificado HTML en el disco de este PC.</value>
@@ -1534,7 +1534,7 @@
     <value>salida de vídeo</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
-    <value>Ver resumen de Relay</value>
+    <value>Ver resumen del Portal</value>
   </data>
   <data name="History.AllResults" xml:space="preserve">
     <value>Todos los resultados</value>

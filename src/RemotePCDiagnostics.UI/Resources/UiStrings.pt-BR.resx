@@ -163,10 +163,10 @@
     <value>Vídeos de visão geral</value>
   </data>
   <data name="About.OverviewSubtitle" xml:space="preserve">
-    <value>Veja o que as edições opcionais RPCD Agent e Relay de suporte remoto oferecem.</value>
+    <value>Veja o que as edições opcionais RPCD Agent e Portal de suporte remoto oferecem.</value>
   </data>
   <data name="Upgrade.Button" xml:space="preserve">
-    <value>Fazer upgrade no Relay →</value>
+    <value>Fazer upgrade no Portal →</value>
   </data>
   <data name="Common.Start" xml:space="preserve">
     <value>Iniciar</value>
@@ -550,7 +550,7 @@
     <value>E-mail</value>
   </data>
   <data name="ShopDialog.Relay" xml:space="preserve">
-    <value>Relay</value>
+    <value>Portal</value>
   </data>
   <data name="UpdateDialog.Title" xml:space="preserve">
     <value>Atualizar o Remote PC Diagnostics</value>
@@ -961,16 +961,16 @@
     <value>Publicar relatório de serviço hospedado</value>
   </data>
   <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
-    <value>Configure primeiro uma URL válida do servidor Relay na página QA e marca.</value>
+    <value>Configure primeiro uma URL válida do Portal na página QA e marca.</value>
   </data>
   <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
-    <value>O Relay rejeitou o envio do relatório de serviço: {0}</value>
+    <value>O Portal rejeitou o envio do relatório de serviço: {0}</value>
   </data>
   <data name="Workflow.PublishNetworkError" xml:space="preserve">
-    <value>Não foi possível enviar o relatório de serviço para o Relay: {0}</value>
+    <value>Não foi possível enviar o relatório de serviço para o Portal: {0}</value>
   </data>
   <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
-    <value>A assinatura ou avaliação da loja está inativa (402 Payment Required). Renove a cobrança no portal /shop do Relay.</value>
+    <value>A assinatura ou avaliação da loja está inativa (402 Payment Required). Renove a cobrança na página /shop do Portal.</value>
   </data>
   <data name="Workflow.PublishUnauthorized" xml:space="preserve">
     <value>A chave API da loja foi rejeitada (401 Unauthorized). Verifique sua chave rpd_live_... em QA e marca.</value>
@@ -1357,7 +1357,7 @@
     <value>Dev Drive detectado, mas sem letra de unidade atribuída. Atribua uma letra de unidade (ex.: D:) em Configurações do Windows → Sistema → Armazenamento → Discos e volumes → Propriedades para usá-lo em compilações e caches de pacotes.</value>
   </data>
   <data name="Bench.UploadToAdmin" xml:space="preserve">
-    <value>Enviar para Admin</value>
+    <value>Enviar para o Portal</value>
   </data>
   <data name="Bench.Uploading" xml:space="preserve">
     <value>Enviando…</value>
@@ -1417,22 +1417,22 @@
     <value>Abra a verificação, pressione Iniciar monitoramento, conecte um monitor em cada porta de vídeo por vez e pressione Concluir. Esta etapa termina quando a verificação obtiver um resultado.</value>
   </data>
   <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Publicado no Admin:</value>
+    <value>Publicado no Portal:</value>
   </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>Não foi possível publicar o certificado de QA: {0}</value>
   </data>
   <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
-    <value>A assinatura ou o teste da assistência está inativo. Ative o faturamento no portal Admin para publicar links QR hospedados.</value>
+    <value>A assinatura ou o teste da assistência está inativo. Ative o faturamento no Portal para publicar links QR hospedados.</value>
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
-    <value>Faça login no seu portal Admin neste navegador para publicar certificados de QA.</value>
+    <value>Faça login no Portal neste navegador para publicar certificados de QA.</value>
   </data>
   <data name="Qa.Publishing" xml:space="preserve">
     <value>Publicando…</value>
   </data>
   <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Publicar no Admin</value>
+    <value>Publicar no Portal</value>
   </data>
   <data name="Qa.Rerun" xml:space="preserve">
     <value>Executar novamente</value>
@@ -1456,7 +1456,7 @@
     <value>Salvo: {0} (pressione Ctrl+P no navegador para imprimir).</value>
   </data>
   <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>Salvo: {0} (envie no portal Admin para personalizar e hospedar, ou pressione Ctrl+P no navegador para imprimir).</value>
+    <value>Salvo: {0} (envie no Portal para personalizar e hospedar, ou pressione Ctrl+P no navegador para imprimir).</value>
   </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>Não foi possível gravar o certificado HTML no disco deste PC.</value>
@@ -1534,7 +1534,7 @@
     <value>saída de vídeo</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
-    <value>Assistir visão geral do Relay</value>
+    <value>Assistir visão geral do Portal</value>
   </data>
   <data name="History.AllResults" xml:space="preserve">
     <value>Todos os resultados</value>

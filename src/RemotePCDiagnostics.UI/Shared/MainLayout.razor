@@ -501,7 +501,7 @@
         {
             return (
                 $"Shop code \"{Session.Group}\" is not found or subscription is inactive",
-                "The relay reported that this shop group is not active. Ask your technician to confirm their shop code or renew their relay plan.");
+                "The Portal reported that this shop group is not active. Ask your technician to confirm their shop code or renew their Portal plan.");
         }
 
         if (issue == RemoteRelayIssueKind.SessionLimitReached
@@ -509,14 +509,14 @@
         {
             return (
                 $"Shop \"{Session.Group}\" has reached its concurrent remote session limit",
-                "All active remote technician slots on this shop's plan are currently in use. Ask the shop to close an finished session or upgrade their plan tier.");
+                "All active remote technician slots on this shop's plan are currently in use. Ask the shop to close a finished session or upgrade their plan tier.");
         }
 
         if (issue == RemoteRelayIssueKind.RelayUnreachable || _remoteBrandingNetworkError is not null)
         {
             return (
-                $"Could not verify shop \"{Session.Group}\" on the relay",
-                _remoteBrandingNetworkError ?? "Check your internet connection and relay server URL.");
+                $"Could not verify shop \"{Session.Group}\" on the Portal",
+                _remoteBrandingNetworkError ?? "Check your internet connection and Portal URL.");
         }
 
         return null;
