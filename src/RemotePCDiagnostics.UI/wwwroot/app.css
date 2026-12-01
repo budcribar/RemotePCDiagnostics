@@ -392,6 +392,10 @@ p.meta, .content > .meta { max-width: 75ch; font-size: var(--fs-md); line-height
 .chip .dot { margin: 0; }
 table.detail { font-size: var(--fs-md); }
 table.sortable .sort-arrow { color: var(--text-muted); }
+table.sortable th.sortable-th[aria-sort="none"] .sort-arrow::after { content: " ↕"; opacity: .45; transition: opacity .15s; }
+table.sortable th.sortable-th[aria-sort="none"]:hover .sort-arrow::after { opacity: .9; }
+table.sortable th.sortable-th[aria-sort="ascending"] .sort-arrow,
+table.sortable th.sortable-th[aria-sort="descending"] .sort-arrow { color: var(--accent); }
 .gauge-sub { fill: var(--text-muted); }
 .drawer { width: min(680px, 92vw); }
 
@@ -401,6 +405,12 @@ table.sortable .sort-arrow { color: var(--text-muted); }
 .card td.svc-actions, td.svc-actions { display: table-cell; white-space: nowrap; word-break: normal; width: 1%; }
 td.svc-actions button + button { margin-left: var(--space-3); }
 .svc-actions button { min-height: 28px; padding: 3px 9px; font-size: var(--fs-xs); white-space: nowrap; word-break: normal; }
+.svc-actions button[data-service-action="start"]:not(:disabled) { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-border); }
+.svc-actions button[data-service-action="start"]:not(:disabled):hover { filter: brightness(0.96); border-color: var(--ok-fg); color: var(--ok-fg); }
+.svc-actions button[data-service-action="stop"]:not(:disabled) { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-border); }
+.svc-actions button[data-service-action="stop"]:not(:disabled):hover { filter: brightness(0.96); border-color: var(--error-fg); color: var(--error-fg); }
+.svc-actions button[data-service-action="restart"]:not(:disabled) { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-border); }
+.svc-actions button[data-service-action="restart"]:not(:disabled):hover { filter: brightness(0.96); border-color: var(--warn-fg); color: var(--warn-fg); }
 .svc-lock { color: var(--text-faint); font-size: var(--fs-xs); white-space: nowrap; }
 .svc-modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); z-index: 20; display: grid; place-items: center; animation: fade .12s ease-out; }
 .svc-modal { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: var(--space-9) var(--space-10); width: min(460px, 92vw); }
