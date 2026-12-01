@@ -341,7 +341,7 @@ public class RemediationTests
     {
         var launcher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""));
         var runner = new SystemCommandRunner(launcher);
-        var session = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com"), Guid.NewGuid(), unattended: true);
+        var session = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com:34544"), Guid.NewGuid(), unattended: true);
         var coordinator = new RebootResumeCoordinator(runner, executablePath: @"C:\App\RemotePCDiagnostics.Host.exe");
         var remSvc = new RemediationService(runner, session, rebootResume: coordinator);
         var saved = await coordinator.PrepareForRebootAsync("Remote user", session, new ResourceBaselineSnapshot(172_800, 8L << 30, 180, "chrome.exe (4 GB)").Encode());
@@ -363,7 +363,7 @@ public class RemediationTests
     {
         var launcher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""));
         var runner = new SystemCommandRunner(launcher);
-        var serverUri = new Uri("https://relay.peakswc.com");
+        var serverUri = new Uri("https://relay.peakswc.com:34544");
         var sessionId = Guid.Parse("bfdffa8b-70ac-4740-bdb1-c7f62a0b598f");
         var session = new SessionContext(SessionMode.Remote, serverUri, sessionId);
         var coordinator = new RebootResumeCoordinator(runner, executablePath: @"C:\App\RemotePCDiagnostics.Host.exe");
@@ -387,7 +387,7 @@ public class RemediationTests
         // Verify the resume command line keeps the exact same remote server and session GUID
         Assert.NotNull(coordinator.LastRegisteredCommandLine);
         Assert.Equal(
-            "\"C:\\App\\RemotePCDiagnostics.Host.exe\" -u=https://relay.peakswc.com -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --post-reboot",
+            "\"C:\\App\\RemotePCDiagnostics.Host.exe\" -u=https://relay.peakswc.com:34544 -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --post-reboot",
             coordinator.LastRegisteredCommandLine);
         // It is registered as a sign-in task (the Agent's script: its launcher, from its own folder, with highest privileges), not as a RunOnce
         // entry, and the restart asks Windows to sign the same user back in (shutdown /g).
@@ -395,7 +395,7 @@ public class RemediationTests
         Assert.Equal(RebootResumeCoordinator.ResumeTaskName, task.TaskName);
         var xml = XDocument.Parse(task.TaskXml);
         Assert.EndsWith(ElevationService.AdminHelperExeName, Text(xml, "Command"));
-        Assert.Equal("--launch -u=https://relay.peakswc.com -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --post-reboot", Text(xml, "Arguments"));
+        Assert.Equal("--launch -u=https://relay.peakswc.com:34544 -i=bfdffa8b-70ac-4740-bdb1-c7f62a0b598f --post-reboot", Text(xml, "Arguments"));
         Assert.DoesNotContain("RemotePCDiagnostics.Host.exe", task.TaskXml);
         Assert.NotNull(Element(xml, "LogonTrigger"));
         Assert.Equal("HighestAvailable", Text(xml, "RunLevel"));
@@ -405,7 +405,7 @@ public class RemediationTests
 
         // Verify SessionLaunchOptions.Resolve parses the RunOnce arguments back into the identical Remote session stream
         var relaunchOpts = SessionLaunchOptions.Resolve(
-            ["-u=https://relay.peakswc.com", $"-i={sessionId}", "--post-reboot"],
+            ["-u=https://relay.peakswc.com:34544", $"-i={sessionId}", "--post-reboot"],
             _ => null);
         Assert.Equal(SessionMode.Remote, relaunchOpts.Mode);
         Assert.Equal(serverUri, relaunchOpts.ServerUri);

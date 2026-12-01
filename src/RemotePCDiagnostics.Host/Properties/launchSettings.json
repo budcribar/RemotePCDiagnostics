@@ -4,7 +4,7 @@
       "commandName": "Project",
       "environmentVariables": {
         "REMOTEPC_MODE": "Remote",
-        "REMOTEPC_SERVER_URL": "https://relay.peakswc.com",
+        "REMOTEPC_SERVER_URL": "https://relay.peakswc.com:34544",
         "REMOTEPC_GROUP": "test-shop",
         "REMOTEPC_ADMIN": "1"
       }
@@ -13,7 +13,7 @@
       "commandName": "Project",
       "environmentVariables": {
         "REMOTEPC_MODE": "Remote",
-        "REMOTEPC_SERVER_URL": "https://relay.peakswc.com",
+        "REMOTEPC_SERVER_URL": "https://relay.peakswc.com:34544",
         "REMOTEPC_GROUP": "test-shop",
         "REMOTEPC_VOICE": "1",
         "REMOTEPC_ADMIN": "1"
@@ -23,7 +23,7 @@
       "commandName": "Project",
       "environmentVariables": {
         "REMOTEPC_MODE": "Remote",
-        "REMOTEPC_SERVER_URL": "https://relay.peakswc.com",
+        "REMOTEPC_SERVER_URL": "https://relay.peakswc.com:34544",
         "REMOTEPC_GROUP": "test-shop",
         "REMOTEPC_UNATTENDED": "1",
         "REMOTEPC_ADMIN": "1"

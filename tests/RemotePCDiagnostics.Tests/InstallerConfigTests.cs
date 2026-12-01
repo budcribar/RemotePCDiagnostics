@@ -195,7 +195,7 @@ public sealed class InstallerConfigTests
         Assert.All(silentInstalls, line => Assert.Contains("/AGENTSERVER=$smokeServer", line));
         Assert.Contains("$cfgJson.server -ne $smokeServer", ci);
         // No install or run step names the public relay as the agent's server; only the bundle build bakes it in as the default.
-        Assert.DoesNotContain("$cfgJson.server -ne 'https://relay.peakswc.com", ci);
+        Assert.DoesNotContain("$cfgJson.server -ne 'https://relay.peakswc.com:34544", ci);
     }
 
     [Fact]

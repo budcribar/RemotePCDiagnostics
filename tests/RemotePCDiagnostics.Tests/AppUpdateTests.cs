@@ -100,11 +100,11 @@ public class AppUpdateTests
     {
         var sessionId = Guid.NewGuid().ToString("D");
         Assert.Null(RemotePCDiagnostics.Agent.Core.LaunchRules.Validate(
-            sessionId, "https://relay.peakswc.com", out _, out _, "https://relay.peakswc.com"));
+            sessionId, "https://relay.peakswc.com:34544", out _, out _, "https://relay.peakswc.com:34544"));
         Assert.NotNull(RemotePCDiagnostics.Agent.Core.LaunchRules.Validate(
-            sessionId, "https://evil.example.com:34544", out _, out _, "https://relay.peakswc.com"));
+            sessionId, "https://evil.example.com:34544", out _, out _, "https://relay.peakswc.com:34544"));
         Assert.NotNull(RemotePCDiagnostics.Agent.Core.LaunchRules.Validate(
-            sessionId, "https://relay.peakswc.com:9999", out _, out _, "https://relay.peakswc.com"));
+            sessionId, "https://relay.peakswc.com:9999", out _, out _, "https://relay.peakswc.com:34544"));
     }
 
     [Fact]

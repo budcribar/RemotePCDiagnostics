@@ -365,13 +365,13 @@ public class ShopRelayIntegrationTests
     [Fact]
     public async Task ShopRelayClient_ShopApiBaseUrl_RoutesProductionRelayToAdminPortal_AndKeepsLoopbackAllInOne()
     {
-        Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com")));
-        Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com/")));
+        Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com:34544")));
+        Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com:34544/")));
         Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://mcp.peakswc.com/")));
         Assert.Equal("http://127.0.0.1:53817", ShopRelayClient.ShopApiBaseUrl(new Uri("http://127.0.0.1:53817/")));
         Assert.Equal("http://localhost:5000", ShopRelayClient.ShopApiBaseUrl(new Uri("http://localhost:5000/")));
         Assert.Equal("https://relay.example:8443", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.example:8443/")));
-        Assert.Equal("https://staging-admin.example.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com"), envOverride: "https://staging-admin.example.com/"));
+        Assert.Equal("https://staging-admin.example.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com:34544"), envOverride: "https://staging-admin.example.com/"));
 
         // Verify FetchBrandingAsync and PublishReportAsync route *.remoteblazorwebview.com:34544 HTTP calls to https://mcp.peakswc.com (port 443).
         var adminHandler = new StubHttpHandler((req, _) =>
@@ -389,12 +389,12 @@ public class ShopRelayIntegrationTests
 
         var client = new ShopRelayClient(new HttpClient(adminHandler));
         var branding = Assert.IsType<ShopRelayBrandingResult.Found>(
-            await client.FetchBrandingAsync(new Uri("https://relay.peakswc.com"), "acme-pc"));
+            await client.FetchBrandingAsync(new Uri("https://relay.peakswc.com:34544"), "acme-pc"));
         Assert.Equal("https://mcp.peakswc.com/r", branding.Branding.SafeVerificationBaseUrl);
 
         var pub = Assert.IsType<ShopReportPublishResult.Published>(
             await client.PublishReportAsync(
-                new Uri("https://relay.peakswc.com"),
+                new Uri("https://relay.peakswc.com:34544"),
                 "rpd_live_test_key_12345",
                 new ShopReportUploadRequest("QA-20261112-ABCD", ShopRelayClient.KindQaCertificate, "Hardware QA", "<!doctype html><html></html>")));
         Assert.Equal("https://mcp.peakswc.com/r/QA-20261112-ABCD", pub.Url);

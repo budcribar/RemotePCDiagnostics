@@ -565,7 +565,7 @@ public sealed class AdminHelperAndElevationTests
         var sessionId = Guid.Parse("a8f5e2c1-4b3d-4e9f-8a1c-2d3e4f5a6b7c");
         var session = new SessionContext(
             SessionMode.Remote,
-            new Uri("https://relay.peakswc.com/"),
+            new Uri("https://relay.peakswc.com:34544/"),
             sessionId,
             unattended: true,
             voice: true,

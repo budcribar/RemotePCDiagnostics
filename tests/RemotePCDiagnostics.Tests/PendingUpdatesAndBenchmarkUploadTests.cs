@@ -706,7 +706,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
             calls++;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         })));
-        var httpsRelay = new Uri("https://relay.peakswc.com");
+        var httpsRelay = new Uri("https://relay.peakswc.com:34544");
 
         await Assert.ThrowsAsync<ArgumentNullException>(() => client.UploadBenchmarkAsync(null!, "rpd_live_abc", SampleUploadRequest()));
         await Assert.ThrowsAsync<ArgumentNullException>(() => client.UploadBenchmarkAsync(httpsRelay, "rpd_live_abc", null!));
@@ -737,7 +737,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     [Fact]
     public async Task ShopRelayClient_UploadBenchmarkAsync_handles_200_fallback_url_and_all_error_status_codes()
     {
-        var relay = new Uri("https://relay.peakswc.com");
+        var relay = new Uri("https://relay.peakswc.com:34544");
 
         // 200 OK with relative compareUrl -> falls back to {shopBase}/benchmarks
         var relClient = CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
@@ -785,7 +785,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     [Fact]
     public async Task ShopRelayClient_UploadBenchmarkAsync_handles_network_timeout_json_and_cancellation_exceptions()
     {
-        var relay = new Uri("https://relay.peakswc.com");
+        var relay = new Uri("https://relay.peakswc.com:34544");
 
         // HttpRequestException -> NetworkError
         var netClient = CreateRelayClient((_, _, _) => throw new HttpRequestException("DNS lookup failed"));
@@ -842,7 +842,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
 
         // Fallback to Session.ServerUri when prefs RelayServerUrl is blank
         prefs.Update(p => p with { ShopApiKey = "rpd_live_secret", RelayServerUrl = null });
-        var remoteSession = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com"));
+        var remoteSession = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com:34544"));
         var remoteUploader = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), remoteSession);
         Assert.True(remoteUploader.CanUpload);
     }
@@ -859,7 +859,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Null(noConfigUploader.Message);
 
         // Configure valid key + relay
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_test", RelayServerUrl = "https://relay.peakswc.com" });
+        prefs.Update(p => p with { ShopApiKey = "rpd_live_test", RelayServerUrl = "https://relay.peakswc.com:34544" });
 
         // 2) No measured results -> Failed
         var emptyUploader = new BenchmarkUploader(CreateBenchmarkService(), new AppServices(Preferences: prefs), session);

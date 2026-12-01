@@ -120,7 +120,7 @@ public sealed record SessionLaunchOptions(
     public static bool CanResume(PendingRebootState pending, DateTimeOffset nowUtc, TimeSpan uptime) =>
         RestartedSince(pending, nowUtc, uptime) && nowUtc - pending.InitiatedAtUtc <= PendingRebootMaxAge;
     /// <summary>Default relay (PeakSWC.RemoteWebViewService on Railway) used when Remote mode has no explicit URL.</summary>
-    public const string DefaultServerUrl = "https://relay.peakswc.com";
+    public const string DefaultServerUrl = "https://relay.peakswc.com:34544";
 
     public static SessionLaunchOptions Parse(IEnumerable<string> args, Func<string, string?>? env = null) =>
         Resolve(args, env ?? (_ => null));

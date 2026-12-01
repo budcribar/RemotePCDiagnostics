@@ -17,7 +17,7 @@ public class HardwareSyncTests
         var dir = TempFolder();
         try
         {
-            var relay = new Uri("https://relay.peakswc.com");
+            var relay = new Uri("https://relay.peakswc.com:34544");
             var hw = new BenchmarkHardware(
                 Manufacturer: "Lenovo", Model: "21ML", SystemSku: "LENOVO_MT_21ML",
                 Processor: "Ryzen 7 PRO 8840U", MaxClockMhz: 3300, MemoryGb: 16, MemoryType: "DDR5");
@@ -57,7 +57,7 @@ public class HardwareSyncTests
         var dir = TempFolder();
         try
         {
-            var relay = new Uri("https://relay.peakswc.com");
+            var relay = new Uri("https://relay.peakswc.com:34544");
             var hw = new BenchmarkHardware(Manufacturer: "Dell", Model: "XPS 15", Processor: "i7-13700H", MemoryGb: 32);
 
             // Non-shop key -> skipped without uploading.

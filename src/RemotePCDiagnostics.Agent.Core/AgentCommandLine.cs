@@ -34,7 +34,7 @@ public sealed record AgentArgs(
 /// </summary>
 public static class AgentCommandLine
 {
-    public const string DefaultServer = "https://relay.peakswc.com";
+    public const string DefaultServer = "https://relay.peakswc.com:34544";
     public const int DefaultConsentTimeoutSeconds = 120;
     public const int MinConsentTimeoutSeconds = 10, MaxConsentTimeoutSeconds = 600;
     public const int MaxRequesterLength = 80;

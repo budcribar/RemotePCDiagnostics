@@ -142,7 +142,7 @@ public class BenchmarkUploadTests
             };
         })));
 
-        var result = await client.UploadBenchmarkAsync(new Uri("https://relay.peakswc.com"), "rpd_live_abc", Sample());
+        var result = await client.UploadBenchmarkAsync(new Uri("https://relay.peakswc.com:34544"), "rpd_live_abc", Sample());
 
         var up = Assert.IsType<ShopBenchmarkUploadResult.Uploaded>(result);
         Assert.Equal(3, up.Computers);
@@ -164,7 +164,7 @@ public class BenchmarkUploadTests
             calls++;
             return new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent("""{"error":"unauthorized"}""") };
         })));
-        var relay = new Uri("https://relay.peakswc.com");
+        var relay = new Uri("https://relay.peakswc.com:34544");
 
         Assert.IsType<ShopBenchmarkUploadResult.InvalidRequest>(await client.UploadBenchmarkAsync(relay, "not-a-key", Sample()));
         Assert.Equal(0, calls);
