@@ -85,12 +85,15 @@ try {
     screenHeight: HEIGHT,
   });
 
+  // Appearance and language controls live on Settings.
+  await page.getByTestId('nav-settings').click();
+  await page.getByTestId('theme-dark').waitFor({ state: 'visible', timeout: 10_000 });
+
   // Optional Tier 1 locale switch via STORE_LANG (en-US, es, de, fr, pt-BR, ja).
   const targetLang = process.env.STORE_LANG?.trim();
   if (targetLang) {
-    await page.getByTestId('nav-about').click();
-    await page.getByTestId('language-select').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByTestId('language-select').selectOption(targetLang);
+    await page.getByTestId('settings-language-select').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByTestId('settings-language-select').selectOption(targetLang);
     await sleep(400);
   }
 
