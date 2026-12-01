@@ -796,6 +796,7 @@ public sealed class AgentHubWorker(
             AlertSettingsRevision = _options.Alerts?.SettingsRevision ?? 0,
             UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
             PowerSource = ToProto(platform.GetPowerSource()),
+            OsArchitecture = OsArchitectureText(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture),
         };
         if (platform.GetBootTime() is { } booted)
             hello.BootTime = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(booted);
@@ -1014,6 +1015,15 @@ public sealed class AgentHubWorker(
 
     /// <summary>The PC's local time minus UTC, in whole minutes.</summary>
     internal static int UtcOffsetMinutes(DateTimeOffset localNow) => (int)Math.Round(localNow.Offset.TotalMinutes);
+
+    /// <summary>Windows' own architecture as the relay and Admin expect it: "x64", "arm64" or "x86" (empty for anything else), so Admin can offer the matching installer.</summary>
+    internal static string OsArchitectureText(System.Runtime.InteropServices.Architecture architecture) => architecture switch
+    {
+        System.Runtime.InteropServices.Architecture.X64 => "x64",
+        System.Runtime.InteropServices.Architecture.Arm64 => "arm64",
+        System.Runtime.InteropServices.Architecture.X86 => "x86",
+        _ => "",
+    };
 
     internal static PowerSource ToProto(PowerReading power) => power switch
     {

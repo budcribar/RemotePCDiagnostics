@@ -12,6 +12,8 @@ public static class AgentLayout
     public const string AgentExeName = "RemotePCDiagnostics.Agent.exe";
     public const string DataFolderName = "RemotePCDiagnostics";
     public const string ConfigFileName = "agent.json";
+    /// <summary>The agent token kept across uninstall (see <see cref="AgentCredential"/>). Not one of the files uninstall removes.</summary>
+    public const string CredentialFileName = "agent-credential.json";
     public const string StatusFileName = "agent-status.json";
     public const string HostWatchFileName = "agent-host.json";
     public const string SessionsFolderName = "sessions";
@@ -56,6 +58,7 @@ public static class AgentLayout
         return Path.Combine(ProgramDataDirectory(), ConfigFileName);
     }
 
+    public static string CredentialPath() => Path.Combine(ProgramDataDirectory(), CredentialFileName);
     public static string StatusPath() => Path.Combine(ProgramDataDirectory(), StatusFileName);
     public static string HostWatchPath() => Path.Combine(ProgramDataDirectory(), HostWatchFileName);
     public static string SessionsDirectory() => Path.Combine(ProgramDataDirectory(), SessionsFolderName);

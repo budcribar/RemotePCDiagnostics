@@ -172,7 +172,62 @@ public static class AgentPaths
     /// </summary>
     public static void WriteSecuredConfig(AgentConfig config)
     {
-        var path = ConfigPath();
+        WriteAdminOnlyDataFile(ConfigPath(), config.ToJson());
+        // Keep a copy of the token that survives uninstall, so a reinstall presents it again instead of being locked out.
+        SaveCredentialBestEffort(config);
+    }
+
+    /// <summary>
+    /// Writes <c>agent-credential.json</c> (the token copy uninstall keeps) when <paramref name="config"/> has a token. Best effort:
+    /// agent.json still holds the token, so a failure here only matters after an uninstall.
+    /// </summary>
+    public static void SaveCredentialBestEffort(AgentConfig config)
+    {
+        if (AgentCredential.From(config) is not { } credential)
+            return;
+        try
+        {
+            var path = AgentLayout.CredentialPath();
+            if (File.Exists(path) && TryLoadTrustedCredential() is { } current
+                && current.ToJson() == credential.ToJson())
+                return;
+            WriteAdminOnlyDataFile(path, credential.ToJson());
+        }
+        catch
+        {
+            // agent.json keeps the token; only a reinstall would miss this copy.
+        }
+    }
+
+    /// <summary>
+    /// The token copy an earlier install left, read with the same trust rule as <see cref="TryLoadTrustedConfig"/>: on Windows at the
+    /// default location only when the data folder is the secured root and the file could only have been written by Administrators or
+    /// SYSTEM. Null when it is missing, untrusted or damaged.
+    /// </summary>
+    public static AgentCredential? TryLoadTrustedCredential()
+    {
+        var path = AgentLayout.CredentialPath();
+        try
+        {
+            if (!File.Exists(path))
+                return null;
+            if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConfigPathEnvVar)))
+            {
+                var dir = Path.GetDirectoryName(path) ?? ProgramDataDir();
+                if (!ProtectedStateFolder.IsSecuredRoot(dir) || !ProtectedStateFolder.IsAdminOnlyFile(new FileInfo(path)))
+                    return null;
+            }
+            return AgentCredential.Parse(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>An admin-only file in the data folder (agent.json, agent-credential.json): see <see cref="WriteSecuredConfig"/>.</summary>
+    private static void WriteAdminOnlyDataFile(string path, string contents)
+    {
         var dir = Path.GetDirectoryName(path) ?? ProgramDataDir();
         var defaultLocation = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConfigPathEnvVar));
 
@@ -197,7 +252,7 @@ public static class AgentPaths
             TryApplyAdminSystemOnlyFileAcl(tempPath);
         }
 
-        File.WriteAllText(tempPath, config.ToJson());
+        File.WriteAllText(tempPath, contents);
         File.Move(tempPath, path, overwrite: true);
 
         if (OperatingSystem.IsWindows())

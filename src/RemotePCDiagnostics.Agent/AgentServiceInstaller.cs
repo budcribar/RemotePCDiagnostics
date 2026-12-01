@@ -61,6 +61,9 @@ internal static class AgentServiceInstaller
             if (untrusted is not null)
                 Console.WriteLine(untrusted);
             var merged = AgentConfig.ForInstall(existing, args);
+            // An uninstall removed agent.json but kept the token copy: present it again, or Admin refuses this computer until a shop Reset.
+            if (AgentCredential.Restore(merged, AgentPaths.TryLoadTrustedCredential()))
+                Console.WriteLine("Kept this computer's agent token from the earlier install.");
             if (args.FromMsi && string.IsNullOrWhiteSpace(merged.Key))
             {
                 Console.Error.WriteLine(

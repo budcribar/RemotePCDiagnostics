@@ -98,6 +98,7 @@ public sealed class AgentConfig
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(AgentConfig))]
+[JsonSerializable(typeof(AgentCredential))]
 [JsonSerializable(typeof(ReleaseManifest))]
 [JsonSerializable(typeof(AgentLinkStatus))]
 [JsonSerializable(typeof(AgentHostWatchState))]
