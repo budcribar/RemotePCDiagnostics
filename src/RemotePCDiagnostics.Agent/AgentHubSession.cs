@@ -658,6 +658,9 @@ public sealed class AgentHubWorker(
     private CancellationTokenSource? _currentStreamCts;
     private LaunchProgress? _undeliveredEnd;
 
+    /// <summary>Slower retry interval when the relay rejects enrollment/auth (e.g. expired MSP or credential reset needed).</summary>
+    internal static readonly TimeSpan PermissionDeniedRetryDelay = TimeSpan.FromMinutes(15);
+
     /// <summary>
     /// Runs the persistent reconnection loop against <see cref="AgentConfig.Server"/> until <paramref name="stoppingToken"/> is cancelled
     /// (or until a <see cref="AgentLifetime.Session"/> agent finishes one session).
@@ -674,6 +677,7 @@ public sealed class AgentHubWorker(
         while (!stoppingToken.IsCancellationRequested && !_stopAfterSingleSession)
         {
             var startedAt = Stopwatch.GetTimestamp();
+            var permissionDenied = false;
             try
             {
                 using var channel = GrpcChannel.ForAddress(config.Server, new GrpcChannelOptions
@@ -698,6 +702,7 @@ public sealed class AgentHubWorker(
             }
             catch (RpcException rpcEx)
             {
+                permissionDenied = rpcEx.StatusCode == StatusCode.PermissionDenied;
                 Log($"AgentHub stream ended ({rpcEx.StatusCode}: {rpcEx.Status.Detail}).");
             }
             catch (Exception ex)
@@ -710,8 +715,10 @@ public sealed class AgentHubWorker(
 
             var lasted = Stopwatch.GetElapsedTime(startedAt);
             backoff.ConnectionEnded(lasted);
-            var delay = backoff.Next();
-            Log($"Reconnecting in {delay.TotalSeconds:0} s...");
+            var delay = permissionDenied ? PermissionDeniedRetryDelay : backoff.Next();
+            Log(permissionDenied
+                ? $"Permission denied by relay; retrying in {delay.TotalMinutes:0} min..."
+                : $"Reconnecting in {delay.TotalSeconds:0} s...");
             try
             {
                 await Task.Delay(delay, stoppingToken).ConfigureAwait(false);
