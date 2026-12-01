@@ -24,7 +24,7 @@
   #define OutputBaseName "RemotePCDiagnostics-Setup-" + AppVersion + "-" + Rid
 #endif
 #ifndef RemoteServerUrl
-  #define RemoteServerUrl "https://remoteblazorwebview.com:34544"
+  #define RemoteServerUrl "https://relay.peakswc.com:34544"
 #endif
 #ifndef ShopGroup
   #define ShopGroup ""
@@ -38,7 +38,7 @@
   #define AgentMsiPath ""
 #endif
 #ifndef AgentServerUrl
-  #define AgentServerUrl "https://server.remoteblazorwebview.com:34544"
+  #define AgentServerUrl "https://relay.peakswc.com:34544"
 #endif
 #ifndef AgentEnrollmentKey
   #define AgentEnrollmentKey ""

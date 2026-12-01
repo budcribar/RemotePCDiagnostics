@@ -140,7 +140,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
     /// <summary>
     /// Resolves the HTTP base URL for shop branding, report uploads, and <c>/r/{id}</c> verification links:
-    /// maps <c>remoteblazorwebview.com</c> and <c>*.remoteblazorwebview.com</c> (including <c>:34544</c>) to
+    /// maps <c>peakswc.com</c> and <c>*.peakswc.com</c> (including the relay on <c>:34544</c>) to
     /// <c>https://mcp.peakswc.com</c> on port 443, while keeping loopback and custom hosts all-in-one.
     /// </summary>
     public static string ShopApiBaseUrl(Uri relayServerUri, string? envOverride = null)

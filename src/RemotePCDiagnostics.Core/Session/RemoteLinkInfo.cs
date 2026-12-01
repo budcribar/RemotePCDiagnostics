@@ -62,7 +62,7 @@ public static class RemoteLinkInfo
         "</style></head><body><main><h1>Disconnected from relay server</h1><p>" +
         System.Net.WebUtility.HtmlEncode(StatusText(RemoteSessionState.Disconnected, serverUri)) + "</p></main></body></html>";
 
-    /// <summary>"host:port" for display (port always shown, e.g. remoteblazorwebview.com:34544 or example.com:443).</summary>
+    /// <summary>"host:port" for display (port always shown, e.g. relay.peakswc.com:34544 or example.com:443).</summary>
     public static string HostAndPort(Uri serverUri) => $"{serverUri.Host}:{serverUri.Port}";
 
     public static string StatusText(RemoteSessionState state, Uri serverUri) => state switch
