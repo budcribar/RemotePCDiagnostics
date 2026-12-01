@@ -1,50 +1,66 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
+using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Benchmarks;
 
 namespace RemotePCDiagnostics.Core.Workflow;
 
 /// <summary>
 /// The report the tech hands to the client: one self-contained HTML page (prints to PDF from any browser), in plain language:
-/// what was found, what was fixed (with the exact settings changed), what the before/after measurements show, what the service itself
-/// did to the PC (restarts, how the PC signed back in, its restart task), what can be undone, and what's still recommended.
+/// formatted shop/PC details header, before/after comparison, and a sortable table of improvements applied with reversibility status.
 /// </summary>
-public static class ClientReport
+public static partial class ClientReport
 {
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
+
+    [GeneratedRegex(@"\s*\(can't be undone\)", RegexOptions.IgnoreCase)]
+    private static partial Regex RedundantCantBeUndone();
+
+    [GeneratedRegex(@"\b([A-Za-z0-9]+)\s+\1\b", RegexOptions.IgnoreCase)]
+    private static partial Regex DuplicateWord();
 
     public static string Build(WorkflowState s, BenchmarkRun? before, BenchmarkRun? after, BenchmarkComparison cmp, DateTimeOffset generated, ShopBranding? branding = null)
     {
         var brand = (branding ?? s.Branding)?.Normalized();
         var applied = s.Outcomes.Where(o => o.Success && !o.Skipped).ToList();
-        var failed = s.Outcomes.Where(o => !o.Success && !o.Skipped).ToList();
-        var skipped = s.Outcomes.Where(o => o.Skipped).ToList();
-        var notApproved = s.Fixes.Where(f => !s.IsApproved(f.Id)).ToList();
-        var attempted = s.Outcomes.Select(o => o.FixId).ToHashSet();
-        List<WorkflowFix> notAttempted = s.StartedUtc is null ? [] : s.Fixes.Where(f => s.IsApproved(f.Id) && !attempted.Contains(f.Id)).ToList();
+        var fixById = s.Fixes.GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First());
         var reportTitle = Localization.CoreText.L("Report.Title");
         var pageTitle = brand?.ShopName is { Length: > 0 } sn ? $"{sn} – {reportTitle} – {s.Machine}" : $"{reportTitle} – {s.Machine}";
+        var (computerText, hardwareText) = FormatComputerDetails(s.Machine, s.HardwareSummary);
+        var techDisplay = ResolveTechnician(brand?.TechnicianName, s.Actor);
+
         var sb = new StringBuilder();
         sb.Append("<!DOCTYPE html><html lang=\"").Append(E(Localization.SupportedLanguages.CurrentCode)).Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
           .Append("<title>").Append(E(pageTitle)).Append("</title><style>")
-          .Append("body{font-family:Segoe UI,\"Yu Gothic UI\",Meiryo,system-ui,sans-serif;color:#1f2937;max-width:860px;margin:32px auto;padding:0 20px;line-height:1.5}")
-          .Append("h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 8px;border-bottom:1px solid #e5e7eb;padding-bottom:4px}")
-          .Append(".meta{color:#6b7280;font-size:14px}.hero{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px 20px;margin:20px 0}")
-          .Append(".hero.same{background:#f3f4f6;border-color:#e5e7eb}.hero.worse{background:#fff7ed;border-color:#fed7aa}.hero strong{font-size:22px;display:block}")
-          .Append(".shop-header{display:flex;align-items:center;gap:16px;padding-bottom:14px;margin-bottom:16px;border-bottom:2px solid #e5e7eb}")
+          .Append("body{font-family:Segoe UI,\"Yu Gothic UI\",Meiryo,system-ui,sans-serif;color:#1f2937;max-width:920px;margin:32px auto;padding:0 20px;line-height:1.5}")
+          .Append("h1{font-size:26px;margin:0 0 12px;color:#111827}h2{font-size:18px;margin:28px 0 10px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;color:#111827}")
+          .Append(".meta{color:#6b7280;font-size:13px}")
+          .Append(".shop-header{display:flex;align-items:center;gap:16px;padding-bottom:14px;margin-bottom:18px;border-bottom:2px solid #e5e7eb}")
           .Append(".shop-logo{max-height:56px;max-width:180px;object-fit:contain;border-radius:6px}.shop-name{font-size:20px;font-weight:700;color:#111827}")
+          .Append(".details-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin:0 0 20px}")
+          .Append(".detail-item{min-width:0}.detail-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-bottom:2px}.detail-value{font-size:14px;font-weight:500;color:#111827;word-break:break-word}")
+          .Append(".hero{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px 20px;margin:20px 0}")
+          .Append(".hero.same{background:#f3f4f6;border-color:#e5e7eb}.hero.worse{background:#fff7ed;border-color:#fed7aa}.hero strong{font-size:22px;display:block;margin-bottom:2px}")
           .Append(".tech-notes{background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:8px;padding:12px 16px;margin:16px 0;white-space:pre-line}")
           .Append(".warranty{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:24px 0 8px;font-size:14px}")
-          .Append("table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
-          .Append("th{font-size:12px;text-transform:uppercase;color:#6b7280}.better{color:#047857;font-weight:600}.worse{color:#b45309;font-weight:600}.same{color:#6b7280}")
+          .Append("table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}")
+          .Append("th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}")
+          .Append("tr:last-child td{border-bottom:none}")
+          .Append("thead th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#4b5563;background:#f9fafb}")
+          .Append("th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{background:#f3f4f6;color:#111827}")
+          .Append("th.sortable .sort-ind{display:inline-block;margin-left:5px;font-size:11px;color:#9ca3af}th.sortable[aria-sort=\"ascending\"] .sort-ind,th.sortable[aria-sort=\"descending\"] .sort-ind{color:#2563eb}")
+          .Append("tbody tr:nth-child(even){background:#fcfcfd}")
+          .Append(".better{color:#047857;font-weight:600}.worse{color:#b45309;font-weight:600}.same{color:#6b7280}")
           .Append("ul{padding-left:20px}li{margin:3px 0}.note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}")
           .Append(".alert{background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;border-radius:8px;padding:12px 16px;margin:12px 0}")
-          // Colour + label for each change (never colour alone): green undoable, blue reinstallable, red permanent, gray nothing to undo / skipped / undone.
-          .Append(".tag{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;border-radius:999px;padding:0 8px;margin-left:6px;border:1px solid;white-space:nowrap;vertical-align:1px}")
+          .Append(".change-sublist{margin:4px 0 0;padding-left:18px;font-size:13px;color:#4b5563}.change-sublist li{margin:2px 0}")
+          // Colour + label for each change (never colour alone): green undoable, blue reinstallable, red permanent, gray nothing to undo / undone.
+          .Append(".tag{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;border-radius:999px;padding:1px 9px;border:1px solid;white-space:nowrap}")
           .Append(".tag-undo{color:#065f46;background:#d1fae5;border-color:#34d399}.tag-reinstall{color:#1e3a8a;background:#dbeafe;border-color:#60a5fa}")
           .Append(".tag-perm{color:#991b1b;background:#fee2e2;border-color:#f87171}.tag-none{color:#374151;background:#f3f4f6;border-color:#9ca3af}")
-          .Append(".legend{font-size:13px;color:#4b5563;margin:4px 0 10px}.legend .tag{margin:0 8px 0 0}")
-          .Append("@media print{body{margin:0}.hero,.tech-notes,.warranty{break-inside:avoid}.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>");
+          .Append(".footnote{font-size:13px;color:#4b5563;margin:10px 0 0}")
+          .Append("@media print{body{margin:0}.hero,.details-card,.tech-notes,.warranty{break-inside:avoid}.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}th.sortable .sort-ind{display:none}}</style></head><body>");
 
         if (brand?.HasHeader == true)
         {
@@ -60,14 +76,19 @@ public static class ClientReport
             sb.Append("</div></header>");
         }
 
-        sb.Append("<h1>").Append(E(reportTitle)).Append("</h1><div class=\"meta\">").Append(E(s.Machine));
-        if (s.HardwareSummary.Length > 0) sb.Append(" · ").Append(E(s.HardwareSummary));
-        sb.Append("<br>").Append(E(generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)));
-        if (brand?.TechnicianName is { Length: > 0 } techName) sb.Append(" · ").Append(E(Localization.CoreText.L("Report.Technician", techName)));
-        else if (s.Actor is { Length: > 0 } a) sb.Append(" · ").Append(E(Localization.CoreText.L("Report.By", a)));
-        sb.Append("</div>");
+        // 1. Formatted details header
+        sb.Append("<h1>").Append(E(reportTitle)).Append("</h1>");
+        sb.Append("<section class=\"details-card\" data-testid=\"report-details-header\">");
+        if (!string.IsNullOrWhiteSpace(computerText))
+            DetailCell("Computer", computerText);
+        if (!string.IsNullOrWhiteSpace(hardwareText))
+            DetailCell("Hardware", hardwareText);
+        DetailCell("Date", generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
+        if (!string.IsNullOrWhiteSpace(techDisplay))
+            DetailCell("Technician", techDisplay, "report-technician");
+        sb.Append("</section>");
 
-        // Headline
+        // 2. Headline — focus only on what was accomplished
         var stopped = s.Stage is WorkflowStage.Cancelled or WorkflowStage.Failed;
         var heroKind = stopped ? " worse" : cmp.OverallPercent switch { >= 2 => "", <= -2 => " worse", _ => " same" };
         var headline = s.Stage switch
@@ -77,10 +98,7 @@ public static class ClientReport
             _ => before is not null && after is not null ? cmp.OverallText : Localization.CoreText.L("Report.HeadlineCompleted"),
         };
         sb.Append("<div class=\"hero").Append(heroKind).Append("\"><strong>").Append(E(headline)).Append("</strong>")
-          .Append(applied.Count).Append(" improvement").Append(applied.Count == 1 ? "" : "s").Append(" applied");
-        if (failed.Count > 0) sb.Append(" · ").Append(failed.Count).Append(" couldn't be applied");
-        if (skipped.Count > 0) sb.Append(" · ").Append(skipped.Count).Append(" skipped");
-        sb.Append('.');
+          .Append(applied.Count).Append(" improvement").Append(applied.Count == 1 ? "" : "s").Append(" applied.");
         if (before is not null && after is not null) sb.Append(" Measured before and after, each time right after a fresh restart.");
         if (s.Stage == WorkflowStage.Failed && s.Error is { Length: > 0 } err) sb.Append("<div>").Append(E(err)).Append("</div>");
         sb.Append("</div>");
@@ -88,7 +106,7 @@ public static class ClientReport
         if (brand?.TechnicianNotes is { Length: > 0 } techNotes)
             sb.Append("<div class=\"tech-notes\" data-testid=\"report-tech-notes\"><strong>").Append(E(Localization.CoreText.L("Report.TechnicianNotes"))).Append("</strong><div>").Append(E(techNotes)).Append("</div></div>");
 
-        // Anything the service itself couldn't put back goes first, where nobody can miss it.
+        // Safety alert only if a scheduled task was genuinely left behind.
         if (s.ResumeTaskRemoved == false)
             sb.Append("<div class=\"alert\"><strong>A scheduled task was left behind.</strong> The Task Scheduler task \"").Append(E(WorkflowService.ResumeTaskName))
               .Append("\" couldn't be removed; it starts Remote PC Diagnostics each time you sign in. Delete it in Task Scheduler (Task Scheduler Library).</div>");
@@ -97,7 +115,7 @@ public static class ClientReport
         sb.Append("<h2>Before and after</h2>");
         if (before is not null && after is not null)
         {
-            sb.Append("<table><tr><th>What we measured</th><th>Before</th><th>After</th><th>Result</th></tr>");
+            sb.Append("<table><thead><tr><th>What we measured</th><th>Before</th><th>After</th><th>Result</th></tr></thead><tbody>");
             foreach (var d in cmp.Deltas)
             {
                 var cls = d.Verdict switch
@@ -111,7 +129,7 @@ public static class ClientReport
                   .Append(d.Before is { } b ? E(d.Info.Show(b)) : "—").Append("</td><td>").Append(d.After is { } v ? E(d.Info.Show(v)) : "—")
                   .Append("</td><td class=\"").Append(cls).Append("\">").Append(E(text)).Append(d.Note is { } n ? $"<div class=\"meta\">{E(n)}</div>" : "").Append("</td></tr>");
             }
-            sb.Append("</table><p class=\"meta\">Results use the median of the available runs. Changes within the full run-to-run range need confirmation and count as neutral in the overall score.</p>");
+            sb.Append("</tbody></table><p class=\"meta\">Results use the median of the available runs. Changes within the full run-to-run range need confirmation and count as neutral in the overall score.</p>");
             foreach (var w in cmp.Warnings) sb.Append("<div class=\"note\">").Append(E(w)).Append("</div>");
         }
         else
@@ -122,55 +140,107 @@ public static class ClientReport
               .Append("</p>");
         }
 
-        // Findings
-        sb.Append("<h2>What we found</h2>");
-        sb.Append("<p class=\"meta\">Saved scan snapshot: ").Append(E(s.ReviewedUtc is { } reviewed ? T(reviewed) : "scan time unavailable"))
-          .Append(". Memory and space figures are estimates from that scan.</p>");
-        var dnsEvidence = s.Fixes.Where(f => f.Remediation?.Kind == Areas.RemediationKind.SetPublicDns).ToList();
-        if (dnsEvidence.Count > 0)
-        {
-            sb.Append("<h3>DNS measurement evidence</h3><ul>");
-            foreach (var f in dnsEvidence) sb.Append("<li>").Append(E(f.Why)).Append("</li>");
-            sb.Append("</ul>");
-        }
-        if (s.Findings.Count == 0)
-        {
-            sb.Append("<p>No problems were found by the checks.</p>");
-        }
-        else
-        {
-            sb.Append("<ul>");
-            foreach (var f in s.Findings)
-            {
-                sb.Append("<li>").Append(E(f)).Append("</li>");
-            }
-            sb.Append("</ul>");
-        }
-
-        // Fixes: each with its result, the exact settings it changed, and whether undo puts it back.
-        sb.Append("<h2>What we fixed</h2>");
-        if (applied.Count > 0 || failed.Count > 0)
-            sb.Append("<div class=\"legend\" data-testid=\"report-legend\">").Append(Tag(ReportTag.Undoable)).Append(Tag(ReportTag.Reinstallable)).Append(Tag(ReportTag.Permanent))
-              .Append(Tag(ReportTag.NothingToUndo)).Append("</div>");
+        // 5 & 7 (Option B). Sortable Improvements Applied table with Reversibility column
+        sb.Append("<h2>Improvements applied</h2>");
+        var hasUndoable = false;
+        var hasReinstallable = false;
+        var hasPermanent = false;
         if (applied.Count == 0)
         {
-            sb.Append("<p>").Append(s.Outcomes.Count == 0 && notAttempted.Count > 0 ? "No changes were made." : "No changes were needed.").Append("</p>");
+            sb.Append("<p>No changes were needed.</p>");
         }
         else
         {
-            sb.Append("<ul>");
+            sb.Append("<table class=\"fixes-table\" data-testid=\"report-fixes-table\" data-sortable=\"true\">")
+              .Append("<thead><tr>")
+              .Append("<th class=\"sortable\" data-sort-col=\"0\" aria-sort=\"none\">Category<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"1\" aria-sort=\"none\">Improvement<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"2\" aria-sort=\"none\">Details<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"3\" aria-sort=\"none\">Reversibility<span class=\"sort-ind\">↕</span></th>")
+              .Append("</tr></thead><tbody>");
+
             foreach (var o in applied)
             {
-                Outcome(o);
+                fixById.TryGetValue(o.FixId, out var fix);
+                var category = string.IsNullOrWhiteSpace(fix?.Area) ? "General" : fix.Area;
+                var items = ReportItems.For(s, o);
+                var primaryTag = PickRowTag(items, out var primaryReinstall, out var primaryUndone);
+                if (primaryTag == ReportTag.Undoable) hasUndoable = true;
+                else if (primaryTag == ReportTag.Reinstallable) hasReinstallable = true;
+                else if (primaryTag == ReportTag.Permanent) hasPermanent = true;
+
+                var detailsText = CleanDetail(o.Message);
+                var sortDetails = detailsText;
+                if (o.Changes is { Count: > 0 })
+                    sortDetails = string.Join("; ", items.Select(x => CleanDetail(x.Text)));
+
+                sb.Append("<tr id=\"change-").Append(items.FirstOrDefault()?.JournalId?.ToString("N") ?? E(o.FixId)).Append("\">");
+                sb.Append("<td>").Append(E(category)).Append("</td>");
+                sb.Append("<td><strong>").Append(E(o.Title)).Append("</strong></td>");
+                sb.Append("<td data-sort-value=\"").Append(E(sortDetails)).Append("\">");
+                if (o.Changes is { Count: > 0 })
+                {
+                    if (items.Count == 1)
+                    {
+                        var only = items[0];
+                        var onlyText = CleanDetail(only.Text);
+                        if (!string.IsNullOrWhiteSpace(detailsText) && !string.Equals(detailsText, onlyText, StringComparison.OrdinalIgnoreCase))
+                            sb.Append("<div>").Append(E(detailsText)).Append("</div><div class=\"meta\">").Append(E(onlyText));
+                        else
+                            sb.Append("<span>").Append(E(onlyText));
+                        if (only.Tag == ReportTag.Reinstallable)
+                            sb.Append(" <span class=\"meta\">(reinstalls from the Microsoft Store; settings and data aren't restored)</span>");
+                        sb.Append(!string.IsNullOrWhiteSpace(detailsText) && !string.Equals(detailsText, onlyText, StringComparison.OrdinalIgnoreCase) ? "</div>" : "</span>");
+                    }
+                    else
+                    {
+                        if (!string.IsNullOrWhiteSpace(detailsText))
+                            sb.Append("<div>").Append(E(detailsText)).Append("</div>");
+                        sb.Append("<ul class=\"change-sublist\">");
+                        foreach (var x in items)
+                        {
+                            sb.Append("<li id=\"change-").Append(x.JournalId?.ToString("N")).Append("\">").Append(E(CleanDetail(x.Text)));
+                            if (x.Tag != primaryTag) sb.Append(' ').Append(Tag(x.Tag, x.WasReinstall, x.UndoneUtc));
+                            if (x.Tag == ReportTag.Reinstallable)
+                                sb.Append(" <span class=\"meta\">(reinstalls from the Microsoft Store; settings and data aren't restored)</span>");
+                            sb.Append("</li>");
+                        }
+                        sb.Append("</ul>");
+                    }
+                }
+                else
+                {
+                    sb.Append(E(detailsText));
+                    if (fix?.Remediation?.Kind == RemediationKind.SetPublicDns && !string.IsNullOrWhiteSpace(fix.Why))
+                        sb.Append("<div class=\"meta\">").Append(E(fix.Why)).Append("</div>");
+                    var note = UndoOf(o) switch
+                    {
+                        Changes.UndoSupport.PlaceholdersOnly => "Deleted files can't be recovered.",
+                        Changes.UndoSupport.Reinstall when !s.ChangesTracked => "Reinstalls from the Microsoft Store (needs internet); settings and data aren't restored.",
+                        _ => null,
+                    };
+                    if (note is not null) sb.Append("<div class=\"meta\">").Append(E(note)).Append("</div>");
+                }
+                sb.Append("</td>");
+                sb.Append("<td data-sort-value=\"").Append(E(ReportItems.Label(primaryTag, primaryReinstall))).Append("\">")
+                  .Append(Tag(primaryTag, primaryReinstall, primaryUndone)).Append("</td>");
+                sb.Append("</tr>");
             }
-            sb.Append("</ul>");
+            sb.Append("</tbody></table>");
+
+            var notes = new List<string>();
+            if (hasUndoable) notes.Add("Items marked <strong>Can be undone</strong> can be reversed on request.");
+            if (hasReinstallable) notes.Add("Items marked <strong>Can be reinstalled</strong> can be reinstalled from the Microsoft Store (original settings and data aren't restored).");
+            if (hasPermanent) notes.Add("Items marked <strong>Permanent</strong> (such as deleted caches or installed updates) cannot be reversed.");
+            if (notes.Count > 0)
+                sb.Append("<p class=\"footnote\">").Append(string.Join(" ", notes)).Append("</p>");
+            if (s.EarlierChanges > 0)
+                sb.Append("<p class=\"meta\">\"Undo all changes\" also puts back ").Append(s.EarlierChanges).Append(" earlier change").Append(s.EarlierChanges == 1 ? "" : "s")
+                  .Append(" this app made on this PC before this service.</p>");
+            if (stopped)
+                sb.Append("<p class=\"meta\">Fixes applied before the service stopped stay in place until they're undone.</p>");
         }
-        if (failed.Count > 0)
-        {
-            sb.Append("<h2>Couldn't be applied</h2><ul>");
-            foreach (var o in failed) Outcome(o);
-            sb.Append("</ul>");
-        }
+
         // Windows repair (DISM / SFC): one finding each, plus the re-scan after the restart.
         if (s.RepairFindings.Count > 0)
         {
@@ -183,35 +253,11 @@ public static class ClientReport
                 sb.Append("<p>").Append(E(f.Summary)).Append(f.Evidence.Length > 0 ? " <span class=\"meta\">(" + E(f.Evidence) + ")</span>" : "").Append("</p>");
                 if (f.Details.Count > 0)
                 {
-                    sb.Append("<details><summary>Details</summary><table><tr><th>Detail</th><th>Value</th></tr>");
+                    sb.Append("<details><summary>Details</summary><table><thead><tr><th>Detail</th><th>Value</th></tr></thead><tbody>");
                     foreach (var d in f.Details) sb.Append("<tr><td>").Append(E(d.Label)).Append("</td><td><pre>").Append(E(d.Value)).Append("</pre></td></tr>");
-                    sb.Append("</table></details>");
+                    sb.Append("</tbody></table></details>");
                 }
             }
-        }
-        if (skipped.Count > 0)
-        {
-            sb.Append("<h2>Skipped</h2><ul>");
-            foreach (var o in skipped) sb.Append("<li><strong>").Append(E(o.Title)).Append("</strong>").Append(Tag(ReportTag.Skipped)).Append(" — ").Append(E(o.Message)).Append("</li>");
-            sb.Append("</ul>");
-        }
-        if (notAttempted.Count > 0)
-        {
-            sb.Append("<h2>Not applied (the service stopped first)</h2><ul>");
-            foreach (var f in notAttempted) sb.Append("<li>").Append(E(f.Title)).Append("</li>");
-            sb.Append("</ul>");
-        }
-        if (notApproved.Count > 0)
-        {
-            sb.Append("<h2>Left as they were, by choice</h2><p class=\"meta\">Found by the checks, and left unchanged by choice:</p><ul>");
-            foreach (var f in notApproved) sb.Append("<li>").Append(E(f.Title)).Append("</li>");
-            sb.Append("</ul>");
-        }
-        if (s.NotOffered.Count > 0)
-        {
-            sb.Append("<h2>Found but not done by the service</h2><ul>");
-            foreach (var n in s.NotOffered) sb.Append("<li>").Append(E(n)).Append("</li>");
-            sb.Append("</ul>");
         }
 
         // Recommendations
@@ -222,131 +268,100 @@ public static class ClientReport
             sb.Append("</ul>");
         }
 
-        // What the service itself did to the PC (not fixes): restarts, how the PC signed back in, the restart task, the report file.
-        if (s.StartedUtc is not null)
-        {
-            sb.Append("<h2>What the service itself did</h2><ul>");
-            foreach (var r in s.Restarts)
-            {
-                if (r.Accepted)
-                    sb.Append("<li>Restarted the PC at ").Append(E(T(r.RequestedUtc))).Append(r.BootedUtc is { } up ? $" (back up at {E(T(up))})" : "")
-                      .Append(" — ").Append(E(r.Why)).Append("</li>");
-                else sb.Append("<li>Asked Windows to restart at ").Append(E(T(r.RequestedUtc))).Append(", but Windows didn't accept it.</li>");
-            }
-            if (s.RestartAborted) sb.Append("<li>A restart that was about to happen was called off when the service was cancelled.</li>");
-            sb.Append(s.SignsInAfterRestart
-                ? "<li>Windows signed the PC back in after each restart by itself. The service never asked for or stored a password.</li>"
-                : "<li>Someone signed in after each restart. The service never asked for or stored a password.</li>");
-            if (s.ResumeTaskCreated)
-            {
-                sb.Append("<li>Created the Task Scheduler task \"").Append(E(WorkflowService.ResumeTaskName)).Append("\" so the app carried on by itself after each restart; ")
-                  .Append(s.ResumeTaskRemoved switch { true => "removed it again at the end.", false => "<strong>it couldn't be removed</strong> (see the warning at the top).", null => "<strong>it hasn't been removed yet.</strong>" })
-                  .Append("</li>");
-            }
-            sb.Append("<li>").Append(s.ReportPath is { } path ? "This report was saved on this PC as " + E(path[(path.LastIndexOfAny(['\\', '/']) + 1)..]) + "." : "This report couldn't be saved as a file on this PC.").Append("</li>");
-            sb.Append("</ul>");
-        }
-
-        // Undo: what can be put back, what's permanent, and how.
-        var items = s.Outcomes.SelectMany(o => ReportItems.For(s, o)).ToList();
-        var undoable = items.Where(i => i.Tag == ReportTag.Undoable).ToList();
-        var reinstall = items.Where(i => i.Tag == ReportTag.Reinstallable).ToList();
-        var permanent = items.Where(i => i.Tag == ReportTag.Permanent).ToList();
-        var undone = items.Where(i => i.Tag == ReportTag.Undone).ToList();
-        sb.Append("<h2>Undoing changes</h2>");
-        if (undoable.Count + reinstall.Count + permanent.Count + undone.Count == 0) sb.Append("<p>Nothing lasting was changed, so there's nothing to undo.</p>");
-        else
-        {
-            if (undoable.Count > 0)
-            {
-                sb.Append("<p>").Append(Tag(ReportTag.Undoable)).Append(" Can be put back exactly as it was:</p><ul>");
-                foreach (var x in undoable)
-                {
-                    Line(x);
-                }
-                sb.Append("</ul>");
-            }
-            if (reinstall.Count > 0)
-            {
-                sb.Append("<p>").Append(Tag(ReportTag.Reinstallable)).Append(" Removed apps that undo reinstalls from the Microsoft Store (for the account signed in at the time; needs internet). Their settings and data aren't restored:</p><ul>");
-                foreach (var x in reinstall) Line(x);
-                sb.Append("</ul>");
-            }
-            if (permanent.Count > 0)
-            {
-                sb.Append("<p>").Append(Tag(ReportTag.Permanent)).Append(" Can't be undone (for example, installed updates stay installed and deleted files can't be recovered):</p><ul>");
-                foreach (var x in permanent)
-                {
-                    Line(x);
-                }
-                sb.Append("</ul>");
-            }
-            if (undone.Count > 0)
-            {
-                sb.Append("<p>").Append(Tag(ReportTag.Undone)).Append(" Already put back after the service:</p><ul>");
-                foreach (var x in undone)
-                {
-                    Line(x);
-                }
-                sb.Append("</ul>");
-            }
-            if (undoable.Count + reinstall.Count > 0)
-                sb.Append("<p>To put one change back, open Remote PC Diagnostics &gt; Service workflow: each change there has its own Undo or Reinstall button. ")
-                  .Append("To put everything back, click \"Undo all changes\" (History page), or run <code>RemotePCDiagnostics.Host.exe --undo-all</code> and approve the Agent's administrator prompt (add <code>--restart</code> to restart afterwards). Permanent changes are left as they are.")
-                  .Append(reinstall.Count > 0 ? " If an app can't be reinstalled automatically, undo says so and it can be reinstalled from the Microsoft Store by hand." : "").Append("</p>");
-        }
-        if (s.EarlierChanges > 0)
-            sb.Append("<p class=\"meta\">\"Undo all changes\" also puts back ").Append(s.EarlierChanges).Append(" earlier change").Append(s.EarlierChanges == 1 ? "" : "s")
-              .Append(" this app made on this PC before this service.</p>");
-        if (stopped && applied.Count > 0) sb.Append("<p class=\"meta\">Fixes applied before the service stopped stay in place until they're undone.</p>");
-
         if (brand?.WarrantyFooter is { Length: > 0 } warranty)
             sb.Append("<div class=\"warranty\" data-testid=\"report-warranty-footer\"><strong>Service warranty &amp; policy:</strong> ").Append(E(warranty)).Append("</div>");
 
         sb.Append("<p class=\"meta\">").Append(brand?.ShopName is { Length: > 0 } footerShop
             ? $"Prepared by {E(footerShop)} using Remote PC Diagnostics."
-            : "Generated by Remote PC Diagnostics.").Append("</p></body></html>");
+            : "Generated by Remote PC Diagnostics.").Append("</p>");
+
+        // Lightweight client-side column sorting for standalone HTML reports (no external dependencies).
+        sb.Append("<script>(function(){document.querySelectorAll('table[data-sortable=\"true\"]').forEach(function(t){var ths=t.querySelectorAll('thead th.sortable');ths.forEach(function(th){th.addEventListener('click',function(){var idx=parseInt(th.getAttribute('data-sort-col'),10);var cur=th.getAttribute('aria-sort');var dir=cur==='ascending'?'descending':'ascending';ths.forEach(function(o){o.setAttribute('aria-sort','none');var s=o.querySelector('.sort-ind');if(s)s.textContent='↕';});th.setAttribute('aria-sort',dir);var ind=th.querySelector('.sort-ind');if(ind)ind.textContent=dir==='ascending'?'▲':'▼';var tb=t.tBodies[0];if(!tb)return;var rows=Array.from(tb.rows);rows.sort(function(a,b){var ca=a.cells[idx],cb=b.cells[idx];var va=(ca&&(ca.getAttribute('data-sort-value')||ca.textContent)||'').trim().toLowerCase();var vb=(cb&&(cb.getAttribute('data-sort-value')||cb.textContent)||'').trim().toLowerCase();return dir==='ascending'?va.localeCompare(vb):vb.localeCompare(va);});rows.forEach(function(r){tb.appendChild(r);});});});});})();</script>");
+        sb.Append("</body></html>");
+
+        return sb.ToString();
 
         string T(DateTimeOffset t) => t.ToOffset(generated.Offset).ToString("MMM d, h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
 
-        Changes.UndoSupport UndoOf(FixOutcome o) => s.Fixes.FirstOrDefault(f => f.Id == o.FixId)?.Undo ?? Changes.UndoSupport.Full;
-
-        void Line(ReportItem x) =>
-            sb.Append("<li id=\"change-").Append(x.JournalId?.ToString("N") ?? E(x.FixId)).Append("\">").Append(E(x.Text)).Append(Tag(x.Tag, x.WasReinstall, x.UndoneUtc)).Append("</li>");
+        Changes.UndoSupport UndoOf(FixOutcome o) => fixById.TryGetValue(o.FixId, out var f) ? f.Undo : Changes.UndoSupport.Full;
 
         string Tag(ReportTag tag, bool wasReinstall = false, DateTimeOffset? when = null) =>
             $"<span class=\"tag tag-{ReportItems.Css(tag)}\" data-tag=\"{tag}\">{E(ReportItems.Label(tag, wasReinstall))}{(when is { } w ? " " + E(T(w)) : "")}</span>";
 
-        void Outcome(FixOutcome o)
+        void DetailCell(string label, string value, string? testId = null)
         {
-            sb.Append("<li><strong>").Append(E(o.Title)).Append("</strong> — ").Append(E(o.Message));
-            var lines = ReportItems.For(s, o);
-            if (o.Changes is { Count: > 0 })
-            {
-                sb.Append("<ul>");
-                foreach (var x in lines)
-                {
-                    sb.Append("<li id=\"change-").Append(x.JournalId?.ToString("N")).Append("\">").Append(E(x.Text)).Append(Tag(x.Tag, x.WasReinstall, x.UndoneUtc));
-                    if (x.Tag == ReportTag.Reinstallable) sb.Append(" <span class=\"meta\">(reinstalls from the Microsoft Store; settings and data aren't restored)</span>");
-                    sb.Append("</li>");
-                }
-                sb.Append("</ul>");
-            }
-            else if (lines is [var only])
-            {
-                sb.Append(Tag(only.Tag));
-                var note = UndoOf(o) switch
-                {
-                    Changes.UndoSupport.PlaceholdersOnly => "deleted files can't be recovered.",
-                    Changes.UndoSupport.Reinstall when !s.ChangesTracked => "reinstalls it from the Microsoft Store (needs internet); its settings and data aren't restored.",
-                    Changes.UndoSupport.None when !s.ChangesTracked => "can't be undone.",
-                    _ => null,
-                };
-                if (note is not null) sb.Append("<div class=\"meta\">Undo: ").Append(note).Append("</div>");
-            }
-            sb.Append("</li>");
+            sb.Append("<div class=\"detail-item\"");
+            if (testId is not null) sb.Append(" data-testid=\"").Append(E(testId)).Append('"');
+            sb.Append("><div class=\"detail-label\">").Append(E(label)).Append("</div><div class=\"detail-value\">").Append(E(value)).Append("</div></div>");
         }
+    }
 
-        return sb.ToString();
+    private static string CleanDetail(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        return RedundantCantBeUndone().Replace(text, "").Trim();
+    }
+
+    private static string? ResolveTechnician(string? brandingTech, string? actor)
+    {
+        if (!string.IsNullOrWhiteSpace(brandingTech)) return brandingTech.Trim();
+        if (string.IsNullOrWhiteSpace(actor)) return null;
+        var trimmed = actor.Trim();
+        if (string.Equals(trimmed, ServiceActor.Remote, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(trimmed, ServiceActor.Local, StringComparison.OrdinalIgnoreCase))
+            return null;
+        return trimmed;
+    }
+
+    private static (string Computer, string Hardware) FormatComputerDetails(string? machine, string? hardwareSummary)
+    {
+        var m = (machine ?? "").Trim();
+        var hw = (hardwareSummary ?? "").Trim();
+        if (hw.Length == 0) return (m, "");
+
+        var parts = hw.Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+        var computer = m;
+        if (parts.Count > 0)
+        {
+            var first = DuplicateWord().Replace(parts[0], "$1");
+            if (m.Length > 0 && first.StartsWith(m, StringComparison.OrdinalIgnoreCase))
+            {
+                computer = first;
+                parts.RemoveAt(0);
+            }
+            else if (m.Length == 0)
+            {
+                computer = first;
+                parts.RemoveAt(0);
+            }
+        }
+        var rest = string.Join(" · ", parts.Select(p => DuplicateWord().Replace(p, "$1")));
+        return (computer, rest);
+    }
+
+    private static ReportTag PickRowTag(IReadOnlyList<ReportItem> items, out bool wasReinstall, out DateTimeOffset? undoneUtc)
+    {
+        wasReinstall = false;
+        undoneUtc = null;
+        if (items.Count == 0) return ReportTag.NothingToUndo;
+        // If all items share the same tag, use it; otherwise prefer Undoable > Reinstallable > Permanent > Undone > NothingToUndo.
+        var first = items[0];
+        if (items.All(i => i.Tag == first.Tag))
+        {
+            wasReinstall = first.WasReinstall;
+            undoneUtc = first.UndoneUtc;
+            return first.Tag;
+        }
+        foreach (var candidate in new[] { ReportTag.Undoable, ReportTag.Reinstallable, ReportTag.Permanent, ReportTag.Undone })
+        {
+            var match = items.FirstOrDefault(i => i.Tag == candidate);
+            if (match is not null)
+            {
+                wasReinstall = match.WasReinstall;
+                undoneUtc = match.UndoneUtc;
+                return match.Tag;
+            }
+        }
+        return first.Tag;
     }
 }

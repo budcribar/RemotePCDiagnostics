@@ -377,7 +377,7 @@ public sealed class WorkflowService(
                 await SettleAsync(token).ConfigureAwait(false);
                 Save(s => s with { Stage = WorkflowStage.AfterBenchmark });
                 Note("Running the after benchmark…");
-                if (await bench.RunAsync(BenchmarkPhase.After, token).ConfigureAwait(false) is null) Log("after benchmark didn't run");
+                await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
                 // After the benchmark (so the scans don't load the PC while it's measured): confirm the repairs on the fresh boot.
                 await RescanAfterRepairAsync(token).ConfigureAwait(false);
                 stage = WorkflowStage.Reporting;
@@ -390,6 +390,7 @@ public sealed class WorkflowService(
                 Note("Writing the client report…");
                 Save(s => s with { Stage = WorkflowStage.Done });
                 var path = WriteReport();
+                EnsureBenchReportSync();
                 Note(path is null ? "Done. The report is shown here (it couldn't be saved as a file)." : $"Done. Report saved to {path}");
                 Event(State.ResumeTaskRemoved != false ? LogLevel.Information : LogLevel.Warning,
                     $"Service workflow finished\r\nActor: {State.Actor}\r\n{bench.Comparison.OverallText}\r\nApplied: {State.Outcomes.Count(o => o.Success && !o.Skipped)} · Failed: {State.Outcomes.Count(o => !o.Success && !o.Skipped)} · Skipped: {State.Outcomes.Count(o => o.Skipped)}\r\n{CleanupText()}\r\nReport: {path ?? "(not saved)"}");
@@ -398,6 +399,55 @@ public sealed class WorkflowService(
         catch (OperationCanceledException) { Log("resume cancelled"); }
         catch (Exception ex) { LogWarn("resume failed: " + ex); await FailAsync("Something went wrong while continuing the workflow.", CancellationToken.None).ConfigureAwait(false); }
         finally { lock (_gate) _workflowBusy = false; _cts?.Dispose(); _cts = null; _resuming?.TrySetResult(); Raise(); }
+    }
+
+    private bool _benchReportSyncHooked;
+
+    private void EnsureBenchReportSync()
+    {
+        lock (_gate)
+        {
+            if (_benchReportSyncHooked) return;
+            _benchReportSyncHooked = true;
+        }
+        bench.PassFinished += run =>
+        {
+            if (run.Phase != BenchmarkPhase.After) return;
+            var s = State;
+            if (s.Stage != WorkflowStage.Done || s.ReportHtml is null) return;
+            try { RefreshReportBranding(); } catch (Exception ex) { LogWarn("report refresh after benchmark failed: " + ex.Message); }
+        };
+    }
+
+    private async Task RunAfterBenchmarkAsync(CancellationToken ct)
+    {
+        var run = await bench.RunAsync(BenchmarkPhase.After, ct).ConfigureAwait(false);
+        if (run is not null) return;
+        // If another benchmark pass (e.g. startup resume) was already in flight, wait for it instead of writing a report with no After run.
+        if (bench.Running is not null || bench.Settling is not null)
+        {
+            await WaitForBenchmarkIdleAsync(ct).ConfigureAwait(false);
+            if (bench.After is not null) return;
+            run = await bench.RunAsync(BenchmarkPhase.After, ct).ConfigureAwait(false);
+        }
+        if (run is null && bench.After is null) Log("after benchmark didn't run");
+    }
+
+    private async Task WaitForBenchmarkIdleAsync(CancellationToken ct)
+    {
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Check()
+        {
+            if (bench.Running is null && bench.Settling is null) tcs.TrySetResult();
+        }
+        bench.Changed += Check;
+        try
+        {
+            Check();
+            using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
+            await tcs.Task.ConfigureAwait(false);
+        }
+        finally { bench.Changed -= Check; }
     }
 
     private async Task SettleAsync(CancellationToken ct)

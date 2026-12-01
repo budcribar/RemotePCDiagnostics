@@ -257,13 +257,14 @@ public class WorkflowTests
         var state = new WorkflowState { Fixes = fixes, ReviewedUtc = scan };
         var saved = WorkflowState.FromJson(state.ToJson())!;
         Assert.Equal(scan, saved.ReviewedUtc);
-        var why = Assert.Single(saved.Fixes).Why;
+        var dnsFix = Assert.Single(saved.Fixes);
+        var why = dnsFix.Why;
         Assert.Contains("Google 41 ms", why);
         Assert.Contains(scan.ToString("O"), why);
-        var html = ClientReport.Build(saved, null, null, new BenchmarkComparison([], null, []), scan);
-        Assert.Contains("DNS measurement evidence", html);
+        var withOutcome = saved with { Outcomes = [new FixOutcome(dnsFix.Id, dnsFix.Title, true, "Public DNS set on Wi-Fi.")] };
+        var html = ClientReport.Build(withOutcome, null, null, new BenchmarkComparison([], null, []), scan);
         Assert.Contains("Google 41 ms", html);
-        Assert.Contains("Saved scan snapshot", html);
+        Assert.Contains("Public DNS set on Wi-Fi.", html);
     }
 
     // ---- opt-in fixes (DefaultOn = false) ----
@@ -315,10 +316,10 @@ public class WorkflowTests
         Assert.Contains(others, f => f.Remediation?.Kind == RemediationKind.SetBalancedPowerPlan);
         Assert.All(others, f => { Assert.True(f.DefaultOn); Assert.Contains(f.Id, s.Approved); }); // everything else still ticked
 
-        // Left unticked: the client report lists it under "Left as they were, by choice".
+        // Left unticked: the client report focuses only on applied improvements, so unticked items are omitted.
         var html = ClientReport.Build(s, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now);
-        Assert.Contains("Left as they were, by choice", html);
-        Assert.Contains(System.Net.WebUtility.HtmlEncode(wsearch.Title), html);
+        Assert.DoesNotContain("Left as they were, by choice", html);
+        Assert.DoesNotContain(System.Net.WebUtility.HtmlEncode(wsearch.Title), html);
 
         // The tech can tick it by hand.
         flow.SetApproved(wsearch.Id, true);
@@ -463,9 +464,9 @@ public class WorkflowTests
         Assert.Equal(WorkflowStage.Done, s.Stage);
         Assert.NotNull(s.ReportPath);
         Assert.Contains("unregister", sys.Calls);
-        Assert.Contains("Windows signed the PC back in after each restart by itself", sys.Report);
+        Assert.DoesNotContain("What the service itself did", sys.Report);
         Assert.Contains("Program start time", sys.Report);
-        Assert.Contains("Left as they were, by choice", sys.Report);
+        Assert.DoesNotContain("Left as they were, by choice", sys.Report);
     }
 
     [Fact]
@@ -502,7 +503,7 @@ public class WorkflowTests
             Assert.Equal(300, benchmarks.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
             Assert.Equal(200, benchmarks.After!.Get(BenchmarkKind.ProgramStart)!.Median);
             Assert.Contains("Program start time", third.Sys.Report);
-            Assert.Contains("Left as they were, by choice", third.Sys.Report);
+            Assert.DoesNotContain("Left as they were, by choice", third.Sys.Report);
             Assert.Contains("unregister", third.Sys.Calls);
 
             var finished = Make(new FileWorkflowStore(workflowPath), new FileBenchmarkStore(benchmarkPath), first.Sys);
@@ -651,10 +652,10 @@ public class WorkflowTests
     [Fact]
     public void Report_EncodesText()
     {
-        var s = new WorkflowState { Machine = "PC<1>", Findings = ["<script>x</script>"], Outcomes = [new("a", "Fix & go", true, "ok")] };
+        var s = new WorkflowState { Machine = "PC<1>", Outcomes = [new("a", "Fix & go", true, "<script>x</script>")] };
         var html = ClientReport.Build(s, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now);
         Assert.DoesNotContain("<script>x", html);
-        Assert.Contains("&lt;script&gt;", html);
+        Assert.Contains("&lt;script&gt;x&lt;/script&gt;", html);
         Assert.Contains("Fix &amp; go", html);
         Assert.Contains("PC&lt;1&gt;", html);
     }
@@ -756,7 +757,6 @@ public class WorkflowTests
         Assert.NotNull(flow.State.Outcomes.SelectMany(o => o.Changes ?? []).Single(c => c.JournalId == change.JournalId).UndoneUtc);
         Assert.Equal(flow.State.ReportHtml, sys.Report);
         Assert.Contains("data-tag=\"Undone\">Undone", sys.Report);
-        Assert.Contains("Already put back after the service", sys.Report);
         Assert.Equal("Already undone.", await flow.UndoChangeAsync(undo, change.JournalId));
         var undone = ReportItems.Applied(flow.State).Single(i => i.JournalId == change.JournalId);
         Assert.Equal(ReportTag.Undone, undone.Tag);
@@ -920,9 +920,9 @@ public class WorkflowTests
         Assert.False(items[0].CanReapply);
         Assert.Equal(["undo", "perm", "none"], items.Select(i => ReportItems.Css(i.Tag)));
         var html = ClientReport.Build(s, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now);
-        Assert.Contains("data-tag=\"Skipped\">Skipped</span>", html);
+        Assert.DoesNotContain("data-tag=\"Skipped\">Skipped</span>", html);
         Assert.Contains("data-tag=\"Undone\">Reinstalled ", html);
-        Assert.Contains("report-legend", html);
+        Assert.Contains("data-testid=\"report-fixes-table\"", html);
     }
 
     [Fact]
@@ -947,38 +947,29 @@ public class WorkflowTests
         Assert.Equal(html, s.ReportHtml);                                             // page shows exactly the saved file
         Assert.DoesNotContain("secret", store.Load()!.ToJson());
 
-        // Each approved fix with its real result.
+        // Each applied fix with its real result in the Improvements Applied table.
         Assert.Contains(s.Outcomes, o => o.Success && o.Message.Contains("Installed 3 of 3 Windows update(s): KB5001 Security update, KB5002 .NET update, KB5003 Defender update"));
         Assert.Contains("Installed 3 of 3 Windows update(s): KB5001 Security update, KB5002 .NET update, KB5003 Defender update", html);
         Assert.Contains("Cleaned 42 temporary file(s)", html);
         Assert.Contains("Spotify won&#39;t start with Windows", html);
         Assert.Contains("Cloudflare (1.1.1.1) and Google (8.8.8.8)", html);
         Assert.Contains("Public DNS set on Wi-Fi (was automatic)", html);   // old → new
-        // The failure, the skip and the un-ticked fix.
+        // State still tracks failures, skips, and restarts internally, while the client report stays focused on applied improvements.
         var proxy = s.Outcomes.Single(o => o.FixId == Id(flow, f => f.Remediation?.Kind == RemediationKind.DisableSystemProxy));
         Assert.False(proxy.Success);
         Assert.Empty(proxy.Changes!);                                                  // nothing journaled for a failed change
-        Assert.Contains("Couldn't be applied", html);
-        Assert.Contains("Couldn&#39;t disable the system proxy.", html);
+        Assert.DoesNotContain("Couldn't be applied", html);
         var transparency = s.Outcomes.Single(o => o.FixId == Id(flow, f => f.MemoryAction == MemoryActionType.DisableTransparency));
         Assert.True(transparency.Skipped);
-        Assert.Contains("<h2>Skipped</h2>", html);
-        Assert.Contains("Not needed any more after the restart.", html);
-        Assert.Contains("Left as they were, by choice", html);
-        Assert.Contains(E(s.Fixes.Single(f => f.Remediation?.Kind == RemediationKind.SetBalancedPowerPlan).Title), html);
-        // Found but not offered, with why.
-        Assert.Contains("Found but not done by the service", html);
-        Assert.Contains("End task (chrome.exe): not needed, the restart closes it.", html);
-        Assert.Contains("the service restarts the PC itself", html);
+        Assert.DoesNotContain("<h2>Skipped</h2>", html);
+        Assert.DoesNotContain("Left as they were, by choice", html);
+        Assert.DoesNotContain("Found but not done by the service", html);
 
-        // The workflow's own side effects.
+        // Internal workflow side effects are tracked in state, not printed in the client report.
         Assert.Equal(2, s.Restarts.Count);
         Assert.All(s.Restarts, r => { Assert.True(r.Accepted); Assert.NotNull(r.BootedUtc); });
-        Assert.Equal(2, CountOf(html, "Restarted the PC at "));
-        Assert.Contains("Windows signed the PC back in after each restart by itself. The service never asked for or stored a password.", html);
-        Assert.Contains(WorkflowService.ResumeTaskName, html);
-        Assert.Contains("removed it again at the end", html);
-        Assert.Contains("This report was saved on this PC as Service report.html.", html);
+        Assert.DoesNotContain("What the service itself did", html);
+        Assert.DoesNotContain("Restarted the PC at ", html);
         Assert.DoesNotContain(@"C:\Users", html);
         Assert.DoesNotContain("class=\"alert\"", html);
 
@@ -990,12 +981,10 @@ public class WorkflowTests
         foreach (var c in recorded) Assert.Contains(E(c.Text), html);
         Assert.Contains(recorded, c => c.Undo == UndoSupport.None && c.Text.Contains("KB5001"));
         Assert.Contains(recorded, c => c.Undo == UndoSupport.None && c.Text.Contains("Temporary files"));
-        Assert.Contains("Undoing changes", html);
-        Assert.Contains("Can be put back exactly as it was", html);
-        Assert.Contains("Can't be undone (for example", html);
+        Assert.DoesNotContain("<h2>Undoing changes</h2>", html);
+        Assert.Contains("can be reversed on request.", html);
+        Assert.Contains("cannot be reversed.", html);
         Assert.DoesNotContain("placeholder", html);
-        Assert.Contains("--undo-all", html);
-        Assert.Contains("Undo all changes", html);
         Assert.Equal(1, s.EarlierChanges);
         Assert.Contains("also puts back 1 earlier change this app made", html);
 
@@ -1017,7 +1006,8 @@ public class WorkflowTests
         await flow.ResumeAsync();
         await flow.ResumeAsync();
         Assert.Equal(WorkflowStage.Done, flow.State.Stage);
-        Assert.Contains("Someone signed in after each restart. The service never asked for or stored a password.", sys.Report);
+        Assert.False(flow.State.SignsInAfterRestart);
+        Assert.DoesNotContain("What the service itself did", sys.Report);
     }
 
     [Fact]
@@ -1032,7 +1022,6 @@ public class WorkflowTests
         await flow.ResumeAsync();
         Assert.False(flow.State.ResumeTaskRemoved);
         Assert.Contains("A scheduled task was left behind.", sys.Report);
-        Assert.Contains("never asked for or stored a password", sys.Report);
     }
 
     [Fact]
@@ -1051,8 +1040,6 @@ public class WorkflowTests
         Assert.Equal(html, s.ReportHtml);
         Assert.Contains("Service stopped before it finished", html);
         Assert.Contains("the service stopped before the after measurement", html);
-        Assert.Contains("called off when the service was cancelled", html);
-        Assert.Contains("never asked for or stored a password", html);
         Assert.Contains("Fixes applied before the service stopped stay in place", html);
         foreach (var c in journal.All) Assert.Contains(E(Undoability.Describe(c)), html);
     }
@@ -1069,7 +1056,6 @@ public class WorkflowTests
         var html = ClientReport.Build(s, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now);
         Assert.DoesNotContain("What the service itself did", html);
         Assert.Contains("data-tag=\"NothingToUndo\">Nothing to undo</span>", html);
-        Assert.Contains("Undo: can't be undone.", html);
         Assert.Contains("data-tag=\"Permanent\">Permanent</span>", html);       // no journal to read: go by the fix
         Assert.Contains("The before measurement couldn&#39;t be taken", html);
     }
