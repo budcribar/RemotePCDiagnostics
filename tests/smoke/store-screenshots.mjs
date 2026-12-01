@@ -167,6 +167,7 @@ try {
 } finally {
   await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
   if ((await attr('data-theme-choice').catch(() => null)) !== restoreChoice) {
+    await page.getByTestId('nav-settings').click().catch(() => {});
     await page.getByTestId(`theme-${restoreChoice}`).click().catch(() => {});
   }
   await cdp.detach().catch(() => {});

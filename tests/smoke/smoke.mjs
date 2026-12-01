@@ -82,22 +82,29 @@ try {
     console.log('Simulated standard user: Restricted Mode pill visible until the helper connects');
   }
 
-  // Theme switcher: each choice must update data-theme / data-theme-choice on <html>.
+  // Theme switcher (on Settings): each choice must update data-theme / data-theme-choice on <html>.
   const attr = n => page.evaluate(k => document.documentElement.getAttribute(k), n);
   const initialChoice = await attr('data-theme-choice');
   const restoreChoice = ['dark', 'light', 'system'].includes(initialChoice) ? initialChoice : 'system';
   try {
     for (const [choice, expected] of [['dark', 'dark'], ['light', 'light']]) {
+      await page.getByTestId('nav-settings').click();
+      await page.getByTestId(`theme-${choice}`).waitFor({ state: 'visible', timeout: 10_000 });
       await page.getByTestId(`theme-${choice}`).click();
       await page.waitForFunction(t => document.documentElement.getAttribute('data-theme') === t, expected, { timeout: 10_000 });
       console.log(`Theme ${choice}: data-theme=${await attr('data-theme')}`);
+      await page.getByTestId('nav-dashboard').click();
+      await page.getByTestId('dashboard-title').waitFor({ state: 'visible', timeout: 10_000 });
       await page.screenshot({ path: `${outDir}/dashboard-${choice}.png`, fullPage: true });
     }
+    await page.getByTestId('nav-settings').click();
+    await page.getByTestId('theme-system').waitFor({ state: 'visible', timeout: 10_000 });
     await page.getByTestId('theme-system').click();
     await page.waitForFunction(() => document.documentElement.getAttribute('data-theme-choice') === 'system', null, { timeout: 10_000 });
     console.log(`Theme system: data-theme=${await attr('data-theme')}`);
   } finally {
     if ((await attr('data-theme-choice').catch(() => null)) !== restoreChoice) {
+      await page.getByTestId('nav-settings').click().catch(() => {});
       await page.getByTestId(`theme-${restoreChoice}`).click().catch(() => {});
       await page.waitForFunction(c => document.documentElement.getAttribute('data-theme-choice') === c, restoreChoice, { timeout: 10_000 }).catch(() => {});
     }
