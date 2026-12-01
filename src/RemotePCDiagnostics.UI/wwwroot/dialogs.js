@@ -90,6 +90,12 @@
         }
     }
 
+    function remotePersonName() {
+        const host = document.getElementById('rbwv-session-controls');
+        const name = host && host.getAttribute('data-remote-name');
+        return name ? name.trim() : '';
+    }
+
     function updateControlStatus() {
         const statuses = document.querySelectorAll('.rbwv-control-status');
         const shell = document.querySelector('.app[data-rpcd-version]');
@@ -135,6 +141,7 @@
             shell.dataset.rpcdConnection = connection;
             shell.dataset.rpcdControl = control;
         }
+
         for (const el of statuses) {
             el.dataset.rpcdConnection = connection;
             let isLocal = inControl;
@@ -142,7 +149,7 @@
                 const current = (el.textContent || '').trim();
                 if (current.includes('You have control') || current === 'In control' || current.includes('🟢')) {
                     isLocal = true;
-                } else if (current.includes('has control') || current === 'Remote control' || current.includes('🔴')) {
+                } else if (current.includes('has control') || current === 'Remote control' || current.includes('in control') || current.includes('🔴')) {
                     isLocal = false;
                 }
             }
@@ -156,11 +163,14 @@
                     el.title = 'You have control';
                 }
             } else if (isLocal === false) {
-                if (el.textContent !== '🔴 Remote control') {
-                    el.textContent = '🔴 Remote control';
+                const who = remotePersonName();
+                const pillText = who ? `🔴 ${who} in control` : '🔴 Remote control';
+                const pillTitle = who ? `${who} has control` : 'Remote technician has control';
+                if (el.textContent !== pillText) {
+                    el.textContent = pillText;
                     el.classList.add('rbwv-remote-control');
                     el.classList.remove('rbwv-in-control');
-                    el.title = 'Remote technician has control';
+                    el.title = pillTitle;
                 }
             }
             const bar = el.closest('.rbwv-control-bar');
@@ -387,17 +397,18 @@
             localBtn.classList.toggle('on', localHasControl);
             localBtn.setAttribute('aria-checked', localHasControl ? 'true' : 'false');
 
+            const who = remotePersonName();
             if (localHasControl) {
                 localBtn.disabled = false;
                 remoteBtn.disabled = !giveBtn;
                 localBtn.title = 'You have control';
                 remoteBtn.title = giveBtn
-                    ? (isOwner ? 'Give control to remote technician' : 'Give control back to host')
+                    ? (isOwner ? (who ? `Give control to ${who}` : 'Give control to remote technician') : 'Give control back to host')
                     : 'No other user connected';
             } else {
                 remoteBtn.disabled = false;
                 localBtn.disabled = !takeBtn;
-                remoteBtn.title = isOwner ? 'Remote technician has control' : 'Host has control';
+                remoteBtn.title = isOwner ? (who ? `${who} has control` : 'Remote technician has control') : 'Host has control';
                 localBtn.title = takeBtn ? 'Take control' : 'Waiting for host to give control';
             }
         }
@@ -891,8 +902,10 @@
         if (state && state.restarting) return 'The app is restarting. Wait a moment.';
         if (state && state.connectionState === 'disconnected') return 'The connection to this PC was lost.';
         const owner = state ? state.isOwner : !!(window.RemoteBlazor && window.RemoteBlazor.isOwner);
+        const hostEl = document.getElementById('rbwv-session-controls');
+        const who = (hostEl && hostEl.getAttribute('data-remote-name') || '').trim();
         return owner
-            ? 'The technician has control. Take control to use the app here.'
+            ? (who ? `${who} has control. Take control to use the app here.` : 'The technician has control. Take control to use the app here.')
             : "You don't have control yet. The person at this PC needs to give it to you.";
     }
 

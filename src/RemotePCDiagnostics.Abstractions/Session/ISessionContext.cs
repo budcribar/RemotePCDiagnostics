@@ -23,6 +23,8 @@ public interface ISessionContext
     /// now hands control back to them when the new copy's session page rejoins.
     /// </summary>
     bool RemoteUserHadControl => false;
+    /// <summary>Optional display name of the signed-in portal user who started this remote session (<c>--requester=&lt;name&gt;</c>).</summary>
+    string? RemoteUserName => null;
 }
 
 public sealed class SessionContext : ISessionContext
@@ -34,7 +36,8 @@ public sealed class SessionContext : ISessionContext
         bool unattended = false,
         bool voice = false,
         string? group = null,
-        bool admin = false)
+        bool admin = false,
+        string? remoteUserName = null)
     {
         Mode = mode;
         ServerUri = serverUri;
@@ -45,6 +48,7 @@ public sealed class SessionContext : ISessionContext
         Voice = voice;
         Group = NormalizeGroup(group);
         Admin = admin;
+        RemoteUserName = NormalizeRemoteUserName(remoteUserName);
     }
 
     public SessionMode Mode { get; }
@@ -54,6 +58,7 @@ public sealed class SessionContext : ISessionContext
     public bool Voice { get; }
     public string? Group { get; }
     public bool Admin { get; }
+    public string? RemoteUserName { get; }
     public string MachineName { get; } = Environment.MachineName;
     /// <summary>The window's session audit answers this once the remote session is set up (null: nobody has control remotely).</summary>
     public Func<bool>? RemoteControlSource { get; set; }
@@ -64,5 +69,13 @@ public sealed class SessionContext : ISessionContext
         if (string.IsNullOrWhiteSpace(value)) return null;
         var trimmed = value.Trim().Trim('"').Trim();
         return trimmed.Length == 0 ? null : trimmed.ToLowerInvariant();
+    }
+
+    private static string? NormalizeRemoteUserName(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var clean = new string(value.Trim().Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (clean.Length == 0) return null;
+        return clean.Length > 80 ? clean[..80].Trim() : clean;
     }
 }

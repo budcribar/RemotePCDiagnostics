@@ -22,7 +22,8 @@ public sealed record SessionLaunchOptions(
     bool Unattended = false,
     bool Voice = false,
     string? Group = null,
-    bool Admin = false)
+    bool Admin = false,
+    string? Requester = null)
 {
     /// <summary>
     /// This copy was restarted from a remote session while the remote user had control (<see cref="GiveControlArg"/>): hand it back
@@ -38,6 +39,8 @@ public sealed record SessionLaunchOptions(
     public const string ServerUrlVariable = "REMOTEPC_SERVER_URL";
     public const string IdVariable = "REMOTEPC_ID";
     public const string GroupVariable = "REMOTEPC_GROUP";
+    public const string RequesterVariable = "REMOTEPC_REQUESTER";
+    public const string RequesterArg = "--requester";
     public const string UnattendedVariable = "REMOTEPC_UNATTENDED";
     public const string UnattendedArg = "--unattended";
     public const string VoiceVariable = "REMOTEPC_VOICE";
@@ -56,6 +59,17 @@ public sealed record SessionLaunchOptions(
         if (string.IsNullOrWhiteSpace(value)) return null;
         var trimmed = value.Trim().Trim('"').Trim();
         return trimmed.Length == 0 ? null : trimmed.ToLowerInvariant();
+    }
+
+    /// <summary>Decodes and sanitizes a remote requester display name (URL-encoded or plain), or <c>null</c> when empty.</summary>
+    public static string? NormalizeRequester(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var raw = value.Trim().Trim('"');
+        try { raw = Uri.UnescapeDataString(raw); } catch { /* keep raw if malformed percent-escape */ }
+        var clean = new string(raw.Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (clean.Length == 0) return null;
+        return clean.Length > 80 ? clean[..80].Trim() : clean;
     }
 
     /// <summary>
@@ -211,9 +225,11 @@ public sealed record SessionLaunchOptions(
         }
         var admin = adminArg ?? (ParseBool(env(AdminVariable)) ?? remote);
 
+        var requester = NormalizeRequester(Arg(RequesterArg + "=")) ?? NormalizeRequester(env(RequesterVariable));
+
         if (!remote)
         {
-            var localOpts = new SessionLaunchOptions(SessionMode.Local, null, id, postReboot, unattended, voice, group, admin);
+            var localOpts = new SessionLaunchOptions(SessionMode.Local, null, id, postReboot, unattended, voice, group, admin, requester);
             return ApplyPendingReboot(localOpts, pendingReboot);
         }
 
@@ -222,7 +238,7 @@ public sealed record SessionLaunchOptions(
         if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new ArgumentException($"Invalid remote server URL '{url}'. Set {ServerUrlVariable} (or -u=) to e.g. {DefaultServerUrl}.");
 
-        var remoteOpts = new SessionLaunchOptions(SessionMode.Remote, uri, id, postReboot, unattended, voice, group, admin);
+        var remoteOpts = new SessionLaunchOptions(SessionMode.Remote, uri, id, postReboot, unattended, voice, group, admin, requester);
         var giveControl = IsRestarted(argList) && argList.Any(a => string.Equals(a, GiveControlArg, StringComparison.OrdinalIgnoreCase));
         return ApplyPendingReboot(remoteOpts, pendingReboot) with { GiveControl = giveControl };
     }
@@ -250,7 +266,7 @@ public sealed record SessionLaunchOptions(
                 effectiveUri = new Uri(DefaultServerUrl);
 
             return new(SessionMode.Remote, effectiveUri, effectiveId, PostReboot: true,
-                Unattended: effectiveUnattended, Voice: launch.Voice || pending.Voice, Group: effectiveGroup, Admin: launch.Admin);
+                Unattended: effectiveUnattended, Voice: launch.Voice || pending.Voice, Group: effectiveGroup, Admin: launch.Admin, Requester: launch.Requester);
         }
 
         return launch with
@@ -278,11 +294,12 @@ public sealed record SessionLaunchOptions(
     /// remote user's link working; <see cref="RestartedArg"/> lets the new copy wait for this one to release the one-copy lock.
     /// <paramref name="giveControl"/>: the remote user had control, so the new copy hands it back when they rejoin (<see cref="GiveControlArg"/>).
     /// </summary>
-    public static IReadOnlyList<string> RestartArguments(Uri serverUri, Guid sessionId, bool unattended = false, bool voice = false, string? group = null, bool? admin = null, bool giveControl = false)
+    public static IReadOnlyList<string> RestartArguments(Uri serverUri, Guid sessionId, bool unattended = false, bool voice = false, string? group = null, bool? admin = null, bool giveControl = false, string? requester = null)
     {
         if (sessionId == Guid.Empty) throw new ArgumentException("A restart needs the session id the server assigned.", nameof(sessionId));
         var list = new List<string> { $"-u={serverUri.AbsoluteUri.TrimEnd('/')}", $"-i={sessionId:D}" };
         if (NormalizeGroup(group) is { } normalizedGroup) list.Add($"-g={normalizedGroup}");
+        if (NormalizeRequester(requester) is { } normalizedRequester) list.Add($"{RequesterArg}={Uri.EscapeDataString(normalizedRequester)}");
         if (unattended) list.Add(UnattendedArg);
         if (voice) list.Add(VoiceArg);
         if (admin.HasValue) list.Add(admin.Value ? AdminArg : "--no-admin");
@@ -312,6 +329,7 @@ public sealed record SessionLaunchOptions(
                     Uri.TryCreate(arg[3..], UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp),
                 var a when a.StartsWith("-i=", StringComparison.Ordinal) => Guid.TryParse(arg[3..], out var id) && id != Guid.Empty,
                 var a when a.StartsWith("-g=", StringComparison.Ordinal) => arg.Length > 3,
+                var a when a.StartsWith(RequesterArg + "=", StringComparison.Ordinal) => arg.Length > RequesterArg.Length + 1 && arg.Length <= 260,
                 _ => false,
             };
             if (!ok) return false;
@@ -323,7 +341,7 @@ public sealed record SessionLaunchOptions(
     /// Builds the Windows <c>RunOnce</c> command line so that after a reboot, <c>RemotePCDiagnostics.Host</c> restarts
     /// into the exact same session mode, relay server, remote session ID (<c>-i=&lt;guid&gt;</c>), shop group (<c>-g=&lt;group&gt;</c>), and unattended and voice settings.
     /// </summary>
-    public static string BuildResumeCommandLine(string executablePath, SessionMode mode, Uri? serverUri, Guid sessionId, bool unattended = false, bool voice = false, string? group = null, bool? admin = null)
+    public static string BuildResumeCommandLine(string executablePath, SessionMode mode, Uri? serverUri, Guid sessionId, bool unattended = false, bool voice = false, string? group = null, bool? admin = null, string? requester = null)
     {
         var quotedExe = $"\"{executablePath.Trim('"')}\"";
         if (mode == SessionMode.Remote && serverUri is not null)
@@ -331,10 +349,11 @@ public sealed record SessionLaunchOptions(
             var urlPart = $"-u={serverUri.AbsoluteUri.TrimEnd('/')}";
             var idPart = sessionId != Guid.Empty ? $" -i={sessionId:D}" : "";
             var groupPart = NormalizeGroup(group) is { } normalizedGroup ? $" -g={normalizedGroup}" : "";
+            var requesterPart = NormalizeRequester(requester) is { } normalizedRequester ? $" {RequesterArg}={Uri.EscapeDataString(normalizedRequester)}" : "";
             var unattendedPart = unattended ? $" {UnattendedArg}" : "";
             var voicePart = voice ? $" {VoiceArg}" : "";
             var adminPart = admin.HasValue ? (admin.Value ? $" {AdminArg}" : " --no-admin") : "";
-            return $"{quotedExe} {urlPart}{idPart}{groupPart}{unattendedPart}{voicePart}{adminPart} {PostRebootArg}";
+            return $"{quotedExe} {urlPart}{idPart}{groupPart}{requesterPart}{unattendedPart}{voicePart}{adminPart} {PostRebootArg}";
         }
         var localAdminPart = admin == true ? $" {AdminArg}" : "";
         return $"{quotedExe}{localAdminPart} {PostRebootArg}";

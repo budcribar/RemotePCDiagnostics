@@ -81,7 +81,7 @@ public partial class MainWindow : Window
         if (ElevationService.TryResolveInitialPipeName() is { } agentPipe)
             Environment.SetEnvironmentVariable(ElevationService.AdminPipeEnvVar, agentPipe);
 
-        var sessionCtx = new SessionContext(mode, launch.ServerUri, launch.Id, launch.Unattended, launch.Voice, launch.Group, launch.Admin);
+        var sessionCtx = new SessionContext(mode, launch.ServerUri, launch.Id, launch.Unattended, launch.Voice, launch.Group, launch.Admin, launch.Requester);
         ActiveSessionInfo.TryWrite(new ActiveSessionInfo(
             Process.GetCurrentProcess().Id,
             Running: true,
@@ -317,7 +317,7 @@ public partial class MainWindow : Window
                 {
                     var giveControl = _audit.RemoteUserHadControl;
                     Logger.Info($"Restart requested from a browser: starting a new copy for session {id} (group={launch.Group}, remoteHadControl={giveControl}); this one closes");
-                    return SessionLaunchOptions.RestartArguments(server, id, launch.Unattended, launch.Voice, launch.Group, launch.Admin, giveControl);
+                    return SessionLaunchOptions.RestartArguments(server, id, launch.Unattended, launch.Voice, launch.Group, launch.Admin, giveControl, launch.Requester);
                 },
             });
         }
@@ -795,7 +795,7 @@ public partial class MainWindow : Window
             var session = _provider.GetService<ISessionContext>();
             var sessionId = session?.SessionId is { } sid && sid != Guid.Empty ? sid : Guid.NewGuid();
             IReadOnlyList<string> args = keepRemoteArgs && _serverUri is not null
-                ? SessionLaunchOptions.RestartArguments(_serverUri, sessionId, session?.Unattended ?? false, session?.Voice ?? false, _group, session?.Admin, _audit.RemoteUserHadControl)
+                ? SessionLaunchOptions.RestartArguments(_serverUri, sessionId, session?.Unattended ?? false, session?.Voice ?? false, _group, session?.Admin, _audit.RemoteUserHadControl, session?.RemoteUserName)
                 : ["--restarted"];
             var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
             foreach (var arg in args) psi.ArgumentList.Add(arg);

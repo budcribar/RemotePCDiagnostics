@@ -85,7 +85,7 @@ public static partial class ClientReport
             DetailCell("Hardware", hardwareText);
         DetailCell("Date", generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
         if (!string.IsNullOrWhiteSpace(techDisplay))
-            DetailCell("Technician", techDisplay, "report-technician");
+            DetailCell("Serviced by", techDisplay, "report-technician");
         sb.Append("</section>");
 
         // 2. Headline — focus only on what was accomplished
@@ -304,13 +304,14 @@ public static partial class ClientReport
 
     private static string? ResolveTechnician(string? brandingTech, string? actor)
     {
-        if (!string.IsNullOrWhiteSpace(brandingTech)) return brandingTech.Trim();
-        if (string.IsNullOrWhiteSpace(actor)) return null;
-        var trimmed = actor.Trim();
-        if (string.Equals(trimmed, ServiceActor.Remote, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(trimmed, ServiceActor.Local, StringComparison.OrdinalIgnoreCase))
-            return null;
-        return trimmed;
+        if (!string.IsNullOrWhiteSpace(actor))
+        {
+            var trimmed = actor.Trim();
+            if (!string.Equals(trimmed, ServiceActor.Remote, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(trimmed, ServiceActor.Local, StringComparison.OrdinalIgnoreCase))
+                return trimmed;
+        }
+        return !string.IsNullOrWhiteSpace(brandingTech) ? brandingTech.Trim() : null;
     }
 
     private static (string Computer, string Hardware) FormatComputerDetails(string? machine, string? hardwareSummary)

@@ -92,10 +92,16 @@ public static class LaunchRules
     /// setting, which is about skipping the consent prompt. <paramref name="hidden"/> (LaunchCommand.hidden, set by the relay only
     /// for a session nobody was asked about) adds <see cref="NoWindowArg"/>: the app runs with no window and shows a tray icon.
     /// </summary>
-    public static string AppCommandLine(string entryPath, string server, Guid session, string? group = null, bool hidden = false)
+    public static string AppCommandLine(string entryPath, string server, Guid session, string? group = null, bool hidden = false, string? requester = null)
     {
         var parts = new List<string> { entryPath, "-u=" + server, "-i=" + session.ToString("D") };
         if (!string.IsNullOrWhiteSpace(group)) parts.Add("-g=" + group.Trim().ToLowerInvariant());
+        if (!string.IsNullOrWhiteSpace(requester))
+        {
+            var clean = AgentCommandLine.CleanRequester(requester);
+            if (!string.IsNullOrWhiteSpace(clean) && !string.Equals(clean, "a technician", StringComparison.OrdinalIgnoreCase))
+                parts.Add("--requester=" + Uri.EscapeDataString(clean));
+        }
         parts.Add("--unattended");
         if (hidden) parts.Add(NoWindowArg);
         return WindowsCommandLine.Join(parts);

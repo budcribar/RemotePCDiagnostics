@@ -35,7 +35,7 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
     {
         var exe = Environment.ProcessPath ?? throw new InvalidOperationException("No process path");
         if (bridge is not { IsConnected: true }) { LogWarn("register resume task: the Agent isn't connected"); return Task.FromResult(false); }
-        var full = SessionLaunchOptions.BuildResumeCommandLine(exe, session.Mode, session.ServerUri, session.SessionId, session.Unattended, session.Voice, session.Group);
+        var full = SessionLaunchOptions.BuildResumeCommandLine(exe, session.Mode, session.ServerUri, session.SessionId, session.Unattended, session.Voice, session.Group, requester: session.RemoteUserName);
         var launch = ResumeTaskScript.LaunchArguments(exe, full).Append(SessionLaunchOptions.WorkflowArg);
         var user = $"{Environment.UserDomainName}\\{Environment.UserName}";
         var script = AgentScripts.Of(AgentScripts.ResumeTaskRegister, [AgentScripts.WorkflowTask, user, .. launch]);

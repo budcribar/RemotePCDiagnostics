@@ -84,8 +84,11 @@ public static class ServiceActor
 {
     public const string Local = "Local user";
     public const string Remote = "Remote user";
-    /// <summary>In Remote mode the UI is driven from the remote user's browser, so actions are attributed to the remote user.</summary>
-    public static string From(ISessionContext? session) => session?.Mode == SessionMode.Remote ? Remote : Local;
+    /// <summary>In Remote mode the UI is driven from the remote user's browser, so actions are attributed to the signed-in remote user (or "Remote user" if unnamed).</summary>
+    public static string From(ISessionContext? session) =>
+        session?.Mode == SessionMode.Remote
+            ? (!string.IsNullOrWhiteSpace(session.RemoteUserName) ? session.RemoteUserName! : Remote)
+            : Local;
 }
 
 public sealed record ServiceActionRecord(DateTime When, string Actor, ServiceAction Action, string ServiceName, string ServiceLabel, bool Success, string Message);

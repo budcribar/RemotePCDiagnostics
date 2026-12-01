@@ -78,7 +78,7 @@
             @if (Session.Mode == SessionMode.Remote)
             {
                 @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
-                <div id="rbwv-session-controls" class="topbar-control" data-restart="true"></div>
+                <div id="rbwv-session-controls" class="topbar-control" data-restart="true" data-remote-name="@RemoteDisplayName"></div>
             }
             <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
@@ -312,6 +312,11 @@
     private string? EffectiveShopGroup => ActiveShopGroup;
 
     private string? EffectiveLogoDataUri => ActiveShopBranding?.SafeLogoDataUri;
+
+    private string? RemoteDisplayName =>
+        !string.IsNullOrWhiteSpace(Session.RemoteUserName) ? Session.RemoteUserName
+        : !string.IsNullOrWhiteSpace(ActiveShopBranding?.TechnicianName) ? ActiveShopBranding.TechnicianName
+        : null;
 
     private string? EffectivePhone => ActiveShopBranding?.Phone;
 
