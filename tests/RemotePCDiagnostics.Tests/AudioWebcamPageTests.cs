@@ -513,10 +513,9 @@ public sealed class WebcamTestPageTests : BunitContext
     public async Task Renders_zero_devices_and_starts_module_run()
     {
         var (storeEmpty, _, modEmpty, _, cutEmpty) = RenderPage(devices: []);
-        Assert.Contains("None found", cutEmpty.Find("[data-testid='cam-device']").TextContent);
-        cutEmpty.Find("[data-testid='cam-start']").Click();
-        await Task.Delay(50);
-        Assert.NotNull(storeEmpty.Get(modEmpty.Name));
+        cutEmpty.WaitForAssertion(() => Assert.Contains("None found", cutEmpty.Find("[data-testid='cam-device']").TextContent));
+        await cutEmpty.InvokeAsync(() => cutEmpty.Find("[data-testid='cam-start']").Click());
+        cutEmpty.WaitForAssertion(() => Assert.NotNull(storeEmpty.Get(modEmpty.Name)));
     }
 
     [Fact]
