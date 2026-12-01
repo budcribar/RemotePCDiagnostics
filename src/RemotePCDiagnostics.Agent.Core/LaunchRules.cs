@@ -96,14 +96,14 @@ public static class LaunchRules
     {
         var parts = new List<string> { entryPath, "-u=" + server, "-i=" + session.ToString("D") };
         if (!string.IsNullOrWhiteSpace(group)) parts.Add("-g=" + group.Trim().ToLowerInvariant());
+        parts.Add("--unattended");
+        if (hidden) parts.Add(NoWindowArg);
         if (!string.IsNullOrWhiteSpace(requester))
         {
             var clean = AgentCommandLine.CleanRequester(requester);
             if (!string.IsNullOrWhiteSpace(clean) && !string.Equals(clean, "a technician", StringComparison.OrdinalIgnoreCase))
                 parts.Add("--requester=" + Uri.EscapeDataString(clean));
         }
-        parts.Add("--unattended");
-        if (hidden) parts.Add(NoWindowArg);
         return WindowsCommandLine.Join(parts);
     }
 
