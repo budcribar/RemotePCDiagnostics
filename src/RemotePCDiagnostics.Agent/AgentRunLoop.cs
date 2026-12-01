@@ -26,6 +26,8 @@ internal static class AgentRunLoop
         if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AgentLayout.ConfigPathEnvVar)))
             try { ProtectedStateFolder.Ensure(null); } catch { }
         try { AgentPaths.EnsureSessionsDirectory(); } catch { }
+        // Installs from before agent-credential.json have the token only in agent.json: copy it, so a later reinstall keeps it.
+        AgentPaths.SaveCredentialBestEffort(config);
         // A drive self-test that was running when the PC restarted or the Agent stopped: put its power settings back.
         if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Storage.AgentDriveSelfTestHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("DriveSelfTest"));
         // The Windows boot memory test ran at this boot (or was dropped): put back the test mix it was scheduled with.
