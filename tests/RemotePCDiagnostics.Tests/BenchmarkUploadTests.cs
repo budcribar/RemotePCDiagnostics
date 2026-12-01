@@ -138,15 +138,15 @@ public class BenchmarkUploadTests
             sent = body;
             return new HttpResponseMessage(HttpStatusCode.Created)
             {
-                Content = new StringContent("""{"machineId":"id-1","compareUrl":"https://admin.remoteblazorwebview.com/benchmarks","computers":3}""", Encoding.UTF8, "application/json"),
+                Content = new StringContent("""{"machineId":"id-1","compareUrl":"https://mcp.peakswc.com/benchmarks","computers":3}""", Encoding.UTF8, "application/json"),
             };
         })));
 
-        var result = await client.UploadBenchmarkAsync(new Uri("https://server.remoteblazorwebview.com:34544"), "rpd_live_abc", Sample());
+        var result = await client.UploadBenchmarkAsync(new Uri("https://relay.peakswc.com"), "rpd_live_abc", Sample());
 
         var up = Assert.IsType<ShopBenchmarkUploadResult.Uploaded>(result);
         Assert.Equal(3, up.Computers);
-        Assert.Equal("https://admin.remoteblazorwebview.com/api/benchmarks", seen!.RequestUri!.ToString());
+        Assert.Equal("https://mcp.peakswc.com/api/benchmarks", seen!.RequestUri!.ToString());
         Assert.Equal("Bearer", seen.Headers.Authorization!.Scheme);
         Assert.Equal("rpd_live_abc", seen.Headers.Authorization.Parameter);
         using var doc = JsonDocument.Parse(sent);
@@ -164,7 +164,7 @@ public class BenchmarkUploadTests
             calls++;
             return new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new StringContent("""{"error":"unauthorized"}""") };
         })));
-        var relay = new Uri("https://server.remoteblazorwebview.com");
+        var relay = new Uri("https://relay.peakswc.com");
 
         Assert.IsType<ShopBenchmarkUploadResult.InvalidRequest>(await client.UploadBenchmarkAsync(relay, "not-a-key", Sample()));
         Assert.Equal(0, calls);

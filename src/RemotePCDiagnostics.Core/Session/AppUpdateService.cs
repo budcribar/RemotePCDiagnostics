@@ -249,7 +249,7 @@ public static class AppVersionComparer
 /// </summary>
 public static class AppUpdateInstaller
 {
-    public const string DefaultFeedUrl = "https://admin.remoteblazorwebview.com/api/rpcd/latest";
+    public const string DefaultFeedUrl = "https://mcp.peakswc.com/api/rpcd/latest";
     public const string FeedUrlEnvVar = "RPD_UPDATE_FEED_URL";
     public const long MaxInstallerBytes = 512L * 1024 * 1024;
     private const int MaxRedirects = 5;

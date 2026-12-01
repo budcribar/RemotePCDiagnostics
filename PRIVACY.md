@@ -4,7 +4,7 @@ Remote PC Diagnostics ("RPCD") is a Windows diagnostics and repair app. It comes
 
 - the **app** (Microsoft Store package or the Setup installer),
 - the optional **Agent**, a Windows service that a repair shop installs so it can reach the PC remotely,
-- the **relay and Admin portal** at `admin.remoteblazorwebview.com`, run by the RPCD maintainer for repair shops.
+- the **relay and Admin portal** at `mcp.peakswc.com`, run by the RPCD maintainer for repair shops.
 
 This policy says what each part collects, where it goes and how long it is kept.
 

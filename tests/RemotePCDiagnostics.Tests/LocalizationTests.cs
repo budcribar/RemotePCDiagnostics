@@ -41,12 +41,12 @@ public sealed partial class LocalizationTests
     [Fact]
     public void AppendLangQuery_appends_lang_for_non_english_and_omits_for_english()
     {
-        Assert.Equal("https://admin.remoteblazorwebview.com/upgrade",
-            SupportedLanguages.AppendLangQuery("https://admin.remoteblazorwebview.com/upgrade", "en-US"));
-        Assert.Equal("https://admin.remoteblazorwebview.com/upgrade?lang=de",
-            SupportedLanguages.AppendLangQuery("https://admin.remoteblazorwebview.com/upgrade", "de"));
-        Assert.Equal("https://admin.remoteblazorwebview.com/upgrade?plan=solo&lang=pt-BR",
-            SupportedLanguages.AppendLangQuery("https://admin.remoteblazorwebview.com/upgrade?plan=solo", "pt-BR"));
+        Assert.Equal("https://mcp.peakswc.com/upgrade",
+            SupportedLanguages.AppendLangQuery("https://mcp.peakswc.com/upgrade", "en-US"));
+        Assert.Equal("https://mcp.peakswc.com/upgrade?lang=de",
+            SupportedLanguages.AppendLangQuery("https://mcp.peakswc.com/upgrade", "de"));
+        Assert.Equal("https://mcp.peakswc.com/upgrade?plan=solo&lang=pt-BR",
+            SupportedLanguages.AppendLangQuery("https://mcp.peakswc.com/upgrade?plan=solo", "pt-BR"));
     }
 
     [Fact]

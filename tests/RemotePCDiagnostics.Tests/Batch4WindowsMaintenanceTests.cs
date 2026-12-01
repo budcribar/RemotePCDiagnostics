@@ -8,7 +8,7 @@ namespace RemotePCDiagnostics.Tests;
 
 public sealed class Batch4WindowsMaintenanceTests
 {
-    private static readonly Uri AdminUri = new("https://admin.remoteblazorwebview.com");
+    private static readonly Uri AdminUri = new("https://mcp.peakswc.com");
     private static readonly DateTimeOffset Now = new(2026, 11, 25, 18, 0, 0, TimeSpan.Zero);
 
     // -------------------------------------------------------------------------

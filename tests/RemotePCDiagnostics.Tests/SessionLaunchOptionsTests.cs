@@ -23,14 +23,14 @@ public class SessionLaunchOptionsTests
     {
         var o = SessionLaunchOptions.Resolve([], Env(("REMOTEPC_MODE", "remote")));
         Assert.Equal(SessionMode.Remote, o.Mode);
-        Assert.Equal(new Uri("https://remoteblazorwebview.com:34544"), o.ServerUri);
+        Assert.Equal(new Uri("https://relay.peakswc.com"), o.ServerUri);
     }
 
     [Fact]
     public void RemoteEnv_UrlOverride()
     {
-        var o = SessionLaunchOptions.Resolve([], Env(("REMOTEPC_MODE", "Remote"), ("REMOTEPC_SERVER_URL", "https://server.remoteblazorwebview.com")));
-        Assert.Equal(new Uri("https://server.remoteblazorwebview.com"), o.ServerUri);
+        var o = SessionLaunchOptions.Resolve([], Env(("REMOTEPC_MODE", "Remote"), ("REMOTEPC_SERVER_URL", "https://relay.peakswc.com")));
+        Assert.Equal(new Uri("https://relay.peakswc.com"), o.ServerUri);
         Assert.Equal(443, o.ServerUri!.Port);
     }
 
@@ -70,7 +70,7 @@ public class SessionLaunchOptionsTests
     {
         // Even if Remote mode was originally started without -i= (so SessionContext generated a SessionId),
         // that SessionId is saved to PendingRebootState and restored on restart even if launched without args.
-        var initialCtx = new SessionContext(SessionMode.Remote, new Uri("https://remoteblazorwebview.com:34544"), unattended: true, voice: true);
+        var initialCtx = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com"), unattended: true, voice: true);
         Assert.NotEqual(Guid.Empty, initialCtx.SessionId);
 
         var saved = new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.Zero);
@@ -101,7 +101,7 @@ public class SessionLaunchOptionsTests
     private static readonly Guid SavedId = Guid.Parse("bfdffa8b-70ac-4740-bdb1-c7f62a0b598f");
 
     /// <summary>A remote, unattended session saved by "Schedule clean restart" at <see cref="Saved"/>, when the PC had been up two days.</summary>
-    private static PendingRebootState SavedRemoteSession() => new(Saved, "Remote user", SessionMode.Remote, "https://remoteblazorwebview.com:34544",
+    private static PendingRebootState SavedRemoteSession() => new(Saved, "Remote user", SessionMode.Remote, "https://relay.peakswc.com",
         SavedId, PreUptimeSeconds: 172_800, PreUsedMemoryBytes: 8L << 30, PreProcessCount: 180, PreTopProcesses: "chrome.exe (4 GB)", Unattended: true, Voice: true);
 
     [Theory]
@@ -132,7 +132,7 @@ public class SessionLaunchOptionsTests
     [Fact]
     public void TheResumeEntry_AfterARealRestart_ResumesTheSession()
     {
-        string[] runOnce = ["-u=https://remoteblazorwebview.com:34544", $"-i={SavedId}", "--unattended", "--voice", "--post-reboot"];
+        string[] runOnce = ["-u=https://relay.peakswc.com", $"-i={SavedId}", "--unattended", "--voice", "--post-reboot"];
         var o = SessionLaunchOptions.Resolve(runOnce, Env(), SavedRemoteSession(), nowUtc: Saved.AddMinutes(4), uptime: TimeSpan.FromMinutes(2));
         Assert.Equal(SessionMode.Remote, o.Mode);
         Assert.Equal(SavedId, o.Id);
@@ -145,7 +145,7 @@ public class SessionLaunchOptionsTests
     public void TheResumeEntry_WithoutARestart_StartsLocal()
     {
         // The restart was called off; the RunOnce entry it left runs at the next sign-in with the old server and session id.
-        string[] runOnce = ["-u=https://remoteblazorwebview.com:34544", $"-i={SavedId}", "--unattended", "--voice", "--post-reboot"];
+        string[] runOnce = ["-u=https://relay.peakswc.com", $"-i={SavedId}", "--unattended", "--voice", "--post-reboot"];
         var o = SessionLaunchOptions.Resolve(runOnce, Env(), SavedRemoteSession(), nowUtc: Saved.AddHours(5), uptime: TimeSpan.FromSeconds(172_800 + 5 * 3600));
         Assert.Equal(SessionMode.Local, o.Mode);
         Assert.Equal(Guid.Empty, o.Id);
@@ -179,13 +179,13 @@ public class SessionLaunchOptionsTests
     public void RestartArguments_KeepServerAndSession_AndMarkTheRestart()
     {
         var id = Guid.Parse("7e57c0de-0000-4000-8000-000000000001");
-        var args = SessionLaunchOptions.RestartArguments(new Uri("https://remoteblazorwebview.com:34544/"), id);
-        Assert.Equal(["-u=https://remoteblazorwebview.com:34544", "-i=7e57c0de-0000-4000-8000-000000000001", "--restarted"], args);
+        var args = SessionLaunchOptions.RestartArguments(new Uri("https://relay.peakswc.com/"), id);
+        Assert.Equal(["-u=https://relay.peakswc.com", "-i=7e57c0de-0000-4000-8000-000000000001", "--restarted"], args);
         Assert.True(SessionLaunchOptions.IsRestarted(args));
         var resolved = SessionLaunchOptions.Resolve(args, _ => null);
         Assert.Equal(SessionMode.Remote, resolved.Mode);
         Assert.Equal(id, resolved.Id);
-        Assert.Equal(new Uri("https://remoteblazorwebview.com:34544"), resolved.ServerUri);
+        Assert.Equal(new Uri("https://relay.peakswc.com"), resolved.ServerUri);
     }
 
     [Fact]
@@ -205,13 +205,13 @@ public class SessionLaunchOptionsTests
         Assert.False(SessionLaunchOptions.Resolve(["-u=https://x.example", "--unattended=false"], _ => null).Unattended);
 
         var id = Guid.Parse("7e57c0de-0000-4000-8000-000000000001");
-        var server = new Uri("https://remoteblazorwebview.com:34544");
+        var server = new Uri("https://relay.peakswc.com");
         var restart = SessionLaunchOptions.RestartArguments(server, id, unattended: true);
-        Assert.Equal(["-u=https://remoteblazorwebview.com:34544", "-i=7e57c0de-0000-4000-8000-000000000001", "--unattended", "--restarted"], restart);
+        Assert.Equal(["-u=https://relay.peakswc.com", "-i=7e57c0de-0000-4000-8000-000000000001", "--unattended", "--restarted"], restart);
         Assert.True(SessionLaunchOptions.Resolve(restart, _ => null).Unattended);
 
         var cmd = SessionLaunchOptions.BuildResumeCommandLine(@"C:\App\RemotePCDiagnostics.Host.exe", SessionMode.Remote, server, id, unattended: true);
-        Assert.Equal("\"C:\\App\\RemotePCDiagnostics.Host.exe\" -u=https://remoteblazorwebview.com:34544 -i=7e57c0de-0000-4000-8000-000000000001 --unattended --post-reboot", cmd);
+        Assert.Equal("\"C:\\App\\RemotePCDiagnostics.Host.exe\" -u=https://relay.peakswc.com -i=7e57c0de-0000-4000-8000-000000000001 --unattended --post-reboot", cmd);
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public class SessionLaunchOptionsTests
         Assert.False(SessionLaunchOptions.Resolve(["-u=https://x.example"], _ => null).Voice);
 
         var id = Guid.Parse("7e57c0de-0000-4000-8000-000000000001");
-        var server = new Uri("https://remoteblazorwebview.com:34544");
+        var server = new Uri("https://relay.peakswc.com");
         var restart = SessionLaunchOptions.RestartArguments(server, id, voice: true);
         Assert.Contains("--voice", restart);
         Assert.True(SessionLaunchOptions.Resolve(restart, _ => null).Voice);
@@ -279,7 +279,7 @@ public class SessionLaunchOptionsTests
     public void Admin_SurvivesRestartAndReboot()
     {
         var id = Guid.Parse("7e57c0de-0000-4000-8000-000000000001");
-        var server = new Uri("https://remoteblazorwebview.com:34544");
+        var server = new Uri("https://relay.peakswc.com");
 
         var restartAdmin = SessionLaunchOptions.RestartArguments(server, id, admin: true);
         Assert.Contains("--admin", restartAdmin);
@@ -299,7 +299,7 @@ public class SessionLaunchOptionsTests
     [Fact]
     public void RestartArguments_GiveControlBack_WhenTheRemoteUserHadIt()
     {
-        var server = new Uri("https://remoteblazorwebview.com:34544/");
+        var server = new Uri("https://relay.peakswc.com/");
         var id = Guid.NewGuid();
         var args = SessionLaunchOptions.RestartArguments(server, id, group: "test-shop", admin: true, giveControl: true);
 

@@ -706,7 +706,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
             calls++;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         })));
-        var httpsRelay = new Uri("https://server.remoteblazorwebview.com");
+        var httpsRelay = new Uri("https://relay.peakswc.com");
 
         await Assert.ThrowsAsync<ArgumentNullException>(() => client.UploadBenchmarkAsync(null!, "rpd_live_abc", SampleUploadRequest()));
         await Assert.ThrowsAsync<ArgumentNullException>(() => client.UploadBenchmarkAsync(httpsRelay, "rpd_live_abc", null!));
@@ -737,7 +737,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     [Fact]
     public async Task ShopRelayClient_UploadBenchmarkAsync_handles_200_fallback_url_and_all_error_status_codes()
     {
-        var relay = new Uri("https://server.remoteblazorwebview.com");
+        var relay = new Uri("https://relay.peakswc.com");
 
         // 200 OK with relative compareUrl -> falls back to {shopBase}/benchmarks
         var relClient = CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
@@ -745,7 +745,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
             Content = new StringContent("""{"compareUrl":"/relative","computers":2}""", Encoding.UTF8, "application/json"),
         }));
         var relRes = Assert.IsType<ShopBenchmarkUploadResult.Uploaded>(await relClient.UploadBenchmarkAsync(relay, "rpd_live_k", SampleUploadRequest()));
-        Assert.Equal("https://admin.remoteblazorwebview.com/benchmarks", relRes.CompareUrl);
+        Assert.Equal("https://mcp.peakswc.com/benchmarks", relRes.CompareUrl);
         Assert.Equal(2, relRes.Computers);
 
         // 402 PaymentRequired
@@ -785,7 +785,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     [Fact]
     public async Task ShopRelayClient_UploadBenchmarkAsync_handles_network_timeout_json_and_cancellation_exceptions()
     {
-        var relay = new Uri("https://server.remoteblazorwebview.com");
+        var relay = new Uri("https://relay.peakswc.com");
 
         // HttpRequestException -> NetworkError
         var netClient = CreateRelayClient((_, _, _) => throw new HttpRequestException("DNS lookup failed"));
@@ -842,7 +842,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
 
         // Fallback to Session.ServerUri when prefs RelayServerUrl is blank
         prefs.Update(p => p with { ShopApiKey = "rpd_live_secret", RelayServerUrl = null });
-        var remoteSession = new SessionContext(SessionMode.Remote, new Uri("https://server.remoteblazorwebview.com"));
+        var remoteSession = new SessionContext(SessionMode.Remote, new Uri("https://relay.peakswc.com"));
         var remoteUploader = new BenchmarkUploader(bench, new AppServices(Preferences: prefs), remoteSession);
         Assert.True(remoteUploader.CanUpload);
     }
@@ -859,7 +859,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Null(noConfigUploader.Message);
 
         // Configure valid key + relay
-        prefs.Update(p => p with { ShopApiKey = "rpd_live_test", RelayServerUrl = "https://server.remoteblazorwebview.com" });
+        prefs.Update(p => p with { ShopApiKey = "rpd_live_test", RelayServerUrl = "https://relay.peakswc.com" });
 
         // 2) No measured results -> Failed
         var emptyUploader = new BenchmarkUploader(CreateBenchmarkService(), new AppServices(Preferences: prefs), session);
@@ -880,19 +880,19 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         // 3) Uploaded (1 computer, manual) -> singular message
         var oneCompClient = CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created)
         {
-            Content = new StringContent("""{"compareUrl":"https://admin.remoteblazorwebview.com/benchmarks","computers":1}""", Encoding.UTF8, "application/json"),
+            Content = new StringContent("""{"compareUrl":"https://mcp.peakswc.com/benchmarks","computers":1}""", Encoding.UTF8, "application/json"),
         }));
         var u1 = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: oneCompClient, Commands: commands), session);
         await u1.UploadAsync(automatic: false);
         Assert.False(u1.Failed);
-        Assert.Equal("https://admin.remoteblazorwebview.com/benchmarks", u1.CompareUrl);
+        Assert.Equal("https://mcp.peakswc.com/benchmarks", u1.CompareUrl);
         Assert.Contains("Upload from another computer to compare them.", u1.Message ?? "");
         Assert.False(u1.LastAutomatic);
 
         // 4) Uploaded (3 computers, automatic) -> automatic prefix + plural computers
         var multiCompClient = CreateRelayClient((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created)
         {
-            Content = new StringContent("""{"compareUrl":"https://admin.remoteblazorwebview.com/benchmarks","computers":3}""", Encoding.UTF8, "application/json"),
+            Content = new StringContent("""{"compareUrl":"https://mcp.peakswc.com/benchmarks","computers":3}""", Encoding.UTF8, "application/json"),
         }));
         var u2 = new BenchmarkUploader(CreateBenchmarkService(run), new AppServices(Preferences: prefs, ShopRelay: multiCompClient), session);
         await u2.UploadAsync(automatic: true);

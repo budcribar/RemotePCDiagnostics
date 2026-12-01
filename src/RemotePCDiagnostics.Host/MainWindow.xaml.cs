@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         try { Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; } catch { }
 
         // Local (default) or Remote. Remote when started with -u=<server uri> (RemoteBlazorWebViewTutorial convention)
-        // or REMOTEPC_MODE=Remote (+ optional REMOTEPC_SERVER_URL, default https://remoteblazorwebview.com:34544).
+        // or REMOTEPC_MODE=Remote (+ optional REMOTEPC_SERVER_URL, default https://relay.peakswc.com).
         // See Properties/launchSettings.json for the Visual Studio profiles: "Remote Admin" (default), "Remote Admin + voice", "Remote Admin (unattended)", "Local Admin", and "Local User". A remote session is shared: the app shows in this window and control moves between the user and the remote user.
         var pendingReboot = RebootResumeCoordinator.TryReadPendingStateFile();
         var launch = SessionLaunchOptions.Resolve(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable, pendingReboot);

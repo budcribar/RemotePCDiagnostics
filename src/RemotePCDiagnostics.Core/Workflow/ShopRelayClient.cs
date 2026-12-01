@@ -87,7 +87,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
     public const string ApiKeyPrefix = "rpd_live_";
     public const string KindQaCertificate = "qa_certificate";
     public const string KindServiceReport = "service_report";
-    public const string DefaultShopPortalUrl = "https://admin.remoteblazorwebview.com";
+    public const string DefaultShopPortalUrl = "https://mcp.peakswc.com";
     public const string ShopPortalUrlEnvVar = "REMOTEPC_SHOP_PORTAL_URL";
 
     private static readonly HttpClient SharedHttpClient = new(new SocketsHttpHandler
@@ -141,7 +141,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
     /// <summary>
     /// Resolves the HTTP base URL for shop branding, report uploads, and <c>/r/{id}</c> verification links:
     /// maps <c>remoteblazorwebview.com</c> and <c>*.remoteblazorwebview.com</c> (including <c>:34544</c>) to
-    /// <c>https://admin.remoteblazorwebview.com</c> on port 443, while keeping loopback and custom hosts all-in-one.
+    /// <c>https://mcp.peakswc.com</c> on port 443, while keeping loopback and custom hosts all-in-one.
     /// </summary>
     public static string ShopApiBaseUrl(Uri relayServerUri, string? envOverride = null)
     {
@@ -151,8 +151,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             return BaseUrl(overrideUri);
 
         var host = relayServerUri.Host;
-        if (string.Equals(host, "remoteblazorwebview.com", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".remoteblazorwebview.com", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(host, "peakswc.com", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".peakswc.com", StringComparison.OrdinalIgnoreCase))
         {
             return DefaultShopPortalUrl;
         }

@@ -100,11 +100,11 @@ public class AppUpdateTests
     {
         var sessionId = Guid.NewGuid().ToString("D");
         Assert.Null(RemotePCDiagnostics.Agent.Core.LaunchRules.Validate(
-            sessionId, "https://server.remoteblazorwebview.com:34544", out _, out _, "https://server.remoteblazorwebview.com:34544"));
+            sessionId, "https://relay.peakswc.com", out _, out _, "https://relay.peakswc.com"));
         Assert.NotNull(RemotePCDiagnostics.Agent.Core.LaunchRules.Validate(
-            sessionId, "https://evil.example.com:34544", out _, out _, "https://server.remoteblazorwebview.com:34544"));
+            sessionId, "https://evil.example.com:34544", out _, out _, "https://relay.peakswc.com"));
         Assert.NotNull(RemotePCDiagnostics.Agent.Core.LaunchRules.Validate(
-            sessionId, "https://server.remoteblazorwebview.com:9999", out _, out _, "https://server.remoteblazorwebview.com:34544"));
+            sessionId, "https://relay.peakswc.com:9999", out _, out _, "https://relay.peakswc.com"));
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class AppUpdateTests
     [InlineData(false)]
     public async Task Standalone_install_requires_an_elevated_agent_bridge(bool helperAvailable)
     {
-        const string feedUrl = "https://admin.remoteblazorwebview.com/api/rpcd/latest";
+        const string feedUrl = "https://mcp.peakswc.com/api/rpcd/latest";
         using var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(JsonSerializer.Serialize(new

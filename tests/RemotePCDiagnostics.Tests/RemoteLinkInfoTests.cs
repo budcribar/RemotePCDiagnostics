@@ -23,8 +23,8 @@ public class RemoteLinkInfoTests
         Assert.Equal(expected, KeepAwakePolicy.ShouldHold(unattended, state));
 
     [Theory]
-    [InlineData("https://remoteblazorwebview.com:34544", "https://remoteblazorwebview.com:34544/mirror/11111111-2222-3333-4444-555555555555")]
-    [InlineData("https://remoteblazorwebview.com:34544/", "https://remoteblazorwebview.com:34544/mirror/11111111-2222-3333-4444-555555555555")]
+    [InlineData("https://relay.peakswc.com", "https://relay.peakswc.com/mirror/11111111-2222-3333-4444-555555555555")]
+    [InlineData("https://relay.peakswc.com/", "https://relay.peakswc.com/mirror/11111111-2222-3333-4444-555555555555")]
     [InlineData("https://localhost:5001", "https://localhost:5001/mirror/11111111-2222-3333-4444-555555555555")]
     [InlineData("http://example.com/relay", "http://example.com/relay/mirror/11111111-2222-3333-4444-555555555555")]
     [InlineData("http://example.com/relay/?x=1", "http://example.com/relay/mirror/11111111-2222-3333-4444-555555555555")]
@@ -42,13 +42,13 @@ public class RemoteLinkInfoTests
     [Fact]
     public void StatusTexts()
     {
-        var s = new Uri("https://remoteblazorwebview.com:34544");
+        var s = new Uri("https://relay.peakswc.com");
         Assert.Equal("Connecting to server…", RemoteLinkInfo.StatusText(RemoteSessionState.Connecting, s));
         Assert.Equal("Ready. Share this link:", RemoteLinkInfo.StatusText(RemoteSessionState.Ready, s));
         Assert.Equal("Remote user connected", RemoteLinkInfo.StatusText(RemoteSessionState.RemoteUserConnected, s));
-        Assert.Equal("Disconnected from relay server: remoteblazorwebview.com:34544", RemoteLinkInfo.StatusText(RemoteSessionState.Disconnected, s));
+        Assert.Equal("Disconnected from relay server: relay.peakswc.com:443", RemoteLinkInfo.StatusText(RemoteSessionState.Disconnected, s));
         var warn = RemoteLinkInfo.StatusText(RemoteSessionState.Unreachable, s);
-        Assert.Equal("Couldn't reach the server yet: remoteblazorwebview.com:34544. Check your internet connection; still trying…", warn);
+        Assert.Equal("Couldn't reach the server yet: relay.peakswc.com:443. Check your internet connection; still trying…", warn);
         Assert.True(RemoteLinkInfo.IsWarning(RemoteSessionState.Unreachable));
         Assert.True(RemoteLinkInfo.IsWarning(RemoteSessionState.Disconnected));
         Assert.False(RemoteLinkInfo.IsWarning(RemoteSessionState.Ready));
@@ -58,7 +58,7 @@ public class RemoteLinkInfoTests
     [Fact]
     public void ToMirrorMarkup_SwapsOnlyTheAppLink()
     {
-        var app = "<div class='card'><h3><a href = 'https://remoteblazorwebview.com:34544/app/7e57c0de-0000-4000-8000-000000000001' > HOST </a></h3></div>";
+        var app = "<div class='card'><h3><a href = 'https://relay.peakswc.com/app/7e57c0de-0000-4000-8000-000000000001' > HOST </a></h3></div>";
         var mirror = RemoteLinkInfo.ToMirrorMarkup(app);
         Assert.Contains("/mirror/7e57c0de-0000-4000-8000-000000000001", mirror);
         Assert.DoesNotContain("/app/", mirror);
@@ -76,18 +76,18 @@ public class RemoteLinkInfoTests
     [Fact]
     public void ASharedSession_SharesTheReadOnlyLink_NeverTheOwnersPage()
     {
-        var server = new Uri("https://remoteblazorwebview.com:34544");
+        var server = new Uri("https://relay.peakswc.com");
         var shared = RemoteLinkInfo.BuildMirrorUrl(server, Id);
-        Assert.Equal($"https://remoteblazorwebview.com:34544/mirror/{Id}", shared.ToString());
+        Assert.Equal($"https://relay.peakswc.com/mirror/{Id}", shared.ToString());
         Assert.DoesNotContain("role=owner", shared.ToString());
     }
 
     [Fact]
     public void UnreachableHtml_NamesTheServer_AndEncodesIt()
     {
-        var html = RemoteLinkInfo.UnreachableHtml(new Uri("https://remoteblazorwebview.com:34544"));
+        var html = RemoteLinkInfo.UnreachableHtml(new Uri("https://relay.peakswc.com"));
         Assert.Contains("Remote session not connected", html);
-        Assert.Contains("remoteblazorwebview.com:34544", html);
+        Assert.Contains("relay.peakswc.com:443", html);
         Assert.StartsWith("<!DOCTYPE html>", html);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
     }
@@ -95,9 +95,9 @@ public class RemoteLinkInfoTests
     [Fact]
     public void DisconnectedHtml_NamesTheServer_AndEncodesIt()
     {
-        var html = RemoteLinkInfo.DisconnectedHtml(new Uri("https://remoteblazorwebview.com:34544"));
+        var html = RemoteLinkInfo.DisconnectedHtml(new Uri("https://relay.peakswc.com"));
         Assert.Contains("Disconnected from relay server", html);
-        Assert.Contains("remoteblazorwebview.com:34544", html);
+        Assert.Contains("relay.peakswc.com:443", html);
         Assert.StartsWith("<!DOCTYPE html>", html);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
     }
@@ -105,7 +105,7 @@ public class RemoteLinkInfoTests
     [Fact]
     public void OnScreenText_DoesNotAssumeWhoTheRemoteUserIs()
     {
-        var s = new Uri("https://remoteblazorwebview.com:34544");
+        var s = new Uri("https://relay.peakswc.com");
         foreach (var state in Enum.GetValues<RemoteSessionState>())
             Assert.DoesNotContain("technician", RemoteLinkInfo.StatusText(state, s), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("technician", RemoteLinkInfo.UnreachableHtml(s), StringComparison.OrdinalIgnoreCase);

@@ -20,7 +20,7 @@ public sealed record PromoVideoInfo(
 public static class PromoVideos
 {
     public const string DefaultBaseMediaUrl = "https://budcribar.github.io/RemotePCDiagnostics/media/";
-    public const string DefaultLearnMoreUrl = "https://admin.remoteblazorwebview.com/upgrade";
+    public const string DefaultLearnMoreUrl = "https://mcp.peakswc.com/upgrade";
 
     public static readonly PromoVideoInfo AgentOverview = new(
         "agent-overview",
