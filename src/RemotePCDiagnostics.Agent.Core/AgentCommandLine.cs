@@ -1,6 +1,6 @@
 namespace RemotePCDiagnostics.Agent.Core;
 
-public enum AgentCommand { Help, Install, Uninstall, Status, Run, Consent, Launch, Helper, Idle }
+public enum AgentCommand { Help, Install, Uninstall, RemoteUninstall, Status, Run, Consent, Launch, Helper, Idle }
 
 /// <summary>What the person who installed the agent allows (the relay and remote users can only be stricter).</summary>
 public enum ConsentCeiling { Ask, Unattended }
@@ -24,7 +24,10 @@ public sealed record AgentArgs(
     IReadOnlyList<string>? ForwardedArgs = null,
     int ParentPid = 0,
     string? PipeName = null,
-    string? ClientSid = null);
+    string? ClientSid = null,
+    bool RemoveApp = false,
+    bool RemoveAgent = false,
+    bool RemoveSavedState = false);
 
 /// <summary>
 /// The agent command line (docs/roadmap.md, "Agent program"):
@@ -82,6 +85,7 @@ public static class AgentCommandLine
         {
             case "install": command = AgentCommand.Install; break;
             case "uninstall": command = AgentCommand.Uninstall; break;
+            case "remote-uninstall": command = AgentCommand.RemoteUninstall; break;
             case "status": command = AgentCommand.Status; break;
             case "run": command = AgentCommand.Run; break;
             case "consent": command = AgentCommand.Consent; break;
@@ -126,6 +130,17 @@ public static class AgentCommandLine
             {
                 if (value is not null) return Fail("--self-check takes no value.");
                 result = result with { SelfCheck = true };
+                continue;
+            }
+            if (name is "remove-app" or "remove-agent" or "remove-saved-state")
+            {
+                if (value is not null) return Fail($"--{name} takes no value.");
+                result = name switch
+                {
+                    "remove-app" => result with { RemoveApp = true },
+                    "remove-agent" => result with { RemoveAgent = true },
+                    _ => result with { RemoveSavedState = true },
+                };
                 continue;
             }
             if (value is null) return Fail($"--{name} needs a value (--{name}=...).");
@@ -225,6 +240,7 @@ public static class AgentCommandLine
     {
         AgentCommand.Install => option is "server" or "key" or "group" or "consent" or "lifetime" or "from-msi" or "pause",
         AgentCommand.Uninstall => option is "pause",
+        AgentCommand.RemoteUninstall => option is "remove-app" or "remove-agent" or "remove-saved-state",
         AgentCommand.Run => option is "self-check",
         AgentCommand.Consent => option is "requester" or "timeout",
         _ => false,

@@ -67,6 +67,7 @@ internal static class AgentRunLoop
             try { alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(), AgentPaths.GetInstalledOrCachedAppVersion, log: log); }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
+        using var uninstaller = new RpcdRemoteUninstaller(log: log);
         var worker = new AgentHubWorker(config, platform, new AgentSessionOptions
         {
             Metrics = metrics,
@@ -77,6 +78,9 @@ internal static class AgentRunLoop
             UpdateRpcd = updater.HandleHubAsync,
             ReadUpdateRpcd = requestId => updater.ToProgress(requestId),
             CancelUpdateRpcd = requestId => updater.Cancel(requestId),
+            UninstallRpcd = uninstaller.HandleHubAsync,
+            ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
+            CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),
             SaveAgentToken = assigned =>
             {
                 config.AgentToken = assigned;

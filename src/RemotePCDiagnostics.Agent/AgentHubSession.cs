@@ -93,6 +93,13 @@ public sealed class AgentSessionOptions
     /// <summary>Cancels an update that is still waiting for the PC to be free (empty id = the latest) and returns its status after.</summary>
     public Func<string, UpdateRpcdProgress?>? CancelUpdateRpcd { get; init; }
 
+    /// <summary>Uninstall selected RPCD components. Null when this process has no uninstaller.</summary>
+    public Func<UninstallRpcdCommand, Func<UninstallRpcdProgress, CancellationToken, Task>, CancellationToken, Task>? UninstallRpcd { get; init; }
+    /// <summary>The latest uninstall progress, or the one named by request id. Null when this process has no uninstaller.</summary>
+    public Func<string, UninstallRpcdProgress?>? ReadUninstallRpcd { get; init; }
+    /// <summary>Cancels an uninstall that is still waiting for the PC to be free (empty id = the latest) and returns its status after.</summary>
+    public Func<string, UninstallRpcdProgress?>? CancelUninstallRpcd { get; init; }
+
     /// <summary>Persists a per-agent token assigned by the relay on first enrollment (writes secured agent.json).</summary>
     public Action<string>? SaveAgentToken { get; init; }
 
@@ -888,6 +895,18 @@ public sealed class AgentHubWorker(
                         _ = HandleCancelUpdateRpcdAsync(command.CancelUpdateRpcd, WriteMessageAsync, token);
                         break;
 
+                    case HubCommand.BodyOneofCase.UninstallRpcd:
+                        _ = HandleUninstallRpcdAsync(command.UninstallRpcd, WriteMessageAsync, token);
+                        break;
+
+                    case HubCommand.BodyOneofCase.UninstallRpcdStatus:
+                        _ = HandleUninstallRpcdStatusAsync(command.UninstallRpcdStatus, WriteMessageAsync, token);
+                        break;
+
+                    case HubCommand.BodyOneofCase.CancelUninstallRpcd:
+                        _ = HandleCancelUninstallRpcdAsync(command.CancelUninstallRpcd, WriteMessageAsync, token);
+                        break;
+
                     case HubCommand.BodyOneofCase.MetricsSchedule:
                         _options.Metrics?.ApplySchedule(command.MetricsSchedule);
                         break;
@@ -1623,6 +1642,93 @@ public sealed class AgentHubWorker(
         catch (Exception ex)
         {
             Log($"[rpcd-update] {ex.Message}");
+        }
+    }
+
+    private async Task HandleUninstallRpcdAsync(
+        UninstallRpcdCommand command,
+        Func<AgentMessage, CancellationToken, Task> writeAsync,
+        CancellationToken ct)
+    {
+        try
+        {
+            if (_options.UninstallRpcd is null)
+            {
+                await writeAsync(new AgentMessage
+                {
+                    UninstallRpcd = new UninstallRpcdProgress
+                    {
+                        RequestId = command.RequestId ?? "",
+                        Stage = "failed",
+                        Terminal = true,
+                        Error = "This agent cannot uninstall RPCD remotely.",
+                        Detail = "This agent cannot uninstall RPCD remotely.",
+                        RemoveApp = command.RemoveApp,
+                        RemoveAgent = command.RemoveAgent,
+                        RemoveSavedState = command.RemoveSavedState,
+                    },
+                }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            await _options.UninstallRpcd(
+                command,
+                (progress, reportCt) => writeAsync(new AgentMessage { UninstallRpcd = progress }, reportCt),
+                ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            Log($"[rpcd-uninstall] {ex.Message}");
+        }
+    }
+
+    private async Task HandleUninstallRpcdStatusAsync(
+        UninstallRpcdStatusCommand command,
+        Func<AgentMessage, CancellationToken, Task> writeAsync,
+        CancellationToken ct)
+    {
+        try
+        {
+            var progress = _options.ReadUninstallRpcd?.Invoke(command.RequestId ?? "")
+                ?? new UninstallRpcdProgress
+                {
+                    RequestId = command.RequestId ?? "",
+                    Stage = "idle",
+                    Detail = "No RPCD uninstall has been requested.",
+                };
+            await writeAsync(new AgentMessage { UninstallRpcd = progress }, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            Log($"[rpcd-uninstall] {ex.Message}");
+        }
+    }
+
+    private async Task HandleCancelUninstallRpcdAsync(
+        CancelUninstallRpcdCommand command,
+        Func<AgentMessage, CancellationToken, Task> writeAsync,
+        CancellationToken ct)
+    {
+        try
+        {
+            var progress = _options.CancelUninstallRpcd?.Invoke(command.RequestId ?? "");
+            if (progress is null)
+                return;
+            Log($"[rpcd-uninstall] Cancel asked for uninstall {progress.RequestId}: stage {progress.Stage}.");
+            await writeAsync(new AgentMessage { UninstallRpcd = progress }, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            Log($"[rpcd-uninstall] {ex.Message}");
         }
     }
 

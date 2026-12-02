@@ -41,6 +41,9 @@ public static class Program
             case AgentCommand.Uninstall:
                 return AgentServiceInstaller.RunUninstall(parsed, args);
 
+            case AgentCommand.RemoteUninstall:
+                return RpcdRemoteUninstaller.RunRemoteUninstall(parsed);
+
             case AgentCommand.Consent:
                 return Win32Session.ShowConsentMessageBox(parsed.Requester, parsed.TimeoutSeconds);
 

@@ -540,7 +540,7 @@ var
   HasStateDirs: Boolean;
   ShouldClean: Boolean;
 begin
-  if CurUninstallStep = usUninstall then
+  if (CurUninstallStep = usUninstall) and (not CmdLineParamExists('/KEEPAGENT')) then
     RemoveInstalledAgent();
 
   if CurUninstallStep = usPostUninstall then

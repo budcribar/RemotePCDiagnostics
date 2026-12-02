@@ -156,6 +156,70 @@ public static class AgentRemoval
         return new AgentCleanupResult(removed, skipped);
     }
 
+    /// <summary>
+    /// Deletes saved diagnostic state (undo journal, workflow, benchmarks, metrics, alerts, logs, sessions) and any
+    /// per-user LocalAppData folders when requested by an explicit remote uninstall with Saved State checked.
+    /// When <paramref name="removeProgramDataRoot"/> is true, deletes the entire ProgramData RPCD folder.
+    /// </summary>
+    public static AgentCleanupResult DeleteSavedState(
+        string programDataDir,
+        IEnumerable<string>? userLocalAppDataDirs = null,
+        bool removeProgramDataRoot = false)
+    {
+        var removed = new List<string>();
+        var skipped = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(programDataDir))
+        {
+            var root = Path.GetFullPath(programDataDir);
+            if (removeProgramDataRoot)
+            {
+                TryDeleteArbitraryDirectory(root, removed, skipped);
+            }
+            else
+            {
+                foreach (var sub in new[] { "state", "logs", "sessions" })
+                    TryDeleteArbitraryDirectory(Path.Combine(root, sub), removed, skipped);
+            }
+        }
+
+        if (userLocalAppDataDirs is not null)
+        {
+            foreach (var dir in userLocalAppDataDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(dir)) continue;
+                var name = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                if (!name.Equals("RemotePCDiagnostics", StringComparison.OrdinalIgnoreCase))
+                {
+                    skipped.Add(dir);
+                    continue;
+                }
+                TryDeleteArbitraryDirectory(Path.GetFullPath(dir), removed, skipped);
+            }
+        }
+
+        return new AgentCleanupResult(removed, skipped);
+    }
+
+    private static void TryDeleteArbitraryDirectory(string path, List<string> removed, List<string> skipped)
+    {
+        try
+        {
+            if (!Directory.Exists(path)) return;
+            if (IsReparse(path))
+            {
+                skipped.Add(path);
+                return;
+            }
+            Directory.Delete(path, recursive: true);
+            removed.Add(path);
+        }
+        catch
+        {
+            skipped.Add(path);
+        }
+    }
+
     private static bool IsProtected(string path, string programDataDir)
     {
         var state = Path.Combine(programDataDir, "state");
