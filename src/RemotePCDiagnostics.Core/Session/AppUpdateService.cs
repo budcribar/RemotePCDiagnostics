@@ -496,7 +496,7 @@ public static class AppUpdateInstaller
             return await DownloadAndVerifyAsync(http, msiUrl, sha256Url, stagingDirectory, progress, ct)
                 .ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             if (!required)
             {
@@ -591,7 +591,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
                         InstallKind: AppInstallKind.MicrosoftStore,
                         CanInstallSilently: store.CanInstallSilently);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     _log?.Warn($"[app-update] Microsoft Store update check failed: {ex.Message}");
                     failed = true;
@@ -620,7 +620,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
                         AgentMsiSha256Url: downloads?.AgentMsiSha256Url,
                         CanInstallSilently: hasAgentBridge);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     _log?.Warn($"[app-update] Release feed check failed: {ex.Message}");
                     failed = true;

@@ -142,7 +142,7 @@ public static class SpeedometerPackage
             var root = ExtractToCache(ms, target, expectedSha256);
             return root is not null ? (root, null) : (null, "Downloaded Speedometer archive does not contain index.html.");
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             return (null, $"Could not download Speedometer 3: {ex.Message}");

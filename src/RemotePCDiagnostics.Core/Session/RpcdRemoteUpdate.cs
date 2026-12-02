@@ -607,7 +607,7 @@ public sealed class RpcdUpdateSession
         {
             Fail(current, oldVersion, "The update was cancelled before the installer changed Remote PC Diagnostics. The previous version is still in place.");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             Fail(current, oldVersion, ex.Message);
         }

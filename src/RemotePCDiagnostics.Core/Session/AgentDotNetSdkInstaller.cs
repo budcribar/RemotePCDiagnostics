@@ -116,7 +116,7 @@ public static class AgentDotNetSdkInstaller
         {
             metadataJson = await Http.GetStringAsync(metadataUrl, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             return WindowsAgentNativeOps.Failed($"Could not fetch Microsoft .NET {majorVersion}.0 release metadata: {ex.Message}");
         }

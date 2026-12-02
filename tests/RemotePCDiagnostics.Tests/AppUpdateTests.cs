@@ -340,6 +340,29 @@ public class AppUpdateTests
         Assert.DoesNotContain("rpd_live", service.LastCheck.Error, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Update_check_that_times_out_offline_is_a_failed_check_not_a_cancellation()
+    {
+        // No internet often means a connection that never answers: HttpClient's own timeout throws TaskCanceledException,
+        // which must not escape as if the caller had cancelled.
+        using var http = new HttpClient(new HangingHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        using var service = new AppUpdateService("1.2.0", httpClient: http);
+
+        var info = await service.CheckForUpdateAsync(force: true);
+
+        Assert.False(info.UpdateAvailable);
+        Assert.Equal("Update check failed.", service.LastCheck?.Error);
+    }
+
+    private sealed class HangingHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("unreachable");
+        }
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
