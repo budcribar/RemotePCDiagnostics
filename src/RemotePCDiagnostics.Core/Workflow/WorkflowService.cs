@@ -9,7 +9,7 @@ using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Core.Workflow;
 
-/// <summary>Queue state of a single post-run Undo / Reinstall / Apply again / Remove again button.</summary>
+/// <summary>Queue state of a fix's post-run Undo / Redo button.</summary>
 public enum PostRunChangeState { Idle, Queued, Running, Done }
 
 /// <summary>
@@ -707,7 +707,7 @@ public sealed class WorkflowService(
         return State.Stage == WorkflowStage.Idle;
     }
 
-    // ---- after the run: queued sequential Undo / Reinstall and Apply / Remove again, from the report box ----
+    // ---- after the run: queued sequential Undo and Redo of whole fixes, from the report box ----
 
     private sealed class QueuedPostRunChange(
         string key,
@@ -737,10 +737,10 @@ public sealed class WorkflowService(
     /// <summary>Number of post-run actions currently waiting in the queue behind the active one.</summary>
     public int QueuedChangeCount { get { lock (_gate) return _changeQueue.Count; } }
 
-    /// <summary>Key of the post-run action currently executing (journal id "N" for undo/reinstall, fix id for reapply), or null.</summary>
+    /// <summary>Fix id of the post-run Undo or Redo currently executing, or null.</summary>
     public string? ActiveChangeKey { get { lock (_gate) return _activeChangeKey; } }
 
-    /// <summary>Queue state for a report-box button key (journal id "N" for undo/reinstall, fix id for reapply).</summary>
+    /// <summary>Queue state for a fix's report-box button (its fix id).</summary>
     public PostRunChangeState GetChangeQueueState(string key)
     {
         if (string.IsNullOrWhiteSpace(key)) return PostRunChangeState.Idle;
@@ -774,64 +774,78 @@ public sealed class WorkflowService(
     }
 
     /// <summary>
-    /// Undoes one change this run made (Undo, or Reinstall for a removed Store app) through <paramref name="undo"/>, whose admin parts run in
-    /// the Agent like "Undo all". Queued sequentially so multiple clicks run one after another without waiting between clicks. Marks it undone in
-    /// the report and saves the report again. Returns the message to show.
+    /// Undoes a whole fix this run applied: puts back every change it made that can be put back (newest first; Reinstall for a removed Store
+    /// app) through <paramref name="undo"/>, whose admin parts run in the Agent like "Undo all". Permanent changes stay. Queued sequentially so
+    /// multiple clicks run one after another without waiting between clicks. Marks the changes undone in the report and saves the report again.
+    /// Returns the message to show.
     /// </summary>
-    public Task<string> UndoChangeAsync(UndoService undo, Guid journalId, CancellationToken ct = default)
+    public Task<string> UndoFixAsync(UndoService undo, string fixId, CancellationToken ct = default)
     {
         if (!CanQueueChangeAfterRun) return Task.FromResult("Wait until the service workflow has finished.");
-        var owner = State.Outcomes.FirstOrDefault(o => o.Changes?.Any(c => c.JournalId == journalId) == true);
-        var change = owner?.Changes?.FirstOrDefault(c => c.JournalId == journalId);
-        if (change is null) return Task.FromResult("That change isn't part of this service.");
-        if (change.UndoneUtc is not null) return Task.FromResult("Already undone.");
-        if (change.Undo is not (UndoSupport.Full or UndoSupport.Reinstall)) return Task.FromResult("This change is permanent, so it can't be undone.");
+        var owner = State.Outcomes.FirstOrDefault(o => o.FixId == fixId && !o.Skipped);
+        if (owner is null) return Task.FromResult("That fix isn't part of this service.");
+        if (ReportItems.Undoable(owner).Count == 0)
+            return Task.FromResult(owner.Changes?.Any(c => c.UndoneUtc is not null) == true ? "Already undone." : "This fix can't be undone.");
         if (journal is { IsLoaded: false }) return Task.FromResult("The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.");
 
-        var key = journalId.ToString("N");
-        return EnqueuePostRunChangeAsync(key, async token =>
+        return EnqueuePostRunChangeAsync(fixId, async token =>
         {
-            var currentOwner = State.Outcomes.FirstOrDefault(o => o.Changes?.Any(c => c.JournalId == journalId) == true);
-            var current = currentOwner?.Changes?.FirstOrDefault(c => c.JournalId == journalId);
-            if (current is null) return (false, "That change isn't part of this service.", null);
-            if (current.UndoneUtc is not null) return (false, "Already undone.", null);
-            if (current.Undo is not (UndoSupport.Full or UndoSupport.Reinstall)) return (false, "This change is permanent, so it can't be undone.", null);
+            var current = State.Outcomes.FirstOrDefault(o => o.FixId == fixId && !o.Skipped);
+            if (current is null) return (false, "That fix isn't part of this service.", null);
+            var pending = ReportItems.Undoable(current);
+            if (pending.Count == 0) return (false, "Already undone.", null);
             if (journal is { IsLoaded: false }) return (false, "The undo list is kept by the Agent. Turn on Admin Repair Mode, then try again.", null);
 
-            var r = await undo.UndoChangeAsync(journalId, Actor, token).ConfigureAwait(false);
-            // Not in the journal any more: "Undo all" (or the History page) already put it back.
-            if (r is null || r.Success)
+            var undone = 0;
+            string? failure = null;
+            foreach (var change in pending)
             {
-                MarkUndone(journalId, DateTimeOffset.UtcNow);
-                RewriteReport();
-                var message = r?.Message ?? "Already put back by an earlier undo.";
-                Note($"Undid \"{current.Text}\": {message}");
-                IReadOnlyList<string> done = currentOwner is { FixId.Length: > 0 } ? [key, currentOwner.FixId] : [key];
+                token.ThrowIfCancellationRequested();
+                var r = await undo.UndoChangeAsync(change.JournalId, Actor, token).ConfigureAwait(false);
+                // Not in the journal any more: "Undo all" (or the History page) already put it back.
+                if (r is null || r.Success)
+                {
+                    MarkUndone(change.JournalId, DateTimeOffset.UtcNow);
+                    undone++;
+                }
+                else
+                {
+                    failure ??= $"{change.Text}: {r.Message}";
+                    Note($"Couldn't undo \"{change.Text}\": {r.Message}");
+                }
+            }
+            if (undone > 0) RewriteReport();
+            var title = current.Title;
+            if (failure is null)
+            {
+                var message = pending.Count == 1 ? $"Undid \"{title}\"." : $"Undid \"{title}\" ({pending.Count} changes).";
+                Note(message);
+                IReadOnlyList<string> done = [fixId];
                 return (true, message, done);
             }
-            Note($"Couldn't undo \"{current.Text}\": {r.Message}");
-            return (false, r.Message, null);
+            var partly = undone == 0 ? $"Couldn't undo \"{title}\". {failure}" : $"Undid {undone} of {pending.Count} changes of \"{title}\". {failure}";
+            return (false, partly, null);
         }, ct);
     }
 
     /// <summary>
-    /// Runs an undone fix again ("Apply again", or "Remove again" for a reinstalled app), the same way the workflow applied it, and records what
+    /// Runs an undone fix again (Redo), the same way the workflow applied it, and records what
     /// it changed this time so it can be undone again. Queued sequentially so multiple clicks run one after another. Saves the report again.
     /// Returns the message to show.
     /// </summary>
-    public Task<string> ReapplyFixAsync(string fixId, CancellationToken ct = default)
+    public Task<string> RedoFixAsync(string fixId, CancellationToken ct = default)
     {
         if (!CanQueueChangeAfterRun) return Task.FromResult("Wait until the service workflow has finished.");
         var outcome = State.Outcomes.FirstOrDefault(o => o.FixId == fixId);
         var fix = State.Fixes.FirstOrDefault(f => f.Id == fixId);
-        if (outcome is null || fix is null || !ReportItems.CanReapply(State, outcome)) return Task.FromResult("Undo this fix first, then it can be applied again.");
+        if (outcome is null || fix is null || !ReportItems.CanReapply(State, outcome)) return Task.FromResult("Undo this fix first, then it can be redone.");
 
         return EnqueuePostRunChangeAsync(fixId, async token =>
         {
             var currentOutcome = State.Outcomes.FirstOrDefault(o => o.FixId == fixId);
             var currentFix = State.Fixes.FirstOrDefault(f => f.Id == fixId);
             if (currentOutcome is null || currentFix is null || !ReportItems.CanReapply(State, currentOutcome))
-                return (false, "Undo this fix first, then it can be applied again.", null);
+                return (false, "Undo this fix first, then it can be redone.", null);
 
             IReadOnlyList<MemorySuggestion> fresh = [];
             if (currentFix.Source == FixSource.Memory && memory is not null)
@@ -842,7 +856,7 @@ public sealed class WorkflowService(
             var before = JournalIds();
             FixOutcome o;
             try { o = await ApplyOneAsync(currentFix, fresh, token).ConfigureAwait(false); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { LogError($"reapply {fixId} failed: {ex}"); o = new(currentFix.Id, currentFix.Title, false, "Windows didn't allow this change."); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { LogError($"redo {fixId} failed: {ex}"); o = new(currentFix.Id, currentFix.Title, false, "Windows didn't allow this change."); }
             var added = NewChanges(before);
             if (o.Success && !o.Skipped && added.Count > 0)
             {
@@ -852,13 +866,13 @@ public sealed class WorkflowService(
                         : x with { Message = o.Message, Changes = [.. (x.Changes ?? []).Where(c => c.UndoneUtc is null), .. added] }).ToList(),
                 });
                 RewriteReport();
-                Note($"Applied \"{currentFix.Title}\" again: {o.Message}");
+                Note($"Redid \"{currentFix.Title}\": {o.Message}");
                 var done = new List<string>(added.Count + 1) { fixId };
                 done.AddRange(added.Select(c => c.JournalId.ToString("N")));
                 return (true, o.Message, done);
             }
             var why = o.Success ? (o.Skipped ? o.Message : "Nothing needed changing: it's already set.") : o.Message;
-            Note($"Couldn't apply \"{currentFix.Title}\" again: {why}");
+            Note($"Couldn't redo \"{currentFix.Title}\": {why}");
             return (false, why, null);
         }, ct);
     }

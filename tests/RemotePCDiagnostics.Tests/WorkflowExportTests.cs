@@ -94,16 +94,19 @@ public class WorkflowExportTests
             canChange: true, changeMessage: "Undid 1 change."));
         var root = doc.RootElement;
 
-        Assert.Equal(2, root.GetProperty("schema").GetInt32());
+        Assert.Equal(3, root.GetProperty("schema").GetInt32());
         Assert.True(root.GetProperty("canChange").GetBoolean());
         Assert.Equal("Undid 1 change.", root.GetProperty("changeMessage").GetString());
-        var changes = root.GetProperty("changes");
-        Assert.Equal(a.ToString("N"), changes[0].GetProperty("changeId").GetString());
-        Assert.Equal("Permanent", changes[0].GetProperty("tag").GetString());
-        Assert.Equal(0, changes[0].GetProperty("actions").GetArrayLength());
-        Assert.Equal("Undone", changes[1].GetProperty("tag").GetString());
-        Assert.Equal("reapply", changes[1].GetProperty("actions")[0].GetString());
-        Assert.Equal(Startup.Id, changes[1].GetProperty("fixId").GetString());
+        Assert.False(root.TryGetProperty("changes", out _));
+        var fixes = root.GetProperty("reportFixes");
+        Assert.Equal(Temp.Id, fixes[0].GetProperty("fixId").GetString());
+        Assert.Equal(Temp.GroupKey, fixes[0].GetProperty("areaKey").GetString());
+        Assert.Equal(0, fixes[0].GetProperty("actions").GetArrayLength());               // permanent: no button
+        Assert.Equal("Permanent", fixes[0].GetProperty("changes")[0].GetProperty("tag").GetString());
+        Assert.Equal(Startup.Id, fixes[1].GetProperty("fixId").GetString());
+        Assert.Equal("redo", fixes[1].GetProperty("actions")[0].GetString());           // its only change was undone
+        Assert.Equal("Undone", fixes[1].GetProperty("changes")[0].GetProperty("tag").GetString());
+        Assert.False(fixes[1].TryGetProperty("moreChanges", out _));
     }
 
     [Fact]
@@ -111,7 +114,7 @@ public class WorkflowExportTests
     {
         var state = new WorkflowState { Stage = WorkflowStage.Applying, Outcomes = [new FixOutcome(Temp.Id, Temp.Title, true, "ok")] };
         using var doc = JsonDocument.Parse(WorkflowExport.ToJson(state, true, false, null, null, [], [], new WorkflowExport.SignIn(false, false, false)));
-        Assert.False(doc.RootElement.TryGetProperty("changes", out _));
+        Assert.False(doc.RootElement.TryGetProperty("reportFixes", out _));
         Assert.False(doc.RootElement.TryGetProperty("canChange", out _));
     }
 }

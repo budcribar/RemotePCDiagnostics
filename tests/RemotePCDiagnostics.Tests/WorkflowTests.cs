@@ -725,7 +725,7 @@ public class WorkflowTests
     private static string Id(WorkflowService flow, Func<WorkflowFix, bool> which) => flow.State.Fixes.Single(which).Id;
 
     [Fact]
-    public async Task ReportBox_UndoesOneChange_ThenAppliesTheFixAgain_AndRewritesTheReport()
+    public async Task ReportBox_UndoesAWholeFix_ThenRedoesIt_AndRewritesTheReport()
     {
         var (flow, sys, _, mem, journal) = MakeFull();
         await flow.RunChecksAsync();
@@ -745,26 +745,29 @@ public class WorkflowTests
         Assert.Contains($"id=\"change-{change.JournalId:N}\"", flow.State.ReportHtml);
         Assert.Contains("data-tag=\"Undoable\">Can be undone</span>", flow.State.ReportHtml);
 
-        // A permanent change has no Undo.
-        var permanent = flow.State.Outcomes.SelectMany(o => o.Changes ?? []).First(c => c.Undo == UndoSupport.None);
+        // A fix whose changes are all permanent has no Undo.
+        var permanentFix = flow.State.Outcomes.First(o => o.Changes is { Count: > 0 } ch && ch.All(c => c.Undo == UndoSupport.None));
+        var permanent = permanentFix.Changes![0];
         var undo = new UndoService(journal, new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), mem);
-        Assert.Equal("This change is permanent, so it can't be undone.", await flow.UndoChangeAsync(undo, permanent.JournalId));
+        Assert.Equal(FixAction.None, ReportItems.ActionFor(flow.State, permanentFix));
+        Assert.Equal("This fix can't be undone.", await flow.UndoFixAsync(undo, permanentFix.FixId));
         Assert.Contains(journal.All, c => c.Id == permanent.JournalId);
 
-        // Undo just the startup app: the journal forgets it, the report marks it undone, the file is saved again.
-        await flow.UndoChangeAsync(undo, change.JournalId);
+        // Undo the startup fix: the journal forgets its change, the report marks it undone, the file is saved again.
+        Assert.Equal(FixAction.Undo, ReportItems.ActionFor(flow.State, startup));
+        await flow.UndoFixAsync(undo, startup.FixId);
         Assert.DoesNotContain(journal.All, c => c.Id == change.JournalId);
         Assert.NotNull(flow.State.Outcomes.SelectMany(o => o.Changes ?? []).Single(c => c.JournalId == change.JournalId).UndoneUtc);
         Assert.Equal(flow.State.ReportHtml, sys.Report);
         Assert.Contains("data-tag=\"Undone\">Undone", sys.Report);
-        Assert.Equal("Already undone.", await flow.UndoChangeAsync(undo, change.JournalId));
+        Assert.Equal("Already undone.", await flow.UndoFixAsync(undo, startup.FixId));
         var undone = ReportItems.Applied(flow.State).Single(i => i.JournalId == change.JournalId);
         Assert.Equal(ReportTag.Undone, undone.Tag);
-        Assert.True(undone.CanReapply);
+        Assert.Equal(FixAction.Redo, ReportItems.ActionFor(flow.State, startup.FixId));
 
-        // Apply again: the fix runs again and its new change can be undone again.
+        // Redo: the fix runs again and its new change can be undone again.
         mem.Approved.Remove("Spotify"); // the fake reports Spotify at startup again once it's back
-        await flow.ReapplyFixAsync(startup.FixId);
+        await flow.RedoFixAsync(startup.FixId);
         var again = flow.State.Outcomes.Single(o => o.FixId == startup.FixId).Changes!;
         var redo = Assert.Single(again);
         Assert.Null(redo.UndoneUtc);
@@ -816,8 +819,11 @@ public class WorkflowTests
         Assert.Null(cut.FindAll("[data-testid='wf-report']").FirstOrDefault()); // the full report only on request
         // Grouped by category in first-appearance order: Startup, Network (dns, flush), Apps (weather, clips), Updates, Display.
         Assert.Equal(["Startup", "Network", "Apps", "Updates", "Display"], cut.FindAll("[data-testid='wf-change-group']").Select(g => g.GetAttribute("data-area-key")));
-        Assert.Equal(["undo", "reapply", "reinstall", "reapply"], cut.FindAll("[data-testid^='wf-change-']").Where(b => b.TagName == "BUTTON").Select(b => b.GetAttribute("data-action")));
-        Assert.Equal(["Undo", "Apply again", "Reinstall", "Remove again"], cut.FindAll("button[data-testid^='wf-change-']").Select(b => b.TextContent.Trim()));
+        // One button per fix: Undo while its changes are in place (Reinstall-type ones too), Redo once they were undone.
+        Assert.Equal(["wf-fix-undo", "wf-fix-redo", "wf-fix-undo", "wf-fix-redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.GetAttribute("data-action")));
+        Assert.Equal(["Startup", "Network", "Apps", "Updates", "Display"], cut.FindAll("[data-action='wf-report-area']").Select(g => g.GetAttribute("data-area-key")));
+        Assert.Equal(["startup", "dns", "weather", "clips"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.GetAttribute("data-fix-id")));
+        Assert.Equal(["Undo", "Redo", "Undo", "Redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.TextContent.Trim()));
         Assert.Equal(["Undoable", "Undone", "NothingToUndo", "Reinstallable", "Undone", "Permanent", "Skipped"], cut.FindAll("[data-testid='wf-change']").Select(li => li.GetAttribute("data-tag")));
         // A row with a button has no label pill too; the rest keep theirs.
         Assert.Equal(["Nothing to undo", "Permanent", "Skipped"], cut.FindAll("[data-testid='wf-change-label']").Select(x => x.TextContent.Trim()));
@@ -827,7 +833,7 @@ public class WorkflowTests
         cut.Find("[data-testid='wf-filter'][data-tag='Undone']").Click();
         Assert.Equal(["dns", "clips"], cut.FindAll("[data-testid='wf-change']").Select(li => li.GetAttribute("data-fix-id")));
         Assert.Equal("true", cut.Find("[data-testid='wf-filter'][data-tag='Undone']").GetAttribute("aria-pressed"));
-        Assert.Equal(["Apply again", "Remove again"], cut.FindAll("button[data-testid^='wf-change-']").Select(b => b.TextContent.Trim()));
+        Assert.Equal(["Redo", "Redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.TextContent.Trim()));
         cut.Find("[data-testid='wf-filter'][data-tag='Undone']").Click();
         Assert.Equal(7, cut.FindAll("[data-testid='wf-change']").Count);
         cut.Find("[data-testid='wf-filter'][data-tag='Permanent']").Click();
@@ -916,8 +922,9 @@ public class WorkflowTests
         var items = ReportItems.Applied(s);
         Assert.Equal([ReportTag.Undoable, ReportTag.Permanent, ReportTag.Undone], items.Select(i => i.Tag));
         Assert.Equal("Reinstalled", ReportItems.Label(items[2].Tag, items[2].WasReinstall));
-        Assert.True(items[2].CanReapply);                       // every change it can put back is put back
-        Assert.False(items[0].CanReapply);
+        Assert.Equal(FixAction.Redo, ReportItems.ActionFor(s, "r"));   // every change it can put back is put back
+        Assert.Equal(FixAction.Undo, ReportItems.ActionFor(s, "a"));   // "one" can still be put back ("two" is permanent)
+        Assert.Equal(FixAction.None, ReportItems.ActionFor(s, "s"));   // skipped
         Assert.Equal(["undo", "perm", "none"], items.Select(i => ReportItems.Css(i.Tag)));
         var html = ClientReport.Build(s, null, null, BenchmarkComparison.Build(null, null), DateTimeOffset.Now);
         Assert.DoesNotContain("data-tag=\"Skipped\">Skipped</span>", html);
@@ -1475,30 +1482,81 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task ReportBox_UndoPutsBackEveryChangeOfTheFix_NewestFirst()
+    {
+        var weather = AppRemoval.Packages.Single(p => p.Id == "bing-weather");
+        var clips = AppRemoval.Packages.Single(p => p.Id == "clipchamp");
+        var todo = AppRemoval.Packages.Single(p => p.Id == "todo");
+        var mem = new GatedReinstallMemorySystem(weather, clips, todo);
+        foreach (var gate in mem.Gates.Values) gate.SetResult(true);
+        var journal = new MemoryChangeJournal();
+        var records = new[] { StoreReinstall.Record(weather, 1024, "tech"), StoreReinstall.Record(clips, 2048, "tech"), StoreReinstall.Record(todo, 512, "tech") };
+        foreach (var r in records) journal.Add(r);
+        var undo = new UndoService(journal, new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), mem);
+        var now = DateTimeOffset.Now;
+        var state = new WorkflowState
+        {
+            Stage = WorkflowStage.Done, StartedUtc = now.AddMinutes(-20), FinishedUtc = now, ReviewedUtc = now.AddMinutes(-25),
+            ChangesTracked = true, Machine = "DESKTOP-TEST01", ReviewRulesVersion = WorkflowService.CurrentReviewRulesVersion,
+            Fixes = [new("apps", "Remove preinstalled apps", "", "Apps", SuggestionRisk.Low, FixSource.Memory, 1, Undo: UndoSupport.Reinstall)],
+            Approved = ["apps"],
+            Outcomes =
+            [
+                new("apps", "Remove preinstalled apps", true, "3 apps removed.", Changes:
+                [
+                    new(records[0].Id, "Removed Weather", UndoSupport.Reinstall),
+                    new(records[1].Id, "Removed Clipchamp", UndoSupport.Reinstall),
+                    new(records[2].Id, "Removed Microsoft To Do", UndoSupport.Reinstall),
+                ]),
+            ],
+        };
+        var (flow, _, _, _, _, _) = Make(null, journal, mem, DefaultModules(), flowStore: new MemFlowStore { State = state });
+
+        // The fix shows as one group with one Undo button in its header; the change lines under it show only their labels.
+        using var ctx = new Bunit.BunitContext();
+        ctx.JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        ctx.Services.AddSingleton(flow);
+        ctx.Services.AddSingleton(undo);
+        var cut = ctx.Render<RemotePCDiagnostics.UI.Shared.WorkflowReportBox>(ps => ps.Add(x => x.Html, "<html/>"));
+        var button = Assert.Single(cut.FindAll("button[data-testid^='wf-fix-']"));
+        Assert.Equal("wf-fix-undo", button.GetAttribute("data-testid"));
+        Assert.NotNull(cut.Find("[data-testid='wf-change-fix-toggle'] button[data-testid='wf-fix-undo'][data-fix-id='apps']"));
+        Assert.Equal(3, cut.FindAll("[data-testid='wf-change-label']").Count);
+
+        button.Click();
+        cut.WaitForAssertion(() => Assert.Equal("Redo", cut.Find("button[data-testid='wf-fix-redo'][data-fix-id='apps']").TextContent.Trim()));
+        Assert.Equal([todo.StoreId!, clips.StoreId!, weather.StoreId!], mem.Started);
+        Assert.All(flow.State.Outcomes.Single().Changes!, c => Assert.NotNull(c.UndoneUtc));
+        Assert.Empty(journal.All);
+        Assert.Equal(FixAction.Redo, ReportItems.ActionFor(flow.State, "apps"));
+        Assert.Equal("Already undone.", await flow.UndoFixAsync(undo, "apps"));
+    }
+
+    [Fact]
     public async Task ReportBox_QueuesPostRunChangesSequentially_AndAllowsDequeuing()
     {
-        var (flow, undo, mem, wId, cId, tId) = MakeQueuedReinstallSetup();
+        var (flow, undo, mem, _, _, _) = MakeQueuedReinstallSetup();
         var weather = AppRemoval.Packages.Single(p => p.Id == "bing-weather");
         var todo = AppRemoval.Packages.Single(p => p.Id == "todo");
 
-        var t1 = flow.UndoChangeAsync(undo, wId);
+        var t1 = flow.UndoFixAsync(undo, "weather");
         await mem.Entered[weather.StoreId!].Task.WaitAsync(TimeSpan.FromSeconds(5));
-        var t2 = flow.UndoChangeAsync(undo, cId);
-        var t3 = flow.UndoChangeAsync(undo, tId);
+        var t2 = flow.UndoFixAsync(undo, "clips");
+        var t3 = flow.UndoFixAsync(undo, "todo");
 
         Assert.True(flow.Busy);
         Assert.False(flow.CanChangeAfterRun);
         Assert.True(flow.CanQueueChangeAfterRun);
-        Assert.Equal(PostRunChangeState.Running, flow.GetChangeQueueState(wId.ToString("N")));
-        Assert.Equal(PostRunChangeState.Queued, flow.GetChangeQueueState(cId.ToString("N")));
-        Assert.Equal(PostRunChangeState.Queued, flow.GetChangeQueueState(tId.ToString("N")));
+        Assert.Equal(PostRunChangeState.Running, flow.GetChangeQueueState("weather"));
+        Assert.Equal(PostRunChangeState.Queued, flow.GetChangeQueueState("clips"));
+        Assert.Equal(PostRunChangeState.Queued, flow.GetChangeQueueState("todo"));
         Assert.Equal(2, flow.QueuedChangeCount);
         Assert.Single(mem.Started); // only the first one has started
 
         // Dequeue the second item before it starts.
-        Assert.True(flow.DequeueChange(cId.ToString("N")));
+        Assert.True(flow.DequeueChange("clips"));
         Assert.Equal("Removed from queue.", await t2);
-        Assert.Equal(PostRunChangeState.Idle, flow.GetChangeQueueState(cId.ToString("N")));
+        Assert.Equal(PostRunChangeState.Idle, flow.GetChangeQueueState("clips"));
         Assert.Equal(1, flow.QueuedChangeCount);
 
         // Finish item 1 -> item 1 flips to Done and item 3 starts automatically.
@@ -1506,7 +1564,7 @@ public class WorkflowTests
         await t1;
         Assert.Equal(PostRunChangeState.Done, flow.GetChangeQueueState("weather"));
         await mem.Entered[todo.StoreId!].Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(PostRunChangeState.Running, flow.GetChangeQueueState(tId.ToString("N")));
+        Assert.Equal(PostRunChangeState.Running, flow.GetChangeQueueState("todo"));
         Assert.Equal(0, flow.QueuedChangeCount);
 
         // Finish item 3 -> queue is drained and Busy clears.
@@ -1521,7 +1579,7 @@ public class WorkflowTests
     [Fact]
     public async Task ReportBox_UiShowsQueuedRunningDoneColors_AndClickDequeues()
     {
-        var (flow, undo, mem, wId, cId, tId) = MakeQueuedReinstallSetup();
+        var (flow, undo, mem, _, _, _) = MakeQueuedReinstallSetup();
         var weather = AppRemoval.Packages.Single(p => p.Id == "bing-weather");
         var todo = AppRemoval.Packages.Single(p => p.Id == "todo");
 
@@ -1540,7 +1598,7 @@ public class WorkflowTests
             Assert.Equal("running", btn.GetAttribute("data-queue-state"));
             Assert.Contains("wf-act-running", btn.ClassList);
             Assert.True(btn.HasAttribute("disabled"));
-            Assert.Equal("Reinstalling…", btn.TextContent.Trim());
+            Assert.Equal("Undoing…", btn.TextContent.Trim());
         });
 
         // Click Clipchamp and To Do while Weather is running -> both show queued color and stay clickable.
@@ -1566,10 +1624,10 @@ public class WorkflowTests
             var cBtn = cut.Find("button[data-fix-id='clips']");
             Assert.Equal("idle", cBtn.GetAttribute("data-queue-state"));
             Assert.DoesNotContain("wf-act-queued", cBtn.ClassList);
-            Assert.Equal("Reinstall", cBtn.TextContent.Trim());
+            Assert.Equal("Undo", cBtn.TextContent.Trim());
         });
 
-        // Complete Weather -> turns green (done) as "Remove again", and To Do starts running.
+        // Complete Weather -> turns green (done) as "Redo", and To Do starts running.
         mem.Gates[weather.StoreId!].SetResult(true);
         await mem.Entered[todo.StoreId!].Task.WaitAsync(TimeSpan.FromSeconds(5));
         cut.WaitForAssertion(() =>
@@ -1577,21 +1635,21 @@ public class WorkflowTests
             var wBtn = cut.Find("button[data-fix-id='weather']");
             Assert.Equal("done", wBtn.GetAttribute("data-queue-state"));
             Assert.Contains("wf-act-done", wBtn.ClassList);
-            Assert.Equal("Remove again", wBtn.TextContent.Trim());
+            Assert.Equal("Redo", wBtn.TextContent.Trim());
 
             var tBtn = cut.Find("button[data-fix-id='todo']");
             Assert.Equal("running", tBtn.GetAttribute("data-queue-state"));
             Assert.Contains("wf-act-running", tBtn.ClassList);
         });
 
-        // Complete To Do -> turns green (done) as "Remove again".
+        // Complete To Do -> turns green (done) as "Redo".
         mem.Gates[todo.StoreId!].SetResult(true);
         cut.WaitForAssertion(() =>
         {
             var tBtn = cut.Find("button[data-fix-id='todo']");
             Assert.Equal("done", tBtn.GetAttribute("data-queue-state"));
             Assert.Contains("wf-act-done", tBtn.ClassList);
-            Assert.Equal("Remove again", tBtn.TextContent.Trim());
+            Assert.Equal("Redo", tBtn.TextContent.Trim());
         });
         Assert.Equal([weather.StoreId!, todo.StoreId!], mem.Started);
     }

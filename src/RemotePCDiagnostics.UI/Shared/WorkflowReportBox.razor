@@ -6,8 +6,9 @@
 @inject WorkflowService Flow
 @inject IServiceProvider Services
 @inject IJSRuntime JS
-@* The client report after a run: a short summary, every change colour-coded with its label and its own Undo / Reinstall / Apply again
-   button, and "Open report" for the full report (the saved file). The full report shows here only on request, so the page stays short.
+@* The client report after a run: a short summary, one line per fix with the changes it made listed under it (each colour-coded with its
+   label), one Undo / Redo button per fix (a fix acts as a whole: Undo puts back every change it made, Redo runs it again), and "Open report"
+   for the full report (the saved file). The full report shows here only on request, so the page stays short.
    Every button runs through WorkflowService and UndoService, whose admin parts run in the Agent: the app itself never runs as administrator. *@
 @{
     var s = Flow.State;
@@ -56,7 +57,7 @@
                 var areaOpen = IsAreaOpen(areaKey);
                 var fixGroups = areaGroup.GroupBy(r => r.FixId, StringComparer.OrdinalIgnoreCase).ToList();
                 <details class="wf-tree-group" data-testid="wf-change-group" data-area-key="@areaKey" open="@areaOpen">
-                    <summary class="wf-tree-summary" data-testid="wf-change-group-toggle" @onclick:preventDefault @onclick="() => ToggleArea(areaKey)">
+                    <summary class="wf-tree-summary" data-testid="wf-change-group-toggle" data-action="wf-report-area" data-area-key="@areaKey" @onclick:preventDefault @onclick="() => ToggleArea(areaKey)">
                         <span class="wf-caret" aria-hidden="true">@(areaOpen ? "▾" : "▸")</span>
                         <strong class="wf-tree-title">@areaName</strong>
                         <span class="meta wf-tree-count">@CountLabel(areaGroup.Count())</span>
@@ -65,28 +66,29 @@
                         @foreach (var fixGroup in fixGroups)
                         {
                             var fixRows = fixGroup.ToList();
+                            var fixAction = ReportItems.ActionFor(s, fixGroup.Key);
                             if (fixRows.Count == 1)
                             {
                                 var row = fixRows[0];
-                                @RenderChangeRow(row, showTitle: row.Text != row.Title, canAct)
+                                @RenderChangeRow(row, showTitle: row.Text != row.Title, row.Item is null ? FixAction.None : fixAction, canAct)
                             }
                             else
                             {
                                 var fixKey = fixGroup.Key;
                                 var fixTitle = fixRows[0].Title;
-                                var hasReapply = fixRows.Any(r => r.Item is { CanReapply: true });
-                                var fixOpen = IsFixOpen(fixKey, fixRows.Count, hasReapply);
+                                var fixOpen = IsFixOpen(fixKey, fixRows.Count);
                                 <li class="wf-tree-fix-item">
                                     <details class="wf-tree-fix" data-testid="wf-change-fix-group" data-fix-id="@fixKey" open="@fixOpen">
-                                        <summary class="wf-tree-fix-summary" data-testid="wf-change-fix-toggle" @onclick:preventDefault @onclick="() => ToggleFix(fixKey, fixRows.Count, hasReapply)">
+                                        <summary class="wf-tree-fix-summary" data-testid="wf-change-fix-toggle" @onclick:preventDefault @onclick="() => ToggleFix(fixKey, fixRows.Count)">
                                             <span class="wf-caret" aria-hidden="true">@(fixOpen ? "▾" : "▸")</span>
                                             <span class="wf-tree-fix-title">@fixTitle</span>
                                             <span class="meta wf-tree-count">@CountLabel(fixRows.Count)</span>
+                                            @RenderFixButton(fixKey, fixAction, canAct)
                                         </summary>
                                         <ul class="wf-changes wf-tree-sublist">
                                             @foreach (var r in fixRows)
                                             {
-                                                @RenderChangeRow(r, showTitle: false, canAct)
+                                                @RenderChangeRow(r, showTitle: false, FixAction.None, canAct)
                                             }
                                         </ul>
                                     </details>
@@ -97,7 +99,6 @@
                 </details>
             }
         </div>
-        _firstUndone.Clear();
     }
     @if (_preview)
     {
@@ -108,7 +109,7 @@
 @code {
     /// <summary>The report exactly as shown in the file (built by the page for runs saved by an older version).</summary>
     [Parameter, EditorRequired] public string Html { get; set; } = "";
-    /// <summary>The last Undo / Reinstall / Apply again result (or null while one runs), for the page's workflow-data.</summary>
+    /// <summary>The last Undo / Redo result (or null while one runs), for the page's workflow-data.</summary>
     [Parameter] public EventCallback<string?> MessageChanged { get; set; }
 
     /// <summary>Multi-item fixes with more than this many entries start collapsed so long lists (like Defender exclusions) stay scannable.</summary>
@@ -116,7 +117,6 @@
 
     private bool _preview;
     private string? _message;
-    private readonly HashSet<string> _firstUndone = [];
     private readonly HashSet<string> _openAreas = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, bool> _fixOpenOverrides = new(StringComparer.OrdinalIgnoreCase);
 
@@ -150,15 +150,12 @@
         _ => "",
     };
 
-    private RenderFragment RenderChangeRow(Row row, bool showTitle, bool canAct) => __builder =>
+    /// <summary>A change line. A fix with a single line carries the fix's button in the line (<paramref name="action"/>); the others show their label.</summary>
+    private RenderFragment RenderChangeRow(Row row, bool showTitle, FixAction action, bool canAct) => __builder =>
     {
         var item = row.Item;
         var key = item?.JournalId?.ToString("N") ?? row.FixId;
-        var showUndo = item is { CanUndo: true };
-        var showReapply = !showUndo && item is { CanReapply: true } && _firstUndone.Add(item.FixId);
-        var qState = showUndo ? Flow.GetChangeQueueState(key)
-            : showReapply ? Flow.GetChangeQueueState(item!.FixId)
-            : PostRunChangeState.Idle;
+        var qState = action == FixAction.None ? PostRunChangeState.Idle : Flow.GetChangeQueueState(row.FixId);
         var rowClass = $"wf-change wf-edge-{row.Css}{QueueRowCss(qState)}";
         <li class="@rowClass" data-testid="wf-change" data-change-id="@key" data-fix-id="@row.FixId" data-tag="@row.Filter" data-queue-state="@QueueStateAttr(qState)">
             <span class="wf-change-text">
@@ -166,42 +163,35 @@
                 @row.Text
             </span>
             @* A row with a button shows only the button (its colour edge already says what kind it is); the others show their label. *@
-            @if (showUndo)
+            @if (action != FixAction.None)
             {
-                var undoItem = item!;
-                var btnClass = $"btn-small wf-act-{row.Css}{QueueButtonCss(qState)}";
-                var btnLabel = qState switch
-                {
-                    PostRunChangeState.Running => undoItem.Tag == ReportTag.Reinstallable ? L("Shared.WorkflowReportBox.Reinstalling") : L("Shared.WorkflowReportBox.Undoing"),
-                    PostRunChangeState.Queued => L("Shared.WorkflowReportBox.Queued"),
-                    _ => undoItem.Tag == ReportTag.Reinstallable ? L("Shared.WorkflowReportBox.Reinstall") : L("Shared.WorkflowReportBox.Undo"),
-                };
-                var btnTitle = qState == PostRunChangeState.Queued ? L("Shared.WorkflowReportBox.QueuedTooltip") : null;
-                <button type="button" class="@btnClass" data-testid="wf-change-undo" data-change-id="@key" data-fix-id="@undoItem.FixId" data-action="@(undoItem.Tag == ReportTag.Reinstallable ? "reinstall" : "undo")" data-queue-state="@QueueStateAttr(qState)" disabled="@(!canAct || qState == PostRunChangeState.Running)" title="@btnTitle"
-                        @onclick="() => ToggleUndoAsync(undoItem, key)">@btnLabel</button>
-            }
-            else if (showReapply)
-            {
-                var reapplyItem = item!;
-                var btnClass = $"btn-small{QueueButtonCss(qState)}";
-                var btnLabel = qState switch
-                {
-                    PostRunChangeState.Running => reapplyItem.WasReinstall ? L("Shared.WorkflowReportBox.Removing") : L("Shared.WorkflowReportBox.Applying"),
-                    PostRunChangeState.Queued => L("Shared.WorkflowReportBox.Queued"),
-                    _ => reapplyItem.WasReinstall ? L("Shared.WorkflowReportBox.RemoveAgain") : L("Shared.WorkflowReportBox.ApplyAgain"),
-                };
-                var btnTitle = qState == PostRunChangeState.Queued
-                    ? L("Shared.WorkflowReportBox.QueuedTooltip")
-                    : reapplyItem.UndoneUtc is { } u ? L("Shared.WorkflowReportBox.ActionAtTime", ReportItems.Label(reapplyItem.Tag, reapplyItem.WasReinstall), u.ToLocalTime().ToString("t")) : null;
-                @* One button per fix: it runs the whole fix again. *@
-                <button type="button" class="@btnClass" data-testid="wf-change-reapply" data-change-id="@key" data-fix-id="@reapplyItem.FixId" data-action="reapply" data-queue-state="@QueueStateAttr(qState)" disabled="@(!canAct || qState == PostRunChangeState.Running)" title="@btnTitle"
-                        @onclick="() => ToggleReapplyAsync(reapplyItem)">@btnLabel</button>
+                @RenderFixButton(row.FixId, action, canAct)
             }
             else
             {
                 <span class="tag tag-@row.Css" data-testid="wf-change-label">@row.Label</span>
             }
         </li>
+    };
+
+    /// <summary>The fix's one button: Undo (puts back every change it made that can be put back) or Redo (runs the whole fix again).</summary>
+    private RenderFragment RenderFixButton(string fixId, FixAction action, bool canAct) => __builder =>
+    {
+        if (action == FixAction.None) return;
+        var qState = Flow.GetChangeQueueState(fixId);
+        var undo = action == FixAction.Undo;
+        var label = qState switch
+        {
+            PostRunChangeState.Running => undo ? L("Shared.WorkflowReportBox.Undoing") : L("Shared.WorkflowReportBox.Redoing"),
+            PostRunChangeState.Queued => L("Shared.WorkflowReportBox.Queued"),
+            _ => undo ? L("Shared.WorkflowReportBox.Undo") : L("Shared.WorkflowReportBox.Redo"),
+        };
+        var title = qState == PostRunChangeState.Queued ? L("Shared.WorkflowReportBox.QueuedTooltip") : null;
+        var btnClass = $"btn-small wf-act-{(undo ? "undo" : "redo")}{QueueButtonCss(qState)}";
+        @* stopPropagation: inside a fix's summary the click must not also fold the fix. *@
+        <button type="button" class="@btnClass" data-testid="@(undo ? "wf-fix-undo" : "wf-fix-redo")" data-fix-id="@fixId"
+                data-action="@(undo ? "wf-fix-undo" : "wf-fix-redo")" data-queue-state="@QueueStateAttr(qState)" disabled="@(!canAct || qState == PostRunChangeState.Running)" title="@title"
+                @onclick:stopPropagation @onclick="() => ToggleFixAsync(fixId, action)">@label</button>
     };
 
     private bool IsAreaOpen(string areaKey) => _filter is not null || _openAreas.Contains(areaKey);
@@ -212,17 +202,17 @@
             _openAreas.Add(areaKey);
     }
 
-    private bool IsFixOpen(string fixKey, int count, bool hasReapply = false) =>
-        _fixOpenOverrides.TryGetValue(fixKey, out var open) ? open : hasReapply || count <= AutoCollapseFixThreshold;
+    private bool IsFixOpen(string fixKey, int count) =>
+        _fixOpenOverrides.TryGetValue(fixKey, out var open) ? open : count <= AutoCollapseFixThreshold;
 
-    private void ToggleFix(string fixKey, int count, bool hasReapply = false) =>
-        _fixOpenOverrides[fixKey] = !IsFixOpen(fixKey, count, hasReapply);
+    private void ToggleFix(string fixKey, int count) =>
+        _fixOpenOverrides[fixKey] = !IsFixOpen(fixKey, count);
 
     private bool AllTreeOpen(List<IGrouping<string, Row>> areaGroups) =>
         areaGroups.All(ag => IsAreaOpen(ag.Key)
             && ag.GroupBy(r => r.FixId, StringComparer.OrdinalIgnoreCase)
                  .Where(fg => fg.Count() > 1)
-                 .All(fg => IsFixOpen(fg.Key, fg.Count(), fg.Any(r => r.Item is { CanReapply: true }))));
+                 .All(fg => IsFixOpen(fg.Key, fg.Count())));
 
     private void ToggleAllTree(List<IGrouping<string, Row>> areaGroups)
     {
@@ -278,28 +268,18 @@
         return rows;
     }
 
-    private async Task ToggleUndoAsync(ReportItem item, string key)
+    /// <summary>Runs the fix's Undo or Redo, or takes it back out of the queue when it is still waiting there.</summary>
+    private async Task ToggleFixAsync(string fixId, FixAction action)
     {
-        if (Flow.GetChangeQueueState(key) == PostRunChangeState.Queued)
+        if (Flow.GetChangeQueueState(fixId) == PostRunChangeState.Queued)
         {
-            Flow.DequeueChange(key);
+            Flow.DequeueChange(fixId);
             return;
         }
-        if (item.JournalId is not { } id) return;
-        if (Services.GetService<UndoService>() is not { } undo) { await Say(L("Shared.WorkflowReportBox.UndoUnavailable")); return; }
+        var undo = action == FixAction.Undo ? Services.GetService<UndoService>() : null;
+        if (action == FixAction.Undo && undo is null) { await Say(L("Shared.WorkflowReportBox.UndoUnavailable")); return; }
         if (!Flow.Busy) await Say(null);
-        await Say(await Flow.UndoChangeAsync(undo, id));
-    }
-
-    private async Task ToggleReapplyAsync(ReportItem item)
-    {
-        if (Flow.GetChangeQueueState(item.FixId) == PostRunChangeState.Queued)
-        {
-            Flow.DequeueChange(item.FixId);
-            return;
-        }
-        if (!Flow.Busy) await Say(null);
-        await Say(await Flow.ReapplyFixAsync(item.FixId));
+        await Say(undo is not null ? await Flow.UndoFixAsync(undo, fixId) : await Flow.RedoFixAsync(fixId));
     }
 
     private Task Say(string? message)

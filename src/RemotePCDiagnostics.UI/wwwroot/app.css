@@ -796,6 +796,7 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .wf-tree-fix-summary::-webkit-details-marker { display: none; }
 .wf-tree-fix-summary:hover { background: var(--surface-2); }
 .wf-tree-fix-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wf-tree-fix-summary .btn-small { align-self: center; }
 .wf-tree-sublist { margin: var(--space-1) 0 var(--space-2) var(--space-7); padding-left: var(--space-4); border-left: 1px solid var(--border); }
 .wf-change { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-4) 0 var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); border-left: 4px solid var(--tag-none-edge); }
 .wf-change:last-child { border-bottom: 0; }
