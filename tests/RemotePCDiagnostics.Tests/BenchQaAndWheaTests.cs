@@ -462,7 +462,8 @@ public class BenchQaAndWheaTests
         var html = HardwareQaCertificate.BuildHtml(snap);
         Assert.Contains("data-qa-group=\"Hardware &amp; health\"", html);
         Assert.Contains("data-qa-group=\"Stress tests\"", html);
-        Assert.Contains("data-qa-group=\"Audio, camera &amp; interactive I/O\"", html);
+        Assert.Contains("data-qa-group=\"Audio &amp; camera\"", html);
+        Assert.Contains("data-qa-group=\"Interactive tests\"", html);
         Assert.Contains("data-qa-group=\"Windows &amp; security\"", html);
     }
 
