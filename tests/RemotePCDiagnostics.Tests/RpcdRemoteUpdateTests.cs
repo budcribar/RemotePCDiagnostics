@@ -938,6 +938,43 @@ public class RpcdRemoteUpdateTests : IDisposable
             Task.FromResult(respond(request));
     }
 
+    private sealed class Hang : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("unreachable");
+        }
+    }
+
+    [Fact]
+    public async Task A_release_check_that_times_out_offline_fails_the_update_instead_of_leaving_it_running()
+    {
+        // The Agent runs updates with no cancellation token, so HttpClient's own timeout (TaskCanceledException) used to escape
+        // both catches and leave the update on "checking" for good.
+        using var http = new HttpClient(new Hang()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        var session = new RpcdUpdateSession();
+        var now = DateTimeOffset.UtcNow;
+        var request = new RpcdUpdateRequest("prerelease", null, true);
+        Assert.True(session.TryBegin(request, now, out _));
+        var installer = new Installer();
+
+        await session.ExecuteAsync(request, new RpcdUpdateRun
+        {
+            Http = http,
+            InstalledVersion = OldVersion,
+            ReadInstalledVersion = () => OldVersion,
+            StagingDirectory = TempDir(),
+            RunInstaller = (_, _) => { installer.Calls++; return Task.FromResult(0); },
+            UtcNow = now,
+        }, CancellationToken.None);
+
+        var status = session.Current(null, OldVersion, DateTimeOffset.UtcNow)!;
+        Assert.Equal(RpcdUpdateStages.Failed, status.Stage);
+        Assert.True(status.Terminal);
+        Assert.Equal(0, installer.Calls);
+    }
+
     [Fact]
     public void A_waiting_status_left_by_an_agent_that_stopped_is_failed_after_two_minutes()
     {

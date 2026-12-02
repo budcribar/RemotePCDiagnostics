@@ -77,7 +77,7 @@ internal static class AgentSelfUpdater
                 progress: null,
                 ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             log.Warn($"[agent-update] Download/verification failed: {ex.Message}");
             return new AppUpdateResult(false, Error: ex.Message);

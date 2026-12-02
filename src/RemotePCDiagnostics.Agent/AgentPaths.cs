@@ -536,7 +536,7 @@ public static class AgentPaths
             var sigBytes = await FetchFollowingAllowedRedirectsAsync(http, new Uri(ReleaseUrls.SignatureUrl), ct).ConfigureAwait(false);
             signatureText = System.Text.Encoding.UTF8.GetString(sigBytes);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             return (null, $"Could not fetch release manifest: {ex.Message}");
         }
@@ -616,7 +616,7 @@ public static class AgentPaths
 
             return (entryPath, null);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             try { if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, recursive: true); } catch { }
             return (null, $"Failed to download or verify Remote PC Diagnostics: {ex.Message}");
