@@ -20,7 +20,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Crashes;
     public override string DisplayName => includeSystemCrashes ? "Crashes & unexpected restarts" : "App crashes";
-    protected override string FailedMessage => "Couldn't read app crash reports on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Crashes");
     private readonly WindowsEventLog _log = new(commands, host, ModuleName);
 
     private async Task<IReadOnlyList<MinidumpFile>> DumpsAsync(CancellationToken ct)

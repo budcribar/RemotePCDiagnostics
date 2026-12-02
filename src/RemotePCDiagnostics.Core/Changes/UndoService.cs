@@ -62,8 +62,7 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
     IPowerSettingController? powerSettings = null, IUserEnvironmentStore? userEnv = null, IMachineTweaks? machineTweaks = null,
     string? persistentDevDriveFolder = null, Audio.AudioFixService? audio = null)
 {
-    public const string NotUndoableNote = "Installed updates, uninstalled programs, removed apps without a Microsoft Store listing, and deleted temporary files, caches or Recycle Bin items can't be put back; undo lists them as left as is. "
-        + "Removed Microsoft Store apps marked \"undo reinstalls from Store\" are reinstalled from the Store for the signed-in account (needs internet; their settings and data aren't restored).";
+    public static string NotUndoableNote => Localization.CoreText.L("Undo.NotUndoableNote");
     /// <summary>The update lock an undo holds. Tests pass their own.</summary>
     public RemotePCDiagnostics.Agent.Core.UpdateBusyHold UpdateLock { get; init; } = RemotePCDiagnostics.Agent.Core.UpdateBusyHold.App;
 

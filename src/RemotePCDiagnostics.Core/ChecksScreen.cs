@@ -171,8 +171,8 @@ public sealed class ChecksScreenState
             var cp = r.Status == DiagnosticStatus.Running ? _diag.GetProgress(m.Name) : null;
             var msg = r.Status switch
             {
-                DiagnosticStatus.NotRun => "Waiting…",
-                DiagnosticStatus.Running => !string.IsNullOrWhiteSpace(r.Message) ? r.Message : "Running…",
+                DiagnosticStatus.NotRun => CoreText.L("Workflow.Waiting"),
+                DiagnosticStatus.Running => !string.IsNullOrWhiteSpace(r.Message) ? r.Message : CoreText.L("Status.Running"),
                 _ => r.Message
             };
             return new Workflow.WorkflowCheckItem(m.Name, m.DisplayName, r.Status, msg, cp?.Step ?? 0, cp?.Total ?? 0);
@@ -503,11 +503,11 @@ public sealed class ChecksScreenState
             if (g == CheckGroup.Checks)
             {
                 _checkItems.Clear();
-                foreach (var m in selected) _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, "Waiting…"));
+                foreach (var m in selected) _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting")));
                 if (_memory is not null)
                 {
-                    _checkItems.Add(new("MemoryScan", "Memory, startup & apps", DiagnosticStatus.NotRun, "Waiting…", 0, 5));
-                    _checkItems.Add(new("StorageScan", "Storage caches & leftovers", DiagnosticStatus.NotRun, "Waiting…", 0, Storage.StorageCleanupCatalog.All.Count + 3));
+                    _checkItems.Add(new("MemoryScan", CoreText.L("Checks.MemoryStartupApps"), DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting"), 0, 5));
+                    _checkItems.Add(new("StorageScan", CoreText.L("Checks.StorageCachesLeftovers"), DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting"), 0, Storage.StorageCleanupCatalog.All.Count + 3));
                 }
                 _checkItemsSnapshot = [.. _checkItems];
             }
@@ -526,7 +526,7 @@ public sealed class ChecksScreenState
         void Failed(IDiagnosticModule m, Exception ex)
         {
             if (ex is OperationCanceledException && cts.IsCancellationRequested) return;
-            lock (_gate) errors.Add($"{m.DisplayName} couldn't run: {ex.Message}");
+            lock (_gate) errors.Add(CoreText.L("Checks.ModuleFailed", m.DisplayName, ex.Message));
         }
         try
         {
@@ -536,7 +536,7 @@ public sealed class ChecksScreenState
                 var startedCount = 0;
                 void Started(IDiagnosticModule mod)
                 {
-                    UpdateCheckItem(mod.Name, item => item with { Status = DiagnosticStatus.Running, Message = "Running…" });
+                    UpdateCheckItem(mod.Name, item => item with { Status = DiagnosticStatus.Running, Message = CoreText.L("Status.Running") });
                     lock (_gate) { running.Add(mod); startedCount++; }
                     ShowRunning(g, selected.Count, running, startedCount, mod);
                 }
@@ -595,7 +595,7 @@ public sealed class ChecksScreenState
                     }
                     catch (Exception ex) when (!(ex is OperationCanceledException && cts.IsCancellationRequested))
                     {
-                        lock (_gate) errors.Insert(0, $"Stress tests couldn't run: {ex.Message}");
+                        lock (_gate) errors.Insert(0, CoreText.L("Checks.StressFailed", ex.Message));
                     }
                     catch (OperationCanceledException) { }
                 }
@@ -625,7 +625,7 @@ public sealed class ChecksScreenState
         if (_memory is null || ct.IsCancellationRequested) return;
         try
         {
-            UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = "Looking for ways to use less memory…", Step = 1, Total = 5 });
+            UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = CoreText.L("Workflow.LookingForMemory"), Step = 1, Total = 5 });
             Raise();
             var memProgress = CheckProgressExtensions.Create(cp =>
             {
@@ -635,14 +635,14 @@ public sealed class ChecksScreenState
             if (_memory.Snapshot is null || _memory.ScanError is not null)
                 await _memory.ScanAsync(ct, memProgress).ConfigureAwait(false);
             var memCount = _memory.Suggestions.Count;
-            var memMsg = memCount == 0 ? "No memory or startup issues found." : $"{memCount} suggestion{(memCount == 1 ? "" : "s")} found.";
+            var memMsg = memCount == 0 ? CoreText.L("Workflow.NoMemoryIssues") : CoreText.L("Workflow.MemorySuggestions", memCount);
             UpdateCheckItem("MemoryScan", item => item with { Status = memCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = memMsg, Step = item.Total, Total = item.Total });
             Raise();
 
             if (!ct.IsCancellationRequested)
             {
                 var storageTotal = Storage.StorageCleanupCatalog.All.Count + 3;
-                UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = "Measuring caches and leftovers that can be deleted…", Step = 1, Total = storageTotal });
+                UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = CoreText.L("Workflow.MeasuringStorage"), Step = 1, Total = storageTotal });
                 Raise();
                 var storageProgress = CheckProgressExtensions.Create(cp =>
                 {
@@ -652,14 +652,14 @@ public sealed class ChecksScreenState
                 if (!_memory.StorageScanned || _memory.StorageError is not null)
                     await _memory.ScanStorageAsync(refresh: true, ct, storageProgress).ConfigureAwait(false);
                 var stCount = _memory.StorageSuggestions.Count;
-                var stMsg = stCount == 0 ? "Nothing large to clean up." : $"{stCount} cleanup item{(stCount == 1 ? "" : "s")} found.";
+                var stMsg = stCount == 0 ? CoreText.L("Workflow.NothingToClean") : CoreText.L("Workflow.CleanupItems", stCount);
                 UpdateCheckItem("StorageScan", item => item with { Status = stCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = stMsg, Step = item.Total, Total = item.Total });
                 Raise();
             }
         }
         catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
         {
-            lock (_gate) errors.Add($"Memory/storage scan couldn't run: {ex.Message}");
+            lock (_gate) errors.Add(CoreText.L("Checks.MemoryStorageFailed", ex.Message));
         }
     }
 
@@ -691,7 +691,7 @@ public sealed class ChecksScreenState
         : null;
 
     /// <summary>Tooltip on a disabled "Run just this", whatever the reason (a group run, a stress test, the other integrity scan).</summary>
-    public const string UnavailableTooltip = "Unavailable while other checks are running";
+    public static string UnavailableTooltip => CoreText.L("Checks.UnavailableTooltip");
 
     public Task RunSingleAsync(IDiagnosticModule m) => CanRunSingle(m) ? _diag.RunAsync(m.Name, null, CancellationToken.None) : Task.CompletedTask;
 

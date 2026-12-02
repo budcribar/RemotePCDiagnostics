@@ -99,7 +99,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DriveHealth;
     public override string DisplayName => "Drive health & free space";
-    protected override string FailedMessage => "Couldn't check drive health on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DriveHealth");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

@@ -42,7 +42,7 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Services;
     public override string DisplayName => "Services";
-    protected override string FailedMessage => "Couldn't read the list of services on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Services");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
 

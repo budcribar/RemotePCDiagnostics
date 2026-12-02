@@ -4665,4 +4665,114 @@
   <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
     <value>Wird rückgängig gemacht…</value>
   </data>
+  <data name="Settings.RequiresProAgent" xml:space="preserve"><value>Erfordert RPCD Pro (Agent)</value></data>
+  <data name="Settings.LoadOnStartup" xml:space="preserve"><value>Beim Start laden</value></data>
+  <data name="Settings.UsesAgent" xml:space="preserve"><value>Verwendet RPCD Agent</value></data>
+  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve"><value>Wähle das App-Design und die Anzeigesprache.</value></data>
+  <data name="Settings.RestartNotice" xml:space="preserve"><value>Moduländerungen gespeichert. Starte Remote PC Diagnostics neu, damit deaktivierte oder erneut aktivierte Module wirksam werden.</value></data>
+  <data name="Settings.AiAssistant" xml:space="preserve"><value>KI-Assistent</value></data>
+  <data name="Settings.Enabled" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="Settings.Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Settings.AiAssistantDesc" xml:space="preserve"><value>Wähle aus, welche KI beim Prüfen von Absturz-, Hänge- oder Fehlerzusammenfassungen geöffnet wird. Die automatische Erkennung findet laufende oder installierte KI-Apps auf diesem PC.</value></data>
+  <data name="Settings.AppearanceLanguage" xml:space="preserve"><value>Erscheinungsbild und Sprache</value></data>
+  <data name="Settings.Required" xml:space="preserve"><value>Erforderlich</value></data>
+  <data name="Plans.Intro" xml:space="preserve"><value>Starte kostenlos auf jedem Windows-PC und ergänze bei Bedarf Reparaturen, gebrandete QR-Berichte, Live-Fernhilfe oder KI-Überwachung.</value></data>
+  <data name="Module.DevicesTested" xml:space="preserve"><value>Getestete Geräte</value></data>
+  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve"><value>Ein Stream weniger</value></data>
+  <data name="Route.NotFound" xml:space="preserve"><value>Nicht gefunden.</value></data>
+  <data name="Undo.ChangesByCategory" xml:space="preserve"><value>Rückgängig machbare Änderungen nach Kategorie</value></data>
+  <data name="VideoPlayback.OneStreamMore" xml:space="preserve"><value>Ein Stream mehr</value></data>
+  <data name="Nav.Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="AiAssistant.Running" xml:space="preserve"><value>{0} (wird ausgeführt)</value></data>
+  <data name="AiAssistant.Detected" xml:space="preserve"><value>Erkannt: {0}</value></data>
+  <data name="Nav.Plans" xml:space="preserve"><value>Pläne</value></data>
+  <data name="Route.Unavailable" xml:space="preserve"><value>Diese Seite ist nicht verfügbar.</value></data>
+  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve"><value>Verbindungsverzögerung im Zeitverlauf</value></data>
+  <data name="AiAssistant.Installed" xml:space="preserve"><value>{0} (installiert)</value></data>
+  <data name="Nav.PlansTitle" xml:space="preserve"><value>Pläne und Upgrade</value></data>
+  <data name="Plans.Current" xml:space="preserve"><value>Aktuell</value></data>
+  <data name="Plans.StartTrial" xml:space="preserve"><value>14-tägige kostenlose Testversion starten</value></data>
+  <data name="Chart.InternetDelay" xml:space="preserve"><value>Internetverzögerung</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>90-Sekunden-Übersicht ansehen</value></data>
+  <data name="Chart.NoReply" xml:space="preserve"><value>Keine Antwort</value></data>
+  <data name="Chart.RouterDelay" xml:space="preserve"><value>Routerverzögerung</value></data>
+  <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>Dieser PC ist {0}; daher werden die {1} Einstellungen ausgeblendet, die nur Organisationen verwenden.</value></data>
+  <data name="SecurityAudit.RecheckMany" xml:space="preserve"><value>Diese {0} erneut prüfen</value></data>
+  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve"><value>Details im Verlauf anzeigen</value></data>
+  <data name="SecurityAudit.SeverityLabel" xml:space="preserve"><value>Schweregrad</value></data>
+  <data name="SecurityAudit.SearchSettings" xml:space="preserve"><value>Einstellungen suchen</value></data>
+  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve"><value>Aktueller Wert</value></data>
+  <data name="SecurityAudit.RecheckTitle" xml:space="preserve"><value>Nur diese Einstellungen erneut prüfen, ohne das gesamte Audit auszuführen</value></data>
+  <data name="SecurityAudit.LastRunSession" xml:space="preserve"><value>In dieser Sitzung nicht ausgeführt - letzter Lauf {0}: {1} - {2}</value></data>
+  <data name="SecurityAudit.RecheckOne" xml:space="preserve"><value>Erneut prüfen</value></data>
+  <data name="SecurityAudit.NoAutoFix" xml:space="preserve"><value>Keine automatische Reparatur: Ändere die Einstellung in Windows und prüfe erneut</value></data>
+  <data name="SecurityAudit.ProfileAll" xml:space="preserve"><value>Alle {0} Einstellungen werden angezeigt, darunter {1} nur für Unternehmen.</value></data>
+  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve"><value>Empfohlener Wert</value></data>
+  <data name="SecurityAudit.FilterResult" xml:space="preserve"><value>Nach Ergebnis filtern</value></data>
+  <data name="SecurityAudit.FilterCategory" xml:space="preserve"><value>Nach Kategorie filtern</value></data>
+  <data name="SecurityAudit.CategoryLabel" xml:space="preserve"><value>Kategorie</value></data>
+  <data name="SecurityAudit.ResultLabel" xml:space="preserve"><value>Ergebnis</value></data>
+  <data name="Undo.ExpandGroup" xml:space="preserve"><value>{0} erweitern</value></data>
+  <data name="Undo.AdminNotice" xml:space="preserve"><value>Der Agent speichert die Liste früherer Änderungen. Aktiviere den Admin-Reparaturmodus, um alle Änderungen zu sehen und rückgängig zu machen; aktuelle Änderungen werden dort gespeichert.</value></data>
+  <data name="Undo.SelectedCount" xml:space="preserve"><value>{0} von {1} ausgewählt</value></data>
+  <data name="Undo.CollapseGroup" xml:space="preserve"><value>{0} einklappen</value></data>
+  <data name="Undo.SelectAllCount" xml:space="preserve"><value>Alle auswählen ({0})</value></data>
+  <data name="Undo.PermanentLeft" xml:space="preserve"><value>{0} dauerhafte Änderungen bleiben unverändert.</value></data>
+  <data name="Undo.CommandLineLabel" xml:space="preserve"><value>Befehlszeile:</value></data>
+  <data name="Undo.PermanentCount" xml:space="preserve"><value>{0} dauerhafte Änderungen können nicht rückgängig gemacht werden</value></data>
+  <data name="Undo.ConfirmClear" xml:space="preserve"><value>Nichts kann rückgängig gemacht werden. Liste löschen?</value></data>
+  <data name="Undo.ConfirmAll" xml:space="preserve"><value>Alle {0} Änderungen rückgängig machen?</value></data>
+  <data name="Undo.StoreReinstallNote" xml:space="preserve"><value>Wird aus dem Microsoft Store neu installiert (Internet erforderlich)</value></data>
+  <data name="Undo.PendingCount" xml:space="preserve"><value>{0} Änderungen in {1} Kategorien</value></data>
+  <data name="Undo.GroupSelected" xml:space="preserve"><value>{0} von {1} ausgewählt</value></data>
+  <data name="Area.OpenFileManager" xml:space="preserve"><value>Im Dateimanager öffnen</value></data>
+  <data name="Area.CollectingTimeline" xml:space="preserve"><value>Gemeinsame Zeitleiste wird erfasst.</value></data>
+  <data name="Area.OpenGetHelp" xml:space="preserve"><value>In der Hilfe-App öffnen</value></data>
+  <data name="Area.FileManagerTitle" xml:space="preserve"><value>Im Dateimanager öffnen: {0}</value></data>
+  <data name="Area.Unignore" xml:space="preserve"><value>Nicht mehr ignorieren</value></data>
+  <data name="Area.ServiceProtected" xml:space="preserve"><value>Windows benötigt diesen Dienst; er kann hier nicht beendet werden.</value></data>
+  <data name="Area.OpenAi" xml:space="preserve"><value>{0} öffnen</value></data>
+  <data name="Area.Ignore" xml:space="preserve"><value>Ignorieren</value></data>
+  <data name="Area.Actions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="Area.UndoGroupReview" xml:space="preserve"><value>Gruppenprüfung zurücknehmen</value></data>
+  <data name="Area.CopyPrompt" xml:space="preserve"><value>Prompt kopieren</value></data>
+  <data name="Area.ReviewGroupWithAi" xml:space="preserve"><value>Gruppe mit {0} prüfen</value></data>
+  <data name="Area.SeeLessMemory" xml:space="preserve"><value>Möglichkeiten zur Verringerung der Speichernutzung ansehen</value></data>
+  <data name="Area.ShowReviewed" xml:space="preserve"><value>Geprüfte anzeigen</value></data>
+  <data name="Area.AnalyzeDump" xml:space="preserve"><value>Abbild analysieren</value></data>
+  <data name="Area.AllLargeFilesIgnored" xml:space="preserve"><value>Alle aufgeführten großen Dateien wurden ignoriert oder gelöscht.</value></data>
+  <data name="Area.SendToAi" xml:space="preserve"><value>An {0} senden</value></data>
+  <data name="Area.CopyEventDetails" xml:space="preserve"><value>Ereignisdetails kopieren</value></data>
+  <data name="Area.CollectEvidenceReview" xml:space="preserve"><value>Belege sammeln und mit {0} prüfen ({1} ausgewählt)</value></data>
+  <data name="Area.MarkGroupReviewed" xml:space="preserve"><value>Gruppe als geprüft markieren</value></data>
+  <data name="Area.NoEventsNeedReview" xml:space="preserve"><value>Keine Ereignisse müssen geprüft werden.</value></data>
+  <data name="Area.FindRelatedEvidence" xml:space="preserve"><value>Zugehörige Belege suchen</value></data>
+  <data name="Area.IncludeTimeline" xml:space="preserve"><value>In gemeinsame Zeitleiste aufnehmen</value></data>
+  <data name="Area.ShowNeedsReview" xml:space="preserve"><value>Prüfbedürftige anzeigen</value></data>
+  <data name="Area.Restart" xml:space="preserve"><value>Neu starten</value></data>
+  <data name="Area.ClearIgnored" xml:space="preserve"><value>Ignorierte löschen ({0})</value></data>
+  <data name="Area.ShowIgnored" xml:space="preserve"><value>Ignorierte anzeigen ({0})</value></data>
+  <data name="Area.ReviewWithAi" xml:space="preserve"><value>Mit {0} prüfen</value></data>
+  <data name="Area.HideIgnored" xml:space="preserve"><value>Ignorierte ausblenden</value></data>
+  <data name="Area.OpenLink" xml:space="preserve"><value>Link öffnen</value></data>
+  <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>Ergebnisse konnten nicht hochgeladen werden: {0}</value></data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>Nach dem Durchlauf automatisch hochgeladen: {0} Ergebnisse. Lade Ergebnisse von einem anderen PC hoch, um sie zu vergleichen.</value></data>
+  <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>Ergebnisse werden in deinen Shop hochgeladen.</value></data>
+  <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>Das Portal hat die Ergebnisse nicht angenommen: {0}</value></data>
+  <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>Melde dich in diesem Browser beim Portal an, um Benchmark-Ergebnisse hochzuladen.</value></data>
+  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve"><value>Der Shop-API-Schlüssel wurde abgelehnt. Prüfe deinen rpd_live_-Schlüssel unter QA &amp; Branding.</value></data>
+  <data name="BenchUpload.UploadedManualMany" xml:space="preserve"><value>{0} Ergebnisse hochgeladen. Dein Shop hat jetzt {1} PCs zum Vergleichen.</value></data>
+  <data name="BenchUpload.CouldNotReach" xml:space="preserve"><value>Das Portal konnte nicht erreicht werden: {0}</value></data>
+  <data name="BenchUpload.Failed" xml:space="preserve"><value>Der Upload ist fehlgeschlagen: {0}</value></data>
+  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>Das Shop-Abo oder der Testzeitraum ist inaktiv. Verlängere es auf der Shop-Seite des Portals.</value></data>
+  <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>Hardware dieses PCs wird gelesen.</value></data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>Nach dem Durchlauf automatisch hochgeladen: {0} Ergebnisse. Dein Shop hat jetzt {1} PCs zum Vergleichen.</value></data>
+  <data name="BenchUpload.Uploading" xml:space="preserve"><value>Wird hochgeladen…</value></data>
+  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>{0} Ergebnisse hochgeladen. Lade Ergebnisse von einem anderen PC hoch, um sie zu vergleichen.</value></data>
+  <data name="BenchUpload.NoResults" xml:space="preserve"><value>Es gibt noch keine Messergebnisse zum Hochladen.</value></data>
+  <data name="SecurityAudit.CurrentLabel" xml:space="preserve"><value>Aktuell</value></data>
+  <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
+  <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>Einstellung</value></data>
+  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>Empfohlen</value></data>
 </root>

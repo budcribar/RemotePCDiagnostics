@@ -3,7 +3,7 @@
 
 <div class="ai-picker" data-testid="ai-assistant-picker">
     <label class="ai-picker-label">
-        <span>AI assistant</span>
+        <span>@L("Settings.AiAssistant")</span>
         <select data-testid="ai-assistant-select" value="@SelectedId" @onchange="OnSelectionChanged">
             @foreach (var p in AiAssistants.All)
             {
@@ -23,7 +23,7 @@
     @if (ShowDetectedSummary && _detected.Count > 0)
     {
         <span class="meta ai-picker-detected" data-testid="ai-assistant-detected">
-            Detected: @string.Join(", ", _detected.Select(d => d.IsRunning ? $"{d.DisplayName} (running)" : $"{d.DisplayName} (installed)"))
+            @L("AiAssistant.Detected", string.Join(", ", _detected.Select(d => d.IsRunning ? L("AiAssistant.Running", d.DisplayName) : L("AiAssistant.Installed", d.DisplayName))))
         </span>
     }
 </div>

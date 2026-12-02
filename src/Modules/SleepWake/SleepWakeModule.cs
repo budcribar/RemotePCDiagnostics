@@ -56,7 +56,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.SleepWake;
     public override string DisplayName => "Sleep, wake & standby drain";
-    protected override string FailedMessage => "Couldn't read this PC's sleep and wake settings.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.SleepWake");
 
     public static string PowerCfg => DeviceWake.PowerCfg;
 

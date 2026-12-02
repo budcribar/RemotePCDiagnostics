@@ -18,7 +18,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BiosFirmware;
     public override string DisplayName => "BIOS & firmware";
-    protected override string FailedMessage => "Couldn't read BIOS / UEFI firmware details on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BiosFirmware");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

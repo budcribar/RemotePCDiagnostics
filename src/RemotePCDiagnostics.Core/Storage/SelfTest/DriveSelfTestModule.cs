@@ -34,7 +34,7 @@ public sealed class DriveSelfTestModule(
     public override Guid Id => ModuleIds.DriveSelfTest;
     public override string DisplayName => "Drive self-test";
     public bool IncludeInRunAll => false;
-    protected override string FailedMessage => "The drive self-test couldn't run.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DriveSelfTest");
 
     /// <summary>Short (about 2 minutes) or extended (the drive's own time, often an hour or more). Set before the run starts.</summary>
     public SelfTestKind Mode { get; set; } = SelfTestKind.Short;

@@ -48,7 +48,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
         lock (_scanGate) _scan?.Cancel();
     }
 
-    protected override string FailedMessage => "The integrity scan could not complete. " + ElevationService.AdminRepairHint;
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.WindowsIntegrity", ElevationService.AdminRepairHint);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

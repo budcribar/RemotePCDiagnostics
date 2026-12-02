@@ -1,0 +1,4778 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav.Main" xml:space="preserve">
+    <value>主导航</value>
+  </data>
+  <data name="Nav.Menu" xml:space="preserve">
+    <value>菜单</value>
+  </data>
+  <data name="Nav.Toggle" xml:space="preserve">
+    <value>切换导航</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>仪表板</value>
+  </data>
+  <data name="Nav.Workflow" xml:space="preserve">
+    <value>维修流程</value>
+  </data>
+  <data name="Nav.Checks" xml:space="preserve">
+    <value>项检查</value>
+  </data>
+  <data name="Nav.Stress" xml:space="preserve">
+    <value>压力测试</value>
+  </data>
+  <data name="Nav.Interactive" xml:space="preserve">
+    <value>交互测试</value>
+  </data>
+  <data name="Nav.SecurityAudit" xml:space="preserve">
+    <value>安全审计</value>
+  </data>
+  <data name="Nav.Benchmark" xml:space="preserve">
+    <value>基准测试</value>
+  </data>
+  <data name="Nav.Certificates" xml:space="preserve">
+    <value>质量检查与品牌信息</value>
+  </data>
+  <data name="Nav.History" xml:space="preserve">
+    <value>历史记录</value>
+  </data>
+  <data name="Nav.HistoryTitle" xml:space="preserve">
+    <value>历史记录和撤消</value>
+  </data>
+  <data name="Nav.About" xml:space="preserve">
+    <value>关于</value>
+  </data>
+  <data name="Nav.ErrorsAndWarnings" xml:space="preserve">
+    <value>{0} 错误、{1} 警告</value>
+  </data>
+  <data name="Nav.ErrorSingular" xml:space="preserve">
+    <value>{0} 错误</value>
+  </data>
+  <data name="Nav.ErrorPlural" xml:space="preserve">
+    <value>{0} 错误</value>
+  </data>
+  <data name="Nav.WarningSingular" xml:space="preserve">
+    <value>{0} 警告</value>
+  </data>
+  <data name="Nav.WarningPlural" xml:space="preserve">
+    <value>{0} 警告</value>
+  </data>
+  <data name="Theme.Label" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="Theme.Tooltip" xml:space="preserve">
+    <value>{0}主题</value>
+  </data>
+  <data name="Topbar.SessionControls" xml:space="preserve">
+    <value>会话控制</value>
+  </data>
+  <data name="Topbar.ComputerName" xml:space="preserve">
+    <value>计算机名称</value>
+  </data>
+  <data name="Topbar.RestrictedMode" xml:space="preserve">
+    <value>受限模式</value>
+  </data>
+  <data name="Topbar.RestrictedModeTooltip" xml:space="preserve">
+    <value>代理未连接。低级硬件传感器和系统修复需要代理。</value>
+  </data>
+  <data name="Topbar.UpdateAvailable" xml:space="preserve">
+    <value>有可用更新</value>
+  </data>
+  <data name="Topbar.UpdateVersion" xml:space="preserve">
+    <value>更新{0}</value>
+  </data>
+  <data name="Topbar.StoreUpdateTooltip" xml:space="preserve">
+    <value>Microsoft Store 中有可用更新</value>
+  </data>
+  <data name="Topbar.ViewShopInfo" xml:space="preserve">
+    <value>查看维修店信息</value>
+  </data>
+  <data name="Language.Heading" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Language.Auto" xml:space="preserve">
+    <value>关注 Windows ({0})</value>
+  </data>
+  <data name="Language.Description" xml:space="preserve">
+    <value>选择菜单、检查和导出报告的显示语言。</value>
+  </data>
+  <data name="About.Title" xml:space="preserve">
+    <value>关于 Remote PC Diagnostics</value>
+  </data>
+  <data name="About.Version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="About.VersionHint" xml:space="preserve">
+    <value>报告问题或比对日志时，请提供下方的完整构建版本。</value>
+  </data>
+  <data name="About.Publisher" xml:space="preserve">
+    <value>出版商</value>
+  </data>
+  <data name="About.Support" xml:space="preserve">
+    <value>支持</value>
+  </data>
+  <data name="About.Privacy" xml:space="preserve">
+    <value>隐私</value>
+  </data>
+  <data name="About.PrivacyPolicy" xml:space="preserve">
+    <value>隐私政策</value>
+  </data>
+  <data name="About.BuildVersion" xml:space="preserve">
+    <value>构建版本</value>
+  </data>
+  <data name="About.GitCommit" xml:space="preserve">
+    <value>Git 提交</value>
+  </data>
+  <data name="About.Session" xml:space="preserve">
+    <value>会话</value>
+  </data>
+  <data name="About.Computer" xml:space="preserve">
+    <value>计算机</value>
+  </data>
+  <data name="About.Runtime" xml:space="preserve">
+    <value>运行时</value>
+  </data>
+  <data name="About.OS" xml:space="preserve">
+    <value>操作系统</value>
+  </data>
+  <data name="About.Arch" xml:space="preserve">
+    <value>进程架构</value>
+  </data>
+  <data name="About.OverviewVideos" xml:space="preserve">
+    <value>概述视频</value>
+  </data>
+  <data name="About.OverviewSubtitle" xml:space="preserve">
+    <value>查看可选的 RPCD Agent 和 Portal 远程支持版本添加了哪些内容。</value>
+  </data>
+  <data name="Upgrade.Button" xml:space="preserve">
+    <value>升级到专业版 →</value>
+  </data>
+  <data name="Common.Start" xml:space="preserve">
+    <value>开始</value>
+  </data>
+  <data name="Common.Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Common.RunAgain" xml:space="preserve">
+    <value>再次运行</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Common.Done" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="Common.Dismiss" xml:space="preserve">
+    <value>解雇</value>
+  </data>
+  <data name="Common.Finish" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>是</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>否</value>
+  </data>
+  <data name="Common.Starting" xml:space="preserve">
+    <value>开始…</value>
+  </data>
+  <data name="Common.WatchOverview" xml:space="preserve">
+    <value>手表概览</value>
+  </data>
+  <data name="Promo.CloseVideo" xml:space="preserve">
+    <value>关闭视频</value>
+  </data>
+  <data name="Promo.LoadFailed" xml:space="preserve">
+    <value>目前无法加载视频（请检查您的互联网连接或访问下面的产品页面）。</value>
+  </data>
+  <data name="Promo.NoMp4" xml:space="preserve">
+    <value>您的浏览器不支持嵌入式 MP4 播放。</value>
+  </data>
+  <data name="Dashboard.ThisPc" xml:space="preserve">
+    <value>此电脑</value>
+  </data>
+  <data name="Dashboard.QueryingHardware" xml:space="preserve">
+    <value>查询硬件...</value>
+  </data>
+  <data name="Dashboard.HardwareInventory" xml:space="preserve">
+    <value>硬件库存 →</value>
+  </data>
+  <data name="Dashboard.AgentTitle" xml:space="preserve">
+    <value>使用远程 PC 诊断代理获得更多信息</value>
+  </data>
+  <data name="Dashboard.AgentBody" xml:space="preserve">
+    <value>维修、温度传感器、Windows 完整性扫描、驱动器运行状况计数器和检查历史记录使用代理提供的管理员权限。</value>
+  </data>
+  <data name="Dashboard.TurnOnAdmin" xml:space="preserve">
+    <value>打开管理员修复模式</value>
+  </data>
+  <data name="Dashboard.CheckingProgress" xml:space="preserve">
+    <value>正在检查...（{0} / {1}）</value>
+  </data>
+  <data name="Dashboard.ThingNeedsAttention" xml:space="preserve">
+    <value>{0} 需要注意的事情</value>
+  </data>
+  <data name="Dashboard.ThingsNeedAttention" xml:space="preserve">
+    <value>{0} 需要注意的事项</value>
+  </data>
+  <data name="Dashboard.CardsUpdate" xml:space="preserve">
+    <value>每项检查完成后卡片会更新。</value>
+  </data>
+  <data name="Dashboard.NoChecksEnabled" xml:space="preserve">
+    <value>未启用检查项</value>
+  </data>
+  <data name="Dashboard.NoProblemsSoFar" xml:space="preserve">
+    <value>目前未发现问题</value>
+  </data>
+  <data name="Dashboard.SystemHealthy" xml:space="preserve">
+    <value>系统状态良好</value>
+  </data>
+  <data name="Dashboard.SystemOverview" xml:space="preserve">
+    <value>系统概览</value>
+  </data>
+  <data name="Dashboard.PassedRatio" xml:space="preserve">
+    <value>{0} / {1} 通过</value>
+  </data>
+  <data name="Dashboard.OpenCustomize" xml:space="preserve">
+    <value>打开“自定义”以启用系统检查。</value>
+  </data>
+  <data name="Dashboard.NoErrorsOrWarnings" xml:space="preserve">
+    <value>已启用的检查项中没有错误或警告。</value>
+  </data>
+  <data name="Dashboard.ChecksReady" xml:space="preserve">
+    <value>{0} 检查就绪。</value>
+  </data>
+  <data name="Dashboard.RefreshTooltip" xml:space="preserve">
+    <value>刷新所有启用的检查</value>
+  </data>
+  <data name="Checks.ChooseChecks" xml:space="preserve">
+    <value>选择运行哪些检查</value>
+  </data>
+  <data name="Checks.StressLength" xml:space="preserve">
+    <value>压力测试时长</value>
+  </data>
+  <data name="Checks.ModeShort" xml:space="preserve">
+    <value>短时（每项约 1 分钟）</value>
+  </data>
+  <data name="Checks.ModeExtended" xml:space="preserve">
+    <value>延长（每项约 5 分钟）</value>
+  </data>
+  <data name="Checks.NoTestsRun" xml:space="preserve">
+    <value>本会话中尚未运行测试</value>
+  </data>
+  <data name="Checks.NotCheckedYet" xml:space="preserve">
+    <value>尚未检查</value>
+  </data>
+  <data name="Benchmark.Title" xml:space="preserve">
+    <value>性能基准</value>
+  </data>
+  <data name="Workflow.StartChecks" xml:space="preserve">
+    <value>开始：运行所有检查</value>
+  </data>
+  <data name="Certificates.Title" xml:space="preserve">
+    <value>质量保证证书</value>
+  </data>
+  <data name="Certificates.OpenCheck" xml:space="preserve">
+    <value>打开支票</value>
+  </data>
+  <data name="Dashboard.SystemChecks" xml:space="preserve">
+    <value>系统检查</value>
+  </data>
+  <data name="Dashboard.QaCheck" xml:space="preserve">
+    <value>质量检查</value>
+  </data>
+  <data name="Dashboard.Changes" xml:space="preserve">
+    <value>变化</value>
+  </data>
+  <data name="Dashboard.HealthMonitor" xml:space="preserve">
+    <value>健康监测器</value>
+  </data>
+  <data name="Dashboard.HealthMonitorUpgradeBody" xml:space="preserve">
+    <value>添加后台警报、温度传感器、DISM/SFC 修复以及历史记录和撤消。</value>
+  </data>
+  <data name="Dashboard.HealthMonitorHealthy" xml:space="preserve">
+    <value>未检测到后台警报。</value>
+  </data>
+  <data name="Dashboard.HealthMonitorActive" xml:space="preserve">
+    <value>后台遥测和事件日志监视处于活动状态。</value>
+  </data>
+  <data name="Dashboard.Watch" xml:space="preserve">
+    <value>手表</value>
+  </data>
+  <data name="Dashboard.Upgrade" xml:space="preserve">
+    <value>升级</value>
+  </data>
+  <data name="Dashboard.Passed" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="Dashboard.Healthy" xml:space="preserve">
+    <value>健康</value>
+  </data>
+  <data name="Dashboard.FailedLabel" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Dashboard.WarningLabel" xml:space="preserve">
+    <value>个警告</value>
+  </data>
+  <data name="Dashboard.IssueLabel" xml:space="preserve">
+    <value>问题</value>
+  </data>
+  <data name="Dashboard.FailedCount" xml:space="preserve">
+    <value>{0} 失败</value>
+  </data>
+  <data name="Dashboard.IssueSingular" xml:space="preserve">
+    <value>{0}问题</value>
+  </data>
+  <data name="Dashboard.IssuePlural" xml:space="preserve">
+    <value>{0} 问题</value>
+  </data>
+  <data name="Dashboard.PassedOfRan" xml:space="preserve">
+    <value>{1} 的 {0} 通过</value>
+  </data>
+  <data name="Dashboard.Baseline" xml:space="preserve">
+    <value>基线</value>
+  </data>
+  <data name="Dashboard.Undoable" xml:space="preserve">
+    <value>可撤消</value>
+  </data>
+  <data name="Dashboard.Reinstallable" xml:space="preserve">
+    <value>可重新安装</value>
+  </data>
+  <data name="Dashboard.Permanent" xml:space="preserve">
+    <value>永久更改</value>
+  </data>
+  <data name="Dashboard.UndoableCount" xml:space="preserve">
+    <value>{0} 不可撤销</value>
+  </data>
+  <data name="Dashboard.ReinstallableCount" xml:space="preserve">
+    <value>{0} 可重新安装</value>
+  </data>
+  <data name="Dashboard.PermanentCount" xml:space="preserve">
+    <value>{0}永久</value>
+  </data>
+  <data name="Dashboard.ChangesApplied" xml:space="preserve">
+    <value>{0} 在此电脑上应用的更改</value>
+  </data>
+  <data name="Common.Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="Common.Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Common.Open" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Common.CloseDialog" xml:space="preserve">
+    <value>关闭对话框</value>
+  </data>
+  <data name="Dashboard.SpecModel" xml:space="preserve">
+    <value>型号：</value>
+  </data>
+  <data name="Dashboard.SpecSerial" xml:space="preserve">
+    <value>序列号：</value>
+  </data>
+  <data name="Dashboard.SpecCpu" xml:space="preserve">
+    <value>中央处理器：</value>
+  </data>
+  <data name="Dashboard.SpecMemory" xml:space="preserve">
+    <value>内存：</value>
+  </data>
+  <data name="Dashboard.MemoryModulesSingular" xml:space="preserve">
+    <value>{0:0.#}国标（{1}模块）</value>
+  </data>
+  <data name="Dashboard.MemoryModulesPlural" xml:space="preserve">
+    <value>{0:0.#} GB（{1}模块）</value>
+  </data>
+  <data name="Dashboard.SpecStorage" xml:space="preserve">
+    <value>存储：</value>
+  </data>
+  <data name="Dashboard.SpecGpu" xml:space="preserve">
+    <value>图形处理器：</value>
+  </data>
+  <data name="Dashboard.SpecBios" xml:space="preserve">
+    <value>BIOS：</value>
+  </data>
+  <data name="Dashboard.BenchmarkMetricsCompared" xml:space="preserve">
+    <value>{0} 指标比较</value>
+  </data>
+  <data name="Dashboard.BenchmarkBaselineRecorded" xml:space="preserve">
+    <value>{0} 记录的基线指标</value>
+  </data>
+  <data name="Checks.ShowChecks" xml:space="preserve">
+    <value>显示支票</value>
+  </data>
+  <data name="Checks.HideChecks" xml:space="preserve">
+    <value>隐藏支票</value>
+  </data>
+  <data name="Checks.ShowTests" xml:space="preserve">
+    <value>显示测试</value>
+  </data>
+  <data name="Checks.HideTests" xml:space="preserve">
+    <value>隐藏测试</value>
+  </data>
+  <data name="Checks.RunSelected" xml:space="preserve">
+    <value>运行选定的 ({0})</value>
+  </data>
+  <data name="Checks.StartedBy" xml:space="preserve">
+    <value>由 {0} 发起。</value>
+  </data>
+  <data name="Checks.ClickTestHint" xml:space="preserve">
+    <value>单击一个测试即可在右侧查看其完整结果。</value>
+  </data>
+  <data name="Checks.WhichChecksRun" xml:space="preserve">
+    <value>选择要运行的检查</value>
+  </data>
+  <data name="Checks.EnableAll" xml:space="preserve">
+    <value>全部启用</value>
+  </data>
+  <data name="Checks.DisableAll" xml:space="preserve">
+    <value>全部禁用</value>
+  </data>
+  <data name="Checks.SystemChecksSub" xml:space="preserve">
+    <value>快速只读检查 Windows 日志、驱动器、服务、程序和硬件。</value>
+  </data>
+  <data name="Checks.StressGroupTitle" xml:space="preserve">
+    <value>硬件压力测试和深度扫描</value>
+  </data>
+  <data name="Checks.StressGroupSub" xml:space="preserve">
+    <value>一次运行一个 · 如果 PC 过热，则自动停止。</value>
+  </data>
+  <data name="Checks.Details" xml:space="preserve">
+    <value>详情</value>
+  </data>
+  <data name="Checks.QaCheckRunning" xml:space="preserve">
+    <value>QA 检查运行</value>
+  </data>
+  <data name="Checks.WorkflowRunning" xml:space="preserve">
+    <value>服务工作流程运行</value>
+  </data>
+  <data name="Checks.OwnerQaCheck" xml:space="preserve">
+    <value>质量检查</value>
+  </data>
+  <data name="Checks.OwnerWorkflow" xml:space="preserve">
+    <value>服务工作流程</value>
+  </data>
+  <data name="Checks.GettingReady" xml:space="preserve">
+    <value>准备中……</value>
+  </data>
+  <data name="Checks.PercentComplete" xml:space="preserve">
+    <value>{0}% 完成</value>
+  </data>
+  <data name="Checks.SeveralMinutes" xml:space="preserve">
+    <value>这可能需要几分钟的时间。</value>
+  </data>
+  <data name="Checks.ShowAll" xml:space="preserve">
+    <value>显示全部</value>
+  </data>
+  <data name="Checks.NoFilteredChecks" xml:space="preserve">
+    <value>目前没有 {0} 检查。</value>
+  </data>
+  <data name="Checks.InProgress" xml:space="preserve">
+    <value>进行中</value>
+  </data>
+  <data name="Checks.FinishedAt" xml:space="preserve">
+    <value>成品{0}</value>
+  </data>
+  <data name="Checks.StartedAt" xml:space="preserve">
+    <value>开始 {0}</value>
+  </data>
+  <data name="Checks.CancelScan" xml:space="preserve">
+    <value>取消扫描</value>
+  </data>
+  <data name="Checks.RunThisCheck" xml:space="preserve">
+    <value>运行此检查</value>
+  </data>
+  <data name="Checks.RefreshThisCheck" xml:space="preserve">
+    <value>刷新此检查</value>
+  </data>
+  <data name="Checks.Approx5Min" xml:space="preserve">
+    <value>〜5分钟</value>
+  </data>
+  <data name="Checks.Approx1Min" xml:space="preserve">
+    <value>约 1 分钟</value>
+  </data>
+  <data name="Checks.LastResultBeforeCancelled" xml:space="preserve">
+    <value>取消前的最后结果：{0} · {1}</value>
+  </data>
+  <data name="ShopDialog.Title" xml:space="preserve">
+    <value>维修店详情</value>
+  </data>
+  <data name="ShopDialog.Subtitle" xml:space="preserve">
+    <value>此远程诊断会话中的维修店品牌和联系方式已经验证。</value>
+  </data>
+  <data name="ShopDialog.VerifiedBadge" xml:space="preserve">
+    <value>已验证的维修店</value>
+  </data>
+  <data name="ShopDialog.ActiveSession" xml:space="preserve">
+    <value>当前会话</value>
+  </data>
+  <data name="ShopDialog.ShopCode" xml:space="preserve">
+    <value>维修店代码</value>
+  </data>
+  <data name="ShopDialog.Phone" xml:space="preserve">
+    <value>电话</value>
+  </data>
+  <data name="ShopDialog.Website" xml:space="preserve">
+    <value>网站</value>
+  </data>
+  <data name="ShopDialog.Address" xml:space="preserve">
+    <value>地址</value>
+  </data>
+  <data name="ShopDialog.Email" xml:space="preserve">
+    <value>电子邮件</value>
+  </data>
+  <data name="ShopDialog.Relay" xml:space="preserve">
+    <value>门户网站</value>
+  </data>
+  <data name="UpdateDialog.Title" xml:space="preserve">
+    <value>更新 Remote PC Diagnostics</value>
+  </data>
+  <data name="UpdateDialog.Installed" xml:space="preserve">
+    <value>已安装：</value>
+  </data>
+  <data name="UpdateDialog.Available" xml:space="preserve">
+    <value>可用：</value>
+  </data>
+  <data name="UpdateDialog.StoreExplainer" xml:space="preserve">
+    <value>此更新将从 Microsoft Store 下载并安装。更新完成后 Remote PC Diagnostics 将关闭。</value>
+  </data>
+  <data name="UpdateDialog.SilentExplainer" xml:space="preserve">
+    <value>管理员代理将下载更新、验证其校验和（SHA-256）、在不显示 UAC 提示的情况下安装并重启应用。</value>
+  </data>
+  <data name="UpdateDialog.UacExplainer" xml:space="preserve">
+    <value>Windows 会请求管理员批准。管理员代理随后会下载更新，并在安装前验证校验和（SHA-256）。</value>
+  </data>
+  <data name="UpdateDialog.ReleaseNotes" xml:space="preserve">
+    <value>在 GitHub 上查看发布说明</value>
+  </data>
+  <data name="UpdateDialog.Installing" xml:space="preserve">
+    <value>正在安装...</value>
+  </data>
+  <data name="UpdateDialog.Install" xml:space="preserve">
+    <value>安装更新</value>
+  </data>
+  <data name="UpdateDialog.Later" xml:space="preserve">
+    <value>后来</value>
+  </data>
+  <data name="UpdateDialog.Failed" xml:space="preserve">
+    <value>更新失败。</value>
+  </data>
+  <data name="About.ModulePlugins" xml:space="preserve">
+    <value>模块插件</value>
+  </data>
+  <data name="About.ModuleCountSingular" xml:space="preserve">
+    <value>（1 个模块）</value>
+  </data>
+  <data name="About.ModuleCountPlural" xml:space="preserve">
+    <value>（{0} 模块）</value>
+  </data>
+  <data name="About.ModulePluginsDesc" xml:space="preserve">
+    <value>安装在 modules 文件夹中的模块。已签名模块在应用内运行；未签名模块则不会运行。</value>
+  </data>
+  <data name="About.ColModule" xml:space="preserve">
+    <value>模块</value>
+  </data>
+  <data name="About.ColState" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="About.ColVersion" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="About.ColSignature" xml:space="preserve">
+    <value>签名</value>
+  </data>
+  <data name="About.ColFile" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="About.UserMode" xml:space="preserve">
+    <value>用户模式</value>
+  </data>
+  <data name="About.BuiltInModules" xml:space="preserve">
+    <value>内置模块</value>
+  </data>
+  <data name="About.BuiltInLoadedCount" xml:space="preserve">
+    <value>（已加载 {1} 的 {0}）</value>
+  </data>
+  <data name="About.BuiltInModulesDesc" xml:space="preserve">
+    <value>随应用一起发布的独立 DLL 模块（位于应用旁的 builtin-modules 文件夹）。</value>
+  </data>
+  <data name="About.UnsignedModules" xml:space="preserve">
+    <value>未签名模块</value>
+  </data>
+  <data name="About.RunUnsignedInUserMode" xml:space="preserve">
+    <value>以用户模式运行未签名模块</value>
+  </data>
+  <data name="About.UnsignedModulesDesc" xml:space="preserve">
+    <value>未签名模块会在没有管理员权限的独立进程中运行，无法更改此电脑。设置会在下次启动应用时生效。只能在此电脑上更改。</value>
+  </data>
+  <data name="SecurityAudit.StartAudit" xml:space="preserve">
+    <value>开始审核</value>
+  </data>
+  <data name="SecurityAudit.Intro" xml:space="preserve">
+    <value>根据建议的基准检查此电脑的 Windows 安全设置。</value>
+  </data>
+  <data name="SecurityAudit.AuditingProgress" xml:space="preserve">
+    <value>审核安全设置... {0}</value>
+  </data>
+  <data name="SecurityAudit.NotRun" xml:space="preserve">
+    <value>不跑。按开始审核即可开始。</value>
+  </data>
+  <data name="SecurityAudit.ProgressHeading" xml:space="preserve">
+    <value>进展</value>
+  </data>
+  <data name="SecurityAudit.ReadOnlyBaseline" xml:space="preserve">
+    <value>只读基线检查</value>
+  </data>
+  <data name="SecurityAudit.CardFailed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="SecurityAudit.CardFailedDesc" xml:space="preserve">
+    <value>与建议不同的重要设置</value>
+  </data>
+  <data name="SecurityAudit.CardWarnings" xml:space="preserve">
+    <value>个警告</value>
+  </data>
+  <data name="SecurityAudit.CardWarningsDesc" xml:space="preserve">
+    <value>不同的低风险设置</value>
+  </data>
+  <data name="SecurityAudit.CardPassed" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="SecurityAudit.CardPassedDesc" xml:space="preserve">
+    <value>符合建议的设置</value>
+  </data>
+  <data name="SecurityAudit.CardNotChecked" xml:space="preserve">
+    <value>未检查</value>
+  </data>
+  <data name="SecurityAudit.CardNotCheckedDesc" xml:space="preserve">
+    <value>无法读取的设置</value>
+  </data>
+  <data name="SecurityAudit.AllResults" xml:space="preserve">
+    <value>所有结果</value>
+  </data>
+  <data name="SecurityAudit.AllCategories" xml:space="preserve">
+    <value>所有类别</value>
+  </data>
+  <data name="SecurityAudit.SearchPlaceholder" xml:space="preserve">
+    <value>搜索设置...</value>
+  </data>
+  <data name="SecurityAudit.ClearFilters" xml:space="preserve">
+    <value>清除过滤器</value>
+  </data>
+  <data name="SecurityAudit.NoMatch" xml:space="preserve">
+    <value>没有设置与这些过滤器匹配。</value>
+  </data>
+  <data name="SecurityAudit.ShowHomeOnly" xml:space="preserve">
+    <value>仅显示家庭电脑设置</value>
+  </data>
+  <data name="SecurityAudit.ShowAllSettings" xml:space="preserve">
+    <value>显示所有设置</value>
+  </data>
+  <data name="SecurityAudit.SettingNeedsAttention" xml:space="preserve">
+    <value>1 设置需要注意</value>
+  </data>
+  <data name="SecurityAudit.SettingsNeedAttention" xml:space="preserve">
+    <value>{0}设置需要注意</value>
+  </data>
+  <data name="PageError.Title" xml:space="preserve">
+    <value>该页面无法显示</value>
+  </data>
+  <data name="PageError.Subtitle" xml:space="preserve">
+    <value>再试一次，或使用另一个页面。其他页面仍然有效。</value>
+  </data>
+  <data name="PageError.TryAgain" xml:space="preserve">
+    <value>再试一次</value>
+  </data>
+  <data name="PageError.RedirectNotice" xml:space="preserve">
+    <value>无法显示 {0} 页面。你可以再试一次。</value>
+  </data>
+  <data name="CheckStatus.Running" xml:space="preserve">
+    <value>运行中</value>
+  </data>
+  <data name="CheckStatus.RunCheck" xml:space="preserve">
+    <value>运行检查</value>
+  </data>
+  <data name="CheckStatus.CheckAgain" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="CheckStatus.Checking" xml:space="preserve">
+    <value>正在检查。</value>
+  </data>
+  <data name="ResultBadge.NotTested" xml:space="preserve">
+    <value>未测试</value>
+  </data>
+  <data name="ResultBadge.OkWithNote" xml:space="preserve">
+    <value>{0} 带注释</value>
+  </data>
+  <data name="Remediation.EmptyChoices" xml:space="preserve">
+    <value>没什么可挑的。</value>
+  </data>
+  <data name="Remediation.BusyNotice" xml:space="preserve">
+    <value>{0} 仍在运行。等待它完成后再开始另一次修复。</value>
+  </data>
+  <data name="Remediation.RecentHeading" xml:space="preserve">
+    <value>最近的自动修复</value>
+  </data>
+  <data name="Remediation.WorkingDefault" xml:space="preserve">
+    <value>工作中……请稍候。</value>
+  </data>
+  <data name="Remediation.CanLeavePage" xml:space="preserve">
+    <value>您可以离开此页面；它继续运行。</value>
+  </data>
+  <data name="StressShell.RunFor" xml:space="preserve">
+    <value>竞选</value>
+  </data>
+  <data name="StressShell.NotRunDefault" xml:space="preserve">
+    <value>不跑。准备好后按开始。</value>
+  </data>
+  <data name="StressShell.FanSpeed" xml:space="preserve">
+    <value>风扇转速</value>
+  </data>
+  <data name="StressShell.NotAvailable" xml:space="preserve">
+    <value>在此电脑上不可用</value>
+  </data>
+  <data name="StressShell.NotReported" xml:space="preserve">
+    <value>此电脑上未报告</value>
+  </data>
+  <data name="StressShell.AutoStopAt" xml:space="preserve">
+    <value>在 {0}°C 处自行停止</value>
+  </data>
+  <data name="StressShell.AutoStopHot" xml:space="preserve">
+    <value>如果任何东西变得太热，它会自行停止</value>
+  </data>
+  <data name="Undo.Title" xml:space="preserve">
+    <value>撤消更改</value>
+  </data>
+  <data name="Undo.NothingToUndo" xml:space="preserve">
+    <value>无需撤消</value>
+  </data>
+  <data name="Undo.NotReadYet" xml:space="preserve">
+    <value>保存的更改尚未读取</value>
+  </data>
+  <data name="Undo.ShowDetails" xml:space="preserve">
+    <value>显示将放回的内容</value>
+  </data>
+  <data name="Undo.ExpandAll" xml:space="preserve">
+    <value>全部展开</value>
+  </data>
+  <data name="Undo.CollapseAll" xml:space="preserve">
+    <value>全部折叠</value>
+  </data>
+  <data name="Undo.Undoing" xml:space="preserve">
+    <value>正在撤销…</value>
+  </data>
+  <data name="Undo.Reinstall" xml:space="preserve">
+    <value>重新安装</value>
+  </data>
+  <data name="Undo.Undo" xml:space="preserve">
+    <value>撤消</value>
+  </data>
+  <data name="Undo.UndoSelected" xml:space="preserve">
+    <value>撤消所选内容</value>
+  </data>
+  <data name="Undo.UndoSelectedCount" xml:space="preserve">
+    <value>撤消所选内容 ({0})</value>
+  </data>
+  <data name="Undo.UndoAllButton" xml:space="preserve">
+    <value>撤消所有更改</value>
+  </data>
+  <data name="Undo.ClearList" xml:space="preserve">
+    <value>清除此列表</value>
+  </data>
+  <data name="Undo.ConfirmAllButton" xml:space="preserve">
+    <value>是的，撤消全部</value>
+  </data>
+  <data name="Undo.NeedsRestart" xml:space="preserve">
+    <value>需要重新启动</value>
+  </data>
+  <data name="Undo.LeftAsIsPermanent" xml:space="preserve">
+    <value>保持原样（永久）：</value>
+  </data>
+  <data name="Workflow.AdminPermissionsAriaLabel" xml:space="preserve">
+    <value>管理员修复权限</value>
+  </data>
+  <data name="Workflow.AdminRepairMode" xml:space="preserve">
+    <value>管理员修复模式</value>
+  </data>
+  <data name="Workflow.AdminSubAfter" xml:space="preserve">
+    <value>应用系统修复（DISM、SFC、网络重置）：它们在代理中运行，因此应用程序永远不需要以管理员身份运行。</value>
+  </data>
+  <data name="Workflow.AdminSubBefore" xml:space="preserve">
+    <value>诊断检查无需 UAC 即可运行。启用</value>
+  </data>
+  <data name="Workflow.ApplyingFixesProgress" xml:space="preserve">
+    <value>应用修复（{1} 的 {0} 已完成）</value>
+  </data>
+  <data name="Workflow.AreaTickedCount" xml:space="preserve">
+    <value>（{1} 中的 {0} 已勾选）</value>
+  </data>
+  <data name="Workflow.BenchmarkOnlyLink" xml:space="preserve">
+    <value>仅基准 →</value>
+  </data>
+  <data name="Workflow.CanTakeAWhile" xml:space="preserve">
+    <value>可能需要一段时间</value>
+  </data>
+  <data name="Workflow.CancelWorkflow" xml:space="preserve">
+    <value>取消工作流程</value>
+  </data>
+  <data name="Workflow.CaptionAppliedCount" xml:space="preserve">
+    <value>{0} 应用</value>
+  </data>
+  <data name="Workflow.CaptionApprovedCount" xml:space="preserve">
+    <value>{0} 已批准</value>
+  </data>
+  <data name="Workflow.CaptionBuilding" xml:space="preserve">
+    <value>建筑…</value>
+  </data>
+  <data name="Workflow.CaptionCaptured" xml:space="preserve">
+    <value>已记录</value>
+  </data>
+  <data name="Workflow.CaptionChecksCount" xml:space="preserve">
+    <value>{0} 检查</value>
+  </data>
+  <data name="Workflow.CaptionInProgress" xml:space="preserve">
+    <value>进行中</value>
+  </data>
+  <data name="Workflow.CaptionMeasuring" xml:space="preserve">
+    <value>测量…</value>
+  </data>
+  <data name="Workflow.CaptionReady" xml:space="preserve">
+    <value>就绪</value>
+  </data>
+  <data name="Workflow.CaptionRebooted" xml:space="preserve">
+    <value>已重启</value>
+  </data>
+  <data name="Workflow.CaptionRestarting" xml:space="preserve">
+    <value>正在重新启动...</value>
+  </data>
+  <data name="Workflow.CaptionSelectedCount" xml:space="preserve">
+    <value>已选择 {0}</value>
+  </data>
+  <data name="Workflow.CaptionSettling" xml:space="preserve">
+    <value>定居…</value>
+  </data>
+  <data name="Workflow.ChecksCompletedCount" xml:space="preserve">
+    <value>{1} 的 {0} 已完成</value>
+  </data>
+  <data name="Workflow.ChecksInProgress" xml:space="preserve">
+    <value>检查进行中</value>
+  </data>
+  <data name="Workflow.ColFix" xml:space="preserve">
+    <value>修复</value>
+  </data>
+  <data name="Workflow.ColResult" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="Workflow.CollapseAll" xml:space="preserve">
+    <value>全部折叠</value>
+  </data>
+  <data name="Workflow.ConfirmingRepairs" xml:space="preserve">
+    <value>确认修复（{1} 的 {0}）：{2}</value>
+  </data>
+  <data name="Workflow.DismissReview" xml:space="preserve">
+    <value>关闭审查</value>
+  </data>
+  <data name="Workflow.EnableAdminFailed" xml:space="preserve">
+    <value>无法启用管理修复模式：{0}</value>
+  </data>
+  <data name="Workflow.EnableAdminRepairMode" xml:space="preserve">
+    <value>启用管理员修复模式</value>
+  </data>
+  <data name="Workflow.ExpandAll" xml:space="preserve">
+    <value>全部展开</value>
+  </data>
+  <data name="Workflow.FinishedAt" xml:space="preserve">
+    <value>工作流程完成{0}</value>
+  </data>
+  <data name="Workflow.FixResults" xml:space="preserve">
+    <value>修复结果 ({0})</value>
+  </data>
+  <data name="Workflow.FixesNote" xml:space="preserve">
+    <value>由 {0} 检查以及内存、存储和应用程序扫描建议。一项检查可以建议多项修复（每个启动应用程序、服务或缓存都是其自己的行）。</value>
+  </data>
+  <data name="Workflow.FixesToApply" xml:space="preserve">
+    <value>要应用的修复（已勾选 {1} 的 {0}）</value>
+  </data>
+  <data name="Workflow.ForClientToDo" xml:space="preserve">
+    <value>客户需要完成（将写入报告）</value>
+  </data>
+  <data name="Workflow.HostedReportLive" xml:space="preserve">
+    <value>托管服务报告已发布：</value>
+  </data>
+  <data name="Workflow.Intro" xml:space="preserve">
+    <value>运行所有检查，应用您选择的修复，并在前后进行测量。</value>
+  </data>
+  <data name="Workflow.LegendCompleted" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="Workflow.LegendCurrentRunning" xml:space="preserve">
+    <value>当前 / 运行中</value>
+  </data>
+  <data name="Workflow.LegendRebooting" xml:space="preserve">
+    <value>正在重启</value>
+  </data>
+  <data name="Workflow.NewWorkflow" xml:space="preserve">
+    <value>新建流程</value>
+  </data>
+  <data name="Workflow.NoAutoFixes" xml:space="preserve">
+    <value>检查未发现可自动修复的问题。</value>
+  </data>
+  <data name="Workflow.OptIn" xml:space="preserve">
+    <value>选择加入</value>
+  </data>
+  <data name="Workflow.OptInTooltip" xml:space="preserve">
+    <value>默认情况下不勾选：仅当该客户值得时才勾选它。</value>
+  </data>
+  <data name="Workflow.PipelineAriaLabel" xml:space="preserve">
+    <value>维修流程进度</value>
+  </data>
+  <data name="Workflow.Progress" xml:space="preserve">
+    <value>进展</value>
+  </data>
+  <data name="Workflow.PublishHostedReport" xml:space="preserve">
+    <value>发布托管服务报告</value>
+  </data>
+  <data name="Workflow.PublishInvalidRelayUrl" xml:space="preserve">
+    <value>首先在 QA 和品牌页面上配置有效的门户 URL。</value>
+  </data>
+  <data name="Workflow.PublishInvalidRequest" xml:space="preserve">
+    <value>门户拒绝服务报告上传：{0}</value>
+  </data>
+  <data name="Workflow.PublishNetworkError" xml:space="preserve">
+    <value>无法将服务报告上传到门户：{0}</value>
+  </data>
+  <data name="Workflow.PublishPaymentRequired" xml:space="preserve">
+    <value>商店订阅或试用处于非活动状态（402 需要付款）。在门户/商店页面上更新账单。</value>
+  </data>
+  <data name="Workflow.PublishUnauthorized" xml:space="preserve">
+    <value>商店 API 密钥被拒绝（401 未经授权）。检查您的 rpd_live_... 质量保证和品牌推广关键。</value>
+  </data>
+  <data name="Workflow.Publishing" xml:space="preserve">
+    <value>出版…</value>
+  </data>
+  <data name="Workflow.RanChecksFoundSomething" xml:space="preserve">
+    <value>冉{0}检查·{1}发现了一些东西</value>
+  </data>
+  <data name="Workflow.RanChecksNothingWrong" xml:space="preserve">
+    <value>然{0}检查·没有发现任何错误</value>
+  </data>
+  <data name="Workflow.RescanFreshBoot" xml:space="preserve">
+    <value>在新启动上再次扫描。这通常需要几分钟并且不显示百分比；从 {0} 开始。</value>
+  </data>
+  <data name="Workflow.RestartNow" xml:space="preserve">
+    <value>立即重新启动</value>
+  </data>
+  <data name="Workflow.RestartSignOnCarryOn" xml:space="preserve">
+    <value>该工作流程会重新启动 PC 两次。如果 Windows 在登录屏幕上停止，客户端将登录并继续工作流程。</value>
+  </data>
+  <data name="Workflow.RestartSignOnMaybe" xml:space="preserve">
+    <value>重新启动后，Windows 可能无法自行重新登录此电脑。</value>
+  </data>
+  <data name="Workflow.RestartSignOnOff" xml:space="preserve">
+    <value>Windows 不会自行重新登录这台电脑：“更新后使用我的登录信息自动完成设置”已关闭（“设置”&gt;“帐户”&gt;“登录选项”）。</value>
+  </data>
+  <data name="Workflow.ResumeTaskNotRemoved" xml:space="preserve">
+    <value>无法删除计划任务“{0}”。在任务计划程序中将其删除。</value>
+  </data>
+  <data name="Workflow.RiskHigh" xml:space="preserve">
+    <value>高风险</value>
+  </data>
+  <data name="Workflow.RiskLabel" xml:space="preserve">
+    <value>{0} 风险</value>
+  </data>
+  <data name="Workflow.RiskMedium" xml:space="preserve">
+    <value>中等风险</value>
+  </data>
+  <data name="Workflow.RunningChecks" xml:space="preserve">
+    <value>运行检查...</value>
+  </data>
+  <data name="Workflow.ScanTimeUnavailable" xml:space="preserve">
+    <value>此已保存评论的扫描时间不可用</value>
+  </data>
+  <data name="Workflow.SelectAll" xml:space="preserve">
+    <value>全部选择</value>
+  </data>
+  <data name="Workflow.SelectNone" xml:space="preserve">
+    <value>全不选</value>
+  </data>
+  <data name="Workflow.SelectRecommended" xml:space="preserve">
+    <value>选择建议项</value>
+  </data>
+  <data name="Workflow.SettleAfterCountdown" xml:space="preserve">
+    <value>{0} 在基准测试开始之前剩余</value>
+  </data>
+  <data name="Workflow.SettleBeforeCountdown" xml:space="preserve">
+    <value>{0} 在基准测试开始之前剩余</value>
+  </data>
+  <data name="Workflow.ShowNewItemNotExcluded" xml:space="preserve">
+    <value>显示 {0} 新商品尚未排除</value>
+  </data>
+  <data name="Workflow.ShowNewItemsNotExcluded" xml:space="preserve">
+    <value>显示 {0} 尚未排除的新商品</value>
+  </data>
+  <data name="Workflow.SignInHeading" xml:space="preserve">
+    <value>每次重启后登录</value>
+  </data>
+  <data name="Workflow.SnapshotNote" xml:space="preserve">
+    <value>保存的扫描快照：{0}。内存和空间数据是该扫描的估计值。要刷新，请取消此审核并再次运行检查。</value>
+  </data>
+  <data name="Workflow.StandardUserMode" xml:space="preserve">
+    <value>标准用户模式</value>
+  </data>
+  <data name="Workflow.StartGoPlural" xml:space="preserve">
+    <value>开始：重新启动、基准测试、应用 {0} 修复、报告</value>
+  </data>
+  <data name="Workflow.StartGoSingular" xml:space="preserve">
+    <value>开始：重新启动、基准测试、应用 {0} 修复、报告</value>
+  </data>
+  <data name="Workflow.StartOver" xml:space="preserve">
+    <value>重新开始</value>
+  </data>
+  <data name="Workflow.StepAfterBenchmark" xml:space="preserve">
+    <value>基准测试后</value>
+  </data>
+  <data name="Workflow.StepApplyFixes" xml:space="preserve">
+    <value>应用修复</value>
+  </data>
+  <data name="Workflow.StepBeforeBenchmark" xml:space="preserve">
+    <value>基准测试前</value>
+  </data>
+  <data name="Workflow.StepChecks" xml:space="preserve">
+    <value>项检查</value>
+  </data>
+  <data name="Workflow.StepReport" xml:space="preserve">
+    <value>报告</value>
+  </data>
+  <data name="Workflow.StepRestart" xml:space="preserve">
+    <value>重启</value>
+  </data>
+  <data name="Workflow.StepReview" xml:space="preserve">
+    <value>审查</value>
+  </data>
+  <data name="Workflow.Waiting" xml:space="preserve">
+    <value>等待中</value>
+  </data>
+  <data name="Workflow.WhatChecksFound" xml:space="preserve">
+    <value>检查结果</value>
+  </data>
+  <data name="Workflow.WorkflowLog" xml:space="preserve">
+    <value>流程日志</value>
+  </data>
+  <data name="Bench.AfterLabel" xml:space="preserve">
+    <value>之后：</value>
+  </data>
+  <data name="Bench.AfterSolutionPlaceholder" xml:space="preserve">
+    <value>内置 C# 基准测试（或粘贴路径到 .sln / .slnx / .csproj）</value>
+  </data>
+  <data name="Bench.AlreadyInPlace" xml:space="preserve">
+    <value>已就位：{0}</value>
+  </data>
+  <data name="Bench.ApplyAndRunComparison" xml:space="preserve">
+    <value>应用 {0} 并运行比较 →</value>
+  </data>
+  <data name="Bench.BaselineLabel" xml:space="preserve">
+    <value>基线：</value>
+  </data>
+  <data name="Bench.BootTimeNote" xml:space="preserve">
+    <value>· 重新启动电脑以测量全新启动</value>
+  </data>
+  <data name="Bench.CategoryBrowsing" xml:space="preserve">
+    <value>网页浏览</value>
+  </data>
+  <data name="Bench.CategoryBrowsingDesc" xml:space="preserve">
+    <value>DNS 查找和网页浏览速度</value>
+  </data>
+  <data name="Bench.CategoryBuild" xml:space="preserve">
+    <value>构建速度</value>
+  </data>
+  <data name="Bench.CategoryBuildDesc" xml:space="preserve">
+    <value>C# 干净构建和磁盘延迟</value>
+  </data>
+  <data name="Bench.CategoryTuneUp" xml:space="preserve">
+    <value>全面调整</value>
+  </data>
+  <data name="Bench.CategoryTuneUpDesc" xml:space="preserve">
+    <value>启动、内存、CPU、磁盘和网络</value>
+  </data>
+  <data name="Bench.CautionAfter" xml:space="preserve">
+    <value>之后：{0}</value>
+  </data>
+  <data name="Bench.CautionBefore" xml:space="preserve">
+    <value>之前：{0}</value>
+  </data>
+  <data name="Bench.ChangeCategory" xml:space="preserve">
+    <value>← 更改类别</value>
+  </data>
+  <data name="Bench.ChangesTested" xml:space="preserve">
+    <value>测试的更改：</value>
+  </data>
+  <data name="Bench.ChooseBaseline" xml:space="preserve">
+    <value>选择基线...</value>
+  </data>
+  <data name="Bench.ChooseCategory" xml:space="preserve">
+    <value>选择基准类别</value>
+  </data>
+  <data name="Bench.ChooseCategoryHint" xml:space="preserve">
+    <value>选择您想要进行基准测试的内容。</value>
+  </data>
+  <data name="Bench.ChooseTestsTitle" xml:space="preserve">
+    <value>{0} — 选择要包含的测试</value>
+  </data>
+  <data name="Bench.ColAfter" xml:space="preserve">
+    <value>之后</value>
+  </data>
+  <data name="Bench.ColChange" xml:space="preserve">
+    <value>改变</value>
+  </data>
+  <data name="Bench.ColTest" xml:space="preserve">
+    <value>测试</value>
+  </data>
+  <data name="Bench.CondCpuTemp" xml:space="preserve">
+    <value>CPU {0}°C</value>
+  </data>
+  <data name="Bench.CondOnBattery" xml:space="preserve">
+    <value>电池供电</value>
+  </data>
+  <data name="Bench.CondPluggedIn" xml:space="preserve">
+    <value>已插入</value>
+  </data>
+  <data name="Bench.CondPowerModePlan" xml:space="preserve">
+    <value>{0}（{1} 计划）</value>
+  </data>
+  <data name="Bench.CondPowerPlan" xml:space="preserve">
+    <value>{0}计划</value>
+  </data>
+  <data name="Bench.CustomSolutionOptional" xml:space="preserve">
+    <value>解决方案/项目（可选）：</value>
+  </data>
+  <data name="Bench.CustomSolutionPlaceholder" xml:space="preserve">
+    <value>对于内置 C# 基准保留空白，或将路径粘贴到 .sln / .slnx / .csproj</value>
+  </data>
+  <data name="Bench.DevDriveOn" xml:space="preserve">
+    <value>{0} 上的开发驱动器</value>
+  </data>
+  <data name="Bench.DurationMinutes" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="Bench.DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Bench.FooterCustomSolution" xml:space="preserve">
+    <value>调整你的解决方案？单击“运行比较”→ 或选择上面的修改。</value>
+  </data>
+  <data name="Bench.FooterReadyManual" xml:space="preserve">
+    <value>准备好根据您的基线进行衡量。</value>
+  </data>
+  <data name="Bench.FooterSelectOne" xml:space="preserve">
+    <value>至少选择上述一项修改（或检查手动更改）。</value>
+  </data>
+  <data name="Bench.FooterSelectedMany" xml:space="preserve">
+    <value>{0} 修改已选择</value>
+  </data>
+  <data name="Bench.FooterSelectedOne" xml:space="preserve">
+    <value>{0}改装已选</value>
+  </data>
+  <data name="Bench.HideUndo" xml:space="preserve">
+    <value>隐藏撤消</value>
+  </data>
+  <data name="Bench.IncludesRestartNote" xml:space="preserve">
+    <value>包括 Windows 重新启动的启动时间。</value>
+  </data>
+  <data name="Bench.LastAttempt" xml:space="preserve">
+    <value>最后一次尝试：</value>
+  </data>
+  <data name="Bench.ManualChangesLabel" xml:space="preserve">
+    <value>我自己手动修改了</value>
+  </data>
+  <data name="Bench.ManualModePrefix" xml:space="preserve">
+    <value>不会应用任何自动更改。点击</value>
+  </data>
+  <data name="Bench.ManualModeSuffix" xml:space="preserve">
+    <value>直接根据您的基线测量后传球。</value>
+  </data>
+  <data name="Bench.NameBaselinePlaceholder" xml:space="preserve">
+    <value>命名该基线...</value>
+  </data>
+  <data name="Bench.NameResultPlaceholder" xml:space="preserve">
+    <value>命名这个结果...</value>
+  </data>
+  <data name="Bench.NewBaseline" xml:space="preserve">
+    <value>+ 新基线</value>
+  </data>
+  <data name="Bench.NoNewDriveCreated" xml:space="preserve">
+    <value>· 没有创建新驱动器</value>
+  </data>
+  <data name="Bench.OpenComparison" xml:space="preserve">
+    <value>打开比较 →</value>
+  </data>
+  <data name="Bench.Rerun" xml:space="preserve">
+    <value>重新运行</value>
+  </data>
+  <data name="Bench.RestartAndRunBaseline" xml:space="preserve">
+    <value>重新启动并运行基线 →</value>
+  </data>
+  <data name="Bench.RestartAndRunComparison" xml:space="preserve">
+    <value>重新启动和运行比较 →</value>
+  </data>
+  <data name="Bench.ReversibleNote" xml:space="preserve">
+    <value>· 可逆</value>
+  </data>
+  <data name="Bench.RunBaseline" xml:space="preserve">
+    <value>运行基线基准 →</value>
+  </data>
+  <data name="Bench.RunComparison" xml:space="preserve">
+    <value>运行比较 →</value>
+  </data>
+  <data name="Bench.RunningBaselineTitle" xml:space="preserve">
+    <value>捕获基线基准...</value>
+  </data>
+  <data name="Bench.RunningComparisonTitle" xml:space="preserve">
+    <value>应用更改并运行比较...</value>
+  </data>
+  <data name="Bench.RunningKeepIdle" xml:space="preserve">
+    <value>运行 — 保持 PC 空闲以获得可重复的结果</value>
+  </data>
+  <data name="Bench.RunsLabel" xml:space="preserve">
+    <value>跑步</value>
+  </data>
+  <data name="Bench.RunsSpread" xml:space="preserve">
+    <value>{0} 运行 · {1}% 点差</value>
+  </data>
+  <data name="Bench.SaveAndContinue" xml:space="preserve">
+    <value>保存并继续 →</value>
+  </data>
+  <data name="Bench.SaveAsBaseline" xml:space="preserve">
+    <value>另存为基线 →</value>
+  </data>
+  <data name="Bench.SdkForComparison" xml:space="preserve">
+    <value>.NET SDK 用于比较</value>
+  </data>
+  <data name="Bench.SdkInstalled" xml:space="preserve">
+    <value>已安装</value>
+  </data>
+  <data name="Bench.SdkInstalledParens" xml:space="preserve">
+    <value>（已安装）</value>
+  </data>
+  <data name="Bench.SdkSilentInstallIfMissing" xml:space="preserve">
+    <value>如果缺少则静默安装</value>
+  </data>
+  <data name="Bench.SdkSilentInstallParens" xml:space="preserve">
+    <value>（静默安装）</value>
+  </data>
+  <data name="Bench.SdkSwitchTitle" xml:space="preserve">
+    <value>在 {0} 上运行比较版本（如果缺少，则通过代理以静默方式安装）。</value>
+  </data>
+  <data name="Bench.SelectModifications" xml:space="preserve">
+    <value>选择要测试的修改</value>
+  </data>
+  <data name="Bench.SelectionSummaryMany" xml:space="preserve">
+    <value>{1} 精选 {0} · {2} 各运行 · 关于 {3}</value>
+  </data>
+  <data name="Bench.SelectionSummaryOne" xml:space="preserve">
+    <value>{1}选择的{0}·{2}运行各·关于{3}</value>
+  </data>
+  <data name="Bench.SettlingCountdown" xml:space="preserve">
+    <value>让 Windows 完成启动... {0} 离开</value>
+  </data>
+  <data name="Bench.SolutionProjectLabel" xml:space="preserve">
+    <value>解决方案/项目：</value>
+  </data>
+  <data name="Bench.StepBaseline" xml:space="preserve">
+    <value>基线</value>
+  </data>
+  <data name="Bench.StepBaselineReview" xml:space="preserve">
+    <value>保存或删除</value>
+  </data>
+  <data name="Bench.StepBaselineRunning" xml:space="preserve">
+    <value>正在运行...</value>
+  </data>
+  <data name="Bench.StepBaselineSelect" xml:space="preserve">
+    <value>选择或捕获</value>
+  </data>
+  <data name="Bench.StepCompare" xml:space="preserve">
+    <value>比较</value>
+  </data>
+  <data name="Bench.StepCompareIdle" xml:space="preserve">
+    <value>传球后运行</value>
+  </data>
+  <data name="Bench.StepCompareRunning" xml:space="preserve">
+    <value>应用和测量...</value>
+  </data>
+  <data name="Bench.StepModifications" xml:space="preserve">
+    <value>修改</value>
+  </data>
+  <data name="Bench.StepModificationsMeta" xml:space="preserve">
+    <value>选择要测试的更改</value>
+  </data>
+  <data name="Bench.StepResults" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="Bench.StepResultsLocal" xml:space="preserve">
+    <value>保存或撤消</value>
+  </data>
+  <data name="Bench.StepResultsUpload" xml:space="preserve">
+    <value>保存、撤消或上传</value>
+  </data>
+  <data name="Bench.StepperAria" xml:space="preserve">
+    <value>基准工作流程步骤</value>
+  </data>
+  <data name="Bench.StoppedEarly" xml:space="preserve">
+    <value>提前停止</value>
+  </data>
+  <data name="Bench.TestOnSdk" xml:space="preserve">
+    <value>在{0}上测试</value>
+  </data>
+  <data name="Bench.UndoChanges" xml:space="preserve">
+    <value>撤消更改...</value>
+  </data>
+  <data name="Bench.UnmountedDevDrive" xml:space="preserve">
+    <value>检测到开发驱动器，但未分配驱动器号。在 Windows 设置 → 系统 → 存储 → 磁盘和卷 → 属性中分配驱动器号（例如 D:），以将其用于构建和包缓存。</value>
+  </data>
+  <data name="Bench.UploadToAdmin" xml:space="preserve">
+    <value>上传至门户</value>
+  </data>
+  <data name="Bench.Uploading" xml:space="preserve">
+    <value>正在上传...</value>
+  </data>
+  <data name="Bench.UseExistingDevDrive" xml:space="preserve">
+    <value>使用现有的开发驱动器 ({0}) 进行比较构建</value>
+  </data>
+  <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
+    <value>在现有开发驱动器 ({0}) 上运行 After 版本，无需创建新驱动器。</value>
+  </data>
+  <data name="Qa.AttentionPlural" xml:space="preserve">
+    <value>{0} 需要注意的事项</value>
+  </data>
+  <data name="Qa.AttentionSingular" xml:space="preserve">
+    <value>1 项需要注意</value>
+  </data>
+  <data name="Qa.BannerHeading" xml:space="preserve">
+    <value>硬件质量检查</value>
+  </data>
+  <data name="Qa.BannerSummary" xml:space="preserve">
+    <value>SMBIOS、SMART、电池、WHEA、DISM/SFC、可选压力和 I/O 检查</value>
+  </data>
+  <data name="Qa.CertificatePreview" xml:space="preserve">
+    <value>证书预览</value>
+  </data>
+  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
+    <value>硬件 QA 证书预览</value>
+  </data>
+  <data name="Qa.ChipFail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Qa.ChipNote" xml:space="preserve">
+    <value>注意</value>
+  </data>
+  <data name="Qa.CollapseGroup" xml:space="preserve">
+    <value>折叠 {0}</value>
+  </data>
+  <data name="Qa.DownloadHtml" xml:space="preserve">
+    <value>下载 HTML</value>
+  </data>
+  <data name="Qa.ExpandGroup" xml:space="preserve">
+    <value>展开 {0}</value>
+  </data>
+  <data name="Qa.GuidedHelpCharger" xml:space="preserve">
+    <value>当要求时拔下充电器，然后重新插入。Windows 必须看到每个更改，并且电池必须开始充电。</value>
+  </data>
+  <data name="Qa.GuidedHelpEthernet" xml:space="preserve">
+    <value>打开检查，选择端口，插入网络电缆或环回插头，然后按“开始”。当检查有结果时此步骤结束。</value>
+  </data>
+  <data name="Qa.GuidedHelpPointer" xml:space="preserve">
+    <value>选择触摸板、鼠标或触摸屏，然后按开始。仅来自该 PC 自身硬件的输入才有效。</value>
+  </data>
+  <data name="Qa.GuidedHelpUsbPort" xml:space="preserve">
+    <value>打开支票，按“开始观看”，然后将 USB 记忆棒或其他设备依次插入每个端口，然后按“完成”。当检查有结果时此步骤结束。</value>
+  </data>
+  <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
+    <value>打开支票，按“开始观看”，然后将显示器依次插入每个视频端口，然后按“完成”。当检查有结果时此步骤结束。</value>
+  </data>
+  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
+    <value>发布于门户：</value>
+  </data>
+  <data name="Qa.PublishErrorFailed" xml:space="preserve">
+    <value>无法发布 QA 证书：{0}</value>
+  </data>
+  <data name="Qa.PublishErrorSubscriptionInactive" xml:space="preserve">
+    <value>商店订阅或试用处于非活动状态。在门户上激活计费以发布托管 QR 链接。</value>
+  </data>
+  <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
+    <value>在此浏览器中登录门户以发布 QA 证书。</value>
+  </data>
+  <data name="Qa.Publishing" xml:space="preserve">
+    <value>出版…</value>
+  </data>
+  <data name="Qa.PublishToAdmin" xml:space="preserve">
+    <value>发布到门户</value>
+  </data>
+  <data name="Qa.Rerun" xml:space="preserve">
+    <value>重新运行</value>
+  </data>
+  <data name="Qa.RerunFailed" xml:space="preserve">
+    <value>重新运行失败（{0}）</value>
+  </data>
+  <data name="Qa.RerunningProgress" xml:space="preserve">
+    <value>重新运行（{0}/{1}）…</value>
+  </data>
+  <data name="Qa.RerunOne" xml:space="preserve">
+    <value>重新运行一下</value>
+  </data>
+  <data name="Qa.RunningNote" xml:space="preserve">
+    <value>这是最后一份证书；当自动检查完成时它会更新</value>
+  </data>
+  <data name="Qa.RunningProgress" xml:space="preserve">
+    <value>运行 QA（已检查 {1} 的 {0}）...</value>
+  </data>
+  <data name="Qa.SavedPathLocal" xml:space="preserve">
+    <value>已保存：{0}（在浏览器中按 Ctrl+P 进行打印）。</value>
+  </data>
+  <data name="Qa.SavedPathRemote" xml:space="preserve">
+    <value>已保存：{0}（在门户上上传至品牌和托管，或在浏览器中按 Ctrl+P 进行打印）。</value>
+  </data>
+  <data name="Qa.SaveErrorFailed" xml:space="preserve">
+    <value>无法将 HTML 证书写入此 PC 上的磁盘。</value>
+  </data>
+  <data name="Qa.SaveHtml" xml:space="preserve">
+    <value>保存 HTML</value>
+  </data>
+  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
+    <value>没有自动修复：在 Windows 中更改它，然后重新运行</value>
+  </data>
+  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
+    <value>现在{0}，推荐{1}</value>
+  </data>
+  <data name="Qa.SelectAllNone" xml:space="preserve">
+    <value>选择全部/无</value>
+  </data>
+  <data name="Qa.SelectedCount" xml:space="preserve">
+    <value>已选择 {1} 中的 {0}</value>
+  </data>
+  <data name="Qa.SelectedTestedCount" xml:space="preserve">
+    <value>{0} 的 {1} 选定的检查已测试</value>
+  </data>
+  <data name="Qa.SkippedDone" xml:space="preserve">
+    <value>所选的 {1} 中的 {0} 无法在此 PC 上运行，因此被跳过：{2}。</value>
+  </data>
+  <data name="Qa.SkippedRunning" xml:space="preserve">
+    <value>所选的 {1} 中的 {0} 无法在此 PC 上运行，将被跳过：{2}。</value>
+  </data>
+  <data name="Qa.SkipThisStep" xml:space="preserve">
+    <value>跳过此步骤</value>
+  </data>
+  <data name="Qa.StartQaCheck" xml:space="preserve">
+    <value>开始质量检查</value>
+  </data>
+  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
+    <value>已检查 {1} 子系统的 {0}</value>
+  </data>
+  <data name="Qa.Subtitle" xml:space="preserve">
+    <value>运行硬件 QA 检查并保存或发布此 PC 的 1 页 QR 证书。</value>
+  </data>
+  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
+    <value>需要注意</value>
+  </data>
+  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
+    <value>认证通行证</value>
+  </data>
+  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
+    <value>替补摄入快照</value>
+  </data>
+  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
+    <value>通过注释</value>
+  </data>
+  <data name="Qa.VerdictRunning" xml:space="preserve">
+    <value>质量检查运行</value>
+  </data>
+  <data name="Qa.WaitingCharger" xml:space="preserve">
+    <value>充电器</value>
+  </data>
+  <data name="Qa.WaitingEthernet" xml:space="preserve">
+    <value>以太网端口</value>
+  </data>
+  <data name="Qa.WaitingNote" xml:space="preserve">
+    <value>完成自动检查；完成{0}检查即可完成证书</value>
+  </data>
+  <data name="Qa.WaitingPointer" xml:space="preserve">
+    <value>鼠标和触摸板</value>
+  </data>
+  <data name="Qa.WaitingUsbPort" xml:space="preserve">
+    <value>USB端口</value>
+  </data>
+  <data name="Qa.WaitingVerdict" xml:space="preserve">
+    <value>等待 {0} 检查</value>
+  </data>
+  <data name="Qa.WaitingVideoOutput" xml:space="preserve">
+    <value>视频输出</value>
+  </data>
+  <data name="Qa.WatchRelayOverview" xml:space="preserve">
+    <value>手表概览</value>
+  </data>
+  <data name="History.AllResults" xml:space="preserve">
+    <value>所有结果</value>
+  </data>
+  <data name="History.AllTests" xml:space="preserve">
+    <value>所有测试</value>
+  </data>
+  <data name="History.AlreadyUndone" xml:space="preserve">
+    <value>已撤消，或不再列出。</value>
+  </data>
+  <data name="History.AppliedCount" xml:space="preserve">
+    <value>{0} 应用</value>
+  </data>
+  <data name="History.CardAutomatedFixes" xml:space="preserve">
+    <value>自动修复</value>
+  </data>
+  <data name="History.CardChecksAndRuns" xml:space="preserve">
+    <value>检查和测试运行</value>
+  </data>
+  <data name="History.CardDiskReclaimed" xml:space="preserve">
+    <value>回收的磁盘空间</value>
+  </data>
+  <data name="History.CardMemorySaved" xml:space="preserve">
+    <value>节省的系统内存</value>
+  </data>
+  <data name="History.ChipCriticalCount" xml:space="preserve">
+    <value>{0} 严重</value>
+  </data>
+  <data name="History.ChipOkCount" xml:space="preserve">
+    <value>{0} 好的</value>
+  </data>
+  <data name="History.ChipOtherCount" xml:space="preserve">
+    <value>{0} 其他</value>
+  </data>
+  <data name="History.ChipWarningCount" xml:space="preserve">
+    <value>{0} 警告</value>
+  </data>
+  <data name="History.ColAction" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="History.ColArea" xml:space="preserve">
+    <value>区域</value>
+  </data>
+  <data name="History.ColDuration" xml:space="preserve">
+    <value>持续时间</value>
+  </data>
+  <data name="History.CollapseAll" xml:space="preserve">
+    <value>全部折叠</value>
+  </data>
+  <data name="History.ColResult" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="History.ColSummary" xml:space="preserve">
+    <value>总结</value>
+  </data>
+  <data name="History.ColTest" xml:space="preserve">
+    <value>测试</value>
+  </data>
+  <data name="History.ColTime" xml:space="preserve">
+    <value>时间</value>
+  </data>
+  <data name="History.ColTriggeredBy" xml:space="preserve">
+    <value>触发方</value>
+  </data>
+  <data name="History.ColWhatChanged" xml:space="preserve">
+    <value>更改内容</value>
+  </data>
+  <data name="History.CountSummaryManyDays" xml:space="preserve">
+    <value>{0} {1} · {2} 天</value>
+  </data>
+  <data name="History.CountSummaryOneDay" xml:space="preserve">
+    <value>{1}·{2}日的{0}</value>
+  </data>
+  <data name="History.Details" xml:space="preserve">
+    <value>详情</value>
+  </data>
+  <data name="History.EmptyNoEventLog" xml:space="preserve">
+    <value>Windows 事件日志不可用或暂无结果。请启用一次管理员修复模式，以便代理注册应用的事件源。</value>
+  </data>
+  <data name="History.EmptyResults" xml:space="preserve">
+    <value>暂无结果。检查或测试完成后，结果会显示在此处。</value>
+  </data>
+  <data name="History.ExpandAll" xml:space="preserve">
+    <value>全部展开</value>
+  </data>
+  <data name="History.FailedCount" xml:space="preserve">
+    <value>{0} 失败</value>
+  </data>
+  <data name="History.FilterByResult" xml:space="preserve">
+    <value>按结果筛选</value>
+  </data>
+  <data name="History.FilterByTest" xml:space="preserve">
+    <value>按测试筛选</value>
+  </data>
+  <data name="History.FixCountMany" xml:space="preserve">
+    <value>{0} 修复</value>
+  </data>
+  <data name="History.FixCountOne" xml:space="preserve">
+    <value>1 修复</value>
+  </data>
+  <data name="History.FixesSectionTitle" xml:space="preserve">
+    <value>自动修复和优化</value>
+  </data>
+  <data name="History.Loading" xml:space="preserve">
+    <value>加载中...</value>
+  </data>
+  <data name="History.LoadingHistory" xml:space="preserve">
+    <value>加载历史记录...</value>
+  </data>
+  <data name="History.Measurements" xml:space="preserve">
+    <value>测量值</value>
+  </data>
+  <data name="History.NoMatch" xml:space="preserve">
+    <value>没有符合这些筛选条件的结果。</value>
+  </data>
+  <data name="History.NoMeasurements" xml:space="preserve">
+    <value>没有记录该结果的详细测量结果。</value>
+  </data>
+  <data name="History.PartialHistory" xml:space="preserve">
+    <value>无法从 Windows 事件日志读取部分历史记录。</value>
+  </data>
+  <data name="History.RangeAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="History.RangeLast24Hours" xml:space="preserve">
+    <value>过去 24 小时</value>
+  </data>
+  <data name="History.RangeLast30Days" xml:space="preserve">
+    <value>过去 30 天</value>
+  </data>
+  <data name="History.RangeLast7Days" xml:space="preserve">
+    <value>过去 7 天</value>
+  </data>
+  <data name="History.Reinstall" xml:space="preserve">
+    <value>重新安装</value>
+  </data>
+  <data name="History.RowMeta" xml:space="preserve">
+    <value>机器：{0}·App版本{1}</value>
+  </data>
+  <data name="History.RowMetaWithSuite" xml:space="preserve">
+    <value>压力测试的一部分（{0}）。机器：{1}·App版本{2}</value>
+  </data>
+  <data name="History.RunCountMany" xml:space="preserve">
+    <value>{0} 运行</value>
+  </data>
+  <data name="History.RunCountOne" xml:space="preserve">
+    <value>1 次运行</value>
+  </data>
+  <data name="History.ShowMore" xml:space="preserve">
+    <value>显示更多 {0}（显示 {2} 扩展行的 {1}）</value>
+  </data>
+  <data name="History.SourceNoAgent" xml:space="preserve">
+    <value>此应用程序所做的不可撤销的更改以及此会话的检查/测试结果。</value>
+  </data>
+  <data name="History.SourceWithAgent" xml:space="preserve">
+    <value>自动修复汇总（回收的磁盘空间、节省的系统内存、应用的更新和设置），以及 Windows 事件日志中以前的检查和测试结果。</value>
+  </data>
+  <data name="History.StatusApplied" xml:space="preserve">
+    <value>已应用</value>
+  </data>
+  <data name="History.StatusFailed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="History.TimeRange" xml:space="preserve">
+    <value>时间范围</value>
+  </data>
+  <data name="History.Today" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="History.TrendDownloadSpeed" xml:space="preserve">
+    <value>下载速度</value>
+  </data>
+  <data name="History.TrendLastRuns" xml:space="preserve">
+    <value>{0}，最后一次 {1} 运行</value>
+  </data>
+  <data name="History.TrendLatest" xml:space="preserve">
+    <value>最新：{0} {1}</value>
+  </data>
+  <data name="History.TrendPeakCpuTemp" xml:space="preserve">
+    <value>CPU 峰值温度</value>
+  </data>
+  <data name="History.TrendPeakGpuTemp" xml:space="preserve">
+    <value>GPU 峰值温度</value>
+  </data>
+  <data name="History.TrendReadSpeed" xml:space="preserve">
+    <value>读取速度</value>
+  </data>
+  <data name="History.Undo" xml:space="preserve">
+    <value>撤消</value>
+  </data>
+  <data name="History.Undoing" xml:space="preserve">
+    <value>正在撤销…</value>
+  </data>
+  <data name="History.Yesterday" xml:space="preserve">
+    <value>昨天</value>
+  </data>
+  <data name="Interactive.Status.WaitingForAnswer" xml:space="preserve">
+    <value>等待答复</value>
+  </data>
+  <data name="Interactive.Status.InProgress" xml:space="preserve">
+    <value>进行中</value>
+  </data>
+  <data name="Interactive.Status.NotApplicable" xml:space="preserve">
+    <value>不适用</value>
+  </data>
+  <data name="Interactive.Status.WatchingEllipsis" xml:space="preserve">
+    <value>正在观看……</value>
+  </data>
+  <data name="Interactive.Status.Watching" xml:space="preserve">
+    <value>观看</value>
+  </data>
+  <data name="Interactive.Status.Stopped" xml:space="preserve">
+    <value>已停止</value>
+  </data>
+  <data name="Interactive.Status.NotTested" xml:space="preserve">
+    <value>未测试</value>
+  </data>
+  <data name="Interactive.Status.NotRunStartTest" xml:space="preserve">
+    <value>不跑。按开始测试开始。</value>
+  </data>
+  <data name="Interactive.Status.NotRunStart" xml:space="preserve">
+    <value>不跑。按开始开始。</value>
+  </data>
+  <data name="Interactive.Banner.Title" xml:space="preserve">
+    <value>实际物理硬件验证</value>
+  </data>
+  <data name="Interactive.Banner.Description" xml:space="preserve">
+    <value>选择并运行交互式硬件测试（键盘矩阵、LCD 均匀性和触摸数字化仪、鼠标、触摸板和触摸屏、实时网络摄像头馈送、麦克风/扬声器环回以及运动、光和存在传感器）。</value>
+  </data>
+  <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
+    <value>技术人员将控制权交给这台电脑进行测试。当测试结束时，或者一分钟后没有鼠标或键盘输入时，它会返回给他们。技术人员也可以将其收回。</value>
+  </data>
+  <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
+    <value>现在交回控制权</value>
+  </data>
+  <data name="Interactive.Remote.TechnicianHasControl" xml:space="preserve">
+    <value>技术人员有控制权。在测试运行时按“开始”键，将控制权交给电脑旁的人员，并在测试结束时将控制权交还给技术人员。</value>
+  </data>
+  <data name="Interactive.Remote.ReleaseControl" xml:space="preserve">
+    <value>放开控制</value>
+  </data>
+  <data name="Interactive.Remote.LocalHasControl" xml:space="preserve">
+    <value>本地用户可以控制与物理硬件交互的会话。</value>
+  </data>
+  <data name="Interactive.Remote.HandOffTitle" xml:space="preserve">
+    <value>测试运行时，控制权将移交给 PC 上的人员，并在测试结束时返回给您</value>
+  </data>
+  <data name="Interactive.List.AriaLabel" xml:space="preserve">
+    <value>交互测试</value>
+  </data>
+  <data name="Interactive.List.ShowTitle" xml:space="preserve">
+    <value>显示测试列表</value>
+  </data>
+  <data name="Interactive.List.HideTitle" xml:space="preserve">
+    <value>隐藏测试列表以腾出空间</value>
+  </data>
+  <data name="Interactive.List.Show" xml:space="preserve">
+    <value>显示测试</value>
+  </data>
+  <data name="Interactive.List.Hide" xml:space="preserve">
+    <value>隐藏测试</value>
+  </data>
+  <data name="Interactive.List.SelectAllAria" xml:space="preserve">
+    <value>选择所有交互式测试</value>
+  </data>
+  <data name="Interactive.Group.Title" xml:space="preserve">
+    <value>互动式检查</value>
+  </data>
+  <data name="Interactive.Group.SelectedCount" xml:space="preserve">
+    <value>已选择 {1} 中的 {0}</value>
+  </data>
+  <data name="Interactive.Group.Subtitle" xml:space="preserve">
+    <value>一起运行选定的测试或单独交互·单击任何测试以打开控件</value>
+  </data>
+  <data name="Interactive.Group.RunSelected" xml:space="preserve">
+    <value>运行选定的 ({0})</value>
+  </data>
+  <data name="Interactive.Splitter.AriaLabel" xml:space="preserve">
+    <value>调整面板大小</value>
+  </data>
+  <data name="Interactive.Detail.AriaLabel" xml:space="preserve">
+    <value>互动测试详情</value>
+  </data>
+  <data name="Interactive.Live.Headline" xml:space="preserve">
+    <value>考级中</value>
+  </data>
+  <data name="Interactive.Live.Facts" xml:space="preserve">
+    <value>实时读数和控制如下。</value>
+  </data>
+  <data name="Interactive.Keyboard.RowName" xml:space="preserve">
+    <value>键盘矩阵和翻转 (NKRO)</value>
+  </data>
+  <data name="Interactive.Keyboard.IncludeAria" xml:space="preserve">
+    <value>包括键盘矩阵测试</value>
+  </data>
+  <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
+    <value>{0} 独特按键，{1} 按键峰值翻转</value>
+  </data>
+  <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
+    <value>测试按键开关和 NKRO 同时翻转</value>
+  </data>
+  <data name="Interactive.Display.RowName" xml:space="preserve">
+    <value>显示坏点和触摸检查</value>
+  </data>
+  <data name="Interactive.Display.IncludeAria" xml:space="preserve">
+    <value>包括显示器</value>
+  </data>
+  <data name="Interactive.Display.SummaryStats" xml:space="preserve">
+    <value>{0}彩色图案，{1}-pt触摸</value>
+  </data>
+  <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
+    <value>检查纯黑、纯白、RGB 和均匀性</value>
+  </data>
+  <data name="Interactive.Pointer.RowName" xml:space="preserve">
+    <value>鼠标、触摸板和触摸屏</value>
+  </data>
+  <data name="Interactive.Pointer.IncludeAria" xml:space="preserve">
+    <value>包括鼠标、触摸板和触摸屏测试</value>
+  </data>
+  <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
+    <value>{0}：已通过 {2} 步骤中的 {1}</value>
+  </data>
+  <data name="Interactive.Pointer.SummaryDefault" xml:space="preserve">
+    <value>指针、按钮、滚动、拖动、触摸板手指和触摸屏覆盖</value>
+  </data>
+  <data name="Interactive.Webcam.RowName" xml:space="preserve">
+    <value>网络摄像头视频流</value>
+  </data>
+  <data name="Interactive.Webcam.IncludeAria" xml:space="preserve">
+    <value>包括网络摄像头测试</value>
+  </data>
+  <data name="Interactive.Webcam.SummaryRunning" xml:space="preserve">
+    <value>正在从摄像头采集……</value>
+  </data>
+  <data name="Interactive.Webcam.SummaryDefault" xml:space="preserve">
+    <value>检查实时摄像头输入、分辨率和帧速率</value>
+  </data>
+  <data name="Interactive.Webcam.Title" xml:space="preserve">
+    <value>网络摄像头测试</value>
+  </data>
+  <data name="Interactive.Webcam.Description" xml:space="preserve">
+    <value>Opens the camera to inspect live video feed, capture resolution, frame rate, stalls, and brightness. PC 屏幕上将打开实时预览窗口。</value>
+  </data>
+  <data name="Interactive.Webcam.CameraLabel" xml:space="preserve">
+    <value>相机</value>
+  </data>
+  <data name="Interactive.Webcam.LengthLabel" xml:space="preserve">
+    <value>长度</value>
+  </data>
+  <data name="Interactive.Webcam.StatusRunning" xml:space="preserve">
+    <value>从相机捕捉…</value>
+  </data>
+  <data name="Interactive.Webcam.BusBuiltIn" xml:space="preserve">
+    <value>(built-in)</value>
+  </data>
+  <data name="Interactive.Webcam.BusUsb" xml:space="preserve">
+    <value>(USB)</value>
+  </data>
+  <data name="Interactive.Webcam.Resolution" xml:space="preserve">
+    <value>分辨率</value>
+  </data>
+  <data name="Interactive.Webcam.RequestedFps" xml:space="preserve">
+    <value>, {0} 请求的 fps</value>
+  </data>
+  <data name="Interactive.Webcam.Frames" xml:space="preserve">
+    <value>镜框</value>
+  </data>
+  <data name="Interactive.Webcam.FramesValue" xml:space="preserve">
+    <value>{0} 中的 {1} 秒 · {2} fps</value>
+  </data>
+  <data name="Interactive.Webcam.StallsDropped" xml:space="preserve">
+    <value>失速/坠落</value>
+  </data>
+  <data name="Interactive.Webcam.StallsDroppedValue" xml:space="preserve">
+    <value>{0} 次卡顿 · 丢帧 ~{1} 帧</value>
+  </data>
+  <data name="Interactive.Webcam.BrightnessContrast" xml:space="preserve">
+    <value>亮度 / 对比度</value>
+  </data>
+  <data name="Interactive.Webcam.BrightnessContrastValue" xml:space="preserve">
+    <value>{0} / {1} (0–255)</value>
+  </data>
+  <data name="Interactive.Webcam.Sharpness" xml:space="preserve">
+    <value>清晰度</value>
+  </data>
+  <data name="Interactive.Webcam.NoteLabel" xml:space="preserve">
+    <value>可选网络摄像头备注（例如：1080p 画面清晰、镜头干净、已测试自动对焦）</value>
+  </data>
+  <data name="Interactive.Webcam.NotePlaceholder" xml:space="preserve">
+    <value>可选的网络摄像头备注（例如镜头模糊、快门卡住）</value>
+  </data>
+  <data name="Interactive.Webcam.Pass" xml:space="preserve">
+    <value>通行证</value>
+  </data>
+  <data name="Interactive.Webcam.Fail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomeVerified" xml:space="preserve">
+    <value>网络摄像头已由技术人员验证</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomePassedWithNotes" xml:space="preserve">
+    <value>已通过网络摄像头验证，附有备注</value>
+  </data>
+  <data name="Interactive.Webcam.OutcomeFailed" xml:space="preserve">
+    <value>摄像头未通过检测</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.Title" xml:space="preserve">
+    <value>扬声器到麦克风环回测试</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.IncludeAria" xml:space="preserve">
+    <value>包括扬声器到麦克风测试</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SummaryRunning" xml:space="preserve">
+    <value>演奏音调和聆听...</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SummaryDefault" xml:space="preserve">
+    <value>扬声器输出到麦克风的自动验证</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.Description" xml:space="preserve">
+    <value>通过扬声器播放一段短暂的 1 kHz 音调，同时麦克风进行监听，以自动验证扬声器输出和麦克风拾音。</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.StatusRunning" xml:space="preserve">
+    <value>播放测试音并聆听...</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneLabel" xml:space="preserve">
+    <value>音色</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneDetected" xml:space="preserve">
+    <value>检测到</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.ToneNotDetected" xml:space="preserve">
+    <value>检测不到</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.SnrFormat" xml:space="preserve">
+    <value>（信噪比 {0} dB）</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.OutputLabel" xml:space="preserve">
+    <value>输出：</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.RawMicLabel" xml:space="preserve">
+    <value>原始麦克风：</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.NoSound" xml:space="preserve">
+    <value>没有声音？</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.OpenCantHear" xml:space="preserve">
+    <value>查找听不到声音的原因 →</value>
+  </data>
+  <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
+    <value>可选的音频注释（例如低沉的扬声器、低音量）</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
+    <value>麦克风到扬声器的实时监听</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.IncludeAria" xml:space="preserve">
+    <value>包括麦克风到扬声器测试</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.SummaryRunning" xml:space="preserve">
+    <value>监控麦克风...</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.SummaryDefault" xml:space="preserve">
+    <value>通过带有反馈制动器的扬声器进行实时语音播放</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.Description" xml:space="preserve">
+    <value>通过扬声器播放麦克风，以便电脑上的人员可以现场讲话和听到自己的声音（或以半双工方式录制）。音量上限和自动反馈制动。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusRunningHalfDuplex" xml:space="preserve">
+    <value>录音，然后回放……现在说话。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusRunningLive" xml:space="preserve">
+    <value>通过扬声器播放麦克风……现在说话。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.StatusNotRun" xml:space="preserve">
+    <value>不跑。按开始监视器开始。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.PeakLabel" xml:space="preserve">
+    <value>麦克风峰值：</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.RmsLabel" xml:space="preserve">
+    <value>有效值：</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.FeedbackDetected" xml:space="preserve">
+    <value>检测到反馈</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardQuestion" xml:space="preserve">
+    <value>PC端的人是否通过{0}听到了麦克风的声音？</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardYes" xml:space="preserve">
+    <value>我听到了</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardNo" xml:space="preserve">
+    <value>我没听到</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.NoteLabel" xml:space="preserve">
+    <value>可选麦克风音符（例如静电、回声）</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardPassed" xml:space="preserve">
+    <value>通过：麦克风拾取声音并通过扬声器听到。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardFailed" xml:space="preserve">
+    <value>麦克风拾取了声音，但扬声器却听不到声音。检查扬声器、音量和静音。</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardPassedShort" xml:space="preserve">
+    <value>通过：麦克风可通过扬声器听到</value>
+  </data>
+  <data name="Interactive.MicToSpeaker.HeardFailedShort" xml:space="preserve">
+    <value>失败：无法通过扬声器听到麦克风声音</value>
+  </data>
+  <data name="Interactive.Audio.SpeakerLabel" xml:space="preserve">
+    <value>扬声器</value>
+  </data>
+  <data name="Interactive.Audio.MicrophoneLabel" xml:space="preserve">
+    <value>麦克风</value>
+  </data>
+  <data name="Interactive.Audio.HalfDuplexTitle" xml:space="preserve">
+    <value>对于无法同时执行这两项操作的 PC，播放两次提示音或录制然后播放。</value>
+  </data>
+  <data name="Interactive.Audio.HalfDuplex" xml:space="preserve">
+    <value>半双工</value>
+  </data>
+  <data name="Interactive.Audio.NotePlaceholder" xml:space="preserve">
+    <value>可选音频注释...</value>
+  </data>
+  <data name="Interactive.Audio.Pass" xml:space="preserve">
+    <value>通行证</value>
+  </data>
+  <data name="Interactive.Audio.Fail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Interactive.Audio.OutcomeVerified" xml:space="preserve">
+    <value>音频由技术人员验证</value>
+  </data>
+  <data name="Interactive.Audio.OutcomePassedWithNotes" xml:space="preserve">
+    <value>音频通过注释</value>
+  </data>
+  <data name="Interactive.Audio.OutcomeFailed" xml:space="preserve">
+    <value>音频未通过检查</value>
+  </data>
+  <data name="Interactive.Audio.Silent" xml:space="preserve">
+    <value>沉默的</value>
+  </data>
+  <data name="Interactive.SoundCheck.Title" xml:space="preserve">
+    <value>声音检查（左、右）</value>
+  </data>
+  <data name="Interactive.SoundCheck.IncludeAria" xml:space="preserve">
+    <value>包括声音检查</value>
+  </data>
+  <data name="Interactive.SoundCheck.SummaryDefault" xml:space="preserve">
+    <value>左/右测试声音，并在没有声音时提供帮助</value>
+  </data>
+  <data name="Interactive.SoundCheck.Description" xml:space="preserve">
+    <value>在左侧扬声器上播放短促的提示音，然后在右侧扬声器上播放。说出你所听到的。静音和音量保持原样。</value>
+  </data>
+  <data name="Interactive.SoundCheck.StatusPlaying" xml:space="preserve">
+    <value>播放测试声音...</value>
+  </data>
+  <data name="Interactive.SoundCheck.Left" xml:space="preserve">
+    <value>左</value>
+  </data>
+  <data name="Interactive.SoundCheck.Right" xml:space="preserve">
+    <value>右</value>
+  </data>
+  <data name="Interactive.SoundCheck.SidePlayed" xml:space="preserve">
+    <value>✓ 玩过</value>
+  </data>
+  <data name="Interactive.SoundCheck.SidePlaying" xml:space="preserve">
+    <value>♪ 玩...</value>
+  </data>
+  <data name="Interactive.SoundCheck.SideHeard" xml:space="preserve">
+    <value>赫德</value>
+  </data>
+  <data name="Interactive.SoundCheck.SideNotHeard" xml:space="preserve">
+    <value>没听说过</value>
+  </data>
+  <data name="Interactive.SoundCheck.WhatDidYouHear" xml:space="preserve">
+    <value>你听到了什么？</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerHeardIt" xml:space="preserve">
+    <value>听到了</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerHeardBoth" xml:space="preserve">
+    <value>两个都听过</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerOnlyLeft" xml:space="preserve">
+    <value>只剩下</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerOnlyRight" xml:space="preserve">
+    <value>只有正确</value>
+  </data>
+  <data name="Interactive.SoundCheck.AnswerNothing" xml:space="preserve">
+    <value>什么都没有</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneSideTitle" xml:space="preserve">
+    <value>只有一侧听到</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpCantHearTitle" xml:space="preserve">
+    <value>听不到声音</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneThingToTry" xml:space="preserve">
+    <value>1 件事要尝试</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpThingsToTry" xml:space="preserve">
+    <value>{0} 值得尝试的事情</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpNothingFound" xml:space="preserve">
+    <value>没有找到任何内容</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpChecking" xml:space="preserve">
+    <value>检查声音设置...</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpUnread" xml:space="preserve">
+    <value>无法读取声音设置。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpOneSideIntro" xml:space="preserve">
+    <value>一侧缺失指向扬声器、耳塞或电缆，或者平衡或单声道音频。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpCantHearIntro" xml:space="preserve">
+    <value>按顺序尝试这些。每播放完一次后再次播放测试声音。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpServicesTitle" xml:space="preserve">
+    <value>Windows 音频服务</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpServicesRunning" xml:space="preserve">
+    <value>跑步。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpStillOneSideTitle" xml:space="preserve">
+    <value>还是只有一侧？</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpStillOneSideText" xml:space="preserve">
+    <value>静音一侧的扬声器、耳机线或一个耳塞可能有故障。尝试其他耳机来判断是哪个。</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpLooksFineTitle" xml:space="preserve">
+    <value>扬声器和 Windows Audio 看起来不错</value>
+  </data>
+  <data name="Interactive.SoundCheck.HelpLooksFineText" xml:space="preserve">
+    <value>如果某个应用程序仍然静音，则可能已将其设置为另一台设备或在其自己的设置中将其关闭。运行“扬声器到麦克风”以确认扬声器播放。</value>
+  </data>
+  <data name="Interactive.SoundCheck.PlayTestSound" xml:space="preserve">
+    <value>播放测试声音</value>
+  </data>
+  <data name="Interactive.SoundCheck.RunSpeakerToMic" xml:space="preserve">
+    <value>将扬声器运行到麦克风</value>
+  </data>
+  <data name="Interactive.SoundCheck.CheckAgain" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="Interactive.SoundCheck.NoSoundAtAll" xml:space="preserve">
+    <value>完全没有声音吗？</value>
+  </data>
+  <data name="Interactive.SoundCheck.CantHearSummary" xml:space="preserve">
+    <value>查找停止声音的原因并按顺序列出修复方法以进行尝试。</value>
+  </data>
+  <data name="Interactive.SoundCheck.NoteLabel" xml:space="preserve">
+    <value>可选注释（例如右耳塞爆裂声）</value>
+  </data>
+  <data name="Interactive.Charger.Title" xml:space="preserve">
+    <value>充电器重新插头</value>
+  </data>
+  <data name="Interactive.Charger.IncludeAria" xml:space="preserve">
+    <value>包括充电器重新插拔测试</value>
+  </data>
+  <data name="Interactive.Charger.SummaryDefault" xml:space="preserve">
+    <value>拔下并重新插入充电器； Windows 必须看到两者</value>
+  </data>
+  <data name="Interactive.Charger.Description" xml:space="preserve">
+    <value>插入充电器后，按开始。当要求时拔下充电器，然后重新插入。Windows 必须在 {0} 秒内看到每个变化，并且电池必须开始充电。 PC 上的任何内容都没有改变。</value>
+  </data>
+  <data name="Interactive.Charger.UnpluggedLabel" xml:space="preserve">
+    <value>拔掉插头：</value>
+  </data>
+  <data name="Interactive.Charger.PluggedBackInLabel" xml:space="preserve">
+    <value>重新插入：</value>
+  </data>
+  <data name="Interactive.Charger.SeenAfter" xml:space="preserve">
+    <value>在 {0} 后看到</value>
+  </data>
+  <data name="Interactive.Charger.NotSeen" xml:space="preserve">
+    <value>没见过</value>
+  </data>
+  <data name="Interactive.Charger.ChargingLabel" xml:space="preserve">
+    <value>充电：</value>
+  </data>
+  <data name="Interactive.Charger.ChargingStarted" xml:space="preserve">
+    <value>开始了</value>
+  </data>
+  <data name="Interactive.Charger.BatteryFull" xml:space="preserve">
+    <value>电池充满 ({0}%)</value>
+  </data>
+  <data name="Interactive.Charger.NotChecked" xml:space="preserve">
+    <value>未检查</value>
+  </data>
+  <data name="Interactive.Charger.DidntStart" xml:space="preserve">
+    <value>没有开始</value>
+  </data>
+  <data name="Interactive.BatteryDrain.Title" xml:space="preserve">
+    <value>电池消耗和运行时间</value>
+  </data>
+  <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
+    <value>拔掉充电器；测量电池的实际性能（1 至 4 小时）</value>
+  </data>
+  <data name="Interactive.BatteryDrain.ExcludeAria" xml:space="preserve">
+    <value>电池消耗会自行运行，而不是在选择“运行”的情况下运行</value>
+  </data>
+  <data name="Interactive.BatteryDrain.ExcludeTitle" xml:space="preserve">
+    <value>自行运行（需要数小时），而不是选择“运行”</value>
+  </data>
+  <data name="Interactive.BatteryDrain.Description" xml:space="preserve">
+    <value>拔下充电器，选择负载，保存工作后勾选该框，然后按“开始”。 RPCD 会耗尽电池电量，并根据其报告来衡量其实际交付的内容。同时仍可以运行其他测试。</value>
+  </data>
+  <data name="Interactive.BatteryDrain.StatusNotRun" xml:space="preserve">
+    <value>不跑。拔下充电器并按开始。</value>
+  </data>
+  <data name="Interactive.Sensors.RowName" xml:space="preserve">
+    <value>传感器（倾斜、光线和存在）</value>
+  </data>
+  <data name="Interactive.Sensors.IncludeAria" xml:space="preserve">
+    <value>包括传感器测试</value>
+  </data>
+  <data name="Interactive.Wifi.Title" xml:space="preserve">
+    <value>无线网络连接</value>
+  </data>
+  <data name="Interactive.Wifi.IncludeAria" xml:space="preserve">
+    <value>包括 Wi-Fi 连接测试</value>
+  </data>
+  <data name="Interactive.Wifi.SummaryDefault" xml:space="preserve">
+    <value>连接到网络，ping 30 秒，然后返回</value>
+  </data>
+  <data name="Interactive.Wifi.Description" xml:space="preserve">
+    <value>选择一个网络并按开始。 RPCD 断开 Wi-Fi，连接到该网络，对路由器和互联网进行 ping 操作 {0} 秒，然后返回到 PC 所在的网络。输入的密码仅使用一次并且永远不会保存。</value>
+  </data>
+  <data name="Interactive.Wifi.RemoteDisabledTitle" xml:space="preserve">
+    <value>PC 端人员开始此测试：Wi-Fi 切换时远程会话可能会中断</value>
+  </data>
+  <data name="Interactive.Wifi.SessionWarning" xml:space="preserve">
+    <value>这台电脑只能通过 Wi-Fi 连接到互联网，因此在测试运行时远程会话会断开大约一分钟，然后会自行重新连接。</value>
+  </data>
+  <data name="Interactive.Wifi.NetworkSelectAria" xml:space="preserve">
+    <value>要连接的网络</value>
+  </data>
+  <data name="Interactive.Wifi.Scanning" xml:space="preserve">
+    <value>正在扫描...</value>
+  </data>
+  <data name="Interactive.Wifi.NoNetworks" xml:space="preserve">
+    <value>尚未找到网络</value>
+  </data>
+  <data name="Interactive.Wifi.FindNetworks" xml:space="preserve">
+    <value>查找网络</value>
+  </data>
+  <data name="Interactive.Wifi.PasswordLabel" xml:space="preserve">
+    <value>{0} 的密码（使用过一次，从未保存）</value>
+  </data>
+  <data name="Interactive.Wifi.NeedsProfile" xml:space="preserve">
+    <value>{0} 网络需要保存的配置文件：从 Windows 连接一次，然后在此处进行测试。</value>
+  </data>
+  <data name="Interactive.Wifi.StatusNotRun" xml:space="preserve">
+    <value>不跑。选择一个网络并按开始。</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedLabel" xml:space="preserve">
+    <value>已连接：</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedAfter" xml:space="preserve">
+    <value>{0} ({1}) 之后</value>
+  </data>
+  <data name="Interactive.Wifi.ConnectedNo" xml:space="preserve">
+    <value>不</value>
+  </data>
+  <data name="Interactive.Wifi.RouterPings" xml:space="preserve">
+    <value>路由器：{1} 回复的 {0}（{2}% 丢失）</value>
+  </data>
+  <data name="Interactive.Wifi.RouterPingsWithLatency" xml:space="preserve">
+    <value>路由器：{1} 回复的 {0}（{2}% 丢失）、{3} 毫秒平均、{4} 毫秒最差</value>
+  </data>
+  <data name="Interactive.Wifi.InternetPings" xml:space="preserve">
+    <value>互联网：{1}的{0}回复（{2}%丢失）</value>
+  </data>
+  <data name="Interactive.Wifi.InternetPingsWithLatency" xml:space="preserve">
+    <value>互联网：{1} 的 {0} 回复（{2}% 丢失），{3} 毫秒平均</value>
+  </data>
+  <data name="Interactive.Wifi.Signal" xml:space="preserve">
+    <value>信号：{0} 至 {1} dBm（{2} dBm 平均值）</value>
+  </data>
+  <data name="Interactive.Wifi.AfterwardsLabel" xml:space="preserve">
+    <value>之后：</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreBackOn" xml:space="preserve">
+    <value>返回 {0}</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreDisconnected" xml:space="preserve">
+    <value>再次断开连接，和之前一样</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreFailed" xml:space="preserve">
+    <value>仍在重新连接到原始网络（Windows 不断尝试）</value>
+  </data>
+  <data name="Interactive.Wifi.RestoreUnchanged" xml:space="preserve">
+    <value>什么都没有改变</value>
+  </data>
+  <data name="Interactive.Wifi.HiddenNetwork" xml:space="preserve">
+    <value>（隐藏）</value>
+  </data>
+  <data name="Interactive.Wifi.OptionConnected" xml:space="preserve">
+    <value>· 已连接</value>
+  </data>
+  <data name="Interactive.Wifi.OptionSaved" xml:space="preserve">
+    <value>· 已保存</value>
+  </data>
+  <data name="Interactive.Ethernet.Title" xml:space="preserve">
+    <value>以太网端口</value>
+  </data>
+  <data name="Interactive.Ethernet.IncludeAria" xml:space="preserve">
+    <value>包括以太网端口测试</value>
+  </data>
+  <data name="Interactive.Ethernet.SummaryDefault" xml:space="preserve">
+    <value>使用电缆或环回插头测试有线端口</value>
+  </data>
+  <data name="Interactive.Ethernet.Description" xml:space="preserve">
+    <value>选择端口和要插入的内容，然后按“开始”。 RPCD 最多等待 {0} 分钟。通过连接网络的电缆，它可以 ping 这台 PC 自己的地址和 DHCP 服务器，并检查速度和双工。使用环回插头，它会发送 {1} 测试帧并检查它们在同一端口上返回。 PC 上的任何内容都没有改变。</value>
+  </data>
+  <data name="Interactive.Ethernet.RemoteDisabledTitle" xml:space="preserve">
+    <value>交互式测试必须在物理机本地运行</value>
+  </data>
+  <data name="Interactive.Ethernet.SessionWarning" xml:space="preserve">
+    <value>这台电脑仅通过此端口访问互联网，因此拔下其电缆会导致远程会话中断，直到电缆重新插入为止。</value>
+  </data>
+  <data name="Interactive.Ethernet.PortSelectAria" xml:space="preserve">
+    <value>要测试的端口</value>
+  </data>
+  <data name="Interactive.Ethernet.FindingPorts" xml:space="preserve">
+    <value>寻找端口...</value>
+  </data>
+  <data name="Interactive.Ethernet.NoPorts" xml:space="preserve">
+    <value>找不到有线网络端口</value>
+  </data>
+  <data name="Interactive.Ethernet.PortCableIn" xml:space="preserve">
+    <value>· 电缆输入</value>
+  </data>
+  <data name="Interactive.Ethernet.PortUnplugged" xml:space="preserve">
+    <value>· 没有插入任何东西</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeSelectAria" xml:space="preserve">
+    <value>插入了什么</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeNetwork" xml:space="preserve">
+    <value>电缆到网络</value>
+  </data>
+  <data name="Interactive.Ethernet.ModeLoopback" xml:space="preserve">
+    <value>环回插头</value>
+  </data>
+  <data name="Interactive.Ethernet.RefreshPorts" xml:space="preserve">
+    <value>刷新端口</value>
+  </data>
+  <data name="Interactive.Ethernet.StatusNotRun" xml:space="preserve">
+    <value>不跑。选择端口并按开始。</value>
+  </data>
+  <data name="Interactive.Ethernet.LinkLabel" xml:space="preserve">
+    <value>链接：</value>
+  </data>
+  <data name="Interactive.Ethernet.LinkUp" xml:space="preserve">
+    <value>向上</value>
+  </data>
+  <data name="Interactive.Ethernet.FullDuplex" xml:space="preserve">
+    <value>, 全双工</value>
+  </data>
+  <data name="Interactive.Ethernet.HalfDuplex" xml:space="preserve">
+    <value>, 半双工</value>
+  </data>
+  <data name="Interactive.Ethernet.CameUpAfter" xml:space="preserve">
+    <value>（在 {0} 之后出现）</value>
+  </data>
+  <data name="Interactive.Ethernet.PingReplies" xml:space="preserve">
+    <value>{0}: {2} 回复的 {1}</value>
+  </data>
+  <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
+    <value>测试帧：{0} 已发送，{1} 已计出，{2} 已计入</value>
+  </data>
+  <data name="Interactive.UsbPorts.Title" xml:space="preserve">
+    <value>USB端口检查</value>
+  </data>
+  <data name="Interactive.UsbPorts.IncludeAria" xml:space="preserve">
+    <value>包括 USB 端口检查</value>
+  </data>
+  <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
+    <value>将设备插入每个 USB 端口并查看其速度</value>
+  </data>
+  <data name="Interactive.UsbPorts.Instructions" xml:space="preserve">
+    <value>将 USB 记忆棒或鼠标依次插入每个 USB 端口、USB-A 和 USB-C 以及扩展坞上的端口。下面显示了每个端口及其发现的端口及其速度。每个端口完成后按“完成”。</value>
+  </data>
+  <data name="Interactive.UsbPorts.HubDrop" xml:space="preserve">
+    <value>{0} 同时丢失了 {1}：怀疑扩展坞、其电缆或电源。</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColDevice" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColPort" xml:space="preserve">
+    <value>港口</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColSpeed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="Interactive.UsbPorts.ColStatus" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="Interactive.UsbPorts.WorksUsb2" xml:space="preserve">
+    <value>可以工作，但速度为 USB 2</value>
+  </data>
+  <data name="Interactive.UsbPorts.Works" xml:space="preserve">
+    <value>作品</value>
+  </data>
+  <data name="Interactive.UsbPorts.DidEveryDeviceWork" xml:space="preserve">
+    <value>每个设备都工作吗？</value>
+  </data>
+  <data name="Interactive.AudioDevices.IncludeAria" xml:space="preserve">
+    <value>包括每个扬声器和麦克风</value>
+  </data>
+  <data name="Interactive.AudioDevices.SummaryDefault" xml:space="preserve">
+    <value>逐个播放每个扬声器并录制每个麦克风</value>
+  </data>
+  <data name="Interactive.AudioDevices.Description" xml:space="preserve">
+    <value>单独测试每个扬声器和麦克风，而不仅仅是 Windows 默认设置。静音和音量保持原样，因此静音设备显示其修复。</value>
+  </data>
+  <data name="Interactive.AudioDevices.StatusReading" xml:space="preserve">
+    <value>读取声音设备...</value>
+  </data>
+  <data name="Interactive.AudioDevices.SpeakersTitle" xml:space="preserve">
+    <value>扬声器和耳机</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoSpeakers" xml:space="preserve">
+    <value>未找到扬声器或耳机。</value>
+  </data>
+  <data name="Interactive.AudioDevices.MicrophonesTitle" xml:space="preserve">
+    <value>麦克风</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoMicrophones" xml:space="preserve">
+    <value>未找到麦克风。</value>
+  </data>
+  <data name="Interactive.AudioDevices.MicLevelAria" xml:space="preserve">
+    <value>麦克风电平</value>
+  </data>
+  <data name="Interactive.AudioDevices.LevelSummary" xml:space="preserve">
+    <value>水平 {0} · 峰值 {1}</value>
+  </data>
+  <data name="Interactive.AudioDevices.Play" xml:space="preserve">
+    <value>玩</value>
+  </data>
+  <data name="Interactive.AudioDevices.PlayAgain" xml:space="preserve">
+    <value>再玩一次</value>
+  </data>
+  <data name="Interactive.AudioDevices.Recording" xml:space="preserve">
+    <value>录音…</value>
+  </data>
+  <data name="Interactive.AudioDevices.Record3s" xml:space="preserve">
+    <value>记录3秒</value>
+  </data>
+  <data name="Interactive.AudioDevices.RecordAgain" xml:space="preserve">
+    <value>再次录制</value>
+  </data>
+  <data name="Interactive.AudioDevices.PlayBack" xml:space="preserve">
+    <value>回放</value>
+  </data>
+  <data name="Interactive.AudioDevices.NoteLabel" xml:space="preserve">
+    <value>可选注释（例如耳机麦克风爆裂声）</value>
+  </data>
+  <data name="Interactive.AudioDevices.CheckAgain" xml:space="preserve">
+    <value>再次检查设备</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateDisabled" xml:space="preserve">
+    <value>残疾人</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateNotConnected" xml:space="preserve">
+    <value>未连接</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateMuted" xml:space="preserve">
+    <value>静音</value>
+  </data>
+  <data name="Interactive.AudioDevices.StateReady" xml:space="preserve">
+    <value>就绪</value>
+  </data>
+  <data name="Interactive.AudioDevices.VolumePercent" xml:space="preserve">
+    <value>{0}%体积</value>
+  </data>
+  <data name="Interactive.AudioDevices.LevelPercent" xml:space="preserve">
+    <value>{0}%等级</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Title" xml:space="preserve">
+    <value>视频输出检查</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.IncludeAria" xml:space="preserve">
+    <value>包括视频输出检查</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.SummaryDefault" xml:space="preserve">
+    <value>将显示器插入每个视频端口并检查图像</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Instructions" xml:space="preserve">
+    <value>将显示器依次插入每个视频端口：HDMI、DisplayPort、USB-C、VGA 和扩展坞上的端口。下面显示了 Windows 找到的每一个及其连接器和模式。说出图片是否出现在每个上，然后按“完成”。</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColMonitor" xml:space="preserve">
+    <value>监视器</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColConnector" xml:space="preserve">
+    <value>连接器</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColGraphics" xml:space="preserve">
+    <value>图形</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColMode" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColNotes" xml:space="preserve">
+    <value>注释</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.ColPictureAppeared" xml:space="preserve">
+    <value>图片出现了吗？</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteNotActive" xml:space="preserve">
+    <value>Windows 上没有显示任何内容</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteBelowNative" xml:space="preserve">
+    <value>低于其原始分辨率</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoteFlapping" xml:space="preserve">
+    <value>掉线{0}次：检查电缆</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NotActive" xml:space="preserve">
+    <value>不活跃</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NotesOk" xml:space="preserve">
+    <value>好的</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.Change" xml:space="preserve">
+    <value>改变</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalSummary" xml:space="preserve">
+    <value>没有出现在：{0}</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalPrompt" xml:space="preserve">
+    <value>已接通电源但什么也没出现？</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalPlaceholder" xml:space="preserve">
+    <value>哪个端口（例如：左 HDMI）</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.NoSignalButton" xml:space="preserve">
+    <value>什么也没有出现</value>
+  </data>
+  <data name="Interactive.DisplayOutputs.DefaultPortName" xml:space="preserve">
+    <value>一个视频端口</value>
+  </data>
+  <data name="Interactive.Device.NoneFound" xml:space="preserve">
+    <value>没有找到</value>
+  </data>
+  <data name="Interactive.Device.WindowsDefault" xml:space="preserve">
+    <value>Windows 默认值</value>
+  </data>
+  <data name="Interactive.Actions.RefreshDevices" xml:space="preserve">
+    <value>刷新设备</value>
+  </data>
+  <data name="Interactive.Actions.PassWithNote" xml:space="preserve">
+    <value>通过备注</value>
+  </data>
+  <data name="Interactive.Actions.FailWithNote" xml:space="preserve">
+    <value>失败并附注</value>
+  </data>
+  <data name="Interactive.Actions.OptionalNotePlaceholder" xml:space="preserve">
+    <value>可选注释...</value>
+  </data>
+  <data name="Interactive.Units.Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Interactive.Units.Dbfs" xml:space="preserve">
+    <value>{0} dBFS</value>
+  </data>
+  <data name="Mod1.Common.CpuTemperature" xml:space="preserve">
+    <value>CPU温度</value>
+  </data>
+  <data name="Mod1.Common.HottestTemp" xml:space="preserve">
+    <value>最热 {0}°C</value>
+  </data>
+  <data name="Mod1.CpuStress.Title" xml:space="preserve">
+    <value>CPU压力测试</value>
+  </data>
+  <data name="Mod1.CpuStress.Description" xml:space="preserve">
+    <value>以满负载运行每个处理器核心并检查答案。 PC 可能会变得吵闹且缓慢。如果太热就停止。</value>
+  </data>
+  <data name="Mod1.CpuStress.FactRanThreads" xml:space="preserve">
+    <value>在 {1} 处理器线程上运行 {0}</value>
+  </data>
+  <data name="Mod1.GpuStress.Title" xml:space="preserve">
+    <value>GPU压力测试</value>
+  </data>
+  <data name="Mod1.GpuStress.Description" xml:space="preserve">
+    <value>全负载运行图形芯片并检查每个答案。电脑可能会变热并且声音很大。如果太热就停止。</value>
+  </data>
+  <data name="Mod1.GpuStress.AnswersChecked" xml:space="preserve">
+    <value>检查答案</value>
+  </data>
+  <data name="Mod1.GpuStress.ValuesCorrect" xml:space="preserve">
+    <value>{0} 正确</value>
+  </data>
+  <data name="Mod1.GpuStress.ValuesWrong" xml:space="preserve">
+    <value>{0} 错误</value>
+  </data>
+  <data name="Mod1.GpuStress.ValuesWrongOfTotal" xml:space="preserve">
+    <value>{0} 错误出 {1}</value>
+  </data>
+  <data name="Mod1.GpuStress.WorkingSpeed" xml:space="preserve">
+    <value>以每秒 {0} 十亿步的速度工作</value>
+  </data>
+  <data name="Mod1.GpuStress.LastSpeed" xml:space="preserve">
+    <value>最后速度 {0} 每秒十亿步</value>
+  </data>
+  <data name="Mod1.GpuStress.GraphicsTemperature" xml:space="preserve">
+    <value>显卡温度</value>
+  </data>
+  <data name="Mod1.GpuStress.HottestGraphicsTemp" xml:space="preserve">
+    <value>最热显卡温度</value>
+  </data>
+  <data name="Mod1.GpuStress.NotReportedOnThisPc" xml:space="preserve">
+    <value>此电脑上未报告</value>
+  </data>
+  <data name="Mod1.GpuStress.BuiltInGraphicsNote" xml:space="preserve">
+    <value>许多具有内置显卡的笔记本电脑不会报告此情况</value>
+  </data>
+  <data name="Mod1.GpuStress.FactRanFor" xml:space="preserve">
+    <value>跑为 {0}</value>
+  </data>
+  <data name="Mod1.MemoryTest.Title" xml:space="preserve">
+    <value>记忆力测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.Description" xml:space="preserve">
+    <value>将模式写入内存并读回以查找错误点。其他程序继续运行。</value>
+  </data>
+  <data name="Mod1.MemoryTest.TestLabel" xml:space="preserve">
+    <value>测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.ModeQuick" xml:space="preserve">
+    <value>快（占用一小部分内存）</value>
+  </data>
+  <data name="Mod1.MemoryTest.ModeFull" xml:space="preserve">
+    <value>已满（安全的情况下尽可能多的内存）</value>
+  </data>
+  <data name="Mod1.MemoryTest.PlanWillCheck" xml:space="preserve">
+    <value>此测试将检查内存 {0}。</value>
+  </data>
+  <data name="Mod1.MemoryTest.PlanNotEnoughMemory" xml:space="preserve">
+    <value>目前没有足够的可用内存来运行此测试。关闭一些程序并重试。</value>
+  </data>
+  <data name="Mod1.MemoryTest.BootTestTitle" xml:space="preserve">
+    <value>Windows启动内存测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.BootTestDescription" xml:space="preserve">
+    <value>Windows 有自己的内存测试，该测试会在 Windows 启动之前、电脑重新启动时运行。它可以检查 Windows 运行时该应用程序无法访问的内存。测试完成后，PC 会再次自行重新启动，其结果将显示在此处。</value>
+  </data>
+  <data name="Mod1.MemoryTest.CheckingBootTest" xml:space="preserve">
+    <value>检查启动内存测试...</value>
+  </data>
+  <data name="Mod1.MemoryTest.Finished" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="Mod1.MemoryTest.LastRun" xml:space="preserve">
+    <value>最后一次运行</value>
+  </data>
+  <data name="Mod1.MemoryTest.NoBootResult" xml:space="preserve">
+    <value>Windows 尚未在此 PC 上提供启动内存测试结果。</value>
+  </data>
+  <data name="Mod1.MemoryTest.DontRunIt" xml:space="preserve">
+    <value>不要运行它</value>
+  </data>
+  <data name="Mod1.MemoryTest.CheckNow" xml:space="preserve">
+    <value>立即查看</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixStandardOption" xml:space="preserve">
+    <value>标准（约15-30分钟）</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixExtendedOption" xml:space="preserve">
+    <value>扩展（更长，发现更多）</value>
+  </data>
+  <data name="Mod1.MemoryTest.WhenLabel" xml:space="preserve">
+    <value>当</value>
+  </data>
+  <data name="Mod1.MemoryTest.WhenNow" xml:space="preserve">
+    <value>立即重新启动</value>
+  </data>
+  <data name="Mod1.MemoryTest.WhenNextRestart" xml:space="preserve">
+    <value>下次电脑重新启动时</value>
+  </data>
+  <data name="Mod1.MemoryTest.ScheduleBootTest" xml:space="preserve">
+    <value>安排启动测试...</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNowLead" xml:space="preserve">
+    <value>PC 将在 60 秒后重新启动。</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNowBody" xml:space="preserve">
+    <value>程序关闭且未保存的工作将丢失：首先保存您的工作。该测试在 Windows 启动之前运行，完成后 PC 会再次重新启动。</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNextLead" xml:space="preserve">
+    <value>该测试将在电脑下次重新启动时运行。</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmNextBody" xml:space="preserve">
+    <value>测试运行时，重新启动所需的时间比平时要长。</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmYesNow" xml:space="preserve">
+    <value>是的，重启并测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.ConfirmYesNext" xml:space="preserve">
+    <value>是的，下次重启时测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.OpenWindowsDiag" xml:space="preserve">
+    <value>打开 Windows 内存诊断...</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedLead" xml:space="preserve">
+    <value>这可以重新启动您的电脑。</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedBody" xml:space="preserve">
+    <value>Windows 会询问是否立即重新启动或在您下次启动电脑时进行检查。如果重新启动，请先保存您的工作并关闭程序。检查需要几分钟时间，完成后电脑会自行重新启动。</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedYes" xml:space="preserve">
+    <value>是的，打开它</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactQuickTest" xml:space="preserve">
+    <value>快速测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactFullTest" xml:space="preserve">
+    <value>全面测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactBytesChecked" xml:space="preserve">
+    <value>{0} 已检查</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactOneRound" xml:space="preserve">
+    <value>1轮</value>
+  </data>
+  <data name="Mod1.MemoryTest.FactManyRounds" xml:space="preserve">
+    <value>{0} 弹</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineNeedsAgent" xml:space="preserve">
+    <value>需要代理：安排启动测试需要管理员权限，该应用程序只能通过代理获得管理员权限。</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineUnavailable" xml:space="preserve">
+    <value>无法在此电脑上安排启动内存测试：{0}</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineScheduled" xml:space="preserve">
+    <value>设置为下次 Windows 重新启动时运行 ({0})。</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineRestarting" xml:space="preserve">
+    <value>PC 正在重新启动并进入 {0}。</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineWaiting" xml:space="preserve">
+    <value>电脑已重新启动。 Windows 在登录后几分钟记录启动测试的结果；这个页面显示了它。</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineNotRun" xml:space="preserve">
+    <value>PC 重新启动，但 Windows 未记录启动内存测试结果，因此测试未运行。如果电脑在“快速启动”打开时关闭，请重新安排它并使用“重新启动”。</value>
+  </data>
+  <data name="Mod1.MemoryTest.OfflineDone" xml:space="preserve">
+    <value>启动存储器测试完成。</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixExtended" xml:space="preserve">
+    <value>扩展测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.MixStandard" xml:space="preserve">
+    <value>标准测试</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedOpened" xml:space="preserve">
+    <value>Windows 内存诊断已打开。选择是立即重新启动还是下次启动电脑时检查。</value>
+  </data>
+  <data name="Mod1.MemoryTest.MdschedFailed" xml:space="preserve">
+    <value>无法在此电脑上打开 Windows 内存诊断。</value>
+  </data>
+  <data name="Mod1.NpuTest.LookingForNpu" xml:space="preserve">
+    <value>寻找 NPU...</value>
+  </data>
+  <data name="Mod1.NpuTest.NoNpuDetected" xml:space="preserve">
+    <value>本机上未检测到 NPU。</value>
+  </data>
+  <data name="Mod1.NpuTest.Description" xml:space="preserve">
+    <value>检查NPU（AI加速器）及其驱动程序，并在其上运行短工作负载。没有一台的电脑会被跳过，而不是失败。</value>
+  </data>
+  <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
+    <value>刷新设备</value>
+  </data>
+  <data name="Mod1.NpuTest.Gflops" xml:space="preserve">
+    <value>{0} GFLOPS</value>
+  </data>
+  <data name="Mod1.NpuTest.WorkloadHeader" xml:space="preserve">
+    <value>工作量</value>
+  </data>
+  <data name="Mod1.NpuTest.WorkloadValue" xml:space="preserve">
+    <value>{0} × {0} float32 矩阵乘法，{1} s</value>
+  </data>
+  <data name="Mod1.NpuTest.CpuReferenceHeader" xml:space="preserve">
+    <value>CPU参考</value>
+  </data>
+  <data name="Mod1.NpuTest.CpuReferenceValue" xml:space="preserve">
+    <value>{0} 每次乘法毫秒（一核）</value>
+  </data>
+  <data name="Mod1.NpuTest.NpusFoundHeader" xml:space="preserve">
+    <value>找到 NPU</value>
+  </data>
+  <data name="Mod1.NpuTest.None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Mod1.NpuTest.ProgressTesting" xml:space="preserve">
+    <value>测试 NPU...</value>
+  </data>
+  <data name="Mod1.NpuTest.ProgressWorkload" xml:space="preserve">
+    <value>{0} 矩阵乘法工作负载</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictPass" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictSmokeOnly" xml:space="preserve">
+    <value>通过（冒烟测试）</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictNoAdapter" xml:space="preserve">
+    <value>驾驶员身体健康</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictDriverProblem" xml:space="preserve">
+    <value>驱动程序问题</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictWorkloadFailed" xml:space="preserve">
+    <value>工作负载失败</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictTimedOut" xml:space="preserve">
+    <value>超时</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictMismatch" xml:space="preserve">
+    <value>结果不匹配</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictSlow" xml:space="preserve">
+    <value>慢</value>
+  </data>
+  <data name="Mod1.NpuTest.VerdictNoNpu" xml:space="preserve">
+    <value>未找到 NPU</value>
+  </data>
+  <data name="Mod1.NpuTest.FactDriver" xml:space="preserve">
+    <value>驱动程序 {0}</value>
+  </data>
+  <data name="Mod1.NpuTest.Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Mod1.NpuTest.StatusUnknown" xml:space="preserve">
+    <value>状态未知</value>
+  </data>
+  <data name="Mod1.NpuTest.FactRuns" xml:space="preserve">
+    <value>{0} 运行 · 每个 {1} 毫秒 · 第一个 {2} 毫秒</value>
+  </data>
+  <data name="Mod1.NpuTest.FactRunsWithError" xml:space="preserve">
+    <value>{0} 运行 · {1} 每个毫秒 · 第一个 {2} 毫秒 · 最大错误 {3}</value>
+  </data>
+  <data name="Mod1.NpuTest.FactRanOn" xml:space="preserve">
+    <value>跑到：{0}</value>
+  </data>
+  <data name="Mod1.Sensors.Title" xml:space="preserve">
+    <value>温度和风扇</value>
+  </data>
+  <data name="Mod1.Sensors.Checking" xml:space="preserve">
+    <value>检查温度和风扇速度...</value>
+  </data>
+  <data name="Mod1.Sensors.CheckAgain" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="Mod1.Sensors.CheckingUpdatesEvery5s" xml:space="preserve">
+    <value>检查温度和风扇速度...（每 5 秒更新一次）</value>
+  </data>
+  <data name="Mod1.Sensors.CoolingTest" xml:space="preserve">
+    <value>散热测试</value>
+  </data>
+  <data name="Mod1.Sensors.CoolingTestSummary" xml:space="preserve">
+    <value>检查 PC 在低负载时是否不热，以及风扇在 CPU 满负载时加速（大约 4 分钟）。</value>
+  </data>
+  <data name="Mod1.Sensors.TestCooling" xml:space="preserve">
+    <value>测试冷却效果</value>
+  </data>
+  <data name="Mod1.Sensors.TestAgain" xml:space="preserve">
+    <value>再次测试</value>
+  </data>
+  <data name="Mod1.Sensors.NoSensors" xml:space="preserve">
+    <value>无传感器</value>
+  </data>
+  <data name="Mod1.Sensors.FansSpinning" xml:space="preserve">
+    <value>{1} 纺纱 {0}</value>
+  </data>
+  <data name="Mod1.Sensors.RpmValue" xml:space="preserve">
+    <value>{0} 转速</value>
+  </data>
+  <data name="Mod1.Sensors.HottestReading" xml:space="preserve">
+    <value>最热门 {0}</value>
+  </data>
+  <data name="Mod1.Sensors.SourceApprox" xml:space="preserve">
+    <value>估计（来自 Windows）</value>
+  </data>
+  <data name="Mod1.Sensors.SourceFromWindows" xml:space="preserve">
+    <value>从 Windows（GPU 驱动程序）</value>
+  </data>
+  <data name="Mod1.Sensors.OneSensor" xml:space="preserve">
+    <value>1个传感器</value>
+  </data>
+  <data name="Mod1.Sensors.ManySensors" xml:space="preserve">
+    <value>{0}传感器</value>
+  </data>
+  <data name="Mod1.Sensors.DetailEmpty" xml:space="preserve">
+    <value>这里没有什么可显示的。</value>
+  </data>
+  <data name="Mod1.Sensors.ColDevice" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="Mod1.Sensors.ColReading" xml:space="preserve">
+    <value>阅读</value>
+  </data>
+  <data name="Mod1.Sensors.ColValue" xml:space="preserve">
+    <value>价值</value>
+  </data>
+  <data name="Mod1.Sensors.ColMin" xml:space="preserve">
+    <value>最小</value>
+  </data>
+  <data name="Mod1.Sensors.ColMax" xml:space="preserve">
+    <value>最大</value>
+  </data>
+  <data name="Mod1.Sensors.ColWarningCritical" xml:space="preserve">
+    <value>警告/严重</value>
+  </data>
+  <data name="Mod1.Sensors.LimitReportedByDrive" xml:space="preserve">
+    <value>由驱动器报告</value>
+  </data>
+  <data name="Mod1.Sensors.LimitRangeC" xml:space="preserve">
+    <value>{0} / {1} °C</value>
+  </data>
+  <data name="Mod1.Sensors.NoLimitSet" xml:space="preserve">
+    <value>没有设置限制</value>
+  </data>
+  <data name="Mod2.Audio.FeedbackDetected" xml:space="preserve">
+    <value>检测到反馈。</value>
+  </data>
+  <data name="Mod2.Audio.HalfDuplexLabel" xml:space="preserve">
+    <value>半双工（播放，然后录制）</value>
+  </data>
+  <data name="Mod2.Audio.Microphone" xml:space="preserve">
+    <value>麦克风</value>
+  </data>
+  <data name="Mod2.Audio.RunAgainHalfDuplex" xml:space="preserve">
+    <value>再次以半双工运行</value>
+  </data>
+  <data name="Mod2.Audio.Speaker" xml:space="preserve">
+    <value>扬声器</value>
+  </data>
+  <data name="Mod2.Common.Mode" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="Mod2.Common.NotRunPrompt" xml:space="preserve">
+    <value>不跑。按开始开始。</value>
+  </data>
+  <data name="Mod2.Common.PageNotAvailable" xml:space="preserve">
+    <value>该页面不可用。</value>
+  </data>
+  <data name="Mod2.Common.Progress" xml:space="preserve">
+    <value>进展</value>
+  </data>
+  <data name="Mod2.Common.RefreshDevices" xml:space="preserve">
+    <value>刷新设备</value>
+  </data>
+  <data name="Mod2.Common.Seconds" xml:space="preserve">
+    <value>{0}秒</value>
+  </data>
+  <data name="Mod2.DiskSpeed.AllDataMatched" xml:space="preserve">
+    <value>所有数据均匹配</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DataChecked" xml:space="preserve">
+    <value>数据已检查</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Description" xml:space="preserve">
+    <value>测量读写速度并检查数据是否完好无损。使用临时文件；您的文件从未被触及。</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Drive" xml:space="preserve">
+    <value>驱动器</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DriveHealthCheck" xml:space="preserve">
+    <value>驱动器健康检查：{0}</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DriveOption" xml:space="preserve">
+    <value>{0} · {1} 免费</value>
+  </data>
+  <data name="Mod2.DiskSpeed.DriveTemperature" xml:space="preserve">
+    <value>驱动温度</value>
+  </data>
+  <data name="Mod2.DiskSpeed.HottestTemp" xml:space="preserve">
+    <value>最热 {0}°C</value>
+  </data>
+  <data name="Mod2.DiskSpeed.MismatchesFound" xml:space="preserve">
+    <value>{0} 发现不匹配</value>
+  </data>
+  <data name="Mod2.DiskSpeed.NoDrivesFound" xml:space="preserve">
+    <value>未找到可测试的驱动器。</value>
+  </data>
+  <data name="Mod2.DiskSpeed.ReadingLargeFiles" xml:space="preserve">
+    <value>读取大文件</value>
+  </data>
+  <data name="Mod2.DiskSpeed.ReadingSmallPieces" xml:space="preserve">
+    <value>读小片段</value>
+  </data>
+  <data name="Mod2.DiskSpeed.RunForAtMost" xml:space="preserve">
+    <value>最多跑一次</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Speeds" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="Mod2.DiskSpeed.TestSize" xml:space="preserve">
+    <value>测试尺寸</value>
+  </data>
+  <data name="Mod2.DiskSpeed.TestedWith" xml:space="preserve">
+    <value>使用 {0} 进行测试</value>
+  </data>
+  <data name="Mod2.DiskSpeed.Title" xml:space="preserve">
+    <value>磁盘速度测试</value>
+  </data>
+  <data name="Mod2.DiskSpeed.WritingLargeFiles" xml:space="preserve">
+    <value>写入大文件</value>
+  </data>
+  <data name="Mod2.DiskSpeed.WritingSmallPieces" xml:space="preserve">
+    <value>写小片段</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.DidPersonHear" xml:space="preserve">
+    <value>PC端的人是否通过{0}听到了麦克风的声音？</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.GainReduced" xml:space="preserve">
+    <value>音量自动调低以避免反馈</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.HalfDuplexTooltip" xml:space="preserve">
+    <value>先录音，然后播放录音。不能嚎叫。</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.IDidntHearIt" xml:space="preserve">
+    <value>我没听到</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.IHeardIt" xml:space="preserve">
+    <value>我听到了</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.Intro" xml:space="preserve">
+    <value>通过扬声器播放麦克风，以便电脑上的人员可以自己说话和听到自己的声音。音量受到限制，如果开始嚎叫，测试会自行停止。该应用程序测量麦克风电平；是否被听到取决于电脑上的人。通过远程会话，您听不到电脑的声音，因此请询问那里的人员。</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.MicrophoneLevel" xml:space="preserve">
+    <value>麦克风电平</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.PeakLevel" xml:space="preserve">
+    <value>{0}峰值</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.ProgressFullDuplex" xml:space="preserve">
+    <value>监控麦克风...</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.ProgressHalfDuplex" xml:space="preserve">
+    <value>录音，然后回放...</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RmsLevel" xml:space="preserve">
+    <value>均方根{0}</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RunFor" xml:space="preserve">
+    <value>竞选</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RunningFullDuplex" xml:space="preserve">
+    <value>通过扬声器播放麦克风……现在说话。</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.RunningHalfDuplex" xml:space="preserve">
+    <value>录音，然后回放……现在说话。</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.SpeakNowDuration" xml:space="preserve">
+    <value>现在说话·{0}秒</value>
+  </data>
+  <data name="Mod2.MicToSpeaker.StoppedFeedback" xml:space="preserve">
+    <value>已停止：检测到反馈</value>
+  </data>
+  <data name="Mod2.NetworkTest.AdapterErrors" xml:space="preserve">
+    <value>适配器错误</value>
+  </data>
+  <data name="Mod2.NetworkTest.AdapterErrorsNote" xml:space="preserve">
+    <value>测试期间网络适配器计数的问题</value>
+  </data>
+  <data name="Mod2.NetworkTest.Average" xml:space="preserve">
+    <value>平均 {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Bufferbloat" xml:space="preserve">
+    <value>缓冲膨胀</value>
+  </data>
+  <data name="Mod2.NetworkTest.ChecksGotNoReply" xml:space="preserve">
+    <value>{1} 的 {0} 检查未收到回复</value>
+  </data>
+  <data name="Mod2.NetworkTest.ConnectionOverTime" xml:space="preserve">
+    <value>随着时间的推移连接</value>
+  </data>
+  <data name="Mod2.NetworkTest.CpuTemperature" xml:space="preserve">
+    <value>CPU温度</value>
+  </data>
+  <data name="Mod2.NetworkTest.DelayRightNow" xml:space="preserve">
+    <value>现在延迟</value>
+  </data>
+  <data name="Mod2.NetworkTest.Description" xml:space="preserve">
+    <value>每秒 ping 一次路由器和互联网，测量一次速度并查找网络错误。</value>
+  </data>
+  <data name="Mod2.NetworkTest.DownloadUpload" xml:space="preserve">
+    <value>下载·上传</value>
+  </data>
+  <data name="Mod2.NetworkTest.Idle" xml:space="preserve">
+    <value>空闲 {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Jitter" xml:space="preserve">
+    <value>抖动</value>
+  </data>
+  <data name="Mod2.NetworkTest.JitterNote" xml:space="preserve">
+    <value>延迟跳跃了多少</value>
+  </data>
+  <data name="Mod2.NetworkTest.Latency" xml:space="preserve">
+    <value>延迟</value>
+  </data>
+  <data name="Mod2.NetworkTest.LatencyAverage" xml:space="preserve">
+    <value>{0} 平均值</value>
+  </data>
+  <data name="Mod2.NetworkTest.Loss" xml:space="preserve">
+    <value>损失</value>
+  </data>
+  <data name="Mod2.NetworkTest.LossNotMeasuredYet" xml:space="preserve">
+    <value>尚未测量损失</value>
+  </data>
+  <data name="Mod2.NetworkTest.NewErrorsDropped" xml:space="preserve">
+    <value>{0} 新错误 · {1} 已删除</value>
+  </data>
+  <data name="Mod2.NetworkTest.NoNewErrors" xml:space="preserve">
+    <value>没有新的错误</value>
+  </data>
+  <data name="Mod2.NetworkTest.NoReplies" xml:space="preserve">
+    <value>没有回复</value>
+  </data>
+  <data name="Mod2.NetworkTest.NoRepliesLost" xml:space="preserve">
+    <value>没有回复丢失</value>
+  </data>
+  <data name="Mod2.NetworkTest.NotReported" xml:space="preserve">
+    <value>未报道</value>
+  </data>
+  <data name="Mod2.NetworkTest.PercentRepliesLost" xml:space="preserve">
+    <value>{0} 回复丢失</value>
+  </data>
+  <data name="Mod2.NetworkTest.RanFor" xml:space="preserve">
+    <value>跑为 {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Router" xml:space="preserve">
+    <value>路由器 {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Slowest" xml:space="preserve">
+    <value>最慢 {0}</value>
+  </data>
+  <data name="Mod2.NetworkTest.Speed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="Mod2.NetworkTest.SpeedCouldNotBeMeasured" xml:space="preserve">
+    <value>无法测量速度</value>
+  </data>
+  <data name="Mod2.NetworkTest.Title" xml:space="preserve">
+    <value>网络测试</value>
+  </data>
+  <data name="Mod2.NetworkTest.WifiLinkSuffix" xml:space="preserve">
+    <value>· Wi-Fi 连接 {0}</value>
+  </data>
+  <data name="Mod2.Osquery.AdaptersCount" xml:space="preserve">
+    <value>{0} 适配器</value>
+  </data>
+  <data name="Mod2.Osquery.Bios" xml:space="preserve">
+    <value>BIOS</value>
+  </data>
+  <data name="Mod2.Osquery.BiosEmpty" xml:space="preserve">
+    <value>此电脑上没有 BIOS 详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.BiosError" xml:space="preserve">
+    <value>无法读取此电脑上的 BIOS 详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.CheckAgain" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="Mod2.Osquery.ColBank" xml:space="preserve">
+    <value>银行</value>
+  </data>
+  <data name="Mod2.Osquery.ColComputerName" xml:space="preserve">
+    <value>计算机名称</value>
+  </data>
+  <data name="Mod2.Osquery.ColConnection" xml:space="preserve">
+    <value>连接方式</value>
+  </data>
+  <data name="Mod2.Osquery.ColCores" xml:space="preserve">
+    <value>核心</value>
+  </data>
+  <data name="Mod2.Osquery.ColCurrentLoad" xml:space="preserve">
+    <value>电流负载</value>
+  </data>
+  <data name="Mod2.Osquery.ColCurrentSpeed" xml:space="preserve">
+    <value>当前速度</value>
+  </data>
+  <data name="Mod2.Osquery.ColDisplayMode" xml:space="preserve">
+    <value>显示方式</value>
+  </data>
+  <data name="Mod2.Osquery.ColDriverDate" xml:space="preserve">
+    <value>司机日期</value>
+  </data>
+  <data name="Mod2.Osquery.ColDriverVersion" xml:space="preserve">
+    <value>驱动版本</value>
+  </data>
+  <data name="Mod2.Osquery.ColFormFactor" xml:space="preserve">
+    <value>外形尺寸</value>
+  </data>
+  <data name="Mod2.Osquery.ColManufacturer" xml:space="preserve">
+    <value>制造商</value>
+  </data>
+  <data name="Mod2.Osquery.ColMaximumSpeed" xml:space="preserve">
+    <value>最大速度</value>
+  </data>
+  <data name="Mod2.Osquery.ColModel" xml:space="preserve">
+    <value>型号</value>
+  </data>
+  <data name="Mod2.Osquery.ColMotherboard" xml:space="preserve">
+    <value>主板</value>
+  </data>
+  <data name="Mod2.Osquery.ColName" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="Mod2.Osquery.ColPartNumber" xml:space="preserve">
+    <value>零件编号</value>
+  </data>
+  <data name="Mod2.Osquery.ColPartitions" xml:space="preserve">
+    <value>分区</value>
+  </data>
+  <data name="Mod2.Osquery.ColReleaseDate" xml:space="preserve">
+    <value>发售日期</value>
+  </data>
+  <data name="Mod2.Osquery.ColRevision" xml:space="preserve">
+    <value>修订版</value>
+  </data>
+  <data name="Mod2.Osquery.ColSerialNumber" xml:space="preserve">
+    <value>序列号</value>
+  </data>
+  <data name="Mod2.Osquery.ColSize" xml:space="preserve">
+    <value>尺寸</value>
+  </data>
+  <data name="Mod2.Osquery.ColSlot" xml:space="preserve">
+    <value>插槽</value>
+  </data>
+  <data name="Mod2.Osquery.ColSocket" xml:space="preserve">
+    <value>插座</value>
+  </data>
+  <data name="Mod2.Osquery.ColSpeed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="Mod2.Osquery.ColStatus" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="Mod2.Osquery.ColThreads" xml:space="preserve">
+    <value>线程数</value>
+  </data>
+  <data name="Mod2.Osquery.ColType" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="Mod2.Osquery.ColVendor" xml:space="preserve">
+    <value>供应商</value>
+  </data>
+  <data name="Mod2.Osquery.ColVersion" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="Mod2.Osquery.Computer" xml:space="preserve">
+    <value>计算机</value>
+  </data>
+  <data name="Mod2.Osquery.ComputerEmpty" xml:space="preserve">
+    <value>此电脑上不提供计算机详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.ComputerError" xml:space="preserve">
+    <value>无法读取这台电脑上的计算机详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.CoresCount" xml:space="preserve">
+    <value>{0} 磁芯</value>
+  </data>
+  <data name="Mod2.Osquery.DrivesCount" xml:space="preserve">
+    <value>{0} 驱动器</value>
+  </data>
+  <data name="Mod2.Osquery.EmptySlot" xml:space="preserve">
+    <value>空</value>
+  </data>
+  <data name="Mod2.Osquery.Graphics" xml:space="preserve">
+    <value>图形</value>
+  </data>
+  <data name="Mod2.Osquery.GraphicsEmpty" xml:space="preserve">
+    <value>此电脑上不提供图形详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.GraphicsError" xml:space="preserve">
+    <value>无法读取这台电脑上的图形详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.InstalledMemory" xml:space="preserve">
+    <value>已安装内存</value>
+  </data>
+  <data name="Mod2.Osquery.Memory" xml:space="preserve">
+    <value>内存</value>
+  </data>
+  <data name="Mod2.Osquery.MemoryEmpty" xml:space="preserve">
+    <value>此电脑上没有内存详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.MemoryError" xml:space="preserve">
+    <value>无法读取这台电脑上的内存详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.NetworkAdapters" xml:space="preserve">
+    <value>网络适配器</value>
+  </data>
+  <data name="Mod2.Osquery.NetworkEmpty" xml:space="preserve">
+    <value>此电脑上没有网络适配器详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.NetworkError" xml:space="preserve">
+    <value>无法读取此电脑上的网络适配器详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.OneAdapter" xml:space="preserve">
+    <value>1 个适配器</value>
+  </data>
+  <data name="Mod2.Osquery.OneDrive" xml:space="preserve">
+    <value>1 驱动器</value>
+  </data>
+  <data name="Mod2.Osquery.Processor" xml:space="preserve">
+    <value>处理器</value>
+  </data>
+  <data name="Mod2.Osquery.ProcessorEmpty" xml:space="preserve">
+    <value>此电脑上没有处理器详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.ProcessorError" xml:space="preserve">
+    <value>无法读取这台电脑上的处理器详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.QueryingHardware" xml:space="preserve">
+    <value>查询硬件...</value>
+  </data>
+  <data name="Mod2.Osquery.SlotsInUse" xml:space="preserve">
+    <value>{0} 或 {1} 插槽正在使用 · {2}</value>
+  </data>
+  <data name="Mod2.Osquery.Storage" xml:space="preserve">
+    <value>存储</value>
+  </data>
+  <data name="Mod2.Osquery.StorageEmpty" xml:space="preserve">
+    <value>此电脑上没有存储详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.StorageError" xml:space="preserve">
+    <value>无法读取此电脑上的存储详细信息。</value>
+  </data>
+  <data name="Mod2.Osquery.ThreadsCount" xml:space="preserve">
+    <value>{0} 螺纹</value>
+  </data>
+  <data name="Mod2.Osquery.Title" xml:space="preserve">
+    <value>硬件清单</value>
+  </data>
+  <data name="Mod2.Osquery.UpToGhz" xml:space="preserve">
+    <value>高达 {0} GHz</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.HalfDuplexTooltip" xml:space="preserve">
+    <value>对于无法同时执行这两项操作的电脑，播放两次音调并一次记录扬声器输出和麦克风。</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.Intro" xml:space="preserve">
+    <value>通过扬声器播放短促的 1 kHz 音调（音量上限、淡入和淡出），同时麦克风监听并且应用程序记录 Windows 发送到扬声器的内容。然后，它检查音调是否到达扬声器输出和麦克风。在远程会话中，您自己听不到提示音​​；结果是在PC上测量的。</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.KeepMicUnobstructed" xml:space="preserve">
+    <value>保持麦克风畅通无阻</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.MicMeta" xml:space="preserve">
+    <value>麦克风听到了什么</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ModeFullDuplex" xml:space="preserve">
+    <value>全双工（同时播放和录音）</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ModeHalfDuplex" xml:space="preserve">
+    <value>半双工（一次一个记录）</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.NoTone" xml:space="preserve">
+    <value>无提示音</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.NotAvailable" xml:space="preserve">
+    <value>不可用</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.NotSupportedByDriver" xml:space="preserve">
+    <value>该驱动程序不支持</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.PeakRms" xml:space="preserve">
+    <value>峰值 {0} · 有效值 {1}</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.PeakRmsClipping" xml:space="preserve">
+    <value>峰值 {0} · RMS {1} · 削波</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ProgressFullDuplex" xml:space="preserve">
+    <value>播放测试音并聆听...</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ProgressHalfDuplex" xml:space="preserve">
+    <value>播放测试音，然后录音...</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.RawMicMode" xml:space="preserve">
+    <value>原始麦克风模式</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.RunningStatus" xml:space="preserve">
+    <value>播放测试音并聆听...</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.SpeakerOutput" xml:space="preserve">
+    <value>扬声器输出</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.SpeakerOutputMeta" xml:space="preserve">
+    <value>Windows 发送到扬声器的内容</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.TestTone" xml:space="preserve">
+    <value>测试音</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.TestToneValue" xml:space="preserve">
+    <value>{0} Hz、{1} dBFS 最大值</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ToneFound" xml:space="preserve">
+    <value>找到音调</value>
+  </data>
+  <data name="Mod2.SpeakerToMic.ToneNoiseSnr" xml:space="preserve">
+    <value>音调 {0} · 噪声 {1} · 信噪比 {2} dB</value>
+  </data>
+  <data name="Mod2.Webcam.BlackFrozenOverexposed" xml:space="preserve">
+    <value>黑色/冰冻/曝光过度</value>
+  </data>
+  <data name="Mod2.Webcam.BrightnessContrast" xml:space="preserve">
+    <value>亮度/对比度</value>
+  </data>
+  <data name="Mod2.Webcam.BusBuiltIn" xml:space="preserve">
+    <value>（内置）</value>
+  </data>
+  <data name="Mod2.Webcam.BusUsb" xml:space="preserve">
+    <value>（USB）</value>
+  </data>
+  <data name="Mod2.Webcam.Camera" xml:space="preserve">
+    <value>相机</value>
+  </data>
+  <data name="Mod2.Webcam.Capturing" xml:space="preserve">
+    <value>从相机捕捉…</value>
+  </data>
+  <data name="Mod2.Webcam.FpsRequestedSuffix" xml:space="preserve">
+    <value>, {0} 请求的 fps</value>
+  </data>
+  <data name="Mod2.Webcam.Frames" xml:space="preserve">
+    <value>镜框</value>
+  </data>
+  <data name="Mod2.Webcam.FramesValue" xml:space="preserve">
+    <value>{0} 中的 {1} 秒 · {2} fps</value>
+  </data>
+  <data name="Mod2.Webcam.Intro" xml:space="preserve">
+    <value>打开相机几秒钟（最多 1280×720，30 fps）并自动检查图像：帧速率、卡顿、亮度、对比度、黑帧或冻结帧以及曝光过度。它还列出了相机提供的格式和控件，命名了持有繁忙相机的应用程序，并单独测试了 IR (Windows Hello) 相机。本地测试显示了一个小的实时预览。帧保留在正在测试的 PC 上的内存中。相机灯将短暂亮起。</value>
+  </data>
+  <data name="Mod2.Webcam.Length" xml:space="preserve">
+    <value>长度</value>
+  </data>
+  <data name="Mod2.Webcam.NoneFound" xml:space="preserve">
+    <value>没有找到</value>
+  </data>
+  <data name="Mod2.Webcam.Resolution" xml:space="preserve">
+    <value>分辨率</value>
+  </data>
+  <data name="Mod2.Webcam.SecondsShort" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Mod2.Webcam.Sharpness" xml:space="preserve">
+    <value>清晰度</value>
+  </data>
+  <data name="Mod2.Webcam.StallsDropped" xml:space="preserve">
+    <value>失速/掉落</value>
+  </data>
+  <data name="Mod2.Webcam.StallsDroppedValue" xml:space="preserve">
+    <value>{0} 失速 · 大约 {1} 帧掉落 · 最长间隙 {2} ms</value>
+  </data>
+  <data name="Pane.BenchQaCardSubtitle" xml:space="preserve">
+    <value>快速技术人员验证滚动到一页买家二维码证书上</value>
+  </data>
+  <data name="Pane.BenchQaCardTitle" xml:space="preserve">
+    <value>交互式工作台 QA：键盘和显示器</value>
+  </data>
+  <data name="Pane.DisplayBlankConfirmNo" xml:space="preserve">
+    <value>不，屏幕一直黑着</value>
+  </data>
+  <data name="Pane.DisplayBlankConfirmQuestion" xml:space="preserve">
+    <value>每个屏幕都返回正常图像吗？</value>
+  </data>
+  <data name="Pane.DisplayBlankDidNotReturn" xml:space="preserve">
+    <value>保持黑暗</value>
+  </data>
+  <data name="Pane.DisplayBlankError" xml:space="preserve">
+    <value>屏幕无法关闭：{0}</value>
+  </data>
+  <data name="Pane.DisplayBlankReturned" xml:space="preserve">
+    <value>回来了</value>
+  </data>
+  <data name="Pane.DisplayBlankRun" xml:space="preserve">
+    <value>屏幕关闭和打开（2 秒）</value>
+  </data>
+  <data name="Pane.DisplayBlankRunning" xml:space="preserve">
+    <value>屏幕关闭...</value>
+  </data>
+  <data name="Pane.DisplayBlankTooltip" xml:space="preserve">
+    <value>将每个屏幕关闭 2 秒，然后重新打开</value>
+  </data>
+  <data name="Pane.DisplayBlankUnsupported" xml:space="preserve">
+    <value>此应用程序无法在此处关闭屏幕。</value>
+  </data>
+  <data name="Pane.DisplayCheckNumbers" xml:space="preserve">
+    <value>检查号码</value>
+  </data>
+  <data name="Pane.DisplayColorFailed" xml:space="preserve">
+    <value>{0} 失败</value>
+  </data>
+  <data name="Pane.DisplayColorNumbers" xml:space="preserve">
+    <value>色号</value>
+  </data>
+  <data name="Pane.DisplayColorsOk" xml:space="preserve">
+    <value>颜色还可以</value>
+  </data>
+  <data name="Pane.DisplayDescription" xml:space="preserve">
+    <value>检查纯黑色、白色、RGB 子像素和 50% 灰色均匀性全屏是否有卡住/坏点、压力点或背光渗色，然后键入仅以红色、仅以绿色和仅以蓝色绘制的三个数字：无法看到的数字未通过该颜色通道。测试依次在每个连接的屏幕上运行。触摸屏自动记录多指接触次数。</value>
+  </data>
+  <data name="Pane.DisplayExit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="Pane.DisplayFail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
+    <value>单击任意位置、空格键或 → 进入下一个图案 · ← 上一个 · 用多个手指触摸 · Esc 退出 · 在最后一个图案后，键入三个颜色编号</value>
+  </data>
+  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
+    <value>{1} 的图案 {0}：{2} ({3})</value>
+  </data>
+  <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
+    <value>最大接触点</value>
+  </data>
+  <data name="Pane.DisplayNext" xml:space="preserve">
+    <value>下一步</value>
+  </data>
+  <data name="Pane.DisplayNoteBlemish" xml:space="preserve">
+    <value>注意瑕疵</value>
+  </data>
+  <data name="Pane.DisplayNotesLabel" xml:space="preserve">
+    <value>可选显示屏/触摸注释（例如盖子轻微磨损、IPS 发光正常、10 点触摸正常）</value>
+  </data>
+  <data name="Pane.DisplayNotesPlaceholder" xml:space="preserve">
+    <value>可选显示说明（例如轻微磨损、IPS 发光）</value>
+  </data>
+  <data name="Pane.DisplayNumbersInstructions" xml:space="preserve">
+    <value>从左到右输入您看到的数字。如果您看不到那里的号码，请将方框留空。</value>
+  </data>
+  <data name="Pane.DisplayOverlayAria" xml:space="preserve">
+    <value>全屏显示坏点及触摸检测</value>
+  </data>
+  <data name="Pane.DisplayPass" xml:space="preserve">
+    <value>通行证</value>
+  </data>
+  <data name="Pane.DisplayPatternBlack" xml:space="preserve">
+    <value>纯黑色（卡子子像素和背光渗色）</value>
+  </data>
+  <data name="Pane.DisplayPatternBlue" xml:space="preserve">
+    <value>纯蓝色（蓝色子像素）</value>
+  </data>
+  <data name="Pane.DisplayPatternGray" xml:space="preserve">
+    <value>50% 均匀灰色（面板 mura 和压力痕迹）</value>
+  </data>
+  <data name="Pane.DisplayPatternGreen" xml:space="preserve">
+    <value>纯绿色（绿色子像素）</value>
+  </data>
+  <data name="Pane.DisplayPatternRed" xml:space="preserve">
+    <value>纯红色（红色子像素）</value>
+  </data>
+  <data name="Pane.DisplayPatternWhite" xml:space="preserve">
+    <value>纯白色（坏点和黑点）</value>
+  </data>
+  <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
+    <value>检查的测试模式</value>
+  </data>
+  <data name="Pane.DisplayPatternsProgress" xml:space="preserve">
+    <value>{0} / {1} 图案</value>
+  </data>
+  <data name="Pane.DisplayPrev" xml:space="preserve">
+    <value>上一篇</value>
+  </data>
+  <data name="Pane.DisplayScreenMain" xml:space="preserve">
+    <value>主导航</value>
+  </data>
+  <data name="Pane.DisplayScreenOfCount" xml:space="preserve">
+    <value>（{1} 的屏幕 {0}）</value>
+  </data>
+  <data name="Pane.DisplayTestThisScreen" xml:space="preserve">
+    <value>测试这个屏幕</value>
+  </data>
+  <data name="Pane.DisplayThisScreen" xml:space="preserve">
+    <value>这个画面</value>
+  </data>
+  <data name="Pane.DisplayTitle" xml:space="preserve">
+    <value>显示坏点和触摸检查</value>
+  </data>
+  <data name="Pane.DisplayTouchVerified" xml:space="preserve">
+    <value>{0}-pt 触摸验证</value>
+  </data>
+  <data name="Pane.DisplayTypingNumbers" xml:space="preserve">
+    <value>输入数字</value>
+  </data>
+  <data name="Pane.DoesNotWork" xml:space="preserve">
+    <value>不起作用</value>
+  </data>
+  <data name="Pane.KeyboardActiveCaptureHint" xml:space="preserve">
+    <value>扫过每一行并按住多键和弦（Tab、Space 和 F 键被安全捕获）。单击外部以释放焦点。</value>
+  </data>
+  <data name="Pane.KeyboardActiveCaptureLabel" xml:space="preserve">
+    <value>主动捕捉：</value>
+  </data>
+  <data name="Pane.KeyboardCaptureZoneAria" xml:space="preserve">
+    <value>键盘翻转和按键矩阵捕获区域</value>
+  </data>
+  <data name="Pane.KeyboardFail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
+    <value>现在举行</value>
+  </data>
+  <data name="Pane.KeyboardIdleHint" xml:space="preserve">
+    <value>单击此处或按 {0} 测试笔记本电脑按键和同时翻转，而无需滚动页面。</value>
+  </data>
+  <data name="Pane.KeyboardIgnoredKeysSuffix" xml:space="preserve">
+    <value>不计算在内（未在此电脑的键盘上输入）</value>
+  </data>
+  <data name="Pane.KeyboardLastKeyLabel" xml:space="preserve">
+    <value>最后：</value>
+  </data>
+  <data name="Pane.KeyboardLayout" xml:space="preserve">
+    <value>键盘布局</value>
+  </data>
+  <data name="Pane.KeyboardNotesLabel" xml:space="preserve">
+    <value>可选键盘注释（例如粘性右箭头帽、US ANSI 布局）</value>
+  </data>
+  <data name="Pane.KeyboardNotesPlaceholder" xml:space="preserve">
+    <value>可选的键盘注释（例如粘性右箭头）</value>
+  </data>
+  <data name="Pane.KeyboardPass" xml:space="preserve">
+    <value>通行证</value>
+  </data>
+  <data name="Pane.KeyboardPassWithNote" xml:space="preserve">
+    <value>通过备注</value>
+  </data>
+  <data name="Pane.KeyboardPeakRolloverSuffix" xml:space="preserve">
+    <value>-关键峰值翻转</value>
+  </data>
+  <data name="Pane.KeyboardTitle" xml:space="preserve">
+    <value>键盘矩阵和翻转 (NKRO)</value>
+  </data>
+  <data name="Pane.KeyboardUniqueKeysSuffix" xml:space="preserve">
+    <value>按下独特的按键</value>
+  </data>
+  <data name="Pane.NoneLower" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Pane.NotSupported" xml:space="preserve">
+    <value>不支持</value>
+  </data>
+  <data name="Pane.NotTested" xml:space="preserve">
+    <value>未测试</value>
+  </data>
+  <data name="Pane.OptionalNotePlaceholder" xml:space="preserve">
+    <value>可选注释...</value>
+  </data>
+  <data name="Pane.PointerButtonsDetail" xml:space="preserve">
+    <value>双击左{0}、右{1}、中{2}</value>
+  </data>
+  <data name="Pane.PointerDescription" xml:space="preserve">
+    <value>检查整个屏幕上的指针移动、每个按钮、滚动和拖动、触摸板的点击和手指以及触摸屏的每个部分。仅来自该 PC 自身硬件的输入才有效，因此无法从远程会话通过测试。</value>
+  </data>
+  <data name="Pane.PointerDeviceLabel" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="Pane.PointerDeviceMouse" xml:space="preserve">
+    <value>{0}（鼠标）</value>
+  </data>
+  <data name="Pane.PointerDevicePen" xml:space="preserve">
+    <value>{0}（笔）</value>
+  </data>
+  <data name="Pane.PointerDevicePrecisionTouchpad" xml:space="preserve">
+    <value>{0}（精密触摸板）</value>
+  </data>
+  <data name="Pane.PointerDeviceTouchpad" xml:space="preserve">
+    <value>{0}（触摸板）</value>
+  </data>
+  <data name="Pane.PointerDeviceTouchscreen" xml:space="preserve">
+    <value>{0}（触摸屏）</value>
+  </data>
+  <data name="Pane.PointerDragDetail" xml:space="preserve">
+    <value>左拖动 {0}，右拖动 {1}</value>
+  </data>
+  <data name="Pane.PointerDragLeftTarget" xml:space="preserve">
+    <value>左目标</value>
+  </data>
+  <data name="Pane.PointerDragRightTarget" xml:space="preserve">
+    <value>正确的目标</value>
+  </data>
+  <data name="Pane.PointerFromSoftware" xml:space="preserve">
+    <value>来自软件：{0}</value>
+  </data>
+  <data name="Pane.PointerGesturesDetail" xml:space="preserve">
+    <value>点击 {0}，两指单击 {1}，大多数手指 {2}</value>
+  </data>
+  <data name="Pane.PointerIgnoredSuffix" xml:space="preserve">
+    <value>输入未计数（不是来自该设备）</value>
+  </data>
+  <data name="Pane.PointerInjectedCount" xml:space="preserve">
+    <value>{0} 软件注入</value>
+  </data>
+  <data name="Pane.PointerMostFingers" xml:space="preserve">
+    <value>最多手指 {0}</value>
+  </data>
+  <data name="Pane.PointerMoveCorners" xml:space="preserve">
+    <value>4角{0}</value>
+  </data>
+  <data name="Pane.PointerNoMiddleButton" xml:space="preserve">
+    <value>我的设备没有中间按钮</value>
+  </data>
+  <data name="Pane.PointerNotesLabel" xml:space="preserve">
+    <value>可选的指针注释（例如双击、死角）</value>
+  </data>
+  <data name="Pane.PointerOtherDeviceNotice" xml:space="preserve">
+    <value>您的输入来自 {0}，而不是正在测试的设备，因此它不算数。</value>
+  </data>
+  <data name="Pane.PointerOverlayAria" xml:space="preserve">
+    <value>指针和触摸测试</value>
+  </data>
+  <data name="Pane.PointerRefreshDevices" xml:space="preserve">
+    <value>刷新设备</value>
+  </data>
+  <data name="Pane.PointerScrollDetail" xml:space="preserve">
+    <value>向上 {0}、向下 {1}、侧面 {2}、{3} 轮槽口</value>
+  </data>
+  <data name="Pane.PointerScrollDown" xml:space="preserve">
+    <value>下 {0}</value>
+  </data>
+  <data name="Pane.PointerScrollSideways" xml:space="preserve">
+    <value>横向 {0}</value>
+  </data>
+  <data name="Pane.PointerScrollUp" xml:space="preserve">
+    <value>上{0}</value>
+  </data>
+  <data name="Pane.PointerSecondsLeft" xml:space="preserve">
+    <value>无输入：{0} 左</value>
+  </data>
+  <data name="Pane.PointerSkipStep" xml:space="preserve">
+    <value>跳过步骤</value>
+  </data>
+  <data name="Pane.PointerStepHeading" xml:space="preserve">
+    <value>{1} 的步骤 {0}：{2}</value>
+  </data>
+  <data name="Pane.PointerStepsPlan" xml:space="preserve">
+    <value>步骤：{0}。</value>
+  </data>
+  <data name="Pane.PointerStopTest" xml:space="preserve">
+    <value>停止测试</value>
+  </data>
+  <data name="Pane.PointerTap" xml:space="preserve">
+    <value>点击</value>
+  </data>
+  <data name="Pane.PointerTestInstead" xml:space="preserve">
+    <value>改为测试 {0}</value>
+  </data>
+  <data name="Pane.PointerThisDevice" xml:space="preserve">
+    <value>这个设备</value>
+  </data>
+  <data name="Pane.PointerTitle" xml:space="preserve">
+    <value>鼠标、触摸板和触摸屏</value>
+  </data>
+  <data name="Pane.PointerTouchGridDetail" xml:space="preserve">
+    <value>{0} 的 {1} 方块，一次最多触摸 {2}</value>
+  </data>
+  <data name="Pane.PointerTouchGridLive" xml:space="preserve">
+    <value>{1} 方块中的 {0} · 一次最多触摸 {2}</value>
+  </data>
+  <data name="Pane.PointerTwoFingerClick" xml:space="preserve">
+    <value>两指单击</value>
+  </data>
+  <data name="Pane.PointerUnverifiedDefault" xml:space="preserve">
+    <value>此处无法根据该电脑的硬件检查输入。</value>
+  </data>
+  <data name="Pane.PointerUnverifiedRemoteHint" xml:space="preserve">
+    <value>仅在未连接远程会话时才计算输入。</value>
+  </data>
+  <data name="Pane.PointerWheelNotches" xml:space="preserve">
+    <value>车轮槽口 {0}</value>
+  </data>
+  <data name="Pane.PointerWindowsInputFrom" xml:space="preserve">
+    <value>来自 {0} 的 Windows 输入：</value>
+  </data>
+  <data name="Pane.PositionLeft" xml:space="preserve">
+    <value>左</value>
+  </data>
+  <data name="Pane.PositionMiddle" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="Pane.PositionRight" xml:space="preserve">
+    <value>右</value>
+  </data>
+  <data name="Pane.RemoteDisabledTooltip" xml:space="preserve">
+    <value>交互式测试必须在物理机本地运行</value>
+  </data>
+  <data name="Pane.RemoteHandOffTooltip" xml:space="preserve">
+    <value>运行此测试时，控制权将移至 PC 旁的人员手中</value>
+  </data>
+  <data name="Pane.SecondsLeft" xml:space="preserve">
+    <value>{0} 左</value>
+  </data>
+  <data name="Pane.SensorsDescription" xml:space="preserve">
+    <value>手动检查加速度计（自动旋转）、光传感器（自动亮度）和存在传感器（接近唤醒）。必须有人在电脑旁：倾斜它，遮盖光传感器，然后倾斜远离屏幕。 PC 上的任何内容都没有改变。</value>
+  </data>
+  <data name="Pane.SensorsDistanceAway" xml:space="preserve">
+    <value>{0} 毫米距</value>
+  </data>
+  <data name="Pane.SensorsHeading" xml:space="preserve">
+    <value>标题 {0}°</value>
+  </data>
+  <data name="Pane.SensorsHinge" xml:space="preserve">
+    <value>铰链 {0}°</value>
+  </data>
+  <data name="Pane.SensorsLightStats" xml:space="preserve">
+    <value>最亮的 {0} · 最低的 {1} · 覆盖它，直到条形图位于线的左侧</value>
+  </data>
+  <data name="Pane.SensorsNoReadingYet" xml:space="preserve">
+    <value>还没有阅读</value>
+  </data>
+  <data name="Pane.SensorsNotesLabel" xml:space="preserve">
+    <value>可选传感器注释（例如不自动旋转、亮度跳跃）</value>
+  </data>
+  <data name="Pane.SensorsPresenceDetected" xml:space="preserve">
+    <value>有人在场</value>
+  </data>
+  <data name="Pane.SensorsPresenceFollowQuestion" xml:space="preserve">
+    <value>它跟着你吗？</value>
+  </data>
+  <data name="Pane.SensorsPresenceNone" xml:space="preserve">
+    <value>无人发现</value>
+  </data>
+  <data name="Pane.SensorsReadError" xml:space="preserve">
+    <value>刚才无法读取传感器：{0}</value>
+  </data>
+  <data name="Pane.SensorsScreenOrientation" xml:space="preserve">
+    <value>屏幕{0}</value>
+  </data>
+  <data name="Pane.SensorsTitle" xml:space="preserve">
+    <value>传感器（倾斜、光线和存在）</value>
+  </data>
+  <data name="Pane.SensorsTooDark" xml:space="preserve">
+    <value>光线太暗而无法辨别：打开灯或将电脑面向窗户。</value>
+  </data>
+  <data name="Pane.Skip" xml:space="preserve">
+    <value>跳过</value>
+  </data>
+  <data name="Pane.StepFailed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Pane.StepNow" xml:space="preserve">
+    <value>现在</value>
+  </data>
+  <data name="Pane.StepPassed" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="Pane.StepPending" xml:space="preserve">
+    <value>待定</value>
+  </data>
+  <data name="Pane.StepWaiting" xml:space="preserve">
+    <value>等待中</value>
+  </data>
+  <data name="Pane.Stopped" xml:space="preserve">
+    <value>已停止</value>
+  </data>
+  <data name="Panel.WhichTest" xml:space="preserve">
+    <value>哪个测试</value>
+  </data>
+  <data name="Panel.Yes" xml:space="preserve">
+    <value>是</value>
+  </data>
+  <data name="Panel.No" xml:space="preserve">
+    <value>否</value>
+  </data>
+  <data name="Panel.On" xml:space="preserve">
+    <value>开</value>
+  </data>
+  <data name="Panel.Off" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Panel.Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Panel.Undo" xml:space="preserve">
+    <value>撤消</value>
+  </data>
+  <data name="Panel.NotReported" xml:space="preserve">
+    <value>没有报道</value>
+  </data>
+  <data name="Panel.MinutesShort" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="Panel.BatteryDrain.LeftoverPcShutOff" xml:space="preserve">
+    <value>电脑在上次排水期间关闭</value>
+  </data>
+  <data name="Panel.BatteryDrain.LeftoverAppClosed" xml:space="preserve">
+    <value>应用程序在最后一次排水期间关闭</value>
+  </data>
+  <data name="Panel.BatteryDrain.LeftoverTail" xml:space="preserve">
+    <value>在 {0} %。运行测试以记录运行结果；再次运行以获得新的排水管。</value>
+  </data>
+  <data name="Panel.BatteryDrain.LegendLoad" xml:space="preserve">
+    <value>负载</value>
+  </data>
+  <data name="Panel.BatteryDrain.MaxLoad" xml:space="preserve">
+    <value>最大负载</value>
+  </data>
+  <data name="Panel.BatteryDrain.MaxLoadHint" xml:space="preserve">
+    <value>（每个核心和部分内存繁忙，屏幕亮起：大约1到2小时）</value>
+  </data>
+  <data name="Panel.BatteryDrain.Balanced" xml:space="preserve">
+    <value>平衡</value>
+  </data>
+  <data name="Panel.BatteryDrain.BalancedHint" xml:space="preserve">
+    <value>（轻负载，可同时使用PC：最长约4小时）</value>
+  </data>
+  <data name="Panel.BatteryDrain.ConfirmShutdown" xml:space="preserve">
+    <value>工作已保存：在 {0} % 处关闭 PC</value>
+  </data>
+  <data name="Panel.BatteryDrain.Instructions" xml:space="preserve">
+    <value>仅使用电池运行：先拔掉充电器。在运行过程中，代理会阻止电脑休眠、调暗或关闭屏幕，并在之后恢复这些设置。如果没有上述确认，运行会在 {0} % 处停止，并且不会关闭任何内容。插入充电器可将其暂停长达 {1} 分钟。从充满电开始以获得最佳测量效果。</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveCharge" xml:space="preserve">
+    <value>充电</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveOnBattery" xml:space="preserve">
+    <value>使用电池</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveDelivered" xml:space="preserve">
+    <value>已交付</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveAverage" xml:space="preserve">
+    <value>平均</value>
+  </data>
+  <data name="Panel.BatteryDrain.LiveVoltage" xml:space="preserve">
+    <value>电压</value>
+  </data>
+  <data name="Panel.BatteryDrain.ConfirmHint" xml:space="preserve">
+    <value>保存您的工作并勾选上面的框，否则运行将在 {0} % 处停止。</value>
+  </data>
+  <data name="Panel.BatteryDrain.PluggedInAt" xml:space="preserve">
+    <value>在{0}%处插入：拔掉充电器即可启动。</value>
+  </data>
+  <data name="Panel.BatteryDrain.OnBatteryAt" xml:space="preserve">
+    <value>电池电量为 {0} %。</value>
+  </data>
+  <data name="Panel.BatteryDrain.FullChargeReported" xml:space="preserve">
+    <value>已报告完全充电：{0}。</value>
+  </data>
+  <data name="Panel.BatteryDrain.NoBattery" xml:space="preserve">
+    <value>Windows 报告此电脑没有电池。</value>
+  </data>
+  <data name="Panel.DriveSelfTest.Short" xml:space="preserve">
+    <value>短时</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ShortMeta" xml:space="preserve">
+    <value>（约{0}）</value>
+  </data>
+  <data name="Panel.DriveSelfTest.Extended" xml:space="preserve">
+    <value>扩展</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ExtendedMeta" xml:space="preserve">
+    <value>（{0}；读取整个驱动器）</value>
+  </data>
+  <data name="Panel.DriveSelfTest.Loading" xml:space="preserve">
+    <value>读取驱动器...</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColTest" xml:space="preserve">
+    <value>测试</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColDrive" xml:space="preserve">
+    <value>驱动器</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColBus" xml:space="preserve">
+    <value>巴士</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColEstimatedTime" xml:space="preserve">
+    <value>预计时间</value>
+  </data>
+  <data name="Panel.DriveSelfTest.ColLastSelfTest" xml:space="preserve">
+    <value>上次自检</value>
+  </data>
+  <data name="Panel.DriveSelfTest.TestDriveAria" xml:space="preserve">
+    <value>测试{0}</value>
+  </data>
+  <data name="Panel.DriveSelfTest.NotSupported" xml:space="preserve">
+    <value>不支持：{0}</value>
+  </data>
+  <data name="Panel.DriveSelfTest.RunningFollows" xml:space="preserve">
+    <value>自检正在运行（{0}% 已完成）；运行跟随它</value>
+  </data>
+  <data name="Panel.DriveSelfTest.AboutDuration" xml:space="preserve">
+    <value>关于 {0}</value>
+  </data>
+  <data name="Panel.DriveSelfTest.NoneInLog" xml:space="preserve">
+    <value>驱动器日志中没有</value>
+  </data>
+  <data name="Panel.DriveSelfTest.KeepAwakeNote" xml:space="preserve">
+    <value>电脑运行时保持开机状态；该应用程序使其保持唤醒状态并在之后恢复电源计划。</value>
+  </data>
+  <data name="Panel.DriveSelfTest.DefaultShortEstimate" xml:space="preserve">
+    <value>2分钟</value>
+  </data>
+  <data name="Panel.DriveSelfTest.DefaultExtendedEstimate" xml:space="preserve">
+    <value>驾驶者自己的时间，通常是一个小时或更长时间</value>
+  </data>
+  <data name="Panel.GpuMemory.Quick" xml:space="preserve">
+    <value>快</value>
+  </data>
+  <data name="Panel.GpuMemory.QuickMeta" xml:space="preserve">
+    <value>（每个图形芯片约 {0}）</value>
+  </data>
+  <data name="Panel.GpuMemory.Extended" xml:space="preserve">
+    <value>扩展</value>
+  </data>
+  <data name="Panel.GpuMemory.ExtendedMeta" xml:space="preserve">
+    <value>（每个图形芯片大约 {0}；添加移动反转和重复）</value>
+  </data>
+  <data name="Panel.GpuMemory.ColGraphicsChip" xml:space="preserve">
+    <value>图形芯片</value>
+  </data>
+  <data name="Panel.GpuMemory.ColMemory" xml:space="preserve">
+    <value>内存</value>
+  </data>
+  <data name="Panel.GpuMemory.ColFreeNow" xml:space="preserve">
+    <value>现在免费</value>
+  </data>
+  <data name="Panel.GpuMemory.ColWillTest" xml:space="preserve">
+    <value>会测试</value>
+  </data>
+  <data name="Panel.GpuMemory.BuiltInMemory" xml:space="preserve">
+    <value>内置（共享PC内存，最大{0}）</value>
+  </data>
+  <data name="Panel.GpuMemory.TooLittleFreeMemory" xml:space="preserve">
+    <value>可用内存太少</value>
+  </data>
+  <data name="Panel.GpuMemory.CloseAppsNote" xml:space="preserve">
+    <value>首先关闭游戏和视频应用程序：它使用高达 80% 的可用图形内存。 PC 上的任何内容都没有改变。</value>
+  </data>
+  <data name="Panel.GpuMemory.NoChip" xml:space="preserve">
+    <value>Windows 没有为该应用程序提供可用的图形芯片。如果通过远程桌面连接到 PC，或者仅安装了基本显示驱动程序，则无需进行测试。</value>
+  </data>
+  <data name="Panel.VideoPlayback.Stress" xml:space="preserve">
+    <value>播放压力</value>
+  </data>
+  <data name="Panel.VideoPlayback.StressMeta" xml:space="preserve">
+    <value>（立即播放 1080p 测试视频的副本并计算丢帧数）</value>
+  </data>
+  <data name="Panel.VideoPlayback.MediaApps" xml:space="preserve">
+    <value>媒体应用程序</value>
+  </data>
+  <data name="Panel.VideoPlayback.MediaAppsMeta" xml:space="preserve">
+    <value>（约5秒：检查当前播放的视频是否在图形芯片上解码）</value>
+  </data>
+  <data name="Panel.VideoPlayback.Streams" xml:space="preserve">
+    <value>流</value>
+  </data>
+  <data name="Panel.VideoPlayback.RunFor" xml:space="preserve">
+    <value>竞选</value>
+  </data>
+  <data name="Panel.VideoPlayback.TestVideo" xml:space="preserve">
+    <value>测试视频：{0}。</value>
+  </data>
+  <data name="Panel.VideoPlayback.TestVideoWithAudio" xml:space="preserve">
+    <value>测试视频：{0} 带音频。</value>
+  </data>
+  <data name="Panel.VideoPlayback.TestVideoMissing" xml:space="preserve">
+    <value>此安装中缺少测试视频。</value>
+  </data>
+  <data name="Panel.VideoPlayback.OffscreenNote" xml:space="preserve">
+    <value>在屏幕外播放，因此可以远程工作。在运行时添加或删除流。</value>
+  </data>
+  <data name="Panel.VideoPlayback.MediaAppsNote" xml:space="preserve">
+    <value>首先启动您要检查的视频（在浏览器、VLC、Spotify、媒体播放器...），然后按“运行”。 PC 上的任何内容都没有改变。</value>
+  </data>
+  <data name="Panel.VideoPlayback.Starting" xml:space="preserve">
+    <value>开始…</value>
+  </data>
+  <data name="Panel.VideoPlayback.LiveSummary" xml:space="preserve">
+    <value>{0} 演奏·{2} 的 {1}</value>
+  </data>
+  <data name="Panel.VideoPlayback.LiveDecodeEngine" xml:space="preserve">
+    <value>·视频解码引擎{0}%</value>
+  </data>
+  <data name="Panel.VideoPlayback.LiveGpuTemp" xml:space="preserve">
+    <value>· GPU {0}°C</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColStream" xml:space="preserve">
+    <value>串流</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColFrames" xml:space="preserve">
+    <value>镜框</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColLate" xml:space="preserve">
+    <value>迟到</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColDropped" xml:space="preserve">
+    <value>掉落</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColDecodedOn" xml:space="preserve">
+    <value>解码于</value>
+  </data>
+  <data name="Panel.VideoPlayback.ColAudioGlitches" xml:space="preserve">
+    <value>音频故障</value>
+  </data>
+  <data name="Panel.VideoPlayback.StreamRemoved" xml:space="preserve">
+    <value>{0}（已删除）</value>
+  </data>
+  <data name="Panel.VideoPlayback.DecodedProcessor" xml:space="preserve">
+    <value>处理器</value>
+  </data>
+  <data name="Panel.VideoPlayback.DecodedGraphicsChip" xml:space="preserve">
+    <value>图形芯片</value>
+  </data>
+  <data name="Panel.Webcam.UsingCameraNow" xml:space="preserve">
+    <value>现在使用相机</value>
+  </data>
+  <data name="Panel.Webcam.StoreApp" xml:space="preserve">
+    <value>{0}（商店应用程序）</value>
+  </data>
+  <data name="Panel.Webcam.CloseProcess" xml:space="preserve">
+    <value>关闭 {0}</value>
+  </data>
+  <data name="Panel.Webcam.CloseNeedsAgent" xml:space="preserve">
+    <value>· 从这里关闭需要Agent：在PC上关闭。</value>
+  </data>
+  <data name="Panel.Webcam.CloseOnPc" xml:space="preserve">
+    <value>· 在PC上关闭它</value>
+  </data>
+  <data name="Panel.Webcam.SeeYourselfQuestion" xml:space="preserve">
+    <value>你在预览中看到自己了吗？</value>
+  </data>
+  <data name="Panel.Webcam.PersonAtPcAnswers" xml:space="preserve">
+    <value>PC端的人回答了这个问题。</value>
+  </data>
+  <data name="Panel.Webcam.FormatsSummary" xml:space="preserve">
+    <value>提供的格式：{0}、最佳 {1} × {2}，最高可达 {3} fps</value>
+  </data>
+  <data name="Panel.Webcam.ClassMatches" xml:space="preserve">
+    <value>· 名称为 {0}</value>
+  </data>
+  <data name="Panel.Webcam.ClassBelow" xml:space="preserve">
+    <value>· 名称为 {0}：它提供的内容较少（可能是错误的驱动程序）</value>
+  </data>
+  <data name="Panel.Webcam.ColResolution" xml:space="preserve">
+    <value>分辨率</value>
+  </data>
+  <data name="Panel.Webcam.ColFrameRate" xml:space="preserve">
+    <value>帧率</value>
+  </data>
+  <data name="Panel.Webcam.ColFormat" xml:space="preserve">
+    <value>格式</value>
+  </data>
+  <data name="Panel.Webcam.FpsValue" xml:space="preserve">
+    <value>{0} 每秒帧数</value>
+  </data>
+  <data name="Panel.Webcam.ControlsSummary" xml:space="preserve">
+    <value>控件：支持 {0} 或 {1}</value>
+  </data>
+  <data name="Panel.Webcam.ControlsSummaryUnreadable" xml:space="preserve">
+    <value>控件：支持 {1} 的 {0}，无法读取 {2}</value>
+  </data>
+  <data name="Panel.Webcam.ColControl" xml:space="preserve">
+    <value>控制</value>
+  </data>
+  <data name="Panel.Webcam.ColRangeStep" xml:space="preserve">
+    <value>范围（步长）</value>
+  </data>
+  <data name="Panel.Webcam.ColNow" xml:space="preserve">
+    <value>现在</value>
+  </data>
+  <data name="Panel.Webcam.ColAuto" xml:space="preserve">
+    <value>汽车</value>
+  </data>
+  <data name="Panel.Webcam.NotOnCamera" xml:space="preserve">
+    <value>不在本相机上</value>
+  </data>
+  <data name="Panel.Webcam.RangeStepValue" xml:space="preserve">
+    <value>{0} 至 {1} ({2})</value>
+  </data>
+  <data name="Panel.Webcam.CouldntBeRead" xml:space="preserve">
+    <value>无法读取</value>
+  </data>
+  <data name="Panel.StorageCleanup.Title" xml:space="preserve">
+    <value>您可以删除的缓存和剩余内容</value>
+  </data>
+  <data name="Panel.StorageCleanup.Measuring" xml:space="preserve">
+    <value>测量…</value>
+  </data>
+  <data name="Panel.StorageCleanup.MeasureAgain" xml:space="preserve">
+    <value>再次测量</value>
+  </data>
+  <data name="Panel.StorageCleanup.FindSpace" xml:space="preserve">
+    <value>寻找空间来释放</value>
+  </data>
+  <data name="Panel.StorageCleanup.Subtitle" xml:space="preserve">
+    <value>应用程序在需要时重新构建或下载的旧缓存、日志和剩余副本。删除它们无法撤消。每个应用程序打开时都会被跳过。</value>
+  </data>
+  <data name="Panel.StorageCleanup.FreedThisSession" xml:space="preserve">
+    <value>已释放此会话：{0}</value>
+  </data>
+  <data name="Panel.StorageCleanup.MeasuringLong" xml:space="preserve">
+    <value>测量缓存和剩余物（这可能需要一分钟）......</value>
+  </data>
+  <data name="Panel.StorageCleanup.Empty" xml:space="preserve">
+    <value>现在没有什么值得删除的。</value>
+  </data>
+  <data name="Panel.StorageCleanup.CantBeUndone" xml:space="preserve">
+    <value>无法撤消</value>
+  </data>
+  <data name="Panel.StorageCleanup.OptIn" xml:space="preserve">
+    <value>选择加入</value>
+  </data>
+  <data name="Panel.StorageCleanup.OptInTitle" xml:space="preserve">
+    <value>服务工作流程中默认不勾选。</value>
+  </data>
+  <data name="Panel.StorageCleanup.YesDelete" xml:space="preserve">
+    <value>是的，删除</value>
+  </data>
+  <data name="Panel.StorageCleanup.Deleting" xml:space="preserve">
+    <value>正在删除...</value>
+  </data>
+  <data name="Panel.StorageCleanup.Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Title" xml:space="preserve">
+    <value>减少内存占用的方法</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Checking" xml:space="preserve">
+    <value>正在检查。</value>
+  </data>
+  <data name="Panel.MemorySuggestions.CheckAgain" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="Panel.MemorySuggestions.RamSummary" xml:space="preserve">
+    <value>RAM： {1} GB 中的 {0} 可用 ({2}%) · {3} GB 可用</value>
+  </data>
+  <data name="Panel.MemorySuggestions.PotentialSavings" xml:space="preserve">
+    <value>· 潜在节省：如果关闭建议的应用程序，大约可节省 {0}</value>
+  </data>
+  <data name="Panel.MemorySuggestions.TotalFreed" xml:space="preserve">
+    <value>本次释放总量：约{0}</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Scanning" xml:space="preserve">
+    <value>正在查看内存占用情况。</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Empty" xml:space="preserve">
+    <value>目前没有优化建议。内存使用情况正常。</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ChangedItem" xml:space="preserve">
+    <value>更改：{0} ({1})</value>
+  </data>
+  <data name="Panel.MemorySuggestions.KindOneClick" xml:space="preserve">
+    <value>一键操作</value>
+  </data>
+  <data name="Panel.MemorySuggestions.KindSteps" xml:space="preserve">
+    <value>操作步骤</value>
+  </data>
+  <data name="Panel.MemorySuggestions.KindInfo" xml:space="preserve">
+    <value>信息</value>
+  </data>
+  <data name="Panel.MemorySuggestions.CheckFirst" xml:space="preserve">
+    <value>请先检查</value>
+  </data>
+  <data name="Panel.MemorySuggestions.Working" xml:space="preserve">
+    <value>正在处理。</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ForceClose" xml:space="preserve">
+    <value>强制关闭</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ForceCloseConfirm" xml:space="preserve">
+    <value>强制关闭{0}？其中未保存的工作将会丢失。</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionDisableStartup" xml:space="preserve">
+    <value>无法从 Windows 启动</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionMemorySaver" xml:space="preserve">
+    <value>内存节省程序已打开</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionServiceManual" xml:space="preserve">
+    <value>设置为手动</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionServiceDisabled" xml:space="preserve">
+    <value>残疾人</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionTurnedOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Panel.MemorySuggestions.ActionPdfDefaultPrinter" xml:space="preserve">
+    <value>默认打印机已更改</value>
+  </data>
+  <data name="Panel.DependencyPrompt.NeedsToPass" xml:space="preserve">
+    <value>{0} 需要 {1} 首先通过。</value>
+  </data>
+  <data name="Panel.DependencyPrompt.NotPassedSingle" xml:space="preserve">
+    <value>本次会议尚未通过。</value>
+  </data>
+  <data name="Panel.DependencyPrompt.NotPassedPlural" xml:space="preserve">
+    <value>他们在这届会议上还没有通过。</value>
+  </data>
+  <data name="Panel.DependencyPrompt.RunFirstSingle" xml:space="preserve">
+    <value>先运行它，然后运行{0}</value>
+  </data>
+  <data name="Panel.DependencyPrompt.RunFirstPlural" xml:space="preserve">
+    <value>首先运行它们，然后运行 {0}</value>
+  </data>
+  <data name="Panel.DependencyPrompt.CantRunYet" xml:space="preserve">
+    <value>{0} 还无法运行：</value>
+  </data>
+  <data name="Panel.DependencyPrompt.ListAnd" xml:space="preserve">
+    <value>{0} 和 {1}</value>
+  </data>
+  <data name="Panel.ModuleDetails.UnsignedTitle" xml:space="preserve">
+    <value>未签名的模块。</value>
+  </data>
+  <data name="Panel.ModuleDetails.UnsignedBody" xml:space="preserve">
+    <value>在单独进程中以用户模式运行：它无法更改此电脑，也没有一键修复功能。</value>
+  </data>
+  <data name="Panel.ModuleDetails.UiUnavailable" xml:space="preserve">
+    <value>此处未显示此模块自己的页面：{0}</value>
+  </data>
+  <data name="Shared.AppDiagnosis.AppNameLabel" xml:space="preserve">
+    <value>应用名称</value>
+  </data>
+  <data name="Shared.AppDiagnosis.CollectedAt" xml:space="preserve">
+    <value>已收集 {0}</value>
+  </data>
+  <data name="Shared.AppDiagnosis.CollectingAppEvidence" xml:space="preserve">
+    <value>正在收集应用证据。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.Disclaimer" xml:space="preserve">
+    <value>结果按名称匹配。更新时间仅供参考，不能确定崩溃的原因。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyCrashes" xml:space="preserve">
+    <value>最新 30 天报告中没有匹配的事件。如果可执行文件名与安装名称不同，请尝试使用文件名。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyInstalledVersion" xml:space="preserve">
+    <value>没有找到匹配的已安装程序。请尝试使用 Windows 中显示的应用名称。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyResourceSnapshot" xml:space="preserve">
+    <value>最新快照中使用资源最多的项目里没有匹配项。该应用可能仍在运行。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EmptyWindowsUpdates" xml:space="preserve">
+    <value>最新清单中没有 Windows 更新记录。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EnterAppName" xml:space="preserve">
+    <value>输入已安装应用的名称以匹配证据。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.EvidenceUnavailable" xml:space="preserve">
+    <value>证据不可用。请运行或刷新检查。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.ExecutableNameLabel" xml:space="preserve">
+    <value>可执行文件名（可选）</value>
+  </data>
+  <data name="Shared.AppDiagnosis.Heading" xml:space="preserve">
+    <value>应用故障排查</value>
+  </data>
+  <data name="Shared.AppDiagnosis.NoCrashesInReport" xml:space="preserve">
+    <value>最新报告中没有崩溃记录</value>
+  </data>
+  <data name="Shared.AppDiagnosis.ReadingCrashes" xml:space="preserve">
+    <value>阅读崩溃……</value>
+  </data>
+  <data name="Shared.AppDiagnosis.RecentlyCrashedLabel" xml:space="preserve">
+    <value>最近崩溃的应用</value>
+  </data>
+  <data name="Shared.AppDiagnosis.RefreshEvidence" xml:space="preserve">
+    <value>刷新证据</value>
+  </data>
+  <data name="Shared.AppDiagnosis.RefreshToLoadCrashes" xml:space="preserve">
+    <value>刷新证据以加载崩溃记录</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionCrashes" xml:space="preserve">
+    <value>崩溃和卡死</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionInstalledVersion" xml:space="preserve">
+    <value>已安装版本和应用更新时间</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionResourceSnapshot" xml:space="preserve">
+    <value>资源快照</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SectionWindowsUpdates" xml:space="preserve">
+    <value>最近的 Windows 更新</value>
+  </data>
+  <data name="Shared.AppDiagnosis.SelectApp" xml:space="preserve">
+    <value>选择应用</value>
+  </data>
+  <data name="Shared.AppDiagnosis.ShowingMatches" xml:space="preserve">
+    <value>显示 {0} 与 {1} 匹配。</value>
+  </data>
+  <data name="Shared.AppDiagnosis.Subtitle" xml:space="preserve">
+    <value>比较应用的已安装版本、崩溃和卡死记录，以及最新的资源快照。</value>
+  </data>
+  <data name="Shared.CheckTrend.ChartAria" xml:space="preserve">
+    <value>{0} 随着时间的推移，最新的 {1}</value>
+  </data>
+  <data name="Shared.CheckTrend.DriveGroupAria" xml:space="preserve">
+    <value>驱动器</value>
+  </data>
+  <data name="Shared.CheckTrend.NoChartNumbers" xml:space="preserve">
+    <value>此项检查没有记录可供制图的数据，运行记录如下。</value>
+  </data>
+  <data name="Shared.CheckTrend.NoEarlierRuns" xml:space="preserve">
+    <value>最近 {0} 天内没有更早运行此检查。</value>
+  </data>
+  <data name="Shared.CheckTrend.OneRunSoFar" xml:space="preserve">
+    <value>到目前为止一跑</value>
+  </data>
+  <data name="Shared.CheckTrend.OpenInHistory" xml:space="preserve">
+    <value>在历史记录中打开</value>
+  </data>
+  <data name="Shared.CheckTrend.OutcomeUnknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Shared.CheckTrend.ReadingHistory" xml:space="preserve">
+    <value>阅读这张支票的历史记录……</value>
+  </data>
+  <data name="Shared.CheckTrend.ShowAllRuns" xml:space="preserve">
+    <value>显示所有 {0} 运行</value>
+  </data>
+  <data name="Shared.CheckTrend.Version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="Shared.Common.CollectingEvidence" xml:space="preserve">
+    <value>正在收集证据。</value>
+  </data>
+  <data name="Shared.ServiceActions.RecentActions" xml:space="preserve">
+    <value>最近的行动</value>
+  </data>
+  <data name="Shared.ServiceActions.Working" xml:space="preserve">
+    <value>正在工作...这可能需要长达 {0} 秒。</value>
+  </data>
+  <data name="Shared.SupportChecks.AccessHeading" xml:space="preserve">
+    <value>资源访问诊断</value>
+  </data>
+  <data name="Shared.SupportChecks.ActiveDisplayStatus" xml:space="preserve">
+    <value>有源显示器·{0}</value>
+  </data>
+  <data name="Shared.SupportChecks.AllBaselineDetected" xml:space="preserve">
+    <value>检测到所有基线设备。</value>
+  </data>
+  <data name="Shared.SupportChecks.BaselineCaptured" xml:space="preserve">
+    <value>使用 {0} 设备捕获的基线。</value>
+  </data>
+  <data name="Shared.SupportChecks.CaptureBaseline" xml:space="preserve">
+    <value>捕获基线</value>
+  </data>
+  <data name="Shared.SupportChecks.ColDevice" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="Shared.SupportChecks.ColKind" xml:space="preserve">
+    <value>种类</value>
+  </data>
+  <data name="Shared.SupportChecks.ColStatus" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="Shared.SupportChecks.ColWindowsGroup" xml:space="preserve">
+    <value>视窗组</value>
+  </data>
+  <data name="Shared.SupportChecks.CompareAfterReconnect" xml:space="preserve">
+    <value>重新连接后比较</value>
+  </data>
+  <data name="Shared.SupportChecks.DetectedDevicesAria" xml:space="preserve">
+    <value>检测到的设备</value>
+  </data>
+  <data name="Shared.SupportChecks.DeviceInventoryUnavailable" xml:space="preserve">
+    <value>Windows 设备清单不可用。</value>
+  </data>
+  <data name="Shared.SupportChecks.DockDisclaimer" xml:space="preserve">
+    <value>Windows 分组可以帮助关联设备。它无法确定哪些设备属于扩展坞或检测到的显示器是否正在显示图像。</value>
+  </data>
+  <data name="Shared.SupportChecks.DockHeading" xml:space="preserve">
+    <value>外部显示器和底座检测</value>
+  </data>
+  <data name="Shared.SupportChecks.DockSubtitle" xml:space="preserve">
+    <value>扫描 Windows 现在看到的内容。对于重新连接检查，请在连接扩展坞时捕获基线，在本地重新连接，然后进行比较。</value>
+  </data>
+  <data name="Shared.SupportChecks.GroupNumber" xml:space="preserve">
+    <value>{0}组</value>
+  </data>
+  <data name="Shared.SupportChecks.InvalidResourceUrl" xml:space="preserve">
+    <value>输入不带凭据或查询字符串的 HTTP 或 HTTPS URL，或者网络共享路径。</value>
+  </data>
+  <data name="Shared.SupportChecks.InvalidSignInUrl" xml:space="preserve">
+    <value>输入不带凭据或查询字符串的 HTTP 或 HTTPS 登录 URL。</value>
+  </data>
+  <data name="Shared.SupportChecks.MissingSinceBaseline" xml:space="preserve">
+    <value>自基线以来缺失：{0}</value>
+  </data>
+  <data name="Shared.SupportChecks.NewlyDetected" xml:space="preserve">
+    <value>新检测到：{0}</value>
+  </data>
+  <data name="Shared.SupportChecks.NoDevicesReported" xml:space="preserve">
+    <value>没有报告匹配的现有设备。</value>
+  </data>
+  <data name="Shared.SupportChecks.PcClockUtc" xml:space="preserve">
+    <value>电脑时钟（UTC）</value>
+  </data>
+  <data name="Shared.SupportChecks.ProbeNote" xml:space="preserve">
+    <value>探测器无需凭据即可从该 PC 运行。使用不带查询字符串或登录令牌的纯 URL。</value>
+  </data>
+  <data name="Shared.SupportChecks.ReportedError" xml:space="preserve">
+    <value>报告错误</value>
+  </data>
+  <data name="Shared.SupportChecks.ReportedErrorLabel" xml:space="preserve">
+    <value>报告的错误代码或消息（可选）</value>
+  </data>
+  <data name="Shared.SupportChecks.ResourceUrlLabel" xml:space="preserve">
+    <value>资源 URL 或共享路径</value>
+  </data>
+  <data name="Shared.SupportChecks.ResourceUrlPlaceholder" xml:space="preserve">
+    <value>https://site.example.com 或 \\服务器\共享</value>
+  </data>
+  <data name="Shared.SupportChecks.RunChecks" xml:space="preserve">
+    <value>运行检查</value>
+  </data>
+  <data name="Shared.SupportChecks.ScanDevices" xml:space="preserve">
+    <value>扫描设备</value>
+  </data>
+  <data name="Shared.SupportChecks.SignInHeading" xml:space="preserve">
+    <value>登录诊断</value>
+  </data>
+  <data name="Shared.SupportChecks.SignInUrlLabel" xml:space="preserve">
+    <value>登录网址</value>
+  </data>
+  <data name="Shared.SupportChecks.SignInWhereLabel" xml:space="preserve">
+    <value>哪里登录失败？</value>
+  </data>
+  <data name="Shared.SupportChecks.Unavailable" xml:space="preserve">
+    <value>不可用</value>
+  </data>
+  <data name="Shared.SupportChecks.VerifyLogsNote" xml:space="preserve">
+    <value>对于此用户的登录或权限，请验证受影响的会话或服务日志中报告的错误。</value>
+  </data>
+  <data name="Shared.SupportChecks.WebSignIn" xml:space="preserve">
+    <value>网站或应用程序登录</value>
+  </data>
+  <data name="Shared.SupportChecks.WindowsSignIn" xml:space="preserve">
+    <value>Windows 登录</value>
+  </data>
+  <data name="Shared.UnsignedModuleFrame.CouldNotStart" xml:space="preserve">
+    <value>该模块自己的UI无法启动：{0}</value>
+  </data>
+  <data name="Shared.UpdateRpcd.AgentNotConnected" xml:space="preserve">
+    <value>代理未连接，因此远程 PC 诊断未更改。</value>
+  </data>
+  <data name="Shared.UpdateRpcd.StartUpdate" xml:space="preserve">
+    <value>开始更新</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ActionAtTime" xml:space="preserve">
+    <value>{0} 在 {1}</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ApplyAgain" xml:space="preserve">
+    <value>再次应用</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Applying" xml:space="preserve">
+    <value>正在申请…</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CollapseAll" xml:space="preserve">
+    <value>全部折叠</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CouldNotBeApplied" xml:space="preserve">
+    <value>无法应用</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CouldNotOpenReport" xml:space="preserve">
+    <value>无法打开报告。请改用“显示预览”。</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.CouldNotSave" xml:space="preserve">
+    <value>报告无法保存为文件。打开报告会在浏览器标签页中显示报告。</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ExpandAll" xml:space="preserve">
+    <value>全部展开</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Heading" xml:space="preserve">
+    <value>客户报告</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.HidePreview" xml:space="preserve">
+    <value>隐藏预览</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ManyChanges" xml:space="preserve">
+    <value>{0} 变化</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.NothingChanged" xml:space="preserve">
+    <value>未进行持久性更改，无需撤消。</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.OneChange" xml:space="preserve">
+    <value>1 变化</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.OpenReport" xml:space="preserve">
+    <value>打开报告</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.OtherArea" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Queued" xml:space="preserve">
+    <value>排队 ×</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.QueuedTooltip" xml:space="preserve">
+    <value>已排队 — 单击可从队列中删除</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Reinstall" xml:space="preserve">
+    <value>重新安装</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Reinstalling" xml:space="preserve">
+    <value>正在重新安装...</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.RemoveAgain" xml:space="preserve">
+    <value>再次删除</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Removing" xml:space="preserve">
+    <value>正在删除...</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.SavedOnPc" xml:space="preserve">
+    <value>保存在此电脑上：{0}</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ShowAll" xml:space="preserve">
+    <value>显示全部</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ShowOnlyAria" xml:space="preserve">
+    <value>仅显示</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.ShowPreview" xml:space="preserve">
+    <value>显示预览</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Skipped" xml:space="preserve">
+    <value>已跳过</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Undo" xml:space="preserve">
+    <value>撤消</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.UndoUnavailable" xml:space="preserve">
+    <value>此窗口中无法撤消。</value>
+  </data>
+  <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
+    <value>正在撤销…</value>
+  </data>
+  <data name="Settings.RequiresProAgent" xml:space="preserve"><value>需要 RPCD Pro（Agent）</value></data>
+  <data name="Settings.LoadOnStartup" xml:space="preserve"><value>启动时加载</value></data>
+  <data name="Settings.UsesAgent" xml:space="preserve"><value>使用 RPCD Agent</value></data>
+  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve"><value>选择应用主题和显示语言。</value></data>
+  <data name="Settings.RestartNotice" xml:space="preserve"><value>模块更改已保存。请重启 Remote PC Diagnostics，使已禁用或重新启用的模块生效。</value></data>
+  <data name="Settings.AiAssistant" xml:space="preserve"><value>AI 助手</value></data>
+  <data name="Settings.Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Settings.Disabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>设置</value></data>
+  <data name="Settings.AiAssistantDesc" xml:space="preserve"><value>选择查看崩溃、卡死或错误摘要时打开的 AI。自动检测此电脑上正在运行或已安装的 AI 应用。</value></data>
+  <data name="Settings.AppearanceLanguage" xml:space="preserve"><value>外观和语言</value></data>
+  <data name="Settings.Required" xml:space="preserve"><value>必需</value></data>
+  <data name="Plans.Intro" xml:space="preserve"><value>在任何 Windows 电脑上免费开始，并可按需添加修复、品牌二维码报告、实时远程协助或 AI 监控。</value></data>
+  <data name="Module.DevicesTested" xml:space="preserve"><value>已测试的设备</value></data>
+  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve"><value>减少一个流</value></data>
+  <data name="Route.NotFound" xml:space="preserve"><value>未找到。</value></data>
+  <data name="Undo.ChangesByCategory" xml:space="preserve"><value>按类别列出可撤销的更改</value></data>
+  <data name="VideoPlayback.OneStreamMore" xml:space="preserve"><value>增加一个流</value></data>
+  <data name="Nav.Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="AiAssistant.Running" xml:space="preserve"><value>{0}（正在运行）</value></data>
+  <data name="AiAssistant.Detected" xml:space="preserve"><value>已检测到：{0}</value></data>
+  <data name="Nav.Plans" xml:space="preserve"><value>方案</value></data>
+  <data name="Route.Unavailable" xml:space="preserve"><value>此页面不可用。</value></data>
+  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve"><value>连接延迟随时间变化</value></data>
+  <data name="AiAssistant.Installed" xml:space="preserve"><value>{0}（已安装）</value></data>
+  <data name="Nav.PlansTitle" xml:space="preserve"><value>套餐与升级</value></data>
+  <data name="Plans.Current" xml:space="preserve"><value>当前</value></data>
+  <data name="Plans.StartTrial" xml:space="preserve"><value>开始 14 天免费试用</value></data>
+  <data name="Chart.InternetDelay" xml:space="preserve"><value>互联网延迟</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>观看 90 秒概览</value></data>
+  <data name="Chart.NoReply" xml:space="preserve"><value>无响应</value></data>
+  <data name="Chart.RouterDelay" xml:space="preserve"><value>路由器延迟</value></data>
+  <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>此电脑为 {0}，因此隐藏了仅供组织使用的 {1} 项设置。</value></data>
+  <data name="SecurityAudit.RecheckMany" xml:space="preserve"><value>重新检查这 {0} 项</value></data>
+  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve"><value>在历史记录中查看详情</value></data>
+  <data name="SecurityAudit.SeverityLabel" xml:space="preserve"><value>严重性</value></data>
+  <data name="SecurityAudit.SearchSettings" xml:space="preserve"><value>搜索设置</value></data>
+  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve"><value>当前值</value></data>
+  <data name="SecurityAudit.RecheckTitle" xml:space="preserve"><value>仅重新检查这些设置，不运行完整审计</value></data>
+  <data name="SecurityAudit.LastRunSession" xml:space="preserve"><value>本次会话未运行 - 上次运行时间 {0}: {1} - {2}</value></data>
+  <data name="SecurityAudit.RecheckOne" xml:space="preserve"><value>重新检查</value></data>
+  <data name="SecurityAudit.NoAutoFix" xml:space="preserve"><value>无法自动修复：请在 Windows 中更改，然后重新检查</value></data>
+  <data name="SecurityAudit.ProfileAll" xml:space="preserve"><value>显示全部 {0} 项设置，包括 {1} 项仅供企业使用的设置。</value></data>
+  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve"><value>建议值</value></data>
+  <data name="SecurityAudit.FilterResult" xml:space="preserve"><value>按结果筛选</value></data>
+  <data name="SecurityAudit.FilterCategory" xml:space="preserve"><value>按类别筛选</value></data>
+  <data name="SecurityAudit.CategoryLabel" xml:space="preserve"><value>类别</value></data>
+  <data name="SecurityAudit.ResultLabel" xml:space="preserve"><value>结果</value></data>
+  <data name="Undo.ExpandGroup" xml:space="preserve"><value>展开 {0}</value></data>
+  <data name="Undo.AdminNotice" xml:space="preserve"><value>Agent 会保留之前的更改记录。启用管理员修复模式即可查看并撤销所有更改；现在进行的更改也会保存到那里。</value></data>
+  <data name="Undo.SelectedCount" xml:space="preserve"><value>已选择 {0}/{1} 项</value></data>
+  <data name="Undo.CollapseGroup" xml:space="preserve"><value>折叠 {0}</value></data>
+  <data name="Undo.SelectAllCount" xml:space="preserve"><value>全选（{0}）</value></data>
+  <data name="Undo.PermanentLeft" xml:space="preserve"><value>{0} 项永久更改将保持原样。</value></data>
+  <data name="Undo.CommandLineLabel" xml:space="preserve"><value>命令行：</value></data>
+  <data name="Undo.PermanentCount" xml:space="preserve"><value>有 {0} 项永久更改无法撤销</value></data>
+  <data name="Undo.ConfirmClear" xml:space="preserve"><value>没有可撤销的项目。要清除列表吗？</value></data>
+  <data name="Undo.ConfirmAll" xml:space="preserve"><value>撤销全部 {0} 项更改？</value></data>
+  <data name="Undo.StoreReinstallNote" xml:space="preserve"><value>从 Microsoft Store 重新安装（需要联网）</value></data>
+  <data name="Undo.PendingCount" xml:space="preserve"><value>{1} 个类别中的 {0} 项更改</value></data>
+  <data name="Undo.GroupSelected" xml:space="preserve"><value>已选择 {0}/{1} 项</value></data>
+  <data name="Area.OpenFileManager" xml:space="preserve"><value>在文件管理器中打开</value></data>
+  <data name="Area.CollectingTimeline" xml:space="preserve"><value>正在收集共享时间线。</value></data>
+  <data name="Area.OpenGetHelp" xml:space="preserve"><value>在帮助应用中打开</value></data>
+  <data name="Area.FileManagerTitle" xml:space="preserve"><value>在文件管理器中打开：{0}</value></data>
+  <data name="Area.Unignore" xml:space="preserve"><value>取消忽略</value></data>
+  <data name="Area.ServiceProtected" xml:space="preserve"><value>Windows 需要此服务，无法在此处停止。</value></data>
+  <data name="Area.OpenAi" xml:space="preserve"><value>打开 {0}</value></data>
+  <data name="Area.Ignore" xml:space="preserve"><value>忽略</value></data>
+  <data name="Area.Actions" xml:space="preserve"><value>操作</value></data>
+  <data name="Area.UndoGroupReview" xml:space="preserve"><value>撤销组审核</value></data>
+  <data name="Area.CopyPrompt" xml:space="preserve"><value>复制提示词</value></data>
+  <data name="Area.ReviewGroupWithAi" xml:space="preserve"><value>使用 {0} 检查组</value></data>
+  <data name="Area.SeeLessMemory" xml:space="preserve"><value>查看减少内存使用的方法</value></data>
+  <data name="Area.ShowReviewed" xml:space="preserve"><value>显示已审核项</value></data>
+  <data name="Area.AnalyzeDump" xml:space="preserve"><value>分析转储文件</value></data>
+  <data name="Area.AllLargeFilesIgnored" xml:space="preserve"><value>列出的所有大文件均已忽略或删除。</value></data>
+  <data name="Area.SendToAi" xml:space="preserve"><value>发送给 {0}</value></data>
+  <data name="Area.CopyEventDetails" xml:space="preserve"><value>复制事件详细信息</value></data>
+  <data name="Area.CollectEvidenceReview" xml:space="preserve"><value>收集证据并使用 {0} 检查（已选 {1} 项）</value></data>
+  <data name="Area.MarkGroupReviewed" xml:space="preserve"><value>将组标记为已审核</value></data>
+  <data name="Area.NoEventsNeedReview" xml:space="preserve"><value>没有需要审核的事件。</value></data>
+  <data name="Area.FindRelatedEvidence" xml:space="preserve"><value>查找相关证据</value></data>
+  <data name="Area.IncludeTimeline" xml:space="preserve"><value>包含在共享时间线中</value></data>
+  <data name="Area.ShowNeedsReview" xml:space="preserve"><value>显示待审核项</value></data>
+  <data name="Area.Restart" xml:space="preserve"><value>重启</value></data>
+  <data name="Area.ClearIgnored" xml:space="preserve"><value>清除已忽略项（{0}）</value></data>
+  <data name="Area.ShowIgnored" xml:space="preserve"><value>显示已忽略项（{0}）</value></data>
+  <data name="Area.ReviewWithAi" xml:space="preserve"><value>使用 {0} 检查</value></data>
+  <data name="Area.HideIgnored" xml:space="preserve"><value>隐藏已忽略项</value></data>
+  <data name="Area.OpenLink" xml:space="preserve"><value>打开链接</value></data>
+  <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>无法上传结果：{0}</value></data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>测试结束后自动上传：{0} 项结果。请从另一台电脑上传结果以进行比较。</value></data>
+  <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>正在将结果上传到您的商店。</value></data>
+  <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>Portal 未接受这些结果：{0}</value></data>
+  <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>请在此浏览器中登录 Portal 以上传基准测试结果。</value></data>
+  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve"><value>商店 API 密钥被拒绝。请在 QA 与品牌设置中检查 rpd_live_ 密钥。</value></data>
+  <data name="BenchUpload.UploadedManualMany" xml:space="preserve"><value>已上传 {0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value></data>
+  <data name="BenchUpload.CouldNotReach" xml:space="preserve"><value>无法连接到 Portal：{0}</value></data>
+  <data name="BenchUpload.Failed" xml:space="preserve"><value>上传失败：{0}</value></data>
+  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>商店订阅或试用已失效。请在 Portal 的商店页面续订。</value></data>
+  <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>正在读取此电脑的硬件信息。</value></data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>测试结束后自动上传：{0} 项结果。您的商店现在有 {1} 台电脑可供比较。</value></data>
+  <data name="BenchUpload.Uploading" xml:space="preserve"><value>正在上传…</value></data>
+  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>已上传 {0} 项结果。请从另一台电脑上传结果以进行比较。</value></data>
+  <data name="BenchUpload.NoResults" xml:space="preserve"><value>目前没有可上传的测量结果。</value></data>
+  <data name="SecurityAudit.CurrentLabel" xml:space="preserve"><value>当前</value></data>
+  <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
+  <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>设置</value></data>
+  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>建议</value></data>
+</root>

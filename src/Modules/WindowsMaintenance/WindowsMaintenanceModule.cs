@@ -133,13 +133,13 @@ public sealed class WindowsMaintenanceModule(
     public static readonly TimeSpan MaxAcceptableRtt = TimeSpan.FromMilliseconds(2500);
     public static readonly TimeSpan MaxAcceptableAgeHeader = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan StaleSyncThreshold = TimeSpan.FromDays(7);
-    public const string CertTimeFailedMessage = "Certificate time validation failed. The PC clock or server certificate may be out of date.";
-    public const string ClockUnavailableMessage = "Clock offset unavailable";
+    public static string CertTimeFailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.CertTimeFailed");
+    public static string ClockUnavailableMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockUnavailable");
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.WindowsMaintenance;
-    public override string DisplayName => "Windows maintenance";
-    protected override string FailedMessage => "Couldn't read Windows maintenance details on this PC.";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Windows maintenance");
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.WindowsMaintenance");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -148,17 +148,17 @@ public sealed class WindowsMaintenanceModule(
         var prober = clockProber ?? new StrictHttpsClockProber(nowFn);
         var uri = clockUri ?? new Uri(ShopRelayClient.DefaultShopPortalUrl);
 
-        progress.ReportStep(1, 4, "Checking PC clock and Windows Time service…");
+        progress.ReportStep(1, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ProgressClock"));
         var w32tm = await ReadW32tmAsync(ct).ConfigureAwait(false);
         var clock = await AssessClockAsync(prober, uri, netAvailFn, nowFn, w32tm, ct).ConfigureAwait(false);
 
-        progress.ReportStep(2, 4, "Reading Windows hosts file…");
+        progress.ReportStep(2, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ProgressHosts"));
         var hosts = ReadHostsFile();
 
-        progress.ReportStep(3, 4, "Checking System Restore points…");
+        progress.ReportStep(3, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ProgressRestorePoints"));
         var restore = await ReadRestorePointsAsync(ct).ConfigureAwait(false);
 
-        progress.ReportStep(4, 4, "Checking Delivery Optimization settings…");
+        progress.ReportStep(4, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ProgressDelivery"));
         var deliveryOpt = await ReadDeliveryOptimizationAsync(ct).ConfigureAwait(false);
 
         return Build(clock, hosts, restore, deliveryOpt);
@@ -230,10 +230,10 @@ public sealed class WindowsMaintenanceModule(
 
         var avgOffset = (o1 + o2) / 2.0;
         var summary = bothOverThreshold
-            ? $"PC clock is {(avgOffset > 0 ? "ahead" : "behind")} by about {Math.Abs(avgOffset):0} seconds"
+            ? global::RemotePCDiagnostics.Core.Localization.CoreText.L(avgOffset > 0 ? "WinMaint.ClockAhead" : "WinMaint.ClockBehind", Math.Abs(avgOffset).ToString("0", CultureInfo.CurrentCulture))
             : Math.Abs(avgOffset) <= 5
-                ? "Within a few seconds of HTTPS server time"
-                : $"Within {Math.Abs(avgOffset):0} seconds of HTTPS server time";
+                ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockWithinFewSeconds")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockWithinSeconds", Math.Abs(avgOffset).ToString("0", CultureInfo.CurrentCulture));
 
         return new ClockAssessment(false, false, avgOffset, bothOverThreshold, summary, w32tm, syncAge, staleSync);
     }
@@ -259,17 +259,17 @@ public sealed class WindowsMaintenanceModule(
         };
 
         var summaryParts = new List<string>();
-        if (clock.CertificateTimeInvalid) summaryParts.Add("certificate time validation failed");
-        else if (clock.OffsetWarning) summaryParts.Add("clock offset warning");
-        else if (clock.StaleSyncWarning) summaryParts.Add("time sync older than 7 days");
-        else if (clock.Offline) summaryParts.Add("offline");
-        else summaryParts.Add("clock checked");
+        if (clock.CertificateTimeInvalid) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryCertTimeFailed"));
+        else if (clock.OffsetWarning) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryClockWarning"));
+        else if (clock.StaleSyncWarning) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryStaleSync"));
+        else if (clock.Offline) summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryOffline"));
+        else summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryClockChecked"));
 
         if (hosts.Readable && hosts.NonLocalhostEntries.Count > 0)
-            summaryParts.Add($"{hosts.NonLocalhostEntries.Count} custom hosts {(hosts.NonLocalhostEntries.Count == 1 ? "entry" : "entries")}");
+            summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L(hosts.NonLocalhostEntries.Count == 1 ? "WinMaint.SummaryOneHostEntry" : "WinMaint.SummaryManyHostEntries", hosts.NonLocalhostEntries.Count));
 
         if (restore.SystemProtectionEnabled == false)
-            summaryParts.Add("System Protection off");
+            summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryProtectionOff"));
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         return new AreaReport(cards, string.Join(" · ", summaryParts), status);
@@ -288,7 +288,7 @@ public sealed class WindowsMaintenanceModule(
             : clock.OffsetWarning
                 ? clock.OffsetSummary
                 : clock.Offline
-                    ? "Offline — network unavailable"
+                    ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockOfflineShort")
                     : clock.CorroboratedOffsetSeconds is not null
                         ? clock.OffsetSummary
                         : ClockUnavailableMessage;
@@ -296,35 +296,35 @@ public sealed class WindowsMaintenanceModule(
         var rows = new List<AreaRow>
         {
             new(clock.CertificateTimeInvalid || clock.OffsetWarning ? AreaLevel.Warning : clock.CorroboratedOffsetSeconds is not null ? AreaLevel.Ok : AreaLevel.Neutral,
-                ["HTTPS clock check", clock.OffsetSummary]),
+                [global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.HttpsClockCheck"), clock.OffsetSummary]),
         };
 
         if (clock.TimeService is { } ts)
         {
             var ageText = clock.SyncAge is { } age
                 ? FormatAge(age)
-                : !string.IsNullOrWhiteSpace(ts.RawLastSync) ? ts.RawLastSync : "Unavailable";
-            rows.Add(new(clock.StaleSyncWarning ? AreaLevel.Warning : AreaLevel.Neutral, ["Last time sync", ageText]));
+                : !string.IsNullOrWhiteSpace(ts.RawLastSync) ? ts.RawLastSync : global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.Unavailable");
+            rows.Add(new(clock.StaleSyncWarning ? AreaLevel.Warning : AreaLevel.Neutral, [global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.LastTimeSync"), ageText]));
             var cleanSource = CleanTimeSource(ts.Source);
-            rows.Add(new(AreaLevel.Neutral, ["Time source", string.IsNullOrWhiteSpace(cleanSource) ? "Unavailable" : cleanSource]));
+            rows.Add(new(AreaLevel.Neutral, [global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.TimeSource"), string.IsNullOrWhiteSpace(cleanSource) ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.Unavailable") : cleanSource]));
         }
         else
         {
-            rows.Add(new(AreaLevel.Neutral, ["Windows Time service", "Unavailable"]));
+            rows.Add(new(AreaLevel.Neutral, [global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.WindowsTimeService"), global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.Unavailable")]));
         }
 
         var notes = new List<string>();
         if (clock.CertificateTimeInvalid)
             notes.Add(CertTimeFailedMessage);
         if (clock.StaleSyncWarning)
-            notes.Add("Windows Time has not synced successfully in at least 7 days.");
-        notes.Add("Read-only check using strict TLS certificate validation against the Admin HTTPS server.");
+            notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.StaleSyncNote"));
+        notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ReadOnlyTlsNote"));
 
         // Read-only in Batch 4: no resync action.
         var cleanCardSource = CleanTimeSource(clock.TimeService?.Source);
-        return new("clock", "Clock & time sync", level, headline,
-            cleanCardSource is { Length: > 0 } src ? $"Time source: {src}" : "HTTPS time check",
-            ["Detail", "Value"], rows, Note: string.Join(" ", notes));
+        return new("clock", global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.ClockTitle"), level, headline,
+            cleanCardSource is { Length: > 0 } src ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.TimeSourceFormat", src) : global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.HttpsTimeCheck"),
+            [global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.Detail"), global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.Value")], rows, Note: string.Join(" ", notes));
     }
 
     /// <summary>

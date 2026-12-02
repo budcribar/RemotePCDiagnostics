@@ -113,7 +113,7 @@ public sealed class DuplicateFilesModule(
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DuplicateFiles;
     public override string DisplayName => "Duplicate files";
-    protected override string FailedMessage => "Couldn't scan for duplicate files on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DuplicateFiles");
 
     public long MinFileSizeBytes => minFileSizeBytes;
 

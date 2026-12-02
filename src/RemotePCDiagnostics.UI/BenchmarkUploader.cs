@@ -55,7 +55,7 @@ public sealed class BenchmarkUploader
         if (!CanUpload || !ShopRelayClient.TryParseRelayUri(RelayServerUrl, out var relayUri) || relayUri is null) return;
         if (Interlocked.CompareExchange(ref _uploading, 1, 0) != 0) return;
         Failed = false;
-        Message = automatic ? "Uploading the results to your shop…" : "Reading this PC's hardware…";
+        Message = automatic ? Localization.UiText.L("BenchUpload.UploadingToShop") : Localization.UiText.L("BenchUpload.ReadingHardware");
         Raise();
         try
         {
@@ -63,37 +63,41 @@ public sealed class BenchmarkUploader
             var request = BenchmarkUpload.Build(BenchmarkUpload.LatestRun(_bench.Before, _bench.After), MachineIdentity.Read(_session.MachineName), _session.MachineName, hardware);
             if (request is null)
             {
-                Fail("There are no measured results to upload yet.");
+                Fail(Localization.UiText.L("BenchUpload.NoResults"));
                 return;
             }
-            Message = "Uploading…";
+            Message = Localization.UiText.L("BenchUpload.Uploading");
             Raise();
             var result = await (_app.ShopRelay ?? _fallbackRelay).UploadBenchmarkAsync(relayUri, ApiKey, request);
             switch (result)
             {
                 case ShopBenchmarkUploadResult.Uploaded up:
                     CompareUrl = up.CompareUrl;
-                    Message = (automatic ? "Uploaded by itself after the pass: " : "Uploaded ") + (up.Computers is > 1
-                        ? $"{request.Results.Count} results. Your shop now has {up.Computers} computers to compare."
-                        : $"{request.Results.Count} results. Upload from another computer to compare them.");
+                    Message = up.Computers is > 1
+                        ? automatic
+                            ? Localization.UiText.L("BenchUpload.UploadedAutoMany", request.Results.Count, up.Computers)
+                            : Localization.UiText.L("BenchUpload.UploadedManualMany", request.Results.Count, up.Computers)
+                        : automatic
+                            ? Localization.UiText.L("BenchUpload.UploadedAutoSingle", request.Results.Count)
+                            : Localization.UiText.L("BenchUpload.UploadedManualSingle", request.Results.Count);
                     break;
                 case ShopBenchmarkUploadResult.Unauthorized:
-                    Fail("The shop API key was rejected. Check your rpd_live_… key on QA & branding.");
+                    Fail(Localization.UiText.L("BenchUpload.ApiKeyRejected"));
                     break;
                 case ShopBenchmarkUploadResult.PaymentRequired:
-                    Fail("The shop's subscription or trial is inactive. Renew it on the Portal's Shop page.");
+                    Fail(Localization.UiText.L("BenchUpload.SubscriptionInactive"));
                     break;
                 case ShopBenchmarkUploadResult.InvalidRequest bad:
-                    Fail($"Portal did not accept the results: {bad.Error}");
+                    Fail(Localization.UiText.L("BenchUpload.PortalRejected", bad.Error));
                     break;
                 case ShopBenchmarkUploadResult.NetworkError net:
-                    Fail($"Could not reach the Portal: {net.Message}");
+                    Fail(Localization.UiText.L("BenchUpload.CouldNotReach", net.Message));
                     break;
             }
         }
         catch (Exception ex)
         {
-            Fail($"The upload failed: {ex.Message}");
+            Fail(Localization.UiText.L("BenchUpload.Failed", ex.Message));
         }
         finally
         {
@@ -113,7 +117,7 @@ public sealed class BenchmarkUploader
     {
         if (Interlocked.CompareExchange(ref _uploading, 1, 0) != 0) return;
         Failed = false;
-        Message = "Reading this PC's hardware…";
+        Message = Localization.UiText.L("BenchUpload.ReadingHardware");
         Raise();
         try
         {
@@ -121,36 +125,36 @@ public sealed class BenchmarkUploader
             var request = BenchmarkUpload.Build(BenchmarkUpload.LatestRun(_bench.Before, _bench.After), MachineIdentity.Read(_session.MachineName), _session.MachineName, hardware);
             if (request is null)
             {
-                Fail("There are no measured results to upload yet.");
+                Fail(Localization.UiText.L("BenchUpload.NoResults"));
                 return;
             }
-            Message = "Uploading…";
+            Message = Localization.UiText.L("BenchUpload.Uploading");
             Raise();
             var payloadJson = System.Text.Json.JsonSerializer.Serialize(request, BrowserUploadJson);
             var res = await js.InvokeAsync<BrowserBenchmarkUploadResult>("rpdSession.uploadBenchmark", payloadJson);
             if (res.Ok)
             {
                 CompareUrl = res.CompareUrl;
-                Message = "Uploaded " + (res.Computers > 1
-                    ? $"{request.Results.Count} results. Your shop now has {res.Computers} computers to compare."
-                    : $"{request.Results.Count} results. Upload from another computer to compare them.");
+                Message = res.Computers > 1
+                    ? Localization.UiText.L("BenchUpload.UploadedManualMany", request.Results.Count, res.Computers)
+                    : Localization.UiText.L("BenchUpload.UploadedManualSingle", request.Results.Count);
             }
             else if (res.Status == 401)
             {
-                Fail("Sign in to the Portal in this browser to upload benchmark results.");
+                Fail(Localization.UiText.L("BenchUpload.SignInRequired"));
             }
             else if (res.Status == 402)
             {
-                Fail("The shop's subscription or trial is inactive. Renew it on the Portal's Shop page.");
+                Fail(Localization.UiText.L("BenchUpload.SubscriptionInactive"));
             }
             else
             {
-                Fail($"Could not upload results: {res.Error ?? $"HTTP {res.Status}"}");
+                Fail(Localization.UiText.L("BenchUpload.CouldNotUpload", res.Error ?? $"HTTP {res.Status}"));
             }
         }
         catch (Exception ex)
         {
-            Fail($"The upload failed: {ex.Message}");
+            Fail(Localization.UiText.L("BenchUpload.Failed", ex.Message));
         }
         finally
         {

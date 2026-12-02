@@ -10,7 +10,7 @@
 }
 @if (m is null)
 {
-    <p class="meta" data-testid="area-missing">This page isn't available.</p>
+    <p class="meta" data-testid="area-missing">@L("Route.Unavailable")</p>
 }
 else
 {
@@ -154,13 +154,13 @@ else
                             <div class="issue-group-actions" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                                 @if (hasReviewed)
                                 {
-                                    <button type="button" class="btn-small" data-testid="area-show-reviewed" data-state="@(showingReviewed ? "reviewed" : "open")" @onclick="() => ToggleReviewed(cardId)">@(showingReviewed ? "Show needs review" : "Show reviewed")</button>
+                                    <button type="button" class="btn-small" data-testid="area-show-reviewed" data-state="@(showingReviewed ? "reviewed" : "open")" @onclick="() => ToggleReviewed(cardId)">@(showingReviewed ? L("Area.ShowNeedsReview") : L("Area.ShowReviewed"))</button>
                                 }
                                 @if (groupKeys.Count > 0)
                                 {
                                     <button type="button" class="btn-small" disabled="@_savingReview" data-action="review-group" data-card-id="@open.Id" data-state="@(showingReviewed ? "reviewed" : "open")"
-                                        @onclick="() => SetReview(m.Name, groupKeys, !showingReviewed)">@(showingReviewed ? "Undo group review" : "Mark group as reviewed")</button>
-                                    <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, issueRows)">Review group with @ActiveAiShortName</button>
+                                        @onclick="() => SetReview(m.Name, groupKeys, !showingReviewed)">@(showingReviewed ? L("Area.UndoGroupReview") : L("Area.MarkGroupReviewed"))</button>
+                                    <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, issueRows)">@L("Area.ReviewGroupWithAi", ActiveAiShortName)</button>
                                 }
                             </div>
                         }
@@ -171,15 +171,15 @@ else
                             {
                                 var selected = issueRows.Where(_selectedHangGroups.Contains).ToList();
                                 <button type="button" class="btn-small" disabled="@(selected.Count == 0 || _findingHangEvidence || _sendingCopilot)"
-                                    @onclick="() => CollectHangGroups(crashModule, open, selected)">Collect evidence &amp; review with @ActiveAiShortName (@selected.Count selected)</button>
-                                @if (_collectingHangGroups) { <p role="status">Collecting the shared timeline…</p> }
+                                    @onclick="() => CollectHangGroups(crashModule, open, selected)">@L("Area.CollectEvidenceReview", ActiveAiShortName, selected.Count)</button>
+                                @if (_collectingHangGroups) { <p role="status">@L("Area.CollectingTimeline")</p> }
                             }
                             @if (_copilotCardId == open.Id && _pendingCopilotPrompt is { } prompt)
                             {
                                 <div class="row-detail-text">@prompt</div>
                                 <div class="ai-handoff-bar">
                                     <AiAssistantPicker OnChanged="OnAiPreferenceChanged" />
-                                    <button type="button" class="btn-small" data-testid="ai-send-prompt" disabled="@_sendingCopilot" @onclick="() => SendGroupToCopilot(prompt)">@(ActiveAiProvider.Id == AiAssistants.CopyOnlyId ? "Copy prompt" : $"Send to {ActiveAiShortName}")</button>
+                                    <button type="button" class="btn-small" data-testid="ai-send-prompt" disabled="@_sendingCopilot" @onclick="() => SendGroupToCopilot(prompt)">@(ActiveAiProvider.Id == AiAssistants.CopyOnlyId ? L("Area.CopyPrompt") : L("Area.SendToAi", ActiveAiShortName))</button>
                                 </div>
                             }
                             @if (_copilotCardId == open.Id && _copilotGroupStatus is not null)
@@ -187,13 +187,13 @@ else
                                 <p class="meta" role="status">@_copilotGroupStatus
                                     @if (_copilotGroupCopied && _copilotOpenUrl is { } openUrl)
                                     {
-                                        <span> </span><a href="@openUrl" target="_blank" rel="noopener noreferrer">Open @ActiveAiShortName</a>
+                                        <span> </span><a href="@openUrl" target="_blank" rel="noopener noreferrer">@L("Area.OpenAi", ActiveAiShortName)</a>
                                     }
                                 </p>
                             }
                         }
                         @if (open.Note is { } note) { <p class="meta">@note</p> }
-                        @if (open.Id == "memory" && memSvc is not null) { <p><button class="linklike" data-testid="mem-suggest-link" @onclick="ShowSuggestions">See ways to use less memory</button></p> }
+                        @if (open.Id == "memory" && memSvc is not null) { <p><button class="linklike" data-testid="mem-suggest-link" @onclick="ShowSuggestions">@L("Area.SeeLessMemory")</button></p> }
                         @if (remActions is not null && !ReferenceEquals(open, c) && open.Actions is { Count: > 0 })
                         {
                             <div class="svc-actions" style="margin-bottom:0.6rem" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
@@ -210,16 +210,16 @@ else
                                 @if (ignoredInCardCount > 0)
                                 {
                                     <button type="button" class="btn-small" data-testid="large-files-toggle-ignored" @onclick="() => _showIgnoredLargeFiles = !_showIgnoredLargeFiles">
-                                        @(_showIgnoredLargeFiles ? "Hide ignored" : $"Show ignored ({ignoredInCardCount})")
+                                        @(_showIgnoredLargeFiles ? L("Area.HideIgnored") : L("Area.ShowIgnored", ignoredInCardCount))
                                     </button>
                                 }
                                 <button type="button" class="btn-small" data-testid="large-files-clear-ignored" @onclick="ClearIgnoredLargeFiles">
-                                    Clear ignored (@ignoredLargeFiles.Count)
+                                    @L("Area.ClearIgnored", ignoredLargeFiles.Count)
                                 </button>
                             </div>
                         }
                         @if (open.ErrorText is not null) { <div class="notice notice-error" data-testid="detail-error">@open.ErrorText</div> }
-                        else if (visibleRows.Count == 0) { <p class="meta" data-testid="detail-empty">@(hasReviewed ? "No events need review." : isLargeFilesCard && open.Rows.Count > 0 ? "All listed large files have been ignored or deleted." : open.EmptyText ?? "Nothing to show here.")</p> }
+                        else if (visibleRows.Count == 0) { <p class="meta" data-testid="detail-empty">@(hasReviewed ? L("Area.NoEventsNeedReview") : isLargeFilesCard && open.Rows.Count > 0 ? L("Area.AllLargeFilesIgnored") : open.EmptyText ?? L("Mod1.Sensors.DetailEmpty"))</p> }
                         else if (isKeyValue)
                         {
                             <div class="card-details-scroll">
@@ -246,7 +246,7 @@ else
                                             <th @key="col" class="sortable-th @ColumnClass(open.Columns[col])" scope="col" aria-sort="@(sc == col ? (sd ? "descending" : "ascending") : "none")" data-testid="area-th-@col">
                                                 <button type="button" class="th-btn" @onclick="() => ToggleSort(m.Name, open, col)">@open.Columns[col]<span class="sort-arrow" aria-hidden="true">@(sc == col ? (sd ? " ▼" : " ▲") : "")</span></button></th>
                                         }
-                                        @if (svcActions is not null || hasRowRemActions) { <th>Actions</th> }
+                                        @if (svcActions is not null || hasRowRemActions) { <th>@L("Area.Actions")</th> }
                                     </tr>
                                     @foreach (var row in AreaSort.Sort(visibleRows, sc, sd))
                                     {
@@ -267,7 +267,7 @@ else
                                                     else if (svc is not null && i == 1 && _svcStatus.ContainsKey(svc.Name)) { @svc.FriendlyStatus }
                                                     else if (row.FilePath is { } fp && (col is "File" or "Folder" or "Drive" || (i == 0 && open.Id is "files" or "folders" or "drives")))
                                                     {
-                                                        <button type="button" class="linklike" title="Open in file manager: @fp" @onclick="() => OpenFileManager(fp, row)" @onclick:stopPropagation="true">@row.Values[i]</button>
+                                                        <button type="button" class="linklike" title="@L("Area.FileManagerTitle", fp)" @onclick="() => OpenFileManager(fp, row)" @onclick:stopPropagation="true">@row.Values[i]</button>
                                                     }
                                                     else { @row.Values[i] }</td>
                                             }
@@ -277,10 +277,10 @@ else
                                                     @if (svc is not null)
                                                     {
                                                         var o = svcActions.OptionsFor(svc);
-                                                        @if (o.CanStart) { <button data-testid="svc-start" data-action="service" data-service="@svc.Name" data-service-action="start" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Start)">Start</button> }
-                                                        @if (o.CanStop) { <button data-testid="svc-stop" data-action="service" data-service="@svc.Name" data-service-action="stop" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Stop)">Stop</button> }
-                                                        @if (o.CanRestart) { <button data-testid="svc-restart" data-action="service" data-service="@svc.Name" data-service-action="restart" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Restart)">Restart</button> }
-                                                        @if (o.IsProtected) { <span class="svc-lock" title="This service is needed by Windows and can't be stopped from here.">🔒 @o.ProtectedText</span> }
+                                                        @if (o.CanStart) { <button data-testid="svc-start" data-action="service" data-service="@svc.Name" data-service-action="start" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Start)">@L("Common.Start")</button> }
+                                                        @if (o.CanStop) { <button data-testid="svc-stop" data-action="service" data-service="@svc.Name" data-service-action="stop" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Stop)">@L("Common.Stop")</button> }
+                                                        @if (o.CanRestart) { <button data-testid="svc-restart" data-action="service" data-service="@svc.Name" data-service-action="restart" @onclick="() => _svcUi!.Ask(svc, ServiceAction.Restart)">@L("Area.Restart")</button> }
+                                                        @if (o.IsProtected) { <span class="svc-lock" title="@L("Area.ServiceProtected")">🔒 @o.ProtectedText</span> }
                                                     }
                                                 </td>
                                             }
@@ -300,11 +300,11 @@ else
                                                         var isIgnoredRow = ignoredLargeFiles?.Contains(lfp) == true;
                                                         if (isIgnoredRow)
                                                         {
-                                                            <button type="button" data-testid="large-file-unignore" @onclick="() => UnignoreLargeFile(lfp)">Unignore</button>
+                                                            <button type="button" data-testid="large-file-unignore" @onclick="() => UnignoreLargeFile(lfp)">@L("Area.Unignore")</button>
                                                         }
                                                         else
                                                         {
-                                                            <button type="button" data-testid="large-file-ignore" @onclick="() => IgnoreLargeFile(lfp)">Ignore</button>
+                                                            <button type="button" data-testid="large-file-ignore" @onclick="() => IgnoreLargeFile(lfp)">@L("Area.Ignore")</button>
                                                         }
                                                     }
                                                 </td>
@@ -331,16 +331,16 @@ else
                                                         @if (m.Feature<IHangEvidenceSource>() is { } crashes && row.HangOccurrences is { Count: > 0 } occurrences)
                                                         {
                                                             <label class="row-detail-check"><input type="checkbox" checked="@_selectedHangGroups.Contains(row)"
-                                                                @onchange="e => SelectHangGroup(row, e.Value is true)" /> Include in shared timeline</label>
+                                                                @onchange="e => SelectHangGroup(row, e.Value is true)" /> @L("Area.IncludeTimeline")</label>
                                                             <button type="button" class="btn-small" disabled="@_findingHangEvidence"
-                                                                @onclick="() => FindHangEvidence(crashes, row, occurrences)">Find related evidence</button>
-                                                            <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, [row])">Review freeze group with @ActiveAiShortName</button>
+                                                                @onclick="() => FindHangEvidence(crashes, row, occurrences)">@L("Area.FindRelatedEvidence")</button>
+                                                            <button type="button" class="btn-small" @onclick="() => CopyGroupForCopilot(open, [row])">@L("Area.ReviewGroupWithAi", ActiveAiShortName)</button>
                                                         }
                                                         @if (row.ReviewKeys is { Count: > 0 } keys)
                                                         {
-                                                            <button type="button" class="btn-small" disabled="@_collectingCopilotRow" data-action="review-copilot-row" @onclick="() => ReviewRowWithCopilot(m, shown, open, rowRef)">Review with @ActiveAiShortName</button>
+                                                            <button type="button" class="btn-small" disabled="@_collectingCopilotRow" data-action="review-copilot-row" @onclick="() => ReviewRowWithCopilot(m, shown, open, rowRef)">@L("Area.ReviewWithAi", ActiveAiShortName)</button>
                                                             <button type="button" class="btn-small" disabled="@_savingReview" data-action="review-row" data-card-id="@open.Id" data-review-id="@AreaReportExport.ReviewId(row)" data-state="@(showingReviewed ? "reviewed" : "open")"
-                                                                @onclick="() => SetReview(m.Name, keys, !showingReviewed)">@(showingReviewed ? "Undo review" : "Mark as reviewed")</button>
+                                                                @onclick="() => SetReview(m.Name, keys, !showingReviewed)">@(showingReviewed ? L("Area.UndoGroupReview") : L("Area.MarkGroupReviewed"))</button>
                                                             @if (ReferenceEquals(_copilotRow, row) && _copilotRowStatus is not null)
                                                             {
                                                                 <span class="meta" role="status">@_copilotRowStatus</span>
@@ -348,7 +348,7 @@ else
                                                         }
                                                         @if (row.EventCopyText is { } eventText)
                                                         {
-                                                            <button type="button" class="btn-small" @onclick="() => CopyEvent(eventText)">Copy event details</button>
+                                                            <button type="button" class="btn-small" @onclick="() => CopyEvent(eventText)">@L("Area.CopyEventDetails")</button>
                                                             @if (_copyStatus is not null)
                                                             {
                                                                 <span class="meta" role="status">@_copyStatus</span>
@@ -356,19 +356,19 @@ else
                                                         }
                                                         @if (row.GetHelpUri is { } helpUri)
                                                         {
-                                                            <button type="button" class="btn-small" @onclick="() => OpenGetHelp(helpUri)">Open in Get Help</button>
+                                                            <button type="button" class="btn-small" @onclick="() => OpenGetHelp(helpUri)">@L("Area.OpenGetHelp")</button>
                                                         }
                                                         @if (SafeLink(row.LinkUri) is { } link)
                                                         {
-                                                            <a class="btn-small" data-testid="row-link" href="@link" target="_blank" rel="noopener noreferrer">@(row.LinkText ?? "Open link")</a>
+                                                            <a class="btn-small" data-testid="row-link" href="@link" target="_blank" rel="noopener noreferrer">@(row.LinkText ?? L("Area.OpenLink"))</a>
                                                         }
                                                         @if (row.DumpPath is { } dumpPath)
                                                         {
-                                                            <button type="button" class="btn-small" disabled="@_analyzingDump" @onclick="() => AnalyzeDump(dumpPath)">Analyze dump</button>
+                                                            <button type="button" class="btn-small" disabled="@_analyzingDump" @onclick="() => AnalyzeDump(dumpPath)">@L("Area.AnalyzeDump")</button>
                                                         }
                                                         @if (row.FilePath is { } filePath)
                                                         {
-                                                            <button type="button" class="btn-small" data-testid="open-file-manager" @onclick="() => OpenFileManager(filePath, row)">Open in file manager</button>
+                                                            <button type="button" class="btn-small" data-testid="open-file-manager" @onclick="() => OpenFileManager(filePath, row)">@L("Area.OpenFileManager")</button>
                                                         }
                                                     </div>
                                                 }

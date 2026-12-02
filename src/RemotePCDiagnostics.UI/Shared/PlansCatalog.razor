@@ -8,10 +8,10 @@
         </div>
         <div class="plans-hero-actions">
             <button type="button" class="btn btn-outline" data-testid="plans-watch-overview" @onclick="() => OnWatchOverview.InvokeAsync(OverviewVideo)">
-                <Icon Name="play" Size="14" /> Watch 90-second overview
+                <Icon Name="play" Size="14" /> @L("Plans.WatchOverview")
             </button>
             <a class="btn btn-primary" data-testid="plans-upgrade-link" href="@SupportedLanguages.AppendLangQuery(UpgradeBaseUrl)" target="_blank" rel="noopener noreferrer">
-                Start 14-day free trial
+                @L("Plans.StartTrial")
             </a>
         </div>
     </div>
@@ -31,7 +31,7 @@
                 <h3 class="plan-name">@tier.Name</h3>
                 @if (isCurrent)
                 {
-                    <span class="chip chip-ok" data-testid="plan-current-@tier.Id">Current</span>
+                    <span class="chip chip-ok" data-testid="plan-current-@tier.Id">@L("Plans.Current")</span>
                 }
                 else if (!string.IsNullOrWhiteSpace(tier.Badge))
                 {

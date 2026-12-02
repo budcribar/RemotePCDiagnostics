@@ -7,10 +7,10 @@
 <div data-rpcd-page="plans" data-rpcd-contract="@BrowserContract.Plans">
     <div class="toolbar">
         <span class="icon-badge page-icon"><Icon Name="plans" Size="20" /></span>
-        <h1 data-testid="plans-title">Plans &amp; Upgrade</h1>
+        <h1 data-testid="plans-title">@L("Nav.PlansTitle")</h1>
     </div>
     <p class="meta" style="margin:0 0 var(--space-5)">
-        Start free on any Windows PC, and add repairs, branded QR reports, live remote help, or AI monitoring whenever you need them.
+        @L("Plans.Intro")
     </p>
 
     <PlansCatalog Tiers="_tiers"

@@ -14,7 +14,7 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.EventLog;
     public override string DisplayName => "Windows error log";
-    protected override string FailedMessage => "Couldn't read the Windows error log on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.EventLog");
     private readonly WindowsEventLog _log = new(commands, host, ModuleName);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)

@@ -4665,4 +4665,114 @@
   <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
     <value>Undoing…</value>
   </data>
+  <data name="Settings.RequiresProAgent" xml:space="preserve"><value>Requires RPCD Pro (Agent)</value></data>
+  <data name="Settings.LoadOnStartup" xml:space="preserve"><value>Load on startup</value></data>
+  <data name="Settings.UsesAgent" xml:space="preserve"><value>Uses RPCD Agent</value></data>
+  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve"><value>Choose the app theme and display language.</value></data>
+  <data name="Settings.RestartNotice" xml:space="preserve"><value>Module changes saved. Restart Remote PC Diagnostics for disabled or re-enabled modules to take effect.</value></data>
+  <data name="Settings.AiAssistant" xml:space="preserve"><value>AI assistant</value></data>
+  <data name="Settings.Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Settings.Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings.AiAssistantDesc" xml:space="preserve"><value>Choose which AI opens when reviewing crash, hang, or error summaries. Auto detects running or installed AI apps on this PC.</value></data>
+  <data name="Settings.AppearanceLanguage" xml:space="preserve"><value>Appearance &amp; language</value></data>
+  <data name="Settings.Required" xml:space="preserve"><value>Required</value></data>
+  <data name="Plans.Intro" xml:space="preserve"><value>Start free on any Windows PC, and add repairs, branded QR reports, live remote help, or AI monitoring whenever you need them.</value></data>
+  <data name="Module.DevicesTested" xml:space="preserve"><value>Devices tested</value></data>
+  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve"><value>One stream fewer</value></data>
+  <data name="Route.NotFound" xml:space="preserve"><value>Not found.</value></data>
+  <data name="Undo.ChangesByCategory" xml:space="preserve"><value>Undoable changes by category</value></data>
+  <data name="VideoPlayback.OneStreamMore" xml:space="preserve"><value>One stream more</value></data>
+  <data name="Nav.Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="AiAssistant.Running" xml:space="preserve"><value>{0} (running)</value></data>
+  <data name="AiAssistant.Detected" xml:space="preserve"><value>Detected: {0}</value></data>
+  <data name="Nav.Plans" xml:space="preserve"><value>Plans</value></data>
+  <data name="Route.Unavailable" xml:space="preserve"><value>This page isn&apos;t available.</value></data>
+  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve"><value>Connection delay over time</value></data>
+  <data name="AiAssistant.Installed" xml:space="preserve"><value>{0} (installed)</value></data>
+  <data name="Nav.PlansTitle" xml:space="preserve"><value>Plans &amp; Upgrade</value></data>
+  <data name="Plans.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Plans.StartTrial" xml:space="preserve"><value>Start 14-day free trial</value></data>
+  <data name="Chart.InternetDelay" xml:space="preserve"><value>Internet delay</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>Watch 90-second overview</value></data>
+  <data name="Chart.NoReply" xml:space="preserve"><value>No reply</value></data>
+  <data name="Chart.RouterDelay" xml:space="preserve"><value>Router delay</value></data>
+  <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>This PC is {0}, so the {1} settings used only by organizations are hidden.</value></data>
+  <data name="SecurityAudit.RecheckMany" xml:space="preserve"><value>Re-check these {0}</value></data>
+  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve"><value>View details in History</value></data>
+  <data name="SecurityAudit.SeverityLabel" xml:space="preserve"><value>Severity</value></data>
+  <data name="SecurityAudit.SearchSettings" xml:space="preserve"><value>Search settings</value></data>
+  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve"><value>Current value</value></data>
+  <data name="SecurityAudit.RecheckTitle" xml:space="preserve"><value>Check only these settings again, without running the whole audit</value></data>
+  <data name="SecurityAudit.LastRunSession" xml:space="preserve"><value>Not run in this session - last run {0}: {1} - {2}</value></data>
+  <data name="SecurityAudit.RecheckOne" xml:space="preserve"><value>Re-check it</value></data>
+  <data name="SecurityAudit.NoAutoFix" xml:space="preserve"><value>No automatic fix: change it in Windows, then check again</value></data>
+  <data name="SecurityAudit.ProfileAll" xml:space="preserve"><value>Showing all {0} settings, including {1} enterprise-only ones.</value></data>
+  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve"><value>Recommended value</value></data>
+  <data name="SecurityAudit.FilterResult" xml:space="preserve"><value>Filter by result</value></data>
+  <data name="SecurityAudit.FilterCategory" xml:space="preserve"><value>Filter by category</value></data>
+  <data name="SecurityAudit.CategoryLabel" xml:space="preserve"><value>Category</value></data>
+  <data name="SecurityAudit.ResultLabel" xml:space="preserve"><value>Result</value></data>
+  <data name="Undo.ExpandGroup" xml:space="preserve"><value>Expand {0}</value></data>
+  <data name="Undo.AdminNotice" xml:space="preserve"><value>The Agent keeps the list of earlier changes. Turn on Admin Repair Mode to see and undo every change; changes made now are saved there.</value></data>
+  <data name="Undo.SelectedCount" xml:space="preserve"><value>{0} of {1} selected</value></data>
+  <data name="Undo.CollapseGroup" xml:space="preserve"><value>Collapse {0}</value></data>
+  <data name="Undo.SelectAllCount" xml:space="preserve"><value>Select all ({0})</value></data>
+  <data name="Undo.PermanentLeft" xml:space="preserve"><value>{0} permanent changes will be left as is.</value></data>
+  <data name="Undo.CommandLineLabel" xml:space="preserve"><value>Command line:</value></data>
+  <data name="Undo.PermanentCount" xml:space="preserve"><value>{0} permanent changes cannot be undone</value></data>
+  <data name="Undo.ConfirmClear" xml:space="preserve"><value>Nothing can be undone. Clear the list?</value></data>
+  <data name="Undo.ConfirmAll" xml:space="preserve"><value>Undo all {0} changes?</value></data>
+  <data name="Undo.StoreReinstallNote" xml:space="preserve"><value>Reinstalls from the Microsoft Store (needs internet)</value></data>
+  <data name="Undo.PendingCount" xml:space="preserve"><value>{0} changes in {1} categories</value></data>
+  <data name="Undo.GroupSelected" xml:space="preserve"><value>{0} of {1} selected</value></data>
+  <data name="Area.OpenFileManager" xml:space="preserve"><value>Open in file manager</value></data>
+  <data name="Area.CollectingTimeline" xml:space="preserve"><value>Collecting the shared timeline.</value></data>
+  <data name="Area.OpenGetHelp" xml:space="preserve"><value>Open in Get Help</value></data>
+  <data name="Area.FileManagerTitle" xml:space="preserve"><value>Open in file manager: {0}</value></data>
+  <data name="Area.Unignore" xml:space="preserve"><value>Unignore</value></data>
+  <data name="Area.ServiceProtected" xml:space="preserve"><value>This service is needed by Windows and can&apos;t be stopped from here.</value></data>
+  <data name="Area.OpenAi" xml:space="preserve"><value>Open {0}</value></data>
+  <data name="Area.Ignore" xml:space="preserve"><value>Ignore</value></data>
+  <data name="Area.Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Area.UndoGroupReview" xml:space="preserve"><value>Undo group review</value></data>
+  <data name="Area.CopyPrompt" xml:space="preserve"><value>Copy prompt</value></data>
+  <data name="Area.ReviewGroupWithAi" xml:space="preserve"><value>Review group with {0}</value></data>
+  <data name="Area.SeeLessMemory" xml:space="preserve"><value>See ways to use less memory</value></data>
+  <data name="Area.ShowReviewed" xml:space="preserve"><value>Show reviewed</value></data>
+  <data name="Area.AnalyzeDump" xml:space="preserve"><value>Analyze dump</value></data>
+  <data name="Area.AllLargeFilesIgnored" xml:space="preserve"><value>All listed large files have been ignored or deleted.</value></data>
+  <data name="Area.SendToAi" xml:space="preserve"><value>Send to {0}</value></data>
+  <data name="Area.CopyEventDetails" xml:space="preserve"><value>Copy event details</value></data>
+  <data name="Area.CollectEvidenceReview" xml:space="preserve"><value>Collect evidence and review with {0} ({1} selected)</value></data>
+  <data name="Area.MarkGroupReviewed" xml:space="preserve"><value>Mark group as reviewed</value></data>
+  <data name="Area.NoEventsNeedReview" xml:space="preserve"><value>No events need review.</value></data>
+  <data name="Area.FindRelatedEvidence" xml:space="preserve"><value>Find related evidence</value></data>
+  <data name="Area.IncludeTimeline" xml:space="preserve"><value>Include in shared timeline</value></data>
+  <data name="Area.ShowNeedsReview" xml:space="preserve"><value>Show needs review</value></data>
+  <data name="Area.Restart" xml:space="preserve"><value>Restart</value></data>
+  <data name="Area.ClearIgnored" xml:space="preserve"><value>Clear ignored ({0})</value></data>
+  <data name="Area.ShowIgnored" xml:space="preserve"><value>Show ignored ({0})</value></data>
+  <data name="Area.ReviewWithAi" xml:space="preserve"><value>Review with {0}</value></data>
+  <data name="Area.HideIgnored" xml:space="preserve"><value>Hide ignored</value></data>
+  <data name="Area.OpenLink" xml:space="preserve"><value>Open link</value></data>
+  <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>Could not upload results: {0}</value></data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>Uploaded automatically after the pass: {0} results. Upload from another computer to compare them.</value></data>
+  <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>Uploading the results to your shop.</value></data>
+  <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>The Portal did not accept the results: {0}</value></data>
+  <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>Sign in to the Portal in this browser to upload benchmark results.</value></data>
+  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve"><value>The shop API key was rejected. Check your rpd_live_ key on QA &amp; branding.</value></data>
+  <data name="BenchUpload.UploadedManualMany" xml:space="preserve"><value>Uploaded {0} results. Your shop now has {1} computers to compare.</value></data>
+  <data name="BenchUpload.CouldNotReach" xml:space="preserve"><value>Could not reach the Portal: {0}</value></data>
+  <data name="BenchUpload.Failed" xml:space="preserve"><value>The upload failed: {0}</value></data>
+  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>The shop subscription or trial is inactive. Renew it on the Portal Shop page.</value></data>
+  <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>Reading this PC&apos;s hardware.</value></data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>Uploaded automatically after the pass: {0} results. Your shop now has {1} computers to compare.</value></data>
+  <data name="BenchUpload.Uploading" xml:space="preserve"><value>Uploading…</value></data>
+  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>Uploaded {0} results. Upload from another computer to compare them.</value></data>
+  <data name="BenchUpload.NoResults" xml:space="preserve"><value>There are no measured results to upload yet.</value></data>
+  <data name="SecurityAudit.CurrentLabel" xml:space="preserve"><value>Current</value></data>
+  <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
+  <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>Setting</value></data>
+  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>Recommended</value></data>
 </root>

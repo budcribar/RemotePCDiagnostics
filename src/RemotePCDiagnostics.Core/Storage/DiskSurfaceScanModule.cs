@@ -68,7 +68,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSurfaceScan;
     public override string DisplayName => "Disk surface scan";
-    protected override string FailedMessage => "Couldn't scan the disk surface on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DiskSurfaceScan");
     public bool IncludeInRunAll => false;
 
     /// <summary>Card row keys the page and Admin read.</summary>

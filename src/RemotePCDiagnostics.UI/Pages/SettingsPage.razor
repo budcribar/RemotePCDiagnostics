@@ -5,16 +5,16 @@
 @using RemotePCDiagnostics.Core.Plugins
 
 <div data-rpcd-page="settings" data-rpcd-contract="@BrowserContract.Settings">
-<div class="toolbar"><span class="icon-badge page-icon"><Icon Name="settings" Size="20" /></span><h1 data-testid="settings-title">Settings</h1></div>
+<div class="toolbar"><span class="icon-badge page-icon"><Icon Name="settings" Size="20" /></span><h1 data-testid="settings-title">@L("Settings.Title")</h1></div>
 <div class="about-accent-line" aria-hidden="true"></div>
 
 <section class="card about-card" data-testid="settings-appearance">
-    <h2>Appearance &amp; language</h2>
-    <p class="meta">Choose the app theme and display language.</p>
+    <h2>@L("Settings.AppearanceLanguage")</h2>
+    <p class="meta">@L("Settings.AppearanceLanguageDesc")</p>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6)">
         <ThemeSwitcher />
         <label class="ai-picker-label">
-            <span>Language</span>
+            <span>@L("Language.Heading")</span>
             <select data-testid="settings-language-select" value="@CurrentLanguage" @onchange="OnLanguageChanged">
                 @foreach (var lang in SupportedLanguages.All)
                 {
@@ -26,8 +26,8 @@
 </section>
 
 <section class="card about-card" data-testid="settings-ai-assistant">
-    <h2>AI assistant</h2>
-    <p class="meta">Choose which AI opens when reviewing crash, hang, or error summaries. Auto detects running or installed AI apps on this PC.</p>
+    <h2>@L("Settings.AiAssistant")</h2>
+    <p class="meta">@L("Settings.AiAssistantDesc")</p>
     <AiAssistantPicker ShowDetectedSummary="true" />
 </section>
 
@@ -39,7 +39,7 @@
 @if (_restartNotice)
 {
     <div class="notice" role="status" data-testid="settings-restart-notice" style="margin-bottom:var(--space-5)">
-        Module changes saved. Restart Remote PC Diagnostics for disabled or re-enabled modules to take effect.
+        @L("Settings.RestartNotice")
     </div>
 }
 
@@ -68,7 +68,7 @@
                         <th class="sortable-th" scope="col" aria-sort="@BuiltInAriaSort(BuiltInSortCol.State)" data-testid="about-builtin-th-state">
                             <button type="button" class="th-btn" @onclick="() => ToggleBuiltInSort(BuiltInSortCol.State)">@L("About.ColState")<span class="sort-arrow" aria-hidden="true">@BuiltInSortArrow(BuiltInSortCol.State)</span></button>
                         </th>
-                        <th scope="col">Load on startup</th>
+                        <th scope="col">@L("Settings.LoadOnStartup")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -86,11 +86,11 @@
                                 {
                                     @if (App.NoAgent)
                                     {
-                                        <a class="chip chip-pro" data-testid="about-pro-pill" href="@SupportedLanguages.AppendLangQuery("https://mcp.peakswc.com/upgrade")" target="_blank" rel="noopener noreferrer" title="Requires RPCD Pro (Agent)">Pro</a>
+                                        <a class="chip chip-pro" data-testid="about-pro-pill" href="@SupportedLanguages.AppendLangQuery("https://mcp.peakswc.com/upgrade")" target="_blank" rel="noopener noreferrer" title="@L("Settings.RequiresProAgent")">Pro</a>
                                     }
                                     else
                                     {
-                                        <span class="chip chip-pro" data-testid="about-pro-pill" title="Uses RPCD Agent">Pro</span>
+                                        <span class="chip chip-pro" data-testid="about-pro-pill" title="@L("Settings.UsesAgent")">Pro</span>
                                     }
                                 }
                             </div>
@@ -101,7 +101,7 @@
                         <td>
                             @if (required)
                             {
-                                <span class="meta" data-testid="module-required-@ModuleKey(rec)">Required</span>
+                                <span class="meta" data-testid="module-required-@ModuleKey(rec)">@L("Settings.Required")</span>
                             }
                             else
                             {
@@ -110,7 +110,7 @@
                                            data-testid="module-toggle-@ModuleKey(rec)"
                                            checked="@(!disabled)"
                                            @onchange="e => ToggleModuleEnabled(rec, e.Value is true)" />
-                                    <span class="meta" style="margin:0">@(disabled ? "Disabled" : "Enabled")</span>
+                                    <span class="meta" style="margin:0">@(disabled ? L("Settings.Disabled") : L("Settings.Enabled"))</span>
                                 </label>
                             }
                         </td>
@@ -150,7 +150,7 @@
                         <th class="sortable-th" scope="col" aria-sort="@PluginAriaSort(PluginSortCol.State)" data-testid="about-plugins-th-state">
                             <button type="button" class="th-btn" @onclick="() => TogglePluginSort(PluginSortCol.State)">@L("About.ColState")<span class="sort-arrow" aria-hidden="true">@PluginSortArrow(PluginSortCol.State)</span></button>
                         </th>
-                        <th scope="col">Load on startup</th>
+                        <th scope="col">@L("Settings.LoadOnStartup")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -169,7 +169,7 @@
                                        data-testid="module-toggle-@ModuleKey(rec)"
                                        checked="@(!disabled)"
                                        @onchange="e => ToggleModuleEnabled(rec, e.Value is true)" />
-                                <span class="meta" style="margin:0">@(disabled ? "Disabled" : "Enabled")</span>
+                                <span class="meta" style="margin:0">@(disabled ? L("Settings.Disabled") : L("Settings.Enabled"))</span>
                             </label>
                         </td>
                     </tr>

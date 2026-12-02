@@ -4665,4 +4665,114 @@
   <data name="Shared.WorkflowReportBox.Undoing" xml:space="preserve">
     <value>元に戻しています…</value>
   </data>
+  <data name="Settings.RequiresProAgent" xml:space="preserve"><value>RPCD Pro（Agent）が必要です</value></data>
+  <data name="Settings.LoadOnStartup" xml:space="preserve"><value>起動時に読み込む</value></data>
+  <data name="Settings.UsesAgent" xml:space="preserve"><value>RPCD Agentを使用</value></data>
+  <data name="Settings.AppearanceLanguageDesc" xml:space="preserve"><value>アプリのテーマと言語を選択します。</value></data>
+  <data name="Settings.RestartNotice" xml:space="preserve"><value>モジュールの変更を保存しました。無効化または再有効化したモジュールを反映するには、Remote PC Diagnosticsを再起動してください。</value></data>
+  <data name="Settings.AiAssistant" xml:space="preserve"><value>AIアシスタント</value></data>
+  <data name="Settings.Enabled" xml:space="preserve"><value>有効</value></data>
+  <data name="Settings.Disabled" xml:space="preserve"><value>無効</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>設定</value></data>
+  <data name="Settings.AiAssistantDesc" xml:space="preserve"><value>クラッシュ、ハング、エラーの概要を確認するときに開くAIを選択します。自動検出では、このPCで実行中またはインストール済みのAIアプリを検出します。</value></data>
+  <data name="Settings.AppearanceLanguage" xml:space="preserve"><value>外観と言語</value></data>
+  <data name="Settings.Required" xml:space="preserve"><value>必須</value></data>
+  <data name="Plans.Intro" xml:space="preserve"><value>Windows PCで無料で始め、必要に応じて修復、ブランド入りQRレポート、ライブリモートサポート、AI監視を追加できます。</value></data>
+  <data name="Module.DevicesTested" xml:space="preserve"><value>テストしたデバイス</value></data>
+  <data name="VideoPlayback.OneStreamFewer" xml:space="preserve"><value>ストリームを1つ減らす</value></data>
+  <data name="Route.NotFound" xml:space="preserve"><value>見つかりません。</value></data>
+  <data name="Undo.ChangesByCategory" xml:space="preserve"><value>カテゴリ別の元に戻せる変更</value></data>
+  <data name="VideoPlayback.OneStreamMore" xml:space="preserve"><value>ストリームを1つ増やす</value></data>
+  <data name="Nav.Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="AiAssistant.Running" xml:space="preserve"><value>{0}（実行中）</value></data>
+  <data name="AiAssistant.Detected" xml:space="preserve"><value>検出済み: {0}</value></data>
+  <data name="Nav.Plans" xml:space="preserve"><value>プラン</value></data>
+  <data name="Route.Unavailable" xml:space="preserve"><value>このページは利用できません。</value></data>
+  <data name="Chart.ConnectionDelayOverTime" xml:space="preserve"><value>時間経過に伴う接続遅延</value></data>
+  <data name="AiAssistant.Installed" xml:space="preserve"><value>{0}（インストール済み）</value></data>
+  <data name="Nav.PlansTitle" xml:space="preserve"><value>プランとアップグレード</value></data>
+  <data name="Plans.Current" xml:space="preserve"><value>現在</value></data>
+  <data name="Plans.StartTrial" xml:space="preserve"><value>14日間の無料トライアルを開始</value></data>
+  <data name="Chart.InternetDelay" xml:space="preserve"><value>インターネット遅延</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>90秒の概要を見る</value></data>
+  <data name="Chart.NoReply" xml:space="preserve"><value>応答なし</value></data>
+  <data name="Chart.RouterDelay" xml:space="preserve"><value>ルーター遅延</value></data>
+  <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>このPCは{0}のため、組織のみが使用する{1}件の設定は非表示です。</value></data>
+  <data name="SecurityAudit.RecheckMany" xml:space="preserve"><value>これら{0}件を再確認</value></data>
+  <data name="SecurityAudit.ViewDetailsHistory" xml:space="preserve"><value>履歴で詳細を表示</value></data>
+  <data name="SecurityAudit.SeverityLabel" xml:space="preserve"><value>重大度</value></data>
+  <data name="SecurityAudit.SearchSettings" xml:space="preserve"><value>設定を検索</value></data>
+  <data name="SecurityAudit.CurrentValueLabel" xml:space="preserve"><value>現在値</value></data>
+  <data name="SecurityAudit.RecheckTitle" xml:space="preserve"><value>監査全体を実行せず、これらの設定だけを再確認</value></data>
+  <data name="SecurityAudit.LastRunSession" xml:space="preserve"><value>このセッションでは未実行 - 前回の実行 {0}: {1} - {2}</value></data>
+  <data name="SecurityAudit.RecheckOne" xml:space="preserve"><value>再確認</value></data>
+  <data name="SecurityAudit.NoAutoFix" xml:space="preserve"><value>自動修正はありません。Windowsで変更してから再確認してください</value></data>
+  <data name="SecurityAudit.ProfileAll" xml:space="preserve"><value>企業専用の{1}件を含む、すべての{0}件の設定を表示しています。</value></data>
+  <data name="SecurityAudit.RecommendedValueLabel" xml:space="preserve"><value>推奨値</value></data>
+  <data name="SecurityAudit.FilterResult" xml:space="preserve"><value>結果で絞り込む</value></data>
+  <data name="SecurityAudit.FilterCategory" xml:space="preserve"><value>カテゴリで絞り込む</value></data>
+  <data name="SecurityAudit.CategoryLabel" xml:space="preserve"><value>カテゴリ</value></data>
+  <data name="SecurityAudit.ResultLabel" xml:space="preserve"><value>結果</value></data>
+  <data name="Undo.ExpandGroup" xml:space="preserve"><value>{0}を展開</value></data>
+  <data name="Undo.AdminNotice" xml:space="preserve"><value>Agentは以前の変更一覧を保持します。管理者修復モードを有効にするとすべての変更を表示して元に戻せます。現在の変更もそこに保存されます。</value></data>
+  <data name="Undo.SelectedCount" xml:space="preserve"><value>{1}件中{0}件を選択</value></data>
+  <data name="Undo.CollapseGroup" xml:space="preserve"><value>{0}を折りたたむ</value></data>
+  <data name="Undo.SelectAllCount" xml:space="preserve"><value>すべて選択（{0}）</value></data>
+  <data name="Undo.PermanentLeft" xml:space="preserve"><value>恒久的な変更{0}件はそのまま残ります。</value></data>
+  <data name="Undo.CommandLineLabel" xml:space="preserve"><value>コマンド ライン:</value></data>
+  <data name="Undo.PermanentCount" xml:space="preserve"><value>元に戻せない恒久的な変更: {0}件</value></data>
+  <data name="Undo.ConfirmClear" xml:space="preserve"><value>元に戻せるものはありません。一覧を消去しますか？</value></data>
+  <data name="Undo.ConfirmAll" xml:space="preserve"><value>{0}件の変更をすべて元に戻しますか？</value></data>
+  <data name="Undo.StoreReinstallNote" xml:space="preserve"><value>Microsoft Storeから再インストールします（インターネットが必要）</value></data>
+  <data name="Undo.PendingCount" xml:space="preserve"><value>{1}カテゴリに{0}件の変更</value></data>
+  <data name="Undo.GroupSelected" xml:space="preserve"><value>{1}件中{0}件を選択</value></data>
+  <data name="Area.OpenFileManager" xml:space="preserve"><value>ファイルマネージャーで開く</value></data>
+  <data name="Area.CollectingTimeline" xml:space="preserve"><value>共有タイムラインを収集中です。</value></data>
+  <data name="Area.OpenGetHelp" xml:space="preserve"><value>Get Helpで開く</value></data>
+  <data name="Area.FileManagerTitle" xml:space="preserve"><value>ファイルマネージャーで開く: {0}</value></data>
+  <data name="Area.Unignore" xml:space="preserve"><value>無視を解除</value></data>
+  <data name="Area.ServiceProtected" xml:space="preserve"><value>このサービスはWindowsに必要なため、ここから停止できません。</value></data>
+  <data name="Area.OpenAi" xml:space="preserve"><value>{0}を開く</value></data>
+  <data name="Area.Ignore" xml:space="preserve"><value>無視</value></data>
+  <data name="Area.Actions" xml:space="preserve"><value>操作</value></data>
+  <data name="Area.UndoGroupReview" xml:space="preserve"><value>グループの確認を元に戻す</value></data>
+  <data name="Area.CopyPrompt" xml:space="preserve"><value>プロンプトをコピー</value></data>
+  <data name="Area.ReviewGroupWithAi" xml:space="preserve"><value>{0}でグループを確認</value></data>
+  <data name="Area.SeeLessMemory" xml:space="preserve"><value>メモリ使用量を減らす方法を見る</value></data>
+  <data name="Area.ShowReviewed" xml:space="preserve"><value>確認済みを表示</value></data>
+  <data name="Area.AnalyzeDump" xml:space="preserve"><value>ダンプを分析</value></data>
+  <data name="Area.AllLargeFilesIgnored" xml:space="preserve"><value>一覧の大きなファイルはすべて無視または削除されました。</value></data>
+  <data name="Area.SendToAi" xml:space="preserve"><value>{0}に送信</value></data>
+  <data name="Area.CopyEventDetails" xml:space="preserve"><value>イベントの詳細をコピー</value></data>
+  <data name="Area.CollectEvidenceReview" xml:space="preserve"><value>証拠を収集して{0}で確認（{1}件選択）</value></data>
+  <data name="Area.MarkGroupReviewed" xml:space="preserve"><value>グループを確認済みにする</value></data>
+  <data name="Area.NoEventsNeedReview" xml:space="preserve"><value>確認が必要なイベントはありません。</value></data>
+  <data name="Area.FindRelatedEvidence" xml:space="preserve"><value>関連する証拠を検索</value></data>
+  <data name="Area.IncludeTimeline" xml:space="preserve"><value>共有タイムラインに含める</value></data>
+  <data name="Area.ShowNeedsReview" xml:space="preserve"><value>要確認を表示</value></data>
+  <data name="Area.Restart" xml:space="preserve"><value>再起動</value></data>
+  <data name="Area.ClearIgnored" xml:space="preserve"><value>無視リストを消去（{0}）</value></data>
+  <data name="Area.ShowIgnored" xml:space="preserve"><value>無視した項目を表示（{0}）</value></data>
+  <data name="Area.ReviewWithAi" xml:space="preserve"><value>{0}で確認</value></data>
+  <data name="Area.HideIgnored" xml:space="preserve"><value>無視した項目を非表示</value></data>
+  <data name="Area.OpenLink" xml:space="preserve"><value>リンクを開く</value></data>
+  <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>結果をアップロードできませんでした: {0}</value></data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>パス終了後に自動アップロードしました: {0}件の結果。別のPCからアップロードすると比較できます。</value></data>
+  <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>ショップに結果をアップロードしています。</value></data>
+  <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>Portalが結果を受け付けませんでした: {0}</value></data>
+  <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>ベンチマーク結果をアップロードするには、このブラウザーでPortalにサインインしてください。</value></data>
+  <data name="BenchUpload.ApiKeyRejected" xml:space="preserve"><value>ショップのAPIキーが拒否されました。QAとブランディングでrpd_live_キーを確認してください。</value></data>
+  <data name="BenchUpload.UploadedManualMany" xml:space="preserve"><value>{0}件の結果をアップロードしました。ショップで{1}台のPCを比較できます。</value></data>
+  <data name="BenchUpload.CouldNotReach" xml:space="preserve"><value>Portalに接続できませんでした: {0}</value></data>
+  <data name="BenchUpload.Failed" xml:space="preserve"><value>アップロードに失敗しました: {0}</value></data>
+  <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>ショップのサブスクリプションまたはトライアルが無効です。Portalのショップページで更新してください。</value></data>
+  <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>このPCのハードウェアを読み取っています。</value></data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>パス終了後に自動アップロードしました: {0}件の結果。ショップで{1}台のPCを比較できます。</value></data>
+  <data name="BenchUpload.Uploading" xml:space="preserve"><value>アップロード中…</value></data>
+  <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>{0}件の結果をアップロードしました。別のPCからアップロードすると比較できます。</value></data>
+  <data name="BenchUpload.NoResults" xml:space="preserve"><value>アップロードする測定結果がまだありません。</value></data>
+  <data name="SecurityAudit.CurrentLabel" xml:space="preserve"><value>現在</value></data>
+  <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
+  <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>設定</value></data>
+  <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>推奨</value></data>
 </root>

@@ -19,7 +19,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BatteryPower;
     public override string DisplayName => "Battery & power plan";
-    protected override string FailedMessage => "Couldn't read battery and power settings on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BatteryPower");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

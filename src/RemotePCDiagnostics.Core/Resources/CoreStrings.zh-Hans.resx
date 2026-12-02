@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Report.Title" xml:space="preserve">
+    <value>电脑服务报告</value>
+  </data>
+  <data name="Report.Technician" xml:space="preserve">
+    <value>技术员：{0}</value>
+  </data>
+  <data name="Report.By" xml:space="preserve">
+    <value>通过 {0}</value>
+  </data>
+  <data name="Report.HeadlineStopped" xml:space="preserve">
+    <value>服务在完成之前停止</value>
+  </data>
+  <data name="Report.HeadlineFailed" xml:space="preserve">
+    <value>服务无法完成</value>
+  </data>
+  <data name="Report.HeadlineCompleted" xml:space="preserve">
+    <value>服务完成</value>
+  </data>
+  <data name="Report.TechnicianNotes" xml:space="preserve">
+    <value>技术员笔记</value>
+  </data>
+  <data name="Cert.Title" xml:space="preserve">
+    <value>硬件质量保证证书</value>
+  </data>
+  <data name="Cert.VerdictPass" xml:space="preserve">
+    <value>硬件通行证认证</value>
+  </data>
+  <data name="Cert.VerdictPassSub" xml:space="preserve">
+    <value>{0} 或 {1} 已验证子系统已通过，且零错误或警告。</value>
+  </data>
+  <data name="Cert.VerdictNotes" xml:space="preserve">
+    <value>通过并附有建议性说明</value>
+  </data>
+  <data name="Cert.VerdictAttention" xml:space="preserve">
+    <value>需要注意</value>
+  </data>
+  <data name="Cert.VerdictIntake" xml:space="preserve">
+    <value>替补摄入快照</value>
+  </data>
+  <data name="Cert.Issued" xml:space="preserve">
+    <value>已签发 {0}</value>
+  </data>
+  <data name="Cert.VerifiedBy" xml:space="preserve">
+    <value>通过 {0} 验证</value>
+  </data>
+  <data name="Status.Pass" xml:space="preserve">
+    <value>通行证</value>
+  </data>
+  <data name="Status.Warning" xml:space="preserve">
+    <value>个警告</value>
+  </data>
+  <data name="Status.Fail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Status.Running" xml:space="preserve">
+    <value>正在运行...</value>
+  </data>
+  <data name="Status.RunningWord" xml:space="preserve">
+    <value>运行中</value>
+  </data>
+  <data name="Status.Cancelled" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Status.CouldNotRun" xml:space="preserve">
+    <value>无法运行</value>
+  </data>
+  <data name="Status.Skipped" xml:space="preserve">
+    <value>已跳过</value>
+  </data>
+  <data name="Status.Blocked" xml:space="preserve">
+    <value>被阻止</value>
+  </data>
+  <data name="Status.NotRun" xml:space="preserve">
+    <value>尚未运行</value>
+  </data>
+  <data name="Status.ExtendedRun" xml:space="preserve">
+    <value>延长运行</value>
+  </data>
+  <data name="Status.ShortRun" xml:space="preserve">
+    <value>短期</value>
+  </data>
+  <data name="Banner.NotCheckedYet" xml:space="preserve">
+    <value>尚未检查</value>
+  </data>
+  <data name="Banner.RunningOfTotal" xml:space="preserve">
+    <value>运行 {1} 的 {0}：{2}</value>
+  </data>
+  <data name="Banner.PcHealthy" xml:space="preserve">
+    <value>您的电脑看起来很健康</value>
+  </data>
+  <data name="Banner.ThingSingular" xml:space="preserve">
+    <value>1 件值得一看的事情</value>
+  </data>
+  <data name="Banner.ThingPlural" xml:space="preserve">
+    <value>{0} 看的东西</value>
+  </data>
+  <data name="RunGate.ChecksBusy" xml:space="preserve">
+    <value>检查需要首先停止或完成。</value>
+  </data>
+  <data name="RunGate.StressBusy" xml:space="preserve">
+    <value>压力测试需要先停止或完成。</value>
+  </data>
+  <data name="RunGate.QaBusy" xml:space="preserve">
+    <value>QA 检查需要先停止或完成。</value>
+  </data>
+  <data name="RunGate.WorkflowBusy" xml:space="preserve">
+    <value>服务工作流程需要首先停止或完成。</value>
+  </data>
+  <data name="Module.Osquery" xml:space="preserve">
+    <value>硬件清单</value>
+  </data>
+  <data name="Module.Sensors" xml:space="preserve">
+    <value>温度和风扇</value>
+  </data>
+  <data name="Module.DeviceSensors" xml:space="preserve">
+    <value>运动、光和存在传感器</value>
+  </data>
+  <data name="Module.DeviceDrivers" xml:space="preserve">
+    <value>设备管理器和驱动程序</value>
+  </data>
+  <data name="Module.UsbPorts" xml:space="preserve">
+    <value>USB 端口和设备</value>
+  </data>
+  <data name="Module.Displays" xml:space="preserve">
+    <value>显示器和视频输出</value>
+  </data>
+  <data name="Module.BiosFirmware" xml:space="preserve">
+    <value>BIOS 和固件</value>
+  </data>
+  <data name="Module.DriveHealth" xml:space="preserve">
+    <value>推动健康和自由空间</value>
+  </data>
+  <data name="Module.ResourceHogs" xml:space="preserve">
+    <value>资源消耗和正常运行时间</value>
+  </data>
+  <data name="Module.BatteryPower" xml:space="preserve">
+    <value>电池和电源计划</value>
+  </data>
+  <data name="Module.SleepWake" xml:space="preserve">
+    <value>睡眠、唤醒和待机消耗</value>
+  </data>
+  <data name="Module.Network" xml:space="preserve">
+    <value>网络和无线网络</value>
+  </data>
+  <data name="Module.Services" xml:space="preserve">
+    <value>服务</value>
+  </data>
+  <data name="Module.EventLog" xml:space="preserve">
+    <value>Windows 错误日志</value>
+  </data>
+  <data name="Module.Crashes" xml:space="preserve">
+    <value>崩溃和意外重启</value>
+  </data>
+  <data name="Module.WindowsMaintenance" xml:space="preserve">
+    <value>窗户维护</value>
+  </data>
+  <data name="Module.Programs" xml:space="preserve">
+    <value>计划和更新</value>
+  </data>
+  <data name="Module.DeveloperSetup" xml:space="preserve">
+    <value>开发者设置</value>
+  </data>
+  <data name="Module.Sound" xml:space="preserve">
+    <value>声音</value>
+  </data>
+  <data name="Module.SecurityEssentials" xml:space="preserve">
+    <value>安全要点</value>
+  </data>
+  <data name="Module.CpuStress" xml:space="preserve">
+    <value>CPU压力测试</value>
+  </data>
+  <data name="Module.MemoryTest" xml:space="preserve">
+    <value>记忆力测试</value>
+  </data>
+  <data name="Module.DiskSpeed" xml:space="preserve">
+    <value>磁盘速度测试</value>
+  </data>
+  <data name="Module.GpuStress" xml:space="preserve">
+    <value>显卡（GPU）压力测试</value>
+  </data>
+  <data name="Module.GpuMemory" xml:space="preserve">
+    <value>显存（VRAM）测试</value>
+  </data>
+  <data name="Module.NetworkTest" xml:space="preserve">
+    <value>网络稳定性测试</value>
+  </data>
+  <data name="Module.Cooling" xml:space="preserve">
+    <value>散热测试</value>
+  </data>
+  <data name="Module.DismScanHealth" xml:space="preserve">
+    <value>Windows 组件存储 (DISM)</value>
+  </data>
+  <data name="Module.SfcVerifyOnly" xml:space="preserve">
+    <value>受保护的系统文件 (SFC)</value>
+  </data>
+  <data name="Module.NpuTest" xml:space="preserve">
+    <value>NPU（AI加速器）测试</value>
+  </data>
+  <data name="Module.DiskSpace" xml:space="preserve">
+    <value>大文件和文件夹</value>
+  </data>
+  <data name="Module.DuplicateFiles" xml:space="preserve">
+    <value>重复文件</value>
+  </data>
+  <data name="Module.DiskSurfaceScan" xml:space="preserve">
+    <value>磁盘表面扫描</value>
+  </data>
+  <data name="Module.DriveSelfTest" xml:space="preserve">
+    <value>驱动器自检</value>
+  </data>
+  <data name="Module.VideoPlayback" xml:space="preserve">
+    <value>视频播放测试</value>
+  </data>
+  <data name="Module.ChargerReplug" xml:space="preserve">
+    <value>充电器重新插拔测试</value>
+  </data>
+  <data name="Module.BatteryDrain" xml:space="preserve">
+    <value>电池消耗和运行时间测试</value>
+  </data>
+  <data name="Module.WifiConnect" xml:space="preserve">
+    <value>Wi-Fi 连接测试</value>
+  </data>
+  <data name="Module.EthernetPort" xml:space="preserve">
+    <value>网口测试</value>
+  </data>
+  <data name="Module.SpeakerToMic" xml:space="preserve">
+    <value>扬声器到麦克风测试</value>
+  </data>
+  <data name="Module.MicToSpeaker" xml:space="preserve">
+    <value>麦克风到扬声器测试</value>
+  </data>
+  <data name="Module.SoundCheck" xml:space="preserve">
+    <value>声音检查（左、右）</value>
+  </data>
+  <data name="Module.UsbPortCheck" xml:space="preserve">
+    <value>USB端口检查</value>
+  </data>
+  <data name="Module.AudioDevices" xml:space="preserve">
+    <value>每个扬声器和麦克风</value>
+  </data>
+  <data name="Module.DisplayOutputCheck" xml:space="preserve">
+    <value>视频输出检查</value>
+  </data>
+  <data name="Module.Webcam" xml:space="preserve">
+    <value>网络摄像头测试</value>
+  </data>
+  <data name="Module.SecurityAudit" xml:space="preserve">
+    <value>安全审计</value>
+  </data>
+  <data name="Mod.Battery.Reading" xml:space="preserve">
+    <value>读取电池...</value>
+  </data>
+  <data name="Mod.Battery.Empty" xml:space="preserve">
+    <value>运行检查以查看电池健康状况。</value>
+  </data>
+  <data name="Mod.Battery.None" xml:space="preserve">
+    <value>无电池：此电脑使用墙壁电源运行。</value>
+  </data>
+  <data name="Mod.Battery.HealthLabel" xml:space="preserve">
+    <value>电池健康状况</value>
+  </data>
+  <data name="Mod.Battery.OriginalCapacity" xml:space="preserve">
+    <value>{0} 其原始容量的%</value>
+  </data>
+  <data name="Mod.Battery.NotReported" xml:space="preserve">
+    <value>未报道</value>
+  </data>
+  <data name="Mod.Battery.ChargeLabel" xml:space="preserve">
+    <value>充电</value>
+  </data>
+  <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
+    <value>低于 {0}% 的健康状况时，电池的电量明显低于新电池。</value>
+  </data>
+  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
+    <value>来自在 {0} 运行的应用程序</value>
+  </data>
+  <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
+    <value>查找程序或更新（名称、发布者、知识库编号）</value>
+  </data>
+  <data name="Mod.Programs.SearchAriaLabel" xml:space="preserve">
+    <value>查找程序或更新</value>
+  </data>
+  <data name="Mod.Programs.RecentDaysOnly" xml:space="preserve">
+    <value>仅最后 {0} 天</value>
+  </data>
+  <data name="Mod.Programs.Reading" xml:space="preserve">
+    <value>读取已安装的程序...</value>
+  </data>
+  <data name="Mod.Programs.Empty" xml:space="preserve">
+    <value>运行检查以搜索已安装的程序和更新。</value>
+  </data>
+  <data name="Mod.Programs.MatchSingular" xml:space="preserve">
+    <value>1 场比赛</value>
+  </data>
+  <data name="Mod.Programs.MatchPlural" xml:space="preserve">
+    <value>{0} 匹配</value>
+  </data>
+  <data name="Mod.Programs.ShowingFirst" xml:space="preserve">
+    <value>（显示第一个{0}）</value>
+  </data>
+  <data name="Mod.Programs.ColName" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="Mod.Programs.ColVersionType" xml:space="preserve">
+    <value>版本/类型</value>
+  </data>
+  <data name="Mod.Programs.ColPublisher" xml:space="preserve">
+    <value>出版商</value>
+  </data>
+  <data name="Mod.Programs.ColInstalled" xml:space="preserve">
+    <value>已安装</value>
+  </data>
+  <data name="Mod.Programs.UpdateBadge" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Mod1.Cooling.WatchLowLoadFor" xml:space="preserve">
+    <value>注意低负载</value>
+  </data>
+  <data name="Mod1.Cooling.ModeQuick" xml:space="preserve">
+    <value>2分钟（快，总共约4分钟）</value>
+  </data>
+  <data name="Mod1.Cooling.ModeFull" xml:space="preserve">
+    <value>5分钟（全程，总共约7分钟）</value>
+  </data>
+  <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
+    <value>切换散热模式（并将 HP Omen 风扇调至最大），然后将其放回去（代理）</value>
+  </data>
+  <data name="Mod1.Cooling.Description" xml:space="preserve">
+    <value>观察 CPU 的温度和负载，然后在 CPU 满负载的情况下运行 90 秒，检查风扇是否加速以及温度是否稳定，然后让它冷却 30 秒。在 HP Omen 和 Victus 笔记本电脑上，风扇会以最大速度运行 20 秒。当 CPU 在低于 30% 的繁忙状态下保持在其 Tj 最大值 10 °C 以内一分钟时，或者当风扇在加热时不加速时，它就会失败。负载在接近 Tj max 时提前停止。先关闭其他应用程序。</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
+    <value>CPU °C（0 至 {0}）</value>
+  </data>
+  <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
+    <value>CPU负载%</value>
+  </data>
+  <data name="Mod1.Cooling.LegendFastestFan" xml:space="preserve">
+    <value>最快风扇（0 至 {0} RPM）</value>
+  </data>
+  <data name="Mod1.Cooling.LegendNoFan" xml:space="preserve">
+    <value>没有风扇读数</value>
+  </data>
+  <data name="Mod1.Cooling.LegendShadedFullLoad" xml:space="preserve">
+    <value>阴影部分：满载</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaNoTemp" xml:space="preserve">
+    <value>随时间变化的温度和负载：无 CPU 温度</value>
+  </data>
+  <data name="Mod1.Cooling.ChartAriaTemp" xml:space="preserve">
+    <value>随时间变化的温度和负载：CPU 从 {0}°C、最热 {1}°C、现在 {2}°C</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinRetried" xml:space="preserve">
+    <value>第二次尝试时阅读</value>
+  </data>
+  <data name="Mod2.DiskSurface.BinTooltip" xml:space="preserve">
+    <value>{0}–{1} 磁盘百分比：{2}</value>
+  </data>
+  <data name="Mod2.DiskSurface.Description" xml:space="preserve">
+    <value>读取磁盘表面但绝不写入。快速读取整个磁盘的第一个、中间和最后一个扇区以及1000个块； Full 按顺序读取每个块。 SSD 上慢于 50 毫秒（硬盘驱动器上 150 毫秒）的块被视为慢。与此同时，PC 保持唤醒状态，当电池电量低于 30% 或驱动器过热时，扫描速度会减慢。</value>
+  </data>
+  <data name="Mod2.DiskSurface.Hours" xml:space="preserve">
+    <value>{0}小时</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendNotRead" xml:space="preserve">
+    <value>没读过</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendOk" xml:space="preserve">
+    <value>读得好</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendRetried" xml:space="preserve">
+    <value>第二次尝试</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendSlow" xml:space="preserve">
+    <value>慢</value>
+  </data>
+  <data name="Mod2.DiskSurface.LegendUnreadable" xml:space="preserve">
+    <value>不可读</value>
+  </data>
+  <data name="Mod2.DiskSurface.MapAriaLabel" xml:space="preserve">
+    <value>表面图：{1} 部分的 {0} 具有不可读的块，{2} 具有缓慢或重试的块</value>
+  </data>
+  <data name="Mod2.DiskSurface.Minutes" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeFull" xml:space="preserve">
+    <value>满（每个块）</value>
+  </data>
+  <data name="Mod2.DiskSurface.ModeQuick" xml:space="preserve">
+    <value>快速（每个磁盘大约一分钟）</value>
+  </data>
+  <data name="Mod2.DiskSurface.NoLimit" xml:space="preserve">
+    <value>无限制</value>
+  </data>
+  <data name="Mod2.DiskSurface.OneHour" xml:space="preserve">
+    <value>1小时</value>
+  </data>
+  <data name="Mod2.DiskSurface.StopAfter" xml:space="preserve">
+    <value>之后停止</value>
+  </data>
+  <data name="Mod2.Common.Mode" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="Undo.NotUndoableNote" xml:space="preserve"><value>已安装的更新、已卸载的程序、Microsoft Store 中没有商品页的已删除应用，以及已删除的临时文件、缓存或回收站项目均无法恢复；列表会将其标记为保留原样。标记为重新安装的 Microsoft Store 应用会为当前登录帐户重新安装（需要联网）；其设置和数据不会恢复。</value></data>
+  <data name="Workflow.LookingForMemory" xml:space="preserve"><value>正在查找减少内存使用的方法…</value></data>
+  <data name="Workflow.NothingToClean" xml:space="preserve"><value>没有需要清理的大型项目。</value></data>
+  <data name="Workflow.MemorySuggestions" xml:space="preserve"><value>找到 {0} 条建议。</value></data>
+  <data name="Workflow.RunningAllChecks" xml:space="preserve"><value>正在运行所有检查…</value></data>
+  <data name="Workflow.RunChecksFirst" xml:space="preserve"><value>请先运行检查。</value></data>
+  <data name="Workflow.NoMemoryIssues" xml:space="preserve"><value>未发现内存或启动项问题。</value></data>
+  <data name="Workflow.RunningProgress" xml:space="preserve"><value>正在运行检查（已完成 {0}/{1} 项）</value></data>
+  <data name="Workflow.ChecksFinished" xml:space="preserve"><value>检查完成：有 {0} 项修复待审核。</value></data>
+  <data name="Workflow.CleanupItems" xml:space="preserve"><value>找到 {0} 个清理项目。</value></data>
+  <data name="Workflow.ChecksFailed" xml:space="preserve"><value>检查未能完成。请重试。</value></data>
+  <data name="Workflow.NeedsAgent" xml:space="preserve"><value>未进行任何更改。请启用管理员修复模式，让 Agent 设置重启，然后重试。</value></data>
+  <data name="Workflow.MeasuringStorage" xml:space="preserve"><value>正在测量可删除的缓存和残留文件…</value></data>
+  <data name="Workflow.Waiting" xml:space="preserve"><value>等待中…</value></data>
+  <data name="Bench.StopBeforeAfter" xml:space="preserve"><value>后续测试前已停止：所选改进均未成功。</value></data>
+  <data name="Bench.RestartAfterMessage" xml:space="preserve"><value>将在 60 秒后重启。电脑恢复后几分钟会自动运行重启后基准测试。</value></data>
+  <data name="Bench.DevDriveApproval" xml:space="preserve"><value>此运行需要明确批准才能比较 Dev Drive。</value></data>
+  <data name="Bench.DevDriveCancelled" xml:space="preserve"><value>Dev Drive 比较已取消。</value></data>
+  <data name="Bench.AntivirusCancelled" xml:space="preserve"><value>防病毒软件比较已取消。</value></data>
+  <data name="Bench.AntivirusIncomplete" xml:space="preserve"><value>防病毒软件比较未完成。</value></data>
+  <data name="Bench.AntivirusApproval" xml:space="preserve"><value>此运行需要明确批准才能比较防病毒软件。</value></data>
+  <data name="Bench.WaitForStartup" xml:space="preserve"><value>等待 {0} 分钟，让启动过程稳定后再运行 {1} 基准测试（剩余 {2}）。</value></data>
+  <data name="Bench.StoppedDuringComparison" xml:space="preserve"><value>比较基准测试期间已停止。</value></data>
+  <data name="Bench.DeveloperRunnerMissing" xml:space="preserve"><value>开发者基准测试运行程序不可用。</value></data>
+  <data name="Bench.RestartSaveFailed" xml:space="preserve"><value>电脑未重启：无法保存基准测试以供之后运行。{0}</value></data>
+  <data name="Bench.ComparisonCancelled" xml:space="preserve"><value>比较已取消。</value></data>
+  <data name="Bench.StoppedWaiting" xml:space="preserve"><value>已停止等待，{0} 基准测试尚未开始。</value></data>
+  <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>将在 60 秒后重启。电脑恢复后几分钟会自动运行重启前基准测试。</value></data>
+  <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>基准测试实验已取消。</value></data>
+  <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>比较前已停止：所选修改均未成功。</value></data>
+  <data name="Failure.Displays" xml:space="preserve"><value>无法检查此电脑上的显示。</value></data>
+  <data name="Failure.DeviceSensors" xml:space="preserve"><value>无法检查这台电脑上的传感器。</value></data>
+  <data name="Failure.BsodHistory" xml:space="preserve"><value>无法读取这台电脑上的蓝屏和关机历史记录。</value></data>
+  <data name="Failure.BiosFirmware" xml:space="preserve"><value>无法读取此电脑上的 BIOS/UEFI 固件详细信息。</value></data>
+  <data name="Failure.Network" xml:space="preserve"><value>无法读取此电脑上的网络适配器详细信息。</value></data>
+  <data name="Failure.Crashes" xml:space="preserve"><value>无法在此电脑上读取应用程序崩溃报告。</value></data>
+  <data name="Failure.BatteryPower" xml:space="preserve"><value>无法读取这台电脑上的电池和电源设置。</value></data>
+  <data name="Failure.DiskSpace" xml:space="preserve"><value>无法扫描这台电脑上的磁盘空间。</value></data>
+  <data name="Failure.DriveHealth" xml:space="preserve"><value>无法检查此电脑上的驱动器运行状况。</value></data>
+  <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>无法读取此电脑上的 Windows 维护详细信息。</value></data>
+  <data name="Failure.DuplicateFiles" xml:space="preserve"><value>无法扫描此电脑上的重复文件。</value></data>
+  <data name="Failure.DeviceDrivers" xml:space="preserve"><value>无法检查此电脑上的设备管理器和驱动程序。</value></data>
+  <data name="Failure.UsbPorts" xml:space="preserve"><value>无法检查此电脑上的 USB 端口和设备。</value></data>
+  <data name="Failure.SleepWake" xml:space="preserve"><value>无法读取这台电脑的睡眠和唤醒设置。</value></data>
+  <data name="Failure.Sound" xml:space="preserve"><value>无法检查这台电脑上的声音。</value></data>
+  <data name="Failure.DeveloperSetup" xml:space="preserve"><value>无法读取此电脑上的开发人员设置详细信息。</value></data>
+  <data name="Failure.CoolingTest" xml:space="preserve"><value>冷却测试无法运行。</value></data>
+  <data name="Failure.EventLog" xml:space="preserve"><value>无法读取此电脑上的 Windows 错误日志。</value></data>
+  <data name="Failure.Programs" xml:space="preserve"><value>无法读取此电脑上已安装的程序和更新。</value></data>
+  <data name="Failure.BatteryDrain" xml:space="preserve"><value>无法在此电脑上运行电池消耗测试。</value></data>
+  <data name="Failure.ResourceHogs" xml:space="preserve"><value>无法读取此电脑上正在运行的进程和正常运行时间。</value></data>
+  <data name="Failure.SecurityEssentials" xml:space="preserve"><value>无法读取这台电脑的安全设置。</value></data>
+  <data name="Failure.Services" xml:space="preserve"><value>无法读取这台电脑上的服务列表。</value></data>
+  <data name="Failure.WifiConfig" xml:space="preserve"><value>无法读取这台电脑上的 Wi-Fi 和 IP 网络配置。</value></data>
+  <data name="Failure.GpuMemory" xml:space="preserve"><value>显卡内存测试无法运行。</value></data>
+  <data name="Failure.VideoPlayback" xml:space="preserve"><value>视频播放测试无法运行。</value></data>
+  <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>无法扫描这台电脑上的磁盘表面。</value></data>
+  <data name="Failure.DriveSelfTest" xml:space="preserve"><value>驱动器自检无法运行。</value></data>
+  <data name="Failure.JsonCheck" xml:space="preserve"><value>无法运行 {0}。</value></data>
+  <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>完整性扫描无法完成。 {0}</value></data>
+  <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0} 无法运行：{1}</value></data>
+  <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>内存和存储扫描无法运行：{0}</value></data>
+  <data name="Checks.StorageCachesLeftovers" xml:space="preserve"><value>存储缓存和残留文件</value></data>
+  <data name="Checks.UnavailableTooltip" xml:space="preserve"><value>其他检查正在运行时不可用</value></data>
+  <data name="Checks.MemoryStartupApps" xml:space="preserve"><value>内存、启动项和应用</value></data>
+  <data name="Checks.StressFailed" xml:space="preserve"><value>压力测试无法运行：{0}</value></data>
+  <data name="Workflow.MemoryCheckSummary" xml:space="preserve"><value>内存、启动项和应用：{0}（已完成 {1}/{2} 项）</value></data>
+  <data name="Workflow.StorageCheckSummary" xml:space="preserve"><value>存储缓存和残留文件：{0}（已完成 {1}/{2} 项）</value></data>
+  <data name="Bench.AlreadyRunning" xml:space="preserve"><value>基准测试已在运行。</value></data>
+  <data name="Bench.NoMeasurements" xml:space="preserve"><value>未选择任何测量。</value></data>
+  <data name="Bench.RunBeforeFirst" xml:space="preserve"><value>先运行基准测试前的操作。</value></data>
+  <data name="Bench.RestartImminent" xml:space="preserve"><value>Windows 即将重启以运行基准测试。</value></data>
+  <data name="Bench.RestartPending" xml:space="preserve"><value>已在等待重启以运行基准测试。</value></data>
+  <data name="Bench.RestartUnavailable" xml:space="preserve"><value>无法在此处重启。</value></data>
+  <data name="Bench.StoppedPartial" xml:space="preserve"><value>在每个基准完成之前停止；已完成的基准将被保留。</value></data>
+  <data name="Bench.StoppedNone" xml:space="preserve"><value>在进行任何测量之前已停止；保留了先前的结果。</value></data>
+  <data name="Bench.UnavailableReason" xml:space="preserve"><value>此电脑不具备此测试所需的硬件或软件。</value></data>
+  <data name="Bench.CaptureBaselineFirst" xml:space="preserve"><value>请先捕获或加载基线。</value></data>
+  <data name="Bench.NoBenchmarksSelected" xml:space="preserve"><value>未选择任何基准。</value></data>
+  <data name="Bench.RemediationUnavailable" xml:space="preserve"><value>无法提供补救服务。</value></data>
+  <data name="Bench.ApplyingSelected" xml:space="preserve"><value>正在应用所选修改……</value></data>
+  <data name="Bench.Step1Apply" xml:space="preserve"><value>第 1/2 步：正在应用 {0} {1}。</value></data>
+  <data name="Bench.BuildSolution" xml:space="preserve"><value>生成解决方案 ({0})</value></data>
+  <data name="Bench.RunningAfterBuild" xml:space="preserve"><value>在 {0} 上构建后运行。</value></data>
+  <data name="Bench.RunningComparisonOn" xml:space="preserve"><value>正在对{0}进行比较……</value></data>
+  <data name="Bench.RunningComparisonBenchmark" xml:space="preserve"><value>正在运行比较基准……</value></data>
+  <data name="Bench.Cancelled" xml:space="preserve"><value>取消.</value></data>
+  <data name="Bench.Step1RunningBefore" xml:space="preserve"><value>第 1/3 步：运行基准测试前……</value></data>
+  <data name="Bench.StoppedDuringBefore" xml:space="preserve"><value>在“基准前”期间停止。</value></data>
+  <data name="Bench.Step2Apply" xml:space="preserve"><value>第 2/3 步：应用 {0} {1}。</value></data>
+  <data name="Bench.Step3RunningAfterOn" xml:space="preserve"><value>第 3/3 步：正在对 {0} 进行基准测试后的运行……</value></data>
+  <data name="Bench.Step3RunningAfter" xml:space="preserve"><value>第 3/3 步：正在运行基准测试后的测试……</value></data>
+  <data name="Workflow.WaitingForRestart" xml:space="preserve"><value>正在等待重启。可能已取消，也可能尚未发生。使用“立即重启”以继续。</value></data>
+  <data name="Workflow.RunningBeforeBenchmark" xml:space="preserve"><value>正在运行基准测试前的操作……</value></data>
+  <data name="Workflow.RunningAfterBenchmark" xml:space="preserve"><value>正在运行基准测试后的测试……</value></data>
+  <data name="Workflow.RestartForAfterBenchmark" xml:space="preserve"><value>已应用修复。正在重启，以便基准测试在全新启动后开始。</value></data>
+  <data name="Workflow.WritingClientReport" xml:space="preserve"><value>正在撰写客户报告……</value></data>
+  <data name="Workflow.ReportShownUnsaved" xml:space="preserve"><value>完成。报告显示在此处（无法另存为文件）。</value></data>
+  <data name="Workflow.ReportSaved" xml:space="preserve"><value>完成。报告已保存至{0}</value></data>
+  <data name="Workflow.RestartComplete" xml:space="preserve"><value>重启已完成。正在等待 Windows 完成启动（{0} 分钟）……</value></data>
+  <data name="Workflow.RestartCompleteCountdown" xml:space="preserve"><value>重启完成。正在等待 Windows 完成启动（还剩 {0} 分钟，共 {1} 分钟）……</value></data>
+  <data name="Workflow.Cancelled" xml:space="preserve"><value>工作流已取消。已应用的修复将保留（使用“撤消更改”可将其还原）。</value></data>
+  <data name="Workflow.ApplyingFix" xml:space="preserve"><value>正在应用第 {0} 个修复程序，共 {1} 个：{2}…</value></data>
+  <data name="Workflow.StoppedDuringFix" xml:space="preserve"><value>在此操作过程中已停止；可能已部分完成。</value></data>
+  <data name="Workflow.ChangeFailed" xml:space="preserve"><value>Windows 不允许此更改。</value></data>
+  <data name="Workflow.AppliedFixes" xml:space="preserve"><value>已应用 {0} 项修复（共 {1} 项）。</value></data>
+  <data name="Workflow.SkippedOutsideWorkflow" xml:space="preserve"><value>已跳过：此修复未作为工作流的一部分运行。如果仍有需要，请从其专用页面应用此修复。</value></data>
+  <data name="Workflow.SetServiceManual" xml:space="preserve"><value>设置为手动</value></data>
+  <data name="Workflow.DisableService" xml:space="preserve"><value>禁用</value></data>
+  <data name="Workflow.NoLongerNeeded" xml:space="preserve"><value>重启后不再需要。</value></data>
+  <data name="Workflow.FixUnavailable" xml:space="preserve"><value>已跳过：无法在此处运行此修复（应用此修复的部分不可用）。</value></data>
+  <data name="WinMaint.CertTimeFailed" xml:space="preserve"><value>证书时间验证失败。 PC 时钟或服务器证书可能已过期。</value></data>
+  <data name="WinMaint.ClockUnavailable" xml:space="preserve"><value>时钟偏移不可用</value></data>
+  <data name="WinMaint.ProgressClock" xml:space="preserve"><value>正在检查 PC 时钟和 Windows 时间服务…</value></data>
+  <data name="WinMaint.ProgressHosts" xml:space="preserve"><value>正在读取 Windows 主机文件…</value></data>
+  <data name="WinMaint.ProgressRestorePoints" xml:space="preserve"><value>正在检查系统还原点…</value></data>
+  <data name="WinMaint.ProgressDelivery" xml:space="preserve"><value>正在检查传送优化设置…</value></data>
+  <data name="WinMaint.ClockAhead" xml:space="preserve"><value>PC 时钟比 HTTPS 服务器时间早约 {0} 秒。</value></data>
+  <data name="WinMaint.ClockBehind" xml:space="preserve"><value>PC 时钟比 HTTPS 服务器时间晚约 {0} 秒。</value></data>
+  <data name="WinMaint.ClockWithinFewSeconds" xml:space="preserve"><value>HTTPS 服务器时间的几秒内</value></data>
+  <data name="WinMaint.ClockWithinSeconds" xml:space="preserve"><value>HTTPS 服务器时间的 {0} 秒内</value></data>
+  <data name="WinMaint.SummaryCertTimeFailed" xml:space="preserve"><value>证书时间验证失败</value></data>
+  <data name="WinMaint.SummaryClockWarning" xml:space="preserve"><value>时钟偏移警告</value></data>
+  <data name="WinMaint.SummaryStaleSync" xml:space="preserve"><value>时间同步早于 7 天</value></data>
+  <data name="WinMaint.SummaryOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="WinMaint.SummaryClockChecked" xml:space="preserve"><value>时钟已检查</value></data>
+  <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} 自定义主机条目</value></data>
+  <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 个自定义主机条目</value></data>
+  <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>系统保护关闭</value></data>
+  <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>离线 - 网络不可用</value></data>
+  <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS 时钟检查</value></data>
+  <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>上次同步</value></data>
+  <data name="WinMaint.TimeSource" xml:space="preserve"><value>时间源</value></data>
+  <data name="WinMaint.WindowsTimeService" xml:space="preserve"><value>Windows时间服务</value></data>
+  <data name="WinMaint.Unavailable" xml:space="preserve"><value>不可用</value></data>
+  <data name="WinMaint.StaleSyncNote" xml:space="preserve"><value>Windows 时间至少在 7 天内未成功同步。</value></data>
+  <data name="WinMaint.ReadOnlyTlsNote" xml:space="preserve"><value>使用针对管理 HTTPS 服务器的严格 TLS 证书验证进行只读检查。</value></data>
+  <data name="WinMaint.ClockTitle" xml:space="preserve"><value>C 时钟和时间同步</value></data>
+  <data name="WinMaint.TimeSourceFormat" xml:space="preserve"><value>时间源：{0}</value></data>
+  <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>HTTPS时间检查</value></data>
+  <data name="WinMaint.Detail" xml:space="preserve"><value>详细</value></data>
+  <data name="WinMaint.Value" xml:space="preserve"><value>值</value></data>
+</root>

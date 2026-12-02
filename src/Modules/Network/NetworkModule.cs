@@ -20,7 +20,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Network;
     public override string DisplayName => includeWifiAndIpConfig ? "Network & Wi-Fi" : "Network adapters";
-    protected override string FailedMessage => "Couldn't read network adapter details on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Network");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
 

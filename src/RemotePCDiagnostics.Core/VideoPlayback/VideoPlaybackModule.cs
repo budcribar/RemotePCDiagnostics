@@ -28,7 +28,7 @@ public sealed class VideoPlaybackModule(
     public override Guid Id => ModuleIds.VideoPlayback;
     public override string DisplayName => "Video playback test";
     public bool IncludeInRunAll => false;
-    protected override string FailedMessage => "The video playback test couldn't run.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.VideoPlayback");
 
     public VideoPlaybackMode Mode { get; set; } = VideoPlaybackMode.Stress;
 

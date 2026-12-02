@@ -143,11 +143,11 @@ public sealed class WorkflowService(
         {
             _checkItems.Clear();
             foreach (var m in modules)
-                _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, "Waiting…"));
+                _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting")));
             if (memory is not null)
             {
-                _checkItems.Add(new("MemoryScan", "Memory, startup & apps", DiagnosticStatus.NotRun, "Waiting…", 0, 5));
-                _checkItems.Add(new("StorageScan", "Storage caches & leftovers", DiagnosticStatus.NotRun, "Waiting…", 0, Storage.StorageCleanupCatalog.All.Count + 3));
+                _checkItems.Add(new("MemoryScan", Localization.CoreText.L("Checks.MemoryStartupApps"), DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting"), 0, 5));
+                _checkItems.Add(new("StorageScan", Localization.CoreText.L("Checks.StorageCachesLeftovers"), DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting"), 0, Storage.StorageCleanupCatalog.All.Count + 3));
             }
             _checkItemsSnapshot = [.. _checkItems];
         }
@@ -157,7 +157,7 @@ public sealed class WorkflowService(
         var token = cts.Token;
         try
         {
-            Note("Running all checks…");
+            Note(Localization.CoreText.L("Workflow.RunningAllChecks"));
             foreach (var m in modules)
             {
                 token.ThrowIfCancellationRequested();
@@ -169,13 +169,13 @@ public sealed class WorkflowService(
                     Note($"{m.DisplayName}: {existing.Message} ({CompletedChecksCount} of {TotalChecksCount})");
                     continue;
                 }
-                UpdateCheckItem(m.Name, item => item with { Status = DiagnosticStatus.Running, Message = "Running…" });
-                Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
+                UpdateCheckItem(m.Name, item => item with { Status = DiagnosticStatus.Running, Message = Localization.CoreText.L("Status.Running") });
+                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
                 Raise();
                 var progress = CheckProgressExtensions.Create(cp =>
                 {
                     UpdateCheckItem(m.Name, item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step, Total = cp.Total });
-                    Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
+                    Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
                     Raise();
                 });
                 var r = await diag.RunAsync(m.Name, progress, token).ConfigureAwait(false);
@@ -186,41 +186,41 @@ public sealed class WorkflowService(
             if (memory is not null)
             {
                 token.ThrowIfCancellationRequested();
-                UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = "Looking for ways to use less memory…", Step = 1, Total = 5 });
-                Note("Looking for ways to use less memory…");
-                Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
+                UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = Localization.CoreText.L("Workflow.LookingForMemory"), Step = 1, Total = 5 });
+                Note(Localization.CoreText.L("Workflow.LookingForMemory"));
+                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
                 Raise();
                 var memProgress = CheckProgressExtensions.Create(cp =>
                 {
                     UpdateCheckItem("MemoryScan", item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step > 0 ? cp.Step : item.Step, Total = cp.Total > 0 ? cp.Total : item.Total });
-                    Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
+                    Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
                     Raise();
                 });
                 if (forceRerun || memory.Snapshot is null || memory.ScanError is not null)
                     await memory.ScanAsync(token, memProgress).ConfigureAwait(false);
                 var memCount = memory.Suggestions.Count;
-                var memMsg = memCount == 0 ? "No memory or startup issues found." : $"{memCount} suggestion{(memCount == 1 ? "" : "s")} found.";
+                var memMsg = memCount == 0 ? Localization.CoreText.L("Workflow.NoMemoryIssues") : Localization.CoreText.L("Workflow.MemorySuggestions", memCount);
                 UpdateCheckItem("MemoryScan", item => item with { Status = memCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = memMsg, Step = item.Total, Total = item.Total });
-                Note($"Memory, startup & apps: {memMsg} ({CompletedChecksCount} of {TotalChecksCount})");
+                Note(Localization.CoreText.L("Workflow.MemoryCheckSummary", memMsg, CompletedChecksCount, TotalChecksCount));
 
                 token.ThrowIfCancellationRequested();
                 Note("Measuring caches and leftovers that can be deleted…");
                 var storageTotal = Storage.StorageCleanupCatalog.All.Count + 3;
-                UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = "Measuring caches and leftovers that can be deleted…", Step = 1, Total = storageTotal });
-                Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
+                UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = Localization.CoreText.L("Workflow.MeasuringStorage"), Step = 1, Total = storageTotal });
+                Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
                 Raise();
                 var storageProgress = CheckProgressExtensions.Create(cp =>
                 {
                     UpdateCheckItem("StorageScan", item => item with { Status = DiagnosticStatus.Running, Message = cp.Message, Step = cp.Step > 0 ? cp.Step : item.Step, Total = cp.Total > 0 ? cp.Total : item.Total });
-                    Status = $"Running checks ({CompletedChecksCount} of {TotalChecksCount} done)";
+                    Status = Localization.CoreText.L("Workflow.RunningProgress", CompletedChecksCount, TotalChecksCount);
                     Raise();
                 });
                 if (forceRerun || !memory.StorageScanned || memory.StorageError is not null)
                     await memory.ScanStorageAsync(refresh: true, token, storageProgress).ConfigureAwait(false);
                 var stCount = memory.StorageSuggestions.Count;
-                var stMsg = stCount == 0 ? "Nothing large to clean up." : $"{stCount} cleanup item{(stCount == 1 ? "" : "s")} found.";
+                var stMsg = stCount == 0 ? Localization.CoreText.L("Workflow.NothingToClean") : Localization.CoreText.L("Workflow.CleanupItems", stCount);
                 UpdateCheckItem("StorageScan", item => item with { Status = stCount > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, Message = stMsg, Step = item.Total, Total = item.Total });
-                Note($"Storage caches & leftovers: {stMsg} ({CompletedChecksCount} of {TotalChecksCount})");
+                Note(Localization.CoreText.L("Workflow.StorageCheckSummary", stMsg, CompletedChecksCount, TotalChecksCount));
                 suggestions = [.. memory.Suggestions, .. memory.StorageSuggestions];
             }
             var snapshot = results.Snapshot.Values.ToList();
@@ -240,7 +240,7 @@ public sealed class WorkflowService(
                 Fixes = fixes, Approved = fixes.Where(f => prefs?.IsTicked(f.Id, f.DefaultOn) ?? f.DefaultOn).Select(f => f.Id).ToList(),
                 Findings = findings, FindingItems = findingItems, NotOffered = notOffered, Recommendations = FixCatalog.Recommendations(suggestions), Machine = session?.MachineName ?? Environment.MachineName, HardwareSummary = hw,
             });
-            Note($"Checks finished: {fixes.Count} fix{(fixes.Count == 1 ? "" : "es")} to review.");
+            Note(Localization.CoreText.L("Workflow.ChecksFinished", fixes.Count));
         }
         catch (OperationCanceledException)
         {
@@ -251,7 +251,7 @@ public sealed class WorkflowService(
         catch (Exception ex)
         {
             LogWarn("checks failed: " + ex);
-            Save(s => s with { Stage = WorkflowStage.Failed, Error = "The checks couldn't finish. Try again." });
+            Save(s => s with { Stage = WorkflowStage.Failed, Error = Localization.CoreText.L("Workflow.ChecksFailed") });
         }
         finally
         {
@@ -285,7 +285,7 @@ public sealed class WorkflowService(
     public RestartSignInStatus RestartSignIn() => sys.GetRestartSignIn();
 
     /// <summary>Continuing after a restart is set up by the Agent: the app never runs as administrator.</summary>
-    public const string NeedsAgentMessage = "Nothing was changed. Turn on Admin Repair Mode so the Agent can set up the restarts, then try again.";
+    public static string NeedsAgentMessage => Localization.CoreText.L("Workflow.NeedsAgent");
 
     // ---- step 2: the tech's one click; everything after runs by itself ----
 
@@ -295,7 +295,7 @@ public sealed class WorkflowService(
     /// </summary>
     public async Task<string?> StartAsync(CancellationToken ct = default)
     {
-        if (State.Stage != WorkflowStage.Review) return "Run the checks first.";
+        if (State.Stage != WorkflowStage.Review) return Localization.CoreText.L("Workflow.RunChecksFirst");
         var signsIn = false;
         try { signsIn = sys.GetRestartSignIn().SignsInBySelf; } catch (Exception ex) { Log("restart sign-in status: " + ex.Message); }
         if (!await sys.RegisterResumeAsync(ct).ConfigureAwait(false))
@@ -335,7 +335,7 @@ public sealed class WorkflowService(
         if (!State.IsRunning || Busy) return;
         if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(DateTimeOffset.UtcNow))
         {
-            Note("Waiting for the restart (it was cancelled or hasn't happened yet). Use \"Restart now\" to continue.");
+            Note(Localization.CoreText.L("Workflow.WaitingForRestart"));
             return;
         }
         lock (_gate) _workflowBusy = true;
@@ -357,7 +357,7 @@ public sealed class WorkflowService(
             {
                 await SettleAsync(token).ConfigureAwait(false);
                 Save(s => s with { Stage = WorkflowStage.BeforeBenchmark });
-                Note("Running the before benchmark…");
+                Note(Localization.CoreText.L("Workflow.RunningBeforeBenchmark"));
                 bench.Clear();
                 // Only the start-up after the workflow's own restart, so before and after are both a restart the app asked for.
                 var bootedBefore = State.Restarts.LastOrDefault(r => r.BootedUtc is not null)?.BootedUtc;
@@ -369,14 +369,14 @@ public sealed class WorkflowService(
             {
                 await ApplyAsync(token).ConfigureAwait(false);
                 Save(s => s with { Stage = WorkflowStage.RestartAfter });
-                await RestartAsync("Fixes applied. Restarting so the after benchmark starts from a fresh boot.", token).ConfigureAwait(false);
+                await RestartAsync(Localization.CoreText.L("Workflow.RestartForAfterBenchmark"), token).ConfigureAwait(false);
                 return;
             }
             if (stage is WorkflowStage.RestartAfter or WorkflowStage.AfterBenchmark)
             {
                 await SettleAsync(token).ConfigureAwait(false);
                 Save(s => s with { Stage = WorkflowStage.AfterBenchmark });
-                Note("Running the after benchmark…");
+                Note(Localization.CoreText.L("Workflow.RunningAfterBenchmark"));
                 await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
                 // After the benchmark (so the scans don't load the PC while it's measured): confirm the repairs on the fresh boot.
                 await RescanAfterRepairAsync(token).ConfigureAwait(false);
@@ -387,11 +387,11 @@ public sealed class WorkflowService(
             {
                 // Clean up first, so the report can say whether the restart task is really gone.
                 await CleanupAsync(token).ConfigureAwait(false);
-                Note("Writing the client report…");
+                Note(Localization.CoreText.L("Workflow.WritingClientReport"));
                 Save(s => s with { Stage = WorkflowStage.Done });
                 var path = WriteReport();
                 EnsureBenchReportSync();
-                Note(path is null ? "Done. The report is shown here (it couldn't be saved as a file)." : $"Done. Report saved to {path}");
+                Note(path is null ? Localization.CoreText.L("Workflow.ReportShownUnsaved") : Localization.CoreText.L("Workflow.ReportSaved", path));
                 Event(State.ResumeTaskRemoved != false ? LogLevel.Information : LogLevel.Warning,
                     $"Service workflow finished\r\nActor: {State.Actor}\r\n{bench.Comparison.OverallText}\r\nApplied: {State.Outcomes.Count(o => o.Success && !o.Skipped)} · Failed: {State.Outcomes.Count(o => !o.Success && !o.Skipped)} · Skipped: {State.Outcomes.Count(o => o.Skipped)}\r\n{CleanupText()}\r\nReport: {path ?? "(not saved)"}");
             }
@@ -453,7 +453,7 @@ public sealed class WorkflowService(
     private async Task SettleAsync(CancellationToken ct)
     {
         var wait = bench.Settings.SettleAfterRestart;
-        Note($"Restart complete. Letting Windows finish starting up ({wait.TotalMinutes:0} min)…");
+        Note(Localization.CoreText.L("Workflow.RestartComplete", wait.TotalMinutes.ToString("0", System.Globalization.CultureInfo.CurrentCulture)));
         try
         {
             await BenchmarkService.WaitWithCountdownAsync(wait, Delay, (rem, frac) =>
@@ -461,7 +461,7 @@ public sealed class WorkflowService(
                 SettleRemaining = rem;
                 SettleTotal = wait;
                 SettleFraction = frac;
-                Status = $"Restart complete. Letting Windows finish starting up ({BenchmarkService.FormatCountdown(rem)} left of {wait.TotalMinutes:0} min)…";
+                Status = Localization.CoreText.L("Workflow.RestartCompleteCountdown", BenchmarkService.FormatCountdown(rem), wait.TotalMinutes.ToString("0", System.Globalization.CultureInfo.CurrentCulture));
                 Raise();
             }, ct).ConfigureAwait(false);
         }
@@ -490,22 +490,22 @@ public sealed class WorkflowService(
         {
             ct.ThrowIfCancellationRequested();
             var f = approved[i];
-            Note($"Applying fix {i + 1} of {approved.Count}: {f.Title}…");
+            Note(Localization.CoreText.L("Workflow.ApplyingFix", i + 1, approved.Count, f.Title));
             var journalBefore = JournalIds();
             FixOutcome o;
             try { o = await ApplyOneAsync(f, fresh, ct).ConfigureAwait(false); }
             catch (OperationCanceledException)
             {
                 // Stopped mid-fix: record it (and anything it already journaled) so the report doesn't lose a change.
-                outcomes.Add(new(f.Id, f.Title, false, "Stopped while this was being applied; it may be partly done.", Changes: NewChanges(journalBefore)));
+                outcomes.Add(new(f.Id, f.Title, false, Localization.CoreText.L("Workflow.StoppedDuringFix"), Changes: NewChanges(journalBefore)));
                 Save(s => s with { Outcomes = outcomes.ToList() });
                 throw;
             }
-            catch (Exception ex) { LogError($"fix {f.Id} failed: {ex}"); o = new(f.Id, f.Title, false, "Windows didn't allow this change."); }
+            catch (Exception ex) { LogError($"fix {f.Id} failed: {ex}"); o = new(f.Id, f.Title, false, Localization.CoreText.L("Workflow.ChangeFailed")); }
             outcomes.Add(o with { Changes = NewChanges(journalBefore) });
             Save(s => s with { Outcomes = outcomes.ToList() });
         }
-        Note($"Applied {outcomes.Count(o => o.Success && !o.Skipped)} of {approved.Count} fixes.");
+        Note(Localization.CoreText.L("Workflow.AppliedFixes", outcomes.Count(o => o.Success && !o.Skipped), approved.Count));
     }
 
     private HashSet<Guid> JournalIds()
@@ -529,7 +529,7 @@ public sealed class WorkflowService(
         if (f.Source == FixSource.Remediation && f.Remediation is { Kind: RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles } rep)
             return await ApplyRepairAsync(f, rep, ct).ConfigureAwait(false);
         if (f.Source == FixSource.Remediation && f.Remediation is { } skip && FixCatalog.SkippedRemediation.Contains(skip.Kind))
-            return new(f.Id, f.Title, true, "Skipped: this fix isn't run as part of a workflow. Apply it from its own page if it's still needed.", Skipped: true);
+            return new(f.Id, f.Title, true, Localization.CoreText.L("Workflow.SkippedOutsideWorkflow"), Skipped: true);
         if (f.Source == FixSource.Remediation && f.Remediation is { } a)
         {
             var r = await remediation.ExecuteAsync(a, ct).ConfigureAwait(false);
@@ -553,15 +553,15 @@ public sealed class WorkflowService(
                     && (t == MemoryActionType.SetServiceManual ? svc.IsAutomatic : !svc.IsDisabled);
                 if (stillNeeded)
                 {
-                    action = new(t, svc!.Name, t == MemoryActionType.SetServiceManual ? "Set to Manual" : "Disable");
+                    action = new(t, svc!.Name, t == MemoryActionType.SetServiceManual ? Localization.CoreText.L("Workflow.SetServiceManual") : Localization.CoreText.L("Workflow.DisableService"));
                     s = new(f.SuggestionId, f.Title, f.Why, null, f.Risk, SuggestionKind.Automated, [], [action], f.Area);
                 }
             }
-            if (s is null || action is null) return new(f.Id, f.Title, true, "Not needed any more after the restart.", Skipped: true);
+            if (s is null || action is null) return new(f.Id, f.Title, true, Localization.CoreText.L("Workflow.NoLongerNeeded"), Skipped: true);
             var r = await memory.ApplyAsync(s, action, ct).ConfigureAwait(false);
             return new(f.Id, f.Title, r.Success, r.Message, Skipped: r.Skipped);
         }
-        return new(f.Id, f.Title, false, "Skipped: this fix couldn't be run here (the part of the app that applies it isn't available).", Skipped: true);
+        return new(f.Id, f.Title, false, Localization.CoreText.L("Workflow.FixUnavailable"), Skipped: true);
     }
 
     private async Task<FixOutcome> ApplyRepairAsync(WorkflowFix f, AreaAction a, CancellationToken ct)
@@ -657,7 +657,7 @@ public sealed class WorkflowService(
         try { await sys.AbortRestartAsync(CancellationToken.None).ConfigureAwait(false); } catch (Exception ex) { LogWarn("abort restart: " + ex.Message); }
         await CleanupAsync(CancellationToken.None).ConfigureAwait(false);
         Save(s => s with { Stage = WorkflowStage.Cancelled, RestartAborted = s.RestartAborted || restartPending });
-        Note("Workflow cancelled. Fixes already applied stay in place (use Undo changes to revert them).");
+        Note(Localization.CoreText.L("Workflow.Cancelled"));
         var path = wasRunning && State.StartedUtc is not null ? WriteReport() : null;
         Event(LogLevel.Warning, $"Service workflow cancelled\r\nActor: {Actor}\r\nApplied before cancelling: {State.Outcomes.Count(o => o.Success && !o.Skipped)}\r\n{CleanupText()}\r\nReport: {path ?? "(not saved)"}");
     }

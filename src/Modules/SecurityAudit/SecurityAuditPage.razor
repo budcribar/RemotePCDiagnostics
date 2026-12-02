@@ -11,7 +11,7 @@
 }
 @if (m is null)
 {
-    <p class="meta" data-testid="area-missing">This page isn't available.</p>
+    <p class="meta" data-testid="area-missing">@L("Route.Unavailable")</p>
 }
 else
 {
@@ -35,7 +35,7 @@ else
             @if (r.Status == DiagnosticStatus.NotRun && _lastRun is { } lr)
             {
                 @* Not run in this session, but an earlier audit is in the Event Log: say so, so nobody re-runs a 5-minute audit for nothing. *@
-                <span data-testid="audit-lastrun">Not run in this session · last run @lr.LocalTime.ToString("g"): @lr.Outcome · @lr.Summary <a href="@($"history?module={Uri.EscapeDataString(lr.Module)}&run={lr.TimeUtc.UtcTicks}")">View details in History</a></span>
+                <span data-testid="audit-lastrun">@L("SecurityAudit.LastRunSession", lr.LocalTime.ToString("g"), lr.Outcome, lr.Summary) <a href="@($"history?module={Uri.EscapeDataString(lr.Module)}&run={lr.TimeUtc.UtcTicks}")">@L("SecurityAudit.ViewDetailsHistory")</a></span>
             }
             else
             {
@@ -72,8 +72,8 @@ else
             <div class="toolbar">
                 <strong>@(attention.Count == 1 ? L("SecurityAudit.SettingNeedsAttention") : L("SecurityAudit.SettingsNeedAttention", attention.Count))</strong>
                 <button class="btn-small" data-testid="audit-recheck-failed" disabled="@(suiteBusy || !recheckable)"
-                        title="Checks only these settings again, without running the whole audit"
-                        @onclick="() => RecheckAttention(m)">Re-check @(attention.Count == 1 ? "it" : $"these {attention.Count}")</button>
+                        title="@L("SecurityAudit.RecheckTitle")"
+                        @onclick="() => RecheckAttention(m)">@(attention.Count == 1 ? L("SecurityAudit.RecheckOne") : L("SecurityAudit.RecheckMany", attention.Count))</button>
             </div>
             <ul class="audit-attention-list">
                 @foreach (var f in attention)
@@ -91,7 +91,7 @@ else
                         }
                         else
                         {
-                            <span class="meta" data-testid="audit-nofix-@finding.Id"> · no automatic fix: change it in Windows, then re-check</span>
+                            <span class="meta" data-testid="audit-nofix-@finding.Id"> · @L("SecurityAudit.NoAutoFix")</span>
                         }
                     </li>
                 }
@@ -106,8 +106,8 @@ else
         @if (rep.Hidden > 0)
         {
             <p class="meta" data-testid="audit-profile">
-                @if (_showAll) { <span>Showing all @rep.Findings.Count settings, including @rep.Hidden enterprise-only ones.</span> }
-                else { <span>This PC is @rep.Profile!.Reason, so the @rep.Hidden settings only organizations use (Group Policy, audit logging, domain sign-in rules) are hidden.</span> }
+                @if (_showAll) { <span>@L("SecurityAudit.ProfileAll", rep.Findings.Count, rep.Hidden)</span> }
+                else { <span>@L("SecurityAudit.ProfileUser", rep.Profile!.Reason, rep.Hidden)</span> }
                 <button class="btn-small" data-testid="audit-show-all" @onclick="() => _showAll = !_showAll">@(_showAll ? L("SecurityAudit.ShowHomeOnly") : L("SecurityAudit.ShowAllSettings"))</button>
             </p>
         }
@@ -122,18 +122,18 @@ else
         var rows = Filtered(rep).ToList();
         var hasFilters = _outcome is not null || _category.Length > 0 || _text.Length > 0;
         <div class="toolbar audit-filters">
-            <select data-testid="audit-filter-outcome" aria-label="Filter by result" value="@(_outcome?.ToString() ?? "")" @onchange="SetOutcome">
+            <select data-testid="audit-filter-outcome" aria-label="@L("SecurityAudit.FilterResult")" value="@(_outcome?.ToString() ?? "")" @onchange="SetOutcome">
                 <option value="">@L("SecurityAudit.AllResults")</option>
                 <option value="Failed">@L("SecurityAudit.CardFailed")</option>
                 <option value="Warning">@L("SecurityAudit.CardWarnings")</option>
                 <option value="Passed">@L("SecurityAudit.CardPassed")</option>
                 <option value="NotChecked">@L("SecurityAudit.CardNotChecked")</option>
             </select>
-            <select data-testid="audit-filter-category" aria-label="Filter by category" value="@_category" @onchange="SetCategory">
+            <select data-testid="audit-filter-category" aria-label="@L("SecurityAudit.FilterCategory")" value="@_category" @onchange="SetCategory">
                 <option value="">@L("SecurityAudit.AllCategories")</option>
                 @foreach (var c in categories) { <option value="@c">@c</option> }
             </select>
-            <input type="search" data-testid="audit-filter-text" aria-label="Search settings" placeholder="@L("SecurityAudit.SearchPlaceholder")" value="@_text" @oninput="SetText" />
+            <input type="search" data-testid="audit-filter-text" aria-label="@L("SecurityAudit.SearchSettings")" placeholder="@L("SecurityAudit.SearchPlaceholder")" value="@_text" @oninput="SetText" />
             @if (hasFilters) { <button class="btn-small" data-testid="audit-filter-clear" @onclick="ClearFilters">@L("SecurityAudit.ClearFilters")</button> }
             <span class="meta">@rows.Count of @visible.Count</span>
         </div>
@@ -141,9 +141,10 @@ else
         <div class="table-scroll" data-testid="audit-table-scroll">
         <table class="detail grid sticky-head sortable" data-testid="audit-table">
             <tr>
-                @foreach (var (col, title) in AuditSort.Columns)
+                @foreach (var (col, _) in AuditSort.Columns)
                 {
                     var c = col;
+                    var title = AuditColumnTitle(c);
                     <th @key="c" class="sortable-th" scope="col" aria-sort="@(_sort.Col == c ? (_sort.Desc ? "descending" : "ascending") : "none")"
                         data-testid="audit-th-@c.ToString().ToLowerInvariant()"><button type="button" class="th-btn" @onclick="() => ToggleSort(c)">@title<span class="sort-arrow" aria-hidden="true">@(_sort.Col == c ? (_sort.Desc ? " ▼" : " ▲") : "")</span></button></th>
                 }
@@ -167,12 +168,12 @@ else
                 <div class="drawer-head"><strong title="@o.Name">@o.Name</strong><button data-testid="audit-drawer-close" @onclick="() => _open = null">@L("Common.Close")</button></div>
                 <p class="meta"><span class="dot dot-@Dot(o.Outcome)"></span>@o.Explanation</p>
                 <table class="detail">
-                    <tr><th>Result</th><td>@o.OutcomeText</td></tr>
-                    <tr><th>ID</th><td>@o.Id</td></tr>
-                    <tr><th>Category</th><td>@Show(o.Category)</td></tr>
-                    <tr><th>Severity</th><td>@o.SeverityText</td></tr>
-                    <tr><th>Current value</th><td>@Show(o.CurrentValue)</td></tr>
-                    <tr><th>Recommended value</th><td>@Show(o.RecommendedValue)</td></tr>
+                    <tr><th>@L("SecurityAudit.ResultLabel")</th><td>@o.OutcomeText</td></tr>
+                    <tr><th>@L("SecurityAudit.IdLabel")</th><td>@o.Id</td></tr>
+                    <tr><th>@L("SecurityAudit.CategoryLabel")</th><td>@Show(o.Category)</td></tr>
+                    <tr><th>@L("SecurityAudit.SeverityLabel")</th><td>@o.SeverityText</td></tr>
+                    <tr><th>@L("SecurityAudit.CurrentValueLabel")</th><td>@Show(o.CurrentValue)</td></tr>
+                    <tr><th>@L("SecurityAudit.RecommendedValueLabel")</th><td>@Show(o.RecommendedValue)</td></tr>
                 </table>
                 @if (OfferableFix(o) is { } drawerFix)
                 {
@@ -317,6 +318,18 @@ else
         _tick = null;
         base.Dispose();
     }
+
+    private string AuditColumnTitle(AuditColumn column) => column switch
+    {
+        AuditColumn.Result => L("SecurityAudit.ResultLabel"),
+        AuditColumn.Id => L("SecurityAudit.IdLabel"),
+        AuditColumn.Category => L("SecurityAudit.CategoryLabel"),
+        AuditColumn.Setting => L("SecurityAudit.SettingLabel"),
+        AuditColumn.Severity => L("SecurityAudit.SeverityLabel"),
+        AuditColumn.Current => L("SecurityAudit.CurrentLabel"),
+        AuditColumn.Recommended => L("SecurityAudit.RecommendedLabel"),
+        _ => column.ToString(),
+    };
 
     private static string Show(string v) => string.IsNullOrWhiteSpace(v) ? "—" : v;
     private static string Dot(AuditOutcome o) => o switch

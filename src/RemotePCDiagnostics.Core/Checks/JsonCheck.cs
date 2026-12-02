@@ -136,7 +136,7 @@ public sealed class JsonCheckModule(JsonCheck check, Func<string, CancellationTo
     public override Guid Id => check.Id;
     public override string Name => check.Slug;
     public override string DisplayName => string.IsNullOrWhiteSpace(check.DisplayName) ? check.Slug : check.DisplayName;
-    protected override string FailedMessage => $"Couldn't run {DisplayName}.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.JsonCheck", DisplayName);
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(availability?.Invoke() ?? ModuleAvailability.Available);

@@ -24,7 +24,7 @@ public sealed class DeveloperSetupModule(
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeveloperSetup;
     public override string DisplayName => "Developer setup";
-    protected override string FailedMessage => "Couldn't read developer setup details on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeveloperSetup");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

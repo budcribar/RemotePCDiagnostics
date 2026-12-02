@@ -27,7 +27,7 @@ public sealed class GpuMemoryModule(
     public override Guid Id => ModuleIds.GpuMemory;
     public override string DisplayName => "Graphics memory (VRAM) test";
     public bool IncludeInRunAll => false;
-    protected override string FailedMessage => "The graphics memory test couldn't run.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.GpuMemory");
 
     /// <summary>Quick or Extended. Set before the run starts.</summary>
     public GpuMemoryMode Mode { get; set; } = GpuMemoryMode.Quick;

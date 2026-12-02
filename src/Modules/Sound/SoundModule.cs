@@ -32,7 +32,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Sound;
     public override string DisplayName => "Sound";
-    protected override string FailedMessage => "Couldn't check sound on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Sound");
 
     public const string AudioSrv = "Audiosrv", EndpointBuilder = "AudioEndpointBuilder";
 

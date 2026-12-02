@@ -18,7 +18,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BsodHistory;
     public override string DisplayName => "Blue screens & unexpected restarts";
-    protected override string FailedMessage => "Couldn't read blue screen and shutdown history on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BsodHistory");
     private readonly WindowsEventLog _log = new(commands);
     private readonly Func<IReadOnlyList<MinidumpFile>> _readDumps = minidumpReader ?? ReadSystemMinidumps;
 

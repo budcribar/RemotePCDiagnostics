@@ -18,7 +18,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.SecurityEssentials;
     public override string DisplayName => "Security essentials";
-    protected override string FailedMessage => "Couldn't read this PC's security settings.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.SecurityEssentials");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

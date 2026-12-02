@@ -40,7 +40,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.ResourceHogs;
     public override string DisplayName => "Resource hogs & uptime";
-    protected override string FailedMessage => "Couldn't read running processes and uptime on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.ResourceHogs");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
 

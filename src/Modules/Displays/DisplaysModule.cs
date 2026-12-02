@@ -20,7 +20,7 @@ public sealed class DisplaysModule(IDisplaySource displays, SystemCommandRunner 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Displays;
     public override string DisplayName => "Displays & video outputs";
-    protected override string FailedMessage => "Couldn't check the displays on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Displays");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

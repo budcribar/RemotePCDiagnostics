@@ -25,7 +25,7 @@ public sealed class BatteryDrainModule(
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BatteryDrain;
     public override string DisplayName => "Battery drain & runtime test";
-    protected override string FailedMessage => "Couldn't run the battery drain test on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BatteryDrain");
     public bool IncludeInRunAll => false;
 
     /// <summary>The next run's mode (the page and Admin set it; Maximum load otherwise).</summary>

@@ -136,7 +136,7 @@ public sealed class DiskSpaceModule(
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSpace;
     public override string DisplayName => "Large files & folders";
-    protected override string FailedMessage => "Couldn't scan disk space on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DiskSpace");
 
     public long MinFileSizeBytes => minFileSizeBytes;
     public string RootPath => targetRoot ?? SystemRoot;

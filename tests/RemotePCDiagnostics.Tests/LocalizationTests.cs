@@ -9,7 +9,7 @@ namespace RemotePCDiagnostics.Tests;
 
 public sealed partial class LocalizationTests
 {
-    private static readonly string[] Tier1SatelliteCodes = ["es", "de", "fr", "pt-BR", "ja"];
+    private static readonly string[] Tier1SatelliteCodes = ["es", "de", "fr", "pt-BR", "ja", "zh-Hans"];
 
     [Theory]
     [InlineData(null, null)]
@@ -24,6 +24,10 @@ public sealed partial class LocalizationTests
     [InlineData("pt", "pt-BR")]
     [InlineData("pt_BR", "pt-BR")]
     [InlineData("ja-JP", "ja")]
+    [InlineData("zh", "zh-Hans")]
+    [InlineData("zh-CN", "zh-Hans")]
+    [InlineData("zh-SG", "zh-Hans")]
+    [InlineData("zh-Hans", "zh-Hans")]
     [InlineData("ko-KR", null)]
     public void Normalize_maps_regional_tags_to_canonical_tier1_codes(string? input, string? expected)
     {
@@ -239,7 +243,7 @@ public sealed partial class LocalizationTests
             .Select(v => v!.ToLowerInvariant())
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var expected in new[] { "en-us", "es", "de", "fr", "pt-br", "ja" })
+        foreach (var expected in new[] { "en-us", "es", "de", "fr", "pt-br", "ja", "zh-hans" })
             Assert.Contains(expected, declared);
     }
 

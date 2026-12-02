@@ -414,4 +414,146 @@
   <data name="Mod2.Common.Mode" xml:space="preserve">
     <value>Mode</value>
   </data>
+  <data name="Undo.NotUndoableNote" xml:space="preserve"><value>Installed updates, uninstalled programs, removed apps without a Microsoft Store listing, and deleted temporary files, caches, or Recycle Bin items cannot be put back; they are listed as left as is. Microsoft Store apps marked to reinstall are restored for the signed-in account and require internet; settings and data are not restored.</value></data>
+  <data name="Workflow.LookingForMemory" xml:space="preserve"><value>Looking for ways to use less memory…</value></data>
+  <data name="Workflow.NothingToClean" xml:space="preserve"><value>Nothing large to clean up.</value></data>
+  <data name="Workflow.MemorySuggestions" xml:space="preserve"><value>{0} suggestions found.</value></data>
+  <data name="Workflow.RunningAllChecks" xml:space="preserve"><value>Running all checks…</value></data>
+  <data name="Workflow.RunChecksFirst" xml:space="preserve"><value>Run the checks first.</value></data>
+  <data name="Workflow.NoMemoryIssues" xml:space="preserve"><value>No memory or startup issues found.</value></data>
+  <data name="Workflow.RunningProgress" xml:space="preserve"><value>Running checks ({0} of {1} done)</value></data>
+  <data name="Workflow.ChecksFinished" xml:space="preserve"><value>Checks finished: {0} fixes to review.</value></data>
+  <data name="Workflow.CleanupItems" xml:space="preserve"><value>{0} cleanup items found.</value></data>
+  <data name="Workflow.ChecksFailed" xml:space="preserve"><value>The checks couldn&apos;t finish. Try again.</value></data>
+  <data name="Workflow.NeedsAgent" xml:space="preserve"><value>Nothing was changed. Turn on Admin Repair Mode so the Agent can set up the restarts, then try again.</value></data>
+  <data name="Workflow.MeasuringStorage" xml:space="preserve"><value>Measuring caches and leftovers that can be deleted…</value></data>
+  <data name="Workflow.Waiting" xml:space="preserve"><value>Waiting…</value></data>
+  <data name="Bench.StopBeforeAfter" xml:space="preserve"><value>Stopped before the after pass: none of the selected improvements succeeded.</value></data>
+  <data name="Bench.RestartAfterMessage" xml:space="preserve"><value>Restarting in 60 seconds. The after benchmark runs by itself a few minutes after the PC is back.</value></data>
+  <data name="Bench.DevDriveApproval" xml:space="preserve"><value>Dev Drive comparison requires explicit approval for this run.</value></data>
+  <data name="Bench.DevDriveCancelled" xml:space="preserve"><value>Dev Drive comparison cancelled.</value></data>
+  <data name="Bench.AntivirusCancelled" xml:space="preserve"><value>Antivirus comparison cancelled.</value></data>
+  <data name="Bench.AntivirusIncomplete" xml:space="preserve"><value>Antivirus comparison did not complete.</value></data>
+  <data name="Bench.AntivirusApproval" xml:space="preserve"><value>Antivirus comparison requires explicit approval for this run.</value></data>
+  <data name="Bench.WaitForStartup" xml:space="preserve"><value>Waiting {0} minutes for start-up to settle before the {1} benchmark ({2} left).</value></data>
+  <data name="Bench.StoppedDuringComparison" xml:space="preserve"><value>Stopped during comparison benchmark.</value></data>
+  <data name="Bench.DeveloperRunnerMissing" xml:space="preserve"><value>Developer benchmark runner is not available.</value></data>
+  <data name="Bench.RestartSaveFailed" xml:space="preserve"><value>The PC was not restarted: the benchmark could not be saved to run afterwards. {0}</value></data>
+  <data name="Bench.ComparisonCancelled" xml:space="preserve"><value>Comparison cancelled.</value></data>
+  <data name="Bench.StoppedWaiting" xml:space="preserve"><value>Stopped waiting before the {0} benchmark started.</value></data>
+  <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>Restarting in 60 seconds. The before benchmark runs by itself a few minutes after the PC is back.</value></data>
+  <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>Benchmark experiment cancelled.</value></data>
+  <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>Stopped before comparison: none of the selected modifications succeeded.</value></data>
+  <data name="Failure.Displays" xml:space="preserve"><value>Couldn&apos;t check the displays on this PC.</value></data>
+  <data name="Failure.DeviceSensors" xml:space="preserve"><value>Couldn&apos;t check the sensors on this PC.</value></data>
+  <data name="Failure.BsodHistory" xml:space="preserve"><value>Couldn&apos;t read blue screen and shutdown history on this PC.</value></data>
+  <data name="Failure.BiosFirmware" xml:space="preserve"><value>Couldn&apos;t read BIOS / UEFI firmware details on this PC.</value></data>
+  <data name="Failure.Network" xml:space="preserve"><value>Couldn&apos;t read network adapter details on this PC.</value></data>
+  <data name="Failure.Crashes" xml:space="preserve"><value>Couldn&apos;t read app crash reports on this PC.</value></data>
+  <data name="Failure.BatteryPower" xml:space="preserve"><value>Couldn&apos;t read battery and power settings on this PC.</value></data>
+  <data name="Failure.DiskSpace" xml:space="preserve"><value>Couldn&apos;t scan disk space on this PC.</value></data>
+  <data name="Failure.DriveHealth" xml:space="preserve"><value>Couldn&apos;t check drive health on this PC.</value></data>
+  <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>Couldn&apos;t read Windows maintenance details on this PC.</value></data>
+  <data name="Failure.DuplicateFiles" xml:space="preserve"><value>Couldn&apos;t scan for duplicate files on this PC.</value></data>
+  <data name="Failure.DeviceDrivers" xml:space="preserve"><value>Couldn&apos;t check Device Manager and drivers on this PC.</value></data>
+  <data name="Failure.UsbPorts" xml:space="preserve"><value>Couldn&apos;t check the USB ports and devices on this PC.</value></data>
+  <data name="Failure.SleepWake" xml:space="preserve"><value>Couldn&apos;t read this PC&apos;s sleep and wake settings.</value></data>
+  <data name="Failure.Sound" xml:space="preserve"><value>Couldn&apos;t check sound on this PC.</value></data>
+  <data name="Failure.DeveloperSetup" xml:space="preserve"><value>Couldn&apos;t read developer setup details on this PC.</value></data>
+  <data name="Failure.CoolingTest" xml:space="preserve"><value>The cooling test couldn&apos;t run.</value></data>
+  <data name="Failure.EventLog" xml:space="preserve"><value>Couldn&apos;t read the Windows error log on this PC.</value></data>
+  <data name="Failure.Programs" xml:space="preserve"><value>Couldn&apos;t read installed programs and updates on this PC.</value></data>
+  <data name="Failure.BatteryDrain" xml:space="preserve"><value>Couldn&apos;t run the battery drain test on this PC.</value></data>
+  <data name="Failure.ResourceHogs" xml:space="preserve"><value>Couldn&apos;t read running processes and uptime on this PC.</value></data>
+  <data name="Failure.SecurityEssentials" xml:space="preserve"><value>Couldn&apos;t read this PC&apos;s security settings.</value></data>
+  <data name="Failure.Services" xml:space="preserve"><value>Couldn&apos;t read the list of services on this PC.</value></data>
+  <data name="Failure.WifiConfig" xml:space="preserve"><value>Couldn&apos;t read Wi-Fi and IP network configuration on this PC.</value></data>
+  <data name="Failure.GpuMemory" xml:space="preserve"><value>The graphics memory test couldn&apos;t run.</value></data>
+  <data name="Failure.VideoPlayback" xml:space="preserve"><value>The video playback test couldn&apos;t run.</value></data>
+  <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>Couldn&apos;t scan the disk surface on this PC.</value></data>
+  <data name="Failure.DriveSelfTest" xml:space="preserve"><value>The drive self-test couldn&apos;t run.</value></data>
+  <data name="Failure.JsonCheck" xml:space="preserve"><value>Couldn&apos;t run {0}.</value></data>
+  <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>The integrity scan could not complete. {0}</value></data>
+  <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0} couldn&apos;t run: {1}</value></data>
+  <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>Memory and storage scans couldn&apos;t run: {0}</value></data>
+  <data name="Checks.StorageCachesLeftovers" xml:space="preserve"><value>Storage caches and leftovers</value></data>
+  <data name="Checks.UnavailableTooltip" xml:space="preserve"><value>Unavailable while other checks are running</value></data>
+  <data name="Checks.MemoryStartupApps" xml:space="preserve"><value>Memory, startup and apps</value></data>
+  <data name="Checks.StressFailed" xml:space="preserve"><value>Stress tests couldn&apos;t run: {0}</value></data>
+  <data name="Workflow.MemoryCheckSummary" xml:space="preserve"><value>Memory, startup and apps: {0} ({1} of {2} done)</value></data>
+  <data name="Workflow.StorageCheckSummary" xml:space="preserve"><value>Storage caches and leftovers: {0} ({1} of {2} done)</value></data>
+  <data name="Bench.AlreadyRunning" xml:space="preserve"><value>A benchmark is already running.</value></data>
+  <data name="Bench.NoMeasurements" xml:space="preserve"><value>No measurements are selected.</value></data>
+  <data name="Bench.RunBeforeFirst" xml:space="preserve"><value>Run the before benchmark first.</value></data>
+  <data name="Bench.RestartImminent" xml:space="preserve"><value>Windows is about to restart to run a benchmark.</value></data>
+  <data name="Bench.RestartPending" xml:space="preserve"><value>A restart is already waiting to run a benchmark.</value></data>
+  <data name="Bench.RestartUnavailable" xml:space="preserve"><value>Restarting isn&apos;t available from here.</value></data>
+  <data name="Bench.StoppedPartial" xml:space="preserve"><value>Stopped before every benchmark finished; the finished ones are kept.</value></data>
+  <data name="Bench.StoppedNone" xml:space="preserve"><value>Stopped before anything was measured; the earlier results are kept.</value></data>
+  <data name="Bench.UnavailableReason" xml:space="preserve"><value>This PC doesn&apos;t have the hardware or software this test needs.</value></data>
+  <data name="Bench.CaptureBaselineFirst" xml:space="preserve"><value>Capture or load a baseline first.</value></data>
+  <data name="Bench.NoBenchmarksSelected" xml:space="preserve"><value>No benchmarks are selected.</value></data>
+  <data name="Bench.RemediationUnavailable" xml:space="preserve"><value>Remediation service is not available.</value></data>
+  <data name="Bench.ApplyingSelected" xml:space="preserve"><value>Applying selected modifications…</value></data>
+  <data name="Bench.Step1Apply" xml:space="preserve"><value>Step 1/2: Applying {0} {1}.</value></data>
+  <data name="Bench.BuildSolution" xml:space="preserve"><value>Build solution ({0})</value></data>
+  <data name="Bench.RunningAfterBuild" xml:space="preserve"><value>Running After build on {0}.</value></data>
+  <data name="Bench.RunningComparisonOn" xml:space="preserve"><value>Running comparison on {0}…</value></data>
+  <data name="Bench.RunningComparisonBenchmark" xml:space="preserve"><value>Running comparison benchmark…</value></data>
+  <data name="Bench.Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
+  <data name="Bench.Step1RunningBefore" xml:space="preserve"><value>Step 1/3: Running Before benchmark…</value></data>
+  <data name="Bench.StoppedDuringBefore" xml:space="preserve"><value>Stopped during Before benchmark.</value></data>
+  <data name="Bench.Step2Apply" xml:space="preserve"><value>Step 2/3: Applying {0} {1}.</value></data>
+  <data name="Bench.Step3RunningAfterOn" xml:space="preserve"><value>Step 3/3: Running After benchmark on {0}…</value></data>
+  <data name="Bench.Step3RunningAfter" xml:space="preserve"><value>Step 3/3: Running After benchmark…</value></data>
+  <data name="Workflow.WaitingForRestart" xml:space="preserve"><value>Waiting for the restart. It may have been cancelled or may not have happened yet. Use Restart now to continue.</value></data>
+  <data name="Workflow.RunningBeforeBenchmark" xml:space="preserve"><value>Running the before benchmark…</value></data>
+  <data name="Workflow.RunningAfterBenchmark" xml:space="preserve"><value>Running the after benchmark…</value></data>
+  <data name="Workflow.RestartForAfterBenchmark" xml:space="preserve"><value>Fixes applied. Restarting so the after benchmark starts from a fresh boot.</value></data>
+  <data name="Workflow.WritingClientReport" xml:space="preserve"><value>Writing the client report…</value></data>
+  <data name="Workflow.ReportShownUnsaved" xml:space="preserve"><value>Done. The report is shown here (it could not be saved as a file).</value></data>
+  <data name="Workflow.ReportSaved" xml:space="preserve"><value>Done. Report saved to {0}</value></data>
+  <data name="Workflow.RestartComplete" xml:space="preserve"><value>Restart complete. Letting Windows finish starting up ({0} min)…</value></data>
+  <data name="Workflow.RestartCompleteCountdown" xml:space="preserve"><value>Restart complete. Letting Windows finish starting up ({0} left of {1} min)…</value></data>
+  <data name="Workflow.Cancelled" xml:space="preserve"><value>Workflow cancelled. Fixes already applied stay in place (use Undo changes to revert them).</value></data>
+  <data name="Workflow.ApplyingFix" xml:space="preserve"><value>Applying fix {0} of {1}: {2}…</value></data>
+  <data name="Workflow.StoppedDuringFix" xml:space="preserve"><value>Stopped while this was being applied; it may be partly done.</value></data>
+  <data name="Workflow.ChangeFailed" xml:space="preserve"><value>Windows did not allow this change.</value></data>
+  <data name="Workflow.AppliedFixes" xml:space="preserve"><value>Applied {0} of {1} fixes.</value></data>
+  <data name="Workflow.SkippedOutsideWorkflow" xml:space="preserve"><value>Skipped: this fix is not run as part of a workflow. Apply it from its own page if it is still needed.</value></data>
+  <data name="Workflow.SetServiceManual" xml:space="preserve"><value>Set to Manual</value></data>
+  <data name="Workflow.DisableService" xml:space="preserve"><value>Disable</value></data>
+  <data name="Workflow.NoLongerNeeded" xml:space="preserve"><value>Not needed any more after the restart.</value></data>
+  <data name="Workflow.FixUnavailable" xml:space="preserve"><value>Skipped: this fix could not be run here (the part of the app that applies it is not available).</value></data>
+  <data name="WinMaint.CertTimeFailed" xml:space="preserve"><value>Certificate time validation failed. The PC clock or server certificate may be out of date.</value></data>
+  <data name="WinMaint.ClockUnavailable" xml:space="preserve"><value>Clock offset unavailable</value></data>
+  <data name="WinMaint.ProgressClock" xml:space="preserve"><value>Checking the PC clock and Windows Time service…</value></data>
+  <data name="WinMaint.ProgressHosts" xml:space="preserve"><value>Reading the Windows hosts file…</value></data>
+  <data name="WinMaint.ProgressRestorePoints" xml:space="preserve"><value>Checking System Restore points…</value></data>
+  <data name="WinMaint.ProgressDelivery" xml:space="preserve"><value>Checking Delivery Optimization settings…</value></data>
+  <data name="WinMaint.ClockAhead" xml:space="preserve"><value>PC clock is about {0} seconds ahead of HTTPS server time.</value></data>
+  <data name="WinMaint.ClockBehind" xml:space="preserve"><value>PC clock is about {0} seconds behind HTTPS server time.</value></data>
+  <data name="WinMaint.ClockWithinFewSeconds" xml:space="preserve"><value>Within a few seconds of HTTPS server time</value></data>
+  <data name="WinMaint.ClockWithinSeconds" xml:space="preserve"><value>Within {0} seconds of HTTPS server time</value></data>
+  <data name="WinMaint.SummaryCertTimeFailed" xml:space="preserve"><value>Certificate time validation failed</value></data>
+  <data name="WinMaint.SummaryClockWarning" xml:space="preserve"><value>Clock offset warning</value></data>
+  <data name="WinMaint.SummaryStaleSync" xml:space="preserve"><value>Time sync older than 7 days</value></data>
+  <data name="WinMaint.SummaryOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="WinMaint.SummaryClockChecked" xml:space="preserve"><value>Clock checked</value></data>
+  <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} custom host entry</value></data>
+  <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} custom host entries</value></data>
+  <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>System Protection off</value></data>
+  <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>Offline - network unavailable</value></data>
+  <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS clock check</value></data>
+  <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>Last time sync</value></data>
+  <data name="WinMaint.TimeSource" xml:space="preserve"><value>Time source</value></data>
+  <data name="WinMaint.WindowsTimeService" xml:space="preserve"><value>Windows Time service</value></data>
+  <data name="WinMaint.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="WinMaint.StaleSyncNote" xml:space="preserve"><value>Windows Time has not synced successfully in at least 7 days.</value></data>
+  <data name="WinMaint.ReadOnlyTlsNote" xml:space="preserve"><value>Read-only check using strict TLS certificate validation against the Admin HTTPS server.</value></data>
+  <data name="WinMaint.ClockTitle" xml:space="preserve"><value>Clock &amp; time sync</value></data>
+  <data name="WinMaint.TimeSourceFormat" xml:space="preserve"><value>Time source: {0}</value></data>
+  <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>HTTPS time check</value></data>
+  <data name="WinMaint.Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="WinMaint.Value" xml:space="preserve"><value>Value</value></data>
 </root>

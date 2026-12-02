@@ -17,7 +17,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeviceDrivers;
     public override string DisplayName => "Device Manager & drivers";
-    protected override string FailedMessage => "Couldn't check Device Manager and drivers on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeviceDrivers");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
 

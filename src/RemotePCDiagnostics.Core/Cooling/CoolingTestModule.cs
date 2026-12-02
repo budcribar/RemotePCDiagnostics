@@ -67,7 +67,7 @@ public sealed class CoolingTestModule(
     public override Guid Id => ModuleIds.Cooling;
     public override string DisplayName => "Cooling test";
     public bool IncludeInRunAll => false;
-    protected override string FailedMessage => "The cooling test couldn't run.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.CoolingTest");
 
     /// <summary>Quick watches low load for 2 minutes, Full for 5. Set before the run starts.</summary>
     public CoolingTestMode Mode { get; set; } = CoolingTestMode.Quick;

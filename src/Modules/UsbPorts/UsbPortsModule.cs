@@ -18,7 +18,7 @@ public sealed class UsbPortsModule(IUsbTreeSource usb, SystemCommandRunner comma
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.UsbPorts;
     public override string DisplayName => "USB ports & devices";
-    protected override string FailedMessage => "Couldn't check the USB ports and devices on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.UsbPorts");
 
     /// <summary>How long the check waits before reading the tree again, to catch devices dropping together while it runs.</summary>
     private readonly TimeSpan _dropWatch = dropWatch ?? TimeSpan.FromSeconds(2);

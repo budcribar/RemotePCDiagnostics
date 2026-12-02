@@ -18,7 +18,7 @@ public sealed class DeviceSensorsModule(IDeviceSensorSource sensors, IWmiSource 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeviceSensors;
     public override string DisplayName => "Motion, light & presence sensors";
-    protected override string FailedMessage => "Couldn't check the sensors on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeviceSensors");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {

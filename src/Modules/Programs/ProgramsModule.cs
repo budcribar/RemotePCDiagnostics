@@ -15,7 +15,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Programs;
     public override string DisplayName => "Programs & updates";
-    protected override string FailedMessage => "Couldn't read installed programs and updates on this PC.";
+    protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Programs");
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
 
     private readonly Func<DateOnly> _today = today ?? (() => DateOnly.FromDateTime(DateTime.Today));

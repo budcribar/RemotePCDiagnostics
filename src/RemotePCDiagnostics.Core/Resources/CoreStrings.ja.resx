@@ -414,4 +414,146 @@
   <data name="Mod2.Common.Mode" xml:space="preserve">
     <value>モード</value>
   </data>
+  <data name="Undo.NotUndoableNote" xml:space="preserve"><value>インストール済み更新プログラム、アンインストールしたプログラム、Microsoft Storeに掲載のない削除済みアプリ、削除した一時ファイル、キャッシュ、ごみ箱の項目は元に戻せません。一覧にはそのまま残る項目として表示されます。再インストール対象のMicrosoft Storeアプリはサインイン中のアカウントに再インストールされます（インターネットが必要）。設定とデータは復元されません。</value></data>
+  <data name="Workflow.LookingForMemory" xml:space="preserve"><value>メモリ使用量を減らす方法を確認中…</value></data>
+  <data name="Workflow.NothingToClean" xml:space="preserve"><value>大きなクリーンアップ項目はありません。</value></data>
+  <data name="Workflow.MemorySuggestions" xml:space="preserve"><value>{0}件の提案が見つかりました。</value></data>
+  <data name="Workflow.RunningAllChecks" xml:space="preserve"><value>すべてのチェックを実行中…</value></data>
+  <data name="Workflow.RunChecksFirst" xml:space="preserve"><value>先にチェックを実行してください。</value></data>
+  <data name="Workflow.NoMemoryIssues" xml:space="preserve"><value>メモリやスタートアップに問題は見つかりませんでした。</value></data>
+  <data name="Workflow.RunningProgress" xml:space="preserve"><value>チェックを実行中（{0}/{1}件完了）</value></data>
+  <data name="Workflow.ChecksFinished" xml:space="preserve"><value>チェック完了: 確認する修正は{0}件です。</value></data>
+  <data name="Workflow.CleanupItems" xml:space="preserve"><value>{0}件のクリーンアップ項目が見つかりました。</value></data>
+  <data name="Workflow.ChecksFailed" xml:space="preserve"><value>チェックを完了できませんでした。もう一度お試しください。</value></data>
+  <data name="Workflow.NeedsAgent" xml:space="preserve"><value>変更はありません。Agentが再起動を準備できるよう管理者修復モードを有効にして、もう一度お試しください。</value></data>
+  <data name="Workflow.MeasuringStorage" xml:space="preserve"><value>削除可能なキャッシュと不要ファイルを測定中…</value></data>
+  <data name="Workflow.Waiting" xml:space="preserve"><value>待機中…</value></data>
+  <data name="Bench.StopBeforeAfter" xml:space="preserve"><value>後半の測定前に停止しました。選択した改善は成功しませんでした。</value></data>
+  <data name="Bench.RestartAfterMessage" xml:space="preserve"><value>60秒後に再起動します。PCの起動後数分で再起動後のベンチマークを自動実行します。</value></data>
+  <data name="Bench.DevDriveApproval" xml:space="preserve"><value>Dev Driveの比較には、この実行の明示的な承認が必要です。</value></data>
+  <data name="Bench.DevDriveCancelled" xml:space="preserve"><value>Dev Driveの比較をキャンセルしました。</value></data>
+  <data name="Bench.AntivirusCancelled" xml:space="preserve"><value>ウイルス対策ソフトの比較をキャンセルしました。</value></data>
+  <data name="Bench.AntivirusIncomplete" xml:space="preserve"><value>ウイルス対策ソフトの比較が完了しませんでした。</value></data>
+  <data name="Bench.AntivirusApproval" xml:space="preserve"><value>ウイルス対策ソフトの比較には、この実行の明示的な承認が必要です。</value></data>
+  <data name="Bench.WaitForStartup" xml:space="preserve"><value>{1}ベンチマークの前に起動が落ち着くまで{0}分待機中（残り{2}）。</value></data>
+  <data name="Bench.StoppedDuringComparison" xml:space="preserve"><value>比較ベンチマーク中に停止しました。</value></data>
+  <data name="Bench.DeveloperRunnerMissing" xml:space="preserve"><value>開発者ベンチマーク実行環境を利用できません。</value></data>
+  <data name="Bench.RestartSaveFailed" xml:space="preserve"><value>PCは再起動されませんでした。後で実行するベンチマークを保存できませんでした。{0}</value></data>
+  <data name="Bench.ComparisonCancelled" xml:space="preserve"><value>比較をキャンセルしました。</value></data>
+  <data name="Bench.StoppedWaiting" xml:space="preserve"><value>{0}ベンチマーク開始前に待機を停止しました。</value></data>
+  <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>60秒後に再起動します。PCの起動後数分で再起動前のベンチマークを自動実行します。</value></data>
+  <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>ベンチマーク実験をキャンセルしました。</value></data>
+  <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>比較前に停止しました。選択した変更は成功しませんでした。</value></data>
+  <data name="Failure.Displays" xml:space="preserve"><value>このPCでは表示を確認できませんでした。</value></data>
+  <data name="Failure.DeviceSensors" xml:space="preserve"><value>この PC のセンサーをチェックできませんでした。</value></data>
+  <data name="Failure.BsodHistory" xml:space="preserve"><value>この PC ではブルー スクリーンとシャットダウン履歴を読み取ることができませんでした。</value></data>
+  <data name="Failure.BiosFirmware" xml:space="preserve"><value>この PC では BIOS / UEFI ファームウェアの詳細を読み取ることができませんでした。</value></data>
+  <data name="Failure.Network" xml:space="preserve"><value>この PC ではネットワーク アダプターの詳細を読み取ることができませんでした。</value></data>
+  <data name="Failure.Crashes" xml:space="preserve"><value>この PC ではアプリのクラッシュ レポートを読み取ることができませんでした。</value></data>
+  <data name="Failure.BatteryPower" xml:space="preserve"><value>この PC ではバッテリーと電源の設定を読み取ることができませんでした。</value></data>
+  <data name="Failure.DiskSpace" xml:space="preserve"><value>この PC のディスク領域をスキャンできませんでした。</value></data>
+  <data name="Failure.DriveHealth" xml:space="preserve"><value>この PC ではドライブの健全性をチェックできませんでした。</value></data>
+  <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>この PC では Windows メンテナンスの詳細を読み取ることができませんでした。</value></data>
+  <data name="Failure.DuplicateFiles" xml:space="preserve"><value>この PC では重複ファイルをスキャンできませんでした。</value></data>
+  <data name="Failure.DeviceDrivers" xml:space="preserve"><value>この PC のデバイス マネージャーとドライバーを確認できませんでした。</value></data>
+  <data name="Failure.UsbPorts" xml:space="preserve"><value>この PC の USB ポートとデバイスを確認できませんでした。</value></data>
+  <data name="Failure.SleepWake" xml:space="preserve"><value>この PC のスリープとスリープ解除の設定を読み取ることができませんでした。</value></data>
+  <data name="Failure.Sound" xml:space="preserve"><value>このPCではサウンドを確認できませんでした。</value></data>
+  <data name="Failure.DeveloperSetup" xml:space="preserve"><value>この PC では開発者セットアップの詳細を読み取ることができませんでした。</value></data>
+  <data name="Failure.CoolingTest" xml:space="preserve"><value>冷却テストを実行できませんでした。</value></data>
+  <data name="Failure.EventLog" xml:space="preserve"><value>この PC では Windows エラー ログを読み取ることができませんでした。</value></data>
+  <data name="Failure.Programs" xml:space="preserve"><value>この PC にインストールされているプログラムとアップデートを読み取ることができませんでした。</value></data>
+  <data name="Failure.BatteryDrain" xml:space="preserve"><value>この PC ではバッテリー消耗テストを実行できませんでした。</value></data>
+  <data name="Failure.ResourceHogs" xml:space="preserve"><value>この PC 上で実行中のプロセスと稼働時間を読み取ることができませんでした。</value></data>
+  <data name="Failure.SecurityEssentials" xml:space="preserve"><value>この PC のセキュリティ設定を読み取れませんでした。</value></data>
+  <data name="Failure.Services" xml:space="preserve"><value>この PC 上のサービスのリストを読み取ることができませんでした。</value></data>
+  <data name="Failure.WifiConfig" xml:space="preserve"><value>この PC では Wi-Fi と IP ネットワーク構成を読み取ることができませんでした。</value></data>
+  <data name="Failure.GpuMemory" xml:space="preserve"><value>グラフィックス メモリ テストを実行できませんでした。</value></data>
+  <data name="Failure.VideoPlayback" xml:space="preserve"><value>ビデオ再生テストを実行できませんでした。</value></data>
+  <data name="Failure.DiskSurfaceScan" xml:space="preserve"><value>この PC ではディスク表面をスキャンできませんでした。</value></data>
+  <data name="Failure.DriveSelfTest" xml:space="preserve"><value>ドライブのセルフテストを実行できませんでした。</value></data>
+  <data name="Failure.JsonCheck" xml:space="preserve"><value>{0} を実行できませんでした。</value></data>
+  <data name="Failure.WindowsIntegrity" xml:space="preserve"><value>整合性スキャンを完了できませんでした。 {0}</value></data>
+  <data name="Checks.ModuleFailed" xml:space="preserve"><value>{0}を実行できませんでした: {1}</value></data>
+  <data name="Checks.MemoryStorageFailed" xml:space="preserve"><value>メモリとストレージのスキャンを実行できませんでした: {0}</value></data>
+  <data name="Checks.StorageCachesLeftovers" xml:space="preserve"><value>ストレージのキャッシュと残留ファイル</value></data>
+  <data name="Checks.UnavailableTooltip" xml:space="preserve"><value>ほかのチェック実行中は利用できません</value></data>
+  <data name="Checks.MemoryStartupApps" xml:space="preserve"><value>メモリ、スタートアップ、アプリ</value></data>
+  <data name="Checks.StressFailed" xml:space="preserve"><value>ストレステストを実行できませんでした: {0}</value></data>
+  <data name="Workflow.MemoryCheckSummary" xml:space="preserve"><value>メモリ、スタートアップ、アプリ: {0}（{1}/{2}件完了）</value></data>
+  <data name="Workflow.StorageCheckSummary" xml:space="preserve"><value>ストレージのキャッシュと残留ファイル: {0}（{1}/{2}件完了）</value></data>
+  <data name="Bench.AlreadyRunning" xml:space="preserve"><value>ベンチマークは既に実行中です。</value></data>
+  <data name="Bench.NoMeasurements" xml:space="preserve"><value>測定値が選択されていません。</value></data>
+  <data name="Bench.RunBeforeFirst" xml:space="preserve"><value>最初にベンチマーク前の実行を行ってください。</value></data>
+  <data name="Bench.RestartImminent" xml:space="preserve"><value>Windowsがベンチマークを実行するために再起動しようとしています。</value></data>
+  <data name="Bench.RestartPending" xml:space="preserve"><value>ベンチマークを実行するための再起動がすでに待機中です。</value></data>
+  <data name="Bench.RestartUnavailable" xml:space="preserve"><value>ここから再起動することはできません。</value></data>
+  <data name="Bench.StoppedPartial" xml:space="preserve"><value>すべてのベンチマークが終了する前に停止しました。終了したものは保持されます。</value></data>
+  <data name="Bench.StoppedNone" xml:space="preserve"><value>何も測定される前に停止しました。以前の結果が保持されます。</value></data>
+  <data name="Bench.UnavailableReason" xml:space="preserve"><value>このPCには、このテストに必要なハードウェアまたはソフトウェアがありません。</value></data>
+  <data name="Bench.CaptureBaselineFirst" xml:space="preserve"><value>最初にベースラインをキャプチャまたは読み込みます。</value></data>
+  <data name="Bench.NoBenchmarksSelected" xml:space="preserve"><value>ベンチマークが選択されていません。</value></data>
+  <data name="Bench.RemediationUnavailable" xml:space="preserve"><value>修復サービスは利用できません。</value></data>
+  <data name="Bench.ApplyingSelected" xml:space="preserve"><value>選択した変更を適用しています…</value></data>
+  <data name="Bench.Step1Apply" xml:space="preserve"><value>ステップ1/2：{0} {1}を適用しています。</value></data>
+  <data name="Bench.BuildSolution" xml:space="preserve"><value>ソリューションをビルドする（{0}）</value></data>
+  <data name="Bench.RunningAfterBuild" xml:space="preserve"><value>{0}でビルド後に実行します。</value></data>
+  <data name="Bench.RunningComparisonOn" xml:space="preserve"><value>{0}で比較を実行中…</value></data>
+  <data name="Bench.RunningComparisonBenchmark" xml:space="preserve"><value>比較ベンチマークを実行中…</value></data>
+  <data name="Bench.Cancelled" xml:space="preserve"><value>キャンセルされました。</value></data>
+  <data name="Bench.Step1RunningBefore" xml:space="preserve"><value>ステップ1/3：ベンチマーク前に実行中…</value></data>
+  <data name="Bench.StoppedDuringBefore" xml:space="preserve"><value>ベンチマーク前に停止しました。</value></data>
+  <data name="Bench.Step2Apply" xml:space="preserve"><value>ステップ2/3：{0} {1}を適用中。</value></data>
+  <data name="Bench.Step3RunningAfterOn" xml:space="preserve"><value>ステップ3/3：{0}でベンチマーク後に実行中…</value></data>
+  <data name="Bench.Step3RunningAfter" xml:space="preserve"><value>ステップ3/3：ベンチマーク後に実行中…</value></data>
+  <data name="Workflow.WaitingForRestart" xml:space="preserve"><value>再起動を待っています。キャンセルされたか、まだ実行されていない可能性があります。続行するには、[今すぐ再起動]を使用してください。</value></data>
+  <data name="Workflow.RunningBeforeBenchmark" xml:space="preserve"><value>ベンチマーク前の実行中…</value></data>
+  <data name="Workflow.RunningAfterBenchmark" xml:space="preserve"><value>ベンチマーク後の実行中…</value></data>
+  <data name="Workflow.RestartForAfterBenchmark" xml:space="preserve"><value>修正が適用されました。ベンチマーク後に新しい起動から開始されるように再起動しています。</value></data>
+  <data name="Workflow.WritingClientReport" xml:space="preserve"><value>クライアントレポートを作成しています…</value></data>
+  <data name="Workflow.ReportShownUnsaved" xml:space="preserve"><value>完了しました。レポートはこちらに表示されます（ファイルとして保存できませんでした）。</value></data>
+  <data name="Workflow.ReportSaved" xml:space="preserve"><value>完了しました。レポートは{0}に保存されました</value></data>
+  <data name="Workflow.RestartComplete" xml:space="preserve"><value>再起動が完了しました。Windowsの起動が完了するのを待ちます（{0}分）…</value></data>
+  <data name="Workflow.RestartCompleteCountdown" xml:space="preserve"><value>再起動が完了しました。Windowsの起動が完了するのを待っています（残り{0}分／{1}分）…</value></data>
+  <data name="Workflow.Cancelled" xml:space="preserve"><value>ワークフローがキャンセルされました。すでに適用されている修正はそのまま残ります（元に戻すには「変更を元に戻す」を使用してください）。</value></data>
+  <data name="Workflow.ApplyingFix" xml:space="preserve"><value>{1}の{0}番目の修正を適用中：{2}…</value></data>
+  <data name="Workflow.StoppedDuringFix" xml:space="preserve"><value>これが適用されている間に停止しました。一部完了している可能性があります。</value></data>
+  <data name="Workflow.ChangeFailed" xml:space="preserve"><value>Windowsはこの変更を許可しませんでした。</value></data>
+  <data name="Workflow.AppliedFixes" xml:space="preserve"><value>{1}件中{0}件の修正を適用しました。</value></data>
+  <data name="Workflow.SkippedOutsideWorkflow" xml:space="preserve"><value>スキップされました：この修正はワークフローの一部として実行されません。まだ必要な場合は、その修正のページから適用してください。</value></data>
+  <data name="Workflow.SetServiceManual" xml:space="preserve"><value>手動に設定</value></data>
+  <data name="Workflow.DisableService" xml:space="preserve"><value>無効にする</value></data>
+  <data name="Workflow.NoLongerNeeded" xml:space="preserve"><value>再起動後は不要です。</value></data>
+  <data name="Workflow.FixUnavailable" xml:space="preserve"><value>スキップされました：この修正をここで実行できませんでした（これを適用するアプリの一部が利用できません）。</value></data>
+  <data name="WinMaint.CertTimeFailed" xml:space="preserve"><value>証明書の時刻の検証に失敗しました。 PC の時計またはサーバー証明書が古い可能性があります。</value></data>
+  <data name="WinMaint.ClockUnavailable" xml:space="preserve"><value>クロック オフセットが利用できません</value></data>
+  <data name="WinMaint.ProgressClock" xml:space="preserve"><value>PC の時計と Windows タイム サービスを確認しています…</value></data>
+  <data name="WinMaint.ProgressHosts" xml:space="preserve"><value>Windows ホスト ファイルを読み取っています…</value></data>
+  <data name="WinMaint.ProgressRestorePoints" xml:space="preserve"><value>システムの復元ポイントを確認しています…</value></data>
+  <data name="WinMaint.ProgressDelivery" xml:space="preserve"><value>配信の最適化設定を確認しています…</value></data>
+  <data name="WinMaint.ClockAhead" xml:space="preserve"><value>PC クロックは HTTPS サーバー時間より約 {0} 秒進んでいます。</value></data>
+  <data name="WinMaint.ClockBehind" xml:space="preserve"><value>PC クロックは HTTPS サーバー時間より約 {0} 秒遅れています。</value></data>
+  <data name="WinMaint.ClockWithinFewSeconds" xml:space="preserve"><value>HTTPS サーバー時間の数秒以内</value></data>
+  <data name="WinMaint.ClockWithinSeconds" xml:space="preserve"><value>HTTPS サーバー時間の {0} 秒以内</value></data>
+  <data name="WinMaint.SummaryCertTimeFailed" xml:space="preserve"><value>証明書の時間検証に失敗しました</value></data>
+  <data name="WinMaint.SummaryClockWarning" xml:space="preserve"><value>クロック オフセットの警告</value></data>
+  <data name="WinMaint.SummaryStaleSync" xml:space="preserve"><value>7 日より古い時刻同期</value></data>
+  <data name="WinMaint.SummaryOffline" xml:space="preserve"><value>オフライン</value></data>
+  <data name="WinMaint.SummaryClockChecked" xml:space="preserve"><value>時計がチェックされています</value></data>
+  <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} カスタム ホスト エントリ</value></data>
+  <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 個のカスタム ホスト エントリ</value></data>
+  <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>システム保護オフ</value></data>
+  <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>オフライン - ネットワークが利用できません</value></data>
+  <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS クロック チェック</value></data>
+  <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>前回の同期</value></data>
+  <data name="WinMaint.TimeSource" xml:space="preserve"><value>タイムソース</value></data>
+  <data name="WinMaint.WindowsTimeService" xml:space="preserve"><value>Windowsタイムサービス</value></data>
+  <data name="WinMaint.Unavailable" xml:space="preserve"><value>利用不可</value></data>
+  <data name="WinMaint.StaleSyncNote" xml:space="preserve"><value>Windows タイムは少なくとも 7 日間正常に同期されていません。</value></data>
+  <data name="WinMaint.ReadOnlyTlsNote" xml:space="preserve"><value>管理 HTTPS サーバーに対して厳密な TLS 証明書検証を使用した読み取り専用チェックです。</value></data>
+  <data name="WinMaint.ClockTitle" xml:space="preserve"><value>時計と時刻の同期</value></data>
+  <data name="WinMaint.TimeSourceFormat" xml:space="preserve"><value>時刻ソース: {0}</value></data>
+  <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>HTTPS 時間チェック</value></data>
+  <data name="WinMaint.Detail" xml:space="preserve"><value>詳細</value></data>
+  <data name="WinMaint.Value" xml:space="preserve"><value>値</value></data>
 </root>

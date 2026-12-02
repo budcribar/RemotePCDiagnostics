@@ -20,7 +20,7 @@ public sealed record BenchmarkTestChoice(string Id, bool Available, bool Enabled
 public static class BenchmarkTestRules
 {
     /// <summary>Shown when a kind is hidden because this PC lacks the hardware or software it measures.</summary>
-    public const string UnavailableReason = "This PC doesn't have the hardware or software this test needs.";
+    public static string UnavailableReason => Localization.CoreText.L("Bench.UnavailableReason");
 
     /// <summary>The checkbox test id for one kind. The id is the kind's name, the same string as <c>settings.enabled</c>.</summary>
     public static string Control(BenchmarkKind kind) => "bench-enable-" + kind;
@@ -70,18 +70,18 @@ public static class BenchmarkStartRules
         bool restartImminent = false)
     {
         if (busy)
-            return new(RunningSetting, "A benchmark is already running.");
+            return new(RunningSetting, Localization.CoreText.L("Bench.AlreadyRunning"));
         if (!hasMeasurements)
-            return new(EnabledSetting, "No measurements are selected.");
+            return new(EnabledSetting, Localization.CoreText.L("Bench.NoMeasurements"));
         if (phase == BenchmarkPhase.After && !hasBaseline)
-            return new(BaselineSetting, "Run the before benchmark first.");
+            return new(BaselineSetting, Localization.CoreText.L("Bench.RunBeforeFirst"));
         if (restartImminent)
-            return new(RestartSetting, "Windows is about to restart to run a benchmark.");
+            return new(RestartSetting, Localization.CoreText.L("Bench.RestartImminent"));
         // A pass without a restart may still start: the restart may have been cancelled in Windows, and starting it drops the waiting one.
         if (restart && restartPending)
-            return new(RestartSetting, "A restart is already waiting to run a benchmark.");
+            return new(RestartSetting, Localization.CoreText.L("Bench.RestartPending"));
         if (restart && !canRestart)
-            return new(RestartSetting, "Restarting isn't available from here.");
+            return new(RestartSetting, Localization.CoreText.L("Bench.RestartUnavailable"));
         return null;
     }
 }
@@ -289,7 +289,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         var run = await RunAsync(phase, ct, restartChoice: false).ConfigureAwait(false);
         if (run is null)
         {
-            Blocked = new BenchmarkBlock(BenchmarkStartRules.RunningSetting, "A benchmark is already running.");
+            Blocked = new BenchmarkBlock(BenchmarkStartRules.RunningSetting, Localization.CoreText.L("Bench.AlreadyRunning"));
             Raise();
             return new(false, Blocked, null);
         }
@@ -352,8 +352,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                     ? _state with { Before = run, After = null, ActiveBaselineId = null, RunBeforeOnStartup = false }
                     : _state with { After = run });
             Message = run.Completed ? null
-                : measuredSomething ? "Stopped before every benchmark finished; the finished ones are kept."
-                : "Stopped before anything was measured; the earlier results are kept.";
+                : measuredSomething ? Localization.CoreText.L("Bench.StoppedPartial")
+                : Localization.CoreText.L("Bench.StoppedNone");
             WriteEvent(run);
             try { PassFinished?.Invoke(run); } catch (Exception ex) { LogWarn("PassFinished handler failed: " + ex.Message); }
             return run;
@@ -377,14 +377,14 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     /// </summary>
     public async Task<RemediationResult> RestartThenRunBeforeAsync(CancellationToken ct = default)
     {
-        if (remediation is null) return new(false, "Restarting isn't available from here.");
-        if (Running is not null || Settling is not null) return new(false, "A benchmark is running.");
+        if (remediation is null) return new(false, Localization.CoreText.L("Bench.RestartUnavailable"));
+        if (Running is not null || Settling is not null) return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
         var previous = _state;
         // The restart choice is saved with the pending pass, in one write, before Windows is asked to restart.
         Save(new BenchmarkState(Settings with { RestartBeforeAfter = true }, RunBeforeOnStartup: true, RestartRequestedUtc: Clock.GetUtcNow()));
         if (store.Load() is not { RunBeforeOnStartup: true }) return RestartNotSaved(previous);
         var r = await ScheduleRestartAsync(previous, ct).ConfigureAwait(false);
-        Message = r.Success ? "Restarting in 60 seconds. The before benchmark runs by itself a few minutes after the PC is back." : r.Message;
+        Message = r.Success ? Localization.CoreText.L("Bench.RestartBeforeMessage") : r.Message;
         Raise();
         return r;
     }
@@ -392,14 +392,14 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     /// <summary>Remembers to run the "after" benchmark when the app starts again, then restarts the PC (60 s warning, auto-resume).</summary>
     public async Task<RemediationResult> RestartThenRunAfterAsync(CancellationToken ct = default)
     {
-        if (remediation is null) return new(false, "Restarting isn't available from here.");
-        if (Running is not null || Settling is not null) return new(false, "A benchmark is running.");
-        if (Before is null) return new(false, "Run the before benchmark first.");
+        if (remediation is null) return new(false, Localization.CoreText.L("Bench.RestartUnavailable"));
+        if (Running is not null || Settling is not null) return new(false, Localization.CoreText.L("Bench.AlreadyRunning"));
+        if (Before is null) return new(false, Localization.CoreText.L("Bench.RunBeforeFirst"));
         var previous = _state;
         Save(_state with { Settings = _state.Settings with { RestartBeforeAfter = true }, RunAfterOnStartup = true, RestartRequestedUtc = Clock.GetUtcNow() });
         if (store.Load() is not { RunAfterOnStartup: true }) return RestartNotSaved(previous);
         var r = await ScheduleRestartAsync(previous, ct).ConfigureAwait(false);
-        Message = r.Success ? "Restarting in 60 seconds. The after benchmark runs by itself a few minutes after the PC is back." : r.Message;
+        Message = r.Success ? Localization.CoreText.L("Bench.RestartAfterMessage") : r.Message;
         Raise();
         return r;
     }
@@ -431,7 +431,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     private RemediationResult RestartNotSaved(BenchmarkState previous)
     {
         lock (_gate) _state = previous;
-        Message = "The PC was not restarted: the benchmark could not be saved to run afterwards. " + ElevationService.AdminRepairHint;
+        Message = Localization.CoreText.L("Bench.RestartSaveFailed", ElevationService.AdminRepairHint);
         LogWarn("restart refused: the pending benchmark could not be saved");
         Raise();
         return new(false, Message);
@@ -474,14 +474,14 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                 SettleRemaining = rem;
                 SettleTotal = wait;
                 SettleFraction = frac;
-                Message = $"Waiting {wait.TotalMinutes:0} minutes for start-up to settle before the {label} benchmark ({FormatCountdown(rem)} left)…";
+                Message = Localization.CoreText.L("Bench.WaitForStartup", wait.TotalMinutes.ToString("0", System.Globalization.CultureInfo.CurrentCulture), label, FormatCountdown(rem));
                 Raise();
             }, settleCts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             Forget(); // stopped by hand: it must not start by itself at the next app start
-            Message = $"Stopped waiting before the {label} benchmark started.";
+            Message = Localization.CoreText.L("Bench.StoppedWaiting", label);
             return;
         }
         finally
@@ -569,13 +569,13 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     {
         if (!userConfirmed)
         {
-            Message = "Antivirus comparison requires explicit approval for this run.";
+            Message = Localization.CoreText.L("Bench.AntivirusApproval");
             Raise();
             return null;
         }
         if (devRunner is null)
         {
-            Message = "Developer benchmark runner is not available.";
+            Message = Localization.CoreText.L("Bench.DeveloperRunnerMissing");
             Raise();
             return null;
         }
@@ -598,7 +598,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             });
             var res = await devRunner.RunCSharpCleanBuildAsync(new DeveloperBuildOptions(IncludeAntivirusComparison: true), prog, cts.Token).ConfigureAwait(false);
             LastAntivirusComparison = res;
-            Message = res.Succeeded ? res.FormatDetail() : res.Note ?? "Antivirus comparison did not complete.";
+            Message = res.Succeeded ? res.FormatDetail() : res.Note ?? Localization.CoreText.L("Bench.AntivirusIncomplete");
             return res;
         }
         catch (BenchmarkCleanupException ex)
@@ -609,7 +609,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         }
         catch (OperationCanceledException)
         {
-            Message = "Antivirus comparison cancelled.";
+            Message = Localization.CoreText.L("Bench.AntivirusCancelled");
             return null;
         }
         finally
@@ -632,13 +632,13 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     {
         if (!userConfirmed)
         {
-            Message = "Dev Drive comparison requires explicit approval for this run.";
+            Message = Localization.CoreText.L("Bench.DevDriveApproval");
             Raise();
             return null;
         }
         if (devRunner is null)
         {
-            Message = "Developer benchmark runner is not available.";
+            Message = Localization.CoreText.L("Bench.DeveloperRunnerMissing");
             Raise();
             return null;
         }
@@ -674,7 +674,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         }
         catch (OperationCanceledException)
         {
-            Message = "Dev Drive comparison cancelled.";
+            Message = Localization.CoreText.L("Bench.DevDriveCancelled");
             return null;
         }
         finally
@@ -903,23 +903,23 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         string? afterCustomSolutionPath = null)
     {
         if (Before is not { } beforeRun)
-            return new(Settings.Goal, null, null, [], false, "Capture or load a baseline first.");
+            return new(Settings.Goal, null, null, [], false, Localization.CoreText.L("Bench.CaptureBaselineFirst"));
         if (Settings.Enabled.Count == 0)
-            return new(Settings.Goal, beforeRun, After, [], false, "No benchmarks are selected.");
+            return new(Settings.Goal, beforeRun, After, [], false, Localization.CoreText.L("Bench.NoBenchmarksSelected"));
 
         Func<AreaAction, CancellationToken, Task<RemediationResult>> apply = applyImprovement
             ?? (remediation is not null
                 ? (a, token) => remediation.ExecuteAsync(a, token)
-                : (_, _) => Task.FromResult(new RemediationResult(false, "Remediation service is not available.")));
+                : (_, _) => Task.FromResult(new RemediationResult(false, Localization.CoreText.L("Bench.RemediationUnavailable"))));
 
         CancellationTokenSource cts;
         BenchmarkSettings settings;
         lock (_gate)
         {
             if (Running is not null || Settling is not null || RunningDeveloperAction || ExperimentRunning)
-                return new(Settings.Goal, beforeRun, After, [], false, "A benchmark is already running.");
+                return new(Settings.Goal, beforeRun, After, [], false, Localization.CoreText.L("Bench.AlreadyRunning"));
             ExperimentRunning = true;
-            ExperimentStep = "Applying selected modifications…";
+            ExperimentStep = Localization.CoreText.L("Bench.ApplyingSelected");
             Running = null;
             settings = Settings with { TargetDotNetSdkMajor = null, BuildWorkRoot = null };
             _cts = cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -946,7 +946,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
             if (totalActions > 0)
             {
-                ExperimentStep = $"Step 1/2: Applying {totalActions} {(totalActions == 1 ? "modification" : "modifications")}…";
+                ExperimentStep = Localization.CoreText.L("Bench.Step1Apply", totalActions, totalActions == 1 ? "modification" : "modifications");
                 Progress = ExperimentStep;
                 Raise();
             }
@@ -956,8 +956,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
             if (solutionChanged)
             {
-                outcomes.Add(new("solution:custom", $"Build solution ({Path.GetFileName(effectiveSolutionPath)})",
-                    Succeeded: true, Skipped: false, $"Running After build on {effectiveSolutionPath}."));
+                outcomes.Add(new("solution:custom", Localization.CoreText.L("Bench.BuildSolution", Path.GetFileName(effectiveSolutionPath)),
+                    Succeeded: true, Skipped: false, Localization.CoreText.L("Bench.RunningAfterBuild", effectiveSolutionPath)));
             }
 
             var effectiveAfterSdkMajor = await PrepareTargetDotNetSdkAsync(
@@ -966,7 +966,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
             if (outcomes.Count > 0 && outcomes.All(o => !o.Succeeded))
             {
-                Message = "Stopped before comparison: none of the selected modifications succeeded.";
+                Message = Localization.CoreText.L("Bench.StopBeforeComparison");
                 return FinishExperiment(settings.Goal, beforeRun, null, outcomes, completed: false, error: Message);
             }
 
@@ -978,8 +978,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                 if (effectiveAfterBuildWorkRoot is not null) parts.Add($"Dev Drive {effectiveAfterBuildWorkRoot}");
                 if (effectiveAfterSdkMajor is { } m) parts.Add($".NET {m} SDK");
                 ExperimentStep = parts.Count > 0
-                    ? $"Running comparison on {string.Join(" + ", parts)}…"
-                    : "Running comparison benchmark…";
+                    ? Localization.CoreText.L("Bench.RunningComparisonOn", string.Join(" + ", parts))
+                    : Localization.CoreText.L("Bench.RunningComparisonBenchmark");
                 Progress = ExperimentStep;
             }
             Raise();
@@ -993,13 +993,13 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             afterRun = await RunAfterPhaseAsync(afterSettings, prog, cts.Token).ConfigureAwait(false);
 
             var completed = afterRun.Completed;
-            Message = completed ? null : "Stopped during comparison benchmark.";
+            Message = completed ? null : Localization.CoreText.L("Bench.StoppedDuringComparison");
             return FinishExperiment(settings.Goal, beforeRun, afterRun, outcomes, completed, completed ? null : "Stopped during comparison benchmark.");
         }
         catch (OperationCanceledException)
         {
-            Message = "Comparison cancelled.";
-            return FinishExperiment(settings.Goal, beforeRun, afterRun, outcomes, false, "Cancelled.");
+            Message = Localization.CoreText.L("Bench.ComparisonCancelled");
+            return FinishExperiment(settings.Goal, beforeRun, afterRun, outcomes, false, Localization.CoreText.L("Bench.Cancelled"));
         }
         finally
         {
@@ -1020,7 +1020,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         string? afterBuildWorkRoot = null)
     {
         if (Settings.Enabled.Count == 0)
-            return new(Settings.Goal, Before, After, [], false, "No benchmarks are selected.");
+            return new(Settings.Goal, Before, After, [], false, Localization.CoreText.L("Bench.NoBenchmarksSelected"));
 
         Func<AreaAction, CancellationToken, Task<RemediationResult>> apply = applyImprovement
             ?? (remediation is not null
@@ -1032,9 +1032,9 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         lock (_gate)
         {
             if (Running is not null || Settling is not null || RunningDeveloperAction || ExperimentRunning)
-                return new(Settings.Goal, Before, After, [], false, "A benchmark is already running.");
+                return new(Settings.Goal, Before, After, [], false, Localization.CoreText.L("Bench.AlreadyRunning"));
             ExperimentRunning = true;
-            ExperimentStep = "Step 1/3: Running Before benchmark…";
+            ExperimentStep = Localization.CoreText.L("Bench.Step1RunningBefore");
             Running = BenchmarkPhase.Before;
             settings = Settings with { TargetDotNetSdkMajor = null, BuildWorkRoot = null };
             _cts = cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -1059,7 +1059,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             WriteEvent(beforeRun);
             if (!beforeRun.Completed || cts.IsCancellationRequested)
             {
-                error = "Stopped during Before benchmark.";
+                error = Localization.CoreText.L("Bench.StoppedDuringBefore");
                 return FinishExperiment(settings.Goal, beforeRun, null, outcomes, false, error);
             }
 
@@ -1072,7 +1072,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             lock (_gate)
             {
                 Running = null;
-                ExperimentStep = $"Step 2/3: Applying {totalActions} {(totalActions == 1 ? "improvement" : "improvements")}…";
+                ExperimentStep = Localization.CoreText.L("Bench.Step2Apply", totalActions, totalActions == 1 ? "improvement" : "improvements");
                 Progress = ExperimentStep;
             }
             Raise();
@@ -1086,7 +1086,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
 
             if (outcomes.Count > 0 && outcomes.All(o => !o.Succeeded))
             {
-                Message = "Stopped before After pass: none of the selected improvements succeeded.";
+                Message = Localization.CoreText.L("Bench.StopBeforeAfter");
                 return FinishExperiment(settings.Goal, beforeRun, null, outcomes, completed: false, error: Message);
             }
 
@@ -1098,8 +1098,8 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
                 if (effectiveAfterBuildWorkRoot is not null) parts.Add($"Dev Drive {effectiveAfterBuildWorkRoot}");
                 if (effectiveAfterSdkMajor is { } m) parts.Add($".NET {m} SDK");
                 ExperimentStep = parts.Count > 0
-                    ? $"Step 3/3: Running After benchmark on {string.Join(" + ", parts)}…"
-                    : "Step 3/3: Running After benchmark…";
+                    ? Localization.CoreText.L("Bench.Step3RunningAfterOn", string.Join(" + ", parts))
+                    : Localization.CoreText.L("Bench.Step3RunningAfter");
                 Progress = ExperimentStep;
             }
             Raise();
@@ -1120,7 +1120,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         }
         catch (OperationCanceledException)
         {
-            Message = "Benchmark experiment cancelled.";
+            Message = Localization.CoreText.L("Bench.ExperimentCancelled");
             return FinishExperiment(settings.Goal, beforeRun, afterRun, outcomes, false, "Cancelled.");
         }
         finally
