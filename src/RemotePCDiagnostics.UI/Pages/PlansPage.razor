@@ -1,6 +1,8 @@
 @page "/plans"
-@inject AgentModeMonitor AgentLink
+@implements IDisposable
+@using System.Net.Http.Json
 @using RemotePCDiagnostics.Agent.Core
+@inject AgentModeMonitor AgentLink
 
 <div data-rpcd-page="plans">
     <div class="toolbar">
@@ -11,14 +13,128 @@
         Start free on any Windows PC, and add repairs, branded QR reports, live remote help, or AI monitoring whenever you need them.
     </p>
 
-    <PlansCatalog CurrentTierId="@CurrentTierId"
+    <PlansCatalog Tiers="_tiers"
+                  OverviewVideo="_overviewVideo"
+                  UpgradeBaseUrl="@_upgradeBaseUrl"
+                  TrialNote="@_trialNote"
+                  CurrentTierId="@CurrentTierId"
                   OnWatchOverview="v => _promoVideo = v" />
 
     <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
 </div>
 
 @code {
+    private const string DefaultPlansApiUrl = "https://mcp.peakswc.com/api/plans";
+
+    private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(4) };
+
+    private readonly CancellationTokenSource _cts = new();
     private PromoVideoInfo? _promoVideo;
+    private IReadOnlyList<PlansCatalog.PlanTierCard> _tiers = PlansCatalog.PlanTierCatalog.Default;
+    private PromoVideoInfo _overviewVideo = PromoVideos.PlansOverview;
+    private string _upgradeBaseUrl = PromoVideos.DefaultLearnMoreUrl;
+    private string _trialNote = "Every paid plan starts with a full 14-day free trial — no credit card required to get started, and you can switch or cancel anytime.";
 
     private string? CurrentTierId => AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
+
+    protected override void OnInitialized()
+    {
+        _ = RefreshFromPortalAsync();
+    }
+
+    private async Task RefreshFromPortalAsync()
+    {
+        try
+        {
+            var apiUrl = Environment.GetEnvironmentVariable("REMOTEPC_PLANS_API_URL");
+            if (string.IsNullOrWhiteSpace(apiUrl) || !Uri.TryCreate(apiUrl, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            {
+                apiUrl = DefaultPlansApiUrl;
+            }
+
+            var catalog = await SharedHttp.GetFromJsonAsync<RemotePlanCatalogDto>(apiUrl, _cts.Token);
+            if (catalog is null || catalog.Tiers is null || catalog.Tiers.Count == 0 || _cts.IsCancellationRequested)
+                return;
+
+            _tiers = catalog.Tiers
+                .Select(t => new PlansCatalog.PlanTierCard(
+                    t.Id ?? "",
+                    t.Name ?? "",
+                    t.Price ?? "",
+                    t.Period ?? "",
+                    t.Tagline ?? "",
+                    t.Badge,
+                    t.Featured,
+                    t.IsFree,
+                    t.UpgradePlanQuery,
+                    t.CtaLabel ?? "",
+                    t.Features ?? []))
+                .ToArray();
+
+            if (!string.IsNullOrWhiteSpace(catalog.UpgradeBaseUrl))
+                _upgradeBaseUrl = catalog.UpgradeBaseUrl;
+
+            if (!string.IsNullOrWhiteSpace(catalog.TrialNote))
+                _trialNote = catalog.TrialNote;
+
+            if (catalog.OverviewVideo is { } v && !string.IsNullOrWhiteSpace(v.Title))
+            {
+                var fileName = Uri.TryCreate(v.VideoUrl, UriKind.Absolute, out var vUri)
+                    ? Path.GetFileName(vUri.AbsolutePath)
+                    : PromoVideos.PlansOverview.FileName;
+                if (string.IsNullOrWhiteSpace(fileName))
+                    fileName = PromoVideos.PlansOverview.FileName;
+
+                _overviewVideo = new PromoVideoInfo(
+                    string.IsNullOrWhiteSpace(v.Id) ? PromoVideos.PlansOverview.Id : v.Id,
+                    v.Title,
+                    v.Subtitle ?? PromoVideos.PlansOverview.Subtitle,
+                    fileName,
+                    string.IsNullOrWhiteSpace(v.LearnMoreUrl) ? _upgradeBaseUrl : v.LearnMoreUrl,
+                    v.Highlights is { Count: > 0 } ? v.Highlights : PromoVideos.PlansOverview.Highlights);
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // Keep compiled offline defaults whenever the portal is unreachable.
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+
+    private sealed record RemotePlanVideoDto(
+        string? Id,
+        string? Title,
+        string? Subtitle,
+        string? VideoUrl,
+        string? LearnMoreUrl,
+        List<string>? Highlights);
+
+    private sealed record RemotePlanTierDto(
+        string? Id,
+        string? Name,
+        string? Price,
+        string? Period,
+        string? Tagline,
+        string? Badge,
+        bool Featured,
+        bool IsFree,
+        string? UpgradePlanQuery,
+        string? CtaLabel,
+        List<string>? Features);
+
+    private sealed record RemotePlanCatalogDto(
+        int SchemaVersion,
+        int TrialDays,
+        string? TrialNote,
+        string? UpgradeBaseUrl,
+        RemotePlanVideoDto? OverviewVideo,
+        List<RemotePlanTierDto>? Tiers);
 }

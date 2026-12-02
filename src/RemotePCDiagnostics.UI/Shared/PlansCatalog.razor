@@ -71,13 +71,14 @@
 </div>
 
 <p class="meta plans-foot" data-testid="plans-trial-note">
-    Every paid plan starts with a full 14-day free trial — no credit card required to get started, and you can switch or cancel anytime.
+    @TrialNote
 </p>
 
 @code {
     [Parameter] public IReadOnlyList<PlanTierCard> Tiers { get; set; } = PlanTierCatalog.Default;
     [Parameter] public PromoVideoInfo OverviewVideo { get; set; } = PromoVideos.PlansOverview;
     [Parameter] public string UpgradeBaseUrl { get; set; } = PromoVideos.DefaultLearnMoreUrl;
+    [Parameter] public string TrialNote { get; set; } = "Every paid plan starts with a full 14-day free trial — no credit card required to get started, and you can switch or cancel anytime.";
     [Parameter] public string? CurrentTierId { get; set; }
     [Parameter] public EventCallback<PromoVideoInfo> OnWatchOverview { get; set; }
 
