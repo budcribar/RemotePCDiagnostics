@@ -9,8 +9,13 @@ using RemotePCDiagnostics.Core.Workflow;
 
 namespace RemotePCDiagnostics.Tests;
 
-public class RpcdRemoteUpdateTests
+public class RpcdRemoteUpdateTests : IDisposable
 {
+    // The stub installers are not Authenticode-signed; the publisher check has its own tests (UpdatePublisherTests).
+    private readonly IDisposable _unsigned = UpdatePublisher.SkipForTests();
+
+    public void Dispose() => _unsigned.Dispose();
+
     private const string OldVersion = "1.2.0-ci.991.1";
     private const string NewVersion = "1.2.0-ci.996.1";
     private const string ExeName = "RemotePCDiagnostics-Setup-1.2.0-win-x64.exe";

@@ -128,6 +128,7 @@ public class AppUpdateTests
         }));
 
         var dir = Path.Combine(Path.GetTempPath(), $"rpcd-update-test-{Guid.NewGuid():N}");
+        using var unsigned = UpdatePublisher.SkipForTests(); // the stub payload is not Authenticode-signed
         try
         {
             var path = await AppUpdateInstaller.DownloadAndVerifyAsync(http, exeUrl, shaUrl, dir, null, default);
