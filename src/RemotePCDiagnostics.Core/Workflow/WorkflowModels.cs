@@ -119,7 +119,7 @@ public sealed record WorkflowState
 
     public bool IsApproved(string id) => Approved.Contains(id);
 
-    /// <summary>The unattended half of a service call (restarts, benchmarks, fixes, report). <c>cancel_workflow</c> stops these.
+    /// <summary>The unattended half of a service call (restarts, benchmarks, fixes, report). <c>stop_run kind=workflow</c> stops these.
     /// Checking is not included: it has not left the PC's own session.</summary>
     public bool IsRunning => Stage is WorkflowStage.RestartBefore or WorkflowStage.BeforeBenchmark or WorkflowStage.Applying
         or WorkflowStage.RestartAfter or WorkflowStage.AfterBenchmark or WorkflowStage.Reporting;

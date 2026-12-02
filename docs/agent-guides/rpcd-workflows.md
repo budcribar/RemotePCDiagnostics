@@ -46,12 +46,12 @@ Some details pages have sortable tables, drawers, review marks, service actions,
 
 ### Performance benchmark
 
-`run_benchmark` measures the tests already enabled on that PC. The saved list is per PC and is often stale: Speedometer is on by default and DeveloperCSharp is off by default, so a pass can measure browsing speed and skip a requested C# build. A request for specific tests, or to run all benchmarks, is the yes to change that saved list. Set it and confirm it before starting.
+`start_benchmark` measures the tests already enabled on that PC. The saved list is per PC and is often stale: Speedometer is on by default and DeveloperCSharp is off by default, so a pass can measure browsing speed and skip a requested C# build. A request for specific tests, or to run all benchmarks, is the yes to change that saved list. Set it and confirm it before starting.
 
 1. `set_benchmark_tests` with `enabled` empty (`[]`). That turns every test off.
 2. `set_benchmark_tests` again with `enabled` set to only the requested ids, for example `["DeveloperCSharp"]`. For a request to run all benchmarks, that list is every id in `report.available` (every test with a checkbox, `available: true`). The saved default is not "all".
 3. Confirm the enabled list matches that set exactly, and nothing else. Read `report.enabled` from the `tests_set` result. The same fact is in `bench-report-data`: `settings.enabled`, and each `tests` row's `enabled` (`id`, `available`, `control` when the PC can run it). On the page, contract 3 marks it on `bench-enable-{Kind}` (`data-bench-test`, `data-enabled`).
-4. Call `run_benchmark` only when that list is exactly the requested ids. When it is not, leave the pass unstarted.
+4. Call `start_benchmark` only when that list is exactly the requested ids. When it is not, leave the pass unstarted.
 
 Example, C# clean build only:
 
@@ -59,7 +59,7 @@ Example, C# clean build only:
 set_benchmark_tests enabled=[]
 set_benchmark_tests enabled=["DeveloperCSharp"]
 confirm report.enabled is ["DeveloperCSharp"]
-run_benchmark
+start_benchmark
 ```
 
 Example, every available test:
@@ -68,7 +68,7 @@ Example, every available test:
 set_benchmark_tests enabled=[]
 set_benchmark_tests enabled=[<every id in report.available>]
 confirm report.enabled equals that available list
-run_benchmark
+start_benchmark
 ```
 
 If a named test is unavailable (no checkbox; the page's `reason`), `set_benchmark_tests` returns `invalid_argument` and changes nothing. Say why and leave the pass unstarted. An unavailable kind that is still saved as enabled has no checkbox to clear. When `settings.enabled` still contains it after the empty call, the list does not match, so leave the pass unstarted.

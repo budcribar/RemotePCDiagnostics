@@ -179,7 +179,7 @@ public sealed class DuplicateFilesTests : IDisposable
         Assert.Equal("deleteduplicatefiles", RemotePCDiagnostics.Core.Workflow.FixKeys.Of(RemediationKind.DeleteDuplicateFiles));
     }
 
-    /// <summary>Calls <c>Cancel()</c> on the module the first time the scan reports progress, as cancel_check does mid-scan.</summary>
+    /// <summary>Calls <c>Cancel()</c> on the module the first time the scan reports progress, as stop_run kind=check does mid-scan.</summary>
     private sealed class CancelOnFirstReport(ICancellableScan scan) : IProgress<string>
     {
         public void Report(string value) => scan.Cancel();

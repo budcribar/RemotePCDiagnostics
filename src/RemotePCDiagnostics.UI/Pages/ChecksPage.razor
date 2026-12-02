@@ -120,8 +120,8 @@
         </div>
         @if (_bannerCancel)
         {
-            @* Same test id as the Run selected button it replaces (checks-run-stress, checks-run-checks), so Admin's stop_stress_tests and
-               stop_checks keep clicking it. *@
+            @* Same test id as the Run selected button it replaces (checks-run-stress, checks-run-checks), so Admin's stop_run kind=stress and
+               stop_run kind=checks keep clicking it. *@
             var groupId = _group.ToString().ToLowerInvariant();
             <button type="button" class="btn btn-stop ct-banner-cancel" data-testid="checks-run-@groupId" data-action="cancel-run" data-check-group="@groupId"
                     @onclick="Screen.Stop">@L("Common.Cancel")</button>
