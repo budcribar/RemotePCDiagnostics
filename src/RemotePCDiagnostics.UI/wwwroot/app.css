@@ -2069,3 +2069,20 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 .dash-sum-watch-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong, var(--border)); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .dash-sum-watch-pill:hover { background: var(--surface-hover); }
 
+
+/* ---- Plans & Upgrade catalog ---- */
+.plans-hero { padding: 18px 20px; margin-bottom: var(--space-5); }
+.plans-hero-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.plans-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: stretch; }
+.plan-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; }
+.plan-card-featured { border: 2px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft, rgba(59, 130, 246, 0.12)); }
+.plan-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-name { margin: 0; font-size: 17px; }
+.plan-price { display: flex; align-items: baseline; gap: 6px; }
+.plan-price strong { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.plan-tagline { margin: 0; font-size: 13px; }
+.plan-features { margin: 4px 0 0; padding-left: 18px; flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.plan-cta { margin-top: auto; padding-top: 8px; }
+.plan-cta-btn { display: block; width: 100%; text-align: center; }
+.plans-foot { margin: var(--space-5) 0 0; }

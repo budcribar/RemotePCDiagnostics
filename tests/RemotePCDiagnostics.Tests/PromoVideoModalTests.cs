@@ -9,9 +9,10 @@ namespace RemotePCDiagnostics.Tests;
 public sealed class PromoVideoModalTests
 {
     [Fact]
-    public void PromoVideos_catalog_has_all_three_overview_videos_with_https_urls_and_highlights()
+    public void PromoVideos_catalog_has_all_four_overview_videos_with_https_urls_and_highlights()
     {
-        Assert.Equal(3, PromoVideos.All.Count);
+        Assert.Equal(4, PromoVideos.All.Count);
+        Assert.Contains(PromoVideos.All, v => v.Id == PromoVideos.PlansOverview.Id);
         Assert.Contains(PromoVideos.All, v => v.Id == PromoVideos.AgentOverview.Id);
         Assert.Contains(PromoVideos.All, v => v.Id == PromoVideos.RelayHelpdesk.Id);
         Assert.Contains(PromoVideos.All, v => v.Id == PromoVideos.RelayRepairShop.Id);

@@ -1,0 +1,193 @@
+@using RemotePCDiagnostics.Core.Localization
+
+<section class="card plans-hero" data-testid="plans-video-card">
+    <div class="plans-hero-body">
+        <div>
+            <h2 style="margin:0 0 6px">@OverviewVideo.Title</h2>
+            <p class="meta" style="margin:0;max-width:640px">@OverviewVideo.Subtitle</p>
+        </div>
+        <div class="plans-hero-actions">
+            <button type="button" class="btn btn-outline" data-testid="plans-watch-overview" @onclick="() => OnWatchOverview.InvokeAsync(OverviewVideo)">
+                <Icon Name="play" Size="14" /> Watch 90-second overview
+            </button>
+            <a class="btn btn-primary" data-testid="plans-upgrade-link" href="@SupportedLanguages.AppendLangQuery(UpgradeBaseUrl)" target="_blank" rel="noopener noreferrer">
+                Start 14-day free trial
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="plans-grid" data-testid="plans-grid">
+    @foreach (var tier in Tiers)
+    {
+        var isCurrent = !string.IsNullOrWhiteSpace(CurrentTierId)
+            && string.Equals(CurrentTierId, tier.Id, StringComparison.OrdinalIgnoreCase);
+        var planHref = string.IsNullOrWhiteSpace(tier.UpgradePlanQuery)
+            ? SupportedLanguages.AppendLangQuery(UpgradeBaseUrl)
+            : SupportedLanguages.AppendLangQuery($"{UpgradeBaseUrl}?plan={Uri.EscapeDataString(tier.UpgradePlanQuery)}");
+
+        <article class="card plan-card @(tier.Featured ? "plan-card-featured" : "")" data-testid="plan-card-@tier.Id">
+            <div class="plan-card-head">
+                <h3 class="plan-name">@tier.Name</h3>
+                @if (isCurrent)
+                {
+                    <span class="chip chip-ok" data-testid="plan-current-@tier.Id">Current</span>
+                }
+                else if (!string.IsNullOrWhiteSpace(tier.Badge))
+                {
+                    <span class="chip chip-ok">@tier.Badge</span>
+                }
+            </div>
+            <div class="plan-price">
+                <strong>@tier.Price</strong>
+                @if (!string.IsNullOrWhiteSpace(tier.Period))
+                {
+                    <span class="meta">@tier.Period</span>
+                }
+            </div>
+            <p class="plan-tagline meta">@tier.Tagline</p>
+            <ul class="plan-features">
+                @foreach (var feature in tier.Features)
+                {
+                    <li>@feature</li>
+                }
+            </ul>
+            <div class="plan-cta">
+                @if (tier.IsFree)
+                {
+                    <span class="meta">@tier.CtaLabel</span>
+                }
+                else
+                {
+                    <a class="btn @(tier.Featured ? "btn-primary" : "btn-outline") plan-cta-btn"
+                       data-testid="plan-cta-@tier.Id"
+                       href="@planHref"
+                       target="_blank"
+                       rel="noopener noreferrer">@tier.CtaLabel</a>
+                }
+            </div>
+        </article>
+    }
+</div>
+
+<p class="meta plans-foot" data-testid="plans-trial-note">
+    Every paid plan starts with a full 14-day free trial — no credit card required to get started, and you can switch or cancel anytime.
+</p>
+
+@code {
+    [Parameter] public IReadOnlyList<PlanTierCard> Tiers { get; set; } = PlanTierCatalog.Default;
+    [Parameter] public PromoVideoInfo OverviewVideo { get; set; } = PromoVideos.PlansOverview;
+    [Parameter] public string UpgradeBaseUrl { get; set; } = PromoVideos.DefaultLearnMoreUrl;
+    [Parameter] public string? CurrentTierId { get; set; }
+    [Parameter] public EventCallback<PromoVideoInfo> OnWatchOverview { get; set; }
+
+    public sealed record PlanTierCard(
+        string Id,
+        string Name,
+        string Price,
+        string Period,
+        string Tagline,
+        string? Badge,
+        bool Featured,
+        bool IsFree,
+        string? UpgradePlanQuery,
+        string CtaLabel,
+        IReadOnlyList<string> Features);
+
+    public static class PlanTierCatalog
+    {
+        public static IReadOnlyList<PlanTierCard> Default { get; } =
+        [
+            new(
+                Id: "free",
+                Name: "Free",
+                Price: "$0",
+                Period: "forever",
+                Tagline: "Check any Windows PC's health in minutes.",
+                Badge: null,
+                Featured: false,
+                IsFree: true,
+                UpgradePlanQuery: null,
+                CtaLabel: "Included in this Windows app",
+                Features:
+                [
+                    "Full PC health check: battery, storage, speed, and startup apps",
+                    "Interactive tests for screen, keyboard, speakers, mic, and webcam",
+                    "Easy-to-read summary you can save or print",
+                ]),
+            new(
+                Id: "bench",
+                Name: "Bench",
+                Price: "$15",
+                Period: "/ month",
+                Tagline: "Add the Background Agent for repairs, live sensors, and Undo.",
+                Badge: null,
+                Featured: false,
+                IsFree: false,
+                UpgradePlanQuery: "solo",
+                CtaLabel: "Try Bench free →",
+                Features:
+                [
+                    "Everything in Free",
+                    "Safe one-click Windows repairs, updates, and cleanup",
+                    "Live heat, fan speed, and early drive-wear readings",
+                    "Full History with one-click Undo (even after a restart)",
+                    "Manage your PCs in the web Portal (1 technician)",
+                ]),
+            new(
+                Id: "shop",
+                Name: "Shop",
+                Price: "$29",
+                Period: "/ month",
+                Tagline: "Give customers scannable QR health reports with your brand.",
+                Badge: "Most popular",
+                Featured: true,
+                IsFree: false,
+                UpgradePlanQuery: "shop",
+                CtaLabel: "Try Shop free →",
+                Features:
+                [
+                    "Everything in Bench",
+                    "Branded QR health reports customers can scan on their phone",
+                    "Your shop logo, contact info, and warranty terms on every report",
+                    "Up to 3 team members with shared access",
+                ]),
+            new(
+                Id: "pro",
+                Name: "Pro",
+                Price: "$49",
+                Period: "/ month",
+                Tagline: "Help customers live from your web browser, anywhere.",
+                Badge: null,
+                Featured: false,
+                IsFree: false,
+                UpgradePlanQuery: "pro",
+                CtaLabel: "Try Pro free →",
+                Features:
+                [
+                    "Everything in Shop",
+                    "Run live diagnostics on a customer's PC right from your browser",
+                    "Customer approves every session and can hand control back and forth",
+                    "Up to 5 live sessions at once & 5 team members",
+                ]),
+            new(
+                Id: "msp",
+                Name: "MSP + AI",
+                Price: "$99",
+                Period: "/ month",
+                Tagline: "Add an AI assistant and automatic health monitoring.",
+                Badge: null,
+                Featured: false,
+                IsFree: false,
+                UpgradePlanQuery: "msp",
+                CtaLabel: "Try MSP + AI free →",
+                Features:
+                [
+                    "Everything in Pro",
+                    "Connect an AI assistant to run checks and explain problems",
+                    "Automatic scheduled health checks, trends, and early alerts",
+                    "Up to 25 live sessions & 10 team members",
+                ]),
+        ];
+    }
+}

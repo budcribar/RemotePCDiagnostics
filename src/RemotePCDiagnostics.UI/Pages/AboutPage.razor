@@ -29,32 +29,9 @@
         <dt>@L("About.Arch")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture</dd>
     </dl>
 </section>
-<section class="card about-card" data-testid="about-videos">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
-        <div>
-            <h2 style="margin:0 0 4px">@L("About.OverviewVideos")</h2>
-            <p class="meta" style="margin:0">@L("About.OverviewSubtitle")</p>
-        </div>
-        <a class="btn btn-primary" data-testid="about-upgrade-link" href="@SupportedLanguages.AppendLangQuery(PromoVideos.DefaultLearnMoreUrl)" target="_blank" rel="noopener noreferrer">@L("Upgrade.Button")</a>
-    </div>
-    <div class="promo-video-grid" style="margin-top:var(--space-4)">
-        @foreach (var video in PromoVideos.All)
-        {
-            var v = video;
-            <div class="promo-video-tile" data-testid="about-video-card-@v.Id">
-                <strong>@v.Title</strong>
-                <p class="meta">@v.Subtitle</p>
-                <button type="button" class="btn-small btn-outline" data-testid="about-video-play-@v.Id" @onclick="() => _promoVideo = v">@L("Common.WatchOverview")</button>
-            </div>
-        }
-    </div>
-</section>
-<PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
 </div>
 
 @code {
-    private PromoVideoInfo? _promoVideo;
-
     private AboutMachineFacts? _machine;
     private DateTimeOffset _machineAt;
     private AgentEnrollmentFacts? _enrollment;

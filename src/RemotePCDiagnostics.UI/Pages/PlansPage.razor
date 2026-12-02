@@ -1,0 +1,24 @@
+@page "/plans"
+@inject AgentModeMonitor AgentLink
+@using RemotePCDiagnostics.Agent.Core
+
+<div data-rpcd-page="plans">
+    <div class="toolbar">
+        <span class="icon-badge page-icon"><Icon Name="plans" Size="20" /></span>
+        <h1 data-testid="plans-title">Plans &amp; Upgrade</h1>
+    </div>
+    <p class="meta" style="margin:0 0 var(--space-5)">
+        Start free on any Windows PC, and add repairs, branded QR reports, live remote help, or AI monitoring whenever you need them.
+    </p>
+
+    <PlansCatalog CurrentTierId="@CurrentTierId"
+                  OnWatchOverview="v => _promoVideo = v" />
+
+    <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
+</div>
+
+@code {
+    private PromoVideoInfo? _promoVideo;
+
+    private string? CurrentTierId => AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
+}
