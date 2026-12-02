@@ -74,8 +74,14 @@ public static class RegistryAllowlist
     /// <summary>Windows Storage Sense master toggle (per account): 1 = Storage Sense on (preserves existing cadence and cleanup choices).</summary>
     public static readonly RegistrySetting StorageSenseEnabled = new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "01");
 
+    /// <summary>
+    /// Ticks Windows' "Previous Windows installation(s)" Disk Cleanup handler for this app's own cleanup set (2 = selected), only while
+    /// <see cref="Storage.PreviousWindowsCleanup"/> runs <c>cleanmgr /sagerun</c> on that set; it's deleted again right after.
+    /// </summary>
+    public static readonly RegistrySetting PreviousInstallationsCleanup = new(RegistryRoot.LocalMachine, Storage.PreviousWindowsCleanup.HandlerKey, "StateFlags4317");
+
     public static readonly IReadOnlyList<RegistrySetting> All =
-        [NarratorWinEnterLaunch, StorageSenseEnabled, WidgetsPolicy, SearchHighlightsPolicy, SearchHighlightsToggle, WordStartScreen, ExcelStartScreen, PowerPointStartScreen, LegacyDefaultPrinterMode, OfficeOptionalConnectedExperiences, EdgeStartupBoostPolicy, SilentInstalledApps, OemPreInstalledApps, PreInstalledApps, SoftLanding, SystemPaneSuggestions, GameDvrEnabled, AppCaptureEnabled];
+        [NarratorWinEnterLaunch, StorageSenseEnabled, WidgetsPolicy, SearchHighlightsPolicy, SearchHighlightsToggle, WordStartScreen, ExcelStartScreen, PowerPointStartScreen, LegacyDefaultPrinterMode, OfficeOptionalConnectedExperiences, EdgeStartupBoostPolicy, SilentInstalledApps, OemPreInstalledApps, PreInstalledApps, SoftLanding, SystemPaneSuggestions, GameDvrEnabled, AppCaptureEnabled, PreviousInstallationsCleanup];
 
     /// <summary>The allowlisted setting with this target (case-insensitive), or null.</summary>
     public static RegistrySetting? Find(string? target) =>

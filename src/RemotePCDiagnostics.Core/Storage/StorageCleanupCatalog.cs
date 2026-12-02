@@ -18,6 +18,8 @@ public static class StorageCleanupCatalog
     public const string GrokWorktreesId = "storage-grok-worktrees";
     /// <summary>Measured by the Host scan; cleaned by the "Clean up temporary files" fix, not here.</summary>
     public const string TempId = "storage-temp";
+    /// <summary>Measured here; removed by <see cref="PreviousWindowsCleanup"/> (Windows' own Disk Cleanup in the Agent), never by deleting files.</summary>
+    public const string WindowsOldId = "storage-windows-old";
 
     public static readonly TimeSpan CacheAge = TimeSpan.FromDays(30);
     public static readonly TimeSpan BrowserCacheAge = TimeSpan.FromDays(60);
@@ -161,8 +163,8 @@ public static class StorageCleanupCatalog
             (c, _) => [StorageTarget.Contents(R(c, "Microsoft", "Templates"), c.UtcNow - TimeSpan.FromDays(1), "~$*", topLevelOnly: true, maxFileBytes: LockFileMaxBytes)],
             MinBytes: 1),
 
-        new("storage-windows-old", "Previous Windows installation (Windows.old)",
-            "Removes leftover files kept from a previous Windows upgrade. Deleting Windows.old frees a large amount of disk space, but you will no longer be able to roll back to the prior Windows build. Opt-in.",
+        new(WindowsOldId, "Previous Windows installation (Windows.old)",
+            "Has Windows' own Disk Cleanup (\"Previous Windows installation(s)\") remove what a Windows upgrade kept, through the Agent. It frees a large amount of disk space, but you will no longer be able to go back to the previous Windows version. Opt-in.",
             AutoChecked: false, [], "Windows",
             c => [WindowsOld(c)],
             (c, _) => Directory.Exists(WindowsOld(c)) ? [StorageTarget.Contents(WindowsOld(c))] : [],

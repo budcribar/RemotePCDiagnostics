@@ -190,6 +190,7 @@ public static class AdminCommandAllowlist
             ["tpmtool.exe"] = "tpmtool.exe",
             ["dsregcmd.exe"] = "dsregcmd.exe",
             ["w32tm.exe"] = "w32tm.exe",
+            ["cleanmgr.exe"] = "cleanmgr.exe",
             // Never powershell.exe or reg.exe: the Agent doesn't run scripts or registry edits the app wrote. Admin PowerShell is one of
             // the Agent's own scripts (AgentScripts, op agent_script); registry changes are typed ops (system_setting, machine_tweak).
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
@@ -339,6 +340,8 @@ public static class AdminCommandAllowlist
             "tpmtool.exe" => IsOneOf(args, ["getdeviceinformation"]),
             "dsregcmd.exe" => IsOneOf(args, ["/status"]),
             "w32tm.exe" => IsOneOf(args, ["/query", "/status", "/verbose"]),
+            // Only this app's own Disk Cleanup set, which has just the Previous Installations handler ticked (Storage.PreviousWindowsCleanup).
+            "cleanmgr.exe" => IsOneOf(args, Storage.PreviousWindowsCleanup.CleanmgrArgs),
             _ => false,
         };
         error = ok ? null : $"{(leaf.Length > 0 ? leaf : "This tool")} doesn't take these arguments from the app.";

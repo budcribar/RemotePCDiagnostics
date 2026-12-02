@@ -361,15 +361,16 @@ public sealed class MemorySuggestionService(IMemorySystem sys, ServicesModule? s
         if (Storage.StorageCleanupCatalog.Find(a.Target) is not { } c) return new(false, "That cleanup isn't one this app may run.");
         var r = await sys.CleanStorageAsync(c.Id, ct).ConfigureAwait(false);
         if (!r.Ran) return new(false, r.Message, Skipped: r.RunningApps is { Count: > 0 });
-        if (r.FilesRemoved > 0)
+        if (r.FilesRemoved > 0 || r.BytesFreed > 0)
         {
+            // Windows.old is removed by Windows' Disk Cleanup, which doesn't say how many files: only the space freed is known.
             var size = Storage.StorageCleanupEngine.SizeText(r.BytesFreed);
-            Journal(ChangeKind.NotUndoable, $"{c.Id}:{Guid.NewGuid():N}", null,
-                $"{c.Title}: {MemoryText.Plural((int)Math.Min(r.FilesRemoved, int.MaxValue), "file")} deleted, {size} freed (can't be undone)");
+            var what = r.FilesRemoved > 0 ? $"{MemoryText.Plural((int)Math.Min(r.FilesRemoved, int.MaxValue), "file")} deleted, {size} freed" : $"{size} freed";
+            Journal(ChangeKind.NotUndoable, $"{c.Id}:{Guid.NewGuid():N}", null, $"{c.Title}: {what} (can't be undone)");
             lock (_gate) StorageFreedBytes += r.BytesFreed;
         }
         SetStorage(StorageItems.Where(i => i.Id != c.Id).ToList()); // what's left is in use or newer than the rule allows
-        return new(r.FilesRemoved > 0 || r.FilesSkipped == 0, r.Message, FreedDiskBytes: Math.Max(0, r.BytesFreed), RemovedFiles: Math.Max(0, r.FilesRemoved));
+        return new(r.FilesRemoved > 0 || r.BytesFreed > 0 || r.FilesSkipped == 0, r.Message, FreedDiskBytes: Math.Max(0, r.BytesFreed), RemovedFiles: Math.Max(0, r.FilesRemoved));
     }
 
     private MemoryReading? SafeRead() { try { return sys.ReadMemory(); } catch (Exception ex) { LogWarn("ReadMemory failed: " + ex.Message); return null; } }

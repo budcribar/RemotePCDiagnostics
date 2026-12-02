@@ -449,6 +449,10 @@ public sealed class DiskSpaceModule(
             }
         }
 
+        // A previous Windows installation is removed only as a whole, by Windows' own Disk Cleanup (Storage.PreviousWindowsCleanup).
+        if (IsInPreviousWindows(fullPath))
+            return true;
+
         if (fullPath.Contains("System Volume Information", StringComparison.OrdinalIgnoreCase) ||
             fullPath.Contains("$Recycle.Bin", StringComparison.OrdinalIgnoreCase) ||
             fullPath.Contains("$Windows.~BT", StringComparison.OrdinalIgnoreCase) ||
@@ -550,6 +554,34 @@ public sealed class DiskSpaceModule(
         return DriveVolumes.ReadLocal(log).Where(v => !v.Removable).ToList();
     }
 
+    /// <summary>Where a Windows upgrade keeps the previous installation: <c>Windows.old</c> at the root of a drive.</summary>
+    public const string PreviousWindowsFolder = "Windows.old";
+
+    /// <summary>The previous Windows installation's folder itself (<c>C:\Windows.old</c>).</summary>
+    public static bool IsPreviousWindowsFolder(string? path) =>
+        TopFolderOnDrive(path, out var rest) is { } top && top.Length == rest.TrimEnd('\\').Length
+        && string.Equals(top, PreviousWindowsFolder, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>That folder or anything inside it.</summary>
+    public static bool IsInPreviousWindows(string? path) =>
+        string.Equals(TopFolderOnDrive(path, out _), PreviousWindowsFolder, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The first folder after the drive root ("Windows.old" for <c>C:\Windows.old\Users</c>); null without a drive letter.</summary>
+    private static string? TopFolderOnDrive(string? path, out string rest)
+    {
+        rest = "";
+        if (path is not { Length: > 3 } || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] is not ('\\' or '/')) return null;
+        rest = path[3..].Replace('/', '\\');
+        var slash = rest.IndexOf('\\');
+        return slash < 0 ? rest : rest[..slash];
+    }
+
+    /// <summary>What the Largest Folders row of Windows.old says about removing it.</summary>
+    public const string PreviousWindowsNote =
+        "This is the previous Windows installation, kept after a Windows upgrade so you can go back. Remove it with \"Previous Windows installation (Windows.old)\" "
+        + "under \"Caches and leftovers you can delete\" on the Drive health & free space page: that runs Windows' own Disk Cleanup through the Agent. "
+        + "Don't delete its files by hand. Windows also removes it by itself about 10 days after the upgrade.";
+
     /// <summary>Id of the "Drive Capacity" card in this module's report.</summary>
     public const string CapacityCardId = "drives";
 
@@ -609,21 +641,30 @@ public sealed class DiskSpaceModule(
 
         // Card 2: Largest Folders
         string[] folderCols = ["Folder", "Size", "Items", "Path"];
-        var folderRows = folders.Select(f => new AreaRow(
-            AreaLevel.Neutral,
-            [f.Name, HardwareInventory.FormatBytes(f.TotalSizeBytes), f.FileCount.ToString("N0", CultureInfo.InvariantCulture), f.FullPath],
-            SortKeys: [f.Name, f.TotalSizeBytes.ToString("D19"), f.FileCount.ToString("D10"), f.FullPath],
-            Detail: f.TotalLogicalBytes > f.TotalSizeBytes
+        var folderRows = folders.Select(f =>
+        {
+            var previousWindows = IsPreviousWindowsFolder(f.FullPath);
+            var detail = f.TotalLogicalBytes > f.TotalSizeBytes
                 ? $"{f.FullPath}: {HardwareInventory.FormatBytes(f.TotalSizeBytes)} on disk ({HardwareInventory.FormatBytes(f.TotalLogicalBytes)} total including cloud-only) across {f.FileCount:N0} files"
-                : $"{f.FullPath}: {HardwareInventory.FormatBytes(f.TotalSizeBytes)} across {f.FileCount:N0} files",
-            FilePath: f.FullPath)).ToList();
+                : $"{f.FullPath}: {HardwareInventory.FormatBytes(f.TotalSizeBytes)} across {f.FileCount:N0} files";
+            return new AreaRow(
+                previousWindows ? AreaLevel.Warning : AreaLevel.Neutral,
+                [f.Name, HardwareInventory.FormatBytes(f.TotalSizeBytes), f.FileCount.ToString("N0", CultureInfo.InvariantCulture), f.FullPath],
+                SortKeys: [f.Name, f.TotalSizeBytes.ToString("D19"), f.FileCount.ToString("D10"), f.FullPath],
+                Detail: previousWindows ? detail + "\n" + PreviousWindowsNote : detail,
+                FilePath: f.FullPath);
+        }).ToList();
+        var oldWindows = folders.FirstOrDefault(f => IsPreviousWindowsFolder(f.FullPath));
+        var folderMeta = folders.Count > 0 ? $"Top folder: {folders[0].Name} ({HardwareInventory.FormatBytes(folders[0].TotalSizeBytes)} on disk)" : "";
+        if (oldWindows is not null)
+            folderMeta += $" · Previous Windows installation: {HardwareInventory.FormatBytes(oldWindows.TotalSizeBytes)} you can remove with Windows' own cleanup";
 
         cards.Add(new AreaCard(
             "folders",
             "Largest Folders",
-            AreaLevel.Neutral,
+            oldWindows is not null ? AreaLevel.Warning : AreaLevel.Neutral,
             folders.Count > 0 ? $"{folders.Count} largest directories on {root}" : "No large folders found",
-            folders.Count > 0 ? $"Top folder: {folders[0].Name} ({HardwareInventory.FormatBytes(folders[0].TotalSizeBytes)} on disk)" : "",
+            folderMeta,
             folderCols,
             folderRows,
             EmptyText: "No folder details available."));
