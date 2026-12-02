@@ -383,7 +383,7 @@
         };
         const who = remotePersonName();
         setLabel('remote', isOwner ? (who || 'Technician') : 'PC');
-        setLabel('local', 'You');
+        setLabel('local', (!localHasControl && takeBtn) ? 'Take control' : 'You');
 
         toggle.hidden = false;
         bar.classList.add('rpd-has-toggle');
