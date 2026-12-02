@@ -88,13 +88,17 @@ public static class HardwareQaCertificate
             new("gpu-stress", "Graphics (GPU) stress verification", DefaultSelected: true),
             new("gpu-memory", "Graphics memory (VRAM) quick test", DefaultSelected: true),
         ]),
-        new("peripherals", "Audio, camera & interactive I/O",
+        new("peripherals", "Audio & camera",
         [
             new("audio", "Audio loopback (speaker & mic)", DefaultSelected: true),
             new("webcam", "Camera frame & exposure check", DefaultSelected: true),
+        ]),
+        // Someone at the bench does each of these by hand, so they get their own group on the QA page and the certificate.
+        new("interactive", "Interactive tests",
+        [
             new("keyboard", "Physical keyboard matrix & rollover check", DefaultSelected: false),
             new("display", "Physical display dead-pixel & touch check", DefaultSelected: false),
-            // Guided steps: someone at the bench does each one. The QA page turns the pointer test on by default on PCs with a battery.
+            // The QA page turns the pointer test on by default on PCs with a battery.
             new("pointer", "Mouse, touchpad & touchscreen test", DefaultSelected: false),
             new("charger", "Charger replug test (unplug, plug back in)", DefaultSelected: false),
             new("usb-port", "USB port check (plug a USB stick into each port)", DefaultSelected: false),
@@ -118,8 +122,9 @@ public static class HardwareQaCertificate
     public static string GroupLabelFor(string itemId) => itemId switch
     {
         "hardware" or "battery" or "smart" or "sensors" or "stability" or "usb" or "displays" or "device-sensors" or "drive-self-test" or "cooling" => "Hardware & health",
-        "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" => "Stress tests",
-        "audio" or "webcam" or "keyboard" or "display" or "npu" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" => "Audio, camera & interactive I/O",
+        "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" or "npu" => "Stress tests",
+        "audio" or "webcam" => "Audio & camera",
+        "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" => "Interactive tests",
         "drivers" or "integrity" or "security" => "Windows & security",
         _ => "",
     };
@@ -189,9 +194,15 @@ public static class HardwareQaCertificate
             BuildSimpleItem("gpu-stress", "Graphics (GPU) stress verification", store.Get(ModuleSlugs.GpuStress)),
             BuildAudioItem(store.Get(ModuleSlugs.SpeakerToMic), store.Get(ModuleSlugs.MicToSpeaker)),
             BuildSimpleItem("webcam", "Camera frame & exposure check", store.Get(ModuleSlugs.Webcam)),
+        };
+
+        // The certificate starts a new group heading whenever the group changes, so the interactive tests stay together after
+        // the audio and camera rows.
+        items.AddRange(new[]
+        {
             BuildKeyboardItem(physicalQa),
             BuildDisplayItem(physicalQa),
-        };
+        });
 
         // The checks added to the QA page later appear only once they have a result, so a certificate from a run without them
         // doesn't list a row of "not run" items.
@@ -204,16 +215,17 @@ public static class HardwareQaCertificate
             BuildAddedItem("cooling", "Cooling test", store.Get(ModuleSlugs.Cooling))));
         items.InsertRange(items.FindIndex(i => i.Id == "gpu-stress") + 1, RanOnly(
             BuildAddedItem("gpu-memory", "Graphics memory (VRAM) test", store.Get(ModuleSlugs.GpuMemory))));
+
+        // The NPU row closes the stress group, after the GPU rows.
+        var npu = store.Get(ModuleSlugs.NpuTest);
+        if (includeNpuWhenNotRun || npu.Status != DiagnosticStatus.NotRun)
+            items.Insert(items.FindLastIndex(i => GroupLabelFor(i.Id) == "Stress tests") + 1, BuildSimpleItem("npu", "AI accelerator (NPU)", npu));
         items.InsertRange(items.FindIndex(i => i.Id == "display") + 1, RanOnly(
             BuildPointerItem(physicalQa),
             BuildAddedItem("charger", "Charger replug test", store.Get(ModuleSlugs.ChargerReplug)),
             BuildAddedItem("usb-port", "USB port check", store.Get(ModuleSlugs.UsbPortCheck)),
             BuildAddedItem("video-output", "Video output check", store.Get(ModuleSlugs.DisplayOutputCheck)),
             BuildAddedItem("ethernet", "Ethernet port test", store.Get(ModuleSlugs.EthernetPort))));
-
-        var npu = store.Get(ModuleSlugs.NpuTest);
-        if (includeNpuWhenNotRun || npu.Status != DiagnosticStatus.NotRun)
-            items.Add(BuildSimpleItem("npu", "AI accelerator (NPU)", npu));
 
         items.Add(BuildAreaItem("drivers", "Device drivers", store.Get(ModuleSlugs.DeviceDrivers)));
         items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.DismScanHealth), store.Get(ModuleSlugs.SfcVerifyOnly)));
@@ -278,6 +290,7 @@ public static class HardwareQaCertificate
                 Status = i.Status.ToString(),
                 i.Summary,
                 i.Cancelled,
+                i.Group,
             }).ToArray(),
         };
         return JsonSerializer.Serialize(payload, SnapshotJsonOptions);
