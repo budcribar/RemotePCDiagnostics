@@ -907,13 +907,35 @@ public sealed partial class WindowsMemorySystem(ILogger? log = null, IAdminSetti
     /// <summary>Deletes one storage cleanup category (by id only), then forgets the cached scan so the next view measures again.</summary>
     public async Task<StorageCleanResult> CleanStorageAsync(string id, CancellationToken ct)
     {
-        try { return await StorageCleaner.CleanAsync(id, Logger, ct).ConfigureAwait(false); }
+        try
+        {
+            if (id == StorageCleanupCatalog.WindowsOldId) return await RemovePreviousWindowsAsync(id, ct).ConfigureAwait(false);
+            return await StorageCleaner.CleanAsync(id, Logger, ct).ConfigureAwait(false);
+        }
         finally
         {
             StorageCleanupCache? cache;
             lock (s_cleanupGate) cache = s_cleanupCache;
             cache?.Invalidate();
         }
+    }
+
+    /// <summary>Windows.old goes through Windows' own Disk Cleanup handler in the Agent (<see cref="PreviousWindowsCleanup"/>), never a file delete.</summary>
+    private Task<StorageCleanResult> RemovePreviousWindowsAsync(string id, CancellationToken ct)
+    {
+        var drive = StorageRoots.Current().SystemDrive ?? "C:\\";
+        return PreviousWindowsCleanup.RunAsync(id, Path.Combine(drive, "Windows.old"), _machine, agent,
+            handlerPresent: () =>
+            {
+                try { using var key = Registry.LocalMachine.OpenSubKey(PreviousWindowsCleanup.HandlerKey); return key is not null; }
+                catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return true; } // let the Agent try
+            },
+            freeBytes: () =>
+            {
+                try { return new DriveInfo(drive).AvailableFreeSpace; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+            },
+            Logger, ct);
     }
 
     public async Task<ActionOutcome> CloseAppAsync(string processName, CancellationToken ct)
