@@ -10,6 +10,14 @@ using RemotePCDiagnostics.Agent.Core;
 /// </summary>
 public static class AgentShopPillState
 {
+    /// <summary>
+    /// Only show the top-bar agent/shop pill when this app window actually has a remote relay session open.
+    /// In <see cref="SessionMode.Local"/> (Store installs or desktop launches without a relay URL), nobody can
+    /// remotely join this window even if the background Agent service is running, so showing "Waiting for agent" is misleading.
+    /// </summary>
+    public static bool ShouldShowPill(SessionMode sessionMode) =>
+        sessionMode == SessionMode.Remote;
+
     /// <summary>This PC is linked to a repair shop (a remote session is up, or the agent service is connected).</summary>
     public static bool IsConnected(SessionMode sessionMode, AgentModeKind agentModeKind) =>
         sessionMode == SessionMode.Remote || agentModeKind == AgentModeKind.Connected;

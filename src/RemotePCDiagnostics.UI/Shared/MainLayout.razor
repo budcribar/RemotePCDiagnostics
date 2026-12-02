@@ -19,7 +19,7 @@
         <button class="nav-toggle" aria-label="@L("Nav.Toggle")" aria-controls="main-navigation" aria-expanded="@(_navigationOpen ? "true" : "false")" @onclick="() => _navigationOpen = !_navigationOpen">@L("Nav.Menu")</button>
         <span class="title"><Icon Name="health" Size="22" Class="logo" />RemotePCDiagnostics</span>
         <div class="topbar-pills" role="region" aria-label="@L("Topbar.SessionControls")">
-            @if (HasShopToShow)
+            @if (AgentShopPillState.ShouldShowPill(Session.Mode))
             {
                 <button type="button"
                         class="agent-shop-pill @AgentPillCssClass"
@@ -35,7 +35,7 @@
                     }
                 </button>
             }
-            @* No relay and no shop: the app can't connect anywhere, so there is no pill (it used to say "Local only"). *@
+            @* Local mode (Store or desktop without a relay URL): this window cannot be joined remotely, so drop the pill. *@
             <span class="topbar-spacer"></span>
             @if (AvailableUpdate is { UpdateAvailable: true } update)
             {

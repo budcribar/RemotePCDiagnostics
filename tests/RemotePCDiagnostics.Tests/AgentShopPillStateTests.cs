@@ -98,4 +98,11 @@ public class AgentShopPillStateTests
         var tooltip = AgentShopPillState.FormatTooltip(SessionMode.Local, AgentModeKind.LocalOnly, null, 0);
         Assert.Equal("Local only · Not connected to a repair shop.", tooltip);
     }
+
+    [Fact]
+    public void ShouldShowPill_only_true_in_remote_session()
+    {
+        Assert.True(AgentShopPillState.ShouldShowPill(SessionMode.Remote));
+        Assert.False(AgentShopPillState.ShouldShowPill(SessionMode.Local));
+    }
 }
