@@ -17,6 +17,7 @@ public static class BrowserContract
     public const int Certificates = 1;
     public const int History = 4;
     public const int About = 2;
+    public const int Plans = 1;
     public const int Settings = 1;
     public const int Module = 5;
 
@@ -33,6 +34,7 @@ public static class BrowserContract
         ["certificates"] = Certificates,
         ["history"] = History,
         ["about"] = About,
+        ["plans"] = Plans,
         ["settings"] = Settings,
         ["module"] = Module,
     };
