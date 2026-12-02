@@ -57,7 +57,7 @@ Only after a signed build is published, and a PC on that build has updated once:
    ```
 
 2. Set `UpdatePublisher.Pin` to `new UpdatePublisherPin("<CN>", "<EKU>", "<root SHA-256>")` and update
-   `UpdatePublisherTests.Check_is_off_until_a_publisher_is_pinned`.
+   `UpdatePublisherTests.Release_publisher_is_pinned`. (Done Dec 1, 2026 from the signed v1.4.0 Setup.)
 3. Publish that build and update a test PC through both paths: the desktop Update button and Admin's `update_rpcd`.
    Then confirm an unsigned Setup is refused before it starts (the agent log shows the publisher error).
 

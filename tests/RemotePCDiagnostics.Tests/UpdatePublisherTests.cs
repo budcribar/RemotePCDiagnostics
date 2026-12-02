@@ -11,10 +11,13 @@ public class UpdatePublisherTests
     private const string CodeSigningEku = "1.3.6.1.5.5.7.3.3";
 
     [Fact]
-    public void Check_is_off_until_a_publisher_is_pinned()
+    public void Release_publisher_is_pinned()
     {
-        // Releases are not signed yet. Turning the check on is a one-line change once they are (docs/update-signing.md).
-        Assert.Null(UpdatePublisher.Pin);
+        // Releases are signed since v1.4.0 (docs/update-signing.md). Values read from the signed v1.4.0 Setup.
+        var pin = Assert.IsType<UpdatePublisherPin>(UpdatePublisher.Pin);
+        Assert.Equal("Peak Software Consulting, LLC", pin.SubjectCommonName);
+        Assert.StartsWith("1.3.6.1.4.1.311.97.", pin.IdentityEkuOid);
+        Assert.Equal(64, pin.RootCertificateSha256.Length);
     }
 
     [Fact]
