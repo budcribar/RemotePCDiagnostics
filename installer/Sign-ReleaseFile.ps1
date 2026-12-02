@@ -64,8 +64,29 @@ function Get-Dlib {
     return $dlib
 }
 
+function Refresh-GitHubOidcAzLogin {
+    if ([string]::IsNullOrWhiteSpace($env:ACTIONS_ID_TOKEN_REQUEST_URL) -or
+        [string]::IsNullOrWhiteSpace($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN) -or
+        [string]::IsNullOrWhiteSpace($env:AZURE_CLIENT_ID) -or
+        [string]::IsNullOrWhiteSpace($env:AZURE_TENANT_ID)) {
+        return
+    }
+    Write-Host 'Refreshing Azure CLI OIDC session before signing ...' -ForegroundColor DarkGray
+    $sep = if ($env:ACTIONS_ID_TOKEN_REQUEST_URL -match '\?') { '&' } else { '?' }
+    $oidcUrl = "$($env:ACTIONS_ID_TOKEN_REQUEST_URL)${sep}audience=api://AzureADTokenExchange"
+    $resp = Invoke-RestMethod -Uri $oidcUrl -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -UseBasicParsing
+    if ([string]::IsNullOrWhiteSpace($resp.value)) {
+        throw 'GitHub OIDC endpoint returned an empty federated token.'
+    }
+    & az login --service-principal --username $env:AZURE_CLIENT_ID --tenant $env:AZURE_TENANT_ID --federated-token $resp.value --allow-no-subscriptions --only-show-errors | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "az login OIDC refresh failed ($LASTEXITCODE)."
+    }
+}
+
 $signTool = Get-SignTool
 $dlibPath = Get-Dlib
+Refresh-GitHubOidcAzLogin
 $metadata = Join-Path ([System.IO.Path]::GetTempPath()) ("artifact-signing-" + [guid]::NewGuid().ToString('N') + '.json')
 @{
     Endpoint = $Endpoint

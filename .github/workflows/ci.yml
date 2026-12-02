@@ -263,6 +263,8 @@ jobs:
           "ARTIFACT_SIGNING_ENDPOINT=${{ vars.ARTIFACT_SIGNING_ENDPOINT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_ACCOUNT=${{ vars.ARTIFACT_SIGNING_ACCOUNT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_PROFILE=${{ vars.ARTIFACT_SIGNING_PROFILE }}" >> $env:GITHUB_ENV
+          "AZURE_CLIENT_ID=${{ vars.AZURE_CLIENT_ID }}" >> $env:GITHUB_ENV
+          "AZURE_TENANT_ID=${{ vars.AZURE_TENANT_ID }}" >> $env:GITHUB_ENV
 
       - name: Ensure Inno Setup 6
         shell: pwsh
@@ -461,6 +463,8 @@ jobs:
           "ARTIFACT_SIGNING_ENDPOINT=${{ vars.ARTIFACT_SIGNING_ENDPOINT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_ACCOUNT=${{ vars.ARTIFACT_SIGNING_ACCOUNT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_PROFILE=${{ vars.ARTIFACT_SIGNING_PROFILE }}" >> $env:GITHUB_ENV
+          "AZURE_CLIENT_ID=${{ vars.AZURE_CLIENT_ID }}" >> $env:GITHUB_ENV
+          "AZURE_TENANT_ID=${{ vars.AZURE_TENANT_ID }}" >> $env:GITHUB_ENV
 
       - name: Ensure Inno Setup 6
         shell: pwsh
@@ -639,6 +643,8 @@ jobs:
           "ARTIFACT_SIGNING_ENDPOINT=${{ vars.ARTIFACT_SIGNING_ENDPOINT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_ACCOUNT=${{ vars.ARTIFACT_SIGNING_ACCOUNT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_PROFILE=${{ vars.ARTIFACT_SIGNING_PROFILE }}" >> $env:GITHUB_ENV
+          "AZURE_CLIENT_ID=${{ vars.AZURE_CLIENT_ID }}" >> $env:GITHUB_ENV
+          "AZURE_TENANT_ID=${{ vars.AZURE_TENANT_ID }}" >> $env:GITHUB_ENV
 
       - name: Ensure Inno Setup 6
         shell: pwsh
@@ -832,6 +838,8 @@ jobs:
           "ARTIFACT_SIGNING_ENDPOINT=${{ vars.ARTIFACT_SIGNING_ENDPOINT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_ACCOUNT=${{ vars.ARTIFACT_SIGNING_ACCOUNT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_PROFILE=${{ vars.ARTIFACT_SIGNING_PROFILE }}" >> $env:GITHUB_ENV
+          "AZURE_CLIENT_ID=${{ vars.AZURE_CLIENT_ID }}" >> $env:GITHUB_ENV
+          "AZURE_TENANT_ID=${{ vars.AZURE_TENANT_ID }}" >> $env:GITHUB_ENV
 
       - name: Ensure Inno Setup 6
         shell: pwsh
@@ -978,6 +986,8 @@ jobs:
           "ARTIFACT_SIGNING_ENDPOINT=${{ vars.ARTIFACT_SIGNING_ENDPOINT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_ACCOUNT=${{ vars.ARTIFACT_SIGNING_ACCOUNT }}" >> $env:GITHUB_ENV
           "ARTIFACT_SIGNING_PROFILE=${{ vars.ARTIFACT_SIGNING_PROFILE }}" >> $env:GITHUB_ENV
+          "AZURE_CLIENT_ID=${{ vars.AZURE_CLIENT_ID }}" >> $env:GITHUB_ENV
+          "AZURE_TENANT_ID=${{ vars.AZURE_TENANT_ID }}" >> $env:GITHUB_ENV
 
       - name: Publish and smoke-test standalone MSP Fleet Agent (RemotePCDiagnostics.Agent)
         shell: pwsh
