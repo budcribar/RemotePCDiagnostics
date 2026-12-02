@@ -468,6 +468,26 @@ public class BenchQaAndWheaTests
     }
 
     [Fact]
+    public void Certificate_lists_NPU_with_stress_tests_and_interactive_tests_in_their_own_group()
+    {
+        var now = DateTimeOffset.Parse("2026-12-02T10:00:00Z");
+        var store = new ResultStore();
+        store.Set(new DiagnosticResult(ModuleSlugs.GpuStress, DiagnosticStatus.Ok, "Stable", now));
+        store.Set(new DiagnosticResult(ModuleSlugs.GpuMemory, DiagnosticStatus.Ok, "VRAM OK", now));
+        store.Set(new DiagnosticResult(ModuleSlugs.NpuTest, DiagnosticStatus.Ok, "NPU responded", now));
+        store.Set(new DiagnosticResult(ModuleSlugs.UsbPortCheck, DiagnosticStatus.Ok, "4 of 4 ports", now));
+
+        var items = HardwareQaCertificate.Capture(store, "BENCH", now).Items;
+        var ids = items.Select(i => i.Id).ToList();
+        Assert.Equal("Stress tests", items.Single(i => i.Id == "npu").Group);
+        Assert.Equal(ids.IndexOf("gpu-memory") + 1, ids.IndexOf("npu"));
+        Assert.Equal("Interactive tests", items.Single(i => i.Id == "usb-port").Group);
+        // Each group is one block, so the certificate prints each heading once.
+        var blocks = items.Select(i => i.Group).Where((g, i) => i == 0 || g != items[i - 1].Group).ToList();
+        Assert.Equal(blocks.Distinct().Count(), blocks.Count);
+    }
+
+    [Fact]
     public async Task BenchQaRunner_ExecutesKeyboardAndDisplayInteractiveChecks_WhenRequested()
     {
         var store = new ResultStore();

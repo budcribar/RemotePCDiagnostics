@@ -122,8 +122,8 @@ public static class HardwareQaCertificate
     public static string GroupLabelFor(string itemId) => itemId switch
     {
         "hardware" or "battery" or "smart" or "sensors" or "stability" or "usb" or "displays" or "device-sensors" or "drive-self-test" or "cooling" => "Hardware & health",
-        "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" => "Stress tests",
-        "audio" or "webcam" or "npu" => "Audio & camera",
+        "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" or "npu" => "Stress tests",
+        "audio" or "webcam" => "Audio & camera",
         "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" => "Interactive tests",
         "drivers" or "integrity" or "security" => "Windows & security",
         _ => "",
@@ -196,12 +196,8 @@ public static class HardwareQaCertificate
             BuildSimpleItem("webcam", "Camera frame & exposure check", store.Get(ModuleSlugs.Webcam)),
         };
 
-        var npu = store.Get(ModuleSlugs.NpuTest);
-        if (includeNpuWhenNotRun || npu.Status != DiagnosticStatus.NotRun)
-            items.Add(BuildSimpleItem("npu", "AI accelerator (NPU)", npu));
-
         // The certificate starts a new group heading whenever the group changes, so the interactive tests stay together after
-        // the audio, camera and NPU rows.
+        // the audio and camera rows.
         items.AddRange(new[]
         {
             BuildKeyboardItem(physicalQa),
@@ -219,6 +215,11 @@ public static class HardwareQaCertificate
             BuildAddedItem("cooling", "Cooling test", store.Get(ModuleSlugs.Cooling))));
         items.InsertRange(items.FindIndex(i => i.Id == "gpu-stress") + 1, RanOnly(
             BuildAddedItem("gpu-memory", "Graphics memory (VRAM) test", store.Get(ModuleSlugs.GpuMemory))));
+
+        // The NPU row closes the stress group, after the GPU rows.
+        var npu = store.Get(ModuleSlugs.NpuTest);
+        if (includeNpuWhenNotRun || npu.Status != DiagnosticStatus.NotRun)
+            items.Insert(items.FindLastIndex(i => GroupLabelFor(i.Id) == "Stress tests") + 1, BuildSimpleItem("npu", "AI accelerator (NPU)", npu));
         items.InsertRange(items.FindIndex(i => i.Id == "display") + 1, RanOnly(
             BuildPointerItem(physicalQa),
             BuildAddedItem("charger", "Charger replug test", store.Get(ModuleSlugs.ChargerReplug)),
