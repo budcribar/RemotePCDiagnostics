@@ -11,7 +11,7 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// </summary>
 public static class WorkflowExport
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
     public const int MaxFixes = 200;
     public const int MaxLines = 50;
 
@@ -32,32 +32,35 @@ public static class WorkflowExport
         IReadOnlyList<WorkflowCheckItem> checks, IReadOnlyCollection<string> openAreas, SignIn signIn, bool canChange = false, string? changeMessage = null) =>
         JsonSerializer.Serialize(Build(s, busy, waitingForRestart, status, message, checks, openAreas, signIn, canChange, changeMessage), Json);
 
-    /// <summary>
-    /// The client report's changes, one per line of the report box, with the actions its buttons offer: <c>undo</c> or
-    /// <c>reinstall</c> (the wf-change-undo button) and <c>reapply</c> (wf-change-reapply, once per fix: it runs the whole fix again).
-    /// <c>changeId</c> is the button's data-change-id.
-    /// </summary>
     private static bool Finished(WorkflowState s) => s.Stage is WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed;
 
-    public static IReadOnlyList<object> Changes(WorkflowState s)
+    /// <summary>
+    /// The client report, one entry per fix as the report box shows it, with the changes it made listed under it and the one action its
+    /// button offers: <c>undo</c> (wf-fix-undo: puts back every change of the fix that can be put back) or <c>redo</c> (wf-fix-redo: runs
+    /// the whole fix again once its changes were undone). The buttons carry <c>data-fix-id</c>, the same id as <c>fixId</c>.
+    /// </summary>
+    public static IReadOnlyList<object> ReportFixes(WorkflowState s)
     {
-        var reapplyOffered = new HashSet<string>(StringComparer.Ordinal);
         var list = new List<object>();
-        foreach (var item in s.Outcomes.SelectMany(o => ReportItems.For(s, o)).Take(MaxFixes))
+        foreach (var o in s.Outcomes)
         {
-            var actions = new List<string>();
-            if (item.CanUndo) actions.Add(item.Tag == ReportTag.Reinstallable ? "reinstall" : "undo");
-            else if (item.CanReapply && reapplyOffered.Add(item.FixId)) actions.Add("reapply");
+            var lines = ReportItems.For(s, o);
+            if (lines.Count == 0) continue;
+            if (list.Count == MaxFixes) break;
+            var action = ReportItems.ActionFor(s, o);
             list.Add(new
             {
-                changeId = item.JournalId?.ToString("N") ?? item.FixId,
-                fixId = item.FixId,
-                fixTitle = V(item.FixTitle),
-                text = T(item.Text),
-                tag = item.Tag.ToString(),
-                label = ReportItems.Label(item.Tag, item.WasReinstall),
-                undoneAt = item.UndoneUtc?.ToString("O"),
-                actions,
+                fixId = o.FixId,
+                title = V(o.Title),
+                actions = action switch { FixAction.Undo => new[] { "undo" }, FixAction.Redo => ["redo"], _ => [] },
+                changes = lines.Take(MaxLines).Select(i => new
+                {
+                    text = T(i.Text),
+                    tag = i.Tag.ToString(),
+                    label = ReportItems.Label(i.Tag, i.WasReinstall),
+                    undoneAt = i.UndoneUtc?.ToString("O"),
+                }).ToList(),
+                moreChanges = lines.Count > MaxLines ? lines.Count - MaxLines : (int?)null,
             });
         }
         return list;
@@ -91,7 +94,7 @@ public static class WorkflowExport
             ? new { automatic = signIn.Automatic, restartSignOn = signIn.RestartSignOn, canStart = signIn.CanStart }
             : null,
         reportSaved = s.ReportPath is not null ? true : (bool?)null,
-        changes = Finished(s) ? Changes(s) : null,
+        reportFixes = Finished(s) ? ReportFixes(s) : null,
         canChange = Finished(s) ? canChange : (bool?)null,
         changeMessage = T(changeMessage),
     };

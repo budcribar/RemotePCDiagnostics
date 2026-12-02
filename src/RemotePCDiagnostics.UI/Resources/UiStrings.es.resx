@@ -4578,14 +4578,11 @@
   <data name="Shared.UpdateRpcd.StartUpdate" xml:space="preserve">
     <value>Iniciar actualización</value>
   </data>
-  <data name="Shared.WorkflowReportBox.ActionAtTime" xml:space="preserve">
-    <value>{0} a las {1}</value>
+  <data name="Shared.WorkflowReportBox.Redo" xml:space="preserve">
+    <value>Rehacer</value>
   </data>
-  <data name="Shared.WorkflowReportBox.ApplyAgain" xml:space="preserve">
-    <value>Aplicar de nuevo</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Applying" xml:space="preserve">
-    <value>Aplicando…</value>
+  <data name="Shared.WorkflowReportBox.Redoing" xml:space="preserve">
+    <value>Rehaciendo…</value>
   </data>
   <data name="Shared.WorkflowReportBox.CollapseAll" xml:space="preserve">
     <value>Contraer todo</value>
@@ -4628,18 +4625,6 @@
   </data>
   <data name="Shared.WorkflowReportBox.QueuedTooltip" xml:space="preserve">
     <value>En cola — haz clic para quitar de la cola</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Reinstall" xml:space="preserve">
-    <value>Reinstalar</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Reinstalling" xml:space="preserve">
-    <value>Reinstalando…</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.RemoveAgain" xml:space="preserve">
-    <value>Quitar de nuevo</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Removing" xml:space="preserve">
-    <value>Quitando…</value>
   </data>
   <data name="Shared.WorkflowReportBox.SavedOnPc" xml:space="preserve">
     <value>Guardado en este PC: {0}</value>

@@ -4578,14 +4578,11 @@
   <data name="Shared.UpdateRpcd.StartUpdate" xml:space="preserve">
     <value>更新を開始</value>
   </data>
-  <data name="Shared.WorkflowReportBox.ActionAtTime" xml:space="preserve">
-    <value>{1} に {0}</value>
+  <data name="Shared.WorkflowReportBox.Redo" xml:space="preserve">
+    <value>やり直す</value>
   </data>
-  <data name="Shared.WorkflowReportBox.ApplyAgain" xml:space="preserve">
-    <value>再適用</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Applying" xml:space="preserve">
-    <value>適用中…</value>
+  <data name="Shared.WorkflowReportBox.Redoing" xml:space="preserve">
+    <value>やり直しています…</value>
   </data>
   <data name="Shared.WorkflowReportBox.CollapseAll" xml:space="preserve">
     <value>すべて折りたたむ</value>
@@ -4628,18 +4625,6 @@
   </data>
   <data name="Shared.WorkflowReportBox.QueuedTooltip" xml:space="preserve">
     <value>待機中 — クリックしてキューから削除</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Reinstall" xml:space="preserve">
-    <value>再インストール</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Reinstalling" xml:space="preserve">
-    <value>再インストール中…</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.RemoveAgain" xml:space="preserve">
-    <value>再削除</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Removing" xml:space="preserve">
-    <value>削除中…</value>
   </data>
   <data name="Shared.WorkflowReportBox.SavedOnPc" xml:space="preserve">
     <value>この PC に保存済み: {0}</value>
