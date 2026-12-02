@@ -382,7 +382,7 @@
             if (span && span.textContent !== text) span.textContent = text;
         };
         const who = remotePersonName();
-        setLabel('remote', isOwner ? (who || 'Technician') : 'PC');
+        setLabel('remote', (localHasControl && giveBtn) ? 'Give control' : (isOwner ? (who || 'Technician') : 'PC'));
         setLabel('local', (!localHasControl && takeBtn) ? 'Take control' : 'You');
 
         toggle.hidden = false;
