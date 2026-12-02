@@ -100,6 +100,7 @@ public class WorkflowExportTests
         Assert.False(root.TryGetProperty("changes", out _));
         var fixes = root.GetProperty("reportFixes");
         Assert.Equal(Temp.Id, fixes[0].GetProperty("fixId").GetString());
+        Assert.Equal(Temp.GroupKey, fixes[0].GetProperty("areaKey").GetString());
         Assert.Equal(0, fixes[0].GetProperty("actions").GetArrayLength());               // permanent: no button
         Assert.Equal("Permanent", fixes[0].GetProperty("changes")[0].GetProperty("tag").GetString());
         Assert.Equal(Startup.Id, fixes[1].GetProperty("fixId").GetString());

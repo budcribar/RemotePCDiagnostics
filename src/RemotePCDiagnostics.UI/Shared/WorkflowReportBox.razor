@@ -57,7 +57,7 @@
                 var areaOpen = IsAreaOpen(areaKey);
                 var fixGroups = areaGroup.GroupBy(r => r.FixId, StringComparer.OrdinalIgnoreCase).ToList();
                 <details class="wf-tree-group" data-testid="wf-change-group" data-area-key="@areaKey" open="@areaOpen">
-                    <summary class="wf-tree-summary" data-testid="wf-change-group-toggle" @onclick:preventDefault @onclick="() => ToggleArea(areaKey)">
+                    <summary class="wf-tree-summary" data-testid="wf-change-group-toggle" data-action="wf-report-area" data-area-key="@areaKey" @onclick:preventDefault @onclick="() => ToggleArea(areaKey)">
                         <span class="wf-caret" aria-hidden="true">@(areaOpen ? "▾" : "▸")</span>
                         <strong class="wf-tree-title">@areaName</strong>
                         <span class="meta wf-tree-count">@CountLabel(areaGroup.Count())</span>
@@ -190,7 +190,7 @@
         var btnClass = $"btn-small wf-act-{(undo ? "undo" : "redo")}{QueueButtonCss(qState)}";
         @* stopPropagation: inside a fix's summary the click must not also fold the fix. *@
         <button type="button" class="@btnClass" data-testid="@(undo ? "wf-fix-undo" : "wf-fix-redo")" data-fix-id="@fixId"
-                data-action="@(undo ? "undo" : "redo")" data-queue-state="@QueueStateAttr(qState)" disabled="@(!canAct || qState == PostRunChangeState.Running)" title="@title"
+                data-action="@(undo ? "wf-fix-undo" : "wf-fix-redo")" data-queue-state="@QueueStateAttr(qState)" disabled="@(!canAct || qState == PostRunChangeState.Running)" title="@title"
                 @onclick:stopPropagation @onclick="() => ToggleFixAsync(fixId, action)">@label</button>
     };
 

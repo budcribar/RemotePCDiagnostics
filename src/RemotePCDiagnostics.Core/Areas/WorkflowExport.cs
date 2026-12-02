@@ -37,10 +37,14 @@ public static class WorkflowExport
     /// <summary>
     /// The client report, one entry per fix as the report box shows it, with the changes it made listed under it and the one action its
     /// button offers: <c>undo</c> (wf-fix-undo: puts back every change of the fix that can be put back) or <c>redo</c> (wf-fix-redo: runs
-    /// the whole fix again once its changes were undone). The buttons carry <c>data-fix-id</c>, the same id as <c>fixId</c>.
+    /// the whole fix again once its changes were undone). The buttons carry <c>data-fix-id</c>, the same id as <c>fixId</c>, and
+    /// <c>data-action</c> wf-fix-undo or wf-fix-redo. They sit in the fix's category, which starts folded: its summary is
+    /// <c>[data-action="wf-report-area"][data-area-key]</c> with <c>areaKey</c>.
     /// </summary>
     public static IReadOnlyList<object> ReportFixes(WorkflowState s)
     {
+        var areaOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in s.Fixes) areaOf.TryAdd(f.Id, string.IsNullOrWhiteSpace(f.Area) ? "Other" : f.GroupKey);
         var list = new List<object>();
         foreach (var o in s.Outcomes)
         {
@@ -52,6 +56,7 @@ public static class WorkflowExport
             {
                 fixId = o.FixId,
                 title = V(o.Title),
+                areaKey = areaOf.GetValueOrDefault(o.FixId, "Other"),
                 actions = action switch { FixAction.Undo => new[] { "undo" }, FixAction.Redo => ["redo"], _ => [] },
                 changes = lines.Take(MaxLines).Select(i => new
                 {

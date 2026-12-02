@@ -820,7 +820,8 @@ public class WorkflowTests
         // Grouped by category in first-appearance order: Startup, Network (dns, flush), Apps (weather, clips), Updates, Display.
         Assert.Equal(["Startup", "Network", "Apps", "Updates", "Display"], cut.FindAll("[data-testid='wf-change-group']").Select(g => g.GetAttribute("data-area-key")));
         // One button per fix: Undo while its changes are in place (Reinstall-type ones too), Redo once they were undone.
-        Assert.Equal(["undo", "redo", "undo", "redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.GetAttribute("data-action")));
+        Assert.Equal(["wf-fix-undo", "wf-fix-redo", "wf-fix-undo", "wf-fix-redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.GetAttribute("data-action")));
+        Assert.Equal(["Startup", "Network", "Apps", "Updates", "Display"], cut.FindAll("[data-action='wf-report-area']").Select(g => g.GetAttribute("data-area-key")));
         Assert.Equal(["startup", "dns", "weather", "clips"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.GetAttribute("data-fix-id")));
         Assert.Equal(["Undo", "Redo", "Undo", "Redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.TextContent.Trim()));
         Assert.Equal(["Undoable", "Undone", "NothingToUndo", "Reinstallable", "Undone", "Permanent", "Skipped"], cut.FindAll("[data-testid='wf-change']").Select(li => li.GetAttribute("data-tag")));
