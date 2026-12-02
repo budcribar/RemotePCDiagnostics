@@ -765,7 +765,7 @@ public static class InteractiveExport
     };
 
     /// <summary>
-    /// When an agent coaching a test should report a learning (Admin's report_learning tool): the test's instructions or screen did not
+    /// When an agent coaching a test should report a learning (Admin's report_tool_problem tool): the test's instructions or screen did not
     /// match what the person has. One line each, written for the agent, not the person.
     /// </summary>
     /// <summary>The Wi-Fi connect test: measured only (connected or not, pings, signal), with no verdict a person enters.</summary>

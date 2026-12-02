@@ -7,7 +7,7 @@ using static RemotePCDiagnostics.Tests.GpuMemoryTests;
 
 namespace RemotePCDiagnostics.Tests;
 
-/// <summary>The graphics memory test's choices on the Stress tests page, and the gpumemory-data copy Admin's run_gpu_memory_test reads.</summary>
+/// <summary>The graphics memory test's choices on the Stress tests page, and the gpumemory-data copy Admin's start_test GpuMemory reads.</summary>
 public sealed class GpuMemoryChoicesTests : BunitContext
 {
     private static JsonElement Data(IRenderedComponent<GpuMemoryChoices> cut) =>

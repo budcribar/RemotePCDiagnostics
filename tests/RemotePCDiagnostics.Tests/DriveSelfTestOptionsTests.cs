@@ -8,7 +8,7 @@ using static RemotePCDiagnostics.Tests.DriveSelfTestTests;
 
 namespace RemotePCDiagnostics.Tests;
 
-/// <summary>The drive self-test's choices on the Stress tests page, and the selftest-data copy Admin's run_drive_self_test reads.</summary>
+/// <summary>The drive self-test's choices on the Stress tests page, and the selftest-data copy Admin's start_test DriveSelfTest reads.</summary>
 public sealed class DriveSelfTestOptionsTests : BunitContext
 {
     private static DriveSelfTestModule Module(params SelfTestDriveAnswer[] drives) =>
