@@ -36,9 +36,7 @@
 <div class="toolbar">
     <span class="icon-badge page-icon"><Icon Name="cert" Size="20" /></span>
     <h1 data-rpcd-page="certificates" data-rpcd-contract="@BrowserContract.Certificates" data-testid="branding-title">@L("Certificates.Title")</h1>
-    <button type="button" class="btn-small btn-outline" style="margin-left:auto" data-testid="branding-relay-video" @onclick="() => _promoVideo = PromoVideos.RelayRepairShop">@L("Qa.WatchRelayOverview")</button>
 </div>
-<PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
 <p class="meta">@L("Qa.Subtitle")</p>
 
 <section class="card wf-section bench-qa-banner" data-testid="bench-qa-banner" style="margin-bottom: var(--space-8)">
@@ -343,7 +341,6 @@ else if (waitingFor is { Length: > 0 })
 @code {
     private readonly PhysicalBenchQaService _fallbackPhysicalQa = new();
     private readonly ShopRelayClient _fallbackRelay = new();
-    private PromoVideoInfo? _promoVideo;
     private BenchQaRunner? _fallbackBenchQa;
     private PhysicalBenchQaService ActivePhysicalQa => App.PhysicalQa ?? _fallbackPhysicalQa;
     private ShopRelayClient ActiveRelay => App.ShopRelay ?? _fallbackRelay;
