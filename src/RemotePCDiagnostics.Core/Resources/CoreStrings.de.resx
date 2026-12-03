@@ -556,4 +556,238 @@
   <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>HTTPS-Zeitprüfung</value></data>
   <data name="WinMaint.Detail" xml:space="preserve"><value>Detail</value></data>
   <data name="WinMaint.Value" xml:space="preserve"><value>Wert</value></data>
+  <data name="Relay.UnreachableHeading" xml:space="preserve"><value>Remotesitzung nicht verbunden</value></data>
+  <data name="Relay.DisconnectedHeading" xml:space="preserve"><value>Verbindung zum Relay-Server getrennt</value></data>
+  <data name="Relay.StatusConnecting" xml:space="preserve"><value>Verbindung zum Server wird hergestellt…</value></data>
+  <data name="Relay.StatusReady" xml:space="preserve"><value>Bereit. Teilen Sie diesen Link:</value></data>
+  <data name="Relay.StatusUnreachable" xml:space="preserve"><value>Server noch nicht erreichbar: {0}. Prüfen Sie Ihre Internetverbindung; weiterer Versuch läuft…</value></data>
+  <data name="Relay.StatusRemoteUserConnected" xml:space="preserve"><value>Remotebenutzer verbunden</value></data>
+  <data name="Relay.StatusDisconnected" xml:space="preserve"><value>Verbindung zum Relay-Server getrennt: {0}</value></data>
+  <data name="Relay.GroupInactiveTitle" xml:space="preserve"><value>Werkstattcode „{0}“ ist nicht aktiv</value></data>
+  <data name="Relay.GroupInactiveDetail" xml:space="preserve"><value>Dieser Werkstattcode wurde auf dem Relay nicht gefunden oder das Abonnement/die Testphase ist inaktiv. Bitten Sie die Werkstatt, den Code oder den Abrechnungsstatus zu prüfen.</value></data>
+  <data name="Relay.GroupInactiveShort" xml:space="preserve"><value>Dieser Werkstattcode wurde auf dem Relay nicht gefunden oder das Abonnement/die Testphase ist inaktiv.</value></data>
+  <data name="Relay.SessionLimitTitle" xml:space="preserve"><value>Werkstatt „{0}“ hat das Limit aktiver Sitzungen erreicht</value></data>
+  <data name="Relay.SessionLimitDetail" xml:space="preserve"><value>Alle gleichzeitigen Fernsupport-Plätze dieses Werkstatttarifs sind derzeit belegt. Bitten Sie ein Teammitglied, eine inaktive Sitzung zu schließen, oder versuchen Sie es gleich erneut.</value></data>
+  <data name="Relay.SessionLimitShort" xml:space="preserve"><value>Alle gleichzeitigen Fernsupport-Plätze dieses Tarifs sind derzeit belegt. Schließen Sie eine inaktive Sitzung oder versuchen Sie es gleich erneut.</value></data>
+  <data name="Relay.CreateDeniedShopTitle" xml:space="preserve"><value>Remotesitzung für Werkstatt „{0}“ konnte nicht gestartet werden</value></data>
+  <data name="Relay.CreateDeniedShopDetail" xml:space="preserve"><value>Das Relay hat die Sitzungsanfrage abgelehnt. Prüfen Sie, ob der Werkstattcode aktiv ist und ein Platz frei ist, oder starten Sie im lokalen Modus neu.</value></data>
+  <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve"><value>Remotesitzung auf dem Relay konnte nicht gestartet werden</value></data>
+  <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve"><value>Das Relay ({0}) hat die Sitzungsanfrage für die Gruppe „{1}“ abgelehnt. Prüfen Sie den Werkstattcode oder öffnen Sie im lokalen Modus.</value></data>
+  <data name="Relay.DisconnectedRelayTitle" xml:space="preserve"><value>Verbindung zum Relay {0} getrennt</value></data>
+  <data name="Relay.DisconnectedRelayDetail" xml:space="preserve"><value>Die Verbindung zum Relay-Server wurde unterbrochen. Automatische Wiederverbindung läuft, oder klicken Sie auf Jetzt neu verbinden.</value></data>
+  <data name="Relay.DisconnectedNativeDetail" xml:space="preserve"><value>Die Verbindung zum Relay {0} wurde unterbrochen. Automatische Wiederverbindung läuft, oder klicken Sie auf Neu verbinden.</value></data>
+  <data name="Relay.CantReachTitle" xml:space="preserve"><value>Relay {0} nicht erreichbar</value></data>
+  <data name="Relay.CantReachShopDetail" xml:space="preserve"><value>Remote PC Diagnostics konnte für Werkstatt „{1}“ keine Verbindung zu {0} herstellen. Prüfen Sie Internetverbindung und Relay-Adresse oder starten Sie ohne -u= im lokalen Modus.</value></data>
+  <data name="Relay.CantReachNativeDetail" xml:space="preserve"><value>Remote PC Diagnostics konnte keine Verbindung zu {0} herstellen. Prüfen Sie Ihre Internetverbindung, versuchen Sie es erneut oder öffnen Sie im lokalen Modus.</value></data>
+  <data name="Relay.FooterMeta" xml:space="preserve"><value>Relay: {0} · Werkstattcode: {1}</value></data>
+  <data name="Host.RelayGroupMeta" xml:space="preserve"><value>Relay: {0}  ·  Gruppe: {1}</value></data>
+  <data name="Host.ReconnectGaveUp" xml:space="preserve"><value>Automatische Wiederverbindung fehlgeschlagen. Klicken Sie auf Neu verbinden oder wechseln Sie in den lokalen Modus.</value></data>
+  <data name="Host.ReconnectingCountdown" xml:space="preserve"><value>Wiederverbindung in {0} s (Versuch {1})...</value></data>
+  <data name="Host.CheckingRelay" xml:space="preserve"><value>Relay wird geprüft...</value></data>
+  <data name="Host.BtnReconnect" xml:space="preserve"><value>Neu verbinden</value></data>
+  <data name="Host.BtnRetryRemote" xml:space="preserve"><value>Remotesitzung wiederholen</value></data>
+  <data name="Host.BtnLocalMode" xml:space="preserve"><value>Im lokalen Modus öffnen</value></data>
+  <data name="Host.BtnExit" xml:space="preserve"><value>Beenden</value></data>
+  <data name="Host.WebcamPreviewTitle" xml:space="preserve"><value>Webcam-Testvorschau</value></data>
+  <data name="Host.UndoAllAdminCancelled" xml:space="preserve"><value>Die Administratorgenehmigung für den Agent wurde abgebrochen.</value></data>
+  <data name="Host.UndoAllAgentCannotRead" xml:space="preserve"><value>Der Agent auf diesem PC kann die Rückgängig-Liste nicht lesen. Aktualisieren Sie Remote PC Diagnostics und versuchen Sie es erneut.</value></data>
+  <data name="Host.UndoAllFailedMessage" xml:space="preserve"><value>Remote PC Diagnostics hat keine Änderungen rückgängig gemacht. {0}
+
+Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administratorgenehmigung anfordert. Führen Sie --undo-all erneut aus und bestätigen Sie die Abfrage.</value></data>
+  <data name="Host.UndoAllRestartComment" xml:space="preserve"><value>Remote PC Diagnostics: Neustart zum Abschließen der Rückgängigmachung.</value></data>
+  <data name="Elevation.AdminRepairHint" xml:space="preserve"><value>Aktivieren Sie den Admin-Reparaturmodus, damit der Agent dies mit Administratorrechten ausführen kann, und versuchen Sie es erneut.</value></data>
+  <data name="Bench.BootLogUnreadable" xml:space="preserve"><value>Das Windows-Startprotokoll konnte nicht gelesen werden. {0}</value></data>
+  <data name="ReportTag.Undoable" xml:space="preserve"><value>Rückgängig machbar</value></data>
+  <data name="ReportTag.Reinstallable" xml:space="preserve"><value>Neu installierbar</value></data>
+  <data name="ReportTag.Permanent" xml:space="preserve"><value>Dauerhaft</value></data>
+  <data name="ReportTag.NothingToUndo" xml:space="preserve"><value>Nichts rückgängig zu machen</value></data>
+  <data name="ReportTag.Skipped" xml:space="preserve"><value>Übersprungen</value></data>
+  <data name="ReportTag.Reinstalled" xml:space="preserve"><value>Neu installiert</value></data>
+  <data name="ReportTag.Undone" xml:space="preserve"><value>Rückgängig gemacht</value></data>
+  <data name="Report.ShopLogoAlt" xml:space="preserve"><value>Werkstatt-Logo</value></data>
+  <data name="Report.DetailComputer" xml:space="preserve"><value>Computer</value></data>
+  <data name="Report.DetailHardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="Report.DetailDate" xml:space="preserve"><value>Datum</value></data>
+  <data name="Report.DetailServicedBy" xml:space="preserve"><value>Bearbeitet von</value></data>
+  <data name="Report.ImprovementsAppliedOne" xml:space="preserve"><value>1 Verbesserung angewendet.</value></data>
+  <data name="Report.ImprovementsAppliedMany" xml:space="preserve"><value>{0} Verbesserungen angewendet.</value></data>
+  <data name="Report.MeasuredBeforeAfter" xml:space="preserve"><value>Vorher und nachher gemessen, jeweils direkt nach einem Neustart.</value></data>
+  <data name="Report.ScheduledTaskLeftTitle" xml:space="preserve"><value>Eine geplante Aufgabe ist zurückgeblieben.</value></data>
+  <data name="Report.ScheduledTaskLeftBody" xml:space="preserve"><value>Die Aufgabe „{0}“ in der Aufgabenplanung konnte nicht entfernt werden; sie startet Remote PC Diagnostics bei jeder Anmeldung. Löschen Sie sie in der Aufgabenplanung (Aufgabenplanungsbibliothek).</value></data>
+  <data name="Report.SectionBeforeAfter" xml:space="preserve"><value>Vorher und nachher</value></data>
+  <data name="Report.ColMeasured" xml:space="preserve"><value>Gemessener Wert</value></data>
+  <data name="Report.ColBefore" xml:space="preserve"><value>Vorher</value></data>
+  <data name="Report.ColAfter" xml:space="preserve"><value>Nachher</value></data>
+  <data name="Report.ColResult" xml:space="preserve"><value>Ergebnis</value></data>
+  <data name="Report.MedianFootnote" xml:space="preserve"><value>Die Ergebnisse verwenden den Median der verfügbaren Durchläufe. Änderungen innerhalb der üblichen Schwankungsbreite erfordern Bestätigung und zählen neutral im Gesamtergebnis.</value></data>
+  <data name="Report.NoMeasureStoppedBefore" xml:space="preserve"><value>Es wurden keine Messungen durchgeführt: Der Vorgang wurde vor der Vorher-Messung gestoppt.</value></data>
+  <data name="Report.NoMeasureBeforeFailed" xml:space="preserve"><value>Die Vorher-Messung konnte nicht erfasst werden, daher ist kein Vergleich möglich.</value></data>
+  <data name="Report.NoMeasureStoppedAfter" xml:space="preserve"><value>Es wurde nur die Vorher-Messung erfasst: Der Vorgang wurde vor der Nachher-Messung gestoppt, daher ist kein Vergleich möglich.</value></data>
+  <data name="Report.NoMeasureAfterFailed" xml:space="preserve"><value>Die Nachher-Messung konnte nicht erfasst werden, daher ist kein Vergleich möglich.</value></data>
+  <data name="Report.SectionImprovements" xml:space="preserve"><value>Angewendete Verbesserungen</value></data>
+  <data name="Report.NoChangesNeeded" xml:space="preserve"><value>Es waren keine Änderungen erforderlich.</value></data>
+  <data name="Report.ColCategory" xml:space="preserve"><value>Kategorie</value></data>
+  <data name="Report.ColImprovement" xml:space="preserve"><value>Verbesserung</value></data>
+  <data name="Report.ColDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="Report.ColReversibility" xml:space="preserve"><value>Rückgängigmachung</value></data>
+  <data name="Report.CategoryGeneral" xml:space="preserve"><value>Allgemein</value></data>
+  <data name="Report.StoreReinstallInline" xml:space="preserve"><value>(wird aus dem Microsoft Store neu installiert; Einstellungen und Daten werden nicht wiederhergestellt)</value></data>
+  <data name="Report.DeletedFilesNote" xml:space="preserve"><value>Gelöschte Dateien können nicht wiederhergestellt werden.</value></data>
+  <data name="Report.StoreReinstallNote" xml:space="preserve"><value>Wird aus dem Microsoft Store neu installiert (Internet erforderlich); Einstellungen und Daten werden nicht wiederhergestellt.</value></data>
+  <data name="Report.FootnoteUndoable" xml:space="preserve"><value>Einträge mit &lt;strong&gt;Rückgängig machbar&lt;/strong&gt; können auf Wunsch zurückgesetzt werden.</value></data>
+  <data name="Report.FootnoteReinstallable" xml:space="preserve"><value>Einträge mit &lt;strong&gt;Neu installierbar&lt;/strong&gt; können aus dem Microsoft Store neu installiert werden (ursprüngliche Einstellungen und Daten werden nicht wiederhergestellt).</value></data>
+  <data name="Report.FootnotePermanent" xml:space="preserve"><value>Einträge mit &lt;strong&gt;Dauerhaft&lt;/strong&gt; (z. B. gelöschte Caches oder installierte Updates) können nicht rückgängig gemacht werden.</value></data>
+  <data name="Report.EarlierChangesOne" xml:space="preserve"><value>„Alle Änderungen rückgängig machen“ setzt auch 1 frühere Änderung zurück, die diese App vor diesem Service auf diesem PC vorgenommen hat.</value></data>
+  <data name="Report.EarlierChangesMany" xml:space="preserve"><value>„Alle Änderungen rückgängig machen“ setzt auch {0} frühere Änderungen zurück, die diese App vor diesem Service auf diesem PC vorgenommen hat.</value></data>
+  <data name="Report.StoppedStayInPlace" xml:space="preserve"><value>Korrekturen, die vor dem Abbruch angewendet wurden, bleiben aktiv, bis sie rückgängig gemacht werden.</value></data>
+  <data name="Report.SectionWindowsRepair" xml:space="preserve"><value>Windows-Reparatur</value></data>
+  <data name="Report.RepairRebootNote" xml:space="preserve"><value>Windows hat zum Abschluss der Reparatur einen Neustart angefordert; dies wurde beim Neustart nach den Korrekturen erledigt.</value></data>
+  <data name="Report.LevelOk" xml:space="preserve"><value>OK</value></data>
+  <data name="Report.LevelWarning" xml:space="preserve"><value>Warnung</value></data>
+  <data name="Report.LevelError" xml:space="preserve"><value>Fehler</value></data>
+  <data name="Report.ColDetail" xml:space="preserve"><value>Detail</value></data>
+  <data name="Report.ColValue" xml:space="preserve"><value>Wert</value></data>
+  <data name="Report.SectionRecommendations" xml:space="preserve"><value>Empfohlene nächste Schritte</value></data>
+  <data name="Report.WarrantyLabel" xml:space="preserve"><value>Servicegarantie &amp; Richtlinien:</value></data>
+  <data name="Report.PreparedBy" xml:space="preserve"><value>Erstellt von {0} mit Remote PC Diagnostics.</value></data>
+  <data name="Report.GeneratedBy" xml:space="preserve"><value>Erstellt mit Remote PC Diagnostics.</value></data>
+  <data name="Cert.GroupHardwareHealth" xml:space="preserve"><value>Hardware &amp; Zustand</value></data>
+  <data name="Cert.GroupStress" xml:space="preserve"><value>Stresstests</value></data>
+  <data name="Cert.GroupPeripherals" xml:space="preserve"><value>Audio &amp; Kamera</value></data>
+  <data name="Cert.GroupInteractive" xml:space="preserve"><value>Interaktive Tests</value></data>
+  <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows &amp; Sicherheit</value></data>
+  <data name="Cert.Item.hardware" xml:space="preserve"><value>System- &amp; SMBIOS-Inventar</value></data>
+  <data name="Cert.Item.battery" xml:space="preserve"><value>Akku- &amp; Stromzustand</value></data>
+  <data name="Cert.Item.smart" xml:space="preserve"><value>Speicher-S.M.A.R.T.-Zustand</value></data>
+  <data name="Cert.Item.sensors" xml:space="preserve"><value>Temperatur- &amp; Kühlsensoren</value></data>
+  <data name="Cert.Item.stability" xml:space="preserve"><value>Absturz- &amp; WHEA-Hardwareprotokoll (30 T)</value></data>
+  <data name="Cert.Item.usb" xml:space="preserve"><value>USB-Anschlüsse &amp; -Geräte</value></data>
+  <data name="Cert.Item.displays" xml:space="preserve"><value>Displays &amp; Videoausgänge</value></data>
+  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>Bewegungs-, Licht- &amp; Präsenzsensoren</value></data>
+  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>Laufwerks-Selbsttest (kurz)</value></data>
+  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>Laufwerks-Selbsttest</value></data>
+  <data name="Cert.Item.cooling" xml:space="preserve"><value>Kühltest (schnell)</value></data>
+  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>Kühltest</value></data>
+  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU-Stresstest-Verifizierung</value></data>
+  <data name="Cert.Item.ram-test" xml:space="preserve"><value>Arbeitsspeicher-Verifizierung (RAM)</value></data>
+  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>Speicher-Lese-/Schreibverifizierung</value></data>
+  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>Grafik-Stresstest-Verifizierung (GPU)</value></data>
+  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>Grafikspeicher-Schnelltest (VRAM)</value></data>
+  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>Grafikspeicher-Test (VRAM)</value></data>
+  <data name="Cert.Item.npu" xml:space="preserve"><value>KI-Beschleuniger (NPU)</value></data>
+  <data name="Cert.Item.audio" xml:space="preserve"><value>Audio-Loopback (Lautsprecher &amp; Mikrofon)</value></data>
+  <data name="Cert.Item.webcam" xml:space="preserve"><value>Kamera-Bild- &amp; Belichtungsprüfung</value></data>
+  <data name="Cert.Item.keyboard" xml:space="preserve"><value>Physischer Tastaturmatrix- &amp; Rollover-Test</value></data>
+  <data name="Cert.Item.display" xml:space="preserve"><value>Physischer Pixelfehler- &amp; Touch-Test</value></data>
+  <data name="Cert.Item.pointer" xml:space="preserve"><value>Maus-, Touchpad- &amp; Touchscreen-Test</value></data>
+  <data name="Cert.Item.charger" xml:space="preserve"><value>Ladegerät-Stecktest (abziehen und wieder anschließen)</value></data>
+  <data name="Cert.Item.charger-short" xml:space="preserve"><value>Ladegerät-Stecktest</value></data>
+  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB-Port-Prüfung (USB-Stick in jeden Anschluss stecken)</value></data>
+  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB-Port-Prüfung</value></data>
+  <data name="Cert.Item.video-output" xml:space="preserve"><value>Videoausgangs-Prüfung (Monitor an jeden Anschluss anschließen)</value></data>
+  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>Videoausgangs-Prüfung</value></data>
+  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Ethernet-Port-Test (Kabel oder Loopback-Stecker)</value></data>
+  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Ethernet-Port-Test</value></data>
+  <data name="Cert.Item.drivers" xml:space="preserve"><value>Gerätetreiber</value></data>
+  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows-Image- &amp; SFC-Integrität</value></data>
+  <data name="Cert.Item.security" xml:space="preserve"><value>Windows-Sicherheits- &amp; Basisprüfung</value></data>
+  <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} bestanden · 1 Hinweis · 0 Fehler.</value></data>
+  <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} bestanden · {1} Hinweise · 0 Fehler.</value></data>
+  <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>1 Subsystemfehler während der Werkstatt-QA erkannt.</value></data>
+  <data name="Cert.VerdictAttentionSubMany" xml:space="preserve"><value>{0} Subsystemfehler während der Werkstatt-QA erkannt.</value></data>
+  <data name="Cert.VerdictIntakeSub" xml:space="preserve"><value>{0} von {1} Subsystemen bisher geprüft — führen Sie alle Prüfungen und Stresstests für eine vollständige Zertifizierung aus.</value></data>
+  <data name="Cert.QrAriaLabel" xml:space="preserve"><value>Hardware-QA-Verifizierungs-QR-Code {0}</value></data>
+  <data name="Cert.QrScanCaption" xml:space="preserve"><value>Scannen, um Seriennummer &amp; QA-Prüfsumme zu prüfen</value></data>
+  <data name="Cert.SpecModel" xml:space="preserve"><value>Systemmodell</value></data>
+  <data name="Cert.SpecSerial" xml:space="preserve"><value>Seriennummer / Service-Tag</value></data>
+  <data name="Cert.SpecComputerName" xml:space="preserve"><value>Computername</value></data>
+  <data name="Cert.SpecProcessor" xml:space="preserve"><value>Prozessor</value></data>
+  <data name="Cert.SpecMemory" xml:space="preserve"><value>Installierter Arbeitsspeicher</value></data>
+  <data name="Cert.SpecStorage" xml:space="preserve"><value>Speicher</value></data>
+  <data name="Cert.ColSubsystem" xml:space="preserve"><value>Subsystem</value></data>
+  <data name="Cert.ColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Cert.ColMeasuredResult" xml:space="preserve"><value>Messergebnis</value></data>
+  <data name="Cert.PillStopped" xml:space="preserve"><value>GESTOPPT</value></data>
+  <data name="Cert.PillPass" xml:space="preserve"><value>BESTANDEN</value></data>
+  <data name="Cert.PillNote" xml:space="preserve"><value>HINWEIS</value></data>
+  <data name="Cert.PillFail" xml:space="preserve"><value>FEHLER</value></data>
+  <data name="Cert.PillRunning" xml:space="preserve"><value>LÄUFT</value></data>
+  <data name="Cert.PillNotRun" xml:space="preserve"><value>NICHT AUSGEFÜHRT</value></data>
+  <data name="Cert.TechNotesLabel" xml:space="preserve"><value>QA-Hinweise des Technikers:</value></data>
+  <data name="Cert.GeneratedLocallyBy" xml:space="preserve"><value>Lokal erstellt auf {0} von {1}.</value></data>
+  <data name="Cert.DigestLabel" xml:space="preserve"><value>Prüfsumme: {0}…</value></data>
+  <data name="Cert.NotReported" xml:space="preserve"><value>Nicht gemeldet</value></data>
+  <data name="Cert.NotRun" xml:space="preserve"><value>Nicht ausgeführt</value></data>
+  <data name="Cert.NotRunAudio" xml:space="preserve"><value>Nicht ausgeführt (WASAPI-Prüfung ohne Dongle)</value></data>
+  <data name="Cert.NotRunInteractive" xml:space="preserve"><value>Nicht ausgeführt (interaktive Werkstattprüfung)</value></data>
+  <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>Konnte auf diesem PC nicht ausgeführt werden</value></data>
+  <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>Bluescreen- und WHEA-Verlauf konnte nicht gelesen werden</value></data>
+  <data name="Cert.StabilityClean" xml:space="preserve"><value>Keine Bluescreens, unerwarteten Stromausfälle oder WHEA-Hardwarefehler</value></data>
+  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>Tastaturmatrix &amp; Rollover</value></data>
+  <data name="Cert.Item.display-short" xml:space="preserve"><value>Pixelfehler- &amp; Touch-Test</value></data>
+  <data name="Cert.VerifiedByTech" xml:space="preserve"><value>Vom Techniker geprüft</value></data>
+  <data name="Cert.Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
+  <data name="Cert.PassedWithNote" xml:space="preserve"><value>Mit Hinweis bestanden</value></data>
+  <data name="Cert.FailedInspection" xml:space="preserve"><value>Prüfung nicht bestanden</value></data>
+  <data name="Cert.PanelClean" xml:space="preserve"><value>Display ohne Fehler geprüft</value></data>
+  <data name="Cert.PanelMinorBlemish" xml:space="preserve"><value>Leichter Makel vermerkt</value></data>
+  <data name="Cert.PanelDefect" xml:space="preserve"><value>Displaydefekt erkannt</value></data>
+  <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>Bild kehrte nach Bildschirmabschaltung zurück</value></data>
+  <data name="Cert.BlankScreenDark" xml:space="preserve"><value>Ein Bildschirm blieb nach dem Abschalten dunkel</value></data>
+  <data name="Bench.Kind.BootTime.Title" xml:space="preserve"><value>Startzeit</value></data>
+  <data name="Bench.Kind.BootTime.Meaning" xml:space="preserve"><value>Wie lange Windows braucht, bis der Desktop bereit ist</value></data>
+  <data name="Bench.Kind.ProgramStart.Title" xml:space="preserve"><value>Programmstartzeit</value></data>
+  <data name="Bench.Kind.ProgramStart.Meaning" xml:space="preserve"><value>Wie schnell Programme starten (integrierte Windows-Programme gemessen)</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Title" xml:space="preserve"><value>Speicherverbrauch im Leerlauf</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Meaning" xml:space="preserve"><value>Verwendeter Arbeitsspeicher nach Abschluss des Windows-Starts</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Title" xml:space="preserve"><value>Hintergrundprozesse</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Meaning" xml:space="preserve"><value>Im Leerlauf aktive Hintergrundprozesse (ohne diese App und ihre Prozesse)</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Title" xml:space="preserve"><value>Freier Speicherplatz</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Meaning" xml:space="preserve"><value>Verfügbarer Speicherplatz auf dem Systemlaufwerk</value></data>
+  <data name="Bench.Kind.IdleCpu.Title" xml:space="preserve"><value>Hintergrund-CPU-Auslastung</value></data>
+  <data name="Bench.Kind.IdleCpu.Meaning" xml:space="preserve"><value>CPU-Auslastung durch Hintergrundaufgaben, während niemand den PC nutzt</value></data>
+  <data name="Bench.Kind.Paging.Title" xml:space="preserve"><value>Auslagerung auf Datenträger</value></data>
+  <data name="Bench.Kind.Paging.Meaning" xml:space="preserve"><value>Wie oft Windows Speicher auf den deutlich langsameren Datenträger auslagern muss</value></data>
+  <data name="Bench.Kind.CpuSingle.Title" xml:space="preserve"><value>Prozessorgeschwindigkeit (ein Kern)</value></data>
+  <data name="Bench.Kind.CpuSingle.Meaning" xml:space="preserve"><value>Geschwindigkeit alltäglicher Single-Thread-Aufgaben wie dem Öffnen einer Webseite</value></data>
+  <data name="Bench.Kind.CpuMulti.Title" xml:space="preserve"><value>Prozessorgeschwindigkeit (alle Kerne)</value></data>
+  <data name="Bench.Kind.CpuMulti.Meaning" xml:space="preserve"><value>Geschwindigkeit rechenintensiver Aufgaben auf allen Kernen</value></data>
+  <data name="Bench.Kind.DiskLatency.Title" xml:space="preserve"><value>Datenträger-Reaktionszeit</value></data>
+  <data name="Bench.Kind.DiskLatency.Meaning" xml:space="preserve"><value>Wie schnell das Laufwerk kleine Lesezugriffe beantwortet (Dateien öffnen, Suchen)</value></data>
+  <data name="Bench.Kind.DnsLookup.Title" xml:space="preserve"><value>Website-Auflösungszeit</value></data>
+  <data name="Bench.Kind.DnsLookup.Meaning" xml:space="preserve"><value>Wie lange es dauert, eine Website vor dem Laden zu finden</value></data>
+  <data name="Bench.Kind.Speedometer.Title" xml:space="preserve"><value>Web-Browsing-Geschwindigkeit</value></data>
+  <data name="Bench.Kind.Speedometer.Meaning" xml:space="preserve"><value>Wie flüssig echte Web-Apps in einem sauberen Browserprofil reagieren (höher ist besser)</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Title" xml:space="preserve"><value>Aktivierte Autostart-Apps</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Meaning" xml:space="preserve"><value>Apps und Aufgaben, die beim Anmelden automatisch starten</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Title" xml:space="preserve"><value>Automatische Hintergrunddienste</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Meaning" xml:space="preserve"><value>Nicht-Windows-Hintergrunddienste mit automatischem Start</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Title" xml:space="preserve"><value>Aktive Hintergrundaufgaben</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Meaning" xml:space="preserve"><value>Aktivierte Nicht-Windows-Aufgaben im Hintergrund</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Title" xml:space="preserve"><value>Vorinstallierte Bloatware-Apps</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Meaning" xml:space="preserve"><value>Nicht unterstützte oder unnötige vorinstallierte Apps auf dem PC</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Title" xml:space="preserve"><value>Entwickler-Clean-Build (C#)</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve"><value>Zeitgemessener sauberer Release-Build einer festen C#-Solution (Warm-Median; niedriger ist besser)</value></data>
+  <data name="Bench.Goal.Browsing" xml:space="preserve"><value>Web-Browsing</value></data>
+  <data name="Bench.Goal.Build" xml:space="preserve"><value>Build-Geschwindigkeit</value></data>
+  <data name="Bench.Goal.TuneUp" xml:space="preserve"><value>Vollständige Optimierung</value></data>
+  <data name="Bench.Goal.Custom" xml:space="preserve"><value>Benutzerdefiniert</value></data>
+  <data name="Bench.OverallNotEnough" xml:space="preserve"><value>Noch nicht genügend Messungen zum Vergleichen.</value></data>
+  <data name="Bench.OverallFaster" xml:space="preserve"><value>Insgesamt etwa {0}% schneller</value></data>
+  <data name="Bench.OverallSlower" xml:space="preserve"><value>Insgesamt etwa {0}% langsamer</value></data>
+  <data name="Bench.OverallSame" xml:space="preserve"><value>Insgesamt etwa gleich schnell</value></data>
+  <data name="Bench.DeltaNotCompared" xml:space="preserve"><value>Nicht verglichen</value></data>
+  <data name="Bench.DeltaNoRealChange" xml:space="preserve"><value>Keine echte Änderung</value></data>
+  <data name="Bench.CautionLimitAc" xml:space="preserve"><value>Prozessor am Netzteil gedrosselt ({0}%-Limit)</value></data>
+  <data name="Bench.CautionLimitBattery" xml:space="preserve"><value>Prozessor im Akkubetrieb gedrosselt ({0}%-Limit)</value></data>
+  <data name="Bench.CautionLimitGeneric" xml:space="preserve"><value>Prozessor gedrosselt ({0}%-Limit)</value></data>
+  <data name="Bench.CautionDischargingOnAc" xml:space="preserve"><value>Akku entlädt sich trotz Netzteil (zu Testbeginn beobachtet)</value></data>
+  <data name="Bench.CautionAcMaxCpu" xml:space="preserve"><value>Konfigurierter maximaler Prozessorzustand am Netzteil ist {0}%</value></data>
+  <data name="Bench.WarnPowerSourceChanged" xml:space="preserve"><value>Der PC lief vorher {0} und nachher {1}; allein das verändert Ergebnisse stark. Führen Sie beide Durchläufe am Netzteil aus.</value></data>
+  <data name="Bench.PowerOnBattery" xml:space="preserve"><value>im Akkubetrieb</value></data>
+  <data name="Bench.PowerPluggedIn" xml:space="preserve"><value>am Netzteil</value></data>
+  <data name="Bench.WarnCpuTemp" xml:space="preserve"><value>Der Prozessor hatte vorher {0}°C und nachher {1}°C; ein heißer Prozessor drosselt sich selbst.</value></data>
+  <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>Energiesparplan geändert von {0} auf {1} (Teil der Korrekturen oder zwischenzeitlich geändert).</value></data>
+  <data name="Bench.WarnPowerMode" xml:space="preserve"><value>Energiemodus geändert von {0} auf {1}; dies beeinflusst die CPU-Geschwindigkeit.</value></data>
+  <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>Wenn Apps im Rahmen der Korrekturen geschlossen wurden, stammt ein Teil des schnelleren Programmstarts daher; beim erneuten Öffnen relativiert sich ein Teil davon.</value></data>
 </root>

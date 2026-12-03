@@ -4760,4 +4760,96 @@
   <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
   <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>設定</value></data>
   <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>推奨</value></data>
+  <data name="Checks.ResizePanes" xml:space="preserve"><value>ペインのサイズを変更</value></data>
+  <data name="Checks.SelectAllGroup" xml:space="preserve"><value>すべて選択: {0}</value></data>
+  <data name="Checks.StopToChangeSelection" xml:space="preserve"><value>選択を変更するには実行中のチェックを停止してください</value></data>
+  <data name="Checks.SelectAllOrNone" xml:space="preserve"><value>すべて選択または解除</value></data>
+  <data name="Checks.ShowingOnlyFilter" xml:space="preserve"><value>{0} のチェックのみ表示中（クリックですべて表示）</value></data>
+  <data name="Checks.ShowOnlyFilter" xml:space="preserve"><value>{0} のチェックのみ表示</value></data>
+  <data name="Layout.ShopLogoAlt" xml:space="preserve"><value>ショップロゴ</value></data>
+  <data name="Layout.ShopInactiveTitle" xml:space="preserve"><value>ショップコード「{0}」が見つからないか、サブスクリプションが無効です</value></data>
+  <data name="Layout.ShopInactiveDetail" xml:space="preserve"><value>ポータルはこのショップグループが有効ではないと報告しました。技術者にショップコードの確認またはポータルプランの更新を依頼してください。</value></data>
+  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve"><value>ショップ「{0}」は同時リモートセッションの上限に達しました</value></data>
+  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve"><value>このショップのプランで利用可能なリモート技術者枠はすべて使用中です。終了したセッションを閉じるか、プランをアップグレードするようショップに依頼してください。</value></data>
+  <data name="Layout.ShopUnreachableTitle" xml:space="preserve"><value>ポータルでショップ「{0}」を確認できませんでした</value></data>
+  <data name="Layout.ShopUnreachableDetail" xml:space="preserve"><value>インターネット接続とポータル URL を確認してください。</value></data>
+  <data name="DetailTable.DefaultError" xml:space="preserve"><value>この PC でこれらの詳細を読み取れませんでした。</value></data>
+  <data name="DetailTable.DefaultEmpty" xml:space="preserve"><value>この PC で利用できる詳細はありません。</value></data>
+  <data name="Area.SaveEventReviewFailed" xml:space="preserve"><value>イベントの確認状態を保存できませんでした。</value></data>
+  <data name="Area.CopyingPrompt" xml:space="preserve"><value>プロンプトをコピー中…</value></data>
+  <data name="Area.OpeningAi" xml:space="preserve"><value>{0} を開いています…</value></data>
+  <data name="Area.PromptSentTo" xml:space="preserve"><value>{0} にプロンプトを送信しました。</value></data>
+  <data name="Area.CollectingRelatedEvents" xml:space="preserve"><value>関連イベントを収集中…</value></data>
+  <data name="Area.DetailsPromptCopied" xml:space="preserve"><value>詳細とプロンプトをクリップボードにコピーしました。</value></data>
+  <data name="Area.DetailsCopyFailed" xml:space="preserve"><value>詳細をクリップボードにコピーできませんでした。</value></data>
+  <data name="Area.GroupSummaryCopied" xml:space="preserve"><value>グループの要約をクリップボードにコピーしました。</value></data>
+  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve"><value>グループの要約をコピーしました。{0} に貼り付ける前に内容を確認してください。</value></data>
+  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve"><value>グループの要約をコピーできませんでした。</value></data>
+  <data name="Area.EventDetailsCopied" xml:space="preserve"><value>イベントの詳細をコピーしました。</value></data>
+  <data name="Area.EventDetailsCopyFailed" xml:space="preserve"><value>イベントの詳細をコピーできませんでした。</value></data>
+  <data name="Area.GetHelpOpenFailed" xml:space="preserve"><value>「問い合わせ」を開けませんでした。スタートメニューから開き、Windows Update トラブルシューティング ツールを検索してください。</value></data>
+  <data name="Area.OpenFileInManagerFailed" xml:space="preserve"><value>ファイルマネージャーで「{0}」を開けませんでした。</value></data>
+  <data name="Area.OpenFileManagerError" xml:space="preserve"><value>ファイルマネージャーを開けませんでした: {0}</value></data>
+  <data name="Settings.ChangeSettingFailed" xml:space="preserve"><value>設定を変更できませんでした: {0}</value></data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve"><value>すでに元に戻されているか、一覧にありません。</value></data>
+  <data name="Plans.TrialNote" xml:space="preserve"><value>すべての有料プランは 14 日間の完全無料トライアルから始まります。開始にクレジットカードは不要で、いつでも変更・解約できます。</value></data>
+  <data name="Plans.PeriodForever" xml:space="preserve"><value>永久無料</value></data>
+  <data name="Plans.PeriodMonth" xml:space="preserve"><value>/ 月</value></data>
+  <data name="Plans.BadgeMostPopular" xml:space="preserve"><value>一番人気</value></data>
+  <data name="Plans.TierFree.Name" xml:space="preserve"><value>無料</value></data>
+  <data name="Plans.TierFree.Tagline" xml:space="preserve"><value>あらゆる Windows PC の状態を数分でチェック。</value></data>
+  <data name="Plans.TierFree.Cta" xml:space="preserve"><value>この Windows アプリに含まれています</value></data>
+  <data name="Plans.TierFree.Feature1" xml:space="preserve"><value>PC の総合ヘルスチェック：バッテリー、ストレージ、速度、スタートアップアプリ</value></data>
+  <data name="Plans.TierFree.Feature2" xml:space="preserve"><value>画面、キーボード、スピーカー、マイク、Web カメラの対話型テスト</value></data>
+  <data name="Plans.TierFree.Feature3" xml:space="preserve"><value>保存や印刷ができる分かりやすいサマリー</value></data>
+  <data name="Plans.TierBench.Tagline" xml:space="preserve"><value>バックグラウンド エージェントを追加して、修復・リアルタイムセンサー・元に戻すを利用。</value></data>
+  <data name="Plans.TierBench.Cta" xml:space="preserve"><value>Bench を無料で試す →</value></data>
+  <data name="Plans.TierBench.Feature1" xml:space="preserve"><value>無料版のすべての機能</value></data>
+  <data name="Plans.TierBench.Feature2" xml:space="preserve"><value>安全なワンクリック Windows 修復、更新、クリーンアップ</value></data>
+  <data name="Plans.TierBench.Feature3" xml:space="preserve"><value>温度、ファン回転数、ドライブ劣化の早期警告をリアルタイム表示</value></data>
+  <data name="Plans.TierBench.Feature4" xml:space="preserve"><value>再起動後でもワンクリックで元に戻せる完全な履歴</value></data>
+  <data name="Plans.TierBench.Feature5" xml:space="preserve"><value>Web ポータルで PC を管理（技術者 1 名）</value></data>
+  <data name="Plans.TierShop.Tagline" xml:space="preserve"><value>自社ブランド入りのスキャン可能な QR ヘルスレポートを顧客に提供。</value></data>
+  <data name="Plans.TierShop.Cta" xml:space="preserve"><value>Shop を無料で試す →</value></data>
+  <data name="Plans.TierShop.Feature1" xml:space="preserve"><value>Bench のすべての機能</value></data>
+  <data name="Plans.TierShop.Feature2" xml:space="preserve"><value>顧客がスマートフォンでスキャンできる自社ブランド付き QR ヘルスレポート</value></data>
+  <data name="Plans.TierShop.Feature3" xml:space="preserve"><value>すべてのレポートにショップロゴ・連絡先・保証条件を記載</value></data>
+  <data name="Plans.TierShop.Feature4" xml:space="preserve"><value>最大 3 名のチームメンバーで共有アクセス</value></data>
+  <data name="Plans.TierPro.Tagline" xml:space="preserve"><value>どこからでも Web ブラウザで顧客をリアルタイム支援。</value></data>
+  <data name="Plans.TierPro.Cta" xml:space="preserve"><value>Pro を無料で試す →</value></data>
+  <data name="Plans.TierPro.Feature1" xml:space="preserve"><value>Shop のすべての機能</value></data>
+  <data name="Plans.TierPro.Feature2" xml:space="preserve"><value>ブラウザから直接顧客の PC でリアルタイム診断を実行</value></data>
+  <data name="Plans.TierPro.Feature3" xml:space="preserve"><value>すべてのセッションは顧客が承認し、操作権を自在に受け渡し可能</value></data>
+  <data name="Plans.TierPro.Feature4" xml:space="preserve"><value>最大 5 件の同時ライブセッションと 5 名のチームメンバー</value></data>
+  <data name="Plans.TierMsp.Tagline" xml:space="preserve"><value>AI アシスタントと自動ヘルス監視を追加。</value></data>
+  <data name="Plans.TierMsp.Cta" xml:space="preserve"><value>MSP + AI を無料で試す →</value></data>
+  <data name="Plans.TierMsp.Feature1" xml:space="preserve"><value>Pro のすべての機能</value></data>
+  <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>AI アシスタントを接続してチェックの実行や問題の説明を自動化</value></data>
+  <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>自動スケジュール診断、トレンド分析、早期アラート</value></data>
+  <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>最大 25 件のライブセッションと 10 名のチームメンバー</value></data>
+  <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>どのプランが最適ですか？</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・Bench・Shop・Pro・MSP + AI の違いを 90 秒でわかりやすく解説します。</value></data>
+  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>無料 ($0): バッテリー、ストレージ、速度、画面、キーボード、スピーカー、Web カメラを数分で診断。</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/月): バックグラウンド エージェントでワンクリック Windows 修復、温度・ファン監視、完全な元に戻す履歴、ポータルでの PC 管理を利用。</value></data>
+  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/月): ロゴと保証情報入りのブランド QR ヘルスレポートを共有し、顧客がスマホでスキャン検証できます。</value></data>
+  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/月): 顧客の許可のもと、Web ブラウザからリアルタイムに診断とサポートを行い、操作権も簡単に受け渡し可能。</value></data>
+  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/月): AI アシスタント連携によるチェック実行と問題解説、さらに自動定期診断と早期警告アラート。</value></data>
+  <data name="Promo.AgentOverview.Title" xml:space="preserve"><value>バックグラウンド エージェントとワンクリック修復</value></data>
+  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve"><value>リアルタイムの温度・ファン監視、安全な Windows 修復、元に戻せる完全な履歴を解放します。</value></data>
+  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve"><value>CPU・GPU 温度、ファン回転数、ドライブ劣化の早期警告をリアルタイムで確認できます。</value></data>
+  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve"><value>安全なワンクリックで Windows 修復、更新、セキュリティ修正、スタートアップ整理を実行できます。</value></data>
+  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve"><value>すべての変更は履歴に記録され、再起動後でもワンクリックで元に戻せます。</value></data>
+  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve"><value>ブラウザからのリアルタイム リモートサポート</value></data>
+  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve"><value>顧客の許可と簡単な操作権の受け渡しで、どこからでもサポートできます。</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve"><value>デスクトップ全体を奪うことなく、ブラウザから同じ PC ヘルスチェックをリモート実行できます。</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve"><value>PC の利用者が主導権を保ち、すべてのセッションを承認します。</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve"><value>いつでも操作権を受け渡しでき、すべてのチェックと修復の明確な記録が残ります。</value></data>
+  <data name="Promo.RelayRepairShop.Title" xml:space="preserve"><value>修理ショップ向けブランド QR ヘルスレポート</value></data>
+  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve"><value>修理・再生された PC がすべてのテストに合格したことを、スキャン可能な証明として顧客に提示できます。</value></data>
+  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve"><value>ショップのロゴ・連絡先・保証条件を記載した改ざん検知付き QR ヘルスレポートを作成できます。</value></data>
+  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve"><value>顧客や購入者はスマートフォンで QR コードをスキャンして検証済みテスト結果を確認できます。</value></data>
+  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>すべての作業台 PC で受付・負荷テスト・修理後検証を標準化できます。</value></data>
+  <data name="Area.MarkReviewed" xml:space="preserve"><value>確認済みにする</value></data>
+  <data name="Area.UndoReview" xml:space="preserve"><value>確認を取り消す</value></data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>リモート修理ショップ</value></data>
 </root>

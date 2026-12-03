@@ -221,10 +221,10 @@ public partial class App : Application
             if (journal is null)
             {
                 var why = !agent.IsAdminHelperConnected
-                    ? (started.Cancelled ? "Administrator approval for the Agent was cancelled." : started.Message)
-                    : "The Agent on this PC can't read the undo list. Update Remote PC Diagnostics, then try again.";
+                    ? (started.Cancelled ? RemotePCDiagnostics.Core.Localization.CoreText.L("Host.UndoAllAdminCancelled") : started.Message)
+                    : RemotePCDiagnostics.Core.Localization.CoreText.L("Host.UndoAllAgentCannotRead");
                 Log("--undo-all: nothing undone. " + why);
-                MessageBox.Show($"Remote PC Diagnostics didn't undo any changes. {why}\n\nUndoing changes needs the Agent, which asks for administrator approval when it starts. Run --undo-all again and approve the prompt.",
+                MessageBox.Show(RemotePCDiagnostics.Core.Localization.CoreText.L("Host.UndoAllFailedMessage", why),
                     "Remote PC Diagnostics", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return ExitNotAdmin;
             }
@@ -238,7 +238,7 @@ public partial class App : Application
             if (restart)
             {
                 Log("--undo-all: restarting in 10 seconds");
-                Task.Run(() => commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/r", "/t", "10", "/c", "Remote PC Diagnostics: restarting to finish undoing changes."], CancellationToken.None)).GetAwaiter().GetResult();
+                Task.Run(() => commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/r", "/t", "10", "/c", RemotePCDiagnostics.Core.Localization.CoreText.L("Host.UndoAllRestartComment")], CancellationToken.None)).GetAwaiter().GetResult();
             }
             return result.Failed == 0 ? ExitOk : ExitUndoPartial;
         }

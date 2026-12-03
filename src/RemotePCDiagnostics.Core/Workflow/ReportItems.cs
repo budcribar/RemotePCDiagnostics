@@ -35,12 +35,12 @@ public static class ReportItems
     /// <summary>Short label shown next to the colour.</summary>
     public static string Label(ReportTag t, bool wasReinstall = false) => t switch
     {
-        ReportTag.Undoable => "Can be undone",
-        ReportTag.Reinstallable => "Can be reinstalled",
-        ReportTag.Permanent => "Permanent",
-        ReportTag.NothingToUndo => "Nothing to undo",
-        ReportTag.Skipped => "Skipped",
-        ReportTag.Undone => wasReinstall ? "Reinstalled" : "Undone",
+        ReportTag.Undoable => Localization.CoreText.L("ReportTag.Undoable"),
+        ReportTag.Reinstallable => Localization.CoreText.L("ReportTag.Reinstallable"),
+        ReportTag.Permanent => Localization.CoreText.L("ReportTag.Permanent"),
+        ReportTag.NothingToUndo => Localization.CoreText.L("ReportTag.NothingToUndo"),
+        ReportTag.Skipped => Localization.CoreText.L("ReportTag.Skipped"),
+        ReportTag.Undone => wasReinstall ? Localization.CoreText.L("ReportTag.Reinstalled") : Localization.CoreText.L("ReportTag.Undone"),
         _ => "",
     };
 

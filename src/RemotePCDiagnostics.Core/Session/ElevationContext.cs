@@ -48,7 +48,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 {
     public const string SimulateStandardUserEnvVar = "RPD_SIMULATE_STANDARD_USER";
     /// <summary>What to do when something needed administrator rights and the Agent wasn't connected (the app never runs as administrator).</summary>
-    public const string AdminRepairHint = "Turn on Admin Repair Mode so the Agent can run it with administrator rights, then try again.";
+    public static string AdminRepairHint => Localization.CoreText.L("Elevation.AdminRepairHint");
     public const string AdminHelperExeName = "RemotePCDiagnostics.Agent.exe";
     public const string AdminPipeEnvVar = "RPD_ADMIN_PIPE";
     public const string AdminPipeArgPrefix = "--admin-pipe=";

@@ -20,7 +20,7 @@ public static class SupportedLanguages
         new("fr", "Français", "fr"),
         new("pt-BR", "Português (Brasil)", "pt-BR"),
         new("ja", "日本語", "ja"),
-        new("zh-Hans", "\u7B80\u4F53\u4E2D\u6587", "zh-Hans"),
+        new("zh-Hans", "\u7B80\u4F53\u4E2D\u6587", "zh"),
     ];
 
     /// <summary>
@@ -55,6 +55,7 @@ public static class SupportedLanguages
             return "ja";
         if (trimmed.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Equals("zh-Hans", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("zh-Hans-", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Equals("zh-CN", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Equals("zh-SG", StringComparison.OrdinalIgnoreCase))
             return "zh-Hans";

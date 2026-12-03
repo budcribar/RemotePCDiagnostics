@@ -28,29 +28,29 @@ public sealed record BenchmarkInfo(BenchmarkKind Kind, string Title, string Clie
 
 public static class Benchmarks
 {
-    public static readonly IReadOnlyList<BenchmarkInfo> All =
+    public static IReadOnlyList<BenchmarkInfo> All =>
     [
-        new(BenchmarkKind.BootTime, "Start-up time", "How long Windows takes to start until the desktop is ready", "s", true, 0.08, 2, 2.0, "0.0"),
-        new(BenchmarkKind.ProgramStart, "Program start time", "How quickly programs open (Windows' own programs, timed)", "ms", true, 0.08, 15, 2.0, "0"),
+        new(BenchmarkKind.BootTime, Localization.CoreText.L("Bench.Kind.BootTime.Title"), Localization.CoreText.L("Bench.Kind.BootTime.Meaning"), "s", true, 0.08, 2, 2.0, "0.0"),
+        new(BenchmarkKind.ProgramStart, Localization.CoreText.L("Bench.Kind.ProgramStart.Title"), Localization.CoreText.L("Bench.Kind.ProgramStart.Meaning"), "ms", true, 0.08, 15, 2.0, "0"),
         // Memory and process count are the median of several idle samples (see BenchmarkSettings.ResourceSamples). Memory in use drifts by a
         // few hundred MB between restarts on its own, so it needs 5% and 200 MB to count and carries little weight; the process count is an
         // inventory figure ("N fewer"), like start-up apps, and doesn't move the overall score.
-        new(BenchmarkKind.MemoryUsedMb, "Memory in use at idle", "RAM in use after Windows finishes starting up", "MB", true, 0.05, 200, 0.5, "0", "less", "more"),
-        new(BenchmarkKind.BackgroundProcesses, "Background processes", "Processes running in the background at idle (not counting this app and what it starts)", "processes", true, 0.03, 5, 0.0, "0", "fewer", "more"),
-        new(BenchmarkKind.DiskFreeGb, "Free disk space", "Available storage space on the system drive", "GB", false, 0.005, 0.2, 0.0, "0.0", "more", "less"),
-        new(BenchmarkKind.IdleCpu, "Background processor use", "Processor busy with background work while nobody is using the PC", "%", true, 0.15, 1.5, 1.0, "0.0", "lower", "higher"),
-        new(BenchmarkKind.Paging, "Memory swapping to disk", "How often Windows has to swap memory to the much slower disk", "pages/s", true, 0.20, 20, 1.0, "0", "less", "more"),
-        new(BenchmarkKind.CpuSingle, "Processor speed (one core)", "Speed of everyday single-threaded work, like opening a web page", "points", false, 0.05, 0, 1.0, "0"),
-        new(BenchmarkKind.CpuMulti, "Processor speed (all cores)", "Speed of heavy work that uses every core", "points", false, 0.05, 0, 1.5, "0"),
-        new(BenchmarkKind.DiskLatency, "Disk response time", "How fast the drive answers small reads (opening files, searching)", "ms", true, 0.10, 0.02, 1.5, "0.00"),
-        new(BenchmarkKind.DnsLookup, "Website lookup time", "How long it takes to find a website before it starts loading", "ms", true, 0.15, 5, 0.5, "0"),
-        new(BenchmarkKind.Speedometer, "Web browsing speed", "How responsive real web apps feel in a clean browser profile (higher is better)", "score", false, 0.05, 0.3, 1.5, "0.0"),
-        new(BenchmarkKind.EnabledStartupApps, "Enabled start-up apps", "Apps and tasks set to launch automatically when you sign in", "apps", true, 0.01, 1, 0.0, "0", "fewer", "more"),
-        new(BenchmarkKind.AutoVendorServices, "Automatic background services", "Non-Windows background services set to start automatically", "services", true, 0.01, 1, 0.0, "0", "fewer", "more"),
-        new(BenchmarkKind.ActiveScheduledTasks, "Active background tasks", "Non-Windows scheduled tasks enabled to run in the background", "tasks", true, 0.01, 1, 0.0, "0", "fewer", "more"),
-        new(BenchmarkKind.InstalledBloatwareApps, "Pre-installed bloatware apps", "Unsupported or unneeded pre-installed apps on the PC", "apps", true, 0.01, 1, 0.0, "0", "fewer", "more"),
+        new(BenchmarkKind.MemoryUsedMb, Localization.CoreText.L("Bench.Kind.MemoryUsedMb.Title"), Localization.CoreText.L("Bench.Kind.MemoryUsedMb.Meaning"), "MB", true, 0.05, 200, 0.5, "0", "less", "more"),
+        new(BenchmarkKind.BackgroundProcesses, Localization.CoreText.L("Bench.Kind.BackgroundProcesses.Title"), Localization.CoreText.L("Bench.Kind.BackgroundProcesses.Meaning"), "processes", true, 0.03, 5, 0.0, "0", "fewer", "more"),
+        new(BenchmarkKind.DiskFreeGb, Localization.CoreText.L("Bench.Kind.DiskFreeGb.Title"), Localization.CoreText.L("Bench.Kind.DiskFreeGb.Meaning"), "GB", false, 0.005, 0.2, 0.0, "0.0", "more", "less"),
+        new(BenchmarkKind.IdleCpu, Localization.CoreText.L("Bench.Kind.IdleCpu.Title"), Localization.CoreText.L("Bench.Kind.IdleCpu.Meaning"), "%", true, 0.15, 1.5, 1.0, "0.0", "lower", "higher"),
+        new(BenchmarkKind.Paging, Localization.CoreText.L("Bench.Kind.Paging.Title"), Localization.CoreText.L("Bench.Kind.Paging.Meaning"), "pages/s", true, 0.20, 20, 1.0, "0", "less", "more"),
+        new(BenchmarkKind.CpuSingle, Localization.CoreText.L("Bench.Kind.CpuSingle.Title"), Localization.CoreText.L("Bench.Kind.CpuSingle.Meaning"), "points", false, 0.05, 0, 1.0, "0"),
+        new(BenchmarkKind.CpuMulti, Localization.CoreText.L("Bench.Kind.CpuMulti.Title"), Localization.CoreText.L("Bench.Kind.CpuMulti.Meaning"), "points", false, 0.05, 0, 1.5, "0"),
+        new(BenchmarkKind.DiskLatency, Localization.CoreText.L("Bench.Kind.DiskLatency.Title"), Localization.CoreText.L("Bench.Kind.DiskLatency.Meaning"), "ms", true, 0.10, 0.02, 1.5, "0.00"),
+        new(BenchmarkKind.DnsLookup, Localization.CoreText.L("Bench.Kind.DnsLookup.Title"), Localization.CoreText.L("Bench.Kind.DnsLookup.Meaning"), "ms", true, 0.15, 5, 0.5, "0"),
+        new(BenchmarkKind.Speedometer, Localization.CoreText.L("Bench.Kind.Speedometer.Title"), Localization.CoreText.L("Bench.Kind.Speedometer.Meaning"), "score", false, 0.05, 0.3, 1.5, "0.0"),
+        new(BenchmarkKind.EnabledStartupApps, Localization.CoreText.L("Bench.Kind.EnabledStartupApps.Title"), Localization.CoreText.L("Bench.Kind.EnabledStartupApps.Meaning"), "apps", true, 0.01, 1, 0.0, "0", "fewer", "more"),
+        new(BenchmarkKind.AutoVendorServices, Localization.CoreText.L("Bench.Kind.AutoVendorServices.Title"), Localization.CoreText.L("Bench.Kind.AutoVendorServices.Meaning"), "services", true, 0.01, 1, 0.0, "0", "fewer", "more"),
+        new(BenchmarkKind.ActiveScheduledTasks, Localization.CoreText.L("Bench.Kind.ActiveScheduledTasks.Title"), Localization.CoreText.L("Bench.Kind.ActiveScheduledTasks.Meaning"), "tasks", true, 0.01, 1, 0.0, "0", "fewer", "more"),
+        new(BenchmarkKind.InstalledBloatwareApps, Localization.CoreText.L("Bench.Kind.InstalledBloatwareApps.Title"), Localization.CoreText.L("Bench.Kind.InstalledBloatwareApps.Meaning"), "apps", true, 0.01, 1, 0.0, "0", "fewer", "more"),
         // Developer clean-build benchmarks: off by default, zero weight in the overall before/after score, hidden when the toolchain is absent.
-        new(BenchmarkKind.DeveloperCSharp, "Developer clean build (C#)", "Timed clean Release build of a pinned C# solution (warm median; lower is better)", "s", true, 0.08, 0.5, 0.0, "0.0"),
+        new(BenchmarkKind.DeveloperCSharp, Localization.CoreText.L("Bench.Kind.DeveloperCSharp.Title"), Localization.CoreText.L("Bench.Kind.DeveloperCSharp.Meaning"), "s", true, 0.08, 0.5, 0.0, "0.0"),
     ];
 
     /// <summary>Read several times over the idle sampling window (they wander from second to second).</summary>
@@ -153,10 +153,10 @@ public static class BenchmarkGoals
 
     public static string DisplayName(string? goal) => Normalize(goal) switch
     {
-        Browsing => "Web browsing",
-        Build => "Build speed",
-        TuneUp => "Full tune-up",
-        _ => "Custom",
+        Browsing => Localization.CoreText.L("Bench.Goal.Browsing"),
+        Build => Localization.CoreText.L("Bench.Goal.Build"),
+        TuneUp => Localization.CoreText.L("Bench.Goal.TuneUp"),
+        _ => Localization.CoreText.L("Bench.Goal.Custom"),
     };
 
     /// <summary>True only when a supported developer build environment exists on this PC.</summary>
@@ -259,15 +259,15 @@ public sealed record BenchmarkConditions(
             var src = PerformanceLimitPowerSource?.Trim().ToLowerInvariant();
             list.Add(src switch
             {
-                "ac" => $"Processor held back on AC ({PerformanceLimitPercent}% limit)",
-                "battery" => $"Processor held back on battery ({PerformanceLimitPercent}% limit)",
-                _ => $"Processor held back ({PerformanceLimitPercent}% limit)",
+                "ac" => Localization.CoreText.L("Bench.CautionLimitAc", PerformanceLimitPercent),
+                "battery" => Localization.CoreText.L("Bench.CautionLimitBattery", PerformanceLimitPercent),
+                _ => Localization.CoreText.L("Bench.CautionLimitGeneric", PerformanceLimitPercent),
             });
         }
         if (DischargingOnAc == true)
-            list.Add("Battery discharging while plugged in (observed at run start)");
+            list.Add(Localization.CoreText.L("Bench.CautionDischargingOnAc"));
         if (AcMaxProcessorStatePercent is >= 0 and < 100)
-            list.Add($"Configured maximum processor state on AC is {AcMaxProcessorStatePercent}%");
+            list.Add(Localization.CoreText.L("Bench.CautionAcMaxCpu", AcMaxProcessorStatePercent));
         return list;
     }
 }
@@ -369,8 +369,8 @@ public sealed record BenchmarkDelta(BenchmarkInfo Info, double? Before, double? 
 
     public string ChangeSummary => Verdict switch
     {
-        BenchmarkVerdict.NotMeasured => "Not compared",
-        BenchmarkVerdict.NoChange => "No real change",
+        BenchmarkVerdict.NotMeasured => Localization.CoreText.L("Bench.DeltaNotCompared"),
+        BenchmarkVerdict.NoChange => Localization.CoreText.L("Bench.DeltaNoRealChange"),
         BenchmarkVerdict.Uncertain => string.Create(CultureInfo.InvariantCulture,
             $"{Math.Abs(ImprovementPercent!.Value):0}% {(Info.Kind == BenchmarkKind.BootTime ? (ImprovementPercent > 0 ? "shorter" : "longer") : ImprovementPercent > 0 ? Info.BetterWord : Info.WorseWord)}; needs confirmation"),
         _ when Info.Kind == BenchmarkKind.DiskFreeGb && AbsoluteChange is { } gb =>
@@ -399,10 +399,10 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
 
     public string OverallText => OverallPercent switch
     {
-        null => "Not enough measurements to compare yet.",
-        >= 2 and var p => $"Overall about {p:0}% faster",
-        <= -2 and var p => $"Overall about {-p:0}% slower",
-        _ => "Overall about the same speed",
+        null => Localization.CoreText.L("Bench.OverallNotEnough"),
+        >= 2 and var p => Localization.CoreText.L("Bench.OverallFaster", p.ToString("0", CultureInfo.InvariantCulture)),
+        <= -2 and var p => Localization.CoreText.L("Bench.OverallSlower", (-p).ToString("0", CultureInfo.InvariantCulture)),
+        _ => Localization.CoreText.L("Bench.OverallSame"),
     };
 
     /// <summary>Why a change isn't trusted yet; a side with one measurement has no range, so it says so instead of "0%".</summary>
@@ -459,16 +459,18 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
         if (before?.Conditions is { } bc && after?.Conditions is { } ac)
         {
             if (bc.OnBattery is { } bb && ac.OnBattery is { } ab && bb != ab)
-                warnings.Add($"The PC was {(bb ? "on battery" : "plugged in")} before and {(ab ? "on battery" : "plugged in")} after; that alone changes results a lot. Run both plugged in for a fair comparison.");
+                warnings.Add(Localization.CoreText.L("Bench.WarnPowerSourceChanged",
+                    bb ? Localization.CoreText.L("Bench.PowerOnBattery") : Localization.CoreText.L("Bench.PowerPluggedIn"),
+                    ab ? Localization.CoreText.L("Bench.PowerOnBattery") : Localization.CoreText.L("Bench.PowerPluggedIn")));
             if (bc.CpuTemperatureC is { } bt && ac.CpuTemperatureC is { } at && Math.Abs(bt - at) >= 10)
-                warnings.Add($"The processor was {bt:0}°C before and {at:0}°C after; a hot processor slows itself down.");
+                warnings.Add(Localization.CoreText.L("Bench.WarnCpuTemp", bt.ToString("0", CultureInfo.InvariantCulture), at.ToString("0", CultureInfo.InvariantCulture)));
             if (bc.PowerPlan is { Length: > 0 } bp && ac.PowerPlan is { Length: > 0 } ap && bp != ap)
-                warnings.Add($"Power plan changed from {bp} to {ap} (part of the fixes, or changed meanwhile).");
+                warnings.Add(Localization.CoreText.L("Bench.WarnPowerPlan", bp, ap));
             if (bc.PowerMode is { Length: > 0 } bm && ac.PowerMode is { Length: > 0 } am && !string.Equals(bm, am, StringComparison.OrdinalIgnoreCase))
-                warnings.Add($"Power mode changed from {bm} to {am}; that affects CPU speed.");
+                warnings.Add(Localization.CoreText.L("Bench.WarnPowerMode", bm, am));
         }
         if (deltas.Any(d => d.Info.Kind == BenchmarkKind.ProgramStart && d.Verdict == BenchmarkVerdict.Better))
-            warnings.Add("If apps were closed as part of the fixes, part of the faster program starts comes from that; reopening them gives some of it back.");
+            warnings.Add(Localization.CoreText.L("Bench.WarnAppsClosed"));
         return new(deltas, overall, warnings);
     }
 }

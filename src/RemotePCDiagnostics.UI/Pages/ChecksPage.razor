@@ -212,7 +212,7 @@
             else { @Group(CheckGroup.Stress, L("Checks.StressGroupTitle"), L("Checks.StressGroupSub")) }
             </div>
         </section>
-        <div class="ct-splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0" data-testid="checks-splitter"
+        <div class="ct-splitter" role="separator" aria-orientation="vertical" aria-label="@L("Checks.ResizePanes")" tabindex="0" data-testid="checks-splitter"
              aria-valuemin="28" aria-valuemax="75"><span class="ct-grip"></span></div>
         <section class="ct-detail" aria-label="@L("Checks.Details")" data-testid="checks-detail">
             @if (selected is not null) { @Detail(selected) }
@@ -580,8 +580,8 @@
         <div class="card ct-group" data-testid="checks-group-@id">
             <div class="ct-list-bar">
                 <div class="ct-list-selectall">
-                    <button class="ct-check" role="checkbox" aria-checked="@(all is null ? "mixed" : all.Value ? "true" : "false")" aria-label="Select all @title"
-                            disabled="@running" title="@(running ? "Stop running checks to change selection" : "Select all or none")"
+                    <button class="ct-check" role="checkbox" aria-checked="@(all is null ? "mixed" : all.Value ? "true" : "false")" aria-label="@L("Checks.SelectAllGroup", title)"
+                            disabled="@running" title="@(running ? L("Checks.StopToChangeSelection") : L("Checks.SelectAllOrNone"))"
                             data-testid="checks-selectall-@id" @onclick="() => Screen.SelectAll(g, all != true)">@(all is null ? "–" : all.Value ? "✓" : "")</button>
                     <button type="button" class="linklike meta ct-count-btn" data-testid="checks-count-@id" disabled="@running"
                             @onclick="() => Screen.SelectAll(g, all != true)">@count/@mods.Count</button>
@@ -597,7 +597,7 @@
                                 class="chip chip-@p.ChipKind chip-filter @(isActive ? "is-active" : "") @(dim ? "is-dim" : "")"
                                 aria-pressed="@(isActive ? "true" : "false")"
                                 data-testid="checks-filter-@filterSlug"
-                                title="@(isActive ? "Showing only " + filterSlug + " checks (click to show all)" : "Show only " + filterSlug + " checks")"
+                                title="@(isActive ? L("Checks.ShowingOnlyFilter", filterSlug) : L("Checks.ShowOnlyFilter", filterSlug))"
                                 @onclick="() => ToggleStatusFilter(g, pillFilter)">@p.Text</button>
                     }
                     @if (activeFilter is not null)

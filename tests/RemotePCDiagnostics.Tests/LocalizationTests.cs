@@ -28,6 +28,8 @@ public sealed partial class LocalizationTests
     [InlineData("zh-CN", "zh-Hans")]
     [InlineData("zh-SG", "zh-Hans")]
     [InlineData("zh-Hans", "zh-Hans")]
+    [InlineData("zh-Hans-CN", "zh-Hans")]
+    [InlineData("zh-Hans-SG", "zh-Hans")]
     [InlineData("ko-KR", null)]
     public void Normalize_maps_regional_tags_to_canonical_tier1_codes(string? input, string? expected)
     {
@@ -82,6 +84,7 @@ public sealed partial class LocalizationTests
     [InlineData("fr", "Tableau de bord")]
     [InlineData("pt-BR", "Painel")]
     [InlineData("ja", "ダッシュボード")]
+    [InlineData("zh-Hans", "仪表板")]
     public void UiText_resolves_compiled_satellite_assemblies_for_all_tier1_locales(string cultureCode, string expectedDashboard)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -103,6 +106,7 @@ public sealed partial class LocalizationTests
     [InlineData("fr", "Rapport d'intervention PC", "Certificat QA Matériel")]
     [InlineData("pt-BR", "Relatório de serviço do PC", "Certificado de QA de Hardware")]
     [InlineData("ja", "PC サービスレポート", "ハードウェア QA 証明書")]
+    [InlineData("zh-Hans", "电脑服务报告", "硬件质量保证证书")]
     public void CoreText_and_html_reports_localize_for_all_tier1_locales(string cultureCode, string expectedReportTitle, string expectedCertTitle)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -154,8 +158,11 @@ public sealed partial class LocalizationTests
     [InlineData("La Protection des ressources Windows n'a trouvé aucune violation d'intégrité.", DiagnosticStatus.Ok)]
     [InlineData("A Proteção de Recursos do Windows não encontrou nenhuma violação de integridade.", DiagnosticStatus.Ok)]
     [InlineData("Windows リソース保護は、整合性違反を検出しませんでした。", DiagnosticStatus.Ok)]
+    [InlineData("Windows 资源保护未找到任何完整性冲突。", DiagnosticStatus.Ok)]
     [InlineData("Der Windows-Ressourcenschutz hat Integritätsverletzungen gefunden.", DiagnosticStatus.Warning)]
     [InlineData("Windows リソース保護により、整合性違反が検出されました。", DiagnosticStatus.Warning)]
+    [InlineData("Windows 资源保护发现了完整性冲突。", DiagnosticStatus.Warning)]
+    [InlineData("Windows 资源保护找到了损坏文件但无法修复其中某些文件。", DiagnosticStatus.Warning)]
     public async Task SfcVerifyOnlyModule_classifies_tier1_localized_windows_output(string stdout, DiagnosticStatus expected)
     {
         var launcher = new FakeCommandLauncher(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, ""));
@@ -170,8 +177,11 @@ public sealed partial class LocalizationTests
     [InlineData("Aucun endommagement du magasin de composants n'a été détecté.", DiagnosticStatus.Ok)]
     [InlineData("Nenhuma corrupção do repositório de componentes detectada.", DiagnosticStatus.Ok)]
     [InlineData("コンポーネント ストアの破損は検出されませんでした。", DiagnosticStatus.Ok)]
+    [InlineData("未检测到组件存储损坏。", DiagnosticStatus.Ok)]
     [InlineData("Der Komponentenspeicher kann repariert werden.", DiagnosticStatus.Warning)]
     [InlineData("コンポーネント ストアは修復できます。", DiagnosticStatus.Warning)]
+    [InlineData("组件存储可以修复。", DiagnosticStatus.Warning)]
+    [InlineData("无法修复组件存储。", DiagnosticStatus.Warning)]
     public async Task DismScanHealthModule_classifies_tier1_localized_windows_output(string stdout, DiagnosticStatus expected)
     {
         var launcher = new FakeCommandLauncher(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, ""));
@@ -245,6 +255,82 @@ public sealed partial class LocalizationTests
 
         foreach (var expected in new[] { "en-us", "es", "de", "fr", "pt-br", "ja", "zh-hans" })
             Assert.Contains(expected, declared);
+    }
+
+    [Fact]
+    public void DirectoryBuildProps_declares_all_tier1_satellite_languages()
+    {
+        var propsPath = Path.Combine(FindRepoRoot(), "Directory.Build.props");
+        var doc = XDocument.Load(propsPath);
+        var raw = doc.Descendants("SatelliteResourceLanguages").FirstOrDefault()?.Value ?? "";
+        var declared = raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.Contains("en", declared);
+        foreach (var code in Tier1SatelliteCodes)
+            Assert.Contains(code, declared);
+    }
+
+    [Fact]
+    public void ZhHans_localizes_reports_certificates_benchmarks_and_relay_pages()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("zh-Hans");
+            Assert.Equal("启动时间", RemotePCDiagnostics.Core.Benchmarks.Benchmarks.Info(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BootTime).Title);
+            Assert.Equal("可撤销", RemotePCDiagnostics.Core.Workflow.ReportItems.Label(RemotePCDiagnostics.Core.Workflow.ReportTag.Undoable));
+            Assert.Equal("硬件与健康状态", RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.GroupLabelFor("battery"));
+
+            var relayUri = new Uri("https://relay.example.com:443");
+            var unreachableHtml = RemotePCDiagnostics.Core.Session.RemoteLinkInfo.UnreachableHtml(relayUri);
+            Assert.Contains("lang='zh-Hans'", unreachableHtml);
+            Assert.Contains("远程会话未连接", System.Net.WebUtility.HtmlDecode(unreachableHtml));
+
+            var deniedHtml = RemotePCDiagnostics.Core.Session.RemoteSessionHealth.BuildShopRelayDeniedHtml(
+                relayUri, "demo-shop", RemotePCDiagnostics.Core.Session.RemoteRelayIssueKind.GroupInactive);
+            Assert.Contains("lang=\"zh-Hans\"", deniedHtml);
+            Assert.Contains("未激活", System.Net.WebUtility.HtmlDecode(deniedHtml));
+
+            var wfState = new RemotePCDiagnostics.Core.Workflow.WorkflowState
+            {
+                Machine = "BENCH-PC",
+                Stage = RemotePCDiagnostics.Core.Workflow.WorkflowStage.Done,
+            };
+            var reportHtml = RemotePCDiagnostics.Core.Workflow.ClientReport.Build(
+                wfState, null, null,
+                new RemotePCDiagnostics.Core.Benchmarks.BenchmarkComparison([], null, []),
+                DateTimeOffset.UtcNow);
+            var reportText = System.Net.WebUtility.HtmlDecode(reportHtml);
+            Assert.Contains("前后对比", reportText);
+            Assert.Contains("已应用的改进", reportText);
+
+            var certSnap = new RemotePCDiagnostics.Core.Workflow.HardwareQaSnapshot(
+                CertificateId: "QA-1234",
+                VerificationHash: new string('a', 64),
+                QrPayload: "https://example.com/v/QA-1234",
+                Generated: DateTimeOffset.UtcNow,
+                MachineName: "BENCH-PC",
+                ManufacturerModel: "ThinkPad T14",
+                SerialNumber: "SN123",
+                Processor: "Ryzen 7",
+                Memory: "32 GB",
+                Storage: "1 TB NVMe",
+                OperatingSystem: "Windows 11",
+                Verdict: RemotePCDiagnostics.Core.Workflow.HardwareQaVerdict.CertifiedPass,
+                Items: [new("battery", "电池与电源健康", DiagnosticStatus.Ok, "OK", Group: "硬件与健康状态")]);
+            var certText = System.Net.WebUtility.HtmlDecode(RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.BuildHtml(certSnap));
+            Assert.Contains("系统型号", certText);
+            Assert.Contains("子系统", certText);
+            Assert.Contains("通过", certText);
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     private static bool IsSatelliteResx(string path)

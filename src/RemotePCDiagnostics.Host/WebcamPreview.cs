@@ -17,7 +17,7 @@ internal sealed class WebcamPreview
     {
         _window = new Window
         {
-            Title = "Webcam test preview",
+            Title = RemotePCDiagnostics.Core.Localization.CoreText.L("Host.WebcamPreviewTitle"),
             Width = 360,
             Height = 260,
             Background = Brushes.Black,

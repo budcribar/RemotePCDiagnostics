@@ -66,7 +66,7 @@ public static partial class ClientReport
         {
             sb.Append("<header class=\"shop-header\" data-testid=\"report-shop-header\">");
             if (brand.SafeLogoDataUri is { } logo)
-                sb.Append("<img class=\"shop-logo\" data-testid=\"report-shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(brand.ShopName ?? "Shop logo")).Append("\">");
+                sb.Append("<img class=\"shop-logo\" data-testid=\"report-shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(brand.ShopName ?? Localization.CoreText.L("Report.ShopLogoAlt"))).Append("\">");
             sb.Append("<div>");
             if (brand.ShopName is { Length: > 0 } shop)
                 sb.Append("<div class=\"shop-name\" data-testid=\"report-shop-name\">").Append(E(shop)).Append("</div>");
@@ -80,12 +80,12 @@ public static partial class ClientReport
         sb.Append("<h1>").Append(E(reportTitle)).Append("</h1>");
         sb.Append("<section class=\"details-card\" data-testid=\"report-details-header\">");
         if (!string.IsNullOrWhiteSpace(computerText))
-            DetailCell("Computer", computerText);
+            DetailCell(Localization.CoreText.L("Report.DetailComputer"), computerText);
         if (!string.IsNullOrWhiteSpace(hardwareText))
-            DetailCell("Hardware", hardwareText);
-        DetailCell("Date", generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
+            DetailCell(Localization.CoreText.L("Report.DetailHardware"), hardwareText);
+        DetailCell(Localization.CoreText.L("Report.DetailDate"), generated.ToString("dddd, MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture));
         if (!string.IsNullOrWhiteSpace(techDisplay))
-            DetailCell("Serviced by", techDisplay, "report-technician");
+            DetailCell(Localization.CoreText.L("Report.DetailServicedBy"), techDisplay, "report-technician");
         sb.Append("</section>");
 
         // 2. Headline — focus only on what was accomplished
@@ -97,9 +97,12 @@ public static partial class ClientReport
             WorkflowStage.Failed => Localization.CoreText.L("Report.HeadlineFailed"),
             _ => before is not null && after is not null ? cmp.OverallText : Localization.CoreText.L("Report.HeadlineCompleted"),
         };
+        var appliedCountText = applied.Count == 1
+            ? Localization.CoreText.L("Report.ImprovementsAppliedOne")
+            : Localization.CoreText.L("Report.ImprovementsAppliedMany", applied.Count);
         sb.Append("<div class=\"hero").Append(heroKind).Append("\"><strong>").Append(E(headline)).Append("</strong>")
-          .Append(applied.Count).Append(" improvement").Append(applied.Count == 1 ? "" : "s").Append(" applied.");
-        if (before is not null && after is not null) sb.Append(" Measured before and after, each time right after a fresh restart.");
+          .Append(E(appliedCountText));
+        if (before is not null && after is not null) sb.Append(' ').Append(E(Localization.CoreText.L("Report.MeasuredBeforeAfter")));
         if (s.Stage == WorkflowStage.Failed && s.Error is { Length: > 0 } err) sb.Append("<div>").Append(E(err)).Append("</div>");
         sb.Append("</div>");
 
@@ -108,14 +111,17 @@ public static partial class ClientReport
 
         // Safety alert only if a scheduled task was genuinely left behind.
         if (s.ResumeTaskRemoved == false)
-            sb.Append("<div class=\"alert\"><strong>A scheduled task was left behind.</strong> The Task Scheduler task \"").Append(E(WorkflowService.ResumeTaskName))
-              .Append("\" couldn't be removed; it starts Remote PC Diagnostics each time you sign in. Delete it in Task Scheduler (Task Scheduler Library).</div>");
+            sb.Append("<div class=\"alert\"><strong>").Append(E(Localization.CoreText.L("Report.ScheduledTaskLeftTitle"))).Append("</strong> ")
+              .Append(E(Localization.CoreText.L("Report.ScheduledTaskLeftBody", WorkflowService.ResumeTaskName))).Append("</div>");
 
         // Benchmarks
-        sb.Append("<h2>Before and after</h2>");
+        sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionBeforeAfter"))).Append("</h2>");
         if (before is not null && after is not null)
         {
-            sb.Append("<table><thead><tr><th>What we measured</th><th>Before</th><th>After</th><th>Result</th></tr></thead><tbody>");
+            sb.Append("<table><thead><tr><th>").Append(E(Localization.CoreText.L("Report.ColMeasured")))
+              .Append("</th><th>").Append(E(Localization.CoreText.L("Report.ColBefore")))
+              .Append("</th><th>").Append(E(Localization.CoreText.L("Report.ColAfter")))
+              .Append("</th><th>").Append(E(Localization.CoreText.L("Report.ColResult"))).Append("</th></tr></thead><tbody>");
             foreach (var d in cmp.Deltas)
             {
                 var cls = d.Verdict switch
@@ -129,40 +135,40 @@ public static partial class ClientReport
                   .Append(d.Before is { } b ? E(d.Info.Show(b)) : "—").Append("</td><td>").Append(d.After is { } v ? E(d.Info.Show(v)) : "—")
                   .Append("</td><td class=\"").Append(cls).Append("\">").Append(E(text)).Append(d.Note is { } n ? $"<div class=\"meta\">{E(n)}</div>" : "").Append("</td></tr>");
             }
-            sb.Append("</tbody></table><p class=\"meta\">Results use the median of the available runs. Changes within the full run-to-run range need confirmation and count as neutral in the overall score.</p>");
+            sb.Append("</tbody></table><p class=\"meta\">").Append(E(Localization.CoreText.L("Report.MedianFootnote"))).Append("</p>");
             foreach (var w in cmp.Warnings) sb.Append("<div class=\"note\">").Append(E(w)).Append("</div>");
         }
         else
         {
             sb.Append("<p>").Append(E(before is null
-                ? stopped ? "No measurements were taken: the service stopped before the before measurement." : "The before measurement couldn't be taken, so there's nothing to compare."
-                : stopped ? "Only the before measurement was taken: the service stopped before the after measurement, so there's nothing to compare." : "The after measurement couldn't be taken, so there's nothing to compare."))
+                ? stopped ? Localization.CoreText.L("Report.NoMeasureStoppedBefore") : Localization.CoreText.L("Report.NoMeasureBeforeFailed")
+                : stopped ? Localization.CoreText.L("Report.NoMeasureStoppedAfter") : Localization.CoreText.L("Report.NoMeasureAfterFailed")))
               .Append("</p>");
         }
 
         // 5 & 7 (Option B). Sortable Improvements Applied table with Reversibility column
-        sb.Append("<h2>Improvements applied</h2>");
+        sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionImprovements"))).Append("</h2>");
         var hasUndoable = false;
         var hasReinstallable = false;
         var hasPermanent = false;
         if (applied.Count == 0)
         {
-            sb.Append("<p>No changes were needed.</p>");
+            sb.Append("<p>").Append(E(Localization.CoreText.L("Report.NoChangesNeeded"))).Append("</p>");
         }
         else
         {
             sb.Append("<table class=\"fixes-table\" data-testid=\"report-fixes-table\" data-sortable=\"true\">")
               .Append("<thead><tr>")
-              .Append("<th class=\"sortable\" data-sort-col=\"0\" aria-sort=\"none\">Category<span class=\"sort-ind\">↕</span></th>")
-              .Append("<th class=\"sortable\" data-sort-col=\"1\" aria-sort=\"none\">Improvement<span class=\"sort-ind\">↕</span></th>")
-              .Append("<th class=\"sortable\" data-sort-col=\"2\" aria-sort=\"none\">Details<span class=\"sort-ind\">↕</span></th>")
-              .Append("<th class=\"sortable\" data-sort-col=\"3\" aria-sort=\"none\">Reversibility<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"0\" aria-sort=\"none\">").Append(E(Localization.CoreText.L("Report.ColCategory"))).Append("<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"1\" aria-sort=\"none\">").Append(E(Localization.CoreText.L("Report.ColImprovement"))).Append("<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"2\" aria-sort=\"none\">").Append(E(Localization.CoreText.L("Report.ColDetails"))).Append("<span class=\"sort-ind\">↕</span></th>")
+              .Append("<th class=\"sortable\" data-sort-col=\"3\" aria-sort=\"none\">").Append(E(Localization.CoreText.L("Report.ColReversibility"))).Append("<span class=\"sort-ind\">↕</span></th>")
               .Append("</tr></thead><tbody>");
 
             foreach (var o in applied)
             {
                 fixById.TryGetValue(o.FixId, out var fix);
-                var category = string.IsNullOrWhiteSpace(fix?.Area) ? "General" : fix.Area;
+                var category = string.IsNullOrWhiteSpace(fix?.Area) ? Localization.CoreText.L("Report.CategoryGeneral") : fix.Area;
                 var items = ReportItems.For(s, o);
                 var primaryTag = PickRowTag(items, out var primaryReinstall, out var primaryUndone);
                 if (primaryTag == ReportTag.Undoable) hasUndoable = true;
@@ -189,7 +195,7 @@ public static partial class ClientReport
                         else
                             sb.Append("<span>").Append(E(onlyText));
                         if (only.Tag == ReportTag.Reinstallable)
-                            sb.Append(" <span class=\"meta\">(reinstalls from the Microsoft Store; settings and data aren't restored)</span>");
+                            sb.Append(" <span class=\"meta\">").Append(E(Localization.CoreText.L("Report.StoreReinstallInline"))).Append("</span>");
                         sb.Append(!string.IsNullOrWhiteSpace(detailsText) && !string.Equals(detailsText, onlyText, StringComparison.OrdinalIgnoreCase) ? "</div>" : "</span>");
                     }
                     else
@@ -202,7 +208,7 @@ public static partial class ClientReport
                             sb.Append("<li id=\"change-").Append(x.JournalId?.ToString("N")).Append("\">").Append(E(CleanDetail(x.Text)));
                             if (x.Tag != primaryTag) sb.Append(' ').Append(Tag(x.Tag, x.WasReinstall, x.UndoneUtc));
                             if (x.Tag == ReportTag.Reinstallable)
-                                sb.Append(" <span class=\"meta\">(reinstalls from the Microsoft Store; settings and data aren't restored)</span>");
+                                sb.Append(" <span class=\"meta\">").Append(E(Localization.CoreText.L("Report.StoreReinstallInline"))).Append("</span>");
                             sb.Append("</li>");
                         }
                         sb.Append("</ul>");
@@ -215,8 +221,8 @@ public static partial class ClientReport
                         sb.Append("<div class=\"meta\">").Append(E(fix.Why)).Append("</div>");
                     var note = UndoOf(o) switch
                     {
-                        Changes.UndoSupport.PlaceholdersOnly => "Deleted files can't be recovered.",
-                        Changes.UndoSupport.Reinstall when !s.ChangesTracked => "Reinstalls from the Microsoft Store (needs internet); settings and data aren't restored.",
+                        Changes.UndoSupport.PlaceholdersOnly => Localization.CoreText.L("Report.DeletedFilesNote"),
+                        Changes.UndoSupport.Reinstall when !s.ChangesTracked => Localization.CoreText.L("Report.StoreReinstallNote"),
                         _ => null,
                     };
                     if (note is not null) sb.Append("<div class=\"meta\">").Append(E(note)).Append("</div>");
@@ -229,31 +235,39 @@ public static partial class ClientReport
             sb.Append("</tbody></table>");
 
             var notes = new List<string>();
-            if (hasUndoable) notes.Add("Items marked <strong>Can be undone</strong> can be reversed on request.");
-            if (hasReinstallable) notes.Add("Items marked <strong>Can be reinstalled</strong> can be reinstalled from the Microsoft Store (original settings and data aren't restored).");
-            if (hasPermanent) notes.Add("Items marked <strong>Permanent</strong> (such as deleted caches or installed updates) cannot be reversed.");
+            if (hasUndoable) notes.Add(Localization.CoreText.L("Report.FootnoteUndoable"));
+            if (hasReinstallable) notes.Add(Localization.CoreText.L("Report.FootnoteReinstallable"));
+            if (hasPermanent) notes.Add(Localization.CoreText.L("Report.FootnotePermanent"));
             if (notes.Count > 0)
                 sb.Append("<p class=\"footnote\">").Append(string.Join(" ", notes)).Append("</p>");
             if (s.EarlierChanges > 0)
-                sb.Append("<p class=\"meta\">\"Undo all changes\" also puts back ").Append(s.EarlierChanges).Append(" earlier change").Append(s.EarlierChanges == 1 ? "" : "s")
-                  .Append(" this app made on this PC before this service.</p>");
+                sb.Append("<p class=\"meta\">").Append(E(s.EarlierChanges == 1
+                    ? Localization.CoreText.L("Report.EarlierChangesOne")
+                    : Localization.CoreText.L("Report.EarlierChangesMany", s.EarlierChanges))).Append("</p>");
             if (stopped)
-                sb.Append("<p class=\"meta\">Fixes applied before the service stopped stay in place until they're undone.</p>");
+                sb.Append("<p class=\"meta\">").Append(E(Localization.CoreText.L("Report.StoppedStayInPlace"))).Append("</p>");
         }
 
         // Windows repair (DISM / SFC): one finding each, plus the re-scan after the restart.
         if (s.RepairFindings.Count > 0)
         {
-            sb.Append("<h2>Windows repair</h2>");
-            if (s.RepairRebootPending) sb.Append("<p class=\"meta\">Windows asked for a restart to finish the repair; the service's restart after the fixes did that.</p>");
+            sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionWindowsRepair"))).Append("</h2>");
+            if (s.RepairRebootPending) sb.Append("<p class=\"meta\">").Append(E(Localization.CoreText.L("Report.RepairRebootNote"))).Append("</p>");
             foreach (var f in s.RepairFindings)
             {
-                var lvl = f.Level switch { DiagnosticStatus.Ok => "OK", DiagnosticStatus.Warning => "Warning", _ => "Error" };
-                sb.Append("<h3 data-finding=\"").Append(E(f.Id)).Append("\">").Append(E(f.Title)).Append(" — ").Append(lvl).Append("</h3>");
+                var lvl = f.Level switch
+                {
+                    DiagnosticStatus.Ok => Localization.CoreText.L("Report.LevelOk"),
+                    DiagnosticStatus.Warning => Localization.CoreText.L("Report.LevelWarning"),
+                    _ => Localization.CoreText.L("Report.LevelError"),
+                };
+                sb.Append("<h3 data-finding=\"").Append(E(f.Id)).Append("\">").Append(E(f.Title)).Append(" — ").Append(E(lvl)).Append("</h3>");
                 sb.Append("<p>").Append(E(f.Summary)).Append(f.Evidence.Length > 0 ? " <span class=\"meta\">(" + E(f.Evidence) + ")</span>" : "").Append("</p>");
                 if (f.Details.Count > 0)
                 {
-                    sb.Append("<details><summary>Details</summary><table><thead><tr><th>Detail</th><th>Value</th></tr></thead><tbody>");
+                    sb.Append("<details><summary>").Append(E(Localization.CoreText.L("Report.ColDetails")))
+                      .Append("</summary><table><thead><tr><th>").Append(E(Localization.CoreText.L("Report.ColDetail")))
+                      .Append("</th><th>").Append(E(Localization.CoreText.L("Report.ColValue"))).Append("</th></tr></thead><tbody>");
                     foreach (var d in f.Details) sb.Append("<tr><td>").Append(E(d.Label)).Append("</td><td><pre>").Append(E(d.Value)).Append("</pre></td></tr>");
                     sb.Append("</tbody></table></details>");
                 }
@@ -263,17 +277,17 @@ public static partial class ClientReport
         // Recommendations
         if (s.Recommendations.Count > 0)
         {
-            sb.Append("<h2>Recommended next steps</h2><ul>");
+            sb.Append("<h2>").Append(E(Localization.CoreText.L("Report.SectionRecommendations"))).Append("</h2><ul>");
             foreach (var r in s.Recommendations) sb.Append("<li>").Append(E(r)).Append("</li>");
             sb.Append("</ul>");
         }
 
         if (brand?.WarrantyFooter is { Length: > 0 } warranty)
-            sb.Append("<div class=\"warranty\" data-testid=\"report-warranty-footer\"><strong>Service warranty &amp; policy:</strong> ").Append(E(warranty)).Append("</div>");
+            sb.Append("<div class=\"warranty\" data-testid=\"report-warranty-footer\"><strong>").Append(E(Localization.CoreText.L("Report.WarrantyLabel"))).Append("</strong> ").Append(E(warranty)).Append("</div>");
 
-        sb.Append("<p class=\"meta\">").Append(brand?.ShopName is { Length: > 0 } footerShop
-            ? $"Prepared by {E(footerShop)} using Remote PC Diagnostics."
-            : "Generated by Remote PC Diagnostics.").Append("</p>");
+        sb.Append("<p class=\"meta\">").Append(E(brand?.ShopName is { Length: > 0 } footerShop
+            ? Localization.CoreText.L("Report.PreparedBy", footerShop)
+            : Localization.CoreText.L("Report.GeneratedBy"))).Append("</p>");
 
         // Lightweight client-side column sorting for standalone HTML reports (no external dependencies).
         sb.Append("<script>(function(){document.querySelectorAll('table[data-sortable=\"true\"]').forEach(function(t){var ths=t.querySelectorAll('thead th.sortable');ths.forEach(function(th){th.addEventListener('click',function(){var idx=parseInt(th.getAttribute('data-sort-col'),10);var cur=th.getAttribute('aria-sort');var dir=cur==='ascending'?'descending':'ascending';ths.forEach(function(o){o.setAttribute('aria-sort','none');var s=o.querySelector('.sort-ind');if(s)s.textContent='↕';});th.setAttribute('aria-sort',dir);var ind=th.querySelector('.sort-ind');if(ind)ind.textContent=dir==='ascending'?'▲':'▼';var tb=t.tBodies[0];if(!tb)return;var rows=Array.from(tb.rows);rows.sort(function(a,b){var ca=a.cells[idx],cb=b.cells[idx];var va=(ca&&(ca.getAttribute('data-sort-value')||ca.textContent)||'').trim().toLowerCase();var vb=(cb&&(cb.getAttribute('data-sort-value')||cb.textContent)||'').trim().toLowerCase();return dir==='ascending'?va.localeCompare(vb):vb.localeCompare(va);});rows.forEach(function(r){tb.appendChild(r);});});});});})();</script>");

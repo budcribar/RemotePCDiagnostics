@@ -556,4 +556,238 @@
   <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>HTTPS时间检查</value></data>
   <data name="WinMaint.Detail" xml:space="preserve"><value>详细</value></data>
   <data name="WinMaint.Value" xml:space="preserve"><value>值</value></data>
+  <data name="Relay.UnreachableHeading" xml:space="preserve"><value>远程会话未连接</value></data>
+  <data name="Relay.DisconnectedHeading" xml:space="preserve"><value>已与中继服务器断开连接</value></data>
+  <data name="Relay.StatusConnecting" xml:space="preserve"><value>正在连接到服务器…</value></data>
+  <data name="Relay.StatusReady" xml:space="preserve"><value>已就绪。请分享此链接：</value></data>
+  <data name="Relay.StatusUnreachable" xml:space="preserve"><value>暂时无法连接到服务器：{0}。请检查网络连接，仍在重试…</value></data>
+  <data name="Relay.StatusRemoteUserConnected" xml:space="preserve"><value>远程用户已连接</value></data>
+  <data name="Relay.StatusDisconnected" xml:space="preserve"><value>已与中继服务器断开连接：{0}</value></data>
+  <data name="Relay.GroupInactiveTitle" xml:space="preserve"><value>门店代码“{0}”未激活</value></data>
+  <data name="Relay.GroupInactiveDetail" xml:space="preserve"><value>在中继服务器上未找到此维修门店代码，或其订阅/试用当前未激活。请联系门店核实门店代码或账单状态。</value></data>
+  <data name="Relay.GroupInactiveShort" xml:space="preserve"><value>在中继服务器上未找到此维修门店代码，或其订阅/试用当前未激活。</value></data>
+  <data name="Relay.SessionLimitTitle" xml:space="preserve"><value>门店“{0}”已达到活动会话上限</value></data>
+  <data name="Relay.SessionLimitDetail" xml:space="preserve"><value>该门店套餐中的所有并发远程支持席位均已被占用。请让技术员关闭空闲会话或稍后再试。</value></data>
+  <data name="Relay.SessionLimitShort" xml:space="preserve"><value>该套餐的所有并发远程支持席位均已被占用。请关闭空闲会话或稍后再试。</value></data>
+  <data name="Relay.CreateDeniedShopTitle" xml:space="preserve"><value>无法为门店“{0}”启动远程会话</value></data>
+  <data name="Relay.CreateDeniedShopDetail" xml:space="preserve"><value>中继服务器拒绝了远程会话请求。请确认门店代码有效且有可用并发席位，或以本地模式重新启动。</value></data>
+  <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve"><value>无法在中继服务器上启动远程会话</value></data>
+  <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve"><value>中继服务器 ({0}) 拒绝了组“{1}”的会话请求。请核实门店代码或以本地模式打开。</value></data>
+  <data name="Relay.DisconnectedRelayTitle" xml:space="preserve"><value>已与中继服务器 {0} 断开连接</value></data>
+  <data name="Relay.DisconnectedRelayDetail" xml:space="preserve"><value>与中继服务器的连接已断开。正在自动重试重连，您也可以点击立即重新连接。</value></data>
+  <data name="Relay.DisconnectedNativeDetail" xml:space="preserve"><value>与中继服务器 {0} 的连接已断开。正在自动重试重连，或点击“重新连接”立即重试。</value></data>
+  <data name="Relay.CantReachTitle" xml:space="preserve"><value>无法连接到中继服务器 {0}</value></data>
+  <data name="Relay.CantReachShopDetail" xml:space="preserve"><value>Remote PC Diagnostics 无法为门店“{1}”连接到 {0}。请检查网络连接和中继地址，或不带 -u= 运行以使用本地模式。</value></data>
+  <data name="Relay.CantReachNativeDetail" xml:space="preserve"><value>Remote PC Diagnostics 无法连接到 {0}。请检查网络连接并重试，或以本地模式打开。</value></data>
+  <data name="Relay.FooterMeta" xml:space="preserve"><value>中继：{0} · 门店代码：{1}</value></data>
+  <data name="Host.RelayGroupMeta" xml:space="preserve"><value>中继：{0}  ·  组：{1}</value></data>
+  <data name="Host.ReconnectGaveUp" xml:space="preserve"><value>无法自动重新连接。请点击“重新连接”重试，或切换到本地模式。</value></data>
+  <data name="Host.ReconnectingCountdown" xml:space="preserve"><value>将在 {0} 秒后重新连接（第 {1} 次尝试）…</value></data>
+  <data name="Host.CheckingRelay" xml:space="preserve"><value>正在检查中继服务器…</value></data>
+  <data name="Host.BtnReconnect" xml:space="preserve"><value>重新连接</value></data>
+  <data name="Host.BtnRetryRemote" xml:space="preserve"><value>重试远程会话</value></data>
+  <data name="Host.BtnLocalMode" xml:space="preserve"><value>以本地模式打开</value></data>
+  <data name="Host.BtnExit" xml:space="preserve"><value>退出</value></data>
+  <data name="Host.WebcamPreviewTitle" xml:space="preserve"><value>摄像头测试预览</value></data>
+  <data name="Host.UndoAllAdminCancelled" xml:space="preserve"><value>已取消代理的管理员授权。</value></data>
+  <data name="Host.UndoAllAgentCannotRead" xml:space="preserve"><value>此电脑上的代理无法读取撤销列表。请更新 Remote PC Diagnostics 后重试。</value></data>
+  <data name="Host.UndoAllFailedMessage" xml:space="preserve"><value>Remote PC Diagnostics 未撤销任何更改。{0}
+
+撤销更改需要运行后台代理，启动时会请求管理员授权。请重新运行 --undo-all 并批准提示。</value></data>
+  <data name="Host.UndoAllRestartComment" xml:space="preserve"><value>Remote PC Diagnostics：正在重启以完成撤销更改。</value></data>
+  <data name="Elevation.AdminRepairHint" xml:space="preserve"><value>请开启管理员修复模式，以便后台代理以管理员权限运行该操作，然后重试。</value></data>
+  <data name="Bench.BootLogUnreadable" xml:space="preserve"><value>无法读取 Windows 启动日志。{0}</value></data>
+  <data name="ReportTag.Undoable" xml:space="preserve"><value>可撤销</value></data>
+  <data name="ReportTag.Reinstallable" xml:space="preserve"><value>可重新安装</value></data>
+  <data name="ReportTag.Permanent" xml:space="preserve"><value>永久性</value></data>
+  <data name="ReportTag.NothingToUndo" xml:space="preserve"><value>无需撤销</value></data>
+  <data name="ReportTag.Skipped" xml:space="preserve"><value>已跳过</value></data>
+  <data name="ReportTag.Reinstalled" xml:space="preserve"><value>已重新安装</value></data>
+  <data name="ReportTag.Undone" xml:space="preserve"><value>已撤销</value></data>
+  <data name="Report.ShopLogoAlt" xml:space="preserve"><value>门店徽标</value></data>
+  <data name="Report.DetailComputer" xml:space="preserve"><value>计算机</value></data>
+  <data name="Report.DetailHardware" xml:space="preserve"><value>硬件</value></data>
+  <data name="Report.DetailDate" xml:space="preserve"><value>日期</value></data>
+  <data name="Report.DetailServicedBy" xml:space="preserve"><value>服务人员</value></data>
+  <data name="Report.ImprovementsAppliedOne" xml:space="preserve"><value>已应用 1 项改进。</value></data>
+  <data name="Report.ImprovementsAppliedMany" xml:space="preserve"><value>已应用 {0} 项改进。</value></data>
+  <data name="Report.MeasuredBeforeAfter" xml:space="preserve"><value>在更改前后均于全新重启后立即进行测量。</value></data>
+  <data name="Report.ScheduledTaskLeftTitle" xml:space="preserve"><value>残留了一个计划任务。</value></data>
+  <data name="Report.ScheduledTaskLeftBody" xml:space="preserve"><value>无法移除任务计划程序中的任务“{0}”；该任务会在您每次登录时启动 Remote PC Diagnostics。请在任务计划程序（任务计划程序库）中将其删除。</value></data>
+  <data name="Report.SectionBeforeAfter" xml:space="preserve"><value>前后对比</value></data>
+  <data name="Report.ColMeasured" xml:space="preserve"><value>测量项目</value></data>
+  <data name="Report.ColBefore" xml:space="preserve"><value>更改前</value></data>
+  <data name="Report.ColAfter" xml:space="preserve"><value>更改后</value></data>
+  <data name="Report.ColResult" xml:space="preserve"><value>结果</value></data>
+  <data name="Report.MedianFootnote" xml:space="preserve"><value>结果采用可用运行次数的中位数。处于正常波动范围内的变化需要进一步确认，在总分中计为中性。</value></data>
+  <data name="Report.NoMeasureStoppedBefore" xml:space="preserve"><value>未进行测量：服务在更改前测量之前已停止。</value></data>
+  <data name="Report.NoMeasureBeforeFailed" xml:space="preserve"><value>无法获取更改前测量结果，因此无可比较项。</value></data>
+  <data name="Report.NoMeasureStoppedAfter" xml:space="preserve"><value>仅完成了更改前测量：服务在更改后测量之前已停止，因此无可比较项。</value></data>
+  <data name="Report.NoMeasureAfterFailed" xml:space="preserve"><value>无法获取更改后测量结果，因此无可比较项。</value></data>
+  <data name="Report.SectionImprovements" xml:space="preserve"><value>已应用的改进</value></data>
+  <data name="Report.NoChangesNeeded" xml:space="preserve"><value>无需任何更改。</value></data>
+  <data name="Report.ColCategory" xml:space="preserve"><value>类别</value></data>
+  <data name="Report.ColImprovement" xml:space="preserve"><value>改进项</value></data>
+  <data name="Report.ColDetails" xml:space="preserve"><value>详情</value></data>
+  <data name="Report.ColReversibility" xml:space="preserve"><value>可恢复性</value></data>
+  <data name="Report.CategoryGeneral" xml:space="preserve"><value>常规</value></data>
+  <data name="Report.StoreReinstallInline" xml:space="preserve"><value>（从 Microsoft Store 重新安装；不会恢复设置和数据）</value></data>
+  <data name="Report.DeletedFilesNote" xml:space="preserve"><value>已删除的文件无法恢复。</value></data>
+  <data name="Report.StoreReinstallNote" xml:space="preserve"><value>从 Microsoft Store 重新安装（需要联网）；不会恢复设置和数据。</value></data>
+  <data name="Report.FootnoteUndoable" xml:space="preserve"><value>标有&lt;strong&gt;可撤销&lt;/strong&gt;的项目可按需还原。</value></data>
+  <data name="Report.FootnoteReinstallable" xml:space="preserve"><value>标有&lt;strong&gt;可重新安装&lt;/strong&gt;的项目可从 Microsoft Store 重新安装（不会恢复原始设置和数据）。</value></data>
+  <data name="Report.FootnotePermanent" xml:space="preserve"><value>标有&lt;strong&gt;永久性&lt;/strong&gt;的项目（例如已删除的缓存或已安装的更新）无法撤销。</value></data>
+  <data name="Report.EarlierChangesOne" xml:space="preserve"><value>“撤销所有更改”还会还原此应用在本次服务之前对此电脑所做的 1 项更早更改。</value></data>
+  <data name="Report.EarlierChangesMany" xml:space="preserve"><value>“撤销所有更改”还会还原此应用在本次服务之前对此电脑所做的 {0} 项更早更改。</value></data>
+  <data name="Report.StoppedStayInPlace" xml:space="preserve"><value>服务停止前已应用的修复将保持生效，直到被撤销。</value></data>
+  <data name="Report.SectionWindowsRepair" xml:space="preserve"><value>Windows 修复</value></data>
+  <data name="Report.RepairRebootNote" xml:space="preserve"><value>Windows 要求重启以完成修复；应用修复后的重启已完成该操作。</value></data>
+  <data name="Report.LevelOk" xml:space="preserve"><value>正常</value></data>
+  <data name="Report.LevelWarning" xml:space="preserve"><value>警告</value></data>
+  <data name="Report.LevelError" xml:space="preserve"><value>错误</value></data>
+  <data name="Report.ColDetail" xml:space="preserve"><value>项目</value></data>
+  <data name="Report.ColValue" xml:space="preserve"><value>值</value></data>
+  <data name="Report.SectionRecommendations" xml:space="preserve"><value>建议的后续步骤</value></data>
+  <data name="Report.WarrantyLabel" xml:space="preserve"><value>服务保修与政策：</value></data>
+  <data name="Report.PreparedBy" xml:space="preserve"><value>由 {0} 使用 Remote PC Diagnostics 编制。</value></data>
+  <data name="Report.GeneratedBy" xml:space="preserve"><value>由 Remote PC Diagnostics 生成。</value></data>
+  <data name="Cert.GroupHardwareHealth" xml:space="preserve"><value>硬件与健康状态</value></data>
+  <data name="Cert.GroupStress" xml:space="preserve"><value>压力测试</value></data>
+  <data name="Cert.GroupPeripherals" xml:space="preserve"><value>音频与摄像头</value></data>
+  <data name="Cert.GroupInteractive" xml:space="preserve"><value>交互式测试</value></data>
+  <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows 与安全</value></data>
+  <data name="Cert.Item.hardware" xml:space="preserve"><value>系统与 SMBIOS 清单</value></data>
+  <data name="Cert.Item.battery" xml:space="preserve"><value>电池与电源健康</value></data>
+  <data name="Cert.Item.smart" xml:space="preserve"><value>存储 S.M.A.R.T. 健康状态</value></data>
+  <data name="Cert.Item.sensors" xml:space="preserve"><value>温度与散热传感器</value></data>
+  <data name="Cert.Item.stability" xml:space="preserve"><value>崩溃与 WHEA 硬件日志（30 天）</value></data>
+  <data name="Cert.Item.usb" xml:space="preserve"><value>USB 端口与设备</value></data>
+  <data name="Cert.Item.displays" xml:space="preserve"><value>显示器与视频输出</value></data>
+  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>运动、光线与人体感应传感器</value></data>
+  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>硬盘自检（短测试）</value></data>
+  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>硬盘自检</value></data>
+  <data name="Cert.Item.cooling" xml:space="preserve"><value>散热测试（快速）</value></data>
+  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>散热测试</value></data>
+  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU 压力验证</value></data>
+  <data name="Cert.Item.ram-test" xml:space="preserve"><value>内存 (RAM) 验证</value></data>
+  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>存储读写验证</value></data>
+  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>显卡 (GPU) 压力验证</value></data>
+  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>显存 (VRAM) 快速测试</value></data>
+  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>显存 (VRAM) 测试</value></data>
+  <data name="Cert.Item.npu" xml:space="preserve"><value>AI 加速器 (NPU)</value></data>
+  <data name="Cert.Item.audio" xml:space="preserve"><value>音频回环测试（扬声器与麦克风）</value></data>
+  <data name="Cert.Item.webcam" xml:space="preserve"><value>摄像头画面与曝光检查</value></data>
+  <data name="Cert.Item.keyboard" xml:space="preserve"><value>物理键盘按键矩阵与无冲检查</value></data>
+  <data name="Cert.Item.display" xml:space="preserve"><value>物理屏幕坏点与触控检查</value></data>
+  <data name="Cert.Item.pointer" xml:space="preserve"><value>鼠标、触控板与触屏测试</value></data>
+  <data name="Cert.Item.charger" xml:space="preserve"><value>充电器插拔测试（拔下并重新插入）</value></data>
+  <data name="Cert.Item.charger-short" xml:space="preserve"><value>充电器插拔测试</value></data>
+  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB 端口检查（逐个插入 U 盘测试）</value></data>
+  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB 端口检查</value></data>
+  <data name="Cert.Item.video-output" xml:space="preserve"><value>视频输出检查（逐个端口连接显示器）</value></data>
+  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>视频输出检查</value></data>
+  <data name="Cert.Item.ethernet" xml:space="preserve"><value>以太网端口测试（网线或回环插头）</value></data>
+  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>以太网端口测试</value></data>
+  <data name="Cert.Item.drivers" xml:space="preserve"><value>设备驱动程序</value></data>
+  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows 映像与 SFC 完整性</value></data>
+  <data name="Cert.Item.security" xml:space="preserve"><value>Windows 安全与基线审计</value></data>
+  <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} 项通过 · 1 项提示 · 0 项失败。</value></data>
+  <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} 项通过 · {1} 项提示 · 0 项失败。</value></data>
+  <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>质检期间检测到 1 项子系统故障。</value></data>
+  <data name="Cert.VerdictAttentionSubMany" xml:space="preserve"><value>质检期间检测到 {0} 项子系统故障。</value></data>
+  <data name="Cert.VerdictIntakeSub" xml:space="preserve"><value>目前已检查 {0}/{1} 个子系统——请运行完整检查和压力测试套件以获取完整认证。</value></data>
+  <data name="Cert.QrAriaLabel" xml:space="preserve"><value>硬件质量保证验证二维码 {0}</value></data>
+  <data name="Cert.QrScanCaption" xml:space="preserve"><value>扫码验证硬件序列号与 QA 摘要</value></data>
+  <data name="Cert.SpecModel" xml:space="preserve"><value>系统型号</value></data>
+  <data name="Cert.SpecSerial" xml:space="preserve"><value>序列号 / 服务标签</value></data>
+  <data name="Cert.SpecComputerName" xml:space="preserve"><value>计算机名</value></data>
+  <data name="Cert.SpecProcessor" xml:space="preserve"><value>处理器</value></data>
+  <data name="Cert.SpecMemory" xml:space="preserve"><value>已安装内存</value></data>
+  <data name="Cert.SpecStorage" xml:space="preserve"><value>存储</value></data>
+  <data name="Cert.ColSubsystem" xml:space="preserve"><value>子系统</value></data>
+  <data name="Cert.ColStatus" xml:space="preserve"><value>状态</value></data>
+  <data name="Cert.ColMeasuredResult" xml:space="preserve"><value>测量结果</value></data>
+  <data name="Cert.PillStopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Cert.PillPass" xml:space="preserve"><value>通过</value></data>
+  <data name="Cert.PillNote" xml:space="preserve"><value>提示</value></data>
+  <data name="Cert.PillFail" xml:space="preserve"><value>失败</value></data>
+  <data name="Cert.PillRunning" xml:space="preserve"><value>运行中</value></data>
+  <data name="Cert.PillNotRun" xml:space="preserve"><value>未运行</value></data>
+  <data name="Cert.TechNotesLabel" xml:space="preserve"><value>技术员质检备注：</value></data>
+  <data name="Cert.GeneratedLocallyBy" xml:space="preserve"><value>在 {0} 上由 {1} 本地生成。</value></data>
+  <data name="Cert.DigestLabel" xml:space="preserve"><value>摘要：{0}…</value></data>
+  <data name="Cert.NotReported" xml:space="preserve"><value>未报告</value></data>
+  <data name="Cert.NotRun" xml:space="preserve"><value>未运行</value></data>
+  <data name="Cert.NotRunAudio" xml:space="preserve"><value>未运行（免适配器 WASAPI 检查）</value></data>
+  <data name="Cert.NotRunInteractive" xml:space="preserve"><value>未运行（交互式质检检查）</value></data>
+  <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>无法在此电脑上运行</value></data>
+  <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>无法读取蓝屏和 WHEA 硬件历史记录</value></data>
+  <data name="Cert.StabilityClean" xml:space="preserve"><value>无蓝屏、意外断电或 WHEA 硬件错误</value></data>
+  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>键盘按键矩阵与无冲</value></data>
+  <data name="Cert.Item.display-short" xml:space="preserve"><value>屏幕坏点与触控检查</value></data>
+  <data name="Cert.VerifiedByTech" xml:space="preserve"><value>已由技术员验证</value></data>
+  <data name="Cert.Failed" xml:space="preserve"><value>失败</value></data>
+  <data name="Cert.PassedWithNote" xml:space="preserve"><value>带提示通过</value></data>
+  <data name="Cert.FailedInspection" xml:space="preserve"><value>检查未通过</value></data>
+  <data name="Cert.PanelClean" xml:space="preserve"><value>屏幕验证完好</value></data>
+  <data name="Cert.PanelMinorBlemish" xml:space="preserve"><value>记录到轻微瑕疵</value></data>
+  <data name="Cert.PanelDefect" xml:space="preserve"><value>检测到屏幕缺陷</value></data>
+  <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>息屏后画面正常恢复</value></data>
+  <data name="Cert.BlankScreenDark" xml:space="preserve"><value>息屏后有屏幕保持黑屏</value></data>
+  <data name="Bench.Kind.BootTime.Title" xml:space="preserve"><value>启动时间</value></data>
+  <data name="Bench.Kind.BootTime.Meaning" xml:space="preserve"><value>Windows 启动到桌面就绪所需的时间</value></data>
+  <data name="Bench.Kind.ProgramStart.Title" xml:space="preserve"><value>程序启动时间</value></data>
+  <data name="Bench.Kind.ProgramStart.Meaning" xml:space="preserve"><value>程序打开的速度（测量 Windows 自带程序）</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Title" xml:space="preserve"><value>空闲时内存占用</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Meaning" xml:space="preserve"><value>Windows 启动完成后的内存使用量</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Title" xml:space="preserve"><value>后台进程</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Meaning" xml:space="preserve"><value>空闲时后台运行的进程数（不含本应用及其启动的进程）</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Title" xml:space="preserve"><value>可用磁盘空间</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Meaning" xml:space="preserve"><value>系统盘上的可用存储空间</value></data>
+  <data name="Bench.Kind.IdleCpu.Title" xml:space="preserve"><value>后台处理器占用</value></data>
+  <data name="Bench.Kind.IdleCpu.Meaning" xml:space="preserve"><value>无人使用电脑时处理器执行后台任务的占用率</value></data>
+  <data name="Bench.Kind.Paging.Title" xml:space="preserve"><value>内存磁盘分页交换</value></data>
+  <data name="Bench.Kind.Paging.Meaning" xml:space="preserve"><value>Windows 将内存交换到速度慢得多的磁盘的频率</value></data>
+  <data name="Bench.Kind.CpuSingle.Title" xml:space="preserve"><value>处理器速度（单核）</value></data>
+  <data name="Bench.Kind.CpuSingle.Meaning" xml:space="preserve"><value>日常单线程任务（如打开网页）的速度</value></data>
+  <data name="Bench.Kind.CpuMulti.Title" xml:space="preserve"><value>处理器速度（全核）</value></data>
+  <data name="Bench.Kind.CpuMulti.Meaning" xml:space="preserve"><value>使用全部核心的重负载任务速度</value></data>
+  <data name="Bench.Kind.DiskLatency.Title" xml:space="preserve"><value>磁盘响应时间</value></data>
+  <data name="Bench.Kind.DiskLatency.Meaning" xml:space="preserve"><value>硬盘响应小文件读取（打开文件、搜索）的速度</value></data>
+  <data name="Bench.Kind.DnsLookup.Title" xml:space="preserve"><value>网站解析时间</value></data>
+  <data name="Bench.Kind.DnsLookup.Meaning" xml:space="preserve"><value>网页开始加载前解析网站地址所需的时间</value></data>
+  <data name="Bench.Kind.Speedometer.Title" xml:space="preserve"><value>网页浏览速度</value></data>
+  <data name="Bench.Kind.Speedometer.Meaning" xml:space="preserve"><value>在干净浏览器配置文件中真实网页应用的响应速度（越高越好）</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Title" xml:space="preserve"><value>已启用的启动应用</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Meaning" xml:space="preserve"><value>设置为登录时自动启动的应用和任务</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Title" xml:space="preserve"><value>自动后台服务</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Meaning" xml:space="preserve"><value>设置为自动启动的非 Windows 后台服务</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Title" xml:space="preserve"><value>活动的后台计划任务</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Meaning" xml:space="preserve"><value>已启用的非 Windows 后台计划任务</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Title" xml:space="preserve"><value>预装冗余应用</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Meaning" xml:space="preserve"><value>电脑上不受支持或不需要的预装应用</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Title" xml:space="preserve"><value>开发者全新构建 (C#)</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve"><value>固定 C# 解决方案的全新 Release 构建耗时（热启动中位数；越低越好）</value></data>
+  <data name="Bench.Goal.Browsing" xml:space="preserve"><value>网页浏览</value></data>
+  <data name="Bench.Goal.Build" xml:space="preserve"><value>构建速度</value></data>
+  <data name="Bench.Goal.TuneUp" xml:space="preserve"><value>全面优化</value></data>
+  <data name="Bench.Goal.Custom" xml:space="preserve"><value>自定义</value></data>
+  <data name="Bench.OverallNotEnough" xml:space="preserve"><value>测量数据不足，暂无法比较。</value></data>
+  <data name="Bench.OverallFaster" xml:space="preserve"><value>整体约快 {0}%</value></data>
+  <data name="Bench.OverallSlower" xml:space="preserve"><value>整体约慢 {0}%</value></data>
+  <data name="Bench.OverallSame" xml:space="preserve"><value>整体速度基本持平</value></data>
+  <data name="Bench.DeltaNotCompared" xml:space="preserve"><value>未比较</value></data>
+  <data name="Bench.DeltaNoRealChange" xml:space="preserve"><value>无明显变化</value></data>
+  <data name="Bench.CautionLimitAc" xml:space="preserve"><value>接通电源时处理器受限（上限 {0}%）</value></data>
+  <data name="Bench.CautionLimitBattery" xml:space="preserve"><value>电池供电时处理器受限（上限 {0}%）</value></data>
+  <data name="Bench.CautionLimitGeneric" xml:space="preserve"><value>处理器受限（上限 {0}%）</value></data>
+  <data name="Bench.CautionDischargingOnAc" xml:space="preserve"><value>接通电源时电池仍在放电（测试开始时检测到）</value></data>
+  <data name="Bench.CautionAcMaxCpu" xml:space="preserve"><value>电源模式下配置的最大处理器状态为 {0}%</value></data>
+  <data name="Bench.WarnPowerSourceChanged" xml:space="preserve"><value>更改前电脑处于{0}状态，更改后处于{1}状态；仅此差异就会显著影响结果。请均在接通电源时运行以获得公平对比。</value></data>
+  <data name="Bench.PowerOnBattery" xml:space="preserve"><value>电池供电</value></data>
+  <data name="Bench.PowerPluggedIn" xml:space="preserve"><value>接通电源</value></data>
+  <data name="Bench.WarnCpuTemp" xml:space="preserve"><value>处理器温度更改前为 {0}°C，更改后为 {1}°C；处理器过热会自动降频。</value></data>
+  <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>电源计划已从 {0} 更改为 {1}（属于修复项或期间发生变更）。</value></data>
+  <data name="Bench.WarnPowerMode" xml:space="preserve"><value>电源模式已从 {0} 更改为 {1}；这会影响 CPU 速度。</value></data>
+  <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>如果修复过程中关闭了部分应用，程序启动变快的部分原因来自此项；重新打开这些应用后会抵消部分提升。</value></data>
 </root>

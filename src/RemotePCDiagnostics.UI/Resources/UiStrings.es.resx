@@ -4760,4 +4760,96 @@
   <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
   <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>Ajuste</value></data>
   <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>Recomendado</value></data>
+  <data name="Checks.ResizePanes" xml:space="preserve"><value>Cambiar tamaño de paneles</value></data>
+  <data name="Checks.SelectAllGroup" xml:space="preserve"><value>Seleccionar todo: {0}</value></data>
+  <data name="Checks.StopToChangeSelection" xml:space="preserve"><value>Detenga las comprobaciones en curso para cambiar la selección</value></data>
+  <data name="Checks.SelectAllOrNone" xml:space="preserve"><value>Seleccionar todo o ninguno</value></data>
+  <data name="Checks.ShowingOnlyFilter" xml:space="preserve"><value>Mostrando solo comprobaciones de tipo {0} (clic para mostrar todas)</value></data>
+  <data name="Checks.ShowOnlyFilter" xml:space="preserve"><value>Mostrar solo comprobaciones de tipo {0}</value></data>
+  <data name="Layout.ShopLogoAlt" xml:space="preserve"><value>Logotipo del taller</value></data>
+  <data name="Layout.ShopInactiveTitle" xml:space="preserve"><value>No se encontró el código de taller "{0}" o la suscripción está inactiva</value></data>
+  <data name="Layout.ShopInactiveDetail" xml:space="preserve"><value>El Portal informó que este grupo de taller no está activo. Pida a su técnico que confirme su código de taller o renueve su plan del Portal.</value></data>
+  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve"><value>El taller "{0}" alcanzó su límite de sesiones remotas simultáneas</value></data>
+  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve"><value>Todos los espacios activos de técnicos remotos en el plan de este taller están en uso. Pida al taller que cierre una sesión terminada o mejore su plan.</value></data>
+  <data name="Layout.ShopUnreachableTitle" xml:space="preserve"><value>No se pudo verificar el taller "{0}" en el Portal</value></data>
+  <data name="Layout.ShopUnreachableDetail" xml:space="preserve"><value>Compruebe su conexión a Internet y la URL del Portal.</value></data>
+  <data name="DetailTable.DefaultError" xml:space="preserve"><value>No se pudieron leer estos detalles en este PC.</value></data>
+  <data name="DetailTable.DefaultEmpty" xml:space="preserve"><value>No hay detalles disponibles en este PC.</value></data>
+  <data name="Area.SaveEventReviewFailed" xml:space="preserve"><value>No se pudo guardar la revisión del evento.</value></data>
+  <data name="Area.CopyingPrompt" xml:space="preserve"><value>Copiando indicación…</value></data>
+  <data name="Area.OpeningAi" xml:space="preserve"><value>Abriendo {0}…</value></data>
+  <data name="Area.PromptSentTo" xml:space="preserve"><value>Indicación enviada a {0}.</value></data>
+  <data name="Area.CollectingRelatedEvents" xml:space="preserve"><value>Recopilando eventos relacionados…</value></data>
+  <data name="Area.DetailsPromptCopied" xml:space="preserve"><value>Detalles e indicación copiados al portapapeles.</value></data>
+  <data name="Area.DetailsCopyFailed" xml:space="preserve"><value>No se pudieron copiar los detalles al portapapeles.</value></data>
+  <data name="Area.GroupSummaryCopied" xml:space="preserve"><value>Resumen del grupo copiado al portapapeles.</value></data>
+  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve"><value>Resumen del grupo copiado. Revíselo antes de pegarlo en {0}.</value></data>
+  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve"><value>No se pudo copiar el resumen del grupo.</value></data>
+  <data name="Area.EventDetailsCopied" xml:space="preserve"><value>Detalles del evento copiados.</value></data>
+  <data name="Area.EventDetailsCopyFailed" xml:space="preserve"><value>No se pudieron copiar los detalles del evento.</value></data>
+  <data name="Area.GetHelpOpenFailed" xml:space="preserve"><value>No se pudo abrir Obtener ayuda. Ábrala desde Inicio y busque el solucionador de problemas de Windows Update.</value></data>
+  <data name="Area.OpenFileInManagerFailed" xml:space="preserve"><value>No se pudo abrir '{0}' en el explorador de archivos.</value></data>
+  <data name="Area.OpenFileManagerError" xml:space="preserve"><value>No se pudo abrir el explorador de archivos: {0}</value></data>
+  <data name="Settings.ChangeSettingFailed" xml:space="preserve"><value>No se pudo cambiar la configuración: {0}</value></data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve"><value>Ya se deshizo o ya no figura en la lista.</value></data>
+  <data name="Plans.TrialNote" xml:space="preserve"><value>Cada plan de pago comienza con una prueba gratuita completa de 14 días: no se requiere tarjeta de crédito para empezar y puede cambiar o cancelar en cualquier momento.</value></data>
+  <data name="Plans.PeriodForever" xml:space="preserve"><value>para siempre</value></data>
+  <data name="Plans.PeriodMonth" xml:space="preserve"><value>/ mes</value></data>
+  <data name="Plans.BadgeMostPopular" xml:space="preserve"><value>Más popular</value></data>
+  <data name="Plans.TierFree.Name" xml:space="preserve"><value>Gratis</value></data>
+  <data name="Plans.TierFree.Tagline" xml:space="preserve"><value>Compruebe el estado de cualquier PC con Windows en minutos.</value></data>
+  <data name="Plans.TierFree.Cta" xml:space="preserve"><value>Incluido en esta aplicación de Windows</value></data>
+  <data name="Plans.TierFree.Feature1" xml:space="preserve"><value>Revisión completa del PC: batería, almacenamiento, velocidad y aplicaciones de inicio</value></data>
+  <data name="Plans.TierFree.Feature2" xml:space="preserve"><value>Pruebas interactivas de pantalla, teclado, altavoces, micrófono y cámara web</value></data>
+  <data name="Plans.TierFree.Feature3" xml:space="preserve"><value>Resumen fácil de leer que puede guardar o imprimir</value></data>
+  <data name="Plans.TierBench.Tagline" xml:space="preserve"><value>Agregue el Agente en segundo plano para reparaciones, sensores en vivo y Deshacer.</value></data>
+  <data name="Plans.TierBench.Cta" xml:space="preserve"><value>Probar Bench gratis →</value></data>
+  <data name="Plans.TierBench.Feature1" xml:space="preserve"><value>Todo lo incluido en Gratis</value></data>
+  <data name="Plans.TierBench.Feature2" xml:space="preserve"><value>Reparaciones, actualizaciones y limpieza seguras de Windows en un clic</value></data>
+  <data name="Plans.TierBench.Feature3" xml:space="preserve"><value>Lecturas en vivo de temperatura, velocidad de ventiladores y desgaste temprano del disco</value></data>
+  <data name="Plans.TierBench.Feature4" xml:space="preserve"><value>Historial completo con Deshacer en un clic (incluso después de reiniciar)</value></data>
+  <data name="Plans.TierBench.Feature5" xml:space="preserve"><value>Administre sus PC en el Portal web (1 técnico)</value></data>
+  <data name="Plans.TierShop.Tagline" xml:space="preserve"><value>Entregue a sus clientes informes de estado con QR escaneable y su marca.</value></data>
+  <data name="Plans.TierShop.Cta" xml:space="preserve"><value>Probar Shop gratis →</value></data>
+  <data name="Plans.TierShop.Feature1" xml:space="preserve"><value>Todo lo incluido en Bench</value></data>
+  <data name="Plans.TierShop.Feature2" xml:space="preserve"><value>Informes de estado con QR y marca que los clientes pueden escanear en su teléfono</value></data>
+  <data name="Plans.TierShop.Feature3" xml:space="preserve"><value>El logotipo, contacto y términos de garantía de su taller en cada informe</value></data>
+  <data name="Plans.TierShop.Feature4" xml:space="preserve"><value>Hasta 3 miembros del equipo con acceso compartido</value></data>
+  <data name="Plans.TierPro.Tagline" xml:space="preserve"><value>Ayude a sus clientes en vivo desde su navegador web, en cualquier lugar.</value></data>
+  <data name="Plans.TierPro.Cta" xml:space="preserve"><value>Probar Pro gratis →</value></data>
+  <data name="Plans.TierPro.Feature1" xml:space="preserve"><value>Todo lo incluido en Shop</value></data>
+  <data name="Plans.TierPro.Feature2" xml:space="preserve"><value>Ejecute diagnósticos en vivo en el PC del cliente desde su navegador</value></data>
+  <data name="Plans.TierPro.Feature3" xml:space="preserve"><value>El cliente aprueba cada sesión y puede ceder o recuperar el control en cualquier momento</value></data>
+  <data name="Plans.TierPro.Feature4" xml:space="preserve"><value>Hasta 5 sesiones en vivo simultáneas y 5 miembros del equipo</value></data>
+  <data name="Plans.TierMsp.Tagline" xml:space="preserve"><value>Agregue un asistente de IA y monitoreo automático de estado.</value></data>
+  <data name="Plans.TierMsp.Cta" xml:space="preserve"><value>Probar MSP + AI gratis →</value></data>
+  <data name="Plans.TierMsp.Feature1" xml:space="preserve"><value>Todo lo incluido en Pro</value></data>
+  <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Conecte un asistente de IA para ejecutar comprobaciones y explicar problemas</value></data>
+  <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Comprobaciones programadas automáticas, tendencias y alertas tempranas</value></data>
+  <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Hasta 25 sesiones en vivo y 10 miembros del equipo</value></data>
+  <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>¿Qué plan es el adecuado para mí?</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Un recorrido claro de 90 segundos por Gratis, Bench, Shop, Pro y MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratis ($0): Revise el estado de cualquier PC en minutos: batería, almacenamiento, velocidad, pantalla, teclado, altavoces y cámara web.</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/mes): Agregue el Agente en segundo plano para reparaciones de Windows en un clic, temperaturas y ventiladores en vivo, historial completo de Deshacer y sus PC en el Portal.</value></data>
+  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/mes): Comparta informes de estado con QR y su logotipo y garantía para que los clientes los escaneen y verifiquen en su teléfono.</value></data>
+  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/mes): Ejecute diagnósticos y ayude a clientes en vivo desde su navegador web con su permiso y fácil intercambio de control.</value></data>
+  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/mes): Conecte un asistente de IA para ejecutar comprobaciones y explicar problemas, además de comprobaciones programadas automáticas y alertas tempranas.</value></data>
+  <data name="Promo.AgentOverview.Title" xml:space="preserve"><value>Agente en segundo plano y reparaciones en un clic</value></data>
+  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve"><value>Desbloquee temperaturas y ventiladores en vivo, reparaciones seguras de Windows e Historial completo con Deshacer.</value></data>
+  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve"><value>Vea temperaturas en vivo del procesador y gráficos, velocidades de ventiladores y avisos tempranos de desgaste de discos.</value></data>
+  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve"><value>Ejecute reparaciones de Windows, actualizaciones, correcciones de seguridad y limpieza de inicio seguras en un clic.</value></data>
+  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve"><value>Cada cambio queda registrado en el Historial con Deshacer en un clic, incluso después de reiniciar.</value></data>
+  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve"><value>Soporte remoto en vivo desde su navegador</value></data>
+  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve"><value>Ayude a los clientes desde cualquier lugar con su permiso y fácil traspaso de control.</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve"><value>Ejecute exactamente las mismas comprobaciones de estado del PC de forma remota en su navegador sin tomar todo su escritorio.</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve"><value>La persona frente al PC mantiene el control y aprueba cada sesión.</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve"><value>Ceda y recupere el control en cualquier momento, con un registro claro de cada comprobación y reparación.</value></data>
+  <data name="Promo.RelayRepairShop.Title" xml:space="preserve"><value>Informes de estado con QR y marca para talleres de reparación</value></data>
+  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve"><value>Ofrezca a cada cliente una prueba escaneable de que su PC reparado o reacondicionado superó todas las pruebas.</value></data>
+  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve"><value>Cree informes de estado con QR a prueba de manipulaciones con el logotipo, contacto y garantía de su taller.</value></data>
+  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve"><value>Clientes y compradores pueden escanear el código QR en su teléfono para ver resultados verificados.</value></data>
+  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>Estandarice la recepción, las pruebas de estrés y la verificación posterior a la reparación en cada PC del banco.</value></data>
+  <data name="Area.MarkReviewed" xml:space="preserve"><value>Marcar como revisado</value></data>
+  <data name="Area.UndoReview" xml:space="preserve"><value>Deshacer revisión</value></data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>Taller de reparación remoto</value></data>
 </root>

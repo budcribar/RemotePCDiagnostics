@@ -48,18 +48,18 @@ public static class RemoteLinkInfo
 
     /// <summary>What the local window shows while the relay can't be reached (once the app's page is up, its header carries the status).</summary>
     public static string UnreachableHtml(Uri serverUri) =>
-        "<!DOCTYPE html><html><head><meta charset='utf-8'><style>" +
+        $"<!DOCTYPE html><html lang='{System.Net.WebUtility.HtmlEncode(Localization.SupportedLanguages.CurrentCode)}'><head><meta charset='utf-8'><style>" +
         "html,body{margin:0;height:100%;background:#1f2329;color:#d0d5dd;font:15px 'Segoe UI',system-ui,sans-serif}" +
         "main{max-width:560px;margin:72px auto;padding:0 24px;line-height:1.5}h1{font-size:18px;font-weight:600;color:#ffc857;margin:0 0 8px}" +
-        "</style></head><body><main><h1>Remote session not connected</h1><p>" +
+        "</style></head><body><main><h1>" + System.Net.WebUtility.HtmlEncode(Localization.CoreText.L("Relay.UnreachableHeading")) + "</h1><p>" +
         System.Net.WebUtility.HtmlEncode(StatusText(RemoteSessionState.Unreachable, serverUri)) + "</p></main></body></html>";
 
     /// <summary>What the local window shows while disconnected from the relay.</summary>
     public static string DisconnectedHtml(Uri serverUri) =>
-        "<!DOCTYPE html><html><head><meta charset='utf-8'><style>" +
+        $"<!DOCTYPE html><html lang='{System.Net.WebUtility.HtmlEncode(Localization.SupportedLanguages.CurrentCode)}'><head><meta charset='utf-8'><style>" +
         "html,body{margin:0;height:100%;background:#1f2329;color:#d0d5dd;font:15px 'Segoe UI',system-ui,sans-serif}" +
         "main{max-width:560px;margin:72px auto;padding:0 24px;line-height:1.5}h1{font-size:18px;font-weight:600;color:#ffc857;margin:0 0 8px}" +
-        "</style></head><body><main><h1>Disconnected from relay server</h1><p>" +
+        "</style></head><body><main><h1>" + System.Net.WebUtility.HtmlEncode(Localization.CoreText.L("Relay.DisconnectedHeading")) + "</h1><p>" +
         System.Net.WebUtility.HtmlEncode(StatusText(RemoteSessionState.Disconnected, serverUri)) + "</p></main></body></html>";
 
     /// <summary>"host:port" for display (port always shown, e.g. relay.peakswc.com:34544 or example.com:443).</summary>
@@ -67,11 +67,11 @@ public static class RemoteLinkInfo
 
     public static string StatusText(RemoteSessionState state, Uri serverUri) => state switch
     {
-        RemoteSessionState.Connecting => "Connecting to server…",
-        RemoteSessionState.Ready => "Ready. Share this link:",
-        RemoteSessionState.Unreachable => $"Couldn't reach the server yet: {HostAndPort(serverUri)}. Check your internet connection; still trying…",
-        RemoteSessionState.RemoteUserConnected => "Remote user connected",
-        RemoteSessionState.Disconnected => $"Disconnected from relay server: {HostAndPort(serverUri)}",
+        RemoteSessionState.Connecting => Localization.CoreText.L("Relay.StatusConnecting"),
+        RemoteSessionState.Ready => Localization.CoreText.L("Relay.StatusReady"),
+        RemoteSessionState.Unreachable => Localization.CoreText.L("Relay.StatusUnreachable", HostAndPort(serverUri)),
+        RemoteSessionState.RemoteUserConnected => Localization.CoreText.L("Relay.StatusRemoteUserConnected"),
+        RemoteSessionState.Disconnected => Localization.CoreText.L("Relay.StatusDisconnected", HostAndPort(serverUri)),
         _ => string.Empty,
     };
 

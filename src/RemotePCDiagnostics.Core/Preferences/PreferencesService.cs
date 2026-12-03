@@ -12,7 +12,7 @@ public sealed record UserPreferences
     /// <summary>"dark", "light" or "system".</summary>
     public string? Theme { get; init; }
 
-    /// <summary>Preferred UI language code ("en-US", "es", "de", "fr", "pt-BR", "ja"), or null to follow Windows.</summary>
+    /// <summary>Preferred UI language code ("en-US", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"), or null to follow Windows.</summary>
     public string? Language { get; init; }
 
     /// <summary>Saved desktop window size, position, and maximized state.</summary>

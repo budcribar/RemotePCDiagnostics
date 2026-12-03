@@ -340,7 +340,7 @@ else
                                                         {
                                                             <button type="button" class="btn-small" disabled="@_collectingCopilotRow" data-action="review-copilot-row" @onclick="() => ReviewRowWithCopilot(m, shown, open, rowRef)">@L("Area.ReviewWithAi", ActiveAiShortName)</button>
                                                             <button type="button" class="btn-small" disabled="@_savingReview" data-action="review-row" data-card-id="@open.Id" data-review-id="@AreaReportExport.ReviewId(row)" data-state="@(showingReviewed ? "reviewed" : "open")"
-                                                                @onclick="() => SetReview(m.Name, keys, !showingReviewed)">@(showingReviewed ? L("Area.UndoGroupReview") : L("Area.MarkGroupReviewed"))</button>
+                                                                @onclick="() => SetReview(m.Name, keys, !showingReviewed)">@(showingReviewed ? L("Area.UndoReview") : L("Area.MarkReviewed"))</button>
                                                             @if (ReferenceEquals(_copilotRow, row) && _copilotRowStatus is not null)
                                                             {
                                                                 <span class="meta" role="status">@_copilotRowStatus</span>
@@ -494,7 +494,7 @@ else
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _reviewError = "Couldn't save the event review.";
+            _reviewError = L("Area.SaveEventReviewFailed");
         }
         finally { _savingReview = false; }
     }
@@ -613,7 +613,7 @@ else
         _copilotGroupCopied = false;
         _copilotOpenUrl = null;
         var target = ActiveAiProvider;
-        _copilotGroupStatus = target.Id == AiAssistants.CopyOnlyId ? "Copying prompt…" : $"Opening {ActiveAiShortName}…";
+        _copilotGroupStatus = target.Id == AiAssistants.CopyOnlyId ? L("Area.CopyingPrompt") : L("Area.OpeningAi", ActiveAiShortName);
         try
         {
             var prefId = App.Preferences?.Current.AiAssistant;
@@ -623,7 +623,7 @@ else
                 var outcome = await handoff.SendAsync(prompt, prefId, customUrl);
                 if (outcome.Handled)
                 {
-                    _copilotGroupStatus = outcome.StatusMessage ?? $"Prompt sent to {outcome.ProviderName}.";
+                    _copilotGroupStatus = outcome.StatusMessage ?? L("Area.PromptSentTo", outcome.ProviderName);
                     _copilotOpenUrl = outcome.LaunchUrl;
                     return;
                 }
@@ -652,7 +652,7 @@ else
             var occurrences = row.EvidenceOccurrences is { Count: > 0 } ev ? ev : row.HangOccurrences;
             if (module.Feature<IHangEvidenceSource>() is { } evidenceSource && occurrences is { Count: > 0 })
             {
-                _copilotRowStatus = "Collecting related events…";
+                _copilotRowStatus = L("Area.CollectingRelatedEvents");
                 StateHasChanged();
                 var timeline = await evidenceSource.FindHangEvidenceAsync(occurrences, CancellationToken.None);
                 var context = BuildReportContext(module.Name, report, card);
@@ -661,11 +661,11 @@ else
             try
             {
                 await ClipboardJs.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
-                _copilotRowStatus = "Details and prompt copied to clipboard.";
+                _copilotRowStatus = L("Area.DetailsPromptCopied");
             }
             catch (JSException)
             {
-                _copilotRowStatus = "Couldn't copy details to clipboard.";
+                _copilotRowStatus = L("Area.DetailsCopyFailed");
             }
             try
             {
@@ -805,13 +805,13 @@ else
             await ClipboardJs.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
             _copilotGroupCopied = true;
             _copilotGroupStatus = target.Id == AiAssistants.CopyOnlyId
-                ? "Group summary copied to clipboard."
-                : $"Group summary copied. Review it before pasting into {ActiveAiShortName}.";
+                ? L("Area.GroupSummaryCopied")
+                : L("Area.GroupSummaryCopiedReview", ActiveAiShortName);
         }
         catch (JSException)
         {
             _copilotGroupCopied = false;
-            _copilotGroupStatus = "Couldn't copy the group summary.";
+            _copilotGroupStatus = L("Area.GroupSummaryCopyFailed");
         }
     }
 
@@ -820,11 +820,11 @@ else
         try
         {
             await ClipboardJs.InvokeVoidAsync("navigator.clipboard.writeText", text);
-            _copyStatus = "Event details copied.";
+            _copyStatus = L("Area.EventDetailsCopied");
         }
         catch (JSException)
         {
-            _copyStatus = "Couldn't copy event details.";
+            _copyStatus = L("Area.EventDetailsCopyFailed");
         }
     }
 
@@ -842,7 +842,7 @@ else
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            _getHelpError = "Couldn't open Get Help. Open it from Start and search for Windows Update troubleshooter.";
+            _getHelpError = L("Area.GetHelpOpenFailed");
         }
     }
 
@@ -902,13 +902,13 @@ else
         {
             if (!FileManagerLauncher.RevealFile(path))
             {
-                _fileManagerError = $"Couldn't open '{path}' in file manager.";
+                _fileManagerError = L("Area.OpenFileInManagerFailed", path);
                 _fileManagerErrorRow = row;
             }
         }
         catch (Exception ex)
         {
-            _fileManagerError = $"Couldn't open file manager: {ex.Message}";
+            _fileManagerError = L("Area.OpenFileManagerError", ex.Message);
             _fileManagerErrorRow = row;
         }
     }
