@@ -11,7 +11,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
     public override string DisplayName => "Windows component store (DISM)";
 
     /// <summary>The DISM ScanHealth message when the store is corrupt but DISM says it can't be repaired.</summary>
-    public const string CannotBeRepairedSummary = "DISM found component store corruption and reports that the store cannot be repaired.";
+    public static string CannotBeRepairedSummary => Localization.CoreText.L("Integrity.DismCannotRepair");
 
     protected override string ToolExe => "dism.exe";
     protected override string[] Arguments => ["/English", "/Online", "/Cleanup-Image", "/ScanHealth"];
@@ -77,10 +77,10 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
             ContainsAny(output, CleanPhrases), result);
         return (status, status switch
         {
-            DiagnosticStatus.Ok => "No corruption detected",
+            DiagnosticStatus.Ok => Localization.CoreText.L("Integrity.NoCorruption"),
             DiagnosticStatus.Warning when cannotRepair => CannotBeRepairedSummary,
-            DiagnosticStatus.Warning => "DISM found repairable corruption in the Windows component store.",
-            _ => "Integrity scan could not confirm a result"
+            DiagnosticStatus.Warning => Localization.CoreText.L("Integrity.DismRepairable"),
+            _ => Localization.CoreText.L("Integrity.CouldNotConfirm")
         });
     }
 
@@ -150,13 +150,13 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
         if (status is not (DiagnosticStatus.Ok or DiagnosticStatus.Warning)) return null;
         var actions = new List<AreaAction>
         {
-            new(RemediationKind.AnalyzeComponentStore, "Analyze store", "", "Windows component store"),
-            new(RemediationKind.CleanUpComponentStore, "Clean up store", "", "Windows component store"),
+            new(RemediationKind.AnalyzeComponentStore, Localization.CoreText.L("Integrity.DismAnalyzeAction"), "", "Windows component store"),
+            new(RemediationKind.CleanUpComponentStore, Localization.CoreText.L("Integrity.DismCleanUpAction"), "", "Windows component store"),
         };
         if (status != DiagnosticStatus.Warning) return actions;
-        actions.Add(new(RemediationKind.RepairComponentStore, "Repair from Windows Update", "", "Windows component store"));
+        actions.Add(new(RemediationKind.RepairComponentStore, Localization.CoreText.L("Integrity.DismRepairWuAction"), "", "Windows component store"));
         actions.AddRange(images.Where(WindowsRepair.IsImagePath).Take(4)
-            .Select(path => new AreaAction(RemediationKind.RepairComponentStoreFromImage, $"Repair from {path}", path, path)));
+            .Select(path => new AreaAction(RemediationKind.RepairComponentStoreFromImage, Localization.CoreText.L("Integrity.DismRepairImageAction", path), path, path)));
         actions.Add(PendingUpdates.RestartAction);
         return actions;
     }

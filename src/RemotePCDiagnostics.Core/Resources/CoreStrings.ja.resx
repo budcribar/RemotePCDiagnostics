@@ -790,4 +790,43 @@
   <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>電源プランが {0} から {1} に変更されました（修正の一部、または途中で変更されました）。</value></data>
   <data name="Bench.WarnPowerMode" xml:space="preserve"><value>電源モードが {0} から {1} に変更されました。CPU 速度に影響します。</value></data>
   <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>修正の一環としてアプリを閉じた場合、プログラム起動の高速化の一部はその影響です。再度開くと一部元に戻ります。</value></data>
+  <data name="Fix.NotNeededNote" xml:space="preserve"><value>アプリの終了、タスクの終了、再起動は一覧に含まれません。ワークフロー自体が PC を再起動するため同様の効果があります。</value></data>
+  <data name="Fix.Area.Drivers" xml:space="preserve"><value>ドライバーとデバイス</value></data>
+  <data name="Fix.Area.Bios" xml:space="preserve"><value>BIOS とファームウェア</value></data>
+  <data name="Fix.Area.Updates" xml:space="preserve"><value>Windows Update</value></data>
+  <data name="Fix.Area.Performance" xml:space="preserve"><value>パフォーマンスと電源</value></data>
+  <data name="Fix.Area.Network" xml:space="preserve"><value>ネットワーク</value></data>
+  <data name="Fix.Area.Storage" xml:space="preserve"><value>ストレージ</value></data>
+  <data name="Fix.Area.Services" xml:space="preserve"><value>サービス</value></data>
+  <data name="Fix.Area.Security" xml:space="preserve"><value>セキュリティ</value></data>
+  <data name="Fix.Area.Repair" xml:space="preserve"><value>Windows 修復</value></data>
+  <data name="Fix.Area.Sound" xml:space="preserve"><value>サウンド</value></data>
+  <data name="Fix.SetServiceManual" xml:space="preserve"><value>{0} を手動に設定</value></data>
+  <data name="Fix.DisableService" xml:space="preserve"><value>{0} を無効化</value></data>
+  <data name="Fix.ManualServiceWhy" xml:space="preserve"><value>{0} スタートアップの種類のみ変更され、実行中のサービスはそのまま動作し続けます。</value></data>
+  <data name="Fix.DisableServiceWhy" xml:space="preserve"><value>{0} サービスを無効化 (Start = 4) し、オンデマンド起動やスタートアップ種類の自動リセットを防ぎます。</value></data>
+  <data name="Fix.NotOfferedRestart" xml:space="preserve"><value>{0}: 不要です（ワークフロー自体が PC を再起動します）。</value></data>
+  <data name="Fix.NotOfferedEndProcess" xml:space="preserve"><value>{0}: 不要です（再起動時に終了します）。</value></data>
+  <data name="Fix.NotOfferedFastStartup" xml:space="preserve"><value>{0}: 有効のままにします。ワークフローの再起動は常に完全再起動となり、高速スタートアップにより普段の起動が速く保たれます。</value></data>
+  <data name="Fix.NotOfferedNotAllowed" xml:space="preserve"><value>ここからは許可されていません。</value></data>
+  <data name="Fix.NotOfferedRestartClosesApps" xml:space="preserve"><value>{0}: 不要です（再起動によりアプリとタスクが終了します）。</value></data>
+  <data name="Integrity.CheckingProgress" xml:space="preserve"><value>Windows の整合性を確認しています。数分かかる場合があります。</value></data>
+  <data name="Integrity.Cancelled" xml:space="preserve"><value>スキャンがキャンセルされました</value></data>
+  <data name="Integrity.AnotherScan" xml:space="preserve"><value>別の Windows 整合性スキャン</value></data>
+  <data name="Integrity.WaitingProgress" xml:space="preserve"><value>開始前に {0} の完了を待っています。</value></data>
+  <data name="Integrity.WaitingStatus" xml:space="preserve"><value>{0} の完了を待機中</value></data>
+  <data name="Integrity.Scanning" xml:space="preserve"><value>スキャン中…</value></data>
+  <data name="Integrity.ScanPercentComplete" xml:space="preserve"><value>スキャン {0}% 完了</value></data>
+  <data name="Integrity.NoExitCode" xml:space="preserve"><value>スキャンは終了コードを返しませんでした</value></data>
+  <data name="Integrity.ExitCode" xml:space="preserve"><value>終了コード {0}</value></data>
+  <data name="Integrity.NoCorruption" xml:space="preserve"><value>破損は検出されませんでした</value></data>
+  <data name="Integrity.CouldNotConfirm" xml:space="preserve"><value>整合性スキャンで結果を確定できませんでした</value></data>
+  <data name="Integrity.SfcViolations" xml:space="preserve"><value>SFC が保護されたシステムファイルの整合性違反を検出しました。</value></data>
+  <data name="Integrity.SfcRepairAction" xml:space="preserve"><value>システムファイルを修復</value></data>
+  <data name="Integrity.DismRepairable" xml:space="preserve"><value>DISM が Windows コンポーネント ストアに修復可能な破損を検出しました。</value></data>
+  <data name="Integrity.DismCannotRepair" xml:space="preserve"><value>DISM がコンポーネント ストアの破損を検出し、修復不可と報告しました。</value></data>
+  <data name="Integrity.DismAnalyzeAction" xml:space="preserve"><value>ストアを分析</value></data>
+  <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>ストアをクリーンアップ</value></data>
+  <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Windows Update から修復</value></data>
+  <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>{0} から修復</value></data>
 </root>

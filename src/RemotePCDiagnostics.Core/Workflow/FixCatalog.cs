@@ -47,7 +47,7 @@ public static class FixCatalog
         MemoryActionType.CleanStorage,
     };
 
-    public const string NotNeededNote = "Closing apps, ending tasks and restarting aren't listed: the workflow restarts the PC itself, which does the same.";
+    public static string NotNeededNote => Localization.CoreText.L("Fix.NotNeededNote");
 
     private static readonly Lazy<ModuleCatalog> BuiltInCatalog = new(() => new ModuleCatalog());
 
@@ -58,6 +58,21 @@ public static class FixCatalog
         [ModuleSlugs.SecurityEssentials] = "Security",
         [ModuleSlugs.DismScanHealth] = RepairArea, [ModuleSlugs.SfcVerifyOnly] = RepairArea,
         [ModuleSlugs.Sound] = "Sound",
+    };
+
+    public static string LocalizedArea(string areaKey) => areaKey switch
+    {
+        "Drivers & devices" => Localization.CoreText.L("Fix.Area.Drivers"),
+        "BIOS & firmware" => Localization.CoreText.L("Fix.Area.Bios"),
+        "Windows updates" => Localization.CoreText.L("Fix.Area.Updates"),
+        "Performance & power" => Localization.CoreText.L("Fix.Area.Performance"),
+        "Network" => Localization.CoreText.L("Fix.Area.Network"),
+        "Storage" => Localization.CoreText.L("Fix.Area.Storage"),
+        "Services" => Localization.CoreText.L("Fix.Area.Services"),
+        "Security" => Localization.CoreText.L("Fix.Area.Security"),
+        RepairArea => Localization.CoreText.L("Fix.Area.Repair"),
+        "Sound" => Localization.CoreText.L("Fix.Area.Sound"),
+        _ => areaKey,
     };
 
     /// <summary>Order groups: quick settings first, cleanup next, network renew near the end, long downloads last.</summary>
@@ -117,7 +132,8 @@ public static class FixCatalog
         foreach (var r in results)
         {
             if (r.Report() is not AreaReport rep) continue;
-            var area = AreaNames.GetValueOrDefault(r.ModuleName) ?? (catalog ?? BuiltInCatalog.Value).DisplayName(r.ModuleName);
+            var areaKey = AreaNames.GetValueOrDefault(r.ModuleName) ?? (catalog ?? BuiltInCatalog.Value).DisplayName(r.ModuleName);
+            var area = LocalizedArea(areaKey);
             foreach (var card in rep.Cards)
             {
                 var actions = (card.Actions ?? []).Concat(card.Rows.SelectMany(row => row.Actions ?? []));
@@ -135,7 +151,7 @@ public static class FixCatalog
                     list.Add(new(id, title, why, area, RiskOf(a.Kind), FixSource.Remediation, OrderOf(a.Kind), Remediation: a,
                         NeedsAdmin: RequiresAdmin(a.Kind) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
                         Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer)),
-                        Undo: Changes.Undoability.Of(a.Kind), AreaKey: area,
+                        Undo: Changes.Undoability.Of(a.Kind), AreaKey: areaKey,
                         DefaultOn: !OptIn(a.Kind) && (a.Kind != RemediationKind.ApplySecuritySetting || Security.SecurityFixes.Find(a.Target)?.DefaultOn != false)));
                 }
             }
@@ -158,11 +174,13 @@ public static class FixCatalog
 
             // Suggestion titles can say Stop; describe the selected action rather than reusing that title.
             var serviceLabel = s.Title.StartsWith("Stop ", StringComparison.OrdinalIgnoreCase) ? s.Title[5..] : a.Target;
-            var title = manual ? $"Set {serviceLabel} to Manual" : disabled ? $"Disable {serviceLabel}" : s.Title;
-            var why = manual ? $"{s.Why} Only the startup type changes; a running service is left running."
-                : disabled ? $"{s.Why} Disables the service (Start = 4) so it cannot be started on demand or reset its own startup type."
+            var title = manual ? Localization.CoreText.L("Fix.SetServiceManual", serviceLabel)
+                : disabled ? Localization.CoreText.L("Fix.DisableService", serviceLabel)
+                : s.Title;
+            var why = manual ? Localization.CoreText.L("Fix.ManualServiceWhy", s.Why)
+                : disabled ? Localization.CoreText.L("Fix.DisableServiceWhy", s.Why)
                 : s.Why;
-            list.Add(new(id, title, why, s.Category, s.Risk, FixSource.Memory, order,
+            list.Add(new(id, title, why, LocalizedArea(s.Category), s.Risk, FixSource.Memory, order,
                 SuggestionId: s.Id, MemoryAction: a.Type, MemoryTarget: a.Target,
                 NeedsAdmin: a.Type is MemoryActionType.AutoManagePageFile or MemoryActionType.IncreasePageFile or MemoryActionType.SetServiceManual or MemoryActionType.SetServiceDisabled or MemoryActionType.StopService
                     or MemoryActionType.DisableWidgets or MemoryActionType.DisableSearchHighlights or MemoryActionType.ReduceHibernateFile or MemoryActionType.DisableOfficeOptionalExperiences or MemoryActionType.BlockBrowserExtension
@@ -265,12 +283,13 @@ public static class FixCatalog
         var sfc = Corrupt(SfcVerifyOnlyModule.ModuleName, out var sr);
         if (dism)
         {
-            var needsSource = dr!.Message.Contains("cannot be repaired", StringComparison.OrdinalIgnoreCase);
+            var needsSource = dr!.Message.Contains("cannot be repaired", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(dr.Message, DismScanHealthModule.CannotBeRepairedSummary, StringComparison.OrdinalIgnoreCase);
             var a = new AreaAction(RemediationKind.RepairComponentStore, "Repair Windows component store", needsSource ? "needs-source" : "", "Windows component store");
             var why = $"DISM ScanHealth: {dr.Message} (scan {dr.Timestamp:O})."
                 + (needsSource ? " Needs a repair source: Windows Update (internet) or matching installation media; it may still fail." : "")
                 + " Runs before SFC; can take 10–30 minutes.";
-            fixes.Add(new(RemediationId(a), WindowsRepair.DismTitle, why, RepairArea, SuggestionRisk.Medium, FixSource.Remediation, DismRepairOrder,
+            fixes.Add(new(RemediationId(a), WindowsRepair.DismTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, DismRepairOrder,
                 Remediation: a, NeedsAdmin: true, Slow: true, Undo: Changes.Undoability.Of(a.Kind), DefaultOn: true, AreaKey: RepairArea));
         }
         if (dism || sfc)
@@ -278,7 +297,7 @@ public static class FixCatalog
             var a = new AreaAction(RemediationKind.RepairSystemFiles, "Repair protected system files", "", "Protected system files");
             var why = (sfc ? $"SFC verify-only: {sr!.Message} (scan {sr.Timestamp:O})." : "Runs after the DISM repair so protected files are restored from the repaired store.")
                 + " Can take 10–20 minutes.";
-            fixes.Add(new(RemediationId(a), WindowsRepair.SfcTitle, why, RepairArea, SuggestionRisk.Medium, FixSource.Remediation, SfcRepairOrder,
+            fixes.Add(new(RemediationId(a), WindowsRepair.SfcTitle, why, LocalizedArea(RepairArea), SuggestionRisk.Medium, FixSource.Remediation, SfcRepairOrder,
                 Remediation: a, NeedsAdmin: true, Slow: true, Undo: Changes.Undoability.Of(a.Kind), DefaultOn: true, AreaKey: RepairArea));
         }
         return fixes;
@@ -298,17 +317,17 @@ public static class FixCatalog
             foreach (var a in rep.Cards.SelectMany(c => (c.Actions ?? []).Concat(c.Rows.SelectMany(row => row.Actions ?? []))))
             {
                 var what = string.IsNullOrWhiteSpace(a.TargetLabel) ? string.IsNullOrWhiteSpace(a.Target) ? a.ButtonText : $"{a.ButtonText} ({a.Target})" : $"{a.ButtonText} ({a.TargetLabel})";
-                if (a.Kind is RemediationKind.ScheduleCleanRestart or RemediationKind.CancelScheduledRestart) Add($"{what}: not needed, the service restarts the PC itself.");
-                else if (a.Kind == RemediationKind.EndProcessGroup) Add($"{what}: not needed, the restart closes it.");
-                else if (a.Kind == RemediationKind.DisableFastStartup) Add($"{what}: left on; the service's restarts are full restarts either way, and Fast Startup keeps everyday start-up quick.");
-                else if (plans?.Plan(a) is { Allowed: false } plan) Add($"{plan.Title.TrimEnd('?')}: {plan.Warning ?? "not allowed from here."}");
+                if (a.Kind is RemediationKind.ScheduleCleanRestart or RemediationKind.CancelScheduledRestart) Add(Localization.CoreText.L("Fix.NotOfferedRestart", what));
+                else if (a.Kind == RemediationKind.EndProcessGroup) Add(Localization.CoreText.L("Fix.NotOfferedEndProcess", what));
+                else if (a.Kind == RemediationKind.DisableFastStartup) Add(Localization.CoreText.L("Fix.NotOfferedFastStartup", what));
+                else if (plans?.Plan(a) is { Allowed: false } plan) Add($"{plan.Title.TrimEnd('?')}: {plan.Warning ?? Localization.CoreText.L("Fix.NotOfferedNotAllowed")}");
             }
         }
         foreach (var s in suggestions)
         {
             if (s.Kind != SuggestionKind.Automated || s.Actions.Any(x => UnattendedMemoryActions.Contains(x.Type))) continue;
             if (s.Actions.Any(a => a.Type is MemoryActionType.CloseApp or MemoryActionType.ShutdownBuildServers or MemoryActionType.RestartPc or MemoryActionType.DisableFastStartup or MemoryActionType.ShutdownWsl))
-                Add($"{s.Title}: not needed, the restart closes apps and ends tasks.");
+                Add(Localization.CoreText.L("Fix.NotOfferedRestartClosesApps", s.Title));
         }
         return list;
     }

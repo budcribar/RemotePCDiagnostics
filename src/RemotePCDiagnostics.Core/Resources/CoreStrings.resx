@@ -790,4 +790,43 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>Power plan changed from {0} to {1} (part of the fixes, or changed meanwhile).</value></data>
   <data name="Bench.WarnPowerMode" xml:space="preserve"><value>Power mode changed from {0} to {1}; that affects CPU speed.</value></data>
   <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>If apps were closed as part of the fixes, part of the faster program starts comes from that; reopening them gives some of it back.</value></data>
+  <data name="Fix.NotNeededNote" xml:space="preserve"><value>Closing apps, ending tasks and restarting aren't listed: the workflow restarts the PC itself, which does the same.</value></data>
+  <data name="Fix.Area.Drivers" xml:space="preserve"><value>Drivers &amp; devices</value></data>
+  <data name="Fix.Area.Bios" xml:space="preserve"><value>BIOS &amp; firmware</value></data>
+  <data name="Fix.Area.Updates" xml:space="preserve"><value>Windows updates</value></data>
+  <data name="Fix.Area.Performance" xml:space="preserve"><value>Performance &amp; power</value></data>
+  <data name="Fix.Area.Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Fix.Area.Storage" xml:space="preserve"><value>Storage</value></data>
+  <data name="Fix.Area.Services" xml:space="preserve"><value>Services</value></data>
+  <data name="Fix.Area.Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Fix.Area.Repair" xml:space="preserve"><value>Windows repair</value></data>
+  <data name="Fix.Area.Sound" xml:space="preserve"><value>Sound</value></data>
+  <data name="Fix.SetServiceManual" xml:space="preserve"><value>Set {0} to Manual</value></data>
+  <data name="Fix.DisableService" xml:space="preserve"><value>Disable {0}</value></data>
+  <data name="Fix.ManualServiceWhy" xml:space="preserve"><value>{0} Only the startup type changes; a running service is left running.</value></data>
+  <data name="Fix.DisableServiceWhy" xml:space="preserve"><value>{0} Disables the service (Start = 4) so it cannot be started on demand or reset its own startup type.</value></data>
+  <data name="Fix.NotOfferedRestart" xml:space="preserve"><value>{0}: not needed, the service restarts the PC itself.</value></data>
+  <data name="Fix.NotOfferedEndProcess" xml:space="preserve"><value>{0}: not needed, the restart closes it.</value></data>
+  <data name="Fix.NotOfferedFastStartup" xml:space="preserve"><value>{0}: left on; the service's restarts are full restarts either way, and Fast Startup keeps everyday start-up quick.</value></data>
+  <data name="Fix.NotOfferedNotAllowed" xml:space="preserve"><value>not allowed from here.</value></data>
+  <data name="Fix.NotOfferedRestartClosesApps" xml:space="preserve"><value>{0}: not needed, the restart closes apps and ends tasks.</value></data>
+  <data name="Integrity.CheckingProgress" xml:space="preserve"><value>Checking Windows integrity. This can take several minutes.</value></data>
+  <data name="Integrity.Cancelled" xml:space="preserve"><value>Scan cancelled</value></data>
+  <data name="Integrity.AnotherScan" xml:space="preserve"><value>another Windows integrity scan</value></data>
+  <data name="Integrity.WaitingProgress" xml:space="preserve"><value>Waiting for {0} to finish before starting.</value></data>
+  <data name="Integrity.WaitingStatus" xml:space="preserve"><value>Waiting for {0} to finish</value></data>
+  <data name="Integrity.Scanning" xml:space="preserve"><value>Scanning…</value></data>
+  <data name="Integrity.ScanPercentComplete" xml:space="preserve"><value>Scan {0}% complete</value></data>
+  <data name="Integrity.NoExitCode" xml:space="preserve"><value>Scan did not return an exit code</value></data>
+  <data name="Integrity.ExitCode" xml:space="preserve"><value>Exit code {0}</value></data>
+  <data name="Integrity.NoCorruption" xml:space="preserve"><value>No corruption detected</value></data>
+  <data name="Integrity.CouldNotConfirm" xml:space="preserve"><value>Integrity scan could not confirm a result</value></data>
+  <data name="Integrity.SfcViolations" xml:space="preserve"><value>SFC found integrity violations in protected system files.</value></data>
+  <data name="Integrity.SfcRepairAction" xml:space="preserve"><value>Repair system files</value></data>
+  <data name="Integrity.DismRepairable" xml:space="preserve"><value>DISM found repairable corruption in the Windows component store.</value></data>
+  <data name="Integrity.DismCannotRepair" xml:space="preserve"><value>DISM found component store corruption and reports that the store cannot be repaired.</value></data>
+  <data name="Integrity.DismAnalyzeAction" xml:space="preserve"><value>Analyze store</value></data>
+  <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Clean up store</value></data>
+  <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Repair from Windows Update</value></data>
+  <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Repair from {0}</value></data>
 </root>

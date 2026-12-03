@@ -790,4 +790,43 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>Energiesparplan geändert von {0} auf {1} (Teil der Korrekturen oder zwischenzeitlich geändert).</value></data>
   <data name="Bench.WarnPowerMode" xml:space="preserve"><value>Energiemodus geändert von {0} auf {1}; dies beeinflusst die CPU-Geschwindigkeit.</value></data>
   <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>Wenn Apps im Rahmen der Korrekturen geschlossen wurden, stammt ein Teil des schnelleren Programmstarts daher; beim erneuten Öffnen relativiert sich ein Teil davon.</value></data>
+  <data name="Fix.NotNeededNote" xml:space="preserve"><value>Das Schließen von Apps, Beenden von Aufgaben und Neustarten ist nicht aufgeführt: Der Workflow startet den PC selbst neu, was dasselbe bewirkt.</value></data>
+  <data name="Fix.Area.Drivers" xml:space="preserve"><value>Treiber &amp; Geräte</value></data>
+  <data name="Fix.Area.Bios" xml:space="preserve"><value>BIOS &amp; Firmware</value></data>
+  <data name="Fix.Area.Updates" xml:space="preserve"><value>Windows-Updates</value></data>
+  <data name="Fix.Area.Performance" xml:space="preserve"><value>Leistung &amp; Energie</value></data>
+  <data name="Fix.Area.Network" xml:space="preserve"><value>Netzwerk</value></data>
+  <data name="Fix.Area.Storage" xml:space="preserve"><value>Speicher</value></data>
+  <data name="Fix.Area.Services" xml:space="preserve"><value>Dienste</value></data>
+  <data name="Fix.Area.Security" xml:space="preserve"><value>Sicherheit</value></data>
+  <data name="Fix.Area.Repair" xml:space="preserve"><value>Windows-Reparatur</value></data>
+  <data name="Fix.Area.Sound" xml:space="preserve"><value>Sound</value></data>
+  <data name="Fix.SetServiceManual" xml:space="preserve"><value>{0} auf Manuell setzen</value></data>
+  <data name="Fix.DisableService" xml:space="preserve"><value>{0} deaktivieren</value></data>
+  <data name="Fix.ManualServiceWhy" xml:space="preserve"><value>{0} Nur der Starttyp wird geändert; ein laufender Dienst bleibt aktiv.</value></data>
+  <data name="Fix.DisableServiceWhy" xml:space="preserve"><value>{0} Deaktiviert den Dienst (Start = 4), sodass er weder bei Bedarf gestartet noch seinen Starttyp zurücksetzen kann.</value></data>
+  <data name="Fix.NotOfferedRestart" xml:space="preserve"><value>{0}: nicht erforderlich, der Dienst startet den PC selbst neu.</value></data>
+  <data name="Fix.NotOfferedEndProcess" xml:space="preserve"><value>{0}: nicht erforderlich, der Neustart beendet es.</value></data>
+  <data name="Fix.NotOfferedFastStartup" xml:space="preserve"><value>{0}: bleibt aktiviert; die Neustarts des Dienstes sind ohnehin vollständige Neustarts, und der Schnellstart hält den täglichen Start schnell.</value></data>
+  <data name="Fix.NotOfferedNotAllowed" xml:space="preserve"><value>von hier aus nicht zulässig.</value></data>
+  <data name="Fix.NotOfferedRestartClosesApps" xml:space="preserve"><value>{0}: nicht erforderlich, der Neustart schließt Apps und beendet Aufgaben.</value></data>
+  <data name="Integrity.CheckingProgress" xml:space="preserve"><value>Windows-Integrität wird geprüft. Dies kann einige Minuten dauern.</value></data>
+  <data name="Integrity.Cancelled" xml:space="preserve"><value>Prüfung abgebrochen</value></data>
+  <data name="Integrity.AnotherScan" xml:space="preserve"><value>eine andere Windows-Integritätsprüfung</value></data>
+  <data name="Integrity.WaitingProgress" xml:space="preserve"><value>Warten auf Abschluss von {0} vor dem Start.</value></data>
+  <data name="Integrity.WaitingStatus" xml:space="preserve"><value>Warten auf Abschluss von {0}</value></data>
+  <data name="Integrity.Scanning" xml:space="preserve"><value>Wird geprüft…</value></data>
+  <data name="Integrity.ScanPercentComplete" xml:space="preserve"><value>Prüfung zu {0}% abgeschlossen</value></data>
+  <data name="Integrity.NoExitCode" xml:space="preserve"><value>Die Prüfung hat keinen Exitcode zurückgegeben</value></data>
+  <data name="Integrity.ExitCode" xml:space="preserve"><value>Exitcode {0}</value></data>
+  <data name="Integrity.NoCorruption" xml:space="preserve"><value>Keine Beschädigung erkannt</value></data>
+  <data name="Integrity.CouldNotConfirm" xml:space="preserve"><value>Die Integritätsprüfung konnte kein Ergebnis bestätigen</value></data>
+  <data name="Integrity.SfcViolations" xml:space="preserve"><value>SFC hat Integritätsverletzungen in geschützten Systemdateien gefunden.</value></data>
+  <data name="Integrity.SfcRepairAction" xml:space="preserve"><value>Systemdateien reparieren</value></data>
+  <data name="Integrity.DismRepairable" xml:space="preserve"><value>DISM hat eine reparierbare Beschädigung im Windows-Komponentenspeicher gefunden.</value></data>
+  <data name="Integrity.DismCannotRepair" xml:space="preserve"><value>DISM hat eine Beschädigung im Komponentenspeicher gefunden und meldet, dass er nicht repariert werden kann.</value></data>
+  <data name="Integrity.DismAnalyzeAction" xml:space="preserve"><value>Speicher analysieren</value></data>
+  <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Speicher bereinigen</value></data>
+  <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Über Windows Update reparieren</value></data>
+  <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Reparieren aus {0}</value></data>
 </root>

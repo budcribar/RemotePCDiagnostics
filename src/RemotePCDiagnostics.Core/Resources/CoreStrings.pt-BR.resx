@@ -790,4 +790,43 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>O plano de energia mudou de {0} para {1} (parte das correções ou alterado no intervalo).</value></data>
   <data name="Bench.WarnPowerMode" xml:space="preserve"><value>O modo de energia mudou de {0} para {1}; isso afeta a velocidade da CPU.</value></data>
   <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>Se aplicativos foram fechados como parte das correções, parte da abertura mais rápida vem disso; reabri-los traz parte desse tempo de volta.</value></data>
+  <data name="Fix.NotNeededNote" xml:space="preserve"><value>Fechar aplicativos, encerrar tarefas e reiniciar não estão listados: o fluxo reinicia o PC automaticamente, o que faz o mesmo.</value></data>
+  <data name="Fix.Area.Drivers" xml:space="preserve"><value>Drivers e dispositivos</value></data>
+  <data name="Fix.Area.Bios" xml:space="preserve"><value>BIOS e firmware</value></data>
+  <data name="Fix.Area.Updates" xml:space="preserve"><value>Atualizações do Windows</value></data>
+  <data name="Fix.Area.Performance" xml:space="preserve"><value>Desempenho e energia</value></data>
+  <data name="Fix.Area.Network" xml:space="preserve"><value>Rede</value></data>
+  <data name="Fix.Area.Storage" xml:space="preserve"><value>Armazenamento</value></data>
+  <data name="Fix.Area.Services" xml:space="preserve"><value>Serviços</value></data>
+  <data name="Fix.Area.Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="Fix.Area.Repair" xml:space="preserve"><value>Reparo do Windows</value></data>
+  <data name="Fix.Area.Sound" xml:space="preserve"><value>Som</value></data>
+  <data name="Fix.SetServiceManual" xml:space="preserve"><value>Definir {0} como Manual</value></data>
+  <data name="Fix.DisableService" xml:space="preserve"><value>Desativar {0}</value></data>
+  <data name="Fix.ManualServiceWhy" xml:space="preserve"><value>{0} Apenas o tipo de inicialização muda; um serviço em execução continua rodando.</value></data>
+  <data name="Fix.DisableServiceWhy" xml:space="preserve"><value>{0} Desativa o serviço (Start = 4) para que não possa ser iniciado sob demanda nem redefinir o tipo de inicialização.</value></data>
+  <data name="Fix.NotOfferedRestart" xml:space="preserve"><value>{0}: desnecessário, o serviço reinicia o PC por conta própria.</value></data>
+  <data name="Fix.NotOfferedEndProcess" xml:space="preserve"><value>{0}: desnecessário, a reinicialização o encerra.</value></data>
+  <data name="Fix.NotOfferedFastStartup" xml:space="preserve"><value>{0}: mantido ativado; as reinicializações do serviço já são completas, e a Inicialização Rápida mantém o dia a dia ágil.</value></data>
+  <data name="Fix.NotOfferedNotAllowed" xml:space="preserve"><value>não permitido a partir daqui.</value></data>
+  <data name="Fix.NotOfferedRestartClosesApps" xml:space="preserve"><value>{0}: desnecessário, a reinicialização fecha aplicativos e encerra tarefas.</value></data>
+  <data name="Integrity.CheckingProgress" xml:space="preserve"><value>Verificando a integridade do Windows. Isso pode levar vários minutos.</value></data>
+  <data name="Integrity.Cancelled" xml:space="preserve"><value>Verificação cancelada</value></data>
+  <data name="Integrity.AnotherScan" xml:space="preserve"><value>outra verificação de integridade do Windows</value></data>
+  <data name="Integrity.WaitingProgress" xml:space="preserve"><value>Aguardando {0} terminar antes de iniciar.</value></data>
+  <data name="Integrity.WaitingStatus" xml:space="preserve"><value>Aguardando {0} terminar</value></data>
+  <data name="Integrity.Scanning" xml:space="preserve"><value>Verificando…</value></data>
+  <data name="Integrity.ScanPercentComplete" xml:space="preserve"><value>Verificação {0}% concluída</value></data>
+  <data name="Integrity.NoExitCode" xml:space="preserve"><value>A verificação não retornou um código de saída</value></data>
+  <data name="Integrity.ExitCode" xml:space="preserve"><value>Código de saída {0}</value></data>
+  <data name="Integrity.NoCorruption" xml:space="preserve"><value>Nenhuma corrupção detectada</value></data>
+  <data name="Integrity.CouldNotConfirm" xml:space="preserve"><value>A verificação de integridade não pôde confirmar um resultado</value></data>
+  <data name="Integrity.SfcViolations" xml:space="preserve"><value>O SFC encontrou violações de integridade em arquivos protegidos do sistema.</value></data>
+  <data name="Integrity.SfcRepairAction" xml:space="preserve"><value>Reparar arquivos do sistema</value></data>
+  <data name="Integrity.DismRepairable" xml:space="preserve"><value>O DISM encontrou corrupção reparável no repositório de componentes do Windows.</value></data>
+  <data name="Integrity.DismCannotRepair" xml:space="preserve"><value>O DISM encontrou corrupção no repositório de componentes e informa que ele não pode ser reparado.</value></data>
+  <data name="Integrity.DismAnalyzeAction" xml:space="preserve"><value>Analisar repositório</value></data>
+  <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Limpar repositório</value></data>
+  <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Reparar pelo Windows Update</value></data>
+  <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Reparar a partir de {0}</value></data>
 </root>

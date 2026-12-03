@@ -32,7 +32,7 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
 
     /// <summary>Violations found: offer the repair, and the restart that can be needed to finish it.</summary>
     protected override IReadOnlyList<AreaAction>? CardActions(DiagnosticStatus status) => status == DiagnosticStatus.Warning
-        ? [new(RemediationKind.RepairSystemFiles, "Repair system files", "", "Protected system files"), PendingUpdates.RestartAction]
+        ? [new(RemediationKind.RepairSystemFiles, Localization.CoreText.L("Integrity.SfcRepairAction"), "", "Protected system files"), PendingUpdates.RestartAction]
         : null;
 
     // Localized Windows Resource Protection phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja, zh-Hans).
@@ -67,9 +67,9 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         var status = Classify(ContainsAny(output, ViolationPhrases), ContainsAny(output, CleanPhrases), result);
         return (status, status switch
         {
-            DiagnosticStatus.Ok => "No corruption detected",
-            DiagnosticStatus.Warning => "SFC found integrity violations in protected system files.",
-            _ => "Integrity scan could not confirm a result"
+            DiagnosticStatus.Ok => Localization.CoreText.L("Integrity.NoCorruption"),
+            DiagnosticStatus.Warning => Localization.CoreText.L("Integrity.SfcViolations"),
+            _ => Localization.CoreText.L("Integrity.CouldNotConfirm")
         });
     }
 

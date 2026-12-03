@@ -790,4 +790,43 @@
   <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>电源计划已从 {0} 更改为 {1}（属于修复项或期间发生变更）。</value></data>
   <data name="Bench.WarnPowerMode" xml:space="preserve"><value>电源模式已从 {0} 更改为 {1}；这会影响 CPU 速度。</value></data>
   <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>如果修复过程中关闭了部分应用，程序启动变快的部分原因来自此项；重新打开这些应用后会抵消部分提升。</value></data>
+  <data name="Fix.NotNeededNote" xml:space="preserve"><value>关闭应用、结束任务和重启未列出：工作流本身会重启电脑，效果相同。</value></data>
+  <data name="Fix.Area.Drivers" xml:space="preserve"><value>驱动程序与设备</value></data>
+  <data name="Fix.Area.Bios" xml:space="preserve"><value>BIOS 与固件</value></data>
+  <data name="Fix.Area.Updates" xml:space="preserve"><value>Windows 更新</value></data>
+  <data name="Fix.Area.Performance" xml:space="preserve"><value>性能与电源</value></data>
+  <data name="Fix.Area.Network" xml:space="preserve"><value>网络</value></data>
+  <data name="Fix.Area.Storage" xml:space="preserve"><value>存储</value></data>
+  <data name="Fix.Area.Services" xml:space="preserve"><value>服务</value></data>
+  <data name="Fix.Area.Security" xml:space="preserve"><value>安全</value></data>
+  <data name="Fix.Area.Repair" xml:space="preserve"><value>Windows 修复</value></data>
+  <data name="Fix.Area.Sound" xml:space="preserve"><value>声音</value></data>
+  <data name="Fix.SetServiceManual" xml:space="preserve"><value>将 {0} 设为手动</value></data>
+  <data name="Fix.DisableService" xml:space="preserve"><value>禁用 {0}</value></data>
+  <data name="Fix.ManualServiceWhy" xml:space="preserve"><value>{0} 仅更改启动类型；正在运行的服务会继续运行。</value></data>
+  <data name="Fix.DisableServiceWhy" xml:space="preserve"><value>{0} 禁用该服务 (Start = 4)，使其无法按需启动或重置自身启动类型。</value></data>
+  <data name="Fix.NotOfferedRestart" xml:space="preserve"><value>{0}：无需操作，服务本身会重启电脑。</value></data>
+  <data name="Fix.NotOfferedEndProcess" xml:space="preserve"><value>{0}：无需操作，重启时会关闭它。</value></data>
+  <data name="Fix.NotOfferedFastStartup" xml:space="preserve"><value>{0}：保持开启；服务的重启均为完全重启，而快速启动可让日常开机保持迅速。</value></data>
+  <data name="Fix.NotOfferedNotAllowed" xml:space="preserve"><value>此处不允许执行此操作。</value></data>
+  <data name="Fix.NotOfferedRestartClosesApps" xml:space="preserve"><value>{0}：无需操作，重启会关闭应用并结束任务。</value></data>
+  <data name="Integrity.CheckingProgress" xml:space="preserve"><value>正在检查 Windows 完整性。这可能需要几分钟。</value></data>
+  <data name="Integrity.Cancelled" xml:space="preserve"><value>扫描已取消</value></data>
+  <data name="Integrity.AnotherScan" xml:space="preserve"><value>另一项 Windows 完整性扫描</value></data>
+  <data name="Integrity.WaitingProgress" xml:space="preserve"><value>正在等待 {0} 完成后再开始。</value></data>
+  <data name="Integrity.WaitingStatus" xml:space="preserve"><value>正在等待 {0} 完成</value></data>
+  <data name="Integrity.Scanning" xml:space="preserve"><value>正在扫描…</value></data>
+  <data name="Integrity.ScanPercentComplete" xml:space="preserve"><value>扫描已完成 {0}%</value></data>
+  <data name="Integrity.NoExitCode" xml:space="preserve"><value>扫描未返回退出代码</value></data>
+  <data name="Integrity.ExitCode" xml:space="preserve"><value>退出代码 {0}</value></data>
+  <data name="Integrity.NoCorruption" xml:space="preserve"><value>未检测到损坏</value></data>
+  <data name="Integrity.CouldNotConfirm" xml:space="preserve"><value>完整性扫描无法确认结果</value></data>
+  <data name="Integrity.SfcViolations" xml:space="preserve"><value>SFC 在受保护的系统文件中发现了完整性冲突。</value></data>
+  <data name="Integrity.SfcRepairAction" xml:space="preserve"><value>修复系统文件</value></data>
+  <data name="Integrity.DismRepairable" xml:space="preserve"><value>DISM 在 Windows 组件存储中发现了可修复的损坏。</value></data>
+  <data name="Integrity.DismCannotRepair" xml:space="preserve"><value>DISM 检测到组件存储损坏，并报告无法修复该存储。</value></data>
+  <data name="Integrity.DismAnalyzeAction" xml:space="preserve"><value>分析组件存储</value></data>
+  <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>清理组件存储</value></data>
+  <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>从 Windows 更新修复</value></data>
+  <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>从 {0} 修复</value></data>
 </root>

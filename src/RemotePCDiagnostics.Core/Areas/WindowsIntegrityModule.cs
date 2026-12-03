@@ -52,7 +52,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(0, 100, "Checking Windows integrity. This can take several minutes.");
+        progress.ReportStep(0, 100, Localization.CoreText.L("Integrity.CheckingProgress"));
         var exe = SystemCommandRunner.SystemTool(ToolExe);
         var args = Arguments;
         using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -70,7 +70,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
         }
         catch (OperationCanceledException) when (scan.IsCancellationRequested && !ct.IsCancellationRequested)
         {
-            return new([], "Scan cancelled", DiagnosticStatus.Warning, Cancelled: true);
+            return new([], Localization.CoreText.L("Integrity.Cancelled"), DiagnosticStatus.Warning, Cancelled: true);
         }
         finally
         {
@@ -84,9 +84,9 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
     {
         if (await ServicingGate.WaitAsync(0, ct).ConfigureAwait(false))
             return;
-        var other = Volatile.Read(ref _runningScan) ?? "another Windows integrity scan";
-        progress?.Report($"Waiting for {other} to finish before starting.");
-        RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, $"Waiting for {other} to finish", DateTimeOffset.Now, 0));
+        var other = Volatile.Read(ref _runningScan) ?? Localization.CoreText.L("Integrity.AnotherScan");
+        progress?.Report(Localization.CoreText.L("Integrity.WaitingProgress", other));
+        RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, Localization.CoreText.L("Integrity.WaitingStatus", other), DateTimeOffset.Now, 0));
         await ServicingGate.WaitAsync(scanToken).ConfigureAwait(false);
     }
 
@@ -100,8 +100,8 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
         {
             if (scan.IsCancellationRequested) return;
             if (!TryAcceptProgressPercent(line, ref lastPercent, ref lastEmitTickMs, out var percent)) return;
-            progress.ReportStep((int)Math.Round(percent), 100, "Scanning…");
-            RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, $"Scan {Math.Round(percent, MidpointRounding.AwayFromZero):0}% complete", started, percent));
+            progress.ReportStep((int)Math.Round(percent), 100, Localization.CoreText.L("Integrity.Scanning"));
+            RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, Localization.CoreText.L("Integrity.ScanPercentComplete", Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", System.Globalization.CultureInfo.InvariantCulture)), started, percent));
         });
     }
 
@@ -139,9 +139,9 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
             _ when couldNotRun is not null => AreaLevel.Warning,
             _ => AreaLevel.Error
         };
-        var meta = result is null ? "Scan did not return an exit code" : $"Exit code {result.ExitCode}";
+        var meta = result is null ? Localization.CoreText.L("Integrity.NoExitCode") : Localization.CoreText.L("Integrity.ExitCode", result.ExitCode);
         return new([new("integrity", DisplayName, cardLevel, summary, meta,
-            ["Detail", "Value"], rows, Actions: CardActions(status) is { Count: > 0 } actions ? actions : null)], summary, status)
+            [Localization.CoreText.L("Report.ColDetail"), Localization.CoreText.L("Report.ColValue")], rows, Actions: CardActions(status) is { Count: > 0 } actions ? actions : null)], summary, status)
         { CouldNotRunReason = couldNotRun };
     }
 
