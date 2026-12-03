@@ -12,5 +12,5 @@ public static class AppBuildInfo
     public static string LogStamp => $"RemotePCDiagnostics {Version}";
 
     /// <summary>The privacy policy, the same page the Microsoft Store listing links to.</summary>
-    public const string PrivacyPolicyUrl = "https://github.com/budcribar/RemotePCDiagnostics/blob/main/PRIVACY.md";
+    public const string PrivacyPolicyUrl = "https://mcp.peakswc.com/privacy#desktop-app";
 }

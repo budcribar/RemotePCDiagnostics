@@ -1,5 +1,7 @@
 # Privacy policy
 
+> The canonical hosted version of this policy is at **[https://mcp.peakswc.com/privacy](https://mcp.peakswc.com/privacy#desktop-app)**.
+
 Remote PC Diagnostics ("RPCD") is a Windows diagnostics and repair app. It comes as:
 
 - the **app** (Microsoft Store package or the Setup installer),

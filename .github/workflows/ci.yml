@@ -1409,7 +1409,7 @@ jobs:
           ### Privacy & security policy
           Standalone GitHub Release installers, MSIX packages, and Fleet Agent binaries are built automatically by GitHub Actions (`.sha256` checksums attached); Partner Center signs the MSIX package with Microsoft's Store certificate on Store submission.
 
-          This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the full [Privacy policy](https://github.com/budcribar/RemotePCDiagnostics/blob/main/PRIVACY.md) for details.
+          This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the full [Privacy policy](https://mcp.peakswc.com/privacy#desktop-app) for details.
           EOF
           } | sed 's/^          //' > release-notes.md
 
