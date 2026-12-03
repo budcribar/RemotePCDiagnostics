@@ -4852,4 +4852,181 @@
   <data name="Area.MarkReviewed" xml:space="preserve"><value>確認済みにする</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>確認を取り消す</value></data>
   <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>リモート修理ショップ</value></data>
+  <data name="AreaCard.WindowsVersion" xml:space="preserve"><value>Windows のバージョン</value></data>
+  <data name="AreaCard.WifiSignalLink" xml:space="preserve"><value>Wi-Fi 信号とリンク</value></data>
+  <data name="AreaCard.Computer" xml:space="preserve"><value>コンピューター</value></data>
+  <data name="AreaCard.Processor" xml:space="preserve"><value>プロセッサー</value></data>
+  <data name="AreaCard.Storage" xml:space="preserve"><value>ストレージ</value></data>
+  <data name="AreaCard.Graphics" xml:space="preserve"><value>グラフィックス</value></data>
+  <data name="AreaCard.NetworkAdapters" xml:space="preserve"><value>ネットワークアダプター</value></data>
+  <data name="AreaCard.Bios" xml:space="preserve"><value>BIOS</value></data>
+  <data name="AreaCard.BatteryHealth" xml:space="preserve"><value>バッテリーの状態</value></data>
+  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve"><value>BIOS 更新ステータス</value></data>
+  <data name="AreaCard.DeveloperToolchains" xml:space="preserve"><value>開発者ツールチェーン</value></data>
+  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve"><value>開発者向けシステム設定</value></data>
+  <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>無害の可能性が高い</value></data>
+  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>最近のネットワークイベント</value></data>
+  <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>インストール済みプログラム</value></data>
+  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>CPU・ディスク使用率が高い項目</value></data>
+  <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>セキュリティチップ (TPM)</value></data>
+  <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Windows ファイアウォール</value></data>
+  <data name="AreaCard.SoundDrivers" xml:space="preserve"><value>サウンドドライバー</value></data>
+  <data name="AreaCard.WindowsHostsFile" xml:space="preserve"><value>Windows hosts ファイル</value></data>
+  <data name="AreaCard.DeliveryOptimization" xml:space="preserve"><value>配信の最適化</value></data>
+  <data name="AreaCard.TopLargeFiles" xml:space="preserve"><value>大容量ファイル上位</value></data>
+  <data name="AreaCard.RunningServices" xml:space="preserve"><value>実行中のサービス</value></data>
+  <data name="AreaCard.DisabledServices" xml:space="preserve"><value>無効なサービス</value></data>
+  <data name="AreaCard.AllServices" xml:space="preserve"><value>すべてのサービス</value></data>
+  <data name="AreaCard.SensorDrivers" xml:space="preserve"><value>センサードライバー</value></data>
+  <data name="AreaCard.VideoPortsBios" xml:space="preserve"><value>BIOS 内の映像ポート</value></data>
+  <data name="AreaCard.Memory" xml:space="preserve"><value>メモリ</value></data>
+  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve"><value>同時に切断されるデバイス</value></data>
+  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve"><value>システムログの USB エラー</value></data>
+  <data name="AreaCard.UsbPortsBios" xml:space="preserve"><value>BIOS 内の USB ポート</value></data>
+  <data name="AreaCard.MediaApps" xml:space="preserve"><value>メディアアプリ</value></data>
+  <data name="AreaAct.StopWakingPc" xml:space="preserve"><value>PC のスリープ解除を停止</value></data>
+  <data name="AreaAct.Unmute" xml:space="preserve"><value>ミュート解除</value></data>
+  <data name="AreaAct.EvenOutBalance" xml:space="preserve"><value>バランスを均等化</value></data>
+  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve"><value>既定の形式にリセット</value></data>
+  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve"><value>オーディオ拡張をオン</value></data>
+  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve"><value>オーディオ拡張をオフ</value></data>
+  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve"><value>ドライバー更新を確認してインストール</value></data>
+  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve"><value>オーディオのアクセシビリティを開く</value></data>
+  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve"><value>マイクのプライバシーを開く</value></data>
+  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve"><value>音量ミキサーを開く</value></data>
+  <data name="AreaAct.CloseApp" xml:space="preserve"><value>アプリを閉じる</value></data>
+  <data name="AreaAct.Delete" xml:space="preserve"><value>削除</value></data>
+  <data name="AreaAct.Install" xml:space="preserve"><value>インストール</value></data>
+  <data name="AreaAct.RestartFinishBios" xml:space="preserve"><value>再起動して BIOS 更新を完了</value></data>
+  <data name="AreaAct.CreateDevDrive" xml:space="preserve"><value>Dev Drive を作成</value></data>
+  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve"><value>AC 時の最大プロセッサー状態を 100% に設定</value></data>
+  <data name="AreaAct.SwitchToBalanced" xml:space="preserve"><value>バランスに切り替え</value></data>
+  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve"><value>ストレージ センサーをオン</value></data>
+  <data name="AreaAct.CleanTempFiles" xml:space="preserve"><value>一時ファイルを削除</value></data>
+  <data name="AreaAct.UsePublicDns" xml:space="preserve"><value>パブリック DNS を使用</value></data>
+  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve"><value>再起動してベンチマークを実行</value></data>
+  <data name="AreaAct.RestartMemoryTest" xml:space="preserve"><value>メモリテストのため再起動</value></data>
+  <data name="AreaAct.CancelRestart" xml:space="preserve"><value>再起動をキャンセル</value></data>
+  <data name="AreaAct.RepairComponentStore" xml:space="preserve"><value>Windows コンポーネント ストアを修復</value></data>
+  <data name="AreaAct.RepairSystemFiles" xml:space="preserve"><value>保護されたシステムファイルを修復</value></data>
+  <data name="AreaCol.Value" xml:space="preserve"><value>値</value></data>
+  <data name="AreaCol.Detail" xml:space="preserve"><value>項目</value></data>
+  <data name="AreaCol.When" xml:space="preserve"><value>日時</value></data>
+  <data name="AreaCol.Status" xml:space="preserve"><value>状態</value></data>
+  <data name="AreaCol.Version" xml:space="preserve"><value>バージョン</value></data>
+  <data name="AreaCol.Type" xml:space="preserve"><value>種類</value></data>
+  <data name="AreaCol.Reading" xml:space="preserve"><value>測定値</value></data>
+  <data name="AreaCol.Size" xml:space="preserve"><value>サイズ</value></data>
+  <data name="AreaCol.Manufacturer" xml:space="preserve"><value>製造元</value></data>
+  <data name="AreaCol.Device" xml:space="preserve"><value>デバイス</value></data>
+  <data name="AreaCol.Details" xml:space="preserve"><value>詳細</value></data>
+  <data name="AreaCol.Setting" xml:space="preserve"><value>設定</value></data>
+  <data name="AreaCol.Source" xml:space="preserve"><value>ソース</value></data>
+  <data name="AreaCol.Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="AreaCol.Model" xml:space="preserve"><value>モデル</value></data>
+  <data name="AreaCol.ConnectedTo" xml:space="preserve"><value>接続先</value></data>
+  <data name="AreaCol.Property" xml:space="preserve"><value>プロパティ</value></data>
+  <data name="AreaCol.Toolchain" xml:space="preserve"><value>ツールチェーン</value></data>
+  <data name="AreaCol.Provider" xml:space="preserve"><value>プロバイダー</value></data>
+  <data name="AreaCol.Event" xml:space="preserve"><value>イベント</value></data>
+  <data name="AreaCol.Installed" xml:space="preserve"><value>インストール日</value></data>
+  <data name="AreaCol.AsleepFor" xml:space="preserve"><value>スリープ時間</value></data>
+  <data name="AreaCol.Why" xml:space="preserve"><value>理由</value></data>
+  <data name="AreaCol.IpAddress" xml:space="preserve"><value>IP アドレス</value></data>
+  <data name="AreaCol.App" xml:space="preserve"><value>アプリ</value></data>
+  <data name="AreaCol.Adapter" xml:space="preserve"><value>アダプター</value></data>
+  <data name="AreaCol.Check" xml:space="preserve"><value>チェック</value></data>
+  <data name="AreaCol.Result" xml:space="preserve"><value>結果</value></data>
+  <data name="AreaCol.Display" xml:space="preserve"><value>ディスプレイ</value></data>
+  <data name="AreaCol.ConnectedBy" xml:space="preserve"><value>接続方式</value></data>
+  <data name="AreaCol.DockOrHub" xml:space="preserve"><value>ドック / ハブ</value></data>
+  <data name="AreaCol.Category" xml:space="preserve"><value>カテゴリ</value></data>
+  <data name="AreaCol.Date" xml:space="preserve"><value>日付</value></data>
+  <data name="AreaCol.Where" xml:space="preserve"><value>場所</value></data>
+  <data name="AreaCol.Times" xml:space="preserve"><value>回数</value></data>
+  <data name="AreaCol.LastSeen" xml:space="preserve"><value>最終検出</value></data>
+  <data name="AreaCol.Update" xml:space="preserve"><value>更新プログラム</value></data>
+  <data name="AreaCol.Program" xml:space="preserve"><value>プログラム</value></data>
+  <data name="AreaCol.Publisher" xml:space="preserve"><value>発行元</value></data>
+  <data name="AreaCol.SleepState" xml:space="preserve"><value>スリープ状態</value></data>
+  <data name="AreaCol.WentToSleep" xml:space="preserve"><value>スリープ開始</value></data>
+  <data name="AreaCol.BatteryUsed" xml:space="preserve"><value>バッテリー消費</value></data>
+  <data name="AreaCol.PerHour" xml:space="preserve"><value>1 時間あたり</value></data>
+  <data name="AreaCol.WokeAt" xml:space="preserve"><value>復帰時刻</value></data>
+  <data name="AreaCol.WokeBecause" xml:space="preserve"><value>復帰理由</value></data>
+  <data name="AreaCol.SetBy" xml:space="preserve"><value>設定元</value></data>
+  <data name="AreaCol.WakesPcAt" xml:space="preserve"><value>PC 起動時刻</value></data>
+  <data name="AreaCol.KeepsAwake" xml:space="preserve"><value>スリープ防止</value></data>
+  <data name="AreaCol.RequestedBy" xml:space="preserve"><value>要求元</value></data>
+  <data name="AreaCol.Service" xml:space="preserve"><value>サービス</value></data>
+  <data name="AreaCol.Host" xml:space="preserve"><value>ホスト</value></data>
+  <data name="AreaCol.Hostname" xml:space="preserve"><value>ホスト名</value></data>
+  <data name="AreaCol.File" xml:space="preserve"><value>ファイル</value></data>
+  <data name="AreaCol.Crashes" xml:space="preserve"><value>クラッシュ</value></data>
+  <data name="AreaCol.Freezes" xml:space="preserve"><value>フリーズ</value></data>
+  <data name="AreaCol.LastTime" xml:space="preserve"><value>最終発生</value></data>
+  <data name="AreaCol.Drive" xml:space="preserve"><value>ドライブ</value></data>
+  <data name="AreaCol.Total" xml:space="preserve"><value>合計</value></data>
+  <data name="AreaCol.Used" xml:space="preserve"><value>使用済み</value></data>
+  <data name="AreaCol.Free" xml:space="preserve"><value>空き</value></data>
+  <data name="AreaCol.PercentUsed" xml:space="preserve"><value>使用率 %</value></data>
+  <data name="AreaCol.Format" xml:space="preserve"><value>形式</value></data>
+  <data name="AreaCol.FileName" xml:space="preserve"><value>ファイル名</value></data>
+  <data name="AreaCol.Copies" xml:space="preserve"><value>コピー数</value></data>
+  <data name="AreaCol.WastedSpace" xml:space="preserve"><value>重複容量</value></data>
+  <data name="AreaCol.Locations" xml:space="preserve"><value>場所</value></data>
+  <data name="AreaCol.WhatHappened" xml:space="preserve"><value>発生内容</value></data>
+  <data name="AreaCol.DriverAtTime" xml:space="preserve"><value>当時のドライバー</value></data>
+  <data name="AreaCol.Time" xml:space="preserve"><value>時刻</value></data>
+  <data name="AreaCol.Charge" xml:space="preserve"><value>充電率</value></data>
+  <data name="AreaCol.Remaining" xml:space="preserve"><value>残り</value></data>
+  <data name="AreaCol.Drain" xml:space="preserve"><value>消費</value></data>
+  <data name="AreaCol.Voltage" xml:space="preserve"><value>電圧</value></data>
+  <data name="AreaCol.Measure" xml:space="preserve"><value>指標</value></data>
+  <data name="AreaCol.Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="AreaCol.Phase" xml:space="preserve"><value>フェーズ</value></data>
+  <data name="AreaCol.CpuC" xml:space="preserve"><value>CPU °C</value></data>
+  <data name="AreaCol.CpuLoadPct" xml:space="preserve"><value>CPU 負荷 %</value></data>
+  <data name="AreaCol.FanRpm" xml:space="preserve"><value>ファン RPM</value></data>
+  <data name="AreaCol.Sensor" xml:space="preserve"><value>センサー</value></data>
+  <data name="AreaCol.State" xml:space="preserve"><value>状態</value></data>
+  <data name="AreaCol.Maker" xml:space="preserve"><value>メーカー</value></data>
+  <data name="AreaCol.Connected" xml:space="preserve"><value>接続済み</value></data>
+  <data name="AreaCol.Resolution" xml:space="preserve"><value>解像度</value></data>
+  <data name="AreaCol.RefreshRate" xml:space="preserve"><value>リフレッシュレート</value></data>
+  <data name="AreaCol.Scaling" xml:space="preserve"><value>拡大率</value></data>
+  <data name="AreaCol.Hdr" xml:space="preserve"><value>HDR</value></data>
+  <data name="AreaCol.Graphics" xml:space="preserve"><value>グラフィックス</value></data>
+  <data name="AreaCol.Edid" xml:space="preserve"><value>EDID</value></data>
+  <data name="AreaCol.Offset" xml:space="preserve"><value>オフセット</value></data>
+  <data name="AreaCol.Expected" xml:space="preserve"><value>期待値</value></data>
+  <data name="AreaCol.ReadBack" xml:space="preserve"><value>読取値</value></data>
+  <data name="AreaCol.WrongBits" xml:space="preserve"><value>エラービット</value></data>
+  <data name="AreaCol.Pattern" xml:space="preserve"><value>パターン</value></data>
+  <data name="AreaCol.Pass" xml:space="preserve"><value>パス</value></data>
+  <data name="AreaCol.Processor" xml:space="preserve"><value>プロセッサー</value></data>
+  <data name="AreaCol.Socket" xml:space="preserve"><value>ソケット</value></data>
+  <data name="AreaCol.Cores" xml:space="preserve"><value>コア</value></data>
+  <data name="AreaCol.Threads" xml:space="preserve"><value>スレッド</value></data>
+  <data name="AreaCol.MaxSpeed" xml:space="preserve"><value>最大速度</value></data>
+  <data name="AreaCol.Slot" xml:space="preserve"><value>スロット</value></data>
+  <data name="AreaCol.Bank" xml:space="preserve"><value>バンク</value></data>
+  <data name="AreaCol.FormFactor" xml:space="preserve"><value>フォームファクター</value></data>
+  <data name="AreaCol.PartNumber" xml:space="preserve"><value>部品番号</value></data>
+  <data name="AreaCol.Connection" xml:space="preserve"><value>接続</value></data>
+  <data name="AreaCol.Partitions" xml:space="preserve"><value>パーティション</value></data>
+  <data name="AreaCol.DriverVersion" xml:space="preserve"><value>ドライバーバージョン</value></data>
+  <data name="AreaCol.DriverDate" xml:space="preserve"><value>ドライバー日付</value></data>
+  <data name="AreaCol.DisplayMode" xml:space="preserve"><value>表示モード</value></data>
+  <data name="AreaCol.Name" xml:space="preserve"><value>名前</value></data>
+  <data name="AreaCol.Id" xml:space="preserve"><value>ID</value></data>
+  <data name="AreaCol.RunsAt" xml:space="preserve"><value>動作速度</value></data>
+  <data name="AreaCol.CanRunAt" xml:space="preserve"><value>対応速度</value></data>
+  <data name="AreaCol.ControllerOrHub" xml:space="preserve"><value>コントローラー / ハブ</value></data>
+  <data name="AreaCol.Kind" xml:space="preserve"><value>種類</value></data>
+  <data name="AreaCol.PortsInUse" xml:space="preserve"><value>使用中ポート</value></data>
+  <data name="AreaCol.Devices" xml:space="preserve"><value>デバイス</value></data>
+  <data name="AreaCol.AlsoHas" xml:space="preserve"><value>その他の機能</value></data>
+  <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>切断されたデバイス</value></data>
+  <data name="AreaCol.Message" xml:space="preserve"><value>メッセージ</value></data>
 </root>

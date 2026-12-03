@@ -282,6 +282,10 @@ public sealed partial class LocalizationTests
             Assert.Equal("启动时间", RemotePCDiagnostics.Core.Benchmarks.Benchmarks.Info(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BootTime).Title);
             Assert.Equal("可撤销", RemotePCDiagnostics.Core.Workflow.ReportItems.Label(RemotePCDiagnostics.Core.Workflow.ReportTag.Undoable));
             Assert.Equal("硬件与健康状态", RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.GroupLabelFor("battery"));
+            Assert.Equal("电池健康状态", AreaDisplayText.CardTitle("Battery health"));
+            Assert.Equal("驱动程序与设备", RemotePCDiagnostics.Core.Workflow.FixCatalog.LocalizedArea("Drivers & devices"));
+            Assert.Equal("状态", AreaDisplayText.Column("Status"));
+            Assert.Equal("清理临时文件", AreaDisplayText.ActionLabel("Clean temp files"));
 
             var relayUri = new Uri("https://relay.example.com:443");
             var unreachableHtml = RemotePCDiagnostics.Core.Session.RemoteLinkInfo.UnreachableHtml(relayUri);

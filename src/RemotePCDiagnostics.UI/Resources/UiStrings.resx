@@ -4852,4 +4852,181 @@
   <data name="Area.MarkReviewed" xml:space="preserve"><value>Mark as reviewed</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>Undo review</value></data>
   <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>Remote Repair Shop</value></data>
+  <data name="AreaCard.WindowsVersion" xml:space="preserve"><value>Windows version</value></data>
+  <data name="AreaCard.WifiSignalLink" xml:space="preserve"><value>Wi-Fi signal &amp; link</value></data>
+  <data name="AreaCard.Computer" xml:space="preserve"><value>Computer</value></data>
+  <data name="AreaCard.Processor" xml:space="preserve"><value>Processor</value></data>
+  <data name="AreaCard.Storage" xml:space="preserve"><value>Storage</value></data>
+  <data name="AreaCard.Graphics" xml:space="preserve"><value>Graphics</value></data>
+  <data name="AreaCard.NetworkAdapters" xml:space="preserve"><value>Network adapters</value></data>
+  <data name="AreaCard.Bios" xml:space="preserve"><value>BIOS</value></data>
+  <data name="AreaCard.BatteryHealth" xml:space="preserve"><value>Battery health</value></data>
+  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve"><value>BIOS update status</value></data>
+  <data name="AreaCard.DeveloperToolchains" xml:space="preserve"><value>Developer toolchains</value></data>
+  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve"><value>Developer system settings</value></data>
+  <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>Likely benign</value></data>
+  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>Recent network events</value></data>
+  <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>Installed programs</value></data>
+  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>Most CPU &amp; disk activity</value></data>
+  <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>Security chip (TPM)</value></data>
+  <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Windows Firewall</value></data>
+  <data name="AreaCard.SoundDrivers" xml:space="preserve"><value>Sound drivers</value></data>
+  <data name="AreaCard.WindowsHostsFile" xml:space="preserve"><value>Windows hosts file</value></data>
+  <data name="AreaCard.DeliveryOptimization" xml:space="preserve"><value>Delivery Optimization</value></data>
+  <data name="AreaCard.TopLargeFiles" xml:space="preserve"><value>Top Large Files</value></data>
+  <data name="AreaCard.RunningServices" xml:space="preserve"><value>Running services</value></data>
+  <data name="AreaCard.DisabledServices" xml:space="preserve"><value>Disabled services</value></data>
+  <data name="AreaCard.AllServices" xml:space="preserve"><value>All services</value></data>
+  <data name="AreaCard.SensorDrivers" xml:space="preserve"><value>Sensor drivers</value></data>
+  <data name="AreaCard.VideoPortsBios" xml:space="preserve"><value>Video ports in the BIOS</value></data>
+  <data name="AreaCard.Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve"><value>Devices dropping together</value></data>
+  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve"><value>USB errors in the System log</value></data>
+  <data name="AreaCard.UsbPortsBios" xml:space="preserve"><value>USB ports in the BIOS</value></data>
+  <data name="AreaCard.MediaApps" xml:space="preserve"><value>Media apps</value></data>
+  <data name="AreaAct.StopWakingPc" xml:space="preserve"><value>Stop it waking the PC</value></data>
+  <data name="AreaAct.Unmute" xml:space="preserve"><value>Unmute</value></data>
+  <data name="AreaAct.EvenOutBalance" xml:space="preserve"><value>Even out balance</value></data>
+  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve"><value>Reset to the default format</value></data>
+  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve"><value>Turn enhancements on</value></data>
+  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve"><value>Turn enhancements off</value></data>
+  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve"><value>Check &amp; install driver updates</value></data>
+  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve"><value>Open Audio accessibility</value></data>
+  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve"><value>Open Microphone privacy</value></data>
+  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve"><value>Open Volume mixer</value></data>
+  <data name="AreaAct.CloseApp" xml:space="preserve"><value>Close the app</value></data>
+  <data name="AreaAct.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="AreaAct.Install" xml:space="preserve"><value>Install</value></data>
+  <data name="AreaAct.RestartFinishBios" xml:space="preserve"><value>Restart to finish the BIOS update</value></data>
+  <data name="AreaAct.CreateDevDrive" xml:space="preserve"><value>Create Dev Drive</value></data>
+  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve"><value>Set AC max processor to 100%</value></data>
+  <data name="AreaAct.SwitchToBalanced" xml:space="preserve"><value>Switch to Balanced</value></data>
+  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve"><value>Turn on Storage Sense</value></data>
+  <data name="AreaAct.CleanTempFiles" xml:space="preserve"><value>Clean temp files</value></data>
+  <data name="AreaAct.UsePublicDns" xml:space="preserve"><value>Use public DNS</value></data>
+  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve"><value>Restart, then benchmark</value></data>
+  <data name="AreaAct.RestartMemoryTest" xml:space="preserve"><value>Restart for the memory test</value></data>
+  <data name="AreaAct.CancelRestart" xml:space="preserve"><value>Cancel the restart</value></data>
+  <data name="AreaAct.RepairComponentStore" xml:space="preserve"><value>Repair Windows component store</value></data>
+  <data name="AreaAct.RepairSystemFiles" xml:space="preserve"><value>Repair protected system files</value></data>
+  <data name="AreaCol.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="AreaCol.Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="AreaCol.When" xml:space="preserve"><value>When</value></data>
+  <data name="AreaCol.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="AreaCol.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="AreaCol.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="AreaCol.Reading" xml:space="preserve"><value>Reading</value></data>
+  <data name="AreaCol.Size" xml:space="preserve"><value>Size</value></data>
+  <data name="AreaCol.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="AreaCol.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="AreaCol.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="AreaCol.Setting" xml:space="preserve"><value>Setting</value></data>
+  <data name="AreaCol.Source" xml:space="preserve"><value>Source</value></data>
+  <data name="AreaCol.Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="AreaCol.Model" xml:space="preserve"><value>Model</value></data>
+  <data name="AreaCol.ConnectedTo" xml:space="preserve"><value>Connected to</value></data>
+  <data name="AreaCol.Property" xml:space="preserve"><value>Property</value></data>
+  <data name="AreaCol.Toolchain" xml:space="preserve"><value>Toolchain</value></data>
+  <data name="AreaCol.Provider" xml:space="preserve"><value>Provider</value></data>
+  <data name="AreaCol.Event" xml:space="preserve"><value>Event</value></data>
+  <data name="AreaCol.Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="AreaCol.AsleepFor" xml:space="preserve"><value>Asleep for</value></data>
+  <data name="AreaCol.Why" xml:space="preserve"><value>Why</value></data>
+  <data name="AreaCol.IpAddress" xml:space="preserve"><value>IP address</value></data>
+  <data name="AreaCol.App" xml:space="preserve"><value>App</value></data>
+  <data name="AreaCol.Adapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="AreaCol.Check" xml:space="preserve"><value>Check</value></data>
+  <data name="AreaCol.Result" xml:space="preserve"><value>Result</value></data>
+  <data name="AreaCol.Display" xml:space="preserve"><value>Display</value></data>
+  <data name="AreaCol.ConnectedBy" xml:space="preserve"><value>Connected by</value></data>
+  <data name="AreaCol.DockOrHub" xml:space="preserve"><value>Dock or hub</value></data>
+  <data name="AreaCol.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="AreaCol.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="AreaCol.Where" xml:space="preserve"><value>Where</value></data>
+  <data name="AreaCol.Times" xml:space="preserve"><value>Times</value></data>
+  <data name="AreaCol.LastSeen" xml:space="preserve"><value>Last seen</value></data>
+  <data name="AreaCol.Update" xml:space="preserve"><value>Update</value></data>
+  <data name="AreaCol.Program" xml:space="preserve"><value>Program</value></data>
+  <data name="AreaCol.Publisher" xml:space="preserve"><value>Publisher</value></data>
+  <data name="AreaCol.SleepState" xml:space="preserve"><value>Sleep state</value></data>
+  <data name="AreaCol.WentToSleep" xml:space="preserve"><value>Went to sleep</value></data>
+  <data name="AreaCol.BatteryUsed" xml:space="preserve"><value>Battery used</value></data>
+  <data name="AreaCol.PerHour" xml:space="preserve"><value>Per hour</value></data>
+  <data name="AreaCol.WokeAt" xml:space="preserve"><value>Woke at</value></data>
+  <data name="AreaCol.WokeBecause" xml:space="preserve"><value>Woke because</value></data>
+  <data name="AreaCol.SetBy" xml:space="preserve"><value>Set by</value></data>
+  <data name="AreaCol.WakesPcAt" xml:space="preserve"><value>Wakes the PC at</value></data>
+  <data name="AreaCol.KeepsAwake" xml:space="preserve"><value>Keeps awake</value></data>
+  <data name="AreaCol.RequestedBy" xml:space="preserve"><value>Requested by</value></data>
+  <data name="AreaCol.Service" xml:space="preserve"><value>Service</value></data>
+  <data name="AreaCol.Host" xml:space="preserve"><value>Host</value></data>
+  <data name="AreaCol.Hostname" xml:space="preserve"><value>Hostname</value></data>
+  <data name="AreaCol.File" xml:space="preserve"><value>File</value></data>
+  <data name="AreaCol.Crashes" xml:space="preserve"><value>Crashes</value></data>
+  <data name="AreaCol.Freezes" xml:space="preserve"><value>Freezes</value></data>
+  <data name="AreaCol.LastTime" xml:space="preserve"><value>Last time</value></data>
+  <data name="AreaCol.Drive" xml:space="preserve"><value>Drive</value></data>
+  <data name="AreaCol.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="AreaCol.Used" xml:space="preserve"><value>Used</value></data>
+  <data name="AreaCol.Free" xml:space="preserve"><value>Free</value></data>
+  <data name="AreaCol.PercentUsed" xml:space="preserve"><value>% Used</value></data>
+  <data name="AreaCol.Format" xml:space="preserve"><value>Format</value></data>
+  <data name="AreaCol.FileName" xml:space="preserve"><value>File Name</value></data>
+  <data name="AreaCol.Copies" xml:space="preserve"><value>Copies</value></data>
+  <data name="AreaCol.WastedSpace" xml:space="preserve"><value>Wasted Space</value></data>
+  <data name="AreaCol.Locations" xml:space="preserve"><value>Locations</value></data>
+  <data name="AreaCol.WhatHappened" xml:space="preserve"><value>What happened</value></data>
+  <data name="AreaCol.DriverAtTime" xml:space="preserve"><value>Driver at the time</value></data>
+  <data name="AreaCol.Time" xml:space="preserve"><value>Time</value></data>
+  <data name="AreaCol.Charge" xml:space="preserve"><value>Charge</value></data>
+  <data name="AreaCol.Remaining" xml:space="preserve"><value>Remaining</value></data>
+  <data name="AreaCol.Drain" xml:space="preserve"><value>Drain</value></data>
+  <data name="AreaCol.Voltage" xml:space="preserve"><value>Voltage</value></data>
+  <data name="AreaCol.Measure" xml:space="preserve"><value>Measure</value></data>
+  <data name="AreaCol.Seconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="AreaCol.Phase" xml:space="preserve"><value>Phase</value></data>
+  <data name="AreaCol.CpuC" xml:space="preserve"><value>CPU °C</value></data>
+  <data name="AreaCol.CpuLoadPct" xml:space="preserve"><value>CPU load %</value></data>
+  <data name="AreaCol.FanRpm" xml:space="preserve"><value>Fan RPM</value></data>
+  <data name="AreaCol.Sensor" xml:space="preserve"><value>Sensor</value></data>
+  <data name="AreaCol.State" xml:space="preserve"><value>State</value></data>
+  <data name="AreaCol.Maker" xml:space="preserve"><value>Maker</value></data>
+  <data name="AreaCol.Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="AreaCol.Resolution" xml:space="preserve"><value>Resolution</value></data>
+  <data name="AreaCol.RefreshRate" xml:space="preserve"><value>Refresh rate</value></data>
+  <data name="AreaCol.Scaling" xml:space="preserve"><value>Scaling</value></data>
+  <data name="AreaCol.Hdr" xml:space="preserve"><value>HDR</value></data>
+  <data name="AreaCol.Graphics" xml:space="preserve"><value>Graphics</value></data>
+  <data name="AreaCol.Edid" xml:space="preserve"><value>EDID</value></data>
+  <data name="AreaCol.Offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="AreaCol.Expected" xml:space="preserve"><value>Expected</value></data>
+  <data name="AreaCol.ReadBack" xml:space="preserve"><value>Read back</value></data>
+  <data name="AreaCol.WrongBits" xml:space="preserve"><value>Wrong bits</value></data>
+  <data name="AreaCol.Pattern" xml:space="preserve"><value>Pattern</value></data>
+  <data name="AreaCol.Pass" xml:space="preserve"><value>Pass</value></data>
+  <data name="AreaCol.Processor" xml:space="preserve"><value>Processor</value></data>
+  <data name="AreaCol.Socket" xml:space="preserve"><value>Socket</value></data>
+  <data name="AreaCol.Cores" xml:space="preserve"><value>Cores</value></data>
+  <data name="AreaCol.Threads" xml:space="preserve"><value>Threads</value></data>
+  <data name="AreaCol.MaxSpeed" xml:space="preserve"><value>Maximum speed</value></data>
+  <data name="AreaCol.Slot" xml:space="preserve"><value>Slot</value></data>
+  <data name="AreaCol.Bank" xml:space="preserve"><value>Bank</value></data>
+  <data name="AreaCol.FormFactor" xml:space="preserve"><value>Form factor</value></data>
+  <data name="AreaCol.PartNumber" xml:space="preserve"><value>Part number</value></data>
+  <data name="AreaCol.Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="AreaCol.Partitions" xml:space="preserve"><value>Partitions</value></data>
+  <data name="AreaCol.DriverVersion" xml:space="preserve"><value>Driver version</value></data>
+  <data name="AreaCol.DriverDate" xml:space="preserve"><value>Driver date</value></data>
+  <data name="AreaCol.DisplayMode" xml:space="preserve"><value>Display mode</value></data>
+  <data name="AreaCol.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="AreaCol.Id" xml:space="preserve"><value>ID</value></data>
+  <data name="AreaCol.RunsAt" xml:space="preserve"><value>Runs at</value></data>
+  <data name="AreaCol.CanRunAt" xml:space="preserve"><value>Can run at</value></data>
+  <data name="AreaCol.ControllerOrHub" xml:space="preserve"><value>Controller or hub</value></data>
+  <data name="AreaCol.Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="AreaCol.PortsInUse" xml:space="preserve"><value>Ports in use</value></data>
+  <data name="AreaCol.Devices" xml:space="preserve"><value>Devices</value></data>
+  <data name="AreaCol.AlsoHas" xml:space="preserve"><value>Also has</value></data>
+  <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>Devices that dropped</value></data>
+  <data name="AreaCol.Message" xml:space="preserve"><value>Message</value></data>
 </root>

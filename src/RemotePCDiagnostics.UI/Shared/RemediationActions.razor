@@ -65,7 +65,7 @@
         @if (_plan.Warning is { } w) { <p class="svc-warn" data-testid="remediation-warning">@w</p> }
         <div class="buttons">
             <button data-testid="remediation-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
-            @if (_plan.Allowed && _plan.Action.Choices is not { Count: 0 }) { <button data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@_plan.Action.ButtonText</button> }
+            @if (_plan.Allowed && _plan.Action.Choices is not { Count: 0 }) { <button data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@AreaDisplayText.ActionLabel(_plan.Action.ButtonText)</button> }
         </div>
     </div>
 }

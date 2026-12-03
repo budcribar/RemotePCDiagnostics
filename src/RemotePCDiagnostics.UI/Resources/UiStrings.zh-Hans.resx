@@ -4848,4 +4848,181 @@
   <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>远程维修门店</value></data>
   <data name="Shared.WorkflowReportBox.Redo" xml:space="preserve"><value>重做</value></data>
   <data name="Shared.WorkflowReportBox.Redoing" xml:space="preserve"><value>正在重做…</value></data>
+  <data name="AreaCard.WindowsVersion" xml:space="preserve"><value>Windows 版本</value></data>
+  <data name="AreaCard.WifiSignalLink" xml:space="preserve"><value>Wi-Fi 信号与连接</value></data>
+  <data name="AreaCard.Computer" xml:space="preserve"><value>计算机</value></data>
+  <data name="AreaCard.Processor" xml:space="preserve"><value>处理器</value></data>
+  <data name="AreaCard.Storage" xml:space="preserve"><value>存储</value></data>
+  <data name="AreaCard.Graphics" xml:space="preserve"><value>显卡</value></data>
+  <data name="AreaCard.NetworkAdapters" xml:space="preserve"><value>网络适配器</value></data>
+  <data name="AreaCard.Bios" xml:space="preserve"><value>BIOS</value></data>
+  <data name="AreaCard.BatteryHealth" xml:space="preserve"><value>电池健康状态</value></data>
+  <data name="AreaCard.BiosUpdateStatus" xml:space="preserve"><value>BIOS 更新状态</value></data>
+  <data name="AreaCard.DeveloperToolchains" xml:space="preserve"><value>开发者工具链</value></data>
+  <data name="AreaCard.DeveloperSystemSettings" xml:space="preserve"><value>开发者系统设置</value></data>
+  <data name="AreaCard.LikelyBenign" xml:space="preserve"><value>可能无害</value></data>
+  <data name="AreaCard.RecentNetworkEvents" xml:space="preserve"><value>近期网络事件</value></data>
+  <data name="AreaCard.InstalledPrograms" xml:space="preserve"><value>已安装的程序</value></data>
+  <data name="AreaCard.MostCpuDiskActivity" xml:space="preserve"><value>CPU 与磁盘占用最高</value></data>
+  <data name="AreaCard.SecurityChipTpm" xml:space="preserve"><value>安全芯片 (TPM)</value></data>
+  <data name="AreaCard.WindowsFirewall" xml:space="preserve"><value>Windows 防火墙</value></data>
+  <data name="AreaCard.SoundDrivers" xml:space="preserve"><value>声卡驱动</value></data>
+  <data name="AreaCard.WindowsHostsFile" xml:space="preserve"><value>Windows hosts 文件</value></data>
+  <data name="AreaCard.DeliveryOptimization" xml:space="preserve"><value>传递优化</value></data>
+  <data name="AreaCard.TopLargeFiles" xml:space="preserve"><value>最大文件列表</value></data>
+  <data name="AreaCard.RunningServices" xml:space="preserve"><value>正在运行的服务</value></data>
+  <data name="AreaCard.DisabledServices" xml:space="preserve"><value>已禁用的服务</value></data>
+  <data name="AreaCard.AllServices" xml:space="preserve"><value>所有服务</value></data>
+  <data name="AreaCard.SensorDrivers" xml:space="preserve"><value>传感器驱动</value></data>
+  <data name="AreaCard.VideoPortsBios" xml:space="preserve"><value>BIOS 中的视频端口</value></data>
+  <data name="AreaCard.Memory" xml:space="preserve"><value>内存</value></data>
+  <data name="AreaCard.DevicesDroppingTogether" xml:space="preserve"><value>同时断开的设备</value></data>
+  <data name="AreaCard.UsbErrorsSystemLog" xml:space="preserve"><value>系统日志中的 USB 错误</value></data>
+  <data name="AreaCard.UsbPortsBios" xml:space="preserve"><value>BIOS 中的 USB 端口</value></data>
+  <data name="AreaCard.MediaApps" xml:space="preserve"><value>媒体应用</value></data>
+  <data name="AreaAct.StopWakingPc" xml:space="preserve"><value>阻止其唤醒电脑</value></data>
+  <data name="AreaAct.Unmute" xml:space="preserve"><value>取消静音</value></data>
+  <data name="AreaAct.EvenOutBalance" xml:space="preserve"><value>均衡声道平衡</value></data>
+  <data name="AreaAct.ResetDefaultFormat" xml:space="preserve"><value>重置为默认格式</value></data>
+  <data name="AreaAct.TurnEnhancementsOn" xml:space="preserve"><value>开启音效增强</value></data>
+  <data name="AreaAct.TurnEnhancementsOff" xml:space="preserve"><value>关闭音效增强</value></data>
+  <data name="AreaAct.CheckInstallDrivers" xml:space="preserve"><value>检查并安装驱动更新</value></data>
+  <data name="AreaAct.OpenAudioAccessibility" xml:space="preserve"><value>打开音频辅助功能</value></data>
+  <data name="AreaAct.OpenMicPrivacy" xml:space="preserve"><value>打开麦克风隐私设置</value></data>
+  <data name="AreaAct.OpenVolumeMixer" xml:space="preserve"><value>打开音量合成器</value></data>
+  <data name="AreaAct.CloseApp" xml:space="preserve"><value>关闭应用</value></data>
+  <data name="AreaAct.Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="AreaAct.Install" xml:space="preserve"><value>安装</value></data>
+  <data name="AreaAct.RestartFinishBios" xml:space="preserve"><value>重启以完成 BIOS 更新</value></data>
+  <data name="AreaAct.CreateDevDrive" xml:space="preserve"><value>创建开发驱动器</value></data>
+  <data name="AreaAct.SetAcMaxCpu100" xml:space="preserve"><value>将接通电源时的最大处理器状态设为 100%</value></data>
+  <data name="AreaAct.SwitchToBalanced" xml:space="preserve"><value>切换为平衡模式</value></data>
+  <data name="AreaAct.TurnOnStorageSense" xml:space="preserve"><value>开启存储感知</value></data>
+  <data name="AreaAct.CleanTempFiles" xml:space="preserve"><value>清理临时文件</value></data>
+  <data name="AreaAct.UsePublicDns" xml:space="preserve"><value>使用公共 DNS</value></data>
+  <data name="AreaAct.RestartThenBenchmark" xml:space="preserve"><value>重启后运行基准测试</value></data>
+  <data name="AreaAct.RestartMemoryTest" xml:space="preserve"><value>重启以运行内存测试</value></data>
+  <data name="AreaAct.CancelRestart" xml:space="preserve"><value>取消重启</value></data>
+  <data name="AreaAct.RepairComponentStore" xml:space="preserve"><value>修复 Windows 组件存储</value></data>
+  <data name="AreaAct.RepairSystemFiles" xml:space="preserve"><value>修复受保护的系统文件</value></data>
+  <data name="AreaCol.Value" xml:space="preserve"><value>值</value></data>
+  <data name="AreaCol.Detail" xml:space="preserve"><value>项目</value></data>
+  <data name="AreaCol.When" xml:space="preserve"><value>时间</value></data>
+  <data name="AreaCol.Status" xml:space="preserve"><value>状态</value></data>
+  <data name="AreaCol.Version" xml:space="preserve"><value>版本</value></data>
+  <data name="AreaCol.Type" xml:space="preserve"><value>类型</value></data>
+  <data name="AreaCol.Reading" xml:space="preserve"><value>读数</value></data>
+  <data name="AreaCol.Size" xml:space="preserve"><value>大小</value></data>
+  <data name="AreaCol.Manufacturer" xml:space="preserve"><value>制造商</value></data>
+  <data name="AreaCol.Device" xml:space="preserve"><value>设备</value></data>
+  <data name="AreaCol.Details" xml:space="preserve"><value>详情</value></data>
+  <data name="AreaCol.Setting" xml:space="preserve"><value>设置</value></data>
+  <data name="AreaCol.Source" xml:space="preserve"><value>来源</value></data>
+  <data name="AreaCol.Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="AreaCol.Model" xml:space="preserve"><value>型号</value></data>
+  <data name="AreaCol.ConnectedTo" xml:space="preserve"><value>连接到</value></data>
+  <data name="AreaCol.Property" xml:space="preserve"><value>属性</value></data>
+  <data name="AreaCol.Toolchain" xml:space="preserve"><value>工具链</value></data>
+  <data name="AreaCol.Provider" xml:space="preserve"><value>提供程序</value></data>
+  <data name="AreaCol.Event" xml:space="preserve"><value>事件</value></data>
+  <data name="AreaCol.Installed" xml:space="preserve"><value>安装日期</value></data>
+  <data name="AreaCol.AsleepFor" xml:space="preserve"><value>睡眠时长</value></data>
+  <data name="AreaCol.Why" xml:space="preserve"><value>原因</value></data>
+  <data name="AreaCol.IpAddress" xml:space="preserve"><value>IP 地址</value></data>
+  <data name="AreaCol.App" xml:space="preserve"><value>应用</value></data>
+  <data name="AreaCol.Adapter" xml:space="preserve"><value>适配器</value></data>
+  <data name="AreaCol.Check" xml:space="preserve"><value>检查</value></data>
+  <data name="AreaCol.Result" xml:space="preserve"><value>结果</value></data>
+  <data name="AreaCol.Display" xml:space="preserve"><value>显示器</value></data>
+  <data name="AreaCol.ConnectedBy" xml:space="preserve"><value>连接方式</value></data>
+  <data name="AreaCol.DockOrHub" xml:space="preserve"><value>扩展坞或集线器</value></data>
+  <data name="AreaCol.Category" xml:space="preserve"><value>类别</value></data>
+  <data name="AreaCol.Date" xml:space="preserve"><value>日期</value></data>
+  <data name="AreaCol.Where" xml:space="preserve"><value>位置</value></data>
+  <data name="AreaCol.Times" xml:space="preserve"><value>次数</value></data>
+  <data name="AreaCol.LastSeen" xml:space="preserve"><value>最近出现</value></data>
+  <data name="AreaCol.Update" xml:space="preserve"><value>更新</value></data>
+  <data name="AreaCol.Program" xml:space="preserve"><value>程序</value></data>
+  <data name="AreaCol.Publisher" xml:space="preserve"><value>发布者</value></data>
+  <data name="AreaCol.SleepState" xml:space="preserve"><value>睡眠状态</value></data>
+  <data name="AreaCol.WentToSleep" xml:space="preserve"><value>进入睡眠</value></data>
+  <data name="AreaCol.BatteryUsed" xml:space="preserve"><value>耗电量</value></data>
+  <data name="AreaCol.PerHour" xml:space="preserve"><value>每小时</value></data>
+  <data name="AreaCol.WokeAt" xml:space="preserve"><value>唤醒时间</value></data>
+  <data name="AreaCol.WokeBecause" xml:space="preserve"><value>唤醒原因</value></data>
+  <data name="AreaCol.SetBy" xml:space="preserve"><value>设置者</value></data>
+  <data name="AreaCol.WakesPcAt" xml:space="preserve"><value>唤醒电脑时间</value></data>
+  <data name="AreaCol.KeepsAwake" xml:space="preserve"><value>保持唤醒</value></data>
+  <data name="AreaCol.RequestedBy" xml:space="preserve"><value>请求者</value></data>
+  <data name="AreaCol.Service" xml:space="preserve"><value>服务</value></data>
+  <data name="AreaCol.Host" xml:space="preserve"><value>主机</value></data>
+  <data name="AreaCol.Hostname" xml:space="preserve"><value>主机名</value></data>
+  <data name="AreaCol.File" xml:space="preserve"><value>文件</value></data>
+  <data name="AreaCol.Crashes" xml:space="preserve"><value>崩溃次数</value></data>
+  <data name="AreaCol.Freezes" xml:space="preserve"><value>卡死次数</value></data>
+  <data name="AreaCol.LastTime" xml:space="preserve"><value>最近一次</value></data>
+  <data name="AreaCol.Drive" xml:space="preserve"><value>驱动器</value></data>
+  <data name="AreaCol.Total" xml:space="preserve"><value>总计</value></data>
+  <data name="AreaCol.Used" xml:space="preserve"><value>已用</value></data>
+  <data name="AreaCol.Free" xml:space="preserve"><value>可用</value></data>
+  <data name="AreaCol.PercentUsed" xml:space="preserve"><value>已用 %</value></data>
+  <data name="AreaCol.Format" xml:space="preserve"><value>格式</value></data>
+  <data name="AreaCol.FileName" xml:space="preserve"><value>文件名</value></data>
+  <data name="AreaCol.Copies" xml:space="preserve"><value>副本数</value></data>
+  <data name="AreaCol.WastedSpace" xml:space="preserve"><value>浪费空间</value></data>
+  <data name="AreaCol.Locations" xml:space="preserve"><value>位置</value></data>
+  <data name="AreaCol.WhatHappened" xml:space="preserve"><value>发生的情况</value></data>
+  <data name="AreaCol.DriverAtTime" xml:space="preserve"><value>当时的驱动</value></data>
+  <data name="AreaCol.Time" xml:space="preserve"><value>时间</value></data>
+  <data name="AreaCol.Charge" xml:space="preserve"><value>电量</value></data>
+  <data name="AreaCol.Remaining" xml:space="preserve"><value>剩余</value></data>
+  <data name="AreaCol.Drain" xml:space="preserve"><value>耗电</value></data>
+  <data name="AreaCol.Voltage" xml:space="preserve"><value>电压</value></data>
+  <data name="AreaCol.Measure" xml:space="preserve"><value>指标</value></data>
+  <data name="AreaCol.Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="AreaCol.Phase" xml:space="preserve"><value>阶段</value></data>
+  <data name="AreaCol.CpuC" xml:space="preserve"><value>CPU °C</value></data>
+  <data name="AreaCol.CpuLoadPct" xml:space="preserve"><value>CPU 负载 %</value></data>
+  <data name="AreaCol.FanRpm" xml:space="preserve"><value>风扇转速</value></data>
+  <data name="AreaCol.Sensor" xml:space="preserve"><value>传感器</value></data>
+  <data name="AreaCol.State" xml:space="preserve"><value>状态</value></data>
+  <data name="AreaCol.Maker" xml:space="preserve"><value>厂商</value></data>
+  <data name="AreaCol.Connected" xml:space="preserve"><value>已连接</value></data>
+  <data name="AreaCol.Resolution" xml:space="preserve"><value>分辨率</value></data>
+  <data name="AreaCol.RefreshRate" xml:space="preserve"><value>刷新率</value></data>
+  <data name="AreaCol.Scaling" xml:space="preserve"><value>缩放比例</value></data>
+  <data name="AreaCol.Hdr" xml:space="preserve"><value>HDR</value></data>
+  <data name="AreaCol.Graphics" xml:space="preserve"><value>显卡</value></data>
+  <data name="AreaCol.Edid" xml:space="preserve"><value>EDID</value></data>
+  <data name="AreaCol.Offset" xml:space="preserve"><value>偏移量</value></data>
+  <data name="AreaCol.Expected" xml:space="preserve"><value>预期值</value></data>
+  <data name="AreaCol.ReadBack" xml:space="preserve"><value>读回值</value></data>
+  <data name="AreaCol.WrongBits" xml:space="preserve"><value>错误位</value></data>
+  <data name="AreaCol.Pattern" xml:space="preserve"><value>模式</value></data>
+  <data name="AreaCol.Pass" xml:space="preserve"><value>轮次</value></data>
+  <data name="AreaCol.Processor" xml:space="preserve"><value>处理器</value></data>
+  <data name="AreaCol.Socket" xml:space="preserve"><value>插槽</value></data>
+  <data name="AreaCol.Cores" xml:space="preserve"><value>核心数</value></data>
+  <data name="AreaCol.Threads" xml:space="preserve"><value>线程数</value></data>
+  <data name="AreaCol.MaxSpeed" xml:space="preserve"><value>最大频率</value></data>
+  <data name="AreaCol.Slot" xml:space="preserve"><value>插槽</value></data>
+  <data name="AreaCol.Bank" xml:space="preserve"><value>内存通道</value></data>
+  <data name="AreaCol.FormFactor" xml:space="preserve"><value>外形规格</value></data>
+  <data name="AreaCol.PartNumber" xml:space="preserve"><value>部件号</value></data>
+  <data name="AreaCol.Connection" xml:space="preserve"><value>连接</value></data>
+  <data name="AreaCol.Partitions" xml:space="preserve"><value>分区</value></data>
+  <data name="AreaCol.DriverVersion" xml:space="preserve"><value>驱动版本</value></data>
+  <data name="AreaCol.DriverDate" xml:space="preserve"><value>驱动日期</value></data>
+  <data name="AreaCol.DisplayMode" xml:space="preserve"><value>显示模式</value></data>
+  <data name="AreaCol.Name" xml:space="preserve"><value>名称</value></data>
+  <data name="AreaCol.Id" xml:space="preserve"><value>ID</value></data>
+  <data name="AreaCol.RunsAt" xml:space="preserve"><value>当前速率</value></data>
+  <data name="AreaCol.CanRunAt" xml:space="preserve"><value>最高支持速率</value></data>
+  <data name="AreaCol.ControllerOrHub" xml:space="preserve"><value>控制器或集线器</value></data>
+  <data name="AreaCol.Kind" xml:space="preserve"><value>类型</value></data>
+  <data name="AreaCol.PortsInUse" xml:space="preserve"><value>已用端口</value></data>
+  <data name="AreaCol.Devices" xml:space="preserve"><value>设备</value></data>
+  <data name="AreaCol.AlsoHas" xml:space="preserve"><value>其他功能</value></data>
+  <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>断开的设备</value></data>
+  <data name="AreaCol.Message" xml:space="preserve"><value>消息</value></data>
 </root>

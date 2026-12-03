@@ -141,7 +141,7 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
         };
         var meta = result is null ? Localization.CoreText.L("Integrity.NoExitCode") : Localization.CoreText.L("Integrity.ExitCode", result.ExitCode);
         return new([new("integrity", DisplayName, cardLevel, summary, meta,
-            [Localization.CoreText.L("Report.ColDetail"), Localization.CoreText.L("Report.ColValue")], rows, Actions: CardActions(status) is { Count: > 0 } actions ? actions : null)], summary, status)
+            ["Detail", "Value"], rows, Actions: CardActions(status) is { Count: > 0 } actions ? actions : null)], summary, status)
         { CouldNotRunReason = couldNotRun };
     }
 
