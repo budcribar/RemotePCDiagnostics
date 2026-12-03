@@ -227,7 +227,7 @@ else
                                     @foreach (var row in visibleRows)
                                     {
                                         <tr @key="row">
-                                            <th>@(row.Values.Count > 0 ? row.Values[0] : "")</th>
+                                            <th>@(row.Values.Count > 0 ? AreaDisplayText.RowLabel(row.Values[0]) : "")</th>
                                             <td>@(row.Values.Count > 1 ? row.Values[1] : "")</td>
                                         </tr>
                                     }

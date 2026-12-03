@@ -5029,4 +5029,77 @@
   <data name="AreaCol.AlsoHas" xml:space="preserve"><value>その他の機能</value></data>
   <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>切断されたデバイス</value></data>
   <data name="AreaCol.Message" xml:space="preserve"><value>メッセージ</value></data>
+  <data name="AreaRow.ReleaseDate" xml:space="preserve"><value>リリース日</value></data>
+  <data name="AreaRow.Exclusions" xml:space="preserve"><value>除外項目</value></data>
+  <data name="AreaRow.RealtimeProtection" xml:space="preserve"><value>リアルタイム保護</value></data>
+  <data name="AreaRow.Recommendation" xml:space="preserve"><value>推奨事項</value></data>
+  <data name="AreaRow.Mode" xml:space="preserve"><value>モード</value></data>
+  <data name="AreaRow.ValuesItCanTake" xml:space="preserve"><value>設定可能な値</value></data>
+  <data name="AreaRow.PowerSource" xml:space="preserve"><value>電源</value></data>
+  <data name="AreaRow.PowerMode" xml:space="preserve"><value>電源モード</value></data>
+  <data name="AreaRow.CpuPerfLimitAc" xml:space="preserve"><value>プロセッサー性能上限 (AC)</value></data>
+  <data name="AreaRow.EstimatedBatteryHealth" xml:space="preserve"><value>推定バッテリー健康度</value></data>
+  <data name="AreaRow.CurrentCharge" xml:space="preserve"><value>現在の充電率</value></data>
+  <data name="AreaRow.PowerState" xml:space="preserve"><value>電源状態</value></data>
+  <data name="AreaRow.SecureBoot" xml:space="preserve"><value>セキュア ブート</value></data>
+  <data name="AreaRow.Impact" xml:space="preserve"><value>影響</value></data>
+  <data name="AreaRow.Package" xml:space="preserve"><value>パッケージ</value></data>
+  <data name="AreaRow.DownloadSize" xml:space="preserve"><value>ダウンロードサイズ</value></data>
+  <data name="AreaRow.Summary" xml:space="preserve"><value>概要</value></data>
+  <data name="AreaRow.ReleaseNotes" xml:space="preserve"><value>リリースノート</value></data>
+  <data name="AreaRow.Baseboard" xml:space="preserve"><value>マザーボード</value></data>
+  <data name="AreaRow.BiosVersion" xml:space="preserve"><value>BIOS バージョン</value></data>
+  <data name="AreaRow.BiosVendor" xml:space="preserve"><value>BIOS ベンダー</value></data>
+  <data name="AreaRow.FirmwareMode" xml:space="preserve"><value>ファームウェアモード</value></data>
+  <data name="AreaRow.BiosFamily" xml:space="preserve"><value>BIOS ファミリー</value></data>
+  <data name="AreaRow.UpdateProvider" xml:space="preserve"><value>更新プロバイダー</value></data>
+  <data name="AreaRow.PathExclusions" xml:space="preserve"><value>パスの除外</value></data>
+  <data name="AreaRow.ProcessExclusions" xml:space="preserve"><value>プロセスの除外</value></data>
+  <data name="AreaRow.Wsl2MemoryLimit" xml:space="preserve"><value>WSL 2 メモリ上限 (.wslconfig)</value></data>
+  <data name="AreaRow.SystemDns" xml:space="preserve"><value>システム DNS</value></data>
+  <data name="AreaRow.Ipv6Fallback" xml:space="preserve"><value>IPv6 フォールバック</value></data>
+  <data name="AreaRow.PageFileInUse" xml:space="preserve"><value>使用中のページファイル</value></data>
+  <data name="AreaRow.PageFile" xml:space="preserve"><value>ページファイル</value></data>
+  <data name="AreaRow.InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="AreaRow.UsableByWindows" xml:space="preserve"><value>Windows で利用可能</value></data>
+  <data name="AreaRow.FastStartup" xml:space="preserve"><value>高速スタートアップ</value></data>
+  <data name="AreaRow.RestorePointsFound" xml:space="preserve"><value>復元ポイント数</value></data>
+  <data name="AreaRow.MostRecent" xml:space="preserve"><value>最新</value></data>
+  <data name="AreaRow.EffectiveUploadMode" xml:space="preserve"><value>有効なアップロードモード</value></data>
+  <data name="AreaRow.CbsSummary" xml:space="preserve"><value>CBS 概要</value></data>
+  <data name="AreaRow.CbsFindings" xml:space="preserve"><value>スキャン中の CBS 検出項目</value></data>
+  <data name="AreaRow.DismSummary" xml:space="preserve"><value>DISM 概要</value></data>
+  <data name="AreaRow.DismErrors" xml:space="preserve"><value>スキャン中の DISM ログエラー</value></data>
+  <data name="AreaRow.Schedule" xml:space="preserve"><value>スケジュール</value></data>
+  <data name="AreaRow.TemporaryFiles" xml:space="preserve"><value>一時ファイル</value></data>
+  <data name="AreaRow.RecycleBin" xml:space="preserve"><value>ごみ箱</value></data>
+  <data name="AreaRow.Downloads" xml:space="preserve"><value>ダウンロード</value></data>
+  <data name="AreaRow.GroupPolicy" xml:space="preserve"><value>グループ ポリシー</value></data>
+  <data name="AreaRow.WifiStatus" xml:space="preserve"><value>Wi-Fi 状態</value></data>
+  <data name="AreaRow.SsidNetwork" xml:space="preserve"><value>SSID（ネットワーク）</value></data>
+  <data name="AreaRow.WifiStandard" xml:space="preserve"><value>Wi-Fi 規格</value></data>
+  <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve"><value>リンク速度 (受信 / 送信)</value></data>
+  <data name="AreaRow.LinkSpeedNote" xml:space="preserve"><value>リンク速度の注記</value></data>
+  <data name="AreaRow.DriverProblem" xml:space="preserve"><value>ドライバーの問題</value></data>
+  <data name="AreaRow.WlanAutoConfig" xml:space="preserve"><value>WLAN AutoConfig サービス</value></data>
+  <data name="AreaRow.Command" xml:space="preserve"><value>コマンド</value></data>
+  <data name="AreaRow.Output" xml:space="preserve"><value>出力</value></data>
+  <data name="AreaRow.RuntimeOnBattery" xml:space="preserve"><value>バッテリー稼働時間</value></data>
+  <data name="AreaRow.EnergyDelivered" xml:space="preserve"><value>消費電力量</value></data>
+  <data name="AreaRow.ReportedFullCharge" xml:space="preserve"><value>報告された満充電容量</value></data>
+  <data name="AreaRow.ProjectedFullCharge" xml:space="preserve"><value>今回のテストから推定した満充電容量</value></data>
+  <data name="AreaRow.GaugeOffBy" xml:space="preserve"><value>残量計の誤差</value></data>
+  <data name="AreaRow.AveragePower" xml:space="preserve"><value>平均消費電力</value></data>
+  <data name="AreaRow.HighestPower" xml:space="preserve"><value>最大消費電力</value></data>
+  <data name="AreaRow.FullChargeWouldLast" xml:space="preserve"><value>満充電時の推定稼働時間</value></data>
+  <data name="AreaRow.PausedChargerConnected" xml:space="preserve"><value>充電器接続により一時停止</value></data>
+  <data name="AreaRow.ShutdownAt5Pct" xml:space="preserve"><value>5% でシャットダウン</value></data>
+  <data name="AreaRow.NextStep" xml:space="preserve"><value>次の手順</value></data>
+  <data name="AreaRow.DiskSize" xml:space="preserve"><value>ディスク容量</value></data>
+  <data name="AreaRow.BlocksRead" xml:space="preserve"><value>読み取りブロック数</value></data>
+  <data name="AreaRow.SlowestRead" xml:space="preserve"><value>最遅読み取り</value></data>
+  <data name="AreaRow.AverageRead" xml:space="preserve"><value>平均読み取り</value></data>
+  <data name="AreaRow.DataRead" xml:space="preserve"><value>読み取りデータ量</value></data>
+  <data name="AreaRow.SlowedDown" xml:space="preserve"><value>速度低下</value></data>
+  <data name="AreaRow.ScanEnded" xml:space="preserve"><value>スキャン終了</value></data>
 </root>

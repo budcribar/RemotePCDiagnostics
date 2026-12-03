@@ -286,6 +286,7 @@ public sealed partial class LocalizationTests
             Assert.Equal("驱动程序与设备", RemotePCDiagnostics.Core.Workflow.FixCatalog.LocalizedArea("Drivers & devices"));
             Assert.Equal("状态", AreaDisplayText.Column("Status"));
             Assert.Equal("清理临时文件", AreaDisplayText.ActionLabel("Clean temp files"));
+            Assert.Equal("预计电池健康度", AreaDisplayText.RowLabel("Estimated battery health"));
 
             var relayUri = new Uri("https://relay.example.com:443");
             var unreachableHtml = RemotePCDiagnostics.Core.Session.RemoteLinkInfo.UnreachableHtml(relayUri);

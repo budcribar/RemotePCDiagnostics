@@ -5029,4 +5029,77 @@
   <data name="AreaCol.AlsoHas" xml:space="preserve"><value>También tiene</value></data>
   <data name="AreaCol.DevicesDropped" xml:space="preserve"><value>Dispositivos desconectados</value></data>
   <data name="AreaCol.Message" xml:space="preserve"><value>Mensaje</value></data>
+  <data name="AreaRow.ReleaseDate" xml:space="preserve"><value>Fecha de lanzamiento</value></data>
+  <data name="AreaRow.Exclusions" xml:space="preserve"><value>Exclusiones</value></data>
+  <data name="AreaRow.RealtimeProtection" xml:space="preserve"><value>Protección en tiempo real</value></data>
+  <data name="AreaRow.Recommendation" xml:space="preserve"><value>Recomendación</value></data>
+  <data name="AreaRow.Mode" xml:space="preserve"><value>Modo</value></data>
+  <data name="AreaRow.ValuesItCanTake" xml:space="preserve"><value>Valores posibles</value></data>
+  <data name="AreaRow.PowerSource" xml:space="preserve"><value>Fuente de alimentación</value></data>
+  <data name="AreaRow.PowerMode" xml:space="preserve"><value>Modo de energía</value></data>
+  <data name="AreaRow.CpuPerfLimitAc" xml:space="preserve"><value>Límite de rendimiento del procesador (CA)</value></data>
+  <data name="AreaRow.EstimatedBatteryHealth" xml:space="preserve"><value>Estado estimado de la batería</value></data>
+  <data name="AreaRow.CurrentCharge" xml:space="preserve"><value>Carga actual</value></data>
+  <data name="AreaRow.PowerState" xml:space="preserve"><value>Estado de energía</value></data>
+  <data name="AreaRow.SecureBoot" xml:space="preserve"><value>Arranque seguro</value></data>
+  <data name="AreaRow.Impact" xml:space="preserve"><value>Impacto</value></data>
+  <data name="AreaRow.Package" xml:space="preserve"><value>Paquete</value></data>
+  <data name="AreaRow.DownloadSize" xml:space="preserve"><value>Tamaño de descarga</value></data>
+  <data name="AreaRow.Summary" xml:space="preserve"><value>Resumen</value></data>
+  <data name="AreaRow.ReleaseNotes" xml:space="preserve"><value>Notas de la versión</value></data>
+  <data name="AreaRow.Baseboard" xml:space="preserve"><value>Placa base</value></data>
+  <data name="AreaRow.BiosVersion" xml:space="preserve"><value>Versión del BIOS</value></data>
+  <data name="AreaRow.BiosVendor" xml:space="preserve"><value>Fabricante del BIOS</value></data>
+  <data name="AreaRow.FirmwareMode" xml:space="preserve"><value>Modo de firmware</value></data>
+  <data name="AreaRow.BiosFamily" xml:space="preserve"><value>Familia del BIOS</value></data>
+  <data name="AreaRow.UpdateProvider" xml:space="preserve"><value>Proveedor de actualizaciones</value></data>
+  <data name="AreaRow.PathExclusions" xml:space="preserve"><value>Exclusiones de ruta</value></data>
+  <data name="AreaRow.ProcessExclusions" xml:space="preserve"><value>Exclusiones de proceso</value></data>
+  <data name="AreaRow.Wsl2MemoryLimit" xml:space="preserve"><value>Límite de memoria de WSL 2 (.wslconfig)</value></data>
+  <data name="AreaRow.SystemDns" xml:space="preserve"><value>DNS del sistema</value></data>
+  <data name="AreaRow.Ipv6Fallback" xml:space="preserve"><value>Respaldo IPv6</value></data>
+  <data name="AreaRow.PageFileInUse" xml:space="preserve"><value>Archivo de paginación en uso</value></data>
+  <data name="AreaRow.PageFile" xml:space="preserve"><value>Archivo de paginación</value></data>
+  <data name="AreaRow.InUse" xml:space="preserve"><value>En uso</value></data>
+  <data name="AreaRow.UsableByWindows" xml:space="preserve"><value>Utilizable por Windows</value></data>
+  <data name="AreaRow.FastStartup" xml:space="preserve"><value>Inicio rápido</value></data>
+  <data name="AreaRow.RestorePointsFound" xml:space="preserve"><value>Puntos de restauración encontrados</value></data>
+  <data name="AreaRow.MostRecent" xml:space="preserve"><value>Más reciente</value></data>
+  <data name="AreaRow.EffectiveUploadMode" xml:space="preserve"><value>Modo de carga efectivo</value></data>
+  <data name="AreaRow.CbsSummary" xml:space="preserve"><value>Resumen de CBS</value></data>
+  <data name="AreaRow.CbsFindings" xml:space="preserve"><value>Hallazgos de CBS durante el análisis</value></data>
+  <data name="AreaRow.DismSummary" xml:space="preserve"><value>Resumen de DISM</value></data>
+  <data name="AreaRow.DismErrors" xml:space="preserve"><value>Errores del registro DISM durante el análisis</value></data>
+  <data name="AreaRow.Schedule" xml:space="preserve"><value>Programación</value></data>
+  <data name="AreaRow.TemporaryFiles" xml:space="preserve"><value>Archivos temporales</value></data>
+  <data name="AreaRow.RecycleBin" xml:space="preserve"><value>Papelera de reciclaje</value></data>
+  <data name="AreaRow.Downloads" xml:space="preserve"><value>Descargas</value></data>
+  <data name="AreaRow.GroupPolicy" xml:space="preserve"><value>Directiva de grupo</value></data>
+  <data name="AreaRow.WifiStatus" xml:space="preserve"><value>Estado de Wi-Fi</value></data>
+  <data name="AreaRow.SsidNetwork" xml:space="preserve"><value>SSID (red)</value></data>
+  <data name="AreaRow.WifiStandard" xml:space="preserve"><value>Estándar Wi-Fi</value></data>
+  <data name="AreaRow.LinkSpeedRxTx" xml:space="preserve"><value>Velocidad de enlace (RX / TX)</value></data>
+  <data name="AreaRow.LinkSpeedNote" xml:space="preserve"><value>Nota de velocidad de enlace</value></data>
+  <data name="AreaRow.DriverProblem" xml:space="preserve"><value>Problema de controlador</value></data>
+  <data name="AreaRow.WlanAutoConfig" xml:space="preserve"><value>Servicio de configuración automática de WLAN</value></data>
+  <data name="AreaRow.Command" xml:space="preserve"><value>Comando</value></data>
+  <data name="AreaRow.Output" xml:space="preserve"><value>Salida</value></data>
+  <data name="AreaRow.RuntimeOnBattery" xml:space="preserve"><value>Duración con batería</value></data>
+  <data name="AreaRow.EnergyDelivered" xml:space="preserve"><value>Energía suministrada</value></data>
+  <data name="AreaRow.ReportedFullCharge" xml:space="preserve"><value>Carga completa informada</value></data>
+  <data name="AreaRow.ProjectedFullCharge" xml:space="preserve"><value>Carga completa proyectada de esta prueba</value></data>
+  <data name="AreaRow.GaugeOffBy" xml:space="preserve"><value>Desviación del medidor</value></data>
+  <data name="AreaRow.AveragePower" xml:space="preserve"><value>Potencia promedio</value></data>
+  <data name="AreaRow.HighestPower" xml:space="preserve"><value>Potencia máxima</value></data>
+  <data name="AreaRow.FullChargeWouldLast" xml:space="preserve"><value>Duración estimada con carga completa</value></data>
+  <data name="AreaRow.PausedChargerConnected" xml:space="preserve"><value>En pausa con el cargador conectado</value></data>
+  <data name="AreaRow.ShutdownAt5Pct" xml:space="preserve"><value>Apagado al 5 %</value></data>
+  <data name="AreaRow.NextStep" xml:space="preserve"><value>Siguiente paso</value></data>
+  <data name="AreaRow.DiskSize" xml:space="preserve"><value>Tamaño del disco</value></data>
+  <data name="AreaRow.BlocksRead" xml:space="preserve"><value>Bloques leídos</value></data>
+  <data name="AreaRow.SlowestRead" xml:space="preserve"><value>Lectura más lenta</value></data>
+  <data name="AreaRow.AverageRead" xml:space="preserve"><value>Lectura promedio</value></data>
+  <data name="AreaRow.DataRead" xml:space="preserve"><value>Datos leídos</value></data>
+  <data name="AreaRow.SlowedDown" xml:space="preserve"><value>Ralentizado</value></data>
+  <data name="AreaRow.ScanEnded" xml:space="preserve"><value>Análisis finalizado</value></data>
 </root>

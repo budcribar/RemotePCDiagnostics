@@ -196,6 +196,83 @@ public static class AreaDisplayText
         ["Message"] = "AreaCol.Message",
     };
 
+    private static readonly Dictionary<string, string> RowLabelKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Release date"] = "AreaRow.ReleaseDate",
+        ["Exclusions"] = "AreaRow.Exclusions",
+        ["Real-time protection"] = "AreaRow.RealtimeProtection",
+        ["Recommendation"] = "AreaRow.Recommendation",
+        ["Mode"] = "AreaRow.Mode",
+        ["Values it can take"] = "AreaRow.ValuesItCanTake",
+        ["Power source"] = "AreaRow.PowerSource",
+        ["Power mode"] = "AreaRow.PowerMode",
+        ["Processor performance limit (AC)"] = "AreaRow.CpuPerfLimitAc",
+        ["Estimated battery health"] = "AreaRow.EstimatedBatteryHealth",
+        ["Current charge"] = "AreaRow.CurrentCharge",
+        ["Power state"] = "AreaRow.PowerState",
+        ["Secure Boot"] = "AreaRow.SecureBoot",
+        ["Impact"] = "AreaRow.Impact",
+        ["Package"] = "AreaRow.Package",
+        ["Download size"] = "AreaRow.DownloadSize",
+        ["Summary"] = "AreaRow.Summary",
+        ["Release notes"] = "AreaRow.ReleaseNotes",
+        ["Baseboard"] = "AreaRow.Baseboard",
+        ["BIOS version"] = "AreaRow.BiosVersion",
+        ["BIOS vendor"] = "AreaRow.BiosVendor",
+        ["Firmware mode"] = "AreaRow.FirmwareMode",
+        ["BIOS family"] = "AreaRow.BiosFamily",
+        ["Update provider"] = "AreaRow.UpdateProvider",
+        ["Path exclusions"] = "AreaRow.PathExclusions",
+        ["Process exclusions"] = "AreaRow.ProcessExclusions",
+        ["WSL 2 memory limit (.wslconfig)"] = "AreaRow.Wsl2MemoryLimit",
+        ["System DNS"] = "AreaRow.SystemDns",
+        ["IPv6 fallback"] = "AreaRow.Ipv6Fallback",
+        ["Page file in use"] = "AreaRow.PageFileInUse",
+        ["Page file"] = "AreaRow.PageFile",
+        ["In use"] = "AreaRow.InUse",
+        ["Usable by Windows"] = "AreaRow.UsableByWindows",
+        ["Fast Startup"] = "AreaRow.FastStartup",
+        ["Restore points found"] = "AreaRow.RestorePointsFound",
+        ["Most recent"] = "AreaRow.MostRecent",
+        ["Effective upload mode"] = "AreaRow.EffectiveUploadMode",
+        ["CBS summary"] = "AreaRow.CbsSummary",
+        ["CBS findings during scan"] = "AreaRow.CbsFindings",
+        ["DISM summary"] = "AreaRow.DismSummary",
+        ["DISM log errors during scan"] = "AreaRow.DismErrors",
+        ["Schedule"] = "AreaRow.Schedule",
+        ["Temporary files"] = "AreaRow.TemporaryFiles",
+        ["Recycle Bin"] = "AreaRow.RecycleBin",
+        ["Downloads"] = "AreaRow.Downloads",
+        ["Group Policy"] = "AreaRow.GroupPolicy",
+        ["Wi-Fi status"] = "AreaRow.WifiStatus",
+        ["SSID (network)"] = "AreaRow.SsidNetwork",
+        ["Wi-Fi standard"] = "AreaRow.WifiStandard",
+        ["Link speed (RX / TX)"] = "AreaRow.LinkSpeedRxTx",
+        ["Link speed note"] = "AreaRow.LinkSpeedNote",
+        ["Driver problem"] = "AreaRow.DriverProblem",
+        ["WLAN AutoConfig service"] = "AreaRow.WlanAutoConfig",
+        ["Command"] = "AreaRow.Command",
+        ["Output"] = "AreaRow.Output",
+        ["Runtime on battery"] = "AreaRow.RuntimeOnBattery",
+        ["Energy delivered"] = "AreaRow.EnergyDelivered",
+        ["Reported full charge"] = "AreaRow.ReportedFullCharge",
+        ["Projected full charge from this run"] = "AreaRow.ProjectedFullCharge",
+        ["Gauge off by"] = "AreaRow.GaugeOffBy",
+        ["Average power"] = "AreaRow.AveragePower",
+        ["Highest power"] = "AreaRow.HighestPower",
+        ["Full charge would last"] = "AreaRow.FullChargeWouldLast",
+        ["Paused with the charger connected"] = "AreaRow.PausedChargerConnected",
+        ["Shutdown at 5 %"] = "AreaRow.ShutdownAt5Pct",
+        ["Next step"] = "AreaRow.NextStep",
+        ["Disk size"] = "AreaRow.DiskSize",
+        ["Blocks read"] = "AreaRow.BlocksRead",
+        ["Slowest read"] = "AreaRow.SlowestRead",
+        ["Average read"] = "AreaRow.AverageRead",
+        ["Data read"] = "AreaRow.DataRead",
+        ["Slowed down"] = "AreaRow.SlowedDown",
+        ["Scan ended"] = "AreaRow.ScanEnded",
+    };
+
     public static string CardTitle(string title) =>
         CardTitleKeys.TryGetValue(title, out var key) ? UiText.L(key) : title;
 
@@ -204,4 +281,9 @@ public static class AreaDisplayText
 
     public static string ActionLabel(string buttonText) =>
         ActionLabelKeys.TryGetValue(buttonText, out var key) ? UiText.L(key) : buttonText;
+
+    public static string RowLabel(string label) =>
+        RowLabelKeys.TryGetValue(label, out var key) ? UiText.L(key)
+        : ColumnKeys.TryGetValue(label, out var colKey) ? UiText.L(colKey)
+        : label;
 }
