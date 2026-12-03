@@ -83,8 +83,20 @@ internal static class Snapshot
             foreach (var child in a) DropReviewKeys(child);
     }
 
+    /// <summary>
+    /// When set to a folder, every snapshot match also writes the check's area-report-data copy (what the Checks page hands browser
+    /// agents) to &lt;folder&gt;/&lt;recording&gt;/&lt;check&gt;.json. Admin's demo computer replays these for directory reviewers.
+    /// </summary>
+    public const string ExportVariable = "RPD_EXPORT_AREA_REPORTS";
+
     public static void Match(string recordingFolder, string checkName, DiagnosticResult result)
     {
+        if (Environment.GetEnvironmentVariable(ExportVariable) is { Length: > 0 } export && result.Payload is AreaReport report)
+        {
+            var exportDir = Path.Combine(export, Path.GetFileName(recordingFolder.TrimEnd(Path.DirectorySeparatorChar, '/')));
+            Directory.CreateDirectory(exportDir);
+            File.WriteAllText(Path.Combine(exportDir, checkName + ".json"), AreaReportExport.ToJson(report) + "\n");
+        }
         var dir = Path.Combine(recordingFolder, "snapshots");
         var path = Path.Combine(dir, checkName + ".json");
         var received = Path.Combine(dir, checkName + ".received.json");
