@@ -556,4 +556,182 @@
   <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>HTTPS 時間チェック</value></data>
   <data name="WinMaint.Detail" xml:space="preserve"><value>詳細</value></data>
   <data name="WinMaint.Value" xml:space="preserve"><value>値</value></data>
+  <data name="Relay.UnreachableHeading" xml:space="preserve"><value>リモートセッション未接続</value></data>
+  <data name="Relay.DisconnectedHeading" xml:space="preserve"><value>リレーサーバーから切断されました</value></data>
+  <data name="Relay.StatusConnecting" xml:space="preserve"><value>サーバーに接続中…</value></data>
+  <data name="Relay.StatusReady" xml:space="preserve"><value>準備完了。このリンクを共有してください:</value></data>
+  <data name="Relay.StatusUnreachable" xml:space="preserve"><value>サーバーに接続できませんでした: {0}。インターネット接続を確認してください。再試行中…</value></data>
+  <data name="Relay.StatusRemoteUserConnected" xml:space="preserve"><value>リモートユーザーが接続しました</value></data>
+  <data name="Relay.StatusDisconnected" xml:space="preserve"><value>リレーサーバーから切断されました: {0}</value></data>
+  <data name="Relay.GroupInactiveTitle" xml:space="preserve"><value>ショップコード「{0}」は有効ではありません</value></data>
+  <data name="Relay.GroupInactiveDetail" xml:space="preserve"><value>この修理ショップコードはリレーで見つからないか、サブスクリプション／トライアルが無効です。ショップにコードまたは契約状況の確認を依頼してください。</value></data>
+  <data name="Relay.GroupInactiveShort" xml:space="preserve"><value>この修理ショップコードはリレーで見つからないか、サブスクリプション／トライアルが無効です。</value></data>
+  <data name="Relay.SessionLimitTitle" xml:space="preserve"><value>ショップ「{0}」はアクティブセッション数の上限に達しています</value></data>
+  <data name="Relay.SessionLimitDetail" xml:space="preserve"><value>このショッププランの同時リモートサポート枠はすべて使用中です。待機中のセッションを閉じるか、しばらくしてから再試行してください。</value></data>
+  <data name="Relay.SessionLimitShort" xml:space="preserve"><value>このプランの同時リモートサポート枠はすべて使用中です。待機中のセッションを閉じるか、しばらくしてから再試行してください。</value></data>
+  <data name="Relay.CreateDeniedShopTitle" xml:space="preserve"><value>ショップ「{0}」のリモートセッションを開始できませんでした</value></data>
+  <data name="Relay.CreateDeniedShopDetail" xml:space="preserve"><value>リレーがリモートセッション要求を拒否しました。ショップコードが有効で同時セッション枠に空きがあるか確認するか、ローカルモードで再起動してください。</value></data>
+  <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve"><value>リレー上でリモートセッションを開始できませんでした</value></data>
+  <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve"><value>リレー ({0}) がグループ「{1}」のセッション要求を拒否しました。ショップコードを確認するか、ローカルモードで開いてください。</value></data>
+  <data name="Relay.DisconnectedRelayTitle" xml:space="preserve"><value>リレー {0} から切断されました</value></data>
+  <data name="Relay.DisconnectedRelayDetail" xml:space="preserve"><value>リレーサーバーとの接続が失われました。自動的に再接続を試行しています。今すぐ再接続をクリックすることもできます。</value></data>
+  <data name="Relay.DisconnectedNativeDetail" xml:space="preserve"><value>リレー {0} との接続が失われました。自動的に再接続を試行しています。今すぐ再試行するには「再接続」をクリックしてください。</value></data>
+  <data name="Relay.CantReachTitle" xml:space="preserve"><value>リレー {0} に接続できません</value></data>
+  <data name="Relay.CantReachShopDetail" xml:space="preserve"><value>Remote PC Diagnostics はショップ「{1}」の {0} に接続できませんでした。インターネット接続とリレーアドレスを確認するか、-u= なしでローカルモードを実行してください。</value></data>
+  <data name="Relay.CantReachNativeDetail" xml:space="preserve"><value>Remote PC Diagnostics は {0} に接続できませんでした。インターネット接続を確認して再試行するか、ローカルモードで開いてください。</value></data>
+  <data name="Relay.FooterMeta" xml:space="preserve"><value>リレー: {0} · ショップコード: {1}</value></data>
+  <data name="Host.RelayGroupMeta" xml:space="preserve"><value>リレー: {0}  ·  グループ: {1}</value></data>
+  <data name="Host.ReconnectGaveUp" xml:space="preserve"><value>自動的に再接続できませんでした。「再接続」をクリックして再試行するか、ローカルモードに切り替えてください。</value></data>
+  <data name="Host.ReconnectingCountdown" xml:space="preserve"><value>{0} 秒後に再接続します（{1} 回目）...</value></data>
+  <data name="Host.CheckingRelay" xml:space="preserve"><value>リレーを確認中...</value></data>
+  <data name="Host.BtnReconnect" xml:space="preserve"><value>再接続</value></data>
+  <data name="Host.BtnRetryRemote" xml:space="preserve"><value>リモートセッションを再試行</value></data>
+  <data name="Host.BtnLocalMode" xml:space="preserve"><value>ローカルモードで開く</value></data>
+  <data name="Host.BtnExit" xml:space="preserve"><value>終了</value></data>
+  <data name="Host.WebcamPreviewTitle" xml:space="preserve"><value>Web カメラテストのプレビュー</value></data>
+  <data name="Host.UndoAllAdminCancelled" xml:space="preserve"><value>エージェントの管理者承認がキャンセルされました。</value></data>
+  <data name="Host.UndoAllAgentCannotRead" xml:space="preserve"><value>この PC のエージェントは元に戻す一覧を読み取れません。Remote PC Diagnostics を更新してから再試行してください。</value></data>
+  <data name="Host.UndoAllFailedMessage" xml:space="preserve"><value>Remote PC Diagnostics は変更を元に戻しませんでした。{0}
+
+変更を元に戻すにはエージェントが必要であり、起動時に管理者承認が求められます。--undo-all を再実行して承認してください。</value></data>
+  <data name="Host.UndoAllRestartComment" xml:space="preserve"><value>Remote PC Diagnostics: 変更の取り消しを完了するため再起動しています。</value></data>
+  <data name="Elevation.AdminRepairHint" xml:space="preserve"><value>エージェントが管理者権限で実行できるよう管理者修復モードを有効にしてから、もう一度お試しください。</value></data>
+  <data name="Bench.BootLogUnreadable" xml:space="preserve"><value>Windows のスタートアップ ログを読み取れませんでした。{0}</value></data>
+  <data name="ReportTag.Undoable" xml:space="preserve"><value>元に戻せます</value></data>
+  <data name="ReportTag.Reinstallable" xml:space="preserve"><value>再インストール可能</value></data>
+  <data name="ReportTag.Permanent" xml:space="preserve"><value>永続的</value></data>
+  <data name="ReportTag.NothingToUndo" xml:space="preserve"><value>元に戻す項目なし</value></data>
+  <data name="ReportTag.Skipped" xml:space="preserve"><value>スキップ</value></data>
+  <data name="ReportTag.Reinstalled" xml:space="preserve"><value>再インストール済み</value></data>
+  <data name="ReportTag.Undone" xml:space="preserve"><value>元に戻しました</value></data>
+  <data name="Report.ShopLogoAlt" xml:space="preserve"><value>ショップロゴ</value></data>
+  <data name="Report.DetailComputer" xml:space="preserve"><value>コンピューター</value></data>
+  <data name="Report.DetailHardware" xml:space="preserve"><value>ハードウェア</value></data>
+  <data name="Report.DetailDate" xml:space="preserve"><value>日時</value></data>
+  <data name="Report.DetailServicedBy" xml:space="preserve"><value>担当者</value></data>
+  <data name="Report.ImprovementsAppliedOne" xml:space="preserve"><value>1 件の改善を適用しました。</value></data>
+  <data name="Report.ImprovementsAppliedMany" xml:space="preserve"><value>{0} 件の改善を適用しました。</value></data>
+  <data name="Report.MeasuredBeforeAfter" xml:space="preserve"><value>変更前と変更後に、それぞれ再起動直後の状態で測定しました。</value></data>
+  <data name="Report.ScheduledTaskLeftTitle" xml:space="preserve"><value>スケジュールされたタスクが残っています。</value></data>
+  <data name="Report.ScheduledTaskLeftBody" xml:space="preserve"><value>タスク スケジューラのタスク「{0}」を削除できませんでした。サインインのたびに Remote PC Diagnostics が起動します。タスク スケジューラ（タスク スケジューラ ライブラリ）から削除してください。</value></data>
+  <data name="Report.SectionBeforeAfter" xml:space="preserve"><value>変更前と変更後</value></data>
+  <data name="Report.ColMeasured" xml:space="preserve"><value>測定項目</value></data>
+  <data name="Report.ColBefore" xml:space="preserve"><value>変更前</value></data>
+  <data name="Report.ColAfter" xml:space="preserve"><value>変更後</value></data>
+  <data name="Report.ColResult" xml:space="preserve"><value>結果</value></data>
+  <data name="Report.MedianFootnote" xml:space="preserve"><value>結果は利用可能な実行回数の中央値を使用しています。実行ごとのばらつきの範囲内の変化は確認が必要であり、総合スコアでは中立として扱われます。</value></data>
+  <data name="Report.NoMeasureStoppedBefore" xml:space="preserve"><value>測定は行われませんでした：変更前ベンチマークの前に処理が停止しました。</value></data>
+  <data name="Report.NoMeasureBeforeFailed" xml:space="preserve"><value>変更前の測定を取得できなかったため、比較できません。</value></data>
+  <data name="Report.NoMeasureStoppedAfter" xml:space="preserve"><value>変更前の測定のみ完了しました：変更後ベンチマークの前に処理が停止したため比較できません。</value></data>
+  <data name="Report.NoMeasureAfterFailed" xml:space="preserve"><value>変更後の測定を取得できなかったため、比較できません。</value></data>
+  <data name="Report.SectionImprovements" xml:space="preserve"><value>適用した改善</value></data>
+  <data name="Report.NoChangesNeeded" xml:space="preserve"><value>変更は不要でした。</value></data>
+  <data name="Report.ColCategory" xml:space="preserve"><value>カテゴリ</value></data>
+  <data name="Report.ColImprovement" xml:space="preserve"><value>改善内容</value></data>
+  <data name="Report.ColDetails" xml:space="preserve"><value>詳細</value></data>
+  <data name="Report.ColReversibility" xml:space="preserve"><value>復元可否</value></data>
+  <data name="Report.CategoryGeneral" xml:space="preserve"><value>全般</value></data>
+  <data name="Report.StoreReinstallInline" xml:space="preserve"><value>（Microsoft Store から再インストールされます。設定やデータは復元されません）</value></data>
+  <data name="Report.DeletedFilesNote" xml:space="preserve"><value>削除されたファイルは復元できません。</value></data>
+  <data name="Report.StoreReinstallNote" xml:space="preserve"><value>Microsoft Store から再インストールされます（インターネット接続が必要）。設定やデータは復元されません。</value></data>
+  <data name="Report.FootnoteUndoable" xml:space="preserve"><value>&lt;strong&gt;元に戻せます&lt;/strong&gt;と表示された項目は、必要に応じて元に戻すことができます。</value></data>
+  <data name="Report.FootnoteReinstallable" xml:space="preserve"><value>&lt;strong&gt;再インストール可能&lt;/strong&gt;と表示された項目は Microsoft Store から再インストールできます（元の設定やデータは復元されません）。</value></data>
+  <data name="Report.FootnotePermanent" xml:space="preserve"><value>&lt;strong&gt;永続的&lt;/strong&gt;と表示された項目（削除されたキャッシュやインストール済み更新プログラムなど）は元に戻せません。</value></data>
+  <data name="Report.EarlierChangesOne" xml:space="preserve"><value>「すべての変更を元に戻す」を実行すると、この作業以前にこのアプリがこの PC で行った 1 件の変更も元に戻されます。</value></data>
+  <data name="Report.EarlierChangesMany" xml:space="preserve"><value>「すべての変更を元に戻す」を実行すると、この作業以前にこのアプリがこの PC で行った {0} 件の変更も元に戻されます。</value></data>
+  <data name="Report.StoppedStayInPlace" xml:space="preserve"><value>停止前に適用された修正は、元に戻すまでそのまま維持されます。</value></data>
+  <data name="Report.SectionWindowsRepair" xml:space="preserve"><value>Windows 修復</value></data>
+  <data name="Report.RepairRebootNote" xml:space="preserve"><value>Windows は修復完了のため再起動を要求しました。修正後の再起動で完了しています。</value></data>
+  <data name="Report.LevelOk" xml:space="preserve"><value>正常</value></data>
+  <data name="Report.LevelWarning" xml:space="preserve"><value>警告</value></data>
+  <data name="Report.LevelError" xml:space="preserve"><value>エラー</value></data>
+  <data name="Report.ColDetail" xml:space="preserve"><value>項目</value></data>
+  <data name="Report.ColValue" xml:space="preserve"><value>値</value></data>
+  <data name="Report.SectionRecommendations" xml:space="preserve"><value>推奨される次の手順</value></data>
+  <data name="Report.WarrantyLabel" xml:space="preserve"><value>サービス保証・ポリシー:</value></data>
+  <data name="Report.PreparedBy" xml:space="preserve"><value>{0} が Remote PC Diagnostics を使用して作成しました。</value></data>
+  <data name="Report.GeneratedBy" xml:space="preserve"><value>Remote PC Diagnostics により生成されました。</value></data>
+  <data name="Cert.GroupHardwareHealth" xml:space="preserve"><value>ハードウェアと状態</value></data>
+  <data name="Cert.GroupStress" xml:space="preserve"><value>負荷テスト</value></data>
+  <data name="Cert.GroupPeripherals" xml:space="preserve"><value>オーディオとカメラ</value></data>
+  <data name="Cert.GroupInteractive" xml:space="preserve"><value>対話型テスト</value></data>
+  <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows とセキュリティ</value></data>
+  <data name="Cert.Item.hardware" xml:space="preserve"><value>システム・SMBIOS インベントリ</value></data>
+  <data name="Cert.Item.battery" xml:space="preserve"><value>バッテリーと電源の状態</value></data>
+  <data name="Cert.Item.smart" xml:space="preserve"><value>ストレージ S.M.A.R.T. 状態</value></data>
+  <data name="Cert.Item.sensors" xml:space="preserve"><value>温度・冷却センサー</value></data>
+  <data name="Cert.Item.stability" xml:space="preserve"><value>クラッシュ・WHEA ハードウェアログ (30 日)</value></data>
+  <data name="Cert.Item.usb" xml:space="preserve"><value>USB ポートとデバイス</value></data>
+  <data name="Cert.Item.displays" xml:space="preserve"><value>ディスプレイと映像出力</value></data>
+  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>モーション・光・人感センサー</value></data>
+  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>ドライブセルフテスト（短時間）</value></data>
+  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>ドライブセルフテスト</value></data>
+  <data name="Cert.Item.cooling" xml:space="preserve"><value>冷却テスト（クイック）</value></data>
+  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>冷却テスト</value></data>
+  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU 負荷検証</value></data>
+  <data name="Cert.Item.ram-test" xml:space="preserve"><value>メモリ (RAM) 検証</value></data>
+  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>ストレージ読み書き検証</value></data>
+  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>グラフィックス (GPU) 負荷検証</value></data>
+  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>ビデオメモリ (VRAM) クイックテスト</value></data>
+  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>ビデオメモリ (VRAM) テスト</value></data>
+  <data name="Cert.Item.npu" xml:space="preserve"><value>AI アクセラレーター (NPU)</value></data>
+  <data name="Cert.Item.audio" xml:space="preserve"><value>オーディオループバック（スピーカー・マイク）</value></data>
+  <data name="Cert.Item.webcam" xml:space="preserve"><value>カメラフレーム・露出チェック</value></data>
+  <data name="Cert.Item.keyboard" xml:space="preserve"><value>物理キーボードマトリクス・ロールオーバー確認</value></data>
+  <data name="Cert.Item.display" xml:space="preserve"><value>物理ディスプレイのドット抜け・タッチ確認</value></data>
+  <data name="Cert.Item.pointer" xml:space="preserve"><value>マウス・タッチパッド・タッチスクリーンテスト</value></data>
+  <data name="Cert.Item.charger" xml:space="preserve"><value>充電器抜き差しテスト</value></data>
+  <data name="Cert.Item.charger-short" xml:space="preserve"><value>充電器抜き差しテスト</value></data>
+  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB ポートチェック（各ポートに USB メモリを接続）</value></data>
+  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB ポートチェック</value></data>
+  <data name="Cert.Item.video-output" xml:space="preserve"><value>映像出力チェック（各ポートにモニターを接続）</value></data>
+  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>映像出力チェック</value></data>
+  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Ethernet ポートテスト（ケーブルまたはループバックプラグ）</value></data>
+  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Ethernet ポートテスト</value></data>
+  <data name="Cert.Item.drivers" xml:space="preserve"><value>デバイスドライバー</value></data>
+  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows イメージと SFC の整合性</value></data>
+  <data name="Cert.Item.security" xml:space="preserve"><value>Windows セキュリティ・ベースライン監査</value></data>
+  <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} 件合格 · 1 件の注記 · 0 件の不合格。</value></data>
+  <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} 件合格 · {1} 件の注記 · 0 件の不合格。</value></data>
+  <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>ベンチ QA 中に 1 件のサブシステム障害が検出されました。</value></data>
+  <data name="Cert.VerdictAttentionSubMany" xml:space="preserve"><value>ベンチ QA 中に {0} 件のサブシステム障害が検出されました。</value></data>
+  <data name="Cert.VerdictIntakeSub" xml:space="preserve"><value>これまでに {1} 件中 {0} 件のサブシステムを確認済みです。完全な証明には全チェックと負荷テストを実行してください。</value></data>
+  <data name="Cert.QrAriaLabel" xml:space="preserve"><value>ハードウェア QA 検証 QR コード {0}</value></data>
+  <data name="Cert.QrScanCaption" xml:space="preserve"><value>スキャンしてシリアル番号と QA ダイジェストを検証</value></data>
+  <data name="Cert.SpecModel" xml:space="preserve"><value>システムモデル</value></data>
+  <data name="Cert.SpecSerial" xml:space="preserve"><value>シリアル番号 / サービスタグ</value></data>
+  <data name="Cert.SpecComputerName" xml:space="preserve"><value>コンピューター名</value></data>
+  <data name="Cert.SpecProcessor" xml:space="preserve"><value>プロセッサー</value></data>
+  <data name="Cert.SpecMemory" xml:space="preserve"><value>実装メモリ</value></data>
+  <data name="Cert.SpecStorage" xml:space="preserve"><value>ストレージ</value></data>
+  <data name="Cert.ColSubsystem" xml:space="preserve"><value>サブシステム</value></data>
+  <data name="Cert.ColStatus" xml:space="preserve"><value>状態</value></data>
+  <data name="Cert.ColMeasuredResult" xml:space="preserve"><value>測定結果</value></data>
+  <data name="Cert.PillStopped" xml:space="preserve"><value>停止</value></data>
+  <data name="Cert.PillPass" xml:space="preserve"><value>合格</value></data>
+  <data name="Cert.PillNote" xml:space="preserve"><value>注記</value></data>
+  <data name="Cert.PillFail" xml:space="preserve"><value>不合格</value></data>
+  <data name="Cert.PillRunning" xml:space="preserve"><value>実行中</value></data>
+  <data name="Cert.PillNotRun" xml:space="preserve"><value>未実行</value></data>
+  <data name="Cert.TechNotesLabel" xml:space="preserve"><value>技術者 QA メモ:</value></data>
+  <data name="Cert.GeneratedLocallyBy" xml:space="preserve"><value>{0} 上で {1} によりローカル生成されました。</value></data>
+  <data name="Cert.DigestLabel" xml:space="preserve"><value>ダイジェスト: {0}…</value></data>
+  <data name="Cert.NotReported" xml:space="preserve"><value>報告なし</value></data>
+  <data name="Cert.NotRun" xml:space="preserve"><value>未実行</value></data>
+  <data name="Cert.NotRunAudio" xml:space="preserve"><value>未実行（ドングル不要の WASAPI チェック）</value></data>
+  <data name="Cert.NotRunInteractive" xml:space="preserve"><value>未実行（対話型ベンチチェック）</value></data>
+  <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>この PC では実行できませんでした</value></data>
+  <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>ブルースクリーンおよび WHEA 履歴を読み取れませんでした</value></data>
+  <data name="Cert.StabilityClean" xml:space="preserve"><value>ブルースクリーン、予期しない電源断、WHEA ハードウェアエラーなし</value></data>
+  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>キーボードマトリクス・ロールオーバー</value></data>
+  <data name="Cert.Item.display-short" xml:space="preserve"><value>ドット抜け・タッチ確認</value></data>
+  <data name="Cert.VerifiedByTech" xml:space="preserve"><value>技術者により確認済み</value></data>
+  <data name="Cert.Failed" xml:space="preserve"><value>不合格</value></data>
+  <data name="Cert.PassedWithNote" xml:space="preserve"><value>注記付きで合格</value></data>
+  <data name="Cert.FailedInspection" xml:space="preserve"><value>検査不合格</value></data>
+  <data name="Cert.PanelClean" xml:space="preserve"><value>パネル異常なし</value></data>
+  <data name="Cert.PanelMinorBlemish" xml:space="preserve"><value>軽微な傷・ムラあり</value></data>
+  <data name="Cert.PanelDefect" xml:space="preserve"><value>パネル不良を検出</value></data>
+  <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>画面オフ後に映像が正常に復帰しました</value></data>
+  <data name="Cert.BlankScreenDark" xml:space="preserve"><value>画面オフ後に暗いままの画面がありました</value></data>
 </root>

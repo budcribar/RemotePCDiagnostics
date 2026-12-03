@@ -556,4 +556,182 @@
   <data name="WinMaint.HttpsTimeCheck" xml:space="preserve"><value>Verificação de tempo HTTPS</value></data>
   <data name="WinMaint.Detail" xml:space="preserve"><value>Detail</value></data>
   <data name="WinMaint.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Relay.UnreachableHeading" xml:space="preserve"><value>Sessão remota não conectada</value></data>
+  <data name="Relay.DisconnectedHeading" xml:space="preserve"><value>Desconectado do servidor de retransmissão</value></data>
+  <data name="Relay.StatusConnecting" xml:space="preserve"><value>Conectando ao servidor…</value></data>
+  <data name="Relay.StatusReady" xml:space="preserve"><value>Pronto. Compartilhe este link:</value></data>
+  <data name="Relay.StatusUnreachable" xml:space="preserve"><value>Ainda não foi possível alcançar o servidor: {0}. Verifique sua conexão com a internet; tentando novamente…</value></data>
+  <data name="Relay.StatusRemoteUserConnected" xml:space="preserve"><value>Usuário remoto conectado</value></data>
+  <data name="Relay.StatusDisconnected" xml:space="preserve"><value>Desconectado do servidor de retransmissão: {0}</value></data>
+  <data name="Relay.GroupInactiveTitle" xml:space="preserve"><value>O código da assistência "{0}" não está ativo</value></data>
+  <data name="Relay.GroupInactiveDetail" xml:space="preserve"><value>Este código de assistência não foi encontrado no servidor ou a assinatura/avaliação está inativa. Peça à assistência para verificar o código ou o status da assinatura.</value></data>
+  <data name="Relay.GroupInactiveShort" xml:space="preserve"><value>Este código de assistência não foi encontrado no servidor ou a assinatura/avaliação está inativa.</value></data>
+  <data name="Relay.SessionLimitTitle" xml:space="preserve"><value>A assistência "{0}" atingiu o limite de sessões ativas</value></data>
+  <data name="Relay.SessionLimitDetail" xml:space="preserve"><value>Todas as vagas simultâneas de suporte remoto deste plano estão em uso. Peça a um técnico para fechar uma sessão inativa ou tente novamente em breve.</value></data>
+  <data name="Relay.SessionLimitShort" xml:space="preserve"><value>Todas as vagas simultâneas de suporte remoto deste plano estão em uso. Feche uma sessão inativa ou tente novamente em breve.</value></data>
+  <data name="Relay.CreateDeniedShopTitle" xml:space="preserve"><value>Não foi possível iniciar a sessão remota para a assistência "{0}"</value></data>
+  <data name="Relay.CreateDeniedShopDetail" xml:space="preserve"><value>O servidor recusou a solicitação de sessão remota. Confirme se o código da assistência está ativo e há vaga disponível, ou reinicie no modo Local.</value></data>
+  <data name="Relay.CreateDeniedNativeTitle" xml:space="preserve"><value>Não foi possível iniciar a sessão remota no servidor</value></data>
+  <data name="Relay.CreateDeniedNativeDetail" xml:space="preserve"><value>O servidor ({0}) recusou a solicitação de sessão para o grupo "{1}". Verifique o código da assistência ou abra no Modo Local.</value></data>
+  <data name="Relay.DisconnectedRelayTitle" xml:space="preserve"><value>Desconectado do servidor {0}</value></data>
+  <data name="Relay.DisconnectedRelayDetail" xml:space="preserve"><value>A conexão com o servidor de retransmissão foi perdida. Reconectando automaticamente, ou clique em Reconectar agora.</value></data>
+  <data name="Relay.DisconnectedNativeDetail" xml:space="preserve"><value>A conexão com o servidor {0} foi perdida. Reconectando automaticamente, ou clique em Reconectar para tentar agora.</value></data>
+  <data name="Relay.CantReachTitle" xml:space="preserve"><value>Não é possível alcançar o servidor {0}</value></data>
+  <data name="Relay.CantReachShopDetail" xml:space="preserve"><value>O Remote PC Diagnostics não conseguiu conectar-se a {0} para a assistência "{1}". Verifique a internet e o endereço do servidor, ou execute sem -u= para o modo Local.</value></data>
+  <data name="Relay.CantReachNativeDetail" xml:space="preserve"><value>O Remote PC Diagnostics não conseguiu conectar-se a {0}. Verifique sua conexão com a internet, tente novamente ou abra no Modo Local.</value></data>
+  <data name="Relay.FooterMeta" xml:space="preserve"><value>Servidor: {0} · Código da assistência: {1}</value></data>
+  <data name="Host.RelayGroupMeta" xml:space="preserve"><value>Servidor: {0}  ·  Grupo: {1}</value></data>
+  <data name="Host.ReconnectGaveUp" xml:space="preserve"><value>Não foi possível reconectar automaticamente. Clique em Reconectar para tentar novamente ou mude para o Modo Local.</value></data>
+  <data name="Host.ReconnectingCountdown" xml:space="preserve"><value>Reconectando em {0}s (tentativa {1})...</value></data>
+  <data name="Host.CheckingRelay" xml:space="preserve"><value>Verificando o servidor...</value></data>
+  <data name="Host.BtnReconnect" xml:space="preserve"><value>Reconectar</value></data>
+  <data name="Host.BtnRetryRemote" xml:space="preserve"><value>Tentar sessão remota novamente</value></data>
+  <data name="Host.BtnLocalMode" xml:space="preserve"><value>Abrir no Modo Local</value></data>
+  <data name="Host.BtnExit" xml:space="preserve"><value>Sair</value></data>
+  <data name="Host.WebcamPreviewTitle" xml:space="preserve"><value>Prévia do teste de webcam</value></data>
+  <data name="Host.UndoAllAdminCancelled" xml:space="preserve"><value>A aprovação de administrador para o Agente foi cancelada.</value></data>
+  <data name="Host.UndoAllAgentCannotRead" xml:space="preserve"><value>O Agente neste PC não consegue ler a lista de desfazer. Atualize o Remote PC Diagnostics e tente novamente.</value></data>
+  <data name="Host.UndoAllFailedMessage" xml:space="preserve"><value>O Remote PC Diagnostics não desfez nenhuma alteração. {0}
+
+Desfazer alterações requer o Agente, que solicita aprovação de administrador ao iniciar. Execute --undo-all novamente e aprove a solicitação.</value></data>
+  <data name="Host.UndoAllRestartComment" xml:space="preserve"><value>Remote PC Diagnostics: reiniciando para concluir a reversão das alterações.</value></data>
+  <data name="Elevation.AdminRepairHint" xml:space="preserve"><value>Ative o Modo de Reparo de Administrador para que o Agente possa executá-lo com privilégios de administrador e tente novamente.</value></data>
+  <data name="Bench.BootLogUnreadable" xml:space="preserve"><value>Não foi possível ler o log de inicialização do Windows. {0}</value></data>
+  <data name="ReportTag.Undoable" xml:space="preserve"><value>Pode ser desfeito</value></data>
+  <data name="ReportTag.Reinstallable" xml:space="preserve"><value>Pode ser reinstalado</value></data>
+  <data name="ReportTag.Permanent" xml:space="preserve"><value>Permanente</value></data>
+  <data name="ReportTag.NothingToUndo" xml:space="preserve"><value>Nada a desfazer</value></data>
+  <data name="ReportTag.Skipped" xml:space="preserve"><value>Ignorado</value></data>
+  <data name="ReportTag.Reinstalled" xml:space="preserve"><value>Reinstalado</value></data>
+  <data name="ReportTag.Undone" xml:space="preserve"><value>Desfeito</value></data>
+  <data name="Report.ShopLogoAlt" xml:space="preserve"><value>Logotipo da assistência</value></data>
+  <data name="Report.DetailComputer" xml:space="preserve"><value>Computador</value></data>
+  <data name="Report.DetailHardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="Report.DetailDate" xml:space="preserve"><value>Data</value></data>
+  <data name="Report.DetailServicedBy" xml:space="preserve"><value>Atendido por</value></data>
+  <data name="Report.ImprovementsAppliedOne" xml:space="preserve"><value>1 melhoria aplicada.</value></data>
+  <data name="Report.ImprovementsAppliedMany" xml:space="preserve"><value>{0} melhorias aplicadas.</value></data>
+  <data name="Report.MeasuredBeforeAfter" xml:space="preserve"><value>Medido antes e depois, sempre logo após uma reinicialização limpa.</value></data>
+  <data name="Report.ScheduledTaskLeftTitle" xml:space="preserve"><value>Uma tarefa agendada permaneceu ativa.</value></data>
+  <data name="Report.ScheduledTaskLeftBody" xml:space="preserve"><value>A tarefa "{0}" no Agendador de Tarefas não pôde ser removida; ela inicia o Remote PC Diagnostics sempre que você entra. Exclua-a no Agendador de Tarefas.</value></data>
+  <data name="Report.SectionBeforeAfter" xml:space="preserve"><value>Antes e depois</value></data>
+  <data name="Report.ColMeasured" xml:space="preserve"><value>O que medimos</value></data>
+  <data name="Report.ColBefore" xml:space="preserve"><value>Antes</value></data>
+  <data name="Report.ColAfter" xml:space="preserve"><value>Depois</value></data>
+  <data name="Report.ColResult" xml:space="preserve"><value>Resultado</value></data>
+  <data name="Report.MedianFootnote" xml:space="preserve"><value>Os resultados usam a mediana das execuções disponíveis. Variações dentro da faixa normal entre execuções precisam de confirmação e contam como neutras na pontuação geral.</value></data>
+  <data name="Report.NoMeasureStoppedBefore" xml:space="preserve"><value>Nenhuma medição foi feita: o serviço parou antes da medição inicial.</value></data>
+  <data name="Report.NoMeasureBeforeFailed" xml:space="preserve"><value>A medição inicial não pôde ser feita, portanto não há o que comparar.</value></data>
+  <data name="Report.NoMeasureStoppedAfter" xml:space="preserve"><value>Apenas a medição inicial foi feita: o serviço parou antes da medição final, portanto não há o que comparar.</value></data>
+  <data name="Report.NoMeasureAfterFailed" xml:space="preserve"><value>A medição final não pôde ser feita, portanto não há o que comparar.</value></data>
+  <data name="Report.SectionImprovements" xml:space="preserve"><value>Melhorias aplicadas</value></data>
+  <data name="Report.NoChangesNeeded" xml:space="preserve"><value>Nenhuma alteração foi necessária.</value></data>
+  <data name="Report.ColCategory" xml:space="preserve"><value>Categoria</value></data>
+  <data name="Report.ColImprovement" xml:space="preserve"><value>Melhoria</value></data>
+  <data name="Report.ColDetails" xml:space="preserve"><value>Detalhes</value></data>
+  <data name="Report.ColReversibility" xml:space="preserve"><value>Reversibilidade</value></data>
+  <data name="Report.CategoryGeneral" xml:space="preserve"><value>Geral</value></data>
+  <data name="Report.StoreReinstallInline" xml:space="preserve"><value>(reinstala pela Microsoft Store; configurações e dados não são restaurados)</value></data>
+  <data name="Report.DeletedFilesNote" xml:space="preserve"><value>Arquivos excluídos não podem ser recuperados.</value></data>
+  <data name="Report.StoreReinstallNote" xml:space="preserve"><value>Reinstala pela Microsoft Store (requer internet); configurações e dados não são restaurados.</value></data>
+  <data name="Report.FootnoteUndoable" xml:space="preserve"><value>Itens marcados como &lt;strong&gt;Pode ser desfeito&lt;/strong&gt; podem ser revertidos mediante solicitação.</value></data>
+  <data name="Report.FootnoteReinstallable" xml:space="preserve"><value>Itens marcados como &lt;strong&gt;Pode ser reinstalado&lt;/strong&gt; podem ser reinstalados pela Microsoft Store (configurações e dados originais não são restaurados).</value></data>
+  <data name="Report.FootnotePermanent" xml:space="preserve"><value>Itens marcados como &lt;strong&gt;Permanente&lt;/strong&gt; (como caches excluídos ou atualizações instaladas) não podem ser revertidos.</value></data>
+  <data name="Report.EarlierChangesOne" xml:space="preserve"><value>"Desfazer todas as alterações" também reverte 1 alteração anterior feita por este aplicativo neste PC antes deste serviço.</value></data>
+  <data name="Report.EarlierChangesMany" xml:space="preserve"><value>"Desfazer todas as alterações" também reverte {0} alterações anteriores feitas por este aplicativo neste PC antes deste serviço.</value></data>
+  <data name="Report.StoppedStayInPlace" xml:space="preserve"><value>As correções aplicadas antes da interrupção permanecem ativas até serem desfeitas.</value></data>
+  <data name="Report.SectionWindowsRepair" xml:space="preserve"><value>Reparo do Windows</value></data>
+  <data name="Report.RepairRebootNote" xml:space="preserve"><value>O Windows solicitou uma reinicialização para concluir o reparo; a reinicialização após as correções realizou isso.</value></data>
+  <data name="Report.LevelOk" xml:space="preserve"><value>OK</value></data>
+  <data name="Report.LevelWarning" xml:space="preserve"><value>Aviso</value></data>
+  <data name="Report.LevelError" xml:space="preserve"><value>Erro</value></data>
+  <data name="Report.ColDetail" xml:space="preserve"><value>Detalhe</value></data>
+  <data name="Report.ColValue" xml:space="preserve"><value>Valor</value></data>
+  <data name="Report.SectionRecommendations" xml:space="preserve"><value>Próximas etapas recomendadas</value></data>
+  <data name="Report.WarrantyLabel" xml:space="preserve"><value>Garantia e política de serviço:</value></data>
+  <data name="Report.PreparedBy" xml:space="preserve"><value>Preparado por {0} usando o Remote PC Diagnostics.</value></data>
+  <data name="Report.GeneratedBy" xml:space="preserve"><value>Gerado pelo Remote PC Diagnostics.</value></data>
+  <data name="Cert.GroupHardwareHealth" xml:space="preserve"><value>Hardware e saúde</value></data>
+  <data name="Cert.GroupStress" xml:space="preserve"><value>Testes de estresse</value></data>
+  <data name="Cert.GroupPeripherals" xml:space="preserve"><value>Áudio e câmera</value></data>
+  <data name="Cert.GroupInteractive" xml:space="preserve"><value>Testes interativos</value></data>
+  <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows e segurança</value></data>
+  <data name="Cert.Item.hardware" xml:space="preserve"><value>Inventário do sistema e SMBIOS</value></data>
+  <data name="Cert.Item.battery" xml:space="preserve"><value>Saúde da bateria e energia</value></data>
+  <data name="Cert.Item.smart" xml:space="preserve"><value>Saúde S.M.A.R.T. do armazenamento</value></data>
+  <data name="Cert.Item.sensors" xml:space="preserve"><value>Sensores térmicos e de resfriamento</value></data>
+  <data name="Cert.Item.stability" xml:space="preserve"><value>Log de falhas e hardware WHEA (30 d)</value></data>
+  <data name="Cert.Item.usb" xml:space="preserve"><value>Portas e dispositivos USB</value></data>
+  <data name="Cert.Item.displays" xml:space="preserve"><value>Telas e saídas de vídeo</value></data>
+  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>Sensores de movimento, luz e presença</value></data>
+  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>Autoteste do disco (curto)</value></data>
+  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>Autoteste do disco</value></data>
+  <data name="Cert.Item.cooling" xml:space="preserve"><value>Teste de resfriamento (rápido)</value></data>
+  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>Teste de resfriamento</value></data>
+  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>Verificação de estresse da CPU</value></data>
+  <data name="Cert.Item.ram-test" xml:space="preserve"><value>Verificação de memória (RAM)</value></data>
+  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>Verificação de leitura/gravação do armazenamento</value></data>
+  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>Verificação de estresse gráfico (GPU)</value></data>
+  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>Teste rápido de memória gráfica (VRAM)</value></data>
+  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>Teste de memória gráfica (VRAM)</value></data>
+  <data name="Cert.Item.npu" xml:space="preserve"><value>Acelerador de IA (NPU)</value></data>
+  <data name="Cert.Item.audio" xml:space="preserve"><value>Loopback de áudio (alto-falante e microfone)</value></data>
+  <data name="Cert.Item.webcam" xml:space="preserve"><value>Verificação de quadros e exposição da câmera</value></data>
+  <data name="Cert.Item.keyboard" xml:space="preserve"><value>Verificação física da matriz e rollover do teclado</value></data>
+  <data name="Cert.Item.display" xml:space="preserve"><value>Verificação de pixels mortos e toque da tela</value></data>
+  <data name="Cert.Item.pointer" xml:space="preserve"><value>Teste de mouse, touchpad e tela sensível ao toque</value></data>
+  <data name="Cert.Item.charger" xml:space="preserve"><value>Teste de reconexão do carregador (desconectar e reconectar)</value></data>
+  <data name="Cert.Item.charger-short" xml:space="preserve"><value>Teste de reconexão do carregador</value></data>
+  <data name="Cert.Item.usb-port" xml:space="preserve"><value>Verificação de portas USB (conecte um pendrive em cada porta)</value></data>
+  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>Verificação de portas USB</value></data>
+  <data name="Cert.Item.video-output" xml:space="preserve"><value>Verificação de saída de vídeo (conecte um monitor em cada porta)</value></data>
+  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>Verificação de saída de vídeo</value></data>
+  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Teste da porta Ethernet (cabo ou conector de loopback)</value></data>
+  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Teste da porta Ethernet</value></data>
+  <data name="Cert.Item.drivers" xml:space="preserve"><value>Drivers de dispositivo</value></data>
+  <data name="Cert.Item.integrity" xml:space="preserve"><value>Integridade da imagem do Windows e SFC</value></data>
+  <data name="Cert.Item.security" xml:space="preserve"><value>Auditoria de segurança e linha de base do Windows</value></data>
+  <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} aprovados · 1 observação · 0 falhas.</value></data>
+  <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} aprovados · {1} observações · 0 falhas.</value></data>
+  <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>1 falha de subsistema detectada durante o QA de bancada.</value></data>
+  <data name="Cert.VerdictAttentionSubMany" xml:space="preserve"><value>{0} falhas de subsistema detectadas durante o QA de bancada.</value></data>
+  <data name="Cert.VerdictIntakeSub" xml:space="preserve"><value>{0} de {1} subsistemas verificados até agora — execute todas as verificações e testes de estresse para certificação completa.</value></data>
+  <data name="Cert.QrAriaLabel" xml:space="preserve"><value>Código QR de verificação QA de hardware {0}</value></data>
+  <data name="Cert.QrScanCaption" xml:space="preserve"><value>Escaneie para verificar o número de série e o resumo QA</value></data>
+  <data name="Cert.SpecModel" xml:space="preserve"><value>Modelo do sistema</value></data>
+  <data name="Cert.SpecSerial" xml:space="preserve"><value>Número de série / Etiqueta de serviço</value></data>
+  <data name="Cert.SpecComputerName" xml:space="preserve"><value>Nome do computador</value></data>
+  <data name="Cert.SpecProcessor" xml:space="preserve"><value>Processador</value></data>
+  <data name="Cert.SpecMemory" xml:space="preserve"><value>Memória instalada</value></data>
+  <data name="Cert.SpecStorage" xml:space="preserve"><value>Armazenamento</value></data>
+  <data name="Cert.ColSubsystem" xml:space="preserve"><value>Subsistema</value></data>
+  <data name="Cert.ColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Cert.ColMeasuredResult" xml:space="preserve"><value>Resultado medido</value></data>
+  <data name="Cert.PillStopped" xml:space="preserve"><value>PARADO</value></data>
+  <data name="Cert.PillPass" xml:space="preserve"><value>APROVADO</value></data>
+  <data name="Cert.PillNote" xml:space="preserve"><value>OBSERVAÇÃO</value></data>
+  <data name="Cert.PillFail" xml:space="preserve"><value>FALHA</value></data>
+  <data name="Cert.PillRunning" xml:space="preserve"><value>EXECUTANDO</value></data>
+  <data name="Cert.PillNotRun" xml:space="preserve"><value>NÃO EXECUTADO</value></data>
+  <data name="Cert.TechNotesLabel" xml:space="preserve"><value>Notas de QA do técnico:</value></data>
+  <data name="Cert.GeneratedLocallyBy" xml:space="preserve"><value>Gerado localmente em {0} por {1}.</value></data>
+  <data name="Cert.DigestLabel" xml:space="preserve"><value>Resumo: {0}…</value></data>
+  <data name="Cert.NotReported" xml:space="preserve"><value>Não informado</value></data>
+  <data name="Cert.NotRun" xml:space="preserve"><value>Não executado</value></data>
+  <data name="Cert.NotRunAudio" xml:space="preserve"><value>Não executado (verificação WASAPI sem adaptador)</value></data>
+  <data name="Cert.NotRunInteractive" xml:space="preserve"><value>Não executado (verificação interativa de bancada)</value></data>
+  <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>Não foi possível executar neste PC</value></data>
+  <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>Não foi possível ler o histórico de tela azul e WHEA</value></data>
+  <data name="Cert.StabilityClean" xml:space="preserve"><value>Sem telas azuis, perdas inesperadas de energia ou erros de hardware WHEA</value></data>
+  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>Matriz e rollover do teclado</value></data>
+  <data name="Cert.Item.display-short" xml:space="preserve"><value>Verificação de pixels mortos e toque</value></data>
+  <data name="Cert.VerifiedByTech" xml:space="preserve"><value>Verificado pelo técnico</value></data>
+  <data name="Cert.Failed" xml:space="preserve"><value>Falhou</value></data>
+  <data name="Cert.PassedWithNote" xml:space="preserve"><value>Aprovado com observação</value></data>
+  <data name="Cert.FailedInspection" xml:space="preserve"><value>Inspeção reprovada</value></data>
+  <data name="Cert.PanelClean" xml:space="preserve"><value>Tela verificada sem defeitos</value></data>
+  <data name="Cert.PanelMinorBlemish" xml:space="preserve"><value>Pequena imperfeição observada</value></data>
+  <data name="Cert.PanelDefect" xml:space="preserve"><value>Defeito na tela detectado</value></data>
+  <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>A imagem voltou após desligar a tela</value></data>
+  <data name="Cert.BlankScreenDark" xml:space="preserve"><value>Uma tela permaneceu escura após desligar</value></data>
 </root>

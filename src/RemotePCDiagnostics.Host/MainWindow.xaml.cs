@@ -478,7 +478,7 @@ public partial class MainWindow : Window
             }
             if (_reconnectCountdownTextBlock is not null)
             {
-                _reconnectCountdownTextBlock.Text = "Could not reconnect automatically. Click Reconnect to retry, or switch to Local Mode.";
+                _reconnectCountdownTextBlock.Text = RemotePCDiagnostics.Core.Localization.CoreText.L("Host.ReconnectGaveUp");
             }
             return;
         }
@@ -540,8 +540,8 @@ public partial class MainWindow : Window
         {
             _reconnectCountdownTextBlock.Text = _isAutoReconnecting
                 ? _reconnectCountdownSeconds > 0
-                    ? $"Reconnecting in {_reconnectCountdownSeconds}s (try {(_reconnect?.Attempt ?? 0) + 1})..."
-                    : "Checking the relay..."
+                    ? RemotePCDiagnostics.Core.Localization.CoreText.L("Host.ReconnectingCountdown", _reconnectCountdownSeconds, (_reconnect?.Attempt ?? 0) + 1)
+                    : RemotePCDiagnostics.Core.Localization.CoreText.L("Host.CheckingRelay")
                 : string.Empty;
         }
     }
@@ -675,20 +675,20 @@ public partial class MainWindow : Window
         var (headline, explanation) = issue switch
         {
             RemoteRelayIssueKind.GroupInactive => (
-                $"Shop code \"{groupLabel}\" is not active",
-                "This repair shop code was not found on the relay or its subscription/trial is currently inactive."),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.GroupInactiveTitle", groupLabel),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.GroupInactiveShort")),
             RemoteRelayIssueKind.SessionLimitReached => (
-                $"Shop \"{groupLabel}\" is at its active session limit",
-                "All concurrent remote support slots for this plan are currently in use. Close an idle session or try again shortly."),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.SessionLimitTitle", groupLabel),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.SessionLimitShort")),
             RemoteRelayIssueKind.CreateFailedOrDenied => (
-                "Could not start remote session on the relay",
-                $"The relay ({server}) declined the session request for group \"{groupLabel}\". Verify the shop code or open in Local Mode."),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.CreateDeniedNativeTitle"),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.CreateDeniedNativeDetail", server, groupLabel)),
             RemoteRelayIssueKind.Disconnected => (
-                "Disconnected from relay server",
-                $"The connection to relay {server} was lost. Reconnecting automatically with backoff, or click Reconnect to retry now."),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.DisconnectedHeading"),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.DisconnectedNativeDetail", server)),
             _ => (
-                $"Can't reach relay {server}",
-                $"Remote PC Diagnostics could not connect to {server}. Check your internet connection, retry, or open in Local Mode."),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.CantReachTitle", server),
+                RemotePCDiagnostics.Core.Localization.CoreText.L("Relay.CantReachNativeDetail", server)),
         };
 
         var stack = new System.Windows.Controls.StackPanel { MaxWidth = 560 };
@@ -711,7 +711,7 @@ public partial class MainWindow : Window
         });
         stack.Children.Add(new System.Windows.Controls.TextBlock
         {
-            Text = $"Relay: {server}  ·  Group: {groupLabel}",
+            Text = RemotePCDiagnostics.Core.Localization.CoreText.L("Host.RelayGroupMeta", server, groupLabel),
             FontSize = 12.5,
             Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)),
             Margin = new Thickness(0, 0, 0, 18),
@@ -733,7 +733,9 @@ public partial class MainWindow : Window
         var actions = new System.Windows.Controls.WrapPanel();
         var retryBtn = new System.Windows.Controls.Button
         {
-            Content = issue == RemoteRelayIssueKind.Disconnected ? "Reconnect" : "Retry remote session",
+            Content = issue == RemoteRelayIssueKind.Disconnected
+                ? RemotePCDiagnostics.Core.Localization.CoreText.L("Host.BtnReconnect")
+                : RemotePCDiagnostics.Core.Localization.CoreText.L("Host.BtnRetryRemote"),
             Padding = new Thickness(14, 7, 14, 7),
             Margin = new Thickness(0, 0, 10, 0),
         };
@@ -741,7 +743,7 @@ public partial class MainWindow : Window
 
         var localBtn = new System.Windows.Controls.Button
         {
-            Content = "Open in Local Mode",
+            Content = RemotePCDiagnostics.Core.Localization.CoreText.L("Host.BtnLocalMode"),
             Padding = new Thickness(14, 7, 14, 7),
             Margin = new Thickness(0, 0, 10, 0),
         };
@@ -754,7 +756,7 @@ public partial class MainWindow : Window
         {
             var exitBtn = new System.Windows.Controls.Button
             {
-                Content = "Exit",
+                Content = RemotePCDiagnostics.Core.Localization.CoreText.L("Host.BtnExit"),
                 Padding = new Thickness(14, 7, 14, 7),
             };
             exitBtn.Click += (_, _) => { StopReconnectTimer(); Close(); };

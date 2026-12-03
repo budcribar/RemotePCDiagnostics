@@ -297,7 +297,7 @@ public sealed class BenchmarkRunner(IBenchmarkProbes probes, ILogger? log = null
     }
 
     /// <summary>The boot-time result when the Agent didn't read the start-up log (only an administrator can).</summary>
-    public const string BootLogUnreadable = "Windows' start-up log couldn't be read. " + Session.ElevationService.AdminRepairHint;
+    public static string BootLogUnreadable => Localization.CoreText.L("Bench.BootLogUnreadable", Session.ElevationService.AdminRepairHint);
 
     private async Task<BenchmarkMeasurement> BootAsync(BenchmarkPhase phase, DateTimeOffset? beforeTime, DateTimeOffset? bootsSince, CancellationToken ct)
     {

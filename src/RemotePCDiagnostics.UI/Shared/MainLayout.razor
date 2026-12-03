@@ -134,7 +134,7 @@
                         <img src="@logo" alt="@L("Layout.ShopLogoAlt")" class="shop-info-logo" data-testid="shop-info-logo" />
                     }
                     <div class="shop-info-header-meta">
-                        <strong class="shop-info-name" data-testid="shop-info-name">@(EffectiveShopName ?? "Remote Repair Shop")</strong>
+                        <strong class="shop-info-name" data-testid="shop-info-name">@(EffectiveShopName ?? L("ShopDialog.DefaultShopName"))</strong>
                         <div class="shop-info-badges">
                             @if (!string.IsNullOrWhiteSpace(EffectiveShopGroup))
                             {

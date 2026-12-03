@@ -90,30 +90,35 @@ public sealed class RemoteSessionHealth
     /// </summary>
     public static string BuildShopRelayDeniedHtml(Uri serverUri, string groupSlug, RemoteRelayIssueKind issue)
     {
-        var server = WebUtility.HtmlEncode(serverUri.GetLeftPart(UriPartial.Authority));
+        var serverRaw = serverUri.GetLeftPart(UriPartial.Authority);
+        var server = WebUtility.HtmlEncode(serverRaw);
         var group = WebUtility.HtmlEncode(groupSlug);
-        var (headline, explanation) = issue switch
+        var (headlineRaw, explanationRaw) = issue switch
         {
             RemoteRelayIssueKind.GroupInactive => (
-                $"Shop code \"{group}\" is not active",
-                "This repair shop code was not found on the relay or its subscription/trial is currently inactive. Ask the shop to verify their shop code or billing status."),
+                Localization.CoreText.L("Relay.GroupInactiveTitle", groupSlug),
+                Localization.CoreText.L("Relay.GroupInactiveDetail")),
             RemoteRelayIssueKind.SessionLimitReached => (
-                $"Shop \"{group}\" is at its active session limit",
-                "All concurrent remote support slots for this shop plan are currently in use. Ask a bench member to close an idle session or try again shortly."),
+                Localization.CoreText.L("Relay.SessionLimitTitle", groupSlug),
+                Localization.CoreText.L("Relay.SessionLimitDetail")),
             RemoteRelayIssueKind.CreateFailedOrDenied => (
-                $"Could not start remote session for shop \"{group}\"",
-                "The relay declined the remote session request. Confirm that the shop code is active and has an open concurrent session slot, or restart in Local mode."),
+                Localization.CoreText.L("Relay.CreateDeniedShopTitle", groupSlug),
+                Localization.CoreText.L("Relay.CreateDeniedShopDetail")),
             RemoteRelayIssueKind.Disconnected => (
-                $"Disconnected from relay {server}",
-                "The connection to the relay server was lost. Reconnecting automatically with backoff, or click Reconnect now."),
+                Localization.CoreText.L("Relay.DisconnectedRelayTitle", serverRaw),
+                Localization.CoreText.L("Relay.DisconnectedRelayDetail")),
             _ => (
-                $"Can't reach relay {server}",
-                $"Remote PC Diagnostics could not connect to {server} for shop \"{group}\". Check the internet connection and relay address, or run without -u= for Local mode."),
+                Localization.CoreText.L("Relay.CantReachTitle", serverRaw),
+                Localization.CoreText.L("Relay.CantReachShopDetail", serverRaw, groupSlug)),
         };
+        var headline = WebUtility.HtmlEncode(headlineRaw);
+        var explanation = WebUtility.HtmlEncode(explanationRaw);
+        var footer = WebUtility.HtmlEncode(Localization.CoreText.L("Relay.FooterMeta", serverRaw, groupSlug));
+        var lang = WebUtility.HtmlEncode(Localization.SupportedLanguages.CurrentCode);
 
         return $$"""
             <!DOCTYPE html>
-            <html lang="en"><head><meta charset="utf-8"><title>Remote PC Diagnostics</title>
+            <html lang="{{lang}}"><head><meta charset="utf-8"><title>Remote PC Diagnostics</title>
             <style>
               body { font: 15px/1.55 "Segoe UI", system-ui, sans-serif; margin: 0; padding: 48px 24px; background: #0f1419; color: #e6edf3; }
               main { max-width: 560px; margin: 0 auto; background: #161c23; border: 1px solid #3b2e14; border-radius: 10px; padding: 24px 28px; }
@@ -124,7 +129,7 @@ public sealed class RemoteSessionHealth
             <body><main>
               <h1>{{headline}}</h1>
               <p>{{explanation}}</p>
-              <p>Relay: <code>{{server}}</code> &middot; Shop code: <code>{{group}}</code></p>
+              <p>{{footer}}</p>
             </main></body></html>
             """;
     }

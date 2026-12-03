@@ -4866,4 +4866,5 @@
   <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>Padronize a triagem, os testes de estresse e a verificação pós-reparo em cada PC da bancada.</value></data>
   <data name="Area.MarkReviewed" xml:space="preserve"><value>Marcar como revisado</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>Desfazer revisão</value></data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>Assistência técnica remota</value></data>
 </root>

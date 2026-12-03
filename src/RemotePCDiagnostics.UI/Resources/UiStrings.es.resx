@@ -4866,4 +4866,5 @@
   <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>Estandarice la recepción, las pruebas de estrés y la verificación posterior a la reparación en cada PC del banco.</value></data>
   <data name="Area.MarkReviewed" xml:space="preserve"><value>Marcar como revisado</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>Deshacer revisión</value></data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>Taller de reparación remoto</value></data>
 </root>

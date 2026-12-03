@@ -4866,4 +4866,5 @@
   <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>すべての作業台 PC で受付・負荷テスト・修理後検証を標準化できます。</value></data>
   <data name="Area.MarkReviewed" xml:space="preserve"><value>確認済みにする</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>確認を取り消す</value></data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>リモート修理ショップ</value></data>
 </root>

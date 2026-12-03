@@ -4866,4 +4866,5 @@
   <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>在每台检测台电脑上标准化接修检测、压力测试与维修后复验流程。</value></data>
   <data name="Area.MarkReviewed" xml:space="preserve"><value>标记为已审阅</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>撤销审阅</value></data>
+  <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>远程维修门店</value></data>
 </root>
