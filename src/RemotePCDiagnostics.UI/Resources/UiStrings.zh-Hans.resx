@@ -4578,15 +4578,6 @@
   <data name="Shared.UpdateRpcd.StartUpdate" xml:space="preserve">
     <value>开始更新</value>
   </data>
-  <data name="Shared.WorkflowReportBox.ActionAtTime" xml:space="preserve">
-    <value>{0} 在 {1}</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.ApplyAgain" xml:space="preserve">
-    <value>再次应用</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Applying" xml:space="preserve">
-    <value>正在申请…</value>
-  </data>
   <data name="Shared.WorkflowReportBox.CollapseAll" xml:space="preserve">
     <value>全部折叠</value>
   </data>
@@ -4628,18 +4619,6 @@
   </data>
   <data name="Shared.WorkflowReportBox.QueuedTooltip" xml:space="preserve">
     <value>已排队 — 单击可从队列中删除</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Reinstall" xml:space="preserve">
-    <value>重新安装</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Reinstalling" xml:space="preserve">
-    <value>正在重新安装...</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.RemoveAgain" xml:space="preserve">
-    <value>再次删除</value>
-  </data>
-  <data name="Shared.WorkflowReportBox.Removing" xml:space="preserve">
-    <value>正在删除...</value>
   </data>
   <data name="Shared.WorkflowReportBox.SavedOnPc" xml:space="preserve">
     <value>保存在此电脑上：{0}</value>
@@ -4867,4 +4846,6 @@
   <data name="Area.MarkReviewed" xml:space="preserve"><value>标记为已审阅</value></data>
   <data name="Area.UndoReview" xml:space="preserve"><value>撤销审阅</value></data>
   <data name="ShopDialog.DefaultShopName" xml:space="preserve"><value>远程维修门店</value></data>
+  <data name="Shared.WorkflowReportBox.Redo" xml:space="preserve"><value>重做</value></data>
+  <data name="Shared.WorkflowReportBox.Redoing" xml:space="preserve"><value>正在重做…</value></data>
 </root>
