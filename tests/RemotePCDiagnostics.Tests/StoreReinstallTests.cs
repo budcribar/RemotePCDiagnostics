@@ -509,7 +509,7 @@ public class StoreReinstallTests
         Assert.Contains(E(weather.Label), html);
         Assert.Contains($"id=\"change-{mail.Id:N}\"", html);
         Assert.Contains(E(mail.Label), html);
-        Assert.Contains("(reinstalls from the Microsoft Store; settings and data aren't restored)", html);
+        Assert.Contains(E("(reinstalls from the Microsoft Store; settings and data aren't restored)"), html);
         Assert.Contains("data-tag=\"Reinstallable\">Can be reinstalled</span>", html);
         Assert.Contains("data-tag=\"Permanent\">Permanent</span>", html);
         Assert.Contains("can be reinstalled from the Microsoft Store", html);
