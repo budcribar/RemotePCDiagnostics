@@ -734,4 +734,60 @@
   <data name="Cert.PanelDefect" xml:space="preserve"><value>パネル不良を検出</value></data>
   <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>画面オフ後に映像が正常に復帰しました</value></data>
   <data name="Cert.BlankScreenDark" xml:space="preserve"><value>画面オフ後に暗いままの画面がありました</value></data>
+  <data name="Bench.Kind.BootTime.Title" xml:space="preserve"><value>起動時間</value></data>
+  <data name="Bench.Kind.BootTime.Meaning" xml:space="preserve"><value>Windows が起動してデスクトップが使えるようになるまでの時間</value></data>
+  <data name="Bench.Kind.ProgramStart.Title" xml:space="preserve"><value>プログラム起動時間</value></data>
+  <data name="Bench.Kind.ProgramStart.Meaning" xml:space="preserve"><value>プログラムが開く速さ（Windows 標準プログラムを計測）</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Title" xml:space="preserve"><value>アイドル時のメモリ使用量</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Meaning" xml:space="preserve"><value>Windows の起動完了後に使用されている RAM 容量</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Title" xml:space="preserve"><value>バックグラウンドプロセス</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Meaning" xml:space="preserve"><value>アイドル時にバックグラウンドで動作中のプロセス数（本アプリを除く）</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Title" xml:space="preserve"><value>空きディスク容量</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Meaning" xml:space="preserve"><value>システムドライブの利用可能な空き容量</value></data>
+  <data name="Bench.Kind.IdleCpu.Title" xml:space="preserve"><value>バックグラウンド CPU 使用率</value></data>
+  <data name="Bench.Kind.IdleCpu.Meaning" xml:space="preserve"><value>PC を使っていない間にバックグラウンド処理で消費される CPU 使用率</value></data>
+  <data name="Bench.Kind.Paging.Title" xml:space="preserve"><value>ディスクへのメモリページング</value></data>
+  <data name="Bench.Kind.Paging.Meaning" xml:space="preserve"><value>Windows が低速なディスクへメモリを退避する頻度</value></data>
+  <data name="Bench.Kind.CpuSingle.Title" xml:space="preserve"><value>プロセッサー速度（シングルコア）</value></data>
+  <data name="Bench.Kind.CpuSingle.Meaning" xml:space="preserve"><value>Web ページを開くなど日常的なシングルスレッド処理の速度</value></data>
+  <data name="Bench.Kind.CpuMulti.Title" xml:space="preserve"><value>プロセッサー速度（マルチコア）</value></data>
+  <data name="Bench.Kind.CpuMulti.Meaning" xml:space="preserve"><value>すべてのコアを使う重い処理の速度</value></data>
+  <data name="Bench.Kind.DiskLatency.Title" xml:space="preserve"><value>ディスク応答時間</value></data>
+  <data name="Bench.Kind.DiskLatency.Meaning" xml:space="preserve"><value>ファイルを開く・検索するなどの小さな読み取りへの応答速度</value></data>
+  <data name="Bench.Kind.DnsLookup.Title" xml:space="preserve"><value>Web サイト名前解決時間</value></data>
+  <data name="Bench.Kind.DnsLookup.Meaning" xml:space="preserve"><value>Web サイトの読み込み開始前にアドレスを解決するまでの時間</value></data>
+  <data name="Bench.Kind.Speedometer.Title" xml:space="preserve"><value>Web ブラウジング速度</value></data>
+  <data name="Bench.Kind.Speedometer.Meaning" xml:space="preserve"><value>クリーンなブラウザプロファイルでの実 Web アプリの応答性（高いほど良好）</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Title" xml:space="preserve"><value>有効なスタートアップアプリ</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Meaning" xml:space="preserve"><value>サインイン時に自動起動するよう設定されたアプリとタスク</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Title" xml:space="preserve"><value>自動バックグラウンドサービス</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Meaning" xml:space="preserve"><value>自動起動に設定された Windows 以外のバックグラウンドサービス</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Title" xml:space="preserve"><value>有効なバックグラウンドタスク</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Meaning" xml:space="preserve"><value>バックグラウンド実行が有効な Windows 以外のスケジュールタスク</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Title" xml:space="preserve"><value>プリインストール不要アプリ</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Meaning" xml:space="preserve"><value>PC に入っているサポート終了または不要なプリインストールアプリ</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Title" xml:space="preserve"><value>開発者クリーンビルド (C#)</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve"><value>固定 C# ソリューションのクリーン Release ビルド時間（ウォーム中央値・低いほど良好）</value></data>
+  <data name="Bench.Goal.Browsing" xml:space="preserve"><value>Web ブラウジング</value></data>
+  <data name="Bench.Goal.Build" xml:space="preserve"><value>ビルド速度</value></data>
+  <data name="Bench.Goal.TuneUp" xml:space="preserve"><value>フルチューンアップ</value></data>
+  <data name="Bench.Goal.Custom" xml:space="preserve"><value>カスタム</value></data>
+  <data name="Bench.OverallNotEnough" xml:space="preserve"><value>比較するための測定値がまだ不足しています。</value></data>
+  <data name="Bench.OverallFaster" xml:space="preserve"><value>全体で約 {0}% 高速化</value></data>
+  <data name="Bench.OverallSlower" xml:space="preserve"><value>全体で約 {0}% 低下</value></data>
+  <data name="Bench.OverallSame" xml:space="preserve"><value>全体でほぼ同じ速度</value></data>
+  <data name="Bench.DeltaNotCompared" xml:space="preserve"><value>比較なし</value></data>
+  <data name="Bench.DeltaNoRealChange" xml:space="preserve"><value>有意な変化なし</value></data>
+  <data name="Bench.CautionLimitAc" xml:space="preserve"><value>AC 電源接続時に CPU が制限されています（上限 {0}%）</value></data>
+  <data name="Bench.CautionLimitBattery" xml:space="preserve"><value>バッテリー駆動時に CPU が制限されています（上限 {0}%）</value></data>
+  <data name="Bench.CautionLimitGeneric" xml:space="preserve"><value>CPU が制限されています（上限 {0}%）</value></data>
+  <data name="Bench.CautionDischargingOnAc" xml:space="preserve"><value>電源接続中にもかかわらずバッテリーが放電しています（開始時に検出）</value></data>
+  <data name="Bench.CautionAcMaxCpu" xml:space="preserve"><value>AC 電源時の最大プロセッサー状態が {0}% に設定されています</value></data>
+  <data name="Bench.WarnPowerSourceChanged" xml:space="preserve"><value>変更前は{0}、変更後は{1}でした。電源条件だけで結果が大きく変わるため、どちらも電源接続で計測してください。</value></data>
+  <data name="Bench.PowerOnBattery" xml:space="preserve"><value>バッテリー駆動</value></data>
+  <data name="Bench.PowerPluggedIn" xml:space="preserve"><value>電源接続</value></data>
+  <data name="Bench.WarnCpuTemp" xml:space="preserve"><value>CPU 温度は変更前 {0}°C、変更後 {1}°C でした。高温時は自動的に速度が低下します。</value></data>
+  <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>電源プランが {0} から {1} に変更されました（修正の一部、または途中で変更されました）。</value></data>
+  <data name="Bench.WarnPowerMode" xml:space="preserve"><value>電源モードが {0} から {1} に変更されました。CPU 速度に影響します。</value></data>
+  <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>修正の一環としてアプリを閉じた場合、プログラム起動の高速化の一部はその影響です。再度開くと一部元に戻ります。</value></data>
 </root>

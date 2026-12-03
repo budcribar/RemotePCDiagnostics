@@ -271,6 +271,68 @@ public sealed partial class LocalizationTests
             Assert.Contains(code, declared);
     }
 
+    [Fact]
+    public void ZhHans_localizes_reports_certificates_benchmarks_and_relay_pages()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        try
+        {
+            SupportedLanguages.Apply("zh-Hans");
+            Assert.Equal("启动时间", RemotePCDiagnostics.Core.Benchmarks.Benchmarks.Info(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BootTime).Title);
+            Assert.Equal("可撤销", RemotePCDiagnostics.Core.Workflow.ReportItems.Label(RemotePCDiagnostics.Core.Workflow.ReportTag.Undoable));
+            Assert.Equal("硬件与健康状态", RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.GroupLabelFor("battery"));
+
+            var relayUri = new Uri("https://relay.example.com:443");
+            var unreachableHtml = RemotePCDiagnostics.Core.Session.RemoteLinkInfo.UnreachableHtml(relayUri);
+            Assert.Contains("lang='zh-Hans'", unreachableHtml);
+            Assert.Contains("远程会话未连接", System.Net.WebUtility.HtmlDecode(unreachableHtml));
+
+            var deniedHtml = RemotePCDiagnostics.Core.Session.RemoteSessionHealth.BuildShopRelayDeniedHtml(
+                relayUri, "demo-shop", RemotePCDiagnostics.Core.Session.RemoteRelayIssueKind.GroupInactive);
+            Assert.Contains("lang=\"zh-Hans\"", deniedHtml);
+            Assert.Contains("未激活", System.Net.WebUtility.HtmlDecode(deniedHtml));
+
+            var wfState = new RemotePCDiagnostics.Core.Workflow.WorkflowState
+            {
+                Machine = "BENCH-PC",
+                Stage = RemotePCDiagnostics.Core.Workflow.WorkflowStage.Done,
+            };
+            var reportHtml = RemotePCDiagnostics.Core.Workflow.ClientReport.Build(
+                wfState, null, null,
+                new RemotePCDiagnostics.Core.Benchmarks.BenchmarkComparison([], null, []),
+                DateTimeOffset.UtcNow);
+            var reportText = System.Net.WebUtility.HtmlDecode(reportHtml);
+            Assert.Contains("前后对比", reportText);
+            Assert.Contains("已应用的改进", reportText);
+
+            var certSnap = new RemotePCDiagnostics.Core.Workflow.HardwareQaSnapshot(
+                CertificateId: "QA-1234",
+                VerificationHash: new string('a', 64),
+                QrPayload: "https://example.com/v/QA-1234",
+                Generated: DateTimeOffset.UtcNow,
+                MachineName: "BENCH-PC",
+                ManufacturerModel: "ThinkPad T14",
+                SerialNumber: "SN123",
+                Processor: "Ryzen 7",
+                Memory: "32 GB",
+                Storage: "1 TB NVMe",
+                OperatingSystem: "Windows 11",
+                Verdict: RemotePCDiagnostics.Core.Workflow.HardwareQaVerdict.CertifiedPass,
+                Items: [new("battery", "电池与电源健康", DiagnosticStatus.Ok, "OK", Group: "硬件与健康状态")]);
+            var certText = System.Net.WebUtility.HtmlDecode(RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.BuildHtml(certSnap));
+            Assert.Contains("系统型号", certText);
+            Assert.Contains("子系统", certText);
+            Assert.Contains("通过", certText);
+        }
+        finally
+        {
+            SupportedLanguages.ResetActiveCultureForTests();
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     private static bool IsSatelliteResx(string path)
     {
         var nameWithoutResx = Path.GetFileNameWithoutExtension(path);

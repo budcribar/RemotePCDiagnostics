@@ -734,4 +734,60 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Cert.PanelDefect" xml:space="preserve"><value>Défaut de dalle détecté</value></data>
   <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>L'image est revenue après l'extinction de l'écran</value></data>
   <data name="Cert.BlankScreenDark" xml:space="preserve"><value>Un écran est resté noir après l'extinction</value></data>
+  <data name="Bench.Kind.BootTime.Title" xml:space="preserve"><value>Temps de démarrage</value></data>
+  <data name="Bench.Kind.BootTime.Meaning" xml:space="preserve"><value>Temps nécessaire à Windows pour afficher un bureau prêt</value></data>
+  <data name="Bench.Kind.ProgramStart.Title" xml:space="preserve"><value>Temps de lancement des programmes</value></data>
+  <data name="Bench.Kind.ProgramStart.Meaning" xml:space="preserve"><value>Rapidité d'ouverture des programmes (programmes intégrés de Windows)</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Title" xml:space="preserve"><value>Mémoire utilisée au repos</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Meaning" xml:space="preserve"><value>RAM utilisée une fois le démarrage de Windows terminé</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Title" xml:space="preserve"><value>Processus en arrière-plan</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Meaning" xml:space="preserve"><value>Processus actifs en arrière-plan au repos (hors cette application)</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Title" xml:space="preserve"><value>Espace disque libre</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Meaning" xml:space="preserve"><value>Espace de stockage disponible sur le lecteur système</value></data>
+  <data name="Bench.Kind.IdleCpu.Title" xml:space="preserve"><value>Utilisation CPU en arrière-plan</value></data>
+  <data name="Bench.Kind.IdleCpu.Meaning" xml:space="preserve"><value>Activité du processeur en arrière-plan lorsque personne n'utilise le PC</value></data>
+  <data name="Bench.Kind.Paging.Title" xml:space="preserve"><value>Pagination mémoire sur disque</value></data>
+  <data name="Bench.Kind.Paging.Meaning" xml:space="preserve"><value>Fréquence à laquelle Windows doit paginer la mémoire sur le disque, bien plus lent</value></data>
+  <data name="Bench.Kind.CpuSingle.Title" xml:space="preserve"><value>Vitesse du processeur (monocœur)</value></data>
+  <data name="Bench.Kind.CpuSingle.Meaning" xml:space="preserve"><value>Rapidité des tâches quotidiennes monothread, comme ouvrir une page web</value></data>
+  <data name="Bench.Kind.CpuMulti.Title" xml:space="preserve"><value>Vitesse du processeur (tous les cœurs)</value></data>
+  <data name="Bench.Kind.CpuMulti.Meaning" xml:space="preserve"><value>Rapidité des tâches lourdes utilisant tous les cœurs</value></data>
+  <data name="Bench.Kind.DiskLatency.Title" xml:space="preserve"><value>Temps de réponse du disque</value></data>
+  <data name="Bench.Kind.DiskLatency.Meaning" xml:space="preserve"><value>Vitesse de réponse du disque aux petites lectures (ouverture de fichiers, recherche)</value></data>
+  <data name="Bench.Kind.DnsLookup.Title" xml:space="preserve"><value>Temps de résolution DNS</value></data>
+  <data name="Bench.Kind.DnsLookup.Meaning" xml:space="preserve"><value>Temps nécessaire pour trouver un site web avant le début du chargement</value></data>
+  <data name="Bench.Kind.Speedometer.Title" xml:space="preserve"><value>Vitesse de navigation web</value></data>
+  <data name="Bench.Kind.Speedometer.Meaning" xml:space="preserve"><value>Réactivité d'applications web réelles dans un profil vierge (plus élevé = mieux)</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Title" xml:space="preserve"><value>Applications activées au démarrage</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Meaning" xml:space="preserve"><value>Applications et tâches lancées automatiquement à l'ouverture de session</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Title" xml:space="preserve"><value>Services d'arrière-plan automatiques</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Meaning" xml:space="preserve"><value>Services d'arrière-plan non-Windows configurés en démarrage automatique</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Title" xml:space="preserve"><value>Tâches d'arrière-plan actives</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Meaning" xml:space="preserve"><value>Tâches planifiées non-Windows actives en arrière-plan</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Title" xml:space="preserve"><value>Applications préinstallées superflues</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Meaning" xml:space="preserve"><value>Applications préinstallées non prises en charge ou inutiles sur le PC</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Title" xml:space="preserve"><value>Compilation propre développeur (C#)</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve"><value>Compilation Release propre chronométrée d'une solution C# fixe (médiane à chaud ; plus bas = mieux)</value></data>
+  <data name="Bench.Goal.Browsing" xml:space="preserve"><value>Navigation web</value></data>
+  <data name="Bench.Goal.Build" xml:space="preserve"><value>Vitesse de compilation</value></data>
+  <data name="Bench.Goal.TuneUp" xml:space="preserve"><value>Optimisation complète</value></data>
+  <data name="Bench.Goal.Custom" xml:space="preserve"><value>Personnalisé</value></data>
+  <data name="Bench.OverallNotEnough" xml:space="preserve"><value>Pas encore assez de mesures pour comparer.</value></data>
+  <data name="Bench.OverallFaster" xml:space="preserve"><value>Globalement environ {0} % plus rapide</value></data>
+  <data name="Bench.OverallSlower" xml:space="preserve"><value>Globalement environ {0} % plus lent</value></data>
+  <data name="Bench.OverallSame" xml:space="preserve"><value>Globalement à peu près la même vitesse</value></data>
+  <data name="Bench.DeltaNotCompared" xml:space="preserve"><value>Non comparé</value></data>
+  <data name="Bench.DeltaNoRealChange" xml:space="preserve"><value>Aucun changement notable</value></data>
+  <data name="Bench.CautionLimitAc" xml:space="preserve"><value>Processeur bridé sur secteur (limite à {0} %)</value></data>
+  <data name="Bench.CautionLimitBattery" xml:space="preserve"><value>Processeur bridé sur batterie (limite à {0} %)</value></data>
+  <data name="Bench.CautionLimitGeneric" xml:space="preserve"><value>Processeur bridé (limite à {0} %)</value></data>
+  <data name="Bench.CautionDischargingOnAc" xml:space="preserve"><value>La batterie se décharge bien que branchée (observé au début du test)</value></data>
+  <data name="Bench.CautionAcMaxCpu" xml:space="preserve"><value>L'état maximal configuré du processeur sur secteur est de {0} %</value></data>
+  <data name="Bench.WarnPowerSourceChanged" xml:space="preserve"><value>Le PC était {0} avant et {1} après ; cela modifie fortement les résultats. Effectuez les deux mesures sur secteur pour une comparaison équitable.</value></data>
+  <data name="Bench.PowerOnBattery" xml:space="preserve"><value>sur batterie</value></data>
+  <data name="Bench.PowerPluggedIn" xml:space="preserve"><value>sur secteur</value></data>
+  <data name="Bench.WarnCpuTemp" xml:space="preserve"><value>Le processeur était à {0} °C avant et à {1} °C après ; un processeur chaud réduit sa vitesse.</value></data>
+  <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>Le mode d'alimentation est passé de {0} à {1} (fait partie des correctifs ou modifié entre-temps).</value></data>
+  <data name="Bench.WarnPowerMode" xml:space="preserve"><value>Le mode d'énergie est passé de {0} à {1} ; cela affecte la vitesse du processeur.</value></data>
+  <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>Si des applications ont été fermées lors des correctifs, une partie du gain au lancement en provient ; les rouvrir en réduira une partie.</value></data>
 </root>

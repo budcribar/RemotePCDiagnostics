@@ -734,4 +734,60 @@
   <data name="Cert.PanelDefect" xml:space="preserve"><value>检测到屏幕缺陷</value></data>
   <data name="Cert.BlankScreenReturned" xml:space="preserve"><value>息屏后画面正常恢复</value></data>
   <data name="Cert.BlankScreenDark" xml:space="preserve"><value>息屏后有屏幕保持黑屏</value></data>
+  <data name="Bench.Kind.BootTime.Title" xml:space="preserve"><value>启动时间</value></data>
+  <data name="Bench.Kind.BootTime.Meaning" xml:space="preserve"><value>Windows 启动到桌面就绪所需的时间</value></data>
+  <data name="Bench.Kind.ProgramStart.Title" xml:space="preserve"><value>程序启动时间</value></data>
+  <data name="Bench.Kind.ProgramStart.Meaning" xml:space="preserve"><value>程序打开的速度（测量 Windows 自带程序）</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Title" xml:space="preserve"><value>空闲时内存占用</value></data>
+  <data name="Bench.Kind.MemoryUsedMb.Meaning" xml:space="preserve"><value>Windows 启动完成后的内存使用量</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Title" xml:space="preserve"><value>后台进程</value></data>
+  <data name="Bench.Kind.BackgroundProcesses.Meaning" xml:space="preserve"><value>空闲时后台运行的进程数（不含本应用及其启动的进程）</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Title" xml:space="preserve"><value>可用磁盘空间</value></data>
+  <data name="Bench.Kind.DiskFreeGb.Meaning" xml:space="preserve"><value>系统盘上的可用存储空间</value></data>
+  <data name="Bench.Kind.IdleCpu.Title" xml:space="preserve"><value>后台处理器占用</value></data>
+  <data name="Bench.Kind.IdleCpu.Meaning" xml:space="preserve"><value>无人使用电脑时处理器执行后台任务的占用率</value></data>
+  <data name="Bench.Kind.Paging.Title" xml:space="preserve"><value>内存磁盘分页交换</value></data>
+  <data name="Bench.Kind.Paging.Meaning" xml:space="preserve"><value>Windows 将内存交换到速度慢得多的磁盘的频率</value></data>
+  <data name="Bench.Kind.CpuSingle.Title" xml:space="preserve"><value>处理器速度（单核）</value></data>
+  <data name="Bench.Kind.CpuSingle.Meaning" xml:space="preserve"><value>日常单线程任务（如打开网页）的速度</value></data>
+  <data name="Bench.Kind.CpuMulti.Title" xml:space="preserve"><value>处理器速度（全核）</value></data>
+  <data name="Bench.Kind.CpuMulti.Meaning" xml:space="preserve"><value>使用全部核心的重负载任务速度</value></data>
+  <data name="Bench.Kind.DiskLatency.Title" xml:space="preserve"><value>磁盘响应时间</value></data>
+  <data name="Bench.Kind.DiskLatency.Meaning" xml:space="preserve"><value>硬盘响应小文件读取（打开文件、搜索）的速度</value></data>
+  <data name="Bench.Kind.DnsLookup.Title" xml:space="preserve"><value>网站解析时间</value></data>
+  <data name="Bench.Kind.DnsLookup.Meaning" xml:space="preserve"><value>网页开始加载前解析网站地址所需的时间</value></data>
+  <data name="Bench.Kind.Speedometer.Title" xml:space="preserve"><value>网页浏览速度</value></data>
+  <data name="Bench.Kind.Speedometer.Meaning" xml:space="preserve"><value>在干净浏览器配置文件中真实网页应用的响应速度（越高越好）</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Title" xml:space="preserve"><value>已启用的启动应用</value></data>
+  <data name="Bench.Kind.EnabledStartupApps.Meaning" xml:space="preserve"><value>设置为登录时自动启动的应用和任务</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Title" xml:space="preserve"><value>自动后台服务</value></data>
+  <data name="Bench.Kind.AutoVendorServices.Meaning" xml:space="preserve"><value>设置为自动启动的非 Windows 后台服务</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Title" xml:space="preserve"><value>活动的后台计划任务</value></data>
+  <data name="Bench.Kind.ActiveScheduledTasks.Meaning" xml:space="preserve"><value>已启用的非 Windows 后台计划任务</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Title" xml:space="preserve"><value>预装冗余应用</value></data>
+  <data name="Bench.Kind.InstalledBloatwareApps.Meaning" xml:space="preserve"><value>电脑上不受支持或不需要的预装应用</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Title" xml:space="preserve"><value>开发者全新构建 (C#)</value></data>
+  <data name="Bench.Kind.DeveloperCSharp.Meaning" xml:space="preserve"><value>固定 C# 解决方案的全新 Release 构建耗时（热启动中位数；越低越好）</value></data>
+  <data name="Bench.Goal.Browsing" xml:space="preserve"><value>网页浏览</value></data>
+  <data name="Bench.Goal.Build" xml:space="preserve"><value>构建速度</value></data>
+  <data name="Bench.Goal.TuneUp" xml:space="preserve"><value>全面优化</value></data>
+  <data name="Bench.Goal.Custom" xml:space="preserve"><value>自定义</value></data>
+  <data name="Bench.OverallNotEnough" xml:space="preserve"><value>测量数据不足，暂无法比较。</value></data>
+  <data name="Bench.OverallFaster" xml:space="preserve"><value>整体约快 {0}%</value></data>
+  <data name="Bench.OverallSlower" xml:space="preserve"><value>整体约慢 {0}%</value></data>
+  <data name="Bench.OverallSame" xml:space="preserve"><value>整体速度基本持平</value></data>
+  <data name="Bench.DeltaNotCompared" xml:space="preserve"><value>未比较</value></data>
+  <data name="Bench.DeltaNoRealChange" xml:space="preserve"><value>无明显变化</value></data>
+  <data name="Bench.CautionLimitAc" xml:space="preserve"><value>接通电源时处理器受限（上限 {0}%）</value></data>
+  <data name="Bench.CautionLimitBattery" xml:space="preserve"><value>电池供电时处理器受限（上限 {0}%）</value></data>
+  <data name="Bench.CautionLimitGeneric" xml:space="preserve"><value>处理器受限（上限 {0}%）</value></data>
+  <data name="Bench.CautionDischargingOnAc" xml:space="preserve"><value>接通电源时电池仍在放电（测试开始时检测到）</value></data>
+  <data name="Bench.CautionAcMaxCpu" xml:space="preserve"><value>电源模式下配置的最大处理器状态为 {0}%</value></data>
+  <data name="Bench.WarnPowerSourceChanged" xml:space="preserve"><value>更改前电脑处于{0}状态，更改后处于{1}状态；仅此差异就会显著影响结果。请均在接通电源时运行以获得公平对比。</value></data>
+  <data name="Bench.PowerOnBattery" xml:space="preserve"><value>电池供电</value></data>
+  <data name="Bench.PowerPluggedIn" xml:space="preserve"><value>接通电源</value></data>
+  <data name="Bench.WarnCpuTemp" xml:space="preserve"><value>处理器温度更改前为 {0}°C，更改后为 {1}°C；处理器过热会自动降频。</value></data>
+  <data name="Bench.WarnPowerPlan" xml:space="preserve"><value>电源计划已从 {0} 更改为 {1}（属于修复项或期间发生变更）。</value></data>
+  <data name="Bench.WarnPowerMode" xml:space="preserve"><value>电源模式已从 {0} 更改为 {1}；这会影响 CPU 速度。</value></data>
+  <data name="Bench.WarnAppsClosed" xml:space="preserve"><value>如果修复过程中关闭了部分应用，程序启动变快的部分原因来自此项；重新打开这些应用后会抵消部分提升。</value></data>
 </root>
