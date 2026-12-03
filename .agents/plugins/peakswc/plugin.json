@@ -1,0 +1,12 @@
+{
+  "name": "peakswc",
+  "displayName": "PeakSWC",
+  "version": "0.1.0",
+  "description": "Connects Antigravity to the PeakSWC remote MCP server at https://mcp.peakswc.com.",
+  "homepage": "https://peakswc.com",
+  "suggestedPrompts": [
+    "List the available PeakSWC tools",
+    "Check my PeakSWC status",
+    "Help me with a PeakSWC task"
+  ]
+}
