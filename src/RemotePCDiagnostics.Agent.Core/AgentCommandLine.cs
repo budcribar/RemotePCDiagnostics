@@ -1,6 +1,6 @@
 namespace RemotePCDiagnostics.Agent.Core;
 
-public enum AgentCommand { Help, Install, Uninstall, RemoteUninstall, Status, Run, Consent, Launch, Helper, Idle }
+public enum AgentCommand { Help, Install, Uninstall, RemoteUninstall, Status, Run, Consent, Launch, Helper, Idle, Tray }
 
 /// <summary>What the person who installed the agent allows (the relay and remote users can only be stricter).</summary>
 public enum ConsentCeiling { Ask, Unattended }
@@ -27,7 +27,8 @@ public sealed record AgentArgs(
     string? ClientSid = null,
     bool RemoveApp = false,
     bool RemoveAgent = false,
-    bool RemoveSavedState = false);
+    bool RemoveSavedState = false,
+    bool NotifyReady = false);
 
 /// <summary>
 /// The agent command line (docs/roadmap.md, "Agent program"):
@@ -91,6 +92,8 @@ public static class AgentCommandLine
             case "consent": command = AgentCommand.Consent; break;
             // Internal: started by the agent in the signed-in user's session; the exit code is the seconds since the last input.
             case "idle": return new AgentArgs(AgentCommand.Idle);
+            // Internal: started by the agent in the signed-in user's session to show the taskbar icon while connected to the relay.
+            case "tray": command = AgentCommand.Tray; break;
             case "help" or "-h" or "--help" or "/?" or "-?": return new AgentArgs(AgentCommand.Help);
             default:
                 if (verb.StartsWith('-'))
@@ -130,6 +133,12 @@ public static class AgentCommandLine
             {
                 if (value is not null) return Fail("--self-check takes no value.");
                 result = result with { SelfCheck = true };
+                continue;
+            }
+            if (name == "notify-ready")
+            {
+                if (value is not null) return Fail("--notify-ready takes no value.");
+                result = result with { NotifyReady = true };
                 continue;
             }
             if (name is "remove-app" or "remove-agent" or "remove-saved-state")
@@ -243,6 +252,7 @@ public static class AgentCommandLine
         AgentCommand.RemoteUninstall => option is "remove-app" or "remove-agent" or "remove-saved-state",
         AgentCommand.Run => option is "self-check",
         AgentCommand.Consent => option is "requester" or "timeout",
+        AgentCommand.Tray => option is "notify-ready",
         _ => false,
     };
 

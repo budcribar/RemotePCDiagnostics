@@ -72,6 +72,8 @@ internal static class AgentServiceInstaller
                 return PauseIfRequested(args, ExitError);
             }
             AgentPaths.WriteSecuredConfig(merged);
+            if (existing is null)
+                AgentPaths.WriteReadyNoticePending();
 
             // Stop every agent service and wait until the instance mutex is free,
             // before the new service is created or started. A second name or a process SCM no longer tracks
@@ -192,7 +194,7 @@ internal static class AgentServiceInstaller
             AgentPaths.ProgramDataDir(),
             installDir,
             deleteInstallDirectory: !scheduleInstallDir,
-            extraFiles: [AgentPaths.ConfigPath(), AgentPaths.StatusPath(), AgentPaths.HostWatchPath()]);
+            extraFiles: [AgentPaths.ConfigPath(), AgentPaths.StatusPath(), AgentPaths.HostWatchPath(), AgentPaths.ReadyNoticePath()]);
         foreach (var path in deleted.Removed)
             lines.Add($"Removed '{path}'.");
         if (scheduleInstallDir)

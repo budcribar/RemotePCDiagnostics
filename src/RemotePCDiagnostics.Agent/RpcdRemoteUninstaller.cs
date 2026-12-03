@@ -166,8 +166,11 @@ internal sealed class RpcdRemoteUninstaller : IDisposable
                 if (!reportedWaiting)
                 {
                     reportedWaiting = true;
-                    var waiting = SetLatest(MakeProgress(requestId, "waiting", "Waiting for RPCD to become idle before uninstalling.", terminal: false, error: "", targets));
-                    _log?.Invoke($"[rpcd-uninstall] {requestId}: PC is busy; waiting until idle.");
+                    var waitingDetail = sessionRunning
+                        ? "Remote PC Diagnostics is currently open on this PC. Uninstall will run automatically once it closes."
+                        : "A diagnostic check, repair, or update is running on this PC. Uninstall will run automatically once it finishes.";
+                    var waiting = SetLatest(MakeProgress(requestId, "waiting", waitingDetail, terminal: false, error: "", targets));
+                    _log?.Invoke($"[rpcd-uninstall] {requestId}: PC is busy ({(sessionRunning ? "app open" : "update lock held")}); waiting until idle.");
                     await reportAsync(waiting, ct).ConfigureAwait(false);
                 }
 

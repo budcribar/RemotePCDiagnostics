@@ -22,6 +22,8 @@ public static class AgentLayout
     public const string AgentLogFileName = "RemotePCDiagnostics.Agent.log";
     /// <summary>Pid and version of the process that holds <c>Global\RemotePCDiagnostics.Agent</c>. Written for the copy that has to exit.</summary>
     public const string InstanceClaimFileName = "agent-instance.txt";
+    /// <summary>One-time marker written on fresh install so the tray helper shows the "Remote support is ready" notification once on first connect.</summary>
+    public const string ReadyNoticeFileName = "agent-ready-notice.pending";
     public const string ConfigPathEnvVar = "RPD_AGENT_CONFIG_PATH";
 
     /// <summary>Inno Setup AppId, without braces. The agent MSI upgrade code is a different id and must not match.</summary>
@@ -66,6 +68,7 @@ public static class AgentLayout
     public static string AppCacheDirectory() => Path.Combine(ProgramDataDirectory(), AppCacheFolderName);
     public static string AgentLogPath() => Path.Combine(ProgramDataDirectory(), "logs", AgentLogFileName);
     public static string InstanceClaimPath() => Path.Combine(ProgramDataDirectory(), InstanceClaimFileName);
+    public static string ReadyNoticePath() => Path.Combine(ProgramDataDirectory(), ReadyNoticeFileName);
 
     public static string DefaultInstallDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), InstallFolderName);

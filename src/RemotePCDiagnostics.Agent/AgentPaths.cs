@@ -37,6 +37,8 @@ public static class AgentPaths
 
     public static string StatusPath() => AgentLayout.StatusPath();
 
+    public static string ReadyNoticePath() => AgentLayout.ReadyNoticePath();
+
     public static string HostWatchPath() => AgentLayout.HostWatchPath();
 
     public static string AppCacheRootDir() => AgentLayout.AppCacheDirectory();
@@ -44,6 +46,52 @@ public static class AgentPaths
     public static string DefaultInstallDir() => AgentLayout.DefaultInstallDirectory();
 
     public static string DefaultInstalledAgentExe() => AgentLayout.DefaultAgentExe();
+
+    /// <summary>
+    /// Marks a fresh install so the tray helper shows the one-time "Remote support is ready" notification
+    /// the first time the agent connects to the relay in an interactive user session.
+    /// </summary>
+    public static void WriteReadyNoticePending()
+    {
+        try
+        {
+            var path = ReadyNoticePath();
+            var dir = Path.GetDirectoryName(path) ?? ProgramDataDir();
+            Directory.CreateDirectory(dir);
+            WriteNewFile(path, DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Returns true and removes the pending marker if a fresh-install notification has not yet been delivered.
+    /// </summary>
+    public static bool TryConsumeReadyNoticePending()
+    {
+        try
+        {
+            var path = ReadyNoticePath();
+            if (!File.Exists(path))
+                return false;
+            File.Delete(path);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static void DeleteReadyNoticeBestEffort()
+    {
+        try
+        {
+            var path = ReadyNoticePath();
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch { }
+    }
 
     /// <summary>
     /// Writes <c>agent-status.json</c> so a standard user can read the link state. The file has no enrollment key.

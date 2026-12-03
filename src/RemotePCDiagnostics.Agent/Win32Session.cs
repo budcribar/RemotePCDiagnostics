@@ -94,6 +94,26 @@ internal static class Win32Session
     }
 
     /// <summary>
+    /// Returns true with the active signed-in interactive console/RDP session ID when a user is signed in.
+    /// </summary>
+    public static bool TryGetActiveUserSessionId(out uint sessionId)
+    {
+        sessionId = NoSessionId;
+        if (!OperatingSystem.IsWindows())
+            return false;
+
+        var id = FindActiveUserSessionId();
+        if (id == NoSessionId)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(QuerySessionString(id, WTS_INFO_CLASS.WTSUserName)))
+            return false;
+
+        sessionId = id;
+        return true;
+    }
+
+    /// <summary>
     /// Returns <c>DOMAIN\user</c> (or <c>user</c>) for the active interactive console/RDP session, or <c>""</c> when nobody is signed in.
     /// </summary>
     public static string GetActiveSignedInUser()

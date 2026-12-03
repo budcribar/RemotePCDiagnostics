@@ -21,7 +21,7 @@ public static class Program
             return ExitBadArguments;
         }
 
-        if (parsed.Command is AgentCommand.Launch or AgentCommand.Helper)
+        if (parsed.Command is AgentCommand.Launch or AgentCommand.Helper or AgentCommand.Tray)
         {
             Win32Session.SuppressConsoleWindow();
         }
@@ -49,6 +49,9 @@ public static class Program
 
             case AgentCommand.Idle:
                 return Win32Session.SecondsSinceLastInput() ?? -1;
+
+            case AgentCommand.Tray:
+                return AgentTrayHost.Run(parsed.NotifyReady);
 
             case AgentCommand.Run:
                 if (parsed.SelfCheck)

@@ -68,12 +68,17 @@ internal static class AgentRunLoop
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
         using var uninstaller = new RpcdRemoteUninstaller(log: log);
+        using var trayLauncher = new AgentTrayLauncher(log);
         var worker = new AgentHubWorker(config, platform, new AgentSessionOptions
         {
             Metrics = metrics,
             Alerts = alerts,
             Log = log,
-            LinkChanged = (connected, group) => publisher.Publish(connected, group),
+            LinkChanged = (connected, group) =>
+            {
+                publisher.Publish(connected, group);
+                trayLauncher.OnLinkChanged(connected);
+            },
             ReleaseAnnounced = (stable, prerelease) => publisher.PublishRelease(stable, prerelease),
             UpdateRpcd = updater.HandleHubAsync,
             ReadUpdateRpcd = requestId => updater.ToProgress(requestId),
@@ -88,6 +93,7 @@ internal static class AgentRunLoop
             },
         });
         var localPipe = platform.RunLocalHostPipeAsync(linked.Token);
+        var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
         var watch = DesktopInstallWatch.RunAsync(linked.Token, log, () =>
         {
             Interlocked.Exchange(ref removing, 1);
@@ -102,8 +108,11 @@ internal static class AgentRunLoop
             // Self-removal starts uninstall in another process, which deletes the status file. Do not recreate it.
             if (Volatile.Read(ref removing) == 0)
                 publisher.Publish(false, null);
+            trayLauncher.OnLinkChanged(false);
             try { await linked.CancelAsync().ConfigureAwait(false); } catch { }
             try { await localPipe.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            try { await trayMonitor.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             try { await watch.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
