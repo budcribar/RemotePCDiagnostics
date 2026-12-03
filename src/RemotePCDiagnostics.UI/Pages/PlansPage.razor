@@ -30,10 +30,10 @@
 
     private readonly CancellationTokenSource _cts = new();
     private PromoVideoInfo? _promoVideo;
-    private IReadOnlyList<PlansCatalog.PlanTierCard> _tiers = PlansCatalog.PlanTierCatalog.Default;
-    private PromoVideoInfo _overviewVideo = PromoVideos.PlansOverview;
+    private IReadOnlyList<PlansCatalog.PlanTierCard>? _tiers;
+    private PromoVideoInfo? _overviewVideo;
     private string _upgradeBaseUrl = PromoVideos.DefaultLearnMoreUrl;
-    private string _trialNote = "Every paid plan starts with a full 14-day free trial — no credit card required to get started, and you can switch or cancel anytime.";
+    private string? _trialNote;
 
     private string? CurrentTierId => AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
 
@@ -53,6 +53,7 @@
                 apiUrl = DefaultPlansApiUrl;
             }
 
+            apiUrl = RemotePCDiagnostics.Core.Localization.SupportedLanguages.AppendLangQuery(apiUrl);
             var catalog = await SharedHttp.GetFromJsonAsync<RemotePlanCatalogDto>(apiUrl, _cts.Token);
             if (catalog is null || catalog.Tiers is null || catalog.Tiers.Count == 0 || _cts.IsCancellationRequested)
                 return;

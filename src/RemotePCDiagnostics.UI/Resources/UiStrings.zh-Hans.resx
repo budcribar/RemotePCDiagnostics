@@ -4775,4 +4775,95 @@
   <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
   <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>设置</value></data>
   <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>建议</value></data>
+  <data name="Checks.ResizePanes" xml:space="preserve"><value>调整窗格大小</value></data>
+  <data name="Checks.SelectAllGroup" xml:space="preserve"><value>全选 {0}</value></data>
+  <data name="Checks.StopToChangeSelection" xml:space="preserve"><value>请先停止正在运行的检查以更改选择</value></data>
+  <data name="Checks.SelectAllOrNone" xml:space="preserve"><value>全选或取消全选</value></data>
+  <data name="Checks.ShowingOnlyFilter" xml:space="preserve"><value>仅显示{0}检查（点击显示全部）</value></data>
+  <data name="Checks.ShowOnlyFilter" xml:space="preserve"><value>仅显示{0}检查</value></data>
+  <data name="Layout.ShopLogoAlt" xml:space="preserve"><value>门店徽标</value></data>
+  <data name="Layout.ShopInactiveTitle" xml:space="preserve"><value>未找到门店代码“{0}”或订阅未激活</value></data>
+  <data name="Layout.ShopInactiveDetail" xml:space="preserve"><value>门户报告该门店组未处于激活状态。请联系技术员确认门店代码或续订门户套餐。</value></data>
+  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve"><value>门店“{0}”已达到并发远程会话上限</value></data>
+  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve"><value>该门店套餐中的所有并发远程技术员席位均已被占用。请联系门店关闭已结束的会话或升级套餐。</value></data>
+  <data name="Layout.ShopUnreachableTitle" xml:space="preserve"><value>无法在门户中验证门店“{0}”</value></data>
+  <data name="Layout.ShopUnreachableDetail" xml:space="preserve"><value>请检查网络连接和门户 URL。</value></data>
+  <data name="DetailTable.DefaultError" xml:space="preserve"><value>无法读取此电脑上的这些详细信息。</value></data>
+  <data name="DetailTable.DefaultEmpty" xml:space="preserve"><value>此电脑上没有可用的详细信息。</value></data>
+  <data name="Area.SaveEventReviewFailed" xml:space="preserve"><value>无法保存事件审阅状态。</value></data>
+  <data name="Area.CopyingPrompt" xml:space="preserve"><value>正在复制提示词…</value></data>
+  <data name="Area.OpeningAi" xml:space="preserve"><value>正在打开 {0}…</value></data>
+  <data name="Area.PromptSentTo" xml:space="preserve"><value>已将提示词发送至 {0}。</value></data>
+  <data name="Area.CollectingRelatedEvents" xml:space="preserve"><value>正在收集相关事件…</value></data>
+  <data name="Area.DetailsPromptCopied" xml:space="preserve"><value>详细信息和提示词已复制到剪贴板。</value></data>
+  <data name="Area.DetailsCopyFailed" xml:space="preserve"><value>无法将详细信息复制到剪贴板。</value></data>
+  <data name="Area.GroupSummaryCopied" xml:space="preserve"><value>分组摘要已复制到剪贴板。</value></data>
+  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve"><value>分组摘要已复制。粘贴到 {0} 前请先检查内容。</value></data>
+  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve"><value>无法复制分组摘要。</value></data>
+  <data name="Area.EventDetailsCopied" xml:space="preserve"><value>事件详情已复制。</value></data>
+  <data name="Area.EventDetailsCopyFailed" xml:space="preserve"><value>无法复制事件详情。</value></data>
+  <data name="Area.GetHelpOpenFailed" xml:space="preserve"><value>无法打开“获取帮助”。请从“开始”菜单打开并搜索 Windows 更新疑难解答。</value></data>
+  <data name="Area.OpenFileInManagerFailed" xml:space="preserve"><value>无法在文件资源管理器中打开“{0}”。</value></data>
+  <data name="Area.OpenFileManagerError" xml:space="preserve"><value>无法打开文件资源管理器：{0}</value></data>
+  <data name="Settings.ChangeSettingFailed" xml:space="preserve"><value>无法更改设置：{0}</value></data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve"><value>已撤销或不再列表中。</value></data>
+  <data name="Plans.TrialNote" xml:space="preserve"><value>所有付费套餐均提供 14 天完整免费试用——无需信用卡即可开始，随时可切换或取消。</value></data>
+  <data name="Plans.PeriodForever" xml:space="preserve"><value>永久</value></data>
+  <data name="Plans.PeriodMonth" xml:space="preserve"><value>/ 月</value></data>
+  <data name="Plans.BadgeMostPopular" xml:space="preserve"><value>最受欢迎</value></data>
+  <data name="Plans.TierFree.Name" xml:space="preserve"><value>免费版</value></data>
+  <data name="Plans.TierFree.Tagline" xml:space="preserve"><value>几分钟内检查任意 Windows 电脑的健康状况。</value></data>
+  <data name="Plans.TierFree.Cta" xml:space="preserve"><value>已包含在此 Windows 应用中</value></data>
+  <data name="Plans.TierFree.Feature1" xml:space="preserve"><value>全面电脑健康检查：电池、存储、速度与启动应用</value></data>
+  <data name="Plans.TierFree.Feature2" xml:space="preserve"><value>屏幕、键盘、扬声器、麦克风与摄像头的交互式测试</value></data>
+  <data name="Plans.TierFree.Feature3" xml:space="preserve"><value>易于阅读的摘要报告，支持保存或打印</value></data>
+  <data name="Plans.TierBench.Tagline" xml:space="preserve"><value>添加后台代理，解锁系统修复、实时传感器和撤销功能。</value></data>
+  <data name="Plans.TierBench.Cta" xml:space="preserve"><value>免费试用 Bench →</value></data>
+  <data name="Plans.TierBench.Feature1" xml:space="preserve"><value>包含免费版全部功能</value></data>
+  <data name="Plans.TierBench.Feature2" xml:space="preserve"><value>安全的一键 Windows 修复、更新与清理</value></data>
+  <data name="Plans.TierBench.Feature3" xml:space="preserve"><value>实时温度、风扇转速与硬盘早期磨损读数</value></data>
+  <data name="Plans.TierBench.Feature4" xml:space="preserve"><value>完整历史记录与一键撤销（重启后同样有效）</value></data>
+  <data name="Plans.TierBench.Feature5" xml:space="preserve"><value>在网页门户中管理您的电脑（1 名技术员）</value></data>
+  <data name="Plans.TierShop.Tagline" xml:space="preserve"><value>为客户提供带有您品牌标识的可扫码二维码健康报告。</value></data>
+  <data name="Plans.TierShop.Cta" xml:space="preserve"><value>免费试用 Shop →</value></data>
+  <data name="Plans.TierShop.Feature1" xml:space="preserve"><value>包含 Bench 全部功能</value></data>
+  <data name="Plans.TierShop.Feature2" xml:space="preserve"><value>客户可用手机扫码查看的品牌二维码健康报告</value></data>
+  <data name="Plans.TierShop.Feature3" xml:space="preserve"><value>每份报告均展示门店徽标、联系方式与保修条款</value></data>
+  <data name="Plans.TierShop.Feature4" xml:space="preserve"><value>最多支持 3 名团队成员共享访问</value></data>
+  <data name="Plans.TierPro.Tagline" xml:space="preserve"><value>随时随地通过网页浏览器为客户提供实时远程支持。</value></data>
+  <data name="Plans.TierPro.Cta" xml:space="preserve"><value>免费试用 Pro →</value></data>
+  <data name="Plans.TierPro.Feature1" xml:space="preserve"><value>包含 Shop 全部功能</value></data>
+  <data name="Plans.TierPro.Feature2" xml:space="preserve"><value>直接从浏览器在客户电脑上运行实时诊断</value></data>
+  <data name="Plans.TierPro.Feature3" xml:space="preserve"><value>每次会话均需客户批准，并可随时来回交接控制权</value></data>
+  <data name="Plans.TierPro.Feature4" xml:space="preserve"><value>最多支持 5 个并发实时会话及 5 名团队成员</value></data>
+  <data name="Plans.TierMsp.Tagline" xml:space="preserve"><value>添加 AI 助手与自动健康监控功能。</value></data>
+  <data name="Plans.TierMsp.Cta" xml:space="preserve"><value>免费试用 MSP + AI →</value></data>
+  <data name="Plans.TierMsp.Feature1" xml:space="preserve"><value>包含 Pro 全部功能</value></data>
+  <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>连接 AI 助手以运行检查并解释问题</value></data>
+  <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>自动定时健康检查、趋势分析与早期预警</value></data>
+  <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>最多支持 25 个实时会话及 10 名团队成员</value></data>
+  <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>哪种套餐最适合我？</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>90 秒简明介绍免费版、Bench、Shop、Pro 与 MSP + AI 套餐。</value></data>
+  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>免费版 ($0)：几分钟检查任意电脑健康状况——电池、存储、速度、屏幕、键盘、扬声器与摄像头。</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/月)：添加后台代理，获得一键 Windows 修复、实时温度与风扇读数、完整撤销历史及门户电脑管理。</value></data>
+  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/月)：分享带有您徽标与保修信息的品牌二维码健康报告，客户可用手机扫码验证。</value></data>
+  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/月)：经客户批准后，直接通过网页浏览器运行诊断并提供实时支持，轻松交接控制权。</value></data>
+  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/月)：连接 AI 助手运行检查并解释问题，并支持自动定时健康检查与早期预警通知。</value></data>
+  <data name="Promo.AgentOverview.Title" xml:space="preserve"><value>后台代理与一键修复</value></data>
+  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve"><value>解锁实时温度与风扇读数、安全 Windows 修复及带撤销功能的完整历史记录。</value></data>
+  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve"><value>实时查看处理器和显卡温度、风扇转速以及硬盘早期磨损预警。</value></data>
+  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve"><value>一键安全执行 Windows 修复、系统更新、安全修复与启动项清理。</value></data>
+  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve"><value>每项更改都会记录在历史记录中，支持一键撤销——重启后同样有效。</value></data>
+  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve"><value>浏览器中的实时远程支持</value></data>
+  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve"><value>经客户授权后随时随地提供远程帮助，并轻松交接控制权。</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve"><value>无需接管客户整个桌面，即可在浏览器中远程运行完全相同的电脑健康检查。</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve"><value>电脑前的用户始终掌握主导权，并批准每一次会话。</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve"><value>随时来回交接控制权，并清晰记录每一次检查和修复。</value></data>
+  <data name="Promo.RelayRepairShop.Title" xml:space="preserve"><value>面向维修门店的品牌二维码健康报告</value></data>
+  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve"><value>为每位客户提供可扫码查验的证明，确认其维修或翻新电脑已通过全部测试。</value></data>
+  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve"><value>生成带有门店徽标、联系方式与保修条款的防篡改二维码健康报告。</value></data>
+  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve"><value>客户和买家可用手机扫描二维码，随时查看经验证的测试结果。</value></data>
+  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>在每台检测台电脑上标准化接修检测、压力测试与维修后复验流程。</value></data>
+  <data name="Area.MarkReviewed" xml:space="preserve"><value>标记为已审阅</value></data>
+  <data name="Area.UndoReview" xml:space="preserve"><value>撤销审阅</value></data>
 </root>

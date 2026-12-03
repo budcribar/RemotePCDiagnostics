@@ -89,7 +89,7 @@ try {
   await page.getByTestId('nav-settings').click();
   await page.getByTestId('theme-dark').waitFor({ state: 'visible', timeout: 10_000 });
 
-  // Optional Tier 1 locale switch via STORE_LANG (en-US, es, de, fr, pt-BR, ja).
+  // Optional Tier 1 locale switch via STORE_LANG (en-US, es, de, fr, pt-BR, ja, zh-Hans).
   const targetLang = process.env.STORE_LANG?.trim();
   if (targetLang) {
     await page.getByTestId('settings-language-select').waitFor({ state: 'visible', timeout: 10_000 });

@@ -263,7 +263,7 @@
         try
         {
             _one = await Undo.UndoChangeAsync(change.Id, ServiceActor.From(Session))
-                ?? new UndoItemResult(change, false, "Already undone, or no longer listed.");
+                ?? new UndoItemResult(change, false, L("Undo.AlreadyUndone"));
             if (_one.Success || _one.Skipped)
                 _selected.Remove(change.Id);
             _result = null;

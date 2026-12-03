@@ -3,11 +3,11 @@
 @* Drawer body: one table per item (label/value), or a friendly message. Diagnostics go to the log, not here. *@
 @if (Section.Error is not null)
 {
-    <div class="notice notice-error" data-testid="detail-error">@ErrorText</div>
+    <div class="notice notice-error" data-testid="detail-error">@(ErrorText ?? L("DetailTable.DefaultError"))</div>
 }
 else if (Section.Items.Count == 0)
 {
-    <p class="meta" data-testid="detail-empty">@EmptyText</p>
+    <p class="meta" data-testid="detail-empty">@(EmptyText ?? L("DetailTable.DefaultEmpty"))</p>
 }
 else
 {
@@ -27,6 +27,6 @@ else
 @code {
     [Parameter, EditorRequired] public InventorySection<T> Section { get; set; } = default!;
     [Parameter, EditorRequired] public (string Label, Func<T, string> Get)[] Columns { get; set; } = [];
-    [Parameter] public string ErrorText { get; set; } = "Couldn't read these details on this PC.";
-    [Parameter] public string EmptyText { get; set; } = "No details are available on this PC.";
+    [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
 }

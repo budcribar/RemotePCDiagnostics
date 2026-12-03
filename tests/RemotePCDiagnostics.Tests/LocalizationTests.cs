@@ -28,6 +28,8 @@ public sealed partial class LocalizationTests
     [InlineData("zh-CN", "zh-Hans")]
     [InlineData("zh-SG", "zh-Hans")]
     [InlineData("zh-Hans", "zh-Hans")]
+    [InlineData("zh-Hans-CN", "zh-Hans")]
+    [InlineData("zh-Hans-SG", "zh-Hans")]
     [InlineData("ko-KR", null)]
     public void Normalize_maps_regional_tags_to_canonical_tier1_codes(string? input, string? expected)
     {
@@ -82,6 +84,7 @@ public sealed partial class LocalizationTests
     [InlineData("fr", "Tableau de bord")]
     [InlineData("pt-BR", "Painel")]
     [InlineData("ja", "ダッシュボード")]
+    [InlineData("zh-Hans", "仪表板")]
     public void UiText_resolves_compiled_satellite_assemblies_for_all_tier1_locales(string cultureCode, string expectedDashboard)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -103,6 +106,7 @@ public sealed partial class LocalizationTests
     [InlineData("fr", "Rapport d'intervention PC", "Certificat QA Matériel")]
     [InlineData("pt-BR", "Relatório de serviço do PC", "Certificado de QA de Hardware")]
     [InlineData("ja", "PC サービスレポート", "ハードウェア QA 証明書")]
+    [InlineData("zh-Hans", "电脑服务报告", "硬件质量保证证书")]
     public void CoreText_and_html_reports_localize_for_all_tier1_locales(string cultureCode, string expectedReportTitle, string expectedCertTitle)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -154,8 +158,11 @@ public sealed partial class LocalizationTests
     [InlineData("La Protection des ressources Windows n'a trouvé aucune violation d'intégrité.", DiagnosticStatus.Ok)]
     [InlineData("A Proteção de Recursos do Windows não encontrou nenhuma violação de integridade.", DiagnosticStatus.Ok)]
     [InlineData("Windows リソース保護は、整合性違反を検出しませんでした。", DiagnosticStatus.Ok)]
+    [InlineData("Windows 资源保护未找到任何完整性冲突。", DiagnosticStatus.Ok)]
     [InlineData("Der Windows-Ressourcenschutz hat Integritätsverletzungen gefunden.", DiagnosticStatus.Warning)]
     [InlineData("Windows リソース保護により、整合性違反が検出されました。", DiagnosticStatus.Warning)]
+    [InlineData("Windows 资源保护发现了完整性冲突。", DiagnosticStatus.Warning)]
+    [InlineData("Windows 资源保护找到了损坏文件但无法修复其中某些文件。", DiagnosticStatus.Warning)]
     public async Task SfcVerifyOnlyModule_classifies_tier1_localized_windows_output(string stdout, DiagnosticStatus expected)
     {
         var launcher = new FakeCommandLauncher(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, ""));
@@ -170,8 +177,11 @@ public sealed partial class LocalizationTests
     [InlineData("Aucun endommagement du magasin de composants n'a été détecté.", DiagnosticStatus.Ok)]
     [InlineData("Nenhuma corrupção do repositório de componentes detectada.", DiagnosticStatus.Ok)]
     [InlineData("コンポーネント ストアの破損は検出されませんでした。", DiagnosticStatus.Ok)]
+    [InlineData("未检测到组件存储损坏。", DiagnosticStatus.Ok)]
     [InlineData("Der Komponentenspeicher kann repariert werden.", DiagnosticStatus.Warning)]
     [InlineData("コンポーネント ストアは修復できます。", DiagnosticStatus.Warning)]
+    [InlineData("组件存储可以修复。", DiagnosticStatus.Warning)]
+    [InlineData("无法修复组件存储。", DiagnosticStatus.Warning)]
     public async Task DismScanHealthModule_classifies_tier1_localized_windows_output(string stdout, DiagnosticStatus expected)
     {
         var launcher = new FakeCommandLauncher(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, ""));
@@ -245,6 +255,20 @@ public sealed partial class LocalizationTests
 
         foreach (var expected in new[] { "en-us", "es", "de", "fr", "pt-br", "ja", "zh-hans" })
             Assert.Contains(expected, declared);
+    }
+
+    [Fact]
+    public void DirectoryBuildProps_declares_all_tier1_satellite_languages()
+    {
+        var propsPath = Path.Combine(FindRepoRoot(), "Directory.Build.props");
+        var doc = XDocument.Load(propsPath);
+        var raw = doc.Descendants("SatelliteResourceLanguages").FirstOrDefault()?.Value ?? "";
+        var declared = raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.Contains("en", declared);
+        foreach (var code in Tier1SatelliteCodes)
+            Assert.Contains(code, declared);
     }
 
     private static bool IsSatelliteResx(string path)

@@ -1,6 +1,6 @@
 # Microsoft Partner Center — Tier 1 Store Listings
 
-Ready-to-paste Partner Center Store listing metadata for all 6 Tier 1 languages declared in [`msix/AppxManifest.template.xml`](../AppxManifest.template.xml).
+Ready-to-paste Partner Center Store listing metadata for all 7 Tier 1 languages declared in [`msix/AppxManifest.template.xml`](../AppxManifest.template.xml).
 
 ---
 
@@ -79,3 +79,16 @@ Ready-to-paste Partner Center Store listing metadata for all 6 Tier 1 languages 
   - 改ざん検知 SHA-256 検証付き・印刷対応ハードウェア QA QR 証明書を作成
   - オプションの RPCD エージェント & Relay で DISM/SFC 修復、履歴と元に戻す、リモートサポートに対応
 - **Keywords:** PC 診断, ハードウェアテスト, 負荷テスト, ベンチマーク, Windows 修復, S.M.A.R.T., ノート PC 検証
+
+---
+
+## 简体中文 (`zh-Hans`)
+- **App name:** Remote PC Diagnostics
+- **Short description:** 硬件诊断、温控保护压力测试、交互式质检测试与引导式 Windows 系统检查。
+- **Features:**
+  - 即时查看硬件清单、电池健康、硬盘 S.M.A.R.T.、崩溃历史与启动项检查
+  - 支持温度保护的 CPU、GPU、内存、显存及存储压力测试
+  - 针对键盘、显示屏、摄像头、音频、USB 端口和充电器的交互式质检测试
+  - 可打印的单页买家硬件 QA 二维码证书，支持防篡改 SHA-256 验证
+  - 可选升级 RPCD 代理与 Relay，获得管理员级 DISM/SFC 修复、历史与撤销及远程支持
+- **Keywords:** 电脑诊断, 硬件测试, 压力测试, 笔记本质检, Windows 修复, S.M.A.R.T., 性能基准测试

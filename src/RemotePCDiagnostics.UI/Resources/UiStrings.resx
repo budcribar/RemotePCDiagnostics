@@ -4757,7 +4757,7 @@
   <data name="Area.HideIgnored" xml:space="preserve"><value>Hide ignored</value></data>
   <data name="Area.OpenLink" xml:space="preserve"><value>Open link</value></data>
   <data name="BenchUpload.CouldNotUpload" xml:space="preserve"><value>Could not upload results: {0}</value></data>
-  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>Uploaded automatically after the pass: {0} results. Upload from another computer to compare them.</value></data>
+  <data name="BenchUpload.UploadedAutoSingle" xml:space="preserve"><value>Uploaded by itself after the pass: {0} results. Upload from another computer to compare them.</value></data>
   <data name="BenchUpload.UploadingToShop" xml:space="preserve"><value>Uploading the results to your shop.</value></data>
   <data name="BenchUpload.PortalRejected" xml:space="preserve"><value>The Portal did not accept the results: {0}</value></data>
   <data name="BenchUpload.SignInRequired" xml:space="preserve"><value>Sign in to the Portal in this browser to upload benchmark results.</value></data>
@@ -4767,7 +4767,7 @@
   <data name="BenchUpload.Failed" xml:space="preserve"><value>The upload failed: {0}</value></data>
   <data name="BenchUpload.SubscriptionInactive" xml:space="preserve"><value>The shop subscription or trial is inactive. Renew it on the Portal Shop page.</value></data>
   <data name="BenchUpload.ReadingHardware" xml:space="preserve"><value>Reading this PC&apos;s hardware.</value></data>
-  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>Uploaded automatically after the pass: {0} results. Your shop now has {1} computers to compare.</value></data>
+  <data name="BenchUpload.UploadedAutoMany" xml:space="preserve"><value>Uploaded by itself after the pass: {0} results. Your shop now has {1} computers to compare.</value></data>
   <data name="BenchUpload.Uploading" xml:space="preserve"><value>Uploading…</value></data>
   <data name="BenchUpload.UploadedManualSingle" xml:space="preserve"><value>Uploaded {0} results. Upload from another computer to compare them.</value></data>
   <data name="BenchUpload.NoResults" xml:space="preserve"><value>There are no measured results to upload yet.</value></data>
@@ -4775,4 +4775,95 @@
   <data name="SecurityAudit.IdLabel" xml:space="preserve"><value>ID</value></data>
   <data name="SecurityAudit.SettingLabel" xml:space="preserve"><value>Setting</value></data>
   <data name="SecurityAudit.RecommendedLabel" xml:space="preserve"><value>Recommended</value></data>
+  <data name="Checks.ResizePanes" xml:space="preserve"><value>Resize panes</value></data>
+  <data name="Checks.SelectAllGroup" xml:space="preserve"><value>Select all {0}</value></data>
+  <data name="Checks.StopToChangeSelection" xml:space="preserve"><value>Stop running checks to change selection</value></data>
+  <data name="Checks.SelectAllOrNone" xml:space="preserve"><value>Select all or none</value></data>
+  <data name="Checks.ShowingOnlyFilter" xml:space="preserve"><value>Showing only {0} checks (click to show all)</value></data>
+  <data name="Checks.ShowOnlyFilter" xml:space="preserve"><value>Show only {0} checks</value></data>
+  <data name="Layout.ShopLogoAlt" xml:space="preserve"><value>Shop logo</value></data>
+  <data name="Layout.ShopInactiveTitle" xml:space="preserve"><value>Shop code "{0}" is not found or subscription is inactive</value></data>
+  <data name="Layout.ShopInactiveDetail" xml:space="preserve"><value>The Portal reported that this shop group is not active. Ask your technician to confirm their shop code or renew their Portal plan.</value></data>
+  <data name="Layout.ShopSessionLimitTitle" xml:space="preserve"><value>Shop "{0}" has reached its concurrent remote session limit</value></data>
+  <data name="Layout.ShopSessionLimitDetail" xml:space="preserve"><value>All active remote technician slots on this shop's plan are currently in use. Ask the shop to close a finished session or upgrade their plan tier.</value></data>
+  <data name="Layout.ShopUnreachableTitle" xml:space="preserve"><value>Could not verify shop "{0}" on the Portal</value></data>
+  <data name="Layout.ShopUnreachableDetail" xml:space="preserve"><value>Check your internet connection and Portal URL.</value></data>
+  <data name="DetailTable.DefaultError" xml:space="preserve"><value>Couldn't read these details on this PC.</value></data>
+  <data name="DetailTable.DefaultEmpty" xml:space="preserve"><value>No details are available on this PC.</value></data>
+  <data name="Area.SaveEventReviewFailed" xml:space="preserve"><value>Couldn't save the event review.</value></data>
+  <data name="Area.CopyingPrompt" xml:space="preserve"><value>Copying prompt…</value></data>
+  <data name="Area.OpeningAi" xml:space="preserve"><value>Opening {0}…</value></data>
+  <data name="Area.PromptSentTo" xml:space="preserve"><value>Prompt sent to {0}.</value></data>
+  <data name="Area.CollectingRelatedEvents" xml:space="preserve"><value>Collecting related events…</value></data>
+  <data name="Area.DetailsPromptCopied" xml:space="preserve"><value>Details and prompt copied to clipboard.</value></data>
+  <data name="Area.DetailsCopyFailed" xml:space="preserve"><value>Couldn't copy details to clipboard.</value></data>
+  <data name="Area.GroupSummaryCopied" xml:space="preserve"><value>Group summary copied to clipboard.</value></data>
+  <data name="Area.GroupSummaryCopiedReview" xml:space="preserve"><value>Group summary copied. Review it before pasting into {0}.</value></data>
+  <data name="Area.GroupSummaryCopyFailed" xml:space="preserve"><value>Couldn't copy the group summary.</value></data>
+  <data name="Area.EventDetailsCopied" xml:space="preserve"><value>Event details copied.</value></data>
+  <data name="Area.EventDetailsCopyFailed" xml:space="preserve"><value>Couldn't copy event details.</value></data>
+  <data name="Area.GetHelpOpenFailed" xml:space="preserve"><value>Couldn't open Get Help. Open it from Start and search for Windows Update troubleshooter.</value></data>
+  <data name="Area.OpenFileInManagerFailed" xml:space="preserve"><value>Couldn't open '{0}' in file manager.</value></data>
+  <data name="Area.OpenFileManagerError" xml:space="preserve"><value>Couldn't open file manager: {0}</value></data>
+  <data name="Settings.ChangeSettingFailed" xml:space="preserve"><value>Couldn't change the setting: {0}</value></data>
+  <data name="Undo.AlreadyUndone" xml:space="preserve"><value>Already undone, or no longer listed.</value></data>
+  <data name="Plans.TrialNote" xml:space="preserve"><value>Every paid plan starts with a full 14-day free trial — no credit card required to get started, and you can switch or cancel anytime.</value></data>
+  <data name="Plans.PeriodForever" xml:space="preserve"><value>forever</value></data>
+  <data name="Plans.PeriodMonth" xml:space="preserve"><value>/ month</value></data>
+  <data name="Plans.BadgeMostPopular" xml:space="preserve"><value>Most popular</value></data>
+  <data name="Plans.TierFree.Name" xml:space="preserve"><value>Free</value></data>
+  <data name="Plans.TierFree.Tagline" xml:space="preserve"><value>Check any Windows PC's health in minutes.</value></data>
+  <data name="Plans.TierFree.Cta" xml:space="preserve"><value>Included in this Windows app</value></data>
+  <data name="Plans.TierFree.Feature1" xml:space="preserve"><value>Full PC health check: battery, storage, speed, and startup apps</value></data>
+  <data name="Plans.TierFree.Feature2" xml:space="preserve"><value>Interactive tests for screen, keyboard, speakers, mic, and webcam</value></data>
+  <data name="Plans.TierFree.Feature3" xml:space="preserve"><value>Easy-to-read summary you can save or print</value></data>
+  <data name="Plans.TierBench.Tagline" xml:space="preserve"><value>Add the Background Agent for repairs, live sensors, and Undo.</value></data>
+  <data name="Plans.TierBench.Cta" xml:space="preserve"><value>Try Bench free →</value></data>
+  <data name="Plans.TierBench.Feature1" xml:space="preserve"><value>Everything in Free</value></data>
+  <data name="Plans.TierBench.Feature2" xml:space="preserve"><value>Safe one-click Windows repairs, updates, and cleanup</value></data>
+  <data name="Plans.TierBench.Feature3" xml:space="preserve"><value>Live heat, fan speed, and early drive-wear readings</value></data>
+  <data name="Plans.TierBench.Feature4" xml:space="preserve"><value>Full History with one-click Undo (even after a restart)</value></data>
+  <data name="Plans.TierBench.Feature5" xml:space="preserve"><value>Manage your PCs in the web Portal (1 technician)</value></data>
+  <data name="Plans.TierShop.Tagline" xml:space="preserve"><value>Give customers scannable QR health reports with your brand.</value></data>
+  <data name="Plans.TierShop.Cta" xml:space="preserve"><value>Try Shop free →</value></data>
+  <data name="Plans.TierShop.Feature1" xml:space="preserve"><value>Everything in Bench</value></data>
+  <data name="Plans.TierShop.Feature2" xml:space="preserve"><value>Branded QR health reports customers can scan on their phone</value></data>
+  <data name="Plans.TierShop.Feature3" xml:space="preserve"><value>Your shop logo, contact info, and warranty terms on every report</value></data>
+  <data name="Plans.TierShop.Feature4" xml:space="preserve"><value>Up to 3 team members with shared access</value></data>
+  <data name="Plans.TierPro.Tagline" xml:space="preserve"><value>Help customers live from your web browser, anywhere.</value></data>
+  <data name="Plans.TierPro.Cta" xml:space="preserve"><value>Try Pro free →</value></data>
+  <data name="Plans.TierPro.Feature1" xml:space="preserve"><value>Everything in Shop</value></data>
+  <data name="Plans.TierPro.Feature2" xml:space="preserve"><value>Run live diagnostics on a customer's PC right from your browser</value></data>
+  <data name="Plans.TierPro.Feature3" xml:space="preserve"><value>Customer approves every session and can hand control back and forth</value></data>
+  <data name="Plans.TierPro.Feature4" xml:space="preserve"><value>Up to 5 live sessions at once &amp; 5 team members</value></data>
+  <data name="Plans.TierMsp.Tagline" xml:space="preserve"><value>Add an AI assistant and automatic health monitoring.</value></data>
+  <data name="Plans.TierMsp.Cta" xml:space="preserve"><value>Try MSP + AI free →</value></data>
+  <data name="Plans.TierMsp.Feature1" xml:space="preserve"><value>Everything in Pro</value></data>
+  <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Connect an AI assistant to run checks and explain problems</value></data>
+  <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Automatic scheduled health checks, trends, and early alerts</value></data>
+  <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Up to 25 live sessions &amp; 10 team members</value></data>
+  <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Which Plan Is Right for Me?</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>A 90-second plain-English walkthrough of Free, Bench, Shop, Pro, and MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Free ($0): Check any PC's health in minutes — battery, storage, speed, screen, keyboard, speakers, and webcam.</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/mo): Add the Background Agent for one-click Windows repairs, live heat and fan readings, full Undo history, and your PCs in the Portal.</value></data>
+  <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/mo): Share branded QR health reports with your logo and warranty info that customers can scan and verify on their phone.</value></data>
+  <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/mo): Run diagnostics and help customers live from your web browser with their permission and easy control hand-off.</value></data>
+  <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/mo): Connect an AI assistant to run checks and explain problems, plus automatic scheduled health checks and early-warning alerts.</value></data>
+  <data name="Promo.AgentOverview.Title" xml:space="preserve"><value>Background Agent &amp; One-Click Repairs</value></data>
+  <data name="Promo.AgentOverview.Subtitle" xml:space="preserve"><value>Unlock live heat &amp; fan readings, safe Windows repairs, and full History with Undo.</value></data>
+  <data name="Promo.AgentOverview.Highlight1" xml:space="preserve"><value>See live processor and graphics temperatures, fan speeds, and early drive wear warnings.</value></data>
+  <data name="Promo.AgentOverview.Highlight2" xml:space="preserve"><value>Run safe one-click Windows repairs, updates, security fixes, and startup cleanup.</value></data>
+  <data name="Promo.AgentOverview.Highlight3" xml:space="preserve"><value>Every change is recorded in History with one-click Undo — even after a restart.</value></data>
+  <data name="Promo.RelayHelpdesk.Title" xml:space="preserve"><value>Live Remote Support in Your Browser</value></data>
+  <data name="Promo.RelayHelpdesk.Subtitle" xml:space="preserve"><value>Help customers from anywhere with their permission and easy control hand-off.</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight1" xml:space="preserve"><value>Run the exact same PC health checks remotely in your browser without taking over their whole desktop.</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight2" xml:space="preserve"><value>The person at the PC stays in control and approves every session.</value></data>
+  <data name="Promo.RelayHelpdesk.Highlight3" xml:space="preserve"><value>Hand control back and forth anytime, with a clear record of every check and repair.</value></data>
+  <data name="Promo.RelayRepairShop.Title" xml:space="preserve"><value>Branded QR Health Reports for Repair Shops</value></data>
+  <data name="Promo.RelayRepairShop.Subtitle" xml:space="preserve"><value>Give every customer scannable proof their repaired or refurbished PC passed every test.</value></data>
+  <data name="Promo.RelayRepairShop.Highlight1" xml:space="preserve"><value>Create tamper-evident QR health reports with your shop's logo, contact info, and warranty terms.</value></data>
+  <data name="Promo.RelayRepairShop.Highlight2" xml:space="preserve"><value>Customers and buyers can scan the QR code on their phone to see verified test results.</value></data>
+  <data name="Promo.RelayRepairShop.Highlight3" xml:space="preserve"><value>Standardize intake, stress testing, and post-repair verification across every bench PC.</value></data>
+  <data name="Area.MarkReviewed" xml:space="preserve"><value>Mark as reviewed</value></data>
+  <data name="Area.UndoReview" xml:space="preserve"><value>Undo review</value></data>
 </root>

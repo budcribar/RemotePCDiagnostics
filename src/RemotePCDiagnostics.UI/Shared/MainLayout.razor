@@ -131,7 +131,7 @@
                 <div class="shop-info-card-header">
                     @if (EffectiveLogoDataUri is { } logo)
                     {
-                        <img src="@logo" alt="Shop logo" class="shop-info-logo" data-testid="shop-info-logo" />
+                        <img src="@logo" alt="@L("Layout.ShopLogoAlt")" class="shop-info-logo" data-testid="shop-info-logo" />
                     }
                     <div class="shop-info-header-meta">
                         <strong class="shop-info-name" data-testid="shop-info-name">@(EffectiveShopName ?? "Remote Repair Shop")</strong>
@@ -500,23 +500,23 @@
         if (_remoteGroupInactive || issue == RemoteRelayIssueKind.GroupInactive)
         {
             return (
-                $"Shop code \"{Session.Group}\" is not found or subscription is inactive",
-                "The Portal reported that this shop group is not active. Ask your technician to confirm their shop code or renew their Portal plan.");
+                L("Layout.ShopInactiveTitle", Session.Group),
+                L("Layout.ShopInactiveDetail"));
         }
 
         if (issue == RemoteRelayIssueKind.SessionLimitReached
             || (issue == RemoteRelayIssueKind.CreateFailedOrDenied && _activeRemoteBranding is not null))
         {
             return (
-                $"Shop \"{Session.Group}\" has reached its concurrent remote session limit",
-                "All active remote technician slots on this shop's plan are currently in use. Ask the shop to close a finished session or upgrade their plan tier.");
+                L("Layout.ShopSessionLimitTitle", Session.Group),
+                L("Layout.ShopSessionLimitDetail"));
         }
 
         if (issue == RemoteRelayIssueKind.RelayUnreachable || _remoteBrandingNetworkError is not null)
         {
             return (
-                $"Could not verify shop \"{Session.Group}\" on the Portal",
-                _remoteBrandingNetworkError ?? "Check your internet connection and Portal URL.");
+                L("Layout.ShopUnreachableTitle", Session.Group),
+                _remoteBrandingNetworkError ?? L("Layout.ShopUnreachableDetail"));
         }
 
         return null;

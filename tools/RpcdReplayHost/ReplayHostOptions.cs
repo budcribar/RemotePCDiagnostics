@@ -20,7 +20,7 @@ public sealed record ReplayHostOptions(string RecordingFolder, int Port, string?
                 case "--faults": faults = args[++i]; break;
                 case "--store": store = true; break;
                 case "--lang": language = args[++i]; break;
-                default: throw new ArgumentException($"Unknown argument {args[i]}. Use --recording <folder> [--port 5099] [--faults plan.json] [--store] [--lang en-US|es|de|fr|pt-BR|ja].");
+                default: throw new ArgumentException($"Unknown argument {args[i]}. Use --recording <folder> [--port 5099] [--faults plan.json] [--store] [--lang en-US|es|de|fr|pt-BR|ja|zh-Hans].");
             }
         }
         if (recording is null || !File.Exists(Path.Combine(recording, "calls.json")))

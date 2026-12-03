@@ -215,7 +215,7 @@
         if (Session.Mode != SessionMode.Local) return;
         var on = e.Value is true;
         try { UnsignedModulesSetting.Set(on); _unsigned = on; _unsignedError = null; }
-        catch (Exception ex) { _unsignedError = $"Couldn't change the setting: {ex.Message}"; }
+        catch (Exception ex) { _unsignedError = L("Settings.ChangeSettingFailed", ex.Message); }
     }
 
     private static string ModuleKey(PluginRecord p) =>

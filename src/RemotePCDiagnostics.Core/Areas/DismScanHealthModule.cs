@@ -33,7 +33,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
             @"(?m)^[ \t]*\[[= \t]*\d{1,3}(?:[.,]\d+)?%[= \t]*\][ \t]*\r?(?:\n|$)", "",
             System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(2)).Trim();
 
-    // Localized Windows DISM /ScanHealth phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja).
+    // Localized Windows DISM /ScanHealth phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja, zh-Hans).
     private static readonly string[] CleanPhrases =
     [
         "No component store corruption detected",
@@ -42,6 +42,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
         "Aucun endommagement du magasin de composants n'a été détecté",
         "Nenhuma corrupção do repositório de componentes detectada",
         "コンポーネント ストアの破損は検出されませんでした",
+        "未检测到组件存储损坏",
     ];
 
     private static readonly string[] RepairablePhrases =
@@ -52,6 +53,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
         "magasin de composants est réparable",
         "repositório de componentes é reparável",
         "コンポーネント ストアは修復できます",
+        "组件存储可以修复",
     ];
 
     private static readonly string[] CannotRepairPhrases =
@@ -62,6 +64,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
         "magasin de composants ne peut pas être réparé",
         "repositório de componentes não pode ser reparado",
         "コンポーネント ストアを修復できません",
+        "无法修复组件存储",
     ];
 
     private static bool ContainsAny(string output, string[] phrases) =>

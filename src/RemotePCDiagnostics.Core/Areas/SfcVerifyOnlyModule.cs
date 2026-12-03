@@ -35,7 +35,7 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         ? [new(RemediationKind.RepairSystemFiles, "Repair system files", "", "Protected system files"), PendingUpdates.RestartAction]
         : null;
 
-    // Localized Windows Resource Protection phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja).
+    // Localized Windows Resource Protection phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja, zh-Hans).
     private static readonly string[] CleanPhrases =
     [
         "did not find any integrity violations",
@@ -44,6 +44,7 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         "n'a trouvé aucune violation d'intégrité",
         "não encontrou nenhuma violação de integridade",
         "整合性違反を検出しませんでした",
+        "未找到任何完整性冲突",
     ];
 
     private static readonly string[] ViolationPhrases =
@@ -54,6 +55,8 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         "a trouvé des violations d'intégrité",
         "encontrou violações de integridade",
         "整合性違反が検出されました",
+        "发现了完整性冲突",
+        "找到了损坏文件",
     ];
 
     private static bool ContainsAny(string output, string[] phrases) =>
