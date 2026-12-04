@@ -25,6 +25,8 @@ internal static class AgentTrayHost
     private const int NIM_ADD = 0;
     private const int NIM_MODIFY = 1;
     private const int NIM_DELETE = 2;
+    private const int NIM_SETVERSION = 4;
+    private const int NOTIFYICON_VERSION_4 = 4;
     private const int NIF_MESSAGE = 0x00000001;
     private const int NIF_ICON = 0x00000002;
     private const int NIF_TIP = 0x00000004;
@@ -198,31 +200,56 @@ internal static class AgentTrayHost
 
         private void AddOrUpdateIcon(bool add, bool showReadyNotice)
         {
-            var flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
-            if (showReadyNotice)
-                flags |= NIF_INFO;
-
-            var data = new NOTIFYICONDATAW
+            var baseData = new NOTIFYICONDATAW
             {
                 cbSize = Marshal.SizeOf<NOTIFYICONDATAW>(),
                 hWnd = _hwnd,
                 uID = 1,
-                uFlags = flags,
+                uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
                 uCallbackMessage = CallbackMessage,
                 hIcon = _icon,
                 szTip = _currentTip,
-                szInfoTitle = showReadyNotice ? AgentTrayPolicy.ReadyNotificationTitle : string.Empty,
-                szInfo = showReadyNotice ? AgentTrayPolicy.ReadyNotificationText(_lastGroup) : string.Empty,
-                dwInfoFlags = showReadyNotice ? NIIF_INFO : 0,
+                szInfo = string.Empty,
+                szInfoTitle = string.Empty,
             };
 
-            if (Shell_NotifyIconW(add ? NIM_ADD : NIM_MODIFY, ref data))
+            if (add || !_iconAdded)
             {
-                _iconAdded = true;
+                if (Shell_NotifyIconW(NIM_ADD, ref baseData))
+                {
+                    _iconAdded = true;
+                    var ver = new NOTIFYICONDATAW
+                    {
+                        cbSize = Marshal.SizeOf<NOTIFYICONDATAW>(),
+                        hWnd = _hwnd,
+                        uID = 1,
+                        uTimeoutOrVersion = NOTIFYICON_VERSION_4,
+                        szTip = string.Empty,
+                        szInfo = string.Empty,
+                        szInfoTitle = string.Empty,
+                    };
+                    Shell_NotifyIconW(NIM_SETVERSION, ref ver);
+                }
             }
-            else if (!add)
+            else if (!Shell_NotifyIconW(NIM_MODIFY, ref baseData))
             {
-                _iconAdded = Shell_NotifyIconW(NIM_ADD, ref data);
+                _iconAdded = Shell_NotifyIconW(NIM_ADD, ref baseData);
+            }
+
+            if (showReadyNotice && _iconAdded)
+            {
+                var infoData = new NOTIFYICONDATAW
+                {
+                    cbSize = Marshal.SizeOf<NOTIFYICONDATAW>(),
+                    hWnd = _hwnd,
+                    uID = 1,
+                    uFlags = NIF_INFO | NIF_TIP,
+                    szTip = _currentTip,
+                    szInfoTitle = AgentTrayPolicy.ReadyNotificationTitle,
+                    szInfo = AgentTrayPolicy.ReadyNotificationText(_lastGroup),
+                    dwInfoFlags = NIIF_INFO,
+                };
+                Shell_NotifyIconW(NIM_MODIFY, ref infoData);
             }
         }
 

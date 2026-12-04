@@ -9,7 +9,7 @@
       InstallerVersion="500">
 
     <SummaryInformation
-        Description="Remote PC Diagnostics Windows Service Agent"
+        Description="Remote PC Diagnostics Windows Service Agent v$(var.AppNumericVersion)"
         Manufacturer="Peak Software Consulting, LLC" />
 
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
