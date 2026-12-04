@@ -64,7 +64,11 @@ internal static class AgentRunLoop
         AgentAlerts? alerts = null;
         if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows())
         {
-            try { alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(), AgentPaths.GetInstalledOrCachedAppVersion, log: log); }
+            try
+            {
+                alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                    () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version), log: log);
+            }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
         using var uninstaller = new RpcdRemoteUninstaller(log: log);
