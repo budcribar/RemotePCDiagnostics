@@ -71,8 +71,22 @@
         }
     }
 
+    function hasRemoteUiConnected() {
+        try {
+            const state = window.RemoteControl && typeof window.RemoteControl.getState === 'function'
+                ? window.RemoteControl.getState()
+                : null;
+            if (!state || !Array.isArray(state.participants)) return false;
+            const hasOwner = state.participants.some(p => p.owner);
+            return state.participants.some(p => hasOwner ? !p.owner : p.id !== state.myClientId);
+        } catch (e) {
+            return false;
+        }
+    }
+
     function updateVoiceStatus() {
         const statuses = document.querySelectorAll('.rbwv-voice-status');
+        const remoteConnected = hasRemoteUiConnected();
         for (const el of statuses) {
             const text = (el.textContent || '').trim();
             const isIdle = text === 'Waiting for a voice call';
@@ -80,8 +94,10 @@
                 el.classList.add('rbwv-voice-idle');
                 el.setAttribute('title', 'Voice ready · Waiting for incoming call');
                 el.setAttribute('aria-label', 'Voice ready · Waiting for incoming call');
+                el.style.display = remoteConnected ? '' : 'none';
             } else {
                 el.classList.remove('rbwv-voice-idle');
+                el.style.display = '';
                 if (el.getAttribute('title') === 'Voice ready · Waiting for incoming call') {
                     el.removeAttribute('title');
                     el.removeAttribute('aria-label');
@@ -724,6 +740,7 @@
             try {
                 window.RemoteControl.subscribe(() => {
                     updateControlStatus();
+                    updateVoiceStatus();
                     notifyControlSubscribers();
                 });
             } catch (e) { }

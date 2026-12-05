@@ -260,7 +260,8 @@ public class LaunchRulesTests
         Assert.Contains("-i=7e57c0de-0000-4000-8000-000000000001", line);
         Assert.DoesNotContain("-g=", line);
         // Nobody may be at the PC to hand control over: the requester gets it on joining the session's link.
-        Assert.EndsWith(" --unattended", line);
+        // Visible sessions also enable voice so the remote UI can place a call once connected.
+        Assert.EndsWith(" --unattended --voice", line);
     }
 
     [Theory]
@@ -272,6 +273,7 @@ public class LaunchRulesTests
         var line = LaunchRules.AppCommandLine(@"C:\Cache\1.2.3\RemotePCDiagnostics.Host.exe", "https://relay.example:34544", session, group, hidden: true);
 
         Assert.EndsWith(expectedEnd, line);
+        Assert.DoesNotContain("--voice", line);
         Assert.DoesNotContain("--no-window", LaunchRules.AppCommandLine(@"C:\Cache\1.2.3\RemotePCDiagnostics.Host.exe", "https://relay.example:34544", session, group));
     }
 
@@ -286,7 +288,7 @@ public class LaunchRulesTests
 
         Assert.StartsWith("\"C:\\Program Files\\Remote PC Diagnostics\\RemotePCDiagnostics.Host.exe\" ", line);
         Assert.DoesNotContain("-g=", line);
-        Assert.EndsWith("-i=7e57c0de-0000-4000-8000-000000000002 --unattended", line);
+        Assert.EndsWith("-i=7e57c0de-0000-4000-8000-000000000002 --unattended --voice", line);
     }
 
     [Fact]
@@ -298,7 +300,7 @@ public class LaunchRulesTests
         Assert.StartsWith("\"C:\\Program Files\\Remote PC Diagnostics\\RemotePCDiagnostics.Host.exe\" ", line);
         Assert.Contains("-u=https://relay.example:34544", line);
         Assert.Contains("-i=7e57c0de-0000-4000-8000-000000000003", line);
-        Assert.EndsWith(" -g=acme-msp --unattended", line);
+        Assert.EndsWith(" -g=acme-msp --unattended --voice", line);
     }
 }
 

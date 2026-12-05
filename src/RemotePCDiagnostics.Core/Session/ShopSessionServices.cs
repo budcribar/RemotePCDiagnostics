@@ -175,7 +175,7 @@ public sealed class DesktopSessionRelauncher(ISessionContext session, ILogger? l
             $"-g={normalizedGroup}",
         };
         if (session.Unattended) args.Add(SessionLaunchOptions.UnattendedArg);
-        if (session.Voice) args.Add(SessionLaunchOptions.VoiceArg);
+        args.Add(SessionLaunchOptions.VoiceArg);
         args.Add(SessionLaunchOptions.RestartedArg);
 
         var preview = $"RemotePCDiagnostics.Host.exe -u=\"{cleanUrl}\" -g=\"{normalizedGroup}\"";
