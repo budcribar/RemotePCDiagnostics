@@ -24,6 +24,18 @@ public sealed class SimulatedAgentBridge(IProcessLauncher launcher, IWmiSource w
         return result;
     }
 
+    /// <summary>The tool name an Agent script has in fix-effects.json: tool "agent", args = the script's name, then its arguments.</summary>
+    public const string AgentTool = "agent";
+
+    /// <summary>The Agent's own scripts (Security, HP battery, ...) answer from fix-effects.json like any command: tool "agent", then the name.</summary>
+    public async Task<ProcessResult> RunAgentScriptAsync(AdminPipeScript script, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null)
+    {
+        var result = await launcher.RunAsync(AgentTool, [script.Name, .. script.Args ?? []], timeout, ct).ConfigureAwait(false);
+        if (outputLine is not null)
+            foreach (var line in result.StdOut.Split('\n')) outputLine(line.TrimEnd('\r'));
+        return result;
+    }
+
     public Task<SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<SensorSnapshot?>(null);
 
     public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);

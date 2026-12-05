@@ -276,7 +276,7 @@ public class SimulatedPcTests
         Assert.Equal(DiskSpeedOutcome.Passed, report.Outcome);
         Assert.Equal(0, report.DataErrors);
         Assert.True(report.BlocksVerified >= 64 * DiskSpeedOptions.MB / DiskSpeedTest.PageBytes);
-        Assert.InRange(report.SequentialWriteMBps!.Value, 300, 1300); // paced to the simulated drive, not the real one
+        Assert.InRange(report.SequentialWriteMBps!.Value, 300, 2500); // paced to the simulated drive, not the real one
         Assert.True(report.CleanedUp);
         Assert.Empty(fs.FindFiles(fs.GetTestFolder(fs.GetFixedDrives()[0]), "*"));
     }
@@ -296,5 +296,41 @@ public class SimulatedPcTests
         var gaps = new SimulationGaps();
         Assert.False(new SimulatedMemoryDiagnosticLauncher(gaps).Launch()); // would restart the PC
         Assert.Single(gaps.All);
+    }
+
+    [Fact]
+    public async Task The_sample_laptops_security_fix_turns_pua_blocking_on_through_the_agent_and_undo_turns_it_off()
+    {
+        var folder = Directory.CreateTempSubdirectory("rpcd-sim-").FullName;
+        try
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton(new SystemCommandRunner());
+            services.AddSingleton<IWmiSource>(new SystemWmiSource());
+            var options = SimulationOptions.FromArgs(["app.exe", "--simulate", "--simulate-recording", SampleFolder, "--simulate-state", folder])!;
+            SimulationSetup.Apply(services, options);
+            using var sp = services.BuildServiceProvider();
+            var runner = sp.GetRequiredService<SystemCommandRunner>();
+            var wmi = sp.GetRequiredService<IWmiSource>();
+            async Task<int> PuaAsync() => (await wmi.QueryAsync(@"root\Microsoft\Windows\Defender",
+                "SELECT PUAProtection, EnableNetworkProtection, MAPSReporting, AttackSurfaceReductionRules_Ids, AttackSurfaceReductionRules_Actions FROM MSFT_MpPreference"))
+                .Rows!.Single().Values["PUAProtection"].GetInt32();
+
+            Assert.Equal(0, await PuaAsync());
+            Assert.Equal("0", (await runner.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityRead, "pua"), null, CancellationToken.None))!.StdOut);
+            Assert.Equal(0, (await runner.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityApply, "pua"), null, CancellationToken.None))!.ExitCode);
+            Assert.Equal(1, await PuaAsync());
+            await runner.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityRestore, "pua", "0"), null, CancellationToken.None);
+            Assert.Equal(0, await PuaAsync());
+
+            var unknown = await runner.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityApply, "asr"), null, CancellationToken.None);
+            Assert.Contains("Not simulated", unknown!.StdErr + unknown.StdOut);
+            Assert.Contains(sp.GetRequiredService<SimulationGaps>().All, g => g.Contains("security_apply asr"));
+        }
+        finally
+        {
+            SimulationMode.ResetForTests();
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

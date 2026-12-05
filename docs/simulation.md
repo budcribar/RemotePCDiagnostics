@@ -33,6 +33,10 @@ wait out their time while readings follow curves from the recording.
     effect it takes off with `undoes`.
   - Any other command gets its recorded answer.
   - Anything else is a gap (`SimulationGaps`) and answers "Not simulated on this PC".
+- **Agent scripts.** The Agent's own scripts (Security, HP battery, and so on) go to the same launcher as tool `agent`, with
+  the script name as the first argument, so fix-effects.json covers them too (for example `"tool": "agent", "args":
+  ["security_apply", "pua"]`). The sample laptop's `fix-effects.json` turns PUA blocking and network protection on and
+  back off.
 - **The Agent.** `SimulatedAgentBridge` is always connected and has no rights. Elevated commands go to the same launcher,
   Agent WMI goes to the simulated state, and Agent state files live in `<state>/agent-state`. Other Agent operations keep
   their "not connected" default.
