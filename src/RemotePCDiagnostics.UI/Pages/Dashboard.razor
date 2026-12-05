@@ -14,6 +14,7 @@
 @inject ISessionContext Session
 @inject AppServices App
 @inject IServiceProvider Services
+@inject NavigationManager Nav
 @implements IDisposable
 @{
     var hw = Store.Get(ModuleSlugs.Osquery);
@@ -437,7 +438,7 @@
 </div>
 
 @code {
-    private sealed record FindingRow(string Name, bool IsError, string Detail);
+    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null);
     private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings, bool Running = false);
     private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
@@ -688,7 +689,8 @@
                     .Select(x => new FindingRow(
                         CoreText.ModuleName(x.Module.Name, x.Module.DisplayName),
                         string.Equals(x.Entry.Outcome, "Critical", StringComparison.OrdinalIgnoreCase),
-                        x.Entry.Summary ?? ""))
+                        x.Entry.Summary ?? "",
+                        x.Module.Name))
                     .ToList();
                 var latestUtc = saved.Max(x => x.Entry.TimeUtc);
                 var savedSubtitle = $"{L("Dashboard.PassedOfRan", savedPassed, saved.Count)} · Last run {FormatLastRun(latestUtc)}";
@@ -707,7 +709,7 @@
         var findings = finished
             .Where(x => x.Result.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning)
             .OrderBy(x => x.Result.Status == DiagnosticStatus.Error ? 0 : 1)
-            .Select(x => new FindingRow(CoreText.ModuleName(x.Module.Name, x.Module.DisplayName), x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? ""))
+            .Select(x => new FindingRow(CoreText.ModuleName(x.Module.Name, x.Module.DisplayName), x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? "", x.Module.Name))
             .ToList();
 
         string subtitle;
@@ -762,7 +764,8 @@
                 .Select(f => new FindingRow(
                     f.Name,
                     f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed,
-                    string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}"))
+                    string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}",
+                    ModuleSlugs.SecurityAudit))
                 .ToList();
             return new SummaryCardData(
                 Id: "security",
@@ -832,9 +835,47 @@
             if (mod is null) continue;
             var r = Store.Get(mod.Name);
             if (r.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !r.Cancelled && !CheckRows.IsCouldNotRun(r))
-                list.Add(new FindingRow(mod.DisplayName, r.Status == DiagnosticStatus.Error, r.Message ?? ""));
+                list.Add(new FindingRow(mod.DisplayName, r.Status == DiagnosticStatus.Error, r.Message ?? "", mod.Name));
         }
         return list;
+    }
+
+    private static string? CardRoute(string cardId) => cardId switch
+    {
+        "checks" => "checks",
+        "stress" => "stress",
+        "interactive" => "interactive",
+        "security" => "security-audit",
+        "monitor" => "checks",
+        _ => null,
+    };
+
+    private void OpenFinding(string cardId, FindingRow finding)
+    {
+        if (cardId is "checks" or "monitor" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        {
+            Screen.SelectedModule = finding.ModuleSlug;
+            if (Store.Get(finding.ModuleSlug).Status == DiagnosticStatus.NotRun
+                && Diagnostics.Modules.Any(m => string.Equals(m.Name, finding.ModuleSlug, StringComparison.OrdinalIgnoreCase)))
+            {
+                _ = Diagnostics.RefreshQuietlyAsync(finding.ModuleSlug);
+            }
+            Nav.NavigateTo("checks");
+            return;
+        }
+        if (cardId == "stress" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        {
+            Screen.SelectedModule = finding.ModuleSlug;
+            Nav.NavigateTo("stress");
+            return;
+        }
+        if (cardId == "interactive" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        {
+            Nav.NavigateTo($"interactive?test={Uri.EscapeDataString(finding.ModuleSlug)}");
+            return;
+        }
+        if (CardRoute(cardId) is { } route)
+            Nav.NavigateTo(route);
     }
 
     private async Task StartAgentAsync()
@@ -852,6 +893,7 @@
         var errCount = card.Findings.Count(f => f.IsError);
         var warnCount = card.Findings.Count(f => !f.IsError);
         var hasFindings = card.Findings.Count > 0;
+        var cardRoute = CardRoute(card.Id);
         var filtered = st.Filter switch
         {
             "error" => card.Findings.Where(f => f.IsError).ToList(),
@@ -899,6 +941,10 @@
                                 </button>
                             }
                         </div>
+                        @if (cardRoute is not null)
+                        {
+                            <a class="qa-open-link" href="@cardRoute" title="@card.Title" aria-label="@card.Title" data-testid="dashboard-open-@card.Id" @onclick:stopPropagation="true">→</a>
+                        }
                     </div>
                     <p class="dash-sum-sub">@card.Subtitle</p>
                 </div>
@@ -910,6 +956,7 @@
                             var pillCls = f.IsError ? "dash-sum-pill-err" : "dash-sum-pill-warn";
                             var dotCls = f.IsError ? "dash-sum-dot-err" : "dash-sum-dot-warn";
                             var label = f.IsError ? (card.IsMonitor ? L("Dashboard.IssueLabel") : L("Dashboard.FailedLabel")) : L("Dashboard.WarningLabel");
+                            var actionLabel = card.Id is "checks" or "monitor" or "security" ? "Review & fix →" : "Open details →";
                             <details class="dash-sum-item" data-testid="dashboard-finding-@card.Id">
                                 <summary>
                                     <span class="dash-sum-caret" aria-hidden="true">
@@ -919,12 +966,19 @@
                                     <span class="dash-sum-item-name">@f.Name</span>
                                     <span class="dash-sum-pill @pillCls">@label</span>
                                 </summary>
-                                @if (!string.IsNullOrWhiteSpace(f.Detail))
-                                {
-                                    <div class="dash-sum-item-body">
+                                <div class="dash-sum-item-body">
+                                    @if (!string.IsNullOrWhiteSpace(f.Detail))
+                                    {
                                         <p>@f.Detail</p>
-                                    </div>
-                                }
+                                    }
+                                    @if (cardRoute is not null || !string.IsNullOrWhiteSpace(f.ModuleSlug))
+                                    {
+                                        <div style="margin-top:8px">
+                                            <button type="button" class="btn btn-small" data-testid="dashboard-finding-open-@card.Id"
+                                                    @onclick="() => OpenFinding(card.Id, f)">@actionLabel</button>
+                                        </div>
+                                    }
+                                </div>
                             </details>
                         }
                     </div>
@@ -948,6 +1002,10 @@
                                 <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-@card.Id">@(card.IsMonitor ? L("Dashboard.Healthy") : L("Dashboard.Passed"))</span>
                             }
                         </div>
+                        @if (cardRoute is not null)
+                        {
+                            <a class="qa-open-link" href="@cardRoute" title="@card.Title" aria-label="@card.Title" data-testid="dashboard-open-@card.Id">→</a>
+                        }
                     </div>
                     <p class="dash-sum-sub">@card.Subtitle</p>
                 </div>
