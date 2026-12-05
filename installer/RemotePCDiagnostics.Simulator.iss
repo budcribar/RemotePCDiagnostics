@@ -131,11 +131,6 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters: "
 Filename: "{app}\{#AgentExeName}"; Parameters: "simulate-install ""--recording={code:ProfileFolder}"" ""--name={code:SimName}"" ""--state={code:StateFolder}"" --server={param:AGENTSERVER|{#AgentServerUrl}} --consent=unattended{#AgentShopParams}"; StatusMsg: "Setting up the simulated PC..."; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExeName}"; Parameters: "{#RemoteParameters} {code:HostSimulateArgs}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
-[UninstallRun]
-; Removes the Run value and stops the simulated Agent. The simulated PC's folder stays, so a reinstall is the same computer in Admin,
-; unless the uninstaller was started with /CLEANSTATE (a remote uninstall with "remove saved state" passes it).
-Filename: "{app}\{#AgentExeName}"; Parameters: "simulate-uninstall ""--config={code:ConfigPath}""{code:CleanStateArg}"; Flags: runhidden waituntilterminated; RunOnceId: "SimulateUninstall"
-
 [UninstallDelete]
 Type: files; Name: "{app}\simulated-pc.txt"
 
@@ -239,4 +234,27 @@ begin
   Result := '';
   if LoadStringFromFile(ExpandConstant('{app}\') + SettingsFile, Saved) then
     Result := Trim(String(Saved));
+end;
+
+// Removes the Run value and stops the simulated Agent. The simulated PC's folder stays, so a reinstall is the same computer in Admin,
+// unless the uninstaller was started with /CLEANSTATE (a remote uninstall with "remove saved state" passes it).
+// Done here, not in [UninstallRun]: Inno expands that section's code constants and params at install time, before simulated-pc.txt
+// exists and long before anyone passes /CLEANSTATE, so it ran simulate-uninstall with an empty --config and left the Run value.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Config: String;
+  ResultCode: Integer;
+begin
+  if CurUninstallStep <> usUninstall then Exit;
+  Config := ConfigPath('');
+  if Config = '' then
+  begin
+    Log('No ' + SettingsFile + ': no simulated PC to remove.');
+    Exit;
+  end;
+  if not Exec(ExpandConstant('{app}\{#AgentExeName}'), 'simulate-uninstall "--config=' + Config + '"' + CleanStateArg(''),
+    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('simulate-uninstall did not start: ' + SysErrorMessage(ResultCode))
+  else if ResultCode <> 0 then
+    Log('simulate-uninstall exited with ' + IntToStr(ResultCode));
 end;
