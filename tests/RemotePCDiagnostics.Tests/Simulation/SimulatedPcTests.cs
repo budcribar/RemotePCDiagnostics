@@ -261,4 +261,40 @@ public class SimulatedPcTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task The_simulated_disk_passes_the_disk_speed_test_with_its_data_checked_and_nothing_written()
+    {
+        var fs = new SimulatedDiskTestFileSystem();
+        var options = new DiskSpeedOptions
+        {
+            Duration = TimeSpan.FromSeconds(4), RequestedSizeBytes = 64 * DiskSpeedOptions.MB,
+            MaxRandomPhase = TimeSpan.FromMilliseconds(500), SampleInterval = TimeSpan.FromMilliseconds(200),
+        };
+        var report = await new DiskSpeedTest(fs, new SequenceSensorProvider(_ => throw new PlatformNotSupportedException(), available: false)).RunAsync(options);
+
+        Assert.Equal(DiskSpeedOutcome.Passed, report.Outcome);
+        Assert.Equal(0, report.DataErrors);
+        Assert.True(report.BlocksVerified >= 64 * DiskSpeedOptions.MB / DiskSpeedTest.PageBytes);
+        Assert.InRange(report.SequentialWriteMBps!.Value, 300, 1300); // paced to the simulated drive, not the real one
+        Assert.True(report.CleanedUp);
+        Assert.Empty(fs.FindFiles(fs.GetTestFolder(fs.GetFixedDrives()[0]), "*"));
+    }
+
+    [Fact]
+    public async Task The_simulated_memory_test_reports_a_clean_run_without_starting_a_helper()
+    {
+        using var helper = new SimulatedMemTestHelperLauncher(step: TimeSpan.FromMilliseconds(5)).Start(1L << 30, TimeSpan.FromMilliseconds(50));
+        var messages = new List<MemTestMessage>();
+        while (await helper.ReadLineAsync(CancellationToken.None) is { } line) messages.Add(MemTestMessage.Parse(line)!);
+
+        Assert.Equal(new MemTestMessage.Allocated(1L << 30), messages[0]);
+        Assert.Contains(messages, m => m is MemTestMessage.Progress);
+        Assert.Equal(new MemTestMessage.Done(1L << 30, 1, 0), messages[^1]);
+        Assert.Equal(0, helper.ExitCode);
+
+        var gaps = new SimulationGaps();
+        Assert.False(new SimulatedMemoryDiagnosticLauncher(gaps).Launch()); // would restart the PC
+        Assert.Single(gaps.All);
+    }
 }

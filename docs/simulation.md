@@ -38,6 +38,11 @@ wait out their time while readings follow curves from the recording.
   their "not connected" default.
 - **Stress.** CPU stress (`SimulatedCpuWorkload`), GPU stress (`SimulatedGpuDeviceFactory`, 64 values per dispatch) and
   the cooling load do no real work, so a cloud VM never pays for CPU or GPU time.
+- **Memory, disk and battery tests.** The memory test helper is not started (`SimulatedMemTestHelperLauncher` reports a clean
+  run over the test's time) and Windows Memory Diagnostic, which restarts the PC, is never opened (it's logged as a gap).
+  The disk speed test writes no file: `SimulatedDiskTestFileSystem` keeps the test file in memory (a page in the test's own
+  pattern is kept as 3 words) and paces I/O to a mid-range SSD with sleeps, so the data is still checked. The battery drain
+  load does nothing. The graphics memory, video playback and NPU tests say there is nothing to test for now.
 - **Event log and History.** The app's events go to `events.jsonl` in the state folder (`SimulatedEventLog`), not the
   Windows Event Log, and History reads its results from there. The real PC's log and History stay untouched, and the
   simulated PC's History survives a restart or reboot.
