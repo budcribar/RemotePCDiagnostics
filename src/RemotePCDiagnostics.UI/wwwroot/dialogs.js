@@ -84,14 +84,60 @@
         }
     }
 
+    let ringTimer = null;
+    let ringCtx = null;
+
+    function playRingBurst() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!ringCtx) ringCtx = new Ctx();
+            if (ringCtx.state === 'suspended') ringCtx.resume().catch(() => { });
+            const now = ringCtx.currentTime;
+            const gain = ringCtx.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+            gain.gain.setValueAtTime(0.08, now + 0.72);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+            gain.connect(ringCtx.destination);
+            for (const freq of [440, 480]) {
+                const osc = ringCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                osc.connect(gain);
+                osc.start(now);
+                osc.stop(now + 0.82);
+            }
+        } catch (e) { }
+    }
+
+    function startIncomingRing() {
+        if (ringTimer !== null) return;
+        playRingBurst();
+        ringTimer = setInterval(playRingBurst, 3000);
+    }
+
+    function stopIncomingRing() {
+        if (ringTimer !== null) {
+            clearInterval(ringTimer);
+            ringTimer = null;
+        }
+    }
+
+    window.addEventListener('pagehide', stopIncomingRing);
+
     function updateVoiceStatus() {
         const remoteConnected = hasRemoteUiConnected();
+        let incomingRing = false;
         for (const el of document.querySelectorAll('.rbwv-voice-status')) {
             const text = (el.textContent || '').trim();
             const isIdle = text === 'Waiting for a voice call';
-            const isRinging = text === 'Waiting for the person at the PC…' || text === 'The remote user is requesting a voice call.';
+            const isIncoming = text === 'The remote user is requesting a voice call.';
+            const isCalling = text === 'Waiting for the person at the PC…';
+            const isRinging = isIncoming || isCalling;
             const isConnecting = text === 'Connecting voice…' || text === 'Opening microphone…' || text === 'Connecting voice controls…';
             const isActive = text === 'Voice connected';
+            if (isIncoming) incomingRing = true;
             el.classList.toggle('rbwv-voice-idle', isIdle);
             el.classList.toggle('rbwv-voice-ringing', isRinging);
             el.classList.toggle('rbwv-voice-connecting', isConnecting);
@@ -106,8 +152,11 @@
                 el.removeAttribute('title');
                 el.removeAttribute('aria-label');
             }
-            el.style.display = remoteConnected ? '' : 'none';
+            // On an incoming call, the Accept button already shows the ringing phone icon and the PC rings audibly.
+            el.style.display = (remoteConnected && !isIncoming) ? '' : 'none';
         }
+        if (incomingRing) startIncomingRing();
+        else stopIncomingRing();
         for (const el of document.querySelectorAll('.rbwv-voice-act')) {
             const text = (el.textContent || '').trim();
             const isAccept = text === 'Accept';
