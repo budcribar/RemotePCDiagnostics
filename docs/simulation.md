@@ -86,7 +86,9 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
 - **Event log and History.** The app's events go to `events.jsonl` in the state folder (`SimulatedEventLog`), not the
   Windows Event Log, and History reads its results from there. The real PC's log and History stay untouched, and the
   simulated PC's History survives a restart or reboot.
-- **Stamps.** The top bar shows a red "Simulated PC" badge. The QA certificate and the client report carry a red
+- **Stamps.** Nothing reads the simulation switch for these: the host registers an `IMachineEnvironment`
+  (`LocalMachineEnvironment`, or `SimulatedMachineEnvironment` from `Apply`), and pages, the workflow and reports take
+  `Simulated` from it. A Linux or Mac host registers its own. The top bar shows a red "Simulated PC" badge. The QA certificate and the client report carry a red
   "SIMULATED PC: not a real computer" stamp, the certificate id starts with `SIM-`, the QR text starts with `RPD-QA-SIM|`
   (or the verification link ends with `&sim=1`), and the published snapshot JSON has `"simulated": true`.
 

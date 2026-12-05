@@ -68,3 +68,10 @@ public sealed class SimulatedCapturePrivacyStore(string stateFolder) : ICaptureP
     public string? Read(RegistryRoot root, string capability, bool nonPackaged) => _file.Read(Key(root, capability, nonPackaged));
     public void Write(RegistryRoot root, string capability, bool nonPackaged, string? value) => _file.Write(Key(root, capability, nonPackaged), value);
 }
+
+/// <summary>The simulated PC, as reports, certificates and the top bar show it (stamped Simulated).</summary>
+public sealed class SimulatedMachineEnvironment(string computerName) : Platform.IMachineEnvironment
+{
+    public string ComputerName { get; } = computerName;
+    public bool Simulated => true;
+}

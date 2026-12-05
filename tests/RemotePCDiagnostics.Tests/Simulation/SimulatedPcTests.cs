@@ -185,6 +185,9 @@ public class SimulatedPcTests
             using var sp = services.BuildServiceProvider();
 
             Assert.True(SimulationMode.IsOn);
+            var machine = sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>();
+            Assert.True(machine.Simulated);
+            Assert.Equal("LAB-1 (simulated)", machine.ComputerName);
             Assert.Contains("LAB-1 (simulated)", said);
             var runner = sp.GetRequiredService<SystemCommandRunner>();
             Assert.IsType<SimulatedProcessLauncher>(runner.Launcher);
@@ -214,26 +217,20 @@ public class SimulatedPcTests
         Assert.StartsWith("RPD-QA|", real.QrPayload);
         Assert.DoesNotContain("qa-simulated-stamp", HardwareQaCertificate.BuildHtml(real));
 
-        SimulationMode.TurnOn("LAB-1 (simulated)");
-        try
-        {
-            var sim = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now);
-            Assert.True(sim.Simulated);
-            Assert.Equal("SIM-" + real.CertificateId, sim.CertificateId);
-            Assert.StartsWith("RPD-QA-SIM|SIM-QA-", sim.QrPayload);
-            Assert.Contains("data-testid=\"qa-simulated-stamp\"", HardwareQaCertificate.BuildHtml(sim));
-            Assert.Contains("\"simulated\":true", HardwareQaCertificate.ToSnapshotJson(sim));
+        // The simulated PC's IMachineEnvironment says Simulated; the reports take it as a value, not from a global switch.
+        var sim = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now, simulated: true);
+        Assert.True(sim.Simulated);
+        Assert.Equal("SIM-" + real.CertificateId, sim.CertificateId);
+        Assert.StartsWith("RPD-QA-SIM|SIM-QA-", sim.QrPayload);
+        Assert.Contains("data-testid=\"qa-simulated-stamp\"", HardwareQaCertificate.BuildHtml(sim));
+        Assert.Contains("\"simulated\":true", HardwareQaCertificate.ToSnapshotJson(sim));
 
-            var withUrl = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now, new ShopBranding { VerificationBaseUrl = "https://shop.example/verify" });
-            Assert.EndsWith("&sim=1", withUrl.QrPayload);
+        var withUrl = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now, new ShopBranding { VerificationBaseUrl = "https://shop.example/verify" }, simulated: true);
+        Assert.EndsWith("&sim=1", withUrl.QrPayload);
 
-            var report = ClientReport.Build(new WorkflowState(), null, null, new BenchmarkComparison([], null, []), now);
-            Assert.Contains("data-testid=\"report-simulated-stamp\"", report);
-        }
-        finally
-        {
-            SimulationMode.ResetForTests();
-        }
+        var cmp = new BenchmarkComparison([], null, []);
+        Assert.Contains("data-testid=\"report-simulated-stamp\"", ClientReport.Build(new WorkflowState(), null, null, cmp, now, simulated: true));
+        Assert.DoesNotContain("report-simulated-stamp", ClientReport.Build(new WorkflowState(), null, null, cmp, now));
     }
 
     [Fact]

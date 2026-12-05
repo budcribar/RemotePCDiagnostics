@@ -486,7 +486,7 @@
 
     /// <summary>The report exactly as it was saved (so page and file agree); rebuilt only for runs saved by an older version.</summary>
     private string ReportHtml(WorkflowState s) =>
-        s.ReportHtml ?? ClientReport.Build(s, Bench.Before, Bench.After, Bench.Comparison, s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? Prefs?.Current.Branding);
+        s.ReportHtml ?? ClientReport.Build(s, Bench.Before, Bench.After, Bench.Comparison, s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? Prefs?.Current.Branding, App.SimulatedPc);
 
     private readonly ShopRelayClient _fallbackRelay = new();
     private ShopRelayClient ActiveRelay => App.ShopRelay ?? _fallbackRelay;

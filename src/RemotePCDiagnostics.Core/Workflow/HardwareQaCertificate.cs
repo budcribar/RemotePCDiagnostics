@@ -139,7 +139,8 @@ public static class HardwareQaCertificate
         ShopBranding? branding = null,
         string? operatingSystem = null,
         bool includeNpuWhenNotRun = false,
-        PhysicalBenchQaSnapshot? physicalQa = null)
+        PhysicalBenchQaSnapshot? physicalQa = null,
+        bool simulated = false)
     {
         ArgumentNullException.ThrowIfNull(store);
         var when = generated ?? DateTimeOffset.Now;
@@ -240,7 +241,6 @@ public static class HardwareQaCertificate
         var digestHex = ComputeVerificationHash(when, resolvedMachine, vendorModel, serial, verdict, items);
         var shortHash = digestHex[..12].ToUpperInvariant();
         // A simulated PC's certificate must never pass for a real one: its id starts with SIM- and the QR says so.
-        var simulated = Simulation.SimulationMode.IsOn;
         var certId = $"{(simulated ? "SIM-" : "")}QA-{when.UtcDateTime:yyyyMMdd}-{digestHex[..6].ToUpperInvariant()}";
         var qrPayload = BuildQrPayload(certId, shortHash, vendorModel, resolvedMachine, serial, verdict, when, normBrand, simulated);
 

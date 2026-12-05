@@ -95,6 +95,7 @@ public static class HostServices
             L<RemotePCDiagnostics.Core.Cooling.CoolingSource>()));
         // The real process launcher and browser benchmark; a simulated PC (SimulationSetup.Apply) registers its own in their place.
         services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
+        services.AddSingleton<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(_ => new RemotePCDiagnostics.Core.Platform.LocalMachineEnvironment());
         services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.ISpeedometerRunner>(_ => new RemotePCDiagnostics.Core.Benchmarks.SystemSpeedometerRunner());
         services.AddSingleton(sp => new SystemCommandRunner(
             launcher: sp.GetRequiredService<IProcessLauncher>(),
@@ -283,7 +284,8 @@ public static class HostServices
             sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>(), sp.GetRequiredService<ISessionContext>(),
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Workflow, level, text), L<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
             journal: sp.GetRequiredService<RemotePCDiagnostics.Core.Changes.IChangeJournal>(),
-            prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>()));
+            prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
+            machineEnvironment: sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>();
         // Windows' own view of keyboard, mouse and touch input: interactive tests count only input from this PC's hardware.
         services.AddSingleton<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor>();
@@ -334,7 +336,7 @@ public static class HostServices
             sp.GetService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>(), sp.GetService<RemotePCDiagnostics.Core.Areas.ICopilotHandoff>(),
             sp.GetService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(), sp.GetService<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
             sp.GetService<PluginRegistrar>(), sp.GetService<IModuleUiFrames>(),
-            new SupportDiagnostics(new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher()),
+            new SupportDiagnostics(sp.GetRequiredService<IProcessLauncher>()),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.ShopRelayClient>(),
@@ -350,7 +352,8 @@ public static class HostServices
             sp.GetService<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor>(),
             sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
             sp.GetService<RemotePCDiagnostics.Core.Display.IScreenControl>(),
-            SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>()));
+            SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>(),
+            Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
         // History page reads past results (event 1100) back from the Windows Event Log.
         services.AddSingleton<RemotePCDiagnostics.Core.History.IHistoryStore>(_ => EventLogHistorySource.Create(loggerFactory.CreateLogger(typeof(EventLogHistorySource).FullName!)));
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
