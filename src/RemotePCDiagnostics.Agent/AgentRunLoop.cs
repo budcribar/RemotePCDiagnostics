@@ -64,7 +64,11 @@ internal static class AgentRunLoop
         AgentAlerts? alerts = null;
         if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
         {
-            try { alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(), AgentPaths.GetInstalledOrCachedAppVersion, log: log); }
+            try
+            {
+                alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                    () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version), log: log);
+            }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
         // A simulated PC is uninstalled with the Simulator's own uninstaller and updated with the Simulator's own Setup.

@@ -65,6 +65,18 @@ public sealed class AgentAlerts : IDisposable
         try { if (File.Exists(_powerPath)) _lastPower = System.Text.Json.JsonSerializer.Deserialize<PowerReading>(File.ReadAllText(_powerPath)); } catch { }
     }
 
+    /// <summary>
+    /// The version an alert names: the installed or cached app's, or this Agent's own build (without the +commit) when there is neither
+    /// yet, as on a PC where the Agent was installed on its own and no session has downloaded the app. The Agent and the app come from the
+    /// same CI build, so the two read alike, and an alert never reaches Admin with no version.
+    /// </summary>
+    public static string AppVersionOrAgent(string? appVersion, string agentVersion)
+    {
+        if (!string.IsNullOrWhiteSpace(appVersion)) return appVersion;
+        var plus = agentVersion.IndexOf('+');
+        return plus > 0 ? agentVersion[..plus] : agentVersion;
+    }
+
     public AlertSettings Settings { get { lock (_gate) return _settings; } }
     public long SettingsRevision => Settings.Revision;
     public AgentAlertBook Book => _book;
