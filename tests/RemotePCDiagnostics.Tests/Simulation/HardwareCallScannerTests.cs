@@ -92,6 +92,26 @@ public class HardwareCallScannerTests
     }
 
     [Fact]
+    public void Registry_service_and_helper_writers_refuse_while_simulating()
+    {
+        try
+        {
+            SimulationMode.TurnOn("TEST-PC (simulated)");
+            Assert.Throws<SimulatedPcException>(() => new Core.Security.WindowsSecuritySettingsStore().WriteDword(@"SOFTWARE\Policies\Test", "Value", 0));
+            Assert.Throws<SimulatedPcException>(() => new Core.Security.WindowsSecuritySettingsStore().SetDefender("PUAProtection", 1));
+            Assert.Throws<SimulatedPcException>(() => new Core.Session.WindowsMachineTweaks().DeleteKeyIfEmpty(@"SOFTWARE\Policies\Test"));
+            Assert.Throws<SimulatedPcException>(() => new Core.Areas.WindowsUserEnvironmentStore().Write("RPCD_TEST", "1"));
+            Assert.Throws<SimulatedPcException>(() => new Core.Audio.AudioServices.WindowsHost().StartService("Audiosrv"));
+            Assert.Throws<SimulatedPcException>(() => new Core.Stress.MdschedLauncher().Launch());
+            Assert.Throws<SimulatedPcException>(() => new Core.Stress.ProcessMemTestHelperLauncher().Start(1 << 20, TimeSpan.FromSeconds(1)));
+        }
+        finally
+        {
+            SimulationMode.ResetForTests();
+        }
+    }
+
+    [Fact]
     public void Simulation_turns_on_once_and_keeps_its_name()
     {
         try

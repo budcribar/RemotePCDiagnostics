@@ -16,7 +16,7 @@ wait out their time while readings follow curves from the recording.
    switch on yet.
 2. **Fake seams** (first part done). `--simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]`
    works in every build (not only Debug like `RPCD_REPLAY`). `SimulationSetup.Apply` turns the switch on and puts the
-   simulated PC behind the app's services. See "How it runs" below. Still to do: the 367 + 96 unguarded call sites, the
+   simulated PC behind the app's services. See "How it runs" below. Still to do: the 335 + 96 unguarded call sites (the registry, service and helper writers outside the Agent are guarded now), the
    the memory, disk speed and battery drain loads, and starter profiles.
 3. Per-user simulated install and Agent with no admin; real reboot, update and uninstall.
 4. Admin: Simulated badge, `simulated: true` in MCP results, reviewer PC policy.

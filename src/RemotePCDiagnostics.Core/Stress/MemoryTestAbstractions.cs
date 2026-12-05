@@ -62,6 +62,7 @@ public sealed class SystemMemoryInfo : IMemoryInfo
 }
 
 /// <summary>Starts the bundled RemotePCDiagnostics.MemTest helper (next to the app) at below-normal priority.</summary>
+[Simulation.HardwareAccess]
 public sealed class ProcessMemTestHelperLauncher(string? directory = null, ILogger? log = null) : IMemTestHelperLauncher
 {
     public const string HelperName = "RemotePCDiagnostics.MemTest";
@@ -70,6 +71,7 @@ public sealed class ProcessMemTestHelperLauncher(string? directory = null, ILogg
 
     public IMemTestHelperProcess Start(long bytes, TimeSpan duration)
     {
+        Simulation.SimulationMode.ThrowIfSimulating("start the memory test helper");
         var dir = directory ?? AppContext.BaseDirectory;
         var exe = Path.Combine(dir, HelperName + (OperatingSystem.IsWindows() ? ".exe" : ""));
         var dll = Path.Combine(dir, HelperName + ".dll");
@@ -99,10 +101,12 @@ public sealed class ProcessMemTestHelperLauncher(string? directory = null, ILogg
     }
 }
 
+[Simulation.HardwareAccess]
 public sealed class MdschedLauncher(ILogger? log = null) : IWindowsMemoryDiagnosticLauncher
 {
     public bool Launch()
     {
+        Simulation.SimulationMode.ThrowIfSimulating("start Windows Memory Diagnostic, which restarts the PC");
         try
         {
             var exe = Path.Combine(Environment.SystemDirectory, "mdsched.exe");

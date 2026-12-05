@@ -91,6 +91,7 @@ public interface ICapturePrivacyStore
 
 /// <summary>The ConsentStore switches in the registry.</summary>
 [SupportedOSPlatform("windows")]
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 public sealed class WindowsCapturePrivacyStore : ICapturePrivacyStore
 {
     private static Microsoft.Win32.RegistryKey Base(RegistryRoot root) => Microsoft.Win32.RegistryKey.OpenBaseKey(
@@ -98,6 +99,7 @@ public sealed class WindowsCapturePrivacyStore : ICapturePrivacyStore
 
     public string? Read(RegistryRoot root, string capability, bool nonPackaged)
     {
+        Simulation.SimulationMode.ThrowIfSimulating("read the microphone privacy setting");
         if (!CapturePrivacy.IsCapability(capability)) throw new ArgumentException("Not a privacy switch this app changes.", nameof(capability));
         using var b = Base(root);
         using var k = b.OpenSubKey(CapturePrivacy.KeyFor(capability, nonPackaged));
@@ -106,6 +108,7 @@ public sealed class WindowsCapturePrivacyStore : ICapturePrivacyStore
 
     public void Write(RegistryRoot root, string capability, bool nonPackaged, string? value)
     {
+        Simulation.SimulationMode.ThrowIfSimulating("change the microphone privacy setting");
         if (!CapturePrivacy.IsCapability(capability) || !CapturePrivacy.IsValue(value) || root == RegistryRoot.LocalMachine && nonPackaged)
             throw new ArgumentException("Not a privacy switch this app changes.");
         using var b = Base(root);

@@ -838,7 +838,7 @@ else
         _getHelpError = null;
         try
         {
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
+            RemotePCDiagnostics.Core.Areas.UserShell.Open(uri);
         }
         catch (System.ComponentModel.Win32Exception)
         {
