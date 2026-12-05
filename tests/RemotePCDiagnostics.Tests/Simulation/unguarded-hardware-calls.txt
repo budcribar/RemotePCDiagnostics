@@ -223,8 +223,6 @@ process Process.Start in RemotePCDiagnostics.Agent.RpcdRemoteUninstaller
 process Process.Start in RemotePCDiagnostics.Agent.ScheduledSetupLaunch
 process Process.Start in RemotePCDiagnostics.Agent.ScheduledSetupWait
 process Process.Start in RemotePCDiagnostics.Agent.Win32Session
-process Process.Start in RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower
-process Process.Start in RemotePCDiagnostics.Core.Benchmarks.SpeedometerProcessRunner
 process Process.Start in RemotePCDiagnostics.Core.Bios.BiosArchiveAndXml
 process Process.Start in RemotePCDiagnostics.Core.Plugins.ProcessModuleHostLauncher
 process Process.Start in RemotePCDiagnostics.Core.Session.AgentDotNetSdkInstaller
@@ -247,7 +245,6 @@ wmi ManagementBaseObject in RemotePCDiagnostics.Core.Battery.WindowsHpBiosSettin
 wmi ManagementBaseObject in RemotePCDiagnostics.Core.Benchmarks.BenchmarkService
 wmi ManagementBaseObject in RemotePCDiagnostics.Core.Benchmarks.HardwareIdentityProbe
 wmi ManagementBaseObject in RemotePCDiagnostics.Core.Benchmarks.InventoryProbe
-wmi ManagementBaseObject in RemotePCDiagnostics.Core.Benchmarks.SpeedometerProcessRunner
 wmi ManagementBaseObject in RemotePCDiagnostics.Core.Bios.DefaultBiosInstallSafetyProbe
 wmi ManagementBaseObject in RemotePCDiagnostics.Core.Cooling.DellThermalManagementSetting
 wmi ManagementBaseObject in RemotePCDiagnostics.Core.Cooling.WindowsHpBiosCalls
@@ -280,7 +277,6 @@ wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Battery.WindowsHpBios
 wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Benchmarks.BenchmarkService
 wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Benchmarks.HardwareIdentityProbe
 wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Benchmarks.InventoryProbe
-wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Benchmarks.SpeedometerProcessRunner
 wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Cooling.DellThermalManagementSetting
 wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Cooling.WindowsHpBiosCalls
 wmi ManagementObjectCollection in RemotePCDiagnostics.Core.Optimizations.MemoryProbe
@@ -298,7 +294,6 @@ wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Battery.WindowsHpBiosSe
 wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Benchmarks.BenchmarkService
 wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Benchmarks.HardwareIdentityProbe
 wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Benchmarks.InventoryProbe
-wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Benchmarks.SpeedometerProcessRunner
 wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Bios.DefaultBiosInstallSafetyProbe
 wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Cooling.DellThermalManagementSetting
 wmi ManagementObjectSearcher in RemotePCDiagnostics.Core.Cooling.WindowsHpBiosCalls

@@ -62,6 +62,7 @@ public sealed record BatteryDrainPowerAnswer(
 /// anything it writes the old values to a journal in the protected state folder; a run that stops renewing its lease (the app closed or
 /// crashed, the PC restarted) gets them back from the journal at the next call, the helper's timer, or the next Agent start.
 /// </summary>
+[Simulation.HardwareAccess]
 public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journalPath, Func<DateTimeOffset>? now = null,
     Func<DateTimeOffset>? bootTime = null, Func<int, string, string?>? startShutdown = null, ILogger? log = null)
 {
@@ -246,6 +247,7 @@ public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journal
     /// <summary>shutdown.exe from System32 with a fixed delay and message: a normal shutdown that apps are asked to close for.</summary>
     private static string? StartWindowsShutdown(int seconds, string message)
     {
+        if (Simulation.SimulationMode.IsOn) return "Not simulated on this PC: a simulated PC is never shut down by the battery drain test.";
         if (!OperatingSystem.IsWindows()) return "Shutting down needs Windows.";
         try
         {

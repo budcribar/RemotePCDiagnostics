@@ -594,12 +594,14 @@ public sealed class CdpClient : IAsyncDisposable
 /// launches the browser with an isolated temp profile and ephemeral CDP port, polls for the score,
 /// and guarantees process-tree and temp-profile cleanup.
 /// </summary>
+[Simulation.HardwareAccess]
 public static class SpeedometerProcessRunner
 {
     public const string TempProfilePrefix = "rpcd-speedometer-";
 
     public static void CleanupOrphanedProfiles(string? tempRoot = null)
     {
+        if (Simulation.SimulationMode.IsOn) return; // no benchmark browser ever ran, and real processes are left alone
         var root = tempRoot ?? Path.GetTempPath();
         if (OperatingSystem.IsWindows()) CloseOrphanedBrowsers(root);
         if (!Directory.Exists(root)) return;
@@ -618,6 +620,7 @@ public static class SpeedometerProcessRunner
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static int CloseOrphanedBrowsers(string tempRoot)
     {
+        if (Simulation.SimulationMode.IsOn) return 0;
         var closed = 0;
         try
         {
@@ -681,6 +684,9 @@ public static class SpeedometerProcessRunner
         ILogger? log = null,
         CancellationToken ct = default)
     {
+        // A browser benchmark is real CPU work: a simulated PC (often a paid cloud VM) never runs it.
+        if (Simulation.SimulationMode.IsOn)
+            return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: "Not simulated on this PC: the browser benchmark doesn't run on a simulated PC.");
         if (!File.Exists(browser.ExecutablePath))
             return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: $"{browser.DisplayName} executable was not found.");
 
