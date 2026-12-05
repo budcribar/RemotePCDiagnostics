@@ -96,13 +96,25 @@ public partial class App : Application
     private const string InstanceMutexName = @"Global\RemotePCDiagnostics.Host";
     private static Mutex? _instance;
 
+    /// <summary>A simulated PC's app has its own per-user mutex (one per simulated PC), so it can run next to the real app.</summary>
+    private static string InstanceMutexNameFor(string[] args)
+    {
+        try
+        {
+            if (RemotePCDiagnostics.Core.Simulation.SimulationOptions.FromArgs(args) is { } sim)
+                return RemotePCDiagnostics.Agent.Core.AgentSimulation.MutexName(sim.StateFolder).Replace(".Agent.", ".Host.", StringComparison.Ordinal);
+        }
+        catch { } // a bad --simulate stops the app later, with its reason
+        return InstanceMutexName;
+    }
+
     private static bool TryAcquireInstanceMutex(string[] args, out bool unauthorized)
     {
         unauthorized = false;
         var first = false;
         try
         {
-            _instance = new Mutex(true, InstanceMutexName, out first);
+            _instance = new Mutex(true, InstanceMutexNameFor(args), out first);
         }
         catch (UnauthorizedAccessException)
         {

@@ -65,7 +65,10 @@ internal static class AgentRunLoop
             try { alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(), AgentPaths.GetInstalledOrCachedAppVersion, log: log); }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
-        using var uninstaller = new RpcdRemoteUninstaller(log: log);
+        // A simulated PC is uninstalled with the Simulator's own uninstaller; it has no update to install yet.
+        using var uninstaller = simulation is null
+            ? new RpcdRemoteUninstaller(log: log)
+            : new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token));
         using var trayLauncher = new AgentTrayLauncher(log);
         var worker = new AgentHubWorker(config, platform, new AgentSessionOptions
         {
@@ -78,7 +81,7 @@ internal static class AgentRunLoop
                 trayLauncher.OnLinkChanged(connected);
             },
             ReleaseAnnounced = (stable, prerelease) => publisher.PublishRelease(stable, prerelease),
-            UpdateRpcd = updater.HandleHubAsync,
+            UpdateRpcd = simulation is null ? updater.HandleHubAsync : AgentSimulatedHost.RefuseUpdateAsync,
             ReadUpdateRpcd = requestId => updater.ToProgress(requestId),
             CancelUpdateRpcd = requestId => updater.Cancel(requestId),
             UninstallRpcd = uninstaller.HandleHubAsync,

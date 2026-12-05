@@ -81,4 +81,30 @@ public class AgentSimulationTests
         Assert.Equal("\"C:\\Programs\\RPCD Simulator\\RemotePCDiagnostics.Agent.exe\" simulate \"--config=C:\\Sim State\\agent\\agent.json\"",
             AgentSimulation.RunCommand(@"C:\Programs\RPCD Simulator\RemotePCDiagnostics.Agent.exe", @"C:\Sim State\agent\agent.json"));
     }
+
+    [Fact]
+    public async Task Remote_uninstall_of_a_simulated_pc_needs_the_app_or_agent_and_the_simulators_uninstaller()
+    {
+        var stateOnly = await AgentSimulatedHost.RemoteUninstallAsync(new(RemoveApp: false, RemoveAgent: false, RemoveSavedState: true), null, default);
+        Assert.False(stateOnly.Succeeded);
+        Assert.StartsWith("Not simulated", stateOnly.Error);
+
+        // The test folder has no unins000.exe: nothing is started.
+        var noUninstaller = await AgentSimulatedHost.RemoteUninstallAsync(new(RemoveApp: true, RemoveAgent: true, RemoveSavedState: false), null, default);
+        Assert.False(noUninstaller.Succeeded);
+        Assert.Contains("unins000.exe", noUninstaller.Error);
+    }
+
+    [Fact]
+    public async Task Remote_update_of_a_simulated_pc_says_not_simulated()
+    {
+        PeakSWC.RemoteWebView.Agent.UpdateRpcdProgress? reported = null;
+        await AgentSimulatedHost.RefuseUpdateAsync(new PeakSWC.RemoteWebView.Agent.UpdateRpcdCommand { RequestId = "r1", Channel = "stable" },
+            (p, _) => { reported = p; return Task.CompletedTask; }, default);
+        Assert.NotNull(reported);
+        Assert.Equal("r1", reported!.RequestId);
+        Assert.Equal("failed", reported.Stage);
+        Assert.True(reported.Terminal);
+        Assert.StartsWith("Not simulated", reported.Error);
+    }
 }

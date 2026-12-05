@@ -16,10 +16,38 @@ wait out their time while readings follow curves from the recording.
    switch on yet.
 2. **Fake seams** (first part done). `--simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]`
    works in every build (not only Debug like `RPCD_REPLAY`). `SimulationSetup.Apply` turns the switch on and puts the
-   simulated PC behind the app's services. See "How it runs" below. Still to do: the 330 + 96 unguarded call sites (the registry, service and helper writers, the browser benchmark and the battery drain shutdown are guarded now), the
-   the memory, disk speed and battery drain loads, and starter profiles.
-3. Per-user simulated install and Agent with no admin; real reboot, update and uninstall.
+   simulated PC behind the app's services. See "How it runs" below. Still to do: the 330 + 96 unguarded call sites (the registry,
+   service and helper writers, the browser benchmark and the battery drain shutdown are guarded now) and more starter profiles.
+3. **Simulator install and Agent** (first part done). See "The Simulator install" below. Still to do: a simulated PC's
+   update (it answers "not simulated yet"), and trying reboot and resume on a real PC or the Azure VM.
 4. Admin: Simulated badge, `simulated: true` in MCP results, reviewer PC policy.
+
+## The Simulator install
+
+The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss`, built with
+`Build-Installer.ps1 -Edition Simulator -AgentExePath <Agent exe>`), so the real Setup and the Store package are untouched.
+
+- **Per user, no admin.** It installs the app, the Agent and the starter profiles in
+  `%LOCALAPPDATA%\Programs\Remote PC Diagnostics Simulator`. Its own AppId lets it sit next to a real install.
+- **Setup options.** `/NAME=<name in Admin>` defaults to "<computer name> (simulated)". `/PROFILE=<folder under profiles>`
+  defaults to `sample-laptop`. `/AGENTSERVER=<relay>` works as in the real Setup.
+- **The simulated Agent.** Setup runs `Agent.exe simulate-install`. That writes the simulated PC's own `agent.json` (with a
+  `simulation` section and a new machine id, never the PC's) in `<state>\agent`, and adds a Run value under HKCU so
+  `Agent.exe simulate --config=<agent.json>` starts at sign-in. It also starts the Agent now.
+- **Where the simulated Agent's files go.** `RPD_AGENT_CONFIG_PATH` moves all of its files into the state folder. Its
+  mutexes are per user (`Local\...Simulated.<hash of the state folder>`), and so is the simulated app's, so neither one
+  meets the real Agent or app.
+- **What the simulated Agent leaves out.** It reports `<name>` as the computer name and starts the app with `--simulate`.
+  It skips recovering interrupted tests, metrics, alerts and the watch that removes the Agent when the real app is
+  uninstalled.
+- **Uninstall.** Uninstalling the Simulator runs `simulate-uninstall`, which removes the Run value and stops the Agent. The
+  state folder stays, so a reinstall is the same computer in Admin, unless the uninstaller gets `/CLEANSTATE`.
+  `uninstall_rpcd` from Admin really runs the Simulator's own uninstaller. Saved state maps to `/CLEANSTATE`. Asking to
+  remove only saved state answers "Not simulated".
+- **Restart.** Restarting the PC is real. After sign-in the Run value starts the Agent again, so a cloud VM needs
+  autologon to come back without anyone there.
+- **CI.** The TestShop job builds the Simulator, installs it per user with a loopback relay, checks `agent.json` and the
+  Run value, then uninstalls with `/CLEANSTATE` and checks that everything was removed.
 
 ## How it runs
 

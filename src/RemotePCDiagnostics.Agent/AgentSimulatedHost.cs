@@ -100,18 +100,60 @@ internal static class AgentSimulatedHost
             run?.DeleteValue(AgentSimulation.RunValueName(simulation.Name), throwOnMissingValue: false);
         }
         StopRunningAgent(simulation.State);
+        // Without --remove-saved-state the folder stays, agent.json included: a reinstall is the same computer in Admin, with its changes and History.
         if (args.RemoveSavedState)
         {
             try { Directory.Delete(simulation.State, recursive: true); }
             catch (Exception ex) { Console.Error.WriteLine($"Couldn't remove {simulation.State}: {ex.Message}"); }
         }
-        else
-        {
-            try { File.Delete(args.ConfigPath!); } catch { }
-        }
         Console.WriteLine($"Removed the simulated PC \"{simulation.Name}\".");
         return ExitOk;
     }
+
+    /// <summary>The Simulator's Inno Setup uninstaller, next to this Agent in the Simulator's folder.</summary>
+    internal static string UninstallerPath(string agentFolder) => Path.Combine(agentFolder, "unins000.exe");
+
+    /// <summary>
+    /// <c>uninstall_rpcd</c> on a simulated PC really uninstalls it: the Simulator's own uninstaller runs (its [UninstallRun] stops this
+    /// Agent and removes the Run value), so the computer goes offline in Admin as a real one would. The simulated app and Agent are one
+    /// install, so removing either removes both. "Remove saved state" passes /CLEANSTATE, which deletes the simulated PC's folder too.
+    /// </summary>
+    internal static Task<RpcdRemoteUninstaller.UninstallExecutionResult> RemoteUninstallAsync(
+        RpcdRemoteUninstaller.UninstallTargets targets, Action<string>? log, CancellationToken ct)
+    {
+        if (!targets.RemoveApp && !targets.RemoveAgent)
+            return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(false,
+                Error: "Not simulated: clearing saved results alone. Uninstall the app or the Agent to remove the simulated PC."));
+        var uninstaller = UninstallerPath(AppContext.BaseDirectory);
+        if (!File.Exists(uninstaller))
+            return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(false,
+                Error: $"The Simulator's uninstaller isn't at {uninstaller}."));
+        var arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" + (targets.RemoveSavedState ? " /CLEANSTATE" : "");
+        var folder = Path.GetDirectoryName(uninstaller)!;
+        if (JobBreakawayProcess.TryStart(uninstaller, arguments, folder, out var process)) process?.Dispose();
+        else
+        {
+            using var started = Process.Start(new ProcessStartInfo(uninstaller, arguments) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = folder });
+        }
+        log?.Invoke($"[rpcd-uninstall] Simulated PC: started \"{uninstaller}\" {arguments}.");
+        return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(true,
+            Detail: "Uninstalling the simulated PC (app and Agent).", AgentWillDisconnect: true));
+    }
+
+    /// <summary><c>update_rpcd</c> on a simulated PC: not simulated yet (the release has no Simulator Setup to install).</summary>
+    internal static Task RefuseUpdateAsync(PeakSWC.RemoteWebView.Agent.UpdateRpcdCommand command,
+        Func<PeakSWC.RemoteWebView.Agent.UpdateRpcdProgress, CancellationToken, Task> reportAsync, CancellationToken ct) =>
+        reportAsync(new PeakSWC.RemoteWebView.Agent.UpdateRpcdProgress
+        {
+            RequestId = command.RequestId ?? "",
+            Stage = "failed",
+            Terminal = true,
+            Error = UpdateNotSimulated,
+            Detail = UpdateNotSimulated,
+            Channel = command.Channel ?? "",
+        }, ct);
+
+    internal const string UpdateNotSimulated = "Not simulated yet: updating a simulated PC needs a Simulator Setup in the release. Reinstall the Simulator instead.";
 
     /// <summary>Stops this simulated PC's running Agent: the process named in its pid file, only if it is this Agent's exe.</summary>
     private static void StopRunningAgent(string state)
