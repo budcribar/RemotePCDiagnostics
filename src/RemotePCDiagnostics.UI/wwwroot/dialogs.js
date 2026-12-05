@@ -94,15 +94,14 @@
                 el.classList.add('rbwv-voice-idle');
                 el.setAttribute('title', 'Voice ready · Waiting for incoming call');
                 el.setAttribute('aria-label', 'Voice ready · Waiting for incoming call');
-                el.style.display = remoteConnected ? '' : 'none';
             } else {
                 el.classList.remove('rbwv-voice-idle');
-                el.style.display = '';
                 if (el.getAttribute('title') === 'Voice ready · Waiting for incoming call') {
                     el.removeAttribute('title');
                     el.removeAttribute('aria-label');
                 }
             }
+            el.style.display = remoteConnected ? '' : 'none';
         }
     }
 
