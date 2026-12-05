@@ -79,9 +79,11 @@ The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulate
 - **Starting with the computer** is behind `ISimulatedPcAutostart`: a Run value on Windows (`WindowsRunValueAutostart`), a systemd **user**
   unit on Linux (`SystemdUserAutostart`). macOS (launchd) is not written yet (`NoAutostart`).
   - The unit is `~/.config/systemd/user/rpcd-simulated-<name>.service`. Its ExecStart is
-    `xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" RemotePCDiagnostics.Agent simulate --config=<agent.json>`, so each simulated PC
-    gets its own virtual display (xvfb-run is left out when the installing session has a display). It sets
-    `WEBKIT_DISABLE_COMPOSITING_MODE=1` and uses `Restart=on-failure`.
+    `RemotePCDiagnostics.Agent simulate --config=<agent.json>`. When the installing session has no display it also sets
+    `RPD_XVFB_RUN=<path of xvfb-run>`, and the Agent then starts the app as
+    `xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" RemotePCDiagnostics.Host ...`: a virtual display exists only while a session is
+    open and closes with the app. (Wrapping the whole Agent kept an idle ~65 MB Xvfb per simulated PC; on a 1 GB VM with three PCs that was
+    a fifth of the memory.) It sets `WEBKIT_DISABLE_COMPOSITING_MODE=1` and uses `Restart=on-failure`.
   - It starts at boot with nobody signed in only when the user has lingering on (`loginctl enable-linger`). `rpcd-simulator-setup` turns
     that on; `simulate-install` says so when it is off.
   - Without systemd for the user (a container), `simulate-install` says it won't start with the computer and starts the Agent directly.
@@ -131,6 +133,7 @@ Checked in an Ubuntu 24.04 container (no systemd as PID 1, so the unit was writt
 - `add` for a new user
 - online in a local relay as "DEMO-1 (simulated)" with Windows 10.0.26300
 - the unit's own ExecStart (xvfb-run) under that user: a session from the relay started the app, Ready
+- later, with the app-only display: idle Agent and no Xvfb; a session started xvfb-run + Xvfb + the app (Ready); ending it closed all three
 - `apt remove` removed the PC
 
 Separately, with the Agent from a build folder:
@@ -148,3 +151,8 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
   `UnixFolders` state folder; the Agent always passes it to the app, so they agree.
 - Large files, duplicate files and other disk scans read the real file system; a simulated PC needs a simulated one.
 - Real Linux checks (the Linux product), the Mac port.
+
+### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)
+
+Three simulated PCs (`rpcd-simulator-setup add`, users rpcdsim1-3) on a 1 GB VM (836 MB usable, 2 GB swap): the units ran with lingering on,
+each idle Agent ~110 MB and (before the app-only display) each Xvfb ~65 MB; 365 MB stayed available.

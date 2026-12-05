@@ -21,10 +21,12 @@ public class LinuxSimulatedAgentTests
     public void Each_simulated_pc_has_its_own_unit(string name, string unit) => Assert.Equal(unit, SystemdUserAutostart.UnitName(name));
 
     [Fact]
-    public void The_unit_runs_the_agent_in_a_virtual_display_and_restarts_it()
+    public void The_unit_runs_the_agent_names_xvfb_run_for_the_app_and_restarts_it()
     {
         var unit = SystemdUserAutostart.UnitFile("LAB 100% (simulated)", "/opt/rpcd/RemotePCDiagnostics.Agent", "/home/ann/x y/agent.json", "/usr/bin/xvfb-run");
-        Assert.Contains("ExecStart=\"/usr/bin/xvfb-run\" \"-a\" \"-s\" \"-screen 0 1600x1000x24 -nolisten tcp\" \"/opt/rpcd/RemotePCDiagnostics.Agent\" \"simulate\" \"--config=/home/ann/x y/agent.json\"", unit);
+        // The Agent itself needs no display: only the app gets one, while a session is open.
+        Assert.Contains("ExecStart=\"/opt/rpcd/RemotePCDiagnostics.Agent\" \"simulate\" \"--config=/home/ann/x y/agent.json\"", unit);
+        Assert.Contains("Environment=\"RPD_XVFB_RUN=/usr/bin/xvfb-run\"", unit);
         Assert.Contains("Description=Remote PC Diagnostics simulated PC LAB 100%% (simulated)", unit); // systemd specifiers escaped
         Assert.Contains("Environment=WEBKIT_DISABLE_COMPOSITING_MODE=1", unit);
         Assert.Contains("Restart=on-failure", unit);
@@ -32,7 +34,22 @@ public class LinuxSimulatedAgentTests
 
         var withDisplay = SystemdUserAutostart.UnitFile("LAB", "/a", "/c", xvfbRun: null);
         Assert.Contains("ExecStart=\"/a\" \"simulate\" \"--config=/c\"", withDisplay);
+        Assert.DoesNotContain("RPD_XVFB_RUN", withDisplay);
         Assert.Equal("\"a\\\"b$$c%%d\\\\e\"", SystemdUserAutostart.Quote("a\"b$c%d\\e"));
+    }
+
+    [Fact]
+    public void The_app_gets_a_virtual_display_only_when_there_is_none_and_the_unit_named_xvfb_run()
+    {
+        Func<string, string?> Env(params (string Key, string Value)[] vars) => k => vars.FirstOrDefault(v => v.Key == k).Value;
+
+        var headless = SimulatedAgentPlatform.HostStart("/opt/rpcd/RemotePCDiagnostics.Host", "-u=https://relay -i=abc", Env(("RPD_XVFB_RUN", "/usr/bin/xvfb-run")));
+        Assert.Equal("/usr/bin/xvfb-run", headless.File);
+        Assert.Equal("-a -s \"-screen 0 1600x1000x24 -nolisten tcp\" /opt/rpcd/RemotePCDiagnostics.Host -u=https://relay -i=abc", headless.Arguments);
+
+        Assert.Equal(("/h", "-x"), SimulatedAgentPlatform.HostStart("/h", "-x", Env(("RPD_XVFB_RUN", "/usr/bin/xvfb-run"), ("DISPLAY", ":0"))));
+        Assert.Equal(("/h", "-x"), SimulatedAgentPlatform.HostStart("/h", "-x", Env(("RPD_XVFB_RUN", "/usr/bin/xvfb-run"), ("WAYLAND_DISPLAY", "wayland-0"))));
+        Assert.Equal(("/h", "-x"), SimulatedAgentPlatform.HostStart("/h", "-x", Env())); // Windows, or a unit from before
     }
 
     private sealed class FakeSystem

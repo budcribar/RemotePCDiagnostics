@@ -13,8 +13,9 @@ namespace RemotePCDiagnostics.Agent;
 /// </summary>
 [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("starts the Simulator's own app as the signed-in user; changes nothing on the PC")]
 internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulationSettings simulation, string? appFolder = null,
-    string? recordedOs = null, string? configuredServer = null, Action<string>? log = null) : IAgentPlatform
+    string? recordedOs = null, string? configuredServer = null, Action<string>? log = null, Func<string, string?>? env = null) : IAgentPlatform
 {
+    private readonly Func<string, string?> _env = env ?? Environment.GetEnvironmentVariable;
     /// <summary>How long after the app saved its restart request the Agent still starts the app when it comes back: a VM's reboot is minutes.</summary>
     public static readonly TimeSpan ResumeMaxAge = TimeSpan.FromMinutes(30);
 
@@ -46,12 +47,13 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
         return Task.FromResult<(string?, string?)>(File.Exists(host) ? (host, null) : (null, $"The Simulator's app isn't at {host}."));
     }
 
-    /// <summary>Starts the app as this (signed-in) user, with no admin pipe.</summary>
+    /// <summary>Starts the app as this (signed-in) user, with no admin pipe; on a server with no display, inside its own virtual display.</summary>
     public (IAgentLaunchedProcess? Process, string? Error) StartHostProcess(string hostExePath, string fullCommandLine)
     {
         try
         {
-            var psi = new ProcessStartInfo(hostExePath, CommandLineArguments(hostExePath, fullCommandLine))
+            var (file, arguments) = HostStart(hostExePath, CommandLineArguments(hostExePath, fullCommandLine), _env);
+            var psi = new ProcessStartInfo(file, arguments)
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(hostExePath) ?? _appFolder,
@@ -60,6 +62,18 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
             return process is null ? (null, "The Simulator's app didn't start.") : (new LaunchedApp(process), null);
         }
         catch (Exception ex) { return (null, $"The Simulator's app didn't start: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// What to run for the app. With no real display and xvfb-run named by the unit (<see cref="SystemdUserAutostart.XvfbRunVariable"/>),
+    /// xvfb-run starts a virtual display for this app only and closes it when the app exits; stopping the app stops the whole tree.
+    /// </summary>
+    internal static (string File, string Arguments) HostStart(string hostExePath, string arguments, Func<string, string?> env)
+    {
+        var hasDisplay = env("DISPLAY") is { Length: > 0 } || env("WAYLAND_DISPLAY") is { Length: > 0 };
+        if (hasDisplay || env(SystemdUserAutostart.XvfbRunVariable) is not { Length: > 0 } xvfbRun) return (hostExePath, arguments);
+        var wrapped = WindowsCommandLine.Join(["-a", "-s", SystemdUserAutostart.XvfbScreen, hostExePath]);
+        return (xvfbRun, arguments.Length == 0 ? wrapped : wrapped + " " + arguments);
     }
 
     /// <summary>The arguments of a full command line that starts with the (possibly quoted) exe path.</summary>

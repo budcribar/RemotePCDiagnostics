@@ -7,8 +7,8 @@ namespace RemotePCDiagnostics.Agent;
 /// <summary>
 /// Linux: each simulated PC's Agent is a systemd <b>user</b> unit, <c>rpcd-simulated-&lt;name&gt;.service</c>, so it runs as the signed-in user
 /// without root, restarts if it crashes, and starts at boot when the user has lingering on (<c>loginctl enable-linger</c>, which the
-/// package's setup script turns on). On a server with no display the unit wraps the Agent in <c>xvfb-run -a</c>, so the app it starts gets
-/// its own virtual display. Admin's uninstall runs <c>simulate-uninstall</c> in a transient unit (<c>systemd-run --user</c>), outside this
+/// package's setup script turns on). On a server with no display the unit tells the Agent where xvfb-run is (<see cref="XvfbRunVariable"/>),
+/// and the Agent starts the app inside its own virtual display only while a session is open, so an idle simulated PC holds no display. Admin's uninstall runs <c>simulate-uninstall</c> in a transient unit (<c>systemd-run --user</c>), outside this
 /// Agent's own unit, which stopping the unit would kill.
 /// </summary>
 [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("adds and removes the simulated PC's own systemd user unit; changes nothing else on the computer")]
@@ -18,6 +18,8 @@ internal sealed class SystemdUserAutostart(Func<string, IReadOnlyList<string>, (
     public const string UnitPrefix = "rpcd-simulated-";
     /// <summary>The virtual screen: as large as the window the app opens (1400×900) with room to spare.</summary>
     public const string XvfbScreen = "-screen 0 1600x1000x24 -nolisten tcp";
+    /// <summary>Set in the unit when there is no real display: the xvfb-run the Agent wraps the app in (<see cref="SimulatedAgentPlatform"/>).</summary>
+    public const string XvfbRunVariable = "RPD_XVFB_RUN";
 
     private readonly Func<string, IReadOnlyList<string>, (int ExitCode, string Output)> _run = run ?? Run;
     private readonly Func<string, string?> _env = env ?? Environment.GetEnvironmentVariable;
@@ -40,12 +42,10 @@ internal sealed class SystemdUserAutostart(Func<string, IReadOnlyList<string>, (
         return Path.Combine(config, "systemd", "user");
     }
 
-    /// <summary>The unit file's text. <paramref name="xvfbRun"/> wraps the Agent in a virtual display when there is no real one.</summary>
+    /// <summary>The unit file's text. <paramref name="xvfbRun"/>, when there is no real display, is what the Agent wraps the app in.</summary>
     public static string UnitFile(string computerName, string agentExe, string configPath, string? xvfbRun)
     {
-        var command = new List<string>();
-        if (xvfbRun is not null) command.AddRange([xvfbRun, "-a", "-s", XvfbScreen]);
-        command.AddRange([agentExe, "simulate", "--config=" + configPath]);
+        string[] command = [agentExe, "simulate", "--config=" + configPath];
         var text = new StringBuilder()
             .AppendLine("[Unit]")
             .AppendLine($"Description=Remote PC Diagnostics simulated PC {Escape(computerName)}")
@@ -54,7 +54,9 @@ internal sealed class SystemdUserAutostart(Func<string, IReadOnlyList<string>, (
             .AppendLine("Type=simple")
             .AppendLine("ExecStart=" + string.Join(' ', command.Select(Quote)))
             // WebKitGTK under Xvfb has no GPU: without this the page stays blank.
-            .AppendLine("Environment=WEBKIT_DISABLE_COMPOSITING_MODE=1")
+            .AppendLine("Environment=WEBKIT_DISABLE_COMPOSITING_MODE=1");
+        if (xvfbRun is not null) text.AppendLine("Environment=" + Quote(XvfbRunVariable + "=" + xvfbRun));
+        text
             .AppendLine("Restart=on-failure")
             .AppendLine("RestartSec=10")
             .AppendLine()
