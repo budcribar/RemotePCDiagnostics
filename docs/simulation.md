@@ -47,7 +47,10 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
   `uninstall_rpcd` from Admin really runs the Simulator's own uninstaller. Saved state maps to `/CLEANSTATE`. Asking to
   remove only saved state answers "Not simulated".
 - **Restart.** Restarting the PC is real. After sign-in the Run value starts the Agent again, so a cloud VM needs
-  autologon to come back without anyone there.
+  autologon to come back without anyone there. On Linux the Agent is a systemd user unit that starts at boot (lingering), and it brings
+  the session's app back after the restart ([linux.md](linux.md#the-simulated-pcs-agent-on-linux)).
+- **Linux.** The same `simulate-install` / `simulate` / `simulate-uninstall` run on Linux; how the Agent starts with the computer and how
+  Admin's uninstall removes it are behind `ISimulatedPcAutostart`. The Simulator for Linux is a .deb with `rpcd-simulator-setup`.
 - **CI.** The TestShop job builds the Simulator, installs it per user with a loopback relay, checks `agent.json` and the
   Run value, then uninstalls with `/CLEANSTATE` and checks that everything was removed.
 

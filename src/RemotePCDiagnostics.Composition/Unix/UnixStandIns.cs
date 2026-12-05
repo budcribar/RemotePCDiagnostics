@@ -154,25 +154,4 @@ public static class UnixStandIns
         public int SendBroadcasts(System.Net.IPAddress from, System.Net.IPAddress mask, int count) => 0;
         public bool IsOnlyRoute(string adapter) => false;
     }
-
-    /// <summary>
-    /// The service workflow's restarts and sign-in on this computer: reports are saved in the data folder; restarting isn't wired up yet
-    /// (stage 4: the simulated Agent restarts the computer), so a restart step says it couldn't restart.
-    /// </summary>
-    public sealed class UnixWorkflowSystem(UnixFolders folders) : IWorkflowSystem
-    {
-        private static readonly DateTimeOffset Started = DateTimeOffset.UtcNow;
-        public Task<bool> RegisterResumeAsync(CancellationToken ct) => Task.FromResult(false);
-        public Task<bool> RemoveResumeAsync(CancellationToken ct) => Task.FromResult(true);
-        public Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct) => Task.FromResult(false);
-        public Task AbortRestartAsync(CancellationToken ct) => Task.CompletedTask;
-        public TimeSpan Uptime => TimeSpan.FromMilliseconds(Environment.TickCount64);
-        public RestartSignInStatus GetRestartSignIn() => new(false, null);
-        public string ReportFile(DateTimeOffset when) => Path.Combine(folders.Reports, $"Service report {when.ToLocalTime():yyyy-MM-dd HHmmss}.html");
-        public void SaveReport(string path, string html)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, html);
-        }
-    }
 }

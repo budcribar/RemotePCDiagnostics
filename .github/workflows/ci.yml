@@ -1341,12 +1341,15 @@ jobs:
           retention-days: 1
 
   unix-host:
-    # The Linux/macOS host (src/RemotePCDiagnostics.Host.Unix, docs/linux.md): builds it for linux-x64 and osx-arm64 (build only: no Mac
-    # code yet, this keeps a Mac port cheap) and runs the Linux container tests with the real bundled modules. It uses RemoteBlazorWebView
+    # The Linux/macOS host (src/RemotePCDiagnostics.Host.Unix, docs/linux.md): builds it and the Agent for linux-x64 and osx-arm64 (build
+    # only: no Mac code yet, this keeps a Mac port cheap), runs the Linux container and Agent tests, and builds the Simulator .deb. It uses RemoteBlazorWebView
     # from source at RbwvUnixSourceCommit until RbwvUnixVersion is on nuget.org. Runs on every push; it is a short Linux job.
     name: Linux/macOS host
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # RemoteBlazorWebView from source; its projects pack on Release builds unless told not to (RBW's own CI does the same).
+      RBW_SOURCE: -p:UseRbwvSource=true -p:GeneratePackageOnBuild=false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1393,13 +1396,14 @@ jobs:
           npm run build:production
           test -s dist/remote.blazor.desktop.js
 
-      - name: Build the host (linux-x64, osx-arm64)
+      - name: Build the host and the Agent (linux-x64, osx-arm64)
         shell: bash
         working-directory: RemotePCDiagnostics
         run: |
           set -euo pipefail
           for rid in linux-x64 osx-arm64; do
-            dotnet build src/RemotePCDiagnostics.Host.Unix -c Release -r "$rid" --self-contained false -p:UseRbwvSource=true
+            dotnet build src/RemotePCDiagnostics.Host.Unix -c Release -r "$rid" --self-contained false $RBW_SOURCE
+            dotnet build src/RemotePCDiagnostics.Agent -c Release -r "$rid" --self-contained false
           done
 
       - name: Linux container tests
@@ -1407,10 +1411,30 @@ jobs:
         working-directory: RemotePCDiagnostics
         run: |
           set -euo pipefail
-          dotnet build tests/RemotePCDiagnostics.Tests -c Release -p:UseRbwvSource=true
+          dotnet build tests/RemotePCDiagnostics.Tests -c Release $RBW_SOURCE
           for cls in RemotePCDiagnostics.Tests.Composition.UnixPlatformTests RemotePCDiagnostics.Tests.Composition.RpcdCompositionTests; do
             tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests -class "$cls"
           done
+          # The Agent's tests all run on Linux (the simulated Agent's systemd unit, lock, resume after a restart).
+          dotnet build tests/RemotePCDiagnostics.Agent.Core.Tests -c Release
+          tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests
+
+      - name: Simulator package (.deb)
+        shell: bash
+        working-directory: RemotePCDiagnostics
+        run: |
+          set -euo pipefail
+          installer/linux/build-deb.sh linux-x64 artifacts $RBW_SOURCE
+          deb=$(ls artifacts/remotepcdiagnostics-simulator_*_amd64.deb)
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent -e ./usr/sbin/rpcd-simulator-setup
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Simulator-linux-x64
+          path: RemotePCDiagnostics/artifacts/*.deb
+          if-no-files-found: error
+          retention-days: 7
 
   release:
     name: Publish GitHub release

@@ -1,6 +1,5 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
-using System.Text.Json;
 using RemotePCDiagnostics.Agent.Core;
 using RemotePCDiagnostics.Core.Session;
 
@@ -17,28 +16,27 @@ internal static class PendingAppRelaunch
     /// <summary>A request older than this is from an update that never finished; it is dropped.</summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(15);
 
-    private const string FileName = "pending-app-relaunch.json";
-
-    private sealed record Request(DateTimeOffset SavedUtc, IReadOnlyList<string> Arguments);
-
     /// <summary>Lives in the update staging folder, which <c>AgentSelfUpdater</c> locks down to Administrators and SYSTEM.</summary>
-    public static string FilePath(string stagingDir) => Path.Combine(stagingDir, FileName);
+    public static string FilePath(string stagingDir) => AppRelaunchFile.PathIn(stagingDir);
 
-    public static void Save(string stagingDir, IReadOnlyList<string> arguments)
-    {
-        var path = FilePath(stagingDir);
-        // Delete first: a file someone else created keeps its own ACL and owner when it is only overwritten.
-        if (File.Exists(path)) File.Delete(path);
-        File.WriteAllText(path, JsonSerializer.Serialize(new Request(DateTimeOffset.UtcNow, arguments)));
-    }
+    public static void Save(string stagingDir, IReadOnlyList<string> arguments) => AppRelaunchFile.Save(stagingDir, arguments);
 
     /// <summary>
     /// Starts the app with the saved command line when there is a fresh, trusted request. <paramref name="configuredServer"/>
     /// is the agent's own relay: the app is only started against that relay, never one named only in the file.
     /// </summary>
-    public static void TryResume(string stagingDir, string? configuredServer, Func<string, string, string?> startHost, Action<string>? log)
+    public static void TryResume(string stagingDir, string? configuredServer, Func<string, string, string?> startHost, Action<string>? log) =>
+        TryResume(stagingDir, configuredServer, AgentPaths.TryFindLocalInstalledHostExe, IsOwnedByAdministratorsOrSystem, MaxAge, startHost, log, "update-relaunch");
+
+    /// <summary>
+    /// The same for any folder: <paramref name="findHost"/> names the app to start, <paramref name="trusted"/> decides whether the claimed file
+    /// was written by someone allowed to (the update staging folder: Administrators or SYSTEM; a simulated PC's own folder: its user).
+    /// <paramref name="alsoAllowed"/> names switches the line may carry beyond a session restart's own.
+    /// </summary>
+    public static void TryResume(string folder, string? configuredServer, Func<string?> findHost, Func<string, bool> trusted, TimeSpan maxAge,
+        Func<string, string, string?> startHost, Action<string>? log, string tag, IReadOnlyCollection<string>? alsoAllowed = null)
     {
-        var path = FilePath(stagingDir);
+        var path = AppRelaunchFile.PathIn(folder);
         if (!File.Exists(path))
             return;
 
@@ -49,23 +47,24 @@ internal static class PendingAppRelaunch
 
         try
         {
-            if (!IsOwnedByAdministratorsOrSystem(claimed))
+            if (!trusted(claimed))
             {
-                log?.Invoke("[update-relaunch] Ignoring a relaunch request not written by the agent.");
+                log?.Invoke($"[{tag}] Ignoring a relaunch request not written by the agent.");
                 return;
             }
 
-            var request = JsonSerializer.Deserialize<Request>(File.ReadAllText(claimed));
-            if (request is null || DateTimeOffset.UtcNow - request.SavedUtc > MaxAge || request.SavedUtc > DateTimeOffset.UtcNow.AddMinutes(1))
+            var request = AppRelaunchFile.Read(claimed);
+            if (request is null || !AppRelaunchFile.IsFresh(request, DateTimeOffset.UtcNow, maxAge))
             {
-                log?.Invoke("[update-relaunch] Ignoring a stale relaunch request.");
+                log?.Invoke($"[{tag}] Ignoring a stale relaunch request.");
                 return;
             }
 
             var args = request.Arguments;
-            if (!SessionLaunchOptions.IsRestartCommandLine(args))
+            // alsoAllowed: switches a caller may add to a session restart (a simulated PC's resume continues the workflow).
+            if (!SessionLaunchOptions.IsRestartCommandLine(args.Where(a => alsoAllowed?.Contains(a) != true).ToList()))
             {
-                log?.Invoke("[update-relaunch] Ignoring a relaunch request that is not a session restart.");
+                log?.Invoke($"[{tag}] Ignoring a relaunch request that is not a session restart.");
                 return;
             }
 
@@ -73,32 +72,32 @@ internal static class PendingAppRelaunch
             var session = ValueOf(args, "-i=");
             if (server is null || session is null)
             {
-                log?.Invoke("[update-relaunch] The relaunch request has no relay or session id; not starting the app.");
+                log?.Invoke($"[{tag}] The relaunch request has no relay or session id; not starting the app.");
                 return;
             }
 
             var invalid = LaunchRules.Validate(session, server, out _, out _, configuredServer);
             if (invalid is not null)
             {
-                log?.Invoke($"[update-relaunch] Not starting the app: {invalid}");
+                log?.Invoke($"[{tag}] Not starting the app: {invalid}");
                 return;
             }
 
-            var hostExe = AgentPaths.TryFindLocalInstalledHostExe();
+            var hostExe = findHost();
             if (hostExe is null)
             {
-                log?.Invoke("[update-relaunch] RemotePCDiagnostics.Host.exe was not found after the update.");
+                log?.Invoke($"[{tag}] The app was not found.");
                 return;
             }
 
             var error = startHost(hostExe, WindowsCommandLine.Join([hostExe, .. args]));
             log?.Invoke(error is null
-                ? $"[update-relaunch] Started {hostExe} for session {session} after the update."
-                : $"[update-relaunch] Could not start the app after the update: {error}");
+                ? $"[{tag}] Started {hostExe} for session {session}."
+                : $"[{tag}] Could not start the app: {error}");
         }
         catch (Exception ex)
         {
-            log?.Invoke($"[update-relaunch] Relaunch failed: {ex.Message}");
+            log?.Invoke($"[{tag}] Relaunch failed: {ex.Message}");
         }
         finally
         {

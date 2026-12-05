@@ -1210,7 +1210,7 @@ public sealed class AgentHubWorker(
             _sessionRunning = true;
             _runningSessionId = sessionId;
         }
-        Log($"Following the app started again after an update: session {sessionId}, request {requestId}.");
+        Log($"Following the app started again (after an update or a restart): session {sessionId}, request {requestId}.");
 
         _ = Task.Run(async () =>
         {

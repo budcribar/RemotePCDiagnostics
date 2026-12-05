@@ -12,6 +12,21 @@ internal static class AgentRunLoop
         catch { return null; }
     }
 
+    /// <summary>"Microsoft Windows 10.0.26100" from the simulated PC's recording, or null when it can't be read.</summary>
+    internal static string? RecordedOperatingSystem(AgentSimulationSettings simulation, Action<string>? log)
+    {
+        try
+        {
+            return RemotePCDiagnostics.Core.Simulation.SimulatedMachineEnvironment.OperatingSystemOf(
+                RemotePCDiagnostics.Core.Recording.MachineRecording.Load(simulation.Recording).Machine);
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke($"Couldn't read the Windows version from the recording: {ex.Message}");
+            return null;
+        }
+    }
+
     /// <summary>
     /// The loop. A simulated PC's Agent (<see cref="AgentConfig.Simulation"/>) skips everything that would read or put back the real PC:
     /// recovery of tests interrupted on the real PC, scheduled metrics, alerts, and the watch that removes the Agent when the real
@@ -27,9 +42,13 @@ internal static class AgentRunLoop
             relaunchArguments: () => RpcdRemoteUpdater.RelaunchForActiveSession(config.Server),
             log: log,
             configuredServer: () => config.Server);
-        using var windows = new WindowsAgentPlatform(config.Server, log, updater);
-        // A simulated PC's Agent gets its own platform: the simulated PC's name, the Simulator's app, no admin pipe.
-        IAgentPlatform platform = simulation is null ? windows : new SimulatedAgentPlatform(windows, simulation);
+        using var windows = OperatingSystem.IsWindows() ? new WindowsAgentPlatform(config.Server, log, updater) : null;
+        using var unix = windows is null ? new UnixAgentPlatform() : null;
+        IAgentPlatform real = (IAgentPlatform?)windows ?? unix!;
+        // A simulated PC's Agent gets its own platform: the simulated PC's name and Windows version, the Simulator's app, no admin pipe.
+        var simulated = simulation is null ? null
+            : new SimulatedAgentPlatform(real, simulation, recordedOs: RecordedOperatingSystem(simulation, log), configuredServer: config.Server, log: log);
+        IAgentPlatform platform = (IAgentPlatform?)simulated ?? real;
         // Takes %ProgramData%\RemotePCDiagnostics back and clears links or files someone else put in it, before anything is written there.
         if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AgentLayout.ConfigPathEnvVar)))
             try { ProtectedStateFolder.Ensure(null); } catch { }
@@ -37,7 +56,9 @@ internal static class AgentRunLoop
         // Installs from before agent-credential.json have the token only in agent.json: copy it, so a later reinstall keeps it.
         AgentPaths.SaveCredentialBestEffort(config);
         if (simulation is null) RecoverInterruptedTests(log);
-        if (simulation is null) try { windows.ResumePendingRelaunch(); } catch { }
+        if (simulation is null) try { windows?.ResumePendingRelaunch(); } catch { }
+        // After a real restart of the simulated PC: the app's session comes back (docs/linux.md).
+        try { simulated?.ResumeAfterRestart(); } catch (Exception ex) { log?.Invoke($"[restart-resume] {ex.Message}"); }
         var publisher = new AgentStatusPublisher();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var removing = 0;
@@ -96,7 +117,7 @@ internal static class AgentRunLoop
             },
         });
         // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
-        var localPipe = simulation is null ? windows.RunLocalHostPipeAsync(linked.Token) : Task.CompletedTask;
+        var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token) : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
         var watch = simulation is not null ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
         {

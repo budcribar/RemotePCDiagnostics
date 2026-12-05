@@ -1,0 +1,72 @@
+#!/bin/sh
+# Remote PC Diagnostics Simulator (docs/linux.md): adds and removes simulated PCs on this Linux computer.
+# Run as root. Each simulated PC belongs to an ordinary user: its Agent is that user's systemd unit, started at boot.
+#
+#   rpcd-simulator-setup add <user> --recording=<folder> --name="<name>" --server=<relay url> --key=<enrollment key> [--group=<shop>]
+#   rpcd-simulator-setup remove <user> <agent.json> [--remove-saved-state]
+#   rpcd-simulator-setup remove-all [--remove-saved-state]     (the package's prerm)
+#   rpcd-simulator-setup list
+set -eu
+
+APP_DIR=/opt/remotepcdiagnostics-simulator
+AGENT="$APP_DIR/RemotePCDiagnostics.Agent"
+GROUP=rpcd-simulator
+REGISTRY=/var/lib/remotepcdiagnostics-simulator/pcs
+
+die() { echo "rpcd-simulator-setup: $*" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die "run it as root (sudo)."
+
+# Runs the Agent as <user> with that user's systemd session (systemctl --user needs XDG_RUNTIME_DIR and its bus).
+as_user() {
+    user=$1; shift
+    uid=$(id -u "$user")
+    cd /   # not the caller's folder, which the user may not be allowed into
+    runuser -u "$user" -- env HOME="$(getent passwd "$user" | cut -d: -f6)" USER="$user" \
+        XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+}
+
+case "${1:-}" in
+add)
+    [ $# -ge 2 ] || die "add needs a user."
+    user=$2; shift 2
+    id "$user" >/dev/null 2>&1 || die "no user '$user'."
+    getent group "$GROUP" >/dev/null || groupadd --system "$GROUP"
+    # The group may restart the computer (polkit rule in /usr/share/polkit-1/rules.d): a simulated PC's restart is real.
+    usermod -a -G "$GROUP" "$user"
+    # Start the user's units at boot with nobody signed in, and give the user a running systemd now.
+    loginctl enable-linger "$user" || echo "rpcd-simulator-setup: couldn't turn on lingering; the simulated PC starts only when $user signs in." >&2
+    uid=$(id -u "$user")
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done
+    output=$(as_user "$user" "$AGENT" simulate-install "$@") || { echo "$output" >&2; die "simulate-install failed."; }
+    echo "$output"
+    # simulate-install prints "Config: <the simulated PC's agent.json>".
+    config=$(echo "$output" | while IFS= read -r line; do case "$line" in "Config: "*) echo "${line#Config: }";; esac; done)
+    [ -n "$config" ] || die "couldn't read where the simulated PC was installed."
+    mkdir -p "$(dirname "$REGISTRY")"
+    printf '%s\t%s\n' "$user" "$config" >> "$REGISTRY"
+    ;;
+remove)
+    [ $# -ge 3 ] || die "remove needs a user and the simulated PC's agent.json."
+    user=$2; config=$3; shift 3
+    as_user "$user" "$AGENT" simulate-uninstall "--config=$config" "$@" || true
+    if [ -f "$REGISTRY" ]; then
+        grep -v -F "$(printf '%s\t%s' "$user" "$config")" "$REGISTRY" > "$REGISTRY.new" || true
+        mv "$REGISTRY.new" "$REGISTRY"
+    fi
+    ;;
+remove-all)
+    shift
+    [ -f "$REGISTRY" ] || exit 0
+    while IFS="$(printf '\t')" read -r user config; do
+        [ -n "$user" ] && as_user "$user" "$AGENT" simulate-uninstall "--config=$config" "$@" || true
+    done < "$REGISTRY"
+    rm -f "$REGISTRY"
+    ;;
+list)
+    [ -f "$REGISTRY" ] && cat "$REGISTRY" || true
+    ;;
+*)
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+    ;;
+esac

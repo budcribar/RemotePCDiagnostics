@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# Removing the package removes its simulated PCs (their Agents and units); their saved state stays unless purged by hand.
+if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
+    /usr/sbin/rpcd-simulator-setup remove-all || true
+fi

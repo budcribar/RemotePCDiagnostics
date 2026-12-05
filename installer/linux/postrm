@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = purge ]; then
+    rm -rf /var/lib/remotepcdiagnostics-simulator
+    getent group rpcd-simulator >/dev/null && groupdel rpcd-simulator || true
+fi

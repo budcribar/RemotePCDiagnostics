@@ -1,0 +1,7 @@
+// Remote PC Diagnostics Simulator (docs/linux.md): restarting a simulated PC restarts this computer for real, so the users that run
+// simulated PCs (group rpcd-simulator, added by rpcd-simulator-setup) may restart it without a password. Nothing else is allowed.
+polkit.addRule(function (action, subject) {
+    if (action.id.indexOf("org.freedesktop.login1.reboot") === 0 && subject.isInGroup("rpcd-simulator")) {
+        return polkit.Result.YES;
+    }
+});

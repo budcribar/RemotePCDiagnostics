@@ -151,4 +151,64 @@ public class UnixPlatformTests
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
+
+    private static UnixFolders TempFolders(string root) =>
+        new(Path.Combine(root, "config"), Path.Combine(root, "data"), Path.Combine(root, "state"), Path.Combine(root, "logs"), Path.Combine(root, "run"));
+
+    [Theory]
+    [InlineData(0, "now")]
+    [InlineData(29, "now")]
+    [InlineData(30, "+1")]
+    [InlineData(61, "+2")]
+    public void Restart_delays_round_to_shutdowns_whole_minutes(int seconds, string when) =>
+        Assert.Equal(when, UnixWorkflowSystem.When(TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public async Task A_restart_is_real_and_the_agent_brings_the_session_back_after_it()
+    {
+        var root = Directory.CreateTempSubdirectory("rpcd-unix-restart-").FullName;
+        try
+        {
+            var agentFolder = Path.Combine(root, "sim", "agent");
+            var env = new Dictionary<string, string?> { [RemotePCDiagnostics.Agent.Core.AgentLayout.ConfigPathEnvVar] = Path.Combine(agentFolder, "agent.json") };
+            var ran = new List<string>();
+            var session = new SessionContext(SessionMode.Remote, new Uri("https://relay.example/")) { SessionId = Guid.Parse("5e55e55e-1111-4222-8333-944444444444") };
+            var workflow = new UnixWorkflowSystem(TempFolders(root), session, run: (file, args, _) => { ran.Add(file + " " + string.Join(' ', args)); return Task.FromResult(0); },
+                env: k => env.GetValueOrDefault(k));
+
+            Assert.True(workflow.GetRestartSignIn().SignsInBySelf); // the Agent's unit starts at boot and starts the app
+            Assert.True(await workflow.RegisterResumeAsync(default));
+            var saved = RemotePCDiagnostics.Agent.Core.AppRelaunchFile.Read(RemotePCDiagnostics.Agent.Core.AppRelaunchFile.PathIn(agentFolder))!;
+            Assert.Contains("-u=https://relay.example", saved.Arguments);
+            Assert.Contains("-i=5e55e55e-1111-4222-8333-944444444444", saved.Arguments);
+            Assert.Equal(SessionLaunchOptions.WorkflowArg, saved.Arguments[^1]);
+            Assert.True(SessionLaunchOptions.IsRestartCommandLine(saved.Arguments.SkipLast(1).ToList())); // what the Agent checks
+
+            Assert.True(await workflow.RestartAsync(TimeSpan.FromSeconds(10), "Service workflow", default));
+            await workflow.AbortRestartAsync(default);
+            Assert.Equal(["shutdown -r now Service workflow", "shutdown -c"], ran);
+
+            Assert.True(await workflow.RemoveResumeAsync(default));
+            Assert.False(File.Exists(RemotePCDiagnostics.Agent.Core.AppRelaunchFile.PathIn(agentFolder)));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Without_an_agent_or_a_relay_session_nothing_can_bring_the_app_back()
+    {
+        var root = Directory.CreateTempSubdirectory("rpcd-unix-noresume-").FullName;
+        try
+        {
+            var remote = new SessionContext(SessionMode.Remote, new Uri("https://relay.example/")) { SessionId = Guid.NewGuid() };
+            var noAgent = new UnixWorkflowSystem(TempFolders(root), remote, env: _ => null);
+            Assert.False(await noAgent.RegisterResumeAsync(default));
+            Assert.False(noAgent.GetRestartSignIn().SignsInBySelf);
+
+            var local = new UnixWorkflowSystem(TempFolders(root), new SessionContext(SessionMode.Local),
+                env: k => k == RemotePCDiagnostics.Agent.Core.AgentLayout.ConfigPathEnvVar ? Path.Combine(root, "agent", "agent.json") : null);
+            Assert.False(await local.RegisterResumeAsync(default));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

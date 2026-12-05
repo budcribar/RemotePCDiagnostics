@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    getent group rpcd-simulator >/dev/null || groupadd --system rpcd-simulator
+    mkdir -p /var/lib/remotepcdiagnostics-simulator
+fi

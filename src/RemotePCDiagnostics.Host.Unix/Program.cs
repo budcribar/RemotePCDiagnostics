@@ -1,6 +1,6 @@
 // The app on Linux and macOS: the RPCD pages in RemoteBlazorWebView's Photino window, or served through the relay (-u=<relay>).
 // Stage 3 of the Linux plan (docs/linux.md): it runs a simulated PC only.
-//   RemotePCDiagnostics --simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]
+//   RemotePCDiagnostics.Host --simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]
 //                       [-u=<relay url> [-id=<session id>] [-g=<shop group>] [--unattended]]
 using Microsoft.Extensions.DependencyInjection;
 using PeakSWC.RemoteWebView;
@@ -29,7 +29,7 @@ catch (ArgumentException ex)
 if (simulate is null)
 {
     Console.Error.WriteLine("Remote PC Diagnostics on this computer runs a simulated PC only for now:");
-    Console.Error.WriteLine($"  RemotePCDiagnostics {SimulationOptions.Switch} {SimulationOptions.RecordingSwitch} <recording folder> [{SimulationOptions.NameSwitch} <name>]");
+    Console.Error.WriteLine($"  RemotePCDiagnostics.Host {SimulationOptions.Switch} {SimulationOptions.RecordingSwitch} <recording folder> [{SimulationOptions.NameSwitch} <name>]");
     return 2;
 }
 
