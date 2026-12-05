@@ -11,7 +11,7 @@ namespace RemotePCDiagnostics.Agent;
 /// Status is written where a later process can read it: Setup stops this service. Agent.exe install, which Setup
 /// runs outside this process, and the new service both seal that file so the relay's next read is terminal.
 /// </summary>
-internal sealed class RpcdRemoteUpdater : IDisposable
+internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
 {
     private readonly RpcdUpdateSession _session;
     private readonly HttpClient _http;

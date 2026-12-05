@@ -113,6 +113,13 @@ public sealed class RpcdUpdateRun
     public Func<string?>? ReadInstalledAgentVersion { get; init; }
     public required Func<RpcdPreparedInstall, CancellationToken, Task<int>> RunInstaller { get; init; }
     public DateTimeOffset UtcNow { get; init; } = DateTimeOffset.UtcNow;
+    /// <summary>Which Setup of the release to install: the real one, or the Simulator's (<see cref="RpcdGitHubRelease.SimulatorSetupPrefix"/>).</summary>
+    public string SetupPrefix { get; init; } = RpcdGitHubRelease.SetupPrefix;
+    /// <summary>
+    /// Setup's command line, given the <c>/LOG</c> path. Null builds the real Setup's (<see cref="AppUpdateInstaller.BuildSetupArguments"/>);
+    /// a simulated PC passes the Simulator Setup's own switches.
+    /// </summary>
+    public Func<string, string>? SetupArguments { get; init; }
 }
 
 /// <summary>
@@ -370,7 +377,7 @@ public sealed class RpcdUpdateSession
 
         try
         {
-            var release = await RpcdGitHubRelease.FetchAsync(run.Http, channel, request.Version, ct).ConfigureAwait(false);
+            var release = await RpcdGitHubRelease.FetchAsync(run.Http, channel, request.Version, ct, run.SetupPrefix).ConfigureAwait(false);
             if (release.Error is not null || release.Choice is null)
             {
                 Fail(current, oldVersion, release.Error ?? "No RPCD installer was published.");
@@ -511,7 +518,7 @@ public sealed class RpcdUpdateSession
 
             // /AGENTMSI is the in-app path: Setup runs msiexec with no SERVER_URL, ENROLLMENT_KEY, CONSENT, or LIFETIME.
             // Empty MSI properties do not replace the machine id, key, consent, lifetime, or group already in agent.json.
-            var arguments = AppUpdateInstaller.BuildSetupArguments(
+            var arguments = run.SetupArguments?.Invoke(logPath) ?? AppUpdateInstaller.BuildSetupArguments(
                 verySilent: true,
                 agentMsiPath,
                 run.RelaunchArguments,
@@ -695,7 +702,9 @@ public static class RpcdGitHubRelease
     public const string AgentMsiArm64Suffix = "-win-arm64.msi";
     public const string AgentMsiMissing = "The release has no Agent MSI (RemotePCDiagnostics.Agent-<version>-win-x64.msi). The update was not installed.";
     public const string AgentMsiChecksumMissing = "The GitHub release has no SHA-256 checksum for the Agent MSI. The update was not installed.";
-    private const string SetupPrefix = "RemotePCDiagnostics-Setup-";
+    public const string SetupPrefix = "RemotePCDiagnostics-Setup-";
+    /// <summary>The Simulator's per-user Setup (docs/simulation.md), published next to the real one. A simulated PC updates from it.</summary>
+    public const string SimulatorSetupPrefix = "RemotePCDiagnostics-Simulator-Setup-";
     private const string SetupSuffix = "-win-x64.exe";
     private const string SetupArm64Suffix = "-win-arm64.exe";
 
@@ -725,9 +734,10 @@ public static class RpcdGitHubRelease
         return trimmed.Any(char.IsControl) ? null : trimmed;
     }
 
-    public static async Task<RpcdReleaseFetch> FetchAsync(HttpClient http, string channel, string? explicitVersion, CancellationToken ct)
+    public static async Task<RpcdReleaseFetch> FetchAsync(HttpClient http, string channel, string? explicitVersion, CancellationToken ct,
+        string setupPrefix = SetupPrefix)
     {
-        var catalog = await GetReleaseAsync(http, CatalogUrl(channel), ct).ConfigureAwait(false);
+        var catalog = await GetReleaseAsync(http, CatalogUrl(channel), setupPrefix, ct).ConfigureAwait(false);
         if (catalog.Error is not null)
             return new RpcdReleaseFetch(null, catalog.Error);
         var current = catalog.Choice!;
@@ -738,7 +748,7 @@ public static class RpcdGitHubRelease
             return new RpcdReleaseFetch(current, null);
 
         var tag = requested.Contains("-ci.", StringComparison.OrdinalIgnoreCase) ? requested : "v" + requested;
-        var exact = await GetReleaseAsync(http, $"{ApiRoot}/releases/tags/{Uri.EscapeDataString(tag)}", ct).ConfigureAwait(false);
+        var exact = await GetReleaseAsync(http, $"{ApiRoot}/releases/tags/{Uri.EscapeDataString(tag)}", setupPrefix, ct).ConfigureAwait(false);
         if (exact.Choice is not null && Matches(exact.Choice, requested) && ChannelAllows(channel, exact.Choice, tag))
             return new RpcdReleaseFetch(exact.Choice, null);
 
@@ -858,7 +868,8 @@ public static class RpcdGitHubRelease
     public static RpcdReleaseFetch Parse(string json, string? fallbackTag) =>
         Parse(json, fallbackTag, RuntimeInformation.OSArchitecture);
 
-    public static RpcdReleaseFetch Parse(string json, string? fallbackTag, Architecture targetArch)
+    /// <param name="setupPrefix">Which Setup to pick: <see cref="SetupPrefix"/> (the real one) or <see cref="SimulatorSetupPrefix"/>.</param>
+    public static RpcdReleaseFetch Parse(string json, string? fallbackTag, Architecture targetArch, string setupPrefix = SetupPrefix)
     {
         try
         {
@@ -895,7 +906,7 @@ public static class RpcdGitHubRelease
                     shaByName[name] = url;
                     continue;
                 }
-                if (name.StartsWith(SetupPrefix, StringComparison.OrdinalIgnoreCase))
+                if (name.StartsWith(setupPrefix, StringComparison.OrdinalIgnoreCase))
                 {
                     if (name.EndsWith(SetupArm64Suffix, StringComparison.OrdinalIgnoreCase))
                         arm64Exes.Add((name, url));
@@ -913,18 +924,20 @@ public static class RpcdGitHubRelease
 
             var buildCore = CoreVersion(ParseBuildVersion(notes));
             var preferArm64 = targetArch == Architecture.Arm64;
-            var (exeName, exeUrl) = ChooseSetup(preferArm64 && arm64Exes.Count > 0 ? arm64Exes : x64Exes, buildCore);
+            var (exeName, exeUrl) = ChooseSetup(preferArm64 && arm64Exes.Count > 0 ? arm64Exes : x64Exes, buildCore, setupPrefix);
             var agentMsi = (preferArm64 && arm64AgentMsi.Count > 0) ? arm64AgentMsi : x64AgentMsi;
 
             if (exeUrl is null || exeName is null)
-                return new RpcdReleaseFetch(null, "The release has no production installer. TestShop bundles are not installed by an update.");
+                return new RpcdReleaseFetch(null, setupPrefix == SetupPrefix
+                    ? "The release has no production installer. TestShop bundles are not installed by an update."
+                    : $"The release has no {setupPrefix}<version>-win-x64.exe, so this simulated PC can't be updated from it. Nothing was installed.");
             if (!AppVersionComparer.IsTrustedDownloadUrl(exeUrl))
                 return new RpcdReleaseFetch(null, "Refusing to download the installer from a URL that is not the official GitHub release.");
             var shaName = exeName + ".sha256";
             if (!shaByName.TryGetValue(shaName, out var shaUrl) || !AppVersionComparer.IsTrustedDownloadUrl(shaUrl))
                 return new RpcdReleaseFetch(null, AppUpdateInstaller.MissingChecksumMessage);
 
-            var filenameVersion = FilenameVersion(exeName);
+            var filenameVersion = FilenameVersion(exeName, setupPrefix);
             var version = ParseBuildVersion(notes) ?? filenameVersion ?? AppVersionComparer.Normalize(tag);
             if (version is null)
                 return new RpcdReleaseFetch(null, "The GitHub release did not name an RPCD version.");
@@ -944,7 +957,8 @@ public static class RpcdGitHubRelease
     /// Taking the first one reinstalled the old build while the update said the new one.
     /// The Setup named for the build's version (1.3.0 of 1.3.0-ci.2118.1) wins; otherwise the first one listed.
     /// </summary>
-    public static (string? Name, string? Url) ChooseSetup(IReadOnlyList<(string Name, string Url)> candidates, string? buildCore)
+    public static (string? Name, string? Url) ChooseSetup(IReadOnlyList<(string Name, string Url)> candidates, string? buildCore,
+        string setupPrefix = SetupPrefix)
     {
         if (candidates.Count == 0)
             return (null, null);
@@ -952,7 +966,7 @@ public static class RpcdGitHubRelease
         {
             foreach (var item in candidates)
             {
-                if (string.Equals(FilenameVersion(item.Name), buildCore, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(FilenameVersion(item.Name, setupPrefix), buildCore, StringComparison.OrdinalIgnoreCase))
                     return item;
             }
         }
@@ -1064,18 +1078,18 @@ public static class RpcdGitHubRelease
         return null;
     }
 
-    private static string? FilenameVersion(string exeName)
+    private static string? FilenameVersion(string exeName, string setupPrefix)
     {
-        if (!exeName.StartsWith(SetupPrefix, StringComparison.OrdinalIgnoreCase))
+        if (!exeName.StartsWith(setupPrefix, StringComparison.OrdinalIgnoreCase))
             return null;
         if (exeName.EndsWith(SetupArm64Suffix, StringComparison.OrdinalIgnoreCase))
-            return AppVersionComparer.Normalize(exeName[SetupPrefix.Length..^SetupArm64Suffix.Length]);
+            return AppVersionComparer.Normalize(exeName[setupPrefix.Length..^SetupArm64Suffix.Length]);
         if (exeName.EndsWith(SetupSuffix, StringComparison.OrdinalIgnoreCase))
-            return AppVersionComparer.Normalize(exeName[SetupPrefix.Length..^SetupSuffix.Length]);
+            return AppVersionComparer.Normalize(exeName[setupPrefix.Length..^SetupSuffix.Length]);
         return null;
     }
 
-    private static async Task<RpcdReleaseFetch> GetReleaseAsync(HttpClient http, string url, CancellationToken ct)
+    private static async Task<RpcdReleaseFetch> GetReleaseAsync(HttpClient http, string url, string setupPrefix, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.TryAddWithoutValidation("User-Agent", "RemotePCDiagnostics-Agent");
@@ -1099,7 +1113,7 @@ public static class RpcdGitHubRelease
                 return new RpcdReleaseFetch(null, $"Could not read the official GitHub release ({(int)response.StatusCode}).");
             if (body.Length > 2 * 1024 * 1024)
                 return new RpcdReleaseFetch(null, "The GitHub release description was larger than expected.");
-            return Parse(body, fallbackTag: null);
+            return Parse(body, fallbackTag: null, RuntimeInformation.OSArchitecture, setupPrefix);
         }
     }
 }
