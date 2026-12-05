@@ -14,9 +14,44 @@ wait out their time while readings follow curves from the recording.
    `SimulationMode.ThrowIfSimulating` throws `SimulatedPcException` from classes marked `[HardwareAccess]`. The central
    seams are guarded already: `SystemProcessLauncher`, `SystemWmiSource` and `SystemRegistrySource`. Nothing turns the
    switch on yet.
-2. Fake seams in Release builds: the simulated state (recording plus an overlay of changes), fix effects, no-op stress.
+2. **Fake seams** (first part done). `--simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]`
+   works in every build (not only Debug like `RPCD_REPLAY`). `SimulationSetup.Apply` turns the switch on and puts the
+   simulated PC behind the app's services. See "How it runs" below. Still to do: the 367 + 96 unguarded call sites, the
+   History store (it reads the real event log), the memory, disk speed and battery drain loads, and the Simulated banner.
 3. Per-user simulated install and Agent with no admin; real reboot, update and uninstall.
 4. Admin: Simulated badge, `simulated: true` in MCP results, reviewer PC policy.
+
+## How it runs
+
+- **Reads.** The checks read the recording (`RecordReplaySwitches.UseReplay`), and every answer passes through
+  `SimulationState.Transform`, which puts the fixes' changes on top.
+- **Changes.** `SimulationState` keeps the changes in `simulated-changes.json` in the state folder (by default
+  `%LOCALAPPDATA%\RemotePCDiagnostics\Simulated\<name>`), so they survive restarting the app or the PC.
+- **Commands.** Commands from fixes go to `SimulatedProcessLauncher`, which starts no process:
+  - A command listed in `fix-effects.json` (in the recording folder or the state folder) answers as listed and records its
+    row edits. It is matched by tool file name plus the exact argument list, never a pattern. An undo command names the
+    effect it takes off with `undoes`.
+  - Any other command gets its recorded answer.
+  - Anything else is a gap (`SimulationGaps`) and answers "Not simulated on this PC".
+- **The Agent.** `SimulatedAgentBridge` is always connected and has no rights. Elevated commands go to the same launcher,
+  Agent WMI goes to the simulated state, and Agent state files live in `<state>/agent-state`. Other Agent operations keep
+  their "not connected" default.
+- **Stress.** CPU stress (`SimulatedCpuWorkload`), GPU stress (`SimulatedGpuDeviceFactory`, 64 values per dispatch) and
+  the cooling load do no real work, so a cloud VM never pays for CPU or GPU time.
+
+A row edit sets columns on matching rows:
+
+```json
+[
+  { "id": "wuauserv-auto", "tool": "sc.exe", "args": ["config", "wuauserv", "start=", "auto"],
+    "stdOut": "[SC] ChangeServiceConfig SUCCESS",
+    "edits": [ { "kind": "wmi", "queryContains": "win32_service",
+                 "where": { "Name": "wuauserv" }, "set": { "StartMode": "Auto" } } ] },
+  { "id": "wuauserv-manual", "tool": "sc.exe", "args": ["config", "wuauserv", "start=", "demand"], "undoes": "wuauserv-auto" }
+]
+```
+
+Only columns a row already has are set, and a number or boolean stays one.
 
 ## The build test
 

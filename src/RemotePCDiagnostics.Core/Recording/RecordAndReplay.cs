@@ -322,15 +322,23 @@ public sealed class RecordingReplay
         lock (_byKey) return _byKey.TryGetValue(key, out var q) && q.Count > 0 ? q.Peek() : null;
     }
 
+    /// <summary>
+    /// Changes each answer before a check gets it: the simulated PC's overlay (<see cref="Simulation.SimulationState"/>) puts the effects of
+    /// the fixes applied so far on top of the recording. Null (the default) gives the recorded answers as they are.
+    /// </summary>
+    public Func<string, RecordedCall, RecordedCall>? AnswerTransform { get; set; }
+
     /// <summary>The same question asked twice gets the recorded answers in order, and the last one again after that.</summary>
     private RecordedCall? Answer(string key, string description)
     {
+        RecordedCall? found = null;
         lock (_byKey)
         {
             _asked.Add(key);
-            if (_byKey.TryGetValue(key, out var q) && q.Count > 0) return _last[key] = q.Dequeue();
-            if (_last.TryGetValue(key, out var last)) return last;
+            if (_byKey.TryGetValue(key, out var q) && q.Count > 0) found = _last[key] = q.Dequeue();
+            else if (_last.TryGetValue(key, out var last)) found = last;
         }
+        if (found is not null) return AnswerTransform is { } transform ? transform(key, found) : found;
         lock (_misses) _misses.Add(description);
         return null;
     }

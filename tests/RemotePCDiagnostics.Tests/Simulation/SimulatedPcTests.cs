@@ -1,0 +1,201 @@
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.DataSources;
+using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Recording;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Simulation;
+using RemotePCDiagnostics.Core.Stress;
+using RemotePCDiagnostics.Tests.Replay;
+
+namespace RemotePCDiagnostics.Tests.Simulation;
+
+/// <summary>The simulated PC (docs/simulation.md): fixes change what the checks read next, undo takes it off, nothing reaches the PC.</summary>
+[Collection(nameof(HardwareCallScannerTests))]
+public class SimulatedPcTests
+{
+    private const string Firewall = @"root\StandardCimv2";
+    private const string FirewallQuery = "SELECT Name, Enabled FROM MSFT_NetFirewallProfile";
+
+    private static string SampleFolder => RecordingLibrary.All()["sample/sample-laptop"];
+
+    private static readonly FixEffect DomainFirewallOff = new()
+    {
+        Id = "firewall-domain-off", Tool = "netsh.exe", Args = ["advfirewall", "set", "domainprofile", "state", "off"], StdOut = "Ok.",
+        Edits = [new RowEdit { Kind = RecordedCall.WmiKind, QueryContains = "MSFT_NetFirewallProfile", Where = new() { ["Name"] = "Domain" }, Set = new() { ["Enabled"] = "0" } }],
+    };
+
+    private static readonly FixEffect DomainFirewallOn = new()
+    {
+        Id = "firewall-domain-on", Tool = "netsh.exe", Args = ["advfirewall", "set", "domainprofile", "state", "on"], StdOut = "Ok.",
+        Undoes = "firewall-domain-off",
+    };
+
+    private static async Task<JsonElement> DomainEnabledAsync(IWmiSource wmi)
+    {
+        var result = await wmi.QueryAsync(Firewall, FirewallQuery);
+        Assert.Null(result.Error);
+        return result.Rows!.Single(r => r.Values["Name"].GetString() == "Domain").Values["Enabled"];
+    }
+
+    [Fact]
+    public async Task A_fix_changes_the_next_answer_and_its_undo_takes_it_off()
+    {
+        var replay = new RecordingReplay(MachineRecording.Load(SampleFolder));
+        var state = new SimulationState(folder: null);
+        replay.AnswerTransform = state.Transform;
+        var gaps = new SimulationGaps();
+        var launcher = new SimulatedProcessLauncher(new FixEffectCatalog([DomainFirewallOff, DomainFirewallOn]), state, replay.Launcher, gaps);
+
+        Assert.Equal(1, (await DomainEnabledAsync(replay.Wmi)).GetInt32());
+
+        var off = await launcher.RunAsync(@"C:\Windows\System32\NETSH.EXE", ["advfirewall", "set", "domainprofile", "state", "off"], TimeSpan.FromSeconds(5), CancellationToken.None);
+        Assert.Equal(0, off.ExitCode);
+        Assert.Equal("Ok.", off.StdOut);
+        var changed = await DomainEnabledAsync(replay.Wmi);
+        Assert.Equal(JsonValueKind.Number, changed.ValueKind);
+        Assert.Equal(0, changed.GetInt32());
+
+        // Other profiles are untouched.
+        var all = await replay.Wmi.QueryAsync(Firewall, FirewallQuery);
+        Assert.All(all.Rows!.Where(r => r.Values["Name"].GetString() != "Domain"), r => Assert.Equal(1, r.Values["Enabled"].GetInt32()));
+
+        await launcher.RunAsync("netsh.exe", ["advfirewall", "set", "domainprofile", "state", "on"], TimeSpan.FromSeconds(5), CancellationToken.None);
+        Assert.Equal(1, (await DomainEnabledAsync(replay.Wmi)).GetInt32());
+        Assert.Empty(state.Applied);
+        Assert.Empty(gaps.All);
+    }
+
+    [Fact]
+    public async Task An_unknown_command_is_a_gap_and_runs_nothing()
+    {
+        var replay = new RecordingReplay(MachineRecording.Load(SampleFolder));
+        var gaps = new SimulationGaps();
+        var launcher = new SimulatedProcessLauncher(FixEffectCatalog.Empty, new SimulationState(null), replay.Launcher, gaps);
+
+        var result = await launcher.RunAsync("sc.exe", ["config", "wuauserv", "start=", "auto"], TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Equal(SimulatedProcessLauncher.NotSimulated, result.StdErr);
+        Assert.Equal(["command sc.exe config wuauserv start= auto"], gaps.All);
+    }
+
+    [Fact]
+    public void Edits_only_set_columns_the_row_already_has_and_keep_their_kind()
+    {
+        var state = new SimulationState(null);
+        state.Apply("x", [new RowEdit { Where = new() { ["Name"] = "domain" }, Set = new() { ["Enabled"] = "false", ["Invented"] = "1", ["Label"] = "7" } }], DateTimeOffset.UnixEpoch);
+        var row = new Dictionary<string, JsonElement>
+        {
+            ["Name"] = JsonDocument.Parse("\"Domain\"").RootElement,
+            ["Enabled"] = JsonDocument.Parse("true").RootElement,
+            ["Label"] = JsonDocument.Parse("\"old\"").RootElement,
+        };
+        var changed = state.Transform("k", new RecordedCall { Kind = RecordedCall.WmiKind, Rows = [row] });
+
+        var got = Assert.Single(changed.Rows!);
+        Assert.Equal(JsonValueKind.False, got["Enabled"].ValueKind);
+        Assert.Equal("7", got["Label"].GetString());
+        Assert.False(got.ContainsKey("Invented"));
+        Assert.Equal(JsonValueKind.True, row["Enabled"].ValueKind); // the recording itself is never changed
+    }
+
+    [Fact]
+    public void Changes_survive_a_restart_and_reset_forgets_them()
+    {
+        var folder = Directory.CreateTempSubdirectory("rpcd-sim-").FullName;
+        try
+        {
+            new SimulationState(folder).Apply("firewall-domain-off", DomainFirewallOff.Edits, DateTimeOffset.UnixEpoch);
+            var reloaded = new SimulationState(folder);
+            Assert.Equal("firewall-domain-off", Assert.Single(reloaded.Applied).EffectId);
+            reloaded.Reset();
+            Assert.Empty(new SimulationState(folder).Applied);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Fix_effects_load_from_json_with_comments()
+    {
+        var catalog = FixEffectCatalog.Parse("""
+            [
+              // Windows Update service back to automatic
+              { "id": "wuauserv-auto", "tool": "sc.exe", "args": ["config", "wuauserv", "start=", "auto"], "stdOut": "[SC] ChangeServiceConfig SUCCESS",
+                "edits": [ { "kind": "wmi", "queryContains": "win32_service", "where": { "Name": "wuauserv" }, "set": { "StartMode": "Auto" } } ] },
+            ]
+            """);
+        var effect = Assert.Single(catalog.Effects);
+        Assert.Same(effect, catalog.Find(@"C:\Windows\system32\SC.exe", ["config", "wuauserv", "start=", "auto"]));
+        Assert.Null(catalog.Find("sc.exe", ["config", "wuauserv", "start=", "disabled"]));
+        Assert.Equal("Auto", effect.Edits[0].Set["StartMode"]);
+    }
+
+    [Fact]
+    public void The_simulated_cpu_workload_gives_the_same_answer_every_time_without_working()
+    {
+        var workload = new SimulatedCpuWorkload(TimeSpan.Zero);
+        var a = workload.Compute(42, 5_000_000);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 1000; i++) Assert.Equal(a, workload.Compute(42, 5_000_000));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1), $"took {sw.Elapsed}");
+    }
+
+    [Fact]
+    public void The_simulated_gpu_answers_the_stress_kernel_correctly()
+    {
+        var open = new SimulatedGpuDeviceFactory(TimeSpan.Zero).Open();
+        using var device = open.Device!;
+        var batch = device.RunBatch(7, 100);
+        for (uint i = 0; i < batch.Output.Length; i++) Assert.Equal(GpuStressKernel.Reference(7, i, 100), batch.Output[i]);
+    }
+
+    [Fact]
+    public void Simulate_needs_a_recording_and_otherwise_stays_off()
+    {
+        Assert.Null(SimulationOptions.FromArgs(["--minimized"]));
+        Assert.Throws<ArgumentException>(() => SimulationOptions.FromArgs(["--simulate"]));
+        Assert.Throws<ArgumentException>(() => SimulationOptions.FromArgs(["--simulate", "--simulate-recording", "/no/such/folder"]));
+        var options = SimulationOptions.FromArgs(["--simulate", "--simulate-recording", SampleFolder, "--simulate-name", "LAB-1 (simulated)", "--simulate-state", "/tmp/rpcd-sim-x"]);
+        Assert.NotNull(options);
+        Assert.Equal("LAB-1 (simulated)", options.ComputerName);
+        Assert.Equal(Path.Combine(SampleFolder, "fix-effects.json"), options.FixEffectFiles[0]);
+    }
+
+    [Fact]
+    public async Task Setup_puts_the_simulated_pc_behind_the_app_services()
+    {
+        var folder = Directory.CreateTempSubdirectory("rpcd-sim-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, SimulationOptions.FixEffectsFile), JsonSerializer.Serialize(new[] { DomainFirewallOff }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            var services = new ServiceCollection();
+            services.AddSingleton(new SystemCommandRunner());
+            services.AddSingleton<IWmiSource>(new SystemWmiSource());
+            var options = new SimulationOptions("LAB-1 (simulated)", SampleFolder, folder, [Path.Combine(folder, SimulationOptions.FixEffectsFile)]);
+
+            var said = SimulationSetup.Apply(services, options);
+            using var sp = services.BuildServiceProvider();
+
+            Assert.True(SimulationMode.IsOn);
+            Assert.Contains("LAB-1 (simulated)", said);
+            var runner = sp.GetRequiredService<SystemCommandRunner>();
+            Assert.IsType<SimulatedProcessLauncher>(runner.Launcher);
+            Assert.IsType<SimulatedAgentBridge>(sp.GetRequiredService<IElevatedCommandBridge>());
+            Assert.IsType<SimulatedCpuWorkload>(sp.GetRequiredService<ICpuWorkload>());
+
+            await runner.RunAsync("netsh.exe", ["advfirewall", "set", "domainprofile", "state", "off"], CancellationToken.None);
+            Assert.Equal(0, (await DomainEnabledAsync(sp.GetRequiredService<IWmiSource>())).GetInt32());
+            Assert.Single(new SimulationState(folder).Applied); // saved, so it survives a restart
+        }
+        finally
+        {
+            SimulationMode.ResetForTests();
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+}

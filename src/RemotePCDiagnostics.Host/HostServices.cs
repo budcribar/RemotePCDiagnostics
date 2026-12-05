@@ -346,7 +346,10 @@ public static class HostServices
 #else
         const bool allowReplay = false;
 #endif
-        if (RemotePCDiagnostics.Core.Recording.RecordReplaySwitches.Apply(services, allowReplay,
+        // --simulate (every build, docs/simulation.md): every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
+        if (RemotePCDiagnostics.Core.Simulation.SimulationOptions.FromArgs(Environment.GetCommandLineArgs()) is { } simulate)
+            log(RemotePCDiagnostics.Core.Simulation.SimulationSetup.Apply(services, simulate));
+        else if (RemotePCDiagnostics.Core.Recording.RecordReplaySwitches.Apply(services, allowReplay,
                 typeof(HostServices).Assembly.GetName().Version?.ToString() ?? "") is { } switched)
             log(switched);
         return services;

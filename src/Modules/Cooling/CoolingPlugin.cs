@@ -11,7 +11,7 @@ public sealed class CoolingPlugin : IModulePlugin
         services.AddModule(context, sp => new CoolingTestModule(
             sp.GetService<ICoolingSource>() ?? new CoolingSource(sp.GetRequiredService<ISensorProvider>(), new WindowsCpuLoadSource(),
                 sp.GetService<SystemCommandRunner>(), sp.LoggerFor<CoolingTestModule>()),
-            new CpuCoolingLoad(),
+            sp.GetService<ICoolingLoad>() ?? new CpuCoolingLoad(),
             PcMaker.Read,
             sp.LoggerFor<CoolingTestModule>()), ModuleIds.Cooling, typeof(CoolingDetails));
 }

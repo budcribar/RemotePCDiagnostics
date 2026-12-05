@@ -1,0 +1,109 @@
+using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Cooling;
+using RemotePCDiagnostics.Core.Recording;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Stress;
+
+namespace RemotePCDiagnostics.Core.Simulation;
+
+/// <summary>How the app was asked to simulate a PC: from <c>--simulate</c> on its command line (docs/simulation.md).</summary>
+/// <param name="ComputerName">The simulated computer's name in Admin, such as "BUDSLAPTOP (simulated)".</param>
+/// <param name="RecordingFolder">The recording of a real PC the checks read.</param>
+/// <param name="StateFolder">The simulated copy's own folder: the changes fixes made, the Agent's state files.</param>
+/// <param name="FixEffectFiles">fix-effects.json files, in order; missing files are skipped.</param>
+public sealed record SimulationOptions(string ComputerName, string RecordingFolder, string StateFolder, IReadOnlyList<string> FixEffectFiles)
+{
+    public const string Switch = "--simulate";
+    public const string NameSwitch = "--simulate-name";
+    public const string RecordingSwitch = "--simulate-recording";
+    public const string StateSwitch = "--simulate-state";
+    public const string FixEffectsFile = "fix-effects.json";
+
+    /// <summary>
+    /// Reads <c>--simulate --simulate-recording &lt;folder&gt; [--simulate-name &lt;name&gt;] [--simulate-state &lt;folder&gt;]</c>.
+    /// Null when <c>--simulate</c> isn't there. Throws when it is there but the recording is missing, so the app never starts as a real PC
+    /// by mistake when a simulation was asked for.
+    /// </summary>
+    public static SimulationOptions? FromArgs(IReadOnlyList<string> args)
+    {
+        if (!args.Contains(Switch, StringComparer.OrdinalIgnoreCase)) return null;
+        var recording = Value(args, RecordingSwitch)
+            ?? throw new ArgumentException($"{Switch} needs {RecordingSwitch} <recording folder>.");
+        if (!MachineRecording.IsRecording(recording))
+            throw new ArgumentException($"{RecordingSwitch}: {recording} is not a recording folder (no {MachineRecording.CallsFile}).");
+        var name = Value(args, NameSwitch) is { Length: > 0 } n ? n : $"{Environment.MachineName} (simulated)";
+        var state = Value(args, StateSwitch) ?? DefaultStateFolder(name);
+        return new SimulationOptions(name, Path.GetFullPath(recording), Path.GetFullPath(state),
+            [Path.Combine(recording, FixEffectsFile), Path.Combine(state, FixEffectsFile)]);
+    }
+
+    /// <summary>%LOCALAPPDATA%\RemotePCDiagnostics\Simulated\&lt;name&gt;, with characters a folder name can't hold replaced.</summary>
+    public static string DefaultStateFolder(string computerName)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new string([.. computerName.Select(c => invalid.Contains(c) ? '_' : c)]).Trim();
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", "Simulated", safe);
+    }
+
+    private static string? Value(IReadOnlyList<string> args, string name)
+    {
+        for (var i = 0; i < args.Count - 1; i++)
+            if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+        return null;
+    }
+}
+
+/// <summary>Puts the simulated PC behind every seam the app's services use (after the app's own registrations).</summary>
+public static class SimulationSetup
+{
+    /// <summary>
+    /// Turns <see cref="SimulationMode"/> on and replaces: what the checks read (the recording, with the fixes' changes on top), the commands
+    /// fixes run (<see cref="SimulatedProcessLauncher"/>), the Agent (<see cref="SimulatedAgentBridge"/>), and the stress loads (no real work).
+    /// Returns what to tell the log.
+    /// </summary>
+    public static string Apply(IServiceCollection services, SimulationOptions options, Func<DateTimeOffset>? now = null)
+    {
+        SimulationMode.TurnOn(options.ComputerName);
+        Directory.CreateDirectory(options.StateFolder);
+
+        var recording = MachineRecording.Load(options.RecordingFolder);
+        var replay = new RecordingReplay(recording);
+        var state = new SimulationState(options.StateFolder);
+        replay.AnswerTransform = state.Transform;
+        var effects = FixEffectCatalog.Load([.. options.FixEffectFiles]);
+        var gaps = new SimulationGaps();
+        var launcher = new SimulatedProcessLauncher(effects, state, replay.Launcher, gaps, now);
+        var bridge = new SimulatedAgentBridge(launcher, replay.Wmi, options.StateFolder);
+
+        services.AddSingleton(options);
+        services.AddSingleton(state);
+        services.AddSingleton(effects);
+        services.AddSingleton(gaps);
+        RecordReplaySwitches.UseReplay(services, replay);
+        RecordReplaySwitches.Replace<IElevatedCommandBridge>(services, _ => bridge);
+        RecordReplaySwitches.Replace<IElevationContext>(services, _ => new SimulatedElevation());
+        RecordReplaySwitches.Replace<DataSources.IWmiSource>(services, _ => replay.Wmi);
+        RecordReplaySwitches.Replace<ICpuWorkload>(services, _ => new SimulatedCpuWorkload());
+        RecordReplaySwitches.Replace<IGpuDeviceFactory>(services, _ => new SimulatedGpuDeviceFactory());
+        RecordReplaySwitches.Replace<ICoolingLoad>(services, _ => new SimulatedCoolingLoad());
+        RecordReplaySwitches.Decorate<SystemCommandRunner>(services, (_, c) =>
+            new SystemCommandRunner(launcher, c.Log, c.Timeout, bridge, () => false, nativeOps: null, scripted: true));
+
+        return $"{SimulationOptions.Switch}: simulating \"{options.ComputerName}\" from the recording of {recording.Machine.ProductId} " +
+               $"({recording.CapturedAt:yyyy-MM-dd HH:mm}); {state.Applied.Count} simulated change(s) kept in {options.StateFolder}; " +
+               $"{effects.Effects.Count} fix effect(s).";
+    }
+
+    /// <summary>The simulated app has the Agent, but never administrator rights of its own.</summary>
+    private sealed class SimulatedElevation : IElevationContext
+    {
+        public bool IsProcessElevated => false;
+        public bool IsAdminHelperConnected => true;
+        public bool CanStartHelper => false;
+        public event Action? Changed { add { } remove { } }
+
+        public Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default) =>
+            Task.FromResult(new ElevationResult(true, false, "Simulated PC: the simulated Agent is connected."));
+    }
+}
