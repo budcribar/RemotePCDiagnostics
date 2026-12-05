@@ -79,6 +79,20 @@
             {
                 @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
                 <div id="rbwv-session-controls" class="topbar-control" data-restart="true" data-remote-name="@RemoteDisplayName"></div>
+                @if (App.Relauncher?.CanRelaunchDesktopProcess == true)
+                {
+                    <span class="remote-exit-wrap" data-testid="remote-exit-wrap">
+                        @if (_confirmingExit)
+                        {
+                            <button type="button" class="remote-exit-btn remote-exit-confirm" data-testid="remote-exit-confirm" @onclick="ConfirmRemoteExit">Confirm</button>
+                            <button type="button" class="remote-exit-btn" data-testid="remote-exit-cancel" @onclick="() => _confirmingExit = false">Cancel</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="remote-exit-btn" data-testid="remote-exit-btn" title="Close Remote PC Diagnostics on this PC" @onclick="() => _confirmingExit = true">Exit</button>
+                        }
+                    </span>
+                }
             }
             <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
@@ -290,7 +304,14 @@
     private bool _shopInfoDialogOpen;
     private bool _updateDialogOpen;
     private bool _updateInstalling;
+    private bool _confirmingExit;
     private string? _updateError;
+
+    private void ConfirmRemoteExit()
+    {
+        _confirmingExit = false;
+        App.Relauncher?.RequestExit();
+    }
 
     private AppUpdateInfo? AvailableUpdate => App.AppUpdate?.Latest;
 

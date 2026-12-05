@@ -1127,8 +1127,50 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
 .rpd-desktop-host .rbwv-control-restart,
 .rpd-desktop-host .rbwv-control-question,
 .rpd-desktop-host .rbwv-control-confirm,
-.rpd-desktop-host .rbwv-control-cancel {
+.rpd-desktop-host .rbwv-control-cancel,
+.rpd-desktop-host .remote-exit-wrap {
     display: none !important;
+}
+.remote-exit-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+.remote-exit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+.remote-exit-btn:hover {
+    border-color: var(--error-border);
+    background: var(--error-bg);
+    color: var(--error-fg);
+}
+.remote-exit-confirm {
+    border-color: var(--error-border);
+    background: var(--error-bg);
+    color: var(--error-fg);
+}
+[data-theme="dark"] .remote-exit-btn:hover,
+[data-theme="dark"] .remote-exit-confirm {
+    background: rgba(239, 68, 68, .12);
+    border-color: rgba(239, 68, 68, .38);
+    color: #fca5a5;
 }
 
 /* Voice call pills (uniform 30px full-pill system: idle circular icon, active status, Call/Mute/End) */
