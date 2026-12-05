@@ -82,7 +82,8 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<Osquery.IProcessLauncher>(services, _ => launcher);
         RecordReplaySwitches.Replace<Benchmarks.ISpeedometerRunner>(services, _ => new SimulatedSpeedometerRunner());
         // Reports, the QA certificate and the top bar show the simulated PC, stamped Simulated.
-        RecordReplaySwitches.Replace<Platform.IMachineEnvironment>(services, _ => new SimulatedMachineEnvironment(options.ComputerName));
+        RecordReplaySwitches.Replace<Platform.IMachineEnvironment>(services, _ => new SimulatedMachineEnvironment(options.ComputerName,
+            SimulatedMachineEnvironment.OperatingSystemOf(recording.Machine)));
         RecordReplaySwitches.Replace<IElevatedCommandBridge>(services, _ => bridge);
         RecordReplaySwitches.Replace<IElevationContext>(services, _ => new SimulatedElevation());
         RecordReplaySwitches.Replace<DataSources.IWmiSource>(services, _ => replay.Wmi);

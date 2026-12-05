@@ -48,6 +48,8 @@
     <ProjectReference Include="..\..\src\RemotePCDiagnostics.Legacy\RemotePCDiagnostics.Legacy.csproj" />
     <ProjectReference Include="..\..\src\RemotePCDiagnostics.Core\RemotePCDiagnostics.Core.csproj" />
     <ProjectReference Include="..\..\src\RemotePCDiagnostics.UI\RemotePCDiagnostics.UI.csproj" />
+    <!-- The platform-neutral composition root, built here with a stand-in platform (Composition/RpcdCompositionTests). -->
+    <ProjectReference Include="..\..\src\RemotePCDiagnostics.Composition\RemotePCDiagnostics.Composition.csproj" />
     <!-- The modules that ship with the app (src/Modules), referenced so their code can be tested directly. -->
     <ProjectReference Include="..\..\src\Modules\*\*.csproj" />
     <ProjectReference Include="..\..\src\RemotePCDiagnostics.ModuleUi\RemotePCDiagnostics.ModuleUi.csproj" />

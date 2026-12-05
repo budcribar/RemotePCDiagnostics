@@ -25,7 +25,7 @@
         <dt>@L("About.Session")</dt><dd>@Session.Mode</dd>
         <dt>@L("About.Computer")</dt><dd>@Session.MachineName</dd>
         <dt>@L("About.Runtime")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription</dd>
-        <dt>@L("About.OS")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.OSDescription</dd>
+        <dt>@L("About.OS")</dt><dd>@(App.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription)</dd>
         <dt>@L("About.Arch")</dt><dd>@System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture</dd>
     </dl>
 </section>
@@ -98,7 +98,7 @@
             InformationalVersion = AppBuildInfo.Version,
             ProcessArchitecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
             OsArchitecture = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString(),
-            OsVersion = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+            OsVersion = App.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription,
             MachineName = Session.MachineName,
             SessionMode = Session.Mode,
             AgentConnected = connected,

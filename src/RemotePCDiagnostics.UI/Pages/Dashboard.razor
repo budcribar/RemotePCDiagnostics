@@ -20,7 +20,7 @@
     var hw = Store.Get(ModuleSlugs.Osquery);
     var inv = hw.Payload as HardwareInventory;
     var hwBusy = hw.Status is DiagnosticStatus.Running or DiagnosticStatus.NotRun;
-    var osLabel = System.Runtime.InteropServices.RuntimeInformation.OSDescription;
+    var osLabel = App.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription;
 
     var settings = App.CheckSettings?.Settings ?? new CheckSettings();
     var checkModules = CheckEnableRules.ApplyOrder(Screen.ChecksModules, m => m.Name, settings.Order)

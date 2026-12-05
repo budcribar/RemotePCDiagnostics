@@ -154,7 +154,7 @@ public partial class App : Application
         if (e.Args.Contains("--verify-package"))
         {
             var code = PackageVerifier.Run(AppContext.BaseDirectory, LogFileOnly);
-            var modulesMissing = BuiltInModulesPlugin.MissingModuleDlls(RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.DefaultBundledFolder())
+            var modulesMissing = RemotePCDiagnostics.Composition.BuiltInModulesPlugin.MissingModuleDlls(RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.DefaultBundledFolder())
                 .Select(slug => $"{RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.BundledFolderName}/ (module {slug})").ToArray();
             if (modulesMissing.Length > 0)
             {

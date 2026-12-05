@@ -12,6 +12,9 @@ public interface IMachineEnvironment
 
     /// <summary>True for a simulated PC: reports, the QA certificate and its QR code say so, and the top bar shows a badge.</summary>
     bool Simulated { get; }
+
+    /// <summary>The operating system as the Dashboard and About page show it (the recorded PC's on a simulated PC, never the host's).</summary>
+    string OperatingSystem => System.Runtime.InteropServices.RuntimeInformation.OSDescription;
 }
 
 /// <summary>This PC.</summary>
