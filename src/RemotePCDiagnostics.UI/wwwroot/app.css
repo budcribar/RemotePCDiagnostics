@@ -1173,63 +1173,132 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
     color: #fca5a5;
 }
 
-/* Voice call pills (uniform 30px full-pill system: idle circular icon, active status, Call/Mute/End) */
-.rbwv-voice-status:not(.rbwv-voice-idle) {
+/* Voice call icon controls (uniform 30px circular buttons: phone receiver, ringing phone, mic/mic-off, hang-up) */
+@keyframes rbwv-phone-ring {
+    0%, 100% { transform: rotate(0deg); }
+    15% { transform: rotate(-14deg); }
+    30% { transform: rotate(14deg); }
+    45% { transform: rotate(-10deg); }
+    60% { transform: rotate(10deg); }
+    75% { transform: rotate(0deg); }
+}
+@keyframes rbwv-voice-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+}
+.rbwv-voice-status:not(.rbwv-voice-idle):not(.rbwv-voice-ringing):not(.rbwv-voice-connecting):not(.rbwv-voice-active) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
     height: 30px;
     padding: 0 11px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--ok-border);
-    background: var(--ok-bg);
-    color: var(--ok-fg);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
     font-size: var(--fs-xs);
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
     box-sizing: border-box;
 }
-[data-theme="dark"] .rbwv-voice-status:not(.rbwv-voice-idle) {
-    background: rgba(34, 229, 138, .08);
-    border-color: rgba(34, 229, 138, .32);
-    color: #22e58a;
-}
-.rbwv-voice-status.rbwv-voice-idle {
+.rbwv-voice-status.rbwv-voice-idle,
+.rbwv-voice-status.rbwv-voice-ringing,
+.rbwv-voice-status.rbwv-voice-connecting,
+.rbwv-voice-status.rbwv-voice-active,
+.rbwv-control-bar .rbwv-voice-act,
+.rbwv-control-bar .rbwv-voice-mute,
+.rbwv-control-bar .rbwv-voice-end {
     font-size: 0 !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 30px;
     height: 30px;
+    padding: 0 !important;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border);
     background: var(--surface-2);
     color: var(--text-muted);
-    cursor: default;
     position: relative;
     vertical-align: middle;
     box-sizing: border-box;
     flex: none;
 }
-.rbwv-voice-status.rbwv-voice-idle::before {
+.rbwv-voice-status.rbwv-voice-idle,
+.rbwv-voice-status.rbwv-voice-ringing,
+.rbwv-voice-status.rbwv-voice-connecting,
+.rbwv-voice-status.rbwv-voice-active {
+    cursor: default;
+}
+.rbwv-voice-status.rbwv-voice-idle::before,
+.rbwv-voice-status.rbwv-voice-ringing::before,
+.rbwv-voice-status.rbwv-voice-connecting::before,
+.rbwv-voice-status.rbwv-voice-active::before,
+.rbwv-control-bar .rbwv-voice-act::before,
+.rbwv-control-bar .rbwv-voice-mute::before,
+.rbwv-control-bar .rbwv-voice-end::before {
     content: '';
     display: block;
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     background-color: currentColor;
+}
+/* Phone receiver (idle, call, connecting, active) */
+.rbwv-voice-status.rbwv-voice-idle::before,
+.rbwv-voice-status.rbwv-voice-connecting::before,
+.rbwv-voice-status.rbwv-voice-active::before,
+.rbwv-control-bar .rbwv-voice-act::before {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+/* Ringing phone with sound waves (calling / incoming call) */
+.rbwv-voice-status.rbwv-voice-ringing::before,
+.rbwv-control-bar .rbwv-voice-act.rbwv-voice-accept::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.05 5A5 5 0 0 1 19 8.95M15.05 1A9 9 0 0 1 23 8.94M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.05 5A5 5 0 0 1 19 8.95M15.05 1A9 9 0 0 1 23 8.94M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain;
+    animation: rbwv-phone-ring 1.1s ease-in-out infinite;
+}
+.rbwv-voice-status.rbwv-voice-connecting::before {
+    animation: rbwv-voice-pulse 1.1s ease-in-out infinite;
+}
+/* Microphone (mute) & slashed microphone (unmute) */
+.rbwv-control-bar .rbwv-voice-mute::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+.rbwv-control-bar .rbwv-voice-mute.rbwv-voice-muted::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='2' x2='22' y1='2' y2='22'/%3E%3Cpath d='M18.89 13.23A7.12 7.12 0 0 0 19 12v-2'/%3E%3Cpath d='M5 10v2a7 7 0 0 0 12 5'/%3E%3Cpath d='M15 9.34V5a3 3 0 0 0-5.68-1.33'/%3E%3Cpath d='M9 9v3a3 3 0 0 0 5.12 2.12'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='2' x2='22' y1='2' y2='22'/%3E%3Cpath d='M18.89 13.23A7.12 7.12 0 0 0 19 12v-2'/%3E%3Cpath d='M5 10v2a7 7 0 0 0 12 5'/%3E%3Cpath d='M15 9.34V5a3 3 0 0 0-5.68-1.33'/%3E%3Cpath d='M9 9v3a3 3 0 0 0 5.12 2.12'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+/* Phone-off (hang up / decline) */
+.rbwv-control-bar .rbwv-voice-end::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91'/%3E%3Cline x1='22' x2='2' y1='2' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91'/%3E%3Cline x1='22' x2='2' y1='2' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 .rbwv-voice-status.rbwv-voice-idle:hover {
     color: var(--accent);
     border-color: var(--border-strong);
 }
+.rbwv-voice-status.rbwv-voice-ringing,
+.rbwv-voice-status.rbwv-voice-connecting {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn-fg);
+}
+[data-theme="dark"] .rbwv-voice-status.rbwv-voice-ringing,
+[data-theme="dark"] .rbwv-voice-status.rbwv-voice-connecting {
+    background: rgba(245, 184, 0, .12);
+    border-color: rgba(245, 184, 0, .38);
+    color: #f5b800;
+}
+.rbwv-voice-status.rbwv-voice-active,
 .rbwv-control-bar .rbwv-voice-act {
     background: var(--ok-bg);
     border-color: var(--ok-border);
     color: var(--ok-fg);
 }
+[data-theme="dark"] .rbwv-voice-status.rbwv-voice-active,
 [data-theme="dark"] .rbwv-control-bar .rbwv-voice-act {
     background: rgba(34, 229, 138, .12);
     border-color: rgba(34, 229, 138, .38);
@@ -1239,6 +1308,16 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
     background: var(--surface-2);
     border-color: var(--border);
     color: var(--text);
+}
+.rbwv-control-bar .rbwv-voice-mute.rbwv-voice-muted {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn-fg);
+}
+[data-theme="dark"] .rbwv-control-bar .rbwv-voice-mute.rbwv-voice-muted {
+    background: rgba(245, 184, 0, .12);
+    border-color: rgba(245, 184, 0, .38);
+    color: #f5b800;
 }
 .rbwv-control-bar .rbwv-voice-end {
     background: var(--error-bg);

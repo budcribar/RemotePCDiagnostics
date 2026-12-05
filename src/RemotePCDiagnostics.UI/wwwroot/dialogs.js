@@ -85,23 +85,51 @@
     }
 
     function updateVoiceStatus() {
-        const statuses = document.querySelectorAll('.rbwv-voice-status');
         const remoteConnected = hasRemoteUiConnected();
-        for (const el of statuses) {
+        for (const el of document.querySelectorAll('.rbwv-voice-status')) {
             const text = (el.textContent || '').trim();
             const isIdle = text === 'Waiting for a voice call';
-            if (isIdle) {
-                el.classList.add('rbwv-voice-idle');
-                el.setAttribute('title', 'Voice ready · Waiting for incoming call');
-                el.setAttribute('aria-label', 'Voice ready · Waiting for incoming call');
+            const isRinging = text === 'Waiting for the person at the PC…' || text === 'The remote user is requesting a voice call.';
+            const isConnecting = text === 'Connecting voice…' || text === 'Opening microphone…' || text === 'Connecting voice controls…';
+            const isActive = text === 'Voice connected';
+            el.classList.toggle('rbwv-voice-idle', isIdle);
+            el.classList.toggle('rbwv-voice-ringing', isRinging);
+            el.classList.toggle('rbwv-voice-connecting', isConnecting);
+            el.classList.toggle('rbwv-voice-active', isActive);
+            const tip = isIdle
+                ? 'Voice ready · Waiting for incoming call'
+                : text;
+            if (tip) {
+                el.setAttribute('title', tip);
+                el.setAttribute('aria-label', tip);
             } else {
-                el.classList.remove('rbwv-voice-idle');
-                if (el.getAttribute('title') === 'Voice ready · Waiting for incoming call') {
-                    el.removeAttribute('title');
-                    el.removeAttribute('aria-label');
-                }
+                el.removeAttribute('title');
+                el.removeAttribute('aria-label');
             }
             el.style.display = remoteConnected ? '' : 'none';
+        }
+        for (const el of document.querySelectorAll('.rbwv-voice-act')) {
+            const text = (el.textContent || '').trim();
+            const isAccept = text === 'Accept';
+            el.classList.toggle('rbwv-voice-accept', isAccept);
+            el.classList.toggle('rbwv-voice-call', !isAccept);
+            const tip = isAccept ? 'Accept voice call' : 'Start voice call';
+            el.setAttribute('title', tip);
+            el.setAttribute('aria-label', tip);
+        }
+        for (const el of document.querySelectorAll('.rbwv-voice-mute')) {
+            const text = (el.textContent || '').trim();
+            const isMuted = text === 'Unmute';
+            el.classList.toggle('rbwv-voice-muted', isMuted);
+            const tip = isMuted ? 'Unmute microphone' : 'Mute microphone';
+            el.setAttribute('title', tip);
+            el.setAttribute('aria-label', tip);
+        }
+        for (const el of document.querySelectorAll('.rbwv-voice-end')) {
+            const text = (el.textContent || '').trim();
+            const tip = text === 'Decline' ? 'Decline voice call' : 'Hang up';
+            el.setAttribute('title', tip);
+            el.setAttribute('aria-label', tip);
         }
     }
 
