@@ -214,6 +214,19 @@ begin
     SaveStringToFile(ExpandConstant('{app}\') + SettingsFile, StateFolder('') + '\agent\agent.json', False);
 end;
 
+function CmdLineParamExists(const Value: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Value) = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
 function CleanStateArg(Param: String): String;
 begin
   if CmdLineParamExists('/CLEANSTATE') then Result := ' --remove-saved-state' else Result := '';
