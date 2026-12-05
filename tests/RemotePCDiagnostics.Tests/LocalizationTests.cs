@@ -7,6 +7,7 @@ using RemotePCDiagnostics.UI.Localization;
 
 namespace RemotePCDiagnostics.Tests;
 
+[Collection("Localization")]
 public sealed partial class LocalizationTests
 {
     private static readonly string[] Tier1SatelliteCodes = ["es", "de", "fr", "pt-BR", "ja", "zh-Hans"];

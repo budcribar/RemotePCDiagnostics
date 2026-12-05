@@ -348,18 +348,19 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         cut.WaitForAssertion(() =>
         {
+            Assert.NotNull(capturedProgress);
             Assert.Equal("Running…", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
             Assert.NotNull(cut.Find("[data-testid='checks-detail-progress']"));
             Assert.NotNull(cut.Find("[data-testid='checks-detail-visual']"));
             Assert.Contains("is-running", cut.Find("[data-testid='checks-row-drivehealth']").GetAttribute("class") ?? "");
-        });
+        }, TimeSpan.FromSeconds(5));
 
-        capturedProgress?.ReportStep(2, 4, "Reading SMART data");
+        capturedProgress!.ReportStep(2, 4, "Reading SMART data");
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Reading SMART data", cut.Find("[data-testid='checks-detail-progress-headline']").TextContent);
             Assert.NotNull(cut.Find("[data-testid='checks-progress-drivehealth']"));
-        });
+        }, TimeSpan.FromSeconds(5));
 
         gate.SetResult(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "NVMe healthy", DateTimeOffset.Now));
         cut.WaitForAssertion(() =>
