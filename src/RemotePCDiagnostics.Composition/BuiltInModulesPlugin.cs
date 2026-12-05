@@ -9,13 +9,13 @@ using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Sensors;
 using RemotePCDiagnostics.Core.Stress;
 
-namespace RemotePCDiagnostics.Host;
+namespace RemotePCDiagnostics.Composition;
 
 /// <summary>
 /// The registration path for modules compiled into the app, kept so a module can be compiled in again without changing how plugins load.
 /// Since every built-in module ships as its own DLL in builtin-modules\ (src/Modules, <see cref="ModuleLoader.LoadBundled"/>), including
 /// the ones that need administrator, it registers none. The shared services modules use (command runner, osquery, sensors, audio, NPU
-/// and the rest) are registered by <see cref="HostServices"/>.
+/// and the rest) are registered by <see cref="RpcdComposition"/> and the platform (<see cref="IRpcdPlatform"/>).
 /// </summary>
 public sealed class BuiltInModulesPlugin : IModulePlugin
 {

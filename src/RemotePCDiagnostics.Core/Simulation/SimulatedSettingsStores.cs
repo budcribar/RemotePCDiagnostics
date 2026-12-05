@@ -70,8 +70,22 @@ public sealed class SimulatedCapturePrivacyStore(string stateFolder) : ICaptureP
 }
 
 /// <summary>The simulated PC, as reports, certificates and the top bar show it (stamped Simulated).</summary>
-public sealed class SimulatedMachineEnvironment(string computerName) : Platform.IMachineEnvironment
+public sealed class SimulatedMachineEnvironment(string computerName, string? operatingSystem = null) : Platform.IMachineEnvironment
 {
     public string ComputerName { get; } = computerName;
     public bool Simulated => true;
+
+    /// <summary>The recorded PC's Windows version (its machine.json), so a simulated PC hosted on Linux still shows Windows.</summary>
+    public string OperatingSystem { get; } = string.IsNullOrWhiteSpace(operatingSystem) ? "Windows" : operatingSystem;
+
+    /// <summary>"Microsoft Windows 10.0.26100" from a recording's machine description (version and build), or null when it has neither.</summary>
+    public static string? OperatingSystemOf(Recording.RecordedMachine machine)
+    {
+        var version = machine.WindowsVersion.Trim();
+        var build = machine.WindowsBuild.Trim();
+        if (version.Length == 0 && build.Length == 0) return null;
+        if (version.Length == 0) return $"Microsoft Windows (build {build})";
+        // Win32_OperatingSystem.Version already ends with the build ("10.0.26100"); add it only when it doesn't.
+        return build.Length == 0 || version.EndsWith("." + build, StringComparison.Ordinal) ? $"Microsoft Windows {version}" : $"Microsoft Windows {version}.{build}";
+    }
 }

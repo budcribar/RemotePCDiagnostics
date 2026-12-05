@@ -3,6 +3,7 @@ using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Host;
+using RemotePCDiagnostics.Composition;
 
 namespace RemotePCDiagnostics.Host.Tests;
 

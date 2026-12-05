@@ -57,12 +57,16 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
   `SimulationState.Transform`, which puts the fixes' changes on top.
 - **Changes.** `SimulationState` keeps the changes in `simulated-changes.json` in the state folder (by default
   `%LOCALAPPDATA%\RemotePCDiagnostics\Simulated\<name>`), so they survive restarting the app or the PC.
-- **Swapped at registration.** The app registers the real classes in `HostServices`; `SimulationSetup.Apply` registers the
+- **Swapped at registration.** The platform registers the real classes (`WindowsPlatform` in `HostServices`), the neutral services go
+  in on top (`RpcdComposition.AddRpcdApp`), and last `SimulationSetup.Apply` registers the
   simulated ones in their place: `IProcessLauncher` (every process the app starts: fixes, osquery, the security audit,
   toolchain probes), `IWmiSource`, `IRegistrySource`, `IUserEnvironmentStore` and `ICapturePrivacyStore` (kept as JSON in
   the state folder), the memory test helpers, the disk test file system, the battery drain load, `ISpeedometerRunner` (the
   browser benchmark never runs: "Not simulated") and the stress loads. A test starts from the real registrations and checks
   that nothing resolved after `Apply` is a `[HardwareAccess]` class.
+- **Identity.** The simulated PC's name (`--simulate-name`) is the session's `MachineName` (top bar, Dashboard, About, QA
+  certificate, report and benchmark uploads), and `IMachineEnvironment.OperatingSystem` is the recording's Windows version
+  (machine.json), so a simulated PC hosted on Linux still shows Windows and never the host's name.
 - **Commands.** Commands from fixes go to `SimulatedProcessLauncher`, which starts no process:
   - A command listed in `fix-effects.json` (in the recording folder or the state folder) answers as listed and records its
     row edits. It is matched by tool file name plus the exact argument list, never a pattern. An undo command names the
