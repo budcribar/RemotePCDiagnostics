@@ -14,8 +14,21 @@ public partial class App : Application
 {
     private static readonly Lazy<EventLogSink> _events = new(() => new EventLogSink(LogFileOnly));
 
-    /// <summary>Windows Event Log (the app's own log, source RemotePCDiagnostics); never throws or blocks.</summary>
-    public static ILogSink Events => _events.Value;
+    /// <summary>--simulate: the simulated PC's own event log (state folder), so nothing is written to the real Windows Event Log.</summary>
+    private static readonly Lazy<ILogSink?> _simulatedEvents = new(() =>
+    {
+        try
+        {
+            return RemotePCDiagnostics.Core.Simulation.SimulationOptions.FromArgs(Environment.GetCommandLineArgs()) is { } o
+                ? RemotePCDiagnostics.Core.Simulation.SimulatedEventLog.For(o.StateFolder) : null;
+        }
+        catch { return new NoEvents(); } // a bad --simulate fails at HostServices with its reason; until then the file log only
+    });
+
+    private sealed class NoEvents : ILogSink { public void Write(LogEntry entry) { } }
+
+    /// <summary>Windows Event Log (the app's own log, source RemotePCDiagnostics), or the simulated PC's; never throws or blocks.</summary>
+    public static ILogSink Events => _simulatedEvents.Value ?? _events.Value;
 
     /// <summary>Writes a session audit entry (events 2000-2006) to the event log and the same text to the file log. Never throws or blocks.</summary>
     public static void Audit(LogEntry entry)
@@ -290,7 +303,7 @@ public partial class App : Application
         ActiveSessionInfo.TryDelete(expectedProcessId: Environment.ProcessId);
         Log($"Exit code={e.ApplicationExitCode}");
         Event(LogEventIds.AppExit, LogLevel.Information, $"Remote PC Diagnostics exited (code {e.ApplicationExitCode}).");
-        try { _events.Value.Flush(TimeSpan.FromSeconds(1)); _events.Value.Dispose(); } catch { }
+        if (_events.IsValueCreated) try { _events.Value.Flush(TimeSpan.FromSeconds(1)); _events.Value.Dispose(); } catch { }
         ReleaseInstance();
         base.OnExit(e);
     }

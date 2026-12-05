@@ -87,6 +87,8 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<ICpuWorkload>(services, _ => new SimulatedCpuWorkload());
         RecordReplaySwitches.Replace<IGpuDeviceFactory>(services, _ => new SimulatedGpuDeviceFactory());
         RecordReplaySwitches.Replace<ICoolingLoad>(services, _ => new SimulatedCoolingLoad());
+        // History reads the simulated PC's own event log (the app writes its events there too), never the real Windows Event Log.
+        RecordReplaySwitches.Replace<History.IHistoryStore>(services, _ => SimulatedEventLog.For(options.StateFolder));
         RecordReplaySwitches.Decorate<SystemCommandRunner>(services, (_, c) =>
             new SystemCommandRunner(launcher, c.Log, c.Timeout, bridge, () => false, nativeOps: null, scripted: true));
 

@@ -190,6 +190,7 @@ public class SimulatedPcTests
             Assert.IsType<SimulatedProcessLauncher>(runner.Launcher);
             Assert.IsType<SimulatedAgentBridge>(sp.GetRequiredService<IElevatedCommandBridge>());
             Assert.IsType<SimulatedCpuWorkload>(sp.GetRequiredService<ICpuWorkload>());
+            Assert.Same(SimulatedEventLog.For(folder), sp.GetRequiredService<RemotePCDiagnostics.Core.History.IHistoryStore>());
 
             await runner.RunAsync("netsh.exe", ["advfirewall", "set", "domainprofile", "state", "off"], CancellationToken.None);
             Assert.Equal(0, (await DomainEnabledAsync(sp.GetRequiredService<IWmiSource>())).GetInt32());
@@ -231,6 +232,33 @@ public class SimulatedPcTests
         finally
         {
             SimulationMode.ResetForTests();
+        }
+    }
+
+    [Fact]
+    public void History_reads_the_simulated_pcs_own_event_log_and_survives_a_restart()
+    {
+        var folder = Directory.CreateTempSubdirectory("rpcd-sim-").FullName;
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+            var message = $"Test result: DriveHealth\nModule id: {Guid.NewGuid()}\nOutcome: OK\nSummary: All drives healthy\nFormat: 3";
+            Assert.NotNull(RemotePCDiagnostics.Core.History.HistoryEventParser.Parse(message, now)); // a message History can read
+
+            var log = new SimulatedEventLog(folder, () => now);
+            log.Write(new RemotePCDiagnostics.Core.Logging.LogEntry(RemotePCDiagnostics.Core.Logging.LogEventIds.TestResult, RemotePCDiagnostics.Core.Logging.LogLevel.Information, message));
+            log.Write(new RemotePCDiagnostics.Core.Logging.LogEntry(RemotePCDiagnostics.Core.Logging.LogEventIds.AppStart, RemotePCDiagnostics.Core.Logging.LogLevel.Information, "started"));
+            File.AppendAllText(log.FilePath, "{\"time\":\"2026-12-05T10:0"); // cut short by a reboot
+
+            var later = new SimulatedEventLog(folder, () => now.AddDays(2));
+            var all = later.Read(null);
+            Assert.True(all.Available);
+            Assert.Equal("All drives healthy", Assert.Single(all.Entries).Summary);
+            Assert.Empty(later.Read(TimeSpan.FromDays(1)).Entries);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
         }
     }
 }
