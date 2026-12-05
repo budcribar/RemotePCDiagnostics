@@ -38,6 +38,8 @@ public interface IAgentPlatform
     (IAgentLaunchedProcess? Process, string? Error) StartHostProcess(string hostExePath, string fullCommandLine);
     Task<bool?> CheckRelaySessionConnectedAsync(string statusUrl, CancellationToken ct);
     Task RemoveSelfAfterSessionAsync();
+    /// <summary>Added to the app's command line: a simulated PC's Agent passes the app's --simulate switches (<see cref="AgentSimulation.HostArguments"/>).</summary>
+    IReadOnlyList<string> ExtraHostArguments => [];
     /// <summary>
     /// True when a copy of the app is open on the PC that this agent didn't start or no longer follows, such as the copy started
     /// again after an update. A new copy would only exit at once ("already open"), so a launch is refused instead.
@@ -113,7 +115,8 @@ public sealed class AgentSessionOptions
 /// <summary>
 /// Production Windows implementation of <see cref="IAgentPlatform"/> backed by <see cref="Win32Session"/> and <see cref="AgentPaths"/>.
 /// </summary>
-internal sealed class WindowsAgentPlatform(string? configuredServer = null, Action<string>? log = null, RpcdRemoteUpdater? updater = null) : IAgentPlatform, IDisposable
+internal sealed class WindowsAgentPlatform(string? configuredServer = null, Action<string>? log = null, RpcdRemoteUpdater? updater = null,
+    AgentSimulationSettings? simulation = null) : IAgentPlatform, IDisposable
 {
     /// <summary>The agent log line format (<c>RemotePCDiagnostics.Agent.log</c>), so the session pipe's lines land next to the agent's.</summary>
     private void Log(string message) => log?.Invoke($"{DateTimeOffset.Now:O} [agent] {message}");
@@ -136,7 +139,9 @@ internal sealed class WindowsAgentPlatform(string? configuredServer = null, Acti
         Timeout = TimeSpan.FromSeconds(5),
     };
 
-    public string MachineName => Environment.MachineName;
+    public string MachineName => simulation?.Name ?? Environment.MachineName;
+
+    public IReadOnlyList<string> ExtraHostArguments => simulation is null ? [] : AgentSimulation.HostArguments(simulation);
     public string GetOsVersion() => Win32Session.GetOsVersionText();
     public string GetActiveSignedInUser() => Win32Session.GetActiveSignedInUser();
     public string GetAgentVersion() => AgentPaths.GetAgentVersion();
@@ -1413,7 +1418,7 @@ public sealed class AgentHubWorker(
                 return;
             }
 
-            var appCmdLine = LaunchRules.AppCommandLine(hostExePath, serverUrl, sessionGuid, launch.Group, launch.Hidden, launch.Requester);
+            var appCmdLine = LaunchRules.AppCommandLine(hostExePath, serverUrl, sessionGuid, launch.Group, launch.Hidden, launch.Requester, platform.ExtraHostArguments);
             await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageStarting, launch.Hidden ? "Starting Remote PC Diagnostics with no window..." : "Starting Remote PC Diagnostics...", 0, launchCt).ConfigureAwait(false);
 
             var (proc, startError) = platform.StartHostProcess(hostExePath, appCmdLine);

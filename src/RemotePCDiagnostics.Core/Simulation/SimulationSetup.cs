@@ -14,10 +14,10 @@ namespace RemotePCDiagnostics.Core.Simulation;
 /// <param name="FixEffectFiles">fix-effects.json files, in order; missing files are skipped.</param>
 public sealed record SimulationOptions(string ComputerName, string RecordingFolder, string StateFolder, IReadOnlyList<string> FixEffectFiles)
 {
-    public const string Switch = "--simulate";
-    public const string NameSwitch = "--simulate-name";
-    public const string RecordingSwitch = "--simulate-recording";
-    public const string StateSwitch = "--simulate-state";
+    public const string Switch = Agent.Core.AgentSimulation.SimulateSwitch;
+    public const string NameSwitch = Agent.Core.AgentSimulation.NameSwitch;
+    public const string RecordingSwitch = Agent.Core.AgentSimulation.RecordingSwitch;
+    public const string StateSwitch = Agent.Core.AgentSimulation.StateSwitch;
     public const string FixEffectsFile = "fix-effects.json";
 
     /// <summary>
@@ -38,13 +38,8 @@ public sealed record SimulationOptions(string ComputerName, string RecordingFold
             [Path.Combine(recording, FixEffectsFile), Path.Combine(state, FixEffectsFile)]);
     }
 
-    /// <summary>%LOCALAPPDATA%\RemotePCDiagnostics\Simulated\&lt;name&gt;, with characters a folder name can't hold replaced.</summary>
-    public static string DefaultStateFolder(string computerName)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var safe = new string([.. computerName.Select(c => invalid.Contains(c) ? '_' : c)]).Trim();
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", "Simulated", safe);
-    }
+    /// <summary>%LOCALAPPDATA%\RemotePCDiagnostics\Simulated\&lt;name&gt; (the same folder the simulated Agent uses).</summary>
+    public static string DefaultStateFolder(string computerName) => Agent.Core.AgentSimulation.DefaultState(computerName);
 
     private static string? Value(IReadOnlyList<string> args, string name)
     {
@@ -66,6 +61,8 @@ public static class SimulationSetup
     {
         SimulationMode.TurnOn(options.ComputerName);
         Directory.CreateDirectory(options.StateFolder);
+        // The Agent's files the app reads (its status for the top bar, sessions) are the simulated PC's Agent's, never the real Agent's.
+        Environment.SetEnvironmentVariable(Agent.Core.AgentLayout.ConfigPathEnvVar, Agent.Core.AgentSimulation.ConfigPath(options.StateFolder));
 
         var recording = MachineRecording.Load(options.RecordingFolder);
         var replay = new RecordingReplay(recording);

@@ -191,6 +191,7 @@ public class SimulatedPcTests
             Assert.IsType<SimulatedAgentBridge>(sp.GetRequiredService<IElevatedCommandBridge>());
             Assert.IsType<SimulatedCpuWorkload>(sp.GetRequiredService<ICpuWorkload>());
             Assert.Same(SimulatedEventLog.For(folder), sp.GetRequiredService<RemotePCDiagnostics.Core.History.IHistoryStore>());
+            Assert.Equal(Path.Combine(folder, "agent", "agent.json"), Environment.GetEnvironmentVariable("RPD_AGENT_CONFIG_PATH")); // the simulated Agent's files
 
             await runner.RunAsync("netsh.exe", ["advfirewall", "set", "domainprofile", "state", "off"], CancellationToken.None);
             Assert.Equal(0, (await DomainEnabledAsync(sp.GetRequiredService<IWmiSource>())).GetInt32());

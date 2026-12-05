@@ -64,6 +64,16 @@ public static class Program
             case AgentCommand.Helper:
                 return await AgentAdminHost.RunHelperModeAsync(parsed).ConfigureAwait(false);
 
+            case AgentCommand.SimulateInstall:
+                return AgentSimulatedHost.Install(parsed);
+
+            case AgentCommand.Simulate:
+                Win32Session.SuppressConsoleWindow();
+                return await AgentSimulatedHost.RunAsync(parsed).ConfigureAwait(false);
+
+            case AgentCommand.SimulateUninstall:
+                return AgentSimulatedHost.Uninstall(parsed);
+
             default:
                 Console.Write(AgentCommandLine.Usage);
                 return ExitBadArguments;
