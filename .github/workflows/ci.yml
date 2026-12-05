@@ -797,7 +797,12 @@ jobs:
           $simState = Join-Path $env:LOCALAPPDATA "RemotePCDiagnostics\Simulated\$simName"
           $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
           $runValue = "Remote PC Diagnostics simulated PC - $simName"
-          $simProc = Start-Process -FilePath $simExe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /NAME=$simName /AGENTSERVER=$smokeServer /DIR=`"$simDir`" /LOG=`"$simLog`"" -Wait -PassThru
+          # Not Start-Process -Wait: that waits for every descendant, and Setup leaves the simulated Agent running (as a sign-in would).
+          $simProc = Start-Process -FilePath $simExe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /NAME=$simName /AGENTSERVER=$smokeServer /DIR=`"$simDir`" /LOG=`"$simLog`"" -PassThru
+          if (-not $simProc.WaitForExit(300000)) {
+            if (Test-Path $simLog) { Get-Content $simLog -Tail 120 | Write-Host }
+            throw 'Simulator silent install did not finish within 5 minutes'
+          }
           if ($simProc.ExitCode -ne 0) {
             if (Test-Path $simLog) { Get-Content $simLog -Tail 120 | Write-Host }
             throw "Simulator silent install failed with exit code $($simProc.ExitCode)"
