@@ -149,6 +149,7 @@ public interface ISessionRelauncher
 {
     bool CanRelaunchDesktopProcess { get; }
     SessionRelaunchOutcome RequestRemoteSession(Uri relayServerUri, string groupSlug);
+    bool RequestExit() => false;
 }
 
 /// <summary>
@@ -163,6 +164,15 @@ public sealed class DesktopSessionRelauncher(ISessionContext session, ILogger? l
 
     public void BindWindowClose(Action closeWindow) => _closeCurrentWindow = closeWindow;
 
+    public bool RequestExit()
+    {
+        if (_closeCurrentWindow is not { } closeWindow)
+            return false;
+        log.Info("[remote-exit] Closing desktop app by remote request.");
+        closeWindow();
+        return true;
+    }
+
     public SessionRelaunchOutcome RequestRemoteSession(Uri relayServerUri, string groupSlug)
     {
         ArgumentNullException.ThrowIfNull(relayServerUri);
@@ -175,7 +185,7 @@ public sealed class DesktopSessionRelauncher(ISessionContext session, ILogger? l
             $"-g={normalizedGroup}",
         };
         if (session.Unattended) args.Add(SessionLaunchOptions.UnattendedArg);
-        if (session.Voice) args.Add(SessionLaunchOptions.VoiceArg);
+        args.Add(SessionLaunchOptions.VoiceArg);
         args.Add(SessionLaunchOptions.RestartedArg);
 
         var preview = $"RemotePCDiagnostics.Host.exe -u=\"{cleanUrl}\" -g=\"{normalizedGroup}\"";

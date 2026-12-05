@@ -10,6 +10,7 @@ public static class AgentLayout
     public const string ServiceName = "RemotePCDiagnosticsAgent";
     public const string InstallFolderName = "RemotePCDiagnosticsAgent";
     public const string AgentExeName = "RemotePCDiagnostics.Agent.exe";
+    public const string HostExeName = "RemotePCDiagnostics.Host.exe";
     public const string DataFolderName = "RemotePCDiagnostics";
     public const string ConfigFileName = "agent.json";
     /// <summary>The agent token kept across uninstall (see <see cref="AgentCredential"/>). Not one of the files uninstall removes.</summary>

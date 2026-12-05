@@ -4,6 +4,7 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using RemotePCDiagnostics.Agent.Core;
+using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Agent;
 
@@ -572,7 +573,7 @@ public static class AgentPaths
         }
 
         if (!ManifestSignature.IsKeyConfigured(ManifestKey.PublicKeyPem))
-            return (null, "Release manifest signing key is not configured; refusing unverified network download.");
+            return await InstallFromVerifiedGitHubSetupAsync(http, reportStageAsync, ct).ConfigureAwait(false);
 
         await reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageVerifying, "Checking latest release manifest...", 0).ConfigureAwait(false);
 
@@ -761,6 +762,110 @@ public static class AgentPaths
         }
 
         throw new InvalidOperationException("Too many redirects while downloading release archive.");
+    }
+
+    private static async Task<(string? ExePath, string? Error)> InstallFromVerifiedGitHubSetupAsync(
+        HttpClient http,
+        Func<PeakSWC.RemoteWebView.Agent.LaunchStage, string, int, Task> reportStageAsync,
+        CancellationToken ct)
+    {
+        if (!OperatingSystem.IsWindows())
+            return (null, "Remote PC Diagnostics can only be installed on Windows.");
+
+        var channel = GetAgentVersion().Contains("-ci.", StringComparison.OrdinalIgnoreCase) ? "prerelease" : "stable";
+        await reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageVerifying, $"Checking latest {channel} RPCD release...", 0).ConfigureAwait(false);
+
+        RpcdReleaseFetch release;
+        try
+        {
+            release = await RpcdGitHubRelease.FetchAsync(http, channel, explicitVersion: null, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            return (null, $"Could not check latest RPCD release: {ex.Message}");
+        }
+
+        if (release.Error is not null || release.Choice is null)
+            return (null, release.Error ?? "No RPCD installer was published.");
+
+        var target = release.Choice.Version;
+        var stagingDir = AgentSelfUpdater.StagingDirectory();
+        try
+        {
+            AgentSelfUpdater.PrepareStaging(stagingDir);
+        }
+        catch (Exception ex)
+        {
+            return (null, $"Could not prepare installer staging directory: {ex.Message}");
+        }
+
+        var packageDir = Path.Combine(stagingDir, Guid.NewGuid().ToString("N"));
+        try
+        {
+            await reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageDownloading, $"Downloading Remote PC Diagnostics {target}...", 0).ConfigureAwait(false);
+            var lastReportedPct = -1;
+            var installerPath = await AppUpdateInstaller.DownloadAndVerifyAsync(
+                http,
+                release.Choice.InstallerUrl,
+                release.Choice.Sha256Url,
+                packageDir,
+                progress =>
+                {
+                    var pct = Math.Clamp(progress.Percent ?? 0, 0, 100);
+                    if (pct != lastReportedPct && (pct == 100 || pct - lastReportedPct >= 5))
+                    {
+                        lastReportedPct = pct;
+                        _ = reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageDownloading, $"Downloading Remote PC Diagnostics {target} ({pct}%)...", pct);
+                    }
+                },
+                ct).ConfigureAwait(false);
+
+            await reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageVerifying, "Verifying installer signature...", 100).ConfigureAwait(false);
+            await UpdatePublisher.VerifyAsync(installerPath, ct).ConfigureAwait(false);
+
+            var logPath = Path.Combine(stagingDir, RpcdSetupLog.FileName);
+            try
+            {
+                if (File.Exists(logPath))
+                    File.Delete(logPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+            // agentMsiPath: null keeps this running agent service alive so the launch stream stays connected.
+            var arguments = AppUpdateInstaller.BuildSetupArguments(
+                verySilent: true,
+                agentMsiPath: null,
+                relaunchArguments: null,
+                preserveAgentSettings: true,
+                logPath: logPath,
+                forceCloseApplications: true);
+
+            await reportStageAsync(PeakSWC.RemoteWebView.Agent.LaunchStage.StageStarting, $"Installing Remote PC Diagnostics {target}...", 100).ConfigureAwait(false);
+            var exit = await AgentSelfUpdater.StartAndWaitAsync(installerPath, arguments, stagingDir, log: null, ct).ConfigureAwait(false);
+            if (exit != 0)
+            {
+                var meaning = InnoSetupExitCodes.Describe(exit);
+                return (null, $"Remote PC Diagnostics installer exited with code {exit} ({meaning}).");
+            }
+
+            var installed = TryFindLocalInstalledHostExe();
+            return installed is not null
+                ? (installed, null)
+                : (null, "Remote PC Diagnostics installer finished, but RemotePCDiagnostics.Host.exe was not found.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            return (null, $"Could not install Remote PC Diagnostics: {ex.Message}");
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(packageDir))
+                    Directory.Delete(packageDir, recursive: true);
+            }
+            catch { }
+        }
     }
 
     private static string? SafeReadText(string path)

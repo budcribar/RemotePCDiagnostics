@@ -91,6 +91,7 @@ public interface ICapturePrivacyStore
 
 /// <summary>The ConsentStore switches in the registry.</summary>
 [SupportedOSPlatform("windows")]
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 public sealed class WindowsCapturePrivacyStore : ICapturePrivacyStore
 {
     private static Microsoft.Win32.RegistryKey Base(RegistryRoot root) => Microsoft.Win32.RegistryKey.OpenBaseKey(

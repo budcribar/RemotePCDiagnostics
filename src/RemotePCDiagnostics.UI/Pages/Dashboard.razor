@@ -14,12 +14,13 @@
 @inject ISessionContext Session
 @inject AppServices App
 @inject IServiceProvider Services
+@inject NavigationManager Nav
 @implements IDisposable
 @{
     var hw = Store.Get(ModuleSlugs.Osquery);
     var inv = hw.Payload as HardwareInventory;
     var hwBusy = hw.Status is DiagnosticStatus.Running or DiagnosticStatus.NotRun;
-    var osLabel = System.Runtime.InteropServices.RuntimeInformation.OSDescription;
+    var osLabel = App.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription;
 
     var settings = App.CheckSettings?.Settings ?? new CheckSettings();
     var checkModules = CheckEnableRules.ApplyOrder(Screen.ChecksModules, m => m.Name, settings.Order)
@@ -62,7 +63,7 @@
     SummaryCardData? qaGroup = null;
     if (qaRan)
     {
-        var snap = HardwareQaCertificate.Capture(Store, Session.MachineName);
+        var snap = HardwareQaCertificate.Capture(Store, Session.MachineName, simulated: App.SimulatedPc);
         var qaItems = snap.Items
             .Where(i => i.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !i.Cancelled)
             .OrderBy(i => i.Status == DiagnosticStatus.Error ? 0 : 1)
@@ -437,17 +438,20 @@
 </div>
 
 @code {
-    private sealed record FindingRow(string Name, bool IsError, string Detail);
+    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null);
     private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings, bool Running = false);
     private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
     private readonly Dictionary<string, CardUiState> _cardStates = new(StringComparer.Ordinal);
     private bool _hwOpen;
     private bool _agentStarting;
+    private bool _disposed;
     private PromoVideoInfo? _promoVideo;
     private IChangeJournal? _journal;
     private BenchmarkService? _benchmark;
     private WorkflowService? _workflow;
+    private Dictionary<Guid, HistoryEntry>? _historyByModuleId;
+    private Dictionary<string, HistoryEntry>? _historyByModuleName;
 
     protected override void OnInitialized()
     {
@@ -472,6 +476,10 @@
             _journal = j;
             _journal.Changed += OnExternalChanged;
         }
+        if (Services.GetService<IHistoryStore>() is { } historyStore)
+        {
+            _ = LoadHistoryFallbackAsync(historyStore);
+        }
         if (Store.Get(ModuleSlugs.Osquery).Status == DiagnosticStatus.NotRun
             && Diagnostics.Modules.Any(m => string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase)))
         {
@@ -479,8 +487,43 @@
         }
     }
 
+    private async Task LoadHistoryFallbackAsync(IHistoryStore historyStore)
+    {
+        try
+        {
+            var read = await Task.Run(() => historyStore.Read(null));
+            if (_disposed || !read.Available || read.Entries.Count == 0)
+                return;
+
+            var byId = new Dictionary<Guid, HistoryEntry>();
+            var byName = new Dictionary<string, HistoryEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in read.Entries)
+            {
+                if (!IsCompletedHistoryOutcome(entry.Outcome))
+                    continue;
+                if (entry.ModuleId != Guid.Empty)
+                    byId.TryAdd(entry.ModuleId, entry);
+                if (!string.IsNullOrWhiteSpace(entry.Module))
+                    byName.TryAdd(entry.Module, entry);
+            }
+
+            if (byId.Count == 0 && byName.Count == 0)
+                return;
+
+            _historyByModuleId = byId;
+            _historyByModuleName = byName;
+            if (!_disposed)
+                await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // History fallback is best-effort; never block or fail the Dashboard.
+        }
+    }
+
     public new void Dispose()
     {
+        _disposed = true;
         Screen.Changed -= OnExternalChanged;
         Diagnostics.RunEnded -= OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
@@ -582,9 +625,45 @@
         _ => "undoable",
     };
 
+    private static bool IsCompletedHistoryOutcome(string? outcome) =>
+        string.Equals(outcome, "OK", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(outcome, "Warning", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(outcome, "Critical", StringComparison.OrdinalIgnoreCase);
+
+    private HistoryEntry? TryGetSavedHistory(IDiagnosticModule module)
+    {
+        if (_historyByModuleId is not null
+            && Diagnostics.Catalog.Find(module.Name) is { Id: var id }
+            && id != Guid.Empty
+            && _historyByModuleId.TryGetValue(id, out var byId))
+        {
+            return byId;
+        }
+        if (_historyByModuleName is not null)
+        {
+            if (_historyByModuleName.TryGetValue(module.Name, out var bySlug))
+                return bySlug;
+            if (!string.IsNullOrWhiteSpace(module.DisplayName)
+                && _historyByModuleName.TryGetValue(module.DisplayName, out var byDisplay))
+                return byDisplay;
+        }
+        return null;
+    }
+
+    private static string FormatLastRun(DateTimeOffset timeUtc)
+    {
+        var age = DateTimeOffset.UtcNow - timeUtc;
+        if (age < TimeSpan.FromMinutes(1)) return "just now";
+        if (age < TimeSpan.FromHours(1)) return $"{(int)age.TotalMinutes}m ago";
+        if (age < TimeSpan.FromDays(1)) return $"{(int)age.TotalHours}h ago";
+        if (age < TimeSpan.FromDays(14)) return $"{(int)age.TotalDays}d ago";
+        return timeUtc.ToLocalTime().ToString("MMM d", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
     private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules, bool groupRunning = false, GroupRunProgress? runProgress = null)
     {
-        var results = modules.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
+        var moduleList = modules.ToList();
+        var results = moduleList.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
         var runningList = results.Where(x => x.Result.Status == DiagnosticStatus.Running).ToList();
         var running = groupRunning || runningList.Count > 0;
         var finished = results.Where(x =>
@@ -593,11 +672,44 @@
             && !CheckEnableRules.IsTurnedOff(x.Result)
             && !CheckRows.IsCouldNotRun(x.Result)).ToList();
 
+        if (finished.Count == 0 && !running)
+        {
+            var saved = moduleList
+                .Select(m => (Module: m, Entry: TryGetSavedHistory(m)))
+                .Where(x => x.Entry is not null)
+                .Select(x => (x.Module, Entry: x.Entry!))
+                .ToList();
+
+            if (saved.Count > 0)
+            {
+                var savedPassed = saved.Count(x => string.Equals(x.Entry.Outcome, "OK", StringComparison.OrdinalIgnoreCase));
+                var savedFindings = saved
+                    .Where(x => !string.Equals(x.Entry.Outcome, "OK", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(x => string.Equals(x.Entry.Outcome, "Critical", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                    .Select(x => new FindingRow(
+                        CoreText.ModuleName(x.Module.Name, x.Module.DisplayName),
+                        string.Equals(x.Entry.Outcome, "Critical", StringComparison.OrdinalIgnoreCase),
+                        x.Entry.Summary ?? "",
+                        x.Module.Name))
+                    .ToList();
+                var latestUtc = saved.Max(x => x.Entry.TimeUtc);
+                var savedSubtitle = $"{L("Dashboard.PassedOfRan", savedPassed, saved.Count)} · Last run {FormatLastRun(latestUtc)}";
+                return new SummaryCardData(
+                    Id: id,
+                    Title: title,
+                    Subtitle: savedSubtitle,
+                    Ran: true,
+                    IsMonitor: false,
+                    Findings: savedFindings,
+                    Running: false);
+            }
+        }
+
         var passed = finished.Count(x => x.Result.Status == DiagnosticStatus.Ok);
         var findings = finished
             .Where(x => x.Result.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning)
             .OrderBy(x => x.Result.Status == DiagnosticStatus.Error ? 0 : 1)
-            .Select(x => new FindingRow(CoreText.ModuleName(x.Module.Name, x.Module.DisplayName), x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? ""))
+            .Select(x => new FindingRow(CoreText.ModuleName(x.Module.Name, x.Module.DisplayName), x.Result.Status == DiagnosticStatus.Error, x.Result.Message ?? "", x.Module.Name))
             .ToList();
 
         string subtitle;
@@ -640,7 +752,7 @@
             || CheckEnableRules.IsTurnedOff(r)
             || CheckRows.IsCouldNotRun(r))
         {
-            return new SummaryCardData("security", L("Nav.SecurityAudit"), "", false, false, []);
+            return BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule]);
         }
 
         if (r.Payload is RemotePCDiagnostics.Core.Security.SecurityAuditReport rep)
@@ -652,7 +764,8 @@
                 .Select(f => new FindingRow(
                     f.Name,
                     f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed,
-                    string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}"))
+                    string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}",
+                    ModuleSlugs.SecurityAudit))
                 .ToList();
             return new SummaryCardData(
                 Id: "security",
@@ -722,9 +835,47 @@
             if (mod is null) continue;
             var r = Store.Get(mod.Name);
             if (r.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !r.Cancelled && !CheckRows.IsCouldNotRun(r))
-                list.Add(new FindingRow(mod.DisplayName, r.Status == DiagnosticStatus.Error, r.Message ?? ""));
+                list.Add(new FindingRow(mod.DisplayName, r.Status == DiagnosticStatus.Error, r.Message ?? "", mod.Name));
         }
         return list;
+    }
+
+    private static string? CardRoute(string cardId) => cardId switch
+    {
+        "checks" => "checks",
+        "stress" => "stress",
+        "interactive" => "interactive",
+        "security" => "security-audit",
+        "monitor" => "checks",
+        _ => null,
+    };
+
+    private void OpenFinding(string cardId, FindingRow finding)
+    {
+        if (cardId is "checks" or "monitor" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        {
+            Screen.SelectedModule = finding.ModuleSlug;
+            if (Store.Get(finding.ModuleSlug).Status == DiagnosticStatus.NotRun
+                && Diagnostics.Modules.Any(m => string.Equals(m.Name, finding.ModuleSlug, StringComparison.OrdinalIgnoreCase)))
+            {
+                _ = Diagnostics.RefreshQuietlyAsync(finding.ModuleSlug);
+            }
+            Nav.NavigateTo("checks");
+            return;
+        }
+        if (cardId == "stress" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        {
+            Screen.SelectedModule = finding.ModuleSlug;
+            Nav.NavigateTo("stress");
+            return;
+        }
+        if (cardId == "interactive" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
+        {
+            Nav.NavigateTo($"interactive?test={Uri.EscapeDataString(finding.ModuleSlug)}");
+            return;
+        }
+        if (CardRoute(cardId) is { } route)
+            Nav.NavigateTo(route);
     }
 
     private async Task StartAgentAsync()
@@ -742,6 +893,7 @@
         var errCount = card.Findings.Count(f => f.IsError);
         var warnCount = card.Findings.Count(f => !f.IsError);
         var hasFindings = card.Findings.Count > 0;
+        var cardRoute = CardRoute(card.Id);
         var filtered = st.Filter switch
         {
             "error" => card.Findings.Where(f => f.IsError).ToList(),
@@ -789,6 +941,10 @@
                                 </button>
                             }
                         </div>
+                        @if (cardRoute is not null)
+                        {
+                            <a class="qa-open-link" href="@cardRoute" title="@card.Title" aria-label="@card.Title" data-testid="dashboard-open-@card.Id" @onclick:stopPropagation="true">→</a>
+                        }
                     </div>
                     <p class="dash-sum-sub">@card.Subtitle</p>
                 </div>
@@ -800,6 +956,7 @@
                             var pillCls = f.IsError ? "dash-sum-pill-err" : "dash-sum-pill-warn";
                             var dotCls = f.IsError ? "dash-sum-dot-err" : "dash-sum-dot-warn";
                             var label = f.IsError ? (card.IsMonitor ? L("Dashboard.IssueLabel") : L("Dashboard.FailedLabel")) : L("Dashboard.WarningLabel");
+                            var actionLabel = card.Id is "checks" or "monitor" or "security" ? "Review & fix →" : "Open details →";
                             <details class="dash-sum-item" data-testid="dashboard-finding-@card.Id">
                                 <summary>
                                     <span class="dash-sum-caret" aria-hidden="true">
@@ -809,12 +966,19 @@
                                     <span class="dash-sum-item-name">@f.Name</span>
                                     <span class="dash-sum-pill @pillCls">@label</span>
                                 </summary>
-                                @if (!string.IsNullOrWhiteSpace(f.Detail))
-                                {
-                                    <div class="dash-sum-item-body">
+                                <div class="dash-sum-item-body">
+                                    @if (!string.IsNullOrWhiteSpace(f.Detail))
+                                    {
                                         <p>@f.Detail</p>
-                                    </div>
-                                }
+                                    }
+                                    @if (cardRoute is not null || !string.IsNullOrWhiteSpace(f.ModuleSlug))
+                                    {
+                                        <div style="margin-top:8px">
+                                            <button type="button" class="btn btn-small" data-testid="dashboard-finding-open-@card.Id"
+                                                    @onclick="() => OpenFinding(card.Id, f)">@actionLabel</button>
+                                        </div>
+                                    }
+                                </div>
                             </details>
                         }
                     </div>
@@ -838,6 +1002,10 @@
                                 <span class="dash-sum-pill dash-sum-pill-ok" data-testid="dashboard-pill-ok-@card.Id">@(card.IsMonitor ? L("Dashboard.Healthy") : L("Dashboard.Passed"))</span>
                             }
                         </div>
+                        @if (cardRoute is not null)
+                        {
+                            <a class="qa-open-link" href="@cardRoute" title="@card.Title" aria-label="@card.Title" data-testid="dashboard-open-@card.Id">→</a>
+                        }
                     </div>
                     <p class="dash-sum-sub">@card.Subtitle</p>
                 </div>

@@ -17,6 +17,8 @@ public sealed class AgentConfig
     [JsonPropertyName("group")] public string Group { get; set; } = "";
     /// <summary>Per-agent token assigned by the relay authority on first enrollment and presented on every subsequent connect.</summary>
     [JsonPropertyName("agentToken")] public string AgentToken { get; set; } = "";
+    /// <summary>Set only for a simulated PC's Agent (<see cref="AgentSimulation"/>); null for a real one.</summary>
+    [JsonPropertyName("simulation")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public AgentSimulationSettings? Simulation { get; set; }
 
     /// <summary>Anything other than an explicit "unattended" means ask (the safe reading of a damaged file).</summary>
     [JsonIgnore] public ConsentCeiling ConsentCeiling => string.Equals(Consent, "unattended", StringComparison.OrdinalIgnoreCase) ? ConsentCeiling.Unattended : ConsentCeiling.Ask;

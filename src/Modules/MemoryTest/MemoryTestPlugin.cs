@@ -8,8 +8,9 @@ namespace RemotePCDiagnostics.Modules.MemoryTest;
 public sealed class MemoryTestPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
-        services.AddModule(context, sp => new MemoryTestModule(new SystemMemoryInfo(), new ProcessMemTestHelperLauncher(log: sp.LoggerFor<ProcessMemTestHelperLauncher>()),
-            sp.GetRequiredService<ISensorProvider>(), new MdschedLauncher(sp.LoggerFor<MdschedLauncher>()), sp.LoggerFor<MemoryTestModule>(),
+        services.AddModule(context, sp => new MemoryTestModule(new SystemMemoryInfo(),
+            sp.GetService<IMemTestHelperLauncher>() ?? new ProcessMemTestHelperLauncher(log: sp.LoggerFor<ProcessMemTestHelperLauncher>()),
+            sp.GetRequiredService<ISensorProvider>(), sp.GetService<IWindowsMemoryDiagnosticLauncher>() ?? new MdschedLauncher(sp.LoggerFor<MdschedLauncher>()), sp.LoggerFor<MemoryTestModule>(),
             offline: Offline(sp)),
             ModuleIds.MemoryTest, typeof(MemoryTestPage));
 

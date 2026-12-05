@@ -829,4 +829,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Limpar repositório</value></data>
   <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Reparar pelo Windows Update</value></data>
   <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Reparar a partir de {0}</value></data>
+  <data name="Sim.Stamp" xml:space="preserve">
+    <value>PC SIMULADO: não é um computador real. Estes resultados vêm de uma gravação.</value>
+  </data>
 </root>

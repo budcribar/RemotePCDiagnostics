@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Modules.DiskSpeed;
 public sealed class DiskSpeedPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
-        services.AddModule(context, sp => new DiskSpeedModule(new PhysicalDiskTestFileSystem(sp.LoggerFor<PhysicalDiskTestFileSystem>()),
+        services.AddModule(context, sp => new DiskSpeedModule(sp.GetService<IDiskTestFileSystem>() ?? new PhysicalDiskTestFileSystem(sp.LoggerFor<PhysicalDiskTestFileSystem>()),
             sp.GetRequiredService<ISensorProvider>(), sp.LoggerFor<DiskSpeedModule>()), ModuleIds.DiskSpeed, typeof(DiskSpeedPage));
 }
 

@@ -20,7 +20,8 @@ public static partial class ClientReport
     [GeneratedRegex(@"\b([A-Za-z0-9]+)\s+\1\b", RegexOptions.IgnoreCase)]
     private static partial Regex DuplicateWord();
 
-    public static string Build(WorkflowState s, BenchmarkRun? before, BenchmarkRun? after, BenchmarkComparison cmp, DateTimeOffset generated, ShopBranding? branding = null)
+    public static string Build(WorkflowState s, BenchmarkRun? before, BenchmarkRun? after, BenchmarkComparison cmp, DateTimeOffset generated, ShopBranding? branding = null,
+        bool simulated = false)
     {
         var brand = (branding ?? s.Branding)?.Normalized();
         var applied = s.Outcomes.Where(o => o.Success && !o.Skipped).ToList();
@@ -78,6 +79,8 @@ public static partial class ClientReport
 
         // 1. Formatted details header
         sb.Append("<h1>").Append(E(reportTitle)).Append("</h1>");
+        if (simulated)
+            sb.Append(SimulatedStamp.Html("report-simulated-stamp"));
         sb.Append("<section class=\"details-card\" data-testid=\"report-details-header\">");
         if (!string.IsNullOrWhiteSpace(computerText))
             DetailCell(Localization.CoreText.L("Report.DetailComputer"), computerText);

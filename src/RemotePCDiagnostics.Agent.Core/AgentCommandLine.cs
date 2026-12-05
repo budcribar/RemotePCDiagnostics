@@ -1,6 +1,6 @@
 namespace RemotePCDiagnostics.Agent.Core;
 
-public enum AgentCommand { Help, Install, Uninstall, RemoteUninstall, Status, Run, Consent, Launch, Helper, Idle, Tray }
+public enum AgentCommand { Help, Install, Uninstall, RemoteUninstall, Status, Run, Consent, Launch, Helper, Idle, Tray, Simulate, SimulateInstall, SimulateUninstall }
 
 /// <summary>What the person who installed the agent allows (the relay and remote users can only be stricter).</summary>
 public enum ConsentCeiling { Ask, Unattended }
@@ -28,7 +28,11 @@ public sealed record AgentArgs(
     bool RemoveApp = false,
     bool RemoveAgent = false,
     bool RemoveSavedState = false,
-    bool NotifyReady = false);
+    bool NotifyReady = false,
+    string? ConfigPath = null,
+    string? SimulationName = null,
+    string? SimulationRecording = null,
+    string? SimulationState = null);
 
 /// <summary>
 /// The agent command line (docs/roadmap.md, "Agent program"):
@@ -53,6 +57,10 @@ public static class AgentCommandLine
         "  RemotePCDiagnostics.Agent.exe uninstall\n" +
         "  RemotePCDiagnostics.Agent.exe status\n" +
         "  RemotePCDiagnostics.Agent.exe run        (what the service runs; also usable in a console for testing)\n" +
+        "  RemotePCDiagnostics.Agent.exe simulate-install --recording=<folder> [--name=<name>] [--state=<folder>]\n" +
+        "                                        [--server=URL] [--key=KEY] [--group=SHOP] [--consent=ask|unattended]\n" +
+        "  RemotePCDiagnostics.Agent.exe simulate --config=<agent.json>   (a simulated PC's Agent, as the signed-in user)\n" +
+        "  RemotePCDiagnostics.Agent.exe simulate-uninstall --config=<agent.json> [--remove-saved-state]\n" +
         "\n" +
         "install and uninstall need administrator rights (they ask for them).\n";
 
@@ -90,6 +98,9 @@ public static class AgentCommandLine
             case "status": command = AgentCommand.Status; break;
             case "run": command = AgentCommand.Run; break;
             case "consent": command = AgentCommand.Consent; break;
+            case "simulate": command = AgentCommand.Simulate; break;
+            case "simulate-install": command = AgentCommand.SimulateInstall; break;
+            case "simulate-uninstall": command = AgentCommand.SimulateUninstall; break;
             // Internal: started by the agent in the signed-in user's session; the exit code is the seconds since the last input.
             case "idle": return new AgentArgs(AgentCommand.Idle);
             // Internal: started by the agent in the signed-in user's session to show the taskbar icon while connected to the relay.
@@ -177,6 +188,23 @@ public static class AgentCommandLine
                 case "requester":
                     result = result with { Requester = CleanRequester(value) };
                     break;
+                case "config":
+                    if (!IsFullPath(value)) return Fail("--config must be the full path of the simulated PC's agent.json.");
+                    result = result with { ConfigPath = value };
+                    break;
+                case "name":
+                    var simName = CleanRequester(value);
+                    if (simName.Length == 0) return Fail("--name must have printable characters.");
+                    result = result with { SimulationName = simName };
+                    break;
+                case "recording":
+                    if (!IsFullPath(value)) return Fail("--recording must be a full folder path.");
+                    result = result with { SimulationRecording = value };
+                    break;
+                case "state":
+                    if (!IsFullPath(value)) return Fail("--state must be a full folder path.");
+                    result = result with { SimulationState = value };
+                    break;
                 case "timeout":
                     if (!int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t)
                         || t < MinConsentTimeoutSeconds || t > MaxConsentTimeoutSeconds)
@@ -240,9 +268,15 @@ public static class AgentCommandLine
             result = result with { Group = group };
         }
 
+        if (command is AgentCommand.Simulate or AgentCommand.SimulateUninstall && result.ConfigPath is null)
+            return Fail($"'{verb}' needs --config=<the simulated PC's agent.json>.");
+        if (command == AgentCommand.SimulateInstall && result.SimulationRecording is null)
+            return Fail("'simulate-install' needs --recording=<folder>.");
+
         return result;
 
         static AgentArgs Fail(string error) => new(AgentCommand.Help, Error: error);
+        static bool IsFullPath(string v) => v.Trim().Length > 0 && Path.IsPathFullyQualified(v.Trim());
     }
 
     private static bool Allowed(AgentCommand command, string option) => command switch
@@ -253,6 +287,9 @@ public static class AgentCommandLine
         AgentCommand.Run => option is "self-check",
         AgentCommand.Consent => option is "requester" or "timeout",
         AgentCommand.Tray => option is "notify-ready",
+        AgentCommand.Simulate => option is "config",
+        AgentCommand.SimulateInstall => option is "name" or "recording" or "state" or "server" or "key" or "group" or "consent",
+        AgentCommand.SimulateUninstall => option is "config" or "remove-saved-state",
         _ => false,
     };
 

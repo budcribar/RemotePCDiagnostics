@@ -59,7 +59,8 @@ public sealed class SessionContext : ISessionContext
     public string? Group { get; }
     public bool Admin { get; }
     public string? RemoteUserName { get; }
-    public string MachineName { get; } = Environment.MachineName;
+    /// <summary>The computer's name as the top bar, reports and uploads show it: this PC's, or a simulated PC's (set by the composition root).</summary>
+    public string MachineName { get; set; } = Environment.MachineName;
     /// <summary>The window's session audit answers this once the remote session is set up (null: nobody has control remotely).</summary>
     public Func<bool>? RemoteControlSource { get; set; }
     public bool RemoteUserHadControl => RemoteControlSource?.Invoke() ?? false;

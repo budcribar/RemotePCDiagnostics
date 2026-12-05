@@ -12,8 +12,14 @@ internal static class AgentRunLoop
         catch { return null; }
     }
 
+    /// <summary>
+    /// The loop. A simulated PC's Agent (<see cref="AgentConfig.Simulation"/>) skips everything that would read or put back the real PC:
+    /// recovery of tests interrupted on the real PC, scheduled metrics, alerts, and the watch that removes the Agent when the real
+    /// app is uninstalled. (Its files are in the simulated PC's folder, so the protected state folder is skipped as for any custom config.)
+    /// </summary>
     public static async Task RunAsync(AgentConfig config, Action<string>? log, CancellationToken ct)
     {
+        var simulation = config.Simulation;
         // Created before anything else, so the service sets the update lock's permissions before an app can make it.
         using var updateLock = AgentUpdateLock.Create(log);
         using var updater = new RpcdRemoteUpdater(
@@ -21,29 +27,23 @@ internal static class AgentRunLoop
             relaunchArguments: () => RpcdRemoteUpdater.RelaunchForActiveSession(config.Server),
             log: log,
             configuredServer: () => config.Server);
-        using var platform = new WindowsAgentPlatform(config.Server, log, updater);
+        using var windows = new WindowsAgentPlatform(config.Server, log, updater);
+        // A simulated PC's Agent gets its own platform: the simulated PC's name, the Simulator's app, no admin pipe.
+        IAgentPlatform platform = simulation is null ? windows : new SimulatedAgentPlatform(windows, simulation);
         // Takes %ProgramData%\RemotePCDiagnostics back and clears links or files someone else put in it, before anything is written there.
         if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AgentLayout.ConfigPathEnvVar)))
             try { ProtectedStateFolder.Ensure(null); } catch { }
         try { AgentPaths.EnsureSessionsDirectory(); } catch { }
         // Installs from before agent-credential.json have the token only in agent.json: copy it, so a later reinstall keeps it.
         AgentPaths.SaveCredentialBestEffort(config);
-        // A drive self-test that was running when the PC restarted or the Agent stopped: put its power settings back.
-        if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Storage.AgentDriveSelfTestHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("DriveSelfTest"));
-        // The Windows boot memory test ran at this boot (or was dropped): put back the test mix it was scheduled with.
-        if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Stress.AgentMemoryDiagnosticHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("MemoryDiagnostic"));
-        // A battery drain test whose app went away (or whose PC restarted) left the power plan changed: put it back.
-        RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("BatteryDrain"));
-        // An in-app update may have replaced this service mid-way (Setup's Agent MSI step): bring the session's app back.
-        // A cooling test that was switching thermal modes when the PC restarted or the Agent stopped: put the modes back.
-        if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Cooling.AgentCoolingModesHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("Cooling"));
-        try { platform.ResumePendingRelaunch(); } catch { }
+        if (simulation is null) RecoverInterruptedTests(log);
+        if (simulation is null) try { windows.ResumePendingRelaunch(); } catch { }
         var publisher = new AgentStatusPublisher();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var removing = 0;
         // Scheduled metrics (persistent agents only): the fleet admin's schedule, a capped outbox in the protected state folder.
         AgentMetrics? metrics = null;
-        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows())
+        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
         {
             try
             {
@@ -62,7 +62,7 @@ internal static class AgentRunLoop
         }
         // Alerts (persistent agents only): event watchers and level readings, an outbox in the protected state folder.
         AgentAlerts? alerts = null;
-        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows())
+        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
         {
             try
             {
@@ -71,7 +71,10 @@ internal static class AgentRunLoop
             }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
-        using var uninstaller = new RpcdRemoteUninstaller(log: log);
+        // A simulated PC is uninstalled with the Simulator's own uninstaller; it has no update to install yet.
+        using var uninstaller = simulation is null
+            ? new RpcdRemoteUninstaller(log: log)
+            : new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token));
         using var trayLauncher = new AgentTrayLauncher(log);
         var worker = new AgentHubWorker(config, platform, new AgentSessionOptions
         {
@@ -84,7 +87,7 @@ internal static class AgentRunLoop
                 trayLauncher.OnLinkChanged(connected);
             },
             ReleaseAnnounced = (stable, prerelease) => publisher.PublishRelease(stable, prerelease),
-            UpdateRpcd = updater.HandleHubAsync,
+            UpdateRpcd = simulation is null ? updater.HandleHubAsync : AgentSimulatedHost.RefuseUpdateAsync,
             ReadUpdateRpcd = requestId => updater.ToProgress(requestId),
             CancelUpdateRpcd = requestId => updater.Cancel(requestId),
             UninstallRpcd = uninstaller.HandleHubAsync,
@@ -96,9 +99,10 @@ internal static class AgentRunLoop
                 AgentPaths.WriteSecuredConfig(config);
             },
         });
-        var localPipe = platform.RunLocalHostPipeAsync(linked.Token);
+        // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
+        var localPipe = simulation is null ? windows.RunLocalHostPipeAsync(linked.Token) : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
-        var watch = DesktopInstallWatch.RunAsync(linked.Token, log, () =>
+        var watch = simulation is not null ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
         {
             Interlocked.Exchange(ref removing, 1);
             try { linked.Cancel(); } catch { }
@@ -121,5 +125,19 @@ internal static class AgentRunLoop
             try { await watch.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
         }
+    }
+
+    /// <summary>Puts back what tests changed on the real PC when it restarted or the Agent stopped mid-test.</summary>
+    private static void RecoverInterruptedTests(Action<string>? log)
+    {
+        // A drive self-test that was running when the PC restarted or the Agent stopped: put its power settings back.
+        if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Storage.AgentDriveSelfTestHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("DriveSelfTest"));
+        // The Windows boot memory test ran at this boot (or was dropped): put back the test mix it was scheduled with.
+        if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Stress.AgentMemoryDiagnosticHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("MemoryDiagnostic"));
+        // A battery drain test whose app went away (or whose PC restarted) left the power plan changed: put it back.
+        RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("BatteryDrain"));
+        // An in-app update may have replaced this service mid-way (Setup's Agent MSI step): bring the session's app back.
+        // A cooling test that was switching thermal modes when the PC restarted or the Agent stopped: put the modes back.
+        if (OperatingSystem.IsWindows()) RemotePCDiagnostics.Core.Cooling.AgentCoolingModesHost.RecoverAtStart(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("Cooling"));
     }
 }

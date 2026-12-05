@@ -71,22 +71,114 @@
         }
     }
 
+    function hasRemoteUiConnected() {
+        try {
+            const state = window.RemoteControl && typeof window.RemoteControl.getState === 'function'
+                ? window.RemoteControl.getState()
+                : null;
+            if (!state || !Array.isArray(state.participants)) return false;
+            const hasOwner = state.participants.some(p => p.owner);
+            return state.participants.some(p => hasOwner ? !p.owner : p.id !== state.myClientId);
+        } catch (e) {
+            return false;
+        }
+    }
+
+    let ringTimer = null;
+    let ringCtx = null;
+
+    function playRingBurst() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!ringCtx) ringCtx = new Ctx();
+            if (ringCtx.state === 'suspended') ringCtx.resume().catch(() => { });
+            const now = ringCtx.currentTime;
+            const gain = ringCtx.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+            gain.gain.setValueAtTime(0.08, now + 0.72);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+            gain.connect(ringCtx.destination);
+            for (const freq of [440, 480]) {
+                const osc = ringCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                osc.connect(gain);
+                osc.start(now);
+                osc.stop(now + 0.82);
+            }
+        } catch (e) { }
+    }
+
+    function startIncomingRing() {
+        if (ringTimer !== null) return;
+        playRingBurst();
+        ringTimer = setInterval(playRingBurst, 3000);
+    }
+
+    function stopIncomingRing() {
+        if (ringTimer !== null) {
+            clearInterval(ringTimer);
+            ringTimer = null;
+        }
+    }
+
+    window.addEventListener('pagehide', stopIncomingRing);
+
     function updateVoiceStatus() {
-        const statuses = document.querySelectorAll('.rbwv-voice-status');
-        for (const el of statuses) {
+        const remoteConnected = hasRemoteUiConnected();
+        let incomingRing = false;
+        for (const el of document.querySelectorAll('.rbwv-voice-status')) {
             const text = (el.textContent || '').trim();
             const isIdle = text === 'Waiting for a voice call';
-            if (isIdle) {
-                el.classList.add('rbwv-voice-idle');
-                el.setAttribute('title', 'Voice ready · Waiting for incoming call');
-                el.setAttribute('aria-label', 'Voice ready · Waiting for incoming call');
+            const isIncoming = text === 'The remote user is requesting a voice call.';
+            const isCalling = text === 'Waiting for the person at the PC…';
+            const isRinging = isIncoming || isCalling;
+            const isConnecting = text === 'Connecting voice…' || text === 'Opening microphone…' || text === 'Connecting voice controls…';
+            const isActive = text === 'Voice connected';
+            if (isIncoming) incomingRing = true;
+            el.classList.toggle('rbwv-voice-idle', isIdle);
+            el.classList.toggle('rbwv-voice-ringing', isRinging);
+            el.classList.toggle('rbwv-voice-connecting', isConnecting);
+            el.classList.toggle('rbwv-voice-active', isActive);
+            const tip = isIdle
+                ? 'Voice ready · Waiting for incoming call'
+                : text;
+            if (tip) {
+                el.setAttribute('title', tip);
+                el.setAttribute('aria-label', tip);
             } else {
-                el.classList.remove('rbwv-voice-idle');
-                if (el.getAttribute('title') === 'Voice ready · Waiting for incoming call') {
-                    el.removeAttribute('title');
-                    el.removeAttribute('aria-label');
-                }
+                el.removeAttribute('title');
+                el.removeAttribute('aria-label');
             }
+            // On an incoming call, the Accept button already shows the ringing phone icon and the PC rings audibly.
+            el.style.display = (remoteConnected && !isIncoming) ? '' : 'none';
+        }
+        if (incomingRing) startIncomingRing();
+        else stopIncomingRing();
+        for (const el of document.querySelectorAll('.rbwv-voice-act')) {
+            const text = (el.textContent || '').trim();
+            const isAccept = text === 'Accept';
+            el.classList.toggle('rbwv-voice-accept', isAccept);
+            el.classList.toggle('rbwv-voice-call', !isAccept);
+            const tip = isAccept ? 'Accept voice call' : 'Start voice call';
+            el.setAttribute('title', tip);
+            el.setAttribute('aria-label', tip);
+        }
+        for (const el of document.querySelectorAll('.rbwv-voice-mute')) {
+            const text = (el.textContent || '').trim();
+            const isMuted = text === 'Unmute';
+            el.classList.toggle('rbwv-voice-muted', isMuted);
+            const tip = isMuted ? 'Unmute microphone' : 'Mute microphone';
+            el.setAttribute('title', tip);
+            el.setAttribute('aria-label', tip);
+        }
+        for (const el of document.querySelectorAll('.rbwv-voice-end')) {
+            const text = (el.textContent || '').trim();
+            const tip = text === 'Decline' ? 'Decline voice call' : 'Hang up';
+            el.setAttribute('title', tip);
+            el.setAttribute('aria-label', tip);
         }
     }
 
@@ -724,6 +816,7 @@
             try {
                 window.RemoteControl.subscribe(() => {
                     updateControlStatus();
+                    updateVoiceStatus();
                     notifyControlSubscribers();
                 });
             } catch (e) { }

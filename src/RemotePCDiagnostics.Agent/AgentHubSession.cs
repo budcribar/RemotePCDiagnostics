@@ -38,6 +38,10 @@ public interface IAgentPlatform
     (IAgentLaunchedProcess? Process, string? Error) StartHostProcess(string hostExePath, string fullCommandLine);
     Task<bool?> CheckRelaySessionConnectedAsync(string statusUrl, CancellationToken ct);
     Task RemoveSelfAfterSessionAsync();
+    /// <summary>Added to the app's command line: a simulated PC's Agent passes the app's --simulate switches (<see cref="AgentSimulation.HostArguments"/>).</summary>
+    IReadOnlyList<string> ExtraHostArguments => [];
+    /// <summary>True for a simulated PC's Agent (<see cref="SimulatedAgentPlatform"/>): Admin marks the computer Simulated.</summary>
+    bool Simulated => false;
     /// <summary>
     /// True when a copy of the app is open on the PC that this agent didn't start or no longer follows, such as the copy started
     /// again after an update. A new copy would only exit at once ("already open"), so a launch is refused instead.
@@ -137,6 +141,7 @@ internal sealed class WindowsAgentPlatform(string? configuredServer = null, Acti
     };
 
     public string MachineName => Environment.MachineName;
+
     public string GetOsVersion() => Win32Session.GetOsVersionText();
     public string GetActiveSignedInUser() => Win32Session.GetActiveSignedInUser();
     public string GetAgentVersion() => AgentPaths.GetAgentVersion();
@@ -804,6 +809,7 @@ public sealed class AgentHubWorker(
             UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
             PowerSource = ToProto(platform.GetPowerSource()),
             OsArchitecture = OsArchitectureText(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture),
+            Simulated = platform.Simulated,
         };
         if (platform.GetBootTime() is { } booted)
             hello.BootTime = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(booted);
@@ -987,7 +993,13 @@ public sealed class AgentHubWorker(
         CancellationTokenSource streamCts)
     {
         var ct = streamCts.Token;
-        using var timer = new PeriodicTimer(_options.HeartbeatInterval);
+        var pollInterval = _options.HeartbeatInterval < TimeSpan.FromSeconds(3)
+            ? _options.HeartbeatInterval
+            : TimeSpan.FromSeconds(3);
+        var lastSentUtc = DateTimeOffset.UtcNow;
+        var lastActivityKind = "";
+        var lastActivitySummary = "";
+        using var timer = new PeriodicTimer(pollInterval);
         try
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
@@ -995,6 +1007,15 @@ public sealed class AgentHubWorker(
                 // An update that didn't replace this service starts the app again while the stream is up.
                 if (AdoptRelaunchedApp(stoppingToken) is { } ready)
                     await writeAsync(new AgentMessage { Progress = ready }, ct).ConfigureAwait(false);
+
+                var nowUtc = DateTimeOffset.UtcNow;
+                var (activityKind, activitySummary) = RemotePCDiagnostics.Core.Session.AgentActivityReport.ReadCurrent(
+                    RemotePCDiagnostics.Core.ProtectedState.Folder(), nowUtc);
+                var activityChanged = !string.Equals(activityKind, lastActivityKind, StringComparison.Ordinal)
+                    || !string.Equals(activitySummary, lastActivitySummary, StringComparison.Ordinal);
+
+                if (!activityChanged && nowUtc - lastSentUtc < _options.HeartbeatInterval)
+                    continue;
 
                 bool internalRunning;
                 string internalSessionId;
@@ -1016,8 +1037,13 @@ public sealed class AgentHubWorker(
                     AlertSettingsRevision = _options.Alerts?.SettingsRevision ?? 0,
                     UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
                     PowerSource = ToProto(platform.GetPowerSource()),
+                    ActivityKind = activityKind,
+                    ActivitySummary = activitySummary,
                 };
                 await writeAsync(new AgentMessage { Heartbeat = hb }, ct).ConfigureAwait(false);
+                lastSentUtc = nowUtc;
+                lastActivityKind = activityKind;
+                lastActivitySummary = activitySummary;
                 AnnounceLink(true);
             }
         }
@@ -1413,7 +1439,7 @@ public sealed class AgentHubWorker(
                 return;
             }
 
-            var appCmdLine = LaunchRules.AppCommandLine(hostExePath, serverUrl, sessionGuid, launch.Group, launch.Hidden, launch.Requester);
+            var appCmdLine = LaunchRules.AppCommandLine(hostExePath, serverUrl, sessionGuid, launch.Group, launch.Hidden, launch.Requester, platform.ExtraHostArguments);
             await ReportProgressSafeAsync(writeAsync, launch.RequestId, sessionIdStr, LaunchStage.StageStarting, launch.Hidden ? "Starting Remote PC Diagnostics with no window..." : "Starting Remote PC Diagnostics...", 0, launchCt).ConfigureAwait(false);
 
             var (proc, startError) = platform.StartHostProcess(hostExePath, appCmdLine);

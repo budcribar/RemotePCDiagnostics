@@ -68,6 +68,7 @@ public static class AudioServices
 
     /// <summary>The Agent's host: ServiceController, with administrator rights.</summary>
     [SupportedOSPlatform("windows")]
+    [Simulation.HardwareAccess]
     public sealed class WindowsHost : IHost
     {
         public ServiceState State(string name)

@@ -513,6 +513,7 @@ internal static class AgentBridgeExtensions
 
 /// <summary>The changes themselves, in the Agent (elevated helper or agent service). Callers check <see cref="MachineTweakRules"/> first.</summary>
 [SupportedOSPlatform("windows")]
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? launcher = null) : IMachineTweaks
 {
     private readonly IProcessLauncher _launcher = launcher ?? new SystemProcessLauncher();

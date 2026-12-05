@@ -11,12 +11,17 @@ using RemotePCDiagnostics.Agent.Core;
 public static class AgentShopPillState
 {
     /// <summary>
-    /// Only show the top-bar agent/shop pill when this app window actually has a remote relay session open.
-    /// In <see cref="SessionMode.Local"/> (Store installs or desktop launches without a relay URL), nobody can
-    /// remotely join this window even if the background Agent service is running, so showing "Waiting for agent" is misleading.
+    /// Number of additional mirrors/viewers connected beyond the primary remote technician (1-on-1 sessions return 0).
     /// </summary>
-    public static bool ShouldShowPill(SessionMode sessionMode) =>
-        sessionMode == SessionMode.Remote;
+    public static int AdditionalMirrorCount(int remoteUserCount) => Math.Max(0, remoteUserCount - 1);
+
+    /// <summary>
+    /// Only show the top-bar mirror pill when this app window has a remote relay session open and at least one
+    /// additional mirror/viewer is connected beyond the primary remote technician (<paramref name="remoteUserCount"/> &gt; 1).
+    /// In a normal 1-on-1 session, the control toggle pill already shows the connected technician.
+    /// </summary>
+    public static bool ShouldShowPill(SessionMode sessionMode, int remoteUserCount) =>
+        sessionMode == SessionMode.Remote && AdditionalMirrorCount(remoteUserCount) > 0;
 
     /// <summary>This PC is linked to a repair shop (a remote session is up, or the agent service is connected).</summary>
     public static bool IsConnected(SessionMode sessionMode, AgentModeKind agentModeKind) =>
@@ -49,10 +54,14 @@ public static class AgentShopPillState
     public static bool ShowRestrictedBadge(IElevationContext? elevation, AgentModeKind agentModeKind) =>
         elevation is { HasAdminCapabilities: false } && agentModeKind != AgentModeKind.LocalOnly;
 
-    public static string FormatLabel(SessionMode sessionMode, AgentModeKind agentModeKind, int remoteUserCount) =>
-        IsAgentJoined(sessionMode, agentModeKind, remoteUserCount) ? "Agent connected" :
-        IsConnected(sessionMode, agentModeKind) ? "Waiting for agent" :
-        "Local only";
+    public static string FormatLabel(SessionMode sessionMode, AgentModeKind agentModeKind, int remoteUserCount)
+    {
+        if (sessionMode == SessionMode.Remote && AdditionalMirrorCount(remoteUserCount) is var mirrors and > 0)
+            return mirrors == 1 ? "Mirror connected" : "Mirrors connected";
+        return IsAgentJoined(sessionMode, agentModeKind, remoteUserCount) ? "Agent connected" :
+            IsConnected(sessionMode, agentModeKind) ? "Waiting for agent" :
+            "Local only";
+    }
 
     public static string FormatCssClass(SessionMode sessionMode, AgentModeKind agentModeKind, int remoteUserCount) =>
         IsAgentJoined(sessionMode, agentModeKind, remoteUserCount) ? "agent-connected badge badge-remote" :
@@ -70,7 +79,10 @@ public static class AgentShopPillState
         {
             var label = FormatLabel(sessionMode, agentModeKind, remoteUserCount);
             var shop = string.IsNullOrWhiteSpace(brandName) ? "" : $" · {brandName.Trim()}";
-            var users = remoteUserCount > 0 ? $" · {RemoteUsers.Label(remoteUserCount)} active" : "";
+            var mirrors = sessionMode == SessionMode.Remote ? AdditionalMirrorCount(remoteUserCount) : 0;
+            var users = mirrors > 0
+                ? $" · {mirrors} additional {(mirrors == 1 ? "mirror" : "mirrors")} active"
+                : remoteUserCount > 0 ? $" · {RemoteUsers.Label(remoteUserCount)} active" : "";
             var click = string.IsNullOrWhiteSpace(brandName)
                 ? "Click for shop details."
                 : "Click for shop details & contact info.";

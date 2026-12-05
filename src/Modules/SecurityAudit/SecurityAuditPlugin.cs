@@ -22,6 +22,6 @@ public sealed class SecurityAuditPlugin : IModulePlugin
                 // Windows' permission prompt shows only at the PC, so a remote session never raises it.
                 RequestElevation = elevation is null || context.Session.Mode != SessionMode.Local ? null
                     : async ct => (await elevation.EnableAdminModeAsync(ct).ConfigureAwait(false)).Success && elevation.IsAdminHelperConnected,
-            });
+            }, sp.GetService<RemotePCDiagnostics.Core.Osquery.IProcessLauncher>());
         }, RemotePCDiagnostics.Core.ModuleIds.SecurityAudit, typeof(SecurityAuditPage));
 }

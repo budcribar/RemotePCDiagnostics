@@ -62,6 +62,7 @@ public sealed class SystemMemoryInfo : IMemoryInfo
 }
 
 /// <summary>Starts the bundled RemotePCDiagnostics.MemTest helper (next to the app) at below-normal priority.</summary>
+[Simulation.HardwareAccess]
 public sealed class ProcessMemTestHelperLauncher(string? directory = null, ILogger? log = null) : IMemTestHelperLauncher
 {
     public const string HelperName = "RemotePCDiagnostics.MemTest";
@@ -99,6 +100,7 @@ public sealed class ProcessMemTestHelperLauncher(string? directory = null, ILogg
     }
 }
 
+[Simulation.HardwareAccess]
 public sealed class MdschedLauncher(ILogger? log = null) : IWindowsMemoryDiagnosticLauncher
 {
     public bool Launch()
