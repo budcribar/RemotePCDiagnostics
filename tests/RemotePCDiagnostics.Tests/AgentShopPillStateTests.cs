@@ -7,10 +7,11 @@ namespace RemotePCDiagnostics.Tests;
 public class AgentShopPillStateTests
 {
     [Fact]
-    public void AgentJoined_WithBrandingAndActiveUsers_ReadsAgentConnected()
+    public void AdditionalMirror_WithBranding_ReadsMirrorConnected()
     {
         var label = AgentShopPillState.FormatLabel(SessionMode.Remote, AgentModeKind.Connected, 2);
-        Assert.Equal("Agent connected", label);
+        Assert.Equal("Mirror connected", label);
+        Assert.Equal("Mirrors connected", AgentShopPillState.FormatLabel(SessionMode.Remote, AgentModeKind.Connected, 3));
 
         var css = AgentShopPillState.FormatCssClass(SessionMode.Remote, AgentModeKind.Connected, 2);
         Assert.Contains("agent-connected", css);
@@ -18,7 +19,7 @@ public class AgentShopPillStateTests
         Assert.DoesNotContain("agent-waiting", css);
 
         var tooltip = AgentShopPillState.FormatTooltip(SessionMode.Remote, AgentModeKind.Connected, "Apex PC Repair", 2);
-        Assert.Equal("Agent connected · Apex PC Repair · 2 Remote Users active. Click for shop details & contact info.", tooltip);
+        Assert.Equal("Mirror connected · Apex PC Repair · 1 additional mirror active. Click for shop details & contact info.", tooltip);
     }
 
     [Fact]
@@ -100,9 +101,16 @@ public class AgentShopPillStateTests
     }
 
     [Fact]
-    public void ShouldShowPill_only_true_in_remote_session()
+    public void ShouldShowPill_only_true_when_additional_mirrors_connected_in_remote_session()
     {
-        Assert.True(AgentShopPillState.ShouldShowPill(SessionMode.Remote));
-        Assert.False(AgentShopPillState.ShouldShowPill(SessionMode.Local));
+        Assert.False(AgentShopPillState.ShouldShowPill(SessionMode.Local, 0));
+        Assert.False(AgentShopPillState.ShouldShowPill(SessionMode.Local, 2));
+        Assert.False(AgentShopPillState.ShouldShowPill(SessionMode.Remote, 0));
+        Assert.False(AgentShopPillState.ShouldShowPill(SessionMode.Remote, 1));
+        Assert.True(AgentShopPillState.ShouldShowPill(SessionMode.Remote, 2));
+        Assert.Equal(0, AgentShopPillState.AdditionalMirrorCount(0));
+        Assert.Equal(0, AgentShopPillState.AdditionalMirrorCount(1));
+        Assert.Equal(1, AgentShopPillState.AdditionalMirrorCount(2));
+        Assert.Equal(2, AgentShopPillState.AdditionalMirrorCount(3));
     }
 }
