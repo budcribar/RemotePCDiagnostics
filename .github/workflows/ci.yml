@@ -774,7 +774,8 @@ jobs:
 
           # Simulator (docs/simulation.md): a separate per-user installer from the same staged app. Install without admin, check the
           # simulated PC's agent.json and HKCU Run value, then uninstall with /CLEANSTATE and check it all went. Loopback relay: nothing enrols.
-          $simBaseName = "RemotePCDiagnostics-Simulator-Setup-$ver-win-x64"
+          # Named TestShop (enrols in test-shop): an update never picks a TestShop file. The release gets a build with no shop (below).
+          $simBaseName = "RemotePCDiagnostics-TestShop-Simulator-Setup-$ver-win-x64"
           pwsh -NoProfile -File installer/Build-Installer.ps1 `
             -Edition Simulator `
             -Version $ver `
@@ -820,6 +821,33 @@ jobs:
             if (Test-Path -LiteralPath 'C:\ProgramData\RemotePCDiagnostics\agent.json') { throw 'Simulator wrote the real Agent''s agent.json' }
             $run = (Get-ItemProperty -Path $runKey -Name $runValue -ErrorAction SilentlyContinue).$runValue
             if ([string]::IsNullOrWhiteSpace($run) -or -not $run.Contains(' simulate ')) { throw "Simulator Run value missing or wrong: '$run'" }
+
+            # update_rpcd on a simulated PC runs the Simulator Setup again with /UPDATE over the running simulated Agent. Setup must stop
+            # that Agent before copying files, start the new one, and keep the simulated PC's machine id and consent.
+            $pidPath = Join-Path $simState 'agent\agent.pid'
+            for ($i = 0; $i -lt 40 -and -not (Test-Path -LiteralPath $pidPath); $i++) { Start-Sleep -Milliseconds 500 }
+            if (-not (Test-Path -LiteralPath $pidPath)) { throw 'The simulated Agent did not start (no agent.pid)' }
+            $oldPid = [int](Get-Content -LiteralPath $pidPath -Raw).Trim()
+            $updLog = Join-Path $env:GITHUB_WORKSPACE 'artifacts/simulator-update.log'
+            $updProc = Start-Process -FilePath $simExe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /UPDATE /NAME=$simName /AGENTSERVER=$smokeServer /DIR=`"$simDir`" /LOG=`"$updLog`"" -PassThru
+            if (-not $updProc.WaitForExit(300000)) { throw 'Simulator update did not finish within 5 minutes' }
+            if ($updProc.ExitCode -ne 0) {
+              if (Test-Path $updLog) { Get-Content $updLog -Tail 120 | Write-Host }
+              throw "Simulator update failed with exit code $($updProc.ExitCode)"
+            }
+            if ($null -ne (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) { throw "Simulator update left the old simulated Agent ($oldPid) running" }
+            $newPid = 0
+            for ($i = 0; $i -lt 40; $i++) {
+              if (Test-Path -LiteralPath $pidPath) { $newPid = [int](Get-Content -LiteralPath $pidPath -Raw).Trim() }
+              if ($newPid -ne 0 -and $newPid -ne $oldPid -and (Get-Process -Id $newPid -ErrorAction SilentlyContinue)) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($newPid -eq 0 -or $newPid -eq $oldPid -or -not (Get-Process -Id $newPid -ErrorAction SilentlyContinue)) { throw 'Simulator update did not start the new simulated Agent' }
+            $updCfg = Get-Content -LiteralPath $simCfgPath -Raw | ConvertFrom-Json
+            if ($updCfg.machineId -ne $simCfg.machineId -or $updCfg.consent -ne $simCfg.consent -or $updCfg.group -ne $simCfg.group) {
+              throw "Simulator update changed the simulated PC's agent.json: $(Get-Content -LiteralPath $simCfgPath -Raw)"
+            }
+            "Simulator update over the running simulated Agent passed (Agent $oldPid -> $newPid)."
           } finally {
             $simUninstaller = Join-Path $simDir 'unins000.exe'
             if (Test-Path -LiteralPath $simUninstaller) {
@@ -833,6 +861,19 @@ jobs:
           if ($null -ne (Get-ItemProperty -Path $runKey -Name $runValue -ErrorAction SilentlyContinue)) { throw 'Simulator uninstall left its Run value' }
           if (Test-Path -LiteralPath $simState) { throw "Simulator uninstall /CLEANSTATE left $simState" }
           "Simulator per-user install + agent.json/Run value checks + clean uninstall passed."
+
+          # The release's Simulator Setup, which update_rpcd installs on a simulated PC: no shop and no key built in (/UPDATE keeps the PC's own).
+          pwsh -NoProfile -File installer/Build-Installer.ps1 `
+            -Edition Simulator `
+            -Version $ver `
+            -SkipPublish `
+            -SkipVerify `
+            -Compression $env:INSTALLER_COMPRESSION `
+            -OutputBaseName "RemotePCDiagnostics-Simulator-Setup-$ver-win-x64" `
+            -RemoteServerUrl 'https://relay.peakswc.com:34544' `
+            -AgentExePath $agentExe `
+            -AgentServerUrl 'https://relay.peakswc.com:34544'
+          if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 -Edition Simulator (release) failed ($LASTEXITCODE)" }
 
           if ($env:TESTSHOP_RELEASE -eq 'true' -and $env:FULL_RELEASE -ne 'true') {
             pwsh -NoProfile -File msi/Build-AgentMsi.ps1 -Version $ver -Rid win-x64 -SkipPublish -AgentExePath $agentExe -OutputDir 'artifacts/installer'
@@ -858,6 +899,8 @@ jobs:
             artifacts/installer/RemotePCDiagnostics-Setup-*-win-x64.exe.sha256
             artifacts/installer/RemotePCDiagnostics.Agent-*-win-x64.msi
             artifacts/installer/RemotePCDiagnostics.Agent-*-win-x64.msi.sha256
+            artifacts/installer/RemotePCDiagnostics-Simulator-Setup-*-win-x64.exe
+            artifacts/installer/RemotePCDiagnostics-Simulator-Setup-*-win-x64.exe.sha256
           if-no-files-found: error
           retention-days: 5
 

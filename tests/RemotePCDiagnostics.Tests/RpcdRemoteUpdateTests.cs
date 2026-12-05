@@ -388,6 +388,27 @@ public class RpcdRemoteUpdateTests : IDisposable
     }
 
     [Fact]
+    public void Release_parse_picks_the_real_or_the_simulator_setup_by_prefix()
+    {
+        var root = "https://github.com/budcribar/RemotePCDiagnostics/releases/download/prerelease/";
+        const string real = "RemotePCDiagnostics-Setup-1.2.0-win-x64.exe", sim = "RemotePCDiagnostics-Simulator-Setup-1.2.0-win-x64.exe";
+        string Release(params string[] names) => "{\"tag_name\":\"prerelease\",\"body\":\"Build version: `" + NewVersion + "`\\n\",\"assets\":["
+            + string.Join(",", names.SelectMany(n => new[] { Asset(n, root + n), Asset(n + ".sha256", root + n + ".sha256") })) + "]}";
+        var x64 = System.Runtime.InteropServices.Architecture.X64;
+
+        var both = Release(sim, real);
+        Assert.Equal(root + real, RpcdGitHubRelease.Parse(both, null, x64).Choice!.InstallerUrl);
+        var simulator = RpcdGitHubRelease.Parse(both, null, x64, RpcdGitHubRelease.SimulatorSetupPrefix).Choice!;
+        Assert.Equal(root + sim, simulator.InstallerUrl);
+        Assert.Equal(root + sim + ".sha256", simulator.Sha256Url);
+        Assert.Equal(NewVersion, simulator.Version);
+
+        var noSimulator = RpcdGitHubRelease.Parse(Release(real), null, x64, RpcdGitHubRelease.SimulatorSetupPrefix);
+        Assert.Null(noSimulator.Choice);
+        Assert.Contains("simulated PC can't be updated", noSimulator.Error);
+    }
+
+    [Fact]
     public void Release_parse_selects_the_base_version_agent_msi_from_the_same_release()
     {
         var setup = "RemotePCDiagnostics-Setup-1.2.0-win-x64.exe";
