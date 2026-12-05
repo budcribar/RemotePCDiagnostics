@@ -444,10 +444,13 @@
     private readonly Dictionary<string, CardUiState> _cardStates = new(StringComparer.Ordinal);
     private bool _hwOpen;
     private bool _agentStarting;
+    private bool _disposed;
     private PromoVideoInfo? _promoVideo;
     private IChangeJournal? _journal;
     private BenchmarkService? _benchmark;
     private WorkflowService? _workflow;
+    private Dictionary<Guid, HistoryEntry>? _historyByModuleId;
+    private Dictionary<string, HistoryEntry>? _historyByModuleName;
 
     protected override void OnInitialized()
     {
@@ -472,6 +475,10 @@
             _journal = j;
             _journal.Changed += OnExternalChanged;
         }
+        if (Services.GetService<IHistoryStore>() is { } historyStore)
+        {
+            _ = LoadHistoryFallbackAsync(historyStore);
+        }
         if (Store.Get(ModuleSlugs.Osquery).Status == DiagnosticStatus.NotRun
             && Diagnostics.Modules.Any(m => string.Equals(m.Name, ModuleSlugs.Osquery, StringComparison.OrdinalIgnoreCase)))
         {
@@ -479,8 +486,43 @@
         }
     }
 
+    private async Task LoadHistoryFallbackAsync(IHistoryStore historyStore)
+    {
+        try
+        {
+            var read = await Task.Run(() => historyStore.Read(null));
+            if (_disposed || !read.Available || read.Entries.Count == 0)
+                return;
+
+            var byId = new Dictionary<Guid, HistoryEntry>();
+            var byName = new Dictionary<string, HistoryEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in read.Entries)
+            {
+                if (!IsCompletedHistoryOutcome(entry.Outcome))
+                    continue;
+                if (entry.ModuleId != Guid.Empty)
+                    byId.TryAdd(entry.ModuleId, entry);
+                if (!string.IsNullOrWhiteSpace(entry.Module))
+                    byName.TryAdd(entry.Module, entry);
+            }
+
+            if (byId.Count == 0 && byName.Count == 0)
+                return;
+
+            _historyByModuleId = byId;
+            _historyByModuleName = byName;
+            if (!_disposed)
+                await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // History fallback is best-effort; never block or fail the Dashboard.
+        }
+    }
+
     public new void Dispose()
     {
+        _disposed = true;
         Screen.Changed -= OnExternalChanged;
         Diagnostics.RunEnded -= OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
@@ -582,9 +624,45 @@
         _ => "undoable",
     };
 
+    private static bool IsCompletedHistoryOutcome(string? outcome) =>
+        string.Equals(outcome, "OK", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(outcome, "Warning", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(outcome, "Critical", StringComparison.OrdinalIgnoreCase);
+
+    private HistoryEntry? TryGetSavedHistory(IDiagnosticModule module)
+    {
+        if (_historyByModuleId is not null
+            && Diagnostics.Catalog.Find(module.Name) is { Id: var id }
+            && id != Guid.Empty
+            && _historyByModuleId.TryGetValue(id, out var byId))
+        {
+            return byId;
+        }
+        if (_historyByModuleName is not null)
+        {
+            if (_historyByModuleName.TryGetValue(module.Name, out var bySlug))
+                return bySlug;
+            if (!string.IsNullOrWhiteSpace(module.DisplayName)
+                && _historyByModuleName.TryGetValue(module.DisplayName, out var byDisplay))
+                return byDisplay;
+        }
+        return null;
+    }
+
+    private static string FormatLastRun(DateTimeOffset timeUtc)
+    {
+        var age = DateTimeOffset.UtcNow - timeUtc;
+        if (age < TimeSpan.FromMinutes(1)) return "just now";
+        if (age < TimeSpan.FromHours(1)) return $"{(int)age.TotalMinutes}m ago";
+        if (age < TimeSpan.FromDays(1)) return $"{(int)age.TotalHours}h ago";
+        if (age < TimeSpan.FromDays(14)) return $"{(int)age.TotalDays}d ago";
+        return timeUtc.ToLocalTime().ToString("MMM d", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
     private SummaryCardData BuildModuleSummary(string id, string title, IEnumerable<IDiagnosticModule> modules, bool groupRunning = false, GroupRunProgress? runProgress = null)
     {
-        var results = modules.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
+        var moduleList = modules.ToList();
+        var results = moduleList.Select(m => (Module: m, Result: Store.Get(m.Name))).ToList();
         var runningList = results.Where(x => x.Result.Status == DiagnosticStatus.Running).ToList();
         var running = groupRunning || runningList.Count > 0;
         var finished = results.Where(x =>
@@ -592,6 +670,38 @@
             && !x.Result.Cancelled
             && !CheckEnableRules.IsTurnedOff(x.Result)
             && !CheckRows.IsCouldNotRun(x.Result)).ToList();
+
+        if (finished.Count == 0 && !running)
+        {
+            var saved = moduleList
+                .Select(m => (Module: m, Entry: TryGetSavedHistory(m)))
+                .Where(x => x.Entry is not null)
+                .Select(x => (x.Module, Entry: x.Entry!))
+                .ToList();
+
+            if (saved.Count > 0)
+            {
+                var savedPassed = saved.Count(x => string.Equals(x.Entry.Outcome, "OK", StringComparison.OrdinalIgnoreCase));
+                var savedFindings = saved
+                    .Where(x => !string.Equals(x.Entry.Outcome, "OK", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(x => string.Equals(x.Entry.Outcome, "Critical", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                    .Select(x => new FindingRow(
+                        CoreText.ModuleName(x.Module.Name, x.Module.DisplayName),
+                        string.Equals(x.Entry.Outcome, "Critical", StringComparison.OrdinalIgnoreCase),
+                        x.Entry.Summary ?? ""))
+                    .ToList();
+                var latestUtc = saved.Max(x => x.Entry.TimeUtc);
+                var savedSubtitle = $"{L("Dashboard.PassedOfRan", savedPassed, saved.Count)} · Last run {FormatLastRun(latestUtc)}";
+                return new SummaryCardData(
+                    Id: id,
+                    Title: title,
+                    Subtitle: savedSubtitle,
+                    Ran: true,
+                    IsMonitor: false,
+                    Findings: savedFindings,
+                    Running: false);
+            }
+        }
 
         var passed = finished.Count(x => x.Result.Status == DiagnosticStatus.Ok);
         var findings = finished
@@ -640,7 +750,7 @@
             || CheckEnableRules.IsTurnedOff(r)
             || CheckRows.IsCouldNotRun(r))
         {
-            return new SummaryCardData("security", L("Nav.SecurityAudit"), "", false, false, []);
+            return BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule]);
         }
 
         if (r.Payload is RemotePCDiagnostics.Core.Security.SecurityAuditReport rep)
