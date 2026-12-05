@@ -15,7 +15,7 @@ param(
     [ValidateSet('win-x64', 'win-arm64')]
     [string] $Rid = 'win-x64',
     # Store builds the Microsoft Store edition (-p:RpcdEdition=Store): it also ships the no-Agent readers and osquery. Stage only (the MSIX).
-    [ValidateSet('Setup', 'Store')]
+    [ValidateSet('Setup', 'Store', 'Simulator')]
     [string] $Edition = 'Setup',
     [string] $StageDir = '',
     [string] $OutputDir = '',
@@ -264,9 +264,15 @@ function Find-IsccExecutable {
 
 $Iscc = Find-IsccExecutable -ExplicitPath $IsccPath
 $IssFile = Join-Path $PSScriptRoot 'RemotePCDiagnostics.iss'
+# The Simulator (docs/simulation.md) is its own per-user installer built from the same staged app, plus the Agent exe.
+if ($Edition -eq 'Simulator') {
+    $IssFile = Join-Path $PSScriptRoot 'RemotePCDiagnostics.Simulator.iss'
+    if ([string]::IsNullOrWhiteSpace($AgentExePath)) { throw "-Edition Simulator needs -AgentExePath (the simulated PC runs its own Agent)." }
+    if (-not [string]::IsNullOrWhiteSpace($AgentMsiPath)) { throw "-Edition Simulator takes -AgentExePath, not -AgentMsiPath." }
+}
 
 if ([string]::IsNullOrWhiteSpace($OutputBaseName)) {
-    $OutputBaseName = "RemotePCDiagnostics-Setup-$Version-$Rid"
+    $OutputBaseName = if ($Edition -eq 'Simulator') { "RemotePCDiagnostics-Simulator-Setup-$Version-$Rid" } else { "RemotePCDiagnostics-Setup-$Version-$Rid" }
 }
 
 $IsccArgs = @(

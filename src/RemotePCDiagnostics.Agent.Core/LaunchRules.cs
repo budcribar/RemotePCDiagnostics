@@ -93,7 +93,8 @@ public static class LaunchRules
     /// (LaunchCommand.hidden, set by the relay only for a session nobody was asked about) adds <see cref="NoWindowArg"/> instead
     /// so background sessions run with no window and no voice.
     /// </summary>
-    public static string AppCommandLine(string entryPath, string server, Guid session, string? group = null, bool hidden = false, string? requester = null)
+    public static string AppCommandLine(string entryPath, string server, Guid session, string? group = null, bool hidden = false, string? requester = null,
+        IReadOnlyList<string>? extra = null)
     {
         var parts = new List<string> { entryPath, "-u=" + server, "-i=" + session.ToString("D") };
         if (!string.IsNullOrWhiteSpace(group)) parts.Add("-g=" + group.Trim().ToLowerInvariant());
@@ -106,6 +107,7 @@ public static class LaunchRules
             if (!string.IsNullOrWhiteSpace(clean) && !string.Equals(clean, "a technician", StringComparison.OrdinalIgnoreCase))
                 parts.Add("--requester=" + Uri.EscapeDataString(clean));
         }
+        if (extra is not null) parts.AddRange(extra);
         return WindowsCommandLine.Join(parts);
     }
 

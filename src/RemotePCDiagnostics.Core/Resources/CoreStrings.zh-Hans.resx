@@ -829,4 +829,7 @@
   <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>清理组件存储</value></data>
   <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>从 Windows 更新修复</value></data>
   <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>从 {0} 修复</value></data>
+  <data name="Sim.Stamp" xml:space="preserve">
+    <value>模拟电脑：这不是真实的计算机。这些结果来自录制内容。</value>
+  </data>
 </root>

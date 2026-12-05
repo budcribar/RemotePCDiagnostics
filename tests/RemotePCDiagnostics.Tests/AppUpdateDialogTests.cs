@@ -59,7 +59,20 @@ public class AppUpdateDialogTests : BunitContext
         });
     }
 
-    private IRenderedComponent<MainLayout> RenderLayout(IAppUpdateService updater)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_top_bar_shows_the_simulated_badge_only_for_a_simulated_pc(bool simulated)
+    {
+        var none = new FakeUpdater(new AppUpdateInfo(false, Installed, Installed, AppInstallKind.Standalone), new TaskCompletionSource<AppUpdateResult>().Task);
+        RemotePCDiagnostics.Core.Platform.IMachineEnvironment machine = simulated
+            ? new RemotePCDiagnostics.Core.Simulation.SimulatedMachineEnvironment("LAB-1 (simulated)")
+            : new RemotePCDiagnostics.Core.Platform.LocalMachineEnvironment();
+        var cut = RenderLayout(none, machine);
+        Assert.Equal(simulated ? 1 : 0, cut.FindAll("[data-testid='simulated-pc-badge']").Count);
+    }
+
+    private IRenderedComponent<MainLayout> RenderLayout(IAppUpdateService updater, RemotePCDiagnostics.Core.Platform.IMachineEnvironment? machine = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         ComponentFactories.AddStub<ThemeSwitcher>();
@@ -69,7 +82,7 @@ public class AppUpdateDialogTests : BunitContext
         ComponentFactories.AddStub<UpdateRpcdAgent>();
         var monitor = new AgentModeMonitor(_ => AgentModeSnapshot.LocalOnly, startLoop: false);
         var session = new SessionContext(SessionMode.Local);
-        var app = new AppServices(AppUpdate: updater);
+        var app = new AppServices(AppUpdate: updater, Machine: machine);
         var bench = new BenchmarkService(new BenchmarkRunner(new NoProbes()),
             new FileBenchmarkStore(Path.Combine(Path.GetTempPath(), "rpd-upd-" + Guid.NewGuid().ToString("N") + ".json")));
         Services.AddSingleton<ISessionContext>(session);

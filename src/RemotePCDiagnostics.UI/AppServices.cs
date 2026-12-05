@@ -39,8 +39,13 @@ public sealed record AppServices(
     RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor? PhysicalInput = null,
     RemotePCDiagnostics.Core.Input.PointerTestService? PointerTest = null,
     RemotePCDiagnostics.Core.Display.IScreenControl? Screens = null,
-    RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService? SensorTest = null)
+    RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService? SensorTest = null,
+    RemotePCDiagnostics.Core.Platform.IMachineEnvironment? Machine = null)
 {
+    /// <summary>True on a simulated PC (<see cref="RemotePCDiagnostics.Core.Platform.IMachineEnvironment"/>): the top bar shows a badge and
+    /// the certificate and reports are stamped. False when the host doesn't say (tests).</summary>
+    public bool SimulatedPc => Machine?.Simulated == true;
+
     /// <summary>
     /// No Agent on this PC: none is installed and none does admin work for the app (the Microsoft Store app on its own). The app then just
     /// offers less: features that need the Agent are hidden, with no warnings, and only the Dashboard mentions what the Agent adds.

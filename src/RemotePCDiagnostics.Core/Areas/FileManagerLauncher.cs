@@ -5,6 +5,7 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <summary>
 /// Opens the platform file manager (e.g. Windows File Explorer) with the specified file or folder selected.
 /// </summary>
+[Simulation.SimulationAllowed("shows a file in File Explorer; nothing on the PC changes")]
 public static class FileManagerLauncher
 {
     /// <summary>Optional override for testing or custom launch interception.</summary>

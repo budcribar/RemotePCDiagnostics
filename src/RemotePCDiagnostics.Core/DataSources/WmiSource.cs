@@ -64,6 +64,7 @@ public sealed class WmiRow(IReadOnlyDictionary<string, JsonElement> values)
 }
 
 /// <summary>Reads WMI on this PC through System.Management. Off Windows every query fails.</summary>
+[Simulation.HardwareAccess]
 public sealed class SystemWmiSource(ILogger? log = null, TimeSpan? timeout = null) : IWmiSource
 {
     public TimeSpan Timeout { get; } = timeout ?? TimeSpan.FromSeconds(30);

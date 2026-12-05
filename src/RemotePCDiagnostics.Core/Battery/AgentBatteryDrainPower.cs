@@ -62,6 +62,7 @@ public sealed record BatteryDrainPowerAnswer(
 /// anything it writes the old values to a journal in the protected state folder; a run that stops renewing its lease (the app closed or
 /// crashed, the PC restarted) gets them back from the journal at the next call, the helper's timer, or the next Agent start.
 /// </summary>
+[Simulation.HardwareAccess]
 public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journalPath, Func<DateTimeOffset>? now = null,
     Func<DateTimeOffset>? bootTime = null, Func<int, string, string?>? startShutdown = null, ILogger? log = null)
 {

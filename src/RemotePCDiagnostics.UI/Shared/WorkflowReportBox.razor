@@ -300,7 +300,7 @@
         var path = Flow.State.ReportPath;
         if (!remote && path is { Length: > 0 } && path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
         {
-            try { using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); return; }
+            try { RemotePCDiagnostics.Core.Areas.UserShell.Open(path); return; }
             catch (Exception) { /* no default browser: fall back to a tab */ }
         }
         try

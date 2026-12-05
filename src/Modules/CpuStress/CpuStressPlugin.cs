@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Modules.CpuStress;
 public sealed class CpuStressPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
-        services.AddModule(context, sp => new CpuStressModule(sp.GetRequiredService<ISensorProvider>(), sp.LoggerFor<CpuStressModule>(), ecFan: sp.GetRequiredService<IEcFanSource>()),
+        services.AddModule(context, sp => new CpuStressModule(sp.GetRequiredService<ISensorProvider>(), sp.LoggerFor<CpuStressModule>(), workload: sp.GetService<ICpuWorkload>(), ecFan: sp.GetRequiredService<IEcFanSource>()),
             ModuleIds.CpuStress, typeof(CpuStressPage));
 }
 

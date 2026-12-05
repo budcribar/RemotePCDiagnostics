@@ -31,6 +31,7 @@ public interface IUserEnvironmentStore
     void EnsureDirectory(string path);
 }
 
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 public sealed class WindowsUserEnvironmentStore : IUserEnvironmentStore
 {
     private const int HwndBroadcast = 0xFFFF;

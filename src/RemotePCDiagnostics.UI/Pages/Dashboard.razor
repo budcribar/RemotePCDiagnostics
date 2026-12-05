@@ -62,7 +62,7 @@
     SummaryCardData? qaGroup = null;
     if (qaRan)
     {
-        var snap = HardwareQaCertificate.Capture(Store, Session.MachineName);
+        var snap = HardwareQaCertificate.Capture(Store, Session.MachineName, simulated: App.SimulatedPc);
         var qaItems = snap.Items
             .Where(i => i.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && !i.Cancelled)
             .OrderBy(i => i.Status == DiagnosticStatus.Error ? 0 : 1)

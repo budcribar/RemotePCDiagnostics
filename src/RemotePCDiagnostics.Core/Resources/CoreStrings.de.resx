@@ -829,4 +829,7 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Speicher bereinigen</value></data>
   <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Über Windows Update reparieren</value></data>
   <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Reparieren aus {0}</value></data>
+  <data name="Sim.Stamp" xml:space="preserve">
+    <value>SIMULIERTER PC: kein echter Computer. Diese Ergebnisse stammen aus einer Aufzeichnung.</value>
+  </data>
 </root>

@@ -38,6 +38,7 @@ public interface IRegistrySource
 /// Reads this PC's registry with the process's own rights (the keys checks read are readable by a standard user; another user's hive under
 /// HKEY_USERS is skipped when it can't be opened, as osquery does). Off Windows every read fails.
 /// </summary>
+[Simulation.HardwareAccess]
 public sealed class SystemRegistrySource(ILogger? log = null) : IRegistrySource
 {
     public Task<WmiQueryResult> ReadAsync(RegistryRead read, CancellationToken ct = default)

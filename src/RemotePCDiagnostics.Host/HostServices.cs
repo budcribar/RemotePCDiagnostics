@@ -74,7 +74,7 @@ public static class HostServices
         services.AddReaders();
 #if RPCD_STORE
         // The Store edition may have no Agent: then it reads as a standard user, with the legacy readers.
-        services.AddSingleton<OsqueryRunner>(_ => new OsqueryRunner(options: new OsqueryOptions { Log = L<OsqueryRunner>() }));
+        services.AddSingleton<OsqueryRunner>(sp => new OsqueryRunner(options: new OsqueryOptions { Log = L<OsqueryRunner>() }, launcher: sp.GetRequiredService<IProcessLauncher>()));
         RemotePCDiagnostics.Legacy.LegacyReaders.AddLegacyFallbacks(services);
 #endif
         // Read-only EC fan diagnostic, active only on Lenovo IdeaPad 1 15ALC7 (82R4) with PawnIO installed.
@@ -93,7 +93,12 @@ public static class HostServices
         services.AddSingleton<RemotePCDiagnostics.Core.Cooling.ICoolingSource>(sp => new RemotePCDiagnostics.Core.Cooling.CoolingSource(
             sp.GetRequiredService<ISensorProvider>(), new RemotePCDiagnostics.Core.Cooling.WindowsCpuLoadSource(), sp.GetRequiredService<SystemCommandRunner>(),
             L<RemotePCDiagnostics.Core.Cooling.CoolingSource>()));
+        // The real process launcher and browser benchmark; a simulated PC (SimulationSetup.Apply) registers its own in their place.
+        services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
+        services.AddSingleton<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(_ => new RemotePCDiagnostics.Core.Platform.LocalMachineEnvironment());
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.ISpeedometerRunner>(_ => new RemotePCDiagnostics.Core.Benchmarks.SystemSpeedometerRunner());
         services.AddSingleton(sp => new SystemCommandRunner(
+            launcher: sp.GetRequiredService<IProcessLauncher>(),
             log: L<SystemCommandRunner>(),
             elevatedBridge: sp.GetRequiredService<IElevatedCommandBridge>(),
             isProcessElevated: () => false));
@@ -129,13 +134,19 @@ public static class HostServices
         services.AddSingleton(sp => new RebootResumeCoordinator(sp.GetRequiredService<SystemCommandRunner>(), RebootResumeCoordinator.DefaultStateFilePath(), log: L<RebootResumeCoordinator>()));
         // Registry and WMI settings the fixes and undo change (Fast Startup and adapter DNS through the Agent, the signed-in user's proxy here).
         services.AddSingleton<ISystemSettings>(sp => new WindowsSystemSettings(L<WindowsSystemSettings>(), sp.GetRequiredService<IAdminSettingsBackend>()));
+        // The real stores; a simulated PC (SimulationSetup.Apply) registers its own in their place.
+        services.AddSingleton<RemotePCDiagnostics.Core.Areas.IUserEnvironmentStore>(_ => new RemotePCDiagnostics.Core.Areas.WindowsUserEnvironmentStore());
+        services.AddSingleton<RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore>(_ => new RemotePCDiagnostics.Core.Audio.WindowsCapturePrivacyStore());
         services.AddSingleton(sp => new RemediationService(sp.GetRequiredService<SystemCommandRunner>(), sp.GetRequiredService<ISessionContext>(), L<RemediationService>(), sp.GetRequiredService<RebootResumeCoordinator>(),
             sp.GetRequiredService<RemotePCDiagnostics.Core.Changes.IChangeJournal>(), sp.GetRequiredService<RetrimLog>(), sp.GetRequiredService<ISystemSettings>(),
             sp.GetService<IBiosUpdateService>(), openUri: sp.GetRequiredService<IMemorySystem>().OpenUri,
             registryTweaks: sp.GetService<RemotePCDiagnostics.Core.Optimizations.IRegistryTweaks>(),
-            audio: CreateAudioFixes(sp.GetRequiredService<SystemCommandRunner>(), L<RemotePCDiagnostics.Core.Audio.AudioFixService>(), sp.GetRequiredService<IAdminSettingsBackend>())));
+            audio: CreateAudioFixes(sp.GetRequiredService<SystemCommandRunner>(), L<RemotePCDiagnostics.Core.Audio.AudioFixService>(), sp.GetRequiredService<IAdminSettingsBackend>(),
+                sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore>()),
+            userEnv: sp.GetRequiredService<RemotePCDiagnostics.Core.Areas.IUserEnvironmentStore>()));
         services.AddSingleton(sp => CreateUndoService(sp.GetRequiredService<RemotePCDiagnostics.Core.Changes.IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
-            sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IAdminSettingsBackend>(), L<UndoService>(), logEvent));
+            sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IAdminSettingsBackend>(), L<UndoService>(), logEvent,
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Areas.IUserEnvironmentStore>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore>()));
         // Audio tests (speaker→mic, mic→speaker): on-demand only, own pages, not part of Run All or the stress run.
         services.AddSingleton<RemotePCDiagnostics.Core.Audio.IAudioIo>(_ => new WasapiAudioIo(L<WasapiAudioIo>()));
         // The Wi-Fi connect test changes the app's own Wi-Fi connection and reads the Interactive tests page's picks, so it runs in the app.
@@ -247,17 +258,20 @@ public static class HostServices
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.IDeveloperEnvironmentProbe>(),
             machineTweaks: sp.GetRequiredService<IMachineTweaks>(),
             sampleStore: sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.IDeveloperSampleStore>(),
-            log: L<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>()));
+            log: L<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>(),
+            launcher: sp.GetRequiredService<IProcessLauncher>()));
         // Before/after performance benchmarks (state saved so the "before" survives a restart; event 1500).
         services.AddSingleton(sp => new RemotePCDiagnostics.Core.Benchmarks.BenchmarkService(
             new RemotePCDiagnostics.Core.Benchmarks.BenchmarkRunner(
-                new WindowsBenchmarkProbes(sp.GetRequiredService<SystemCommandRunner>(), sp.GetRequiredService<ISensorProvider>(), L<WindowsBenchmarkProbes>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>()),
+                new WindowsBenchmarkProbes(sp.GetRequiredService<SystemCommandRunner>(), sp.GetRequiredService<ISensorProvider>(), L<WindowsBenchmarkProbes>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>(),
+                    sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.ISpeedometerRunner>()),
                 L<RemotePCDiagnostics.Core.Benchmarks.BenchmarkRunner>()),
             new AgentBenchmarkStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentBenchmarkStore>()),
             sp.GetRequiredService<RemediationService>(), sp.GetRequiredService<ISessionContext>(),
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Benchmark, level, text), L<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
             devRunner: sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.DeveloperBuildRunner>(),
-            devEnv: sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.IDeveloperEnvironmentProbe>())
+            devEnv: sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.IDeveloperEnvironmentProbe>(),
+            launcher: sp.GetRequiredService<IProcessLauncher>())
         {
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
         });
@@ -270,7 +284,8 @@ public static class HostServices
             sp.GetRequiredService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>(), sp.GetRequiredService<ISessionContext>(),
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Workflow, level, text), L<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
             journal: sp.GetRequiredService<RemotePCDiagnostics.Core.Changes.IChangeJournal>(),
-            prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>()));
+            prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
+            machineEnvironment: sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>();
         // Windows' own view of keyboard, mouse and touch input: interactive tests count only input from this PC's hardware.
         services.AddSingleton<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor, RemotePCDiagnostics.Core.Platform.WindowsRawInputMonitor>();
@@ -321,7 +336,7 @@ public static class HostServices
             sp.GetService<RemotePCDiagnostics.Core.Optimizations.MemorySuggestionService>(), sp.GetService<RemotePCDiagnostics.Core.Areas.ICopilotHandoff>(),
             sp.GetService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(), sp.GetService<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
             sp.GetService<PluginRegistrar>(), sp.GetService<IModuleUiFrames>(),
-            new SupportDiagnostics(new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher()),
+            new SupportDiagnostics(sp.GetRequiredService<IProcessLauncher>()),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.ShopRelayClient>(),
@@ -337,7 +352,8 @@ public static class HostServices
             sp.GetService<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor>(),
             sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
             sp.GetService<RemotePCDiagnostics.Core.Display.IScreenControl>(),
-            SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>()));
+            SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>(),
+            Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
         // History page reads past results (event 1100) back from the Windows Event Log.
         services.AddSingleton<RemotePCDiagnostics.Core.History.IHistoryStore>(_ => EventLogHistorySource.Create(loggerFactory.CreateLogger(typeof(EventLogHistorySource).FullName!)));
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
@@ -346,7 +362,10 @@ public static class HostServices
 #else
         const bool allowReplay = false;
 #endif
-        if (RemotePCDiagnostics.Core.Recording.RecordReplaySwitches.Apply(services, allowReplay,
+        // --simulate (every build, docs/simulation.md): every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
+        if (RemotePCDiagnostics.Core.Simulation.SimulationOptions.FromArgs(Environment.GetCommandLineArgs()) is { } simulate)
+            log(RemotePCDiagnostics.Core.Simulation.SimulationSetup.Apply(services, simulate));
+        else if (RemotePCDiagnostics.Core.Recording.RecordReplaySwitches.Apply(services, allowReplay,
                 typeof(HostServices).Assembly.GetName().Version?.ToString() ?? "") is { } switched)
             log(switched);
         return services;
@@ -433,14 +452,16 @@ public static class HostServices
 
     /// <summary>The undo service, shared by the window (via the container) and the headless --undo-all run.</summary>
     public static UndoService CreateUndoService(IChangeJournal journal, SystemCommandRunner commands, IMemorySystem memory, IAdminSettingsBackend admin,
-        ILogger? log, Action<int, RemotePCDiagnostics.Core.Logging.LogLevel, string> logEvent) =>
+        ILogger? log, Action<int, RemotePCDiagnostics.Core.Logging.LogLevel, string> logEvent,
+        RemotePCDiagnostics.Core.Areas.IUserEnvironmentStore? userEnv = null, RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore? privacy = null) =>
         new(journal, commands, memory, new WindowsServiceControlBackend(admin), (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), log,
-            new WindowsSystemSettings(log, admin), audio: CreateAudioFixes(commands, log, admin));
+            new WindowsSystemSettings(log, admin), userEnv: userEnv, audio: CreateAudioFixes(commands, log, admin, privacy));
 
     /// <summary>The Sound fixes: Core Audio and IPolicyConfig in this (the user's) session, the per-account privacy switches here, the
     /// device-wide one through the Agent.</summary>
-    public static RemotePCDiagnostics.Core.Audio.AudioFixService CreateAudioFixes(SystemCommandRunner commands, ILogger? log, IAdminSettingsBackend? admin = null) =>
-        new(new WasapiAudioEndpointControl(log), new RemotePCDiagnostics.Core.Audio.WindowsCapturePrivacyStore(),
+    public static RemotePCDiagnostics.Core.Audio.AudioFixService CreateAudioFixes(SystemCommandRunner commands, ILogger? log, IAdminSettingsBackend? admin = null,
+        RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore? privacy = null) =>
+        new(new WasapiAudioEndpointControl(log), privacy ?? new RemotePCDiagnostics.Core.Audio.WindowsCapturePrivacyStore(),
             (script, ct) => commands.RunAgentScriptAsync(script, null, ct), log,
             admin is null ? null : new WindowsAudioServiceSettings(admin),
             new WasapiAudioStateSource(log).ReadAsync);

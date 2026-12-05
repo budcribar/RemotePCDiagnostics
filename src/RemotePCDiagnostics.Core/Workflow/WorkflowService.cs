@@ -19,8 +19,12 @@ public enum PostRunChangeState { Idle, Queued, Running, Done }
 public sealed class WorkflowService(
     DiagnosticsService diag, ResultStore results, RemediationService remediation, BenchmarkService bench, IWorkflowSystem sys, IWorkflowStore store,
     MemorySuggestionService? memory = null, ISessionContext? session = null, Action<LogLevel, string>? events = null, ILogger? log = null,
-    Func<TimeSpan, CancellationToken, Task>? delay = null, IChangeJournal? journal = null, Preferences.PreferencesService? prefs = null)
+    Func<TimeSpan, CancellationToken, Task>? delay = null, IChangeJournal? journal = null, Preferences.PreferencesService? prefs = null,
+    Platform.IMachineEnvironment? machineEnvironment = null)
 {
+    /// <summary>True on a simulated PC: the certificate and the client report are stamped Simulated.</summary>
+    private bool SimulatedPc => machineEnvironment?.Simulated == true;
+
     public const int RestartsInWorkflow = 2;
     /// <summary>Task Scheduler task that starts the app again (elevated) after each restart; removed when the workflow ends.</summary>
     public const string ResumeTaskName = "Remote PC Diagnostics - continue service workflow";
@@ -1048,7 +1052,7 @@ public sealed class WorkflowService(
         var when = DateTimeOffset.Now;
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
-        snapshot = HardwareQaCertificate.Capture(results, machine, when, branding, physicalQa: physicalQa);
+        snapshot = HardwareQaCertificate.Capture(results, machine, when, branding, physicalQa: physicalQa, simulated: SimulatedPc);
         html = HardwareQaCertificate.BuildHtml(snapshot);
         string? path = null;
         try
@@ -1085,13 +1089,13 @@ public sealed class WorkflowService(
         {
             try { path = sys.ReportFile(when); } catch (Exception ex) { Log("report path: " + ex.Message); path = null; }
         }
-        var html = path is null ? null : ClientReport.Build(State with { ReportPath = path, Branding = branding }, bench.Before, bench.After, bench.Comparison, when, branding);
+        var html = path is null ? null : ClientReport.Build(State with { ReportPath = path, Branding = branding }, bench.Before, bench.After, bench.Comparison, when, branding, SimulatedPc);
         if (path is not null)
         {
             try { sys.SaveReport(path, html!); }
             catch (Exception ex) { LogWarn("report save failed: " + ex.Message); path = null; }
         }
-        if (path is null) html = ClientReport.Build(State with { ReportPath = null, Branding = branding }, bench.Before, bench.After, bench.Comparison, when, branding);
+        if (path is null) html = ClientReport.Build(State with { ReportPath = null, Branding = branding }, bench.Before, bench.After, bench.Comparison, when, branding, SimulatedPc);
         Save(s => s with { ReportPath = path, ReportHtml = html, Branding = branding });
         return path;
     }

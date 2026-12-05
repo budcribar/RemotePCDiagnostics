@@ -772,6 +772,68 @@ jobs:
           }
           "TestShop demo bundle install (RPCD + RPCDA) + service verification + clean uninstall passed."
 
+          # Simulator (docs/simulation.md): a separate per-user installer from the same staged app. Install without admin, check the
+          # simulated PC's agent.json and HKCU Run value, then uninstall with /CLEANSTATE and check it all went. Loopback relay: nothing enrols.
+          $simBaseName = "RemotePCDiagnostics-Simulator-Setup-$ver-win-x64"
+          pwsh -NoProfile -File installer/Build-Installer.ps1 `
+            -Edition Simulator `
+            -Version $ver `
+            -SkipPublish `
+            -SkipVerify `
+            -Compression $env:INSTALLER_COMPRESSION `
+            -OutputBaseName $simBaseName `
+            -RemoteServerUrl 'https://relay.peakswc.com:34544' `
+            -ShopGroup 'test-shop' `
+            -AgentExePath $agentExe `
+            -AgentServerUrl 'https://relay.peakswc.com:34544' `
+            -AgentEnrollmentKey 'test-shop'
+          if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 -Edition Simulator failed ($LASTEXITCODE)" }
+          $simExe = Join-Path $env:GITHUB_WORKSPACE "artifacts/installer/$simBaseName.exe"
+          if (-not (Test-Path -LiteralPath $simExe)) { throw "Simulator Setup missing: $simExe" }
+
+          $simDir = Join-Path $env:RUNNER_TEMP 'rpd-simulator'
+          $simLog = Join-Path $env:GITHUB_WORKSPACE 'artifacts/simulator-install.log'
+          $simName = 'CI-Sim'
+          $simState = Join-Path $env:LOCALAPPDATA "RemotePCDiagnostics\Simulated\$simName"
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $runValue = "Remote PC Diagnostics simulated PC - $simName"
+          # Not Start-Process -Wait: that waits for every descendant, and Setup leaves the simulated Agent running (as a sign-in would).
+          $simProc = Start-Process -FilePath $simExe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /NAME=$simName /AGENTSERVER=$smokeServer /DIR=`"$simDir`" /LOG=`"$simLog`"" -PassThru
+          if (-not $simProc.WaitForExit(300000)) {
+            if (Test-Path $simLog) { Get-Content $simLog -Tail 120 | Write-Host }
+            throw 'Simulator silent install did not finish within 5 minutes'
+          }
+          if ($simProc.ExitCode -ne 0) {
+            if (Test-Path $simLog) { Get-Content $simLog -Tail 120 | Write-Host }
+            throw "Simulator silent install failed with exit code $($simProc.ExitCode)"
+          }
+          try {
+            foreach ($f in @('RemotePCDiagnostics.Host.exe', 'RemotePCDiagnostics.Agent.exe', 'profiles\sample-laptop\fix-effects.json', 'simulated-pc.txt')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $simDir $f))) { throw "Simulator did not install $f" }
+            }
+            $simCfgPath = (Get-Content -LiteralPath (Join-Path $simDir 'simulated-pc.txt') -Raw).Trim()
+            if ($simCfgPath -ne (Join-Path $simState 'agent\agent.json')) { throw "Unexpected simulated agent.json path: $simCfgPath" }
+            $simCfg = Get-Content -LiteralPath $simCfgPath -Raw | ConvertFrom-Json
+            if ($null -eq $simCfg.simulation -or $simCfg.simulation.name -ne $simName -or $simCfg.server -ne $smokeServer -or $simCfg.consent -ne 'unattended') {
+              throw "Unexpected simulated agent.json: $(Get-Content -LiteralPath $simCfgPath -Raw)"
+            }
+            if (Test-Path -LiteralPath 'C:\ProgramData\RemotePCDiagnostics\agent.json') { throw 'Simulator wrote the real Agent''s agent.json' }
+            $run = (Get-ItemProperty -Path $runKey -Name $runValue -ErrorAction SilentlyContinue).$runValue
+            if ([string]::IsNullOrWhiteSpace($run) -or -not $run.Contains(' simulate ')) { throw "Simulator Run value missing or wrong: '$run'" }
+          } finally {
+            $simUninstaller = Join-Path $simDir 'unins000.exe'
+            if (Test-Path -LiteralPath $simUninstaller) {
+              $p = Start-Process -FilePath $simUninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLEANSTATE' -Wait -PassThru
+              if ($p.ExitCode -ne 0) { throw "Simulator silent uninstall failed with exit code $($p.ExitCode)" }
+            }
+          }
+          $simHost = Join-Path $simDir 'RemotePCDiagnostics.Host.exe'
+          for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $simHost); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path -LiteralPath $simHost) { throw 'Simulator uninstall left RemotePCDiagnostics.Host.exe behind' }
+          if ($null -ne (Get-ItemProperty -Path $runKey -Name $runValue -ErrorAction SilentlyContinue)) { throw 'Simulator uninstall left its Run value' }
+          if (Test-Path -LiteralPath $simState) { throw "Simulator uninstall /CLEANSTATE left $simState" }
+          "Simulator per-user install + agent.json/Run value checks + clean uninstall passed."
+
           if ($env:TESTSHOP_RELEASE -eq 'true' -and $env:FULL_RELEASE -ne 'true') {
             pwsh -NoProfile -File msi/Build-AgentMsi.ps1 -Version $ver -Rid win-x64 -SkipPublish -AgentExePath $agentExe -OutputDir 'artifacts/installer'
             if ($LASTEXITCODE -ne 0) { throw "Build-AgentMsi.ps1 (win-x64) failed ($LASTEXITCODE)" }

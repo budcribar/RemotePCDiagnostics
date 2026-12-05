@@ -184,6 +184,7 @@ public static class AgentSecuritySettings
 
 /// <summary>Defender through its WMI provider (what the Defender PowerShell module calls) and policy values in the 64-bit registry.</summary>
 [SupportedOSPlatform("windows")]
+[RemotePCDiagnostics.Core.Simulation.HardwareAccess]
 public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 {
     private const string DefenderNamespace = @"root\Microsoft\Windows\Defender";

@@ -14,8 +14,21 @@ public partial class App : Application
 {
     private static readonly Lazy<EventLogSink> _events = new(() => new EventLogSink(LogFileOnly));
 
-    /// <summary>Windows Event Log (the app's own log, source RemotePCDiagnostics); never throws or blocks.</summary>
-    public static ILogSink Events => _events.Value;
+    /// <summary>--simulate: the simulated PC's own event log (state folder), so nothing is written to the real Windows Event Log.</summary>
+    private static readonly Lazy<ILogSink?> _simulatedEvents = new(() =>
+    {
+        try
+        {
+            return RemotePCDiagnostics.Core.Simulation.SimulationOptions.FromArgs(Environment.GetCommandLineArgs()) is { } o
+                ? RemotePCDiagnostics.Core.Simulation.SimulatedEventLog.For(o.StateFolder) : null;
+        }
+        catch { return new NoEvents(); } // a bad --simulate fails at HostServices with its reason; until then the file log only
+    });
+
+    private sealed class NoEvents : ILogSink { public void Write(LogEntry entry) { } }
+
+    /// <summary>Windows Event Log (the app's own log, source RemotePCDiagnostics), or the simulated PC's; never throws or blocks.</summary>
+    public static ILogSink Events => _simulatedEvents.Value ?? _events.Value;
 
     /// <summary>Writes a session audit entry (events 2000-2006) to the event log and the same text to the file log. Never throws or blocks.</summary>
     public static void Audit(LogEntry entry)
@@ -83,13 +96,25 @@ public partial class App : Application
     private const string InstanceMutexName = @"Global\RemotePCDiagnostics.Host";
     private static Mutex? _instance;
 
+    /// <summary>A simulated PC's app has its own per-user mutex (one per simulated PC), so it can run next to the real app.</summary>
+    private static string InstanceMutexNameFor(string[] args)
+    {
+        try
+        {
+            if (RemotePCDiagnostics.Core.Simulation.SimulationOptions.FromArgs(args) is { } sim)
+                return RemotePCDiagnostics.Agent.Core.AgentSimulation.MutexName(sim.StateFolder).Replace(".Agent.", ".Host.", StringComparison.Ordinal);
+        }
+        catch { } // a bad --simulate stops the app later, with its reason
+        return InstanceMutexName;
+    }
+
     private static bool TryAcquireInstanceMutex(string[] args, out bool unauthorized)
     {
         unauthorized = false;
         var first = false;
         try
         {
-            _instance = new Mutex(true, InstanceMutexName, out first);
+            _instance = new Mutex(true, InstanceMutexNameFor(args), out first);
         }
         catch (UnauthorizedAccessException)
         {
@@ -290,7 +315,7 @@ public partial class App : Application
         ActiveSessionInfo.TryDelete(expectedProcessId: Environment.ProcessId);
         Log($"Exit code={e.ApplicationExitCode}");
         Event(LogEventIds.AppExit, LogLevel.Information, $"Remote PC Diagnostics exited (code {e.ApplicationExitCode}).");
-        try { _events.Value.Flush(TimeSpan.FromSeconds(1)); _events.Value.Dispose(); } catch { }
+        if (_events.IsValueCreated) try { _events.Value.Flush(TimeSpan.FromSeconds(1)); _events.Value.Dispose(); } catch { }
         ReleaseInstance();
         base.OnExit(e);
     }

@@ -1,0 +1,19 @@
+// What fixes do on the simulated sample laptop (docs/simulation.md). Matched by tool + exact arguments.
+// Agent scripts are tool "agent" with the script name first.
+[
+  // Security Essentials: potentially unwanted app blocking (off in the recording).
+  { "id": "pua-read", "tool": "agent", "args": ["security_read", "pua"], "stdOut": "0" },
+  {
+    "id": "pua-on", "tool": "agent", "args": ["security_apply", "pua"], "stdOut": "1",
+    "edits": [{ "kind": "wmi", "queryContains": "MSFT_MpPreference", "set": { "PUAProtection": "1" } }]
+  },
+  { "id": "pua-restore", "tool": "agent", "args": ["security_restore", "pua", "0"], "undoes": "pua-on" },
+
+  // Security Essentials: network protection (off in the recording).
+  { "id": "network-protection-read", "tool": "agent", "args": ["security_read", "network-protection"], "stdOut": "0" },
+  {
+    "id": "network-protection-on", "tool": "agent", "args": ["security_apply", "network-protection"], "stdOut": "1",
+    "edits": [{ "kind": "wmi", "queryContains": "MSFT_MpPreference", "set": { "EnableNetworkProtection": "1" } }]
+  },
+  { "id": "network-protection-restore", "tool": "agent", "args": ["security_restore", "network-protection", "0"], "undoes": "network-protection-on" },
+]

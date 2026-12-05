@@ -467,7 +467,7 @@ else if (waitingFor is { Length: > 0 })
         // made it (and its ID and hash) change all through the run. It is built again when they finish and once more when the run ends.
         if (!force && _cachedSnap is not null && ((ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null) || ActiveBenchQa.IsRecheckRunning))
             return _cachedSnap;
-        _cachedSnap = HardwareQaCertificate.Capture(Store, Session.MachineName, _certGeneratedAt, _sessionBranding, physicalQa: ActivePhysicalQa.Current);
+        _cachedSnap = HardwareQaCertificate.Capture(Store, Session.MachineName, _certGeneratedAt, _sessionBranding, physicalQa: ActivePhysicalQa.Current, simulated: App.SimulatedPc);
         _cachedCertHtml = HardwareQaCertificate.BuildHtml(_cachedSnap);
         return _cachedSnap;
     }

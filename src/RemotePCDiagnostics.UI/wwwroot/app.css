@@ -1583,6 +1583,8 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 /* ---------- In-app Update Indicator ---------- */
 .app-update-pill { display: inline-flex; align-items: center; gap: var(--space-3); height: 30px; min-height: 30px; padding: 0 11px; border-radius: var(--radius-pill); border: 1px solid var(--accent); background: rgba(14, 165, 233, .12); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap; flex: none; box-sizing: border-box; }
 .app-update-pill:hover { filter: brightness(1.08); }
+.simulated-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; margin-left: var(--space-3); border-radius: var(--radius-pill); border: 1.5px solid #b91c1c; background: rgba(185, 28, 28, .12); color: #b91c1c; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; flex: none; }
+[data-theme="dark"] .simulated-pill { border-color: #f87171; color: #fca5a5; background: rgba(248, 113, 113, .16); }
 .app-update-modal { width: min(500px, calc(100vw - 24px)); }
 .app-update-body { display: flex; flex-direction: column; gap: var(--space-5); margin: var(--space-6) 0 var(--space-8); }
 .app-update-body p { margin: 0; }

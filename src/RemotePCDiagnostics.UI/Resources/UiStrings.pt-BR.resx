@@ -5102,4 +5102,7 @@
   <data name="AreaRow.DataRead" xml:space="preserve"><value>Dados lidos</value></data>
   <data name="AreaRow.SlowedDown" xml:space="preserve"><value>Desacelerado</value></data>
   <data name="AreaRow.ScanEnded" xml:space="preserve"><value>Verificação concluída</value></data>
+  <data name="Topbar.Simulated" xml:space="preserve">
+    <value>PC simulado</value>
+  </data>
 </root>

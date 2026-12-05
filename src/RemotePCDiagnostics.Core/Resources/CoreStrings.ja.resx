@@ -829,4 +829,7 @@
   <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>ストアをクリーンアップ</value></data>
   <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Windows Update から修復</value></data>
   <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>{0} から修復</value></data>
+  <data name="Sim.Stamp" xml:space="preserve">
+    <value>シミュレートされた PC: 実際のコンピューターではありません。これらの結果は記録から再生されています。</value>
+  </data>
 </root>
