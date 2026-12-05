@@ -66,6 +66,10 @@ builder.RootComponents.Add<RemotePCDiagnostics.UI.Routes>("#app");
 
 app = builder.Build(session.Mode == SessionMode.Remote ? session.ServerUri! : null!, session.SessionId);
 var window = app.MainWindow!;
+// The relay lets only the shop whose group the session carries open it; RBW's default group ("test") is nobody's shop.
+// Like the Windows app, set it before the window connects (it creates the session when it starts).
+if (session.Mode == SessionMode.Remote && !string.IsNullOrWhiteSpace(launch.Group))
+    window.Group = launch.Group;
 window.SetTitle($"Remote PC Diagnostics: {session.MachineName}").SetSize(1400, 900);
 window.ReadyToConnect += (_, e) => Log($"Remote session ready: {e.Url}");
 window.Connected += (_, e) => Log($"Remote user connected from {e.IpAddress}");
