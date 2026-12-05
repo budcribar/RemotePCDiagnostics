@@ -77,8 +77,6 @@
             }
             @if (Session.Mode == SessionMode.Remote)
             {
-                @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
-                <div id="rbwv-session-controls" class="topbar-control" data-restart="true" data-remote-name="@RemoteDisplayName"></div>
                 @if (App.Relauncher?.CanRelaunchDesktopProcess == true)
                 {
                     <span class="remote-exit-wrap" data-testid="remote-exit-wrap">
@@ -93,6 +91,8 @@
                         }
                     </span>
                 }
+                @* RemoteBlazorWebView draws each browser's own give/take/voice bar over this placeholder. *@
+                <div id="rbwv-session-controls" class="topbar-control" data-restart="true" data-remote-name="@RemoteDisplayName"></div>
             }
             <span class="pc" title="@L("Topbar.ComputerName")"><Icon Name="pc" Size="14" />@Session.MachineName</span>
         </div>
