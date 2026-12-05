@@ -40,6 +40,8 @@ public interface IAgentPlatform
     Task RemoveSelfAfterSessionAsync();
     /// <summary>Added to the app's command line: a simulated PC's Agent passes the app's --simulate switches (<see cref="AgentSimulation.HostArguments"/>).</summary>
     IReadOnlyList<string> ExtraHostArguments => [];
+    /// <summary>True for a simulated PC's Agent (<see cref="SimulatedAgentPlatform"/>): Admin marks the computer Simulated.</summary>
+    bool Simulated => false;
     /// <summary>
     /// True when a copy of the app is open on the PC that this agent didn't start or no longer follows, such as the copy started
     /// again after an update. A new copy would only exit at once ("already open"), so a launch is refused instead.
@@ -807,6 +809,7 @@ public sealed class AgentHubWorker(
             UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
             PowerSource = ToProto(platform.GetPowerSource()),
             OsArchitecture = OsArchitectureText(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture),
+            Simulated = platform.Simulated,
         };
         if (platform.GetBootTime() is { } booted)
             hello.BootTime = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(booted);

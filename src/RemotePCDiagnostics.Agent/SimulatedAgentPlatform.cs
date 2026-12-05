@@ -16,6 +16,7 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
     private readonly string _appFolder = appFolder ?? AppContext.BaseDirectory;
 
     public string MachineName => simulation.Name;
+    public bool Simulated => true;
     public IReadOnlyList<string> ExtraHostArguments => AgentSimulation.HostArguments(simulation);
 
     public string GetOsVersion() => real.GetOsVersion();

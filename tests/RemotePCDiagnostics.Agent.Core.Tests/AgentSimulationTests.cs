@@ -134,6 +134,8 @@ public class AgentSimulationTests
             var platform = new SimulatedAgentPlatform(new RealPlatformStub(), settings, appFolder);
 
             Assert.Equal("Demo laptop (simulated)", platform.MachineName);
+            Assert.True(platform.Simulated); // AgentHello.simulated: Admin marks it
+            Assert.False(((IAgentPlatform)new RealPlatformStub()).Simulated);
             Assert.Equal(AgentSimulation.HostArguments(settings), platform.ExtraHostArguments);
             Assert.Equal("Windows 11", platform.GetOsVersion());
             Assert.Equal("1.4.0", platform.GetCachedOrInstalledAppVersion());

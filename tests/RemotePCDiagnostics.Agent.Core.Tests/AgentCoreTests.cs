@@ -453,6 +453,7 @@ public class AgentHubWorkerTests
         Assert.Equal(ConsentMode.ConsentUnattendedAllowed, first.Hello.ConsentCeiling);
         Assert.Equal(Lifetime.Persistent, first.Hello.Lifetime);
         Assert.Equal(new DateTimeOffset(2026, 11, 19, 8, 0, 0, TimeSpan.Zero), first.Hello.BootTime.ToDateTimeOffset());
+        Assert.False(first.Hello.Simulated); // a real PC
 
         var cmd = new LaunchCommand
         {
