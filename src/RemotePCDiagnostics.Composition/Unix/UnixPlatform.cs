@@ -1,0 +1,75 @@
+using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Platform;
+using RemotePCDiagnostics.Core.Plugins;
+using RemotePCDiagnostics.Core.Session;
+
+namespace RemotePCDiagnostics.Composition.Unix;
+
+/// <summary>
+/// The app's platform on Linux and macOS (shared non-Windows code is "Unix"). Stage 3 of the Linux plan: it hosts a simulated PC
+/// (<c>--simulate</c>), whose classes SimulationSetup puts in afterwards; there are no Linux readers or fixes yet. What it registers itself:
+/// the Agent-backed classes every platform shares (settings, tweaks, readers), and for the Windows-only seams the simulation doesn't
+/// cover, classes that read nothing and answer "not available on this computer" (<see cref="UnixStandIns"/>).
+/// </summary>
+public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = null) : IRpcdPlatform
+{
+    /// <summary>Linux or macOS, for this process.</summary>
+    public static PlatformKind CurrentKind => OperatingSystem.IsMacOS() ? PlatformKind.MacOS : PlatformKind.Linux;
+
+    public PlatformKind Kind { get; } = CurrentKind;
+
+    public UnixFolders Folders { get; } = folders;
+
+    public IModuleHostLauncher CreateModuleHostLauncher(Func<IElevatedCommandBridge?> agent, Microsoft.Extensions.Logging.ILoggerFactory loggers) =>
+        new UnixStandIns.NoModuleHost();
+
+    public void ExitForUpdate() => exitForUpdate?.Invoke();
+
+    public void AddPlatformServices(IServiceCollection services, RpcdPlatformContext context)
+    {
+        ILogger L<T>() => context.For<T>();
+        services.AddSingleton(Folders);
+        // No Agent on this computer yet: a simulated PC brings its own (SimulatedAgentBridge).
+        services.AddSingleton<UnixStandIns.NoAgent>();
+        services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<UnixStandIns.NoAgent>());
+        services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<UnixStandIns.NoAgent>());
+        // Changes that need administrator rights go through the Agent on every platform.
+        services.AddSingleton<IAdminSettingsBackend>(sp => new AgentAdminSettings(sp.GetRequiredService<IElevatedCommandBridge>()));
+        services.AddSingleton<IMachineTweaks>(sp => new AgentMachineTweaks(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentMachineTweaks>()));
+        // The checks' readers (WMI-shaped questions, which a simulated PC answers from its recording) and the Agent's WMI.
+        services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IWmiSource>(sp => new RemotePCDiagnostics.Core.DataSources.NotingWmiSource(
+            new RemotePCDiagnostics.Core.DataSources.AgentWmiSource(sp.GetRequiredService<IElevatedCommandBridge>())));
+        services.AddReaders();
+        services.AddSingleton(_ => new RemotePCDiagnostics.Agent.Core.AgentModeMonitor(_ => RemotePCDiagnostics.Agent.Core.AgentModeSnapshot.LocalOnly, startLoop: false));
+        services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
+        services.AddSingleton<IMachineEnvironment>(_ => new LocalMachineEnvironment());
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.ISpeedometerRunner, UnixStandIns.NoSpeedometer>();
+        services.AddSingleton<IWindowsRetrimEvents, UnixStandIns.NoRetrimEvents>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Optimizations.IMemorySystem, UnixStandIns.NoMemorySystem>();
+        services.AddSingleton<IServiceControlBackend, UnixStandIns.NoServiceControl>();
+        services.AddSingleton<ISystemSettings, UnixStandIns.NoSystemSettings>();
+        services.AddSingleton<IUserEnvironmentStore, UnixStandIns.NoUserEnvironment>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore, UnixStandIns.NoCapturePrivacy>();
+        // The Sound fixes: nothing to change here; a device-wide switch would go through the Agent.
+        services.AddSingleton(sp => new RemotePCDiagnostics.Core.Audio.AudioFixService(null, sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.ICapturePrivacyStore>(),
+            (script, ct) => sp.GetRequiredService<SystemCommandRunner>().RunAgentScriptAsync(script, null, ct), L<RemotePCDiagnostics.Core.Audio.AudioFixService>()));
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IBenchmarkProbes, UnixStandIns.NoBenchmarkProbes>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IDeveloperEnvironmentProbe, UnixStandIns.NoDeveloperProbe>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Benchmarks.IDeveloperSampleStore, UnixStandIns.MemoryDeveloperSamples>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Workflow.IWorkflowSystem>(_ => new UnixStandIns.UnixWorkflowSystem(Folders));
+        services.AddSingleton<RemotePCDiagnostics.Core.History.IHistoryStore, RemotePCDiagnostics.Core.History.NullHistoryStore>();
+        // What the modules take: sensors through the Agent only (a simulated PC's come from its recording), the interactive tests' devices.
+        services.AddSingleton<RemotePCDiagnostics.Core.Sensors.IEcFanSource, RemotePCDiagnostics.Core.Sensors.NoEcFanSource>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(sp => new RemotePCDiagnostics.Core.Sensors.LhmSensorProvider(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Sensors.IEcFanSource>(), sp.GetService<IElevatedCommandBridge>(),
+            L<RemotePCDiagnostics.Core.Sensors.LhmSensorProvider>(), isLocalProcessElevated: () => false, useLibreHardwareMonitor: false));
+        services.AddSingleton<RemotePCDiagnostics.Core.Audio.IAudioIo, RemotePCDiagnostics.Core.Audio.NullAudioIo>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Webcam.IWebcamIo, RemotePCDiagnostics.Core.Webcam.NullWebcamIo>();
+        services.AddSingleton<IWifiConnector, UnixStandIns.NoWifiConnector>();
+        services.AddSingleton<IEthernetPortIo, UnixStandIns.NoEthernetPort>();
+        services.AddSingleton<RemotePCDiagnostics.Core.Npu.INpuIo, RemotePCDiagnostics.Core.Npu.NullNpuIo>();
+    }
+}

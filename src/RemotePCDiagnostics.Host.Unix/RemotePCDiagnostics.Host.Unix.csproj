@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- The app on Linux (and later macOS): the RPCD pages in RemoteBlazorWebView's Photino window (WebKitGTK on Linux), or served through
+       the relay. Stage 3 of the Linux plan: it runs a simulated PC only (- -simulate); Linux readers come later. "Unix", not "Linux":
+       nothing here may assume Linux, so a Mac host is the same project (docs/linux.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RemotePCDiagnostics.Host.Unix</RootNamespace>
+    <AssemblyName>RemotePCDiagnostics</AssemblyName>
+    <RuntimeIdentifiers>linux-x64;linux-arm64;osx-arm64</RuntimeIdentifiers>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- RemoteBlazorWebView's Photino host: the package once a version with the Linux fixes (RBW PR 146) is on nuget.org, until then the
+         sibling source (-p:UseRbwvSource=true, see Directory.Build.props). RbwvUnixVersion is separate from the WPF pin on purpose. -->
+    <PackageReference Include="PeakSWC.RemoteBlazorWebView" Version="$(RbwvUnixVersion)" Condition="'$(UseRbwvSource)' != 'true'" />
+    <ProjectReference Include="$(RbwvSourceRoot)\src\RemoteBlazorWebView\RemoteBlazorWebView.csproj" Condition="'$(UseRbwvSource)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RemotePCDiagnostics.Composition\RemotePCDiagnostics.Composition.csproj" />
+  </ItemGroup>
+  <!-- The modules that ship with the app, one DLL each, in builtin-modules/ next to the app (as on Windows). -->
+  <Import Project="..\..\build\BundledModules.targets" />
+  <ItemGroup>
+    <!-- The same host page as the Windows app, so the two never drift. -->
+    <Content Include="..\RemotePCDiagnostics.Host\wwwroot\**" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.Logging.ILogger" Alias="ILogger" />
+    <Using Include="RemotePCDiagnostics.Logging" />
+  </ItemGroup>
+</Project>

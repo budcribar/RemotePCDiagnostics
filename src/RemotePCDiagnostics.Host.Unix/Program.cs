@@ -1,0 +1,77 @@
+// The app on Linux and macOS: the RPCD pages in RemoteBlazorWebView's Photino window, or served through the relay (-u=<relay>).
+// Stage 3 of the Linux plan (docs/linux.md): it runs a simulated PC only.
+//   RemotePCDiagnostics --simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]
+//                       [-u=<relay url> [-id=<session id>] [-g=<shop group>] [--unattended]]
+using Microsoft.Extensions.DependencyInjection;
+using PeakSWC.RemoteWebView;
+using RemotePCDiagnostics.Composition;
+using RemotePCDiagnostics.Composition.Unix;
+using RemotePCDiagnostics.Core.Logging;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Simulation;
+
+var folders = UnixFolders.Current();
+var file = new RollingFileLog(folders.LogFile);
+void Log(string line)
+{
+    var stamped = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {line}";
+    file.Write(stamped);
+    Console.WriteLine(stamped);
+}
+
+SimulationOptions? simulate;
+try { simulate = SimulationOptions.FromArgs(args); }
+catch (ArgumentException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 2;
+}
+if (simulate is null)
+{
+    Console.Error.WriteLine("Remote PC Diagnostics on this computer runs a simulated PC only for now:");
+    Console.Error.WriteLine($"  RemotePCDiagnostics {SimulationOptions.Switch} {SimulationOptions.RecordingSwitch} <recording folder> [{SimulationOptions.NameSwitch} <name>]");
+    return 2;
+}
+
+// A simulated PC keeps its changes in the XDG state folder (~/Library on a Mac) unless told where.
+var commandLine = args.ToList();
+if (!commandLine.Contains(SimulationOptions.StateSwitch, StringComparer.OrdinalIgnoreCase))
+    commandLine.AddRange([SimulationOptions.StateSwitch, folders.SimulatedState(simulate.ComputerName)]);
+
+// One copy per simulated PC: a server can host several, each with its own name.
+using var instance = SingleInstanceLock.TryAcquire(folders.Runtime, simulate.ComputerName);
+if (instance is null)
+{
+    Console.Error.WriteLine($"Remote PC Diagnostics is already running for {simulate.ComputerName}.");
+    return 3;
+}
+
+var launch = SessionLaunchOptions.Resolve(args, Environment.GetEnvironmentVariable);
+var session = new SessionContext(launch.Mode, launch.ServerUri, launch.Id, launch.Unattended, launch.Voice, launch.Group, launch.Admin, launch.Requester);
+
+RemotePhotinoBlazorApp? app = null;
+var platform = new UnixPlatform(folders, exitForUpdate: () => app?.MainWindow?.Close());
+var builder = RemoteBlazorWebViewAppBuilder.CreateDefault(args);
+builder.Services.AddRpcdApp(new RpcdAppOptions
+{
+    Session = session,
+    Log = Log,
+    LogEvent = (id, level, text) => Log($"[{level}] event {id}: {text}"),
+    // Modules a shop adds go in the data folder (there is no Program Files here).
+    ModulesFolder = Path.Combine(folders.Data, "modules"),
+    AppVersion = typeof(UnixPlatform).Assembly.GetName().Version?.ToString() ?? "",
+    CommandLine = commandLine,
+}, platform);
+builder.RootComponents.Add<RemotePCDiagnostics.UI.Routes>("#app");
+
+app = builder.Build(session.Mode == SessionMode.Remote ? session.ServerUri! : null!, session.SessionId);
+var window = app.MainWindow!;
+window.SetTitle($"Remote PC Diagnostics: {session.MachineName}").SetSize(1400, 900);
+window.ReadyToConnect += (_, e) => Log($"Remote session ready: {e.Url}");
+window.Connected += (_, e) => Log($"Remote user connected from {e.IpAddress}");
+window.Disconnected += (_, e) => Log($"Remote user disconnected{(e.Exception is null ? "" : ": " + e.Exception.Message)}");
+AppDomain.CurrentDomain.UnhandledException += (_, e) => Log($"Unhandled: {e.ExceptionObject}");
+Log($"Remote PC Diagnostics {AppVersionComparer.ForDisplay(RemotePCDiagnostics.Core.AppBuildInfo.Version)} on {platform.Kind}: {session.MachineName}, " +
+    (session.Mode == SessionMode.Remote ? $"remote through {session.ServerUri} (session {session.SessionId})" : "local window"));
+app.Run();
+return 0;
