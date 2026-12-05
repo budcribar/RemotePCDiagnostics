@@ -993,7 +993,13 @@ public sealed class AgentHubWorker(
         CancellationTokenSource streamCts)
     {
         var ct = streamCts.Token;
-        using var timer = new PeriodicTimer(_options.HeartbeatInterval);
+        var pollInterval = _options.HeartbeatInterval < TimeSpan.FromSeconds(3)
+            ? _options.HeartbeatInterval
+            : TimeSpan.FromSeconds(3);
+        var lastSentUtc = DateTimeOffset.UtcNow;
+        var lastActivityKind = "";
+        var lastActivitySummary = "";
+        using var timer = new PeriodicTimer(pollInterval);
         try
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
@@ -1001,6 +1007,15 @@ public sealed class AgentHubWorker(
                 // An update that didn't replace this service starts the app again while the stream is up.
                 if (AdoptRelaunchedApp(stoppingToken) is { } ready)
                     await writeAsync(new AgentMessage { Progress = ready }, ct).ConfigureAwait(false);
+
+                var nowUtc = DateTimeOffset.UtcNow;
+                var (activityKind, activitySummary) = RemotePCDiagnostics.Core.Session.AgentActivityReport.ReadCurrent(
+                    RemotePCDiagnostics.Core.ProtectedState.Folder(), nowUtc);
+                var activityChanged = !string.Equals(activityKind, lastActivityKind, StringComparison.Ordinal)
+                    || !string.Equals(activitySummary, lastActivitySummary, StringComparison.Ordinal);
+
+                if (!activityChanged && nowUtc - lastSentUtc < _options.HeartbeatInterval)
+                    continue;
 
                 bool internalRunning;
                 string internalSessionId;
@@ -1022,8 +1037,13 @@ public sealed class AgentHubWorker(
                     AlertSettingsRevision = _options.Alerts?.SettingsRevision ?? 0,
                     UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
                     PowerSource = ToProto(platform.GetPowerSource()),
+                    ActivityKind = activityKind,
+                    ActivitySummary = activitySummary,
                 };
                 await writeAsync(new AgentMessage { Heartbeat = hb }, ct).ConfigureAwait(false);
+                lastSentUtc = nowUtc;
+                lastActivityKind = activityKind;
+                lastActivitySummary = activitySummary;
                 AnnounceLink(true);
             }
         }
