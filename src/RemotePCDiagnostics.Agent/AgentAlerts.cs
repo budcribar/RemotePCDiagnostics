@@ -21,10 +21,7 @@ public sealed class AgentAlerts : IDisposable
     public static readonly TimeSpan AckTimeout = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan MinUploadBackoff = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan MaxUploadBackoff = TimeSpan.FromHours(1);
-    /// <summary>
-    /// After a restart the watchers read back what they missed since their saved position, at most this far. With no saved position
-    /// (see <see cref="StartAsync"/>) nothing is read back: the channel starts at its newest event.
-    /// </summary>
+    /// <summary>After a restart the watchers read back what they missed, at most this far.</summary>
     public static readonly TimeSpan MaxLookBack = TimeSpan.FromDays(1);
 
     private readonly string _settingsPath;
@@ -114,24 +111,13 @@ public sealed class AgentAlerts : IDisposable
     public void Dispose() => StopWatchers();
 
     /// <summary>
-    /// One look without watching: reads back each channel's events (as after a restart, up to <see cref="MaxLookBack"/> even with no
-    /// saved position), then the levels. The replay tests run it on a recording; the Agent itself watches (<see cref="RunAsync"/>).
+    /// One look without watching: reads back each channel's events (as after a restart), then the levels. The replay tests run it on a
+    /// recording; the Agent itself watches (<see cref="RunAsync"/>).
     /// </summary>
     public async Task ScanAsync(CancellationToken ct)
     {
         foreach (var channel in AlertRules.EventIds.Keys) await CatchUpAsync(channel, ct).ConfigureAwait(false);
         await ReadLevelsAsync(ct).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// The Agent's start, without watching (<see cref="RunAsync"/> does this for each channel before it turns the watcher on): a channel
-    /// with a saved position reads back what it missed since then. A channel with none (the Agent's first start on this PC, or an
-    /// uninstall removed its saved state) starts at its newest event and raises nothing for the events already there: an earlier install
-    /// may have raised them, and Admin keeps alerts by id, so raising them again would add copies of alerts Admin already has.
-    /// </summary>
-    public async Task StartAsync(CancellationToken ct)
-    {
-        foreach (var channel in AlertRules.EventIds.Keys) await StartChannelAsync(channel, ct).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------------ events
@@ -154,51 +140,15 @@ public sealed class AgentAlerts : IDisposable
                             if (OnEvent(ev)) _ = ReadLevelsAsync(CancellationToken.None);
                         }
                 };
-                // Read back what was missed (or, with no saved position, start at the newest event), start watching, then read once
-                // more for anything written in between (a repeat is dropped by its record id).
-                await StartChannelAsync(channel, ct).ConfigureAwait(false);
+                // Read back what was missed, start watching, then read once more for anything written in between (a repeat is
+                // dropped by its record id).
+                await CatchUpAsync(channel, ct).ConfigureAwait(false);
                 watcher.Enabled = true;
                 lock (_gate) _watchers.Add(watcher);
                 await CatchUpAsync(channel, ct).ConfigureAwait(false);
             }
             catch (Exception ex) { Log($"Alerts: cannot watch the {channel} log: {ex.Message}"); }
         }
-    }
-
-    private async Task StartChannelAsync(string channel, CancellationToken ct)
-    {
-        bool known;
-        lock (_gate) known = _lastRecord.ContainsKey(channel);
-        if (!known) await StartAtNewestAsync(channel, ct).ConfigureAwait(false);
-        await CatchUpAsync(channel, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Saves the channel's newest watched event (within <see cref="MaxLookBack"/>) as its position without raising anything, or 0 when
-    /// there is none yet: a saved 0 still counts as a position, so the next start reads back what came after. When the log can't be read
-    /// the channel stays without a position, and the catch-up reads back the last day as before.
-    /// </summary>
-    private async Task StartAtNewestAsync(string channel, CancellationToken ct)
-    {
-        long newest = 0;
-        while (true)
-        {
-            var answer = await _readings.ReadAsync(AlertReadings.Events(channel), newest, MaxLookBack, ct).ConfigureAwait(false);
-            if (answer.Error is { } error) { Log($"Alerts: cannot read the {channel} log: {error}"); return; }
-            var last = AlertReadings.ToEvents(channel, answer).Select(e => e.RecordId).DefaultIfEmpty(0).Max();
-            var full = (answer.Rows?.Count ?? 0) >= AlertReadings.MaxEvents;
-            if (last <= newest) break;
-            newest = last;
-            if (!full) break; // a full answer may have stopped short of the newest: read on after it
-        }
-        lock (_gate)
-        {
-            if (_lastRecord.ContainsKey(channel)) return;
-            _lastRecord[channel] = newest;
-        }
-        SavePositions();
-        Log($"Alerts: no saved position for the {channel} log (first start, or the saved state was removed); "
-            + (newest > 0 ? $"events up to record {newest} are not raised again." : "no watched events yet."));
     }
 
     private async Task CatchUpAsync(string channel, CancellationToken ct)
@@ -473,12 +423,11 @@ public sealed class AgentAlerts : IDisposable
             if (!File.Exists(_positionsPath)) return;
             foreach (var line in File.ReadAllLines(_positionsPath))
             {
-                // 0 is a position too: the channel started with no watched events yet (StartAtNewestAsync).
                 var parts = line.Split('=', 2);
-                if (parts.Length == 2 && long.TryParse(parts[1], out var id) && id >= 0) _lastRecord[parts[0].Trim()] = id;
+                if (parts.Length == 2 && long.TryParse(parts[1], out var id) && id > 0) _lastRecord[parts[0].Trim()] = id;
             }
         }
-        catch { /* no saved positions: each channel starts at its newest event */ }
+        catch { /* start from the last day */ }
     }
 
     private void SavePositions()
