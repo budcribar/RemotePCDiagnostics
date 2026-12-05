@@ -72,7 +72,7 @@ public class HardwareCallScannerTests
     /// the app's real registrations, nothing the app resolves after <see cref="SimulationSetup.Apply"/> is a [HardwareAccess] class.
     /// </summary>
     [Fact]
-    public void Simulation_swaps_the_real_classes_out_at_registration()
+    public async Task Simulation_swaps_the_real_classes_out_at_registration()
     {
         var folder = Directory.CreateTempSubdirectory("rpcd-sim-di-").FullName;
         try
@@ -82,7 +82,7 @@ public class HardwareCallScannerTests
             services.AddSingleton<Core.DataSources.IWmiSource>(_ => new Core.DataSources.SystemWmiSource());
             services.AddSingleton<Core.DataSources.IRegistrySource>(_ => new Core.DataSources.SystemRegistrySource());
             services.AddSingleton<Core.Areas.IUserEnvironmentStore>(_ => new Core.Areas.WindowsUserEnvironmentStore());
-            services.AddSingleton<Core.Audio.ICapturePrivacyStore>(_ => new Core.Audio.WindowsCapturePrivacyStore());
+            services.AddSingleton<Core.Audio.ICapturePrivacyStore>(_ => OperatingSystem.IsWindows() ? new Core.Audio.WindowsCapturePrivacyStore() : throw new PlatformNotSupportedException());
             services.AddSingleton<Core.Stress.IMemTestHelperLauncher>(_ => new Core.Stress.ProcessMemTestHelperLauncher());
             services.AddSingleton<Core.Stress.IWindowsMemoryDiagnosticLauncher>(_ => new Core.Stress.MdschedLauncher());
             services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
@@ -114,8 +114,8 @@ public class HardwareCallScannerTests
             Assert.Null(privacy.Read(Core.DataSources.RegistryRoot.LocalMachine, "microphone", false));
 
             // The browser benchmark is real CPU work: on a simulated PC it never runs.
-            var speedometer = sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>()
-                .RunAsync(new Core.Benchmarks.SpeedometerBrowser("chromium", "Edge", @"C:\missing\msedge.exe"), folder, TimeSpan.FromSeconds(1), null, default).Result;
+            var speedometer = await sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>()
+                .RunAsync(new Core.Benchmarks.SpeedometerBrowser("chromium", "Edge", @"C:\missing\msedge.exe"), folder, TimeSpan.FromSeconds(1), null, default);
             Assert.Null(speedometer.Score);
             Assert.StartsWith("Not simulated", speedometer.Note);
         }

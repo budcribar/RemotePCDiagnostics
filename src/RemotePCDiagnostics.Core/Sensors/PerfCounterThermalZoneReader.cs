@@ -1,5 +1,4 @@
 using System.Management;
-using System.Runtime.Versioning;
 
 namespace RemotePCDiagnostics.Core.Sensors;
 
@@ -9,7 +8,6 @@ namespace RemotePCDiagnostics.Core.Sensors;
 /// older systems that leave it 0 still have Temperature in whole Kelvin. Zones the firmware lists but doesn't fill read 0 and are dropped
 /// later by <see cref="ThermalZoneFallback.ToCelsius"/>.
 /// </summary>
-[SupportedOSPlatform("windows")]
 public sealed class PerfCounterThermalZoneReader : IThermalZoneReader
 {
     public IReadOnlyList<double> ReadTenthsKelvin()

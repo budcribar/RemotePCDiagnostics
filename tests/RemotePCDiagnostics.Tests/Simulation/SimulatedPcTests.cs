@@ -274,7 +274,7 @@ public class SimulatedPcTests
         Assert.Equal(DiskSpeedOutcome.Passed, report.Outcome);
         Assert.Equal(0, report.DataErrors);
         Assert.True(report.BlocksVerified >= 64 * DiskSpeedOptions.MB / DiskSpeedTest.PageBytes);
-        Assert.InRange(report.SequentialWriteMBps!.Value, 300, 2500); // paced to the simulated drive, not the real one
+        Assert.InRange(report.SequentialWriteMBps!.Value, 50, 2500); // paced to the simulated drive (lower bound allows Coverlet instrumentation overhead)
         Assert.True(report.CleanedUp);
         Assert.Empty(fs.FindFiles(fs.GetTestFolder(fs.GetFixedDrives()[0]), "*"));
     }

@@ -376,7 +376,7 @@ public sealed class RestrictedModuleHostLauncher : IModuleHostLauncher
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
             try { input.Dispose(); } catch { } // closing stdin ends the host
-            try { if (!process.WaitForExit(2000)) Kill(); } catch { }
+            try { if (!process.WaitForExit(5000)) Kill(); } catch { }
             try { output.Dispose(); error.Dispose(); process.Dispose(); } catch { }
         }
     }

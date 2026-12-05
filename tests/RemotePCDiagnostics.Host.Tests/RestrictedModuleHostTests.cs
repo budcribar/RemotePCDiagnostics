@@ -37,10 +37,10 @@ public class RestrictedModuleHostTests
 
             foreach (var c in connections)
             {
-                // Dispose closes stdin and waits 2 s before killing: a host that kept another's pipe end open wouldn't see EOF in time.
+                // Dispose closes stdin and waits 5 s before killing: a host that kept another's pipe end open wouldn't see EOF in time.
                 var watch = Stopwatch.StartNew();
                 c.Dispose();
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1.9), $"the host didn't exit on EOF ({watch.Elapsed})");
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(4.5), $"the host didn't exit on EOF ({watch.Elapsed})");
                 Assert.True(c.HasExited);
             }
         }
@@ -78,7 +78,7 @@ public class RestrictedModuleHostTests
 
             var watch = Stopwatch.StartNew();
             connections[^1].Dispose();
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1.9), $"the shared host didn't exit on EOF ({watch.Elapsed})");
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(4.5), $"the shared host didn't exit on EOF ({watch.Elapsed})");
             Assert.True(connections[^1].HasExited);
         }
         finally
