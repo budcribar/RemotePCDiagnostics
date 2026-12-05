@@ -112,7 +112,7 @@ internal static class AgentSimulatedHost
     internal static string UninstallerPath(string agentFolder) => Path.Combine(agentFolder, "unins000.exe");
 
     /// <summary>
-    /// <c>uninstall_rpcd</c> on a simulated PC really uninstalls it: the Simulator's own uninstaller runs (its [UninstallRun] stops this
+    /// <c>uninstall_rpcd</c> on a simulated PC really uninstalls it: the Simulator's own uninstaller runs (its CurUninstallStepChanged stops this
     /// Agent and removes the Run value), so the computer goes offline in Admin as a real one would. The simulated app and Agent are one
     /// install, so removing either removes both. "Remove saved state" passes /CLEANSTATE, which deletes the simulated PC's folder too.
     /// </summary>
