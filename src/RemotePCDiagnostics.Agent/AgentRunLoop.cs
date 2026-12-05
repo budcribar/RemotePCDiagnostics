@@ -27,7 +27,9 @@ internal static class AgentRunLoop
             relaunchArguments: () => RpcdRemoteUpdater.RelaunchForActiveSession(config.Server),
             log: log,
             configuredServer: () => config.Server);
-        using var platform = new WindowsAgentPlatform(config.Server, log, updater, simulation);
+        using var windows = new WindowsAgentPlatform(config.Server, log, updater);
+        // A simulated PC's Agent gets its own platform: the simulated PC's name, the Simulator's app, no admin pipe.
+        IAgentPlatform platform = simulation is null ? windows : new SimulatedAgentPlatform(windows, simulation);
         // Takes %ProgramData%\RemotePCDiagnostics back and clears links or files someone else put in it, before anything is written there.
         if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AgentLayout.ConfigPathEnvVar)))
             try { ProtectedStateFolder.Ensure(null); } catch { }
@@ -35,7 +37,7 @@ internal static class AgentRunLoop
         // Installs from before agent-credential.json have the token only in agent.json: copy it, so a later reinstall keeps it.
         AgentPaths.SaveCredentialBestEffort(config);
         if (simulation is null) RecoverInterruptedTests(log);
-        try { platform.ResumePendingRelaunch(); } catch { }
+        if (simulation is null) try { windows.ResumePendingRelaunch(); } catch { }
         var publisher = new AgentStatusPublisher();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var removing = 0;
@@ -93,7 +95,8 @@ internal static class AgentRunLoop
                 AgentPaths.WriteSecuredConfig(config);
             },
         });
-        var localPipe = platform.RunLocalHostPipeAsync(linked.Token);
+        // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
+        var localPipe = simulation is null ? windows.RunLocalHostPipeAsync(linked.Token) : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
         var watch = simulation is not null ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
         {

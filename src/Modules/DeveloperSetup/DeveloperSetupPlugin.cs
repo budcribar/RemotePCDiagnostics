@@ -10,6 +10,7 @@ public sealed class DeveloperSetupPlugin : IModulePlugin
         services.AddModule(context, sp => new DeveloperSetupModule(
             sp.GetService<IDeveloperEnvironmentProbe>(),
             sp.GetService<SystemCommandRunner>(),
-            sp.GetService<RemotePCDiagnostics.Core.DataSources.IRegistrySource>()),
+            sp.GetService<RemotePCDiagnostics.Core.DataSources.IRegistrySource>(),
+            sp.GetService<RemotePCDiagnostics.Core.Areas.IUserEnvironmentStore>()),
             ModuleIds.DeveloperSetup);
 }

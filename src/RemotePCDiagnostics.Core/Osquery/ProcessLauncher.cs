@@ -42,7 +42,6 @@ public sealed class SystemProcessLauncher : IProcessLauncher
     public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout,
         CancellationToken cancellationToken, Action<string>? outputLine, string? workingDirectory)
     {
-        Simulation.SimulationMode.ThrowIfSimulating($"start the process {Path.GetFileName(fileName)}");
         var psi = new ProcessStartInfo(fileName)
         {
             UseShellExecute = false,

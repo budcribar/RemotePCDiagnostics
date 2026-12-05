@@ -202,3 +202,14 @@ public sealed class SimulatedDiskTestFileSystem(SimulatedDiskTestFileSystem.Spee
         }
     }
 }
+
+/// <summary>The browser benchmark on a simulated PC: real CPU work (a paid cloud VM), so it never runs and says so.</summary>
+public sealed class SimulatedSpeedometerRunner : Benchmarks.ISpeedometerRunner
+{
+    public const string Note = "Not simulated on this PC: the browser benchmark doesn't run on a simulated PC.";
+
+    public void CleanupOrphanedProfiles() { } // no benchmark browser ever ran here
+    public Task<Benchmarks.SpeedometerResult> RunAsync(Benchmarks.SpeedometerBrowser browser, string assetsRootDir, TimeSpan timeout,
+        Microsoft.Extensions.Logging.ILogger? log, CancellationToken ct) =>
+        Task.FromResult(new Benchmarks.SpeedometerResult(null, browser.Engine, browser.DisplayName, browser.Version, Note: Note));
+}

@@ -71,7 +71,6 @@ public sealed class ProcessMemTestHelperLauncher(string? directory = null, ILogg
 
     public IMemTestHelperProcess Start(long bytes, TimeSpan duration)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("start the memory test helper");
         var dir = directory ?? AppContext.BaseDirectory;
         var exe = Path.Combine(dir, HelperName + (OperatingSystem.IsWindows() ? ".exe" : ""));
         var dll = Path.Combine(dir, HelperName + ".dll");
@@ -106,7 +105,6 @@ public sealed class MdschedLauncher(ILogger? log = null) : IWindowsMemoryDiagnos
 {
     public bool Launch()
     {
-        Simulation.SimulationMode.ThrowIfSimulating("start Windows Memory Diagnostic, which restarts the PC");
         try
         {
             var exe = Path.Combine(Environment.SystemDirectory, "mdsched.exe");

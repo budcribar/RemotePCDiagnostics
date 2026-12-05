@@ -71,7 +71,6 @@ public sealed class SystemWmiSource(ILogger? log = null, TimeSpan? timeout = nul
 
     public async Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default)
     {
-        Simulation.SimulationMode.ThrowIfSimulating($"query WMI ({wmiNamespace})");
         if (!OperatingSystem.IsWindows()) return WmiQueryResult.Failed(wmiNamespace, wql, "WMI is only available on Windows.");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         WmiQueryResult result;

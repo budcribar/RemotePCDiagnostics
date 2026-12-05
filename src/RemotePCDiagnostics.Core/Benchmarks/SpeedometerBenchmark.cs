@@ -594,6 +594,23 @@ public sealed class CdpClient : IAsyncDisposable
 /// launches the browser with an isolated temp profile and ephemeral CDP port, polls for the score,
 /// and guarantees process-tree and temp-profile cleanup.
 /// </summary>
+/// <summary>Runs the Speedometer 3 browser benchmark (<see cref="SpeedometerProcessRunner"/>); a simulated PC registers its own.</summary>
+public interface ISpeedometerRunner
+{
+    /// <summary>Closes benchmark browsers and deletes their temp profiles left by an earlier run that didn't finish.</summary>
+    void CleanupOrphanedProfiles();
+    Task<SpeedometerResult> RunAsync(SpeedometerBrowser browser, string assetsRootDir, TimeSpan timeout, ILogger? log, CancellationToken ct);
+}
+
+/// <summary>The real browser benchmark: a headless Chromium on this PC.</summary>
+[Simulation.HardwareAccess]
+public sealed class SystemSpeedometerRunner : ISpeedometerRunner
+{
+    public void CleanupOrphanedProfiles() => SpeedometerProcessRunner.CleanupOrphanedProfiles();
+    public Task<SpeedometerResult> RunAsync(SpeedometerBrowser browser, string assetsRootDir, TimeSpan timeout, ILogger? log, CancellationToken ct) =>
+        SpeedometerProcessRunner.RunAsync(browser, assetsRootDir, timeout, log, ct);
+}
+
 [Simulation.HardwareAccess]
 public static class SpeedometerProcessRunner
 {
@@ -601,7 +618,6 @@ public static class SpeedometerProcessRunner
 
     public static void CleanupOrphanedProfiles(string? tempRoot = null)
     {
-        if (Simulation.SimulationMode.IsOn) return; // no benchmark browser ever ran, and real processes are left alone
         var root = tempRoot ?? Path.GetTempPath();
         if (OperatingSystem.IsWindows()) CloseOrphanedBrowsers(root);
         if (!Directory.Exists(root)) return;
@@ -620,7 +636,6 @@ public static class SpeedometerProcessRunner
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static int CloseOrphanedBrowsers(string tempRoot)
     {
-        if (Simulation.SimulationMode.IsOn) return 0;
         var closed = 0;
         try
         {
@@ -684,9 +699,6 @@ public static class SpeedometerProcessRunner
         ILogger? log = null,
         CancellationToken ct = default)
     {
-        // A browser benchmark is real CPU work: a simulated PC (often a paid cloud VM) never runs it.
-        if (Simulation.SimulationMode.IsOn)
-            return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: "Not simulated on this PC: the browser benchmark doesn't run on a simulated PC.");
         if (!File.Exists(browser.ExecutablePath))
             return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: $"{browser.DisplayName} executable was not found.");
 

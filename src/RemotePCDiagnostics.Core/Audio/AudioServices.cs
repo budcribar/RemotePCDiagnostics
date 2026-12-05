@@ -94,8 +94,8 @@ public static class AudioServices
             return sc.StartType == ServiceStartMode.Disabled;
         }
 
-        public void StartService(string name) { Simulation.SimulationMode.ThrowIfSimulating($"start the {name} service"); using var sc = new ServiceController(name); sc.Start(); }
-        public void Stop(string name) { Simulation.SimulationMode.ThrowIfSimulating($"stop the {name} service"); using var sc = new ServiceController(name); sc.Stop(stopDependentServices: true); }
+        public void StartService(string name) { using var sc = new ServiceController(name); sc.Start(); }
+        public void Stop(string name) { using var sc = new ServiceController(name); sc.Stop(stopDependentServices: true); }
 
         public bool WaitFor(string name, ServiceState state, TimeSpan timeout)
         {

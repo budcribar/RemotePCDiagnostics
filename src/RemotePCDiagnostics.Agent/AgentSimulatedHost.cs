@@ -60,8 +60,6 @@ internal static class AgentSimulatedHost
             Console.Error.WriteLine(error ?? $"'{args.ConfigPath}' isn't a simulated PC's agent.json.");
             return ExitError;
         }
-        // Every guarded hardware call in this process refuses from here on (SimulatedPcException).
-        RemotePCDiagnostics.Core.Simulation.SimulationMode.TurnOn(simulation.Name);
 
         using var mutex = new Mutex(initiallyOwned: true, AgentSimulation.MutexName(simulation.State), out var createdNew);
         if (!createdNew) return ExitOk; // this simulated PC's Agent is already running for this user

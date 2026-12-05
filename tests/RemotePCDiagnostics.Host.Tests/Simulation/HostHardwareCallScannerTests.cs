@@ -22,7 +22,7 @@ public class HostHardwareCallScannerTests
         var unlisted = Found().Except(Baseline(), StringComparer.Ordinal).ToList();
         Assert.True(unlisted.Count == 0,
             "These direct Windows/hardware calls in the Host are not covered by the simulation. Put the code behind a seam the simulation " +
-            "replaces, or mark its class [HardwareAccess] and call SimulationMode.ThrowIfSimulating first, or (only if it can't change the PC) " +
+            "registers a simulated class for, in a class marked [HardwareAccess], or (only if it can't change the PC) " +
             "[SimulationAllowed(\"reason\")]:\n" + string.Join('\n', unlisted));
     }
 

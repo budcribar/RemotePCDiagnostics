@@ -1,8 +1,8 @@
 namespace RemotePCDiagnostics.Core.Simulation;
 
 /// <summary>
-/// The app's simulation switch (docs/simulation.md): when it is on, every hardware read and every change answers from the simulated state,
-/// and code that would reach Windows or the hardware directly throws <see cref="SimulatedPcException"/> instead of running.
+/// The app's simulation switch (docs/simulation.md): when it is on, every hardware read and every change answers from the simulated state.
+/// The simulated classes are swapped in at DI registration (<see cref="SimulationSetup.Apply"/>); the real classes don't check the switch.
 /// Restarting the PC and installing, updating or uninstalling RPCD's own simulated copy stay real; those paths are marked
 /// <see cref="SimulationAllowedAttribute"/>.
 /// <para>The switch is turned on once, at startup, before any service runs, and can't be turned off in the same process.</para>
@@ -34,16 +34,6 @@ public static class SimulationMode
         }
     }
 
-    /// <summary>
-    /// Throws <see cref="SimulatedPcException"/> when simulation is on. Every class marked <see cref="HardwareAccessAttribute"/> calls it
-    /// before it reads or changes Windows or the hardware, so a code path the simulated state doesn't cover fails instead of touching the PC.
-    /// </summary>
-    /// <param name="what">What was about to happen, in plain words (for example "start the process powercfg").</param>
-    public static void ThrowIfSimulating(string what)
-    {
-        if (_isOn) throw new SimulatedPcException(what);
-    }
-
     /// <summary>Tests only: turns simulation off again.</summary>
     internal static void ResetForTests()
     {
@@ -56,17 +46,10 @@ public static class SimulationMode
     }
 }
 
-/// <summary>A code path tried to reach Windows or the hardware while the app simulates a PC. Nothing on the PC was read or changed.</summary>
-public sealed class SimulatedPcException(string what)
-    : InvalidOperationException($"Not simulated on this PC: tried to {what}. Nothing on the PC was read or changed.")
-{
-    /// <summary>What was about to happen.</summary>
-    public string What { get; } = what;
-}
-
 /// <summary>
-/// Marks a class that reads or changes Windows or the hardware directly (native calls, processes, WMI, the registry, services). Its entry
-/// points call <see cref="SimulationMode.ThrowIfSimulating"/> first. The simulation build test accepts direct calls inside such a class.
+/// Marks a class that reads or changes Windows or the hardware directly (native calls, processes, WMI, the registry, services). A simulated
+/// PC registers its own class in its place (<see cref="SimulationSetup.Apply"/>), and a test checks none is resolved while simulating.
+/// The simulation build test accepts direct calls inside such a class.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 public sealed class HardwareAccessAttribute : Attribute;

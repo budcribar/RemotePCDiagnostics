@@ -78,6 +78,9 @@ public static class SimulationSetup
         services.AddSingleton(effects);
         services.AddSingleton(gaps);
         RecordReplaySwitches.UseReplay(services, replay);
+        // Every process the app starts goes to the simulated launcher (fixes, osquery, the security audit, toolchain probes).
+        RecordReplaySwitches.Replace<Osquery.IProcessLauncher>(services, _ => launcher);
+        RecordReplaySwitches.Replace<Benchmarks.ISpeedometerRunner>(services, _ => new SimulatedSpeedometerRunner());
         RecordReplaySwitches.Replace<IElevatedCommandBridge>(services, _ => bridge);
         RecordReplaySwitches.Replace<IElevationContext>(services, _ => new SimulatedElevation());
         RecordReplaySwitches.Replace<DataSources.IWmiSource>(services, _ => replay.Wmi);
@@ -94,6 +97,9 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<Npu.INpuIo>(services, _ => new Npu.NullNpuIo());
         // History reads the simulated PC's own event log (the app writes its events there too), never the real Windows Event Log.
         RecordReplaySwitches.Replace<History.IHistoryStore>(services, _ => SimulatedEventLog.For(options.StateFolder));
+        // Settings the fixes change in the signed-in user's registry: kept in the state folder instead.
+        RecordReplaySwitches.Replace<Areas.IUserEnvironmentStore>(services, _ => new SimulatedUserEnvironmentStore(options.StateFolder));
+        RecordReplaySwitches.Replace<Audio.ICapturePrivacyStore>(services, _ => new SimulatedCapturePrivacyStore(options.StateFolder));
         RecordReplaySwitches.Decorate<SystemCommandRunner>(services, (_, c) =>
             new SystemCommandRunner(launcher, c.Log, c.Timeout, bridge, () => false, nativeOps: null, scripted: true));
 

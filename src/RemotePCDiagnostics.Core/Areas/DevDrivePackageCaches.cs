@@ -43,7 +43,6 @@ public sealed class WindowsUserEnvironmentStore : IUserEnvironmentStore
 
     public string? Read(string name)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("read a user environment variable");
         if (!OperatingSystem.IsWindows()) return Environment.GetEnvironmentVariable(name);
         using var key = Registry.CurrentUser.OpenSubKey("Environment", writable: false);
         return key?.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
@@ -51,7 +50,6 @@ public sealed class WindowsUserEnvironmentStore : IUserEnvironmentStore
 
     public void Write(string name, string value)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("change a user environment variable");
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("User environment variables require Windows.");
         using var key = Registry.CurrentUser.CreateSubKey("Environment", writable: true)
             ?? throw new InvalidOperationException("Couldn't open HKCU\\Environment.");
@@ -61,7 +59,6 @@ public sealed class WindowsUserEnvironmentStore : IUserEnvironmentStore
 
     public void Delete(string name)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("remove a user environment variable");
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("User environment variables require Windows.");
         using var key = Registry.CurrentUser.OpenSubKey("Environment", writable: true);
         if (key?.GetValue(name) is not null)

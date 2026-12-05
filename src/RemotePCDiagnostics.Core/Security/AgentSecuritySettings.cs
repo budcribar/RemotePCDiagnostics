@@ -192,7 +192,6 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 
     public DefenderPreferences ReadDefender()
     {
-        Simulation.SimulationMode.ThrowIfSimulating("read Microsoft Defender settings");
         using var searcher = new ManagementObjectSearcher(new ManagementScope(DefenderNamespace), new ObjectQuery("SELECT * FROM " + PreferenceClass));
         using var results = searcher.Get();
         using var o = results.OfType<ManagementObject>().FirstOrDefault();
@@ -212,7 +211,6 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
     /// <summary>Calls a static <c>MSFT_MpPreference</c> method; its ReturnValue is an HRESULT (0 = done).</summary>
     private static void Invoke(string method, Action<ManagementBaseObject> fill)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("change Microsoft Defender settings");
         using var cls = new ManagementClass(new ManagementScope(DefenderNamespace), new ManagementPath(PreferenceClass), null);
         using var input = cls.GetMethodParameters(method);
         fill(input);
@@ -235,7 +233,6 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 
     public long? ReadDword(string key, string name)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("read a security policy from the registry");
         using var root = Hklm();
         using var k = root.OpenSubKey(key);
         return k?.GetValue(name) switch
@@ -250,7 +247,6 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 
     public void WriteDword(string key, string name, long value)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("change a security policy in the registry");
         using var root = Hklm();
         using var k = root.CreateSubKey(key, writable: true) ?? throw new UnauthorizedAccessException($@"Can't open HKLM\{key}.");
         k.SetValue(name, unchecked((int)checked((uint)value)), RegistryValueKind.DWord);
@@ -258,7 +254,6 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
 
     public void DeleteValue(string key, string name)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("remove a security policy from the registry");
         using var root = Hklm();
         using var k = root.OpenSubKey(key, writable: true);
         k?.DeleteValue(name, throwOnMissingValue: false);

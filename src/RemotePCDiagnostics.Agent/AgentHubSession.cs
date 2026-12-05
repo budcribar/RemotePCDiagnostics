@@ -115,8 +115,7 @@ public sealed class AgentSessionOptions
 /// <summary>
 /// Production Windows implementation of <see cref="IAgentPlatform"/> backed by <see cref="Win32Session"/> and <see cref="AgentPaths"/>.
 /// </summary>
-internal sealed class WindowsAgentPlatform(string? configuredServer = null, Action<string>? log = null, RpcdRemoteUpdater? updater = null,
-    AgentSimulationSettings? simulation = null) : IAgentPlatform, IDisposable
+internal sealed class WindowsAgentPlatform(string? configuredServer = null, Action<string>? log = null, RpcdRemoteUpdater? updater = null) : IAgentPlatform, IDisposable
 {
     /// <summary>The agent log line format (<c>RemotePCDiagnostics.Agent.log</c>), so the session pipe's lines land next to the agent's.</summary>
     private void Log(string message) => log?.Invoke($"{DateTimeOffset.Now:O} [agent] {message}");
@@ -139,9 +138,8 @@ internal sealed class WindowsAgentPlatform(string? configuredServer = null, Acti
         Timeout = TimeSpan.FromSeconds(5),
     };
 
-    public string MachineName => simulation?.Name ?? Environment.MachineName;
+    public string MachineName => Environment.MachineName;
 
-    public IReadOnlyList<string> ExtraHostArguments => simulation is null ? [] : AgentSimulation.HostArguments(simulation);
     public string GetOsVersion() => Win32Session.GetOsVersionText();
     public string GetActiveSignedInUser() => Win32Session.GetActiveSignedInUser();
     public string GetAgentVersion() => AgentPaths.GetAgentVersion();

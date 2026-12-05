@@ -247,7 +247,6 @@ public sealed class AgentBatteryDrainPower(IPowerPlanValues plan, string journal
     /// <summary>shutdown.exe from System32 with a fixed delay and message: a normal shutdown that apps are asked to close for.</summary>
     private static string? StartWindowsShutdown(int seconds, string message)
     {
-        if (Simulation.SimulationMode.IsOn) return "Not simulated on this PC: a simulated PC is never shut down by the battery drain test.";
         if (!OperatingSystem.IsWindows()) return "Shutting down needs Windows.";
         try
         {

@@ -49,6 +49,35 @@ internal static class HardwareCallScanner
         return found;
     }
 
+    /// <summary>
+    /// Classes marked <c>[HardwareAccess]</c> (and anything nested in them) that look at the simulation switch. They must not: the simulated
+    /// PC registers its own classes in their place at startup, so a real class never needs to know (Bud, Dec 5).
+    /// </summary>
+    public static SortedSet<string> SimulationChecksInHardwareClasses(IEnumerable<string> assemblyPaths)
+    {
+        var found = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var path in assemblyPaths)
+        {
+            using var assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { ReadSymbols = false });
+            foreach (var type in assembly.MainModule.GetTypes())
+            {
+                if (!IsMarked(type, HardwareAccess)) continue;
+                foreach (var method in type.Methods.Where(m => m.HasBody))
+                    foreach (var instruction in method.Body.Instructions)
+                        if (instruction.Operand is MemberReference { DeclaringType.FullName: "RemotePCDiagnostics.Core.Simulation.SimulationMode" } member)
+                            found.Add($"SimulationMode.{member.Name} in {TopLevelName(type)}");
+            }
+        }
+        return found;
+    }
+
+    private static bool IsMarked(TypeDefinition? type, string attribute)
+    {
+        for (; type is not null; type = type.DeclaringType)
+            if (type.CustomAttributes.Any(a => a.AttributeType.FullName == attribute)) return true;
+        return false;
+    }
+
     /// <summary>What a call reaches, as "kind target", or null when it stays inside the app.</summary>
     private static string? Classify(MethodReference target)
     {

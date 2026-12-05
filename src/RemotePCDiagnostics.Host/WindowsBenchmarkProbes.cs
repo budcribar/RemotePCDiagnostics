@@ -12,7 +12,8 @@ namespace RemotePCDiagnostics.Host;
 /// Windows measurements for the before/after benchmarks. Only Windows' own programs are started (and closed again);
 /// counters use English names (PDH), so they work on any Windows language.
 /// </summary>
-public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensorProvider? sensors, ILogger? log = null, DeveloperBuildRunner? devRunner = null) : IBenchmarkProbes
+public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensorProvider? sensors, ILogger? log = null, DeveloperBuildRunner? devRunner = null,
+    ISpeedometerRunner? speedometer = null) : IBenchmarkProbes
 {
     private void Log(string m) => log.Info("[benchmark] " + m);
 
@@ -325,7 +326,8 @@ public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensor
     // ---- Speedometer 3 (headless Chromium over local loopback CDP) ----
     public async Task<SpeedometerResult?> RunSpeedometerAsync(TimeSpan timeout, string? preferredEngine, CancellationToken ct)
     {
-        SpeedometerProcessRunner.CleanupOrphanedProfiles();
+        var runner = speedometer ?? new SystemSpeedometerRunner();
+        runner.CleanupOrphanedProfiles();
         var browser = SelectChromiumBrowser(preferredEngine);
         if (browser is null)
             return new(null, Note: "No supported Chromium browser (Edge, Chrome, Brave, or Opera) was found.");
@@ -336,7 +338,7 @@ public sealed class WindowsBenchmarkProbes(SystemCommandRunner commands, ISensor
         if (rootDir is null)
             return new(null, browser.Engine, browser.DisplayName, browser.Version, Note: error ?? "Speedometer 3 assets are not available.");
 
-        return await SpeedometerProcessRunner.RunAsync(browser, rootDir, timeout, log, ct).ConfigureAwait(false);
+        return await runner.RunAsync(browser, rootDir, timeout, log, ct).ConfigureAwait(false);
     }
 
     /// <summary>

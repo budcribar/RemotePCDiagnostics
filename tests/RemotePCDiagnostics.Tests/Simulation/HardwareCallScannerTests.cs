@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Tests.Replay;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Simulation;
 
@@ -34,8 +37,8 @@ public class HardwareCallScannerTests
     {
         var unlisted = Found().Except(Baseline(), StringComparer.Ordinal).ToList();
         Assert.True(unlisted.Count == 0,
-            "These direct Windows/hardware calls are not covered by the simulation. Put the code behind a seam the simulation replaces, " +
-            "or mark its class [HardwareAccess] and call SimulationMode.ThrowIfSimulating first, or (only if it can't change the PC) " +
+            "These direct Windows/hardware calls are not covered by the simulation. Put the code in a [HardwareAccess] class behind an " +
+            "interface, registered in DI, that SimulationSetup.Apply registers a simulated class for, or (only if it can't change the PC) " +
             "[SimulationAllowed(\"reason\")]:\n" + string.Join('\n', unlisted));
     }
 
@@ -49,65 +52,77 @@ public class HardwareCallScannerTests
     }
 
     [Fact]
-    public void The_central_seams_are_guarded()
+    public void Hardware_classes_never_look_at_the_simulation_switch()
+    {
+        var checks = HardwareCallScanner.SimulationChecksInHardwareClasses(HardwareCallScanner.RpcdAssemblies(AppContext.BaseDirectory));
+        Assert.True(checks.Count == 0, "Register a simulated class in SimulationSetup.Apply instead of checking the switch inside a [HardwareAccess] class:\n" +
+            string.Join('\n', checks));
+    }
+
+    [Fact]
+    public void The_central_seams_are_marked_hardware_access()
     {
         var accepted = new[] { typeof(SystemProcessLauncher), typeof(Core.DataSources.SystemWmiSource), typeof(Core.DataSources.SystemRegistrySource) };
         foreach (var type in accepted)
             Assert.True(type.IsDefined(typeof(HardwareAccessAttribute), inherit: false), $"{type.Name} must be [HardwareAccess]");
     }
 
+    /// <summary>
+    /// The real classes have no simulation checks of their own: the simulated PC registers its own classes in their place. Starting from
+    /// the app's real registrations, nothing the app resolves after <see cref="SimulationSetup.Apply"/> is a [HardwareAccess] class.
+    /// </summary>
     [Fact]
-    public async Task The_real_process_launcher_refuses_while_simulating()
+    public void Simulation_swaps_the_real_classes_out_at_registration()
     {
+        var folder = Directory.CreateTempSubdirectory("rpcd-sim-di-").FullName;
         try
         {
-            SimulationMode.TurnOn("TEST-PC (simulated)");
-            var ex = await Assert.ThrowsAsync<SimulatedPcException>(() =>
-                new SystemProcessLauncher().RunAsync("powercfg.exe", ["/list"], TimeSpan.FromSeconds(5), CancellationToken.None));
-            Assert.Contains("powercfg.exe", ex.Message);
-            Assert.Contains("Nothing on the PC was read or changed", ex.Message);
-        }
-        finally
-        {
-            SimulationMode.ResetForTests();
-        }
-    }
+            var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+            services.AddSingleton(new SystemCommandRunner());
+            services.AddSingleton<Core.DataSources.IWmiSource>(_ => new Core.DataSources.SystemWmiSource());
+            services.AddSingleton<Core.DataSources.IRegistrySource>(_ => new Core.DataSources.SystemRegistrySource());
+            services.AddSingleton<Core.Areas.IUserEnvironmentStore>(_ => new Core.Areas.WindowsUserEnvironmentStore());
+            services.AddSingleton<Core.Audio.ICapturePrivacyStore>(_ => new Core.Audio.WindowsCapturePrivacyStore());
+            services.AddSingleton<Core.Stress.IMemTestHelperLauncher>(_ => new Core.Stress.ProcessMemTestHelperLauncher());
+            services.AddSingleton<Core.Stress.IWindowsMemoryDiagnosticLauncher>(_ => new Core.Stress.MdschedLauncher());
+            services.AddSingleton<IProcessLauncher>(_ => new SystemProcessLauncher());
+            services.AddSingleton<Core.Benchmarks.ISpeedometerRunner>(_ => new Core.Benchmarks.SystemSpeedometerRunner());
+            var sample = RecordingLibrary.All()["sample/sample-laptop"];
+            SimulationSetup.Apply(services, new SimulationOptions("TEST-PC (simulated)", sample, folder, []));
+            using var sp = services.BuildServiceProvider();
 
-    [Fact]
-    public async Task Wmi_and_registry_refuse_while_simulating()
-    {
-        try
-        {
-            SimulationMode.TurnOn("TEST-PC (simulated)");
-            await Assert.ThrowsAsync<SimulatedPcException>(() =>
-                new Core.DataSources.SystemWmiSource().QueryAsync(@"root\cimv2", "SELECT Name FROM Win32_Processor"));
-            await Assert.ThrowsAsync<SimulatedPcException>(() =>
-                new Core.DataSources.SystemRegistrySource().ReadAsync(
-                    new Core.DataSources.RegistryRead(Core.DataSources.RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion", ["ProductName"])));
-        }
-        finally
-        {
-            SimulationMode.ResetForTests();
-        }
-    }
+            object[] resolved =
+            [
+                sp.GetRequiredService<Core.DataSources.IWmiSource>(), sp.GetRequiredService<Core.DataSources.IRegistrySource>(),
+                sp.GetRequiredService<Core.Areas.IUserEnvironmentStore>(), sp.GetRequiredService<Core.Audio.ICapturePrivacyStore>(),
+                sp.GetRequiredService<Core.Stress.IMemTestHelperLauncher>(), sp.GetRequiredService<Core.Stress.IWindowsMemoryDiagnosticLauncher>(),
+                sp.GetRequiredService<SystemCommandRunner>().Launcher, sp.GetRequiredService<IProcessLauncher>(),
+                sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>(),
+            ];
+            foreach (var service in resolved)
+                Assert.False(service.GetType().IsDefined(typeof(HardwareAccessAttribute), inherit: false), $"{service.GetType().Name} reaches the real PC");
 
-    [Fact]
-    public void Registry_service_and_helper_writers_refuse_while_simulating()
-    {
-        try
-        {
-            SimulationMode.TurnOn("TEST-PC (simulated)");
-            Assert.Throws<SimulatedPcException>(() => new Core.Security.WindowsSecuritySettingsStore().WriteDword(@"SOFTWARE\Policies\Test", "Value", 0));
-            Assert.Throws<SimulatedPcException>(() => new Core.Security.WindowsSecuritySettingsStore().SetDefender("PUAProtection", 1));
-            Assert.Throws<SimulatedPcException>(() => new Core.Session.WindowsMachineTweaks().DeleteKeyIfEmpty(@"SOFTWARE\Policies\Test"));
-            Assert.Throws<SimulatedPcException>(() => new Core.Areas.WindowsUserEnvironmentStore().Write("RPCD_TEST", "1"));
-            Assert.Throws<SimulatedPcException>(() => new Core.Audio.AudioServices.WindowsHost().StartService("Audiosrv"));
-            Assert.Throws<SimulatedPcException>(() => new Core.Stress.MdschedLauncher().Launch());
-            Assert.Throws<SimulatedPcException>(() => new Core.Stress.ProcessMemTestHelperLauncher().Start(1 << 20, TimeSpan.FromSeconds(1)));
+            // The simulated stores keep what the fixes change in the state folder.
+            var env = sp.GetRequiredService<Core.Areas.IUserEnvironmentStore>();
+            env.Write("NPM_CONFIG_CACHE", @"D:\packages\npm");
+            Assert.Equal(@"D:\packages\npm", new SimulatedUserEnvironmentStore(folder).Read("NPM_CONFIG_CACHE"));
+            env.Delete("NPM_CONFIG_CACHE");
+            Assert.Null(env.Read("NPM_CONFIG_CACHE"));
+            var privacy = sp.GetRequiredService<Core.Audio.ICapturePrivacyStore>();
+            privacy.Write(Core.DataSources.RegistryRoot.CurrentUser, "microphone", false, "Deny");
+            Assert.Equal("Deny", new SimulatedCapturePrivacyStore(folder).Read(Core.DataSources.RegistryRoot.CurrentUser, "microphone", false));
+            Assert.Null(privacy.Read(Core.DataSources.RegistryRoot.LocalMachine, "microphone", false));
+
+            // The browser benchmark is real CPU work: on a simulated PC it never runs.
+            var speedometer = sp.GetRequiredService<Core.Benchmarks.ISpeedometerRunner>()
+                .RunAsync(new Core.Benchmarks.SpeedometerBrowser("chromium", "Edge", @"C:\missing\msedge.exe"), folder, TimeSpan.FromSeconds(1), null, default).Result;
+            Assert.Null(speedometer.Score);
+            Assert.StartsWith("Not simulated", speedometer.Note);
         }
         finally
         {
             SimulationMode.ResetForTests();
+            Directory.Delete(folder, recursive: true);
         }
     }
 

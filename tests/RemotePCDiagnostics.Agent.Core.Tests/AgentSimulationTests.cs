@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Agent;
 namespace RemotePCDiagnostics.Agent.Core.Tests;
 
 /// <summary>The simulated PC's Agent (docs/simulation.md): its command line, its own agent.json, machine id, mutex and app arguments.</summary>
@@ -106,5 +107,56 @@ public class AgentSimulationTests
         Assert.Equal("failed", reported.Stage);
         Assert.True(reported.Terminal);
         Assert.StartsWith("Not simulated", reported.Error);
+    }
+
+    private sealed class RealPlatformStub : IAgentPlatform
+    {
+        public string MachineName => "REAL-PC";
+        public string GetOsVersion() => "Windows 11";
+        public string GetActiveSignedInUser() => "bud";
+        public string GetAgentVersion() => "1.4.0";
+        public string GetCachedOrInstalledAppVersion() => "1.3.0";
+        public Task<ConsentOutcome> RequestConsentAsync(string requester, int timeoutSeconds, CancellationToken ct) => Task.FromResult(ConsentOutcome.Allowed);
+        public Task<(string? ExePath, string? Error)> ResolveHostExecutableAsync(Func<PeakSWC.RemoteWebView.Agent.LaunchStage, string, int, Task> report, CancellationToken ct) =>
+            Task.FromResult<(string?, string?)>((@"C:\Program Files\RemotePCDiagnostics\RemotePCDiagnostics.Host.exe", null));
+        public (IAgentLaunchedProcess? Process, string? Error) StartHostProcess(string hostExePath, string fullCommandLine) => throw new InvalidOperationException("the real app must not start");
+        public Task<bool?> CheckRelaySessionConnectedAsync(string statusUrl, CancellationToken ct) => Task.FromResult<bool?>(true);
+        public Task RemoveSelfAfterSessionAsync() => throw new InvalidOperationException("a simulated PC stays installed");
+    }
+
+    [Fact]
+    public async Task The_simulated_platform_is_the_simulated_pc_and_starts_the_simulators_own_app()
+    {
+        var appFolder = Directory.CreateTempSubdirectory("rpcd-sim-app-").FullName;
+        try
+        {
+            var settings = new AgentSimulationSettings { Name = "Demo laptop (simulated)", Recording = Recording, State = State };
+            var platform = new SimulatedAgentPlatform(new RealPlatformStub(), settings, appFolder);
+
+            Assert.Equal("Demo laptop (simulated)", platform.MachineName);
+            Assert.Equal(AgentSimulation.HostArguments(settings), platform.ExtraHostArguments);
+            Assert.Equal("Windows 11", platform.GetOsVersion());
+            Assert.Equal("1.4.0", platform.GetCachedOrInstalledAppVersion());
+            await platform.RemoveSelfAfterSessionAsync(); // stays installed
+
+            var (missing, why) = await platform.ResolveHostExecutableAsync((_, _, _) => Task.CompletedTask, default);
+            Assert.Null(missing);
+            Assert.Contains(appFolder, why);
+            var host = Path.Combine(appFolder, AgentLayout.HostExeName);
+            File.WriteAllText(host, "");
+            var (found, error) = await platform.ResolveHostExecutableAsync((_, _, _) => Task.CompletedTask, default);
+            Assert.Equal(host, found); // never the real install
+            Assert.Null(error);
+            Assert.False(platform.IsAppRunning());
+        }
+        finally { Directory.Delete(appFolder, recursive: true); }
+    }
+
+    [Fact]
+    public void The_simulated_platform_passes_the_apps_arguments_without_its_path()
+    {
+        const string exe = @"C:\Users\bud\AppData\Local\Programs\Remote PC Diagnostics Simulator\RemotePCDiagnostics.Host.exe";
+        Assert.Equal("--session=1 --simulate", SimulatedAgentPlatform.CommandLineArguments(exe, $"\"{exe}\" --session=1 --simulate"));
+        Assert.Equal("--x", SimulatedAgentPlatform.CommandLineArguments(@"C:\a.exe", @"C:\a.exe --x"));
     }
 }

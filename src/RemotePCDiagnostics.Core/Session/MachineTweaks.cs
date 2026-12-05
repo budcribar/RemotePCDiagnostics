@@ -526,7 +526,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public void WriteDword(RegistrySetting setting, int value)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("change a Windows setting in the registry");
         var s = Allowed(setting);
         using var root = Hklm();
         var created = RegistryKeyCleanup.TopmostMissing(s.Key, path => KeyExists(root, path));
@@ -548,7 +547,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public void DeleteDword(RegistrySetting setting)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("remove a Windows setting from the registry");
         var s = Allowed(setting);
         using var root = Hklm();
         using var k = root.OpenSubKey(s.Key, writable: true);
@@ -558,7 +556,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public bool DeleteKeyIfEmpty(string key)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("remove a registry key");
         using var root = Hklm();
         return DeleteKeyIfEmpty(root, key);
     }
@@ -602,7 +599,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public void AddExtensionBlock(BrowserKind browser, string valueName, string extensionId)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("block a browser extension");
         if (BrowserExtensions.Known(browser, extensionId) is not { } known) throw new InvalidOperationException($"{extensionId} isn't an extension this app may block.");
         if (!BrowserExtensions.IsEntryName(valueName)) throw new InvalidOperationException($"'{valueName}' isn't a blocklist entry name.");
         var keyPath = BrowserExtensions.BlocklistKey(browser);
@@ -627,7 +623,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public void RemoveExtensionBlock(BrowserKind browser, string valueName, string extensionId)
     {
-        Simulation.SimulationMode.ThrowIfSimulating("unblock a browser extension");
         if (BrowserExtensions.Known(browser, extensionId) is not { } known) throw new InvalidOperationException($"{extensionId} isn't an extension this app may block.");
         if (!BrowserExtensions.IsEntryName(valueName)) throw new InvalidOperationException($"'{valueName}' isn't a blocklist entry name.");
         using var root = Hklm();
@@ -639,7 +634,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public Task<ActionOutcome> EnableAutoPageFileAsync(CancellationToken ct) => Task.Run(() =>
     {
-        Simulation.SimulationMode.ThrowIfSimulating("change the page file");
         try
         {
             SetAutomaticPageFile(true);
@@ -655,7 +649,6 @@ public sealed class WindowsMachineTweaks(ILogger? log = null, IProcessLauncher? 
 
     public Task<ActionOutcome> RestorePageFileAsync(string settings, CancellationToken ct) => Task.Run(() =>
     {
-        Simulation.SimulationMode.ThrowIfSimulating("change the page file");
         if (PageFileSettings.TryDecode(settings) is not { } rows) return new ActionOutcome(false, "The saved page file settings are unreadable.");
         try
         {

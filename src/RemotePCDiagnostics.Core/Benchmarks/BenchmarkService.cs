@@ -92,7 +92,7 @@ public static class BenchmarkStartRules
 /// </summary>
 public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore store, RemediationService? remediation = null,
     ISessionContext? session = null, Action<LogLevel, string>? events = null, ILogger? log = null, Func<TimeSpan, CancellationToken, Task>? delay = null,
-    DeveloperBuildRunner? devRunner = null, IDeveloperEnvironmentProbe? devEnv = null)
+    DeveloperBuildRunner? devRunner = null, IDeveloperEnvironmentProbe? devEnv = null, Osquery.IProcessLauncher? launcher = null)
 {
     private readonly object _gate = new();
     private BenchmarkState _state = LoadState(store);
@@ -512,7 +512,7 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         {
             DetectedToolchains = await devEnv.DetectToolchainsAsync(ct).ConfigureAwait(false);
             ExistingDevDriveRoot = await DetectExistingDevDriveRootAsync(ct).ConfigureAwait(false);
-            var majors = await new DeveloperToolchainDetector().DetectInstalledDotNetSdkMajorsAsync(ct).ConfigureAwait(false);
+            var majors = await new DeveloperToolchainDetector(launcher).DetectInstalledDotNetSdkMajorsAsync(ct).ConfigureAwait(false);
             if (majors.Count == 0 && DetectedToolchains.FirstOrDefault(t => t.Language == DeveloperLanguage.CSharp)?.MajorVersion is { } fallbackMajor)
                 majors = [fallbackMajor];
             InstalledDotNetSdkMajors = majors;
