@@ -64,12 +64,14 @@ public sealed class WmiRow(IReadOnlyDictionary<string, JsonElement> values)
 }
 
 /// <summary>Reads WMI on this PC through System.Management. Off Windows every query fails.</summary>
+[Simulation.HardwareAccess]
 public sealed class SystemWmiSource(ILogger? log = null, TimeSpan? timeout = null) : IWmiSource
 {
     public TimeSpan Timeout { get; } = timeout ?? TimeSpan.FromSeconds(30);
 
     public async Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default)
     {
+        Simulation.SimulationMode.ThrowIfSimulating($"query WMI ({wmiNamespace})");
         if (!OperatingSystem.IsWindows()) return WmiQueryResult.Failed(wmiNamespace, wql, "WMI is only available on Windows.");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         WmiQueryResult result;

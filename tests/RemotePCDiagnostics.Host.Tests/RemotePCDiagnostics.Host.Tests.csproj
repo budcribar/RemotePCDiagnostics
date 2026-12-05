@@ -34,6 +34,13 @@
     <ProjectReference Include="..\..\src\RemotePCDiagnostics.Host\RemotePCDiagnostics.Host.csproj" />
   </ItemGroup>
 
+  <!-- Simulation build test for the Host assembly (the other assemblies are scanned in RemotePCDiagnostics.Tests). -->
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <Compile Include="..\RemotePCDiagnostics.Tests\Simulation\HardwareCallScanner.cs" Link="Simulation\HardwareCallScanner.cs" />
+    <None Include="Simulation\unguarded-hardware-calls.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The modules that ship with the app, one DLL each, in builtin-modules\ next to the exe. -->
   <Import Project="..\..\build\BundledModules.targets" />
   <ItemGroup>

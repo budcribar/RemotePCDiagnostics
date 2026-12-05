@@ -25,7 +25,8 @@ public interface IProcessLauncher
         => RunAsync(fileName, arguments, timeout, cancellationToken);
 }
 
-/// <summary>Starts a real process with no console window, capturing stdout and stderr.</summary>
+/// <summary>Starts a real process with no console window, capturing stdout and stderr. Refuses while the app simulates a PC.</summary>
+[Simulation.HardwareAccess]
 public sealed class SystemProcessLauncher : IProcessLauncher
 {
     public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
@@ -41,6 +42,7 @@ public sealed class SystemProcessLauncher : IProcessLauncher
     public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout,
         CancellationToken cancellationToken, Action<string>? outputLine, string? workingDirectory)
     {
+        Simulation.SimulationMode.ThrowIfSimulating($"start the process {Path.GetFileName(fileName)}");
         var psi = new ProcessStartInfo(fileName)
         {
             UseShellExecute = false,
