@@ -829,4 +829,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Clean up store</value></data>
   <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Repair from Windows Update</value></data>
   <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Repair from {0}</value></data>
+  <data name="Sim.Stamp" xml:space="preserve">
+    <value>SIMULATED PC: not a real computer. These results come from a recording.</value>
+  </data>
 </root>

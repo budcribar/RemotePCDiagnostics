@@ -5102,4 +5102,7 @@
   <data name="AreaRow.DataRead" xml:space="preserve"><value>読み取りデータ量</value></data>
   <data name="AreaRow.SlowedDown" xml:space="preserve"><value>速度低下</value></data>
   <data name="AreaRow.ScanEnded" xml:space="preserve"><value>スキャン終了</value></data>
+  <data name="Topbar.Simulated" xml:space="preserve">
+    <value>シミュレートされた PC</value>
+  </data>
 </root>

@@ -829,4 +829,7 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Integrity.DismCleanUpAction" xml:space="preserve"><value>Nettoyer le magasin</value></data>
   <data name="Integrity.DismRepairWuAction" xml:space="preserve"><value>Réparer depuis Windows Update</value></data>
   <data name="Integrity.DismRepairImageAction" xml:space="preserve"><value>Réparer depuis {0}</value></data>
+  <data name="Sim.Stamp" xml:space="preserve">
+    <value>PC SIMULÉ : ce n'est pas un vrai ordinateur. Ces résultats proviennent d'un enregistrement.</value>
+  </data>
 </root>

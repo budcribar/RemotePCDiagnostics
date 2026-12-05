@@ -17,7 +17,7 @@ wait out their time while readings follow curves from the recording.
 2. **Fake seams** (first part done). `--simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]`
    works in every build (not only Debug like `RPCD_REPLAY`). `SimulationSetup.Apply` turns the switch on and puts the
    simulated PC behind the app's services. See "How it runs" below. Still to do: the 367 + 96 unguarded call sites, the
-   History store (it reads the real event log), the memory, disk speed and battery drain loads, and the Simulated banner.
+   History store (it reads the real event log), the memory, disk speed and battery drain loads, and starter profiles.
 3. Per-user simulated install and Agent with no admin; real reboot, update and uninstall.
 4. Admin: Simulated badge, `simulated: true` in MCP results, reviewer PC policy.
 
@@ -38,6 +38,9 @@ wait out their time while readings follow curves from the recording.
   their "not connected" default.
 - **Stress.** CPU stress (`SimulatedCpuWorkload`), GPU stress (`SimulatedGpuDeviceFactory`, 64 values per dispatch) and
   the cooling load do no real work, so a cloud VM never pays for CPU or GPU time.
+- **Stamps.** The top bar shows a red "Simulated PC" badge. The QA certificate and the client report carry a red
+  "SIMULATED PC: not a real computer" stamp, the certificate id starts with `SIM-`, the QR text starts with `RPD-QA-SIM|`
+  (or the verification link ends with `&sim=1`), and the published snapshot JSON has `"simulated": true`.
 
 A row edit sets columns on matching rows:
 

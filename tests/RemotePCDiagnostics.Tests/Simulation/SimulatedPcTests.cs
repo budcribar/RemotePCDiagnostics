@@ -7,6 +7,9 @@ using RemotePCDiagnostics.Core.Recording;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Simulation;
 using RemotePCDiagnostics.Core.Stress;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.Tests.Replay;
 
 namespace RemotePCDiagnostics.Tests.Simulation;
@@ -196,6 +199,38 @@ public class SimulatedPcTests
         {
             SimulationMode.ResetForTests();
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Reports_certificates_and_qr_codes_made_while_simulating_say_so()
+    {
+        var now = new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+        var real = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now);
+        Assert.False(real.Simulated);
+        Assert.StartsWith("QA-", real.CertificateId);
+        Assert.StartsWith("RPD-QA|", real.QrPayload);
+        Assert.DoesNotContain("qa-simulated-stamp", HardwareQaCertificate.BuildHtml(real));
+
+        SimulationMode.TurnOn("LAB-1 (simulated)");
+        try
+        {
+            var sim = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now);
+            Assert.True(sim.Simulated);
+            Assert.Equal("SIM-" + real.CertificateId, sim.CertificateId);
+            Assert.StartsWith("RPD-QA-SIM|SIM-QA-", sim.QrPayload);
+            Assert.Contains("data-testid=\"qa-simulated-stamp\"", HardwareQaCertificate.BuildHtml(sim));
+            Assert.Contains("\"simulated\":true", HardwareQaCertificate.ToSnapshotJson(sim));
+
+            var withUrl = HardwareQaCertificate.Capture(new ResultStore(), "LAB-1", now, new ShopBranding { VerificationBaseUrl = "https://shop.example/verify" });
+            Assert.EndsWith("&sim=1", withUrl.QrPayload);
+
+            var report = ClientReport.Build(new WorkflowState(), null, null, new BenchmarkComparison([], null, []), now);
+            Assert.Contains("data-testid=\"report-simulated-stamp\"", report);
+        }
+        finally
+        {
+            SimulationMode.ResetForTests();
         }
     }
 }

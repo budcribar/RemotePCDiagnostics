@@ -18,6 +18,12 @@
     <header class="topbar">
         <button class="nav-toggle" aria-label="@L("Nav.Toggle")" aria-controls="main-navigation" aria-expanded="@(_navigationOpen ? "true" : "false")" @onclick="() => _navigationOpen = !_navigationOpen">@L("Nav.Menu")</button>
         <span class="title"><Icon Name="health" Size="22" Class="logo" />RemotePCDiagnostics</span>
+        @if (RemotePCDiagnostics.Core.Simulation.SimulationMode.IsOn)
+        {
+            @* --simulate: everything below is played from a recording, nothing touches the hardware. *@
+            <span class="badge simulated-pill" data-testid="simulated-pc-badge" role="status"
+                  title="@SimulatedStamp.Text">@L("Topbar.Simulated")</span>
+        }
         <div class="topbar-pills" role="region" aria-label="@L("Topbar.SessionControls")">
             @if (AgentShopPillState.ShouldShowPill(Session.Mode))
             {

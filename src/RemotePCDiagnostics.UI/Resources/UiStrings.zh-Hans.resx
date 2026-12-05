@@ -5098,4 +5098,7 @@
   <data name="AreaRow.DataRead" xml:space="preserve"><value>已读数据量</value></data>
   <data name="AreaRow.SlowedDown" xml:space="preserve"><value>降速次数</value></data>
   <data name="AreaRow.ScanEnded" xml:space="preserve"><value>扫描结束</value></data>
+  <data name="Topbar.Simulated" xml:space="preserve">
+    <value>模拟电脑</value>
+  </data>
 </root>

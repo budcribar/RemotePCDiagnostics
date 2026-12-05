@@ -47,7 +47,8 @@ public sealed record HardwareQaSnapshot(
     string OperatingSystem,
     HardwareQaVerdict Verdict,
     IReadOnlyList<HardwareQaItem> Items,
-    ShopBranding? Branding = null)
+    ShopBranding? Branding = null,
+    bool Simulated = false)
 {
     public int TestedCount => Items.Count(i => IsTested(i));
     public int PassedCount => Items.Count(i => i.Status == DiagnosticStatus.Ok && !i.Cancelled);
@@ -238,8 +239,10 @@ public static class HardwareQaCertificate
         var verdict = ComputeVerdict(items);
         var digestHex = ComputeVerificationHash(when, resolvedMachine, vendorModel, serial, verdict, items);
         var shortHash = digestHex[..12].ToUpperInvariant();
-        var certId = $"QA-{when.UtcDateTime:yyyyMMdd}-{digestHex[..6].ToUpperInvariant()}";
-        var qrPayload = BuildQrPayload(certId, shortHash, vendorModel, resolvedMachine, serial, verdict, when, normBrand);
+        // A simulated PC's certificate must never pass for a real one: its id starts with SIM- and the QR says so.
+        var simulated = Simulation.SimulationMode.IsOn;
+        var certId = $"{(simulated ? "SIM-" : "")}QA-{when.UtcDateTime:yyyyMMdd}-{digestHex[..6].ToUpperInvariant()}";
+        var qrPayload = BuildQrPayload(certId, shortHash, vendorModel, resolvedMachine, serial, verdict, when, normBrand, simulated);
 
         return new HardwareQaSnapshot(
             CertificateId: certId,
@@ -255,7 +258,8 @@ public static class HardwareQaCertificate
             OperatingSystem: os,
             Verdict: verdict,
             Items: items,
-            Branding: normBrand);
+            Branding: normBrand,
+            Simulated: simulated);
     }
 
     public const string EmbeddedSnapshotMetaName = "rpcd-qa-snapshot";
@@ -283,6 +287,7 @@ public static class HardwareQaCertificate
             s.Memory,
             s.Storage,
             s.OperatingSystem,
+            s.Simulated,
             Verdict = s.Verdict.ToString(),
             Items = s.Items.Select(i => new
             {
@@ -380,6 +385,9 @@ public static class HardwareQaCertificate
           .Append("<div>").Append(E(Localization.CoreText.L("Cert.QrScanCaption"))).Append("</div>")
           .Append("<div class=\"hash\">SHA-256: ").Append(E(s.VerificationHash[..12].ToUpperInvariant())).Append("</div>")
           .Append("</div></div></div>");
+
+        if (s.Simulated)
+            sb.Append(SimulatedStamp.Html("qa-simulated-stamp"));
 
         // Verdict Banner
         sb.Append("<div class=\"verdict\" data-testid=\"qa-verdict\"><div><strong>").Append(E(verdictTitle)).Append("</strong><span>")
@@ -479,11 +487,11 @@ public static class HardwareQaCertificate
 
     private static string BuildQrPayload(
         string certId, string shortHash, string model, string machine, string serial,
-        HardwareQaVerdict verdict, DateTimeOffset when, ShopBranding? branding)
+        HardwareQaVerdict verdict, DateTimeOffset when, ShopBranding? branding, bool simulated = false)
     {
         if (branding?.SafeVerificationBaseUrl is { } baseUrl)
         {
-            var url = $"{baseUrl}/{Uri.EscapeDataString(certId)}?h={shortHash}";
+            var url = $"{baseUrl}/{Uri.EscapeDataString(certId)}?h={shortHash}{(simulated ? "&sim=1" : "")}";
             if (Encoding.UTF8.GetByteCount(url) <= QrCodeSvg.MaxUtf8Bytes)
                 return url;
         }
@@ -497,11 +505,12 @@ public static class HardwareQaCertificate
         };
         var hwLabel = TruncateAsciiSafe(model != "Not reported" ? model : machine, 42);
         var snLabel = TruncateAsciiSafe(serial, 32);
-        var payload = $"RPD-QA|{certId}|{hwLabel}|SN:{snLabel}|{vCode}|{when.UtcDateTime:yyyy-MM-dd}|{shortHash}";
+        var tag = simulated ? "RPD-QA-SIM" : "RPD-QA";
+        var payload = $"{tag}|{certId}|{hwLabel}|SN:{snLabel}|{vCode}|{when.UtcDateTime:yyyy-MM-dd}|{shortHash}";
         if (Encoding.UTF8.GetByteCount(payload) <= QrCodeSvg.MaxUtf8Bytes)
             return payload;
 
-        return $"RPD-QA|{certId}|{vCode}|{shortHash}";
+        return $"{tag}|{certId}|{vCode}|{shortHash}";
     }
 
     private static string TruncateAsciiSafe(string value, int maxChars)

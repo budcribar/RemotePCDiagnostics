@@ -78,6 +78,8 @@ public static partial class ClientReport
 
         // 1. Formatted details header
         sb.Append("<h1>").Append(E(reportTitle)).Append("</h1>");
+        if (Simulation.SimulationMode.IsOn)
+            sb.Append(SimulatedStamp.Html("report-simulated-stamp"));
         sb.Append("<section class=\"details-card\" data-testid=\"report-details-header\">");
         if (!string.IsNullOrWhiteSpace(computerText))
             DetailCell(Localization.CoreText.L("Report.DetailComputer"), computerText);
