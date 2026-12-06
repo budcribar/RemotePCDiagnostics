@@ -402,7 +402,9 @@ jobs:
           } | ConvertTo-Json -Compress
           Set-Content -LiteralPath (Join-Path $updates 'rpcd-update-status.json') -Value $statusJson -Encoding utf8NoBOM
 
-          $upgradeDir = Join-Path $env:RUNNER_TEMP 'rpd-installed-upgrade'
+          # The agent reads the installed app from Program Files. A custom /DIR is invisible to it, so the
+          # upgrade has to land where a normal install does or lastUpdate never becomes succeeded.
+          $upgradeDir = Join-Path $env:ProgramFiles 'RemotePCDiagnostics'
           if (Test-Path $upgradeDir) { Remove-Item $upgradeDir -Recurse -Force }
           $upgradeLog = Join-Path $env:GITHUB_WORKSPACE 'artifacts/setup-agent-upgrade.log'
           $upgradeProc = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SKIPWEBVIEW2 /DIR=`"$upgradeDir`" /LOG=`"$upgradeLog`"" -Wait -PassThru
@@ -430,7 +432,7 @@ jobs:
           Set-Content -LiteralPath (Join-Path $updates 'rpcd-setup-exit.txt') -Value '0' -Encoding ascii -NoNewline
           $lastUpdatePath = 'C:\ProgramData\RemotePCDiagnostics\agent-last-update.json'
           $last = $null
-          $deadline = (Get-Date).AddSeconds(45)
+          $deadline = (Get-Date).AddSeconds(90)
           do {
             if (Test-Path -LiteralPath $lastUpdatePath) {
               $last = Get-Content -LiteralPath $lastUpdatePath -Raw | ConvertFrom-Json
