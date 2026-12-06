@@ -105,6 +105,10 @@ public sealed class RecordingScrubber
         Rows = c.Rows?.Select(r => r.ToDictionary(p => p.Key, p => Value(p.Key, p.Value), StringComparer.OrdinalIgnoreCase)).ToList(),
     };
 
+    /// <summary>Any text the recording keeps beside the answers (the results the checks showed), scrubbed as command output is: JSON with
+    /// its sensitive fields replaced, names replaced everywhere. Use the same scrubber as for the answers so the placeholders match.</summary>
+    public string Document(string text) => Output(text);
+
     /// <summary>Command output: JSON (osquery) and an XML document (the battery report) have their sensitive fields replaced too; any text
     /// has names replaced.</summary>
     private string Output(string stdout)
@@ -235,6 +239,8 @@ public sealed class RecordingScrubber
     private string Placeholder(string kind, string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
+        // Already scrubbed (a result built from a scrubbed recording): kept, so scrubbing twice changes nothing.
+        if (value.StartsWith("<" + kind + ":", StringComparison.Ordinal) && value.EndsWith('>')) return value;
         _counts[kind] = _counts.GetValueOrDefault(kind) + 1;
         var mac = HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(kind + "\n" + value.Trim().ToUpperInvariant()));
         return $"<{kind}:{Convert.ToHexString(mac, 0, 3).ToLowerInvariant()}>";

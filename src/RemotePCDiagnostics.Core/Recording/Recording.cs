@@ -130,6 +130,13 @@ public sealed record RecordedCall
 
     public string Kind { get; init; } = "";
 
+    /// <summary>
+    /// The check that asked (<see cref="IDiagnosticModule.Name"/>), when it was asked during a check's run (<see cref="RecordedCheck"/>).
+    /// Run all runs several checks at once, so replay hands each check its own answers in order, whatever order the checks run in.
+    /// Null in recordings made before this was kept, and for questions asked outside a check.
+    /// </summary>
+    public string? Check { get; init; }
+
     // process
     /// <summary>The program's file name only (<c>osqueryi.exe</c>, <c>powercfg.exe</c>), lower case.</summary>
     public string? File { get; init; }

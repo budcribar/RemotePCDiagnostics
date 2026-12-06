@@ -34,9 +34,16 @@ public static class RecordReplaySwitches
         }
         if (!string.IsNullOrWhiteSpace(log))
         {
-            UseRecorder(services, new LiveRecording(log, appVersion));
+            var live = new LiveRecording(log, appVersion);
+            UseRecorder(services, live);
+            // RPCD_LOG already keeps everything; "record checks" then saves the same answers as its own recording.
+            services.AddSingleton(new ChecksRecording(live.Calls, appVersion, stopsRecorder: false));
             return $"{LogVariable}: recording what the checks read into {log}.";
         }
+        // "Record the checks" (from Admin): the sources are always wrapped, and the recorder keeps nothing until a recording starts.
+        var checks = new ChecksRecording(new CallRecorder(enabled: false), appVersion);
+        UseRecorder(services, checks.Calls, checks.DescribeWith);
+        services.AddSingleton(checks);
         return null;
     }
 
@@ -67,8 +74,16 @@ public static class RecordReplaySwitches
     public static void UseRecorder(IServiceCollection services, LiveRecording recording)
     {
         services.AddSingleton(recording);
-        var calls = recording.Calls;
-        Decorate<IWmiSource>(services, (_, w) => { recording.DescribeWith(w); return new RecordingWmiSource(w, calls); });
+        UseRecorder(services, recording.Calls, recording.DescribeWith);
+    }
+
+    /// <summary>
+    /// Everything the checks read from this PC also goes to <paramref name="calls"/> (which keeps it only while
+    /// <see cref="CallRecorder.Enabled"/>). <paramref name="describeWith"/> gets the unrecorded WMI source the PC is described with.
+    /// </summary>
+    public static void UseRecorder(IServiceCollection services, CallRecorder calls, Action<IWmiSource> describeWith)
+    {
+        Decorate<IWmiSource>(services, (_, w) => { describeWith(w); return new RecordingWmiSource(w, calls); });
         Decorate<IRegistrySource>(services, (_, r) => new RecordingRegistrySource(r, calls));
         Decorate<IPackageSource>(services, (_, p) => new RecordingPackageSource(p, calls));
         Decorate<Security.IAntivirusProductSource>(services, (_, a) => new RecordingAntivirusProductSource(a, calls));
@@ -160,32 +175,14 @@ public sealed class LiveRecording : IDisposable
             var calls = Calls.Snapshot();
             if (calls.Count == 0 || calls.Count == _saved) return null;
             _machine ??= Describe(ct);
-            var scrubber = new RecordingScrubber(Environment.MachineName, MachineDescription.UserNames());
-            var recording = scrubber.Scrub(new MachineRecording { Machine = _machine, CapturedAt = _started, Calls = calls });
-            var folder = Path.Combine(_root, MachineDescription.Safe(_machine.ProductId) + "-" + _started.ToString("yyyyMMdd-HHmm"));
-            recording.Save(folder);
-            File.WriteAllLines(Path.Combine(folder, "scrub-report.txt"),
-                ["Replaced before saving (placeholder kind: count):", .. scrubber.Counts.Select(c => $"  {c.Key}: {c.Value}")]);
+            var folder = RecordingFolder.Write(_root, _machine, _started, calls);
             _saved = calls.Count;
             return Folder = folder;
         }
     }
 
-    private RecordedMachine Describe(CancellationToken ct)
-    {
-        var note = $"Recorded by the app ({RecordReplaySwitches.LogVariable}) from {_started:yyyy-MM-dd HH:mm} to {_now():HH:mm}.";
-        if (_describe is null) return new RecordedMachine { ProductId = "unknown", AppVersion = _appVersion, Notes = note };
-        try
-        {
-            // The app never runs as administrator; its WMI answers come from the Agent, which does.
-            var m = MachineDescription.DescribeAsync(_describe, _appVersion, elevated: false, ct).GetAwaiter().GetResult();
-            return m with { Notes = note };
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            return new RecordedMachine { ProductId = "unknown", AppVersion = _appVersion, Notes = note + " The PC couldn't be described: " + ex.Message };
-        }
-    }
+    private RecordedMachine Describe(CancellationToken ct) =>
+        RecordingFolder.Describe(_describe, _appVersion, $"Recorded by the app ({RecordReplaySwitches.LogVariable}) from {_started:yyyy-MM-dd HH:mm} to {_now():HH:mm}.", ct);
 
     private void TrySave()
     {

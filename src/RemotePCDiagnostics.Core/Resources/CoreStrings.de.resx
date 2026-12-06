@@ -832,4 +832,18 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Sim.Stamp" xml:space="preserve">
     <value>SIMULIERTER PC: kein echter Computer. Diese Ergebnisse stammen aus einer Aufzeichnung.</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>Aufzeichnen ist hier nicht verfügbar (simulierter PC oder Wiedergabe).</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>Es läuft bereits eine Aufzeichnung.</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>Prüfungen laufen. Versuchen Sie es erneut, wenn sie fertig sind.</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>Der Upload-Link von Admin fehlt oder ist ungültig.</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>Prüfungen werden aufgezeichnet…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>Die Prüfungen wurden abgebrochen, daher wurde nichts aufgezeichnet.</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>Die Aufzeichnung ist zu groß zum Senden ({0} MB).</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>Aufzeichnung wird an Admin gesendet…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>{0} Prüfungen aufgezeichnet und die Aufzeichnung an Admin gesendet.</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>Die Aufzeichnung konnte nicht an Admin gesendet werden: {0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>Aufzeichnung fehlgeschlagen: {0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin hat den Upload-Link abgelehnt (bereits benutzt oder abgelaufen). Starten Sie „Prüfungen aufzeichnen“ erneut in Admin.</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>Zeitüberschreitung beim Hochladen</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Admin nicht erreichbar ({0}). Neuer Versuch…</value></data>
 </root>

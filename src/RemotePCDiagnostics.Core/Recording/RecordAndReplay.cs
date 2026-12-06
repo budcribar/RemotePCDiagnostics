@@ -4,14 +4,56 @@ using RemotePCDiagnostics.Core.Osquery;
 
 namespace RemotePCDiagnostics.Core.Recording;
 
-/// <summary>Collects every answer the wrapped sources give, in order. Thread safe.</summary>
+/// <summary>
+/// Collects every answer the wrapped sources give, in order, each marked with the check that asked (<see cref="RecordedCheck"/>). Thread safe.
+/// A recorder that isn't <see cref="Enabled"/> keeps nothing: the app's sources are always wrapped, and "record checks" turns it on.
+/// </summary>
 public sealed class CallRecorder
 {
     private readonly List<RecordedCall> _calls = [];
+    private volatile bool _enabled;
 
-    public void Add(RecordedCall call) { lock (_calls) _calls.Add(call); }
+    public CallRecorder(bool enabled = true) => _enabled = enabled;
+
+    /// <summary>Whether answers are kept now.</summary>
+    public bool Enabled { get => _enabled; set => _enabled = value; }
+
+    public void Add(RecordedCall call)
+    {
+        if (!_enabled) return;
+        if (call.Check is null && RecordedCheck.Current is { } check) call = call with { Check = check };
+        lock (_calls) _calls.Add(call);
+    }
 
     public List<RecordedCall> Snapshot() { lock (_calls) return [.. _calls]; }
+
+    /// <summary>Forgets every answer kept so far.</summary>
+    public void Clear() { lock (_calls) _calls.Clear(); }
+}
+
+/// <summary>
+/// Which check is asking, for the answers recorded and replayed while it runs: <see cref="DiagnosticsService"/> sets it around each check's
+/// run, and the module host's queries carry it for checks that run out of process.
+/// </summary>
+public static class RecordedCheck
+{
+    private static readonly AsyncLocal<string?> _current = new();
+
+    /// <summary>The check asking now, or null outside a check's run.</summary>
+    public static string? Current => _current.Value;
+
+    /// <summary>Marks what runs until the result is disposed as asked by <paramref name="check"/>.</summary>
+    public static IDisposable Begin(string? check)
+    {
+        var previous = _current.Value;
+        _current.Value = check;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(string? previous) : IDisposable
+    {
+        public void Dispose() => _current.Value = previous;
+    }
 }
 
 /// <summary>Passes each query to the real WMI source and records the answer.</summary>
@@ -254,6 +296,9 @@ public sealed class FileRecorder(CallRecorder recorder)
 /// <summary>Passes each program run (osquery, PowerShell, powercfg) to the real launcher and records the output.</summary>
 public sealed class RecordingProcessLauncher(IProcessLauncher inner, CallRecorder recorder) : IProcessLauncher
 {
+    /// <summary>The launcher that really runs the tools.</summary>
+    public IProcessLauncher Inner => inner;
+
     public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var r = await inner.RunAsync(fileName, arguments, timeout, cancellationToken).ConfigureAwait(false);
@@ -270,7 +315,13 @@ public sealed class RecordingReplay
 {
     private readonly Dictionary<string, Queue<RecordedCall>> _byKey = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RecordedCall> _last = new(StringComparer.Ordinal);
+    // The same answers again by the check that asked (RecordedCall.Check), so concurrent checks each get their own in order.
+    private readonly Dictionary<string, Queue<RecordedCall>> _byCheck = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RecordedCall> _lastByCheck = new(StringComparer.Ordinal);
     private readonly List<string> _misses = [];
+    // The checks the recording tagged answers for, and those of them that asked something they never asked when recorded.
+    private readonly HashSet<string> _taggedChecks = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> _olderChecks = new(StringComparer.Ordinal);
     private readonly HashSet<string> _asked = new(StringComparer.Ordinal);
 
     public RecordingReplay(MachineRecording recording) : this(recording.Calls) { }
@@ -282,11 +333,26 @@ public sealed class RecordingReplay
             var key = Key(c);
             if (!_byKey.TryGetValue(key, out var q)) _byKey[key] = q = new();
             q.Enqueue(c);
+            if (c.Check is { } check)
+            {
+                _taggedChecks.Add(check);
+                var byCheck = CheckKey(check, key);
+                if (!_byCheck.TryGetValue(byCheck, out var cq)) _byCheck[byCheck] = cq = new();
+                cq.Enqueue(c);
+            }
         }
     }
 
+    private static string CheckKey(string check, string key) => check + "\u001f" + key;
+
     /// <summary>Questions asked that the recording doesn't hold.</summary>
     public IReadOnlyList<string> Misses { get { lock (_misses) return [.. _misses]; } }
+
+    /// <summary>
+    /// Checks that asked a question they didn't ask when the recording was made (it tags each answer with the check that asked): the check
+    /// has changed since, so its replayed result can't match the recorded one, and the PC should be recorded again.
+    /// </summary>
+    public IReadOnlyCollection<string> ChecksNewerThanRecording { get { lock (_byKey) return [.. _olderChecks]; } }
 
     /// <summary>The <see cref="Key"/> of every question asked, held or not.</summary>
     public IReadOnlyCollection<string> Asked { get { lock (_byKey) return [.. _asked]; } }
@@ -350,8 +416,18 @@ public sealed class RecordingReplay
         lock (_byKey)
         {
             _asked.Add(key);
-            if (_byKey.TryGetValue(key, out var q) && q.Count > 0) found = _last[key] = q.Dequeue();
-            else if (_last.TryGetValue(key, out var last)) found = last;
+            // A check whose answers were recorded under its name gets those, in order, then its last one again.
+            var check = RecordedCheck.Current;
+            var byCheck = check is null ? null : CheckKey(check, key);
+            if (byCheck is not null && _byCheck.TryGetValue(byCheck, out var cq) && cq.Count > 0) found = _lastByCheck[byCheck] = cq.Dequeue();
+            else if (byCheck is not null && _lastByCheck.TryGetValue(byCheck, out var lastOfCheck)) found = lastOfCheck;
+            else
+            {
+                // A check that was recorded but never asked this: it changed since the recording was made.
+                if (check is not null && _taggedChecks.Contains(check)) _olderChecks.Add(check);
+                if (_byKey.TryGetValue(key, out var q) && q.Count > 0) found = _last[key] = q.Dequeue();
+                else if (_last.TryGetValue(key, out var last)) found = last;
+            }
         }
         if (found is not null) return AnswerTransform is { } transform ? transform(key, found) : found;
         lock (_misses) _misses.Add(description);

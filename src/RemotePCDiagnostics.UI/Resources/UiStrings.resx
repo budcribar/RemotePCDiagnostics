@@ -5105,4 +5105,8 @@
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>Simulated PC</value>
   </data>
+  <data name="Checks.RecordTitle" xml:space="preserve"><value>Record the checks</value></data>
+  <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin starts this: it runs the checks and sends what they read, with names and serial numbers removed, to your shop&apos;s Admin. Nothing on this PC changes.</value></data>
+  <data name="Checks.RecordLink" xml:space="preserve"><value>Upload link</value></data>
+  <data name="Checks.RecordButton" xml:space="preserve"><value>Record</value></data>
 </root>

@@ -40,6 +40,24 @@ Two environment variables do the same in the real app, without the recorder tool
 - `RPCD_REPLAY=<recording folder>` (Debug builds only) makes the checks read that recording instead of this PC, so you can see another
   PC's results, or a recording made with `RPCD_LOG`, in the real pages. `RPCD_LOG` is ignored while replaying.
 
+## Record the checks (from Admin)
+
+The app's sources are always wrapped by a recorder that keeps nothing until it is turned on. Admin's **Record the checks** (button, or
+the `record_checks` MCP tool) opens a session and gives the app a one-time upload link (Checks page, settings drawer, `checks-record-link`
+and `checks-record`). The app then turns the recorder on, runs Run all (no stress or interactive tests, no fixes), turns it off, scrubs
+the recording and uploads it as a zip straight to Admin (retried on network and server errors, not when Admin refuses the link).
+
+Such a recording also holds:
+
+- `Check` on every answer: the check that asked it. Run all runs checks at the same time and they share questions, so replay gives each
+  check its own answers in the order it got them. Answers without a check (older recordings) are given in recorded order, as before.
+- `results/<check>.json`: what each check showed, scrubbed with the same scrubber as the answers, in the snapshot form
+  (`RecordedResults.Normalize`). Replaying Run all on the recording with the same app version must give the same results
+  (`RecordedResults.AsSaved`); `RecordChecksTests` proves it.
+- `machine.json` keeps the app version. When a check changes later and asks something it never asked when recorded,
+  `RecordingReplay.ChecksNewerThanRecording` names it: record the PC again rather than compare its old result. No per-check version
+  numbers are kept by hand.
+
 Not covered yet: fixes (never recorded or replayed), the battery report file and the crash dump folders (read from disk), and the clock
 (replayed events are compared with today's date, and finished checks still write history to this PC's Event Log).
 

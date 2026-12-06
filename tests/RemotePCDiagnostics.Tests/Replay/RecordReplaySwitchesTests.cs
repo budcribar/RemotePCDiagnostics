@@ -118,14 +118,27 @@ public sealed class RecordReplaySwitchesTests : IDisposable
     }
 
     [Fact]
-    public void Switches_off_change_nothing()
+    public async Task Switches_off_wrap_sources_with_a_recorder_that_keeps_nothing_until_started()
     {
         Assert.Null(Environment.GetEnvironmentVariable(RecordReplaySwitches.ReplayVariable));
         Assert.Null(Environment.GetEnvironmentVariable(RecordReplaySwitches.LogVariable));
         var services = AppLike(new FakePc(), Tools());
-        var before = services.ToList();
         Assert.Null(RecordReplaySwitches.Apply(services, allowReplay: true, "1"));
-        Assert.Equal(before, services);
+        using var sp = services.BuildServiceProvider();
+        var checks = sp.GetRequiredService<ChecksRecording>();
+        Assert.False(checks.IsRecording);
+        var runner = sp.GetRequiredService<SystemCommandRunner>();
+        Assert.IsType<RecordingProcessLauncher>(runner.Launcher);
+        Assert.True(runner.IsScripted); // the wrapped launcher (scripted here) decides, not the recorder
+        var wmi = sp.GetRequiredService<IWmiSource>();
+        var before = await wmi.QueryAsync(@"root\cimv2", "SELECT Name FROM Win32_Processor");
+        Assert.Empty(checks.Calls.Snapshot());
+        checks.Start();
+        var during = await wmi.QueryAsync(@"root\cimv2", "SELECT Name FROM Win32_Processor");
+        Assert.Equal(before.Rows![0].Str("Name"), during.Rows![0].Str("Name")); // answers pass through unchanged
+        Assert.Single(checks.Calls.Snapshot());
+        checks.Cancel();
+        Assert.False(checks.IsRecording);
     }
 
     /// <summary>Every WMI answer in a real recording comes back through the app's replayed registrations, and nothing reads this PC.</summary>

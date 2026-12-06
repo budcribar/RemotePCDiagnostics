@@ -832,4 +832,18 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Sim.Stamp" xml:space="preserve">
     <value>PC SIMULÉ : ce n'est pas un vrai ordinateur. Ces résultats proviennent d'un enregistrement.</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>L&apos;enregistrement n&apos;est pas disponible ici (PC simulé ou relecture).</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>Un enregistrement est déjà en cours.</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>Des vérifications sont en cours. Réessayez lorsqu&apos;elles seront terminées.</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>Le lien de téléversement d&apos;Admin est manquant ou non valide.</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>Enregistrement des vérifications…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>Les vérifications ont été arrêtées, rien n&apos;a donc été enregistré.</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>L&apos;enregistrement est trop volumineux pour être envoyé ({0} Mo).</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>Envoi de l&apos;enregistrement à Admin…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>{0} vérifications enregistrées et enregistrement envoyé à Admin.</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>Impossible d&apos;envoyer l&apos;enregistrement à Admin : {0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>Échec de l&apos;enregistrement : {0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin a refusé le lien de téléversement (déjà utilisé ou expiré). Relancez « Enregistrer les vérifications » depuis Admin.</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>le téléversement a expiré</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Impossible de joindre Admin ({0}). Nouvelle tentative…</value></data>
 </root>

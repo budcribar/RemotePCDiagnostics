@@ -80,7 +80,10 @@ public class RpcdCompositionTests
         using (provider)
         {
             var runner = provider.GetRequiredService<SystemCommandRunner>();
-            Assert.Same(provider.GetRequiredService<RemotePCDiagnostics.Core.Osquery.IProcessLauncher>(), runner.Launcher);
+            // The app wraps the platform's launcher with its (off) recorder, so "Record the checks" can turn it on.
+            var recording = Assert.IsType<RecordingProcessLauncher>(runner.Launcher);
+            Assert.IsNotType<RecordingProcessLauncher>(recording.Inner);
+            Assert.False(provider.GetRequiredService<ChecksRecording>().IsRecording);
             Assert.Equal(PlatformKind.Linux, provider.GetRequiredService<IRpcdPlatform>().Kind);
         }
     }
