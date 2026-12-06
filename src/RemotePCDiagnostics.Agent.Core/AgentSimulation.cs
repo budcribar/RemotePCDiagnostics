@@ -34,7 +34,9 @@ public static class AgentSimulation
 
     /// <summary>The default simulated PCs folder, %LOCALAPPDATA%\RemotePCDiagnostics\Simulated.</summary>
     public static string SimulatedRoot() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AgentLayout.DataFolderName, "Simulated");
+        // DoNotVerify: on Linux the folder (~/.local/share) may not exist yet for a new user, and then the default answer is "".
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+            AgentLayout.DataFolderName, "Simulated");
 
     /// <summary>A name made safe as one folder name: letters, digits, space, dash, underscore, dot and parentheses; anything else becomes '_'.</summary>
     public static string SafeFolderName(string name)

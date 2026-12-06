@@ -67,7 +67,8 @@ public static class SimulationSetup
         var recording = MachineRecording.Load(options.RecordingFolder);
         var replay = new RecordingReplay(recording);
         var state = new SimulationState(options.StateFolder);
-        replay.AnswerTransform = state.Transform;
+        // The recorded PC's name placeholder reads as the simulated PC's name, then the fixes' changes go on top.
+        replay.AnswerTransform = (key, call) => state.Transform(key, SimulatedPcName.Apply(call, options.ComputerName));
         var effects = FixEffectCatalog.Load([.. options.FixEffectFiles]);
         var gaps = new SimulationGaps();
         var launcher = new SimulatedProcessLauncher(effects, state, replay.Launcher, gaps, now);

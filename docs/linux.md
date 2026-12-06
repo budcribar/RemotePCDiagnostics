@@ -1,0 +1,158 @@
+# RPCD on Linux (and later macOS)
+
+`src/RemotePCDiagnostics.Host.Unix` is the app's host for Linux and macOS: the same pages and checks as the Windows app, in a
+RemoteBlazorWebView Photino window (WebKitGTK on Linux, WKWebView on macOS) or served to a browser through the relay.
+
+Today it runs only a **simulated PC** (`--simulate`, see [simulation.md](simulation.md)): the first use is a cheap Linux server that
+shows a simulated Windows PC to reviewers and in demos. Real Linux checks are a later product. The Agent runs there too, for simulated PCs
+only (see [The simulated PC's Agent on Linux](#the-simulated-pcs-agent-on-linux)).
+
+## How it is put together
+
+- `RpcdComposition.AddRpcdApp` (project `RemotePCDiagnostics.Composition`, net11.0) registers the app; a platform registers what only it
+  can do. Windows: `WindowsPlatform` in the Windows Host. Linux and macOS: `UnixPlatform` (`Composition/Unix`).
+- `UnixPlatform` registers the platform contract (`RpcdPlatformContract.Required`) plus what the bundled modules need. Where there is no
+  Linux version yet it registers a `UnixStandIns.No*` class that answers "Not available on this computer yet." There is no Agent
+  (`NoAgent`). In `--simulate` mode the simulation replaces most of these anyway (`SimulationSetup.Apply`).
+- Folders come from one place, `UnixFolders`. No Linux path appears anywhere else in shared code:
+
+  | | Linux (XDG) | macOS |
+  |---|---|---|
+  | Config | `$XDG_CONFIG_HOME/RemotePCDiagnostics` (`~/.config/…`) | `~/Library/Preferences/RemotePCDiagnostics` |
+  | Data (reports, modules) | `$XDG_DATA_HOME/RemotePCDiagnostics` (`~/.local/share/…`) | `~/Library/Application Support/RemotePCDiagnostics` |
+  | State (simulated PCs) | `$XDG_STATE_HOME/RemotePCDiagnostics` (`~/.local/state/…`) | `…/Application Support/RemotePCDiagnostics/state` |
+  | Logs | `<state>/logs/RemotePCDiagnostics.log` | `~/Library/Logs/RemotePCDiagnostics` |
+  | Runtime (lock) | `$XDG_RUNTIME_DIR/RemotePCDiagnostics`, else `/tmp/RemotePCDiagnostics-<user>` | `$TMPDIR/RemotePCDiagnostics-<user>` |
+
+- One copy per simulated PC name: `SingleInstanceLock` holds an exclusive lock (flock) on `<runtime>/<name>.lock`. The system drops it
+  when the process ends, crash included, so a stale file never blocks a new copy. Several simulated PCs with different names can run side
+  by side.
+- A simulated PC's state (its changes, events) defaults to `<state>/simulated/<name>`, so it survives restarts.
+- Platform enum: `PlatformKind` is `Windows | Linux | MacOS`. Shared non-Windows code is named Unix, not Linux, to keep a Mac port cheap.
+
+## Running it
+
+Needs the .NET 11 runtime, `libwebkit2gtk-4.1-0` and `libnotify4`. On a server with no display, run it under Xvfb.
+
+```bash
+# Local window
+RemotePCDiagnostics.Host --simulate --simulate-recording <recording folder> --simulate-name "LAB-3 (simulated)"
+
+# Served to a browser through a relay (the same switches as the Windows app)
+RemotePCDiagnostics.Host --simulate --simulate-recording <folder> --simulate-name "LAB-3 (simulated)" -u=https://relay.example -i=<session guid>
+# (Normally the simulated PC's Agent starts it this way when Admin starts a session.)
+
+# Headless server
+Xvfb :99 & DISPLAY=:99 WEBKIT_DISABLE_COMPOSITING_MODE=1 RemotePCDiagnostics.Host --simulate ...
+```
+
+Exit codes: 2 for bad switches or no `--simulate`, 3 when a copy for that name is already running.
+
+## Building
+
+The Photino package with the Linux fixes (RemoteBlazorWebView PR 146) is pinned apart from the WPF packages in `Directory.Build.props`:
+`RbwvUnixVersion` (11.0.0.2) and `RbwvUnixSourceCommit`. Until 11.0.0.2 is on nuget.org, build against RemoteBlazorWebView source at
+that commit, cloned next to this repo (`../RemoteBlazorWebView`, JS bundle built):
+
+```bash
+dotnet build src/RemotePCDiagnostics.Host.Unix -r linux-x64 --self-contained false -p:UseRbwvSource=true
+```
+
+The project is not in the `.sln` files, so the Windows CI never needs the 11.0.0.2 package. The CI job **Linux/macOS host** (`unix-host`
+in `ci.yml`) builds it for `linux-x64` and `osx-arm64` (build only: there is no Mac code yet) and runs `UnixPlatformTests` (every
+bundled module and every page's injected service resolves on a simulated Unix PC) and `RpcdCompositionTests`.
+
+## Checked on Ubuntu (Dec 5 2026)
+
+Under Xvfb with the HP-8CBE recording: the Dashboard shows the simulated PC with its recorded hardware and Windows version; Run all
+finished 22 checks (13 pass, 6 warnings, 3 failures). The failures come from the simulation, not Linux: USB ports and presence sensors
+are not in that older recording, and Large files & folders scans the real disk (`C:\` does not exist). A browser joined the same app
+through a local relay (HTTPS) and saw the same pages.
+
+## The simulated PC's Agent on Linux
+
+The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulated PCs only: `simulate-install`, `simulate` and
+`simulate-uninstall`; every other command answers that it runs only on Windows.
+
+- **Platform.** `UnixAgentPlatform` gives the status reads (no root, no Linux paths). `SimulatedAgentPlatform` wraps it as on Windows. Admin
+  shows the simulated PC's name and the **recording's** Windows version, never the server's own OS (both Agents now do this).
+- **Starting with the computer** is behind `ISimulatedPcAutostart`: a Run value on Windows (`WindowsRunValueAutostart`), a systemd **user**
+  unit on Linux (`SystemdUserAutostart`). macOS (launchd) is not written yet (`NoAutostart`).
+  - The unit is `~/.config/systemd/user/rpcd-simulated-<name>.service`. Its ExecStart is
+    `RemotePCDiagnostics.Agent simulate --config=<agent.json>`. When the installing session has no display it also sets
+    `RPD_XVFB_RUN=<path of xvfb-run>`, and the Agent then starts the app as
+    `xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" RemotePCDiagnostics.Host ...`: a virtual display exists only while a session is
+    open and closes with the app. (Wrapping the whole Agent kept an idle ~65 MB Xvfb per simulated PC; on a 1 GB VM with three PCs that was
+    a fifth of the memory.) It sets `WEBKIT_DISABLE_COMPOSITING_MODE=1` and uses `Restart=on-failure`.
+  - It starts at boot with nobody signed in only when the user has lingering on (`loginctl enable-linger`). `rpcd-simulator-setup` turns
+    that on; `simulate-install` says so when it is off.
+  - Without systemd for the user (a container), `simulate-install` says it won't start with the computer and starts the Agent directly.
+- **One Agent per simulated PC.** On Windows a `Local\` mutex. On Linux and macOS an exclusive lock on `<state>/agent/agent.lock`
+  (`SimulatedAgentInstance`), because .NET scopes a `Local\` mutex to the Unix session: two copies of one PC both ran and took turns on the relay.
+- **Restart is real.** The workflow's restart runs `shutdown -r now` (or `+N` minutes). The package's polkit rule
+  (`/usr/share/polkit-1/rules.d/49-rpcd-simulator.rules`) lets the group `rpcd-simulator` reboot without a password; nothing else.
+  - Before restarting, the app saves its session's restart command line (plus `--workflow`) in its Agent's folder (`AppRelaunchFile`,
+    `pending-app-relaunch.json`, next to the agent.json that `RPD_AGENT_CONFIG_PATH` names).
+  - After boot, systemd starts the Agent. The Agent starts the app again in the same session with its `--simulate` switches, and follows it
+    as a session. The request must be under 30 minutes old and a session restart for the Agent's own relay. `--workflow` is the only switch
+    it may add.
+- **Uninstall from Admin** (`uninstall_rpcd`) runs `systemd-run --user --collect RemotePCDiagnostics.Agent simulate-uninstall --config=...`
+  (`--remove-saved-state` for saved state). The uninstall runs outside the Agent's own unit, so stopping the unit doesn't kill it.
+  `simulate-uninstall` disables and stops the unit, deletes it, and stops the Agent. Like Windows, it waits while the app is open.
+
+## The Simulator package (.deb)
+
+`installer/linux/build-deb.sh [linux-x64|linux-arm64] [output folder] [dotnet publish options]` builds
+`remotepcdiagnostics-simulator_<version>_<arch>.deb`:
+
+- The app and the Agent go self-contained into `/opt/remotepcdiagnostics-simulator`.
+- It installs `/usr/sbin/rpcd-simulator-setup` and the polkit rule.
+- It depends on `libwebkit2gtk-4.1-0`, `libnotify4`, `xvfb`, `xauth`, polkit and systemd.
+- The CI job builds it for linux-x64 and uploads it as `RemotePCDiagnostics-Simulator-linux-x64`.
+
+```bash
+sudo apt install ./remotepcdiagnostics-simulator_1.4.0_amd64.deb
+# Each simulated PC belongs to an ordinary user (here demo), whose Agent unit starts at boot:
+sudo rpcd-simulator-setup add demo --recording=/home/demo/recordings/HP-8CBE-20261126-0831 --name="LAB-3 (simulated)" \
+    --server=https://<relay> --key=<enrollment key> [--group=<shop>]
+sudo rpcd-simulator-setup list
+sudo rpcd-simulator-setup remove demo "<agent.json from list>" [--remove-saved-state]
+sudo apt remove remotepcdiagnostics-simulator   # prerm removes every simulated PC it added (their saved state stays)
+```
+
+`add` does the following:
+- puts the user in `rpcd-simulator`
+- turns on lingering
+- runs `simulate-install` as that user, with that user's systemd session
+- records the PC in `/var/lib/remotepcdiagnostics-simulator/pcs`
+
+The recording folder must be readable by the user.
+
+Checked in an Ubuntu 24.04 container (no systemd as PID 1, so the unit was written but not started):
+- package install
+- `add` for a new user
+- online in a local relay as "DEMO-1 (simulated)" with Windows 10.0.26300
+- the unit's own ExecStart (xvfb-run) under that user: a session from the relay started the app, Ready
+- later, with the app-only display: idle Agent and no Xvfb; a session started xvfb-run + Xvfb + the app (Ready); ending it closed all three
+- `apt remove` removed the PC
+
+Separately, with the Agent from a build folder:
+- the resume after a "restart" brought the app back in the saved session with `--workflow`
+- Admin's uninstall removed the Agent, its unit and its folder, and the PC went offline
+
+Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, polkit.
+
+## Not done yet
+
+- The first real run on a systemd Linux VM (lingering at boot, `shutdown -r` through polkit, `systemd-run` uninstall).
+- macOS autostart (launchd) behind `ISimulatedPcAutostart`.
+- Update of a simulated PC (still "not simulated yet", as on Windows); a signed apt repository.
+- A simulated PC's Agent keeps its default folder in `~/.local/share/RemotePCDiagnostics/Simulated` (Agent.Core), not the host's
+  `UnixFolders` state folder; the Agent always passes it to the app, so they agree.
+- Large files, duplicate files and other disk scans read the real file system; a simulated PC needs a simulated one.
+- Real Linux checks (the Linux product), the Mac port.
+
+### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)
+
+Three simulated PCs (`rpcd-simulator-setup add`, users rpcdsim1-3) on a 1 GB VM (836 MB usable, 2 GB swap): the units ran with lingering on,
+each idle Agent ~110 MB and (before the app-only display) each Xvfb ~65 MB; 365 MB stayed available.

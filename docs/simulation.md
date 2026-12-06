@@ -57,7 +57,10 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
   after stopping the Agent, it starts the old Agent again. A simulated PC whose folder or recording isn't where Setup puts
   them is refused with "Reinstall the Simulator instead".
 - **Restart.** Restarting the PC is real. After sign-in the Run value starts the Agent again, so a cloud VM needs
-  autologon to come back without anyone there.
+  autologon to come back without anyone there. On Linux the Agent is a systemd user unit that starts at boot (lingering), and it brings
+  the session's app back after the restart ([linux.md](linux.md#the-simulated-pcs-agent-on-linux)).
+- **Linux.** The same `simulate-install` / `simulate` / `simulate-uninstall` run on Linux; how the Agent starts with the computer and how
+  Admin's uninstall removes it are behind `ISimulatedPcAutostart`. The Simulator for Linux is a .deb with `rpcd-simulator-setup`.
 - **CI.** The TestShop job builds the Simulator (a TestShop build that enrols in test-shop) and installs it per user with
   a loopback relay. It checks `agent.json` and the Run value. It runs Setup again with `/UPDATE` over the running Agent, and
   checks that the old Agent stopped, a new one started, and the machine id and consent stayed the same. Then it uninstalls

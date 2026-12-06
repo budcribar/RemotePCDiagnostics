@@ -90,8 +90,9 @@ public class AgentSimulationTests
         Assert.False(stateOnly.Succeeded);
         Assert.StartsWith("Not simulated", stateOnly.Error);
 
-        // The test folder has no unins000.exe: nothing is started.
-        var noUninstaller = await AgentSimulatedHost.RemoteUninstallAsync(new(RemoveApp: true, RemoveAgent: true, RemoveSavedState: false), null, default);
+        // Windows: the test folder has no unins000.exe, so nothing is started.
+        var noUninstaller = await AgentSimulatedHost.RemoteUninstallAsync(new(RemoveApp: true, RemoveAgent: true, RemoveSavedState: false), null, default,
+            new WindowsRunValueAutostart());
         Assert.False(noUninstaller.Succeeded);
         Assert.Contains("unins000.exe", noUninstaller.Error);
     }
@@ -131,7 +132,7 @@ public class AgentSimulationTests
             var (missing, why) = await platform.ResolveHostExecutableAsync((_, _, _) => Task.CompletedTask, default);
             Assert.Null(missing);
             Assert.Contains(appFolder, why);
-            var host = Path.Combine(appFolder, AgentLayout.HostExeName);
+            var host = Path.Combine(appFolder, AgentLayout.HostFileName);
             File.WriteAllText(host, "");
             var (found, error) = await platform.ResolveHostExecutableAsync((_, _, _) => Task.CompletedTask, default);
             Assert.Equal(host, found); // never the real install

@@ -1,21 +1,23 @@
 using System.Diagnostics;
-using Microsoft.Win32;
 using RemotePCDiagnostics.Agent.Core;
 
 namespace RemotePCDiagnostics.Agent;
 
 /// <summary>
 /// A simulated PC's Agent (docs/simulation.md): <c>simulate-install</c>, <c>simulate</c> and <c>simulate-uninstall</c>. Everything runs as the
-/// signed-in user, without administrator rights: no Windows service, a value under HKCU\...\Run that starts the Agent at sign-in,
-/// and its files in the simulated PC's own folder. The real Agent, if the PC has one, is never touched.
+/// signed-in user, without administrator rights: no Windows service, it starts with the computer the way <see cref="ISimulatedPcAutostart"/>
+/// does it here (a value under HKCU\...\Run on Windows, a systemd user unit on Linux), and its files are in the simulated PC's own folder. The real Agent, if the PC has one, is never touched.
 /// </summary>
-[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("installs and removes the simulated PC's own Agent: its Run value under HKCU and its folder")]
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("installs and removes the simulated PC's own Agent: how it starts with the computer, and its folder")]
 internal static class AgentSimulatedHost
 {
     private const int ExitOk = Program.ExitOk, ExitError = Program.ExitError;
 
     /// <summary>Points every Agent file (status, sessions, log) at the simulated PC's folder, for this process and the app it starts.</summary>
     private static void UseConfig(string configPath) => Environment.SetEnvironmentVariable(AgentLayout.ConfigPathEnvVar, configPath);
+
+    /// <summary>simulate-install prints this, then the simulated PC's agent.json, on a line of its own.</summary>
+    public const string ConfigLinePrefix = "Config: ";
 
     public static int Install(AgentArgs args)
     {
@@ -31,21 +33,17 @@ internal static class AgentSimulatedHost
         var config = AgentSimulation.ForInstall(existing, args, settings);
         AgentPaths.WriteSecuredConfig(config);
 
-        var agentExe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, AgentLayout.AgentExeName);
-        if (OperatingSystem.IsWindows())
-        {
-            using var run = Registry.CurrentUser.CreateSubKey(AgentSimulation.RunKeyPath, writable: true);
-            run.SetValue(AgentSimulation.RunValueName(settings.Name), AgentSimulation.RunCommand(agentExe, configPath), RegistryValueKind.String);
-        }
+        var agentExe = AgentExe();
+        var autostart = ISimulatedPcAutostart.ForThisComputer().Register(settings, agentExe, configPath);
         Console.WriteLine($"Installed the simulated PC \"{settings.Name}\" (machine {config.MachineId}) in {settings.State}.");
+        Console.WriteLine(ConfigLinePrefix + configPath); // read by the Linux package's rpcd-simulator-setup
+        if (autostart.Note is { } note) Console.WriteLine(note);
+        if (autostart.StartedNow) return ExitOk; // the system runs it (systemd)
 
         // Start it now, as the same user, detached; it keeps running after Setup exits.
         try
         {
-            var psi = new ProcessStartInfo(agentExe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppContext.BaseDirectory };
-            psi.ArgumentList.Add("simulate");
-            psi.ArgumentList.Add("--config=" + configPath);
-            using var _ = Process.Start(psi);
+            using var _ = Process.Start(DetachedStart(agentExe, configPath, OperatingSystem.IsWindows()));
         }
         catch (Exception ex) { Console.Error.WriteLine($"Installed, but couldn't start the simulated Agent now ({ex.Message}). It starts at the next sign-in."); }
         return ExitOk;
@@ -61,8 +59,8 @@ internal static class AgentSimulatedHost
             return ExitError;
         }
 
-        using var mutex = new Mutex(initiallyOwned: true, AgentSimulation.MutexName(simulation.State), out var createdNew);
-        if (!createdNew) return ExitOk; // this simulated PC's Agent is already running for this user
+        using var instance = SimulatedAgentInstance.TryClaim(simulation.State);
+        if (instance is null) return ExitOk; // this simulated PC's Agent is already running for this user
 
         var logFile = AgentLayout.AgentLogPath();
         void Log(string line) => AgentWindowsService.AppendLogLineSafe(logFile, line);
@@ -92,11 +90,7 @@ internal static class AgentSimulatedHost
             Console.Error.WriteLine(error ?? $"'{args.ConfigPath}' isn't a simulated PC's agent.json.");
             return ExitError;
         }
-        if (OperatingSystem.IsWindows())
-        {
-            using var run = Registry.CurrentUser.OpenSubKey(AgentSimulation.RunKeyPath, writable: true);
-            run?.DeleteValue(AgentSimulation.RunValueName(simulation.Name), throwOnMissingValue: false);
-        }
+        ISimulatedPcAutostart.ForThisComputer().Unregister(simulation);
         StopRunningAgent(simulation.State);
         // Without --remove-saved-state the folder stays, agent.json included: a reinstall is the same computer in Admin, with its changes and History.
         if (args.RemoveSavedState)
@@ -108,35 +102,39 @@ internal static class AgentSimulatedHost
         return ExitOk;
     }
 
-    /// <summary>The Simulator's Inno Setup uninstaller, next to this Agent in the Simulator's folder.</summary>
-    internal static string UninstallerPath(string agentFolder) => Path.Combine(agentFolder, "unins000.exe");
+    /// <summary>
+    /// Starts the simulated Agent so it outlives simulate-install. On Linux and macOS through sh with its input and output on /dev/null:
+    /// otherwise it keeps simulate-install's output pipe open, and a caller that reads that output (rpcd-simulator-setup) never finishes.
+    /// </summary>
+    internal static ProcessStartInfo DetachedStart(string agentExe, string configPath, bool windows)
+    {
+        var psi = windows
+            ? new ProcessStartInfo(agentExe) { UseShellExecute = false, CreateNoWindow = true }
+            : new ProcessStartInfo("sh") { UseShellExecute = false };
+        if (!windows)
+        {
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add("exec \"$0\" \"$@\" </dev/null >/dev/null 2>&1");
+            psi.ArgumentList.Add(agentExe);
+        }
+        psi.ArgumentList.Add("simulate");
+        psi.ArgumentList.Add("--config=" + configPath);
+        psi.WorkingDirectory = AppContext.BaseDirectory;
+        return psi;
+    }
+
+    /// <summary>This Agent's own file.</summary>
+    internal static string AgentExe() => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, AgentLayout.AgentFileName);
 
     /// <summary>
-    /// <c>uninstall_rpcd</c> on a simulated PC really uninstalls it: the Simulator's own uninstaller runs (its CurUninstallStepChanged stops this
-    /// Agent and removes the Run value), so the computer goes offline in Admin as a real one would. The simulated app and Agent are one
-    /// install, so removing either removes both. "Remove saved state" passes /CLEANSTATE, which deletes the simulated PC's folder too.
+    /// <c>uninstall_rpcd</c> on a simulated PC really removes it, the way this computer installed it (<see cref="ISimulatedPcAutostart"/>): the
+    /// Simulator's uninstaller on Windows, <c>simulate-uninstall</c> outside the Agent's systemd unit on Linux. The computer goes offline in
+    /// Admin as a real one would. "Remove saved state" deletes the simulated PC's folder too.
     /// </summary>
     internal static Task<RpcdRemoteUninstaller.UninstallExecutionResult> RemoteUninstallAsync(
-        RpcdRemoteUninstaller.UninstallTargets targets, Action<string>? log, CancellationToken ct)
-    {
-        if (!targets.RemoveApp && !targets.RemoveAgent)
-            return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(false,
-                Error: "Not simulated: clearing saved results alone. Uninstall the app or the Agent to remove the simulated PC."));
-        var uninstaller = UninstallerPath(AppContext.BaseDirectory);
-        if (!File.Exists(uninstaller))
-            return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(false,
-                Error: $"The Simulator's uninstaller isn't at {uninstaller}."));
-        var arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" + (targets.RemoveSavedState ? " /CLEANSTATE" : "");
-        var folder = Path.GetDirectoryName(uninstaller)!;
-        if (JobBreakawayProcess.TryStart(uninstaller, arguments, folder, out var process)) process?.Dispose();
-        else
-        {
-            using var started = Process.Start(new ProcessStartInfo(uninstaller, arguments) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = folder });
-        }
-        log?.Invoke($"[rpcd-uninstall] Simulated PC: started \"{uninstaller}\" {arguments}.");
-        return Task.FromResult(new RpcdRemoteUninstaller.UninstallExecutionResult(true,
-            Detail: "Uninstalling the simulated PC (app and Agent).", AgentWillDisconnect: true));
-    }
+        RpcdRemoteUninstaller.UninstallTargets targets, Action<string>? log, CancellationToken ct, ISimulatedPcAutostart? autostart = null) =>
+        (autostart ?? ISimulatedPcAutostart.ForThisComputer()).RemoteUninstallAsync(targets, AgentExe(),
+            Environment.GetEnvironmentVariable(AgentLayout.ConfigPathEnvVar) ?? "", log, ct);
 
     /// <summary>Stops this simulated PC's running Agent: the process named in its pid file, only if it is this Agent's exe.</summary>
     private static void StopRunningAgent(string state)
@@ -151,4 +149,34 @@ internal static class AgentSimulatedHost
         }
         catch { } // not running
     }
+}
+
+/// <summary>
+/// One Agent per simulated PC. Windows: a Local\ mutex (per sign-in session). Linux and macOS: an exclusive lock on a file in the simulated PC's
+/// Agent folder, because .NET scopes a Local\ mutex there to the Unix session (setsid, each systemd unit), so two copies of the same PC
+/// both got one and took turns on the relay. The system drops the lock when the process ends.
+/// </summary>
+internal sealed class SimulatedAgentInstance : IDisposable
+{
+    public const string LockFileName = "agent.lock";
+    private readonly IDisposable _held;
+
+    private SimulatedAgentInstance(IDisposable held) => _held = held;
+
+    public static SimulatedAgentInstance? TryClaim(string state, bool? windows = null)
+    {
+        if (windows ?? OperatingSystem.IsWindows())
+        {
+            var mutex = new Mutex(initiallyOwned: true, AgentSimulation.MutexName(state), out var createdNew);
+            if (createdNew) return new SimulatedAgentInstance(mutex);
+            mutex.Dispose();
+            return null;
+        }
+        var folder = AgentSimulation.AgentFolder(state);
+        Directory.CreateDirectory(folder);
+        try { return new SimulatedAgentInstance(new FileStream(Path.Combine(folder, LockFileName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)); }
+        catch (IOException) { return null; }
+    }
+
+    public void Dispose() => _held.Dispose();
 }

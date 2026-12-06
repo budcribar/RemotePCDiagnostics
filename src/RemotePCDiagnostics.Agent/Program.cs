@@ -21,6 +21,13 @@ public static class Program
             return ExitBadArguments;
         }
 
+        // Linux and macOS run only a simulated PC's Agent yet (docs/linux.md): the real Agent is a Windows service.
+        if (!OperatingSystem.IsWindows() && parsed.Command is not (AgentCommand.Help or AgentCommand.Simulate or AgentCommand.SimulateInstall or AgentCommand.SimulateUninstall))
+        {
+            await Console.Error.WriteLineAsync($"'{args.FirstOrDefault()}' runs only on Windows. On this system: simulate-install, simulate, simulate-uninstall.");
+            return ExitBadArguments;
+        }
+
         if (parsed.Command is AgentCommand.Launch or AgentCommand.Helper or AgentCommand.Tray)
         {
             Win32Session.SuppressConsoleWindow();
