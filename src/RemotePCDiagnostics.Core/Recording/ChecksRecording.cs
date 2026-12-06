@@ -160,7 +160,7 @@ public static class RecordedResults
         var dir = Path.Combine(recordingFolder, Folder);
         Directory.CreateDirectory(dir);
         foreach (var r in results)
-            File.WriteAllText(Path.Combine(dir, FileName(r.ModuleName)), Pretty(scrubber.Document(Normalize(r))));
+            File.WriteAllText(Path.Combine(dir, FileName(r.ModuleName)), Pretty(scrubber.Result(Normalize(r))));
     }
 
     /// <summary>
@@ -168,7 +168,7 @@ public static class RecordedResults
     /// already carry the recording's placeholders, which scrubbing keeps as they are.
     /// </summary>
     public static string AsSaved(DiagnosticResult r) =>
-        Pretty(new RecordingScrubber(Environment.MachineName, MachineDescription.UserNames()).Document(Normalize(r)));
+        Pretty(new RecordingScrubber(Environment.MachineName, MachineDescription.UserNames()).Result(Normalize(r)));
 
     /// <summary>The scrubber writes JSON compactly: indent it again so it reads like a snapshot.</summary>
     private static string Pretty(string json)
