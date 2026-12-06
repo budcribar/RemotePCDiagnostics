@@ -136,21 +136,6 @@ internal static class AgentSimulatedHost
         (autostart ?? ISimulatedPcAutostart.ForThisComputer()).RemoteUninstallAsync(targets, AgentExe(),
             Environment.GetEnvironmentVariable(AgentLayout.ConfigPathEnvVar) ?? "", log, ct);
 
-    /// <summary><c>update_rpcd</c> on a simulated PC: not simulated yet (the release has no Simulator Setup to install).</summary>
-    internal static Task RefuseUpdateAsync(PeakSWC.RemoteWebView.Agent.UpdateRpcdCommand command,
-        Func<PeakSWC.RemoteWebView.Agent.UpdateRpcdProgress, CancellationToken, Task> reportAsync, CancellationToken ct) =>
-        reportAsync(new PeakSWC.RemoteWebView.Agent.UpdateRpcdProgress
-        {
-            RequestId = command.RequestId ?? "",
-            Stage = "failed",
-            Terminal = true,
-            Error = UpdateNotSimulated,
-            Detail = UpdateNotSimulated,
-            Channel = command.Channel ?? "",
-        }, ct);
-
-    internal const string UpdateNotSimulated = "Not simulated yet: updating a simulated PC needs a Simulator Setup in the release. Reinstall the Simulator instead.";
-
     /// <summary>Stops this simulated PC's running Agent: the process named in its pid file, only if it is this Agent's exe.</summary>
     private static void StopRunningAgent(string state)
     {

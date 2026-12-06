@@ -362,3 +362,13 @@ public sealed class AgentAlertsUploadTests : IDisposable
         Assert.Equal(AlertStatus.Handled, Assert.Single(alerts.Book.Alerts).Status);
     }
 }
+
+public sealed class AgentAlertsVersionTests
+{
+    [Theory]
+    [InlineData("1.4.0-ci.2378.1", "1.4.0-ci.2380.1+62d81ae", "1.4.0-ci.2378.1")]
+    [InlineData("", "1.4.0-ci.2380.1+62d81ae", "1.4.0-ci.2380.1")]
+    [InlineData(null, "1.4.0", "1.4.0")]
+    public void An_alert_names_the_app_version_or_else_the_Agent_build(string? app, string agent, string expected) =>
+        Assert.Equal(expected, RemotePCDiagnostics.Agent.AgentAlerts.AppVersionOrAgent(app, agent));
+}

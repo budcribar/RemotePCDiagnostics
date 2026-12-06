@@ -97,19 +97,6 @@ public class AgentSimulationTests
         Assert.Contains("unins000.exe", noUninstaller.Error);
     }
 
-    [Fact]
-    public async Task Remote_update_of_a_simulated_pc_says_not_simulated()
-    {
-        PeakSWC.RemoteWebView.Agent.UpdateRpcdProgress? reported = null;
-        await AgentSimulatedHost.RefuseUpdateAsync(new PeakSWC.RemoteWebView.Agent.UpdateRpcdCommand { RequestId = "r1", Channel = "stable" },
-            (p, _) => { reported = p; return Task.CompletedTask; }, default);
-        Assert.NotNull(reported);
-        Assert.Equal("r1", reported!.RequestId);
-        Assert.Equal("failed", reported.Stage);
-        Assert.True(reported.Terminal);
-        Assert.StartsWith("Not simulated", reported.Error);
-    }
-
     private sealed class RealPlatformStub : IAgentPlatform
     {
         public string MachineName => "REAL-PC";

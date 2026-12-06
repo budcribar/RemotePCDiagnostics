@@ -85,10 +85,16 @@ internal static class AgentRunLoop
         AgentAlerts? alerts = null;
         if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
         {
-            try { alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(), AgentPaths.GetInstalledOrCachedAppVersion, log: log); }
+            try
+            {
+                alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                    () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version), log: log);
+            }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
-        // A simulated PC is uninstalled with the Simulator's own uninstaller; it has no update to install yet.
+        // A simulated PC is uninstalled with the Simulator's own uninstaller and updated with the Simulator's own Setup.
+        using var simulatedUpdater = simulation is null ? null : new SimulatedRpcdUpdater(simulation, config.Server, log);
+        IRpcdHubUpdater hubUpdater = simulatedUpdater is null ? updater : simulatedUpdater;
         using var uninstaller = simulation is null
             ? new RpcdRemoteUninstaller(log: log)
             : new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token));
@@ -104,9 +110,9 @@ internal static class AgentRunLoop
                 trayLauncher.OnLinkChanged(connected);
             },
             ReleaseAnnounced = (stable, prerelease) => publisher.PublishRelease(stable, prerelease),
-            UpdateRpcd = simulation is null ? updater.HandleHubAsync : AgentSimulatedHost.RefuseUpdateAsync,
-            ReadUpdateRpcd = requestId => updater.ToProgress(requestId),
-            CancelUpdateRpcd = requestId => updater.Cancel(requestId),
+            UpdateRpcd = hubUpdater.HandleHubAsync,
+            ReadUpdateRpcd = requestId => hubUpdater.ToProgress(requestId),
+            CancelUpdateRpcd = requestId => hubUpdater.Cancel(requestId),
             UninstallRpcd = uninstaller.HandleHubAsync,
             ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
             CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),

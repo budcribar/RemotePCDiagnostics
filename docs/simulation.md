@@ -18,9 +18,9 @@ wait out their time while readings follow curves from the recording.
    works in every build (not only Debug like `RPCD_REPLAY`). `SimulationSetup.Apply` turns the switch on and puts the
    simulated PC behind the app's services. See "How it runs" below. Still to do: the 330 + 96 unlisted call sites (behind an
    interface the simulation registers its own class for, one class at a time) and more starter profiles.
-3. **Simulator install and Agent** (first part done). See "The Simulator install" below. Still to do: a simulated PC's
-   update (it answers "not simulated yet"), and trying reboot and resume on a real PC or the Azure VM.
-4. Admin: Simulated badge, `simulated: true` in MCP results, reviewer PC policy.
+3. **Simulator install, update and Agent** (done but not yet tried on a PC). See "The Simulator install" below. Still to do:
+   trying update, reboot and resume on a real PC or the Azure VM.
+4. **Admin** (done): Simulated badge, `simulated: true` in MCP results, reviewer PC policy.
 
 ## The Simulator install
 
@@ -41,18 +41,31 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
   mutexes are per user (`Local\...Simulated.<hash of the state folder>`), and so is the simulated app's, so neither one
   meets the real Agent or app.
 - **What the simulated Agent leaves out.** `AgentRunLoop` doesn't compose recovery of interrupted tests, metrics, alerts,
-  the relaunch after an update, or the watch that removes the Agent when the real app is uninstalled.
+  the app relaunch after an update (the app comes back with the next session), or the watch that removes the Agent when the real app is uninstalled.
 - **Uninstall.** Uninstalling the Simulator runs `simulate-uninstall`, which removes the Run value and stops the Agent. The
   state folder stays, so a reinstall is the same computer in Admin, unless the uninstaller gets `/CLEANSTATE`.
   `uninstall_rpcd` from Admin really runs the Simulator's own uninstaller. Saved state maps to `/CLEANSTATE`. Asking to
   remove only saved state answers "Not simulated".
+- **Update.** `update_rpcd` from Admin really updates the simulated PC. `SimulatedRpcdUpdater` takes the place of the real
+  updater in `AgentRunLoop`. It runs the same `RpcdUpdateSession` as a real PC: the same approval, channel, version and SHA-256
+  checks, against the same GitHub release. The difference is that it takes the release's
+  `RemotePCDiagnostics-Simulator-Setup-<version>-win-x64.exe`, not the real Setup, and has no Agent MSI. It runs that Setup with
+  `/CURRENTUSER /UPDATE` and the simulated PC's folder, name, profile and relay. `/UPDATE` keeps the PC's own consent, key and
+  shop in place of the ones the Setup was built with. Setup stops the running simulated Agent by its pid file before copying
+  files. Its `simulate-install` starts the new Agent, and that Agent reads the result from `<state>\updates`: success when
+  the Simulator's app is on the target version, or failure from the exit code that Setup's wrapper script wrote. If Setup fails
+  after stopping the Agent, it starts the old Agent again. A simulated PC whose folder or recording isn't where Setup puts
+  them is refused with "Reinstall the Simulator instead".
 - **Restart.** Restarting the PC is real. After sign-in the Run value starts the Agent again, so a cloud VM needs
   autologon to come back without anyone there. On Linux the Agent is a systemd user unit that starts at boot (lingering), and it brings
   the session's app back after the restart ([linux.md](linux.md#the-simulated-pcs-agent-on-linux)).
 - **Linux.** The same `simulate-install` / `simulate` / `simulate-uninstall` run on Linux; how the Agent starts with the computer and how
   Admin's uninstall removes it are behind `ISimulatedPcAutostart`. The Simulator for Linux is a .deb with `rpcd-simulator-setup`.
-- **CI.** The TestShop job builds the Simulator, installs it per user with a loopback relay, checks `agent.json` and the
-  Run value, then uninstalls with `/CLEANSTATE` and checks that everything was removed.
+- **CI.** The TestShop job builds the Simulator (a TestShop build that enrols in test-shop) and installs it per user with
+  a loopback relay. It checks `agent.json` and the Run value. It runs Setup again with `/UPDATE` over the running Agent, and
+  checks that the old Agent stopped, a new one started, and the machine id and consent stayed the same. Then it uninstalls
+  with `/CLEANSTATE` and checks that everything was removed. It also builds the release's Simulator Setup, with no shop or
+  key built in, which the release publishes next to the real Setup.
 
 ## How it runs
 

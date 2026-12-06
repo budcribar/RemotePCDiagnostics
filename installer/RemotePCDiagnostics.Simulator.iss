@@ -7,7 +7,8 @@
 ; It has its own AppId and app/Agent mutexes, so it can sit next to a real install. Nothing on the PC's hardware is touched.
 ;
 ; Setup command line: /NAME=<name in Admin> (default "<computer name> (simulated)"), /PROFILE=<profile folder name>
-; (default sample-laptop), /AGENTSERVER=<relay> (CI smoke tests use a loopback address so nothing enrols).
+; (default sample-laptop), /AGENTSERVER=<relay> (CI smoke tests use a loopback address so nothing enrols), /UPDATE (update_rpcd:
+; keep the simulated PC's consent, key and shop instead of this build's). Setup stops a running simulated Agent before it copies files.
 
 #ifndef AppVersion
   #define AppVersion "1.4.0"
@@ -128,7 +129,7 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters: "
 
 [Run]
 ; Writes the simulated PC's agent.json (its own machine id, the name in Admin), adds the HKCU Run value, and starts the Agent.
-Filename: "{app}\{#AgentExeName}"; Parameters: "simulate-install ""--recording={code:ProfileFolder}"" ""--name={code:SimName}"" ""--state={code:StateFolder}"" --server={param:AGENTSERVER|{#AgentServerUrl}} --consent=unattended{#AgentShopParams}"; StatusMsg: "Setting up the simulated PC..."; Flags: runhidden waituntilterminated
+Filename: "{app}\{#AgentExeName}"; Parameters: "simulate-install ""--recording={code:ProfileFolder}"" ""--name={code:SimName}"" ""--state={code:StateFolder}"" --server={param:AGENTSERVER|{#AgentServerUrl}}{code:InstallSettingsArgs}"; StatusMsg: "Setting up the simulated PC..."; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExeName}"; Parameters: "{#RemoteParameters} {code:HostSimulateArgs}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
@@ -137,6 +138,12 @@ Type: files; Name: "{app}\simulated-pc.txt"
 [Code]
 const
   SettingsFile = 'simulated-pc.txt';
+  AgentPidFile = 'agent.pid';
+
+var
+  // An update (or a reinstall over a running simulated PC) stops its Agent before copying files; see PrepareToInstall.
+  StoppedAgentConfig: String;
+  Installed: Boolean;
 
 { Characters a folder name can hold, as AgentSimulation.SafeFolderName keeps them; anything else becomes '_'. }
 function SafeFolderName(const Name: String): String;
@@ -206,7 +213,51 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
     SaveStringToFile(ExpandConstant('{app}\') + SettingsFile, StateFolder('') + '\agent\agent.json', False);
+    Installed := True;
+  end;
+end;
+
+// The simulated Agent runs from this folder, so its exe can't be replaced while it runs, and it has no window for Restart Manager
+// to close. Stop it by the pid in its folder (only if that process is the Agent's exe), as the signed-in user: no admin needed.
+// A remote update_rpcd is started by this very Agent; it ends here, and [Run] simulate-install starts the new one.
+procedure StopSimulatedAgent(const Config: String);
+var
+  Pid: AnsiString;
+  ResultCode: Integer;
+begin
+  if not LoadStringFromFile(ExtractFilePath(Config) + AgentPidFile, Pid) then Exit;
+  Pid := Trim(Pid);
+  if (Pid = '') or (StrToIntDef(String(Pid), 0) <= 0) then Exit;
+  if Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "PID eq ' + String(Pid) + '" /FI "IMAGENAME eq {#AgentExeName}"', '',
+    SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    Log('Stopped the simulated Agent (pid ' + String(Pid) + ') before copying files.');
+    StoppedAgentConfig := Config;
+    Sleep(1000);
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Saved: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(ExpandConstant('{app}\') + SettingsFile, Saved) then
+    StopSimulatedAgent(Trim(String(Saved)));
+end;
+
+// Setup failed or was cancelled after it stopped the Agent: the old files are still there, so start the old Agent again,
+// or the simulated PC would stay offline in Admin until the next sign-in.
+procedure DeinitializeSetup();
+var
+  ResultCode: Integer;
+begin
+  if Installed or (StoppedAgentConfig = '') then Exit;
+  if FileExists(ExpandConstant('{app}\{#AgentExeName}')) then
+    Exec(ExpandConstant('{app}\{#AgentExeName}'), 'simulate "--config=' + StoppedAgentConfig + '"', ExpandConstant('{app}'),
+      SW_HIDE, ewNoWait, ResultCode);
 end;
 
 function CmdLineParamExists(const Value: String): Boolean;
@@ -220,6 +271,12 @@ begin
       Result := True;
       Exit;
     end;
+end;
+
+// A first install sets consent and this build's shop; an update (/UPDATE, what update_rpcd passes) keeps the simulated PC's own.
+function InstallSettingsArgs(Param: String): String;
+begin
+  if CmdLineParamExists('/UPDATE') then Result := '' else Result := ' --consent=unattended{#AgentShopParams}';
 end;
 
 function CleanStateArg(Param: String): String;
