@@ -122,7 +122,8 @@ public sealed class DiskSpaceModule(
     ILogger? log = null,
     string? targetRoot = null,
     long minFileSizeBytes = 100L * 1024 * 1024,
-    LargeFileIgnoreStore? ignoreStore = null)
+    LargeFileIgnoreStore? ignoreStore = null,
+    ILargeFileScanSource? source = null)
     : AreaModuleBase(log), ICancellableScan
 {
     public const string ModuleName = ModuleSlugs.DiskSpace;
@@ -130,6 +131,7 @@ public sealed class DiskSpaceModule(
     public const int MaxFolders = 20;
 
     private readonly LargeFileIgnoreStore _ignoreStore = ignoreStore ?? LargeFileIgnoreStore.Default;
+    private readonly ILargeFileScanSource _source = source ?? new LocalLargeFileScanSource(log);
     private readonly object _scanGate = new();
     private CancellationTokenSource? _scanCts;
 
@@ -167,21 +169,32 @@ public sealed class DiskSpaceModule(
 
     public AreaReport Scan(string root, long minSizeBytes, IProgress<string>? progress, CancellationToken ct)
     {
+        var scan = _source.Scan(root, minSizeBytes, _ignoreStore.GetIgnoredPaths(), progress, ct);
+        if (scan.Error is not null)
+            return AreaReport.Failed(scan.Error);
+        progress.ReportStep(3, 3, "Compiling disk space breakdown…");
+        return BuildReport(scan.Root, minSizeBytes, scan.Files, scan.Folders, scan.Drives);
+    }
+
+    /// <summary>
+    /// Walks <paramref name="root"/> on this computer: the largest files (at least <paramref name="minSizeBytes"/>, not ignored, not system
+    /// files) and the largest folders, plus the volume it is on. <see cref="LocalLargeFileScanSource"/> is the only caller.
+    /// </summary>
+    internal static LargeFileScan ScanFileSystem(string root, long minSizeBytes, IReadOnlySet<string> ignoredPaths, IProgress<string>? progress,
+        ILogger? logger, CancellationToken ct)
+    {
         if (!Directory.Exists(root))
-            return AreaReport.Failed($"Target drive or folder '{root}' does not exist.");
+            return LargeFileScan.Failed(root, $"Target drive or folder '{root}' does not exist.");
 
         progress.ReportStep(1, 3, $"Scanning folders on {root}…");
 
         var largeFiles = new List<LargeFileInfo>();
         var folderSizes = new Dictionary<string, (long DiskBytes, int Files, long LogicalBytes)>(StringComparer.OrdinalIgnoreCase);
         var windowsDir = GetWindowsDirectory();
-        var ignoredPaths = _ignoreStore.GetIgnoredPaths();
-        var drives = GetDrivesForScan(root, Logger);
+        var drives = GetDrivesForScan(root, logger);
         var branchRoots = CollectBranchRoots(root, ct);
 
         TraverseDirectories(root, minSizeBytes, windowsDir, ignoredPaths, branchRoots, largeFiles, folderSizes, progress, ct);
-
-        progress.ReportStep(3, 3, "Compiling disk space breakdown…");
 
         // Sort and pick top large files (primary: space on disk, secondary: logical size)
         var topFiles = largeFiles
@@ -202,7 +215,7 @@ public sealed class DiskSpaceModule(
             .Take(MaxFolders)
             .ToList();
 
-        return BuildReport(root, minSizeBytes, topFiles, topFolders, drives);
+        return new LargeFileScan(root, topFiles, topFolders, drives);
     }
 
     private static HashSet<string> CollectBranchRoots(string root, CancellationToken ct)

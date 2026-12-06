@@ -181,7 +181,10 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
 - A signed apt repository (updates come from the GitHub release, see Updates from Admin); an arm64 .deb in CI.
 - A simulated PC's Agent keeps its default folder in `~/.local/share/RemotePCDiagnostics/Simulated` (Agent.Core), not the host's
   `UnixFolders` state folder; the Agent always passes it to the app, so they agree.
-- Large files and duplicate files say "Not simulated" on a simulated PC (`NotSimulatedModule`), so they never read the server's disk; replaying a recorded file scan is next.
+- Large files & folders replays the recording's file scan (recorder kind `largefiles`, made by RpcdRecorder since Dec 2026) through
+  `SimulatedLargeFiles`: a delete only takes the file off the list (kept in `deleted-large-files.json` in the simulated PC's folder),
+  frees its size on the recorded drive and survives a restart. A recording without a scan, and Duplicate files, say "Not simulated"
+  (`NotSimulatedModule`), so they never read the server's disk.
 - Real Linux checks (the Linux product), the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)

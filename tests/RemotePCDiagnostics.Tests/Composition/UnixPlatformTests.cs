@@ -27,8 +27,10 @@ public class UnixPlatformTests
         return folder;
     }
 
-    [Fact]
-    public async Task Every_bundled_module_and_page_service_resolves_on_a_simulated_unix_pc()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Every_bundled_module_and_page_service_resolves_on_a_simulated_unix_pc(bool recordedFileScan)
     {
         var root = Directory.CreateTempSubdirectory("rpcd-unix-").FullName;
         var bundled = BundledModules();
@@ -38,6 +40,8 @@ public class UnixPlatformTests
             var folders = new UnixFolders(Path.Combine(root, "config"), Path.Combine(root, "data"), Path.Combine(root, "state"),
                 Path.Combine(root, "logs"), Path.Combine(root, "run"));
             var recording = RecordingLibrary.All()["sample/sample-laptop"];
+            if (recordedFileScan)
+                recording = WithFileScan(recording, Path.Combine(root, "recording"));
             var services = new ServiceCollection().AddRpcdApp(new RpcdAppOptions
             {
                 Session = new SessionContext(SessionMode.Local),
@@ -62,8 +66,16 @@ public class UnixPlatformTests
 
             var modules = provider.GetServices<IDiagnosticModule>().ToList();
             Assert.True(modules.Count >= 40, $"only {modules.Count} modules loaded from {bundled}");
-            // The file scans never read this computer's disk on a simulated PC (on Linux they failed on C:\).
-            foreach (var id in new[] { ModuleIds.DiskSpace, ModuleIds.DuplicateFiles })
+            // The file scans never read this computer's disk on a simulated PC (on Linux they failed on C:\). Large files & folders replays
+            // a recorded scan when the recording has one.
+            if (recordedFileScan)
+            {
+                var largeFiles = Assert.IsType<RemotePCDiagnostics.Core.Areas.DiskSpaceModule>(Assert.Single(modules, m => m.Id == ModuleIds.DiskSpace));
+                Assert.IsType<SimulatedLargeFiles>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.ILargeFileStore>());
+                var report = await largeFiles.RefreshAsync(null);
+                Assert.Contains(((RemotePCDiagnostics.Core.Areas.AreaReport)report.Payload!).Cards.SelectMany(c => c.Rows), r => r.Values[0] == "movie.mp4");
+            }
+            foreach (var id in recordedFileScan ? new[] { ModuleIds.DuplicateFiles } : [ModuleIds.DiskSpace, ModuleIds.DuplicateFiles])
             {
                 var scan = Assert.Single(modules, m => m.Id == id);
                 Assert.IsType<NotSimulatedModule>(scan);
@@ -93,6 +105,24 @@ public class UnixPlatformTests
             Environment.SetEnvironmentVariable(RemotePCDiagnostics.Agent.Core.AgentLayout.ConfigPathEnvVar, config);
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    /// <summary>A copy of the recording with a Large files &amp; folders scan added, as the recorder saves it.</summary>
+    private static string WithFileScan(string source, string target)
+    {
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var copy = Path.Combine(target, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+        var recording = RemotePCDiagnostics.Core.Recording.MachineRecording.Load(target);
+        recording.Calls.Add(RemotePCDiagnostics.Core.Recording.RecordedCall.FromLargeFileScan(new(@"C:\",
+            [new("movie.mp4", @"C:\Users\<user:1a2b3c>\Videos\movie.mp4", 4L << 30, DateTime.UtcNow, "Video")],
+            [new("Users", @"C:\Users", 50L << 30, 1000)],
+            [new(@"C:\", "Windows", "NTFS", 500L << 30, 20L << 30)])));
+        recording.Save(target);
+        return target;
     }
 
     private static IEnumerable<Type> LoadableTypes(Assembly assembly)

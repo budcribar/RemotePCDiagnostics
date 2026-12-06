@@ -91,8 +91,12 @@ public sealed class RemediationService(
     IPowerSettingController? powerSettings = null,
     IUserEnvironmentStore? userEnv = null,
     IMachineTweaks? machineTweaks = null,
-    Audio.AudioFixService? audio = null)
+    Audio.AudioFixService? audio = null,
+    ILargeFileStore? largeFiles = null)
 {
+    /// <summary>The files Large files &amp; folders deletes: this PC's, or a simulated PC's recorded ones.</summary>
+    private ILargeFileStore LargeFiles => largeFiles ?? new LocalLargeFileStore(recycleBin);
+
     /// <summary>This app's record of successful retrims (so Drive health stops offering it right away).</summary>
     public RetrimLog? RetrimLog => retrimLog;
 
@@ -1506,29 +1510,25 @@ public sealed class RemediationService(
         return new(ok, message, FreedDiskBytes: freedBytes, RemovedFiles: removedFiles);
     }
 
-    private static RemediationPlan PlanDeleteLargeFile(AreaAction action)
+    private RemediationPlan PlanDeleteLargeFile(AreaAction action)
     {
         var path = action.Target?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path))
+        if (string.IsNullOrWhiteSpace(path) || !IsRootedFilePath(path))
             return new(action, "Delete file?", "No valid file path was specified.", "", "Nothing will be deleted.", false);
 
-        var name = string.IsNullOrWhiteSpace(action.TargetLabel) ? Path.GetFileName(path) : action.TargetLabel;
+        var name = string.IsNullOrWhiteSpace(action.TargetLabel) ? FileNameOf(path) : action.TargetLabel;
         if (DiskSpaceModule.IsIgnoredLargeFileExtension(Path.GetExtension(path))
             || DiskSpaceModule.IsSystemFilePath(path, windowsDir: DiskSpaceModule.GetWindowsDirectory()))
         {
             return new(action, $"Delete {name}?", $"Refused: {path} is a protected system or virtual disk file.", "", "This file cannot be deleted from here.", false);
         }
 
-        if (!File.Exists(path))
+        var files = LargeFiles;
+        if (!files.Exists(path))
             return new(action, $"Delete {name}?", $"{path} no longer exists.", "", "Nothing will be deleted.", false);
 
-        string sizeNote = "";
-        try
-        {
-            var fi = new FileInfo(path);
-            sizeNote = $" ({HardwareInventory.FormatBytes(DiskSpaceModule.GetDiskSpaceUsed(fi, isCloudOnly: false))})";
-        }
-        catch { }
+        var bytes = files.DiskBytes(path);
+        var sizeNote = bytes > 0 ? $" ({HardwareInventory.FormatBytes(bytes)})" : "";
 
         return new(
             action,
@@ -1542,26 +1542,23 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunDeleteLargeFileAsync(AreaAction action, CancellationToken ct)
     {
         var path = action.Target?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path))
+        if (string.IsNullOrWhiteSpace(path) || !IsRootedFilePath(path))
             return new(false, "No valid file path was specified.");
         if (DiskSpaceModule.IsIgnoredLargeFileExtension(Path.GetExtension(path))
             || DiskSpaceModule.IsSystemFilePath(path, windowsDir: DiskSpaceModule.GetWindowsDirectory()))
         {
             return new(false, "Protected system and virtual disk (.vhdx) files cannot be deleted from here.");
         }
-        if (!File.Exists(path))
+        var files = LargeFiles;
+        if (!files.Exists(path))
             return new(false, $"File no longer exists: {path}");
 
-        var fi = new FileInfo(path);
-        var name = fi.Name;
-        long size = 0;
-        try { size = DiskSpaceModule.GetDiskSpaceUsed(fi, isCloudOnly: false); } catch { }
-
-        var deleter = recycleBin ?? new WindowsRecycleBinDeleter();
+        var name = FileNameOf(path);
+        var size = files.DiskBytes(path);
         var (ok, err) = await Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            var deleted = deleter.SendToRecycleBin(path, out var error);
+            var deleted = files.SendToRecycleBin(path, out var error);
             return (deleted, error);
         }, ct).ConfigureAwait(false);
 
@@ -1570,6 +1567,12 @@ public sealed class RemediationService(
 
         return new(true, $"Moved {name} to the Recycle Bin ({HardwareInventory.FormatBytes(size)} freed).", FreedDiskBytes: size, RemovedFiles: 1);
     }
+
+    // Windows paths on any host too: a simulated PC on Linux deletes its recorded C:\ files.
+    private static bool IsRootedFilePath(string path) =>
+        Path.IsPathRooted(path) || (path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/');
+
+    private static string FileNameOf(string path) => path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
 
     // ---- Undo support: what a setting was before a reversible fix changes it ----
 
