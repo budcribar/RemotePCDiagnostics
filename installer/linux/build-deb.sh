@@ -2,7 +2,7 @@
 # Builds the Remote PC Diagnostics Simulator package for Debian and Ubuntu (docs/linux.md):
 #   installer/linux/build-deb.sh [linux-x64|linux-arm64] [output folder] [extra dotnet publish options...]
 # The app (Host.Unix) and the Agent go self-contained into /opt/remotepcdiagnostics-simulator; rpcd-simulator-setup adds simulated PCs.
-# Until RemoteBlazorWebView 11.0.0.2 is on nuget.org, pass -p:UseRbwvSource=true (with ../RemoteBlazorWebView next to this repo).
+# To build against RemoteBlazorWebView source instead of the package, pass -p:UseRbwvSource=true (with ../RemoteBlazorWebView next to this repo).
 set -eu
 
 RID=${1:-linux-x64}
