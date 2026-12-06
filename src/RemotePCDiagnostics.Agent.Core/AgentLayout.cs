@@ -19,6 +19,8 @@ public static class AgentLayout
         windows ?? OperatingSystem.IsWindows() ? exeName : Path.GetFileNameWithoutExtension(exeName);
     public const string DataFolderName = "RemotePCDiagnostics";
     public const string ConfigFileName = "agent.json";
+    /// <summary>The last remote update, beside <c>agent.json</c>. It is not an enrollment field.</summary>
+    public const string LastUpdateFileName = "agent-last-update.json";
     /// <summary>The agent token kept across uninstall (see <see cref="AgentCredential"/>). Not one of the files uninstall removes.</summary>
     public const string CredentialFileName = "agent-credential.json";
     public const string StatusFileName = "agent-status.json";
@@ -68,6 +70,7 @@ public static class AgentLayout
     }
 
     public static string CredentialPath() => Path.Combine(ProgramDataDirectory(), CredentialFileName);
+    public static string LastUpdatePath() => Path.Combine(ProgramDataDirectory(), LastUpdateFileName);
     public static string StatusPath() => Path.Combine(ProgramDataDirectory(), StatusFileName);
     public static string HostWatchPath() => Path.Combine(ProgramDataDirectory(), HostWatchFileName);
     public static string SessionsDirectory() => Path.Combine(ProgramDataDirectory(), SessionsFolderName);

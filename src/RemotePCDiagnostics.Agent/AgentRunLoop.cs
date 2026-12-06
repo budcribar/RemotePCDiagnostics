@@ -117,6 +117,7 @@ internal static class AgentRunLoop
             UninstallRpcd = uninstaller.HandleHubAsync,
             ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
             CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),
+            BeforeConnect = simulatedUpdater is null ? updater.RefreshCompletion : null,
             SaveAgentToken = assigned =>
             {
                 config.AgentToken = assigned;

@@ -542,6 +542,90 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             // The write below is this process's copy.
         }
         WriteAtomically(_statusPath, status.ToJson(), "update status");
+        if (status.Terminal)
+            TryWriteLastUpdate(status);
+    }
+
+    /// <summary>
+    /// Reads Setup's exit file and the Agent MSI exit file onto an <c>installing</c> snapshot, then seals it.
+    /// Called on each relay connect: the service that Setup restarted comes up before those files exist.
+    /// </summary>
+    internal void RefreshCompletion()
+    {
+        try
+        {
+            if (_stagingError is not null && !TryPrepareStaging())
+                return;
+            if (!File.Exists(_statusPath))
+                return;
+            var parsed = RpcdUpdateStatus.Parse(File.ReadAllText(_statusPath));
+            if (parsed is null)
+                return;
+            var withExits = AttachExitCodes(parsed);
+            var done = RpcdUpdateSeal.Seal(withExits, InstalledHostVersion(), serviceRunning: true, DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion());
+            var changed = done.Stage != parsed.Stage || done.Terminal != parsed.Terminal
+                || done.InstallerExitCode != parsed.InstallerExitCode || done.AgentMsiExitCode != parsed.AgentMsiExitCode;
+            if (changed)
+            {
+                _session.Adopt(done);
+                Persist(done);
+            }
+            else if (done.Terminal)
+            {
+                TryWriteLastUpdate(done);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log?.Invoke($"[rpcd-update] Could not record the last update: {ex.Message}");
+        }
+    }
+
+    private RpcdUpdateStatus AttachExitCodes(RpcdUpdateStatus status)
+    {
+        if (status.InstallerExitCode is null)
+        {
+            var setup = AgentSelfUpdater.ReadSetupExit(Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName));
+            if (setup is not null)
+                status = status with { InstallerExitCode = setup };
+        }
+        if (status.UpdateAgent && status.AgentMsiExitCode is null)
+        {
+            var msi = RpcdUpdateSeal.ReadExitCodeFile(Path.Combine(_stagingDirectory, RpcdUpdateSeal.AgentMsiExitFileName));
+            if (msi is null)
+            {
+                var log = RpcdSetupLog.ReadTail(Path.Combine(_stagingDirectory, RpcdSetupLog.FileName));
+                msi = RpcdSetupLog.ReadAgentMsiExit(log);
+            }
+            if (msi is not null)
+                status = status with { AgentMsiExitCode = msi };
+        }
+        return status;
+    }
+
+    private void TryWriteLastUpdate(RpcdUpdateStatus status)
+    {
+        var record = AgentLastUpdateRecord.FromStatus(status, InstalledHostVersion(), ReadInstalledAgentProductVersion(), DateTimeOffset.UtcNow);
+        if (record is null)
+            return;
+        try
+        {
+            var path = _secureStaging
+                ? AgentLayout.LastUpdatePath()
+                : Path.Combine(_stagingDirectory, AgentLayout.LastUpdateFileName);
+            if (AgentLastUpdateRecord.Parse(File.Exists(path) ? File.ReadAllText(path) : null) is { } existing
+                && existing.RequestId == record.RequestId
+                && existing.Outcome == record.Outcome)
+                return;
+            if (_secureStaging)
+                AgentPaths.WriteLastUpdate(record);
+            else
+                WriteAtomically(path, record.ToJson(), "last update");
+        }
+        catch (Exception ex)
+        {
+            _log?.Invoke($"[rpcd-update] Could not save the last update: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -570,6 +654,12 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             File.WriteAllText(temp, done.ToJson());
             File.Move(temp, path, overwrite: true);
             log?.Invoke($"[rpcd-update] Recorded {done.Stage} after install.");
+            if (done.Terminal)
+            {
+                var record = AgentLastUpdateRecord.FromStatus(done, installedVersion, ReadInstalledAgentProductVersion(), DateTimeOffset.UtcNow);
+                if (record is not null)
+                    AgentPaths.WriteLastUpdate(record);
+            }
         }
         catch (Exception ex)
         {
