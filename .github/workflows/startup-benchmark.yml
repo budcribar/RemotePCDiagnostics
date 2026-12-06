@@ -66,12 +66,10 @@ jobs:
               Push-Location (Join-Path $srcRoot 'src/RemoteWebView.Blazor.JS')
               try {
                 corepack enable
-                # The runner's global Yarn 1 comes first on PATH: activate the Yarn that package.json names (as RBW's own pack job does).
-                $yarn = (Get-Content package.json -Raw | ConvertFrom-Json).packageManager
-                if ($yarn) { corepack prepare $yarn --activate; if ($LASTEXITCODE -ne 0) { throw "corepack prepare $yarn failed ($LASTEXITCODE)" } }
-                yarn install
+                # The runner's global Yarn 1 comes first on PATH, so run the Yarn package.json names through corepack.
+                corepack yarn install
                 if ($LASTEXITCODE -ne 0) { throw "yarn install failed ($LASTEXITCODE)" }
-                yarn build:production
+                corepack yarn build:production
                 if ($LASTEXITCODE -ne 0) { throw "yarn build:production failed ($LASTEXITCODE)" }
               } finally { Pop-Location }
 
