@@ -329,12 +329,13 @@ public class ChecksAndHistoryPageTests : BunitContext
     public async Task ChecksPage_RunSingleCheck_ShowsRunningProgressThenFinalResult()
     {
         var gate = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        IProgress<string>? capturedProgress = null;
+        // The module runs off the render thread, so wait for it here: WaitForAssertion re-checks only after a render.
+        var started = new TaskCompletionSource<IProgress<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         RegisterChecksServices(
         [
             new FakeModule(ModuleSlugs.DriveHealth, (progress, _) =>
             {
-                capturedProgress = progress;
+                started.TrySetResult(progress);
                 return gate.Task;
             }),
         ]);
@@ -345,17 +346,17 @@ public class ChecksAndHistoryPageTests : BunitContext
 
         // Start single check from detail card button.
         await ClickRunOneAsync(cut);
+        var capturedProgress = await started.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
         cut.WaitForAssertion(() =>
         {
-            Assert.NotNull(capturedProgress);
             Assert.Equal("Running…", cut.Find("[data-testid='checks-detail-status']").TextContent.Trim());
             Assert.NotNull(cut.Find("[data-testid='checks-detail-progress']"));
             Assert.NotNull(cut.Find("[data-testid='checks-detail-visual']"));
             Assert.Contains("is-running", cut.Find("[data-testid='checks-row-drivehealth']").GetAttribute("class") ?? "");
         }, TimeSpan.FromSeconds(20));
 
-        capturedProgress!.ReportStep(2, 4, "Reading SMART data");
+        capturedProgress.ReportStep(2, 4, "Reading SMART data");
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Reading SMART data", cut.Find("[data-testid='checks-detail-progress-headline']").TextContent);
