@@ -72,6 +72,25 @@ public static partial class RpcdSetupLog
         return Tail(text);
     }
 
+    /// <summary>
+    /// The last <c>msiexec.exe</c> exit code in a Setup log (<c>Process exit code:</c> within a few lines of <c>msiexec.exe</c>).
+    /// Null when Setup has not logged that run yet.
+    /// </summary>
+    public static int? ReadAgentMsiExit(string? logText)
+    {
+        if (string.IsNullOrEmpty(logText))
+            return null;
+        var matches = AgentMsiExit().Matches(logText);
+        if (matches.Count == 0)
+            return null;
+        return int.TryParse(matches[^1].Groups[1].Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var code)
+            ? code
+            : null;
+    }
+
+    [GeneratedRegex(@"msiexec\.exe[\s\S]{0,800}?Process exit code:\s*(-?\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AgentMsiExit();
+
     /// <summary>Masks <paramref name="text"/> and keeps the last <see cref="TailLines"/> lines, capped at <see cref="MaxChars"/>.</summary>
     public static string? Tail(string? text)
     {

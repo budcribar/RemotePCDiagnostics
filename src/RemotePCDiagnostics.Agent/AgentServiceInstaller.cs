@@ -194,7 +194,7 @@ internal static class AgentServiceInstaller
             AgentPaths.ProgramDataDir(),
             installDir,
             deleteInstallDirectory: !scheduleInstallDir,
-            extraFiles: [AgentPaths.ConfigPath(), AgentPaths.StatusPath(), AgentPaths.HostWatchPath(), AgentPaths.ReadyNoticePath()]);
+            extraFiles: [AgentPaths.ConfigPath(), AgentLayout.LastUpdatePath(), AgentPaths.StatusPath(), AgentPaths.HostWatchPath(), AgentPaths.ReadyNoticePath()]);
         foreach (var path in deleted.Removed)
             lines.Add($"Removed '{path}'.");
         if (scheduleInstallDir)

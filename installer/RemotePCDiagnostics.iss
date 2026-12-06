@@ -189,14 +189,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters: "
 Filename: "{tmp}\RemotePCDiagnostics.Agent.exe"; Parameters: "{#AgentInstallParams}"; StatusMsg: "Installing and starting Remote PC Diagnostics Agent service..."; Flags: runhidden waituntilterminated; Check: not PreserveAgentSettings
 Filename: "{tmp}\RemotePCDiagnostics.Agent.exe"; Parameters: "install"; StatusMsg: "Updating Remote PC Diagnostics Agent service..."; Flags: runhidden waituntilterminated; Check: PreserveAgentSettings
 #endif
-; In-app Update and update_rpcd pass /AGENTMSI=<verified Agent MSI> when the persistent agent service is installed.
-; No SERVER_URL, ENROLLMENT_KEY, CONSENT, or LIFETIME: empty properties keep the machine id, key, consent, lifetime, and group.
-Filename: "{sys}\msiexec.exe"; Parameters: "/i ""{param:AGENTMSI}"" /qn /norestart"; StatusMsg: "Updating Remote PC Diagnostics Agent service..."; Check: HasSetupParam('AGENTMSI'); Flags: runhidden waituntilterminated
-#if AgentMsiPath != ""
-; Plain Setup, upgrade only. The MSI compiled into this package, and only when /AGENTMSI was not passed (that one wins).
-; A fresh install has no service, so this does not enrol an agent. The same msiexec line: no enrollment properties.
-Filename: "{sys}\msiexec.exe"; Parameters: "/i ""{tmp}\RemotePCDiagnostics.Agent.msi"" /qn /norestart"; StatusMsg: "Updating Remote PC Diagnostics Agent service..."; Check: ShouldUpgradeBundledAgent; Flags: runhidden waituntilterminated
-#endif
+; The Agent MSI is run from CurStepChanged(ssPostInstall), not from [Run], so its exit code can be written
+; before Setup returns. /AGENTMSI wins over the MSI compiled into a plain Setup.
 ; In-app updates pass /RELAUNCHARGS=<the app's restart command line>. Launch through Agent.exe --launch (Setup is already
 ; elevated, so no UAC prompt) which starts RemotePCDiagnostics.Host.exe un-elevated with the user's shell token and connects
 ; its admin pipe. Launching Host.exe directly with runasoriginaluser inherited the elevated updater's token.
@@ -393,6 +387,45 @@ begin
   EnsureAgentServiceAutomaticAndRunning();
 end;
 
+{ ssPostInstall is after the files are copied and before [Run]. msiexec's exit is recorded for the agent
+  service, which this MSI starts before msiexec itself returns. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    RunAgentMsiUpgrade();
+end;
+
+procedure RunAgentMsiUpgrade();
+var
+  Code: Integer;
+  MsiPath, ExitDir, ExitPath: String;
+begin
+  MsiPath := '';
+  if HasSetupParam('AGENTMSI') then
+    MsiPath := ExpandConstant('{param:AGENTMSI}');
+#if AgentMsiPath != ""
+  if (MsiPath = '') and ShouldUpgradeBundledAgent() then
+    MsiPath := ExpandConstant('{tmp}\RemotePCDiagnostics.Agent.msi');
+#endif
+  if MsiPath = '' then
+    Exit;
+  Log('Updating the agent service from ' + MsiPath);
+  if not Exec(ExpandConstant('{sys}\msiexec.exe'), '/i "' + MsiPath + '" /qn /norestart', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  begin
+    Log('Could not start msiexec.exe.');
+    Code := 1;
+  end;
+  { The same two lines the installer smoke test reads, and a file the restarted agent reads. }
+  Log('msiexec.exe /i "' + MsiPath + '" /qn /norestart');
+  Log('Process exit code: ' + IntToStr(Code));
+  ExitDir := ExpandConstant('{commonappdata}\RemotePCDiagnostics\Updates');
+  if not DirExists(ExitDir) then
+    ForceDirectories(ExitDir);
+  ExitPath := ExitDir + '\agent-msi-exit.txt';
+  if not SaveStringToFile(ExitPath, IntToStr(Code), False) then
+    Log('Could not write ' + ExitPath + '.');
+end;
+
 procedure StopPreviousAgents();
 begin
   Log('Stopping any running Remote PC Diagnostics Agent before installing {#AgentMutexName}.');
@@ -528,6 +561,8 @@ begin
   ProgramDataDir := ExpandConstant('{commonappdata}\RemotePCDiagnostics');
   if FileExists(ProgramDataDir + '\agent.json') then
     DeleteFile(ProgramDataDir + '\agent.json');
+  if FileExists(ProgramDataDir + '\agent-last-update.json') then
+    DeleteFile(ProgramDataDir + '\agent-last-update.json');
   if FileExists(ProgramDataDir + '\agent-status.json') then
     DeleteFile(ProgramDataDir + '\agent-status.json');
   if FileExists(ProgramDataDir + '\agent-host.json') then

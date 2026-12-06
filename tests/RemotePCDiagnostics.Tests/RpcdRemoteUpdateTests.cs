@@ -226,7 +226,7 @@ public class RpcdRemoteUpdateTests : IDisposable
         Assert.Equal(OldVersion, status.OldVersion);
         Assert.Equal(NewVersion, status.NewVersion);
         Assert.Null(status.Error);
-        Assert.Null(status.InstallerExitCode);
+        Assert.Equal(0, status.InstallerExitCode);
         Assert.Null(status.InstallerLog);
     }
 
@@ -252,6 +252,27 @@ public class RpcdRemoteUpdateTests : IDisposable
         Assert.Equal(OldVersion, status.OldAgentVersion);
         Assert.Equal(NewVersion, status.AgentVersion);
         Assert.Equal(NewVersion, status.NewVersion);
+        Assert.Equal(0, status.InstallerExitCode);
+        Assert.Equal(0, status.AgentMsiExitCode);
+    }
+
+    [Fact]
+    public async Task A_failing_agent_msi_is_not_success_even_when_the_versions_match()
+    {
+        var installer = new Installer { ExitCode = 0, MsiExitCode = 1603 };
+        var session = await RunAsync(
+            OldVersion, NewVersion, null, installer, readBack: NewVersion,
+            agentInstalled: true, agentBefore: OldVersion, agentAfter: NewVersion, includeAgentMsi: true);
+
+        var status = session.Current(null, NewVersion, DateTimeOffset.UtcNow, NewVersion);
+        Assert.Equal(RpcdUpdateStages.Failed, status!.Stage);
+        Assert.True(status.Terminal);
+        Assert.Equal(0, status.InstallerExitCode);
+        Assert.Equal(1603, status.AgentMsiExitCode);
+        Assert.Contains("1603", status.Error);
+        var record = AgentLastUpdateRecord.FromStatus(status, NewVersion, NewVersion, DateTimeOffset.Parse("2026-12-06T16:00:00Z"));
+        Assert.Equal(AgentLastUpdateRecord.Failed, record!.Outcome);
+        Assert.Equal(1603, record.AgentMsiExitCode);
     }
 
     [Fact]
@@ -585,7 +606,11 @@ public class RpcdRemoteUpdateTests : IDisposable
         Assert.Contains(NewVersion, late.Error);
         Assert.Contains(OldVersion, late.Error);
 
-        var done = RpcdUpdateSeal.Seal(status, NewVersion, serviceRunning: true, now, NewVersion);
+        var waitingForExits = RpcdUpdateSeal.Seal(status, NewVersion, serviceRunning: true, now, NewVersion);
+        Assert.Equal(RpcdUpdateStages.Installing, waitingForExits.Stage);
+        Assert.False(waitingForExits.Terminal);
+
+        var done = RpcdUpdateSeal.Seal(status with { InstallerExitCode = 0, AgentMsiExitCode = 0 }, NewVersion, serviceRunning: true, now, NewVersion);
         Assert.Equal(RpcdUpdateStages.Succeeded, done.Stage);
         Assert.Equal(NewVersion, done.AgentVersion);
 
@@ -904,6 +929,8 @@ public class RpcdRemoteUpdateTests : IDisposable
                 agentUpdated = true;
                 if (installer.Log is not null)
                     File.WriteAllText(Path.Combine(staging, RpcdSetupLog.FileName), installer.Log);
+                if (agentInstalled)
+                    File.WriteAllText(Path.Combine(staging, RpcdUpdateSeal.AgentMsiExitFileName), installer.MsiExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 return Task.FromResult(installer.ExitCode);
             },
             UtcNow = now,
@@ -949,6 +976,7 @@ public class RpcdRemoteUpdateTests : IDisposable
     {
         public int Calls { get; set; }
         public int ExitCode { get; set; }
+        public int MsiExitCode { get; set; }
         public string? Arguments { get; set; }
         public string? Log { get; set; }
     }

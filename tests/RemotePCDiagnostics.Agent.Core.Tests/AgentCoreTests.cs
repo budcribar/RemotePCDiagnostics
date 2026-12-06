@@ -4,6 +4,7 @@ using System.Threading.Channels;
 using Grpc.Core;
 using PeakSWC.RemoteWebView.Agent;
 using RemotePCDiagnostics.Agent;
+using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Agent.Core.Tests;
 
@@ -1083,6 +1084,65 @@ public class AgentHubWorkerTests
         Assert.Null(BootTime.From(now, -1));
     }
 
+    [Fact]
+    public async Task Hello_and_heartbeat_report_the_agent_service_version_apart_from_the_app_and_the_last_update()
+    {
+        var finished = DateTimeOffset.Parse("2026-12-06T16:04:00Z");
+        var started = DateTimeOffset.Parse("2026-12-06T16:00:00Z");
+        var last = new AgentLastUpdateRecord
+        {
+            RequestId = "upd-both",
+            Channel = "stable",
+            FromVersion = "1.2.0-ci.1.1",
+            ToVersion = "1.2.0",
+            Outcome = AgentLastUpdateRecord.Succeeded,
+            SetupExitCode = 0,
+            AgentMsiExitCode = 0,
+            StartedAt = started,
+            FinishedAt = finished,
+            AppVersion = "1.2.0",
+            AgentVersion = "1.2.0-test",
+        };
+        var config = AgentConfig.ForInstall(
+            existing: null,
+            new AgentArgs(AgentCommand.Install, Server: "https://relay.example:34544", Consent: ConsentCeiling.Unattended),
+            Guid.Parse("7e57c0de-0000-4000-8000-000000000070"));
+        var platform = new FakeAgentPlatform { LastUpdate = last };
+        var hub = new FakeAgentHubClient();
+        var worker = new AgentHubWorker(config, platform, new AgentSessionOptions { HeartbeatInterval = TimeSpan.FromMilliseconds(20) });
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var runTask = worker.RunSingleConnectionAsync(hub, cts.Token);
+
+        var hello = (await hub.ReadAgentMessageAsync(cts.Token)).Hello;
+        Assert.Equal("1.2.0-test", hello.AgentVersion);
+        Assert.Equal("1.2.0", hello.CachedAppVersion);
+        Assert.NotEqual(hello.AgentVersion, hello.CachedAppVersion);
+        Assert.Equal("upd-both", hello.LastUpdate.RequestId);
+        Assert.Equal("stable", hello.LastUpdate.Channel);
+        Assert.Equal("succeeded", hello.LastUpdate.Outcome);
+        Assert.Equal(0, hello.LastUpdate.SetupExitCode);
+        Assert.Equal(0, hello.LastUpdate.AgentMsiExitCode);
+        Assert.Equal("1.2.0-test", hello.LastUpdate.AgentVersion);
+        Assert.Equal("1.2.0", hello.LastUpdate.AppVersion);
+        Assert.Equal(started, hello.LastUpdate.StartedAt.ToDateTimeOffset());
+        Assert.Equal(finished, hello.LastUpdate.FinishedAt.ToDateTimeOffset());
+
+        Heartbeat? heartbeat = null;
+        while (heartbeat is null)
+        {
+            var msg = await hub.ReadAgentMessageAsync(cts.Token);
+            if (msg.BodyCase == AgentMessage.BodyOneofCase.Heartbeat)
+                heartbeat = msg.Heartbeat;
+        }
+        Assert.Equal("1.2.0-test", heartbeat.AgentVersion);
+        Assert.Equal("1.2.0", heartbeat.CachedAppVersion);
+        Assert.Equal("upd-both", heartbeat.LastUpdate.RequestId);
+        Assert.Equal("succeeded", heartbeat.LastUpdate.Outcome);
+
+        hub.CompleteServerStream();
+        try { await runTask; } catch (OperationCanceledException) { }
+    }
+
     private sealed class FakeAgentPlatform : IAgentPlatform
     {
         public string MachineName { get; init; } = "BENCH-PC-01";
@@ -1097,6 +1157,8 @@ public class AgentHubWorkerTests
         public string GetActiveSignedInUser() => SignedInUser;
         public string GetAgentVersion() => "1.2.0-test";
         public string GetCachedOrInstalledAppVersion() => "1.2.0";
+        public AgentLastUpdateRecord? LastUpdate { get; init; }
+        public AgentLastUpdateRecord? GetLastUpdate() => LastUpdate;
         public DateTimeOffset? Booted { get; init; } = new DateTimeOffset(2026, 11, 19, 8, 0, 0, TimeSpan.Zero);
         public DateTimeOffset? GetBootTime() => Booted;
         public PowerReading Power { get; init; } = PowerReading.Ac;

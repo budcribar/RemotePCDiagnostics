@@ -227,6 +227,58 @@ public static class AgentPaths
     }
 
     /// <summary>
+    /// Writes <c>agent-last-update.json</c> beside <c>agent.json</c>, with the same Administrators + SYSTEM ACL.
+    /// Enrollment fields in <c>agent.json</c> are not touched.
+    /// </summary>
+    public static void WriteLastUpdate(AgentLastUpdateRecord record) =>
+        WriteAdminOnlyDataFile(AgentLayout.LastUpdatePath(), record.ToJson());
+
+    /// <summary>
+    /// The same JSON <see cref="WriteLastUpdate"/> stores, at an explicit path. The canonical data-folder file still
+    /// goes through the admin-only writer. A test path does not take over that folder's permissions.
+    /// </summary>
+    internal static void WriteLastUpdateFile(string path, AgentLastUpdateRecord record)
+    {
+        var json = record.ToJson();
+        if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(AgentLayout.LastUpdatePath()), StringComparison.OrdinalIgnoreCase))
+        {
+            WriteAdminOnlyDataFile(path, json);
+            return;
+        }
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, json);
+        File.Move(temp, path, overwrite: true);
+    }
+
+    public static AgentLastUpdateRecord? TryLoadLastUpdate()
+    {
+        try
+        {
+            var path = AgentLayout.LastUpdatePath();
+            return File.Exists(path) ? AgentLastUpdateRecord.Parse(File.ReadAllText(path)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    internal static AgentLastUpdateRecord? ReadLastUpdateFile(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? AgentLastUpdateRecord.Parse(File.ReadAllText(path)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Writes <c>agent-credential.json</c> (the token copy uninstall keeps) when <paramref name="config"/> has a token. Best effort:
     /// agent.json still holds the token, so a failure here only matters after an uninstall.
     /// </summary>
