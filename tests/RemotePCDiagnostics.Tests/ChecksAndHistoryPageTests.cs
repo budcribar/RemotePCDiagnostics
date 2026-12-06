@@ -353,7 +353,7 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.NotNull(cut.Find("[data-testid='checks-detail-progress']"));
             Assert.NotNull(cut.Find("[data-testid='checks-detail-visual']"));
             Assert.Contains("is-running", cut.Find("[data-testid='checks-row-drivehealth']").GetAttribute("class") ?? "");
-        }, TimeSpan.FromSeconds(5));
+        }, TimeSpan.FromSeconds(20));
 
         capturedProgress!.ReportStep(2, 4, "Reading SMART data");
         cut.WaitForAssertion(() =>

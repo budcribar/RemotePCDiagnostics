@@ -387,14 +387,7 @@ begin
   EnsureAgentServiceAutomaticAndRunning();
 end;
 
-{ ssPostInstall is after the files are copied and before [Run]. msiexec's exit is recorded for the agent
-  service, which this MSI starts before msiexec itself returns. }
-procedure CurStepChanged(CurStep: TSetupStep);
-begin
-  if CurStep = ssPostInstall then
-    RunAgentMsiUpgrade();
-end;
-
+{ Declared before CurStepChanged: the Pascal script does not resolve a procedure used before it is written. }
 procedure RunAgentMsiUpgrade();
 var
   Code: Integer;
@@ -424,6 +417,14 @@ begin
   ExitPath := ExitDir + '\agent-msi-exit.txt';
   if not SaveStringToFile(ExitPath, IntToStr(Code), False) then
     Log('Could not write ' + ExitPath + '.');
+end;
+
+{ ssPostInstall is after the files are copied and before [Run]. msiexec's exit is recorded for the agent
+  service, which this MSI starts before msiexec itself returns. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    RunAgentMsiUpgrade();
 end;
 
 procedure StopPreviousAgents();
