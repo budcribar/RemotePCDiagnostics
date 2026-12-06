@@ -61,6 +61,22 @@ public sealed class ChargerCheckTests
     }
 
     [Fact]
+    public void Light_float_discharge_at_full_charge_is_not_an_undersized_charger()
+    {
+        // Full battery floating at idle (e.g. Qualcomm QCOMMBATT01 pausing charge at 100% with 2.6 W draw) is normal maintenance.
+        var fullFloat = OnAc with { PercentRemaining = 100, IsCharging = false, IsDischarging = true, ChargeRateMw = null, DischargeRateMw = 2600 };
+        Assert.False(fullFloat.IsDischargingOnAc);
+
+        // Heavy drain even at 100% still indicates an undersized charger.
+        var fullHeavyDrain = fullFloat with { DischargeRateMw = 15_000 };
+        Assert.True(fullHeavyDrain.IsDischargingOnAc);
+
+        // Below 95%, even a 2.6 W drain on AC is a real discharge.
+        var midDrain = fullFloat with { PercentRemaining = 70 };
+        Assert.True(midDrain.IsDischargingOnAc);
+    }
+
+    [Fact]
     public void Processor_held_back_on_the_charger_is_below_requirement()
     {
         var card = ChargerCheck.Card([OnAc], Reading(), heldBackOnAc: true, perf: new ProcessorPerformanceSample(60, 55));

@@ -47,11 +47,18 @@ public sealed record BatteryStatus(
     /// <summary>True when plugged into AC power (WMI PowerOnline or legacy "AC Power" state).</summary>
     public bool IsOnAc => PowerOnline == true || string.Equals(State, "AC Power", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Maximum discharge rate (mW) treated as normal top-of-charge float/maintenance when a battery is already at or above <see cref="BatteryCondition.FullPercent"/>.</summary>
+    public const int FullFloatDischargeLimitMw = 10_000;
+
     /// <summary>
     /// True when Windows reports AC power online while the battery is actively discharging (weak charger or USB-C dock).
-    /// Deliberately false for "plugged in, not charging" (e.g. Lenovo Conservation mode).
+    /// Deliberately false for "plugged in, not charging" (e.g. Lenovo Conservation mode) and for light top-of-charge float/maintenance
+    /// discharge at full charge (&gt;= 95% and &lt;= 10 W), where modern PMICs pause charging to avoid trickle-charging a full pack.
     /// </summary>
-    public bool IsDischargingOnAc => PowerOnline == true && (IsDischarging == true || DischargeRateMw is > 0);
+    public bool IsDischargingOnAc =>
+        PowerOnline == true
+        && (IsDischarging == true || DischargeRateMw is > 0)
+        && !(PercentRemaining is >= BatteryCondition.FullPercent && DischargeRateMw is null or <= FullFloatDischargeLimitMw);
 }
 
 /// <summary>One reading of WMI <c>Win32_PerfFormattedData_Counters_ProcessorInformation</c> (<c>Name='_Total'</c>).</summary>
