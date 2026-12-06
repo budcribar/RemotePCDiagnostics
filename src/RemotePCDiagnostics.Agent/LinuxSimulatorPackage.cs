@@ -124,14 +124,23 @@ internal static class LinuxSimulatorPackage
             await error.WriteLineAsync(copyError).ConfigureAwait(false);
             return ExitBadRequest;
         }
-        using (var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(2) })
+        string? mismatch;
+        try
         {
-            if (!await AppUpdateInstaller.MatchesPublishedSha256Async(http, package, request.Sha256Url, CancellationToken.None).ConfigureAwait(false))
-            {
-                File.Delete(package);
-                await error.WriteLineAsync($"{request.PackageName} doesn't match the release's SHA-256. Nothing was installed.").ConfigureAwait(false);
-                return ExitNotOfficial;
-            }
+            using var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(2) };
+            mismatch = await AppUpdateInstaller.MatchesPublishedSha256Async(http, package, request.Sha256Url, CancellationToken.None).ConfigureAwait(false)
+                ? null
+                : $"{request.PackageName} doesn't match the release's SHA-256. Nothing was installed.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            mismatch = $"Couldn't read the release's SHA-256 for {request.PackageName} ({ex.Message}). Nothing was installed.";
+        }
+        if (mismatch is not null)
+        {
+            File.Delete(package);
+            await error.WriteLineAsync(mismatch).ConfigureAwait(false);
+            return ExitNotOfficial;
         }
 
         var unit = "rpcd-simulator-update-" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
