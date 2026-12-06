@@ -23,36 +23,36 @@ public sealed record UnixFolders(string Config, string Data, string State, strin
         var tmp = NonEmpty(env("TMPDIR")) ?? "/tmp";
         if (kind == PlatformKind.MacOS)
         {
-            var library = Path.Combine(home, "Library");
-            var support = Path.Combine(library, "Application Support", AppFolderName);
+            var library = Join(home, "Library");
+            var support = Join(library, "Application Support", AppFolderName);
             return new UnixFolders(
-                Config: Path.Combine(library, "Preferences", AppFolderName),
+                Config: Join(library, "Preferences", AppFolderName),
                 Data: support,
-                State: Path.Combine(support, "state"),
-                Logs: Path.Combine(library, "Logs", AppFolderName),
-                Runtime: Path.Combine(tmp, AppFolderName + "-" + user));
+                State: Join(support, "state"),
+                Logs: Join(library, "Logs", AppFolderName),
+                Runtime: Join(tmp, AppFolderName + "-" + user));
         }
-        var state = Path.Combine(Absolute(env("XDG_STATE_HOME")) ?? Path.Combine(home, ".local", "state"), AppFolderName);
+        var state = Join(Absolute(env("XDG_STATE_HOME")) ?? Join(home, ".local", "state"), AppFolderName);
         return new UnixFolders(
-            Config: Path.Combine(Absolute(env("XDG_CONFIG_HOME")) ?? Path.Combine(home, ".config"), AppFolderName),
-            Data: Path.Combine(Absolute(env("XDG_DATA_HOME")) ?? Path.Combine(home, ".local", "share"), AppFolderName),
+            Config: Join(Absolute(env("XDG_CONFIG_HOME")) ?? Join(home, ".config"), AppFolderName),
+            Data: Join(Absolute(env("XDG_DATA_HOME")) ?? Join(home, ".local", "share"), AppFolderName),
             State: state,
-            Logs: Path.Combine(state, "logs"),
+            Logs: Join(state, "logs"),
             // XDG_RUNTIME_DIR is per user and private; without it, a per-user folder under /tmp.
-            Runtime: Absolute(env("XDG_RUNTIME_DIR")) is { } runtime ? Path.Combine(runtime, AppFolderName) : Path.Combine(tmp, AppFolderName + "-" + user));
+            Runtime: Absolute(env("XDG_RUNTIME_DIR")) is { } runtime ? Join(runtime, AppFolderName) : Join(tmp, AppFolderName + "-" + user));
     }
 
     /// <summary>The folders for this process.</summary>
     public static UnixFolders Current() => For(UnixPlatform.CurrentKind, Environment.GetEnvironmentVariable);
 
     /// <summary>The app's log file.</summary>
-    public string LogFile => Path.Combine(Logs, "RemotePCDiagnostics.log");
+    public string LogFile => Join(Logs, "RemotePCDiagnostics.log");
 
     /// <summary>Saved service reports and QA certificates.</summary>
-    public string Reports => Path.Combine(Data, "reports");
+    public string Reports => Join(Data, "reports");
 
     /// <summary>A simulated PC's own folder (its changes, its Agent's files), by its name.</summary>
-    public string SimulatedState(string computerName) => Path.Combine(State, "simulated", SafeName(computerName));
+    public string SimulatedState(string computerName) => Join(State, "simulated", SafeName(computerName));
 
     /// <summary>A file or folder name made of the name's letters, digits, '-', '_' and '.' (anything else becomes '_').</summary>
     public static string SafeName(string name)
@@ -62,8 +62,20 @@ public sealed record UnixFolders(string Config, string Data, string State, strin
         return safe.Length == 0 ? "_" : safe;
     }
 
+    private static string Join(params string[] parts)
+    {
+        var result = "";
+        foreach (var part in parts)
+        {
+            if (string.IsNullOrEmpty(part)) continue;
+            if (result.Length == 0) result = part.Length > 1 ? part.TrimEnd('/') : part;
+            else result = result == "/" ? "/" + part.TrimStart('/') : result + "/" + part.TrimStart('/');
+        }
+        return result;
+    }
+
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     // The XDG spec: a relative path in these variables is invalid and is ignored.
-    private static string? Absolute(string? value) => NonEmpty(value) is { } v && Path.IsPathRooted(v) ? v : null;
+    private static string? Absolute(string? value) => NonEmpty(value) is { } v && v.StartsWith('/') ? v : null;
 }

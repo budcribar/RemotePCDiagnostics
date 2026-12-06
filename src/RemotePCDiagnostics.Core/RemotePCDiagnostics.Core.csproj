@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RemotePCDiagnostics.Tests" />
+    <InternalsVisibleTo Include="RemotePCDiagnostics.Agent.Core.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NuGet.Versioning" Version="8.0.0" />

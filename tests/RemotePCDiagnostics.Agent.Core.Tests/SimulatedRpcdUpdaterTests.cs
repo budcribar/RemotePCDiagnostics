@@ -12,6 +12,8 @@ namespace RemotePCDiagnostics.Agent.Core.Tests;
 /// </summary>
 public sealed class SimulatedRpcdUpdaterTests : IDisposable
 {
+    // The stub installers are not Authenticode-signed; the publisher check has its own tests (UpdatePublisherTests).
+    private readonly IDisposable _unsigned = UpdatePublisher.SkipForTests();
     private const string Name = "Training laptop (simulated)";
     private const string Server = "https://relay.example.com:34544";
     private const string Root = "https://github.com/budcribar/RemotePCDiagnostics/releases/download/prerelease/";
@@ -67,7 +69,6 @@ public sealed class SimulatedRpcdUpdaterTests : IDisposable
     [Fact]
     public async Task Update_installs_the_simulator_setup_from_the_release_and_succeeds_on_the_new_version()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The download checks the installer's publisher with Windows' signature APIs.");
         var installed = "1.4.0-ci.100.1";
         string? ranInstaller = null, ranArguments = null;
         var simulation = Simulation(state: AgentSimulation.DefaultState(Name));
@@ -220,6 +221,7 @@ public sealed class SimulatedRpcdUpdaterTests : IDisposable
 
     public void Dispose()
     {
+        _unsigned.Dispose();
         foreach (var state in _states)
             try { Directory.Delete(state, recursive: true); } catch { }
         try { Directory.Delete(Path.GetDirectoryName(_app)!, recursive: true); } catch { }
