@@ -27,13 +27,13 @@ public static class AppRelaunchFile
         Directory.CreateDirectory(folder);
         var path = PathIn(folder);
         if (File.Exists(path)) File.Delete(path);
-        File.WriteAllText(path, JsonSerializer.Serialize(new Request(nowUtc ?? DateTimeOffset.UtcNow, arguments)));
+        File.WriteAllText(path, JsonSerializer.Serialize(new Request(nowUtc ?? DateTimeOffset.UtcNow, arguments), AgentJsonContext.Default.Request));
     }
 
     /// <summary>The request in <paramref name="path"/>, or null when it can't be read.</summary>
     public static Request? Read(string path)
     {
-        try { return JsonSerializer.Deserialize<Request>(File.ReadAllText(path)); }
+        try { return JsonSerializer.Deserialize(File.ReadAllText(path), AgentJsonContext.Default.Request); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 

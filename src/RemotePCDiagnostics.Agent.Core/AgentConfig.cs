@@ -105,4 +105,5 @@ public sealed class AgentConfig
 [JsonSerializable(typeof(AgentLinkStatus))]
 [JsonSerializable(typeof(AgentHostWatchState))]
 [JsonSerializable(typeof(ActiveSessionInfo))]
+[JsonSerializable(typeof(AppRelaunchFile.Request))]
 public partial class AgentJsonContext : JsonSerializerContext;
