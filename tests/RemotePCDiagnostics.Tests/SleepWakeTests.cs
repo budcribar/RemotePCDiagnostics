@@ -242,7 +242,8 @@ public class SleepWakeTests
         Assert.DoesNotContain("sleep blocker", r.Summary, StringComparison.OrdinalIgnoreCase);
 
         // When another real app is also keeping the PC awake, only that app counts toward the warning.
-        var withOther = ownOnly.Replace("DISPLAY:\nNone.", "DISPLAY:\n[PROCESS] \\Device\\HarddiskVolume3\\Program Files\\VideoLAN\\VLC\\vlc.exe\nPlaying video");
+        // ReplaceLineEndings: a Windows checkout gives the raw string literal CRLF line endings.
+        var withOther = ownOnly.ReplaceLineEndings("\n").Replace("DISPLAY:\nNone.", "DISPLAY:\n[PROCESS] \\Device\\HarddiskVolume3\\Program Files\\VideoLAN\\VLC\\vlc.exe\nPlaying video");
         var r2 = SleepWakeModule.Build(Facts(requests: withOther), new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
         var blockers2 = r2.Cards.Single(c => c.Id == "blockers");
         Assert.Equal(AreaLevel.Warning, blockers2.Level);

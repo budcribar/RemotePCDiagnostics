@@ -46,8 +46,12 @@ runs:
             try {
               # Enable corepack yarn for Web.JS submodule build invoked by build:production, or use npm + webpack.
               corepack enable
-              yarn install
+              # The runner's global Yarn 1 comes first on PATH, so run the Yarn package.json names through corepack.
+              corepack yarn install
               if ($LASTEXITCODE -ne 0) { throw "yarn install failed ($LASTEXITCODE)" }
+              # Web.JS (the vendored aspnetcore sources) has its own npm packages, as in RBW's release pack job.
+              Push-Location Web.JS
+              try { npm install --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { throw "Web.JS npm install failed ($LASTEXITCODE)" } } finally { Pop-Location }
               npm run build:production
               if ($LASTEXITCODE -ne 0) { throw "JS bundle build failed ($LASTEXITCODE)" }
             } finally { Pop-Location }

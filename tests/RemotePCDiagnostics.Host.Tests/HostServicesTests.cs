@@ -189,9 +189,8 @@ public class HostServicesTests
     public void The_frame_page_is_the_frame_id_on_the_relay()
     {
         var id = Guid.NewGuid();
-        var (b, g, page) = ModuleUiFrames.Addresses(new Uri("https://relay.peakswc.com:34544"), null, id);
+        var (b, page) = ModuleUiFrames.Addresses(new Uri("https://relay.peakswc.com:34544"), id);
         Assert.Equal("https://relay.peakswc.com:34544/", b.AbsoluteUri);
-        Assert.Equal(b, g);
         Assert.Equal($"https://relay.peakswc.com:34544/{id}", page.AbsoluteUri);
         // The mirror of a session frames the same UI from /mirror/{id} (RemoteBlazorWebView 10.0.14).
         Assert.Equal($"https://relay.peakswc.com:34544/mirror/{id}", PeakSWC.RemoteBlazorWebView.RemoteComponents.RemoteComponentFrame.MirrorSourceFor(page)?.AbsoluteUri);
