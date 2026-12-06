@@ -134,6 +134,12 @@ sudo apt remove remotepcdiagnostics-simulator   # prerm removes every simulated 
 
 The recording folder must be readable by the user.
 
+### Iterating on the VM
+
+Push a branch commit with `[linux-only]` in its message: CI skips the Windows TestShop build and runs only the Linux job, which uploads
+the .deb as the artifact `RemotePCDiagnostics-Simulator-linux-x64`. `Update-RpcdLinuxVmFromCi -Branch <branch>` (in the VM script,
+on a PC with `gh`) downloads it from the newest green run, checks its `.sha256`, and installs it on the VM; postinst restarts the Agents.
+
 ### Updates from Admin (`update_rpcd`)
 
 The release carries `RemotePCDiagnostics-Simulator-<version>-linux-x64.deb` and its `.sha256` (CI job unix-host; the release job checks it

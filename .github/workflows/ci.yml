@@ -45,7 +45,8 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
-# By default on branches/PRs, CI runs only the fast TestShop x64 development build (no ReadyToRun, fast compression).
+# By default on branches/PRs, CI runs only the fast TestShop x64 development build (no ReadyToRun, fast compression) and the
+# Linux/macOS host job; [linux-only] in the commit message (or PR title) skips the TestShop build too.
 # On pushes to main (or workflow_dispatch with testshop_release / [testshop-release] in a commit message or PR title),
 # CI defaults to TestShop-only release: builds & publishes TestShop win-x64 and win-arm64 to the rolling prerelease.
 # Full CI + release runs when triggered by a v* tag, workflow_dispatch with full_release/release_tag, or [full-release]
@@ -619,6 +620,9 @@ jobs:
 
   testshop:
     name: TestShop demo bundle (RPCD + RPCDA)
+    # [linux-only] in a branch commit message (or a PR title) skips this, the only Windows job of a development run, so only the
+    # Linux/macOS host job runs: a few minutes of Linux time while iterating on the Linux Simulator (docs/linux.md). Never on main.
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || inputs.full_release || inputs.testshop_release || inputs.release_tag != '' || !((github.event_name == 'push' && contains(github.event.head_commit.message, '[linux-only]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[linux-only]'))) }}
     runs-on: windows-latest
     timeout-minutes: 20
     # The Azure federated credential trusts only this environment; its deployment rules allow only main and v* tags.
