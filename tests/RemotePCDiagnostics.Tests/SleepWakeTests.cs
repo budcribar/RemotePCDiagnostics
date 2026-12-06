@@ -218,6 +218,39 @@ public class SleepWakeTests
     }
 
     [Fact]
+    public void Own_power_request_is_shown_as_neutral_and_does_not_warn()
+    {
+        const string ownOnly = """
+            DISPLAY:
+            None.
+
+            SYSTEM:
+            [PROCESS] \Device\HarddiskVolume3\Program Files\RemotePCDiagnostics\RemotePCDiagnostics.Host.exe
+            Remote PC Diagnostics: an unattended remote session is running
+
+            EXECUTION:
+            [PROCESS] \Device\HarddiskVolume3\Users\user\AppData\Local\AnthropicClaude\claude.exe
+            Electron
+            """;
+        var r = SleepWakeModule.Build(Facts(requests: ownOnly), new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        var blockers = r.Cards.Single(c => c.Id == "blockers");
+        Assert.Equal(AreaLevel.Ok, blockers.Level);
+        Assert.Equal("Nothing is stopping the PC from sleeping", blockers.Headline);
+        Assert.Null(blockers.Note);
+        Assert.Equal(2, blockers.Rows.Count);
+        Assert.All(blockers.Rows, row => Assert.Equal(AreaLevel.Neutral, row.Level));
+        Assert.DoesNotContain("sleep blocker", r.Summary, StringComparison.OrdinalIgnoreCase);
+
+        // When another real app is also keeping the PC awake, only that app counts toward the warning.
+        var withOther = ownOnly.Replace("DISPLAY:\nNone.", "DISPLAY:\n[PROCESS] \\Device\\HarddiskVolume3\\Program Files\\VideoLAN\\VLC\\vlc.exe\nPlaying video");
+        var r2 = SleepWakeModule.Build(Facts(requests: withOther), new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        var blockers2 = r2.Cards.Single(c => c.Id == "blockers");
+        Assert.Equal(AreaLevel.Warning, blockers2.Level);
+        Assert.Equal("1 app or driver keeping the PC or screen awake", blockers2.Headline);
+        Assert.Single(blockers2.Rows, row => row.Level == AreaLevel.Warning);
+    }
+
+    [Fact]
     public void Unexpected_wakes_failed_resume_and_heavy_drain_are_flagged()
     {
         var networkWake = WakeEventXml.Replace("AMD USB 3.10 eXtensible Host Controller - 1.10 (Microsoft)", "Intel(R) Wi-Fi 6 AX201 160MHz");
