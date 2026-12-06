@@ -21,10 +21,8 @@
          the same RPCD commit always builds the same installer. Move it on purpose, together with RbwvVersion. -->
     <RbwvSourceCommit Condition="'$(RbwvSourceCommit)' == ''">62985a97683f9f43ad10ed4691f534b962636298</RbwvSourceCommit>
     <!-- The Linux/macOS host (src/RemotePCDiagnostics.Host.Unix) uses RemoteBlazorWebView's Photino package, which needs the Linux fixes of
-         RBW PR 146 (net11 branch). Pinned apart from the WPF packages so moving it never changes the Windows app. Until this version is on
-         nuget.org, build that host with -p:UseRbwvSource=true against RemoteBlazorWebView at RbwvUnixSourceCommit (the Linux CI job does). -->
+         RBW PR 146 (net11 branch, on nuget.org since 11.0.0.2). Pinned apart from the WPF packages so moving it never changes the Windows app. -->
     <RbwvUnixVersion Condition="'$(RbwvUnixVersion)' == ''">11.0.0.2</RbwvUnixVersion>
-    <RbwvUnixSourceCommit Condition="'$(RbwvUnixSourceCommit)' == ''">5167a83ae321bd2c505ae18d43b7afb3b6e1af6f</RbwvUnixSourceCommit>
     <!-- Local source wiring: reference the sibling RemoteBlazorWebView repo's projects directly so RBWV source edits are
          picked up on build - no pack/publish step. Active ONLY for the dev solution (RemotePCDiagnostics.Dev.sln), which
          loads those projects so VS can restore them; cross-repo ProjectReferences outside a solution that contains them

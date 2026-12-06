@@ -51,12 +51,14 @@ Exit codes: 2 for bad switches or no `--simulate`, 3 when a copy for that name i
 ## Building
 
 The Photino package with the Linux fixes (RemoteBlazorWebView PR 146) is pinned apart from the WPF packages in `Directory.Build.props`:
-`RbwvUnixVersion` (11.0.0.2) and `RbwvUnixSourceCommit`. Until 11.0.0.2 is on nuget.org, build against RemoteBlazorWebView source at
-that commit, cloned next to this repo (`../RemoteBlazorWebView`, JS bundle built):
+`RbwvUnixVersion` (11.0.0.2, on nuget.org):
 
 ```bash
-dotnet build src/RemotePCDiagnostics.Host.Unix -r linux-x64 --self-contained false -p:UseRbwvSource=true
+dotnet build src/RemotePCDiagnostics.Host.Unix -r linux-x64 --self-contained false
 ```
+
+To try RemoteBlazorWebView changes before they are published, clone it next to this repo (`../RemoteBlazorWebView`, JS bundle built)
+and add `-p:UseRbwvSource=true -p:GeneratePackageOnBuild=false`.
 
 The project is not in the `.sln` files, so the Windows CI never needs the 11.0.0.2 package. The CI job **Linux/macOS host** (`unix-host`
 in `ci.yml`) builds it for `linux-x64` and `osx-arm64` (build only: there is no Mac code yet) and runs `UnixPlatformTests` (every

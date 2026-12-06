@@ -1389,14 +1389,11 @@ jobs:
 
   unix-host:
     # The Linux/macOS host (src/RemotePCDiagnostics.Host.Unix, docs/linux.md): builds it and the Agent for linux-x64 and osx-arm64 (build
-    # only: no Mac code yet, this keeps a Mac port cheap), runs the Linux container and Agent tests, and builds the Simulator .deb. It uses RemoteBlazorWebView
-    # from source at RbwvUnixSourceCommit until RbwvUnixVersion is on nuget.org. Runs on every push; it is a short Linux job.
+    # only: no Mac code yet, this keeps a Mac port cheap), runs the Linux container and Agent tests, and builds the Simulator .deb. It uses the
+    # RemoteBlazorWebView package at RbwvUnixVersion. Runs on every push; it is a short Linux job.
     name: Linux/macOS host
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # RemoteBlazorWebView from source; its projects pack on Release builds unless told not to (RBW's own CI does the same).
-      RBW_SOURCE: -p:UseRbwvSource=true -p:GeneratePackageOnBuild=false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1406,50 +1403,13 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Fetch RemoteBlazorWebView at RbwvUnixSourceCommit
-        shell: bash
-        run: |
-          set -euo pipefail
-          commit=$(dotnet msbuild RemotePCDiagnostics/src/RemotePCDiagnostics.Host.Unix -getProperty:RbwvUnixSourceCommit)
-          echo "RemoteBlazorWebView $commit"
-          git init -q RemoteBlazorWebView
-          git -C RemoteBlazorWebView fetch -q --depth 1 https://github.com/budcribar/RemoteBlazorWebView.git "$commit"
-          git -C RemoteBlazorWebView checkout -q --detach FETCH_HEAD
-          test "$(git -C RemoteBlazorWebView rev-parse HEAD)" = "$commit"
-          # The JS bundle, as RemoteBlazorWebView's own Linux CI (server-branch-ci.yml) builds it, CRLF shebangs included.
-          corepack enable
-          corepack prepare yarn@4.3.1 --activate
-          cd RemoteBlazorWebView/src/RemoteWebView.Blazor.JS
-          yarn install --immutable
-          (cd Web.JS && npm ci --ignore-scripts --no-audit --no-fund)
-          python3 - <<'PY'
-          import os
-          for root in ("node_modules", os.path.join("Web.JS", "node_modules")):
-              for dirpath, _dirnames, filenames in os.walk(root):
-                  for name in filenames:
-                      path = os.path.join(dirpath, name)
-                      try:
-                          with open(path, "rb") as handle:
-                              first = handle.readline(256)
-                              if not first.startswith(b"#!") or b"\r" not in first or b"\0" in first:
-                                  continue
-                              data = first + handle.read()
-                      except OSError:
-                          continue
-                      if b"\0" not in data[:512]:
-                          with open(path, "wb") as handle:
-                              handle.write(data.replace(b"\r\n", b"\n").replace(b"\r", b"\n"))
-          PY
-          npm run build:production
-          test -s dist/remote.blazor.desktop.js
-
       - name: Build the host and the Agent (linux-x64, osx-arm64)
         shell: bash
         working-directory: RemotePCDiagnostics
         run: |
           set -euo pipefail
           for rid in linux-x64 osx-arm64; do
-            dotnet build src/RemotePCDiagnostics.Host.Unix -c Release -r "$rid" --self-contained false $RBW_SOURCE
+            dotnet build src/RemotePCDiagnostics.Host.Unix -c Release -r "$rid" --self-contained false
             dotnet build src/RemotePCDiagnostics.Agent -c Release -r "$rid" --self-contained false
           done
 
@@ -1458,7 +1418,7 @@ jobs:
         working-directory: RemotePCDiagnostics
         run: |
           set -euo pipefail
-          dotnet build tests/RemotePCDiagnostics.Tests -c Release $RBW_SOURCE
+          dotnet build tests/RemotePCDiagnostics.Tests -c Release
           for cls in RemotePCDiagnostics.Tests.Composition.UnixPlatformTests RemotePCDiagnostics.Tests.Composition.RpcdCompositionTests; do
             tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests -class "$cls"
           done
@@ -1471,7 +1431,7 @@ jobs:
         working-directory: RemotePCDiagnostics
         run: |
           set -euo pipefail
-          installer/linux/build-deb.sh linux-x64 artifacts $RBW_SOURCE
+          installer/linux/build-deb.sh linux-x64 artifacts
           deb=$(ls artifacts/remotepcdiagnostics-simulator_*_amd64.deb)
           dpkg-deb --info "$deb"
           dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent -e ./usr/sbin/rpcd-simulator-setup -e ./etc/sudoers.d/rpcd-simulator

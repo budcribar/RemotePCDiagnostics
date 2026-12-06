@@ -13,8 +13,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- RemoteBlazorWebView's Photino host: the package once a version with the Linux fixes (RBW PR 146) is on nuget.org, until then the
-         sibling source (-p:UseRbwvSource=true, see Directory.Build.props). RbwvUnixVersion is separate from the WPF pin on purpose. -->
+    <!-- RemoteBlazorWebView's Photino host with the Linux fixes (RBW PR 146), or the sibling source with -p:UseRbwvSource=true (see
+         Directory.Build.props). RbwvUnixVersion is separate from the WPF pin on purpose. -->
     <PackageReference Include="PeakSWC.RemoteBlazorWebView" Version="$(RbwvUnixVersion)" Condition="'$(UseRbwvSource)' != 'true'" />
     <ProjectReference Include="$(RbwvSourceRoot)\src\RemoteBlazorWebView\RemoteBlazorWebView.csproj" Condition="'$(UseRbwvSource)' == 'true'" />
   </ItemGroup>
