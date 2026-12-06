@@ -44,14 +44,17 @@ add)
     config=$(echo "$output" | while IFS= read -r line; do case "$line" in "Config: "*) echo "${line#Config: }";; esac; done)
     [ -n "$config" ] || die "couldn't read where the simulated PC was installed."
     mkdir -p "$(dirname "$REGISTRY")"
-    printf '%s\t%s\n' "$user" "$config" >> "$REGISTRY"
+    # Adding the same PC again (a reinstall) keeps one line for it.
+    line=$(printf '%s\t%s' "$user" "$config")
+    if [ -f "$REGISTRY" ]; then grep -v -x -F "$line" "$REGISTRY" > "$REGISTRY.new" || true; mv "$REGISTRY.new" "$REGISTRY"; fi
+    printf '%s\n' "$line" >> "$REGISTRY"
     ;;
 remove)
     [ $# -ge 3 ] || die "remove needs a user and the simulated PC's agent.json."
     user=$2; config=$3; shift 3
     as_user "$user" "$AGENT" simulate-uninstall "--config=$config" "$@" || true
     if [ -f "$REGISTRY" ]; then
-        grep -v -F "$(printf '%s\t%s' "$user" "$config")" "$REGISTRY" > "$REGISTRY.new" || true
+        grep -v -x -F "$(printf '%s\t%s' "$user" "$config")" "$REGISTRY" > "$REGISTRY.new" || true
         mv "$REGISTRY.new" "$REGISTRY"
     fi
     ;;
