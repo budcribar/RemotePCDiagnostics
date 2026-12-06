@@ -28,7 +28,7 @@ public class UnixPlatformTests
     }
 
     [Fact]
-    public void Every_bundled_module_and_page_service_resolves_on_a_simulated_unix_pc()
+    public async Task Every_bundled_module_and_page_service_resolves_on_a_simulated_unix_pc()
     {
         var root = Directory.CreateTempSubdirectory("rpcd-unix-").FullName;
         var bundled = BundledModules();
@@ -62,6 +62,15 @@ public class UnixPlatformTests
 
             var modules = provider.GetServices<IDiagnosticModule>().ToList();
             Assert.True(modules.Count >= 40, $"only {modules.Count} modules loaded from {bundled}");
+            // The file scans never read this computer's disk on a simulated PC (on Linux they failed on C:\).
+            foreach (var id in new[] { ModuleIds.DiskSpace, ModuleIds.DuplicateFiles })
+            {
+                var scan = Assert.Single(modules, m => m.Id == id);
+                Assert.IsType<NotSimulatedModule>(scan);
+                var availability = await scan.CheckAvailabilityAsync();
+                Assert.False(availability.IsAvailable);
+                Assert.Contains("Not simulated", availability.Reason);
+            }
 
             foreach (var type in services.Select(d => d.ServiceType)
                          .Where(t => !t.IsGenericTypeDefinition && t.Namespace?.StartsWith("RemotePCDiagnostics", StringComparison.Ordinal) == true)

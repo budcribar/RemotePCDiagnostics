@@ -175,7 +175,7 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
 - A signed apt repository (updates come from the GitHub release, see Updates from Admin); an arm64 .deb in CI.
 - A simulated PC's Agent keeps its default folder in `~/.local/share/RemotePCDiagnostics/Simulated` (Agent.Core), not the host's
   `UnixFolders` state folder; the Agent always passes it to the app, so they agree.
-- Large files, duplicate files and other disk scans read the real file system; a simulated PC needs a simulated one.
+- Large files and duplicate files say "Not simulated" on a simulated PC (`NotSimulatedModule`), so they never read the server's disk; replaying a recorded file scan is next.
 - Real Linux checks (the Linux product), the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)

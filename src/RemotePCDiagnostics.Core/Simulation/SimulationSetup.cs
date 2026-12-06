@@ -99,6 +99,11 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<GpuMemory.IGpuMemorySource>(services, _ => new GpuMemory.NoGpuMemorySource());
         RecordReplaySwitches.Replace<VideoPlayback.IVideoPlaybackSource>(services, _ => new VideoPlayback.NoVideoPlaybackSource());
         RecordReplaySwitches.Replace<Npu.INpuIo>(services, _ => new Npu.NullNpuIo());
+        // The file scans would read this computer's own disk: they say they aren't simulated (their plugins take these first).
+        services.AddKeyedSingleton<IDiagnosticModule>(Areas.DiskSpaceModule.ModuleName, new NotSimulatedModule(
+            Areas.DiskSpaceModule.ModuleName, ModuleIds.DiskSpace, "Large files & folders", NotSimulatedModule.FileScanReason));
+        services.AddKeyedSingleton<IDiagnosticModule>(Areas.DuplicateFilesModule.ModuleName, new NotSimulatedModule(
+            Areas.DuplicateFilesModule.ModuleName, ModuleIds.DuplicateFiles, "Duplicate files", NotSimulatedModule.FileScanReason));
         // History reads the simulated PC's own event log (the app writes its events there too), never the real Windows Event Log.
         RecordReplaySwitches.Replace<History.IHistoryStore>(services, _ => SimulatedEventLog.For(options.StateFolder));
         // Settings the fixes change in the signed-in user's registry: kept in the state folder instead.
