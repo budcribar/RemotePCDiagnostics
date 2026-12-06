@@ -309,8 +309,8 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         const string Title = "What keeps the PC awake";
         string[] cols = ["Keeps awake", "Requested by", "Why"];
         if (requests is null) return AreaCard.Failed("blockers", Title, "Couldn't read what keeps the PC awake. " + RemotePCDiagnostics.Core.Session.ElevationService.AdminRepairHint);
-        var blocking = requests.Count(r => r.BlocksSleep);
-        var rows = requests.Select(r => new AreaRow(r.BlocksSleep ? AreaLevel.Warning : AreaLevel.Neutral,
+        var blocking = requests.Count(r => r.BlocksSleep && !IsOwnProcess(r));
+        var rows = requests.Select(r => new AreaRow(r.BlocksSleep && !IsOwnProcess(r) ? AreaLevel.Warning : AreaLevel.Neutral,
             [What(r.Category), $"{SleepWakeParsers.ShortRequester(r.Requester)} ({r.RequesterType.ToLowerInvariant()})", Why(r)])).ToList();
         if (blocking > 0) parts.Add(AreaModuleBase.Plural(blocking, "sleep blocker"));
         return new("blockers", Title, blocking > 0 ? AreaLevel.Warning : AreaLevel.Ok,
@@ -319,6 +319,11 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
             EmptyText: "No app, driver or service is asking Windows to stay awake.",
             Note: blocking > 0 ? "Media playing, a download, a remote session or a driver holding an audio stream open stops the PC from sleeping on its timer. Close the app or end its task, then check again." : null);
     }
+
+    /// <summary>True when a power request belongs to Remote PC Diagnostics itself (e.g. an unattended session or active diagnostic run),
+    /// which should stay visible for transparency without warning the user about our own app.</summary>
+    internal static bool IsOwnProcess(PowerRequest r) =>
+        SleepWakeParsers.ShortRequester(r.Requester).StartsWith("RemotePCDiagnostics", StringComparison.OrdinalIgnoreCase);
 
     private static string What(string category) => category switch
     {
