@@ -104,11 +104,12 @@ public sealed class WmiResourceHogsSource(
     {
         // On live Windows, Environment.TickCount64 is the monotonic kernel uptime (same as Task Manager and
         // ScheduledMetricsPass) and is immune to RTC/NTP clock jumps (e.g. after a BIOS update) that leave
-        // Win32_OperatingSystem.LastBootUpTime hundreds of days in the past. Replays leave this null and use WMI.
+        // Win32_OperatingSystem.LastBootUpTime hundreds of days in the past. Replays leave this null and use WMI, so WMI is asked either way:
+        // a recording ("Record the checks") must hold its answer.
+        var os = (await Q(UptimeSql, ct).ConfigureAwait(false)).Rows?.FirstOrDefault();
         if (monotonicUptimeSeconds?.Invoke() is >= 0 and long tickSeconds)
             return FromSeconds(tickSeconds);
 
-        var os = (await Q(UptimeSql, ct).ConfigureAwait(false)).Rows?.FirstOrDefault();
         if (os is null || CimDateTime.Parse(os.Str("LastBootUpTime")) is not { } boot || CimDateTime.Parse(os.Str("LocalDateTime")) is not { } now)
             return null;
         // osquery's uptime is the tick count, which (like this) keeps counting through sleep and Fast Startup's hibernation.

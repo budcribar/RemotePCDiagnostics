@@ -51,7 +51,10 @@ Such a recording also holds:
 
 - `Check` on every answer: the check that asked it. Run all runs checks at the same time and they share questions, so replay gives each
   check its own answers in the order it got them. Answers without a check (older recordings) are given in recorded order, as before.
-- `results/<check>.json`: what each check showed, scrubbed with the same scrubber as the answers, in the snapshot form
+- The admin tools the Agent runs for the app (wevtutil, tpmtool, powercfg...), kept like the tools the app runs itself, so a replay (which
+  has no Agent) answers them. Uptime is asked of WMI too, though the app shows the tick count's.
+- `results/<check>.json`: what each check showed, in the snapshot form, with every value the scrubber replaced in the answers replaced
+  by the same placeholder wherever it shows (`RecordingScrubber.Result`; the results' own field names aren't used)
   (`RecordedResults.Normalize`). Replaying Run all on the recording with the same app version must give the same results
   (`RecordedResults.AsSaved`); `RecordChecksTests` proves it.
 - `machine.json` keeps the app version. When a check changes later and asks something it never asked when recorded,

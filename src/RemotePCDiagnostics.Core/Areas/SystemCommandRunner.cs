@@ -95,6 +95,7 @@ public sealed class SystemCommandRunner(
                 return AgentFailed($"The Agent didn't run {Path.GetFileNameWithoutExtension(fileName)}. Update Remote PC Diagnostics, then try again.");
             }
             LogResult("[admin-helper] ", fileName, arguments, bridged, sw.ElapsedMilliseconds);
+            (_launcher as Recording.IProcessCallRecorder)?.Ran(fileName, arguments, bridged);
             return bridged.TimedOut ? null : bridged;
         }
 

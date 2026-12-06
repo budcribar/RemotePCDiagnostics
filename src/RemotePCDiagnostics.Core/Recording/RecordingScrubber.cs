@@ -66,6 +66,9 @@ public sealed class RecordingScrubber
     private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
     private readonly List<(string Value, string Kind)> _names = [];
     private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
+    // Each value replaced so far and its placeholder, for the results (Result): the same serial gets the same placeholder there.
+    private readonly Dictionary<string, string> _replaced = new(StringComparer.OrdinalIgnoreCase);
+    private List<KeyValuePair<string, string>>? _replacedLongestFirst;
 
     /// <param name="machineName">This PC's name.</param>
     /// <param name="userNames">Windows user names on this PC (the signed-in user at least).</param>
@@ -105,9 +108,68 @@ public sealed class RecordingScrubber
         Rows = c.Rows?.Select(r => r.ToDictionary(p => p.Key, p => Value(p.Key, p.Value), StringComparer.OrdinalIgnoreCase)).ToList(),
     };
 
-    /// <summary>Any text the recording keeps beside the answers (the results the checks showed), scrubbed as command output is: JSON with
-    /// its sensitive fields replaced, names replaced everywhere. Use the same scrubber as for the answers so the placeholders match.</summary>
+    /// <summary>Any text the recording keeps beside the answers, scrubbed as command output is: JSON with its sensitive fields replaced,
+    /// names replaced everywhere.</summary>
     public string Document(string text) => Output(text);
+
+    /// <summary>
+    /// A check's result (JSON) as a recording keeps it: every value this scrubber replaced in the answers is replaced here by the same
+    /// placeholder, wherever it shows (a serial in a card row, a server in a message), and names as everywhere. Field names aren't used: a
+    /// result's own fields ("id", "hardwareSerial") aren't the answers' ones, so <see cref="SensitiveNames"/> would replace a card's id and
+    /// miss its serial. Scrub the answers first, with this same scrubber; a result built from a scrubbed recording keeps its placeholders.
+    /// </summary>
+    public string Result(string json)
+    {
+        JsonNode? node;
+        try { node = JsonNode.Parse(json); }
+        catch (JsonException) { return Known(Text(json)); }
+        if (node is null) return json;
+        ScrubResultNode(node);
+        return node.ToJsonString(MachineRecording.Json);
+    }
+
+    private void ScrubResultNode(JsonNode node)
+    {
+        switch (node)
+        {
+            case JsonObject o:
+                foreach (var (name, child) in o.ToList())
+                {
+                    if (child is JsonValue v && v.TryGetValue<string>(out var s)) o[name] = Known(Text(s));
+                    else if (child is not null) ScrubResultNode(child);
+                }
+                break;
+            case JsonArray a:
+                for (var i = 0; i < a.Count; i++)
+                {
+                    if (a[i] is JsonValue v && v.TryGetValue<string>(out var s)) a[i] = Known(Text(s));
+                    else if (a[i] is { } child) ScrubResultNode(child);
+                }
+                break;
+        }
+    }
+
+    /// <summary>Values shorter than this are replaced only when they are the whole text: a short one ("1", "Yes") would match too much.</summary>
+    private const int KnownInsideMinLength = 6;
+
+    /// <summary><paramref name="s"/> with the values replaced in the answers replaced by the same placeholders.</summary>
+    private string Known(string s)
+    {
+        if (_replaced.Count == 0 || s.Length == 0) return s;
+        if (_replaced.TryGetValue(s.Trim(), out var whole)) return whole;
+        foreach (var (value, placeholder) in _replacedLongestFirst ??= [.. _replaced.Where(p => p.Key.Length >= KnownInsideMinLength).OrderByDescending(p => p.Key.Length)])
+        {
+            var at = 0;
+            while ((at = s.IndexOf(value, at, StringComparison.OrdinalIgnoreCase)) >= 0)
+            {
+                var end = at + value.Length;
+                if ((at > 0 && char.IsLetterOrDigit(s[at - 1])) || (end < s.Length && char.IsLetterOrDigit(s[end]))) { at = end; continue; }
+                s = string.Concat(s.AsSpan(0, at), placeholder, s.AsSpan(end));
+                at += placeholder.Length;
+            }
+        }
+        return s;
+    }
 
     /// <summary>Command output: JSON (osquery) and an XML document (the battery report) have their sensitive fields replaced too; any text
     /// has names replaced.</summary>
@@ -243,7 +305,9 @@ public sealed class RecordingScrubber
         if (value.StartsWith("<" + kind + ":", StringComparison.Ordinal) && value.EndsWith('>')) return value;
         _counts[kind] = _counts.GetValueOrDefault(kind) + 1;
         var mac = HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(kind + "\n" + value.Trim().ToUpperInvariant()));
-        return $"<{kind}:{Convert.ToHexString(mac, 0, 3).ToLowerInvariant()}>";
+        var placeholder = $"<{kind}:{Convert.ToHexString(mac, 0, 3).ToLowerInvariant()}>";
+        if (value.Trim().Length >= 2 && _replaced.TryAdd(value.Trim(), placeholder)) _replacedLongestFirst = null;
+        return placeholder;
     }
 
     private const string SidPrefix = "S-1-5-21-";

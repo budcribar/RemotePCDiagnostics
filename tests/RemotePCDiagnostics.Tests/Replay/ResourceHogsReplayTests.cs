@@ -245,9 +245,23 @@ public sealed class WmiResourceHogsSourceTests
         Assert.Equal(900, up.TotalSeconds);
     }
 
+    /// <summary>The live app reads uptime from the tick count, but still asks WMI, so a recording holds the answer a replay reads.</summary>
+    [Fact]
+    public async Task Asks_wmi_for_uptime_even_when_the_tick_count_answers()
+    {
+        var wmi = new OneAnswerWmi(WmiRow.From(new Dictionary<string, object?> { ["LastBootUpTime"] = "20261124070000.000000-420", ["LocalDateTime"] = "20261124080000.000000-420" }));
+        await new WmiResourceHogsSource(wmi, new NoRegistry(), monotonicUptimeSeconds: () => 900).ReadUptimeAsync(TestContext.Current.CancellationToken);
+        Assert.Equal([WmiResourceHogsSource.UptimeSql], wmi.Asked);
+    }
+
     private sealed class OneAnswerWmi(WmiRow row) : IWmiSource
     {
-        public Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default) => Task.FromResult(new WmiQueryResult(wmiNamespace, wql, [row]));
+        public List<string> Asked { get; } = [];
+        public Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default)
+        {
+            Asked.Add(wql);
+            return Task.FromResult(new WmiQueryResult(wmiNamespace, wql, [row]));
+        }
     }
 
     private sealed class NoRegistry : IRegistrySource

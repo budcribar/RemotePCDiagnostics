@@ -294,7 +294,7 @@ public sealed class FileRecorder(CallRecorder recorder)
 }
 
 /// <summary>Passes each program run (osquery, PowerShell, powercfg) to the real launcher and records the output.</summary>
-public sealed class RecordingProcessLauncher(IProcessLauncher inner, CallRecorder recorder) : IProcessLauncher
+public sealed class RecordingProcessLauncher(IProcessLauncher inner, CallRecorder recorder) : IProcessLauncher, IProcessCallRecorder
 {
     /// <summary>The launcher that really runs the tools.</summary>
     public IProcessLauncher Inner => inner;
@@ -305,6 +305,19 @@ public sealed class RecordingProcessLauncher(IProcessLauncher inner, CallRecorde
         recorder.Add(RecordedCall.FromProcess(fileName, arguments, r));
         return r;
     }
+
+    /// <summary>An admin tool the Agent ran for the app: kept like one the app ran, so a replay (which has no Agent) answers it.</summary>
+    public void Ran(string fileName, IReadOnlyList<string> arguments, ProcessResult result) =>
+        recorder.Add(RecordedCall.FromProcess(fileName, arguments, result));
+}
+
+/// <summary>
+/// Notes the answer of a tool that ran somewhere other than the launcher: the admin tools the Agent runs for the app
+/// (<see cref="Areas.SystemCommandRunner"/>), which a recording must hold too.
+/// </summary>
+public interface IProcessCallRecorder
+{
+    void Ran(string fileName, IReadOnlyList<string> arguments, ProcessResult result);
 }
 
 /// <summary>

@@ -233,6 +233,61 @@ public sealed class RecordChecksTests : IDisposable
     }
 
     [Fact]
+    public void A_result_gets_the_answers_placeholders_and_keeps_its_own_fields()
+    {
+        var scrubber = new RecordingScrubber("DESKTOP-ABC", ["alice"]);
+        var answer = scrubber.Scrub(new RecordedCall
+        {
+            Kind = RecordedCall.WmiKind, Namespace = @"root\cimv2", Query = "SELECT SerialNumber FROM Win32_BIOS",
+            Rows = [new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase) { ["SerialNumber"] = JsonSerializer.SerializeToElement("8CG4211MWC") }],
+        });
+        var serial = answer.Rows![0]["SerialNumber"].GetString()!;
+        Assert.StartsWith("<serial:", serial);
+
+        var result = scrubber.Result("""{"report":{"cards":[{"id":"running","hardwareSerial":"8CG4211MWC","rows":[["Serial","Serial 8CG4211MWC (BIOS)"]],"meta":"DESKTOP-ABC"}]}}""");
+        Assert.DoesNotContain("8CG4211MWC", result);
+        var card = System.Text.Json.Nodes.JsonNode.Parse(result)!["report"]!["cards"]![0]!;
+        Assert.Equal(serial, (string?)card["hardwareSerial"]);
+        Assert.Equal($"Serial {serial} (BIOS)", (string?)card["rows"]![0]![1]);
+        Assert.Equal("running", (string?)card["id"]); // a card's id is not a disk's UniqueId
+        Assert.DoesNotContain("DESKTOP-ABC", result);
+        Assert.Equal(result, new RecordingScrubber("OTHER-PC", ["bob"]).Result(result));
+    }
+
+    [Fact]
+    public async Task An_admin_tool_the_Agent_runs_is_recorded_and_replays()
+    {
+        var calls = new CallRecorder();
+        var bridge = new AgentBridge();
+        var runner = new Core.Areas.SystemCommandRunner(new RecordingProcessLauncher(new NoLauncher(), calls), elevatedBridge: bridge, isProcessElevated: () => false,
+            scripted: false);
+        var live = await runner.RunAsync(Core.Areas.DeviceWake.PowerCfg, ["/requests"], CancellationToken.None);
+        Assert.Equal("from the agent", live!.StdOut);
+        var recorded = Assert.Single(calls.Snapshot());
+        Assert.Equal(RecordedCall.ProcessKind, recorded.Kind);
+
+        // Replay has no Agent: the same question is answered from the recording.
+        var replay = new RecordingReplay(calls.Snapshot());
+        var again = await new Core.Areas.SystemCommandRunner(replay.Launcher, isProcessElevated: () => false).RunAsync(Core.Areas.DeviceWake.PowerCfg, ["/requests"], CancellationToken.None);
+        Assert.Equal("from the agent", again!.StdOut);
+    }
+
+    private sealed class NoLauncher : Core.Osquery.IProcessLauncher
+    {
+        public Task<Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("An admin tool must go to the Agent.");
+    }
+
+    private sealed class AgentBridge : Core.Session.IElevatedCommandBridge
+    {
+        public bool IsConnected => true;
+        public Task<Core.Osquery.ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
+            Task.FromResult<Core.Osquery.ProcessResult?>(new Core.Osquery.ProcessResult(0, "from the agent", ""));
+        public Task<Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<Core.Areas.DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Core.Areas.DriveHealth>?>(null);
+    }
+
+    [Fact]
     public void Scrubbing_again_keeps_placeholders()
     {
         var scrubber = new RecordingScrubber("DESKTOP-ABC", ["alice"]);

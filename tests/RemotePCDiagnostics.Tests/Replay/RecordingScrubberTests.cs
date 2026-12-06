@@ -141,7 +141,7 @@ public sealed class RecordingScrubberTests
                 case JsonValueKind.Array: foreach (var x in e.EnumerateArray()) Walk(x, key); break;
                 case JsonValueKind.String:
                     var s = e.GetString()!;
-                    if (key is not null && RecordingScrubber.SensitiveNames.Contains(key) && s.Length > 0 && !s.StartsWith('<')) problems.Add($"{key} = {s}");
+                    if (key is not null && RecordingScrubber.SensitiveNames.Contains(key) && !string.IsNullOrWhiteSpace(s) && !s.StartsWith('<')) problems.Add($"{key} = {s}");
                     if (LooksLikeMac(s)) problems.Add($"MAC-like value under {key}: {s}");
                     if (ProfileUser(s) is { } u) problems.Add($"profile path under {key}: {u}");
                     if (key is "stdOut" && JsonRows(s) is { } rows) using (rows) Walk(rows.RootElement, null); // osquery's rows, not a log such as HardeningKitty's "[*] ..." lines
