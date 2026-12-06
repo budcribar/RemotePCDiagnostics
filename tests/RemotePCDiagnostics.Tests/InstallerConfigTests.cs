@@ -310,18 +310,21 @@ public sealed class InstallerConfigTests
         Assert.Contains("(not HasSetupParam('AGENTMSI')) and AgentServiceIsInstalled()", iss);
         Assert.Contains("DestName: \"RemotePCDiagnostics.Agent.msi\"", iss);
 
-        var bundled = iss.IndexOf("Check: ShouldUpgradeBundledAgent", StringComparison.Ordinal);
-        var bundledLine = iss[iss.LastIndexOf("Filename:", bundled, StringComparison.Ordinal)..iss.IndexOf('\n', bundled)];
-        Assert.Contains("/i \"\"{tmp}\\RemotePCDiagnostics.Agent.msi\"\" /qn /norestart", bundledLine);
-        Assert.DoesNotContain("ENROLLMENT_KEY", bundledLine);
-        Assert.DoesNotContain("SERVER_URL", bundledLine);
-        Assert.DoesNotContain("--key", bundledLine);
-
-        var passed = iss.IndexOf("Check: HasSetupParam('AGENTMSI')", StringComparison.Ordinal);
-        var passedLine = iss[iss.LastIndexOf("Filename:", passed, StringComparison.Ordinal)..iss.IndexOf('\n', passed)];
-        Assert.Contains("{param:AGENTMSI}", passedLine);
-        Assert.DoesNotContain("ENROLLMENT_KEY", passedLine);
-        Assert.DoesNotContain("SERVER_URL", passedLine);
+        // ssPostInstall runs msiexec and writes its exit code. /AGENTMSI wins; the bundled MSI is the upgrade-only fallback.
+        var run = iss.IndexOf("procedure RunAgentMsiUpgrade();", StringComparison.Ordinal);
+        var next = iss.IndexOf("procedure ", run + 1, StringComparison.Ordinal);
+        var body = iss[run..next];
+        Assert.Contains("HasSetupParam('AGENTMSI')", body);
+        Assert.Contains("{param:AGENTMSI}", body);
+        Assert.Contains("ShouldUpgradeBundledAgent()", body);
+        Assert.Contains("{tmp}\\RemotePCDiagnostics.Agent.msi", body);
+        Assert.Contains("/i \"' + MsiPath + '\" /qn /norestart", body);
+        Assert.Contains("agent-msi-exit.txt", body);
+        Assert.DoesNotContain("ENROLLMENT_KEY", body);
+        Assert.DoesNotContain("SERVER_URL", body);
+        Assert.DoesNotContain("--key", body);
+        Assert.Contains("if CurStep = ssPostInstall then", iss);
+        Assert.Contains("RunAgentMsiUpgrade();", iss);
 
         Assert.Contains("-AgentMsiPath", script);
         Assert.Contains("not both", script);

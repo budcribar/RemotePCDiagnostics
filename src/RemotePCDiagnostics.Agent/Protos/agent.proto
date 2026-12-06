@@ -58,6 +58,9 @@ message AgentHello {
   PowerSource power_source = 15;             // on AC or on battery now; POWER_UNKNOWN on older agents
   string os_architecture = 16;               // Windows architecture: "x64" or "arm64" (not the agent process); empty on older agents
   bool simulated = 17;                       // a simulated PC (RPCD's Simulator, docs/simulation.md): no real hardware behind it
+  // The last update_rpcd attempt, read back after Setup restarts this service. Unset when this PC has none.
+  // Older relays ignore it.
+  AgentLastUpdate last_update = 18;
 }
 
 message Heartbeat {
@@ -71,6 +74,26 @@ message Heartbeat {
   PowerSource power_source = 8;         // as in AgentHello
   string activity_summary = 9;          // short human-readable current activity (e.g. "Stress tests · 2/4 CPU Stress"), empty when idle
   string activity_kind = 10;            // machine-readable kind: "", "check", "sequence", "stress_suite", "benchmark", "fix", "service_workflow", "scheduled_metrics"
+  string agent_version = 11;            // this service's own assembly version; empty on older agents. Not the installed app.
+  AgentLastUpdate last_update = 12;     // as in AgentHello; unset on older agents
+}
+
+// One finished update_rpcd, kept on the PC and sent again after the service restarts.
+// outcome is "succeeded", "failed", or "refused". Succeeded means the installed app and, when an agent
+// service was installed, the agent service both equal to_version, and Setup and the Agent MSI both exited 0.
+// Every field is optional to an older relay: unknown fields are ignored.
+message AgentLastUpdate {
+  string request_id = 1;
+  string channel = 2;
+  string from_version = 3;
+  string to_version = 4;
+  string outcome = 5;
+  optional int32 setup_exit_code = 6;
+  optional int32 agent_msi_exit_code = 7;
+  google.protobuf.Timestamp started_at = 8;   // UTC
+  google.protobuf.Timestamp finished_at = 9;  // UTC
+  string app_version = 10;                    // installed app when the attempt finished
+  string agent_version = 11;                  // installed agent service when the attempt finished; empty when none
 }
 
 // Where the PC gets its power. A desktop with no battery reports POWER_AC.
@@ -519,6 +542,8 @@ message AgentInfo {
   bool simulated = 21;                       // from AgentHello: a simulated PC (RPCD's Simulator)
   string activity_summary = 22;              // from Heartbeat; short human-readable current activity, empty when idle
   string activity_kind = 23;                 // from Heartbeat; machine-readable kind ("check", "sequence", "stress_suite", "benchmark", "fix", "service_workflow", "scheduled_metrics", or "")
+  // From the last hello or heartbeat. Unset when the agent did not report one. Older admin builds ignore it.
+  AgentLastUpdate last_update = 24;
 }
 
 message AgentList {

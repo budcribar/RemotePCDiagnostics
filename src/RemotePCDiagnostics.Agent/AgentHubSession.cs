@@ -3,6 +3,7 @@ using Grpc.Core;
 using Grpc.Net.Client;
 using PeakSWC.RemoteWebView.Agent;
 using RemotePCDiagnostics.Agent.Core;
+using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Agent;
 
@@ -44,6 +45,8 @@ public interface IAgentPlatform
     bool Simulated => false;
     /// <summary>Where the app leaves the state files this agent reads, such as activity.json (what the app is doing, for the heartbeat).</summary>
     string StateFolder => RemotePCDiagnostics.Core.ProtectedState.Folder();
+    /// <summary>The last remote update stored beside <c>agent.json</c>. Null when this PC has none.</summary>
+    AgentLastUpdateRecord? GetLastUpdate() => null;
     /// <summary>
     /// True when a copy of the app is open on the PC that this agent didn't start or no longer follows, such as the copy started
     /// again after an update. A new copy would only exit at once ("already open"), so a launch is refused instead.
@@ -109,6 +112,9 @@ public sealed class AgentSessionOptions
     /// <summary>Persists a per-agent token assigned by the relay on first enrollment (writes secured agent.json).</summary>
     public Action<string>? SaveAgentToken { get; init; }
 
+    /// <summary>Called before each relay connect so a restarted service can finish an update whose exit codes landed after it started.</summary>
+    public Action? BeforeConnect { get; init; }
+
     /// <summary>The scheduled metrics pass and its outbox (null: this agent runs none, as in tests and session-lifetime agents).</summary>
     public AgentMetrics? Metrics { get; init; }
 
@@ -148,6 +154,12 @@ internal sealed class WindowsAgentPlatform(string? configuredServer = null, Acti
     public string GetActiveSignedInUser() => Win32Session.GetActiveSignedInUser();
     public string GetAgentVersion() => AgentPaths.GetAgentVersion();
     public string GetCachedOrInstalledAppVersion() => AgentPaths.GetInstalledOrCachedAppVersion();
+    public AgentLastUpdateRecord? GetLastUpdate()
+    {
+        try { updater?.RefreshCompletion(); }
+        catch { /* a stuck status file must not stop the relay connection */ }
+        return AgentPaths.TryLoadLastUpdate();
+    }
 
     /// <summary>
     /// Now minus the tick count (GetTickCount64, which counts sleep and hibernation too). A Restart resets it; a shutdown with
@@ -708,6 +720,8 @@ public sealed class AgentHubWorker(
 
                 var client = new AgentHub.AgentHubClient(channel);
                 Log($"Connecting to AgentHub at {config.Server} (machine={config.MachineId}, consent={config.Consent}, lifetime={config.Lifetime})...");
+                try { _options.BeforeConnect?.Invoke(); }
+                catch { /* finishing a saved update must not stop the reconnect */ }
                 await RunSingleConnectionAsync(client, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested || _stopAfterSingleSession)
@@ -813,6 +827,8 @@ public sealed class AgentHubWorker(
             OsArchitecture = OsArchitectureText(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture),
             Simulated = platform.Simulated,
         };
+        if (ToLastUpdate(platform.GetLastUpdate()) is { } lastUpdate)
+            hello.LastUpdate = lastUpdate;
         if (platform.GetBootTime() is { } booted)
             hello.BootTime = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(booted);
 
@@ -1043,7 +1059,10 @@ public sealed class AgentHubWorker(
                     PowerSource = ToProto(platform.GetPowerSource()),
                     ActivityKind = activityKind,
                     ActivitySummary = activitySummary,
+                    AgentVersion = platform.GetAgentVersion(),
                 };
+                if (ToLastUpdate(platform.GetLastUpdate()) is { } lastUpdate)
+                    hb.LastUpdate = lastUpdate;
                 await writeAsync(new AgentMessage { Heartbeat = hb }, ct).ConfigureAwait(false);
                 lastSentUtc = nowUtc;
                 lastActivityKind = activityKind;
@@ -1060,6 +1079,31 @@ public sealed class AgentHubWorker(
             Log($"AgentHub heartbeat failed; recycling connection: {ex.Message}");
             try { await streamCts.CancelAsync().ConfigureAwait(false); } catch { }
         }
+    }
+
+    internal static AgentLastUpdate? ToLastUpdate(AgentLastUpdateRecord? record)
+    {
+        if (record is null || string.IsNullOrWhiteSpace(record.RequestId))
+            return null;
+        var message = new AgentLastUpdate
+        {
+            RequestId = record.RequestId,
+            Channel = record.Channel ?? "",
+            FromVersion = record.FromVersion ?? "",
+            ToVersion = record.ToVersion ?? "",
+            Outcome = record.Outcome ?? "",
+            AppVersion = record.AppVersion ?? "",
+            AgentVersion = record.AgentVersion ?? "",
+        };
+        if (record.SetupExitCode is int setup)
+            message.SetupExitCode = setup;
+        if (record.AgentMsiExitCode is int msi)
+            message.AgentMsiExitCode = msi;
+        if (record.StartedAt != default)
+            message.StartedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(record.StartedAt.ToUniversalTime());
+        if (record.FinishedAt != default)
+            message.FinishedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(record.FinishedAt.ToUniversalTime());
+        return message;
     }
 
     /// <summary>The PC's local time minus UTC, in whole minutes.</summary>

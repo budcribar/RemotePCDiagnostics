@@ -55,6 +55,8 @@ public sealed record RpcdUpdateStatus
     public string? OldAgentVersion { get; init; }
     /// <summary>Agent service product version after the attempt.</summary>
     public string? AgentVersion { get; init; }
+    /// <summary>Process exit code of the Agent MSI Setup ran. Null until that msiexec has been seen to finish. 0 is a real code.</summary>
+    public int? AgentMsiExitCode { get; init; }
     public string? Channel { get; init; }
     public bool Terminal { get; init; }
     public string? Error { get; init; }
@@ -64,6 +66,8 @@ public sealed record RpcdUpdateStatus
     /// <summary>Masked tail of the Setup <c>/LOG</c> file, set on failure. About the last 200 lines.</summary>
     public string? InstallerLog { get; init; }
     public DateTimeOffset UpdatedUtc { get; init; }
+    /// <summary>When this attempt was accepted. Kept across later progress writes. Default means the file is from an older agent.</summary>
+    public DateTimeOffset StartedUtc { get; init; }
     /// <summary>
     /// The agent process running this update. The agent service and an app's elevated helper share the status file, so a process
     /// that starts while another one is downloading must not call that update dead.
@@ -227,6 +231,7 @@ public sealed class RpcdUpdateSession
                 Detail = full,
                 ApprovedBy = approvedBy,
                 UpdatedUtc = utcNow,
+                StartedUtc = utcNow,
             };
             return persist ? Set(refused) : refused;
         }
@@ -273,6 +278,7 @@ public sealed class RpcdUpdateSession
                     ApprovedBy = approvedBy,
                     Terminal = false,
                     UpdatedUtc = utcNow,
+                    StartedUtc = utcNow,
                     OwnerPid = _ownerPid,
                 });
                 return true;
@@ -288,6 +294,7 @@ public sealed class RpcdUpdateSession
                 ApprovedBy = approvedBy,
                 Terminal = false,
                 UpdatedUtc = utcNow,
+                StartedUtc = utcNow,
                 OwnerPid = _ownerPid,
             });
             return true;
@@ -568,9 +575,17 @@ public sealed class RpcdUpdateSession
                 catch (Exception ex) when (ex is not OperationCanceledException) { agentNow = null; }
             }
             var installerLog = RpcdSetupLog.ReadTail(logPath);
+            int? msiExit = null;
+            if (updateAgent)
+            {
+                msiExit = RpcdUpdateSeal.ReadExitCodeFile(Path.Combine(run.StagingDirectory, RpcdUpdateSeal.AgentMsiExitFileName))
+                    ?? RpcdSetupLog.ReadAgentMsiExit(installerLog);
+                current = current with { InstallerExitCode = exit, AgentMsiExitCode = msiExit };
+            }
             var appOk = exit == 0 && RpcdGitHubRelease.InstalledMatches(now, target, oldVersion);
             var agentOk = !updateAgent || RpcdGitHubRelease.SameBuild(agentNow, target);
-            if (appOk && agentOk)
+            var msiOk = !updateAgent || msiExit == 0;
+            if (appOk && agentOk && msiOk)
             {
                 var detail = updateAgent
                     ? $"RPCD {now} is installed (was {oldVersion ?? "unknown"}). The agent service is {agentNow}. The app is reconnecting."
@@ -584,6 +599,31 @@ public sealed class RpcdUpdateSession
                     AgentVersion = updateAgent ? AppVersionComparer.Normalize(agentNow) ?? agentNow : null,
                     Detail = detail,
                     Error = null,
+                    Percent = 100,
+                    InstallerExitCode = exit,
+                    AgentMsiExitCode = updateAgent ? msiExit : null,
+                    UpdatedUtc = DateTimeOffset.UtcNow,
+                });
+                return;
+            }
+
+            if (exit == 0 && appOk && updateAgent && !msiOk)
+            {
+                var error = msiExit is null
+                    ? "The Agent MSI exit code was not recorded. The update is not marked succeeded."
+                    : $"The Agent MSI exited with code {msiExit}. Remote PC Diagnostics was not updated to {target}.";
+                Set(current with
+                {
+                    Stage = RpcdUpdateStages.Failed,
+                    Terminal = true,
+                    OldVersion = oldVersion,
+                    NewVersion = AppVersionComparer.Normalize(now) ?? now,
+                    AgentVersion = string.IsNullOrWhiteSpace(agentNow) ? null : AppVersionComparer.Normalize(agentNow) ?? agentNow,
+                    Error = error,
+                    Detail = error,
+                    InstallerExitCode = exit,
+                    AgentMsiExitCode = msiExit,
+                    InstallerLog = installerLog,
                     Percent = 100,
                     UpdatedUtc = DateTimeOffset.UtcNow,
                 });
@@ -817,7 +857,7 @@ public static class RpcdGitHubRelease
         if (InstalledMatches(installedVersion, status.NewVersion ?? "", status.OldVersion))
         {
             var target = status.NewVersion ?? "";
-            // Setup copies the app before [Run] starts the Agent MSI. While that MSI may still be running, an agent
+            // Setup copies the app before it runs the Agent MSI. While that MSI may still be running, an agent
             // that is not on the target yet is not a success and not yet a failure.
             if (status.UpdateAgent && !SameBuild(installedAgentVersion, target))
             {
@@ -834,6 +874,48 @@ public static class RpcdGitHubRelease
                         : AppVersionComparer.Normalize(installedAgentVersion) ?? installedAgentVersion,
                     Error = error,
                     Detail = error,
+                    UpdatedUtc = utcNow,
+                };
+            }
+            // Versions can match while msiexec is still inside Setup. Succeeded waits until both exit codes are 0.
+            if (status.UpdateAgent && !AgentLastUpdateRecord.InstalledAgentMatches(status, installedVersion, installedAgentVersion))
+            {
+                if ((status.InstallerExitCode is int setup && setup != 0) || (status.AgentMsiExitCode is int msi && msi != 0))
+                {
+                    var which = status.AgentMsiExitCode is int bad && bad != 0
+                        ? $"The Agent MSI exited with code {bad}."
+                        : $"The installer exited with code {status.InstallerExitCode} ({InnoSetupExitCodes.Describe(status.InstallerExitCode ?? 0)}).";
+                    var error = $"{which} Remote PC Diagnostics was not updated to {target}.";
+                    return status with
+                    {
+                        Stage = RpcdUpdateStages.Failed,
+                        Terminal = true,
+                        Error = error,
+                        Detail = error,
+                        UpdatedUtc = utcNow,
+                    };
+                }
+                if (status.InstallerExitCode == 0 && status.AgentMsiExitCode == 0)
+                {
+                    var error = $"RPCD {installedVersion ?? "unknown"} is installed, which is not {target}.";
+                    return status with
+                    {
+                        Stage = RpcdUpdateStages.Failed,
+                        Terminal = true,
+                        Error = error,
+                        Detail = error,
+                        UpdatedUtc = utcNow,
+                    };
+                }
+                if (utcNow - status.UpdatedUtc <= giveUp)
+                    return status;
+                const string missing = "Setup finished, but the Agent MSI exit code was not recorded. The update is not marked succeeded.";
+                return status with
+                {
+                    Stage = RpcdUpdateStages.Failed,
+                    Terminal = true,
+                    Error = missing,
+                    Detail = missing,
                     UpdatedUtc = utcNow,
                 };
             }
@@ -1150,6 +1232,25 @@ public static class RpcdGitHubRelease
 public static class RpcdUpdateSeal
 {
     public const string FileName = "rpcd-update-status.json";
+    /// <summary>Written by Setup when <c>msiexec</c> returns, next to <see cref="FileName"/> in the update staging folder.</summary>
+    public const string AgentMsiExitFileName = "agent-msi-exit.txt";
+
+    public static int? ReadExitCodeFile(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                return null;
+            var text = File.ReadAllText(path).Trim();
+            return int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var code)
+                ? code
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Tail of the failure stored when the new files are on disk and the service is not running.</summary>
     public const string ServiceNotRunning = "is installed, but the Remote PC Diagnostics Agent service is not running.";

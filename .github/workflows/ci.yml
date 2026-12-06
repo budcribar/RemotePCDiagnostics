@@ -375,6 +375,34 @@ jobs:
             throw "Unexpected agent.json before Setup upgrade: $(Get-Content -LiteralPath $installedCfg -Raw)"
           }
 
+          function Get-RpcdProductVersion([string] $path) {
+            $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path).ProductVersion
+            if ([string]::IsNullOrWhiteSpace($version)) { throw "No product version on $path" }
+            $plus = $version.IndexOf('+')
+            if ($plus -gt 0) { $version = $version.Substring(0, $plus) }
+            return $version.Trim()
+          }
+          # An update_rpcd snapshot left installing, so the agent Setup restarts can seal it once both exit codes are 0.
+          $targetVersion = Get-RpcdProductVersion $agentDest
+          $updates = 'C:\ProgramData\RemotePCDiagnostics\Updates'
+          New-Item -ItemType Directory -Force $updates | Out-Null
+          $started = (Get-Date).ToUniversalTime().ToString('o')
+          @"
+{
+  "requestId": "setup-smoke-upgrade",
+  "stage": "installing",
+  "channel": "stable",
+  "oldVersion": "0.0.0-smoke",
+  "newVersion": "$targetVersion",
+  "updateAgent": true,
+  "terminal": false,
+  "detail": "Installing RPCD.",
+  "percent": 100,
+  "updatedUtc": "$started",
+  "startedUtc": "$started"
+}
+"@ | Set-Content -LiteralPath (Join-Path $updates 'rpcd-update-status.json') -Encoding utf8
+
           $upgradeDir = Join-Path $env:RUNNER_TEMP 'rpd-installed-upgrade'
           if (Test-Path $upgradeDir) { Remove-Item $upgradeDir -Recurse -Force }
           $upgradeLog = Join-Path $env:GITHUB_WORKSPACE 'artifacts/setup-agent-upgrade.log'
@@ -396,22 +424,40 @@ jobs:
           if ($after.key -ne $before.key -or $after.server -ne $before.server -or $after.consent -ne $before.consent -or $after.lifetime -ne $before.lifetime -or $after.machineId -ne $before.machineId) {
             throw "Setup upgrade changed agent.json: $(Get-Content -LiteralPath $installedCfg -Raw)"
           }
-          function Get-RpcdProductVersion([string] $path) {
-            $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path).ProductVersion
-            if ([string]::IsNullOrWhiteSpace($version)) { throw "No product version on $path" }
-            $plus = $version.IndexOf('+')
-            if ($plus -gt 0) { $version = $version.Substring(0, $plus) }
-            return $version.Trim()
-          }
           $hostVersion = Get-RpcdProductVersion (Join-Path $upgradeDir 'RemotePCDiagnostics.Host.exe')
           $agentVersion = Get-RpcdProductVersion $serviceExe
           if ($hostVersion -ne $agentVersion) { throw "Agent $agentVersion did not match app $hostVersion after Setup upgrade" }
+          if ($hostVersion -ne $targetVersion) { throw "Installed app $hostVersion did not match the planted target $targetVersion" }
+          Set-Content -LiteralPath (Join-Path $updates 'rpcd-setup-exit.txt') -Value '0' -Encoding ascii -NoNewline
+          $lastUpdatePath = 'C:\ProgramData\RemotePCDiagnostics\agent-last-update.json'
+          $last = $null
+          $deadline = (Get-Date).AddSeconds(45)
+          do {
+            if (Test-Path -LiteralPath $lastUpdatePath) {
+              $last = Get-Content -LiteralPath $lastUpdatePath -Raw | ConvertFrom-Json
+              if ($last.outcome -eq 'succeeded') { break }
+            }
+            Start-Sleep -Seconds 1
+          } while ((Get-Date) -lt $deadline)
+          if ($null -eq $last -or $last.outcome -ne 'succeeded') {
+            $agentLog = 'C:\ProgramData\RemotePCDiagnostics\logs\RemotePCDiagnostics.Agent.log'
+            if (Test-Path $agentLog) { Get-Content $agentLog -Tail 40 | Write-Host }
+            $shown = if ($null -eq $last) { 'missing' } else { Get-Content -LiteralPath $lastUpdatePath -Raw }
+            throw "lastUpdate was not succeeded after the Setup upgrade: $shown"
+          }
+          if ($last.requestId -ne 'setup-smoke-upgrade' -or $last.toVersion -ne $hostVersion -or $last.appVersion -ne $hostVersion -or $last.agentVersion -ne $agentVersion) {
+            throw "lastUpdate versions did not match app $hostVersion and agent $agentVersion: $(Get-Content -LiteralPath $lastUpdatePath -Raw)"
+          }
+          if ([int]$last.setupExitCode -ne 0 -or [int]$last.agentMsiExitCode -ne 0) {
+            throw "lastUpdate exit codes were not both 0: $(Get-Content -LiteralPath $lastUpdatePath -Raw)"
+          }
           $upgradeUninstall = Join-Path $upgradeDir 'unins000.exe'
           $upgradeUninstallProc = Start-Process -FilePath $upgradeUninstall -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($upgradeUninstallProc.ExitCode -ne 0) { throw "Upgrade uninstall failed with exit code $($upgradeUninstallProc.ExitCode)" }
-          for ($i = 0; $i -lt 20 -and ((Test-Path -LiteralPath $serviceExe) -or (Test-Path -LiteralPath $installedCfg)); $i++) { Start-Sleep -Milliseconds 500 }
+          for ($i = 0; $i -lt 20 -and ((Test-Path -LiteralPath $serviceExe) -or (Test-Path -LiteralPath $installedCfg) -or (Test-Path -LiteralPath $lastUpdatePath)); $i++) { Start-Sleep -Milliseconds 500 }
           if (Test-Path -LiteralPath $serviceExe) { throw 'Setup uninstall left the agent executable behind' }
           if (Test-Path -LiteralPath $installedCfg) { throw 'Setup uninstall left agent.json behind' }
+          if (Test-Path -LiteralPath $lastUpdatePath) { throw 'Setup uninstall left agent-last-update.json behind' }
           "Plain Setup upgraded the installed agent from the bundled MSI and kept the enrollment key."
 
       - name: Upload Windows installer

@@ -18,6 +18,7 @@ public static class AgentRemoval
         return
         [
             Path.Combine(root, AgentLayout.ConfigFileName),
+            Path.Combine(root, AgentLayout.LastUpdateFileName),
             Path.Combine(root, AgentLayout.StatusFileName),
             Path.Combine(root, AgentLayout.HostWatchFileName),
             Path.Combine(root, "logs", AgentLayout.AgentLogFileName),
@@ -29,6 +30,7 @@ public static class AgentRemoval
     {
         var name = Path.GetFileName(path ?? "");
         return name.Equals(AgentLayout.ConfigFileName, StringComparison.OrdinalIgnoreCase)
+            || name.Equals(AgentLayout.LastUpdateFileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(AgentLayout.StatusFileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(AgentLayout.HostWatchFileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(AgentLayout.AgentLogFileName, StringComparison.OrdinalIgnoreCase)
