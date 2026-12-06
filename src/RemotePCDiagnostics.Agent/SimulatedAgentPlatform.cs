@@ -2,6 +2,7 @@ using System.Diagnostics;
 using PeakSWC.RemoteWebView.Agent;
 using RemotePCDiagnostics.Agent.Core;
 using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Simulation;
 
 namespace RemotePCDiagnostics.Agent;
 
@@ -25,6 +26,9 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
 
     public string MachineName => simulation.Name;
     public bool Simulated => true;
+
+    /// <summary>The simulated app saves its state files (activity.json too) in its own folder, through <see cref="SimulatedAgentBridge"/>.</summary>
+    public string StateFolder => SimulatedAgentBridge.AgentStateFolder(simulation.State);
     public IReadOnlyList<string> ExtraHostArguments => AgentSimulation.HostArguments(simulation);
 
     /// <summary>The recording's Windows version, as the simulated app shows it; never the computer that runs the simulation (a Linux server).</summary>

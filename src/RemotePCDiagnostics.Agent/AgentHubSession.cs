@@ -42,6 +42,8 @@ public interface IAgentPlatform
     IReadOnlyList<string> ExtraHostArguments => [];
     /// <summary>True for a simulated PC's Agent (<see cref="SimulatedAgentPlatform"/>): Admin marks the computer Simulated.</summary>
     bool Simulated => false;
+    /// <summary>Where the app leaves the state files this agent reads, such as activity.json (what the app is doing, for the heartbeat).</summary>
+    string StateFolder => RemotePCDiagnostics.Core.ProtectedState.Folder();
     /// <summary>
     /// True when a copy of the app is open on the PC that this agent didn't start or no longer follows, such as the copy started
     /// again after an update. A new copy would only exit at once ("already open"), so a launch is refused instead.
@@ -1010,7 +1012,7 @@ public sealed class AgentHubWorker(
 
                 var nowUtc = DateTimeOffset.UtcNow;
                 var (activityKind, activitySummary) = RemotePCDiagnostics.Core.Session.AgentActivityReport.ReadCurrent(
-                    RemotePCDiagnostics.Core.ProtectedState.Folder(), nowUtc);
+                    platform.StateFolder, nowUtc);
                 var activityChanged = !string.Equals(activityKind, lastActivityKind, StringComparison.Ordinal)
                     || !string.Equals(activitySummary, lastActivitySummary, StringComparison.Ordinal);
 

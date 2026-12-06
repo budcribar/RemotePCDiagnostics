@@ -66,6 +66,9 @@ public sealed class SimulatedAgentBridge(IProcessLauncher launcher, IWmiSource w
     private string? StatePath(string name)
     {
         if (stateFolder is null || string.IsNullOrWhiteSpace(name) || name != Path.GetFileName(name)) return null;
-        return Path.Combine(stateFolder, "agent-state", name);
+        return Path.Combine(AgentStateFolder(stateFolder), name);
     }
+
+    /// <summary>Where a simulated copy keeps the state files the real Agent keeps in %ProgramData%: its own Agent reads activity.json there.</summary>
+    public static string AgentStateFolder(string simulationState) => Path.Combine(simulationState, "agent-state");
 }
