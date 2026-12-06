@@ -96,6 +96,12 @@ The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulate
   - After boot, systemd starts the Agent. The Agent starts the app again in the same session with its `--simulate` switches, and follows it
     as a session. The request must be under 30 minutes old and a session restart for the Agent's own relay. `--workflow` is the only switch
     it may add.
+- **The relay's Restart button** (and the unresponsive-UI watchdog) restarts the app, not the PC. The new copy needs its own Xvfb, which only
+  the Agent can give it, so the app saves its restart command line in the Agent's folder (`UnixAppRestart`, same `AppRelaunchFile`) and exits
+  with code 75 (`AppRelaunchFile.RestartExitCode`). The Agent then starts the new copy in the same session (request at most 2 minutes old)
+  and follows it, so the session stays open.
+- **One app per PC.** All simulated PCs on a server run the same `/opt` app, so an Agent counts only the app whose command line names its own
+  `--simulate-state` folder (read from `/proc/<pid>/cmdline`). Without that, Admin showed "App running locally" on every PC while one was open.
 - **Uninstall from Admin** (`uninstall_rpcd`) runs `systemd-run --user --collect RemotePCDiagnostics.Agent simulate-uninstall --config=...`
   (`--remove-saved-state` for saved state). The uninstall runs outside the Agent's own unit, so stopping the unit doesn't kill it.
   `simulate-uninstall` disables and stops the unit, deletes it, and stops the Agent. Like Windows, it waits while the app is open.
