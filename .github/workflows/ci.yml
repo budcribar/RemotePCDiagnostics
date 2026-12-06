@@ -1470,19 +1470,25 @@ jobs:
           installer/linux/build-deb.sh linux-x64 artifacts $RBW_SOURCE
           deb=$(ls artifacts/remotepcdiagnostics-simulator_*_amd64.deb)
           dpkg-deb --info "$deb"
-          dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent -e ./usr/sbin/rpcd-simulator-setup
+          dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent -e ./usr/sbin/rpcd-simulator-setup -e ./etc/sudoers.d/rpcd-simulator
+          # The release's name for it (Admin's update_rpcd on a Linux simulated PC picks it by this name) and its checksum.
+          ver=$(dotnet msbuild src/RemotePCDiagnostics.Host.Unix -getProperty:Version)
+          mkdir -p artifacts/release
+          name="RemotePCDiagnostics-Simulator-$ver-linux-x64.deb"
+          cp "$deb" "artifacts/release/$name"
+          (cd artifacts/release && sha256sum "$name" > "$name.sha256" && sha256sum --check --strict "$name.sha256")
 
       - uses: actions/upload-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
-          path: RemotePCDiagnostics/artifacts/*.deb
+          path: RemotePCDiagnostics/artifacts/release/*
           if-no-files-found: error
           retention-days: 7
 
   release:
     name: Publish GitHub release
     if: ${{ ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || inputs.release_tag != ''))) && (inputs.full_release || inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-release]'))) }}
-    needs: [service-workflow, build-test, installer, installer-arm64, msix-arm64, testshop, agent, smoke]
+    needs: [service-workflow, build-test, installer, installer-arm64, msix-arm64, testshop, agent, smoke, unix-host]
     runs-on: ubuntu-latest
     concurrency:
       group: github-release
@@ -1526,6 +1532,12 @@ jobs:
           name: RemotePCDiagnostics-Agent-win-x64
           path: release-assets
 
+      - name: Download Linux Simulator package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Simulator-linux-x64
+          path: release-assets
+
       # In-app, helper and remote updates refuse an installer or Agent MSI without a matching .sha256 asset,
       # so a release that is missing one (or has a stale one) must not be published.
       - name: Verify every installer has a matching SHA-256 file
@@ -1533,7 +1545,7 @@ jobs:
         run: |
           shopt -s nullglob
           count=0
-          for f in *.exe *.msi *.msix; do
+          for f in *.exe *.msi *.msix *.deb; do
             if [[ ! -f "$f.sha256" ]]; then
               echo "::error::Missing checksum file $f.sha256"
               exit 1
@@ -1557,10 +1569,11 @@ jobs:
             # RemotePCDiagnostics-Setup-1.2.0-win-x64.exe stayed next to the 1.3.0 one, and Admin's feed handed
             # the old Setup to every update (PCs reinstalled 1.2.0-ci.1950.1 while the update said 1.3.0-ci.2118.1).
             # Every asset name carries "-<version>-win-", so drop the ones for any other version.
-            local keep="-$1-win-"
+            # The Linux Simulator package carries "-<version>-linux-" instead.
+            local keep="-$1-win-" keep_linux="-$1-linux-"
             gh release view prerelease --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
               while IFS= read -r name; do
-                if [[ -n "$name" && "$name" != *"$keep"* ]]; then
+                if [[ -n "$name" && "$name" != *"$keep"* && "$name" != *"$keep_linux"* ]]; then
                   echo "Removing stale prerelease asset $name"
                   gh release delete-asset prerelease "$name" --yes --repo "$GITHUB_REPOSITORY" \
                     || echo "::warning::Could not remove stale prerelease asset $name"
@@ -1693,10 +1706,11 @@ jobs:
             # RemotePCDiagnostics-Setup-1.2.0-win-x64.exe stayed next to the 1.3.0 one, and Admin's feed handed
             # the old Setup to every update (PCs reinstalled 1.2.0-ci.1950.1 while the update said 1.3.0-ci.2118.1).
             # Every asset name carries "-<version>-win-", so drop the ones for any other version.
-            local keep="-$1-win-"
+            # The Linux Simulator package carries "-<version>-linux-" instead.
+            local keep="-$1-win-" keep_linux="-$1-linux-"
             gh release view prerelease --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
               while IFS= read -r name; do
-                if [[ -n "$name" && "$name" != *"$keep"* ]]; then
+                if [[ -n "$name" && "$name" != *"$keep"* && "$name" != *"$keep_linux"* ]]; then
                   echo "Removing stale prerelease asset $name"
                   gh release delete-asset prerelease "$name" --yes --repo "$GITHUB_REPOSITORY" \
                     || echo "::warning::Could not remove stale prerelease asset $name"

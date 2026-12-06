@@ -5,6 +5,7 @@
 #   rpcd-simulator-setup add <user> --recording=<folder> --name="<name>" --server=<relay url> --key=<enrollment key> [--group=<shop>]
 #   rpcd-simulator-setup remove <user> <agent.json> [--remove-saved-state]
 #   rpcd-simulator-setup remove-all [--remove-saved-state]     (the package's prerm)
+#   rpcd-simulator-setup restart-all                          (the package's postinst after an upgrade)
 #   rpcd-simulator-setup list
 set -eu
 
@@ -62,11 +63,18 @@ remove-all)
     done < "$REGISTRY"
     rm -f "$REGISTRY"
     ;;
+restart-all)
+    [ -f "$REGISTRY" ] || exit 0
+    # Each user's simulated PCs once; --no-block: an update that one of these Agents asked for must not wait on that Agent stopping.
+    cut -f1 "$REGISTRY" | sort -u | while IFS= read -r user; do
+        [ -n "$user" ] && as_user "$user" systemctl --user --no-block restart 'rpcd-simulated-*.service' || true
+    done
+    ;;
 list)
     [ -f "$REGISTRY" ] && cat "$REGISTRY" || true
     ;;
 *)
-    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

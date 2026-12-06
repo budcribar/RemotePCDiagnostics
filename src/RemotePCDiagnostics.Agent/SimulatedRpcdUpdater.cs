@@ -15,6 +15,9 @@ namespace RemotePCDiagnostics.Agent;
 /// script left (failure; Setup then starts the old Agent again). Nothing here needs administrator rights or touches the real Agent.
 /// </para>
 /// </summary>
+/// <summary>Which Simulator install a simulated PC updates: the per-user Windows Setup, or the Linux package (docs/linux.md).</summary>
+internal enum SimulatorPackage { WindowsSetup, LinuxDeb }
+
 [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("updates the Simulator's own per-user install from the official release")]
 internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
 {
@@ -32,6 +35,9 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
     private readonly Func<string?> _installedVersion;
     private readonly Func<RpcdPreparedInstall, CancellationToken, Task<int>> _runInstaller;
     private readonly RpcdUpdateSession _session;
+    private readonly SimulatorPackage _package;
+    /// <summary>Where the installer's exit code is left: the staging folder (Windows Setup's script) or the Linux package's update folder.</summary>
+    private readonly string _exitPath;
 
     public SimulatedRpcdUpdater(
         AgentSimulationSettings simulation,
@@ -40,8 +46,10 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
         string? appFolder = null,
         HttpClient? http = null,
         Func<string?>? installedVersion = null,
-        Func<RpcdPreparedInstall, CancellationToken, Task<int>>? runInstaller = null)
+        Func<RpcdPreparedInstall, CancellationToken, Task<int>>? runInstaller = null,
+        SimulatorPackage package = SimulatorPackage.WindowsSetup)
     {
+        _package = package;
         _simulation = simulation;
         _server = server;
         _log = log;
@@ -50,8 +58,13 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
         _statusPath = Path.Combine(_stagingDirectory, StatusFileName);
         _ownsHttp = http is null;
         _http = http ?? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(10) };
-        _installedVersion = installedVersion ?? (() => RpcdProductVersion.ReadFile(Path.Combine(_appFolder, AgentLayout.HostExeName)));
-        _runInstaller = runInstaller ?? RunInstallerAsync;
+        _exitPath = package == SimulatorPackage.LinuxDeb
+            ? Path.Combine(LinuxSimulatorPackage.UpdateFolder, LinuxSimulatorPackage.ExitCodeFileName)
+            : Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName);
+        // Host.Unix's apphost carries no version; its managed assembly does.
+        _installedVersion = installedVersion ?? (() => RpcdProductVersion.ReadFile(Path.Combine(_appFolder,
+            package == SimulatorPackage.LinuxDeb ? LinuxSimulatorPackage.HostAssemblyName : AgentLayout.HostExeName)));
+        _runInstaller = runInstaller ?? (package == SimulatorPackage.LinuxDeb ? RunDebInstallAsync : RunInstallerAsync);
         _session = new RpcdUpdateSession(Persist);
         _session.Restore(FinishFromSetupExit(Load()));
     }
@@ -94,7 +107,8 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
     {
         var now = DateTimeOffset.UtcNow;
         var logPath = Path.Combine(_stagingDirectory, RpcdSetupLog.FileName);
-        var (arguments, error) = SetupArguments(_simulation, _server, _appFolder, logPath);
+        // The Linux package installs once for every simulated PC on the computer and keeps their settings: it takes no switches.
+        var (arguments, error) = _package == SimulatorPackage.LinuxDeb ? ("", null) : SetupArguments(_simulation, _server, _appFolder, logPath);
         if (arguments is null)
         {
             return new RpcdUpdateStatus
@@ -120,7 +134,7 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
             UtcNow = now,
             // The Simulator's app and Agent are one install: there is no separate Agent MSI to update.
             IsPersistentAgentInstalled = () => false,
-            SetupPrefix = RpcdGitHubRelease.SimulatorSetupPrefix,
+            SetupPrefix = _package == SimulatorPackage.LinuxDeb ? RpcdGitHubRelease.SimulatorDebPrefix : RpcdGitHubRelease.SimulatorSetupPrefix,
             SetupArguments = _ => arguments,
             RunInstaller = _runInstaller,
         };
@@ -200,7 +214,7 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
     {
         if (status is null || status.Terminal || status.Stage is not RpcdUpdateStages.Installing)
             return status;
-        var exitPath = Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName);
+        var exitPath = _exitPath;
         var exit = AgentSelfUpdater.ReadSetupExit(exitPath);
         if (exit is null)
             return status;
@@ -213,6 +227,44 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
             TryDelete(exitPath);
         }
         return finished;
+    }
+
+    /// <summary>
+    /// Linux: the package is root's, so the Agent asks root's one allowed step (<see cref="LinuxSimulatorPackage"/>, through the sudo rule the
+    /// package installs) to check the downloaded package against the official release again and install it outside this Agent's unit. The
+    /// package then restarts every simulated PC's Agent (this one too); a failed install leaves this Agent running, and it reads apt's exit code.
+    /// </summary>
+    private async Task<int> RunDebInstallAsync(RpcdPreparedInstall install, CancellationToken ct)
+    {
+        if (install.InstallerUrl is null || install.Sha256Url is null)
+            return LinuxSimulatorPackage.ExitBadRequest;
+        var agent = Path.Combine(_appFolder, AgentLayout.AgentFileName);
+        _log?.Invoke($"[rpcd-update] Simulated PC: asking root to install {install.InstallerPath}");
+        var start = new ProcessStartInfo("sudo") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
+        foreach (var arg in LinuxSimulatorPackage.RootArguments(agent, install.InstallerPath, install.InstallerUrl, install.Sha256Url))
+            start.ArgumentList.Add(arg);
+        using (var sudo = Process.Start(start) ?? throw new InvalidOperationException("sudo didn't start."))
+        {
+            var output = await sudo.StandardError.ReadToEndAsync(ct).ConfigureAwait(false) + await sudo.StandardOutput.ReadToEndAsync(ct).ConfigureAwait(false);
+            await sudo.WaitForExitAsync(ct).ConfigureAwait(false);
+            if (sudo.ExitCode != 0)
+            {
+                _log?.Invoke($"[rpcd-update] Simulated PC: root's install step refused ({sudo.ExitCode}): {output.Trim()}");
+                return sudo.ExitCode;
+            }
+        }
+        // apt runs in its own unit; on success the package restarts this Agent before it gets here.
+        var deadline = DateTimeOffset.UtcNow + RpcdUpdateSession.InstallGiveUp;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            if (AgentSelfUpdater.ReadSetupExit(_exitPath) is { } exit)
+            {
+                _log?.Invoke($"[rpcd-update] Simulated PC: apt exited with code {exit}.");
+                return exit;
+            }
+            await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+        }
+        return -1;
     }
 
     private RpcdUpdateStatus? Load()

@@ -452,6 +452,9 @@ public static class AppUpdateInstaller
             }
 
             File.Move(tempPath, targetPath, overwrite: true);
+            // A Linux package can't carry an Authenticode signature: it is trusted by the release's SHA-256 alone (docs/linux.md).
+            if (fileName.EndsWith(".deb", StringComparison.OrdinalIgnoreCase))
+                return targetPath;
             if (UpdatePublisher.Pin is not null)
                 progress?.Invoke(new AppUpdateProgress("verifying", null, "Verifying the publisher's signature..."));
             await UpdatePublisher.VerifyAsync(targetPath, ct).ConfigureAwait(false);
@@ -505,6 +508,23 @@ public static class AppUpdateInstaller
             }
             throw new InvalidOperationException("The Agent MSI could not be verified. The update was not installed. " + ex.Message, ex);
         }
+    }
+
+    /// <summary>
+    /// True when a file already on disk matches the official release's <c>.sha256</c> asset (fetched now from GitHub, redirects
+    /// checked as for a download). The Linux Simulator's root step uses it on the package the Agent downloaded.
+    /// </summary>
+    public static async Task<bool> MatchesPublishedSha256Async(HttpClient http, string filePath, string sha256Url, CancellationToken ct)
+    {
+        if (!AppVersionComparer.IsTrustedDownloadUrl(sha256Url))
+            return false;
+        using var shaResp = await GetFollowingAllowedRedirectsAsync(http, sha256Url, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
+        shaResp.EnsureSuccessStatusCode();
+        var expected = AppVersionComparer.ParseSha256Text(await shaResp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        if (expected is null)
+            return false;
+        var actual = await ComputeFileSha256Async(filePath, ct).ConfigureAwait(false);
+        return string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
     }
 
     public static async Task<string> ComputeFileSha256Async(string filePath, CancellationToken ct)

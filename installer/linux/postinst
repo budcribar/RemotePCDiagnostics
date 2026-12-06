@@ -3,4 +3,13 @@ set -e
 if [ "$1" = configure ]; then
     getent group rpcd-simulator >/dev/null || groupadd --system rpcd-simulator
     mkdir -p /var/lib/remotepcdiagnostics-simulator
+    # A broken sudo rule would lock sudo for everyone: drop it rather than keep it.
+    if [ -f /etc/sudoers.d/rpcd-simulator ] && command -v visudo >/dev/null && ! visudo -cf /etc/sudoers.d/rpcd-simulator >/dev/null; then
+        echo "remotepcdiagnostics-simulator: /etc/sudoers.d/rpcd-simulator is invalid; removed (updates from Admin won't work)." >&2
+        rm -f /etc/sudoers.d/rpcd-simulator
+    fi
+    # An upgrade or reinstall: the running Agents (and their apps) still run the old files, so start them again on the new ones.
+    if [ -n "${2:-}" ]; then
+        /usr/sbin/rpcd-simulator-setup restart-all || true
+    fi
 fi
