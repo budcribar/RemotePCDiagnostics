@@ -99,6 +99,19 @@ public static class SimulationSetup
         RecordReplaySwitches.Replace<GpuMemory.IGpuMemorySource>(services, _ => new GpuMemory.NoGpuMemorySource());
         RecordReplaySwitches.Replace<VideoPlayback.IVideoPlaybackSource>(services, _ => new VideoPlayback.NoVideoPlaybackSource());
         RecordReplaySwitches.Replace<Npu.INpuIo>(services, _ => new Npu.NullNpuIo());
+        // Large files & folders replays the recorded PC's scan, and its deletes only take files off that list. A recording without a scan, and
+        // Duplicate files, would read this computer's own disk: they say they aren't simulated (their plugins take these first).
+        if (replay.HasLargeFileScan)
+        {
+            var largeFiles = new SimulatedLargeFiles(replay.LargeFiles, options.StateFolder);
+            RecordReplaySwitches.Replace<Areas.ILargeFileScanSource>(services, _ => largeFiles);
+            RecordReplaySwitches.Replace<Areas.ILargeFileStore>(services, _ => largeFiles);
+        }
+        else
+            services.AddKeyedSingleton<IDiagnosticModule>(Areas.DiskSpaceModule.ModuleName, new NotSimulatedModule(
+                Areas.DiskSpaceModule.ModuleName, ModuleIds.DiskSpace, "Large files & folders", NotSimulatedModule.FileScanReason));
+        services.AddKeyedSingleton<IDiagnosticModule>(Areas.DuplicateFilesModule.ModuleName, new NotSimulatedModule(
+            Areas.DuplicateFilesModule.ModuleName, ModuleIds.DuplicateFiles, "Duplicate files", NotSimulatedModule.FileScanReason));
         // History reads the simulated PC's own event log (the app writes its events there too), never the real Windows Event Log.
         RecordReplaySwitches.Replace<History.IHistoryStore>(services, _ => SimulatedEventLog.For(options.StateFolder));
         // Settings the fixes change in the signed-in user's registry: kept in the state folder instead.

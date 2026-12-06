@@ -124,6 +124,9 @@ public sealed record RecordedCall
     /// <summary>The video playback test's clip, decoders, engine loads, processes and media sessions (<see cref="VideoPlayback.IVideoPlaybackSource"/>):
     /// <see cref="Query"/> says which (<see cref="VideoPlaybackKeys"/>), <see cref="StdOut"/> holds the answer as JSON, <see cref="Error"/> why there was none.</summary>
     public const string VideoKind = "video";
+    /// <summary>Large files &amp; folders' scan of the PC's files (<see cref="Areas.ILargeFileScanSource"/>): <see cref="Query"/> is the folder
+    /// scanned ("C:\"), <see cref="StdOut"/> the result as JSON (<see cref="Areas.LargeFileScan"/>), <see cref="Error"/> why there was none.</summary>
+    public const string LargeFilesKind = "largefiles";
 
     public string Kind { get; init; } = "";
 
@@ -175,6 +178,24 @@ public sealed record RecordedCall
     {
         Kind = DiskScanKind, Query = request.Key, StdOut = a.Status?.ToJson(), Error = a.Error, ExitCode = a.NeedsAgent ? 2 : a.Status is null ? 1 : 0,
     };
+
+    public static RecordedCall FromLargeFileScan(Areas.LargeFileScan scan) => new()
+    {
+        Kind = LargeFilesKind, Query = scan.Root, Error = scan.Error, ExitCode = scan.Error is null ? 0 : 1,
+        StdOut = scan.Error is null ? JsonSerializer.Serialize(new LargeFilesAnswer(scan.Files, scan.Folders, scan.Drives), MachineRecording.Json) : null,
+    };
+
+    /// <summary>The recorded scan; a failed one keeps its reason.</summary>
+    public Areas.LargeFileScan ToLargeFileScan()
+    {
+        var root = Query ?? "";
+        if (Error is not null || StdOut is null) return Areas.LargeFileScan.Failed(root, Error ?? "Not in the recording.");
+        var a = JsonSerializer.Deserialize<LargeFilesAnswer>(StdOut, MachineRecording.Json);
+        return a is null ? Areas.LargeFileScan.Failed(root, "The recorded scan could not be read.") : new(root, a.Files, a.Folders, a.Drives);
+    }
+
+    private sealed record LargeFilesAnswer(IReadOnlyList<Areas.LargeFileInfo> Files, IReadOnlyList<Areas.FolderSpaceInfo> Folders,
+        IReadOnlyList<Areas.DriveCapacityInfo> Drives);
 
     public Storage.DiskScanAnswer ToDiskScanAnswer() =>
         new(Storage.DiskScanStatus.Parse(StdOut), Error, NeedsAgent: ExitCode == 2);

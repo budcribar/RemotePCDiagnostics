@@ -107,6 +107,9 @@ var checks = new (string Label, IDiagnosticModule Module)[]
         dropWatch: TimeSpan.Zero)),
     ("Displays & video outputs (display configuration + wevtutil + WMI)", new RemotePCDiagnostics.Modules.Displays.DisplaysModule(displays, commands, wmi, registry)),
     ("Motion, light & presence sensors (Sensor API + WMI)", new RemotePCDiagnostics.Modules.DeviceSensors.DeviceSensorsModule(deviceSensors, wmi)),
+    // The Windows drive's largest files and folders (a few minutes on a full drive); a simulated PC replays them, and its deletes only
+    // take files off the list. File and folder names are scrubbed like everything else.
+    ("Large files & folders (file system)", new DiskSpaceModule(source: new RecordingLargeFileScanSource(new LocalLargeFileScanSource(), recorder))),
 };
 foreach (var (label, module) in checks)
 {

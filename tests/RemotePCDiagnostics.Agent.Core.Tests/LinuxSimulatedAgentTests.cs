@@ -201,6 +201,28 @@ public class LinuxSimulatedAgentTests
     }
 
     [Fact]
+    public async Task The_agent_reads_the_activity_the_simulated_app_saves()
+    {
+        var state = Directory.CreateTempSubdirectory("rpcd-sim-activity-").FullName;
+        try
+        {
+            var settings = new AgentSimulationSettings { Name = "LAB (simulated)", Recording = "/r", State = state };
+            using var real = new UnixAgentPlatform();
+            IAgentPlatform platform = new SimulatedAgentPlatform(real, settings);
+            Assert.Equal(RemotePCDiagnostics.Core.ProtectedState.Folder(), ((IAgentPlatform)real).StateFolder);
+
+            // What AppActivityData writes in a simulated app: through the simulated Agent bridge, into the copy's own folder.
+            var bridge = new RemotePCDiagnostics.Core.Simulation.SimulatedAgentBridge(null!, null!, state);
+            var now = DateTimeOffset.UtcNow;
+            Assert.True(await bridge.WriteStateFileAsync(RemotePCDiagnostics.Core.ProtectedState.ActivityFile,
+                new AgentActivityReport(Environment.ProcessId, now, "sequence", "Running checks 9/21 · Sensors").ToJson()));
+
+            Assert.Equal(("sequence", "Running checks 9/21 · Sensors"), AgentActivityReport.ReadCurrent(platform.StateFolder, now));
+        }
+        finally { Directory.Delete(state, recursive: true); }
+    }
+
+    [Fact]
     public void The_simulated_pc_reports_the_recordings_windows_version()
     {
         var settings = new AgentSimulationSettings { Name = "LAB (simulated)", Recording = "/r", State = "/s" };

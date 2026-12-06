@@ -69,6 +69,17 @@ public sealed class RecordingDiskScanSource(Storage.IDiskScanSource inner, CallR
     }
 }
 
+/// <summary>Scans this PC's files for Large files &amp; folders and records what it found (paths are scrubbed with the rest).</summary>
+public sealed class RecordingLargeFileScanSource(Areas.ILargeFileScanSource inner, CallRecorder recorder) : Areas.ILargeFileScanSource
+{
+    public Areas.LargeFileScan Scan(string root, long minSizeBytes, IReadOnlySet<string> ignoredPaths, IProgress<string>? progress, CancellationToken ct)
+    {
+        var scan = inner.Scan(root, minSizeBytes, ignoredPaths, progress, ct);
+        recorder.Add(RecordedCall.FromLargeFileScan(scan));
+        return scan;
+    }
+}
+
 /// <summary>Passes each cooling test sample and thermal mode request on and records the answer.</summary>
 public sealed class RecordingCoolingSource(Cooling.ICoolingSource inner, CallRecorder recorder) : Cooling.ICoolingSource
 {
@@ -294,6 +305,10 @@ public sealed class RecordingReplay
     public Stress.IMemoryDiagnosticSource MemoryDiagnostic => new ReplayMemoryDiagnostic(this);
     /// <summary>The surface scan's recorded answers: a repeated status question gets the next one, then the last again.</summary>
     public Storage.IDiskScanSource DiskScans => new ReplayDiskScans(this);
+    /// <summary>The recorded scan of the PC's files, whatever folder is asked for (the recorded PC's own system drive).</summary>
+    public Areas.ILargeFileScanSource LargeFiles => new ReplayLargeFiles(this);
+    /// <summary>Whether the recording has a scan of the PC's files (recorder v11 on).</summary>
+    public bool HasLargeFileScan => Peek(LargeFilesKey) is not null;
     public Storage.IDriveSelfTestSource SelfTest => new ReplaySelfTest(this);
     public GpuMemory.IGpuMemorySource GpuMemorySource => new ReplayGpuMemory(this);
     /// <summary>The cooling test's recorded samples, in order (then the last again), and its thermal mode answers.</summary>
@@ -362,10 +377,12 @@ public sealed class RecordingReplay
         RecordedCall.GpuMemoryKind => GpuMemoryKey(c.Query ?? ""),
         RecordedCall.CoolingKind => CoolingKey(c.Query ?? ""),
         RecordedCall.VideoKind => VideoKey(c.Query ?? ""),
+        RecordedCall.LargeFilesKind => LargeFilesKey,
         _ => ProcessKey(c.File ?? "", c.Args ?? []),
     };
 
     public const string PackagesKey = "packages";
+    public const string LargeFilesKey = "largefiles";
     public const string AntivirusKey = "antivirus";
     public const string AudioKey = "audio";
     public const string DeviceSensorsKey = "devicesensors";
@@ -483,6 +500,17 @@ public sealed class RecordingReplay
             var request = string.Join(' ', args);
             return Task.FromResult(replay.Answer(SelfTestKey(request), $"selftest {request}")?.ToSelfTestReply()
                                    ?? Storage.SelfTestReply.Failed("Not in the recording."));
+        }
+    }
+
+    private sealed class ReplayLargeFiles(RecordingReplay replay) : Areas.ILargeFileScanSource
+    {
+        public Areas.LargeFileScan Scan(string root, long minSizeBytes, IReadOnlySet<string> ignoredPaths, IProgress<string>? progress, CancellationToken ct)
+        {
+            if (replay.Answer(LargeFilesKey, "largefiles") is not { } call)
+                return Areas.LargeFileScan.Failed(root, "Not in the recording.");
+            var scan = call.ToLargeFileScan();
+            return scan with { Files = [.. scan.Files.Where(f => f.SizeBytes >= minSizeBytes && !ignoredPaths.Contains(f.FullPath))] };
         }
     }
 

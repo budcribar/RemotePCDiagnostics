@@ -51,6 +51,7 @@ public static class RecordReplaySwitches
         Replace(services, _ => replay.Audio);
         Replace(services, _ => replay.MemoryDiagnostic);
         Replace(services, _ => replay.DiskScans);
+        Replace(services, _ => replay.LargeFiles);
         Replace(services, _ => replay.SelfTest);
         Replace(services, _ => replay.GpuMemorySource);
         Replace(services, _ => replay.Cooling);
@@ -74,6 +75,7 @@ public static class RecordReplaySwitches
         Decorate<Audio.IAudioStateSource>(services, (_, a) => new RecordingAudioStateSource(a, calls));
         Decorate<Stress.IMemoryDiagnosticSource>(services, (_, s) => new RecordingMemoryDiagnosticSource(s, calls));
         Decorate<Storage.IDiskScanSource>(services, (_, d) => new RecordingDiskScanSource(d, calls));
+        Decorate<Areas.ILargeFileScanSource>(services, (_, s) => new RecordingLargeFileScanSource(s, calls));
         Decorate<Storage.IDriveSelfTestSource>(services, (_, s) => new RecordingDriveSelfTestSource(s, calls));
         Decorate<GpuMemory.IGpuMemorySource>(services, (_, g) => new RecordingGpuMemorySource(g, calls));
         Decorate<Cooling.ICoolingSource>(services, (_, c) => new RecordingCoolingSource(c, calls));

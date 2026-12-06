@@ -134,6 +134,12 @@ sudo apt remove remotepcdiagnostics-simulator   # prerm removes every simulated 
 
 The recording folder must be readable by the user.
 
+### Iterating on the VM
+
+Push a branch commit with `[linux-only]` in its message: CI skips the Windows TestShop build and runs only the Linux job, which uploads
+the .deb as the artifact `RemotePCDiagnostics-Simulator-linux-x64`. `Update-RpcdLinuxVmFromCi -Branch <branch>` (in the VM script,
+on a PC with `gh`) downloads it from the newest green run, checks its `.sha256`, and installs it on the VM; postinst restarts the Agents.
+
 ### Updates from Admin (`update_rpcd`)
 
 The release carries `RemotePCDiagnostics-Simulator-<version>-linux-x64.deb` and its `.sha256` (CI job unix-host; the release job checks it
@@ -175,7 +181,10 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
 - A signed apt repository (updates come from the GitHub release, see Updates from Admin); an arm64 .deb in CI.
 - A simulated PC's Agent keeps its default folder in `~/.local/share/RemotePCDiagnostics/Simulated` (Agent.Core), not the host's
   `UnixFolders` state folder; the Agent always passes it to the app, so they agree.
-- Large files, duplicate files and other disk scans read the real file system; a simulated PC needs a simulated one.
+- Large files & folders replays the recording's file scan (recorder kind `largefiles`, made by RpcdRecorder since Dec 2026) through
+  `SimulatedLargeFiles`: a delete only takes the file off the list (kept in `deleted-large-files.json` in the simulated PC's folder),
+  frees its size on the recorded drive and survives a restart. A recording without a scan, and Duplicate files, say "Not simulated"
+  (`NotSimulatedModule`), so they never read the server's disk.
 - Real Linux checks (the Linux product), the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)
