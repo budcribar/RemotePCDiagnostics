@@ -127,6 +127,8 @@ public sealed class HostQueryServer(Func<HostQueryBackend?> backend, ILogger? lo
     public async Task<ModuleHostMessage> AnswerAsync(UserModeModule module, ModuleHostMessage query, CancellationToken ct = default)
     {
         var capability = query.Capability ?? "";
+        // Answers recorded while this module asks are its own (record and replay), whichever check's run started the host's reader.
+        using var asking = Recording.RecordedCheck.Begin(module.Manifest.Slug);
         try
         {
             var value = await AnswerCoreAsync(module, capability, query.Args, ct).ConfigureAwait(false);

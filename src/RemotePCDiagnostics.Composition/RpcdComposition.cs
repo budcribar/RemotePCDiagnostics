@@ -186,6 +186,9 @@ public static class RpcdComposition
                 ? SessionLaunchOptions.RestartArguments(session.ServerUri, session.SessionId, session.Unattended, session.Voice, session.Group, session.Admin, session.RemoteUserHadControl, session.RemoteUserName)
                 : [SessionLaunchOptions.RestartedArg],
             elevation: sp.GetRequiredService<IElevationContext>()));
+        // "Record the checks" (Admin): records what Run all reads and uploads it. No recorder on a simulated PC or in a replay.
+        services.AddSingleton(sp => new RemotePCDiagnostics.Core.Recording.RecordChecksRun(
+            sp.GetService<RemotePCDiagnostics.Core.Recording.ChecksRecording>(), sp.GetRequiredService<ChecksScreenState>(), sp.GetRequiredService<ResultStore>()));
         // Uploads each finished benchmark pass to the shop's comparison. MainLayout injects it, so it listens from the first page on.
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.BenchmarkUploader(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),

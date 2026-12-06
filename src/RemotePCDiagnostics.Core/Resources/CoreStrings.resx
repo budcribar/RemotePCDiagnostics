@@ -832,4 +832,18 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Sim.Stamp" xml:space="preserve">
     <value>SIMULATED PC: not a real computer. These results come from a recording.</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>Recording isn&apos;t available here (a simulated PC or a replay).</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>A recording is already running.</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>Checks are running. Try again when they finish.</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>The upload link from Admin is missing or not valid.</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>Recording the checks…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>The checks were stopped, so nothing was recorded.</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>The recording is too large to send ({0} MB).</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>Sending the recording to Admin…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>Recorded {0} checks and sent the recording to Admin.</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>Couldn&apos;t send the recording to Admin: {0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>Recording failed: {0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin refused the upload link (used or expired). Start Record the checks again from Admin.</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>the upload timed out</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Couldn&apos;t reach Admin ({0}). Trying again…</value></data>
 </root>

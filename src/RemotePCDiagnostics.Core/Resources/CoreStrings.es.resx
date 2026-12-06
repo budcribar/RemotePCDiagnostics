@@ -832,4 +832,18 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Sim.Stamp" xml:space="preserve">
     <value>PC SIMULADO: no es un equipo real. Estos resultados provienen de una grabación.</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>La grabación no está disponible aquí (un PC simulado o una reproducción).</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>Ya hay una grabación en curso.</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>Hay comprobaciones en curso. Inténtelo de nuevo cuando terminen.</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>Falta el enlace de carga de Admin o no es válido.</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>Grabando las comprobaciones…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>Las comprobaciones se detuvieron, así que no se grabó nada.</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>La grabación es demasiado grande para enviarla ({0} MB).</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>Enviando la grabación a Admin…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>Se grabaron {0} comprobaciones y se envió la grabación a Admin.</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>No se pudo enviar la grabación a Admin: {0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>La grabación falló: {0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin rechazó el enlace de carga (usado o caducado). Vuelva a iniciar Grabar las comprobaciones desde Admin.</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>se agotó el tiempo de la carga</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>No se pudo contactar con Admin ({0}). Reintentando…</value></data>
 </root>

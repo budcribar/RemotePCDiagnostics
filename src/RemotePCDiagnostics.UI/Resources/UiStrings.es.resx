@@ -5105,4 +5105,8 @@
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>PC simulado</value>
   </data>
+  <data name="Checks.RecordTitle" xml:space="preserve"><value>Grabar las comprobaciones</value></data>
+  <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin lo inicia: ejecuta las comprobaciones y envía lo que leyeron, sin nombres ni números de serie, al Admin de su tienda. No cambia nada en este PC.</value></data>
+  <data name="Checks.RecordLink" xml:space="preserve"><value>Enlace de carga</value></data>
+  <data name="Checks.RecordButton" xml:space="preserve"><value>Grabar</value></data>
 </root>

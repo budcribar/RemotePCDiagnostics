@@ -5105,4 +5105,8 @@
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>PC simulé</value>
   </data>
+  <data name="Checks.RecordTitle" xml:space="preserve"><value>Enregistrer les vérifications</value></data>
+  <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin lance cette action : les vérifications s&apos;exécutent et ce qu&apos;elles ont lu est envoyé, sans noms ni numéros de série, à l&apos;Admin de votre boutique. Rien ne change sur ce PC.</value></data>
+  <data name="Checks.RecordLink" xml:space="preserve"><value>Lien de téléversement</value></data>
+  <data name="Checks.RecordButton" xml:space="preserve"><value>Enregistrer</value></data>
 </root>

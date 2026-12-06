@@ -685,6 +685,8 @@ public sealed class DiagnosticsService
             try { ProgressChanged?.Invoke(this, (module.Name, cp)); } catch { }
         }, progress);
         DiagnosticResult result;
+        // What this check reads is recorded (and replayed) under its name, so checks running together each keep their own answers.
+        using var asking = Recording.RecordedCheck.Begin(module.Name);
         try
         {
             if (module is IDetectableModule detectable)

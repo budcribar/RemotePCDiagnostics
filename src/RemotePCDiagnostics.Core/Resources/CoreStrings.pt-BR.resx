@@ -832,4 +832,18 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Sim.Stamp" xml:space="preserve">
     <value>PC SIMULADO: não é um computador real. Estes resultados vêm de uma gravação.</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>A gravação não está disponível aqui (um PC simulado ou uma reprodução).</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>Já há uma gravação em andamento.</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>Há verificações em andamento. Tente novamente quando terminarem.</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>O link de envio do Admin está ausente ou não é válido.</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>Gravando as verificações…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>As verificações foram interrompidas, então nada foi gravado.</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>A gravação é grande demais para enviar ({0} MB).</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>Enviando a gravação ao Admin…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>{0} verificações gravadas e gravação enviada ao Admin.</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>Não foi possível enviar a gravação ao Admin: {0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>A gravação falhou: {0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>O Admin recusou o link de envio (usado ou expirado). Inicie Gravar as verificações novamente no Admin.</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>o envio expirou</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Não foi possível contatar o Admin ({0}). Tentando novamente…</value></data>
 </root>

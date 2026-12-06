@@ -832,4 +832,18 @@
   <data name="Sim.Stamp" xml:space="preserve">
     <value>模拟电脑：这不是真实的计算机。这些结果来自录制内容。</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>此处无法录制（模拟电脑或回放）。</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>已有录制正在进行。</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>检查正在运行。请在完成后重试。</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>来自 Admin 的上传链接缺失或无效。</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>正在录制检查…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>检查已停止，因此未录制任何内容。</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>录制内容太大，无法发送（{0} MB）。</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>正在将录制内容发送到 Admin…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>已录制 {0} 项检查并将录制内容发送到 Admin。</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>无法将录制内容发送到 Admin：{0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>录制失败：{0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin 拒绝了上传链接（已使用或已过期）。请从 Admin 重新开始“录制检查”。</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>上传超时</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>无法连接 Admin（{0}）。正在重试…</value></data>
 </root>

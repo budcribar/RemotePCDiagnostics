@@ -5101,4 +5101,8 @@
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>模拟电脑</value>
   </data>
+  <data name="Checks.RecordTitle" xml:space="preserve"><value>录制检查</value></data>
+  <data name="Checks.RecordHelp" xml:space="preserve"><value>由 Admin 启动：运行检查，并将检查读取的内容（已移除名称和序列号）发送到您店铺的 Admin。此电脑上不会有任何更改。</value></data>
+  <data name="Checks.RecordLink" xml:space="preserve"><value>上传链接</value></data>
+  <data name="Checks.RecordButton" xml:space="preserve"><value>录制</value></data>
 </root>

@@ -9,7 +9,7 @@ public static class BrowserContract
 {
     public const int Dashboard = 3;
     public const int Workflow = 4;
-    public const int Checks = 7;
+    public const int Checks = 8;
     public const int Stress = 2;
     public const int Interactive = 1;
     public const int SecurityAudit = 1;

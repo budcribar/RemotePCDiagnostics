@@ -832,4 +832,18 @@
   <data name="Sim.Stamp" xml:space="preserve">
     <value>シミュレートされた PC: 実際のコンピューターではありません。これらの結果は記録から再生されています。</value>
   </data>
+  <data name="RecordChecks.NotHere" xml:space="preserve"><value>ここでは記録できません（シミュレートされた PC または再生中）。</value></data>
+  <data name="RecordChecks.AlreadyRunning" xml:space="preserve"><value>記録はすでに実行中です。</value></data>
+  <data name="RecordChecks.Busy" xml:space="preserve"><value>チェックを実行中です。終了後にもう一度お試しください。</value></data>
+  <data name="RecordChecks.BadLink" xml:space="preserve"><value>Admin からのアップロード リンクがないか、無効です。</value></data>
+  <data name="RecordChecks.Running" xml:space="preserve"><value>チェックを記録しています…</value></data>
+  <data name="RecordChecks.Stopped" xml:space="preserve"><value>チェックが停止されたため、何も記録されませんでした。</value></data>
+  <data name="RecordChecks.TooBig" xml:space="preserve"><value>記録が大きすぎて送信できません（{0} MB）。</value></data>
+  <data name="RecordChecks.Uploading" xml:space="preserve"><value>記録を Admin に送信しています…</value></data>
+  <data name="RecordChecks.Uploaded" xml:space="preserve"><value>{0} 件のチェックを記録し、Admin に送信しました。</value></data>
+  <data name="RecordChecks.UploadFailed" xml:space="preserve"><value>記録を Admin に送信できませんでした: {0}</value></data>
+  <data name="RecordChecks.Failed" xml:space="preserve"><value>記録に失敗しました: {0}</value></data>
+  <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin がアップロード リンクを拒否しました（使用済みまたは期限切れ）。Admin から「チェックを記録」をもう一度開始してください。</value></data>
+  <data name="RecordChecks.TimedOut" xml:space="preserve"><value>アップロードがタイムアウトしました</value></data>
+  <data name="RecordChecks.Retrying" xml:space="preserve"><value>Admin に接続できませんでした（{0}）。再試行しています…</value></data>
 </root>

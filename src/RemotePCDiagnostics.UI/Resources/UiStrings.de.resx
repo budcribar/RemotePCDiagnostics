@@ -5105,4 +5105,8 @@
   <data name="Topbar.Simulated" xml:space="preserve">
     <value>Simulierter PC</value>
   </data>
+  <data name="Checks.RecordTitle" xml:space="preserve"><value>Prüfungen aufzeichnen</value></data>
+  <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin startet dies: Die Prüfungen laufen, und was sie gelesen haben, wird ohne Namen und Seriennummern an das Admin Ihres Shops gesendet. Auf diesem PC ändert sich nichts.</value></data>
+  <data name="Checks.RecordLink" xml:space="preserve"><value>Upload-Link</value></data>
+  <data name="Checks.RecordButton" xml:space="preserve"><value>Aufzeichnen</value></data>
 </root>

@@ -187,6 +187,21 @@
                             </label>
                         }
                     </div>
+                    @if (Recorder is { } recorder)
+                    {
+                        @* Record the checks: what Admin's Record the checks button and record_checks tool fill in and click (Checks contract 8). *@
+                        <div class="ct-record" data-testid="checks-record-section">
+                            <strong class="ct-drawer-label">@L("Checks.RecordTitle")</strong>
+                            <p class="meta">@L("Checks.RecordHelp")</p>
+                            <label class="ct-record-link">@L("Checks.RecordLink")
+                                <input type="url" data-testid="checks-record-link" autocomplete="off" spellcheck="false" @bind="_recordLink" @bind:event="oninput" disabled="@recorder.IsRunning" />
+                            </label>
+                            <button type="button" class="btn-small btn-primary" data-testid="checks-record" data-action="record-checks"
+                                    disabled="@(recorder.IsRunning || Screen.IsBusy)" @onclick="StartRecording">@L("Checks.RecordButton")</button>
+                            <span class="meta" role="status" data-testid="checks-record-status" data-state="@recorder.State.ToString().ToLowerInvariant()"
+                                  data-result-seq="@recorder.Seq" data-outcome="@recorder.RecordingId">@recorder.Message</span>
+                        </div>
+                    }
                 </div>
             </div>
         }
@@ -247,7 +262,18 @@
         if (App.Workflow is { } flow) flow.Changed += OnScreenChanged;
         // A stress test's result comes before its cleanup ends; the Running banner goes only when the run has fully ended.
         Diagnostics.RunEnded += OnRunEnded;
+        if (Recorder is { } recorder) recorder.Changed += OnScreenChanged;
         _ = LoadLastRunsAsync();
+    }
+
+    // Record the checks: the upload link Admin fills in, then Record.
+    private RemotePCDiagnostics.Core.Recording.RecordChecksRun? _recorder;
+    private RemotePCDiagnostics.Core.Recording.RecordChecksRun? Recorder =>
+        _recorder ??= Services.GetService(typeof(RemotePCDiagnostics.Core.Recording.RecordChecksRun)) as RemotePCDiagnostics.Core.Recording.RecordChecksRun;
+    private string? _recordLink;
+    private void StartRecording()
+    {
+        if (Recorder is { } recorder && recorder.TryStart(_recordLink, out _)) _recordLink = null;
     }
 
     // Results from earlier sessions (Event Log), shown for tests not run yet in this session. Read once, off the render thread.
@@ -332,6 +358,7 @@
         if (App.BenchQa is { } qa) qa.Changed -= OnScreenChanged;
         if (App.Workflow is { } flow) flow.Changed -= OnScreenChanged;
         Diagnostics.RunEnded -= OnRunEnded;
+        if (_recorder is { } recorder) recorder.Changed -= OnScreenChanged;
         base.Dispose();
     }
 
