@@ -445,7 +445,7 @@ jobs:
             throw "lastUpdate was not succeeded after the Setup upgrade: $shown"
           }
           if ($last.requestId -ne 'setup-smoke-upgrade' -or $last.toVersion -ne $hostVersion -or $last.appVersion -ne $hostVersion -or $last.agentVersion -ne $agentVersion) {
-            throw "lastUpdate versions did not match app $hostVersion and agent $agentVersion: $(Get-Content -LiteralPath $lastUpdatePath -Raw)"
+            throw "lastUpdate versions did not match app ${hostVersion} and agent ${agentVersion}: $(Get-Content -LiteralPath $lastUpdatePath -Raw)"
           }
           if ([int]$last.setupExitCode -ne 0 -or [int]$last.agentMsiExitCode -ne 0) {
             throw "lastUpdate exit codes were not both 0: $(Get-Content -LiteralPath $lastUpdatePath -Raw)"
