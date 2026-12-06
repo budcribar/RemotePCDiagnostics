@@ -24,7 +24,7 @@ public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = n
     /// <summary>The origin of the app's own page in Local mode (BlazorWebView on .NET 8 and later). Only it may frame the relay's pages.</summary>
     public const string AppOrigin = "https://0.0.0.1";
 
-    /// <summary>Remote mode: the session's relay (its gRPC endpoint is the same address).</summary>
+    /// <summary>Remote mode: the session's relay (one address for pages and gRPC).</summary>
     public Uri? RemoteRelay => remoteRelay;
 
     /// <summary>Local mode frames any module's UI; Remote mode only those of modules that ship with the app.</summary>
@@ -41,11 +41,14 @@ public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = n
     }
 
     /// <summary>The address the UI host connects to and the address of its page, for frame <paramref name="id"/> on <paramref name="relay"/>.</summary>
-    public static (Uri Base, Uri Grpc, Uri Page) Addresses(Uri relay, Uri? grpc, Guid id)
+    public static (Uri Base, Uri Page) Addresses(Uri relay, Guid id)
     {
         var baseUri = relay.AbsoluteUri.EndsWith('/') ? relay : new Uri(relay.AbsoluteUri + "/");
-        return (baseUri, grpc ?? baseUri, new Uri(baseUri, id.ToString()));
+        return (baseUri, new Uri(baseUri, id.ToString()));
     }
+
+    /// <summary>The UI host's argument for "the system trusts the relay's certificate" (the remote relay).</summary>
+    public const string NoCertificatePin = "-";
 
     private readonly SemaphoreSlim _relayGate = new(1, 1);
     private EmbeddedRemoteWebViewServer? _relay;
@@ -70,16 +73,18 @@ public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = n
     {
         ObjectDisposedException.ThrowIf(_disposed != 0, this);
         if (!CanOpen(module)) throw new InvalidOperationException("only modules that ship with the app can show their own UI in a remote session");
-        Uri relayBase, relayGrpc;
-        if (remoteRelay is not null) (relayBase, relayGrpc) = (remoteRelay, remoteRelay);
-        else { var local = await RelayAsync(cancellationToken).ConfigureAwait(false); (relayBase, relayGrpc) = (local.BaseUri, local.GrpcUri); }
+        // The app's own relay is HTTPS with its own self-signed certificate: the UI host trusts it by hash (RemoteBlazorWebView 11.0.0.3).
+        Uri relayBase;
+        string certificate;
+        if (remoteRelay is not null) (relayBase, certificate) = (remoteRelay, NoCertificatePin);
+        else { var local = await RelayAsync(cancellationToken).ConfigureAwait(false); (relayBase, certificate) = (local.BaseUri, local.CertificateHash ?? NoCertificatePin); }
         var exe = HostPath(directory ?? AppContext.BaseDirectory);
         var dir = Path.GetDirectoryName(exe)!;
         var id = Guid.NewGuid();
-        var (baseUri, grpcUri, page) = Addresses(relayBase, relayGrpc, id);
+        var (baseUri, page) = Addresses(relayBase, id);
         var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", "moduleui",
             module.Manifest.Slug);
-        var arguments = $"\"{module.Path}\" {baseUri} {grpcUri} {id} \"{data}\" {Environment.ProcessId}";
+        var arguments = $"\"{module.Path}\" {baseUri} {certificate} {id} \"{data}\" {Environment.ProcessId}";
 
         // One UI process per module: the page opening again starts a fresh one (the relay treats a reload as a restart).
         if (_running.TryRemove(module.Manifest.Id, out var previous)) previous.Stop();
@@ -113,7 +118,9 @@ public sealed class ModuleUiFrames(Microsoft.Extensions.Logging.ILogger? log = n
                     FrameAncestors = [AppOrigin],
                     AllowOpaqueOrigin = true, // the module page frames these pages without allow-same-origin
                 }, cancellationToken).ConfigureAwait(false);
-                if (log is not null) Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(log, "Module UI relay: {Relay} (gRPC {Grpc})", _relay.BaseUri, _relay.GrpcUri);
+                // The module page frames the relay in the app's own WebView2, which accepts only certificates the app trusts.
+                TrustedServerCertificates.Add(_relay.CertificateHash);
+                if (log is not null) Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(log, "Module UI relay: {Relay}", _relay.BaseUri);
             }
             return _relay;
         }

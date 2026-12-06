@@ -7,7 +7,7 @@ using RemotePCDiagnostics.ModuleUi;
 namespace RemotePCDiagnostics.ModuleUiHost;
 
 /// <summary>
-/// RemotePCDiagnostics.ModuleUiHost "&lt;module.dll&gt;" &lt;relay uri&gt; &lt;relay grpc uri&gt; &lt;id&gt; "&lt;data folder&gt;" [app pid, unused]
+/// RemotePCDiagnostics.ModuleUiHost "&lt;module.dll&gt;" &lt;relay uri&gt; &lt;relay certificate SHA-256, or - &gt; &lt;id&gt; "&lt;data folder&gt;" [app pid, unused]
 /// Loads one unsigned module and renders its details UI as a remote component (RemoteComponentHost): a RemoteBlazorWebView client of the
 /// app's relay, which serves it to the module page's sandboxed frame at &lt;relay uri&gt;/&lt;id&gt;. Runs with the token the app gave it:
 /// no administrator, Medium integrity. Exits when the frame is reloaded or closed (the app starts a fresh copy each time the module page
@@ -21,13 +21,17 @@ public static class Program
     internal static UserModePlugin.Loaded? Ui { get; private set; }
     private static string? _logPath;
 
+    /// <summary>A certificate's SHA-256 in hex (64 characters), or "-" for none.</summary>
+    internal static bool IsCertificateArgument(string value) =>
+        value == "-" || (value.Length == 64 && value.All(Uri.IsHexDigit));
+
     [STAThread]
     public static int Main(string[] args)
     {
-        if (args.Length < 5 || !Uri.TryCreate(args[1], UriKind.Absolute, out var relay) || !Uri.TryCreate(args[2], UriKind.Absolute, out var grpc)
+        if (args.Length < 5 || !Uri.TryCreate(args[1], UriKind.Absolute, out var relay) || !IsCertificateArgument(args[2])
             || !Guid.TryParse(args[3], out var id))
         {
-            Console.Error.WriteLine("usage: RemotePCDiagnostics.ModuleUiHost <module.dll> <relay uri> <relay grpc uri> <id> <data folder> [app pid]");
+            Console.Error.WriteLine("usage: RemotePCDiagnostics.ModuleUiHost <module.dll> <relay uri> <relay certificate sha256|-> <id> <data folder> [app pid]");
             return ExitUsage;
         }
         try
@@ -44,7 +48,8 @@ public static class Program
             return RemoteComponentHost.Run(new RemoteComponentHostOptions
             {
                 ServerUri = relay,
-                GrpcBaseUri = grpc,
+                // The app's own relay has its own self-signed certificate: trust exactly that one ("-": the remote relay, which the system trusts).
+                ServerCertificateHash = args[2] == "-" ? null : args[2],
                 Id = id,
                 RootComponent = typeof(ModuleUiRoot),
                 // The app holds this process's stdin for as long as the module page shows it, and Windows closes the pipe when the app exits,
