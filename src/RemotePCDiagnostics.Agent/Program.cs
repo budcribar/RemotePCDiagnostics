@@ -12,6 +12,14 @@ public static class Program
 
     public static async Task<int> Main(string[] args)
     {
+        // Root's one step for a Linux Simulator update, through the package's sudo rule (LinuxSimulatorPackage); not a normal Agent command.
+        if (args.Length > 0 && args[0] == LinuxSimulatorPackage.Command)
+        {
+            if (!OperatingSystem.IsLinux())
+                return ExitBadArguments;
+            return await LinuxSimulatorPackage.RunAsRootAsync(args[1..], Console.Error).ConfigureAwait(false);
+        }
+
         var parsed = AgentCommandLine.Parse(args);
         if (parsed.Error is not null)
         {

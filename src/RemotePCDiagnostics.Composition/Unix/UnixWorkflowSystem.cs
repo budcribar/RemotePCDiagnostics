@@ -19,8 +19,7 @@ public sealed class UnixWorkflowSystem(UnixFolders folders, SessionContext sessi
     private readonly Func<string, string?> _env = env ?? Environment.GetEnvironmentVariable;
 
     /// <summary>The Agent's folder (where its agent.json is), or null when no Agent started this app.</summary>
-    public string? AgentFolder() =>
-        _env(AgentLayout.ConfigPathEnvVar) is { Length: > 0 } config && Path.IsPathRooted(config) ? Path.GetDirectoryName(config) : null;
+    public string? AgentFolder() => UnixAppRestart.AgentFolder(_env);
 
     /// <summary>The command line the Agent starts the app with after the restart: this session, plus continue the workflow.</summary>
     public IReadOnlyList<string>? ResumeArguments() =>

@@ -92,6 +92,10 @@ public sealed record RpcdUpdateStatus
 /// <summary>The verified installer the agent is allowed to start. No other file is installed.</summary>
 public sealed record RpcdPreparedInstall(string InstallerPath, string Arguments, string TargetVersion, string OldVersion)
 {
+    /// <summary>The official release URLs the installer and its checksum came from (the Linux Simulator's root step checks them again).</summary>
+    public string? InstallerUrl { get; init; }
+    public string? Sha256Url { get; init; }
+
     /// <summary>The verified Agent MSI Setup is told to run, if any.</summary>
     public string? AgentMsiPath { get; init; }
 }
@@ -543,7 +547,12 @@ public sealed class RpcdUpdateSession
             try
             {
                 exit = await run.RunInstaller(
-                    new RpcdPreparedInstall(installerPath, arguments, target, oldVersion ?? "") { AgentMsiPath = agentMsiPath },
+                    new RpcdPreparedInstall(installerPath, arguments, target, oldVersion ?? "")
+                    {
+                        AgentMsiPath = agentMsiPath,
+                        InstallerUrl = release.Choice.InstallerUrl,
+                        Sha256Url = release.Choice.Sha256Url,
+                    },
                     ct).ConfigureAwait(false);
             }
             finally
@@ -707,6 +716,18 @@ public static class RpcdGitHubRelease
     public const string SimulatorSetupPrefix = "RemotePCDiagnostics-Simulator-Setup-";
     private const string SetupSuffix = "-win-x64.exe";
     private const string SetupArm64Suffix = "-win-arm64.exe";
+    /// <summary>The Linux Simulator package: RemotePCDiagnostics-Simulator-&lt;version&gt;-linux-x64.deb (docs/linux.md).</summary>
+    public const string SimulatorDebPrefix = "RemotePCDiagnostics-Simulator-";
+    public const string SimulatorDebSuffix = "-linux-x64.deb";
+    public const string SimulatorDebArm64Suffix = "-linux-arm64.deb";
+
+    /// <summary>The x64 and ARM64 file endings of the installer a prefix names: the Linux .deb, otherwise a Windows Setup exe.</summary>
+    private static (string X64, string Arm64) InstallerSuffixes(string prefix) =>
+        prefix == SimulatorDebPrefix ? (SimulatorDebSuffix, SimulatorDebArm64Suffix) : (SetupSuffix, SetupArm64Suffix);
+
+    /// <summary>The version a Linux Simulator package's file name carries (1.4.0), or null when the name isn't one.</summary>
+    public static string? SimulatorDebVersion(string? name) =>
+        name is not null && name.StartsWith(SimulatorDebPrefix, StringComparison.Ordinal) && !name.Contains('/') ? FilenameVersion(name, SimulatorDebPrefix) : null;
 
     public static string? NormalizeChannel(string? channel)
     {
@@ -908,9 +929,10 @@ public static class RpcdGitHubRelease
                 }
                 if (name.StartsWith(setupPrefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (name.EndsWith(SetupArm64Suffix, StringComparison.OrdinalIgnoreCase))
+                    var (x64End, arm64End) = InstallerSuffixes(setupPrefix);
+                    if (name.EndsWith(arm64End, StringComparison.OrdinalIgnoreCase))
                         arm64Exes.Add((name, url));
-                    else if (name.EndsWith(SetupSuffix, StringComparison.OrdinalIgnoreCase))
+                    else if (name.EndsWith(x64End, StringComparison.OrdinalIgnoreCase))
                         x64Exes.Add((name, url));
                 }
                 if (name.StartsWith(AgentMsiPrefix, StringComparison.OrdinalIgnoreCase))
@@ -923,6 +945,7 @@ public static class RpcdGitHubRelease
             }
 
             var buildCore = CoreVersion(ParseBuildVersion(notes));
+            var (x64Suffix, _) = InstallerSuffixes(setupPrefix);
             var preferArm64 = targetArch == Architecture.Arm64;
             var (exeName, exeUrl) = ChooseSetup(preferArm64 && arm64Exes.Count > 0 ? arm64Exes : x64Exes, buildCore, setupPrefix);
             var agentMsi = (preferArm64 && arm64AgentMsi.Count > 0) ? arm64AgentMsi : x64AgentMsi;
@@ -930,7 +953,7 @@ public static class RpcdGitHubRelease
             if (exeUrl is null || exeName is null)
                 return new RpcdReleaseFetch(null, setupPrefix == SetupPrefix
                     ? "The release has no production installer. TestShop bundles are not installed by an update."
-                    : $"The release has no {setupPrefix}<version>-win-x64.exe, so this simulated PC can't be updated from it. Nothing was installed.");
+                    : $"The release has no {setupPrefix}<version>{x64Suffix}, so this simulated PC can't be updated from it. Nothing was installed.");
             if (!AppVersionComparer.IsTrustedDownloadUrl(exeUrl))
                 return new RpcdReleaseFetch(null, "Refusing to download the installer from a URL that is not the official GitHub release.");
             var shaName = exeName + ".sha256";
@@ -1082,10 +1105,12 @@ public static class RpcdGitHubRelease
     {
         if (!exeName.StartsWith(setupPrefix, StringComparison.OrdinalIgnoreCase))
             return null;
-        if (exeName.EndsWith(SetupArm64Suffix, StringComparison.OrdinalIgnoreCase))
-            return AppVersionComparer.Normalize(exeName[setupPrefix.Length..^SetupArm64Suffix.Length]);
-        if (exeName.EndsWith(SetupSuffix, StringComparison.OrdinalIgnoreCase))
-            return AppVersionComparer.Normalize(exeName[setupPrefix.Length..^SetupSuffix.Length]);
+        var (x64, arm64) = InstallerSuffixes(setupPrefix);
+        foreach (var suffix in new[] { arm64, x64 })
+        {
+            if (exeName.Length > setupPrefix.Length + suffix.Length && exeName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return AppVersionComparer.Normalize(exeName[setupPrefix.Length..^suffix.Length]);
+        }
         return null;
     }
 

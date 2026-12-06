@@ -96,6 +96,12 @@ The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulate
   - After boot, systemd starts the Agent. The Agent starts the app again in the same session with its `--simulate` switches, and follows it
     as a session. The request must be under 30 minutes old and a session restart for the Agent's own relay. `--workflow` is the only switch
     it may add.
+- **The relay's Restart button** (and the unresponsive-UI watchdog) restarts the app, not the PC. The new copy needs its own Xvfb, which only
+  the Agent can give it, so the app saves its restart command line in the Agent's folder (`UnixAppRestart`, same `AppRelaunchFile`) and exits
+  with code 75 (`AppRelaunchFile.RestartExitCode`). The Agent then starts the new copy in the same session (request at most 2 minutes old)
+  and follows it, so the session stays open.
+- **One app per PC.** All simulated PCs on a server run the same `/opt` app, so an Agent counts only the app whose command line names its own
+  `--simulate-state` folder (read from `/proc/<pid>/cmdline`). Without that, Admin showed "App running locally" on every PC while one was open.
 - **Uninstall from Admin** (`uninstall_rpcd`) runs `systemd-run --user --collect RemotePCDiagnostics.Agent simulate-uninstall --config=...`
   (`--remove-saved-state` for saved state). The uninstall runs outside the Agent's own unit, so stopping the unit doesn't kill it.
   `simulate-uninstall` disables and stops the unit, deletes it, and stops the Agent. Like Windows, it waits while the app is open.
@@ -128,6 +134,26 @@ sudo apt remove remotepcdiagnostics-simulator   # prerm removes every simulated 
 
 The recording folder must be readable by the user.
 
+### Updates from Admin (`update_rpcd`)
+
+The release carries `RemotePCDiagnostics-Simulator-<version>-linux-x64.deb` and its `.sha256` (CI job unix-host; the release job checks it
+like the Windows files). A Linux simulated PC's Agent (`SimulatedRpcdUpdater`, `SimulatorPackage.LinuxDeb`) picks that file, downloads it
+and checks its SHA-256 like any update. A .deb has no Authenticode signature, so the publisher pin doesn't apply to it. The package is
+root's and the Agents run as ordinary users, so:
+
+- The package installs `/etc/sudoers.d/rpcd-simulator`: the group `rpcd-simulator` may run
+  `/opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent simulator-package-update *` as root, and nothing else (postinst drops the
+  file if `visudo -c` rejects it).
+- Root's step (`LinuxSimulatorPackage`) trusts only the official release:
+  - the URL must be the GitHub release and the name the Simulator package's; the checksum must be that URL + `.sha256`;
+  - the user's file is copied (not if it is a link) into root's `/var/lib/remotepcdiagnostics-simulator/update`, mode 0600, and checked
+    against the `.sha256` it fetches itself;
+  - a release older than the installed one is refused.
+- apt runs in its own unit (`systemd-run --unit=rpcd-simulator-update-<time>`) and writes its exit code to `update/exit-code`.
+- On an upgrade or reinstall, postinst runs `rpcd-simulator-setup restart-all`, which restarts every simulated PC's Agent unit. That
+  includes the Agent that asked, so open sessions close. The new Agent reports the new version (success), or reads apt's exit code.
+- One update updates every simulated PC on the computer (they share /opt). Updating another PC to the same build answers "already up to date".
+
 Checked in an Ubuntu 24.04 container (no systemd as PID 1, so the unit was written but not started):
 - package install
 - `add` for a new user
@@ -146,7 +172,7 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
 
 - The first real run on a systemd Linux VM (lingering at boot, `shutdown -r` through polkit, `systemd-run` uninstall).
 - macOS autostart (launchd) behind `ISimulatedPcAutostart`.
-- Update of a simulated PC (still "not simulated yet", as on Windows); a signed apt repository.
+- A signed apt repository (updates come from the GitHub release, see Updates from Admin); an arm64 .deb in CI.
 - A simulated PC's Agent keeps its default folder in `~/.local/share/RemotePCDiagnostics/Simulated` (Agent.Core), not the host's
   `UnixFolders` state folder; the Agent always passes it to the app, so they agree.
 - Large files, duplicate files and other disk scans read the real file system; a simulated PC needs a simulated one.

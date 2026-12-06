@@ -23,6 +23,7 @@ dotnet publish "$REPO/src/RemotePCDiagnostics.Host.Unix" -c Release -r "$RID" --
 dotnet publish "$REPO/src/RemotePCDiagnostics.Agent" -c Release -r "$RID" --self-contained true -o "$APP"
 
 install -D -m 0755 "$REPO/installer/linux/rpcd-simulator-setup" "$ROOT/usr/sbin/rpcd-simulator-setup"
+install -D -m 0440 "$REPO/installer/linux/rpcd-simulator.sudoers" "$ROOT/etc/sudoers.d/rpcd-simulator"
 install -D -m 0644 "$REPO/installer/linux/49-rpcd-simulator.rules" "$ROOT/usr/share/polkit-1/rules.d/49-rpcd-simulator.rules"
 mkdir -p "$ROOT/DEBIAN"
 for script in postinst prerm postrm; do install -m 0755 "$REPO/installer/linux/$script" "$ROOT/DEBIAN/$script"; done
@@ -33,7 +34,7 @@ Architecture: $ARCH
 Maintainer: PeakSWC <support@peakswc.com>
 Section: utils
 Priority: optional
-Depends: libwebkit2gtk-4.1-0, libnotify4, xvfb, xauth, policykit-1 | polkitd, systemd
+Depends: libwebkit2gtk-4.1-0, libnotify4, xvfb, xauth, policykit-1 | polkitd, systemd, sudo, apt
 Description: Remote PC Diagnostics Simulator
  Simulated Windows PCs for demos, training and tests: each plays a recording of a real PC in the Remote PC Diagnostics app,
  shows up in Remote PC Diagnostics Admin, and restarts and uninstalls for real. Add one with rpcd-simulator-setup.

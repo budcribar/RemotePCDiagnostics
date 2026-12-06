@@ -209,4 +209,22 @@ public class LinuxSimulatedAgentTests
         Assert.Equal(real.GetOsVersion(), new SimulatedAgentPlatform(real, settings).GetOsVersion()); // no recording to read: the system's own
         real.Dispose();
     }
+
+    [Fact]
+    public void App_of_another_simulated_PC_on_the_same_server_is_not_this_PCs_app()
+    {
+        // Every simulated PC on a Linux server runs the same /opt app; only the state folder tells them apart.
+        string[] lab1 = ["-u=https://relay", "--simulate", "--simulate-name", "LAB-1", "--simulate-state", "/home/rpcdsim1/.local/share/RemotePCDiagnostics/Simulated/LAB-1"];
+        Assert.True(SimulatedAgentPlatform.RunsState(lab1, "/home/rpcdsim1/.local/share/RemotePCDiagnostics/Simulated/LAB-1/"));
+        Assert.False(SimulatedAgentPlatform.RunsState(lab1, "/home/rpcdsim2/.local/share/RemotePCDiagnostics/Simulated/LAB-2"));
+        Assert.False(SimulatedAgentPlatform.RunsState(["--simulate-state"], "/x")); // switch with no folder
+    }
+
+    [Fact]
+    public void Reads_a_linux_process_arguments_from_proc()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        Assert.NotEmpty(SimulatedAgentPlatform.ReadLinuxArguments(Environment.ProcessId));
+        Assert.Empty(SimulatedAgentPlatform.ReadLinuxArguments(int.MaxValue)); // no such process
+    }
 }

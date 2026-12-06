@@ -1,0 +1,3 @@
+# Remote PC Diagnostics Simulator (docs/linux.md): a simulated PC's Agent may ask root to install the official Simulator package.
+# The Agent's simulator-package-update step checks the package against the GitHub release before apt installs it. Nothing else is allowed.
+%rpcd-simulator ALL=(root) NOPASSWD: /opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent simulator-package-update *

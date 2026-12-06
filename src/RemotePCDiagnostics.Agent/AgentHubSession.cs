@@ -1025,7 +1025,9 @@ public sealed class AgentHubWorker(
                     internalSessionId = _runningSessionId;
                 }
 
-                var (running, sessionId) = ResolveSessionStatus(internalRunning, internalSessionId);
+                // A simulated PC asks its own platform: on a server with several, any other PC's app also runs as RemotePCDiagnostics.Host.
+                var (running, sessionId) = ResolveSessionStatus(internalRunning, internalSessionId,
+                    hostProcessRunningChecker: platform.Simulated ? AppAlreadyOpen : null);
 
                 var hb = new Heartbeat
                 {

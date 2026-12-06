@@ -4,6 +4,7 @@
 //                       [-u=<relay url> [-id=<session id>] [-g=<shop group>] [--unattended]]
 using Microsoft.Extensions.DependencyInjection;
 using PeakSWC.RemoteWebView;
+using RemotePCDiagnostics.Agent.Core;
 using RemotePCDiagnostics.Composition;
 using RemotePCDiagnostics.Composition.Unix;
 using RemotePCDiagnostics.Core.Logging;
@@ -80,6 +81,22 @@ if (session.Mode == SessionMode.Remote)
     window.OwnerKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
     var control = session.Unattended ? "&control=remote" : "";
     window.ReadyToConnect += (_, e) => window.Load(new Uri($"{e.Url}app/{e.Id}?role=owner{control}&key={window.OwnerKey}"));
+
+    // The relay's Restart button (Windows: [RemoteBlazor(RestartOnRefresh = true)]): a new copy on the same relay, session and shop group.
+    // The Agent starts it (UnixAppRestart); the technician who pressed Restart gets control back, as on Windows when they had it.
+    var sessionId = session.SessionId;
+    window.ReadyToConnect += (_, e) => { if (e.Id != Guid.Empty) sessionId = e.Id; };
+    var restarting = 0;
+    void RestartThroughAgent()
+    {
+        if (Interlocked.Exchange(ref restarting, 1) != 0 || session.ServerUri is not { } server || sessionId == Guid.Empty) return;
+        var arguments = SessionLaunchOptions.RestartArguments(server, sessionId, session.Unattended, session.Voice, launch.Group, launch.Admin,
+            giveControl: true, launch.Requester);
+        if (UnixAppRestart.HandOver(arguments, Log)) Environment.Exit(AppRelaunchFile.RestartExitCode);
+        else Interlocked.Exchange(ref restarting, 0);
+    }
+    window.Refreshed += (_, _) => RestartThroughAgent();
+    window.RestartWhenUnresponsive = RestartThroughAgent;
 }
 window.ReadyToConnect += (_, e) => Log($"Remote session ready: {e.Url}");
 window.Connected += (_, e) => Log($"Remote user connected from {e.IpAddress}");

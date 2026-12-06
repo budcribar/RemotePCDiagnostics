@@ -47,8 +47,17 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
         return Task.FromResult<(string?, string?)>(File.Exists(host) ? (host, null) : (null, $"The Simulator's app isn't at {host}."));
     }
 
-    /// <summary>Starts the app as this (signed-in) user, with no admin pipe; on a server with no display, inside its own virtual display.</summary>
+    /// <summary>
+    /// Starts the app as this (signed-in) user, with no admin pipe; on a server with no display, inside its own virtual display. The returned
+    /// app follows the app's own restarts (<see cref="AppRelaunchFile.RestartExitCode"/>): the Agent starts the new copy and keeps watching it.
+    /// </summary>
     public (IAgentLaunchedProcess? Process, string? Error) StartHostProcess(string hostExePath, string fullCommandLine)
+    {
+        var (process, error) = StartProcess(hostExePath, fullCommandLine);
+        return process is null ? (null, error) : (new LaunchedApp(process, RestartRequestedApp), null);
+    }
+
+    private (Process? Process, string? Error) StartProcess(string hostExePath, string fullCommandLine)
     {
         try
         {
@@ -59,9 +68,31 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
                 WorkingDirectory = Path.GetDirectoryName(hostExePath) ?? _appFolder,
             };
             var process = Process.Start(psi);
-            return process is null ? (null, "The Simulator's app didn't start.") : (new LaunchedApp(process), null);
+            return process is null ? (null, "The Simulator's app didn't start.") : (process, null);
         }
         catch (Exception ex) { return (null, $"The Simulator's app didn't start: {ex.Message}"); }
+    }
+
+    /// <summary>How long after the app saved its restart request the Agent still acts on it: the app exits right after saving.</summary>
+    public static readonly TimeSpan RestartRequestMaxAge = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// The app exited asking to be started again (the relay's Restart button): starts it with the command line it saved in this simulated PC's
+    /// Agent folder, checked like any restart request (same session, same relay), plus this PC's --simulate switches. Null when there is none.
+    /// </summary>
+    private Process? RestartRequestedApp()
+    {
+        Process? started = null;
+        PendingAppRelaunch.TryResume(AgentSimulation.AgentFolder(simulation.State), configuredServer, () => File.Exists(HostPath) ? HostPath : null,
+            trusted: _ => true, RestartRequestMaxAge,
+            (hostExe, cmdLine) =>
+            {
+                var (process, error) = StartProcess(hostExe, AppendSimulation(cmdLine));
+                started = process;
+                return process is null ? error ?? "The Simulator's app didn't start." : null;
+            },
+            log, "app-restart");
+        return started;
     }
 
     /// <summary>
@@ -96,11 +127,35 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
         {
             using (p)
             {
-                try { if (string.Equals(p.MainModule?.FileName, expected, StringComparison.OrdinalIgnoreCase)) return true; }
+                try
+                {
+                    if (!string.Equals(p.MainModule?.FileName, expected, StringComparison.OrdinalIgnoreCase)) continue;
+                    // On Linux every simulated PC on the server runs the same /opt app; only this PC's copy names its state folder.
+                    if (!OperatingSystem.IsLinux() || RunsState(ReadLinuxArguments(p.Id), simulation.State)) return true;
+                }
                 catch { } // another user's process
             }
         }
         return false;
+    }
+
+    /// <summary>True when an app's arguments carry this simulated PC's state folder (<c>--simulate-state &lt;folder&gt;</c>).</summary>
+    internal static bool RunsState(IReadOnlyList<string> arguments, string stateFolder)
+    {
+        for (var i = 0; i + 1 < arguments.Count; i++)
+            if (arguments[i] == AgentSimulation.StateSwitch && PathsEqual(arguments[i + 1], stateFolder)) return true;
+        return false;
+    }
+
+    private static bool PathsEqual(string a, string b) =>
+        string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.Ordinal);
+
+    /// <summary>A Linux process's arguments from /proc (readable for every user's processes), empty when it is gone.</summary>
+    internal static IReadOnlyList<string> ReadLinuxArguments(int pid)
+    {
+        try { return File.ReadAllText($"/proc/{pid}/cmdline").Split('\0', StringSplitOptions.RemoveEmptyEntries); }
+        catch (IOException) { return []; }
+        catch (UnauthorizedAccessException) { return []; }
     }
 
     /// <summary>The Simulator's app next to this Agent: RemotePCDiagnostics.Host.exe on Windows, RemotePCDiagnostics.Host on Linux and macOS.</summary>
@@ -139,12 +194,32 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
         }
     }
 
-    private sealed class LaunchedApp(Process process) : IAgentLaunchedProcess
+    /// <summary>The app, followed across its own restarts: <paramref name="restart"/> starts the new copy when it exits asking for one.</summary>
+    private sealed class LaunchedApp(Process process, Func<Process?> restart) : IAgentLaunchedProcess
     {
-        public bool HasExited { get { try { return process.HasExited; } catch { return true; } } }
-        public uint ExitCode { get { try { return unchecked((uint)process.ExitCode); } catch { return 0; } } }
-        public Task WaitForExitAsync(CancellationToken ct) => process.WaitForExitAsync(ct);
-        public void Kill() { try { process.Kill(entireProcessTree: true); } catch { } }
-        public void Dispose() => process.Dispose();
+        private readonly object _gate = new();
+        private Process _current = process;
+
+        private Process Current { get { lock (_gate) return _current; } }
+
+        public bool HasExited { get { try { return Current.HasExited; } catch { return true; } } }
+        public uint ExitCode { get { try { return unchecked((uint)Current.ExitCode); } catch { return 0; } } }
+
+        public async Task WaitForExitAsync(CancellationToken ct)
+        {
+            while (true)
+            {
+                var current = Current;
+                await current.WaitForExitAsync(ct).ConfigureAwait(false);
+                int code;
+                try { code = current.ExitCode; } catch { return; }
+                if (code != AppRelaunchFile.RestartExitCode || restart() is not { } next) return;
+                lock (_gate) _current = next;
+                current.Dispose();
+            }
+        }
+
+        public void Kill() { try { Current.Kill(entireProcessTree: true); } catch { } }
+        public void Dispose() => Current.Dispose();
     }
 }

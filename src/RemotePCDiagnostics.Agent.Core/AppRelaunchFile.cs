@@ -11,6 +11,12 @@ public static class AppRelaunchFile
 {
     public const string FileName = "pending-app-relaunch.json";
 
+    /// <summary>
+    /// The exit code of a simulated PC's app on Linux that saved a request and wants the Agent to start it again now (the relay's Restart
+    /// button). The Windows app starts its own copy instead; on Linux the new copy needs a virtual display, which the Agent gives it.
+    /// </summary>
+    public const int RestartExitCode = 75;
+
     public sealed record Request(DateTimeOffset SavedUtc, IReadOnlyList<string> Arguments);
 
     public static string PathIn(string folder) => Path.Combine(folder, FileName);

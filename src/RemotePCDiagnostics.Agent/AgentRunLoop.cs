@@ -93,7 +93,8 @@ internal static class AgentRunLoop
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
         }
         // A simulated PC is uninstalled with the Simulator's own uninstaller and updated with the Simulator's own Setup.
-        using var simulatedUpdater = simulation is null ? null : new SimulatedRpcdUpdater(simulation, config.Server, log);
+        using var simulatedUpdater = simulation is null ? null : new SimulatedRpcdUpdater(simulation, config.Server, log,
+            package: OperatingSystem.IsLinux() ? SimulatorPackage.LinuxDeb : SimulatorPackage.WindowsSetup);
         IRpcdHubUpdater hubUpdater = simulatedUpdater is null ? updater : simulatedUpdater;
         using var uninstaller = simulation is null
             ? new RpcdRemoteUninstaller(log: log)
