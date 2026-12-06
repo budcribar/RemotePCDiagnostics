@@ -1670,7 +1670,7 @@ jobs:
   release-testshop:
     name: Publish TestShop release (x64 + ARM64)
     if: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.testshop_release)) && !(inputs.full_release || inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-release]'))) }}
-    needs: [build-test, smoke, testshop, testshop-arm64]
+    needs: [build-test, smoke, testshop, testshop-arm64, unix-host]
     runs-on: ubuntu-latest
     concurrency:
       group: github-release
@@ -1690,12 +1690,20 @@ jobs:
           name: RemotePCDiagnostics-TestShop-Setup-win-arm64
           path: release-assets
 
+      # The release notes below name this run's build version, and a Linux simulated PC's update installs the package found next to
+      # them: without this the prerelease kept the last full release's .deb, so an update to 1.4.0-ci.2501.1 reinstalled an older build.
+      - name: Download Linux Simulator package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Simulator-linux-x64
+          path: release-assets
+
       - name: Verify TestShop installers have matching SHA-256 files
         working-directory: release-assets
         run: |
           shopt -s nullglob
           count=0
-          for f in *.exe *.msi; do
+          for f in *.exe *.msi *.deb; do
             if [[ ! -f "$f.sha256" ]]; then
               echo "::error::Missing checksum file $f.sha256"
               exit 1
@@ -1703,8 +1711,8 @@ jobs:
             sha256sum --check --strict "$f.sha256"
             count=$((count + 1))
           done
-          if [[ $count -lt 6 ]]; then
-            echo "::error::Expected 6 installers (x64 + arm64 Setup, TestShop, and Agent MSI), found $count"
+          if [[ $count -lt 7 ]]; then
+            echo "::error::Expected 7 installers (x64 + arm64 Setup, TestShop, and Agent MSI, and the Linux Simulator package), found $count"
             exit 1
           fi
 
