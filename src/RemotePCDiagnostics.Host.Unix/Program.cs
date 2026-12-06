@@ -71,6 +71,16 @@ var window = app.MainWindow!;
 if (session.Mode == SessionMode.Remote && !string.IsNullOrWhiteSpace(launch.Group))
     window.Group = launch.Group;
 window.SetTitle($"Remote PC Diagnostics: {session.MachineName}").SetSize(1400, 900);
+if (session.Mode == SessionMode.Remote)
+{
+    // Shared control, as the Windows app does it ([RemoteBlazor(ShareControl = true)]): this window is the owner's page, and Admin's browser
+    // joins at the mirror link and is handed control (at once when unattended). The owner key keeps a browser adding ?role=owner from
+    // claiming the owner's place.
+    window.EnableMirrors = true;
+    window.OwnerKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+    var control = session.Unattended ? "&control=remote" : "";
+    window.ReadyToConnect += (_, e) => window.Load(new Uri($"{e.Url}app/{e.Id}?role=owner{control}&key={window.OwnerKey}"));
+}
 window.ReadyToConnect += (_, e) => Log($"Remote session ready: {e.Url}");
 window.Connected += (_, e) => Log($"Remote user connected from {e.IpAddress}");
 window.Disconnected += (_, e) => Log($"Remote user disconnected{(e.Exception is null ? "" : ": " + e.Exception.Message)}");
