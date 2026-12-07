@@ -21,6 +21,16 @@ public static class StressExport
     /// <summary>One stress test as the page shows it.</summary>
     public sealed record Test(string CheckId, string Name, bool Selected, DiagnosticResult Result, string? RunLabel);
 
+    /// <summary>The Stress tests page's state now (stress-data), from the screen state the page shows: the page and stress.state use it.</summary>
+    public static string Snapshot(ChecksScreenState screen, DiagnosticsService diagnostics, ResultStore store)
+    {
+        var tests = screen.Modules(CheckGroup.Stress)
+            .Select(m => new Test(m.Name, m.DisplayName, screen.IsSelected(m.Name), store.Get(m.Name), screen.RunLabel(m.Name)))
+            .ToList();
+        var running = screen.RunningGroup == CheckGroup.Stress || diagnostics.IsAnyStressRunning;
+        return ToJson(screen.Mode, running, diagnostics.LastStressSuiteProgress, screen.LastSuiteResult, screen.LastRunNote, tests);
+    }
+
     public static string ToJson(StressSuiteMode mode, bool running, StressSuiteProgress? progress, StressSuiteResult? last,
         string? lastRunNote, IReadOnlyList<Test> tests) =>
         JsonSerializer.Serialize(Build(mode, running, progress, last, lastRunNote, tests), Json);

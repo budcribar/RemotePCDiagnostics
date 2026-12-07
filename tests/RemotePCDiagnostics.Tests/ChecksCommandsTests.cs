@@ -228,6 +228,40 @@ public class ChecksCommandsTests
     }
 
     [Fact]
+    public async Task Quick_runs_only_the_quick_checks_set_and_list_marks_them()
+    {
+        var store = new ResultStore();
+        var settings = new CheckSettingsService(new MemoryStore());
+        var diag = new DiagnosticsService(store, [
+            new ReportCheck(ModuleSlugs.Osquery, ModuleIds.Osquery, "Hardware inventory"),
+            new ReportCheck(ModuleSlugs.Programs, ModuleIds.Programs, "Programs & updates")], checks: settings);
+        await diag.RedetectAsync();
+        var screen = new ChecksScreenState(diag, store);
+        var commands = new ChecksCommands(diag, store, screen, settings);
+
+        var list = await commands.ListAsync(new ListChecksRequest(), CancellationToken.None);
+        Assert.True(list.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Quick);
+        Assert.False(list.Checks.Single(c => c.Id == ModuleSlugs.Programs).Quick);
+
+        Assert.Equal(["Hardware inventory", "Programs & updates"], list.Rows!.Select(r => r.Title));
+        Assert.All(list.Rows!, r => Assert.Equal(("check", "run-one", "notrun"), (r.Kind, r.Start, r.State)));
+
+        var started = await commands.RunAsync(new RunChecksRequest(Quick: true), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
+        Assert.False(started.RunAll);
+        Assert.Equal([ModuleSlugs.Osquery], started.Started);
+        await WaitIdleAsync(screen);
+        Assert.Equal(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.Programs).Status);
+        var row = (await commands.ListAsync(new ListChecksRequest(), CancellationToken.None)).Rows!.Single(r => r.Id == ModuleSlugs.Osquery);
+        Assert.Equal("passed", row.State);
+        Assert.Equal(store.Get(ModuleSlugs.Osquery).RunId, row.RunId);
+        Assert.Equal("All good", row.Summary);
+
+        var both = await commands.RunAsync(new RunChecksRequest(Profile: "office", Quick: true), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.InvalidArgument, both.Outcome);
+    }
+
+    [Fact]
     public async Task Run_one_starts_just_that_check_with_its_run_id_and_leaves_the_ticks_alone()
     {
         var rig = await BuildAsync();
@@ -322,13 +356,20 @@ public class ChecksCommandsTests
     [Fact]
     public void The_host_maps_every_checks_message_on_its_web_view()
     {
-        var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks()).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks())
+            .AddSingleton<IFixCommands>(new FixCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
+                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()), null))
+            .AddSingleton<IStressCommands>(new StressCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
+                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore())))
+            .AddSingleton<IWorkflowCommands>(System.Reflection.DispatchProxy.Create<IWorkflowCommands, NoCalls>())
+            .AddSingleton<IBenchmarkCommands>(System.Reflection.DispatchProxy.Create<IBenchmarkCommands, NoCalls>()).BuildServiceProvider();
         var handlers = new AppMessageHandlers();
 
         handlers.MapRpcdCommands(services);
 
-        Assert.Equal(["checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
-                "checks.status@1", "checks.stop@1"],
+        Assert.Equal(["benchmark.act@1", "benchmark.state@1", "checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
+                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
+                "qa.run@1", "qa.state@1", "qa.stop@1", "stress.run@1", "stress.state@1", "stress.stop@1", "workflow.act@1", "workflow.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 
@@ -406,4 +447,10 @@ public class ChecksCommandsTests
         public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
+}
+
+/// <summary>Stands in for a command interface whose messages a test only maps, never sends.</summary>
+public class NoCalls : System.Reflection.DispatchProxy
+{
+    protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) => throw new NotSupportedException();
 }

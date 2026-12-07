@@ -24,18 +24,33 @@ public sealed class ChecksCommands(
     private bool PersistToHost => session?.Mode != SessionMode.Remote;
 
     public Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), CheckProfiles.All.Select(p => new CheckProfileInfo(p.Id, p.DisplayName, p.CheckIds)).ToList()));
+        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), CheckProfiles.All.Select(p => new CheckProfileInfo(p.Id, p.DisplayName, p.CheckIds)).ToList(),
+            Rows()));
+
+    /// <summary>The Checks page's rows, as its checks-list-data gives them (ChecksPage.CheckList).</summary>
+    private List<CheckRowInfo> Rows() => screen.Modules(CheckGroup.Checks).Select(m =>
+    {
+        var r = store.Get(m.Name);
+        var kind = CheckRows.KindOf(r);
+        var onDemand = diagnostics.Catalog.Get(m.Id)?.Kind == ModuleKind.OnDemand || !m.IncludeInRunAll;
+        var finished = kind is not (RowKind.NotRun or RowKind.Running);
+        // A stress test starts from its own panel, except one that is also a cancellable scan (the graphics memory test).
+        var ownStart = m is IStressSuiteModule and not ICancellableScan || (m is not ICancellableScan && ChecksScreenState.IsSeparateStep(m));
+        return new CheckRowInfo(m.Name, m.DisplayName, onDemand ? "on-demand" : "check", m is ICancellableScan, ownStart ? "own-page" : "run-one",
+            Lower(kind.ToString()), kind == RowKind.NotRun ? null : r.RunId, finished ? r.Timestamp : null, finished ? r.Message : null);
+    }).ToList();
 
     public Task<RunChecksReply> RunAsync(RunChecksRequest request, CancellationToken cancellationToken)
     {
         var ids = request.CheckIds;
-        if (ids is not null && request.Profile is not null)
-            return Done(new RunChecksReply(ChecksOutcomes.InvalidArgument, false, [], Message: "Pass check ids or a profile, not both."));
+        var quick = request.Quick == true;
+        if ((ids is null ? 0 : 1) + (request.Profile is null ? 0 : 1) + (quick ? 1 : 0) > 1)
+            return Done(new RunChecksReply(ChecksOutcomes.InvalidArgument, false, [], Message: "Pass check ids, a profile or quick, only one of them."));
         if (screen.IsBusy || diagnostics.IsStressSuiteRunning)
             return Done(new RunChecksReply(ChecksOutcomes.Running, screen.IsRunAll, screen.RemainingSteps(), Message: "A run is already going; nothing was started."));
 
         var modules = screen.Modules(CheckGroup.Checks);
-        if (ids is null && request.Profile is null)
+        if (ids is null && request.Profile is null && !quick)
         {
             var allSteps = modules.Select(m => m.Name).ToList();
             return Start(() => screen.RunAllChecksAsync(), runAll: true, allSteps);
@@ -43,7 +58,15 @@ public sealed class ChecksCommands(
 
         List<string> wanted;
         string? message = null;
-        if (request.Profile is { } profileId)
+        if (quick)
+        {
+            // The Quick checks set, as a profile is run: the available ones; turned-off ones come back Skipped and are named.
+            var choices = Choices().Where(c => c.Quick && c.Available).ToList();
+            wanted = choices.Select(c => c.Id).ToList();
+            var off = choices.Where(c => !c.Enabled).Select(c => c.Id).ToList();
+            if (off.Count > 0) message = "Turned off, so they come back Skipped: " + string.Join(", ", off);
+        }
+        else if (request.Profile is { } profileId)
         {
             if (CheckProfiles.Find(profileId) is not { } profile)
                 return Done(new RunChecksReply(ChecksOutcomes.UnknownProfile, false, [], [profileId], "No check profile has that id."));
@@ -220,7 +243,7 @@ public sealed class ChecksCommands(
 
     private List<CheckChoiceInfo> Choices() => diagnostics.CheckChoices().Select(Info).ToList();
 
-    private static CheckChoiceInfo Info(CheckChoice c) => new(c.Id, c.Title, c.Category, c.Available, c.Enabled, c.Reason);
+    private static CheckChoiceInfo Info(CheckChoice c) => new(c.Id, c.Title, c.Category, c.Available, c.Enabled, c.Reason, c.Quick);
 
     private IReadOnlyList<string> ActiveProfiles() => checkSettings?.Settings.Profiles ?? [];
 

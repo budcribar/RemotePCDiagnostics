@@ -207,6 +207,24 @@ public static class RpcdComposition
             () => AgentExports.Activity(RemotePCDiagnostics.UI.AppActivity.Snapshot(sp.GetRequiredService<DiagnosticsService>(),
                 sp.GetRequiredService<ChecksScreenState>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
                 sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>()))));
+        services.AddSingleton<RemotePCDiagnostics.Commands.IBenchmarkCommands>(sp => new RemotePCDiagnostics.Commands.BenchmarkCommands(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetService<RemotePCDiagnostics.UI.BenchmarkUploader>()));
+        services.AddSingleton<RemotePCDiagnostics.Commands.IWorkflowCommands>(sp => new RemotePCDiagnostics.Commands.WorkflowCommands(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>(), sp.GetRequiredService<ChecksScreenState>(),
+            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),
+            sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>(),
+            sp.GetRequiredService<ISessionContext>(), sp.GetService<UndoService>()));
+        services.AddSingleton<RemotePCDiagnostics.Commands.IStressCommands>(sp => new RemotePCDiagnostics.Commands.StressCommands(
+            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>()));
+        services.AddSingleton<RemotePCDiagnostics.Commands.IFixCommands>(sp => new RemotePCDiagnostics.Commands.FixCommands(
+            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>(),
+            sp.GetService<RemediationService>(),
+            report =>
+            {
+                var app = sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>();
+                return FixAccess.WithoutAgentHints(FixAccess.Offerable(report, app.AgentFixes), app.NoAgent);
+            },
+            sp.GetService<MemorySuggestionService>(), sp.GetService<ServiceActionService>()));
         // The optional host services pages may use (instead of injecting IServiceProvider).
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.AppServices(sp.GetService<RemediationService>(), sp.GetService<ServiceActionService>(),
             sp.GetService<MemorySuggestionService>(), sp.GetService<ICopilotHandoff>(),

@@ -9,6 +9,12 @@ namespace RemotePCDiagnostics.Commands;
 /// </summary>
 public static class RpcdAppMessages
 {
-    public static void MapRpcdCommands(this AppMessageHandlers handlers, IServiceProvider services) =>
+    public static void MapRpcdCommands(this AppMessageHandlers handlers, IServiceProvider services)
+    {
         handlers.MapChecksCommands(services.GetRequiredService<IChecksCommands>());
+        handlers.MapFixCommands(services.GetRequiredService<IFixCommands>());
+        handlers.MapStressCommands(services.GetRequiredService<IStressCommands>());
+        handlers.MapWorkflowCommands(services.GetRequiredService<IWorkflowCommands>());
+        handlers.MapBenchmarkCommands(services.GetRequiredService<IBenchmarkCommands>());
+    }
 }

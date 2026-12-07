@@ -56,6 +56,12 @@ public sealed record ModuleDescriptor(Guid Id, string Slug, string DisplayName, 
     /// <summary>True when the module cannot do useful work without the elevated Agent (omitted when no Agent is installed, e.g. Store edition).</summary>
     public bool RequiresAgent { get; init; }
 
+    /// <summary>
+    /// In the Quick checks set: a check that usually finishes in under about 15 seconds, asks nothing online that can stall it and has no
+    /// long watch or scan, so a quick look at a PC (Admin's run_quick_checks) runs only these.
+    /// </summary>
+    public bool Quick { get; init; }
+
     /// <summary>Listed on the Stress tests page: stress tests and on-demand tests without a page of their own.</summary>
     public bool OnStressPage => Kind != ModuleKind.Check && Page is null;
 }

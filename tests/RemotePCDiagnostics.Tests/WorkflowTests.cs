@@ -724,6 +724,96 @@ public class WorkflowTests
 
     private static string Id(WorkflowService flow, Func<WorkflowFix, bool> which) => flow.State.Fixes.Single(which).Id;
 
+    private static RemotePCDiagnostics.Commands.WorkflowCommands Commands(WorkflowService flow)
+    {
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, []);
+        return new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
+            new RemotePCDiagnostics.UI.AppServices(), new SessionContext(SessionMode.Remote));
+    }
+
+    [Fact]
+    public async Task Typed_workflow_commands_tick_fixes_start_the_run_and_cancel_it()
+    {
+        var (flow, _, _, _, _) = MakeFull();
+        var commands = Commands(flow);
+        static Task<RemotePCDiagnostics.Commands.WorkflowActReply> Act(RemotePCDiagnostics.Commands.WorkflowCommands c, string action, IReadOnlyList<string>? ids = null) =>
+            c.ActAsync(new RemotePCDiagnostics.Commands.WorkflowActRequest(action, ids), CancellationToken.None);
+
+        Assert.Equal("not_in_review", (await Act(commands, "set_fixes", [])).Outcome);
+        Assert.Equal("invalid_argument", (await Act(commands, "dance")).Outcome);
+        Assert.Equal("checks_started", (await Act(commands, "start_checks")).Outcome);
+        for (var i = 0; i < 500 && flow.State.Stage != WorkflowStage.Review; i++) await Task.Delay(10);
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+
+        var dns = Id(flow, f => f.Title.Contains("DNS", StringComparison.OrdinalIgnoreCase) || f.Id.Contains("dns", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("unknown_fix", (await Act(commands, "set_fixes", ["nope"])).Outcome);
+        var set = await Act(commands, "set_fixes", [dns]);
+        Assert.Equal("fixes_set", set.Outcome);
+        Assert.Equal([dns], flow.State.Approved);
+        Assert.Contains("\"stage\":\"Review\"", set.Json);
+        Assert.Equal("recommended_set", (await Act(commands, "recommended")).Outcome);
+        Assert.Equal(flow.State.Fixes.Where(f => f.DefaultOn).Select(f => f.Id).Order(), flow.State.Approved.Order());
+
+        Assert.Equal("workflow_started", (await Act(commands, "start")).Outcome);
+        Assert.Equal(WorkflowStage.RestartBefore, flow.State.Stage);
+        Assert.Equal("cancel_requested", (await Act(commands, "cancel")).Outcome);
+        Assert.Equal(WorkflowStage.Cancelled, flow.State.Stage);
+        Assert.Equal("not_running", (await Act(commands, "cancel")).Outcome);
+        Assert.Equal("not_done", (await Act(commands, "publish")).Outcome);
+    }
+
+    [Fact]
+    public async Task Typed_qa_run_is_unavailable_without_the_runner_and_refuses_guided_items()
+    {
+        var (flow, _, _, _, _) = MakeFull();
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, []);
+        var qa = new BenchQaRunner(diag, results, flow);
+        var commands = new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
+            new RemotePCDiagnostics.UI.AppServices(BenchQa: qa), new SessionContext(SessionMode.Remote));
+
+        var guided = await commands.QaRunAsync(new(["hardware", "keyboard"]), CancellationToken.None);
+        var unknown = await commands.QaRunAsync(new(["nope"]), CancellationToken.None);
+        var none = await Commands(flow).QaRunAsync(new(), CancellationToken.None);
+
+        Assert.Equal("needs_person", guided.Outcome);
+        Assert.Equal(["keyboard"], guided.Refused!);
+        Assert.Equal("unknown_item", unknown.Outcome);
+        Assert.Equal("unavailable", none.Outcome);
+        Assert.False((await commands.QaStateAsync(new(), CancellationToken.None)).Running);
+        Assert.Equal("not_running", (await commands.QaStopAsync(new(), CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task Typed_benchmark_commands_set_tests_and_runs_run_a_pass_and_clear_it()
+    {
+        var bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new MemBenchStore());
+        bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(50), CpuMultiRun = TimeSpan.FromMilliseconds(50), DiskRun = TimeSpan.Zero });
+        var commands = new RemotePCDiagnostics.Commands.BenchmarkCommands(bench) { StartWait = TimeSpan.FromSeconds(5) };
+        Task<RemotePCDiagnostics.Commands.BenchmarkActReply> Act(string action, string? pass = null, IReadOnlyList<string>? enabled = null, int? runs = null) =>
+            commands.ActAsync(new RemotePCDiagnostics.Commands.BenchmarkActRequest(action, pass, false, enabled, runs), CancellationToken.None);
+
+        var available = bench.TestChoices().First(c => c.Available).Id;
+        Assert.Equal("invalid_argument", (await Act("set_tests", enabled: ["Nope"])).Outcome);
+        Assert.Equal("tests_set", (await Act("set_tests", enabled: [available.ToLowerInvariant()])).Outcome);
+        Assert.Equal([available], bench.Settings.Enabled.Where(bench.IsKindAvailable).Select(k => k.ToString()));
+        Assert.Equal("invalid_argument", (await Act("set_runs", runs: 2)).Outcome);
+        Assert.Equal("runs_set", (await Act("set_runs", runs: 3)).Outcome);
+        Assert.Equal(3, bench.Settings.Runs);
+        Assert.Equal("nothing_to_clear", (await Act("clear")).Outcome);
+        Assert.Equal("blocked", (await Act("run", "after")).Outcome);
+        Assert.Equal("no_results", (await Act("upload")).Outcome);
+        Assert.Equal("invalid_argument", (await Act("run", "sideways")).Outcome);
+
+        Assert.Equal("started", (await Act("run", "before")).Outcome);
+        for (var i = 0; i < 500 && (bench.Running is not null || bench.Settling is not null || bench.Before is null); i++) await Task.Delay(20);
+        Assert.NotNull(bench.Before);
+        Assert.Contains("\"phase\":\"baseline-ready\"", (await commands.StateAsync(new(), CancellationToken.None)).Json);
+        Assert.Equal("cleared", (await Act("clear")).Outcome);
+        Assert.Null(bench.Before);
+    }
+
     [Fact]
     public async Task ReportBox_UndoesAWholeFix_ThenRedoesIt_AndRewritesTheReport()
     {

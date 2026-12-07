@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Core.Checks;
 /// One diagnostic check a technician can turn on or off. <see cref="Id"/> is the check id <c>list_checks</c> returns (the module slug).
 /// A check the PC cannot run stays in the report with <see cref="Available"/> false and is not given a checkbox.
 /// </summary>
-public sealed record CheckChoice(string Id, string Title, string Category, bool Available, bool Enabled, string? Reason = null);
+public sealed record CheckChoice(string Id, string Title, string Category, bool Available, bool Enabled, string? Reason = null, bool Quick = false);
 
 /// <summary>
 /// Which diagnostic checks run on this PC. Saved the same way benchmark settings are: one file in the protected state folder, read and
@@ -219,7 +219,7 @@ public static class CheckEnableRules
             if (!TryAvailability(diagnostics, module, out var available, out var reason)) continue;
             list.Add(new CheckChoice(
                 module.Name, module.DisplayName, ModuleGroups.DisplayName(descriptor.Group),
-                available, settings.IsEnabled(module.Name), available ? null : reason));
+                available, settings.IsEnabled(module.Name), available ? null : reason, descriptor.Quick));
         }
         return list;
     }
