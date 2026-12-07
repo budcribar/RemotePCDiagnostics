@@ -356,13 +356,15 @@ public class ChecksCommandsTests
     [Fact]
     public void The_host_maps_every_checks_message_on_its_web_view()
     {
-        var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks()).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks())
+            .AddSingleton<IFixCommands>(new FixCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
+                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()), null)).BuildServiceProvider();
         var handlers = new AppMessageHandlers();
 
         handlers.MapRpcdCommands(services);
 
         Assert.Equal(["checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
-                "checks.status@1", "checks.stop@1"],
+                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 
