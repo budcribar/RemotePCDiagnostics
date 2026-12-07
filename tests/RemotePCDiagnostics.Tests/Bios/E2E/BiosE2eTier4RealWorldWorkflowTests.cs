@@ -270,7 +270,7 @@ public sealed class BiosE2eTier4RealWorldWorkflowTests
         // 2. Catalog succeeds, but download redirects 302 to evil host -> blocked, 0 evil requests
         host.HttpHandler.MapText(catalogUrl, E2ePayloads.HpCatalogXml(version: "01.14.00", url: pkgUrl, sha256: cleanSha));
         host.HttpHandler.MapRedirect(pkgUrl, "https://evil.example.com/bios.exe", HttpStatusCode.Found);
-        var check = await host.Service.CheckForUpdateAsync();
+        var check = await host.Service.CheckForUpdateAsync(forceRefresh: true);
         Assert.Equal(BiosCheckStatus.UpdateAvailable, check.Latest.Status);
 
         var redirRes = await host.Service.InstallUpdateAsync(

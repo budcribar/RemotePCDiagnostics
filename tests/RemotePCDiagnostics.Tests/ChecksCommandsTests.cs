@@ -14,6 +14,7 @@ public class ChecksCommandsTests
     private sealed class Rig
     {
         public required ChecksCommands Commands { get; init; }
+        public required DiagnosticsService Diag { get; init; }
         public required ChecksScreenState Screen { get; init; }
         public required ResultStore Store { get; init; }
         public required CheckSettingsService Settings { get; init; }
@@ -36,7 +37,7 @@ public class ChecksCommandsTests
         var screen = new ChecksScreenState(diag, store);
         return new Rig
         {
-            Commands = new ChecksCommands(diag, store, screen, settings), Screen = screen, Store = store, Settings = settings, Saved = saved,
+            Commands = new ChecksCommands(diag, store, screen, settings), Diag = diag, Screen = screen, Store = store, Settings = settings, Saved = saved,
             Network = network,
         };
     }
@@ -262,26 +263,49 @@ public class ChecksCommandsTests
     }
 
     [Fact]
-    public async Task Run_one_starts_just_that_check_with_its_run_id_and_leaves_the_ticks_alone()
+    public async Task Run_one_waits_for_fast_check_and_returns_result_in_one_reply()
     {
         var rig = await BuildAsync();
         rig.Screen.SelectAll(CheckGroup.Checks, true);
 
-        var started = await rig.Commands.RunOneAsync(new RunCheckRequest(" network "), CancellationToken.None);
+        var done = await rig.Commands.RunOneAsync(new RunCheckRequest(" sound ", 5_000), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.Ok, done.Outcome);
+        Assert.Equal(ModuleSlugs.Sound, done.CheckId);
+        Assert.NotNull(done.RunId);
+        Assert.NotNull(done.DurationMs);
+        Assert.True(done.DurationMs >= 0);
+        Assert.NotNull(done.Result);
+        Assert.Equal(ChecksOutcomes.Ok, done.Result!.Outcome);
+        Assert.Equal(done.RunId, done.Result.RunId);
+        Assert.Equal("passed", done.Result.State);
+        Assert.Null(rig.Screen.RunningGroup);
+        Assert.Equal(rig.Screen.Modules(CheckGroup.Checks).Count, rig.Screen.SelectedCount(CheckGroup.Checks));
+    }
+
+    [Fact]
+    public async Task Run_one_returns_check_started_when_wait_elapses_and_keeps_running()
+    {
+        var rig = await BuildAsync();
+        rig.Screen.SelectAll(CheckGroup.Checks, true);
+
+        var started = await rig.Commands.RunOneAsync(new RunCheckRequest(" network ", 50), CancellationToken.None);
 
         Assert.Equal(ChecksOutcomes.CheckStarted, started.Outcome);
         Assert.Equal(ModuleSlugs.Network, started.CheckId);
         Assert.NotNull(started.RunId);
+        Assert.Null(started.Result);
+        Assert.NotNull(started.DurationMs);
         Assert.Null(rig.Screen.RunningGroup);
         Assert.Equal(rig.Screen.Modules(CheckGroup.Checks).Count, rig.Screen.SelectedCount(CheckGroup.Checks));
         var result = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.Running, result.Outcome);
         Assert.Equal(started.RunId, result.RunId);
 
-        var again = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network), CancellationToken.None);
+        var again = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network, 5_000), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.Running, again.Outcome);
         Assert.Equal(started.RunId, again.RunId);
-        Assert.Equal(ChecksOutcomes.UnknownCheck, (await rig.Commands.RunOneAsync(new RunCheckRequest("Nope"), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.UnknownCheck, (await rig.Commands.RunOneAsync(new RunCheckRequest("Nope", 5_000), CancellationToken.None)).Outcome);
 
         rig.Network.Release();
         for (var i = 0; i < 500 && rig.Store.Get(ModuleSlugs.Network).Status == DiagnosticStatus.Running; i++) await Task.Delay(10);
@@ -292,12 +316,44 @@ public class ChecksCommandsTests
     }
 
     [Fact]
+    public async Task Run_one_validates_wait_ms_and_wait_cancellation_leaves_check_running()
+    {
+        var rig = await BuildAsync();
+
+        Assert.Equal(ChecksOutcomes.InvalidArgument, (await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound, 0), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.InvalidArgument, (await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound, -5), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.InvalidArgument, (await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound, RunCheckRequest.MaxWaitMs + 1), CancellationToken.None)).Outcome);
+
+        using var cts = new CancellationTokenSource(40);
+        var started = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network, 20_000), cts.Token);
+        Assert.Equal(ChecksOutcomes.CheckStarted, started.Outcome);
+        Assert.True(rig.Diag.IsRunning(ModuleSlugs.Network));
+
+        rig.Network.Release();
+        for (var i = 0; i < 500 && rig.Store.Get(ModuleSlugs.Network).Status == DiagnosticStatus.Running; i++) await Task.Delay(10);
+        Assert.Equal(DiagnosticStatus.Warning, rig.Store.Get(ModuleSlugs.Network).Status);
+    }
+
+    [Fact]
+    public async Task Run_one_returns_skipped_result_immediately_when_check_is_disabled()
+    {
+        var rig = await BuildAsync();
+        await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Disable: [ModuleSlugs.Sound]), CancellationToken.None);
+
+        var reply = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound, 5_000), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.Ok, reply.Outcome);
+        Assert.NotNull(reply.Result);
+        Assert.Equal("skipped", reply.Result!.State);
+    }
+
+    [Fact]
     public async Task Run_one_is_busy_while_a_group_run_holds_the_page()
     {
         var rig = await BuildAsync();
         await rig.Commands.RunAsync(new RunChecksRequest(), CancellationToken.None);
 
-        var busy = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound), CancellationToken.None);
+        var busy = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound, 5_000), CancellationToken.None);
 
         Assert.Equal(ChecksOutcomes.Busy, busy.Outcome);
         Assert.Null(busy.RunId);

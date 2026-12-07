@@ -135,9 +135,19 @@ public sealed record SetEnabledChecksRequest(IReadOnlyList<string>? Enable = nul
 public sealed record SetEnabledChecksReply(string Outcome, IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles,
     IReadOnlyList<string>? Unknown = null, IReadOnlyList<CheckChoiceInfo>? Unavailable = null, string? Message = null);
 
-public sealed record RunCheckRequest(string CheckId);
+/// <summary>
+/// Starts <paramref name="CheckId"/> and waits up to <paramref name="WaitMs"/> ms (1..25000) for it to finish.
+/// When it finishes inside the wait, <see cref="RunCheckReply.Outcome"/> is <see cref="ChecksOutcomes.Ok"/> with
+/// <see cref="RunCheckReply.Result"/> filled; otherwise <see cref="ChecksOutcomes.CheckStarted"/> while the check keeps running.
+/// </summary>
+public sealed record RunCheckRequest(string CheckId, int WaitMs)
+{
+    public const int MinWaitMs = 1;
+    public const int MaxWaitMs = 25_000;
+}
 
-public sealed record RunCheckReply(string Outcome, string CheckId, Guid? RunId = null, string? BlockedBy = null, string? Message = null);
+public sealed record RunCheckReply(string Outcome, string CheckId, Guid? RunId = null, string? BlockedBy = null, string? Message = null,
+    CheckResultReply? Result = null, int? DurationMs = null);
 
 public sealed record ActivityRequest;
 

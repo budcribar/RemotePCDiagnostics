@@ -927,7 +927,7 @@ public sealed class RemediationService(
             return new(false, "BIOS update service is not available in this session.");
 
         RepairProgress?.Report("Checking current BIOS version and vendor catalog…");
-        var outcome = await bios.CheckForUpdateAsync(ct).ConfigureAwait(false);
+        var outcome = await bios.CheckForUpdateAsync(forceRefresh: true, ct).ConfigureAwait(false);
         if (TryShortCircuitBiosCheck(action, outcome) is { } early)
             return early;
 

@@ -498,7 +498,7 @@ public sealed class BiosE2eTier3CrossFeatureCombinationTests
 
         // 4. Offline / Failed -> Refused
         host.HttpHandler.MapException("https://hpia.hpcloud.hp.com/ref/8b41/8b41_64_11.0.cab", new HttpRequestException("Offline"));
-        var c4 = await host.Service.CheckForUpdateAsync();
+        var c4 = await host.Service.CheckForUpdateAsync(forceRefresh: true);
         Assert.Equal(BiosCheckStatus.Offline, c4.Latest.Status);
         var r4 = await host.Service.InstallUpdateAsync(new BiosInstallRequest(c4.System, c4.Current, c4.Latest, Approved: true));
         Assert.False(r4.Succeeded);
