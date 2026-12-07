@@ -786,6 +786,35 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task Typed_benchmark_commands_set_tests_and_runs_run_a_pass_and_clear_it()
+    {
+        var bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new MemBenchStore());
+        bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(50), CpuMultiRun = TimeSpan.FromMilliseconds(50), DiskRun = TimeSpan.Zero });
+        var commands = new RemotePCDiagnostics.Commands.BenchmarkCommands(bench) { StartWait = TimeSpan.FromSeconds(5) };
+        Task<RemotePCDiagnostics.Commands.BenchmarkActReply> Act(string action, string? pass = null, IReadOnlyList<string>? enabled = null, int? runs = null) =>
+            commands.ActAsync(new RemotePCDiagnostics.Commands.BenchmarkActRequest(action, pass, false, enabled, runs), CancellationToken.None);
+
+        var available = bench.TestChoices().First(c => c.Available).Id;
+        Assert.Equal("invalid_argument", (await Act("set_tests", enabled: ["Nope"])).Outcome);
+        Assert.Equal("tests_set", (await Act("set_tests", enabled: [available.ToLowerInvariant()])).Outcome);
+        Assert.Equal([available], bench.Settings.Enabled.Where(bench.IsKindAvailable).Select(k => k.ToString()));
+        Assert.Equal("invalid_argument", (await Act("set_runs", runs: 2)).Outcome);
+        Assert.Equal("runs_set", (await Act("set_runs", runs: 3)).Outcome);
+        Assert.Equal(3, bench.Settings.Runs);
+        Assert.Equal("nothing_to_clear", (await Act("clear")).Outcome);
+        Assert.Equal("blocked", (await Act("run", "after")).Outcome);
+        Assert.Equal("no_results", (await Act("upload")).Outcome);
+        Assert.Equal("invalid_argument", (await Act("run", "sideways")).Outcome);
+
+        Assert.Equal("started", (await Act("run", "before")).Outcome);
+        for (var i = 0; i < 500 && (bench.Running is not null || bench.Settling is not null || bench.Before is null); i++) await Task.Delay(20);
+        Assert.NotNull(bench.Before);
+        Assert.Contains("\"phase\":\"baseline-ready\"", (await commands.StateAsync(new(), CancellationToken.None)).Json);
+        Assert.Equal("cleared", (await Act("clear")).Outcome);
+        Assert.Null(bench.Before);
+    }
+
+    [Fact]
     public async Task ReportBox_UndoesAWholeFix_ThenRedoesIt_AndRewritesTheReport()
     {
         var (flow, sys, _, mem, journal) = MakeFull();
