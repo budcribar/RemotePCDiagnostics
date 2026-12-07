@@ -228,6 +228,33 @@ public class ChecksCommandsTests
     }
 
     [Fact]
+    public async Task Quick_runs_only_the_quick_checks_set_and_list_marks_them()
+    {
+        var store = new ResultStore();
+        var settings = new CheckSettingsService(new MemoryStore());
+        var diag = new DiagnosticsService(store, [
+            new ReportCheck(ModuleSlugs.Osquery, ModuleIds.Osquery, "Hardware inventory"),
+            new ReportCheck(ModuleSlugs.Programs, ModuleIds.Programs, "Programs & updates")], checks: settings);
+        await diag.RedetectAsync();
+        var screen = new ChecksScreenState(diag, store);
+        var commands = new ChecksCommands(diag, store, screen, settings);
+
+        var list = await commands.ListAsync(new ListChecksRequest(), CancellationToken.None);
+        Assert.True(list.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Quick);
+        Assert.False(list.Checks.Single(c => c.Id == ModuleSlugs.Programs).Quick);
+
+        var started = await commands.RunAsync(new RunChecksRequest(Quick: true), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
+        Assert.False(started.RunAll);
+        Assert.Equal([ModuleSlugs.Osquery], started.Started);
+        await WaitIdleAsync(screen);
+        Assert.Equal(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.Programs).Status);
+
+        var both = await commands.RunAsync(new RunChecksRequest(Profile: "office", Quick: true), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.InvalidArgument, both.Outcome);
+    }
+
+    [Fact]
     public async Task Run_one_starts_just_that_check_with_its_run_id_and_leaves_the_ticks_alone()
     {
         var rig = await BuildAsync();

@@ -12,11 +12,13 @@ The page and its browser contract stay in place for UI testing (Playwright) and 
 
 | Message | What it does | Outcomes |
 |---|---|---|
-| `checks.list@1` | Every Run all check (available, enabled, reason) and the profiles | |
-| `checks.run@1` | Run all with no ids. With ids, ticks exactly those and runs them. With a profile, runs that profile's available checks. Returns once the run has started | `checks_started`, `running`, `unknown_check`, `unknown_profile`, `invalid_argument`, `nothing_to_run` |
+| `checks.list@1` | Every Run all check (available, enabled, reason, quick) and the profiles | |
+| `checks.run@1` | Run all with no ids. With ids, ticks exactly those and runs them. With a profile, runs that profile's available checks. With `quick: true`, runs the Quick checks set (catalog `Quick`: checks that usually finish within about 15 s). Returns once the run has started | `checks_started`, `running`, `unknown_check`, `unknown_profile`, `invalid_argument`, `nothing_to_run` |
+| `checks.run_one@1` | Starts one check as its "Run just this" button does (the ticks stay as they are). Returns its run id | `check_started`, `running`, `busy` (`blockedBy` names the other integrity scan), `unknown_check`, `unavailable` |
+| `checks.activity@1` | What runs now, wherever it was started: the page's `activity-data` JSON | |
 | `checks.status@1` | The group run in progress or the last one: each step's state, the steps still to come, whether a stress test runs | |
 | `checks.stop@1` | Stops the group run | `stopping`, `not_running` |
-| `checks.result@1` | A check's latest result. `report` is the page's `area-report-data` JSON | `ok`, `running` (state `waiting` while queued), `not_run`, `unknown_check` |
+| `checks.result@1` | A check's latest result. `report` is the page's `area-report-data` JSON (the hardware inventory's too). `fields` holds the page's `data-field` figures for DriveHealth, Sensors, Crashes and Osquery. `build` is the app's version | `ok`, `running` (state `waiting` while queued), `not_run`, `unknown_check` |
 | `checks.set_enabled@1` | Exactly one of enable, disable, only, all, profiles, as the page's switches do (session-only in a remote session, like the page) | `checks_set`, `profiles_set`, `busy`, `unknown_profile`, `invalid_argument` |
 
 ## Rules
