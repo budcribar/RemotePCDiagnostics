@@ -504,7 +504,8 @@ public sealed class ChecksScreenState
             {
                 _checkItems.Clear();
                 foreach (var m in selected) _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting")));
-                if (_memory is not null)
+                // Memory and storage cleanup scans only follow a full Run all, not an explicit subset of selected checks.
+                if (allModules && _memory is not null)
                 {
                     _checkItems.Add(new("MemoryScan", CoreText.L("Checks.MemoryStartupApps"), DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting"), 0, 5));
                     _checkItems.Add(new("StorageScan", CoreText.L("Checks.StorageCachesLeftovers"), DiagnosticStatus.NotRun, CoreText.L("Workflow.Waiting"), 0, Storage.StorageCleanupCatalog.All.Count + 3));
@@ -569,7 +570,7 @@ public sealed class ChecksScreenState
                 var first = selected.Where(IsRunFirst).ToList();
                 await RunBatchAsync(first, 1).ConfigureAwait(false);
                 await RunBatchAsync(selected.Where(m => !IsRunFirst(m)).ToList(), MaxConcurrentChecks).ConfigureAwait(false);
-                if (selected.Count > 0 && !cts.IsCancellationRequested)
+                if (allModules && selected.Count > 0 && !cts.IsCancellationRequested)
                     await RunMemoryAndStorageScansAsync(cts.Token, errors).ConfigureAwait(false);
             }
             else
