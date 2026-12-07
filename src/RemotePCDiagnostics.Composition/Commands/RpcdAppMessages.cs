@@ -13,5 +13,6 @@ public static class RpcdAppMessages
     {
         handlers.MapChecksCommands(services.GetRequiredService<IChecksCommands>());
         handlers.MapFixCommands(services.GetRequiredService<IFixCommands>());
+        handlers.MapStressCommands(services.GetRequiredService<IStressCommands>());
     }
 }

@@ -38,3 +38,13 @@ The page and its browser contract stay in place for UI testing (Playwright) and 
 | `fixes.suggestions@1` | The suggestion panel of ResourceHogs (memory) or DriveHealth (caches and leftovers): the page's `mem-suggest-data` / `storage-cleanup-data` JSON. Starts the memory scan when none ran, as opening the page does | `ok`, `unknown_check` |
 | `fixes.suggestion@1` | Runs one panel button (a suggestion action type, CleanStorage, ForceCloseApp, UndoSuggestion, MeasureStorageCleanup), as the page does once confirmed | `started`, `busy`, `unknown_check`, `not_offered` |
 | `fixes.service@1` | Starts, stops or restarts a service from the Services check's latest result, as the row's button does once confirmed (same protection rules), and answers when Windows has done it: `status` is the new state | `ok`, `fix_failed`, `not_allowed`, `run_check_first`, `unknown_service`, `busy`, `invalid_argument` |
+
+## Stress tests (stress.*)
+
+Contract: `src/RemotePCDiagnostics.Composition/Commands/StressCommandsContract.cs` (Admin keeps a copy), handled by `StressCommands`.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `stress.state@1` | The Stress tests page's `stress-data` JSON (mode, running, progress, lastSuite, tests) | |
+| `stress.run@1` | Ticks exactly the named tests, sets the length (`extended`), and presses Run selected; answers once the suite has started | `stress_started`, `running`, `unknown_test`, `nothing_to_run` |
+| `stress.stop@1` | Stops the run, as the banner's Cancel does | `stopping`, `not_running` |

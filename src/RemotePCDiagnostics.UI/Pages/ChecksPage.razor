@@ -496,14 +496,7 @@
     }
 
     /// <summary>The Stress tests page's state for browser agents (stress-data).</summary>
-    private string StressJson()
-    {
-        var tests = Screen.Modules(CheckGroup.Stress)
-            .Select(m => new StressExport.Test(m.Name, m.DisplayName, Screen.IsSelected(m.Name), Store.Get(m.Name), Screen.RunLabel(m.Name)))
-            .ToList();
-        var running = Screen.RunningGroup == CheckGroup.Stress || Diagnostics.IsAnyStressRunning;
-        return StressExport.ToJson(Screen.Mode, running, Diagnostics.LastStressSuiteProgress, Screen.LastSuiteResult, Screen.LastRunNote, tests);
-    }
+    private string StressJson() => StressExport.Snapshot(Screen, Diagnostics, Store);
 
     private void Select(IDiagnosticModule m) { Screen.SelectedModule = m.Name; }
     /// <summary>Row click: select, tuck the Checks master list to the left so the detail card gets the width, and in the stacked (narrow) layout scroll the details panel into view.</summary>

@@ -358,13 +358,16 @@ public class ChecksCommandsTests
     {
         var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks())
             .AddSingleton<IFixCommands>(new FixCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
-                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()), null)).BuildServiceProvider();
+                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()), null))
+            .AddSingleton<IStressCommands>(new StressCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
+                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()))).BuildServiceProvider();
         var handlers = new AppMessageHandlers();
 
         handlers.MapRpcdCommands(services);
 
         Assert.Equal(["checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
-                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1"],
+                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
+                "stress.run@1", "stress.state@1", "stress.stop@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 
