@@ -1049,6 +1049,110 @@ public class ChecksAndHistoryPageTests : BunitContext
         gate.SetResult(FakeModule.Ok(ModuleSlugs.DiskSpace));
     }
 
+    [Fact]
+    public async Task ChecksPage_OpeningCheck_RunsFocusedCheckWithoutChangingSavedSelection()
+    {
+        var runCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        Task<DiagnosticResult> RunFake(string slug)
+        {
+            runCounts[slug] = runCounts.GetValueOrDefault(slug) + 1;
+            return Task.FromResult(FakeModule.Ok(slug));
+        }
+
+        RegisterChecksServices(
+        [
+            new FakeModule(ModuleSlugs.DriveHealth, _ => RunFake(ModuleSlugs.DriveHealth)),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => RunFake(ModuleSlugs.BatteryPower)),
+            new FakeModule(ModuleSlugs.Network, _ => RunFake(ModuleSlugs.Network)),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        // Case 1: 0 checks selected -> opening DriveHealth switches the primary button to Run this check and runs only DriveHealth.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-checks']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("0/3", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            var btn = cut.Find("[data-testid='checks-run-checks']");
+            Assert.Equal("run-selected", btn.GetAttribute("data-action"));
+            Assert.True(btn.HasAttribute("disabled"));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-drivehealth']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("tucked", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+            var btn = cut.Find("[data-testid='checks-run-checks']");
+            Assert.Equal("run-check", btn.GetAttribute("data-action"));
+            Assert.Equal(ModuleSlugs.DriveHealth, btn.GetAttribute("data-check-id"));
+            Assert.False(btn.HasAttribute("disabled"));
+            Assert.Contains("Run this check", btn.TextContent);
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-checks']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, runCounts.GetValueOrDefault(ModuleSlugs.DriveHealth));
+            Assert.Equal(0, runCounts.GetValueOrDefault(ModuleSlugs.BatteryPower));
+            Assert.Equal(0, runCounts.GetValueOrDefault(ModuleSlugs.Network));
+        });
+
+        // Returning to the list restores the untouched 0/3 selection and disabled Run selected button.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+            Assert.Equal("0/3", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            var btn = cut.Find("[data-testid='checks-run-checks']");
+            Assert.Equal("run-selected", btn.GetAttribute("data-action"));
+            Assert.True(btn.HasAttribute("disabled"));
+        });
+
+        // Case 2: All checks selected -> opening BatteryPower runs only BatteryPower and preserves 3/3 when returning.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-checks']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("3/3", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim()));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-batterypower']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            var btn = cut.Find("[data-testid='checks-run-checks']");
+            Assert.Equal("run-check", btn.GetAttribute("data-action"));
+            Assert.Equal(ModuleSlugs.BatteryPower, btn.GetAttribute("data-check-id"));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-checks']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, runCounts.GetValueOrDefault(ModuleSlugs.DriveHealth));
+            Assert.Equal(1, runCounts.GetValueOrDefault(ModuleSlugs.BatteryPower));
+            Assert.Equal(0, runCounts.GetValueOrDefault(ModuleSlugs.Network));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("3/3", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            var btn = cut.Find("[data-testid='checks-run-checks']");
+            Assert.Equal("run-selected", btn.GetAttribute("data-action"));
+            Assert.False(btn.HasAttribute("disabled"));
+        });
+
+        // Case 3: Custom subset selected (DriveHealth + Network) -> opening BatteryPower preserves the exact subset on return.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-select-batterypower']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("2/3", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim()));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-batterypower']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("2/3", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+            var selectedIds = cut.Find("[data-testid='checks-run-checks']").GetAttribute("data-selected-check-ids") ?? "";
+            Assert.Contains(ModuleSlugs.DriveHealth, selectedIds);
+            Assert.Contains(ModuleSlugs.Network, selectedIds);
+            Assert.DoesNotContain(ModuleSlugs.BatteryPower, selectedIds);
+        });
+    }
+
     /// <summary>
     /// Clicks the detail card's Run button once the page has settled: the page can re-render right after its first render
     /// (the button is briefly disabled, or its handler id changes), which made a bare Find().Click() flaky on CI.

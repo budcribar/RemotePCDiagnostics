@@ -99,10 +99,24 @@
             @* While a run goes, Cancel is in the Running banner (with this button's test id), so nothing is drawn here. *@
             @if (!_bannerCancel)
             {
-                <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-selected" data-check-group="@curId"
-                        data-selected-check-ids="@string.Join(" ", pageModules.Where(m => Screen.IsSelected(m.Name)).Select(m => m.Name))" disabled="@(curCount == 0 || curOtherBusy || curRunning || _busyReason is not null)"
-                        data-busy-reason="@_busyReason" title="@_busyReason"
-                        @onclick="() => { _ = Screen.RunGroupAsync(_group); }"><Icon Name="play" Size="12" /> @L("Checks.RunSelected", curCount)</button>
+                var singleFocus = _group == CheckGroup.Checks && _listTuckedBySelect && selected is not null && !HasOwnStart(selected);
+                @if (singleFocus)
+                {
+                    var focused = selected!;
+                    var canRunFocused = Screen.CanRunSingle(focused) && !curOtherBusy && !curRunning && _busyReason is null;
+                    <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-check" data-check-group="@curId"
+                            data-check-id="@focused.Name" data-blocked-by="@Screen.BlockingIntegrityScan(focused)?.Name"
+                            disabled="@(!canRunFocused)" data-busy-reason="@_busyReason"
+                            title="@(_busyReason ?? (Screen.CanRunSingle(focused) ? L("Checks.RunThisCheck") : ChecksScreenState.UnavailableTooltip))"
+                            @onclick="() => { _ = Screen.RunSingleAsync(focused); }"><Icon Name="play" Size="12" /> @L("Checks.RunThisCheck")</button>
+                }
+                else
+                {
+                    <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-selected" data-check-group="@curId"
+                            data-selected-check-ids="@string.Join(" ", pageModules.Where(m => Screen.IsSelected(m.Name)).Select(m => m.Name))" disabled="@(curCount == 0 || curOtherBusy || curRunning || _busyReason is not null)"
+                            data-busy-reason="@_busyReason" title="@_busyReason"
+                            @onclick="() => { _ = Screen.RunGroupAsync(_group); }"><Icon Name="play" Size="12" /> @L("Checks.RunSelected", curCount)</button>
+                }
                 @if (_busyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="checks-busy-@curId">@why</span> }
             }
         </div>
