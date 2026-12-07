@@ -109,10 +109,11 @@ public sealed record CheckResultRequest(string CheckId);
 /// the check's page gives browser agents as data-field values (DriveHealth: reported/healthy/warning/critical/unknown-drive-count and
 /// total/free/used-storage-bytes; Sensors: cpu/gpu/storage/board-temperature-celsius, reported/spinning-fan-count; Crashes: crashes/hangs-30-days
 /// and -7-days; Osquery: logical-processor-count, installed-memory (as the page shows it, "16 GB"), physical-drive-count), finished runs only.
+/// Build: the app's build version (the page's data-rpcd-version).
 /// </summary>
 public sealed record CheckResultReply(string Outcome, string CheckId, string? Title = null, string? State = null, string? Status = null,
     string? Message = null, Guid? RunId = null, DateTimeOffset? CompletedAt = null, bool Cancelled = false, string? Instance = null,
-    string? Report = null, IReadOnlyDictionary<string, string?>? Fields = null);
+    string? Report = null, IReadOnlyDictionary<string, string?>? Fields = null, string? Build = null);
 
 /// <summary>Exactly one of the five is set. Only: those stay on, every other available check goes off. Profiles: the complete set of profiles.</summary>
 public sealed record SetEnabledChecksRequest(IReadOnlyList<string>? Enable = null, IReadOnlyList<string>? Disable = null,

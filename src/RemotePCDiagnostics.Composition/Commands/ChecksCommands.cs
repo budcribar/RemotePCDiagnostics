@@ -139,7 +139,7 @@ public sealed class ChecksCommands(
         var fields = finished ? CheckResultFields.For(module.Name, payload, shown) : null;
         return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, finished ? Lower(kind.ToString()) : "running",
             r.Status.ToString(), r.Message, r.RunId, finished ? r.Timestamp : null, r.Cancelled, r.InstanceLabel,
-            shown is null ? null : AreaReportExport.ToJson(shown), fields));
+            shown is null ? null : AreaReportExport.ToJson(shown), fields, AppBuildInfo.Version));
     }
 
     public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken)

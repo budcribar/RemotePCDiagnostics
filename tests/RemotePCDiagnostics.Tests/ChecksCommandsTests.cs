@@ -151,6 +151,7 @@ public class ChecksCommandsTests
         Assert.NotNull(done.RunId);
         Assert.NotNull(done.CompletedAt);
         Assert.Equal(AreaReportExport.ToJson(ReportCheck.Report), done.Report);
+        Assert.Equal(AppBuildInfo.Version, done.Build);
         Assert.Null((await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None)).Report);
     }
 
