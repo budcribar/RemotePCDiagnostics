@@ -363,14 +363,15 @@ public class ChecksCommandsTests
                 new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore())))
             .AddSingleton<IWorkflowCommands>(System.Reflection.DispatchProxy.Create<IWorkflowCommands, NoCalls>())
             .AddSingleton<IBenchmarkCommands>(System.Reflection.DispatchProxy.Create<IBenchmarkCommands, NoCalls>())
-            .AddSingleton<IAuditCommands>(System.Reflection.DispatchProxy.Create<IAuditCommands, NoCalls>()).BuildServiceProvider();
+            .AddSingleton<IAuditCommands>(System.Reflection.DispatchProxy.Create<IAuditCommands, NoCalls>())
+            .AddSingleton<IPcInfoCommands>(System.Reflection.DispatchProxy.Create<IPcInfoCommands, NoCalls>()).BuildServiceProvider();
         var handlers = new AppMessageHandlers();
 
         handlers.MapRpcdCommands(services);
 
-        Assert.Equal(["audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
+        Assert.Equal(["about.info@1", "audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
                 "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
-                "qa.run@1", "qa.state@1", "qa.stop@1", "stress.run@1", "stress.state@1", "stress.stop@1", "workflow.act@1", "workflow.state@1"],
+                "history.read@1", "memory.cancel@1", "memory.schedule@1", "memory.state@1", "qa.run@1", "qa.state@1", "qa.stop@1", "stress.run@1", "stress.state@1", "stress.stop@1", "video.set@1", "video.state@1", "workflow.act@1", "workflow.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 

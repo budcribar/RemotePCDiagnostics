@@ -85,26 +85,27 @@
         _ = InvokeAsync(StateHasChanged);
     }
 
-    private AboutReportInput BuildInput()
+    private AboutReportInput BuildInput() => Input(Session, App, AgentLink.Current, Machine());
+
+    /// <summary>about-report-data's facts. Typed commands (about.info) build the same from the same services.</summary>
+    public static AboutReportInput Input(ISessionContext session, AppServices app, AgentModeSnapshot snap, AboutMachineFacts machine)
     {
-        var machine = Machine();
-        var prefs = App.Preferences?.Current;
-        var snap = AgentLink.Current;
+        var prefs = app.Preferences?.Current;
         var connected = snap.Kind == AgentModeKind.Connected;
-        var check = App.AppUpdate?.LastCheck;
+        var check = app.AppUpdate?.LastCheck;
         return new AboutReportInput
         {
             AppVersion = AppBuildInfo.Release,
             InformationalVersion = AppBuildInfo.Version,
             ProcessArchitecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
             OsArchitecture = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString(),
-            OsVersion = App.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription,
-            MachineName = Session.MachineName,
-            SessionMode = Session.Mode,
+            OsVersion = app.Machine?.OperatingSystem ?? System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+            MachineName = session.MachineName,
+            SessionMode = session.Mode,
             AgentConnected = connected,
             AgentVersion = machine.AgentVersion,
             AgentServiceStatus = machine.AgentServiceStatus,
-            ShopGroup = AboutReport.FirstShopGroup(Session.Group, prefs?.ShopGroupSlug, connected ? snap.ShopGroup : null, machine.ShopGroup),
+            ShopGroup = AboutReport.FirstShopGroup(session.Group, prefs?.ShopGroupSlug, connected ? snap.ShopGroup : null, machine.ShopGroup),
             ShopName = prefs?.Branding?.ShopName,
             AgentId = machine.AgentId,
             InstallPath = AppContext.BaseDirectory,
