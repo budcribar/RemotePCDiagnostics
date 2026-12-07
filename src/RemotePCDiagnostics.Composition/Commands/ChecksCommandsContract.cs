@@ -19,9 +19,10 @@ public interface IChecksCommands
     Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Starts Run all (no ids, no profile), the given checks, or a profile's available checks, as the Checks page does, and returns once the
-    /// run has started. Outcome: checks_started, running (something was already running; nothing started), unknown_check, unknown_profile,
-    /// invalid_argument (ids and a profile together), nothing_to_run.
+    /// Starts Run all (no ids, no profile, not quick), the given checks, a profile's available checks, or the Quick checks set's available
+    /// checks (Quick true), as the Checks page does, and returns once the run has started. Outcome: checks_started, running (something was
+    /// already running; nothing started), unknown_check, unknown_profile, invalid_argument (more than one of ids, a profile and Quick),
+    /// nothing_to_run.
     /// </summary>
     [AppMessage("checks.run", 1)]
     Task<RunChecksReply> RunAsync(RunChecksRequest request, CancellationToken cancellationToken);
@@ -75,12 +76,13 @@ public sealed record ListChecksRequest;
 
 public sealed record ChecksList(IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles, IReadOnlyList<CheckProfileInfo> Profiles);
 
-/// <summary>One check. Available false: this PC lacks what it needs (Reason says why) and it can't be turned on.</summary>
-public sealed record CheckChoiceInfo(string Id, string Title, string Category, bool Available, bool Enabled, string? Reason = null);
+/// <summary>One check. Available false: this PC lacks what it needs (Reason says why) and it can't be turned on. Quick: in the Quick checks set.</summary>
+public sealed record CheckChoiceInfo(string Id, string Title, string Category, bool Available, bool Enabled, string? Reason = null, bool Quick = false);
 
 public sealed record CheckProfileInfo(string Id, string Title, IReadOnlyList<string> CheckIds);
 
-public sealed record RunChecksRequest(IReadOnlyList<string>? CheckIds = null, string? Profile = null);
+/// <summary>Quick: run the Quick checks set (the checks that usually finish in seconds; see CheckChoiceInfo.Quick).</summary>
+public sealed record RunChecksRequest(IReadOnlyList<string>? CheckIds = null, string? Profile = null, bool? Quick = null);
 
 /// <summary>Started: the steps the run will go through, in order. Unknown: ids that are not checks on this PC (nothing started).</summary>
 public sealed record RunChecksReply(string Outcome, bool RunAll, IReadOnlyList<string> Started, IReadOnlyList<string>? Unknown = null, string? Message = null);
