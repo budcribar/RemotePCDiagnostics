@@ -48,3 +48,15 @@ Contract: `src/RemotePCDiagnostics.Composition/Commands/StressCommandsContract.c
 | `stress.state@1` | The Stress tests page's `stress-data` JSON (mode, running, progress, lastSuite, tests) | |
 | `stress.run@1` | Ticks exactly the named tests, sets the length (`extended`), and presses Run selected; answers once the suite has started | `stress_started`, `running`, `unknown_test`, `nothing_to_run` |
 | `stress.stop@1` | Stops the run, as the banner's Cancel does | `stopping`, `not_running` |
+
+## Service workflow and QA run (workflow.*, qa.*)
+
+Contract: `src/RemotePCDiagnostics.Composition/Commands/WorkflowCommandsContract.cs` (Admin keeps a copy), handled by `WorkflowCommands`.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `workflow.state@1` | The Workflow page's `workflow-data` JSON | |
+| `workflow.act@1` | One Workflow page button: `start_checks` (`startOver`), `set_fixes` (`fixIds`), `recommended`, `start`, `cancel`, `publish`, `undo` / `redo` (`fixId`) | see the contract |
+| `qa.state@1` | The QA certificate run: running, status, items, skipped, waitingFor, and the certificate snapshot once it isn't running | |
+| `qa.run@1` | Starts the QA run with `items` (default: the page's default items that need no one at the PC); guided items are refused remotely | `qa_started`, `running`, `busy`, `needs_person`, `unknown_item`, `unavailable` |
+| `qa.stop@1` | Stops the QA run | `stopping`, `not_running` |

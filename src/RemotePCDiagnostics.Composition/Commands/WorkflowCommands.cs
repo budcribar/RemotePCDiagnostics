@@ -1,0 +1,223 @@
+using System.Text.Json;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Workflow;
+using RemotePCDiagnostics.UI;
+using static RemotePCDiagnostics.UI.Localization.UiText;
+
+namespace RemotePCDiagnostics.Commands;
+
+/// <summary>
+/// The app's side of <see cref="IWorkflowCommands"/>: the Workflow page's buttons over <see cref="WorkflowService"/>, and the QA &amp; branding
+/// page's Run and Stop over <see cref="BenchQaRunner"/>, with the same rules as the pages (the run gate, review stage, offered undo/redo).
+/// </summary>
+public sealed class WorkflowCommands(
+    WorkflowService flow,
+    ChecksScreenState screen,
+    DiagnosticsService diagnostics,
+    ResultStore store,
+    BenchmarkService? bench,
+    AppServices app,
+    ISessionContext session,
+    UndoService? undo = null) : IWorkflowCommands
+{
+    private string? _message, _changeMessage;
+    private readonly object _gate = new();
+
+    private string State()
+    {
+        var s = flow.State;
+        RestartSignInStatus? signIn;
+        try { signIn = flow.RestartSignIn(); } catch { signIn = null; }
+        string? message, change;
+        lock (_gate) { message = _message; change = _changeMessage; }
+        return WorkflowExport.ToJson(s, flow.Busy, flow.WaitingForRestart, flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
+            message, flow.CheckItems, app.Preferences?.Current.WorkflowOpenAreas ?? [],
+            new WorkflowExport.SignIn(signIn is { SignsInBySelf: true }, signIn?.RestartSignOn, CanStart: true), flow.CanChangeAfterRun, change);
+    }
+
+    private string? BusyReason => RunGate.BusyReason(RunKind.Workflow, screen, diagnostics, app.BenchQa, null);
+
+    public Task<WorkflowStateReply> StateAsync(WorkflowStateRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(new WorkflowStateReply(State()));
+
+    public async Task<WorkflowActReply> ActAsync(WorkflowActRequest request, CancellationToken cancellationToken)
+    {
+        var stage = flow.State.Stage;
+        switch (request.Action?.Trim().ToLowerInvariant())
+        {
+            case "start_checks":
+            {
+                if (stage == WorkflowStage.Checking)
+                    return Reply(WorkflowOutcomes.Checking);
+                var forceRerun = false;
+                if (request.StartOver && stage == WorkflowStage.Review)
+                {
+                    flow.DismissParkedReview();
+                    forceRerun = true;
+                }
+                else if (request.StartOver && stage is WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed)
+                    flow.Reset();
+                if (flow.State.Stage != WorkflowStage.Idle)
+                    return Reply(WorkflowOutcomes.InProgress);
+                if (BusyReason is { } why)
+                    return Reply(WorkflowOutcomes.Busy, why);
+                Say(null);
+                Forget(flow.RunChecksAsync(forceRerun: forceRerun));
+                return Reply(WorkflowOutcomes.ChecksStarted);
+            }
+            case "set_fixes":
+            {
+                if (stage != WorkflowStage.Review)
+                    return Reply(WorkflowOutcomes.NotInReview);
+                var known = flow.State.Fixes.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
+                var wanted = (request.FixIds ?? []).ToHashSet(StringComparer.Ordinal);
+                if (wanted.FirstOrDefault(id => !known.Contains(id)) is { } unknown)
+                    return Reply(WorkflowOutcomes.UnknownFix, "No fix on the review has the id " + unknown + ".");
+                foreach (var id in known)
+                    if (flow.State.IsApproved(id) != wanted.Contains(id))
+                        flow.SetApproved(id, wanted.Contains(id));
+                return Reply(WorkflowOutcomes.FixesSet);
+            }
+            case "recommended":
+                if (stage != WorkflowStage.Review)
+                    return Reply(WorkflowOutcomes.NotInReview);
+                flow.SetRecommendedApproved();
+                return Reply(WorkflowOutcomes.RecommendedSet);
+            case "start":
+            {
+                if (stage != WorkflowStage.Review)
+                    return Reply(WorkflowOutcomes.NotInReview);
+                if (BusyReason is { } why)
+                    return Reply(WorkflowOutcomes.Busy, why);
+                Say(null);
+                var error = await flow.StartAsync(CancellationToken.None).ConfigureAwait(false);
+                return error is null ? Reply(WorkflowOutcomes.WorkflowStarted) : Reply(WorkflowOutcomes.StartFailed, error);
+            }
+            case "cancel":
+                if (stage is not (WorkflowStage.RestartBefore or WorkflowStage.BeforeBenchmark or WorkflowStage.Applying
+                    or WorkflowStage.RestartAfter or WorkflowStage.AfterBenchmark or WorkflowStage.Reporting))
+                    return Reply(WorkflowOutcomes.NotRunning);
+                await flow.CancelAsync().ConfigureAwait(false);
+                return Reply(WorkflowOutcomes.CancelRequested);
+            case "publish":
+                return await PublishAsync(cancellationToken).ConfigureAwait(false);
+            case "undo" or "redo":
+                return Change(request.Action.Trim().ToLowerInvariant(), request.FixId?.Trim() ?? "");
+            default:
+                return Reply(WorkflowOutcomes.InvalidArgument, "Action must be start_checks, set_fixes, recommended, start, cancel, publish, undo or redo.");
+        }
+    }
+
+    /// <summary>Undo or Redo of one report fix, as its button: offered only when the report offers it and nothing else is changing.</summary>
+    private WorkflowActReply Change(string verb, string fixId)
+    {
+        using var doc = JsonDocument.Parse(State());
+        if (!doc.RootElement.TryGetProperty("reportFixes", out var fixes) || fixes.ValueKind != JsonValueKind.Array)
+            return Reply(WorkflowOutcomes.NoReport);
+        var item = fixes.EnumerateArray().FirstOrDefault(f => f.ValueKind == JsonValueKind.Object && f.TryGetProperty("fixId", out var id) && id.GetString() == fixId);
+        if (item.ValueKind != JsonValueKind.Object)
+            return Reply(WorkflowOutcomes.UnknownFix);
+        if (!item.TryGetProperty("actions", out var actions) || actions.ValueKind != JsonValueKind.Array || !actions.EnumerateArray().Any(a => a.GetString() == verb))
+            return Reply(WorkflowOutcomes.ActionUnavailable, "This fix doesn't offer " + verb + " now.");
+        if (!flow.CanChangeAfterRun)
+            return Reply(WorkflowOutcomes.Busy, "Wait until the service workflow has finished and no other change is running.");
+        if (verb == "undo" && undo is null)
+            return Reply(WorkflowOutcomes.ActionUnavailable, L("Shared.WorkflowReportBox.UndoUnavailable"));
+        lock (_gate) _changeMessage = null;
+        var run = verb == "undo" ? flow.UndoFixAsync(undo!, fixId) : flow.RedoFixAsync(fixId);
+        _ = run.ContinueWith(t =>
+        {
+            lock (_gate) _changeMessage = t.IsCompletedSuccessfully ? t.Result : t.Exception?.GetBaseException().Message;
+        }, TaskScheduler.Default);
+        return Reply(WorkflowOutcomes.ChangeStarted);
+    }
+
+    /// <summary>Publish Hosted Service Report, as the page's button: the same client report HTML, uploaded with the shop API key.</summary>
+    private async Task<WorkflowActReply> PublishAsync(CancellationToken cancellationToken)
+    {
+        var s = flow.State;
+        if (s.Stage != WorkflowStage.Done)
+            return Reply(WorkflowOutcomes.NotDone, "Only a finished service run's report can be published.");
+        var prefs = app.Preferences?.Current;
+        var apiKey = prefs?.ShopApiKey?.Trim() ?? "";
+        var relayUrl = !string.IsNullOrWhiteSpace(prefs?.RelayServerUrl) ? prefs!.RelayServerUrl : session.ServerUri?.ToString();
+        if (!apiKey.StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) || !ShopRelayClient.TryParseRelayUri(relayUrl, out var relayUri) || relayUri is null)
+            return Reply(WorkflowOutcomes.PublishNotSetUp, "Publishing needs the shop API key and relay URL on RPCD's QA & branding page.");
+        var html = s.ReportHtml ?? ClientReport.Build(s, bench?.Before, bench?.After, bench?.Comparison ?? BenchmarkComparison.Build(null, null),
+            s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? prefs?.Branding, app.SimulatedPc);
+        var upload = ShopRelayClient.CreateServiceReportRequest(session.MachineName, html, s.FinishedUtc ?? DateTimeOffset.UtcNow);
+        var relay = app.ShopRelay ?? new ShopRelayClient();
+        return await relay.PublishReportAsync(relayUri, apiKey, upload, cancellationToken).ConfigureAwait(false) switch
+        {
+            ShopReportPublishResult.Published p => Reply(WorkflowOutcomes.Published, p.Url),
+            ShopReportPublishResult.Unauthorized => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishUnauthorized")),
+            ShopReportPublishResult.PaymentRequired => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishPaymentRequired")),
+            ShopReportPublishResult.InvalidRequest inv => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishInvalidRequest", inv.Error)),
+            ShopReportPublishResult.NetworkError net => Reply(WorkflowOutcomes.PublishFailed, L("Workflow.PublishNetworkError", net.Message)),
+            _ => Reply(WorkflowOutcomes.PublishFailed),
+        };
+    }
+
+    // ---- QA certificate run ---------------------------------------------------------------------------------------------
+
+    public Task<QaStateReply> QaStateAsync(QaStateRequest request, CancellationToken cancellationToken)
+    {
+        if (app.BenchQa is not { } qa)
+            return Task.FromResult(new QaStateReply(false, null, 0, [], []));
+        string? certificate = null;
+        if (!qa.IsRunning)
+            certificate = HardwareQaCertificate.ToSnapshotJson(HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
+                app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc));
+        return Task.FromResult(new QaStateReply(qa.IsRunning, qa.Status, qa.CompletedItems, qa.RunItemIds, qa.SkippedItemIds, qa.WaitingFor, certificate));
+    }
+
+    public Task<QaRunReply> QaRunAsync(QaRunRequest request, CancellationToken cancellationToken)
+    {
+        if (app.BenchQa is not { } qa)
+            return Done(WorkflowOutcomes.Unavailable, [], message: "The QA run isn't available in this app.");
+        if (qa.IsRunning)
+            return Done(WorkflowOutcomes.Running, qa.RunItemIds, message: "A QA run is already going; nothing was started.");
+        if (RunGate.BusyReason(RunKind.Qa, screen, diagnostics, qa, flow) is { } why)
+            return Done(WorkflowOutcomes.Busy, [], message: why);
+
+        var known = HardwareQaCertificate.AllSelectableItemIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<string> items;
+        if (request.Items is { } asked)
+        {
+            items = asked.Select(i => i?.Trim() ?? "").ToList();
+            var unknown = items.Where(i => !known.Contains(i)).ToList();
+            if (unknown.Count > 0)
+                return Done(WorkflowOutcomes.UnknownItem, [], unknown, "These are not QA items.");
+            var guided = items.Where(i => BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase)).ToList();
+            if (guided.Count > 0)
+                return Done(WorkflowOutcomes.NeedsPerson, [], guided, "These items wait for a person at the PC, so they can't run remotely.");
+        }
+        else
+            items = BenchQaRunner.DefaultSelection(null).Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (items.Count == 0)
+            return Done(WorkflowOutcomes.UnknownItem, [], message: "No QA item to run.");
+        Forget(qa.StartBenchQaAsync(items));
+        return Done(WorkflowOutcomes.QaStarted, items);
+    }
+
+    public Task<QaStopReply> QaStopAsync(QaStopRequest request, CancellationToken cancellationToken)
+    {
+        if (app.BenchQa is not { IsRunning: true } qa)
+            return Task.FromResult(new QaStopReply(WorkflowOutcomes.NotRunning));
+        qa.Cancel();
+        return Task.FromResult(new QaStopReply(WorkflowOutcomes.Stopping));
+    }
+
+    private void Say(string? message) { lock (_gate) _message = message; }
+
+    private WorkflowActReply Reply(string outcome, string? message = null) => new(outcome, State(), message);
+
+    private static Task<QaRunReply> Done(string outcome, IReadOnlyList<string> items, IReadOnlyList<string>? refused = null, string? message = null) =>
+        Task.FromResult(new QaRunReply(outcome, items, refused, message));
+
+    private static void Forget(Task run) => _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+}
