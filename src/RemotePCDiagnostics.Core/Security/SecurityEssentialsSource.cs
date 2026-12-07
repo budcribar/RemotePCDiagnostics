@@ -47,6 +47,14 @@ public sealed record SecurityFacts(bool? SecureBoot, string? Firmware, string? E
     public long? InsecureGuest { get; init; }
     /// <summary>Secure Boot 2023 certificate servicing state from <c>Control\SecureBoot\Servicing</c>, or null when unavailable.</summary>
     public SecureBootServicingFacts? SecureBootServicing { get; init; }
+    /// <summary>Why Windows won't turn on automatic Device encryption, read by the Agent (null without it, or when the drive is encrypted).</summary>
+    public DeviceEncryptionSupport? AutoEncryption { get; init; }
+    /// <summary>PreventDeviceEncryption under <c>HKLM\SYSTEM\CurrentControlSet\Control\BitLocker</c> (1 = Windows mustn't encrypt on its own), null when not set.</summary>
+    public long? PreventDeviceEncryptionPolicy { get; init; }
+
+    /// <summary>System Information's reasons automatic Device encryption won't happen; null when the Agent couldn't say, empty when none.</summary>
+    public IReadOnlyList<AutoEncryptionReason>? AutoEncryptionReasons =>
+        AutoEncryption is { Answered: true } a ? a.Reasons(PreventDeviceEncryptionPolicy == 1) : null;
 
     public bool IsUefi => string.Equals(Firmware, "UEFI", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(Firmware, "Legacy", StringComparison.OrdinalIgnoreCase);
@@ -138,7 +146,8 @@ public sealed class WmiSecurityEssentialsSource(
     IWmiSource wmi,
     IRegistrySource registry,
     SystemCommandRunner commands,
-    IAntivirusProductSource? antivirusProducts = null) : ISecurityEssentialsSource
+    IAntivirusProductSource? antivirusProducts = null,
+    Func<CancellationToken, Task<DeviceEncryptionSupport?>>? autoEncryption = null) : ISecurityEssentialsSource
 {
     public const string Cimv2 = @"root\cimv2";
     public const string DefenderNamespace = @"root\Microsoft\Windows\Defender";
@@ -164,6 +173,8 @@ public sealed class WmiSecurityEssentialsSource(
     public const string SecureBootServicingKey = @"SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing";
     public const string CurrentVersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
     public const string GuestParametersKey = @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters";
+    public const string BitLockerControlKey = @"SYSTEM\CurrentControlSet\Control\BitLocker";
+    public const string PreventDeviceEncryptionValue = "PreventDeviceEncryption";
 
     public async Task<SecurityFacts?> ReadAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -199,6 +210,7 @@ public sealed class WmiSecurityEssentialsSource(
         var autoRunUser = await Policy(SecurityFixes.AutoRunUserKey, SecurityFixes.AutoRunValue, SecurityFixes.AutoRunLettersValue).ConfigureAwait(false);
         var guestPolicy = await Policy(SecurityFixes.GuestKey, SecurityFixes.GuestValue).ConfigureAwait(false);
         var guestParameter = await One(RegistryRoot.LocalMachine, GuestParametersKey, SecurityFixes.GuestValue).ConfigureAwait(false);
+        var bitLockerControl = await One(RegistryRoot.LocalMachine, BitLockerControlKey, PreventDeviceEncryptionValue).ConfigureAwait(false);
 
         var os = (await Wmi(Cimv2, OsSql).ConfigureAwait(false))?.FirstOrDefault();
         var drives = await Wmi(Cimv2, DrivesSql).ConfigureAwait(false);
@@ -228,6 +240,14 @@ public sealed class WmiSecurityEssentialsSource(
         var systemDrive = os?.Str("SystemDrive") is { Length: 2 } sd && char.IsAsciiLetter(sd[0]) && sd[1] == ':' ? char.ToUpperInvariant(sd[0]) + ":" : "C:";
         var volume = volumes?.FirstOrDefault(v => string.Equals(v.Str("DriveLetter"), systemDrive, StringComparison.OrdinalIgnoreCase));
         var secureBootValue = secureBoot?.Long("UEFISecureBootEnabled");
+        var protection = volume is null ? null : Protection(volume);
+        // Only an unencrypted drive needs the reasons Windows won't encrypt it by itself.
+        DeviceEncryptionSupport? autoSupport = null;
+        if (autoEncryption is not null && protection is not (1 or 3 or 6))
+        {
+            try { autoSupport = await autoEncryption(ct).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { autoSupport = null; }
+        }
         var servicingFacts = new SecureBootServicingFacts(
             UefiCa2023Status: secureBootServicing?.Str("UEFICA2023Status") is { Length: > 0 } st ? st : null,
             WindowsUefiCa2023Capable: Int(secureBootServicing, "WindowsUEFICA2023Capable"),
@@ -238,7 +258,7 @@ public sealed class WmiSecurityEssentialsSource(
             secureBootValue is { } sb ? sb != 0 : null,
             secureBootValue is not null ? "UEFI" : null,
             edition?.Str("EditionID") is { Length: > 0 } ed ? ed : null,
-            volume is null ? null : Protection(volume),
+            protection,
             tpm, systemDrive)
         {
             DefenderMode = status?.Str("AMRunningMode") is { Length: > 0 } mode ? mode : null,
@@ -259,6 +279,8 @@ public sealed class WmiSecurityEssentialsSource(
             Drives = Drives(drives),
             InsecureGuest = guestPolicy?.Long(SecurityFixes.GuestValue) ?? guestParameter?.Long(SecurityFixes.GuestValue),
             SecureBootServicing = servicingFacts.HasAnyData ? servicingFacts : null,
+            AutoEncryption = autoSupport,
+            PreventDeviceEncryptionPolicy = bitLockerControl?.Long(PreventDeviceEncryptionValue),
         };
     }
 

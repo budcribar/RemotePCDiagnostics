@@ -387,6 +387,16 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         return await client.ReadAgentEnrollmentAsync(ct).ConfigureAwait(false);
     }
 
+    public async Task<Security.DeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default)
+    {
+        AdminPipeClient? client;
+        lock (_stateLock)
+            client = _client;
+        if (client is not { IsConnected: true })
+            return null;
+        return await client.ReadDeviceEncryptionSupportAsync(ct).ConfigureAwait(false);
+    }
+
     public async Task<RpcdUpdateStatus?> StartRpcdUpdateAsync(RpcdUpdateRequest request, IReadOnlyList<string>? relaunchArguments = null, CancellationToken ct = default)
     {
         AdminPipeClient? client;

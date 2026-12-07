@@ -62,9 +62,13 @@ public static class MemoryCommandAllowlist
         return roots.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r!.Replace('/', '\\').TrimEnd('\\') + @"\dotnet\dotnet.exe").Distinct(StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Control Panel > BitLocker Drive Encryption (its shell folder). Windows' own wizard asks for administrator rights itself.</summary>
+    public const string BitLockerPanelUri = "shell:::{D9EF8727-CAC2-4e60-809E-86F80A666C91}";
+
     /// <summary>Settings pages an "Open settings" button may launch.</summary>
     public static bool IsAllowedSettingsUri(string uri) =>
         uri.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("windowsdefender:", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(uri, BitLockerPanelUri, StringComparison.OrdinalIgnoreCase) ||
         BrowserPrefs.SettingsUrl.Values.Contains(uri, StringComparer.OrdinalIgnoreCase);
 }
 
