@@ -360,14 +360,15 @@ public class ChecksCommandsTests
             .AddSingleton<IFixCommands>(new FixCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
                 new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()), null))
             .AddSingleton<IStressCommands>(new StressCommands(new DiagnosticsService(new ResultStore(), []), new ResultStore(),
-                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore()))).BuildServiceProvider();
+                new ChecksScreenState(new DiagnosticsService(new ResultStore(), []), new ResultStore())))
+            .AddSingleton<IWorkflowCommands>(System.Reflection.DispatchProxy.Create<IWorkflowCommands, NoCalls>()).BuildServiceProvider();
         var handlers = new AppMessageHandlers();
 
         handlers.MapRpcdCommands(services);
 
         Assert.Equal(["checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
                 "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
-                "stress.run@1", "stress.state@1", "stress.stop@1"],
+                "qa.run@1", "qa.state@1", "qa.stop@1", "stress.run@1", "stress.state@1", "stress.stop@1", "workflow.act@1", "workflow.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 
@@ -445,4 +446,10 @@ public class ChecksCommandsTests
         public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
+}
+
+/// <summary>Stands in for a command interface whose messages a test only maps, never sends.</summary>
+public class NoCalls : System.Reflection.DispatchProxy
+{
+    protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) => throw new NotSupportedException();
 }
