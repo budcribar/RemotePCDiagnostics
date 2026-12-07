@@ -58,11 +58,48 @@ public class LinuxSimulatorPackageTests
     [Fact]
     public void Apt_runs_in_its_own_unit_and_leaves_its_exit_code()
     {
-        var args = LinuxSimulatorPackage.SystemdRunArguments("/var/lib/x/p.deb", "/var/lib/x/exit-code", "rpcd-simulator-update-1");
-        Assert.Contains("--unit=rpcd-simulator-update-1", args);
+        var args = LinuxSimulatorPackage.SystemdRunArguments("/var/lib/x/p.deb", "/var/lib/x/exit-code", LinuxSimulatorPackage.UnitName);
+        Assert.Contains("--unit=rpcd-simulator-update", args);
         Assert.Contains("--collect", args);
         Assert.Equal(["sh", "/var/lib/x/p.deb", "/var/lib/x/exit-code"], args.TakeLast(3));
-        Assert.Contains("apt-get install -y --reinstall", args.Single(a => a.Contains("apt-get")));
+        Assert.Contains("apt-get install -y --reinstall -o DPkg::Lock::Timeout=300", args.Single(a => a.Contains("apt-get")));
+    }
+
+    [Fact]
+    public void A_second_simulated_pc_joins_the_running_install_of_the_same_package()
+    {
+        const string name = "RemotePCDiagnostics-Simulator-1.4.0-linux-x64.deb";
+        var folder = new[] { "/var/lib/remotepcdiagnostics-simulator/update/" + name };
+
+        Assert.Equal(LinuxSimulatorPackage.RunningInstall.None, LinuxSimulatorPackage.Running(unitActive: false, name, folder));
+        Assert.Equal(LinuxSimulatorPackage.RunningInstall.Join, LinuxSimulatorPackage.Running(unitActive: true, name, folder));
+        Assert.Equal(LinuxSimulatorPackage.RunningInstall.Busy,
+            LinuxSimulatorPackage.Running(unitActive: true, "RemotePCDiagnostics-Simulator-1.5.0-linux-x64.deb", folder));
+        Assert.Equal(LinuxSimulatorPackage.RunningInstall.Busy, LinuxSimulatorPackage.Running(unitActive: true, name, []));
+    }
+
+    [Fact]
+    public async Task Only_one_root_step_holds_the_update_lock_at_a_time()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var dir = Directory.CreateTempSubdirectory("rpd-lock-").FullName;
+        try
+        {
+            var path = Path.Combine(dir, LinuxSimulatorPackage.LockFileName);
+            using (var first = await LinuxSimulatorPackage.LockAsync(path, TimeSpan.Zero))
+            {
+                Assert.NotNull(first);
+                Assert.Null(await LinuxSimulatorPackage.LockAsync(path, TimeSpan.FromMilliseconds(600)));
+
+                var waiting = LinuxSimulatorPackage.LockAsync(path, TimeSpan.FromSeconds(10));
+                await Task.Delay(300);
+                Assert.False(waiting.IsCompleted);
+                first!.Dispose();
+                using var second = await waiting;
+                Assert.NotNull(second);
+            }
+        }
+        finally { Directory.Delete(dir, recursive: true); }
     }
 
     [Fact]
