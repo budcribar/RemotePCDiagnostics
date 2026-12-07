@@ -44,15 +44,35 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
 
     public const string FirmwareHint = "Restart and open the firmware (BIOS/UEFI) setup, usually with F2, F10, F12 or Del at the maker's logo, then set Secure Boot to Enabled on the Security or Boot tab.";
 
-    /// <summary>Why encryption can't be turned on yet, or null when nothing on this PC blocks it.</summary>
+    /// <summary>Windows' BitLocker Drive Encryption control panel (Turn on BitLocker, back up the recovery key, resume).</summary>
+    public const string BitLockerPanelUri = Optimizations.MemoryCommandAllowlist.BitLockerPanelUri;
+
+    /// <summary>
+    /// Why encryption can't be turned on yet, or null when nothing on this PC blocks it. Home has only Device encryption, which Windows
+    /// turns on by itself when the PC meets its requirements (System Information's reasons, read by the Agent). Pro, Enterprise and
+    /// Education can turn on BitLocker by hand, which needs only a usable TPM and UEFI start-up: the Device encryption requirements
+    /// (Modern Standby or HSTI, DMA, PCR7, WinRE) don't apply to it.
+    /// </summary>
     public static string? EncryptionBlocker(SecurityFacts f)
     {
         if (f.Tpm is { Present: false }) return "This PC has no working security chip (TPM). Turn on the firmware TPM (AMD fTPM or Intel PTT) in the firmware setup.";
-        if (f.IsLegacy) return "This PC starts in legacy BIOS mode, which can't use Device encryption.";
+        if (f.IsLegacy) return f.IsHome ? "This PC starts in legacy BIOS mode, which can't use Device encryption."
+            : "This PC starts in legacy BIOS mode, and BitLocker can't use the security chip that way. Switching to UEFI start-up needs the drive converted first (MBR2GPT).";
+        var reasons = f.AutoEncryptionReasons;
+        if (!f.IsHome)
+            return reasons?.Contains(AutoEncryptionReason.TpmNotUsable) == true || f.Tpm?.ReadyForStorage == false
+                ? DeviceEncryptionSupport.Explain(AutoEncryptionReason.TpmNotUsable) : null;
         if (f.SecureBoot == false) return "Secure Boot is off, so Windows can't tie encryption to the security chip. " + FirmwareHint;
-        if (f.Tpm is { } t && !t.Pcr7BindingPossible) return "Windows reports this PC doesn't meet the Device encryption requirements, even with Secure Boot on.";
+        if (reasons is { Count: > 0 })
+            return "Windows won't turn on Device encryption on this PC. " + string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain));
+        if (reasons is null && f.Tpm is { } t && !t.Pcr7BindingPossible)
+            return "Windows can't tie the key to Secure Boot (PCR7 binding isn't possible), so it won't turn on Device encryption. The exact reason needs the Agent to read.";
         return null;
     }
+
+    /// <summary>The reasons as System Information words them ("Hardware Security Test Interface failed …"), for the drawer.</summary>
+    private static string ReasonsText(IReadOnlyList<AutoEncryptionReason> reasons) =>
+        reasons.Count == 0 ? "Supported" : "Not supported: " + string.Join("; ", reasons.Select(DeviceEncryptionSupport.WindowsText));
 
     private static readonly string[] Cols = ["Detail", "Value"];
     private static AreaRow Row(AreaLevel l, string label, string value) => new(l, [label, value]);
@@ -85,7 +105,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
         var (level, headline, impact) = f.SecureBoot switch
         {
             true => (AreaLevel.Ok, "Secure Boot is on", "Only trusted, signed startup software can load before Windows."),
-            false => (AreaLevel.Warning, "Secure Boot is off", "Malware that loads before Windows (a bootkit) isn't blocked, and Device encryption can't be turned on."),
+            false => (AreaLevel.Warning, "Secure Boot is off", f.IsHome ? "Malware that loads before Windows (a bootkit) isn't blocked, and Device encryption can't be turned on." : "Malware that loads before Windows (a bootkit) isn't blocked."),
             null when f.IsLegacy => (AreaLevel.Warning, "Legacy BIOS mode", "This PC starts in legacy BIOS mode, so Secure Boot isn't available."),
             _ => (AreaLevel.Neutral, "Secure Boot not reported", "Windows didn't report a Secure Boot state on this PC."),
         };
@@ -164,9 +184,8 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             DriveProtection.NotProtected => (AreaLevel.Warning, $"Drive {f.SystemDrive} isn't encrypted"),
             _ => (AreaLevel.Neutral, "Encryption not reported"),
         };
-        var how = prot == DriveProtection.NotProtected
-            ? blocker ?? (f.IsHome ? "Turn on Device encryption in Settings > Privacy & security > Device encryption. The recovery key is saved to your Microsoft account."
-                : "Turn on BitLocker in Settings > Privacy & security > Device encryption, or Control Panel > BitLocker Drive Encryption. Save the recovery key somewhere safe.")
+        var reasons = f.AutoEncryptionReasons;
+        var how = prot == DriveProtection.NotProtected ? NotEncryptedNote(f, blocker, reasons)
             : prot == DriveProtection.Suspended ? $"{name} is paused (often during an update). Resume it in Control Panel > BitLocker Drive Encryption." : null;
         var rows = new List<AreaRow>
         {
@@ -180,11 +199,42 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
                 ? "If this PC is lost or stolen, anyone who removes the drive can read your files."
                 : "Files on this drive can't be read if the drive is removed from the PC."),
         };
-        if (prot == DriveProtection.NotProtected) rows.Add(Row(blocker is null ? AreaLevel.Neutral : AreaLevel.Warning, "Can it be turned on?", blocker is null ? "Yes" : "Not yet: " + blocker));
-        IReadOnlyList<AreaAction>? actions = prot == DriveProtection.NotProtected && blocker is null
-            ? [OpenSettings("Open Device encryption", "ms-settings:deviceencryption", "Settings (Device encryption)")]
-            : null;
+        if (prot == DriveProtection.NotProtected)
+        {
+            if (reasons is not null)
+                rows.Add(Row(reasons.Count > 0 && f.IsHome ? AreaLevel.Warning : AreaLevel.Neutral, "Automatic Device encryption", ReasonsText(reasons)));
+            rows.Add(Row(blocker is null ? AreaLevel.Neutral : AreaLevel.Warning, "Can it be turned on?",
+                blocker is not null ? "Not yet: " + blocker : f.IsHome ? "Yes" : "Yes, with BitLocker"));
+        }
+        var openBitLocker = OpenSettings("Open BitLocker", BitLockerPanelUri, "BitLocker Drive Encryption");
+        IReadOnlyList<AreaAction>? actions = prot switch
+        {
+            DriveProtection.NotProtected when blocker is null => f.IsHome
+                ? [OpenSettings("Open Device encryption", "ms-settings:deviceencryption", "Settings (Device encryption)")]
+                : [openBitLocker],
+            DriveProtection.Suspended => [openBitLocker],
+            _ => null,
+        };
         return new("encryption", "Drive encryption", level, headline, name, Cols, rows, Note: how, Actions: actions);
+    }
+
+    /// <summary>What to do about a drive that isn't encrypted: the blocker, or how to turn encryption on.</summary>
+    private static string NotEncryptedNote(SecurityFacts f, string? blocker, IReadOnlyList<AutoEncryptionReason>? reasons)
+    {
+        if (f.IsHome)
+        {
+            if (blocker is null) return "Turn on Device encryption in Settings > Privacy & security > Device encryption. The recovery key is saved to your Microsoft account.";
+            return reasons is { Count: > 0 } && reasons.All(DeviceEncryptionSupport.OnlyBlocksAutomatic)
+                ? blocker + " Windows Pro could still turn on BitLocker by hand on this PC."
+                : blocker;
+        }
+        if (blocker is not null) return blocker;
+        const string turnOn = "Open BitLocker and choose Turn on BitLocker. Someone at the PC accepts the administrator prompt, and Windows asks where to save "
+            + "the recovery key (Microsoft account, a file or a printout). Keep it somewhere safe, away from the PC.";
+        return reasons is { Count: > 0 }
+            ? "Windows won't encrypt this PC on its own, but that doesn't stop BitLocker. Why not on its own: "
+              + string.Join(" ", reasons.Select(DeviceEncryptionSupport.Explain)) + " " + turnOn
+            : turnOn;
     }
 
     private static AreaCard AntivirusCard(SecurityFacts f)

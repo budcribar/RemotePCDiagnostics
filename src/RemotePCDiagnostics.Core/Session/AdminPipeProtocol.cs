@@ -50,6 +50,10 @@ public interface IElevatedCommandBridge
     Task<AgentEnrollmentFacts?> ReadAgentEnrollmentAsync(CancellationToken ct = default) =>
         Task.FromResult<AgentEnrollmentFacts?>(null);
 
+    /// <summary>Why Windows won't turn on automatic Device encryption, read by the Agent. Null when it isn't connected or is too old.</summary>
+    Task<Security.DeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default) =>
+        Task.FromResult<Security.DeviceEncryptionSupport?>(null);
+
     /// <summary>
     /// Asks the agent to install an official RPCD release. Null when the agent is not connected.
     /// The status is the first snapshot; poll <see cref="GetRpcdUpdateStatusAsync"/>.
@@ -611,6 +615,7 @@ public sealed record AdminPipeResponse(
     [property: JsonPropertyName("commandJobId")] string? CommandJobId = null,
     [property: JsonPropertyName("commandJobRunning")] bool CommandJobRunning = false,
     [property: JsonPropertyName("outputLines")] IReadOnlyList<string>? OutputLines = null,
+    [property: JsonPropertyName("deviceEncryption")] Security.DeviceEncryptionSupport? DeviceEncryption = null,
     /// <summary>On ping: this pipe only serves read-only ops to this client (a standard Windows user on the Agent service pipe).</summary>
     [property: JsonPropertyName("restricted")] bool Restricted = false);
 
@@ -690,6 +695,8 @@ public static class AdminPipeFraming
     public const string OpCommandJobStatus = "command_job_status";
     /// <summary>Cancels a running background command job (<c>requestId</c> = <c>commandJobId</c>).</summary>
     public const string OpCommandJobCancel = "command_job_cancel";
+    /// <summary>Why Windows won't turn on automatic Device encryption (<see cref="Security.DeviceEncryptionSupport"/>), which needs administrator rights to read.</summary>
+    public const string OpDeviceEncryptionSupport = "device_encryption_support";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -1184,6 +1191,12 @@ public sealed class AdminPipeClient : IElevatedCommandBridge, IAsyncDisposable, 
         return response.Ok ? response.Enrollment : null;
     }
 
+    public async Task<Security.DeviceEncryptionSupport?> ReadDeviceEncryptionSupportAsync(CancellationToken ct = default)
+    {
+        var response = await SendAsync(new AdminPipeRequest(AdminPipeFraming.OpDeviceEncryptionSupport), ct).ConfigureAwait(false);
+        return response.Ok ? response.DeviceEncryption : null;
+    }
+
     public async Task<RpcdUpdateStatus?> StartRpcdUpdateAsync(RpcdUpdateRequest request, IReadOnlyList<string>? relaunchArguments = null, CancellationToken ct = default)
     {
         var response = await SendAsync(
@@ -1665,7 +1678,8 @@ public sealed class AdminPipeServer(
     IMachineSetup? machineSetup = null,
     IAgentNativeOps? nativeOps = null,
     DataSources.IWmiSource? wmiSource = null,
-    IAgentBiosOperations? biosOperations = null) : IAsyncDisposable, IDisposable
+    IAgentBiosOperations? biosOperations = null,
+    Security.IDeviceEncryptionProbe? deviceEncryption = null) : IAsyncDisposable, IDisposable
 {
     public AdminPipeServer(
         AdminPipeServerOptions options,
@@ -1765,6 +1779,7 @@ public sealed class AdminPipeServer(
         AdminPipeFraming.OpJournalList,
         AdminPipeFraming.OpUpdateRpcdStatus,
         AdminPipeFraming.OpAgentEnrollment,
+        AdminPipeFraming.OpDeviceEncryptionSupport,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     internal const string RestrictedOpMessage =
@@ -1983,6 +1998,19 @@ public sealed class AdminPipeServer(
                     ExitCode: -1,
                     Error: $"Failed to read drives: {ex.Message}");
             }
+        }
+
+        if (string.Equals(request.Op, AdminPipeFraming.OpDeviceEncryptionSupport, StringComparison.OrdinalIgnoreCase))
+        {
+            var support = await Task.Run(() => (deviceEncryption ?? Security.WindowsDeviceEncryptionProbe.Instance).Read(), ct).ConfigureAwait(false);
+            return new AdminPipeResponse(
+                Ok: support is not null,
+                Allowed: true,
+                Elevated: Environment.IsPrivilegedProcess,
+                HelperPid: Environment.ProcessId,
+                ExitCode: support is null ? -1 : 0,
+                Error: support is null ? "Windows didn't say whether this PC supports Device encryption." : null,
+                DeviceEncryption: support);
         }
 
         if (string.Equals(request.Op, AdminPipeFraming.OpAgentEnrollment, StringComparison.OrdinalIgnoreCase))

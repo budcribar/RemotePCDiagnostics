@@ -148,7 +148,8 @@ public static class ReaderRegistration
             sp.GetRequiredService<IPackageSource>()))
         .AddSingleton<Security.ISecurityEssentialsSource>(sp => new Security.WmiSecurityEssentialsSource(sp.GetRequiredService<IWmiSource>(),
             sp.GetRequiredService<IRegistrySource>(), sp.GetRequiredService<SystemCommandRunner>(),
-            sp.GetService<Security.IAntivirusProductSource>()))
+            sp.GetService<Security.IAntivirusProductSource>(),
+            sp.GetService<Session.IElevatedCommandBridge>() is { } agent ? agent.ReadDeviceEncryptionSupportAsync : null))
         .AddSingleton<IResourceHogsSource>(sp => new WmiResourceHogsSource(
             sp.GetRequiredService<IWmiSource>(),
             sp.GetRequiredService<IRegistrySource>(),

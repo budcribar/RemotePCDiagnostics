@@ -36,7 +36,7 @@ public static class LegacyReaders
             new OsqueryProgramsSource(sp.GetRequiredService<OsqueryRunner>())))
         .AddSingleton<Core.Security.ISecurityEssentialsSource>(sp => new Core.Security.AgentOrFallbackSecurityEssentialsSource(sp.GetRequiredService<IElevatedCommandBridge>(),
             new Core.Security.WmiSecurityEssentialsSource(sp.GetRequiredService<Core.DataSources.IWmiSource>(), sp.GetRequiredService<Core.DataSources.IRegistrySource>(),
-                sp.GetRequiredService<SystemCommandRunner>()),
+                sp.GetRequiredService<SystemCommandRunner>(), autoEncryption: sp.GetRequiredService<IElevatedCommandBridge>().ReadDeviceEncryptionSupportAsync),
             new PowerShellSecurityEssentialsSource(sp.GetRequiredService<SystemCommandRunner>())))
         .AddSingleton<IResourceHogsSource>(sp => new AgentOrFallbackResourceHogsSource(sp.GetRequiredService<IElevatedCommandBridge>(),
             new WmiResourceHogsSource(

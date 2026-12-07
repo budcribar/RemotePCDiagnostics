@@ -24,7 +24,8 @@ public sealed class SecurityEssentialsReplayTests
         var pc = new ReplayedPc(RecordingLibrary.Load(name));
         Assert.SkipUnless(pc.HasSecurityEssentials(), "This recording has no WMI security answers.");
         var result = await pc.SecurityEssentials().RefreshAsync(null, TestContext.Current.CancellationToken);
-        Assert.Empty(pc.Replay.Misses);
+        // PreventDeviceEncryption is newer than the recordings: a PC recorded before it is read as not set.
+        Assert.Empty(pc.Replay.Misses.Where(m => !m.Contains(WmiSecurityEssentialsSource.PreventDeviceEncryptionValue, StringComparison.Ordinal)));
         Snapshot.Match(RecordingLibrary.Folder(name), "SecurityEssentials", result);
     }
 
