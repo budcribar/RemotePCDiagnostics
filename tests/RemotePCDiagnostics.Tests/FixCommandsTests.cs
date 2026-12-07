@@ -1,6 +1,8 @@
 using RemotePCDiagnostics.Commands;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 
@@ -106,6 +108,52 @@ public class FixCommandsTests
             new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "", false)))));
 
         Assert.Equal(FixOutcomes.RunCheckFirst, (await commands.ApplyAsync(new ApplyFixRequest("Displays", "OpenSettings", Display), CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task Suggestions_scan_memory_once_and_a_suggestion_button_runs()
+    {
+        var sys = new MemSys();
+        var svc = new MemorySuggestionService(sys, session: new SessionContext(SessionMode.Remote), settle: TimeSpan.Zero);
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, []);
+        var commands = new FixCommands(diag, store, new ChecksScreenState(diag, store), null, suggestions: svc);
+
+        Assert.Equal(FixOutcomes.UnknownCheck, (await commands.SuggestionsAsync(new SuggestionsRequest("Network"), CancellationToken.None)).Outcome);
+        var first = await commands.SuggestionsAsync(new SuggestionsRequest("resourcehogs"), CancellationToken.None);
+        Assert.Equal(FixOutcomes.Ok, first.Outcome);
+        for (var i = 0; i < 300 && (svc.Scanning || svc.Snapshot is null); i++) await Task.Delay(10);
+        var widgets = svc.Suggestions.Single(x => x.Id == "widgets");
+
+        Assert.Equal(FixOutcomes.NotOffered, (await commands.SuggestionAsync(new SuggestionRequest("ResourceHogs", "CloseApp", "widgets"), CancellationToken.None)).Outcome);
+        var started = await commands.SuggestionAsync(new SuggestionRequest("ResourceHogs", widgets.Actions[0].Type.ToString(), "widgets"), CancellationToken.None);
+        Assert.Equal(FixOutcomes.Started, started.Outcome);
+        for (var i = 0; i < 300 && svc.Busy is not null; i++) await Task.Delay(10);
+        Assert.True(svc.ResultFor("widgets")!.Success);
+        Assert.Contains("\"widgets\"", (await commands.SuggestionsAsync(new SuggestionsRequest("ResourceHogs"), CancellationToken.None)).Json);
+        Assert.Equal(FixOutcomes.Started, (await commands.SuggestionAsync(new SuggestionRequest("ResourceHogs", "UndoSuggestion", "widgets"), CancellationToken.None)).Outcome);
+    }
+
+    private sealed class MemSys : IMemorySystem
+    {
+        private readonly Dictionary<string, int> _reg = new(StringComparer.OrdinalIgnoreCase);
+        public MemoryReading ReadMemory() => new(16L << 30, 8L << 30);
+        public Task<MemorySnapshot> CaptureAsync(IReadOnlyList<ServiceInfo> s, CancellationToken ct) =>
+            Task.FromResult(new MemorySnapshot(ReadMemory(), [new AppUsage("WidgetBoard", 1, 43L << 20)], Feeds: new WindowsFeedsInfo(22631, WidgetsInstalled: true)));
+        public Task<ActionOutcome> CloseAppAsync(string p, CancellationToken ct) => Task.FromResult(new ActionOutcome(true, ""));
+        public Task<ActionOutcome> ForceCloseAppAsync(string p, CancellationToken ct) => Task.FromResult(new ActionOutcome(true, ""));
+        public Task<ActionOutcome> RunCommandAsync(string f, IReadOnlyList<string> a, CancellationToken ct) => Task.FromResult(new ActionOutcome(true, ""));
+        public byte[]? GetStartupApproved(string n) => null;
+        public void SetStartupApproved(string n, byte[]? v) { }
+        public bool IsBrowserRunning(BrowserKind k) => false;
+        public string? ReadBrowserLocalState(BrowserKind k) => null;
+        public void WriteBrowserLocalState(BrowserKind k, string json) { }
+        public void OpenUri(string uri) { }
+        public string GetServiceStartType(string n) => "Automatic";
+        public void SetServiceStartType(string n, string t) { }
+        public int? ReadDword(RegistrySetting s) => _reg.TryGetValue(s.Target, out var v) ? v : null;
+        public void WriteDword(RegistrySetting s, int value) => _reg[s.Target] = value;
+        public void DeleteDword(RegistrySetting s) => _reg.Remove(s.Target);
     }
 
     private sealed class FixedReportCheck(AreaReport report) : IDiagnosticModule

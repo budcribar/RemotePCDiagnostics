@@ -214,7 +214,8 @@ public static class RpcdComposition
             {
                 var app = sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>();
                 return FixAccess.WithoutAgentHints(FixAccess.Offerable(report, app.AgentFixes), app.NoAgent);
-            }));
+            },
+            sp.GetService<MemorySuggestionService>()));
         // The optional host services pages may use (instead of injecting IServiceProvider).
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.AppServices(sp.GetService<RemediationService>(), sp.GetService<ServiceActionService>(),
             sp.GetService<MemorySuggestionService>(), sp.GetService<ICopilotHandoff>(),

@@ -25,13 +25,31 @@ public interface IFixCommands
     /// <summary>The fix running now and the last one that ended: the same JSON the check pages give browser agents (fix-data).</summary>
     [AppMessage("fixes.state", 1)]
     Task<FixStateReply> StateAsync(FixStateRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The suggestion panel of ResourceHogs (Ways to use less memory) or DriveHealth (Caches and leftovers): the same JSON the page gives
+    /// browser agents (mem-suggest-data, storage-cleanup-data). Like opening the page, it starts the memory scan when none ran yet.
+    /// Outcome: ok, unknown_check (not one of the two).
+    /// </summary>
+    [AppMessage("fixes.suggestions", 1)]
+    Task<SuggestionsReply> SuggestionsAsync(SuggestionsRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs one button of a suggestion panel, as the page does once confirmed: Kind is the suggestion action's type (CloseApp,
+    /// DisableStartup, ...), CleanStorage, ForceCloseApp, UndoSuggestion, or MeasureStorageCleanup (measures caches and leftovers;
+    /// Target empty); Target is the suggestion id. Returns once it has started; follow it with fixes.suggestions (busy, last).
+    /// Outcome: started, busy (another change or scan is running), unknown_check, not_offered.
+    /// </summary>
+    [AppMessage("fixes.suggestion", 1)]
+    Task<SuggestionReply> SuggestionAsync(SuggestionRequest request, CancellationToken cancellationToken);
 }
 
 public static class FixOutcomes
 {
     public const string FixStarted = "fix_started", FixRunning = "fix_running", FixNotOffered = "fix_not_offered", RunCheckFirst = "run_check_first",
         ChoiceRequired = "choice_required", ChoiceNotOffered = "choice_not_offered", ChoiceUnavailable = "choice_unavailable",
-        ConsentRequired = "consent_required", NotAllowed = "not_allowed", FixFailed = "fix_failed", UnknownCheck = "unknown_check";
+        ConsentRequired = "consent_required", NotAllowed = "not_allowed", FixFailed = "fix_failed", UnknownCheck = "unknown_check",
+        Ok = "ok", Started = "started", Busy = "busy", NotOffered = "not_offered";
 }
 
 public sealed record ApplyFixRequest(string CheckId, string Kind, string Target, string? Choice = null, bool? Option = null, bool Consent = false);
@@ -44,9 +62,22 @@ public sealed record FixStateRequest;
 /// <summary>Json: the fix-data JSON (schema, running: kind, target, title, origin, startedAt, progress; last: outcome, message, restartNeeded, ...).</summary>
 public sealed record FixStateReply(string Json);
 
+public sealed record SuggestionsRequest(string CheckId);
+
+/// <summary>Json: the panel's JSON (suggestions with their actions, busy, scanning, last, ...); null with unknown_check.</summary>
+public sealed record SuggestionsReply(string Outcome, string? Json = null);
+
+public sealed record SuggestionRequest(string CheckId, string Kind, string Target);
+
+public sealed record SuggestionReply(string Outcome, string? Message = null);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ApplyFixRequest))]
 [JsonSerializable(typeof(ApplyFixReply))]
 [JsonSerializable(typeof(FixStateRequest))]
 [JsonSerializable(typeof(FixStateReply))]
+[JsonSerializable(typeof(SuggestionsRequest))]
+[JsonSerializable(typeof(SuggestionsReply))]
+[JsonSerializable(typeof(SuggestionRequest))]
+[JsonSerializable(typeof(SuggestionReply))]
 public sealed partial class FixCommandsJson : JsonSerializerContext;
