@@ -29,7 +29,9 @@ The Simulator is its own installer (`installer/RemotePCDiagnostics.Simulator.iss
 
 - **Per user, no admin.** It installs the app, the Agent and the starter profiles in
   `%LOCALAPPDATA%\Programs\Remote PC Diagnostics Simulator`. Its own AppId lets it sit next to a real install.
-- **Setup options.** `/NAME=<name in Admin>` defaults to "<computer name> (simulated)". `/PROFILE=<folder under profiles>`
+- **Setup options.** `/NAME=<name in Admin>` defaults to "<computer name> (simulated)". The name must follow Admin's computer-name rule
+  (letters, digits, spaces and `- _ . ( ' )`, at most 64 characters; `AgentSimulation.NameProblem`), or `simulate-install` refuses it, so
+  Admin and its MCP tools show it exactly as typed. `/PROFILE=<folder under profiles>`
   defaults to `sample-laptop`. `/AGENTSERVER=<relay>` works as in the real Setup.
 - **The simulated Agent.** `AgentRunLoop` gives it `SimulatedAgentPlatform` instead of the real platform: it reports
   the simulated name, starts the Simulator's own app as the signed-in user, and serves no admin pipe (the simulated app's

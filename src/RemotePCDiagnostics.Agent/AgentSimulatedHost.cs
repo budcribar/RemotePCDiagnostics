@@ -22,6 +22,11 @@ internal static class AgentSimulatedHost
     public static int Install(AgentArgs args)
     {
         var settings = AgentSimulation.SettingsFrom(args);
+        if (AgentSimulation.NameProblem(settings.Name) is { } nameProblem)
+        {
+            Console.Error.WriteLine(nameProblem);
+            return ExitError;
+        }
         if (!Directory.Exists(settings.Recording))
         {
             Console.Error.WriteLine($"The recording folder '{settings.Recording}' doesn't exist.");

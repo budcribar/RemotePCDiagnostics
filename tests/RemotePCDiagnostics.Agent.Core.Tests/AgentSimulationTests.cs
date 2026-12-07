@@ -149,4 +149,23 @@ public class AgentSimulationTests
         Assert.Equal("--session=1 --simulate", SimulatedAgentPlatform.CommandLineArguments(exe, $"\"{exe}\" --session=1 --simulate"));
         Assert.Equal("--x", SimulatedAgentPlatform.CommandLineArguments(@"C:\a.exe", @"C:\a.exe --x"));
     }
+
+    [Theory]
+    [InlineData("LAB-1 (simulated)", true)]
+    [InlineData("Pétur's PC (simulated)", true)]
+    [InlineData("Demo_laptop.2", true)]
+    [InlineData("Front desk <Ana>", false)]
+    [InlineData("quote\"name", false)]
+    [InlineData("a/b", false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    public void Simulated_pc_names_follow_admins_computer_name_rule(string name, bool allowed) =>
+        Assert.Equal(allowed, AgentSimulation.NameProblem(name) is null);
+
+    [Fact]
+    public void Simulated_pc_names_are_at_most_64_characters()
+    {
+        Assert.Null(AgentSimulation.NameProblem(new string('A', AgentSimulation.MaxNameLength)));
+        Assert.NotNull(AgentSimulation.NameProblem(new string('A', AgentSimulation.MaxNameLength + 1)));
+    }
 }
