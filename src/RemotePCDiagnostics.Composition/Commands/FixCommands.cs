@@ -1,5 +1,6 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Optimizations;
 
 namespace RemotePCDiagnostics.Commands;
 
@@ -13,8 +14,10 @@ public sealed class FixCommands(
     ResultStore store,
     ChecksScreenState screen,
     RemediationService? remediation,
-    Func<AreaReport?, AreaReport?>? offerableFixes = null) : IFixCommands
+    Func<AreaReport?, AreaReport?>? offerableFixes = null,
+    MemorySuggestionService? suggestions = null) : IFixCommands
 {
+    public const string MeasureStorageKind = "MeasureStorageCleanup", CleanStorageKind = "CleanStorage", UndoKind = "UndoSuggestion";
     public Task<ApplyFixReply> ApplyAsync(ApplyFixRequest request, CancellationToken cancellationToken)
     {
         var id = request.CheckId?.Trim() ?? "";
@@ -77,6 +80,69 @@ public sealed class FixCommands(
 
     public Task<FixStateReply> StateAsync(FixStateRequest request, CancellationToken cancellationToken) =>
         Task.FromResult(new FixStateReply(AgentExports.FixState(remediation?.Running, remediation?.LastRun)));
+
+    public Task<SuggestionsReply> SuggestionsAsync(SuggestionsRequest request, CancellationToken cancellationToken)
+    {
+        if (suggestions is null || PanelOf(request.CheckId) is not { } panel)
+            return Task.FromResult(new SuggestionsReply(FixOutcomes.UnknownCheck));
+        if (panel == ModuleSlugs.ResourceHogs)
+        {
+            // As the panel does when it opens: the first look scans memory.
+            if (suggestions.Snapshot is null && !suggestions.Scanning)
+                Forget(suggestions.ScanAsync());
+            return Task.FromResult(new SuggestionsReply(FixOutcomes.Ok, AgentExports.MemorySuggestions(suggestions)));
+        }
+        return Task.FromResult(new SuggestionsReply(FixOutcomes.Ok, AgentExports.StorageCleanup(suggestions)));
+    }
+
+    public Task<SuggestionReply> SuggestionAsync(SuggestionRequest request, CancellationToken cancellationToken)
+    {
+        if (suggestions is null || PanelOf(request.CheckId) is not { } panel)
+            return Done(FixOutcomes.UnknownCheck, "Only ResourceHogs and DriveHealth have suggestion panels.");
+        var kind = request.Kind?.Trim() ?? "";
+        var target = request.Target ?? "";
+        if (suggestions.Busy is not null || suggestions.Scanning || suggestions.ScanningStorage)
+            return Done(FixOutcomes.Busy, "Another change or scan is still running.");
+
+        if (panel == ModuleSlugs.DriveHealth)
+        {
+            if (Is(kind, MeasureStorageKind))
+                return Start(suggestions.ScanStorageAsync(refresh: suggestions.StorageScanned));
+            if (Is(kind, CleanStorageKind) && suggestions.StorageSuggestions.FirstOrDefault(s => Is(s.Id, target)) is { Actions.Count: > 0 } item)
+                return Start(suggestions.ApplyAsync(item, item.Actions[0]));
+            return Done(FixOutcomes.NotOffered, "The Caches and leftovers panel doesn't offer that.");
+        }
+
+        if (Is(kind, UndoKind))
+            return suggestions.UndoFor(target) is { } undo ? Start(suggestions.UndoAsync(undo)) : Done(FixOutcomes.NotOffered, "Nothing to undo for that suggestion.");
+        if (suggestions.Suggestions.FirstOrDefault(s => Is(s.Id, target)) is not { } suggestion)
+            return Done(FixOutcomes.NotOffered, "No memory suggestion has that id.");
+        if (Is(kind, nameof(MemoryActionType.ForceCloseApp)))
+        {
+            // Offered only after Close app couldn't close it, as the page's Force close button.
+            if (suggestions.ResultFor(suggestion.Id)?.CanForceClose == true && suggestion.Actions.FirstOrDefault(a => a.Type == MemoryActionType.CloseApp) is { } close)
+                return Start(suggestions.ApplyAsync(suggestion, new MemoryAction(MemoryActionType.ForceCloseApp, close.Target, "Force close")));
+            return Done(FixOutcomes.NotOffered, "Force close is offered only after Close app couldn't close it.");
+        }
+        return suggestion.Actions.FirstOrDefault(a => Is(a.Type.ToString(), kind)) is { } action
+            ? Start(suggestions.ApplyAsync(suggestion, action))
+            : Done(FixOutcomes.NotOffered, "The suggestion doesn't offer that action.");
+    }
+
+    private static string? PanelOf(string? checkId) =>
+        Is(checkId?.Trim(), ModuleSlugs.ResourceHogs) ? ModuleSlugs.ResourceHogs : Is(checkId?.Trim(), ModuleSlugs.DriveHealth) ? ModuleSlugs.DriveHealth : null;
+
+    private static bool Is(string? a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static Task<SuggestionReply> Start(Task run)
+    {
+        Forget(run);
+        return Done(FixOutcomes.Started);
+    }
+
+    private static void Forget(Task run) => _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+
+    private static Task<SuggestionReply> Done(string outcome, string? message = null) => Task.FromResult(new SuggestionReply(outcome, message));
 
     /// <summary>The action with this kind (its RemediationKind name) and target, on a card or on one of its rows.</summary>
     private static AreaAction? Find(AreaReport report, string? kind, string target) =>

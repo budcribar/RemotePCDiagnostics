@@ -364,7 +364,7 @@ public class ChecksCommandsTests
         handlers.MapRpcdCommands(services);
 
         Assert.Equal(["checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
-                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.state@1"],
+                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 

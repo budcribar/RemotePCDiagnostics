@@ -35,3 +35,5 @@ The page and its browser contract stay in place for UI testing (Playwright) and 
 |---|---|---|
 | `fixes.apply@1` | Starts a fix the check's latest report offers (kind and target as its actions list them), checked as the confirmation dialog checks it: a choice, the option box, consent. After a fix that changed something succeeds, the check runs again quietly, as on the page | `fix_started`, `fix_running`, `unknown_check`, `run_check_first`, `fix_not_offered`, `choice_required`, `choice_not_offered`, `choice_unavailable`, `consent_required`, `not_allowed`, `fix_failed` |
 | `fixes.state@1` | The fix running now and the last one that ended: the page's `fix-data` JSON | |
+| `fixes.suggestions@1` | The suggestion panel of ResourceHogs (memory) or DriveHealth (caches and leftovers): the page's `mem-suggest-data` / `storage-cleanup-data` JSON. Starts the memory scan when none ran, as opening the page does | `ok`, `unknown_check` |
+| `fixes.suggestion@1` | Runs one panel button (a suggestion action type, CleanStorage, ForceCloseApp, UndoSuggestion, MeasureStorageCleanup), as the page does once confirmed | `started`, `busy`, `unknown_check`, `not_offered` |
