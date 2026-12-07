@@ -227,6 +227,98 @@ public class ChecksCommandsTests
     }
 
     [Fact]
+    public async Task Run_one_starts_just_that_check_with_its_run_id_and_leaves_the_ticks_alone()
+    {
+        var rig = await BuildAsync();
+        rig.Screen.SelectAll(CheckGroup.Checks, true);
+
+        var started = await rig.Commands.RunOneAsync(new RunCheckRequest(" network "), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.CheckStarted, started.Outcome);
+        Assert.Equal(ModuleSlugs.Network, started.CheckId);
+        Assert.NotNull(started.RunId);
+        Assert.Null(rig.Screen.RunningGroup);
+        Assert.Equal(rig.Screen.Modules(CheckGroup.Checks).Count, rig.Screen.SelectedCount(CheckGroup.Checks));
+        var result = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Running, result.Outcome);
+        Assert.Equal(started.RunId, result.RunId);
+
+        var again = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Running, again.Outcome);
+        Assert.Equal(started.RunId, again.RunId);
+        Assert.Equal(ChecksOutcomes.UnknownCheck, (await rig.Commands.RunOneAsync(new RunCheckRequest("Nope"), CancellationToken.None)).Outcome);
+
+        rig.Network.Release();
+        for (var i = 0; i < 500 && rig.Store.Get(ModuleSlugs.Network).Status == DiagnosticStatus.Running; i++) await Task.Delay(10);
+        var done = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Ok, done.Outcome);
+        Assert.Equal(started.RunId, done.RunId);
+        Assert.Equal("warning", done.State);
+    }
+
+    [Fact]
+    public async Task Run_one_is_busy_while_a_group_run_holds_the_page()
+    {
+        var rig = await BuildAsync();
+        await rig.Commands.RunAsync(new RunChecksRequest(), CancellationToken.None);
+
+        var busy = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.Busy, busy.Outcome);
+        Assert.Null(busy.RunId);
+        rig.Network.Release();
+        await WaitIdleAsync(rig.Screen);
+    }
+
+    [Fact]
+    public async Task Activity_gives_the_same_json_as_the_pages_activity_data()
+    {
+        var rig = await BuildAsync();
+        var commands = new ChecksCommands(new DiagnosticsService(rig.Store, []), rig.Store, rig.Screen, rig.Settings,
+            activityJson: () => """{"checks":[]}""");
+
+        Assert.Equal("""{"checks":[]}""", (await commands.ActivityAsync(new ActivityRequest(), CancellationToken.None)).Json);
+        Assert.Equal("{}", (await rig.Commands.ActivityAsync(new ActivityRequest(), CancellationToken.None)).Json);
+    }
+
+    [Fact]
+    public void Result_fields_are_the_drive_health_figures_its_page_gives()
+    {
+        var report = new AreaReport([
+            new AreaCard(DriveHealthModule.CapacityCardId, "Space", AreaLevel.Ok, "", "", [], []) { TotalBytes = 1000, FreeBytes = 400, UsedBytes = 600 },
+            new AreaCard("disk-0", "SSD", AreaLevel.Ok, "", "", [], []),
+            new AreaCard("disk-1", "HDD", AreaLevel.Warning, "", "", [], []),
+            new AreaCard("disk-2", "USB", AreaLevel.Neutral, "", "", [], [])], "", DiagnosticStatus.Warning);
+
+        var fields = CheckResultFields.For(ModuleSlugs.DriveHealth, report, report)!;
+
+        Assert.Equal("3", fields["reported-drive-count"]);
+        Assert.Equal("1", fields["healthy-drive-count"]);
+        Assert.Equal("1", fields["warning-drive-count"]);
+        Assert.Equal("0", fields["critical-drive-count"]);
+        Assert.Equal("1", fields["unknown-drive-count"]);
+        Assert.Equal("1000", fields["total-storage-bytes"]);
+        Assert.Equal("400", fields["free-storage-bytes"]);
+        Assert.Equal("600", fields["used-storage-bytes"]);
+    }
+
+    [Fact]
+    public void Result_fields_are_the_crash_counts_and_none_for_a_check_whose_page_has_none()
+    {
+        var report = new AreaReport([
+            new AreaCard("crashes", "Crashes", AreaLevel.Warning, "", "", [], []) { EventCount = 5, RecentEventCount = 2 },
+            new AreaCard(CrashesModule.HangsCardId, "Hangs", AreaLevel.Ok, "", "", [], []) { EventCount = 0, RecentEventCount = 0 }], "", DiagnosticStatus.Warning);
+
+        var fields = CheckResultFields.For(ModuleSlugs.Crashes, report, report)!;
+
+        Assert.Equal("5", fields["crashes-30-days"]);
+        Assert.Equal("2", fields["crashes-7-days"]);
+        Assert.Equal("0", fields["hangs-30-days"]);
+        Assert.Equal("0", fields["hangs-7-days"]);
+        Assert.Null(CheckResultFields.For(ModuleSlugs.Network, report, report));
+    }
+
+    [Fact]
     public void The_host_maps_every_checks_message_on_its_web_view()
     {
         var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks()).BuildServiceProvider();
@@ -234,7 +326,8 @@ public class ChecksCommandsTests
 
         handlers.MapRpcdCommands(services);
 
-        Assert.Equal(["checks.list@1", "checks.result@1", "checks.run@1", "checks.set_enabled@1", "checks.status@1", "checks.stop@1"],
+        Assert.Equal(["checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
+                "checks.status@1", "checks.stop@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
 
@@ -309,5 +402,7 @@ public class ChecksCommandsTests
         public Task<StopChecksReply> StopAsync(StopChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CheckResultReply> ResultAsync(CheckResultRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

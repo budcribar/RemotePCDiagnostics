@@ -1,6 +1,7 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Checks;
+using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Commands;
@@ -16,7 +17,8 @@ public sealed class ChecksCommands(
     ChecksScreenState screen,
     CheckSettingsService? checkSettings,
     ISessionContext? session = null,
-    Func<AreaReport?, AreaReport?>? offerableFixes = null) : IChecksCommands
+    Func<AreaReport?, AreaReport?>? offerableFixes = null,
+    Func<string>? activityJson = null) : IChecksCommands
 {
     /// <summary>Remote sessions change only the session's preferences, as the Checks page does there (the PC's saved file stays as it is).</summary>
     private bool PersistToHost => session?.Mode != SessionMode.Remote;
@@ -127,12 +129,43 @@ public sealed class ChecksCommands(
         if (outcome == ChecksOutcomes.NotRun)
             return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, "notrun", nameof(DiagnosticStatus.NotRun)));
         var finished = outcome == ChecksOutcomes.Ok;
-        // The same report the check's page shows browser agents, with the fixes this PC can't run (no Agent) left out.
-        var report = finished && r.Report() is AreaReport area && (offerableFixes is null ? area : offerableFixes(area)) is { } shown
-            ? AreaReportExport.ToJson(shown) : null;
+        // The same report the check's page shows browser agents, with the fixes this PC can't run (no Agent) left out. The hardware
+        // inventory's payload is the inventory itself: its page builds the report from it, and so does this.
+        var payload = r.Report();
+        var shown = !finished ? null
+            : payload is AreaReport area ? (offerableFixes is null ? area : offerableFixes(area))
+            : payload is HardwareInventory inventory ? HardwareInventoryReport.Build(inventory, r.Status, r.Message)
+            : null;
+        var fields = finished ? CheckResultFields.For(module.Name, payload, shown) : null;
         return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, finished ? Lower(kind.ToString()) : "running",
-            r.Status.ToString(), r.Message, r.RunId, finished ? r.Timestamp : null, r.Cancelled, r.InstanceLabel, report));
+            r.Status.ToString(), r.Message, r.RunId, finished ? r.Timestamp : null, r.Cancelled, r.InstanceLabel,
+            shown is null ? null : AreaReportExport.ToJson(shown), fields));
     }
+
+    public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken)
+    {
+        var id = request.CheckId?.Trim() ?? "";
+        var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
+        if (module is null)
+            return Done(new RunCheckReply(ChecksOutcomes.UnknownCheck, id, Message: "No check has that id on this PC."));
+        if (screen.GroupOf(module.Name) is null)
+            return Done(new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page."));
+        if (diagnostics.IsRunning(module.Name))
+            return Done(new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running."));
+        if (!screen.CanRunSingle(module))
+            return Done(new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
+                Message: "A run or a stress test is going; nothing was started."));
+        // DiagnosticsService marks the run (and its run id) before RunSingleAsync's first await, so the id is there on return.
+        var task = screen.RunSingleAsync(module);
+        _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return Done(new RunCheckReply(ChecksOutcomes.CheckStarted, module.Name, RunIdOf(module.Name) ?? store.Get(module.Name).RunId));
+    }
+
+    private Guid? RunIdOf(string name) =>
+        diagnostics.RunningModules.FirstOrDefault(run => string.Equals(run.ModuleName, name, StringComparison.OrdinalIgnoreCase)).RunId;
+
+    public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) =>
+        Done(new ActivityReply(activityJson?.Invoke() ?? "{}"));
 
     public Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken)
     {
