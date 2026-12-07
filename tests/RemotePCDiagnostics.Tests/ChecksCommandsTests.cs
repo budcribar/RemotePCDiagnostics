@@ -1,0 +1,313 @@
+using System.Text.Json;
+using PeakSWC.RemoteWebView;
+using RemotePCDiagnostics.Commands;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Checks;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace RemotePCDiagnostics.Tests;
+
+/// <summary>The typed checks.* app messages Admin sends instead of driving the Checks page, against the same services the page uses.</summary>
+public class ChecksCommandsTests
+{
+    private sealed class Rig
+    {
+        public required ChecksCommands Commands { get; init; }
+        public required ChecksScreenState Screen { get; init; }
+        public required ResultStore Store { get; init; }
+        public required CheckSettingsService Settings { get; init; }
+        public required MemoryStore Saved { get; init; }
+        public required GatedCheck Network { get; init; }
+    }
+
+    private static async Task<Rig> BuildAsync()
+    {
+        var saved = new MemoryStore();
+        var settings = new CheckSettingsService(saved);
+        var store = new ResultStore();
+        var network = new GatedCheck(ModuleSlugs.Network, ModuleIds.Network, "Network");
+        var diag = new DiagnosticsService(store, [
+            new ReportCheck(ModuleSlugs.Osquery, ModuleIds.Osquery, "Hardware inventory"),
+            network,
+            new ReportCheck(ModuleSlugs.Sound, ModuleIds.Sound, "Sound"),
+            new NoDriveCheck()], checks: settings);
+        await diag.RedetectAsync();
+        var screen = new ChecksScreenState(diag, store);
+        return new Rig
+        {
+            Commands = new ChecksCommands(diag, store, screen, settings), Screen = screen, Store = store, Settings = settings, Saved = saved,
+            Network = network,
+        };
+    }
+
+    private static async Task WaitIdleAsync(ChecksScreenState screen)
+    {
+        for (var i = 0; i < 500 && screen.IsBusy; i++) await Task.Delay(10);
+        Assert.False(screen.IsBusy);
+    }
+
+    [Fact]
+    public async Task Run_all_starts_at_once_and_status_follows_it_to_the_end()
+    {
+        var rig = await BuildAsync();
+
+        var started = await rig.Commands.RunAsync(new RunChecksRequest(), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
+        Assert.True(started.RunAll);
+        Assert.Contains(ModuleSlugs.Network, started.Started);
+        var during = await rig.Commands.StatusAsync(new ChecksStatusRequest(), CancellationToken.None);
+        Assert.True(during.Running);
+        Assert.True(during.RunAll);
+        // Hardware inventory goes first, so Network is either running or still waiting its turn.
+        Assert.Contains(during.Items, i => i.Id == ModuleSlugs.Network && i.State is "running" or "notrun");
+
+        // A second start while it runs starts nothing.
+        var again = await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Sound]), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Running, again.Outcome);
+
+        rig.Network.Release();
+        await WaitIdleAsync(rig.Screen);
+        var after = await rig.Commands.StatusAsync(new ChecksStatusRequest(), CancellationToken.None);
+        Assert.False(after.Running);
+        Assert.Empty(after.Remaining);
+        Assert.Equal("passed", after.Items.Single(i => i.Id == ModuleSlugs.Osquery).State);
+        Assert.Equal("warning", after.Items.Single(i => i.Id == ModuleSlugs.Network).State);
+    }
+
+    [Fact]
+    public async Task Run_ticks_exactly_the_named_checks_and_runs_only_those()
+    {
+        var rig = await BuildAsync();
+        rig.Screen.SelectAll(CheckGroup.Checks, true);
+
+        var started = await rig.Commands.RunAsync(new RunChecksRequest(["osquery", ModuleSlugs.Sound]), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
+        Assert.False(started.RunAll);
+        Assert.Equal([ModuleSlugs.Osquery, ModuleSlugs.Sound], started.Started);
+        Assert.False(rig.Screen.IsSelected(ModuleSlugs.Network));
+        await WaitIdleAsync(rig.Screen);
+        Assert.Equal(DiagnosticStatus.NotRun, rig.Store.Get(ModuleSlugs.Network).Status);
+        Assert.Equal(DiagnosticStatus.Ok, rig.Store.Get(ModuleSlugs.Sound).Status);
+    }
+
+    [Fact]
+    public async Task Run_refuses_unknown_ids_unknown_profiles_and_ids_with_a_profile_without_starting()
+    {
+        var rig = await BuildAsync();
+
+        var unknown = await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Sound, "Nope"]), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.UnknownCheck, unknown.Outcome);
+        Assert.Equal(["Nope"], unknown.Unknown);
+
+        var profile = await rig.Commands.RunAsync(new RunChecksRequest(Profile: "astronaut"), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.UnknownProfile, profile.Outcome);
+
+        var both = await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Sound], CheckProfiles.Office), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.InvalidArgument, both.Outcome);
+        Assert.False(rig.Screen.IsBusy);
+    }
+
+    [Fact]
+    public async Task A_profile_runs_its_checks_that_this_PC_has_and_names_the_turned_off_ones()
+    {
+        var rig = await BuildAsync();
+        rig.Settings.SetEnabled(ModuleSlugs.Sound, false, true);
+
+        // Office: Network, Sound, WindowsMaintenance, Services, SleepWake, UsbPorts; only Network and Sound exist here.
+        var started = await rig.Commands.RunAsync(new RunChecksRequest(Profile: CheckProfiles.Office), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
+        Assert.Equal([ModuleSlugs.Network, ModuleSlugs.Sound], started.Started);
+        Assert.Contains(ModuleSlugs.Sound, started.Message);
+        rig.Network.Release();
+        await WaitIdleAsync(rig.Screen);
+    }
+
+    [Fact]
+    public async Task Result_reads_not_run_running_and_finished_with_the_pages_report_copy()
+    {
+        var rig = await BuildAsync();
+
+        Assert.Equal(ChecksOutcomes.UnknownCheck, (await rig.Commands.ResultAsync(new CheckResultRequest("Nope"), CancellationToken.None)).Outcome);
+        var notRun = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Osquery), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.NotRun, notRun.Outcome);
+        Assert.Equal("notrun", notRun.State);
+
+        await rig.Commands.RunAsync(new RunChecksRequest(), CancellationToken.None);
+        var running = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Running, running.Outcome);
+        Assert.Null(running.Report);
+        rig.Network.Release();
+        await WaitIdleAsync(rig.Screen);
+
+        var done = await rig.Commands.ResultAsync(new CheckResultRequest("osquery"), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Ok, done.Outcome);
+        Assert.Equal(ModuleSlugs.Osquery, done.CheckId);
+        Assert.Equal("passed", done.State);
+        Assert.Equal(nameof(DiagnosticStatus.Ok), done.Status);
+        Assert.NotNull(done.RunId);
+        Assert.NotNull(done.CompletedAt);
+        Assert.Equal(AreaReportExport.ToJson(ReportCheck.Report), done.Report);
+        Assert.Null((await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None)).Report);
+    }
+
+    [Fact]
+    public async Task Stop_cancels_the_running_group_and_says_when_nothing_runs()
+    {
+        var rig = await BuildAsync();
+        Assert.Equal(ChecksOutcomes.NotRunning, (await rig.Commands.StopAsync(new StopChecksRequest(), CancellationToken.None)).Outcome);
+
+        await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Network]), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Stopping, (await rig.Commands.StopAsync(new StopChecksRequest(), CancellationToken.None)).Outcome);
+        await WaitIdleAsync(rig.Screen);
+    }
+
+    [Fact]
+    public async Task Set_enabled_turns_checks_on_and_off_in_one_save_and_names_what_it_could_not_change()
+    {
+        var rig = await BuildAsync();
+
+        var off = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Disable: [ModuleSlugs.Sound, "osquery", "Nope", ModuleSlugs.DriveHealth]), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.ChecksSet, off.Outcome);
+        Assert.Equal(["Nope"], off.Unknown);
+        Assert.Equal([ModuleSlugs.DriveHealth], off.Unavailable!.Select(c => c.Id));
+        Assert.Equal(1, rig.Saved.Saves);
+        Assert.False(off.Checks.Single(c => c.Id == ModuleSlugs.Sound).Enabled);
+        Assert.False(off.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Enabled);
+        Assert.True(off.Checks.Single(c => c.Id == ModuleSlugs.Network).Enabled);
+
+        var only = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Only: [ModuleSlugs.Sound]), CancellationToken.None);
+        Assert.Equal([ModuleSlugs.Sound], only.Checks.Where(c => c.Enabled && c.Available).Select(c => c.Id));
+
+        var all = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(All: true), CancellationToken.None);
+        Assert.All(all.Checks.Where(c => c.Available), c => Assert.True(c.Enabled));
+
+        var profiles = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Profiles: [CheckProfiles.Office]), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.ProfilesSet, profiles.Outcome);
+        Assert.Equal([CheckProfiles.Office], profiles.ActiveProfiles);
+        Assert.False(profiles.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Enabled);
+
+        Assert.Equal(ChecksOutcomes.UnknownProfile,
+            (await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Profiles: ["astronaut"]), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.InvalidArgument,
+            (await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Enable: [ModuleSlugs.Sound], All: true), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.InvalidArgument,
+            (await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(), CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task Set_enabled_changes_nothing_while_a_run_is_going()
+    {
+        var rig = await BuildAsync();
+        await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Network]), CancellationToken.None);
+
+        var busy = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(All: false), CancellationToken.None);
+
+        Assert.Equal(ChecksOutcomes.Busy, busy.Outcome);
+        Assert.Equal(0, rig.Saved.Saves);
+        rig.Network.Release();
+        await WaitIdleAsync(rig.Screen);
+    }
+
+    [Fact]
+    public async Task List_gives_every_check_with_its_availability_and_the_profiles()
+    {
+        var rig = await BuildAsync();
+
+        var list = await rig.Commands.ListAsync(new ListChecksRequest(), CancellationToken.None);
+
+        Assert.Equal(new[] { ModuleSlugs.DriveHealth, ModuleSlugs.Network, ModuleSlugs.Osquery, ModuleSlugs.Sound },
+            list.Checks.Select(c => c.Id).Order(StringComparer.Ordinal));
+        Assert.False(list.Checks.Single(c => c.Id == ModuleSlugs.DriveHealth).Available);
+        Assert.Equal("No drive found", list.Checks.Single(c => c.Id == ModuleSlugs.DriveHealth).Reason);
+        Assert.Equal(CheckProfiles.All.Select(p => p.Id), list.Profiles.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void The_host_maps_every_checks_message_on_its_web_view()
+    {
+        var services = new ServiceCollection().AddSingleton<IChecksCommands>(new NoChecks()).BuildServiceProvider();
+        var handlers = new AppMessageHandlers();
+
+        handlers.MapRpcdCommands(services);
+
+        Assert.Equal(["checks.list@1", "checks.result@1", "checks.run@1", "checks.set_enabled@1", "checks.status@1", "checks.stop@1"],
+            handlers.Names.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Messages_travel_as_camel_case_json_and_leave_out_empty_fields()
+    {
+        var reply = new CheckResultReply(ChecksOutcomes.NotRun, ModuleSlugs.Osquery, State: "notrun");
+        var json = JsonSerializer.Serialize(reply, ChecksCommandsJson.Default.CheckResultReply);
+
+        Assert.Equal("""{"outcome":"not_run","checkId":"Osquery","state":"notrun","cancelled":false}""", json);
+        Assert.Equal(reply, JsonSerializer.Deserialize(json, ChecksCommandsJson.Default.CheckResultReply));
+        var request = JsonSerializer.Deserialize("""{"checkIds":["Sound"]}""", ChecksCommandsJson.Default.RunChecksRequest)!;
+        Assert.Equal(["Sound"], request.CheckIds);
+        Assert.Null(request.Profile);
+    }
+
+    private sealed class MemoryStore : ICheckSettingsStore
+    {
+        public CheckSettings? State;
+        public int Saves;
+        public CheckSettings? Load() => State;
+        public void Save(CheckSettings settings) { State = settings; Saves++; }
+    }
+
+    /// <summary>A check whose result carries an area report, as most built-in checks do.</summary>
+    private sealed class ReportCheck(string name, Guid id, string title) : IDiagnosticModule
+    {
+        public static readonly AreaReport Report = new([new AreaCard("summary", "Summary", AreaLevel.Ok, "All good", "", [], [])], "All good", DiagnosticStatus.Ok);
+        public Guid Id => id;
+        public string Name => name;
+        public string DisplayName => title;
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken ct = default) =>
+            Task.FromResult(new DiagnosticResult(name, DiagnosticStatus.Ok, "All good", DateTimeOffset.Now, Report));
+    }
+
+    /// <summary>A check that keeps running until the test releases it (or the run is stopped).</summary>
+    private sealed class GatedCheck(string name, Guid id, string title) : IDiagnosticModule
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void Release() => _gate.TrySetResult();
+        public Guid Id => id;
+        public string Name => name;
+        public string DisplayName => title;
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public async Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken ct = default)
+        {
+            await _gate.Task.WaitAsync(ct).ConfigureAwait(false);
+            return new DiagnosticResult(name, DiagnosticStatus.Warning, "Slow Wi-Fi", DateTimeOffset.Now);
+        }
+    }
+
+    private sealed class NoDriveCheck : IDetectableModule
+    {
+        public Guid Id => ModuleIds.DriveHealth;
+        public string Name => ModuleSlugs.DriveHealth;
+        public string DisplayName => "Drive health & free space";
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<ModuleDetection> DetectAsync(CancellationToken ct = default) => Task.FromResult(ModuleDetection.NotApplicable("No drive found"));
+        public Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken ct = default) =>
+            Task.FromResult(new DiagnosticResult(Name, DiagnosticStatus.Ok, "ok", DateTimeOffset.Now));
+    }
+
+    private sealed class NoChecks : IChecksCommands
+    {
+        public Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<RunChecksReply> RunAsync(RunChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ChecksStatus> StatusAsync(ChecksStatusRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<StopChecksReply> StopAsync(StopChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CheckResultReply> ResultAsync(CheckResultRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+}

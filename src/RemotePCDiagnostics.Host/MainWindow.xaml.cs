@@ -330,6 +330,8 @@ public partial class MainWindow : Window
             return;
         }
         if (remote) WatchRemoteSession(launch.ServerUri!, sessionCtx.SessionId, launch.Unattended);
+        // Typed app messages from Admin over the relay (checks.run, checks.status, ...), answered by the same services the pages use.
+        RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(RemoteBlazorWebView.AppMessages, _provider);
         // Last: setting HostPage starts the control, and the server, group and id must be set before it (which is why it is not in the XAML).
         RemoteBlazorWebView.HostPage = HostPage;
         StartupProfiler.Mark("HostPageAssigned");

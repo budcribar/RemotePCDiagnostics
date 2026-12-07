@@ -194,6 +194,16 @@ public static class RpcdComposition
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
             sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>(),
             sp.GetRequiredService<ISessionContext>()));
+        // Typed app messages from Admin over the relay (checks.run, checks.status, ...): the hosts map this on their web view
+        // (webView.AppMessages.MapChecksCommands), so Admin runs and reads checks without driving the Checks page.
+        services.AddSingleton<RemotePCDiagnostics.Commands.IChecksCommands>(sp => new RemotePCDiagnostics.Commands.ChecksCommands(
+            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>(),
+            sp.GetService<CheckSettingsService>(), sp.GetRequiredService<ISessionContext>(),
+            report =>
+            {
+                var app = sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>();
+                return FixAccess.WithoutAgentHints(FixAccess.Offerable(report, app.AgentFixes), app.NoAgent);
+            }));
         // The optional host services pages may use (instead of injecting IServiceProvider).
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.AppServices(sp.GetService<RemediationService>(), sp.GetService<ServiceActionService>(),
             sp.GetService<MemorySuggestionService>(), sp.GetService<ICopilotHandoff>(),

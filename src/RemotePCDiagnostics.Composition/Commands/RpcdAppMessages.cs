@@ -1,0 +1,14 @@
+using Microsoft.Extensions.DependencyInjection;
+using PeakSWC.RemoteWebView;
+
+namespace RemotePCDiagnostics.Commands;
+
+/// <summary>
+/// The typed app messages this app answers, mapped on a host's web view (WPF BlazorWebView, Photino window). Each host calls
+/// <see cref="MapRpcdCommands"/> once, before the remote session starts, so a message never arrives before its handler.
+/// </summary>
+public static class RpcdAppMessages
+{
+    public static void MapRpcdCommands(this AppMessageHandlers handlers, IServiceProvider services) =>
+        handlers.MapChecksCommands(services.GetRequiredService<IChecksCommands>());
+}

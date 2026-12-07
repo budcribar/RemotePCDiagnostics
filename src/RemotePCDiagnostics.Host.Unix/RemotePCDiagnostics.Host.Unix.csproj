@@ -31,4 +31,11 @@
     <Using Include="Microsoft.Extensions.Logging.ILogger" Alias="ILogger" />
     <Using Include="RemotePCDiagnostics.Logging" />
   </ItemGroup>
+  <!-- The WebView2 package (through PeakSWC.RemoteWebView) adds its WPF assembly, which only conflicts with net11.0's WindowsBase
+       (MSB3277) here: Photino never uses it. -->
+  <Target Name="RemoveWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -1,0 +1,197 @@
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Checks;
+using RemotePCDiagnostics.Core.Session;
+
+namespace RemotePCDiagnostics.Commands;
+
+/// <summary>
+/// The app's side of <see cref="IChecksCommands"/>: the same services the Checks page uses (ChecksScreenState for group runs, the result
+/// store, CheckSettingsService for on/off), so a run started here shows on the page exactly as if the person had pressed the button, and
+/// the reverse. Every method is safe to call from any thread.
+/// </summary>
+public sealed class ChecksCommands(
+    DiagnosticsService diagnostics,
+    ResultStore store,
+    ChecksScreenState screen,
+    CheckSettingsService? checkSettings,
+    ISessionContext? session = null,
+    Func<AreaReport?, AreaReport?>? offerableFixes = null) : IChecksCommands
+{
+    /// <summary>Remote sessions change only the session's preferences, as the Checks page does there (the PC's saved file stays as it is).</summary>
+    private bool PersistToHost => session?.Mode != SessionMode.Remote;
+
+    public Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), CheckProfiles.All.Select(p => new CheckProfileInfo(p.Id, p.DisplayName, p.CheckIds)).ToList()));
+
+    public Task<RunChecksReply> RunAsync(RunChecksRequest request, CancellationToken cancellationToken)
+    {
+        var ids = request.CheckIds;
+        if (ids is not null && request.Profile is not null)
+            return Done(new RunChecksReply(ChecksOutcomes.InvalidArgument, false, [], Message: "Pass check ids or a profile, not both."));
+        if (screen.IsBusy || diagnostics.IsStressSuiteRunning)
+            return Done(new RunChecksReply(ChecksOutcomes.Running, screen.IsRunAll, screen.RemainingSteps(), Message: "A run is already going; nothing was started."));
+
+        var modules = screen.Modules(CheckGroup.Checks);
+        if (ids is null && request.Profile is null)
+        {
+            var allSteps = modules.Select(m => m.Name).ToList();
+            return Start(() => screen.RunAllChecksAsync(), runAll: true, allSteps);
+        }
+
+        List<string> wanted;
+        string? message = null;
+        if (request.Profile is { } profileId)
+        {
+            if (CheckProfiles.Find(profileId) is not { } profile)
+                return Done(new RunChecksReply(ChecksOutcomes.UnknownProfile, false, [], [profileId], "No check profile has that id."));
+            var available = Choices().Where(c => c.Available).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            wanted = profile.CheckIds.Where(available.Contains).ToList();
+            var off = wanted.Where(id => checkSettings?.IsEnabled(id) == false).ToList();
+            if (off.Count > 0) message = "Turned off, so they come back Skipped: " + string.Join(", ", off);
+        }
+        else
+        {
+            var byName = modules.ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
+            var unknown = ids!.Where(id => !byName.ContainsKey(id.Trim())).ToList();
+            if (unknown.Count > 0)
+                return Done(new RunChecksReply(ChecksOutcomes.UnknownCheck, false, [], unknown, "These are not checks on this PC; nothing was started."));
+            wanted = ids!.Select(id => byName[id.Trim()].Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        if (wanted.Count == 0)
+            return Done(new RunChecksReply(ChecksOutcomes.NothingToRun, false, [], Message: "No check to run."));
+
+        // Tick exactly those checks, as the person would (the ticks are saved with their preferences), then Run selected.
+        screen.SelectAll(CheckGroup.Checks, false);
+        foreach (var id in wanted) screen.SetSelected(id, true);
+        var steps = modules.Where(m => wanted.Contains(m.Name, StringComparer.OrdinalIgnoreCase)).Select(m => m.Name).ToList();
+        return Start(() => screen.RunGroupAsync(CheckGroup.Checks), runAll: false, steps, message);
+    }
+
+    /// <summary>Starts the run and answers once it has started: RunGroupAsync marks the group running before its first await.</summary>
+    private Task<RunChecksReply> Start(Func<Task> run, bool runAll, IReadOnlyList<string> steps, string? message = null)
+    {
+        var task = run();
+        _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        if (screen.RunningGroup == CheckGroup.Checks || task.IsCompletedSuccessfully)
+            return Done(new RunChecksReply(ChecksOutcomes.ChecksStarted, runAll, steps, Message: message));
+        return Done(new RunChecksReply(ChecksOutcomes.Running, screen.IsRunAll, screen.RemainingSteps(), Message: "A run started first; nothing was started."));
+    }
+
+    public Task<ChecksStatus> StatusAsync(ChecksStatusRequest request, CancellationToken cancellationToken)
+    {
+        var running = screen.RunningGroup == CheckGroup.Checks;
+        var items = (running || screen.CheckItems.Count == 0 ? screen.LiveCheckItems(store) : screen.CheckItems)
+            .Select(item => new CheckStepState(item.Id, item.Title, StateOf(item.Status, item.Id), item.Message, item.Step, item.Total)).ToList();
+        var progress = screen.Progress;
+        return Task.FromResult(new ChecksStatus(running, running && screen.IsRunAll,
+            items.Count(i => i.State is not ("notrun" or "running")), items.Count,
+            running ? progress?.Current : null, running ? screen.RemainingSteps() : [], items,
+            diagnostics.IsAnyStressRunning, screen.LastRunNote));
+    }
+
+    /// <summary>A finished step reads as the Checks row does (skipped, cancelled, could not run); the scans that follow the checks have no result.</summary>
+    private string StateOf(DiagnosticStatus status, string id)
+    {
+        if (status is DiagnosticStatus.NotRun) return "notrun";
+        if (status is DiagnosticStatus.Running) return "running";
+        var result = store.Get(id);
+        return result.Status == status ? Lower(CheckRows.KindOf(result).ToString()) : Lower(CheckRows.KindOf(new DiagnosticResult(id, status, "", DateTimeOffset.Now)).ToString());
+    }
+
+    public Task<StopChecksReply> StopAsync(StopChecksRequest request, CancellationToken cancellationToken)
+    {
+        if (!screen.IsBusy && !diagnostics.IsAnyStressRunning)
+            return Task.FromResult(new StopChecksReply(ChecksOutcomes.NotRunning));
+        screen.Stop();
+        return Task.FromResult(new StopChecksReply(ChecksOutcomes.Stopping));
+    }
+
+    public Task<CheckResultReply> ResultAsync(CheckResultRequest request, CancellationToken cancellationToken)
+    {
+        var id = request.CheckId?.Trim() ?? "";
+        var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
+        if (module is null)
+            return Task.FromResult(new CheckResultReply(ChecksOutcomes.UnknownCheck, id));
+        var r = store.Get(module.Name);
+        var kind = CheckRows.KindOf(r);
+        var outcome = kind switch
+        {
+            RowKind.NotRun => ChecksOutcomes.NotRun,
+            RowKind.Running => ChecksOutcomes.Running,
+            _ => diagnostics.IsRunning(module.Name) ? ChecksOutcomes.Running : ChecksOutcomes.Ok,
+        };
+        // Waiting its turn in the group run that is going: it will run, so it reads as running (state waiting), not as not run.
+        if (outcome == ChecksOutcomes.NotRun && screen.RemainingSteps().Contains(module.Name, StringComparer.OrdinalIgnoreCase))
+            return Task.FromResult(new CheckResultReply(ChecksOutcomes.Running, module.Name, module.DisplayName, "waiting", nameof(DiagnosticStatus.NotRun)));
+        if (outcome == ChecksOutcomes.NotRun)
+            return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, "notrun", nameof(DiagnosticStatus.NotRun)));
+        var finished = outcome == ChecksOutcomes.Ok;
+        // The same report the check's page shows browser agents, with the fixes this PC can't run (no Agent) left out.
+        var report = finished && r.Report() is AreaReport area && (offerableFixes is null ? area : offerableFixes(area)) is { } shown
+            ? AreaReportExport.ToJson(shown) : null;
+        return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, finished ? Lower(kind.ToString()) : "running",
+            r.Status.ToString(), r.Message, r.RunId, finished ? r.Timestamp : null, r.Cancelled, r.InstanceLabel, report));
+    }
+
+    public Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken)
+    {
+        var modes = (request.Enable is null ? 0 : 1) + (request.Disable is null ? 0 : 1) + (request.Only is null ? 0 : 1)
+            + (request.All is null ? 0 : 1) + (request.Profiles is null ? 0 : 1);
+        if (modes != 1)
+            return Reply(ChecksOutcomes.InvalidArgument, message: "Pass exactly one of enable, disable, only, all or profiles.");
+        if (checkSettings is null)
+            return Reply(ChecksOutcomes.InvalidArgument, message: "Checks can't be turned on or off in this app.");
+        if (screen.IsBusy || diagnostics.IsAnyRunning)
+            return Reply(ChecksOutcomes.Busy, message: "A check or a run is going; nothing was changed.");
+
+        var choices = Choices();
+        var availableIds = choices.Where(c => c.Available).Select(c => c.Id).ToList();
+        if (request.Profiles is { } profiles)
+        {
+            var unknownProfiles = profiles.Where(p => CheckProfiles.Find(p) is null).ToList();
+            if (unknownProfiles.Count > 0)
+                return Reply(ChecksOutcomes.UnknownProfile, unknownProfiles, message: "No check profile has that id; nothing was changed.");
+            checkSettings.SetProfiles(profiles, availableIds, PersistToHost);
+            return Reply(ChecksOutcomes.ProfilesSet);
+        }
+        if (request.All is { } all)
+        {
+            checkSettings.SetAll(availableIds, all, PersistToHost);
+            return Reply(ChecksOutcomes.ChecksSet);
+        }
+
+        var byId = choices.ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);
+        var named = (request.Enable ?? request.Disable ?? request.Only)!.Select(id => id.Trim()).Where(id => id.Length > 0).ToList();
+        var unknown = named.Where(id => !byId.ContainsKey(id)).ToList();
+        var unavailable = named.Where(id => byId.TryGetValue(id, out var c) && !c.Available).Select(id => byId[id]).Distinct().ToList();
+        var changes = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        if (request.Only is not null)
+        {
+            var keep = named.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var id in availableIds) changes[id] = keep.Contains(id);
+        }
+        else
+        {
+            var on = request.Enable is not null;
+            foreach (var id in named.Where(id => byId.TryGetValue(id, out var c) && c.Available)) changes[byId[id].Id] = on;
+        }
+        // A list that names nothing this page can change changes nothing (an empty Only still turns every check off, as asked).
+        if (changes.Count > 0) checkSettings.SetMany(changes, availableIds, PersistToHost);
+        return Reply(ChecksOutcomes.ChecksSet, unknown.Count > 0 ? unknown : null, unavailable.Count > 0 ? unavailable : null);
+    }
+
+    private Task<SetEnabledChecksReply> Reply(string outcome, IReadOnlyList<string>? unknown = null, IReadOnlyList<CheckChoiceInfo>? unavailable = null,
+        string? message = null) =>
+        Task.FromResult(new SetEnabledChecksReply(outcome, Choices(), ActiveProfiles(), unknown, unavailable, message));
+
+    private List<CheckChoiceInfo> Choices() => diagnostics.CheckChoices().Select(Info).ToList();
+
+    private static CheckChoiceInfo Info(CheckChoice c) => new(c.Id, c.Title, c.Category, c.Available, c.Enabled, c.Reason);
+
+    private IReadOnlyList<string> ActiveProfiles() => checkSettings?.Settings.Profiles ?? [];
+
+    private static string Lower(string s) => s.ToLowerInvariant();
+
+    private static Task<T> Done<T>(T value) => Task.FromResult(value);
+}

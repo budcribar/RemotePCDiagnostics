@@ -29,6 +29,8 @@
          must still find the DI assemblies here). -->
     <PackageReference Include="Microsoft.AspNetCore.Components" Version="11.0.0" />
     <PackageReference Include="bunit" Version="2.15.2" />
+    <!-- The typed app messages' AppMessageHandlers (ChecksCommandsTests); Composition keeps its own reference private. -->
+    <PackageReference Include="PeakSWC.RemoteWebView" Version="$(RbwvVersion)" />
     <!-- Reads every RPCD assembly for the simulation build test (Simulation/HardwareCallScannerTests.cs). -->
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
@@ -83,4 +85,17 @@
     <Using Include="Microsoft.Extensions.Logging.ILogger" Alias="ILogger" />
     <Using Include="RemotePCDiagnostics.Logging" />
   </ItemGroup>
+  <!-- PeakSWC.RemoteWebView brings the WebView2 package, whose WPF assembly only conflicts with net11.0's WindowsBase here (MSB3277). -->
+  <Target Name="RemoveWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+  <!-- PeakSWC.RemoteWebView also ships the [RemoteBlazor] generator, which adds its restart helper (a Process.Start the simulation scan
+       flags) to every assembly that references the package. Only the app's host window uses [RemoteBlazor], so it is left out here. -->
+  <Target Name="DropRemoteBlazorGenerator" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'PeakSWC.RemoteBlazorWebView.SourceGenerators'" />
+    </ItemGroup>
+  </Target>
 </Project>
