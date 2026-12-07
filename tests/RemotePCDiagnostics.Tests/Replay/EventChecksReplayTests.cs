@@ -53,6 +53,8 @@ public sealed class EventChecksReplayTests
     {
         var pc = new ReplayedPc(RecordingLibrary.Load(name));
         Assert.SkipUnless(HasSleepWake(pc), "This recording has no sleep and wake answers.");
+        // Record the checks kept the battery report only from RPCD 1.4 builds after Dec 6: earlier ones have the commands but not the file.
+        Assert.SkipUnless(pc.HasFile(PowerCfgBatteryReport.RecordingName), "This recording has no battery report file.");
         var result = await pc.SleepWake().RefreshAsync(null, TestContext.Current.CancellationToken);
         Assert.Empty(pc.Replay.Misses);
         Snapshot.Match(RecordingLibrary.Folder(name), "SleepWake", result);

@@ -288,6 +288,43 @@ public sealed class RecordChecksTests : IDisposable
     }
 
     [Fact]
+    public void A_hardware_address_in_text_gets_the_same_placeholder_as_the_field()
+    {
+        var scrubber = new RecordingScrubber("DESKTOP-ABC", ["alice"]);
+        var wmi = scrubber.Scrub(new RecordedCall
+        {
+            Kind = RecordedCall.WmiKind, Namespace = @"root\cimv2", Query = "SELECT MACAddress FROM Win32_NetworkAdapter",
+            Rows = [new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase) { ["MACAddress"] = JsonSerializer.SerializeToElement("58:CD:C9:7F:9B:13") }],
+        });
+        var netsh = scrubber.Text("    Physical address       : 58:cd:c9:7f:9b:13\n    BSSID                  : 00:00:00:00:00:00\n    Interface 2001:db8:0:1:2:3:4:5");
+        Assert.DoesNotContain("58:cd:c9", netsh);
+        Assert.Contains(wmi.Rows![0]["MACAddress"].GetString()!, netsh);
+        Assert.Contains("00:00:00:00:00:00", netsh); // a blank address names no one
+        Assert.Contains("2001:db8:0:1:2:3:4:5", netsh); // not a MAC
+    }
+
+    [Fact]
+    public async Task The_battery_report_file_is_recorded_under_its_fixed_name()
+    {
+        var calls = new CallRecorder();
+        var runner = new Core.Areas.SystemCommandRunner(new RecordingProcessLauncher(new BatteryReportWriter(), calls), isProcessElevated: () => false, scripted: false);
+        var xml = await new Core.Areas.PowerCfgBatteryReport(runner).ReadXmlAsync(CancellationToken.None);
+        Assert.Equal("<BatteryReport/>", xml);
+        Assert.Contains(calls.Snapshot(), c => c.Kind == RecordedCall.FileKind && c.File == Core.Areas.PowerCfgBatteryReport.RecordingName && c.StdOut == xml);
+    }
+
+    /// <summary>Writes the report where powercfg's /output argument says, as powercfg does.</summary>
+    private sealed class BatteryReportWriter : Core.Osquery.IProcessLauncher
+    {
+        public async Task<Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            var output = arguments[arguments.ToList().IndexOf("/output") + 1];
+            await File.WriteAllTextAsync(output, "<BatteryReport/>", cancellationToken);
+            return new Core.Osquery.ProcessResult(0, "", "");
+        }
+    }
+
+    [Fact]
     public void Scrubbing_again_keeps_placeholders()
     {
         var scrubber = new RecordingScrubber("DESKTOP-ABC", ["alice"]);

@@ -43,6 +43,11 @@ public sealed class NotOnThisPcReplayTests
     {
         var ct = TestContext.Current.CancellationToken;
         var rec = RecordingLibrary.Load(name);
+        // What the PC itself showed without any fault (real crashes, a device in error, a report the recording lacks) isn't the fault's doing.
+        var baseline = await RunAllAsync(new ReplayedPc(rec), ct);
+        bool ErrorWithoutFault(DiagnosticResult r) => baseline.Any(b => b.ModuleName == r.ModuleName && b.InstanceLabel == r.InstanceLabel && b.Status == DiagnosticStatus.Error);
+        bool CardErrorWithoutFault(DiagnosticResult r, AreaCard card) => baseline.Any(b => b.ModuleName == r.ModuleName && b.InstanceLabel == r.InstanceLabel
+            && Cards(b).Any(c => c.Id == card.Id && c.ErrorText is not null && c.ErrorText != NotOnThisPc.Text));
         foreach (var fault in new[] { Faults.MissingClass, Faults.MissingNamespace })
         {
             var plan = new FaultPlan([new FaultRule { Source = RecordedCall.WmiKind, Fault = fault }]);
@@ -52,10 +57,10 @@ public sealed class NotOnThisPcReplayTests
             foreach (var r in results)
             {
                 var context = $"{name}: {fault}: {r.ModuleName}{(r.InstanceLabel is { } l ? " (" + l + ")" : "")}";
-                Assert.True(r.Status != DiagnosticStatus.Error, $"{context}: Error: {r.Message}; cards: "
+                Assert.True(r.Status != DiagnosticStatus.Error || ErrorWithoutFault(r), $"{context}: Error: {r.Message}; cards: "
                     + string.Join(" | ", Cards(r).Where(c => c.Level == AreaLevel.Error).Select(c => $"{c.Title}: {c.ErrorText ?? c.Headline}"))
                     + $"; noted: {(r.Payload as AreaReport)?.NotAvailable?.Count}");
-                foreach (var card in Cards(r).Where(c => c.ErrorText is not null))
+                foreach (var card in Cards(r).Where(c => c.ErrorText is not null && !CardErrorWithoutFault(r, c)))
                 {
                     Assert.Equal(NotOnThisPc.Text, card.ErrorText);
                     Assert.NotEqual(AreaLevel.Error, card.Level);

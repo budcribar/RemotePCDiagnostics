@@ -309,15 +309,21 @@ public sealed class RecordingProcessLauncher(IProcessLauncher inner, CallRecorde
     /// <summary>An admin tool the Agent ran for the app: kept like one the app ran, so a replay (which has no Agent) answers it.</summary>
     public void Ran(string fileName, IReadOnlyList<string> arguments, ProcessResult result) =>
         recorder.Add(RecordedCall.FromProcess(fileName, arguments, result));
+
+    /// <summary>A report file a tool wrote (the battery report), kept under <paramref name="name"/> as <see cref="FileRecorder"/> keeps it.</summary>
+    public void ReadFile(string name, string? text) => recorder.Add(RecordedCall.FromFile(name, text));
 }
 
 /// <summary>
-/// Notes the answer of a tool that ran somewhere other than the launcher: the admin tools the Agent runs for the app
-/// (<see cref="Areas.SystemCommandRunner"/>), which a recording must hold too.
+/// Notes what the launcher can't see but a recording must hold: the admin tools the Agent runs for the app
+/// (<see cref="Areas.SystemCommandRunner"/>) and the report files tools write (the battery report).
 /// </summary>
 public interface IProcessCallRecorder
 {
     void Ran(string fileName, IReadOnlyList<string> arguments, ProcessResult result);
+
+    /// <summary>A report file a tool wrote, whose path changes every run, kept under a fixed <paramref name="name"/>; null text = not made.</summary>
+    void ReadFile(string name, string? text);
 }
 
 /// <summary>

@@ -310,6 +310,39 @@ public sealed class RecordingScrubber
         return placeholder;
     }
 
+    /// <summary>
+    /// Hardware addresses written as text (netsh's "Physical address : 58:cd:c9:..", a BSSID), replaced as a MACAddress field is, with the
+    /// same placeholder. Blank and placeholder addresses (all zeros, all ones) name no one and are kept.
+    /// </summary>
+    private string Macs(string s)
+    {
+        const int Length = 17; // six hex pairs and five separators
+        for (var at = 0; at + Length <= s.Length; at++)
+        {
+            if (!IsMacAt(s, at)) continue;
+            var before = at == 0 ? ' ' : s[at - 1];
+            var end = at + Length;
+            var after = end == s.Length ? ' ' : s[end];
+            if (Uri.IsHexDigit(before) || before is ':' or '-' || Uri.IsHexDigit(after) || (after is ':' or '-' && end + 1 < s.Length && Uri.IsHexDigit(s[end + 1])))
+                continue;
+            var mac = s.Substring(at, Length);
+            if (Areas.NicAddress.Check(mac) is Areas.MacProblem.AllZero or Areas.MacProblem.AllOnes or Areas.MacProblem.Placeholder) { at = end - 1; continue; }
+            var p = Placeholder("serial", mac);
+            s = string.Concat(s.AsSpan(0, at), p, s.AsSpan(end));
+            at += p.Length - 1;
+        }
+        return s;
+    }
+
+    private static bool IsMacAt(string s, int at)
+    {
+        var separator = s[at + 2];
+        if (separator is not (':' or '-')) return false;
+        for (var j = 0; j < 17; j++)
+            if (j % 3 == 2 ? s[at + j] != separator : !Uri.IsHexDigit(s[at + j])) return false;
+        return true;
+    }
+
     private const string SidPrefix = "S-1-5-21-";
 
     private string Sids(string s)
@@ -335,6 +368,7 @@ public sealed class RecordingScrubber
     public string Text(string s)
     {
         s = Sids(s);
+        s = Macs(s);
         foreach (var (value, kind) in _names)
         {
             var at = 0;
