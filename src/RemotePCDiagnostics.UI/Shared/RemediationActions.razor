@@ -1,4 +1,6 @@
+@using Microsoft.JSInterop
 @using RemotePCDiagnostics.Core.Areas
+@inject IJSRuntime JS
 @implements IDisposable
 @* Confirmation modal, running notice with Cancel, result banner, and recent audit list for one-click remediations.
    A fix runs in RemediationService, not in this component: leaving the page doesn't cut off a repair that takes half an hour,
@@ -65,7 +67,13 @@
         @if (_plan.Warning is { } w) { <p class="svc-warn" data-testid="remediation-warning">@w</p> }
         <div class="buttons">
             <button data-testid="remediation-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
-            @if (_plan.Allowed && _plan.Action.Choices is not { Count: 0 }) { <button data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@AreaDisplayText.ActionLabel(_plan.Action.ButtonText)</button> }
+            @if (_plan.Allowed && _plan.Action.Choices is not { Count: 0 })
+            {
+                var confirmLabel = _plan.Action.Kind == RemediationKind.OpenSettings && IsRemote
+                    ? "Open on PC's screen"
+                    : AreaDisplayText.ActionLabel(_plan.Action.ButtonText);
+                <button data-testid="remediation-confirm-go" disabled="@(!CanConfirm)" @onclick="Run">@confirmLabel</button>
+            }
         </div>
     </div>
 }
@@ -137,9 +145,26 @@
     private void Pick(AreaChoice c) { if (c.DisabledReason is null) _choiceId = c.Id; }
     private string? _pendingCardId;
     private bool _blocked;
+    private bool _isRemoteDisplay;
+    private bool IsRemote => (Actions?.IsRemoteSession ?? false) || _isRemoteDisplay;
     private RemediationService? _subscribed;
     // The last result this component has already reacted to, so a result is followed by one re-run of the check.
     private int _seenSeq;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            var remote = await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay");
+            if (remote != _isRemoteDisplay)
+            {
+                _isRemoteDisplay = remote;
+                StateHasChanged();
+            }
+        }
+        catch { /* hosts or unit tests without rpdSession */ }
+    }
 
     protected override void OnParametersSet()
     {
@@ -160,7 +185,7 @@
             ActiveCardId = cardId;
             _plan = null;
         }
-        else if (action.Kind == RemediationKind.OpenSettings && Actions.Plan(action).Allowed)
+        else if (action.Kind == RemediationKind.OpenSettings && !IsRemote && Actions.Plan(action).Allowed)
         {
             ActiveCardId = cardId;
             _plan = null;
@@ -169,7 +194,7 @@
         }
         else
         {
-            _plan = Actions.Plan(action);
+            _plan = Actions.Plan(action, _isRemoteDisplay);
             _choiceId = action.Choices?.FirstOrDefault(c => c.Selected && c.DisabledReason is null)?.Id;
             _option = action.Option?.DefaultOn ?? false;
             _consent = false;

@@ -115,6 +115,9 @@ public sealed class RemediationService(
 
     public string Actor => ServiceActor.From(session);
 
+    /// <summary>True when the app is running inside a remote support session.</summary>
+    public bool IsRemoteSession => session?.Mode == SessionMode.Remote;
+
     private void Log(string m) => (log ?? commands.Log).Info("[remediation] " + m);
     private void LogWarn(string m) => (log ?? commands.Log).Warn("[remediation] " + m);
     private void LogError(string m) => (log ?? commands.Log).Error("[remediation] " + m);
@@ -124,12 +127,12 @@ public sealed class RemediationService(
             ? extra
             : string.IsNullOrEmpty(extra) ? "Requires administrator privileges." : "Requires administrator privileges. " + extra;
 
-    public RemediationPlan Plan(AreaAction action)
+    public RemediationPlan Plan(AreaAction action, bool remoteDisplay = false)
     {
         var label = string.IsNullOrWhiteSpace(action.TargetLabel) ? action.Target : action.TargetLabel;
         return PlanCore(action, label)
             ?? PlanStorageAndRepair(action, label)
-            ?? PlanSettingsAndDev(action, label)
+            ?? PlanSettingsAndDev(action, label, remoteDisplay)
             ?? (IsAudioKind(action.Kind) ? PlanAudio(action, label) : new(action, action.ButtonText, "", "", null, true));
     }
 
@@ -281,13 +284,13 @@ public sealed class RemediationService(
             hasLetters);
     }
 
-    private RemediationPlan? PlanSettingsAndDev(AreaAction action, string label) => action.Kind switch
+    private RemediationPlan? PlanSettingsAndDev(AreaAction action, string label, bool remoteDisplay) => action.Kind switch
     {
         RemediationKind.ApplySecuritySetting => Security.SecurityFixes.Find(action.Target) is { } sf
             ? new(action, $"{sf.ButtonText}?", sf.WhatItIs, sf.WhatHappens, sf.Caveat, true)
             : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
         RemediationKind.InstallBiosUpdate => PlanInstallBiosUpdate(action, label),
-        RemediationKind.OpenSettings => PlanOpenSettings(action, label),
+        RemediationKind.OpenSettings => PlanOpenSettings(action, label, remoteDisplay),
         RemediationKind.EnableStorageSense => new(action, "Turn on Windows Storage Sense?",
             "Windows Storage Sense automatically cleans temporary files and old Recycle Bin items so the system drive doesn't silently fill up.",
             string.IsNullOrWhiteSpace(action.Target)
@@ -331,15 +334,21 @@ public sealed class RemediationService(
             warning, bios is not null);
     }
 
-    private RemediationPlan PlanOpenSettings(AreaAction action, string label)
+    private RemediationPlan PlanOpenSettings(AreaAction action, string label, bool remoteDisplay = false)
     {
         var allowedUri = Optimizations.MemoryCommandAllowlist.IsAllowedSettingsUri(action.Target);
+        var remote = IsRemoteSession || remoteDisplay;
         var warning = openUri is null
             ? "Opening Windows settings is not available in this session."
-            : !allowedUri ? "This settings link isn't allowed." : null;
-        return new(action, $"Open {label}?",
+            : !allowedUri ? "This settings link isn't allowed."
+            : remote ? $"Opens on the remote PC's screen (not in this browser) and needs someone at the PC to finish."
+            : null;
+        return new(action,
+            remote ? $"Open {label} on the PC's screen?" : $"Open {label}?",
             "Windows requires changing this setting directly in its own settings screen.",
-            $"Opens {label} on this PC. Make the change there, then re-run this check to verify.",
+            remote
+                ? $"Opens {label} on the remote PC's desktop so someone at the PC can make the change (and accept any administrator prompt), then re-run this check to verify."
+                : $"Opens {label} on this PC. Make the change there, then re-run this check to verify.",
             warning, openUri is not null && allowedUri);
     }
 
@@ -918,7 +927,9 @@ public sealed class RemediationService(
         if (!Optimizations.MemoryCommandAllowlist.IsAllowedSettingsUri(action.Target))
             return new(false, "This settings link isn't allowed.");
         openUri(action.Target);
-        return new(true, $"Opened {Display(action)} on this PC. Make the change there, then re-run this check to verify.");
+        return new(true, IsRemoteSession
+            ? $"Opened {Display(action)} on the remote PC's screen. Have someone at the PC make the change there, then re-run this check to verify."
+            : $"Opened {Display(action)} on this PC. Make the change there, then re-run this check to verify.");
     }
 
     private async Task<RemediationResult> RunInstallBiosUpdateAsync(AreaAction action, CancellationToken ct)

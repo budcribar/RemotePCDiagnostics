@@ -1153,6 +1153,54 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
     }
 
+    [Fact]
+    public async Task RemediationActions_OpenSettings_RunsImmediatelyLocally_AndConfirmsWhenRemote()
+    {
+        var bitLocker = new AreaAction(
+            RemediationKind.OpenSettings,
+            "Open BitLocker",
+            RemotePCDiagnostics.Core.Optimizations.MemoryCommandAllowlist.BitLockerPanelUri,
+            "BitLocker Drive Encryption");
+
+        // Local session: opens immediately with no confirmation dialog.
+        string? localOpened = null;
+        var localSvc = new RemediationService(new SystemCommandRunner(), new SessionContext(SessionMode.Local), openUri: u => localOpened = u);
+        var localCut = Render<RemotePCDiagnostics.UI.Shared.RemediationActions>(p => p
+            .Add(x => x.Actions, localSvc)
+            .Add(x => x.Origin, ModuleSlugs.SecurityEssentials));
+
+        await localCut.InvokeAsync(() => localCut.Instance.Ask(bitLocker, "encryption"));
+        localCut.WaitForAssertion(() =>
+        {
+            Assert.Empty(localCut.FindAll("[data-testid='remediation-confirm']"));
+            Assert.Equal(bitLocker.Target, localOpened);
+        });
+
+        // Remote session: prompts before opening on the remote PC's screen.
+        string? remoteOpened = null;
+        var remoteSvc = new RemediationService(new SystemCommandRunner(), new SessionContext(SessionMode.Remote), openUri: u => remoteOpened = u);
+        var remoteCut = Render<RemotePCDiagnostics.UI.Shared.RemediationActions>(p => p
+            .Add(x => x.Actions, remoteSvc)
+            .Add(x => x.Origin, ModuleSlugs.SecurityEssentials));
+
+        await remoteCut.InvokeAsync(() => remoteCut.Instance.Ask(bitLocker, "encryption"));
+        remoteCut.WaitForAssertion(() =>
+        {
+            Assert.Null(remoteOpened);
+            var dialog = remoteCut.Find("[data-testid='remediation-confirm']");
+            Assert.Contains("remote PC's screen", remoteCut.Find("[data-testid='remediation-warning']").TextContent);
+            Assert.Equal("Open on PC's screen", remoteCut.Find("[data-testid='remediation-confirm-go']").TextContent.Trim());
+            Assert.Equal("OpenSettings", dialog.GetAttribute("data-action-kind"));
+        });
+
+        await remoteCut.InvokeAsync(() => remoteCut.Find("[data-testid='remediation-confirm-go']").Click());
+        remoteCut.WaitForAssertion(() =>
+        {
+            Assert.Empty(remoteCut.FindAll("[data-testid='remediation-confirm']"));
+            Assert.Equal(bitLocker.Target, remoteOpened);
+        });
+    }
+
     /// <summary>
     /// Clicks the detail card's Run button once the page has settled: the page can re-render right after its first render
     /// (the button is briefly disabled, or its handler id changes), which made a bare Find().Click() flaky on CI.

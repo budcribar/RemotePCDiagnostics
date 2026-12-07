@@ -1,6 +1,7 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Security;
+using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Legacy;
 
 namespace RemotePCDiagnostics.Tests;
@@ -257,5 +258,34 @@ public class SecurityEssentialsTests
         var bad = await svc.ExecuteAsync(badAction, TestContext.Current.CancellationToken);
         Assert.False(bad.Success);
         Assert.Null(opened);
+    }
+
+    [Fact]
+    public async Task OpenSettings_plan_and_result_warn_in_remote_session_or_remote_display()
+    {
+        var openBitLocker = new AreaAction(RemediationKind.OpenSettings, "Open BitLocker", SecurityEssentialsModule.BitLockerPanelUri, "BitLocker Drive Encryption");
+        string? opened = null;
+
+        var localSvc = new RemediationService(new SystemCommandRunner(), new SessionContext(SessionMode.Local), openUri: u => opened = u);
+        var localPlan = localSvc.Plan(openBitLocker);
+        Assert.True(localPlan.Allowed);
+        Assert.Null(localPlan.Warning);
+        Assert.Equal("Open BitLocker Drive Encryption?", localPlan.Title);
+
+        var remoteDisplayPlan = localSvc.Plan(openBitLocker, remoteDisplay: true);
+        Assert.True(remoteDisplayPlan.Allowed);
+        Assert.Contains("remote PC's screen", remoteDisplayPlan.Warning);
+        Assert.Equal("Open BitLocker Drive Encryption on the PC's screen?", remoteDisplayPlan.Title);
+
+        var remoteSvc = new RemediationService(new SystemCommandRunner(), new SessionContext(SessionMode.Remote), openUri: u => opened = u);
+        var remotePlan = remoteSvc.Plan(openBitLocker);
+        Assert.True(remotePlan.Allowed);
+        Assert.Contains("remote PC's screen", remotePlan.Warning);
+        Assert.Equal("Open BitLocker Drive Encryption on the PC's screen?", remotePlan.Title);
+
+        var res = await remoteSvc.ExecuteAsync(openBitLocker, TestContext.Current.CancellationToken);
+        Assert.True(res.Success);
+        Assert.Equal(SecurityEssentialsModule.BitLockerPanelUri, opened);
+        Assert.Contains("remote PC's screen", res.Message);
     }
 }
