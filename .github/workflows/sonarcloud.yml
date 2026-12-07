@@ -106,17 +106,19 @@ jobs:
           $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/coverage'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
           $suites = @(
-            @{ Name = 'agent-core'; Dll = 'tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests.dll'; Args = '' },
-            @{ Name = 'host';       Dll = 'tests/RemotePCDiagnostics.Host.Tests/bin/Release/net11.0-windows10.0.19041.0/RemotePCDiagnostics.Host.Tests.dll'; Args = '' },
+            @{ Name = 'agent-core'; Dll = 'tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Agent.Core.Tests/RemotePCDiagnostics.Agent.Core.Tests.csproj'; Args = '' },
+            @{ Name = 'host';       Dll = 'tests/RemotePCDiagnostics.Host.Tests/bin/Release/net11.0-windows10.0.19041.0/RemotePCDiagnostics.Host.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Host.Tests/RemotePCDiagnostics.Host.Tests.csproj'; Args = '' },
             # Skip CPU-throughput scaling microbenchmark under Coverlet IL hit-counter contention (ci.yml runs it uninstrumented).
-            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll'; Args = ' -nomethod *CpuScore_MoreThreadsMoreWork' }
+            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Tests/RemotePCDiagnostics.Tests.csproj'; Args = ' --filter-not-method *CpuScore_MoreThreadsMoreWork' }
           )
           foreach ($s in $suites) {
             $outFile = Join-Path $outDir "$($s.Name).opencover.xml"
             Write-Host "Collecting branch coverage for $($s.Name) -> $outFile"
+            # Run via Microsoft Testing Platform (`dotnet test --no-build`) rather than `dotnet exec` so xUnit v3's legacy
+            # 10 s foreground-thread watchdog does not kill Coverlet's ProcessExit hit-file flush on busy runners.
             & $coverlet $s.Dll `
               --target dotnet `
-              --targetargs "exec $($s.Dll)$($s.Args)" `
+              --targetargs "test --project $($s.Csproj) -c Release --no-build$($s.Args)" `
               --exclude '[*.Tests*]*' `
               --format opencover `
               --output $outFile
