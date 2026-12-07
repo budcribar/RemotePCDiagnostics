@@ -124,7 +124,18 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
     public Task RemoveSelfAfterSessionAsync() => Task.CompletedTask;
 
     /// <summary>True when the Simulator's own app is open (a real copy of RPCD doesn't count).</summary>
-    public bool IsAppRunning()
+    public bool IsAppRunning() => ForEachOwnApp(_ => true);
+
+    /// <summary>Closes this simulated PC's app (and what it started, such as xvfb-run's display), as before it plays another recording.</summary>
+    public void StopApp() => ForEachOwnApp(p =>
+    {
+        p.Kill(entireProcessTree: true);
+        p.WaitForExit(TimeSpan.FromSeconds(10));
+        return false;
+    });
+
+    /// <summary>Runs <paramref name="visit"/> on each copy of this simulated PC's app until it answers true; true when one did.</summary>
+    private bool ForEachOwnApp(Func<Process, bool> visit)
     {
         var expected = HostPath;
         foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AgentLayout.HostExeName))) // a process name never has ".exe"
@@ -135,7 +146,7 @@ internal sealed class SimulatedAgentPlatform(IAgentPlatform real, AgentSimulatio
                 {
                     if (!string.Equals(p.MainModule?.FileName, expected, StringComparison.OrdinalIgnoreCase)) continue;
                     // On Linux every simulated PC on the server runs the same /opt app; only this PC's copy names its state folder.
-                    if (!OperatingSystem.IsLinux() || RunsState(ReadLinuxArguments(p.Id), simulation.State)) return true;
+                    if ((!OperatingSystem.IsLinux() || RunsState(ReadLinuxArguments(p.Id), simulation.State)) && visit(p)) return true;
                 }
                 catch { } // another user's process
             }

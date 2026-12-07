@@ -32,7 +32,8 @@ internal static class AgentRunLoop
     /// recovery of tests interrupted on the real PC, scheduled metrics, alerts, and the watch that removes the Agent when the real
     /// app is uninstalled. (Its files are in the simulated PC's folder, so the protected state folder is skipped as for any custom config.)
     /// </summary>
-    public static async Task RunAsync(AgentConfig config, Action<string>? log, CancellationToken ct)
+    /// <returns>True when a simulated PC loaded another recording and the caller should start the loop again on the saved agent.json.</returns>
+    public static async Task<bool> RunAsync(AgentConfig config, Action<string>? log, CancellationToken ct)
     {
         var simulation = config.Simulation;
         // Created before anything else, so the service sets the update lock's permissions before an app can make it.
@@ -62,6 +63,8 @@ internal static class AgentRunLoop
         var publisher = new AgentStatusPublisher();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var removing = 0;
+        var restartForRecording = 0;
+        var recordingLoader = simulated is null ? null : new SimulatedRecordingLoader(log: log);
         // Scheduled metrics (persistent agents only): the fleet admin's schedule, a capped outbox in the protected state folder.
         AgentMetrics? metrics = null;
         if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
@@ -118,6 +121,25 @@ internal static class AgentRunLoop
             ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
             CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),
             BeforeConnect = simulatedUpdater is null ? updater.RefreshCompletion : null,
+            UseRecording = recordingLoader is null ? null : async (command, token) =>
+            {
+                // One at a time: a second command while one loads is dropped (Admin sees the recording in the next hello).
+                if (Interlocked.CompareExchange(ref restartForRecording, 2, 0) != 0) return;
+                try
+                {
+                    await recordingLoader.LoadAsync(command, config, token).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    log?.Invoke($"Use recording {command.Name}: {ex.Message}");
+                    Interlocked.Exchange(ref restartForRecording, 0);
+                    return;
+                }
+                // The app plays the recording it started with: stop it, then start this Agent again so the hello and the next app use the new one.
+                try { simulated!.StopApp(); } catch (Exception ex) { log?.Invoke($"Use recording: couldn't stop the app: {ex.Message}"); }
+                Interlocked.Exchange(ref restartForRecording, 1);
+                try { await linked.CancelAsync().ConfigureAwait(false); } catch { }
+            },
             SaveAgentToken = assigned =>
             {
                 config.AgentToken = assigned;
@@ -136,6 +158,7 @@ internal static class AgentRunLoop
         {
             await worker.RunLoopAsync(linked.Token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (Volatile.Read(ref restartForRecording) == 1 && !ct.IsCancellationRequested) { }
         finally
         {
             // Self-removal starts uninstall in another process, which deletes the status file. Do not recreate it.
@@ -150,6 +173,7 @@ internal static class AgentRunLoop
             try { await watch.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
         }
+        return Volatile.Read(ref restartForRecording) == 1 && !ct.IsCancellationRequested;
     }
 
     /// <summary>Puts back what tests changed on the real PC when it restarted or the Agent stopped mid-test.</summary>
