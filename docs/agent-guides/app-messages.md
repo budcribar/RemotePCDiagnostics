@@ -81,3 +81,17 @@ Contract: `src/RemotePCDiagnostics.Composition/Commands/AuditCommandsContract.cs
 | `audit.stop@1` | Cancels the running audit | `stopping`, `not_running`, `unavailable` |
 | `changes.state@1` | The Undo changes panel's `undo-data` JSON (pending, permanent, busy, resultSeq, lastResult) | |
 | `changes.undo@1` | Undoes one change (`id`) or every pending change (`all`) in the background; `resultSeq` goes up when it finishes | `undo_started`, `busy`, `not_found`, `nothing_to_undo`, `invalid_argument` |
+
+## History, boot memory test, video playback choices, About (history.*, memory.*, video.*, about.*)
+
+Contract: `src/RemotePCDiagnostics.Composition/Commands/PcInfoCommandsContract.cs` (Admin keeps a copy), handled by `PcInfoCommands`.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `history.read@1` | The History page's `history-data` copy for `range` (Last24Hours, Last7Days, Last30Days, All), `checkId` and `outcome` | `ok`, `invalid_argument` |
+| `memory.state@1` | The boot memory test's `memdiag-data` copy (`refresh` reads Windows again first) | `ok`, `unavailable` |
+| `memory.schedule@1` | Schedules it: `mode` standard or extended, `when` now (restart in 60 s) or next | `scheduled`, `restart_requested`, `busy`, `needs_agent`, `schedule_refused`, `loading`, `invalid_argument`, `unavailable` |
+| `memory.cancel@1` | Takes it off again | `cancelled`, `not_scheduled`, `cancel_failed`, `loading`, `unavailable` |
+| `video.state@1` | The video playback test's `videoplayback-data` copy | `ok`, `unavailable` |
+| `video.set@1` | Sets `mode` (stress, media_apps), `streams` (1 to 16, also while it runs) and `minutes` (1, 2, 5, 10) | `set`, `busy`, `invalid_argument`, `unavailable` |
+| `about.info@1` | The About page's `about-report-data` copy | |

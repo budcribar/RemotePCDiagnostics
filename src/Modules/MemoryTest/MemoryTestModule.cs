@@ -8,7 +8,7 @@ namespace RemotePCDiagnostics.Core.Stress;
 /// </summary>
 public sealed class MemoryTestModule(IMemoryInfo memory, IMemTestHelperLauncher launcher, ISensorProvider sensors,
     IWindowsMemoryDiagnosticLauncher? windowsDiagnostic = null, ILogger? log = null, Func<IStressClock>? clockFactory = null,
-    OfflineMemoryDiagnostic? offline = null) : StressModuleBase<MemoryTestProgress, MemoryTestReport>(log), IStressSuiteModule
+    OfflineMemoryDiagnostic? offline = null) : StressModuleBase<MemoryTestProgress, MemoryTestReport>(log), IStressSuiteModule, IOfflineMemoryHost
 {
     public const string ModuleName = ModuleSlugs.MemoryTest;
     public override string Name => ModuleName;

@@ -217,6 +217,10 @@ public static class RpcdComposition
         services.AddSingleton<RemotePCDiagnostics.Commands.IAuditCommands>(sp => new RemotePCDiagnostics.Commands.AuditCommands(
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetService<RemotePCDiagnostics.Core.Changes.IChangeJournal>(),
             sp.GetService<UndoService>(), sp.GetRequiredService<ISessionContext>()));
+        services.AddSingleton<RemotePCDiagnostics.Commands.IPcInfoCommands>(sp => new RemotePCDiagnostics.Commands.PcInfoCommands(
+            sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<RemotePCDiagnostics.Core.History.IHistoryStore>(),
+            sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>(), sp.GetRequiredService<ISessionContext>(),
+            sp.GetService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>()));
         services.AddSingleton<RemotePCDiagnostics.Commands.IStressCommands>(sp => new RemotePCDiagnostics.Commands.StressCommands(
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>()));
         services.AddSingleton<RemotePCDiagnostics.Commands.IFixCommands>(sp => new RemotePCDiagnostics.Commands.FixCommands(

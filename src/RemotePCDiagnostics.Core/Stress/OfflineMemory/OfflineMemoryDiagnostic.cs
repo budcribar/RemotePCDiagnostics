@@ -320,6 +320,12 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
     }
 }
 
+/// <summary>A module that carries the Windows boot memory test (the Memory test), so code outside its plugin can reach it.</summary>
+public interface IOfflineMemoryHost
+{
+    OfflineMemoryDiagnostic? Offline { get; }
+}
+
 /// <summary>The boot memory test's state for browser agents (memdiag-data on the Memory test page).</summary>
 public static class OfflineMemoryExport
 {

@@ -87,22 +87,25 @@
         if (!Disabled && int.TryParse(e.Value?.ToString(), out var m)) Module.Duration = TimeSpan.FromMinutes(m);
     }
 
-    private string DataJson()
+    private string DataJson() => Json(Module, Running);
+
+    /// <summary>videoplayback-data: the choices, the live view while it runs, and the last run's numbers. Typed commands send the same.</summary>
+    public static string Json(VideoPlaybackModule module, bool running)
     {
-        var p = Module.LastProgress;
-        var s = Module.LastStress;
-        var a = Module.LastMediaApps;
+        var p = module.LastProgress;
+        var s = module.LastStress;
+        var a = module.LastMediaApps;
         return JsonSerializer.Serialize(new
         {
             schema = 1,
-            mode = VideoPlaybackModule.ModeArg(Module.Mode),
-            streams = Module.Streams,
+            mode = VideoPlaybackModule.ModeArg(module.Mode),
+            streams = module.Streams,
             minStreams = VideoPlaybackOptions.MinStreams,
             maxStreams = VideoPlaybackOptions.MaxStreams,
-            minutes = Module.Duration.TotalMinutes,
+            minutes = module.Duration.TotalMinutes,
             minuteChoices = VideoPlaybackOptions.MinuteChoices,
-            clip = Module.Clip?.Label,
-            running = Running,
+            clip = module.Clip?.Label,
+            running,
             live = p is null ? null : new
             {
                 seconds = Math.Round(p.Elapsed.TotalSeconds),
