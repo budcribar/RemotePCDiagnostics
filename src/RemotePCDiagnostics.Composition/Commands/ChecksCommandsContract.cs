@@ -48,13 +48,27 @@ public interface IChecksCommands
     /// </summary>
     [AppMessage("checks.set_enabled", 1)]
     Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts one check, as its "Run just this" button does (the person's ticks stay as they are), and returns once it has started; follow
+    /// it with checks.result. Outcome: check_started (RunId: the new run), running (this check is already running: RunId), busy (a group run,
+    /// the stress suite or a stress test holds it; BlockedBy names the other Windows integrity scan when that is what holds it), unknown_check,
+    /// unavailable (the check is on neither the Checks nor the Stress tests page, so it can't be run this way).
+    /// </summary>
+    [AppMessage("checks.run_one", 1)]
+    Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken);
+
+    /// <summary>What is running in the app now, wherever it was started: the same JSON every page carries for browser agents (activity-data).</summary>
+    [AppMessage("checks.activity", 1)]
+    Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken);
 }
 
 public static class ChecksOutcomes
 {
     public const string Ok = "ok", ChecksStarted = "checks_started", Running = "running", NotRunning = "not_running", Stopping = "stopping",
         NotRun = "not_run", UnknownCheck = "unknown_check", UnknownProfile = "unknown_profile", InvalidArgument = "invalid_argument",
-        NothingToRun = "nothing_to_run", ChecksSet = "checks_set", ProfilesSet = "profiles_set", Busy = "busy";
+        NothingToRun = "nothing_to_run", ChecksSet = "checks_set", ProfilesSet = "profiles_set", Busy = "busy",
+        CheckStarted = "check_started", Unavailable = "unavailable";
 }
 
 public sealed record ListChecksRequest;
@@ -91,11 +105,15 @@ public sealed record CheckResultRequest(string CheckId);
 
 /// <summary>
 /// State as in <see cref="CheckStepState"/>. Status: NotRun, Running, Ok, Warning, Error. Report: the check's area report as JSON (the page's
-/// area-report-data), null when it has none. Instance: the device the result is for, when the check runs per device.
+/// area-report-data), null when it has none. Instance: the device the result is for, when the check runs per device. Fields: the figures
+/// the check's page gives browser agents as data-field values (DriveHealth: reported/healthy/warning/critical/unknown-drive-count and
+/// total/free/used-storage-bytes; Sensors: cpu/gpu/storage/board-temperature-celsius, reported/spinning-fan-count; Crashes: crashes/hangs-30-days
+/// and -7-days; Osquery: logical-processor-count, installed-memory (as the page shows it, "16 GB"), physical-drive-count), finished runs only.
+/// Build: the app's build version (the page's data-rpcd-version).
 /// </summary>
 public sealed record CheckResultReply(string Outcome, string CheckId, string? Title = null, string? State = null, string? Status = null,
     string? Message = null, Guid? RunId = null, DateTimeOffset? CompletedAt = null, bool Cancelled = false, string? Instance = null,
-    string? Report = null);
+    string? Report = null, IReadOnlyDictionary<string, string?>? Fields = null, string? Build = null);
 
 /// <summary>Exactly one of the five is set. Only: those stay on, every other available check goes off. Profiles: the complete set of profiles.</summary>
 public sealed record SetEnabledChecksRequest(IReadOnlyList<string>? Enable = null, IReadOnlyList<string>? Disable = null,
@@ -104,6 +122,15 @@ public sealed record SetEnabledChecksRequest(IReadOnlyList<string>? Enable = nul
 /// <summary>Unknown: ids that are not checks (or profiles). Unavailable: checks that can't be turned on here, with the reason.</summary>
 public sealed record SetEnabledChecksReply(string Outcome, IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles,
     IReadOnlyList<string>? Unknown = null, IReadOnlyList<CheckChoiceInfo>? Unavailable = null, string? Message = null);
+
+public sealed record RunCheckRequest(string CheckId);
+
+public sealed record RunCheckReply(string Outcome, string CheckId, Guid? RunId = null, string? BlockedBy = null, string? Message = null);
+
+public sealed record ActivityRequest;
+
+/// <summary>Json: the activity-data JSON (checks, sequence, stressSuite, fix, workflow, benchmark).</summary>
+public sealed record ActivityReply(string Json);
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ListChecksRequest))]
@@ -118,4 +145,8 @@ public sealed record SetEnabledChecksReply(string Outcome, IReadOnlyList<CheckCh
 [JsonSerializable(typeof(CheckResultReply))]
 [JsonSerializable(typeof(SetEnabledChecksRequest))]
 [JsonSerializable(typeof(SetEnabledChecksReply))]
+[JsonSerializable(typeof(RunCheckRequest))]
+[JsonSerializable(typeof(RunCheckReply))]
+[JsonSerializable(typeof(ActivityRequest))]
+[JsonSerializable(typeof(ActivityReply))]
 public sealed partial class ChecksCommandsJson : JsonSerializerContext;

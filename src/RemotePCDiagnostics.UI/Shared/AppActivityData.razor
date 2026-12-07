@@ -12,20 +12,7 @@
 <AgentData TestId="activity-data" Json="@AgentExports.Activity(Snapshot())" />
 
 @code {
-    private AgentExports.ActivitySnapshot Snapshot()
-    {
-        var checks = Diagnostics.RunningModules.Select(run => new AgentExports.RunningCheck(run.ModuleName,
-            Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, run.ModuleName, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? run.ModuleName,
-            run.RunId, Diagnostics.GetProgress(run.ModuleName))).ToList();
-        var sequence = Screen.RunningGroup is { } group
-            ? new AgentExports.SequenceRun(group, Screen.IsRunAll, Screen.Progress, Screen.RemainingSteps())
-            : null;
-        var flow = App.Workflow is { } workflow
-            ? new AgentExports.WorkflowActivity(workflow.State.Stage, workflow.Busy, workflow.Status)
-            : null;
-        return new(checks, sequence, Diagnostics.IsStressSuiteRunning ? Diagnostics.LastStressSuiteProgress : null, App.Remediation?.Running, flow,
-            Bench.Running, Bench.Settling is not null, Bench.Progress);
-    }
+    private AgentExports.ActivitySnapshot Snapshot() => AppActivity.Snapshot(Diagnostics, Screen, Bench, App);
 
     protected override void OnInitialized()
     {
