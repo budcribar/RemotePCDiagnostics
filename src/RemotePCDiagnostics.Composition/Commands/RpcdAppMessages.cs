@@ -16,5 +16,6 @@ public static class RpcdAppMessages
         handlers.MapStressCommands(services.GetRequiredService<IStressCommands>());
         handlers.MapWorkflowCommands(services.GetRequiredService<IWorkflowCommands>());
         handlers.MapBenchmarkCommands(services.GetRequiredService<IBenchmarkCommands>());
+        handlers.MapAuditCommands(services.GetRequiredService<IAuditCommands>());
     }
 }

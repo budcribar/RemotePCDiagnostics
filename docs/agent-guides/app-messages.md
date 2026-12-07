@@ -69,3 +69,15 @@ Contract: `src/RemotePCDiagnostics.Composition/Commands/BenchmarkCommandsContrac
 |---|---|---|
 | `benchmark.state@1` | The Benchmark page's `benchmark-data` JSON, plus the upload state (uploading, failed, message, compare link, seq) | |
 | `benchmark.act@1` | One Benchmark page action: `run` (`pass`, `restart`), `stop`, `clear`, `set_tests` (`enabled`: test names; kinds this PC can't run keep their saved choice), `set_runs` (`runs`: 1, 3 or 5), `upload` (answers once the upload finished) | `started`, `restart_requested`, `blocked`, `restart_refused`, `stopping`, `not_running`, `cleared`, `nothing_to_clear`, `busy`, `tests_set`, `runs_set`, `invalid_argument`, `uploaded`, `upload_failed`, `upload_not_set_up`, `no_results` |
+
+## Security audit and undo changes (audit.*, changes.*)
+
+Contract: `src/RemotePCDiagnostics.Composition/Commands/AuditCommandsContract.cs` (Admin keeps a copy), handled by `AuditCommands`.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `audit.state@1` | Running, status, message, run id, and once finished the page's `audit-report-data` JSON | |
+| `audit.run@1` | Starts the audit (Start audit / Run again); `recheckFailed` re-checks only the settings that need attention | `audit_started`, `running`, `busy`, `nothing_to_recheck`, `unavailable` |
+| `audit.stop@1` | Cancels the running audit | `stopping`, `not_running`, `unavailable` |
+| `changes.state@1` | The Undo changes panel's `undo-data` JSON (pending, permanent, busy, resultSeq, lastResult) | |
+| `changes.undo@1` | Undoes one change (`id`) or every pending change (`all`) in the background; `resultSeq` goes up when it finishes | `undo_started`, `busy`, `not_found`, `nothing_to_undo`, `invalid_argument` |
