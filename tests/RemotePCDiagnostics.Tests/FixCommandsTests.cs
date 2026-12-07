@@ -156,6 +156,55 @@ public class FixCommandsTests
         public void DeleteDword(RegistrySetting s) => _reg.Remove(s.Target);
     }
 
+    [Fact]
+    public async Task Service_action_runs_on_the_services_row_and_keeps_the_page_rules()
+    {
+        var services = new List<ServiceInfo>
+        {
+            new("Spooler", "Print Spooler", "RUNNING", "AUTO_START", "LocalSystem", ""),
+            new("RpcSs", "Remote Procedure Call", "RUNNING", "AUTO_START", "LocalSystem", ""),
+        };
+        var store = new ResultStore();
+        var module = new ServicesModule(new ListServices(services));
+        var diag = new DiagnosticsService(store, [module]);
+        await diag.RedetectAsync();
+        var backend = new SvcBackend { States = { ["Spooler"] = ServiceState.Running, ["RpcSs"] = ServiceState.Running } };
+        var actions = new ServiceActionService(backend, new SessionContext(SessionMode.Remote), timeout: TimeSpan.FromSeconds(1));
+        var commands = new FixCommands(diag, store, new ChecksScreenState(diag, store), null, serviceActions: actions);
+
+        Assert.Equal(FixOutcomes.RunCheckFirst, (await commands.ServiceAsync(new("Spooler", "restart"), CancellationToken.None)).Outcome);
+        await diag.RunAsync(ModuleSlugs.Services);
+
+        Assert.Equal(FixOutcomes.InvalidArgument, (await commands.ServiceAsync(new("Spooler", "pause"), CancellationToken.None)).Outcome);
+        Assert.Equal(FixOutcomes.UnknownService, (await commands.ServiceAsync(new("Nope", "stop"), CancellationToken.None)).Outcome);
+        var refused = await commands.ServiceAsync(new("RpcSs", "stop"), CancellationToken.None);
+        Assert.Equal(FixOutcomes.NotAllowed, refused.Outcome);
+        Assert.DoesNotContain("stop:RpcSs", backend.Calls);
+
+        var stopped = await commands.ServiceAsync(new("spooler", "Stop"), CancellationToken.None);
+        Assert.Equal((FixOutcomes.Ok, "Spooler", "STOPPED", "Stop Print Spooler"), (stopped.Outcome, stopped.Service, stopped.Status, stopped.Title));
+        Assert.Equal(["stop:Spooler"], backend.Calls);
+        Assert.Single(actions.Recent);
+    }
+
+    private sealed class ListServices(IReadOnlyList<ServiceInfo> services) : IServiceSource
+    {
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<IReadOnlyList<ServiceInfo>?> ReadServicesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<ServiceInfo>?>(services);
+    }
+
+    private sealed class SvcBackend : IServiceControlBackend
+    {
+        public Dictionary<string, ServiceState> States { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<string> Calls { get; } = [];
+        public ServiceState GetState(string name) => States.TryGetValue(name, out var s) ? s : ServiceState.NotFound;
+        public bool IsDriver(string name) => false;
+        public IReadOnlyList<DependentService> GetRunningDependents(string name) => [];
+        public void Start(string name) { Calls.Add("start:" + name); States[name] = ServiceState.Running; }
+        public void Stop(string name) { Calls.Add("stop:" + name); States[name] = ServiceState.Stopped; }
+        public Task<bool> WaitForStateAsync(string name, ServiceState target, TimeSpan timeout, CancellationToken ct) => Task.FromResult(GetState(name) == target);
+    }
+
     private sealed class FixedReportCheck(AreaReport report) : IDiagnosticModule
     {
         public Guid Id => ModuleIds.Displays;

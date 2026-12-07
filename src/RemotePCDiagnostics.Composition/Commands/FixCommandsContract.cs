@@ -42,6 +42,16 @@ public interface IFixCommands
     /// </summary>
     [AppMessage("fixes.suggestion", 1)]
     Task<SuggestionReply> SuggestionAsync(SuggestionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts, stops or restarts a Windows service from the Services check's latest result (Service is its name, Action start, stop or
+    /// restart), as the row's button does once confirmed, and returns when Windows has done it (or it timed out). The same rules as the
+    /// page: protected services, drivers and this app's own parts are never stopped. Outcome: ok (Status is the service's new state),
+    /// fix_failed (Message says why), not_allowed, run_check_first (Services has no finished result), unknown_service, busy (another
+    /// service action is running), invalid_argument (Action isn't start, stop or restart).
+    /// </summary>
+    [AppMessage("fixes.service", 1)]
+    Task<ServiceActionReply> ServiceAsync(ServiceActionRequest request, CancellationToken cancellationToken);
 }
 
 public static class FixOutcomes
@@ -49,7 +59,8 @@ public static class FixOutcomes
     public const string FixStarted = "fix_started", FixRunning = "fix_running", FixNotOffered = "fix_not_offered", RunCheckFirst = "run_check_first",
         ChoiceRequired = "choice_required", ChoiceNotOffered = "choice_not_offered", ChoiceUnavailable = "choice_unavailable",
         ConsentRequired = "consent_required", NotAllowed = "not_allowed", FixFailed = "fix_failed", UnknownCheck = "unknown_check",
-        Ok = "ok", Started = "started", Busy = "busy", NotOffered = "not_offered";
+        Ok = "ok", Started = "started", Busy = "busy", NotOffered = "not_offered",
+        UnknownService = "unknown_service", InvalidArgument = "invalid_argument";
 }
 
 public sealed record ApplyFixRequest(string CheckId, string Kind, string Target, string? Choice = null, bool? Option = null, bool Consent = false);
@@ -71,6 +82,11 @@ public sealed record SuggestionRequest(string CheckId, string Kind, string Targe
 
 public sealed record SuggestionReply(string Outcome, string? Message = null);
 
+public sealed record ServiceActionRequest(string Service, string Action);
+
+/// <summary>Status: the service's state afterwards as the Services rows word it (Running, Stopped, ...). Title: e.g. "Restart Print Spooler".</summary>
+public sealed record ServiceActionReply(string Outcome, string? Service = null, string? Title = null, string? Status = null, string? Message = null);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ApplyFixRequest))]
 [JsonSerializable(typeof(ApplyFixReply))]
@@ -80,4 +96,6 @@ public sealed record SuggestionReply(string Outcome, string? Message = null);
 [JsonSerializable(typeof(SuggestionsReply))]
 [JsonSerializable(typeof(SuggestionRequest))]
 [JsonSerializable(typeof(SuggestionReply))]
+[JsonSerializable(typeof(ServiceActionRequest))]
+[JsonSerializable(typeof(ServiceActionReply))]
 public sealed partial class FixCommandsJson : JsonSerializerContext;

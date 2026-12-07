@@ -15,8 +15,11 @@ public sealed class FixCommands(
     ChecksScreenState screen,
     RemediationService? remediation,
     Func<AreaReport?, AreaReport?>? offerableFixes = null,
-    MemorySuggestionService? suggestions = null) : IFixCommands
+    MemorySuggestionService? suggestions = null,
+    ServiceActionService? serviceActions = null) : IFixCommands
 {
+    private readonly SemaphoreSlim _serviceGate = new(1, 1);
+
     public const string MeasureStorageKind = "MeasureStorageCleanup", CleanStorageKind = "CleanStorage", UndoKind = "UndoSuggestion";
     public Task<ApplyFixReply> ApplyAsync(ApplyFixRequest request, CancellationToken cancellationToken)
     {
@@ -127,6 +130,34 @@ public sealed class FixCommands(
         return suggestion.Actions.FirstOrDefault(a => Is(a.Type.ToString(), kind)) is { } action
             ? Start(suggestions.ApplyAsync(suggestion, action))
             : Done(FixOutcomes.NotOffered, "The suggestion doesn't offer that action.");
+    }
+
+    public async Task<ServiceActionReply> ServiceAsync(ServiceActionRequest request, CancellationToken cancellationToken)
+    {
+        if (!Enum.TryParse<ServiceAction>(request.Action?.Trim(), ignoreCase: true, out var action) || !Enum.IsDefined(action))
+            return new(FixOutcomes.InvalidArgument, Message: "Action must be start, stop or restart.");
+        var module = diagnostics.Modules.FirstOrDefault(m => Is(m.Name, ModuleSlugs.Services));
+        if (module?.Feature<IServiceRows>() is not { } rows || serviceActions is null)
+            return new(FixOutcomes.NotAllowed, Message: "Services can't be changed in this app.");
+        if (CheckRows.KindOf(store.Get(module.Name)) is RowKind.NotRun or RowKind.Running)
+            return new(FixOutcomes.RunCheckFirst, Message: "The Services check has no finished result. Run it first.");
+        var name = request.Service?.Trim() ?? "";
+        if (!rows.Latest.TryGetValue(name, out var service))
+            return new(FixOutcomes.UnknownService, Message: "The Services check's latest result has no service by that name.");
+        var plan = serviceActions.Plan(service, action);
+        if (!plan.Allowed)
+            return new(FixOutcomes.NotAllowed, service.Name, plan.Title.TrimEnd('?'), Message: plan.Warning);
+        if (!await _serviceGate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+            return new(FixOutcomes.Busy, service.Name, Message: "Another service action is still running.");
+        try
+        {
+            // ExecuteAsync checks the live state again, records History and the recent list, and times out on its own.
+            var result = await Task.Run(() => serviceActions.ExecuteAsync(service, action, CancellationToken.None), CancellationToken.None).ConfigureAwait(false);
+            var status = ServiceActionService.StatusText(result.NewState);
+            return new(result.Success ? FixOutcomes.Ok : FixOutcomes.FixFailed, service.Name, plan.Title.TrimEnd('?'),
+                status.Length > 0 ? status : null, result.Message);
+        }
+        finally { _serviceGate.Release(); }
     }
 
     private static string? PanelOf(string? checkId) =>
