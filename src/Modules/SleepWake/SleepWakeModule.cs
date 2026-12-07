@@ -379,8 +379,10 @@ public sealed class PowerCfgBatteryReport(SystemCommandRunner commands) : IBatte
         try
         {
             var pr = await commands.RunAsync(SleepWakeModule.PowerCfg, StandbyDrain.Args(path), ct).ConfigureAwait(false);
-            if (pr is not { ExitCode: 0 } || !File.Exists(path)) return null;
-            return await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+            var text = pr is { ExitCode: 0 } && File.Exists(path) ? await File.ReadAllTextAsync(path, ct).ConfigureAwait(false) : null;
+            // "Record the checks" keeps the report under a fixed name (its path changes every run), so a replay can read it.
+            (commands.Launcher as RemotePCDiagnostics.Core.Recording.IProcessCallRecorder)?.ReadFile(RecordingName, text);
+            return text;
         }
         finally { try { File.Delete(path); } catch { } }
     }

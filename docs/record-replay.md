@@ -61,7 +61,7 @@ Such a recording also holds:
   `RecordingReplay.ChecksNewerThanRecording` names it: record the PC again rather than compare its old result. No per-check version
   numbers are kept by hand.
 
-Not covered yet: fixes (never recorded or replayed), the battery report file and the crash dump folders (read from disk), and the clock
+Not covered yet: fixes (never recorded or replayed), the crash dump folders (read from disk), and the clock
 (replayed events are compared with today's date, and finished checks still write history to this PC's Event Log).
 
 ## Running the tests
@@ -117,12 +117,15 @@ A check whose answers a recording doesn't hold (a recording made before the reco
 The event log checks are built at the time the PC was recorded, in UTC (`ReportClock`, `FixedClock`), so "in the last 7 days" and the
 times shown stay the same wherever and whenever the tests run. The battery report is a file powercfg writes under a new name each run, so it
 is kept as a file answer (`RecordedCall.FileKind`) under a fixed name; its serial number and the PC's name are replaced like any other.
+The app's recorder keeps it too (`IProcessCallRecorder.ReadFile`), so a recording made from Admin has it; one without it skips the
+Sleep & wake snapshot.
 The legacy dump lists are kept the same way, as JSON. Event messages are kept as Windows wrote them, with the PC's and users' names
 replaced, which is one more reason real recordings stay in the private Admin repo.
 
 Sound endpoints on Bluetooth are named after the headset, which people often name after themselves, so the scrubber replaces their names
 (`<bluetooth:…>`). Device instance paths of Bluetooth and USB devices (`DeviceID`, `InstanceId`) hold a MAC address or serial and are
-replaced too, with the same placeholder wherever the same path appears.
+replaced too, with the same placeholder wherever the same path appears. MAC addresses in command output (`netsh`, `getmac`) get a
+placeholder as well; all-zero and all-ones addresses stay.
 
 The Network check (`INetworkSource`) is recorded without `netsh wlan` and the network event logs, whose answers hold the Wi-Fi network's name
 and its router's address, and offline: the reachability probes and the DNS speed comparison ask the live network, so they aren't replayed.

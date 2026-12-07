@@ -307,7 +307,9 @@ public sealed class InventoryKnownFailureTests
             ["Name"] = "Test USB Camera", ["PNPClass"] = "Camera", ["DeviceID"] = @"USB\VID_0000&PID_0000\1", ["ConfigManagerErrorCode"] = 28, ["Status"] = "Error",
         });
         var problems = (await RunAsync(rec, pc => pc.DeviceDrivers())).Cards.Single(c => c.Id == "problems");
-        Assert.Equal(AreaLevel.Warning, problems.Level);
+        // A warning; a PC that already has a device in error (recorded that way) stays an error.
+        var before = (await RunAsync(Load(name, WmiDeviceDriverSource.ProblemDevicesSql), pc => pc.DeviceDrivers())).Cards.Single(c => c.Id == "problems");
+        Assert.Equal(before.Level == AreaLevel.Error ? AreaLevel.Error : AreaLevel.Warning, problems.Level);
         var row = Assert.Single(problems.Rows, r => r.Values[0] == "Test USB Camera");
         Assert.Contains(row.Actions!, a => a.Kind == RemediationKind.RestartDevice);
     }
