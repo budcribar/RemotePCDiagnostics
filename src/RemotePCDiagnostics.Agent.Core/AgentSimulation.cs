@@ -99,11 +99,15 @@ public static class AgentSimulation
     public const int MaxNameLength = 64;
 
     /// <summary>
-    /// Admin's rule for computer names (RemoteWebViewAdmin ComputerNames.IsAllowed): letters and digits of any script, space, and
-    /// <c>- _ . ( ) '</c>. A name made only of these shows in Admin and its MCP tools exactly as typed. Keep the two in step.
+    /// Admin's rule for computer names (RemoteWebViewAdmin ComputerNames.IsAllowed): letters, digits and combining marks of any
+    /// script, space, and <c>- _ . ( ) '</c>. A name made only of these, with single spaces between words, shows in Admin and its MCP
+    /// tools exactly as typed (Admin trims and folds runs of spaces). Keep the two in step.
     /// </summary>
     public static bool IsAllowedNameChar(char c) =>
-        char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.' or '(' or ')' or '\'';
+        char.IsLetterOrDigit(c) || IsMark(c) || c is ' ' or '-' or '_' or '.' or '(' or ')' or '\'';
+
+    private static bool IsMark(char c) => char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
+        or System.Globalization.UnicodeCategory.SpacingCombiningMark or System.Globalization.UnicodeCategory.EnclosingMark;
 
     /// <summary>Why <paramref name="name"/> can't name a simulated PC, or null when it can.</summary>
     public static string? NameProblem(string? name)
@@ -117,6 +121,8 @@ public static class AgentSimulation
             if (!IsAllowedNameChar(c))
                 return $"The simulated PC's name \"{name}\" has '{c}'. Use letters, digits, spaces and - _ . ( ) ' only, so Admin and its AI tools show it as typed.";
         }
+        if (name[0] == ' ' || name[^1] == ' ' || name.Contains("  ", StringComparison.Ordinal))
+            return $"The simulated PC's name \"{name}\" has extra spaces. Use single spaces between words, so Admin and its AI tools show it as typed.";
         return null;
     }
 
