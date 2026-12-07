@@ -101,6 +101,23 @@ public sealed class BiosFirmwareModuleTests
     }
 
     [Fact]
+    public void Build_UpToDate_LabelsCatalogDateSeparatelyFromTheInstalledDate()
+    {
+        var current = new BiosCurrentInfo("HP", "01.19.00", new DateOnly(2026, 6, 12), Family: "U70");
+        var latest = BiosLatestInfo.UpToDate("hp", "01.19.00", new DateOnly(2026, 8, 6));
+        var identity = new BiosSystemIdentity("HP", "warpath", "", "HP", "896D", "", "", "", "", current);
+        var report = BiosFirmwareModule.Build(new BiosUpdateCheckOutcome(identity, current, latest, "hp", "HP"));
+
+        Assert.Equal(DiagnosticStatus.Ok, report.Status);
+        Assert.Equal("Up to date", report.Cards[0].Headline);
+        Assert.Contains("Installed 2026-06-12", report.Cards[0].Meta, StringComparison.Ordinal);
+        Assert.Contains("catalog package 2026-08-06", report.Cards[0].Meta, StringComparison.Ordinal);
+        Assert.Contains(report.Cards[0].Rows, row => row.Values[0] == "Catalog date" && row.Values[1] == "2026-08-06");
+        Assert.DoesNotContain(report.Cards[0].Rows, row => row.Values[0] == "Release date");
+        Assert.Contains(report.Cards[1].Rows, row => row.Values[0] == "Release date" && row.Values[1] == "2026-06-12");
+    }
+
+    [Fact]
     public void Build_UnsupportedHardware_ReturnsOkNeutralWithoutErrorBadge()
     {
         var latest = BiosLatestInfo.Unsupported("hp", "No catalog entry.");

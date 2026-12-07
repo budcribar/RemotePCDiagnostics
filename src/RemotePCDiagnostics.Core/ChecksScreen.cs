@@ -677,11 +677,40 @@ public sealed class ChecksScreenState
         foreach (var n in _diag.Modules.OfType<Npu.INpuTestModule>()) { try { n.Cancel(); } catch { } }
     }
 
-    /// <summary>"Run just this" is allowed when no group run is active, (for stress tests) no stress test runs, and (for the Windows
-    /// integrity scans) the other integrity scan isn't running.</summary>
-    public bool CanRunSingle(IDiagnosticModule m) =>
-        RunningGroup is null && !_diag.IsStressSuiteRunning && !_diag.IsRunning(m.Name) && !(m is IStressSuiteModule && _diag.IsAnyStressRunning)
-        && BlockingIntegrityScan(m) is null;
+    /// <summary>
+    /// "Run just this" is allowed when this module is not already running, no stress suite is running, and the other Windows
+    /// integrity scan is not running. A checks-group run that is only long scans (large files, duplicate files, DISM, SFC,
+    /// or the memory and storage scans that follow Run all) does not block a quick check.
+    /// </summary>
+    public bool CanRunSingle(IDiagnosticModule m)
+    {
+        if (_diag.IsStressSuiteRunning || _diag.IsRunning(m.Name) || (m is IStressSuiteModule && _diag.IsAnyStressRunning))
+            return false;
+        if (BlockingIntegrityScan(m) is not null)
+            return false;
+        if (RunningGroup is null)
+            return true;
+        // Stress-group runs and a second long scan stay exclusive. A quick check may run beside long scans only.
+        if (RunningGroup != CheckGroup.Checks || IsLongScan(m))
+            return false;
+        var running = _diag.RunningModules;
+        var followUp = MemoryOrStorageScanRunning();
+        var busy = running.Count + (followUp ? 1 : 0);
+        if (busy == 0 || busy >= MaxConcurrentChecks)
+            return false;
+        return running.All(r => IsLongScanName(r.ModuleName));
+    }
+
+    private bool MemoryOrStorageScanRunning()
+    {
+        lock (_gate)
+            return _checkItems.Any(item => item.Id is "MemoryScan" or "StorageScan" && item.Status == DiagnosticStatus.Running);
+    }
+
+    private static bool IsLongScan(IDiagnosticModule m) => m is Areas.ICancellableScan;
+
+    private bool IsLongScanName(string name) =>
+        _diag.Modules.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) is Areas.ICancellableScan;
 
     /// <summary>
     /// For DISM or SFC: the other Windows integrity scan while it runs (from this page, the service workflow or an agent), else null.

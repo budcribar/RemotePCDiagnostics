@@ -71,7 +71,9 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
         if (!string.IsNullOrWhiteSpace(latest.LatestVersion))
             updateRows.Add(new(updateLevel, ["Latest version", latest.LatestVersion]));
         if (latest.ReleaseDate is { } lDate)
-            updateRows.Add(new(AreaLevel.Neutral, ["Release date", lDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)]));
+            updateRows.Add(new(AreaLevel.Neutral, [
+                latest.Status == BiosCheckStatus.UpToDate ? "Catalog date" : "Release date",
+                lDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)]));
         if (latest.Severity != BiosUpdateSeverity.Unknown && latest.Status == BiosCheckStatus.UpdateAvailable)
             updateRows.Add(new(updateLevel, ["Severity", latest.Severity.ToString()]));
         if (!string.IsNullOrWhiteSpace(latest.PackageId))
@@ -175,7 +177,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
                 AreaLevel.Ok,
                 DiagnosticStatus.Ok,
                 "Up to date",
-                $"Matches latest {prov} catalog.",
+                UpToDateMeta(latest, current, prov),
                 "BIOS up to date"),
             BiosCheckStatus.UnsupportedHardware => (
                 AreaLevel.Neutral,
@@ -204,6 +206,18 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
                 string.IsNullOrWhiteSpace(latest.Message) ? "Could not determine the latest BIOS version." : latest.Message,
                 $"BIOS {curVer} (update check failed)"),
         };
+    }
+
+    /// <summary>
+    /// Equal versions are up to date even when the catalog package date is later than the installed SMBIOS date.
+    /// The catalog date is a SoftPaq publish date, not a second BIOS version.
+    /// </summary>
+    private static string UpToDateMeta(BiosLatestInfo latest, BiosCurrentInfo current, string providerName)
+    {
+        var match = $"Matches latest {providerName} catalog.";
+        if (latest.ReleaseDate is { } catalog && current.ReleaseDate is { } installed && catalog != installed)
+            return $"{match} Installed {installed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}, catalog package {catalog.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.";
+        return match;
     }
 
     private static (AreaLevel Level, DiagnosticStatus Status, string Headline, string Meta, string Summary) ClassifyUpdateAvailable(
