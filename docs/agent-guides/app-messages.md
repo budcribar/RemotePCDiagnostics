@@ -12,7 +12,7 @@ The page and its browser contract stay in place for UI testing (Playwright) and 
 
 | Message | What it does | Outcomes |
 |---|---|---|
-| `checks.list@1` | Every Run all check (available, enabled, reason, quick) and the profiles | |
+| `checks.list@1` | Every Run all check (available, enabled, reason, quick), the profiles, and `rows`: the Checks page list as `checks-list-data` gives it | |
 | `checks.run@1` | Run all with no ids. With ids, ticks exactly those and runs them. With a profile, runs that profile's available checks. With `quick: true`, runs the Quick checks set (catalog `Quick`: checks that usually finish within about 15 s). Returns once the run has started | `checks_started`, `running`, `unknown_check`, `unknown_profile`, `invalid_argument`, `nothing_to_run` |
 | `checks.run_one@1` | Starts one check as its "Run just this" button does (the ticks stay as they are). Returns its run id | `check_started`, `running`, `busy` (`blockedBy` names the other integrity scan), `unknown_check`, `unavailable` |
 | `checks.activity@1` | What runs now, wherever it was started: the page's `activity-data` JSON | |

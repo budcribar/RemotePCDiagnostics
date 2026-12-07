@@ -243,12 +243,19 @@ public class ChecksCommandsTests
         Assert.True(list.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Quick);
         Assert.False(list.Checks.Single(c => c.Id == ModuleSlugs.Programs).Quick);
 
+        Assert.Equal(["Hardware inventory", "Programs & updates"], list.Rows!.Select(r => r.Title));
+        Assert.All(list.Rows!, r => Assert.Equal(("check", "run-one", "notrun"), (r.Kind, r.Start, r.State)));
+
         var started = await commands.RunAsync(new RunChecksRequest(Quick: true), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
         Assert.False(started.RunAll);
         Assert.Equal([ModuleSlugs.Osquery], started.Started);
         await WaitIdleAsync(screen);
         Assert.Equal(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.Programs).Status);
+        var row = (await commands.ListAsync(new ListChecksRequest(), CancellationToken.None)).Rows!.Single(r => r.Id == ModuleSlugs.Osquery);
+        Assert.Equal("passed", row.State);
+        Assert.Equal(store.Get(ModuleSlugs.Osquery).RunId, row.RunId);
+        Assert.Equal("All good", row.Summary);
 
         var both = await commands.RunAsync(new RunChecksRequest(Profile: "office", Quick: true), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.InvalidArgument, both.Outcome);

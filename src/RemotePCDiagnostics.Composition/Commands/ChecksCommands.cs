@@ -24,7 +24,21 @@ public sealed class ChecksCommands(
     private bool PersistToHost => session?.Mode != SessionMode.Remote;
 
     public Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), CheckProfiles.All.Select(p => new CheckProfileInfo(p.Id, p.DisplayName, p.CheckIds)).ToList()));
+        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), CheckProfiles.All.Select(p => new CheckProfileInfo(p.Id, p.DisplayName, p.CheckIds)).ToList(),
+            Rows()));
+
+    /// <summary>The Checks page's rows, as its checks-list-data gives them (ChecksPage.CheckList).</summary>
+    private List<CheckRowInfo> Rows() => screen.Modules(CheckGroup.Checks).Select(m =>
+    {
+        var r = store.Get(m.Name);
+        var kind = CheckRows.KindOf(r);
+        var onDemand = diagnostics.Catalog.Get(m.Id)?.Kind == ModuleKind.OnDemand || !m.IncludeInRunAll;
+        var finished = kind is not (RowKind.NotRun or RowKind.Running);
+        // A stress test starts from its own panel, except one that is also a cancellable scan (the graphics memory test).
+        var ownStart = m is IStressSuiteModule and not ICancellableScan || (m is not ICancellableScan && ChecksScreenState.IsSeparateStep(m));
+        return new CheckRowInfo(m.Name, m.DisplayName, onDemand ? "on-demand" : "check", m is ICancellableScan, ownStart ? "own-page" : "run-one",
+            Lower(kind.ToString()), kind == RowKind.NotRun ? null : r.RunId, finished ? r.Timestamp : null, finished ? r.Message : null);
+    }).ToList();
 
     public Task<RunChecksReply> RunAsync(RunChecksRequest request, CancellationToken cancellationToken)
     {

@@ -74,7 +74,17 @@ public static class ChecksOutcomes
 
 public sealed record ListChecksRequest;
 
-public sealed record ChecksList(IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles, IReadOnlyList<CheckProfileInfo> Profiles);
+/// <summary>Rows: the Checks page's list as browser agents read it (checks-list-data), with each check's latest run.</summary>
+public sealed record ChecksList(IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles, IReadOnlyList<CheckProfileInfo> Profiles,
+    IReadOnlyList<CheckRowInfo>? Rows = null);
+
+/// <summary>
+/// One row of the Checks page. Kind: check or on-demand. Scan: a long scan that can be cancelled. Start: run-one (its "Run just this") or
+/// own-page (started from its own panel). State as <see cref="CheckStepState"/>. RunId and CompletedAt: the latest run (CompletedAt and
+/// Summary, its message, once it finished).
+/// </summary>
+public sealed record CheckRowInfo(string Id, string Title, string Kind, bool Scan, string Start, string State, Guid? RunId = null,
+    DateTimeOffset? CompletedAt = null, string? Summary = null);
 
 /// <summary>One check. Available false: this PC lacks what it needs (Reason says why) and it can't be turned on. Quick: in the Quick checks set.</summary>
 public sealed record CheckChoiceInfo(string Id, string Title, string Category, bool Available, bool Enabled, string? Reason = null, bool Quick = false);
@@ -151,4 +161,5 @@ public sealed record ActivityReply(string Json);
 [JsonSerializable(typeof(RunCheckReply))]
 [JsonSerializable(typeof(ActivityRequest))]
 [JsonSerializable(typeof(ActivityReply))]
+[JsonSerializable(typeof(CheckRowInfo))]
 public sealed partial class ChecksCommandsJson : JsonSerializerContext;
