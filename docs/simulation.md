@@ -126,6 +126,20 @@ A row edit sets columns on matching rows:
 
 Only columns a row already has are set, and a number or boolean stays one.
 
+## Loading another recording from Admin
+
+Admin can give a simulated PC another recording without anyone signing in to it. Admin sends the relay's `use_recording` command with a
+one-time https link to the zip, its SHA-256 and a folder name (letters, digits, `.`, `_`, `-`). The relay sends it only to an online
+simulated PC. The Agent (`SimulatedRecordingLoader`):
+
+1. downloads the zip (at most 25 MB, no redirects) and checks the SHA-256 before it changes anything;
+2. unpacks it into `<state>/recordings/<name>` (an entry outside that folder, or more than 400 MB unpacked, is refused) and needs
+   `calls.json` and `machine.json` at the top;
+3. saves `simulation.recording` in agent.json, closes this simulated PC's app, and starts its own loop again on the saved agent.json, so
+   the hello (`simulated_recording`, the folder name) and the next app use the new recording.
+
+When any step fails, nothing changes and the reason is in the Agent's log; Admin still sees the old name in `simulated_recording`.
+
 ## The build test
 
 `HardwareCallScannerTests` (RemotePCDiagnostics.Tests) and `HostHardwareCallScannerTests` (RemotePCDiagnostics.Host.Tests,

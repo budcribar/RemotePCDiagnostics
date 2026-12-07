@@ -72,7 +72,17 @@ internal static class AgentSimulatedHost
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; try { cts.Cancel(); } catch { } };
         try
         {
-            await AgentRunLoop.RunAsync(config, Log, cts.Token).ConfigureAwait(false);
+            // After Admin loads another recording the loop ends asking to run again: read agent.json afresh and start on the new recording.
+            while (await AgentRunLoop.RunAsync(config, Log, cts.Token).ConfigureAwait(false))
+            {
+                config = AgentPaths.TryLoadConfig(out error);
+                if (config?.Simulation is null)
+                {
+                    Log($"Couldn't read agent.json after loading a recording: {error}");
+                    return ExitError;
+                }
+                Log($"{DateTimeOffset.Now:O} Simulated PC \"{config.Simulation.Name}\" Agent started again (recording {config.Simulation.Recording}).");
+            }
             return ExitOk;
         }
         finally

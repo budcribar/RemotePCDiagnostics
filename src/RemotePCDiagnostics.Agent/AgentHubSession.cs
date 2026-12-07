@@ -115,6 +115,8 @@ public sealed class AgentSessionOptions
     /// <summary>Called before each relay connect so a restarted service can finish an update whose exit codes landed after it started.</summary>
     public Action? BeforeConnect { get; init; }
 
+    /// <summary>A simulated PC's Agent loads another recording (relay use_recording), then starts again on it. Null: ignored (real PCs).</summary>
+    public Func<UseRecordingCommand, CancellationToken, Task>? UseRecording { get; init; }
     /// <summary>The scheduled metrics pass and its outbox (null: this agent runs none, as in tests and session-lifetime agents).</summary>
     public AgentMetrics? Metrics { get; init; }
 
@@ -826,6 +828,7 @@ public sealed class AgentHubWorker(
             PowerSource = ToProto(platform.GetPowerSource()),
             OsArchitecture = OsArchitectureText(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture),
             Simulated = platform.Simulated,
+            SimulatedRecording = SimulatedRecordingLoader.RecordingName(config.Simulation?.Recording),
         };
         if (ToLastUpdate(platform.GetLastUpdate()) is { } lastUpdate)
             hello.LastUpdate = lastUpdate;
@@ -942,6 +945,13 @@ public sealed class AgentHubWorker(
                     case HubCommand.BodyOneofCase.CollectMetrics:
                         if (_options.Metrics?.CollectNow() == false)
                             Log("Collect metrics: a pass was asked for a moment ago; ignored.");
+                        break;
+
+                    case HubCommand.BodyOneofCase.UseRecording:
+                        if (_options.UseRecording is { } useRecording)
+                            _ = useRecording(command.UseRecording, token);
+                        else
+                            Log("Use recording: this isn't a simulated PC; ignored.");
                         break;
 
                     case HubCommand.BodyOneofCase.AlertsAck:
