@@ -95,6 +95,31 @@ public static class AgentSimulation
         };
     }
 
+    /// <summary>Longest simulated-PC name; Admin's MCP tools show at most this many characters (ComputerNames.MaxLength there).</summary>
+    public const int MaxNameLength = 64;
+
+    /// <summary>
+    /// Admin's rule for computer names (RemoteWebViewAdmin ComputerNames.IsAllowed): letters and digits of any script, space, and
+    /// <c>- _ . ( ) '</c>. A name made only of these shows in Admin and its MCP tools exactly as typed. Keep the two in step.
+    /// </summary>
+    public static bool IsAllowedNameChar(char c) =>
+        char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.' or '(' or ')' or '\'';
+
+    /// <summary>Why <paramref name="name"/> can't name a simulated PC, or null when it can.</summary>
+    public static string? NameProblem(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "The simulated PC needs a name.";
+        if (name.Length > MaxNameLength)
+            return $"The simulated PC's name is {name.Length} characters; use at most {MaxNameLength}.";
+        foreach (var c in name)
+        {
+            if (!IsAllowedNameChar(c))
+                return $"The simulated PC's name \"{name}\" has '{c}'. Use letters, digits, spaces and - _ . ( ) ' only, so Admin and its AI tools show it as typed.";
+        }
+        return null;
+    }
+
     private static string ShortHash(string text) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToUpperInvariant())))[..16];
 }
