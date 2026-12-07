@@ -157,7 +157,12 @@ root's and the Agents run as ordinary users, so:
   - the user's file is copied (not if it is a link) into root's `/var/lib/remotepcdiagnostics-simulator/update`, mode 0600, and checked
     against the `.sha256` it fetches itself;
   - a release older than the installed one is refused.
-- apt runs in its own unit (`systemd-run --unit=rpcd-simulator-update-<time>`) and writes its exit code to `update/exit-code`.
+- apt runs in its own unit (`systemd-run --unit=rpcd-simulator-update`, one fixed name) and writes its exit code to `update/exit-code`.
+  apt waits up to 5 minutes for the dpkg lock (`-o DPkg::Lock::Timeout=300`).
+- Updating several simulated PCs at once (update_rpcd by tags) is safe: root's step holds `/var/lib/remotepcdiagnostics-simulator/update.lock`
+  while it checks and starts apt. A request that finds the unit running with the same package joins it (returns at once and reads the same
+  exit code); one for a different package answers busy (exit 15). Before, each request emptied `update/` (deleting the other's package
+  mid-install) and parallel apt-gets failed on the dpkg lock.
 - On an upgrade or reinstall, postinst runs `rpcd-simulator-setup restart-all`, which restarts every simulated PC's Agent unit. That
   includes the Agent that asked, so open sessions close. The new Agent reports the new version (success), or reads apt's exit code.
 - One update updates every simulated PC on the computer (they share /opt). Updating another PC to the same build answers "already up to date".
