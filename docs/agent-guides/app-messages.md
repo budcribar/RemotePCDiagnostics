@@ -26,3 +26,12 @@ The page and its browser contract stay in place for UI testing (Playwright) and 
 - Never change a message's request or reply in a way that an older copy of the contract can't read. Add optional fields, or add the message again under a new version (`checks.run@2`) and keep `@1` answering.
 - Long work starts and returns at once, and the caller follows it with `checks.status` and `checks.result`. A message may take at most the relay's timeout (default 30 s, up to 5 min).
 - Both hosts map the messages before the session starts (`RpcdAppMessages.MapRpcdCommands`): the WPF `MainWindow` and the Linux/macOS `Host.Unix`.
+
+## Fixes (fixes.*)
+
+[`FixCommandsContract.cs`](../../src/RemotePCDiagnostics.Composition/Commands/FixCommandsContract.cs) is the second contract (`IFixCommands`); Admin keeps an exact copy of it too.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `fixes.apply@1` | Starts a fix the check's latest report offers (kind and target as its actions list them), checked as the confirmation dialog checks it: a choice, the option box, consent. After a fix that changed something succeeds, the check runs again quietly, as on the page | `fix_started`, `fix_running`, `unknown_check`, `run_check_first`, `fix_not_offered`, `choice_required`, `choice_not_offered`, `choice_unavailable`, `consent_required`, `not_allowed`, `fix_failed` |
+| `fixes.state@1` | The fix running now and the last one that ended: the page's `fix-data` JSON | |
