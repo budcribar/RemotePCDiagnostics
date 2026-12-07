@@ -766,13 +766,13 @@ public sealed class BiosE2eTier2BoundaryAndSecurityTests
 
         // 1b. Truncated/corrupt MSCF header -> Failed (no crash)
         host.HttpHandler.MapBytes("https://downloads.dell.com/catalog/CatalogPC.cab", [(byte)'M', (byte)'S', (byte)'C', (byte)'F', 0xFF, 0xFF, 0x01, 0x02]);
-        var corrupt2 = await host.Service.CheckForUpdateAsync();
+        var corrupt2 = await host.Service.CheckForUpdateAsync(forceRefresh: true);
         Assert.Equal(BiosCheckStatus.Failed, corrupt2.Latest.Status);
 
         // 2. Valid UTF-8 BOM + plain XML passthrough -> UpdateAvailable
         var bomXml = E2ePayloads.BuildUtf8BomXml(E2ePayloads.DellCatalogXml(systemId: "0A1B", version: "1.20.0"));
         host.HttpHandler.MapBytes("https://downloads.dell.com/catalog/CatalogPC.cab", bomXml);
-        var bomOutcome = await host.Service.CheckForUpdateAsync();
+        var bomOutcome = await host.Service.CheckForUpdateAsync(forceRefresh: true);
         Assert.Equal(BiosCheckStatus.UpdateAvailable, bomOutcome.Latest.Status);
         Assert.Equal("1.20.0", bomOutcome.Latest.LatestVersion);
     }

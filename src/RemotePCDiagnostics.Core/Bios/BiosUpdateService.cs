@@ -6,23 +6,42 @@ namespace RemotePCDiagnostics.Core.Bios;
 /// </summary>
 public sealed class BiosUpdateService : IBiosUpdateService
 {
+    /// <summary>In-memory TTL for successful catalog/WUA lookups (<see cref="BiosCheckStatus.UpToDate"/>, <see cref="BiosCheckStatus.UpdateAvailable"/>, <see cref="BiosCheckStatus.UnsupportedHardware"/>).</summary>
+    public static readonly TimeSpan SuccessCacheTtl = TimeSpan.FromHours(12);
+
+    /// <summary>Short TTL for transient catalog/WUA failures (<see cref="BiosCheckStatus.Offline"/>, <see cref="BiosCheckStatus.Failed"/>, <see cref="BiosCheckStatus.ProviderUnavailable"/>).</summary>
+    public static readonly TimeSpan TransientErrorCacheTtl = TimeSpan.FromMinutes(1);
+
     private readonly IBiosSystemProbe _systemProbe;
     private readonly IBiosInstallSafetyProbe _safetyProbe;
     private readonly ILogger? _log;
+    private readonly TimeProvider _timeProvider;
+    private readonly Lock _cacheGate = new();
+    private readonly Dictionary<LookupCacheKey, LookupCacheEntry> _lookupCache = new();
+    private readonly Dictionary<LookupCacheKey, Task<LookupCacheEntry>> _inFlightLookups = new();
 
     public BiosUpdateService(
         IBiosSystemProbe systemProbe,
         IBiosInstallSafetyProbe safetyProbe,
         IEnumerable<IBiosUpdateProvider> providers,
-        ILogger? log = null)
+        ILogger? log = null,
+        TimeProvider? timeProvider = null)
     {
         _systemProbe = systemProbe ?? throw new ArgumentNullException(nameof(systemProbe));
         _safetyProbe = safetyProbe ?? throw new ArgumentNullException(nameof(safetyProbe));
         _log = log;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         Providers = (providers ?? [])
             .OrderByDescending(p => p.Priority)
             .ThenBy(p => p.VendorId, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    /// <summary>Clears any memoized vendor catalog / Windows Update lookup outcomes in this process.</summary>
+    public void ClearCache()
+    {
+        lock (_cacheGate)
+            _lookupCache.Clear();
     }
 
     public IReadOnlyList<IBiosUpdateProvider> Providers { get; }
@@ -86,7 +105,10 @@ public sealed class BiosUpdateService : IBiosUpdateService
         }
     }
 
-    public async Task<BiosUpdateCheckOutcome> CheckForUpdateAsync(CancellationToken ct = default)
+    public Task<BiosUpdateCheckOutcome> CheckForUpdateAsync(CancellationToken ct = default) =>
+        CheckForUpdateAsync(forceRefresh: false, ct);
+
+    public async Task<BiosUpdateCheckOutcome> CheckForUpdateAsync(bool forceRefresh, CancellationToken ct = default)
     {
         var system = await _systemProbe.ProbeAsync(ct).ConfigureAwait(false);
         var provider = ResolveProvider(system);
@@ -123,28 +145,148 @@ public sealed class BiosUpdateService : IBiosUpdateService
                 provider.DisplayName);
         }
 
+        var key = LookupCacheKey.Create(provider.VendorId, system, current);
+        if (forceRefresh)
+        {
+            var fresh = await FetchLatestEntryAsync(system, current, provider, ct).ConfigureAwait(false);
+            lock (_cacheGate)
+                _lookupCache[key] = fresh;
+            return fresh.ToOutcome(system);
+        }
+
+        while (true)
+        {
+            Task<LookupCacheEntry> shared;
+            TaskCompletionSource<LookupCacheEntry>? ownerTcs = null;
+            var now = _timeProvider.GetUtcNow();
+            lock (_cacheGate)
+            {
+                if (_lookupCache.TryGetValue(key, out var cached) && now < cached.ExpiresUtc)
+                    return cached.ToOutcome(system);
+
+                if (_inFlightLookups.TryGetValue(key, out var existing))
+                {
+                    shared = existing;
+                }
+                else
+                {
+                    ownerTcs = new TaskCompletionSource<LookupCacheEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    shared = ownerTcs.Task;
+                    _inFlightLookups[key] = shared;
+                }
+            }
+
+            if (ownerTcs is not null)
+            {
+                try
+                {
+                    var entry = await FetchLatestEntryAsync(system, current, provider, ct).ConfigureAwait(false);
+                    lock (_cacheGate)
+                    {
+                        _lookupCache[key] = entry;
+                        _inFlightLookups.Remove(key);
+                    }
+                    ownerTcs.TrySetResult(entry);
+                    return entry.ToOutcome(system);
+                }
+                catch (OperationCanceledException ex)
+                {
+                    lock (_cacheGate)
+                        _inFlightLookups.Remove(key);
+                    ownerTcs.TrySetCanceled(ex.CancellationToken);
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    lock (_cacheGate)
+                        _inFlightLookups.Remove(key);
+                    ownerTcs.TrySetException(ex);
+                    throw;
+                }
+            }
+
+            try
+            {
+                var joined = await shared.WaitAsync(ct).ConfigureAwait(false);
+                return joined.ToOutcome(system);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // The first caller cancelled its lookup; loop to try again for this caller.
+            }
+        }
+    }
+
+    private async Task<LookupCacheEntry> FetchLatestEntryAsync(
+        BiosSystemIdentity system,
+        BiosCurrentInfo current,
+        IBiosUpdateProvider provider,
+        CancellationToken ct)
+    {
+        BiosUpdateCheckOutcome outcome;
         try
         {
             var latest = await provider.GetLatestVersionAsync(system, current, ct).ConfigureAwait(false);
             if (ShouldFallbackToLowerPriorityProvider(latest))
             {
                 var fallbackOutcome = await TryCheckWithFallbackProviderAsync(system, current, provider, ct).ConfigureAwait(false);
-                if (fallbackOutcome is not null)
-                    return fallbackOutcome;
+                outcome = fallbackOutcome ?? new BiosUpdateCheckOutcome(system, current, latest, provider.VendorId, provider.DisplayName);
             }
-            return new BiosUpdateCheckOutcome(system, current, latest, provider.VendorId, provider.DisplayName);
+            else
+            {
+                outcome = new BiosUpdateCheckOutcome(system, current, latest, provider.VendorId, provider.DisplayName);
+            }
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             _log?.Warn($"BIOS provider '{provider.VendorId}' failed during update check: {ex.Message}");
-            return new BiosUpdateCheckOutcome(
+            outcome = new BiosUpdateCheckOutcome(
                 system,
                 current,
                 BiosLatestInfo.Failed(provider.VendorId, $"{provider.DisplayName} BIOS update check failed: {ex.Message}"),
                 provider.VendorId,
                 provider.DisplayName);
         }
+
+        var ttl = outcome.Latest.Status is BiosCheckStatus.UpToDate or BiosCheckStatus.UpdateAvailable or BiosCheckStatus.UnsupportedHardware
+            ? SuccessCacheTtl
+            : TransientErrorCacheTtl;
+        return new LookupCacheEntry(outcome.Current, outcome.Latest, outcome.ProviderId, outcome.ProviderDisplayName, _timeProvider.GetUtcNow() + ttl);
+    }
+
+    private readonly record struct LookupCacheKey(
+        string ProviderId,
+        string Manufacturer,
+        string Model,
+        string SystemSku,
+        string BoardProduct,
+        string CurrentVersion,
+        string OsFamily,
+        string Architecture)
+    {
+        public static LookupCacheKey Create(string providerId, BiosSystemIdentity system, BiosCurrentInfo current) => new(
+            Norm(providerId),
+            Norm(system.Manufacturer),
+            Norm(system.Model),
+            Norm(system.SystemSku),
+            Norm(system.BoardProduct),
+            Norm(current.Version),
+            BiosVendorIdentity.IsWindows11(system.OsVersion) ? "WIN11" : "WIN10",
+            Norm(system.Architecture));
+
+        private static string Norm(string? value) => (value ?? "").Trim().ToUpperInvariant();
+    }
+
+    private sealed record LookupCacheEntry(
+        BiosCurrentInfo Current,
+        BiosLatestInfo Latest,
+        string? ProviderId,
+        string? ProviderDisplayName,
+        DateTimeOffset ExpiresUtc)
+    {
+        public BiosUpdateCheckOutcome ToOutcome(BiosSystemIdentity system) =>
+            new(system, Current, Latest, ProviderId, ProviderDisplayName);
     }
 
     internal const string FallbackToWindowsUpdateMetadataKey = "fallbackToWindowsUpdate";
@@ -266,6 +408,10 @@ public sealed class BiosUpdateService : IBiosUpdateService
             _log?.Error($"BIOS update failed via '{provider.VendorId}': {ex.Message}");
             progress?.Report(new BiosInstallProgress(BiosInstallStage.Failed, 0, ex.Message));
             return BiosInstallResult.Failed($"{provider.DisplayName} BIOS installation failed: {ex.Message}", prev, target);
+        }
+        finally
+        {
+            ClearCache();
         }
     }
 }

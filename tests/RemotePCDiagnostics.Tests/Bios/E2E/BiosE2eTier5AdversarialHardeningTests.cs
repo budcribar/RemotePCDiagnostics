@@ -151,7 +151,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
                 "https://www.microsoft.com/",
                 E2ePayloads.SurfaceFirmwareJson(version: "18.200.0", downloadUrl: msiUrl, sha256: pkgSha),
                 "application/json");
-            var goodCheck = await host.Service.CheckForUpdateAsync();
+            var goodCheck = await host.Service.CheckForUpdateAsync(forceRefresh: true);
             Assert.Equal(BiosCheckStatus.UpdateAvailable, goodCheck.Latest.Status);
 
             // 7a. Package auto-redirect to attacker domain
@@ -198,7 +198,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
                         location: fwExeUrl,
                         sha256: pkgSha))
                 }));
-            var goodCheck = await host.Service.CheckForUpdateAsync();
+            var goodCheck = await host.Service.CheckForUpdateAsync(forceRefresh: true);
             Assert.Equal(BiosCheckStatus.UpdateAvailable, goodCheck.Latest.Status);
 
             // 8a. Package auto-redirect to attacker domain
@@ -288,7 +288,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
         const string pkgUrl = "https://ftp.hp.com/pub/softpaq/sp151001-151500/sp151234.exe";
         host.SystemProbe.Identity = E2eIdentities.HpEliteBook();
         host.HttpHandler.MapBytes(hpCatalogUrl, E2ePayloads.HpCatalogCab(url: pkgUrl, sha256: pkgSha));
-        var checkOk = await host.Service.CheckForUpdateAsync();
+        var checkOk = await host.Service.CheckForUpdateAsync(forceRefresh: true);
         Assert.Equal(BiosCheckStatus.UpdateAvailable, checkOk.Latest.Status);
 
         host.HttpHandler.MapRedirect(pkgUrl, "/pub/%2e%2e/secret.exe");
@@ -684,7 +684,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             host.HttpHandler.MapException("https://download.lenovo.com/pccbbs/mobiles/winuptp.exe",
                 new HttpRequestException($"Gateway blocked {secret}"));
 
-            var checkOk = await host.Service.CheckForUpdateAsync();
+            var checkOk = await host.Service.CheckForUpdateAsync(forceRefresh: true);
             Assert.Equal(BiosCheckStatus.UpdateAvailable, checkOk.Latest.Status);
 
             var progress = new SyncProgress<BiosInstallProgress>();
@@ -916,7 +916,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
 
             var requestsBefore = host.HttpHandler.Requests.Count;
             host.HttpHandler.MapText("https://download.lenovo.com/catalog/21HM_Win11.xml", sb.ToString());
-            var check = await host.Service.CheckForUpdateAsync();
+            var check = await host.Service.CheckForUpdateAsync(forceRefresh: true);
             Assert.Equal("lenovo", check.ProviderId);
             Assert.False(string.IsNullOrEmpty(check.Latest.LatestVersion));
             Assert.NotNull(check.Latest.Metadata);

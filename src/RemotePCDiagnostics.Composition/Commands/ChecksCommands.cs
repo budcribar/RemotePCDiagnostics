@@ -138,6 +138,11 @@ public sealed class ChecksCommands(
         var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
         if (module is null)
             return Task.FromResult(new CheckResultReply(ChecksOutcomes.UnknownCheck, id));
+        return Task.FromResult(BuildResultReply(module));
+    }
+
+    private CheckResultReply BuildResultReply(IDiagnosticModule module)
+    {
         var r = store.Get(module.Name);
         var kind = CheckRows.KindOf(r);
         var outcome = kind switch
@@ -148,9 +153,9 @@ public sealed class ChecksCommands(
         };
         // Waiting its turn in the group run that is going: it will run, so it reads as running (state waiting), not as not run.
         if (outcome == ChecksOutcomes.NotRun && screen.RemainingSteps().Contains(module.Name, StringComparer.OrdinalIgnoreCase))
-            return Task.FromResult(new CheckResultReply(ChecksOutcomes.Running, module.Name, module.DisplayName, "waiting", nameof(DiagnosticStatus.NotRun)));
+            return new CheckResultReply(ChecksOutcomes.Running, module.Name, module.DisplayName, "waiting", nameof(DiagnosticStatus.NotRun));
         if (outcome == ChecksOutcomes.NotRun)
-            return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, "notrun", nameof(DiagnosticStatus.NotRun)));
+            return new CheckResultReply(outcome, module.Name, module.DisplayName, "notrun", nameof(DiagnosticStatus.NotRun));
         var finished = outcome == ChecksOutcomes.Ok;
         // The same report the check's page shows browser agents, with the fixes this PC can't run (no Agent) left out. The hardware
         // inventory's payload is the inventory itself: its page builds the report from it, and so does this.
@@ -160,28 +165,51 @@ public sealed class ChecksCommands(
             : payload is HardwareInventory inventory ? HardwareInventoryReport.Build(inventory, r.Status, r.Message)
             : null;
         var fields = finished ? CheckResultFields.For(module.Name, payload, shown) : null;
-        return Task.FromResult(new CheckResultReply(outcome, module.Name, module.DisplayName, finished ? Lower(kind.ToString()) : "running",
+        return new CheckResultReply(outcome, module.Name, module.DisplayName, finished ? Lower(kind.ToString()) : "running",
             r.Status.ToString(), r.Message, r.RunId, finished ? r.Timestamp : null, r.Cancelled, r.InstanceLabel,
-            shown is null ? null : AreaReportExport.ToJson(shown), fields, AppBuildInfo.Version));
+            shown is null ? null : AreaReportExport.ToJson(shown), fields, AppBuildInfo.Version);
     }
 
-    public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken)
+    public async Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken)
     {
         var id = request.CheckId?.Trim() ?? "";
+        if (request.WaitMs is < RunCheckRequest.MinWaitMs or > RunCheckRequest.MaxWaitMs)
+            return new RunCheckReply(ChecksOutcomes.InvalidArgument, id,
+                Message: $"waitMs must be between {RunCheckRequest.MinWaitMs} and {RunCheckRequest.MaxWaitMs}.");
         var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
         if (module is null)
-            return Done(new RunCheckReply(ChecksOutcomes.UnknownCheck, id, Message: "No check has that id on this PC."));
+            return new RunCheckReply(ChecksOutcomes.UnknownCheck, id, Message: "No check has that id on this PC.");
         if (screen.GroupOf(module.Name) is null)
-            return Done(new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page."));
+            return new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page.");
         if (diagnostics.IsRunning(module.Name))
-            return Done(new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running."));
+            return new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running.");
         if (!screen.CanRunSingle(module))
-            return Done(new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
-                Message: "A run or a stress test is going; nothing was started."));
+            return new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
+                Message: "A run or a stress test is going; nothing was started.");
+
         // DiagnosticsService marks the run (and its run id) before RunSingleAsync's first await, so the id is there on return.
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         var task = screen.RunSingleAsync(module);
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-        return Done(new RunCheckReply(ChecksOutcomes.CheckStarted, module.Name, RunIdOf(module.Name) ?? store.Get(module.Name).RunId));
+        var runId = RunIdOf(module.Name) ?? store.Get(module.Name).RunId;
+
+        if (!task.IsCompleted)
+        {
+            using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var delay = Task.Delay(request.WaitMs, delayCts.Token);
+            var completed = await Task.WhenAny(task, delay).ConfigureAwait(false);
+            if (completed == task)
+                await delayCts.CancelAsync().ConfigureAwait(false);
+        }
+
+        var elapsedMs = (int)Math.Clamp(sw.ElapsedMilliseconds, 0, int.MaxValue);
+        if (task.IsCompleted)
+        {
+            var result = BuildResultReply(module);
+            if (result.Outcome == ChecksOutcomes.Ok && (runId is null || result.RunId == runId || result.State == "skipped"))
+                return new RunCheckReply(ChecksOutcomes.Ok, module.Name, result.RunId ?? runId, Result: result, DurationMs: elapsedMs);
+        }
+        return new RunCheckReply(ChecksOutcomes.CheckStarted, module.Name, runId, DurationMs: elapsedMs);
     }
 
     private Guid? RunIdOf(string name) =>

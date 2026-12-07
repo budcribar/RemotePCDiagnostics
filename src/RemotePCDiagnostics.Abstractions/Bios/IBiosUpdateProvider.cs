@@ -85,6 +85,12 @@ public interface IBiosUpdateService
     /// <summary>Probes the system, reads the current BIOS version, and checks the matching provider for updates.</summary>
     Task<BiosUpdateCheckOutcome> CheckForUpdateAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Probes the system, reads the current BIOS version, and checks the matching provider for updates.
+    /// Pass <paramref name="forceRefresh"/> <c>true</c> before installing to bypass any in-memory catalog memoization.
+    /// </summary>
+    Task<BiosUpdateCheckOutcome> CheckForUpdateAsync(bool forceRefresh, CancellationToken ct = default) => CheckForUpdateAsync(ct);
+
     /// <summary>Evaluates pre-flash safety prerequisites without modifying the PC.</summary>
     Task<BiosSafetyCheckResult> EvaluateInstallSafetyAsync(BiosInstallRequest request, CancellationToken ct = default);
 
