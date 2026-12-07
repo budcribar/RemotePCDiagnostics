@@ -48,7 +48,7 @@ public sealed record AgentModeSnapshot(
         _ => "badge badge-local",
     };
 
-    public string Tooltip => AgentMode.Tooltip;
+    public static string Tooltip => AgentMode.Tooltip;
 }
 
 /// <summary>

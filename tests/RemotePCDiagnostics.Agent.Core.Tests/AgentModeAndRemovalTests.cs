@@ -14,7 +14,7 @@ public class AgentModeTests
         Assert.Equal("Local only", snap.Label);
         Assert.Equal("badge badge-local", snap.CssClass);
         Assert.Null(snap.ShopGroup);
-        Assert.Equal(AgentMode.Tooltip, snap.Tooltip);
+        Assert.Equal(AgentMode.Tooltip, AgentModeSnapshot.Tooltip);
     }
 
     [Fact]

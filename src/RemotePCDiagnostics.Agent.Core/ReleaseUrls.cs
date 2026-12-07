@@ -3,20 +3,22 @@ namespace RemotePCDiagnostics.Agent.Core;
 /// <summary>Where the agent may download from: the RemotePCDiagnostics GitHub releases, and GitHub's release-asset hosts on redirects.</summary>
 public static class ReleaseUrls
 {
+    private const string GitHubHost = "github.com";
     public const string Repo = "budcribar/RemotePCDiagnostics";
-    public const string ManifestUrl = "https://github.com/" + Repo + "/releases/latest/download/manifest.json";
-    public const string SignatureUrl = "https://github.com/" + Repo + "/releases/latest/download/manifest.sig";
+    private const string ReleaseBase = "https://" + GitHubHost + "/" + Repo + "/releases/";
+    public const string ManifestUrl = ReleaseBase + "latest/download/manifest.json";
+    public const string SignatureUrl = ReleaseBase + "latest/download/manifest.sig";
     /// <summary>Every manifest <c>url</c> must start with this.</summary>
-    public const string DownloadPrefix = "https://github.com/" + Repo + "/releases/download/";
+    public const string DownloadPrefix = ReleaseBase + "download/";
     public const int MaxRedirects = 5;
 
-    private static readonly string[] RedirectHosts = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
+    private static readonly string[] RedirectHosts = [GitHubHost, "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
 
     /// <summary>True for <c>https://github.com/budcribar/RemotePCDiagnostics/releases/download/&lt;tag&gt;/&lt;file&gt;</c> (no user info, port,
     /// query, fragment, dot segments or escapes in the path).</summary>
     public static bool IsReleaseDownloadUrl(string? url)
     {
-        if (!TryStrict(url, out var uri) || uri.Host != "github.com" || uri.Query.Length > 0) return false;
+        if (!TryStrict(url, out var uri) || uri.Host != GitHubHost || uri.Query.Length > 0) return false;
         if (!url!.StartsWith(DownloadPrefix, StringComparison.Ordinal)) return false;
         // Exactly <tag>/<file> after the prefix.
         var rest = url[DownloadPrefix.Length..];
@@ -31,7 +33,7 @@ public static class ReleaseUrls
         if (!TryStrict(target.OriginalString, out var uri)) return false;
         if (!RedirectHosts.Contains(uri.Host)) return false;
         // On github.com itself stay inside this repo's releases.
-        return uri.Host != "github.com" || uri.AbsolutePath.StartsWith("/" + Repo + "/releases/", StringComparison.Ordinal);
+        return uri.Host != GitHubHost || uri.AbsolutePath.StartsWith("/" + Repo + "/releases/", StringComparison.Ordinal);
     }
 
     /// <summary>Resolves a Location header against the request URL and checks it.</summary>
@@ -53,7 +55,7 @@ public static class ReleaseUrls
             var relPath = q >= 0 ? raw[..q] : raw;
             if (HasDotOrEncodedTraversal(relPath)) return null;
             if (!Uri.TryCreate(requestUri, location, out target)) return null;
-            if (target.Host == "github.com" && relPath.Contains('%')) return null;
+            if (target.Host == GitHubHost && relPath.Contains('%')) return null;
         }
         return IsAllowedRedirect(target) ? target : null;
     }

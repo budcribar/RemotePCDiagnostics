@@ -64,6 +64,8 @@ public static class AgentCommandLine
         "\n" +
         "install and uninstall need administrator rights (they ask for them).\n";
 
+    private const string ConsentKeyword = "consent";
+
     public static AgentArgs Parse(IReadOnlyList<string> args)
     {
         if (args.Count == 0) return new AgentArgs(AgentCommand.Launch, ForwardedArgs: []);
@@ -97,7 +99,7 @@ public static class AgentCommandLine
             case "remote-uninstall": command = AgentCommand.RemoteUninstall; break;
             case "status": command = AgentCommand.Status; break;
             case "run": command = AgentCommand.Run; break;
-            case "consent": command = AgentCommand.Consent; break;
+            case ConsentKeyword: command = AgentCommand.Consent; break;
             case "simulate": command = AgentCommand.Simulate; break;
             case "simulate-install": command = AgentCommand.SimulateInstall; break;
             case "simulate-uninstall": command = AgentCommand.SimulateUninstall; break;
@@ -176,7 +178,7 @@ public static class AgentCommandLine
                 case "key":
                     keyRaw = value;
                     break;
-                case "consent":
+                case ConsentKeyword:
                     consentRaw = value;
                     break;
                 case "lifetime":
@@ -281,14 +283,14 @@ public static class AgentCommandLine
 
     private static bool Allowed(AgentCommand command, string option) => command switch
     {
-        AgentCommand.Install => option is "server" or "key" or "group" or "consent" or "lifetime" or "from-msi" or "pause",
+        AgentCommand.Install => option is "server" or "key" or "group" or ConsentKeyword or "lifetime" or "from-msi" or "pause",
         AgentCommand.Uninstall => option is "pause",
         AgentCommand.RemoteUninstall => option is "remove-app" or "remove-agent" or "remove-saved-state",
         AgentCommand.Run => option is "self-check",
         AgentCommand.Consent => option is "requester" or "timeout",
         AgentCommand.Tray => option is "notify-ready",
         AgentCommand.Simulate => option is "config",
-        AgentCommand.SimulateInstall => option is "name" or "recording" or "state" or "server" or "key" or "group" or "consent",
+        AgentCommand.SimulateInstall => option is "name" or "recording" or "state" or "server" or "key" or "group" or ConsentKeyword,
         AgentCommand.SimulateUninstall => option is "config" or "remove-saved-state",
         _ => false,
     };

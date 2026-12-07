@@ -306,7 +306,10 @@ public sealed record AgentInstanceClaim(int Pid, string? Version, string? Path, 
 
 public sealed record AgentStartupReport(bool Run, IReadOnlyList<string> Lines);
 
-public abstract record AgentUpgradeAction;
+public abstract record AgentUpgradeAction
+{
+    private protected AgentUpgradeAction() { }
+}
 
 public sealed record DisableFailureRestartAction(string ServiceName) : AgentUpgradeAction;
 

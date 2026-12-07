@@ -35,15 +35,7 @@ public static class ScheduledSetup
             + "> " + WindowsCommandLine.Quote(exitCodePath) + " echo %ERRORLEVEL%\r\n";
     }
 
-    public static bool IsAscii(string text)
-    {
-        foreach (var ch in text)
-        {
-            if (ch > 127)
-                return false;
-        }
-        return true;
-    }
+    public static bool IsAscii(string text) => text.All(ch => ch <= 127);
 
     public static string TaskXml(string command, string arguments, string? workingDirectory)
     {

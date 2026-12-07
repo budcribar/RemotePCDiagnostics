@@ -45,14 +45,15 @@ public static class UpdateBusyLock
             try
             {
                 if (owned)
-                {
                     release.Wait();
-                    mutex!.ReleaseMutex();
-                }
             }
-            catch (ApplicationException) { } // Already released.
             finally
             {
+                if (owned)
+                {
+                    try { mutex!.ReleaseMutex(); }
+                    catch (ApplicationException) { owned = false; } // Already released.
+                }
                 mutex?.Dispose();
                 release.Dispose();
             }
@@ -97,7 +98,7 @@ public static class UpdateBusyLock
 /// </summary>
 public sealed class UpdateBusyHold
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly Func<IDisposable?> _take;
     private IDisposable? _held;
     private int _count;
