@@ -60,3 +60,12 @@ Contract: `src/RemotePCDiagnostics.Composition/Commands/WorkflowCommandsContract
 | `qa.state@1` | The QA certificate run: running, status, items, skipped, waitingFor, and the certificate snapshot once it isn't running | |
 | `qa.run@1` | Starts the QA run with `items` (default: the page's default items that need no one at the PC); guided items are refused remotely | `qa_started`, `running`, `busy`, `needs_person`, `unknown_item`, `unavailable` |
 | `qa.stop@1` | Stops the QA run | `stopping`, `not_running` |
+
+## Benchmark (benchmark.*)
+
+Contract: `src/RemotePCDiagnostics.Composition/Commands/BenchmarkCommandsContract.cs` (Admin keeps a copy), handled by `BenchmarkCommands`.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `benchmark.state@1` | The Benchmark page's `benchmark-data` JSON, plus the upload state (uploading, failed, message, compare link, seq) | |
+| `benchmark.act@1` | One Benchmark page action: `run` (`pass`, `restart`), `stop`, `clear`, `set_tests` (`enabled`: test names; kinds this PC can't run keep their saved choice), `set_runs` (`runs`: 1, 3 or 5), `upload` (answers once the upload finished) | `started`, `restart_requested`, `blocked`, `restart_refused`, `stopping`, `not_running`, `cleared`, `nothing_to_clear`, `busy`, `tests_set`, `runs_set`, `invalid_argument`, `uploaded`, `upload_failed`, `upload_not_set_up`, `no_results` |
