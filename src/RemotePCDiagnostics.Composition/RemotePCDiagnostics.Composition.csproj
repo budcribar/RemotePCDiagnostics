@@ -14,9 +14,32 @@
     <ProjectReference Include="..\RemotePCDiagnostics.UI\RemotePCDiagnostics.UI.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Typed app messages (Commands/): RemoteWebView's AppMessageHandlers, and the generator that turns IChecksCommands into
+         MapChecksCommands. Same RemoteBlazorWebView version as the hosts' packages; the sibling source with UseRbwvSource. Private:
+         each host already gets PeakSWC.RemoteWebView from its own package (WPF or Photino). -->
+    <PackageReference Include="PeakSWC.RemoteWebView" Version="$(RbwvVersion)" PrivateAssets="all" Condition="'$(UseRbwvSource)' != 'true'" />
+    <ProjectReference Include="$(RbwvSourceRoot)\src\RemoteWebView\RemoteWebView.csproj" Condition="'$(UseRbwvSource)' == 'true'" />
+    <PackageReference Include="PeakSWC.RemoteWebView.AppMessages" Version="$(RbwvVersion)" PrivateAssets="all" Condition="'$(UseRbwvSource)' != 'true'" />
+    <ProjectReference Include="$(RbwvSourceRoot)\src\RemoteWebView.AppMessages.Generators\RemoteWebView.AppMessages.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" Condition="'$(UseRbwvSource)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Logging: ILogger plus the plain-line helpers (LoggerLines), without importing Microsoft.Extensions.Logging, whose LogLevel
          would clash with RemotePCDiagnostics.Core.Logging.LogLevel. -->
     <Using Include="Microsoft.Extensions.Logging.ILogger" Alias="ILogger" />
     <Using Include="RemotePCDiagnostics.Logging" />
   </ItemGroup>
+  <!-- PeakSWC.RemoteWebView brings the WebView2 package, whose WPF assembly conflicts with net11.0's WindowsBase (MSB3277). Nothing here
+       uses it, so it is left out of this project's references (the WPF Host still gets it from its own package). -->
+  <Target Name="RemoveWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+  <!-- PeakSWC.RemoteWebView also ships the [RemoteBlazor] generator, which adds its restart helper (a Process.Start the simulation scan
+       flags) to every assembly that references the package. Only the app's host window uses [RemoteBlazor], so it is left out here. -->
+  <Target Name="DropRemoteBlazorGenerator" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'PeakSWC.RemoteBlazorWebView.SourceGenerators'" />
+    </ItemGroup>
+  </Target>
 </Project>

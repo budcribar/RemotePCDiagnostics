@@ -72,6 +72,8 @@ var window = app.MainWindow!;
 if (session.Mode == SessionMode.Remote && !string.IsNullOrWhiteSpace(launch.Group))
     window.Group = launch.Group;
 window.SetTitle($"Remote PC Diagnostics: {session.MachineName}").SetSize(1400, 900);
+// Typed app messages from Admin over the relay (checks.run, checks.status, ...), answered by the same services the pages use.
+RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(window.AppMessages, app.Services!);
 if (session.Mode == SessionMode.Remote)
 {
     // Shared control, as the Windows app does it ([RemoteBlazor(ShareControl = true)]): this window is the owner's page, and Admin's browser

@@ -299,6 +299,22 @@ public sealed class CheckSettingsService
     public void SetEnabled(string checkId, bool on, bool available, bool persistToHost) =>
         Update(s => s with { Disabled = CheckEnableRules.WithEnabled(s, checkId, on, available), Profiles = [] }, persistToHost);
 
+    /// <summary>
+    /// Turns several checks on or off in one change and one save (the typed checks.set_enabled message). Checks that are not in
+    /// <paramref name="availableIds"/> can't be turned on. Clears the picked profiles, as a switch on the page does.
+    /// </summary>
+    public void SetMany(IReadOnlyDictionary<string, bool> changes, IEnumerable<string> availableIds, bool persistToHost)
+    {
+        var available = availableIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Update(s =>
+        {
+            var next = s;
+            foreach (var (id, on) in changes)
+                next = next with { Disabled = CheckEnableRules.WithEnabled(next, id, on, available.Contains(id)) };
+            return next with { Profiles = [] };
+        }, persistToHost);
+    }
+
     public void SetAll(IEnumerable<string> availableIds, bool on) => SetAll(availableIds, on, persistToHost: true);
 
     public void SetAll(IEnumerable<string> availableIds, bool on, bool persistToHost)

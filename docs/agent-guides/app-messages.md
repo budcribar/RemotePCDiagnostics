@@ -1,0 +1,26 @@
+# Typed app messages (checks.*)
+
+Admin and its MCP tools can run and read checks without driving the Checks page. They send typed **app messages** through the relay, using RemoteBlazorWebView 11.0.0.4+ (`AppMessageIPC.Send`). The app answers with the same services the page uses. So a run started by a message shows on the Checks page exactly as if the person had pressed the button, and a run the person started shows in `checks.status`.
+
+The page and its browser contract stay in place for UI testing (Playwright) and for browser agents.
+
+## The contract
+
+[`ChecksCommandsContract.cs`](../../src/RemotePCDiagnostics.Composition/Commands/ChecksCommandsContract.cs) is the whole contract: the interface `IChecksCommands`, its requests and replies, and the JSON context. Admin keeps an exact copy of the file. On both sides, the `PeakSWC.RemoteWebView.AppMessages` generator turns it into:
+- `ChecksCommandsClient`, the caller's side;
+- `ChecksCommandsMessages.MapChecksCommands`, the app's side.
+
+| Message | What it does | Outcomes |
+|---|---|---|
+| `checks.list@1` | Every Run all check (available, enabled, reason) and the profiles | |
+| `checks.run@1` | Run all with no ids. With ids, ticks exactly those and runs them. With a profile, runs that profile's available checks. Returns once the run has started | `checks_started`, `running`, `unknown_check`, `unknown_profile`, `invalid_argument`, `nothing_to_run` |
+| `checks.status@1` | The group run in progress or the last one: each step's state, the steps still to come, whether a stress test runs | |
+| `checks.stop@1` | Stops the group run | `stopping`, `not_running` |
+| `checks.result@1` | A check's latest result. `report` is the page's `area-report-data` JSON | `ok`, `running` (state `waiting` while queued), `not_run`, `unknown_check` |
+| `checks.set_enabled@1` | Exactly one of enable, disable, only, all, profiles, as the page's switches do (session-only in a remote session, like the page) | `checks_set`, `profiles_set`, `busy`, `unknown_profile`, `invalid_argument` |
+
+## Rules
+
+- Never change a message's request or reply in a way that an older copy of the contract can't read. Add optional fields, or add the message again under a new version (`checks.run@2`) and keep `@1` answering.
+- Long work starts and returns at once, and the caller follows it with `checks.status` and `checks.result`. A message may take at most the relay's timeout (default 30 s, up to 5 min).
+- Both hosts map the messages before the session starts (`RpcdAppMessages.MapRpcdCommands`): the WPF `MainWindow` and the Linux/macOS `Host.Unix`.

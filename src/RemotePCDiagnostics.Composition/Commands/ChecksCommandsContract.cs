@@ -1,0 +1,121 @@
+// The typed app messages Admin (and its MCP tools) sends to RPCD over the relay: list, run, follow, stop and read checks, and turn checks on
+// or off, without driving the Checks page. RemoteBlazorWebView's PeakSWC.RemoteWebView.AppMessages generator turns this interface into
+// ChecksCommandsClient (the caller's side) and ChecksCommandsMessages.MapChecksCommands (the app's side).
+//
+// This file is the contract: Admin keeps an exact copy (RemoteWebViewAdmin AiTechnician/Commands/ChecksCommandsContract.cs). It uses only
+// the BCL and the generator's attributes, so it compiles unchanged on both sides. Never change a message's request or reply in a way an
+// older copy can't read: add optional fields, or add the message again under a new version (checks.run@2) and keep @1 working.
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using PeakSWC.RemoteWebView.AppMessages;
+
+namespace RemotePCDiagnostics.Commands;
+
+[AppMessageContract(typeof(ChecksCommandsJson))]
+public interface IChecksCommands
+{
+    /// <summary>Every check Run all can run, with whether it is available on this PC and turned on, and the check profiles.</summary>
+    [AppMessage("checks.list", 1)]
+    Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts Run all (no ids, no profile), the given checks, or a profile's available checks, as the Checks page does, and returns once the
+    /// run has started. Outcome: checks_started, running (something was already running; nothing started), unknown_check, unknown_profile,
+    /// invalid_argument (ids and a profile together), nothing_to_run.
+    /// </summary>
+    [AppMessage("checks.run", 1)]
+    Task<RunChecksReply> RunAsync(RunChecksRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The group run in progress (or the last one): each step's state, what is left, and whether a stress test is running.</summary>
+    [AppMessage("checks.status", 1)]
+    Task<ChecksStatus> StatusAsync(ChecksStatusRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Stops the running group run. Outcome: stopping, or not_running.</summary>
+    [AppMessage("checks.stop", 1)]
+    Task<StopChecksReply> StopAsync(StopChecksRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A check's latest result in this session. Outcome: ok (finished), running (also while it waits its turn in a group run: state
+    /// waiting), not_run, unknown_check. Report is the same JSON the check's
+    /// page gives browser agents (area-report-data), when the check has one.
+    /// </summary>
+    [AppMessage("checks.result", 1)]
+    Task<CheckResultReply> ResultAsync(CheckResultRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Turns checks on or off, as the Checks page's switches and Profile buttons do. Pass exactly one of Enable, Disable, Only, All, Profiles.
+    /// Outcome: checks_set, profiles_set, busy (a run is going; nothing changed), unknown_profile, invalid_argument.
+    /// </summary>
+    [AppMessage("checks.set_enabled", 1)]
+    Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken);
+}
+
+public static class ChecksOutcomes
+{
+    public const string Ok = "ok", ChecksStarted = "checks_started", Running = "running", NotRunning = "not_running", Stopping = "stopping",
+        NotRun = "not_run", UnknownCheck = "unknown_check", UnknownProfile = "unknown_profile", InvalidArgument = "invalid_argument",
+        NothingToRun = "nothing_to_run", ChecksSet = "checks_set", ProfilesSet = "profiles_set", Busy = "busy";
+}
+
+public sealed record ListChecksRequest;
+
+public sealed record ChecksList(IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles, IReadOnlyList<CheckProfileInfo> Profiles);
+
+/// <summary>One check. Available false: this PC lacks what it needs (Reason says why) and it can't be turned on.</summary>
+public sealed record CheckChoiceInfo(string Id, string Title, string Category, bool Available, bool Enabled, string? Reason = null);
+
+public sealed record CheckProfileInfo(string Id, string Title, IReadOnlyList<string> CheckIds);
+
+public sealed record RunChecksRequest(IReadOnlyList<string>? CheckIds = null, string? Profile = null);
+
+/// <summary>Started: the steps the run will go through, in order. Unknown: ids that are not checks on this PC (nothing started).</summary>
+public sealed record RunChecksReply(string Outcome, bool RunAll, IReadOnlyList<string> Started, IReadOnlyList<string>? Unknown = null, string? Message = null);
+
+public sealed record ChecksStatusRequest;
+
+/// <summary>
+/// Running: a check group run is going (RunAll says whether it is Run all). Items: every step of the current or last run, with the memory
+/// and storage scans that follow the checks. StressRunning: a stress test or the stress suite is going.
+/// </summary>
+public sealed record ChecksStatus(bool Running, bool RunAll, int Completed, int Total, string? Current, IReadOnlyList<string> Remaining,
+    IReadOnlyList<CheckStepState> Items, bool StressRunning, string? Note = null);
+
+/// <summary>State: notrun, running, passed, warning, critical, cancelled, couldnotrun, skipped, blocked (as the Checks rows).</summary>
+public sealed record CheckStepState(string Id, string Title, string State, string? Message, int Step, int Total);
+
+public sealed record StopChecksRequest;
+
+public sealed record StopChecksReply(string Outcome);
+
+public sealed record CheckResultRequest(string CheckId);
+
+/// <summary>
+/// State as in <see cref="CheckStepState"/>. Status: NotRun, Running, Ok, Warning, Error. Report: the check's area report as JSON (the page's
+/// area-report-data), null when it has none. Instance: the device the result is for, when the check runs per device.
+/// </summary>
+public sealed record CheckResultReply(string Outcome, string CheckId, string? Title = null, string? State = null, string? Status = null,
+    string? Message = null, Guid? RunId = null, DateTimeOffset? CompletedAt = null, bool Cancelled = false, string? Instance = null,
+    string? Report = null);
+
+/// <summary>Exactly one of the five is set. Only: those stay on, every other available check goes off. Profiles: the complete set of profiles.</summary>
+public sealed record SetEnabledChecksRequest(IReadOnlyList<string>? Enable = null, IReadOnlyList<string>? Disable = null,
+    IReadOnlyList<string>? Only = null, bool? All = null, IReadOnlyList<string>? Profiles = null);
+
+/// <summary>Unknown: ids that are not checks (or profiles). Unavailable: checks that can't be turned on here, with the reason.</summary>
+public sealed record SetEnabledChecksReply(string Outcome, IReadOnlyList<CheckChoiceInfo> Checks, IReadOnlyList<string> ActiveProfiles,
+    IReadOnlyList<string>? Unknown = null, IReadOnlyList<CheckChoiceInfo>? Unavailable = null, string? Message = null);
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(ListChecksRequest))]
+[JsonSerializable(typeof(ChecksList))]
+[JsonSerializable(typeof(RunChecksRequest))]
+[JsonSerializable(typeof(RunChecksReply))]
+[JsonSerializable(typeof(ChecksStatusRequest))]
+[JsonSerializable(typeof(ChecksStatus))]
+[JsonSerializable(typeof(StopChecksRequest))]
+[JsonSerializable(typeof(StopChecksReply))]
+[JsonSerializable(typeof(CheckResultRequest))]
+[JsonSerializable(typeof(CheckResultReply))]
+[JsonSerializable(typeof(SetEnabledChecksRequest))]
+[JsonSerializable(typeof(SetEnabledChecksReply))]
+public sealed partial class ChecksCommandsJson : JsonSerializerContext;
