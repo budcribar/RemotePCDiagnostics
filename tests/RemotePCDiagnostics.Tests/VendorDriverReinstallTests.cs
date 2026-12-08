@@ -619,14 +619,12 @@ public class VendorDriverReinstallTests
     {
         var ct = TestContext.Current.CancellationToken;
         var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-43-");
-        var settle = VendorDriverInstaller.DeviceSettleTime;
-        VendorDriverInstaller.DeviceSettleTime = TimeSpan.Zero;
         try
         {
             // Forced in, but the device still has Code 43: a failure, not "installed".
             var sha = await StageHpAsync(dir.FullName, ct);
             var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), HpLauncher(), dir.FullName,
-                FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43, reboot: false));
+                FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43, reboot: false), TimeSpan.Zero);
             Assert.Equal(1, res.ExitCode);
             Assert.Contains("Code 43", res.StdErr);
 
@@ -634,7 +632,7 @@ public class VendorDriverReinstallTests
             var sha2 = await StageHpAsync(dir.FullName, ct);
             var noInf = HpLauncher(withInf: false);
             var forcer2 = new FakeForcer(FingerprintIds, 0, problemCode: 43);
-            var res2 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha2, ct, new FakeVerifier(true), noInf, dir.FullName, FingerprintDevice, forcer2);
+            var res2 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha2, ct, new FakeVerifier(true), noInf, dir.FullName, FingerprintDevice, forcer2, TimeSpan.Zero);
             Assert.Equal(["-s"], noInf.Calls[1].Args);
             Assert.Empty(forcer2.Calls);
             Assert.Equal(1, res2.ExitCode);
@@ -643,12 +641,11 @@ public class VendorDriverReinstallTests
             // A pending restart isn't judged: the device can't be expected to work before it.
             var sha3 = await StageHpAsync(dir.FullName, ct);
             var res3 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha3, ct, new FakeVerifier(true), HpLauncher(withInf: false, installExit: 3010), dir.FullName,
-                FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43));
+                FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43), TimeSpan.Zero);
             Assert.Equal(0, res3.ExitCode);
         }
         finally
         {
-            VendorDriverInstaller.DeviceSettleTime = settle;
             try { dir.Delete(true); } catch { }
         }
     }
