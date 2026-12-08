@@ -13,9 +13,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Clicks a tri-state "select all" (some -> all -> none) until the Run button it controls is disabled. Each click waits for the
 // page to re-render before the next one: reading the button straight after a click could see the old state and click once too
 // often (none -> all again).
+const listState = page => page.evaluate(() => document.querySelector('[data-testid="checks-workspace"]')?.dataset.listState ?? '');
+// Checks/Stress pages: clicking a row tucks the list to a rail (data-list-state="tucked"), which hides its select-all. Reopens it.
+async function openList(page) {
+  if (await listState(page) !== 'tucked') return;
+  await page.getByTestId('checks-list-toggle').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="checks-workspace"]')?.dataset.listState === 'open', null, { timeout: 10_000 });
+}
 async function clearSelection(page, toggleId, runId) {
   for (let i = 0; i < 3; i++) {
     if (await page.getByTestId(runId).isDisabled()) return;
+    await openList(page);
     const before = await page.evaluate(id => document.querySelector(`[data-testid="${id}"]`)?.outerHTML ?? '', toggleId);
     await page.getByTestId(toggleId).click();
     await page.waitForFunction(([id, html]) => (document.querySelector(`[data-testid="${id}"]`)?.outerHTML ?? '') !== html,
@@ -137,14 +145,13 @@ try {
       if (await page.getByTestId(id).count()) throw new Error(`Agent-only module ${id} should be hidden when no Agent is installed`);
     if (await page.getByTestId('checks-row-cooling').count()) {
       await page.getByTestId('checks-row-cooling').click();
+      // The detail title can already show an earlier selection, so wait for the row click itself: it tucks the list.
+      await page.waitForFunction(() => document.querySelector('[data-testid="checks-workspace"]')?.dataset.listState === 'tucked', null, { timeout: 10_000 });
       await page.getByTestId('checks-detail-title').waitFor({ state: 'visible', timeout: 10_000 });
       if (await page.getByTestId('cooling-switch-modes').count()) throw new Error('cooling-switch-modes should be hidden when no Agent is installed');
       console.log('No-Agent degradation on Stress page: Agent-only tests and cooling thermal-modes checkbox hidden');
       // Selecting a stress test row tucks the list to focus that test; reopen the list before testing select-all.
-      if (await page.getByTestId('checks-list-toggle').count()) {
-        await page.getByTestId('checks-list-toggle').click();
-        await page.getByTestId('checks-selectall-stress').waitFor({ state: 'visible', timeout: 10_000 });
-      }
+      await openList(page);
     }
   }
   if (await page.getByTestId('checks-run-stress').isDisabled()) throw new Error('Run selected (stress) should be enabled when idle');
