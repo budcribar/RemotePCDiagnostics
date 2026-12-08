@@ -1352,7 +1352,7 @@ public sealed class RemediationService(
 
     private async Task<RemediationResult> RunReinstallVendorDriverAsync(AreaAction action, CancellationToken ct)
     {
-        if (!Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var vendor, out var packageId, out var downloadUrl))
+        if (!Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var vendor, out var packageId, out var downloadUrl, out var deviceInstanceId))
             return new(false, "This vendor driver package URL is not from an allowlisted manufacturer.");
 
         var label = string.IsNullOrWhiteSpace(action.TargetLabel) ? packageId : action.TargetLabel;
@@ -1384,7 +1384,9 @@ public sealed class RemediationService(
         RepairProgress?.Report($"Verified {vendor} signature{sizeText}. Running silent installer…");
 
         var installPr = await commands.RunAgentScriptAsync(
-            AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256),
+            deviceInstanceId is null
+                ? AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256)
+                : AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256, deviceInstanceId),
             UpdateTimeout, ct).ConfigureAwait(false);
         if (installPr is not { ExitCode: 0 })
         {
@@ -1394,6 +1396,7 @@ public sealed class RemediationService(
         }
 
         var rebootRequired = false;
+        string? method = null;
         try
         {
             if (!string.IsNullOrWhiteSpace(installPr.StdOut))
@@ -1401,9 +1404,14 @@ public sealed class RemediationService(
                 using var doc = JsonDocument.Parse(installPr.StdOut);
                 if (doc.RootElement.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True)
                     rebootRequired = true;
+                if (doc.RootElement.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String)
+                    method = mEl.GetString();
             }
         }
         catch { }
+
+        if (method == "alreadyInstalled")
+            return new(true, $"{label} from {vendor} is already installed; Windows kept the current driver.");
 
         RepairProgress?.Report("Rescanning hardware changes…");
         await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false);

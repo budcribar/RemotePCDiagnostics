@@ -43,7 +43,8 @@ public sealed record AudioServicesAction(string Verb) : AgentNativeAction;
 /// <summary>Silently downloads, SHA-512 verifies, and extracts an allowlisted .NET SDK (10 or 11) side-by-side into Program Files\dotnet.</summary>
 public sealed record InstallDotNetSdkAction(int MajorVersion) : AgentNativeAction;
 /// <summary>Stages (downloads + Authenticode verifies) or silently installs an allowlisted OEM driver package (HP/Dell/Lenovo) in the elevated Agent.</summary>
-public sealed record InstallVendorDriverAction(string Phase, string Vendor, string PackageId, string UrlOrSha256) : AgentNativeAction;
+/// <see cref="DeviceInstanceId"/> (install only) names the Device Manager device to reinstall the driver on.
+public sealed record InstallVendorDriverAction(string Phase, string Vendor, string PackageId, string UrlOrSha256, string? DeviceInstanceId = null) : AgentNativeAction;
 
 /// <summary>What the Agent does for an <see cref="AdminPipeScript"/>: PowerShell it built (<see cref="Script"/>) or a change it makes itself (<see cref="Native"/>).</summary>
 public sealed record AgentPlan(string? Script, AgentNativeAction? Native);
@@ -189,7 +190,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                 InstallDotNetSdkAction sdk => AgentDotNetSdkInstaller.InstallAsync(sdk.MajorVersion, ct),
                 InstallVendorDriverAction drv => drv.Phase == "stage"
                     ? Drivers.VendorDriverInstaller.StageAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct)
-                    : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct),
+                    : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId),
                 Storage.DriveSelfTestAction selfTest => Task.FromResult(Storage.AgentDriveSelfTestHost.Run(selfTest)),
                 _ => RunOtherAsync(action, ct),
             };

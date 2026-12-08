@@ -82,7 +82,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
             }
             var match = VendorDriverInstaller.FindBestMatch(vendor, row.Values[0], row.Values[1], restart.Target);
             if (match is not { } m
-                || VendorDriverInstaller.FormatTarget(vendor.Vendor, m.Package.PackageId, m.Package.DownloadUrl) is not { } target)
+                || VendorDriverInstaller.FormatTarget(vendor.Vendor, m.Package.PackageId, m.Package.DownloadUrl, restart.Target) is not { } target)
             {
                 rows.Add(row);
                 continue;

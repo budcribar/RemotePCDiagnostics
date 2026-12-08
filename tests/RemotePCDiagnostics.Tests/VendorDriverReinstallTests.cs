@@ -75,7 +75,8 @@ public class VendorDriverReinstallTests
         Assert.Equal(RemediationKind.RestartDevice, actions[0].Kind);
         Assert.Equal(RemediationKind.ReinstallVendorDriver, actions[1].Kind);
         Assert.Equal("Reinstall from HP (sp154321)", actions[1].ButtonText);
-        Assert.True(VendorDriverInstaller.TryParseTarget(actions[1].Target, out var vendor, out var pkgId, out var url));
+        Assert.True(VendorDriverInstaller.TryParseTarget(actions[1].Target, out var vendor, out var pkgId, out var url, out var device));
+        Assert.Equal(@"USB\VID_06CB&PID_00F0\C339", device);
         Assert.Equal("HP", vendor);
         Assert.Equal("sp154321", pkgId);
         Assert.Equal("https://ftp.hp.com/pub/softpaq/sp154001-154500/sp154321.exe", url);
@@ -230,13 +231,13 @@ public class VendorDriverReinstallTests
             Assert.NotEqual(0, badSig.ExitCode);
             Assert.Empty(badSigLauncher.Calls);
 
-            // 3. Dell exit code 2 maps to success + rebootRequired=true with /s arg.
+            // 3. Dell exit code 2 maps to success + rebootRequired=true with /s /f (so a same-version reinstall is allowed).
             var staged3 = await VendorDriverInstaller.StageAsync("Dell", "R8168", "https://downloads.dell.com/FOLDER1/R8168.exe", ct, http, new FakeVerifier(true), dir.FullName);
             var sha3 = JsonDocument.Parse(staged3.StdOut).RootElement.GetProperty("sha256").GetString()!;
             var dellLauncher = new ScriptedLauncher((_, _) => new ProcessResult(2, "", ""));
             var dellRes = await VendorDriverInstaller.InstallStagedAsync("Dell", "R8168", sha3, ct, new FakeVerifier(true), dellLauncher, dir.FullName);
             Assert.Equal(0, dellRes.ExitCode);
-            Assert.Equal(["/s"], Assert.Single(dellLauncher.Calls).Args);
+            Assert.Equal(["/s", "/f"], Assert.Single(dellLauncher.Calls).Args);
             Assert.True(JsonDocument.Parse(dellRes.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
 
             // 4. Non-zero failure exit code returns failure.
@@ -386,6 +387,167 @@ public class VendorDriverReinstallTests
         Assert.Contains(progressMessages, m => m.Contains("Downloading & verifying", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(progressMessages, m => m.Contains("Verified HP signature", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(progressMessages, m => m.Contains("Rescanning hardware", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class FakeForcer(IReadOnlyList<string> hardwareIds, int result) : IDeviceDriverForcer
+    {
+        public List<(string HardwareId, string Inf)> Calls { get; } = [];
+        public IReadOnlyList<string> HardwareIds(string deviceInstanceId) => hardwareIds;
+        public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired)
+        {
+            Calls.Add((hardwareId, infPath));
+            rebootRequired = result == 0;
+            return result;
+        }
+    }
+
+    private const string WifiDevice = @"PCI\VEN_8086&DEV_2723&SUBSYS_00848086&REV_1A\3&11583659&0&A3";
+    private const string LenovoUrl = "https://download.lenovo.com/pccbbs/mobiles/n3xwl12w.exe";
+
+    [Fact]
+    public void Target_CarriesTheDeviceInstanceId_AndRejectsUnsafeOnes()
+    {
+        var target = VendorDriverInstaller.FormatTarget("Lenovo", "n3xwl12w", LenovoUrl, WifiDevice)!;
+        Assert.True(VendorDriverInstaller.TryParseTarget(target, out var vendor, out var pkg, out var url, out var device));
+        Assert.Equal(("Lenovo", "n3xwl12w", LenovoUrl, WifiDevice), (vendor, pkg, url, device));
+
+        // Old three-part targets still parse, with no device.
+        Assert.True(VendorDriverInstaller.TryParseTarget($"Lenovo|n3xwl12w|{LenovoUrl}", out _, out _, out _, out var none));
+        Assert.Null(none);
+
+        Assert.Null(VendorDriverInstaller.FormatTarget("Lenovo", "n3xwl12w", LenovoUrl, "PCI\\VEN_1\"&calc"));
+        Assert.Null(VendorDriverInstaller.FormatTarget("Lenovo", "n3xwl12w", LenovoUrl, "PCI\\%TEMP%"));
+        Assert.Null(VendorDriverInstaller.FormatTarget("Lenovo", "n3xwl12w", LenovoUrl, new string('A', 201)));
+        Assert.False(VendorDriverInstaller.TryParseTarget($"Lenovo|n3xwl12w|bad\"id|{LenovoUrl}", out _, out _, out _, out _));
+
+        var sha = new string('a', 64);
+        Assert.NotNull(AgentScripts.Plan(AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", "Lenovo", "n3xwl12w", sha, WifiDevice), null, out _));
+        Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", "Lenovo", "n3xwl12w", sha, "bad|id"), null, out _));
+        Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.InstallVendorDriver, "stage", "Lenovo", "n3xwl12w", LenovoUrl, WifiDevice), null, out _));
+    }
+
+    [Fact]
+    public void InfListsHardwareId_MatchesWholeIdsInUtf8AndUtf16Infs()
+    {
+        var dir = Directory.CreateTempSubdirectory("rpcd-inf-");
+        try
+        {
+            var utf16 = Path.Combine(dir.FullName, "netwtw.inf");
+            File.WriteAllText(utf16, "[Intel.NTamd64]\r\n%NIC% = Install, PCI\\VEN_8086&DEV_2723&SUBSYS_00848086\r\n", Encoding.Unicode);
+            var utf8 = Path.Combine(dir.FullName, "other.inf");
+            File.WriteAllText(utf8, "%NIC% = Install, PCI\\VEN_8086&DEV_27231\r\n");
+
+            Assert.True(VendorDriverInstaller.InfListsHardwareId(utf16, "PCI\\VEN_8086&DEV_2723&SUBSYS_00848086"));
+            Assert.False(VendorDriverInstaller.InfListsHardwareId(utf16, "PCI\\VEN_8086&DEV_2723&SUBSYS_00848086&REV_1A"));
+            Assert.False(VendorDriverInstaller.InfListsHardwareId(utf16, "PCI\\VEN_8086&DEV_2723")); // only continues as &SUBSYS_
+            Assert.False(VendorDriverInstaller.InfListsHardwareId(utf8, "PCI\\VEN_8086&DEV_2723"));
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    private static async Task<string> StageLenovoAsync(string dir, CancellationToken ct)
+    {
+        using var http = new HttpClient(new FakeHttpHandler(Encoding.UTF8.GetBytes("fake-lenovo-sfx-payload")));
+        var staged = await VendorDriverInstaller.StageAsync("Lenovo", "n3xwl12w", LenovoUrl, ct, http, new FakeVerifier(true), dir);
+        Assert.Equal(0, staged.ExitCode);
+        return JsonDocument.Parse(staged.StdOut).RootElement.GetProperty("sha256").GetString()!;
+    }
+
+    private static ScriptedLauncher LenovoLauncher(int pnpAddExit) => new((file, args) =>
+    {
+        if (!file.Equals("pnputil.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            var dirArg = args.First(a => a.StartsWith("/DIR=", StringComparison.OrdinalIgnoreCase))["/DIR=".Length..];
+            Directory.CreateDirectory(Path.Combine(dirArg, "WLAN"));
+            File.WriteAllText(Path.Combine(dirArg, "WLAN", "netwtw6e.inf"), "%NIC% = Install, PCI\\VEN_8086&DEV_2723&SUBSYS_00848086\r\n");
+            File.WriteAllText(Path.Combine(dirArg, "unrelated.inf"), "%X% = Install, PCI\\VEN_10EC&DEV_8168\r\n");
+            return new ProcessResult(0, "", "");
+        }
+        return new ProcessResult(args[0] == "/add-driver" ? pnpAddExit : 0, "", "");
+    });
+
+    [Fact]
+    public async Task InstallStaged_Lenovo_ForceInstallsTheMatchingInfOnTheDevice()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-force-");
+        try
+        {
+            var sha = await StageLenovoAsync(dir.FullName, ct);
+            var forcer = new FakeForcer([@"PCI\VEN_8086&DEV_2723&SUBSYS_00848086&REV_1A", @"PCI\VEN_8086&DEV_2723&SUBSYS_00848086"], result: 0);
+            var launcher = LenovoLauncher(pnpAddExit: 0);
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("Lenovo", "n3xwl12w", sha, ct, new FakeVerifier(true), launcher, dir.FullName, WifiDevice, forcer);
+
+            Assert.Equal(0, res.ExitCode);
+            var call = Assert.Single(forcer.Calls);
+            Assert.Equal(@"PCI\VEN_8086&DEV_2723&SUBSYS_00848086", call.HardwareId);
+            Assert.Equal("netwtw6e.inf", Path.GetFileName(call.Inf));
+            Assert.Single(launcher.Calls); // only the extractor; no pnputil
+            var json = JsonDocument.Parse(res.StdOut).RootElement;
+            Assert.Equal("forced", json.GetProperty("method").GetString());
+            Assert.True(json.GetProperty("rebootRequired").GetBoolean());
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task InstallStaged_Lenovo_WhenForceFailsAndPnpUtilUpdatesNothing_RemovesTheDeviceAndRescans()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-remove-");
+        try
+        {
+            var sha = await StageLenovoAsync(dir.FullName, ct);
+            var forcer = new FakeForcer([@"PCI\VEN_8086&DEV_2723&SUBSYS_00848086"], result: 5);
+            var launcher = LenovoLauncher(pnpAddExit: VendorDriverInstaller.PnpUtilNoDevicesUpdated);
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("Lenovo", "n3xwl12w", sha, ct, new FakeVerifier(true), launcher, dir.FullName, WifiDevice, forcer);
+
+            Assert.Equal(0, res.ExitCode);
+            Assert.Single(forcer.Calls);
+            Assert.Equal(["/remove-device", WifiDevice], launcher.Calls[2].Args);
+            Assert.Equal(["/scan-devices"], launcher.Calls[3].Args);
+            Assert.Equal("reinstalledDevice", JsonDocument.Parse(res.StdOut).RootElement.GetProperty("method").GetString());
+
+            // Without a device, "nothing updated" means the driver was already there: a success, not a failure.
+            var sha2 = await StageLenovoAsync(dir.FullName, ct);
+            var noDevice = LenovoLauncher(pnpAddExit: VendorDriverInstaller.PnpUtilNoDevicesUpdated);
+            var res2 = await VendorDriverInstaller.InstallStagedAsync("Lenovo", "n3xwl12w", sha2, ct, new FakeVerifier(true), noDevice, dir.FullName, forcer: forcer);
+            Assert.Equal(0, res2.ExitCode);
+            Assert.Equal(2, noDevice.Calls.Count);
+            Assert.Equal("alreadyInstalled", JsonDocument.Parse(res2.StdOut).RootElement.GetProperty("method").GetString());
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task RemediationService_PassesTheDeviceToTheAgentInstall()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var bridge = new ScriptedAgentBridge(script => script.Args![0] switch
+        {
+            "stage" => new ProcessResult(0, JsonSerializer.Serialize(new { sha256 = new string('b', 64), stagedBytes = 10L }), ""),
+            "install" => new ProcessResult(0, JsonSerializer.Serialize(new { rebootRequired = false, method = "forced" }), ""),
+            _ => new ProcessResult(1, "", "unexpected"),
+        });
+        var runner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var service = new RemediationService(runner);
+        var target = VendorDriverInstaller.FormatTarget("Lenovo", "n3xwl12w", LenovoUrl, WifiDevice)!;
+
+        var result = await service.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Reinstall from Lenovo (n3xwl12w)", target, "Intel Wi-Fi 6 AX200"), ct);
+
+        Assert.True(result.Success);
+        Assert.Equal(["install", "Lenovo", "n3xwl12w", new string('b', 64), WifiDevice], bridge.Scripts[1].Args);
     }
 
     private sealed class SyncProgress(Action<string> report) : IProgress<string>

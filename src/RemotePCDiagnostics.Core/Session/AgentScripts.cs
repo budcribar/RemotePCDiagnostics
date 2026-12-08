@@ -80,7 +80,7 @@ public static class AgentScripts
 
     /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated <c>Get-AppxPackage -AllUsers</c> JSON for <c>packages.list@1</c>.</summary>
     public const string ListAllUsersPackages = "list_all_users_packages";
-    /// <summary>Args: ("stage", vendor, packageId, downloadUrl) or ("install", vendor, packageId, sha256). Downloads/verifies/installs an allowlisted OEM driver package.</summary>
+    /// <summary>Args: ("stage", vendor, packageId, downloadUrl) or ("install", vendor, packageId, sha256[, deviceInstanceId]). Downloads/verifies/installs an allowlisted OEM driver package.</summary>
     public const string InstallVendorDriver = "install_vendor_driver";
 
     public const string RebootTask = "reboot";
@@ -240,7 +240,7 @@ public static class AgentScripts
                     """, null);
 
             case InstallVendorDriver:
-                if (a.Count != 4) return Refuse("Invalid vendor driver install request.");
+                if (a.Count is not (4 or 5)) return Refuse("Invalid vendor driver install request.");
                 var phase = Arg(0)?.Trim().ToLowerInvariant();
                 var vendor = Drivers.VendorDriverInstaller.NormalizeVendor(Arg(1));
                 var pkgId = Arg(2)?.Trim();
@@ -249,6 +249,7 @@ public static class AgentScripts
                     return Refuse("Unsupported vendor or package identifier.");
                 if (phase == "stage")
                 {
+                    if (a.Count != 4) return Refuse("Invalid vendor driver stage request.");
                     if (!Drivers.VendorDriverInstaller.IsValidDownloadUrl(vendor, arg3, out var validUri))
                         return Refuse("Download URL is not an allowlisted vendor HTTPS executable.");
                     return Native(new InstallVendorDriverAction("stage", vendor, pkgId!, validUri!.AbsoluteUri));
@@ -257,7 +258,10 @@ public static class AgentScripts
                 {
                     if (arg3.Length != 64 || !arg3.All(char.IsAsciiHexDigit))
                         return Refuse("Invalid staged package SHA-256 hash.");
-                    return Native(new InstallVendorDriverAction("install", vendor, pkgId!, arg3.ToLowerInvariant()));
+                    var device = a.Count == 5 ? Arg(4)?.Trim() : null;
+                    if (device is not null && !Drivers.VendorDriverInstaller.IsSafeDeviceInstanceId(device))
+                        return Refuse("Invalid device instance ID.");
+                    return Native(new InstallVendorDriverAction("install", vendor, pkgId!, arg3.ToLowerInvariant(), device));
                 }
                 return Refuse("Phase must be 'stage' or 'install'.");
 

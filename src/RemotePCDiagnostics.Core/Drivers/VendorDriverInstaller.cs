@@ -2,7 +2,6 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
@@ -13,7 +12,7 @@ namespace RemotePCDiagnostics.Core.Drivers;
 /// Shared target encoding, OEM host/signature validation, device-to-package matching, and elevated Agent
 /// stage/install execution for <see cref="Areas.RemediationKind.ReinstallVendorDriver"/>.
 /// </summary>
-public static partial class VendorDriverInstaller
+public static class VendorDriverInstaller
 {
     public const long MaxPackageBytes = 512L * 1024 * 1024;
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(15);
@@ -86,7 +85,7 @@ public static partial class VendorDriverInstaller
         return trimmed.Length <= 64
             && trimmed is not ("." or "..")
             && !trimmed.Contains("..", StringComparison.Ordinal)
-            && SafePackageIdRegex().IsMatch(trimmed);
+            && trimmed.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
     }
 
     public static bool IsValidDownloadUrl(string? vendor, string? url, out Uri? validated)
@@ -103,27 +102,62 @@ public static partial class VendorDriverInstaller
         return true;
     }
 
-    /// <summary>Encodes <c>"{vendor}|{packageId}|{downloadUrl}"</c> for <see cref="Areas.AreaAction.Target"/>.</summary>
-    public static string? FormatTarget(string vendor, string packageId, string downloadUrl)
+    /// <summary>
+    /// Encodes <c>"{vendor}|{packageId}|{downloadUrl}"</c>, or <c>"{vendor}|{packageId}|{deviceInstanceId}|{downloadUrl}"</c> when the
+    /// fix is for one Device Manager device, for <see cref="Areas.AreaAction.Target"/>. The URL stays last; an absolute URI never holds '|'.
+    /// </summary>
+    public static string? FormatTarget(string vendor, string packageId, string downloadUrl, string? deviceInstanceId = null)
     {
         var normVendor = NormalizeVendor(vendor);
         if (normVendor is null || !IsSafePackageId(packageId) || !IsValidDownloadUrl(normVendor, downloadUrl, out var uri))
             return null;
-        return $"{normVendor}|{packageId.Trim()}|{uri!.AbsoluteUri}";
+        if (string.IsNullOrWhiteSpace(deviceInstanceId))
+            return $"{normVendor}|{packageId.Trim()}|{uri!.AbsoluteUri}";
+        return IsSafeDeviceInstanceId(deviceInstanceId)
+            ? $"{normVendor}|{packageId.Trim()}|{deviceInstanceId.Trim()}|{uri!.AbsoluteUri}"
+            : null;
     }
 
-    public static bool TryParseTarget(string? target, out string vendor, out string packageId, out string downloadUrl)
+    public static bool TryParseTarget(string? target, out string vendor, out string packageId, out string downloadUrl) =>
+        TryParseTarget(target, out vendor, out packageId, out downloadUrl, out _);
+
+    public static bool TryParseTarget(string? target, out string vendor, out string packageId, out string downloadUrl, out string? deviceInstanceId)
     {
         vendor = packageId = downloadUrl = "";
+        deviceInstanceId = null;
         if (string.IsNullOrWhiteSpace(target)) return false;
-        var parts = target.Split('|', 3);
-        if (parts.Length != 3) return false;
+        var parts = target.Split('|', 4);
+        if (parts.Length is not (3 or 4)) return false;
+        var url = parts[^1];
         var normVendor = NormalizeVendor(parts[0]);
-        if (normVendor is null || !IsSafePackageId(parts[1]) || !IsValidDownloadUrl(normVendor, parts[2], out var uri))
+        if (normVendor is null || !IsSafePackageId(parts[1]) || !IsValidDownloadUrl(normVendor, url, out var uri))
             return false;
+        if (parts.Length == 4)
+        {
+            if (!IsSafeDeviceInstanceId(parts[2])) return false;
+            deviceInstanceId = parts[2].Trim();
+        }
         vendor = normVendor;
         packageId = parts[1].Trim();
         downloadUrl = uri!.AbsoluteUri;
+        return true;
+    }
+
+    /// <summary>
+    /// A Device Manager instance ID such as <c>PCI\VEN_8086&amp;DEV_2723&amp;SUBSYS_00848086\3&amp;11583659&amp;0&amp;A3</c>: printable,
+    /// at most 200 characters, and none of the characters the target or a command line treats specially (<c>|</c>, quotes, <c>%</c>).
+    /// </summary>
+    public static bool IsSafeDeviceInstanceId(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        var trimmed = id.Trim();
+        if (trimmed.Length > 200) return false;
+        foreach (var c in trimmed)
+        {
+            if (char.IsAsciiLetterOrDigit(c)) continue;
+            if (c is '\\' or '&' or '_' or '-' or '.' or '{' or '}' or '#' or ':' or '+' or ',' or '(' or ')' or ' ' or '~') continue;
+            return false;
+        }
         return true;
     }
 
@@ -315,7 +349,8 @@ public static partial class VendorDriverInstaller
     public static IReadOnlyList<string> BuildSilentArguments(string vendor) => NormalizeVendor(vendor) switch
     {
         "HP" => ["-s"],
-        "Dell" => ["/s"],
+        // /f lets a Dell Update Package reinstall the version that is already installed (a "soft dependency" it otherwise refuses).
+        "Dell" => ["/s", "/f"],
         "Lenovo" => ["/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES"],
         _ => [],
     };
@@ -433,14 +468,17 @@ public static partial class VendorDriverInstaller
         CancellationToken ct,
         IBiosSignatureVerifier? verifier = null,
         IProcessLauncher? launcher = null,
-        string? stagingDir = null)
+        string? stagingDir = null,
+        string? deviceInstanceId = null,
+        IDeviceDriverForcer? forcer = null)
     {
         var normVendor = NormalizeVendor(vendor);
         if (normVendor is null || !IsSafePackageId(packageId)
+            || (deviceInstanceId is not null && !IsSafeDeviceInstanceId(deviceInstanceId))
             || string.IsNullOrWhiteSpace(expectedSha256)
             || expectedSha256.Trim().Length != 64
             || !expectedSha256.Trim().All(char.IsAsciiHexDigit))
-            return new ProcessResult(1, "", "Invalid vendor, package ID, or SHA-256 hash.");
+            return new ProcessResult(1, "", "Invalid vendor, package ID, device, or SHA-256 hash.");
 
         var isCustomDir = stagingDir is not null;
         var dir = stagingDir ?? StagingDirectory();
@@ -490,19 +528,8 @@ public static partial class VendorDriverInstaller
                 if (infFiles.Length == 0)
                     return new ProcessResult(1, "", $"Lenovo package {packageId} did not unpack installable .inf driver files. Install it via Lenovo Vantage or Lenovo System Update.");
 
-                var pnpPr = await procLauncher.RunAsync(
-                    "pnputil.exe",
-                    ["/add-driver", Path.Combine(extractDir, "*.inf"), "/subdirs", "/install"],
-                    InstallTimeout,
-                    ct).ConfigureAwait(false);
-                if (pnpPr.TimedOut)
-                    return new ProcessResult(1, "", $"Windows driver install (pnputil) timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
-
-                var pnpOk = IsSuccessExitCode(normVendor, pnpPr.ExitCode, out var pnpReboot);
-                var pnpJson = JsonSerializer.Serialize(new { vendor = normVendor, packageId = packageId.Trim(), exitCode = pnpPr.ExitCode, rebootRequired = pnpReboot });
-                return pnpOk
-                    ? new ProcessResult(0, pnpJson, "")
-                    : new ProcessResult(1, pnpJson, $"Windows driver install (pnputil) exited with code {pnpPr.ExitCode}." + (string.IsNullOrWhiteSpace(pnpPr.StdErr) ? "" : " " + pnpPr.StdErr.Trim()));
+                return await InstallLenovoInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, deviceInstanceId?.Trim(),
+                    forcer ?? DefaultForcer(), procLauncher, ct).ConfigureAwait(false);
             }
 
             var args = BuildSilentArguments(normVendor);
@@ -532,6 +559,98 @@ public static partial class VendorDriverInstaller
         }
     }
 
+    /// <summary>Win32 ERROR_NO_MORE_ITEMS: pnputil added the driver to the store but no device took it (it already has that driver or a better one).</summary>
+    internal const int PnpUtilNoDevicesUpdated = 259;
+
+    private static IDeviceDriverForcer? DefaultForcer() =>
+        OperatingSystem.IsWindows() ? WindowsDeviceDriverForcer.Instance : null;
+
+    /// <summary>
+    /// Installs an unpacked Lenovo package. For a named device it force-installs the INF that lists one of the device's hardware IDs
+    /// (a same-version reinstall works, which pnputil alone refuses). Otherwise, or when that fails, pnputil adds and installs every INF;
+    /// if pnputil reports that no device took the driver, the named device is removed and Windows rescans, so it installs afresh.
+    /// </summary>
+    private static async Task<ProcessResult> InstallLenovoInfsAsync(
+        string vendor, string packageId, string extractDir, IReadOnlyList<string> infFiles, string? deviceInstanceId,
+        IDeviceDriverForcer? forcer, IProcessLauncher launcher, CancellationToken ct)
+    {
+        string? forceError = null;
+        if (deviceInstanceId is not null && forcer is not null)
+        {
+            var hardwareIds = forcer.HardwareIds(deviceInstanceId);
+            foreach (var hwid in hardwareIds)
+            {
+                foreach (var inf in infFiles)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (!InfListsHardwareId(inf, hwid)) continue;
+                    var err = forcer.ForceInstall(hwid, inf, out var reboot);
+                    if (err == 0)
+                        return Installed(vendor, packageId, 0, reboot, "forced");
+                    forceError ??= $"Forced install of {Path.GetFileName(inf)} failed (Windows error {err}).";
+                }
+            }
+        }
+
+        var pnpPr = await launcher.RunAsync(
+            "pnputil.exe",
+            ["/add-driver", Path.Combine(extractDir, "*.inf"), "/subdirs", "/install"],
+            InstallTimeout,
+            ct).ConfigureAwait(false);
+        if (pnpPr.TimedOut)
+            return new ProcessResult(1, "", $"Windows driver install (pnputil) timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+
+        if (IsSuccessExitCode(vendor, pnpPr.ExitCode, out var pnpReboot))
+            return Installed(vendor, packageId, pnpPr.ExitCode, pnpReboot, "pnputil");
+
+        if (pnpPr.ExitCode == PnpUtilNoDevicesUpdated)
+        {
+            if (deviceInstanceId is null)
+                return Installed(vendor, packageId, pnpPr.ExitCode, false, "alreadyInstalled");
+
+            // The driver is in the store now; removing the device makes Windows set it up from scratch on the rescan.
+            var removePr = await launcher.RunAsync("pnputil.exe", ["/remove-device", deviceInstanceId], InstallTimeout, ct).ConfigureAwait(false);
+            var scanPr = await launcher.RunAsync("pnputil.exe", ["/scan-devices"], InstallTimeout, ct).ConfigureAwait(false);
+            if (removePr is { TimedOut: false, ExitCode: 0 or 3010 } && scanPr is { TimedOut: false, ExitCode: 0 or 3010 })
+                return Installed(vendor, packageId, removePr.ExitCode, removePr.ExitCode == 3010 || scanPr.ExitCode == 3010, "reinstalledDevice");
+            return new ProcessResult(1, "", $"The driver is installed, but Windows couldn't set up the device again (pnputil exit code {(removePr.ExitCode != 0 ? removePr.ExitCode : scanPr.ExitCode)})."
+                + (forceError is null ? "" : " " + forceError));
+        }
+
+        var json = JsonSerializer.Serialize(new { vendor, packageId, exitCode = pnpPr.ExitCode, rebootRequired = false, method = "pnputil" });
+        return new ProcessResult(1, json, $"Windows driver install (pnputil) exited with code {pnpPr.ExitCode}."
+            + (string.IsNullOrWhiteSpace(pnpPr.StdErr) ? "" : " " + pnpPr.StdErr.Trim())
+            + (forceError is null ? "" : " " + forceError));
+    }
+
+    private static ProcessResult Installed(string vendor, string packageId, int exitCode, bool rebootRequired, string method) =>
+        new(0, JsonSerializer.Serialize(new { vendor, packageId, exitCode, rebootRequired, method }), "");
+
+    /// <summary>
+    /// True when the INF lists <paramref name="hardwareId"/> as a whole ID: the next character must not continue it
+    /// (so <c>PCI\VEN_8086&amp;DEV_2723</c> doesn't match an INF that only lists <c>PCI\VEN_8086&amp;DEV_27231</c>).
+    /// Reads UTF-16 and UTF-8 INFs (the byte-order mark decides).
+    /// </summary>
+    internal static bool InfListsHardwareId(string infPath, string hardwareId)
+    {
+        if (string.IsNullOrWhiteSpace(hardwareId)) return false;
+        string text;
+        try
+        {
+            if (new FileInfo(infPath).Length > 8 * 1024 * 1024) return false;
+            text = File.ReadAllText(infPath);
+        }
+        catch { return false; }
+        var at = 0;
+        while ((at = text.IndexOf(hardwareId, at, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            var next = at + hardwareId.Length;
+            if (next >= text.Length || !(char.IsAsciiLetterOrDigit(text[next]) || text[next] is '&' or '_')) return true;
+            at = next;
+        }
+        return false;
+    }
+
     /// <summary>Best-effort cleanup of abandoned staged packages or extract directories older than <see cref="StaleStagingAge"/>.</summary>
     internal static void SweepStaleStagingEntries(string dir, DateTimeOffset? utcNow = null)
     {
@@ -553,7 +672,4 @@ public static partial class VendorDriverInstaller
         }
         catch { }
     }
-
-    [GeneratedRegex(@"^[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant)]
-    private static partial Regex SafePackageIdRegex();
 }

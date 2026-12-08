@@ -1,0 +1,93 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+
+namespace RemotePCDiagnostics.Core.Drivers;
+
+/// <summary>Reads a device's hardware IDs and force-installs an INF onto the devices that have one of them (runs in the elevated Agent).</summary>
+public interface IDeviceDriverForcer
+{
+    /// <summary>The device's hardware IDs, most specific first. Empty when the device isn't present or can't be read.</summary>
+    IReadOnlyList<string> HardwareIds(string deviceInstanceId);
+
+    /// <summary>Installs the driver in <paramref name="infPath"/> on every device with <paramref name="hardwareId"/>, even when it is the
+    /// same version as (or older than) the driver they have. Returns 0 on success, otherwise the Win32 error code.</summary>
+    int ForceInstall(string hardwareId, string infPath, out bool rebootRequired);
+}
+
+/// <summary>
+/// <see cref="IDeviceDriverForcer"/> on Windows: cfgmgr32 for the hardware IDs and newdev's
+/// <c>UpdateDriverForPlugAndPlayDevices</c> with <c>INSTALLFLAG_FORCE</c> (what <c>devcon update</c> does). Only the Agent's
+/// native driver install reaches it, and the simulated Agent never runs that.
+/// </summary>
+[Simulation.HardwareAccess]
+[SupportedOSPlatform("windows")]
+public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
+{
+    public static readonly WindowsDeviceDriverForcer Instance = new();
+
+    private const uint CrSuccess = 0;
+    private const uint CrBufferSmall = 0x1A;
+    private const uint CmLocateDevNodeNormal = 0;
+    private const uint CmDrpHardwareId = 0x2;
+    private const uint InstallFlagForce = 0x1;
+    private const uint InstallFlagNonInteractive = 0x4;
+
+    public IReadOnlyList<string> HardwareIds(string deviceInstanceId)
+    {
+        try
+        {
+            if (CM_Locate_DevNodeW(out var devInst, deviceInstanceId, CmLocateDevNodeNormal) != CrSuccess)
+                return [];
+            uint size = 0;
+            var cr = CM_Get_DevNode_Registry_PropertyW(devInst, CmDrpHardwareId, out _, null, ref size, 0);
+            if (cr != CrBufferSmall || size == 0 || size > 64 * 1024)
+                return [];
+            var buffer = new byte[size];
+            if (CM_Get_DevNode_Registry_PropertyW(devInst, CmDrpHardwareId, out _, buffer, ref size, 0) != CrSuccess)
+                return [];
+            // REG_MULTI_SZ: UTF-16 strings, each ending in NUL, the list ending in an empty string.
+            return System.Text.Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length))
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired)
+    {
+        rebootRequired = false;
+        try
+        {
+            if (UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, hardwareId, infPath, InstallFlagForce | InstallFlagNonInteractive, out var reboot))
+            {
+                rebootRequired = reboot != 0;
+                return 0;
+            }
+            var err = Marshal.GetLastWin32Error();
+            return err == 0 ? -1 : err;
+        }
+        catch (Win32Exception ex)
+        {
+            return ex.NativeErrorCode == 0 ? -1 : ex.NativeErrorCode;
+        }
+        catch
+        {
+            return -1;
+        }
+    }
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_DevNode_Registry_PropertyW(
+        uint dnDevInst, uint ulProperty, out uint pulRegDataType, [Out] byte[]? buffer, ref uint pulLength, uint ulFlags);
+
+    [DllImport("newdev.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UpdateDriverForPlugAndPlayDevicesW(
+        IntPtr hwndParent, string hardwareId, string fullInfPath, uint installFlags, out int rebootRequired);
+}
