@@ -420,14 +420,15 @@ public class VendorDriverReinstallTests
         Assert.Contains(progressMessages, m => m.Contains("Rescanning hardware", StringComparison.OrdinalIgnoreCase));
     }
 
-    private sealed class FakeForcer(IReadOnlyList<string> hardwareIds, int result) : IDeviceDriverForcer
+    private sealed class FakeForcer(IReadOnlyList<string> hardwareIds, int result, int? problemCode = 0, bool? reboot = null) : IDeviceDriverForcer
     {
         public List<(string HardwareId, string Inf)> Calls { get; } = [];
+        public int? ProblemCode(string deviceInstanceId) => problemCode;
         public IReadOnlyList<string> HardwareIds(string deviceInstanceId) => hardwareIds;
         public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired)
         {
             Calls.Add((hardwareId, infPath));
-            rebootRequired = result == 0;
+            rebootRequired = reboot ?? result == 0;
             return result;
         }
     }
@@ -554,6 +555,94 @@ public class VendorDriverReinstallTests
             Assert.Equal(0, res2.ExitCode);
             Assert.Equal(2, noDevice.Calls.Count);
             Assert.Equal("alreadyInstalled", JsonDocument.Parse(res2.StdOut).RootElement.GetProperty("method").GetString());
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    private const string FingerprintDevice = @"USB\VID_06CB&PID_00F0\C339B5BD8711";
+    private static readonly string[] FingerprintIds = [@"USB\VID_06CB&PID_00F0&REV_0000", @"USB\VID_06CB&PID_00F0"];
+
+    private static async Task<string> StageHpAsync(string dir, CancellationToken ct)
+    {
+        using var http = new HttpClient(new FakeHttpHandler(Encoding.UTF8.GetBytes("fake-hp-softpaq-payload")));
+        var staged = await VendorDriverInstaller.StageAsync("HP", "sp153464", "https://ftp.hp.com/pub/softpaq/sp153001-153500/sp153464.exe", ct, http, new FakeVerifier(true), dir);
+        return JsonDocument.Parse(staged.StdOut).RootElement.GetProperty("sha256").GetString()!;
+    }
+
+    /// <summary>The SoftPaq: "-e -f&lt;dir&gt;" unpacks it (with the fingerprint INF when <paramref name="withInf"/>); "-s" runs HP's install.</summary>
+    private static ScriptedLauncher HpLauncher(bool withInf = true, int installExit = 0) => new((_, args) =>
+    {
+        if (args.Contains("-e"))
+        {
+            var dirArg = args.Single(a => a.StartsWith("-f", StringComparison.Ordinal))[2..];
+            Directory.CreateDirectory(Path.Combine(dirArg, "src", "driver", "x64", "SYNA"));
+            File.WriteAllText(Path.Combine(dirArg, "src", "driver", "x64", "SYNA", withInf ? "synaWudfBioUsbUwpSvc.inf" : "readme.inf"),
+                withInf ? "%FS7605% = Biometric_Install, USB\\VID_06CB&PID_00F0\r\n" : "nothing\r\n");
+            return new ProcessResult(0, "", "");
+        }
+        return new ProcessResult(installExit, "", "");
+    });
+
+    [Fact]
+    public async Task InstallStaged_Hp_ForADevice_ForceInstallsTheSoftPaqsOwnInf()
+    {
+        // IA8: the SoftPaq's pnputil /install found the device already on 6.0.130.1110 and updated nothing, yet the fix said it worked.
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-dev-");
+        try
+        {
+            var sha = await StageHpAsync(dir.FullName, ct);
+            var launcher = HpLauncher();
+            var forcer = new FakeForcer(FingerprintIds, 0, problemCode: 0);
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName, FingerprintDevice, forcer);
+
+            Assert.Equal(0, res.ExitCode);
+            Assert.Contains("-e", Assert.Single(launcher.Calls).Args); // unpacked only: no "-s" install, no pnputil, nothing from the driver store
+            var call = Assert.Single(forcer.Calls);
+            Assert.Equal(@"USB\VID_06CB&PID_00F0", call.HardwareId);
+            Assert.Equal("synaWudfBioUsbUwpSvc.inf", Path.GetFileName(call.Inf));
+            Assert.Equal("forced", JsonDocument.Parse(res.StdOut).RootElement.GetProperty("method").GetString());
+            Assert.Empty(Directory.GetDirectories(dir.FullName, "hp-extract-*"));
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task InstallStaged_Hp_ReportsADeviceThatStillFailsAndFallsBackToHpsInstallerWithoutAMatchingInf()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-43-");
+        try
+        {
+            // Forced in, but the device still has Code 43: a failure, not "installed".
+            var sha = await StageHpAsync(dir.FullName, ct);
+            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), HpLauncher(), dir.FullName,
+                FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43, reboot: false), TimeSpan.Zero);
+            Assert.Equal(1, res.ExitCode);
+            Assert.Contains("Code 43", res.StdErr);
+
+            // No INF in the package fits the device: HP's own installer runs, and the device is still checked afterwards.
+            var sha2 = await StageHpAsync(dir.FullName, ct);
+            var noInf = HpLauncher(withInf: false);
+            var forcer2 = new FakeForcer(FingerprintIds, 0, problemCode: 43);
+            var res2 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha2, ct, new FakeVerifier(true), noInf, dir.FullName, FingerprintDevice, forcer2, TimeSpan.Zero);
+            Assert.Equal(["-s"], noInf.Calls[1].Args);
+            Assert.Empty(forcer2.Calls);
+            Assert.Equal(1, res2.ExitCode);
+            Assert.Contains("Code 43", res2.StdErr);
+
+            // A pending restart isn't judged: the device can't be expected to work before it.
+            var sha3 = await StageHpAsync(dir.FullName, ct);
+            var res3 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha3, ct, new FakeVerifier(true), HpLauncher(withInf: false, installExit: 3010), dir.FullName,
+                FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43), TimeSpan.Zero);
+            Assert.Equal(0, res3.ExitCode);
         }
         finally
         {

@@ -488,11 +488,14 @@ public static class VendorDriverInstaller
         IProcessLauncher? launcher = null,
         string? stagingDir = null,
         string? deviceInstanceId = null,
-        IDeviceDriverForcer? forcer = null)
+        IDeviceDriverForcer? forcer = null,
+        TimeSpan? deviceSettleTime = null)
     {
         var normVendor = NormalizeVendor(vendor);
+        var device = string.IsNullOrWhiteSpace(deviceInstanceId) ? null : deviceInstanceId.Trim();
+        var settle = deviceSettleTime ?? DeviceSettleTime;
         if (normVendor is null || !IsSafePackageId(packageId)
-            || (deviceInstanceId is not null && !IsSafeDeviceInstanceId(deviceInstanceId))
+            || (device is not null && !IsSafeDeviceInstanceId(device))
             || string.IsNullOrWhiteSpace(expectedSha256)
             || expectedSha256.Trim().Length != 64
             || !expectedSha256.Trim().All(char.IsAsciiHexDigit))
@@ -546,8 +549,35 @@ public static class VendorDriverInstaller
                 if (infFiles.Length == 0)
                     return new ProcessResult(1, "", $"Lenovo package {packageId} did not unpack installable .inf driver files. Install it via Lenovo Vantage or Lenovo System Update.");
 
-                return await InstallLenovoInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, deviceInstanceId?.Trim(),
-                    forcer ?? DefaultForcer(), procLauncher, ct).ConfigureAwait(false);
+                var lenovoForcer = forcer ?? DefaultForcer();
+                var lenovo = await InstallLenovoInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device,
+                    lenovoForcer, procLauncher, ct).ConfigureAwait(false);
+                return lenovo.ExitCode == 0 && device is not null
+                    ? await CheckDeviceWorksAsync(lenovo, normVendor, packageId.Trim(), device, lenovoForcer, settle, ct).ConfigureAwait(false)
+                    : lenovo;
+            }
+
+            var deviceForcer = device is null ? null : forcer ?? DefaultForcer();
+            string? forceError = null;
+            if (normVendor == "HP" && device is not null && deviceForcer is not null)
+            {
+                // The SoftPaq's own script runs pnputil /add-driver /install, which leaves a device that already has this version alone
+                // ("No devices were updated"), so a broken device kept its broken setup (IA8). Unpack it instead and force its INF onto the device.
+                extractDir = Path.Combine(dir, $"hp-extract-{Guid.NewGuid():N}");
+                if (!AgentBiosOperations.EnsureSecureAdminStagingDirectory(extractDir, isCustomDir, isNewUniqueDir: true, out var extractDirErr))
+                    return new ProcessResult(1, "", extractDirErr);
+                var extractPr = await procLauncher.RunAsync(stagedPath, AgentBiosOperations.BuildHpSoftPaqExtractArguments(extractDir), InstallTimeout, ct).ConfigureAwait(false);
+                // Running the same SoftPaq again would most likely time out too.
+                if (extractPr.TimedOut)
+                    return new ProcessResult(1, "", $"Unpacking {packageId} timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+                if (extractPr.ExitCode == 0)
+                {
+                    var forced = ForceInstallFromInfs(normVendor, packageId.Trim(), Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories),
+                        device, deviceForcer, ct, out forceError);
+                    if (forced is not null)
+                        return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct).ConfigureAwait(false);
+                }
+                else forceError = $"Couldn't unpack {packageId} (exit code {extractPr.ExitCode}).";
             }
 
             var args = BuildSilentArguments(normVendor);
@@ -557,9 +587,12 @@ public static class VendorDriverInstaller
 
             var ok = IsSuccessExitCode(normVendor, pr.ExitCode, out var rebootRequired);
             var json = JsonSerializer.Serialize(new { vendor = normVendor, packageId = packageId.Trim(), exitCode = pr.ExitCode, rebootRequired });
-            return ok
-                ? new ProcessResult(0, json, "")
-                : new ProcessResult(1, json, $"{normVendor} installer exited with code {pr.ExitCode}." + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim()));
+            if (!ok)
+                return new ProcessResult(1, json, $"{normVendor} installer exited with code {pr.ExitCode}." + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim())
+                    + (forceError is null ? "" : " " + forceError));
+            var result = new ProcessResult(0, json, "");
+            return device is null ? result
+                : await CheckDeviceWorksAsync(result, normVendor, packageId.Trim(), device, deviceForcer, settle, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -593,22 +626,9 @@ public static class VendorDriverInstaller
         IDeviceDriverForcer? forcer, IProcessLauncher launcher, CancellationToken ct)
     {
         string? forceError = null;
-        if (deviceInstanceId is not null && forcer is not null)
-        {
-            var hardwareIds = forcer.HardwareIds(deviceInstanceId);
-            foreach (var hwid in hardwareIds)
-            {
-                foreach (var inf in infFiles)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    if (!InfListsHardwareId(inf, hwid)) continue;
-                    var err = forcer.ForceInstall(hwid, inf, out var reboot);
-                    if (err == 0)
-                        return Installed(vendor, packageId, 0, reboot, "forced");
-                    forceError ??= $"Forced install of {Path.GetFileName(inf)} failed (Windows error {err}).";
-                }
-            }
-        }
+        if (deviceInstanceId is not null && forcer is not null
+            && ForceInstallFromInfs(vendor, packageId, infFiles, deviceInstanceId, forcer, ct, out forceError) is { } forced)
+            return forced;
 
         var pnpPr = await launcher.RunAsync(
             "pnputil.exe",
@@ -639,6 +659,58 @@ public static class VendorDriverInstaller
         return new ProcessResult(1, json, $"Windows driver install (pnputil) exited with code {pnpPr.ExitCode}."
             + (string.IsNullOrWhiteSpace(pnpPr.StdErr) ? "" : " " + pnpPr.StdErr.Trim())
             + (forceError is null ? "" : " " + forceError));
+    }
+
+    /// <summary>
+    /// Force-installs the first INF from the package that lists one of the device's hardware IDs (most specific first), even when it is the
+    /// version the device already has. The result when one installed, otherwise null with why in <paramref name="error"/>.
+    /// </summary>
+    private static ProcessResult? ForceInstallFromInfs(
+        string vendor, string packageId, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer, CancellationToken ct, out string? error)
+    {
+        error = null;
+        var matched = false;
+        foreach (var hwid in forcer.HardwareIds(deviceInstanceId))
+        {
+            foreach (var inf in infFiles)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!InfListsHardwareId(inf, hwid)) continue;
+                matched = true;
+                var err = forcer.ForceInstall(hwid, inf, out var reboot);
+                if (err == 0) return Installed(vendor, packageId, 0, reboot, "forced");
+                error ??= $"Forced install of {Path.GetFileName(inf)} failed (Windows error {err}).";
+            }
+        }
+        if (!matched) error = $"No driver in {packageId} lists this device's hardware IDs.";
+        return null;
+    }
+
+    /// <summary>How long a reinstalled device gets to start before its problem code counts.</summary>
+    internal static readonly TimeSpan DeviceSettleTime = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// <paramref name="installed"/>, or a failure when the device still has a problem once Windows has set it up again (the same driver
+    /// failing again means the fault isn't the driver's files). A reboot that is pending, or a device that can't be read, isn't judged.
+    /// </summary>
+    private static async Task<ProcessResult> CheckDeviceWorksAsync(
+        ProcessResult installed, string vendor, string packageId, string deviceInstanceId, IDeviceDriverForcer? forcer, TimeSpan settle, CancellationToken ct)
+    {
+        if (forcer is null) return installed;
+        try { if (JsonDocument.Parse(installed.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean()) return installed; }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { }
+
+        var until = DateTime.UtcNow + settle;
+        int? problem;
+        while (true)
+        {
+            problem = forcer.ProblemCode(deviceInstanceId);
+            if (problem is 0 || DateTime.UtcNow >= until) break;
+            await Task.Delay(TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false);
+        }
+        if (problem is null or 0) return installed;
+        return new ProcessResult(1, installed.StdOut,
+            $"Reinstalled the {vendor} driver ({packageId}), but the device still reports a problem (Code {problem}). The same driver failing again points to the device itself or its firmware.");
     }
 
     private static ProcessResult Installed(string vendor, string packageId, int exitCode, bool rebootRequired, string method) =>
