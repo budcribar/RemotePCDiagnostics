@@ -13,6 +13,9 @@ public interface IDeviceDriverForcer
     /// <summary>Installs the driver in <paramref name="infPath"/> on every device with <paramref name="hardwareId"/>, even when it is the
     /// same version as (or older than) the driver they have. Returns 0 on success, otherwise the Win32 error code.</summary>
     int ForceInstall(string hardwareId, string infPath, out bool rebootRequired);
+
+    /// <summary>The device's Device Manager problem code: 0 when it works, null when it isn't present (or is still being set up).</summary>
+    int? ProblemCode(string deviceInstanceId);
 }
 
 /// <summary>
@@ -31,6 +34,8 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
     private const uint CmLocateDevNodeNormal = 0;
     private const uint CmDrpHardwareId = 0x2;
     private const uint InstallFlagForce = 0x1;
+    private const uint DnHasProblem = 0x400;
+    private const uint DnStarted = 0x8;
     private const uint InstallFlagNonInteractive = 0x4;
 
     public IReadOnlyList<string> HardwareIds(string deviceInstanceId)
@@ -78,6 +83,24 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
             return -1;
         }
     }
+
+    public int? ProblemCode(string deviceInstanceId)
+    {
+        try
+        {
+            if (CM_Locate_DevNodeW(out var devInst, deviceInstanceId, CmLocateDevNodeNormal) != CrSuccess) return null;
+            if (CM_Get_DevNode_Status(out var status, out var problem, devInst, 0) != CrSuccess) return null;
+            if ((status & DnHasProblem) != 0) return (int)problem;
+            return (status & DnStarted) != 0 ? 0 : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    [DllImport("cfgmgr32.dll")]
+    private static extern uint CM_Get_DevNode_Status(out uint pulStatus, out uint pulProblemNumber, uint dnDevInst, uint ulFlags);
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
