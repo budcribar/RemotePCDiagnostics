@@ -10,9 +10,10 @@ namespace RemotePCDiagnostics.Agent;
 
 /// <summary>
 /// The Agent as a sensor (plan v2): watches the System and Application event logs for the events in <see cref="AlertRules"/>, reads
-/// free disk space, memory and power every 15 minutes, and keeps the alerts it raises in <see cref="AgentAlertBook"/> until Admin
-/// acknowledges them. It runs no checks: an AI agent or a technician reads the alerts in Admin and decides. Each new, escalated or
-/// cleared alert is also written to the app's own Windows log (event 2000), which the app can read without admin.
+/// free disk space, memory, power and whether Windows is waiting to restart every 15 minutes, and keeps the alerts it raises in
+/// <see cref="AgentAlertBook"/> until Admin acknowledges them. It runs no checks: an AI agent or a technician reads the alerts in Admin
+/// and decides. Each new, escalated or cleared alert is also written to the app's own Windows log (event 2000), which the app can read
+/// without admin. The loop runs on Windows only; a Linux pending restart (<c>/var/run/reboot-required</c>) is not polled.
 /// Uploads work like scheduled metrics: one batch at a time, each after the last was acknowledged, backing off when nobody answers.
 /// </summary>
 public sealed class AgentAlerts : IDisposable
@@ -29,6 +30,7 @@ public sealed class AgentAlerts : IDisposable
     private readonly string _powerPath;
     private readonly AgentAlertBook _book;
     private readonly IAlertReadings _readings;
+    private readonly Func<IReadOnlyList<string>?> _pendingRestart;
     private readonly Func<DateTimeOffset> _now;
     private readonly Action<string>? _log;
     private readonly object _gate = new();
@@ -49,11 +51,15 @@ public sealed class AgentAlerts : IDisposable
 
     /// <param name="readings">Where the events and levels are read: this PC (<see cref="WindowsAlertReadings"/>) unless given, a
     /// recording in the replay tests.</param>
+    /// <param name="pendingRestart">The pending-restart reasons, or null when that read failed. The default reads this PC's registry
+    /// when <paramref name="readings"/> is the real Windows reader. Replay passes its own readings and gets no registry look, so a
+    /// recording that predates the alert is not a miss.</param>
     public AgentAlerts(string stateFolder, Func<string> appVersion, Func<DateTimeOffset>? now = null, Action<string>? log = null,
-        IAlertReadings? readings = null)
+        IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null)
     {
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _readings = readings ?? new WindowsAlertReadings();
+        _pendingRestart = pendingRestart ?? ReadPendingRestart;
         _log = log;
         _settingsPath = Path.Combine(stateFolder, AlertSettingsFile.FileName);
         _positionsPath = Path.Combine(stateFolder, "alert-positions.txt");
@@ -248,6 +254,28 @@ public sealed class AgentAlerts : IDisposable
             }
             if (AlertRules.NotCharging(power, since) is { } signal) Record(_book.Raise(signal, settings), raised: true);
         }
+
+        // One open alert for the PC. A failed read (null) leaves it; an empty list clears it once Windows is no longer waiting.
+        var restartReasons = _pendingRestart();
+        if (restartReasons is null) Log("Alerts: pending restart not read.");
+        else
+        {
+            var openRestart = openKeys.LastOrDefault(a => a.SameKey(AlertKinds.PendingRestart, ""));
+            Apply(AlertRules.PendingRestart(restartReasons, _now(), openRestart?.FirstSeenUtc, settings, openRestart is not null),
+                AlertKinds.PendingRestart, "", settings);
+        }
+    }
+
+    /// <summary>This PC's registry when the alerts are reading the real PC. Anything else (a recording) is not asked, and answers nothing pending.</summary>
+    private IReadOnlyList<string>? ReadPendingRestart()
+    {
+        if (_readings is not WindowsAlertReadings || !OperatingSystem.IsWindows()) return [];
+        try { return PendingRestartSignals.Read(); }
+        catch (Exception ex)
+        {
+            Log($"Alerts: pending restart not read: {ex.GetType().Name}: {ex.Message}");
+            return null;
+        }
     }
 
     private void Apply((LevelDecision Decision, AlertSignal? Signal) result, string kind, string instance, AlertSettings settings)
@@ -310,7 +338,7 @@ public sealed class AgentAlerts : IDisposable
     public bool ApplySettings(AlertSettingsCommand command)
     {
         var next = AlertSettings.From(command.Revision, command.Enabled, command.DisabledKinds, command.LowDiskFreeGb, command.LowDiskFreePercent,
-            command.MemoryCommitPercent, command.AppCrashRepeats, command.AppCrashWindowHours);
+            command.MemoryCommitPercent, command.AppCrashRepeats, command.AppCrashWindowHours, command.PendingRestartWarningDays);
         lock (_gate)
         {
             if (next.Revision <= _settings.Revision) return false;
@@ -319,7 +347,9 @@ public sealed class AgentAlerts : IDisposable
             _settings = next;
         }
         Log($"Alerts: revision {next.Revision}, {(next.Enabled ? "on" : "off")}"
-            + (next.DisabledKinds.Count > 0 ? $", off for {string.Join(", ", next.DisabledKinds)}" : "") + ".");
+            + (next.DisabledKinds.Count > 0 ? $", off for {string.Join(", ", next.DisabledKinds)}" : "")
+            + (next.PendingRestartWarningDays != AlertSettings.DefaultPendingRestartWarningDays
+                ? $", pending restart warns after {next.PendingRestartWarningDays} days" : "") + ".");
         return true;
     }
 

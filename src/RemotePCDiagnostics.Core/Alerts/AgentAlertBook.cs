@@ -24,14 +24,19 @@ public static class AlertKinds
     public const string Overheating = "overheating";
     public const string BatteryFailing = "battery_failing";
     public const string UpdateFailed = "update_failed";
+    /// <summary>Windows is waiting to restart. One open alert per PC; it clears when a restart is no longer pending.</summary>
+    public const string PendingRestart = "pending_restart";
     /// <summary>Raised instead of a new alert once a PC has raised <see cref="AgentAlertBook.MaxNewPerDay"/> in a day.</summary>
     public const string TooMany = "too_many_alerts";
 
     public static readonly IReadOnlyList<string> All =
-        [LowDisk, LowMemory, DiskErrors, SmartFailure, FsCorruption, UnexpectedShutdown, Bluescreen, AppCrash, Overheating, BatteryFailing, UpdateFailed, TooMany];
+        [LowDisk, LowMemory, DiskErrors, SmartFailure, FsCorruption, UnexpectedShutdown, Bluescreen, AppCrash, Overheating, BatteryFailing, UpdateFailed, PendingRestart, TooMany];
 
-    /// <summary>Level alerts come from a reading and clear themselves once the reading recovers; the others wait for a person or 7 days.</summary>
-    public static bool IsLevel(string kind) => kind is LowDisk or LowMemory;
+    /// <summary>
+    /// Reading alerts come from a measurement and clear themselves once it recovers. The others wait for a person, or 7 days
+    /// without a repeat. A pending restart is one of these: it stays open until Windows is no longer waiting to restart.
+    /// </summary>
+    public static bool IsLevel(string kind) => kind is LowDisk or LowMemory or PendingRestart;
 
     public static IReadOnlyList<string> RelatedChecks(string kind) => kind switch
     {
@@ -44,6 +49,7 @@ public static class AlertKinds
         Overheating => [ModuleSlugs.Sensors],
         BatteryFailing => [ModuleSlugs.BatteryPower],
         UpdateFailed => [ModuleSlugs.EventLog],
+        PendingRestart => [ModuleSlugs.WindowsMaintenance],
         _ => [],
     };
 }
@@ -80,18 +86,21 @@ public sealed record AlertRecord(
 /// protected state folder.
 /// </summary>
 public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<string> DisabledKinds, double LowDiskFreeGb,
-    double LowDiskFreePercent, double MemoryCommitPercent, int AppCrashRepeats, int AppCrashWindowHours)
+    double LowDiskFreePercent, double MemoryCommitPercent, int AppCrashRepeats, int AppCrashWindowHours,
+    int PendingRestartWarningDays = 0)
 {
     public const double DefaultLowDiskFreeGb = 5;
     public const double DefaultLowDiskFreePercent = 10;
     public const double DefaultMemoryCommitPercent = 90;
     public const int DefaultAppCrashRepeats = 3;
     public const int DefaultAppCrashWindowHours = 24;
+    /// <summary>A pending restart stays Info until it has been pending this many days, then it becomes Warning.</summary>
+    public const int DefaultPendingRestartWarningDays = 3;
     /// <summary>Below this much free space a low-disk alert is Critical, whatever the setting.</summary>
     public const double CriticalFreeGb = 2;
 
     public static AlertSettings Default { get; } = new(0, true, [], DefaultLowDiskFreeGb, DefaultLowDiskFreePercent, DefaultMemoryCommitPercent,
-        DefaultAppCrashRepeats, DefaultAppCrashWindowHours);
+        DefaultAppCrashRepeats, DefaultAppCrashWindowHours, DefaultPendingRestartWarningDays);
 
     public bool Allows(string kind) => Enabled && !DisabledKinds.Contains(kind, StringComparer.OrdinalIgnoreCase);
 
@@ -99,7 +108,7 @@ public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<st
 
     /// <summary>A setting from Admin, made safe: 0 means the default, the rest is clamped to sensible ranges.</summary>
     public static AlertSettings From(long revision, bool enabled, IEnumerable<string>? disabledKinds, double lowDiskFreeGb, double lowDiskFreePercent,
-        double memoryCommitPercent, int appCrashRepeats, int appCrashWindowHours)
+        double memoryCommitPercent, int appCrashRepeats, int appCrashWindowHours, int pendingRestartWarningDays = 0)
     {
         static double Pick(double value, double fallback, double min, double max) =>
             double.IsFinite(value) && value > 0 ? Math.Clamp(value, min, max) : fallback;
@@ -109,7 +118,8 @@ public sealed record AlertSettings(long Revision, bool Enabled, IReadOnlyList<st
             Pick(lowDiskFreePercent, DefaultLowDiskFreePercent, 1, 50),
             Pick(memoryCommitPercent, DefaultMemoryCommitPercent, 50, 99),
             appCrashRepeats > 0 ? Math.Clamp(appCrashRepeats, 2, 20) : DefaultAppCrashRepeats,
-            appCrashWindowHours > 0 ? Math.Clamp(appCrashWindowHours, 1, 168) : DefaultAppCrashWindowHours);
+            appCrashWindowHours > 0 ? Math.Clamp(appCrashWindowHours, 1, 168) : DefaultAppCrashWindowHours,
+            pendingRestartWarningDays > 0 ? Math.Clamp(pendingRestartWarningDays, 1, 30) : DefaultPendingRestartWarningDays);
     }
 }
 
@@ -124,7 +134,7 @@ public static class AlertSettingsFile
         {
             if (File.Exists(path) && JsonSerializer.Deserialize<AlertSettings>(File.ReadAllText(path)) is { } s)
                 return AlertSettings.From(s.Revision, s.Enabled, s.DisabledKinds, s.LowDiskFreeGb, s.LowDiskFreePercent, s.MemoryCommitPercent,
-                    s.AppCrashRepeats, s.AppCrashWindowHours);
+                    s.AppCrashRepeats, s.AppCrashWindowHours, s.PendingRestartWarningDays);
         }
         catch { /* a damaged file means the default until Admin sends the setting again */ }
         return AlertSettings.Default;

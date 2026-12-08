@@ -159,6 +159,47 @@ public static class AlertRules
     }
 
     /// <summary>
+    /// A restart Windows is waiting on. One alert for the PC. Info until it has been pending for
+    /// <see cref="AlertSettings.PendingRestartWarningDays"/> (3 by default), then Warning. <paramref name="reasons"/> null means the
+    /// read failed, and an open alert is left alone. An empty list clears it. <paramref name="firstSeenUtc"/> is the open alert's
+    /// first seen time; null on the first look, which counts as just now.
+    /// </summary>
+    public static (LevelDecision Decision, AlertSignal? Signal) PendingRestart(
+        IReadOnlyList<string>? reasons, DateTimeOffset now, DateTimeOffset? firstSeenUtc, AlertSettings settings, bool open)
+    {
+        if (reasons is null) return (LevelDecision.None, null);
+        var clean = reasons.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (clean.Count == 0)
+            return (open ? LevelDecision.Clear : LevelDecision.None, null);
+
+        var since = firstSeenUtc is { } seen && seen <= now ? seen : now;
+        var pending = now - since;
+        var level = pending >= TimeSpan.FromDays(settings.PendingRestartWarningDays) ? AlertLevel.Warning : AlertLevel.Info;
+        var why = string.Join(", ", clean);
+        return (LevelDecision.Raise, new AlertSignal(AlertKinds.PendingRestart, level, "", "Restart", DescribePendingRestart(since, pending, why),
+            [new AlertFactItem("reasons", why),
+             new AlertFactItem("first_seen", since.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture)),
+             new AlertFactItem("pending_hours", Math.Floor(pending.TotalHours).ToString("0", System.Globalization.CultureInfo.InvariantCulture))]));
+    }
+
+    private static string DescribePendingRestart(DateTimeOffset since, TimeSpan pending, string why)
+    {
+        var seen = since.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        var wait = pending < TimeSpan.FromHours(1)
+            ? "A restart is pending"
+            : $"A restart has been pending for {FormatPending(pending)}";
+        return $"{wait} ({why}). First seen {seen} UTC.";
+    }
+
+    private static string FormatPending(TimeSpan pending)
+    {
+        var hours = (int)Math.Floor(pending.TotalHours);
+        if (hours < 48) return hours == 1 ? "1 hour" : $"{hours} hours";
+        var days = (int)Math.Floor(pending.TotalDays);
+        return $"{days} days";
+    }
+
+    /// <summary>
     /// A battery that stops charging: plugged in, under 50% (above that it may be a charge limit the maker set), not charging, and
     /// no higher than half an hour earlier.
     /// </summary>

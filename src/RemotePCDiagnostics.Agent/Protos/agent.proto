@@ -254,7 +254,7 @@ message AgentAlert {
   int64 seq = 2;                    // per agent, increasing; each update (count, state) is sent again with a new seq
   string kind = 3;                  // "low_disk", "low_memory", "disk_errors", "smart_failure", "fs_corruption",
                                     // "unexpected_shutdown", "bluescreen", "app_crash", "overheating", "battery_failing",
-                                    // "update_failed", "too_many_alerts"
+                                    // "update_failed", "pending_restart", "too_many_alerts"
   AlertSeverity severity = 4;
   string instance_id = 5;           // the drive letter, disk, volume, app or update the alert is about; empty when none
   string instance_label = 6;
@@ -286,6 +286,7 @@ message AlertSettingsCommand {
   double memory_commit_percent = 6;     // 0 = the agent's default
   int32 app_crash_repeats = 7;          // same app this many times ... (0 = default 3)
   int32 app_crash_window_hours = 8;     // ... within this many hours (0 = default 24) raises it to Warning
+  int32 pending_restart_warning_days = 9; // 0 = the agent's default (3); Info until a restart has been pending this many days, then Warning
 }
 
 message AlertStateCommand {
