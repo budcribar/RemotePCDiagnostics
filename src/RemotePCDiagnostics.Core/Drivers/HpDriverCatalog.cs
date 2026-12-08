@@ -114,6 +114,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         var byId = root.Descendants().Where(e => e.Name.LocalName == "UpdateInfo" && Child(e, "Id") is { Length: > 0 })
             .GroupBy(e => Child(e, "Id")!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
+        var hardwareIds = HardwareIdsBySoftPaq(root);
         var updates = new List<VendorDriverUpdate>();
         var allPackages = new List<VendorDriverUpdate>();
         var compared = 0;
@@ -161,13 +162,39 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 DownloadUrl: url,
                 DetailsUrl: HttpsUrl(Child(entry, "ReleaseNotesUrl")),
                 SizeBytes: long.TryParse(Child(entry, "Size"), NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0,
-                PackageId: id);
+                PackageId: id,
+                HardwareIds: hardwareIds.TryGetValue(id, out var ids) ? string.Join(' ', ids) : null);
             allPackages.Add(pkg);
 
             if (installedVersion is not null && availableVersion is not null && installedVersion < availableVersion)
                 updates.Add(pkg);
         }
         return (updates, allPackages, compared);
+    }
+
+    /// <summary>
+    /// The devices HP's catalog lists (&lt;Devices&gt;: each device's ID and hardware ID, with the SoftPaqs that drive it), as the
+    /// hardware IDs of each SoftPaq. They let a device with no driver (Code 28, often only "Unknown device") find its package.
+    /// </summary>
+    public static Dictionary<string, HashSet<string>> HardwareIdsBySoftPaq(XElement root)
+    {
+        var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var devices = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Devices");
+        if (devices is null) return result;
+        foreach (var device in devices.Elements().Where(e => e.Name.LocalName == "Device"))
+        {
+            var ids = new[] { Child(device, "DeviceId"), Child(device, "HardwareId") }
+                .Where(i => i is { Length: > 0 } && i.Contains('\\') && !i.Any(char.IsWhiteSpace)).Select(i => i!).ToList();
+            if (ids.Count == 0) continue;
+            var solutions = device.Elements().FirstOrDefault(e => e.Name.LocalName == "Solutions");
+            if (solutions is null) continue;
+            foreach (var idRef in solutions.Elements().Select(u => u.Attribute("IdRef")?.Value).OfType<string>().Where(r => r.Length > 0))
+            {
+                if (!result.TryGetValue(idRef, out var set)) result[idRef] = set = new(StringComparer.OrdinalIgnoreCase);
+                set.UnionWith(ids);
+            }
+        }
+        return result;
     }
 
     /// <summary>The installed device drivers' versions, as full four-part versions (a driver version like "10.0" is too common to tell anything).</summary>

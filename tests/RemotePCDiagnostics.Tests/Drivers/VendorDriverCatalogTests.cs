@@ -95,6 +95,43 @@ public sealed class VendorDriverCatalogTests
         Assert.Contains(withoutDrivers, u => u.PackageId == "sp173903");
     }
 
+    [Fact]
+    public async Task Hp_catalog_finds_the_package_for_a_device_with_no_driver_by_hardware_id()
+    {
+        var doc = await HpFixtureAsync();
+        var (updates, all, _) = HpDriverCatalog.EvaluateCatalog(doc, ["W11_23H2"], _ => null);
+        var scan = new VendorDriverScan("HP", updates, 0, AllPackages: all);
+
+        // HP's <Devices> list ties each hardware ID to its SoftPaqs.
+        var fingerprint = Assert.Single(all, p => p.PackageId == "sp153464");
+        Assert.Contains(@"USB\VID_06CB&PID_00F0", fingerprint.HardwareIds);
+
+        // Code 28: Windows has no driver, so it names the device "Unknown device" with no class. Only the hardware ID can match it.
+        var problems = DeviceDriversModule.Build(
+            [new ProblemDevice("Unknown device", "", @"USB\VID_06CB&PID_00F0\C339B5BD8711", 28, "Error")], []);
+        var report = DeviceDriversModule.WithPendingUpdates(problems, null, scan);
+        var row = Assert.Single(report.Cards.Single(c => c.Id == "problems").Rows);
+        var reinstall = Assert.Single(row.Actions!, a => a.Kind == RemediationKind.ReinstallVendorDriver);
+        Assert.StartsWith("HP|sp153464|", reinstall.Target);
+        Assert.Equal("Reinstall from HP (sp153464)", reinstall.ButtonText);
+
+        // ACPI devices have no vendor/device pair; their ID itself matches (Intel Serial IO GPIO, ACPI\INTC1055).
+        var gpio = VendorDriverInstaller.FindBestMatch(scan, "Unknown device", null, @"ACPI\INTC1055\0");
+        Assert.Equal("sp158675", gpio?.Package.PackageId);
+        Assert.Null(VendorDriverInstaller.FindBestMatch(scan, "Unknown device", null, @"ACPI\INTC105\0"));
+    }
+
+    [Theory]
+    [InlineData(@"PCI\VEN_8086&DEV_51F0&SUBSYS_00908086", "VEN_8086&DEV_51F0", true)]
+    [InlineData(@"USB\VID_06CB&PID_00F0 USB\VID_06CB&PID_00C0", "VID_06CB&PID_00C0", true)]
+    [InlineData(@"PCI\VEN_8086&DEV_51F0*", "VEN_8086&DEV_51F0", true)]
+    [InlineData(@"ACPI\INTC1055", @"ACPI\INTC1055", true)]
+    [InlineData(@"ACPI\INTC10550", @"ACPI\INTC1055", false)]
+    [InlineData(@"PCI\VEN_8086&DEV_51F01", "VEN_8086&DEV_51F0", false)]
+    [InlineData(@"PCI\XVEN_8086&DEV_51F0", "VEN_8086&DEV_51F0", false)]
+    public void Hardware_ids_match_only_whole_parts(string ids, string token, bool expected) =>
+        Assert.Equal(expected, VendorDriverInstaller.ContainsHardwareId(ids, token));
+
     [Theory]
     [InlineData(@"%SystemRoot%\System32\drivers\ibtusb.sys", @"%SystemRoot%\System32\DriverStore\FileRepository\*\ibtusb.sys")]
     [InlineData(@"%SystemRoot%\System32\igdumdim64.dll", @"%SystemRoot%\System32\DriverStore\FileRepository\*\igdumdim64.dll")]
