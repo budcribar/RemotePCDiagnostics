@@ -56,7 +56,8 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         if (string.IsNullOrWhiteSpace(xml)) return VendorDriverScan.Failed(Vendor, "HP's driver catalog couldn't be read.");
 
         var doc = BiosArchiveAndXml.ParseXmlSafe(xml);
-        var (updates, allPackages, compared) = EvaluateCatalog(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion);
+        var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
+        var (updates, allPackages, compared) = EvaluateCatalog(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers));
         return new(Vendor, updates, compared, AllPackages: allPackages);
     }
 
@@ -91,9 +92,10 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
     }
 
     /// <summary>Compares each current driver or firmware SoftPaq with the PC's files: the newer ones, and how many applied to this PC.</summary>
-    public static (IReadOnlyList<VendorDriverUpdate> Updates, int Compared) Evaluate(XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion)
+    public static (IReadOnlyList<VendorDriverUpdate> Updates, int Compared) Evaluate(
+        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion, IReadOnlySet<Version>? driverVersions = null)
     {
-        var (updates, _, compared) = EvaluateCatalog(doc, osTags, fileVersion);
+        var (updates, _, compared) = EvaluateCatalog(doc, osTags, fileVersion, driverVersions);
         return (updates, compared);
     }
 
@@ -102,7 +104,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
     /// all model-applicable <c>AllPackages</c> (including same-version and not-installed packages for clean reinstall), and how many compared.
     /// </summary>
     public static (IReadOnlyList<VendorDriverUpdate> Updates, IReadOnlyList<VendorDriverUpdate> AllPackages, int Compared) EvaluateCatalog(
-        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion)
+        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion, IReadOnlySet<Version>? driverVersions = null)
     {
         var root = doc.Root;
         var solutions = root?.Elements().FirstOrDefault(e => e.Name.LocalName == "Solutions");
@@ -133,11 +135,20 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
             foreach (var (path, version) in files)
             {
                 if (fileVersion(path) is not { } found) continue;
+                // Drivers that run from the driver store leave the copy an older version put in System32\drivers behind, never updated:
+                // the newest copy of the file, there or in the driver store, is the one Windows uses.
+                if (DriverStorePath(path) is { } storePath && fileVersion(storePath) is { } stored && stored > found) found = stored;
                 compared++;
                 installedVersion = DriverVersion.Normalize(found);
                 availableVersion = version;
                 break;
             }
+            // A file the SoftPaq leaves behind (IntelWLANdriver.dll) keeps the version HP's package wrote, even after Windows Update
+            // installs a newer driver. A device whose driver is exactly this package's version has it already.
+            if (installedVersion is not null && availableVersion is not null && installedVersion < availableVersion && driverVersions is not null
+                && (driverVersions.Contains(DriverVersion.Normalize(availableVersion))
+                    || DriverVersion.Parse(Child(entry, "Version")) is { } packageVersion && driverVersions.Contains(packageVersion)))
+                installedVersion = availableVersion;
 
             var availText = availableVersion is not null ? DriverVersion.Format(availableVersion) : (Child(entry, "Version") ?? "");
             var pkg = new VendorDriverUpdate(
@@ -157,6 +168,26 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 updates.Add(pkg);
         }
         return (updates, allPackages, compared);
+    }
+
+    /// <summary>The installed device drivers' versions, as full four-part versions (a driver version like "10.0" is too common to tell anything).</summary>
+    public static IReadOnlySet<Version>? DriverVersions(IReadOnlyList<InstalledDriver>? drivers) =>
+        drivers?.Select(d => DriverVersion.Parse(d.Version)).OfType<Version>().Where(v => v.Major > 0 && v.Revision > 0).ToHashSet();
+
+    private const string DriverStoreFolder = @"%SystemRoot%\System32\DriverStore\FileRepository";
+
+    /// <summary>
+    /// The same file in any driver store package ("%SystemRoot%\System32\DriverStore\FileRepository\*\netwtw16.sys") for a file the
+    /// catalog lists in System32 or System32\drivers; null for any other folder.
+    /// </summary>
+    public static string? DriverStorePath(string path)
+    {
+        var cut = path.LastIndexOf('\\');
+        if (cut <= 0) return null;
+        var dir = path[..cut];
+        if (!dir.Equals(@"%SystemRoot%\System32\drivers", StringComparison.OrdinalIgnoreCase)
+            && !dir.Equals(@"%SystemRoot%\System32", StringComparison.OrdinalIgnoreCase)) return null;
+        return DriverStoreFolder + "\\*" + path[cut..];
     }
 
     /// <summary>Drivers and firmware; BIOS has its own check, docks report their own firmware, and driver packs repeat the drivers.</summary>
