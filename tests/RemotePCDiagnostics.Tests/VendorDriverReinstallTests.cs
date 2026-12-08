@@ -621,14 +621,15 @@ public class VendorDriverReinstallTests
         var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-43-");
         try
         {
-            // Forced in, but the device still has Code 43: a failure, not "installed".
+            // Forced in, but the device still has Code 43: a failure, and only now blames the device/firmware.
             var sha = await StageHpAsync(dir.FullName, ct);
             var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), HpLauncher(), dir.FullName,
                 FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43, reboot: false), TimeSpan.Zero);
             Assert.Equal(1, res.ExitCode);
             Assert.Contains("Code 43", res.StdErr);
+            Assert.Contains("device itself or its firmware", res.StdErr);
 
-            // No INF in the package fits the device: HP's own installer runs, and the device is still checked afterwards.
+            // No INF in the package fits the device: HP's own installer runs, and the failure says forced INF reinstall did not run (NOT hardware/firmware).
             var sha2 = await StageHpAsync(dir.FullName, ct);
             var noInf = HpLauncher(withInf: false);
             var forcer2 = new FakeForcer(FingerprintIds, 0, problemCode: 43);
@@ -637,6 +638,8 @@ public class VendorDriverReinstallTests
             Assert.Empty(forcer2.Calls);
             Assert.Equal(1, res2.ExitCode);
             Assert.Contains("Code 43", res2.StdErr);
+            Assert.Contains("Forced INF reinstall did not run", res2.StdErr);
+            Assert.DoesNotContain("device itself or its firmware", res2.StdErr);
 
             // A pending restart isn't judged: the device can't be expected to work before it.
             var sha3 = await StageHpAsync(dir.FullName, ct);
@@ -648,6 +651,59 @@ public class VendorDriverReinstallTests
         {
             try { dir.Delete(true); } catch { }
         }
+    }
+
+    [Fact]
+    public async Task InstallStaged_Hp_RetriesWithoutPdf_AndMatchesBomlessUtf16Inf_AndFallbackHardwareIds()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-retry-");
+        try
+        {
+            var sha = await StageHpAsync(dir.FullName, ct);
+            // Simulate a SoftPaq that rejects -pdf (exit 1, unpacks nothing) and succeeds on -s -e -f<dir> with a BOM-less UTF-16 LE INF.
+            var launcher = new ScriptedLauncher((_, args) =>
+            {
+                if (args.Contains("-pdf"))
+                    return new ProcessResult(1, "", "unknown switch -pdf");
+                if (args.Contains("-e"))
+                {
+                    var f = args.First(a => a.StartsWith("-f", StringComparison.Ordinal))[2..];
+                    var infDir = Path.Combine(f, "src", "driver", "x64", "SYNA");
+                    Directory.CreateDirectory(infDir);
+                    var infText = "[Models.NTamd64]\r\n; USB\\VID_0000&PID_0000\r\n%Desc%=Install, USB\\VID_06CB&PID_00F0\r\n";
+                    File.WriteAllBytes(Path.Combine(infDir, "synaWudfBioUsbUwpSvc.inf"), System.Text.Encoding.Unicode.GetBytes(infText));
+                    return new ProcessResult(1168, "", ""); // non-zero exit even though files unpacked
+                }
+                return new ProcessResult(0, "", "");
+            });
+            // Even when cfgmgr32 returns no hardware IDs, VendorDriverInstaller derives USB\VID_06CB&PID_00F0 from the device instance ID.
+            var forcer = new FakeForcer([], 0, problemCode: 0);
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName,
+                FingerprintDevice, forcer, TimeSpan.Zero);
+
+            Assert.Equal(0, res.ExitCode);
+            Assert.Equal(2, launcher.Calls.Count); // -pdf attempt + -s -e -f<dir> retry; never fell back to -s installer
+            var call = Assert.Single(forcer.Calls);
+            Assert.Equal(@"USB\VID_06CB&PID_00F0", call.HardwareId);
+            Assert.Equal("synaWudfBioUsbUwpSvc.inf", Path.GetFileName(call.Inf));
+            Assert.Equal("forced", JsonDocument.Parse(res.StdOut).RootElement.GetProperty("method").GetString());
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void HardwareIdsForMatching_StripsRevAndDerivesFromDeviceInstanceId()
+    {
+        var ids = VendorDriverInstaller.HardwareIdsForMatching(
+            @"USB\VID_06CB&PID_00F0\C339B5BD8711",
+            new FakeForcer([@"USB\VID_06CB&PID_00F0&REV_0164"], 0));
+
+        Assert.Equal([@"USB\VID_06CB&PID_00F0&REV_0164", @"USB\VID_06CB&PID_00F0"], ids);
     }
 
     [Fact]

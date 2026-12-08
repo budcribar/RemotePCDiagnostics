@@ -552,9 +552,14 @@ public static class VendorDriverInstaller
                 var lenovoForcer = forcer ?? DefaultForcer();
                 var lenovo = await InstallLenovoInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device,
                     lenovoForcer, procLauncher, ct).ConfigureAwait(false);
-                return lenovo.ExitCode == 0 && device is not null
-                    ? await CheckDeviceWorksAsync(lenovo, normVendor, packageId.Trim(), device, lenovoForcer, settle, ct).ConfigureAwait(false)
-                    : lenovo;
+                if (lenovo.ExitCode == 0 && device is not null)
+                {
+                    var lenovoMethod = ReadJsonString(lenovo.StdOut, "method");
+                    var lenovoForced = lenovoMethod is "forced" or "reinstalledDevice";
+                    return await CheckDeviceWorksAsync(lenovo, normVendor, packageId.Trim(), device, lenovoForcer, settle, ct,
+                        forcedInstall: lenovoForced, forceReason: ReadJsonString(lenovo.StdOut, "forceDiagnostic")).ConfigureAwait(false);
+                }
+                return lenovo;
             }
 
             var deviceForcer = device is null ? null : forcer ?? DefaultForcer();
@@ -566,18 +571,22 @@ public static class VendorDriverInstaller
                 extractDir = Path.Combine(dir, $"hp-extract-{Guid.NewGuid():N}");
                 if (!AgentBiosOperations.EnsureSecureAdminStagingDirectory(extractDir, isCustomDir, isNewUniqueDir: true, out var extractDirErr))
                     return new ProcessResult(1, "", extractDirErr);
-                var extractPr = await procLauncher.RunAsync(stagedPath, AgentBiosOperations.BuildHpSoftPaqExtractArguments(extractDir), InstallTimeout, ct).ConfigureAwait(false);
-                // Running the same SoftPaq again would most likely time out too.
-                if (extractPr.TimedOut)
+
+                var (infFiles, extractDiag, timedOut) = await ExtractHpSoftPaqInfsAsync(stagedPath, extractDir, packageId.Trim(), procLauncher, ct).ConfigureAwait(false);
+                if (timedOut)
                     return new ProcessResult(1, "", $"Unpacking {packageId} timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
-                if (extractPr.ExitCode == 0)
+
+                if (infFiles.Length > 0)
                 {
-                    var forced = ForceInstallFromInfs(normVendor, packageId.Trim(), Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories),
-                        device, deviceForcer, ct, out forceError);
+                    var forced = ForceInstallFromInfs(normVendor, packageId.Trim(), infFiles, device, deviceForcer, ct, out forceError);
                     if (forced is not null)
-                        return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct).ConfigureAwait(false);
+                        return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct,
+                            forcedInstall: true, forceReason: null).ConfigureAwait(false);
                 }
-                else forceError = $"Couldn't unpack {packageId} (exit code {extractPr.ExitCode}).";
+                else
+                {
+                    forceError = extractDiag ?? $"No .inf files unpacked from {packageId}.";
+                }
             }
 
             var args = BuildSilentArguments(normVendor);
@@ -586,13 +595,22 @@ public static class VendorDriverInstaller
                 return new ProcessResult(1, "", $"{normVendor} installer timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
 
             var ok = IsSuccessExitCode(normVendor, pr.ExitCode, out var rebootRequired);
-            var json = JsonSerializer.Serialize(new { vendor = normVendor, packageId = packageId.Trim(), exitCode = pr.ExitCode, rebootRequired });
+            var json = JsonSerializer.Serialize(new
+            {
+                vendor = normVendor,
+                packageId = packageId.Trim(),
+                exitCode = pr.ExitCode,
+                rebootRequired,
+                method = "vendorInstaller",
+                forceDiagnostic = forceError,
+            });
             if (!ok)
                 return new ProcessResult(1, json, $"{normVendor} installer exited with code {pr.ExitCode}." + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim())
                     + (forceError is null ? "" : " " + forceError));
             var result = new ProcessResult(0, json, "");
             return device is null ? result
-                : await CheckDeviceWorksAsync(result, normVendor, packageId.Trim(), device, deviceForcer, settle, ct).ConfigureAwait(false);
+                : await CheckDeviceWorksAsync(result, normVendor, packageId.Trim(), device, deviceForcer, settle, ct,
+                    forcedInstall: false, forceReason: forceError).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -608,6 +626,44 @@ public static class VendorDriverInstaller
                 catch { }
             }
         }
+    }
+
+    /// <summary>
+    /// Unpacks an HP SoftPaq into <paramref name="extractDir"/> without running its setup script: tries an embedded CAB first,
+    /// then <c>-pdf -f&lt;dir&gt; -s -e</c>, and finally <c>-s -e -f&lt;dir&gt;</c> (some SoftPaqs reject <c>-pdf</c>).
+    /// Always checks <paramref name="extractDir"/> for <c>.inf</c> files even if the extractor returned a non-zero exit code.
+    /// </summary>
+    private static async Task<(string[] InfFiles, string? Diagnostic, bool TimedOut)> ExtractHpSoftPaqInfsAsync(
+        string stagedPath, string extractDir, string packageId, IProcessLauncher procLauncher, CancellationToken ct)
+    {
+        if (BiosArchiveAndXml.TryExtractEmbeddedCabToDirectory(stagedPath, extractDir))
+        {
+            var cabInfs = Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories);
+            if (cabInfs.Length > 0)
+                return (cabInfs, null, false);
+        }
+
+        var extractPr = await procLauncher.RunAsync(stagedPath, AgentBiosOperations.BuildHpSoftPaqExtractArguments(extractDir), InstallTimeout, ct).ConfigureAwait(false);
+        if (extractPr.TimedOut)
+            return ([], null, true);
+
+        var infs = Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories);
+        if (infs.Length > 0)
+            return (infs, null, false);
+
+        if (extractPr.ExitCode != 0)
+        {
+            // Some HP SoftPaq wrappers reject -pdf; retry with -s -e -f<dir>.
+            var retryPr = await procLauncher.RunAsync(stagedPath, ["-s", "-e", $"-f{extractDir}"], InstallTimeout, ct).ConfigureAwait(false);
+            if (retryPr.TimedOut)
+                return ([], null, true);
+            infs = Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories);
+            if (infs.Length > 0)
+                return (infs, null, false);
+            return ([], $"Unpacking {packageId} yielded 0 .inf files (exit {extractPr.ExitCode}, retry exit {retryPr.ExitCode}).", false);
+        }
+
+        return ([], $"Unpacking {packageId} exited 0 but yielded 0 .inf files.", false);
     }
 
     /// <summary>Win32 ERROR_NO_MORE_ITEMS: pnputil added the driver to the store but no device took it (it already has that driver or a better one).</summary>
@@ -639,26 +695,90 @@ public static class VendorDriverInstaller
             return new ProcessResult(1, "", $"Windows driver install (pnputil) timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
 
         if (IsSuccessExitCode(vendor, pnpPr.ExitCode, out var pnpReboot))
-            return Installed(vendor, packageId, pnpPr.ExitCode, pnpReboot, "pnputil");
+            return Installed(vendor, packageId, pnpPr.ExitCode, pnpReboot, "pnputil", forceError);
 
         if (pnpPr.ExitCode == PnpUtilNoDevicesUpdated)
         {
             if (deviceInstanceId is null)
-                return Installed(vendor, packageId, pnpPr.ExitCode, false, "alreadyInstalled");
+                return Installed(vendor, packageId, pnpPr.ExitCode, false, "alreadyInstalled", forceError);
 
             // The driver is in the store now; removing the device makes Windows set it up from scratch on the rescan.
             var removePr = await launcher.RunAsync("pnputil.exe", ["/remove-device", deviceInstanceId], InstallTimeout, ct).ConfigureAwait(false);
             var scanPr = await launcher.RunAsync("pnputil.exe", ["/scan-devices"], InstallTimeout, ct).ConfigureAwait(false);
             if (removePr is { TimedOut: false, ExitCode: 0 or 3010 } && scanPr is { TimedOut: false, ExitCode: 0 or 3010 })
-                return Installed(vendor, packageId, removePr.ExitCode, removePr.ExitCode == 3010 || scanPr.ExitCode == 3010, "reinstalledDevice");
+                return Installed(vendor, packageId, removePr.ExitCode, removePr.ExitCode == 3010 || scanPr.ExitCode == 3010, "reinstalledDevice", forceError);
             return new ProcessResult(1, "", $"The driver is installed, but Windows couldn't set up the device again (pnputil exit code {(removePr.ExitCode != 0 ? removePr.ExitCode : scanPr.ExitCode)})."
                 + (forceError is null ? "" : " " + forceError));
         }
 
-        var json = JsonSerializer.Serialize(new { vendor, packageId, exitCode = pnpPr.ExitCode, rebootRequired = false, method = "pnputil" });
+        var json = JsonSerializer.Serialize(new { vendor, packageId, exitCode = pnpPr.ExitCode, rebootRequired = false, method = "pnputil", forceDiagnostic = forceError });
         return new ProcessResult(1, json, $"Windows driver install (pnputil) exited with code {pnpPr.ExitCode}."
             + (string.IsNullOrWhiteSpace(pnpPr.StdErr) ? "" : " " + pnpPr.StdErr.Trim())
             + (forceError is null ? "" : " " + forceError));
+    }
+
+    /// <summary>
+    /// Builds the ordered list of hardware IDs to match against INFs: the device's reported hardware/compatible IDs first,
+    /// with `&amp;REV_...` stripped variants and the device instance ID's base prefix (e.g. <c>USB\VID_06CB&amp;PID_00F0</c>) as fallbacks.
+    /// </summary>
+    internal static IReadOnlyList<string> HardwareIdsForMatching(string deviceInstanceId, IDeviceDriverForcer forcer)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Add(string? id)
+        {
+            var trimmed = id?.Trim();
+            if (!string.IsNullOrEmpty(trimmed) && seen.Add(trimmed))
+                result.Add(trimmed);
+        }
+
+        foreach (var raw in forcer.HardwareIds(deviceInstanceId))
+        {
+            Add(raw);
+            // e.g. USB\VID_06CB&PID_00F0&REV_0164 -> also try USB\VID_06CB&PID_00F0.
+            var revAt = raw.IndexOf("&REV_", StringComparison.OrdinalIgnoreCase);
+            if (revAt > 0)
+            {
+                var afterRev = raw.IndexOf('&', revAt + 5);
+                var stripped = afterRev > 0 ? raw[..revAt] + raw[afterRev..] : raw[..revAt];
+                Add(stripped);
+            }
+        }
+
+        // Fallback from deviceInstanceId itself (everything before the final '\'): e.g. USB\VID_06CB&PID_00F0\C339B5BD8711 -> USB\VID_06CB&PID_00F0.
+        var lastSlash = deviceInstanceId.LastIndexOf('\\');
+        if (lastSlash > 0 && deviceInstanceId.IndexOf('\\') < lastSlash)
+            Add(deviceInstanceId[..lastSlash]);
+
+        return result;
+    }
+
+    /// <summary>Orders INF paths so the current OS architecture's folder (e.g. x64/amd64) is tried before other architectures (e.g. x86).</summary>
+    private static IReadOnlyList<string> OrderInfsForCurrentArch(IReadOnlyList<string> infFiles)
+    {
+        if (infFiles.Count <= 1) return infFiles;
+        var isArm64 = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+        int Rank(string path)
+        {
+            var segments = path.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+            foreach (var seg in segments)
+            {
+                if (isArm64)
+                {
+                    if (seg.Equals("arm64", StringComparison.OrdinalIgnoreCase)) return 0;
+                    if (seg.Equals("x64", StringComparison.OrdinalIgnoreCase) || seg.Equals("amd64", StringComparison.OrdinalIgnoreCase)
+                        || seg.Equals("x86", StringComparison.OrdinalIgnoreCase) || seg.Equals("i386", StringComparison.OrdinalIgnoreCase)) return 2;
+                }
+                else
+                {
+                    if (seg.Equals("x64", StringComparison.OrdinalIgnoreCase) || seg.Equals("amd64", StringComparison.OrdinalIgnoreCase)) return 0;
+                    if (seg.Equals("x86", StringComparison.OrdinalIgnoreCase) || seg.Equals("i386", StringComparison.OrdinalIgnoreCase)
+                        || seg.Equals("arm64", StringComparison.OrdinalIgnoreCase)) return 2;
+                }
+            }
+            return 1;
+        }
+        return infFiles.OrderBy(Rank).ThenBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>
@@ -669,20 +789,34 @@ public static class VendorDriverInstaller
         string vendor, string packageId, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer, CancellationToken ct, out string? error)
     {
         error = null;
-        var matched = false;
-        foreach (var hwid in forcer.HardwareIds(deviceInstanceId))
+        if (infFiles.Count == 0)
         {
-            foreach (var inf in infFiles)
+            error = $"0 .inf files unpacked from {packageId}.";
+            return null;
+        }
+        var hwids = HardwareIdsForMatching(deviceInstanceId, forcer);
+        if (hwids.Count == 0)
+        {
+            error = $"No hardware IDs found for {deviceInstanceId}.";
+            return null;
+        }
+        var orderedInfs = OrderInfsForCurrentArch(infFiles);
+        var matched = false;
+        foreach (var hwid in hwids)
+        {
+            foreach (var inf in orderedInfs)
             {
                 ct.ThrowIfCancellationRequested();
                 if (!InfListsHardwareId(inf, hwid)) continue;
                 matched = true;
                 var err = forcer.ForceInstall(hwid, inf, out var reboot);
-                if (err == 0) return Installed(vendor, packageId, 0, reboot, "forced");
-                error ??= $"Forced install of {Path.GetFileName(inf)} failed (Windows error {err}).";
+                if (err == 0)
+                    return Installed(vendor, packageId, 0, reboot, "forced", $"Forced {Path.GetFileName(inf)} onto {hwid}");
+                error ??= $"UpdateDriverForPlugAndPlayDevices({Path.GetFileName(inf)}, {hwid}) failed (Win32 error {err}).";
             }
         }
-        if (!matched) error = $"No driver in {packageId} lists this device's hardware IDs.";
+        if (!matched)
+            error = $"0/{orderedInfs.Count} .inf files in {packageId} matched [{string.Join(", ", hwids.Take(3))}].";
         return null;
     }
 
@@ -690,11 +824,14 @@ public static class VendorDriverInstaller
     internal static readonly TimeSpan DeviceSettleTime = TimeSpan.FromSeconds(20);
 
     /// <summary>
-    /// <paramref name="installed"/>, or a failure when the device still has a problem once Windows has set it up again (the same driver
-    /// failing again means the fault isn't the driver's files). A reboot that is pending, or a device that can't be read, isn't judged.
+    /// <paramref name="installed"/>, or a failure when the device still has a problem once Windows has set it up again.
+    /// Only attributes a persistent problem to hardware/firmware when <paramref name="forcedInstall"/> actually ran;
+    /// otherwise surfaces <paramref name="forceReason"/> so callers know the forced INF install did not run.
+    /// A reboot that is pending, or a device that can't be read, isn't judged.
     /// </summary>
     private static async Task<ProcessResult> CheckDeviceWorksAsync(
-        ProcessResult installed, string vendor, string packageId, string deviceInstanceId, IDeviceDriverForcer? forcer, TimeSpan settle, CancellationToken ct)
+        ProcessResult installed, string vendor, string packageId, string deviceInstanceId, IDeviceDriverForcer? forcer, TimeSpan settle,
+        CancellationToken ct, bool forcedInstall, string? forceReason)
     {
         if (forcer is null) return installed;
         try { if (JsonDocument.Parse(installed.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean()) return installed; }
@@ -709,17 +846,34 @@ public static class VendorDriverInstaller
             await Task.Delay(TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false);
         }
         if (problem is null or 0) return installed;
+        if (forcedInstall)
+        {
+            return new ProcessResult(1, installed.StdOut,
+                $"Force-reinstalled the {vendor} driver ({packageId}), but the device still reports a problem (Code {problem}). The same driver failing again points to the device itself or its firmware.");
+        }
+        var why = string.IsNullOrWhiteSpace(forceReason) ? "vendor installer ran instead" : forceReason;
         return new ProcessResult(1, installed.StdOut,
-            $"Reinstalled the {vendor} driver ({packageId}), but the device still reports a problem (Code {problem}). The same driver failing again points to the device itself or its firmware.");
+            $"Ran the {vendor} installer ({packageId}), but the device still reports a problem (Code {problem}). Forced INF reinstall did not run ({why}).");
     }
 
-    private static ProcessResult Installed(string vendor, string packageId, int exitCode, bool rebootRequired, string method) =>
-        new(0, JsonSerializer.Serialize(new { vendor, packageId, exitCode, rebootRequired, method }), "");
+    private static string? ReadJsonString(string? json, string property)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.TryGetProperty(property, out var el) && el.ValueKind == JsonValueKind.String ? el.GetString() : null;
+        }
+        catch { return null; }
+    }
+
+    private static ProcessResult Installed(string vendor, string packageId, int exitCode, bool rebootRequired, string method, string? forceDiagnostic = null) =>
+        new(0, JsonSerializer.Serialize(new { vendor, packageId, exitCode, rebootRequired, method, forceDiagnostic }), "");
 
     /// <summary>
-    /// True when the INF lists <paramref name="hardwareId"/> as a whole ID: the next character must not continue it
-    /// (so <c>PCI\VEN_8086&amp;DEV_2723</c> doesn't match an INF that only lists <c>PCI\VEN_8086&amp;DEV_27231</c>).
-    /// Reads UTF-16 and UTF-8 INFs (the byte-order mark decides).
+    /// True when the INF lists <paramref name="hardwareId"/> as a whole ID (outside `;` comments): neither the preceding nor the
+    /// following character may continue the ID (so <c>PCI\VEN_8086&amp;DEV_2723</c> doesn't match <c>PCI\VEN_8086&amp;DEV_27231</c>).
+    /// Reads UTF-8 as well as UTF-16 LE/BE INFs with or without a byte-order mark.
     /// </summary>
     internal static bool InfListsHardwareId(string infPath, string hardwareId)
     {
@@ -728,17 +882,57 @@ public static class VendorDriverInstaller
         try
         {
             if (new FileInfo(infPath).Length > 8 * 1024 * 1024) return false;
-            text = File.ReadAllText(infPath);
+            text = ReadInfText(File.ReadAllBytes(infPath));
         }
         catch { return false; }
-        var at = 0;
-        while ((at = text.IndexOf(hardwareId, at, StringComparison.OrdinalIgnoreCase)) >= 0)
+
+        using var reader = new StringReader(text);
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
         {
-            var next = at + hardwareId.Length;
-            if (next >= text.Length || !(char.IsAsciiLetterOrDigit(text[next]) || text[next] is '&' or '_')) return true;
-            at = next;
+            var commentAt = line.IndexOf(';');
+            var span = commentAt >= 0 ? line.AsSpan(0, commentAt) : line.AsSpan();
+            var at = 0;
+            while (at < span.Length)
+            {
+                var found = span[at..].IndexOf(hardwareId, StringComparison.OrdinalIgnoreCase);
+                if (found < 0) break;
+                var start = at + found;
+                var end = start + hardwareId.Length;
+                var leftOk = start == 0 || !(char.IsAsciiLetterOrDigit(span[start - 1]) || span[start - 1] is '\\' or '&' or '_');
+                var rightOk = end >= span.Length || !(char.IsAsciiLetterOrDigit(span[end]) || span[end] is '&' or '_');
+                if (leftOk && rightOk) return true;
+                at = end;
+            }
         }
         return false;
+    }
+
+    private static string ReadInfText(byte[] bytes)
+    {
+        if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+            return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
+        if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+            return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+            return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+
+        // Detect BOM-less UTF-16 LE / BE by counting NUL bytes in the first 256 bytes.
+        var sample = Math.Min(bytes.Length, 256);
+        int evenNuls = 0, oddNuls = 0;
+        for (var i = 0; i < sample; i++)
+        {
+            if (bytes[i] == 0)
+            {
+                if ((i & 1) == 0) evenNuls++;
+                else oddNuls++;
+            }
+        }
+        if (oddNuls > sample / 8 && oddNuls > evenNuls * 4)
+            return Encoding.Unicode.GetString(bytes);
+        if (evenNuls > sample / 8 && evenNuls > oddNuls * 4)
+            return Encoding.BigEndianUnicode.GetString(bytes);
+        return Encoding.UTF8.GetString(bytes);
     }
 
     /// <summary>Best-effort cleanup of abandoned staged packages or extract directories older than <see cref="StaleStagingAge"/>.</summary>

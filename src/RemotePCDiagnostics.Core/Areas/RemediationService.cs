@@ -1388,27 +1388,36 @@ public sealed class RemediationService(
                 ? AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256)
                 : AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256, deviceInstanceId),
             UpdateTimeout, ct).ConfigureAwait(false);
-        if (installPr is not { ExitCode: 0 })
-        {
-            if (SystemCommandRunner.AgentFailure(installPr) is { } agentErr) return new(false, agentErr);
-            var why = installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId}.";
-            return new(false, why);
-        }
-
         var rebootRequired = false;
         string? method = null;
+        string? forceDiagnostic = null;
         try
         {
-            if (!string.IsNullOrWhiteSpace(installPr.StdOut))
+            if (!string.IsNullOrWhiteSpace(installPr?.StdOut))
             {
                 using var doc = JsonDocument.Parse(installPr.StdOut);
                 if (doc.RootElement.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True)
                     rebootRequired = true;
                 if (doc.RootElement.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String)
                     method = mEl.GetString();
+                if (doc.RootElement.TryGetProperty("forceDiagnostic", out var dEl) && dEl.ValueKind == JsonValueKind.String)
+                    forceDiagnostic = dEl.GetString();
             }
         }
         catch { }
+
+        if (installPr is not { ExitCode: 0 })
+        {
+            log.Warn($"ReinstallVendorDriver {vendor}/{packageId} (device={deviceInstanceId ?? "none"}): failed via method={method ?? "unknown"}"
+                + (string.IsNullOrWhiteSpace(forceDiagnostic) ? "" : $"; force={forceDiagnostic}")
+                + (string.IsNullOrWhiteSpace(installPr?.StdErr) ? "" : $"; err={installPr.StdErr.Trim()}"));
+            if (SystemCommandRunner.AgentFailure(installPr) is { } agentErr) return new(false, agentErr);
+            var why = installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId}.";
+            return new(false, why);
+        }
+
+        log.Info($"ReinstallVendorDriver {vendor}/{packageId} (device={deviceInstanceId ?? "none"}): succeeded via method={method ?? "unknown"}, reboot={rebootRequired}"
+            + (string.IsNullOrWhiteSpace(forceDiagnostic) ? "" : $"; force={forceDiagnostic}"));
 
         if (method == "alreadyInstalled")
             return new(true, $"{label} from {vendor} is already installed; Windows kept the current driver.");

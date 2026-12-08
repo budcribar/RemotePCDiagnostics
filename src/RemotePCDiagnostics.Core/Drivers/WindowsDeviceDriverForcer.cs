@@ -33,6 +33,7 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
     private const uint CrBufferSmall = 0x1A;
     private const uint CmLocateDevNodeNormal = 0;
     private const uint CmDrpHardwareId = 0x2;
+    private const uint CmDrpCompatibleIds = 0x3;
     private const uint InstallFlagForce = 0x1;
     private const uint DnHasProblem = 0x400;
     private const uint DnStarted = 0x8;
@@ -44,21 +45,32 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
         {
             if (CM_Locate_DevNodeW(out var devInst, deviceInstanceId, CmLocateDevNodeNormal) != CrSuccess)
                 return [];
-            uint size = 0;
-            var cr = CM_Get_DevNode_Registry_PropertyW(devInst, CmDrpHardwareId, out _, null, ref size, 0);
-            if (cr != CrBufferSmall || size == 0 || size > 64 * 1024)
-                return [];
-            var buffer = new byte[size];
-            if (CM_Get_DevNode_Registry_PropertyW(devInst, CmDrpHardwareId, out _, buffer, ref size, 0) != CrSuccess)
-                return [];
-            // REG_MULTI_SZ: UTF-16 strings, each ending in NUL, the list ending in an empty string.
-            return System.Text.Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length))
-                .Split('\0', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var result = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var id in ReadMultiSzProperty(devInst, CmDrpHardwareId))
+                if (seen.Add(id)) result.Add(id);
+            foreach (var id in ReadMultiSzProperty(devInst, CmDrpCompatibleIds))
+                if (seen.Add(id)) result.Add(id);
+            return result;
         }
         catch
         {
             return [];
         }
+    }
+
+    private static string[] ReadMultiSzProperty(uint devInst, uint property)
+    {
+        uint size = 0;
+        var cr = CM_Get_DevNode_Registry_PropertyW(devInst, property, out _, null, ref size, 0);
+        if (cr != CrBufferSmall || size == 0 || size > 64 * 1024)
+            return [];
+        var buffer = new byte[size];
+        if (CM_Get_DevNode_Registry_PropertyW(devInst, property, out _, buffer, ref size, 0) != CrSuccess)
+            return [];
+        // REG_MULTI_SZ: UTF-16 strings, each ending in NUL, the list ending in an empty string.
+        return System.Text.Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length))
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired)
