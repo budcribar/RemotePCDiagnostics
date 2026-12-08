@@ -144,7 +144,10 @@ try {
     for (const id of ['checks-row-dismscanhealth', 'checks-row-sfcverifyonly', 'checks-row-disksurfacescan', 'checks-row-driveselftest'])
       if (await page.getByTestId(id).count()) throw new Error(`Agent-only module ${id} should be hidden when no Agent is installed`);
     if (await page.getByTestId('checks-row-cooling').count()) {
-      await page.getByTestId('checks-row-cooling').click();
+      // Wait for the list to expand from the previous page's tucked 40px rail before clicking, and target .ct-row-text
+      // so the click can never land on the row's stopPropagation checkbox.
+      await page.waitForFunction(() => (document.querySelector('[data-testid="checks-row-cooling"] .ct-row-text')?.getBoundingClientRect().width ?? 0) > 40, null, { timeout: 10_000 });
+      await page.getByTestId('checks-row-cooling').locator('.ct-row-text').click();
       // The detail title can already show an earlier selection, so wait for the row click itself: it tucks the list.
       await page.waitForFunction(() => document.querySelector('[data-testid="checks-workspace"]')?.dataset.listState === 'tucked', null, { timeout: 10_000 });
       await page.getByTestId('checks-detail-title').waitFor({ state: 'visible', timeout: 10_000 });
