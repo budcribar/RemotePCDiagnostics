@@ -37,6 +37,9 @@ public static class AlertRules
         return $"*[System[({ids}) and (Level=1 or Level=2 or Level=3){extra}]]";
     }
 
+    /// <summary>ERROR_PACKAGES_IN_USE (0x80073D02 / -2147009278): a Microsoft Store / MSIX app was open during a background update.</summary>
+    public const uint ErrorPackagesInUse = 0x80073D02u;
+
     /// <summary>
     /// The oldest power reading that still says what the PC was doing before an unexpected shutdown. Windows logs event 41 at the next
     /// start, so the reading is the last one saved before the PC went off (readings are every 15 minutes), however long it stayed off.
@@ -108,11 +111,16 @@ public static class AlertRules
                 return [new AlertSignal(AlertKinds.Bluescreen, AlertLevel.Critical, code, code.Length > 0 ? $"Stop code {code}" : "",
                     summary.Length > 0 ? summary : "Windows stopped with a blue screen.", code.Length > 0 ? [new AlertFactItem("bugcheck", code)] : null, source)];
             case ("WindowsUpdateClient", 20):
+                var rawError = Prop(0);
+                var hasHr = TryParseHResult(rawError, out var hr);
+                if (hasHr && hr == ErrorPackagesInUse)
+                    return [];
+                var errorText = hasHr ? $"0x{hr:X8}" : rawError;
                 var title = Prop(1);
-                var id = Prop(2).Length > 0 ? Prop(2) : title;
+                var id = title.Length > 0 ? title.ToLowerInvariant() : Prop(2);
                 return [new AlertSignal(AlertKinds.UpdateFailed, AlertLevel.Warning, id, title,
                     title.Length > 0 ? $"An update failed to install: {title}" : "An update failed to install.",
-                    Prop(0).Length > 0 ? [new AlertFactItem("error", Prop(0))] : null, source)];
+                    errorText.Length > 0 ? [new AlertFactItem("error", errorText)] : null, source)];
         }
         return [];
     }
@@ -169,6 +177,21 @@ public static class AlertRules
         const string prefix = "Microsoft-Windows-";
         var p = (provider ?? "").Trim();
         return p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? p[prefix.Length..] : p;
+    }
+
+    private static bool TryParseHResult(string raw, out uint hr)
+    {
+        hr = 0;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        raw = raw.Trim();
+        if (raw.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+            return uint.TryParse(raw.AsSpan(2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out hr);
+        if (int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var signed))
+        {
+            hr = unchecked((uint)signed);
+            return true;
+        }
+        return uint.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out hr);
     }
 
     private static bool LooksLikeVolume(string p) => p.Length >= 2 && p[1] == ':' && char.IsLetter(p[0]);
