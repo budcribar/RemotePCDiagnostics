@@ -307,14 +307,24 @@ public sealed class DuplicateFilesModule(
     public sealed record DuplicateDeletionSet(string Keep, IReadOnlyList<string> Delete);
 
     private static readonly JsonSerializerOptions DeletionJson = new(JsonSerializerDefaults.Web);
+    private static readonly object ScanMemoryGate = new();
+    private static readonly Dictionary<string, Dictionary<string, DuplicateDeletionSet>> ScanMemory = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Queue<string> ScanMemoryOrder = new();
+    private const int MaxRememberedScans = 32;
 
     public static string SerializeDeletionSets(IReadOnlyList<DuplicateDeletionSet> sets) =>
         JsonSerializer.Serialize(sets, DeletionJson);
 
+    /// <summary>
+    /// The sets named by an action target. A full JSON document still works. A scan id, or scan id plus hash, names sets
+    /// remembered by <see cref="BuildReport"/> so the exported target stays a short id instead of a path list that gets cut off.
+    /// </summary>
     public static bool TryParseDeletionSets(string? target, out IReadOnlyList<DuplicateDeletionSet> sets)
     {
         sets = [];
         if (string.IsNullOrWhiteSpace(target)) return false;
+        if (TryResolveRemembered(target.Trim(), out sets))
+            return true;
         try
         {
             var parsed = JsonSerializer.Deserialize<List<DuplicateDeletionSet>>(target, DeletionJson);
@@ -331,6 +341,39 @@ public sealed class DuplicateFilesModule(
         catch (JsonException) { return false; }
     }
 
+    private static bool TryResolveRemembered(string target, out IReadOnlyList<DuplicateDeletionSet> sets)
+    {
+        sets = [];
+        var colon = target.IndexOf(':');
+        var scanId = colon < 0 ? target : target[..colon];
+        var hash = colon < 0 ? null : target[(colon + 1)..];
+        if (scanId.Length != 32 || !scanId.All(Uri.IsHexDigit)) return false;
+        if (hash is { Length: > 0 } && (hash.Length != 64 || !hash.All(Uri.IsHexDigit))) return false;
+        lock (ScanMemoryGate)
+        {
+            if (!ScanMemory.TryGetValue(scanId, out var found)) return false;
+            if (hash is null)
+            {
+                sets = found.Values.ToList();
+                return sets.Count > 0;
+            }
+            if (!found.TryGetValue(hash, out var one)) return false;
+            sets = [one];
+            return true;
+        }
+    }
+
+    private static void RememberScan(string scanId, IReadOnlyList<(string Hash, DuplicateDeletionSet Set)> sets)
+    {
+        lock (ScanMemoryGate)
+        {
+            ScanMemory[scanId] = sets.ToDictionary(s => s.Hash, s => s.Set, StringComparer.OrdinalIgnoreCase);
+            ScanMemoryOrder.Enqueue(scanId);
+            while (ScanMemoryOrder.Count > MaxRememberedScans && ScanMemoryOrder.TryDequeue(out var old))
+                ScanMemory.Remove(old);
+        }
+    }
+
     public static AreaReport BuildReport(IReadOnlyList<DuplicateGroup> groups, long minSizeBytes)
     {
         var cards = new List<AreaCard>();
@@ -338,7 +381,8 @@ public sealed class DuplicateFilesModule(
         int totalDuplicateFiles = groups.Sum(g => g.FilePaths.Count - 1);
 
         string[] cols = ["File Name", "Size", "Copies", "Wasted Space", "Locations"];
-        var allDeletionSets = new List<DuplicateDeletionSet>();
+        var scanId = Guid.NewGuid().ToString("N");
+        var remembered = new List<(string Hash, DuplicateDeletionSet Set)>();
         var rows = groups.Select(g =>
         {
             var ordered = g.FilePaths
@@ -352,13 +396,15 @@ public sealed class DuplicateFilesModule(
                             string.Join("\n", ordered.Select((p, idx) => $"  [{(idx == 0 ? "1 · keep" : (idx + 1).ToString(CultureInfo.InvariantCulture))}] {p} (Last modified: {FileLastWriteSafe(p)})"));
 
             var deletionSet = new DuplicateDeletionSet(ordered[0], ordered.Skip(1).ToList());
-            allDeletionSets.Add(deletionSet);
+            remembered.Add((g.HashHex, deletionSet));
             int extraCount = ordered.Count - 1;
             string buttonText = extraCount == 1 ? "Delete extra copy" : $"Delete {extraCount} extra copies";
+            // The hash is the row key. The target is the scan id plus that hash, not the path JSON, so export
+            // cannot cut a path list in half.
             AreaAction deleteAction = new(
                 RemediationKind.DeleteDuplicateFiles,
                 buttonText,
-                SerializeDeletionSets([deletionSet]),
+                scanId + ":" + g.HashHex,
                 $"{fileName} ({HardwareInventory.FormatBytes(g.WastedBytes)})");
 
             return new AreaRow(
@@ -370,6 +416,9 @@ public sealed class DuplicateFilesModule(
                 Detail: detail);
         }).ToList();
 
+        if (remembered.Count > 0)
+            RememberScan(scanId, remembered);
+
         string headline = groups.Count > 0
             ? $"{groups.Count} sets of identical files found ({HardwareInventory.FormatBytes(totalWastedBytes)} reclaimable)"
             : "No duplicate files found";
@@ -377,7 +426,7 @@ public sealed class DuplicateFilesModule(
         IReadOnlyList<AreaAction>? cardActions = groups.Count > 1
             ? [new(RemediationKind.DeleteDuplicateFiles,
                 $"Delete all {totalDuplicateFiles} extra copies",
-                SerializeDeletionSets(allDeletionSets),
+                scanId,
                 $"{totalDuplicateFiles} extra copies ({HardwareInventory.FormatBytes(totalWastedBytes)})")]
             : null;
 
