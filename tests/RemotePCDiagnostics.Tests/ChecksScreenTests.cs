@@ -1,4 +1,5 @@
 using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
 
 namespace RemotePCDiagnostics.Tests;
 
@@ -615,5 +616,78 @@ public class ChecksScreenTests
 
         Assert.Equal(1, cpu.StopCalls);
         Assert.Equal(1, mem.StopCalls);
+    }
+
+    [Fact]
+    public async Task A_quick_check_can_run_beside_a_long_scan_in_a_group()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var store = new ResultStore();
+        var scan = new HoldingScan("LongScan", started, release);
+        var quick = new FakeModule("QuickCheck", _ => Task.FromResult(FakeModule.Ok("QuickCheck")));
+        var svc = new DiagnosticsService(store, [scan, quick]);
+        var screen = new ChecksScreenState(svc, store);
+        screen.SelectAll(CheckGroup.Checks, false);
+        screen.SetSelected("LongScan", true);
+
+        var group = screen.RunGroupAsync(CheckGroup.Checks);
+        await started.Task;
+
+        Assert.True(screen.IsBusy);
+        Assert.True(screen.CanRunSingle(quick));
+        Assert.False(screen.CanRunSingle(scan));
+
+        await screen.RunSingleAsync(quick);
+        Assert.Equal(DiagnosticStatus.Ok, store.Get("QuickCheck").Status);
+        Assert.True(svc.IsRunning("LongScan"));
+
+        release.TrySetResult();
+        await group;
+        Assert.False(screen.IsBusy);
+        Assert.False(svc.IsRunning("LongScan"));
+    }
+
+    [Fact]
+    public async Task A_quick_check_stays_blocked_while_another_quick_check_runs_in_the_group()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var store = new ResultStore();
+        var running = new FakeModule("QuickA", async ct =>
+        {
+            started.TrySetResult();
+            await release.Task.WaitAsync(ct);
+            return FakeModule.Ok("QuickA");
+        });
+        var other = new FakeModule("QuickB", _ => Task.FromResult(FakeModule.Ok("QuickB")));
+        var svc = new DiagnosticsService(store, [running, other]);
+        var screen = new ChecksScreenState(svc, store);
+        screen.SelectAll(CheckGroup.Checks, false);
+        screen.SetSelected("QuickA", true);
+
+        var group = screen.RunGroupAsync(CheckGroup.Checks);
+        await started.Task;
+
+        Assert.False(screen.CanRunSingle(other));
+        release.TrySetResult();
+        await group;
+        Assert.True(screen.CanRunSingle(other));
+    }
+
+    private sealed class HoldingScan(string name, TaskCompletionSource started, TaskCompletionSource release) : IDiagnosticModule, ICancellableScan
+    {
+        public string Name => name;
+        public Guid Id => TestIds.For(name);
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(ModuleAvailability.Available);
+        public async Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken cancellationToken = default)
+        {
+            started.TrySetResult();
+            await release.Task.WaitAsync(cancellationToken);
+            return FakeModule.Ok(name);
+        }
+        public void Cancel() => release.TrySetResult();
     }
 }

@@ -174,6 +174,17 @@ public sealed class DuplicateFilesTests : IDisposable
         Assert.Equal(8_000, res.FreedDiskBytes);
         Assert.Equal([copyA], recycle.Deleted);
 
+        var exported = AreaReportExport.Build(report);
+        var exportedRow = exported.Cards[0].Rows.Single(r => r.Values[0] == "installer.msi");
+        var exportedTarget = Assert.Single(exportedRow.Actions!).Target;
+        Assert.DoesNotContain("…", exportedTarget);
+        Assert.True(DuplicateFilesModule.TryParseDeletionSets(exportedTarget, out var fromExport));
+        Assert.Equal([copyA], fromExport[0].Delete);
+        var cardTarget = Assert.Single(exported.Cards[0].Actions!).Target;
+        Assert.DoesNotContain("…", cardTarget);
+        Assert.True(DuplicateFilesModule.TryParseDeletionSets(cardTarget, out var allFromExport));
+        Assert.Equal(2, allFromExport.Count);
+
         // Unattended workflow must skip DeleteDuplicateFiles.
         Assert.Contains(RemediationKind.DeleteDuplicateFiles, RemotePCDiagnostics.Core.Workflow.FixCatalog.SkippedRemediation);
         Assert.Equal("deleteduplicatefiles", RemotePCDiagnostics.Core.Workflow.FixKeys.Of(RemediationKind.DeleteDuplicateFiles));
