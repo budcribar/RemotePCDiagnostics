@@ -351,7 +351,7 @@ public class ChecksCommandsTests
     public async Task Run_one_is_busy_while_a_group_run_holds_the_page()
     {
         var rig = await BuildAsync();
-        await rig.Commands.RunAsync(new RunChecksRequest(), CancellationToken.None);
+        await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Network]), CancellationToken.None);
 
         var busy = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Sound, 5_000), CancellationToken.None);
 
