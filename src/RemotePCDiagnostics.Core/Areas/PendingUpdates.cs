@@ -533,6 +533,9 @@ public static class PendingUpdates
     public const string WuRebootRequiredKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired";
     public const string SessionManagerKey = @"SYSTEM\CurrentControlSet\Control\Session Manager";
     public const string PendingFileRenameValue = "PendingFileRenameOperations";
+    /// <summary>The session manager's second pending-rename list. Same meaning as <see cref="PendingFileRenameValue"/>.</summary>
+    public const string PendingFileRenameValue2 = "PendingFileRenameOperations2";
+    public const string PendingFileRenameReason = "Pending file rename operations";
 
     /// <summary>Reads standard HKLM pending-restart markers: CBS RebootPending, WU RebootRequired, and PendingFileRenameOperations.</summary>
     public static IReadOnlyList<string> ReadRegistryRebootReasons(
@@ -559,7 +562,7 @@ public static class PendingUpdates
         var reasons = new List<string>();
         if (keyExists(CbsRebootPendingKey)) reasons.Add("Component-Based Servicing (CBS)");
         if (keyExists(WuRebootRequiredKey)) reasons.Add("Windows Update");
-        if (hasMulti(SessionManagerKey, PendingFileRenameValue)) reasons.Add("Pending file rename operations");
+        if (hasMulti(SessionManagerKey, PendingFileRenameValue)) reasons.Add(PendingFileRenameReason);
         return reasons;
     }
 

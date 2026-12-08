@@ -84,7 +84,8 @@ internal static class AgentRunLoop
             }
             catch (Exception ex) { log?.Invoke($"Scheduled metrics unavailable: {ex.Message}"); }
         }
-        // Alerts (persistent agents only): event watchers and level readings, an outbox in the protected state folder.
+        // Alerts (persistent Windows agents only): event watchers and level readings, an outbox in the protected state folder.
+        // Linux is not polled. A pending restart there is /var/run/reboot-required, and this loop never starts.
         AgentAlerts? alerts = null;
         if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
         {

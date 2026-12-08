@@ -1,4 +1,6 @@
 using RemotePCDiagnostics.Core.Alerts;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.DataSources;
 
 namespace RemotePCDiagnostics.Tests;
 
@@ -162,6 +164,18 @@ public class AgentAlertBookTests
             foreach (var f in new[] { path, path + ".tmp", path + ".bad" }) try { File.Delete(f); } catch { }
         }
     }
+
+    [Fact]
+    public void A_pending_restart_does_not_clear_itself_after_seven_quiet_days()
+    {
+        var (book, clock) = NewBook();
+        var alert = book.Raise(new AlertSignal(AlertKinds.PendingRestart, AlertLevel.Info, "", "Restart", "pending"), AlertSettings.Default)!;
+        clock.Now += TimeSpan.FromDays(8);
+        Assert.Equal(0, book.ExpireQuiet());
+        Assert.Equal(AlertStatus.Open, Assert.Single(book.Open).Status);
+        Assert.Equal(alert.AlertId, book.Clear(AlertKinds.PendingRestart, "")!.AlertId);
+        Assert.Empty(book.Open);
+    }
 }
 
 public class AlertRulesTests
@@ -289,10 +303,50 @@ public class AlertRulesTests
         var s = AlertSettings.From(5, true, ["app_crash", " ", "APP_CRASH"], 0, 200, double.NaN, 1, 1000);
         Assert.Equal((5L, true), (s.Revision, s.Enabled));
         Assert.Equal(["app_crash"], s.DisabledKinds);
-        Assert.Equal((AlertSettings.DefaultLowDiskFreeGb, 50.0, AlertSettings.DefaultMemoryCommitPercent, 2, 168),
-            (s.LowDiskFreeGb, s.LowDiskFreePercent, s.MemoryCommitPercent, s.AppCrashRepeats, s.AppCrashWindowHours));
+        Assert.Equal((AlertSettings.DefaultLowDiskFreeGb, 50.0, AlertSettings.DefaultMemoryCommitPercent, 2, 168, AlertSettings.DefaultPendingRestartWarningDays),
+            (s.LowDiskFreeGb, s.LowDiskFreePercent, s.MemoryCommitPercent, s.AppCrashRepeats, s.AppCrashWindowHours, s.PendingRestartWarningDays));
         Assert.False(s.Allows(AlertKinds.AppCrash));
         Assert.True(s.Allows(AlertKinds.LowDisk));
+        Assert.Equal(1, AlertSettings.From(6, true, [], 0, 0, 0, 0, 0, 1).PendingRestartWarningDays);
+        Assert.Equal(30, AlertSettings.From(6, true, [], 0, 0, 0, 0, 0, 1000).PendingRestartWarningDays);
+    }
+
+    private static readonly DateTimeOffset RestartAt = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void A_pending_restart_is_info_until_it_has_been_pending_three_days()
+    {
+        var reasons = new[] { "Pending file rename operations" };
+        var fresh = AlertRules.PendingRestart(reasons, RestartAt, null, AlertSettings.Default, open: false);
+        Assert.Equal(LevelDecision.Raise, fresh.Decision);
+        Assert.Equal((AlertKinds.PendingRestart, AlertLevel.Info, ""), (fresh.Signal!.Kind, fresh.Signal.Level, fresh.Signal.InstanceId));
+        Assert.Equal(["WindowsMaintenance"], AlertKinds.RelatedChecks(fresh.Signal.Kind));
+        Assert.Contains("Pending file rename operations", fresh.Signal.Summary);
+        Assert.Contains("First seen 2026-12-08 15:00 UTC", fresh.Signal.Summary);
+        Assert.Equal("0", fresh.Signal.Facts!.Single(f => f.Name == "pending_hours").Value);
+
+        var still = AlertRules.PendingRestart(reasons, RestartAt.AddDays(3).AddTicks(-1), RestartAt, AlertSettings.Default, open: true);
+        Assert.Equal(AlertLevel.Info, still.Signal!.Level);
+
+        var due = AlertRules.PendingRestart(reasons, RestartAt.AddDays(3), RestartAt, AlertSettings.Default, open: true);
+        Assert.Equal(AlertLevel.Warning, due.Signal!.Level);
+        Assert.Contains("pending for 3 days", due.Signal.Summary);
+        Assert.Equal("72", due.Signal.Facts!.Single(f => f.Name == "pending_hours").Value);
+        Assert.Equal(RestartAt.ToString("O"), due.Signal.Facts!.Single(f => f.Name == "first_seen").Value);
+
+        var sooner = AlertSettings.From(1, true, [], 0, 0, 0, 0, 0, 1);
+        Assert.Equal(AlertLevel.Warning, AlertRules.PendingRestart(reasons, RestartAt.AddDays(1), RestartAt, sooner, open: true).Signal!.Level);
+        Assert.Equal(AlertLevel.Info, AlertRules.PendingRestart(reasons, RestartAt.AddHours(23), RestartAt, sooner, open: true).Signal!.Level);
+    }
+
+    [Fact]
+    public void A_pending_restart_clears_only_when_the_read_says_it_is_gone()
+    {
+        Assert.Equal(LevelDecision.None, AlertRules.PendingRestart([], RestartAt, null, AlertSettings.Default, open: false).Decision);
+        Assert.Equal(LevelDecision.Clear, AlertRules.PendingRestart([], RestartAt, RestartAt, AlertSettings.Default, open: true).Decision);
+        Assert.Equal(LevelDecision.None, AlertRules.PendingRestart(null, RestartAt, RestartAt, AlertSettings.Default, open: true).Decision);
+        var several = AlertRules.PendingRestart(["Windows Update", "Pending file rename operations"], RestartAt, null, AlertSettings.Default, open: false).Signal!;
+        Assert.Equal("Windows Update, Pending file rename operations", several.Facts!.Single(f => f.Name == "reasons").Value);
     }
 }
 
@@ -360,6 +414,161 @@ public sealed class AgentAlertsUploadTests : IDisposable
         var a = alerts.Book.Raise(Disk("C:"), alerts.Settings)!;
         alerts.ApplyState(new PeakSWC.RemoteWebView.Agent.AlertStateCommand { AlertId = a.AlertId, State = PeakSWC.RemoteWebView.Agent.AlertState.AlertHandled });
         Assert.Equal(AlertStatus.Handled, Assert.Single(alerts.Book.Alerts).Status);
+    }
+}
+
+public sealed class PendingRestartSignalTests
+{
+    [Fact]
+    public void The_shared_reboot_markers_and_the_extra_ones_are_reasons()
+    {
+        var all = PendingRestartSignals.Read(
+            path => path is PendingUpdates.CbsRebootPendingKey or PendingUpdates.WuRebootRequiredKey,
+            (path, name) => path == PendingUpdates.SessionManagerKey
+                && name is PendingUpdates.PendingFileRenameValue or PendingUpdates.PendingFileRenameValue2,
+            (path, name) => path == PendingRestartSignals.SccmRebootDataKey && name == PendingRestartSignals.RebootPendingValue ? 1 : 0,
+            (path, name) => name == PendingRestartSignals.ComputerNameValue
+                ? path == PendingRestartSignals.ComputerNameKey ? "NEW-PC" : "OLD-PC"
+                : null);
+
+        Assert.Equal(
+            ["Component-Based Servicing (CBS)", "Windows Update", PendingUpdates.PendingFileRenameReason, PendingRestartSignals.SccmReason, PendingRestartSignals.ComputerRenameReason],
+            all);
+    }
+
+    [Fact]
+    public void Each_extra_marker_on_its_own_is_a_reason_and_a_match_is_not_repeated()
+    {
+        Assert.Equal([PendingUpdates.PendingFileRenameReason], OnlyFileRename(value2: true, value1: false));
+        Assert.Equal([PendingUpdates.PendingFileRenameReason], OnlyFileRename(value2: true, value1: true));
+        Assert.Equal([PendingUpdates.PendingFileRenameReason], OnlyFileRename(value2: false, value1: true));
+
+        var sdk = PendingRestartSignals.Read(_ => false, (_, _) => false,
+            (path, name) => path == PendingRestartSignals.ClientSdkKey && name == PendingRestartSignals.HardRebootPendingValue ? 1 : 0,
+            (_, _) => null);
+        Assert.Equal([PendingRestartSignals.SccmReason], sdk);
+
+        Assert.Empty(PendingRestartSignals.Read(_ => false, (_, _) => false, (_, _) => 0, (_, _) => "same-pc")!);
+        Assert.Empty(PendingRestartSignals.Read(_ => false, (_, _) => false, (_, _) => 0,
+            (path, _) => path == PendingRestartSignals.ComputerNameKey ? "Same-PC" : "same-pc")!);
+        Assert.Empty(PendingRestartSignals.Read(_ => false, (_, _) => false, (_, _) => null,
+            (path, _) => path == PendingRestartSignals.ComputerNameKey ? "ONLY-NEW" : null)!);
+    }
+
+    [Fact]
+    public void A_probe_that_throws_is_not_read_as_no_restart_unless_another_marker_is_there()
+    {
+        Assert.Null(PendingRestartSignals.Read(_ => throw new IOException("denied"), (_, _) => false, (_, _) => null, (_, _) => null));
+        var rename = PendingRestartSignals.Read(
+            path => path == PendingUpdates.CbsRebootPendingKey ? throw new IOException("denied") : false,
+            (path, name) => path == PendingUpdates.SessionManagerKey && name == PendingUpdates.PendingFileRenameValue,
+            (_, _) => null, (_, _) => null);
+        Assert.Equal([PendingUpdates.PendingFileRenameReason], rename);
+    }
+
+    [Fact]
+    public void The_default_read_is_empty_when_there_is_no_windows_registry()
+    {
+        if (!OperatingSystem.IsWindows())
+            Assert.Empty(PendingRestartSignals.Read()!);
+    }
+
+    private static IReadOnlyList<string> OnlyFileRename(bool value2, bool value1) =>
+        PendingRestartSignals.Read(_ => false,
+            (path, name) => path == PendingUpdates.SessionManagerKey && (
+                (value1 && name == PendingUpdates.PendingFileRenameValue) || (value2 && name == PendingUpdates.PendingFileRenameValue2)),
+            (_, _) => null, (_, _) => null)!;
+}
+
+public sealed class PendingRestartAlertTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "rpcd-pending-restart-" + Guid.NewGuid().ToString("N"));
+    private DateTimeOffset _now = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
+    private List<string>? _reasons = ["Pending file rename operations"];
+
+    public void Dispose() { try { Directory.Delete(_folder, recursive: true); } catch { } }
+
+    private RemotePCDiagnostics.Agent.AgentAlerts New()
+    {
+        Directory.CreateDirectory(_folder);
+        return new RemotePCDiagnostics.Agent.AgentAlerts(_folder, () => "1.2.3", () => _now, readings: new NoPc(), pendingRestart: () => _reasons);
+    }
+
+    [Fact]
+    public async Task One_open_alert_tracks_the_pending_restart_and_clears_when_it_is_gone()
+    {
+        var alerts = New();
+        await alerts.ScanAsync(CancellationToken.None);
+        var first = Assert.Single(alerts.Book.Open);
+        Assert.Equal((AlertKinds.PendingRestart, AlertLevel.Info, AlertStatus.Open, 1), (first.Kind, first.Level, first.Status, first.Count));
+        Assert.Contains("Pending file rename operations", first.Summary);
+        Assert.Contains("First seen 2026-12-08 15:00 UTC", first.Summary);
+        Assert.Equal(["WindowsMaintenance"], first.RelatedChecks);
+
+        _now += TimeSpan.FromMinutes(15);
+        await alerts.ScanAsync(CancellationToken.None);
+        var again = Assert.Single(alerts.Book.Alerts);
+        Assert.Equal((first.AlertId, 2, AlertLevel.Info), (again.AlertId, again.Count, again.Level));
+
+        _reasons = null; // the registry could not be read
+        await alerts.ScanAsync(CancellationToken.None);
+        Assert.Equal((first.AlertId, AlertStatus.Open, 2), (Assert.Single(alerts.Book.Open).AlertId, alerts.Book.Open[0].Status, alerts.Book.Open[0].Count));
+
+        _reasons = ["Pending file rename operations", "Windows Update"];
+        _now += TimeSpan.FromDays(3);
+        await alerts.ScanAsync(CancellationToken.None);
+        var warned = Assert.Single(alerts.Book.Open);
+        Assert.Equal((first.AlertId, AlertLevel.Warning), (warned.AlertId, warned.Level));
+        Assert.Contains("pending for 3 days", warned.Summary);
+        Assert.Contains("Windows Update", warned.Summary);
+        Assert.True(warned.Count > 2);
+
+        _reasons = [];
+        await alerts.ScanAsync(CancellationToken.None);
+        Assert.Empty(alerts.Book.Open);
+        Assert.Equal(AlertStatus.Cleared, Assert.Single(alerts.Book.Alerts).Status);
+
+        _reasons = ["Pending file rename operations"];
+        await alerts.ScanAsync(CancellationToken.None);
+        var reopened = Assert.Single(alerts.Book.Open);
+        Assert.NotEqual(first.AlertId, reopened.AlertId);
+        Assert.Equal(AlertLevel.Info, reopened.Level);
+    }
+
+    [Fact]
+    public async Task A_turned_off_pending_restart_raises_nothing_and_the_day_threshold_is_saved()
+    {
+        var alerts = New();
+        Assert.True(alerts.ApplySettings(new PeakSWC.RemoteWebView.Agent.AlertSettingsCommand
+        {
+            Revision = 2, Enabled = true, DisabledKinds = { AlertKinds.PendingRestart }, PendingRestartWarningDays = 1,
+        }));
+        await alerts.ScanAsync(CancellationToken.None);
+        Assert.Empty(alerts.Book.Alerts);
+
+        var again = New();
+        Assert.Equal((2L, 1, true), (again.SettingsRevision, again.Settings.PendingRestartWarningDays, again.Settings.DisabledKinds.Contains(AlertKinds.PendingRestart)));
+    }
+
+    [Fact]
+    public void An_older_settings_file_keeps_its_thresholds_and_uses_three_days()
+    {
+        var path = Path.Combine(_folder, AlertSettingsFile.FileName);
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(path, """
+            {"Revision":4,"Enabled":true,"DisabledKinds":[],"LowDiskFreeGb":8,"LowDiskFreePercent":12,"MemoryCommitPercent":80,"AppCrashRepeats":4,"AppCrashWindowHours":12}
+            """);
+        var old = AlertSettingsFile.Load(path);
+        Assert.Equal((4L, 8.0, 4, AlertSettings.DefaultPendingRestartWarningDays), (old.Revision, old.LowDiskFreeGb, old.AppCrashRepeats, old.PendingRestartWarningDays));
+
+        AlertSettingsFile.Save(path, AlertSettings.From(5, true, [], 8, 12, 80, 4, 12, 5));
+        Assert.Equal(5, AlertSettingsFile.Load(path).PendingRestartWarningDays);
+    }
+
+    private sealed class NoPc : IAlertReadings
+    {
+        public Task<WmiQueryResult> ReadAsync(string reading, long afterRecordId, TimeSpan lookBack, CancellationToken ct) =>
+            Task.FromResult(AlertReadings.Failed(reading, "none"));
     }
 }
 
