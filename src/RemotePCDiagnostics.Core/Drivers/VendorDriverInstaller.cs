@@ -279,7 +279,6 @@ public static class VendorDriverInstaller
 
             foreach (var hint in classHints)
             {
-                if (nameTokens.Contains(hint)) continue;
                 if (titleWords.Contains(hint)) score += 2;
                 else if (categoryWords.Contains(hint)) score += 1;
             }
