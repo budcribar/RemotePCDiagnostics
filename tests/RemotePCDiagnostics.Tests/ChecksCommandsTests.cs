@@ -425,10 +425,35 @@ public class ChecksCommandsTests
 
         handlers.MapRpcdCommands(services);
 
-        Assert.Equal(["about.info@1", "audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.list@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
-                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
-                "history.read@1", "memory.cancel@1", "memory.schedule@1", "memory.state@1", "qa.run@1", "qa.state@1", "qa.stop@1", "stress.run@1", "stress.state@1", "stress.stop@1", "video.set@1", "video.state@1", "workflow.act@1", "workflow.state@1"],
+        Assert.Equal(["about.info@1", "audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.list@1", "checks.record_start@1", "checks.record_state@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
+                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.review@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
+                "history.read@1", "memory.cancel@1", "memory.schedule@1", "memory.state@1", "qa.run@1", "qa.state@1", "qa.stop@1", "stress.drive_selftest@1", "stress.gpu_memory@1", "stress.run@1", "stress.state@1", "stress.stop@1", "video.set@1", "video.state@1", "workflow.act@1", "workflow.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Record_commands_report_unavailable_when_no_recorder_and_refuse_bad_links()
+    {
+        var rig = await BuildAsync();
+        Assert.Equal(ChecksOutcomes.RecordUnavailable, (await rig.Commands.RecordStartAsync(new("https://example.test/upload"), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.RecordUnavailable, (await rig.Commands.RecordStateAsync(new(), CancellationToken.None)).Outcome);
+
+        var unavailableRecorder = new RemotePCDiagnostics.Core.Recording.RecordChecksRun(null, rig.Screen, rig.Store);
+        var noRecCommands = new ChecksCommands(new DiagnosticsService(rig.Store, []), rig.Store, rig.Screen, rig.Settings, recorder: unavailableRecorder);
+        Assert.Equal(ChecksOutcomes.RecordUnavailable, (await noRecCommands.RecordStartAsync(new("https://example.test/upload"), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.RecordUnavailable, (await noRecCommands.RecordStateAsync(new(), CancellationToken.None)).Outcome);
+
+        var rec = new RemotePCDiagnostics.Core.Recording.ChecksRecording(new RemotePCDiagnostics.Core.Recording.CallRecorder(), "1.0.0");
+        var recorder = new RemotePCDiagnostics.Core.Recording.RecordChecksRun(rec, rig.Screen, rig.Store);
+        var diag = new DiagnosticsService(rig.Store, []);
+        var recCommands = new ChecksCommands(diag, rig.Store, rig.Screen, rig.Settings, recorder: recorder);
+
+        var state = await recCommands.RecordStateAsync(new(), CancellationToken.None);
+        Assert.Equal((ChecksOutcomes.Ok, "idle", 0), (state.Outcome, state.State, state.Seq));
+
+        var refused = await recCommands.RecordStartAsync(new("not-a-url"), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.RecordRefused, refused.Outcome);
+        Assert.NotNull(refused.Message);
     }
 
     [Fact]
@@ -504,6 +529,8 @@ public class ChecksCommandsTests
         public Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<RecordStartReply> RecordStartAsync(RecordStartRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<RecordStateReply> RecordStateAsync(RecordStateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }
 

@@ -207,7 +207,8 @@ public static class RpcdComposition
             },
             () => AgentExports.Activity(RemotePCDiagnostics.UI.AppActivity.Snapshot(sp.GetRequiredService<DiagnosticsService>(),
                 sp.GetRequiredService<ChecksScreenState>(), sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
-                sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>()))));
+                sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>())),
+            sp.GetService<RemotePCDiagnostics.Core.Recording.RecordChecksRun>()));
         services.AddSingleton<RemotePCDiagnostics.Commands.IBenchmarkCommands>(sp => new RemotePCDiagnostics.Commands.BenchmarkCommands(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetService<RemotePCDiagnostics.UI.BenchmarkUploader>()));
         services.AddSingleton<RemotePCDiagnostics.Commands.IWorkflowCommands>(sp => new RemotePCDiagnostics.Commands.WorkflowCommands(

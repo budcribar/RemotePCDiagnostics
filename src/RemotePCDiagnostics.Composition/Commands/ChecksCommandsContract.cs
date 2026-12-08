@@ -62,6 +62,18 @@ public interface IChecksCommands
     /// <summary>What is running in the app now, wherever it was started: the same JSON every page carries for browser agents (activity-data).</summary>
     [AppMessage("checks.activity", 1)]
     Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts "Record the checks" with Admin's one-time upload link: turns the recorder on, runs Run all, and uploads the scrubbed
+    /// recording. Follow with checks.record_state. Outcome: recording_started, running (a recording or check run is already going),
+    /// record_unavailable (no recorder on this PC, e.g. simulated or replay), record_refused (bad link or refused; Message says why).
+    /// </summary>
+    [AppMessage("checks.record_start", 1)]
+    Task<RecordStartReply> RecordStartAsync(RecordStartRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Where "Record the checks" is: idle, recording, uploading, uploaded or failed, with Seq, RecordingId and Message.</summary>
+    [AppMessage("checks.record_state", 1)]
+    Task<RecordStateReply> RecordStateAsync(RecordStateRequest request, CancellationToken cancellationToken);
 }
 
 public static class ChecksOutcomes
@@ -69,7 +81,8 @@ public static class ChecksOutcomes
     public const string Ok = "ok", ChecksStarted = "checks_started", Running = "running", NotRunning = "not_running", Stopping = "stopping",
         NotRun = "not_run", UnknownCheck = "unknown_check", UnknownProfile = "unknown_profile", InvalidArgument = "invalid_argument",
         NothingToRun = "nothing_to_run", ChecksSet = "checks_set", ProfilesSet = "profiles_set", Busy = "busy",
-        CheckStarted = "check_started", Unavailable = "unavailable";
+        CheckStarted = "check_started", Unavailable = "unavailable",
+        RecordingStarted = "recording_started", RecordUnavailable = "record_unavailable", RecordRefused = "record_refused";
 }
 
 public sealed record ListChecksRequest;
@@ -154,6 +167,15 @@ public sealed record ActivityRequest;
 /// <summary>Json: the activity-data JSON (checks, sequence, stressSuite, fix, workflow, benchmark).</summary>
 public sealed record ActivityReply(string Json);
 
+public sealed record RecordStartRequest(string UploadLink);
+
+public sealed record RecordStartReply(string Outcome, string? Message = null);
+
+public sealed record RecordStateRequest;
+
+/// <summary>Outcome: ok (State is idle, recording, uploading, uploaded or failed), or record_unavailable.</summary>
+public sealed record RecordStateReply(string Outcome, string? State = null, int Seq = 0, string? RecordingId = null, string? Message = null);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ListChecksRequest))]
 [JsonSerializable(typeof(ChecksList))]
@@ -171,5 +193,9 @@ public sealed record ActivityReply(string Json);
 [JsonSerializable(typeof(RunCheckReply))]
 [JsonSerializable(typeof(ActivityRequest))]
 [JsonSerializable(typeof(ActivityReply))]
+[JsonSerializable(typeof(RecordStartRequest))]
+[JsonSerializable(typeof(RecordStartReply))]
+[JsonSerializable(typeof(RecordStateRequest))]
+[JsonSerializable(typeof(RecordStateReply))]
 [JsonSerializable(typeof(CheckRowInfo))]
 public sealed partial class ChecksCommandsJson : JsonSerializerContext;

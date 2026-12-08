@@ -16,7 +16,8 @@ public sealed class FixCommands(
     RemediationService? remediation,
     Func<AreaReport?, AreaReport?>? offerableFixes = null,
     MemorySuggestionService? suggestions = null,
-    ServiceActionService? serviceActions = null) : IFixCommands
+    ServiceActionService? serviceActions = null,
+    Action<IReadOnlyList<string>, bool>? setReview = null) : IFixCommands
 {
     private readonly SemaphoreSlim _serviceGate = new(1, 1);
 
@@ -158,6 +159,53 @@ public sealed class FixCommands(
                 status.Length > 0 ? status : null, result.Message);
         }
         finally { _serviceGate.Release(); }
+    }
+
+    public async Task<MarkReviewedReply> ReviewAsync(MarkReviewedRequest request, CancellationToken cancellationToken)
+    {
+        var id = request.CheckId?.Trim() ?? "";
+        var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
+        if (module is null)
+            return new(FixOutcomes.UnknownCheck, Message: "No check has that id on this PC.");
+        var result = store.Get(module.Name);
+        if (CheckRows.KindOf(result) is RowKind.NotRun or RowKind.Running || result.Report() is not AreaReport raw)
+            return new(FixOutcomes.RunCheckFirst, Message: "The check has no finished result. Run it first.");
+        var report = offerableFixes is null ? raw : offerableFixes(raw);
+        if (report is null)
+            return new(FixOutcomes.RunCheckFirst, Message: "The check has no finished result. Run it first.");
+
+        var reportJson = AreaReportExport.ToJson(report);
+        var hasReviewable = report.Cards.Any(c => c.Rows.Any(r => AreaReportExport.ReviewId(r) is not null))
+            || (report.ReviewedCards?.Any(c => c.Rows.Any(r => AreaReportExport.ReviewId(r) is not null)) ?? false);
+        if (!hasReviewable)
+            return new(FixOutcomes.NotReviewable, reportJson, "This check has no rows that can be marked as reviewed.");
+
+        var cardId = request.CardId?.Trim() ?? "";
+        var card = report.Cards.FirstOrDefault(c => c.Id == cardId);
+        if (card is null)
+            return new(FixOutcomes.CardNotFound, reportJson, $"No card '{cardId}' on {module.Name}.");
+
+        var reviewedCard = report.ReviewedCards?.FirstOrDefault(c => c.Id == cardId);
+        var source = (request.Reviewed ? card.Rows : reviewedCard?.Rows ?? [])
+            .Where(r => AreaReportExport.ReviewId(r) is not null)
+            .ToList();
+        var reviewId = string.IsNullOrWhiteSpace(request.ReviewId) ? null : request.ReviewId.Trim().ToLowerInvariant();
+        var matched = reviewId is null
+            ? source
+            : source.Where(r => AreaReportExport.ReviewId(r) == reviewId).ToList();
+        if (matched.Count == 0)
+            return new(FixOutcomes.RowNotFound, reportJson,
+                request.Reviewed
+                    ? "No such row needs review on that card. It may be reviewed already (see reviewedRows)."
+                    : "No such reviewed row on that card.");
+
+        var keys = matched.SelectMany(r => r.ReviewKeys!).Distinct().ToList();
+        (setReview ?? EventReviews.Set)(keys, request.Reviewed);
+        await diagnostics.RefreshQuietlyAsync(module.Name, cancellationToken).ConfigureAwait(false);
+
+        var refreshed = store.Get(module.Name).Report() as AreaReport;
+        var updated = refreshed is null ? report : (offerableFixes is null ? refreshed : offerableFixes(refreshed) ?? refreshed);
+        return new(request.Reviewed ? FixOutcomes.Reviewed : FixOutcomes.Unreviewed, AreaReportExport.ToJson(updated));
     }
 
     private static string? PanelOf(string? checkId) =>

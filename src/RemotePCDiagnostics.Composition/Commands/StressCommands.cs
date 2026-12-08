@@ -1,11 +1,15 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.GpuMemory;
+using RemotePCDiagnostics.Core.Storage;
 
 namespace RemotePCDiagnostics.Commands;
 
-/// <summary>The app's side of <see cref="IStressCommands"/>: the Stress tests page's ticks, length, Run selected and Cancel.</summary>
+/// <summary>The app's side of <see cref="IStressCommands"/>: the Stress tests page's ticks, length, Run selected and Cancel, plus DriveSelfTest and GpuMemory.</summary>
 public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore store, ChecksScreenState screen) : IStressCommands
 {
+    private const int MaxDisk = 63;
+
     private string State() => StressExport.Snapshot(screen, diagnostics, store);
 
     private bool Running => screen.IsBusy || diagnostics.IsAnyStressRunning;
@@ -48,6 +52,76 @@ public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore s
         screen.Stop();
         return Task.FromResult(new StressStopReply(StressOutcomes.Stopping));
     }
+
+    public async Task<DriveSelfTestReply> DriveSelfTestAsync(DriveSelfTestRequest request, CancellationToken cancellationToken)
+    {
+        var mode = request.Mode?.Trim();
+        if (!string.Equals(mode, "short", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase))
+            return new DriveSelfTestReply(StressOutcomes.InvalidArgument, Message: "mode is short or extended.");
+        if (request.Disks is { } disks && (disks.Count == 0 || disks.Any(d => d is < 0 or > MaxDisk)))
+            return new DriveSelfTestReply(StressOutcomes.InvalidArgument, Message: "disks lists disk numbers from 0 to 63; leave it out for every drive.");
+
+        var mod = diagnostics.Modules.OfType<DriveSelfTestModule>().FirstOrDefault();
+        if (mod is null)
+            return new DriveSelfTestReply(StressOutcomes.Unavailable, Message: "Drive self-test is not available on this PC.");
+        if (diagnostics.IsRunning(mod.Name))
+            return new DriveSelfTestReply(StressOutcomes.Running, RunIdOf(mod.Name), "Drive self-test is already running.");
+        if (!screen.CanRunSingle(mod))
+            return new DriveSelfTestReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started.");
+
+        var wanted = request.Disks is null ? null : request.Disks.ToHashSet();
+        if (wanted is not null)
+        {
+            var drives = await mod.PreviewAsync(cancellationToken).ConfigureAwait(false);
+            // Without the Agent (or when drives could not be read) Run reports why (Skipped with "Needs the Agent").
+            if (drives.Count > 0)
+            {
+                var missing = wanted.Where(d => drives.All(x => x.Disk != d)).OrderBy(d => d).ToList();
+                var unsupported = drives.Where(d => wanted.Contains(d.Disk) && !d.Supported).ToList();
+                if (missing.Count > 0 || unsupported.Count > 0)
+                {
+                    var why = missing.Select(d => $"Disk {d} is not on this PC.")
+                        .Concat(unsupported.Select(d => $"Disk {d.Disk} can't run a self-test: {d.Unsupported ?? "not supported"}."));
+                    return new DriveSelfTestReply(StressOutcomes.DiskNotSupported, Message: string.Join(" ", why));
+                }
+            }
+            if (diagnostics.IsRunning(mod.Name))
+                return new DriveSelfTestReply(StressOutcomes.Running, RunIdOf(mod.Name), "Drive self-test is already running.");
+            if (!screen.CanRunSingle(mod))
+                return new DriveSelfTestReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started.");
+        }
+
+        mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? SelfTestKind.Extended : SelfTestKind.Short;
+        mod.Disks = wanted;
+        var task = screen.RunSingleAsync(mod);
+        _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return new DriveSelfTestReply(StressOutcomes.Started, RunIdOf(mod.Name) ?? store.Get(mod.Name).RunId);
+    }
+
+    public Task<GpuMemoryReply> GpuMemoryAsync(GpuMemoryRequest request, CancellationToken cancellationToken)
+    {
+        var mode = request.Mode?.Trim();
+        if (!string.Equals(mode, "quick", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(new GpuMemoryReply(StressOutcomes.InvalidArgument, Message: "mode is quick or extended."));
+
+        var mod = diagnostics.Modules.OfType<GpuMemoryModule>().FirstOrDefault();
+        if (mod is null)
+            return Task.FromResult(new GpuMemoryReply(StressOutcomes.Unavailable, Message: "Graphics memory test is not available on this PC."));
+        if (diagnostics.IsRunning(mod.Name))
+            return Task.FromResult(new GpuMemoryReply(StressOutcomes.Running, RunIdOf(mod.Name), "Graphics memory test is already running."));
+        if (!screen.CanRunSingle(mod))
+            return Task.FromResult(new GpuMemoryReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started."));
+
+        mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? GpuMemoryMode.Extended : GpuMemoryMode.Quick;
+        var task = screen.RunSingleAsync(mod);
+        _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return Task.FromResult(new GpuMemoryReply(StressOutcomes.Started, RunIdOf(mod.Name) ?? store.Get(mod.Name).RunId));
+    }
+
+    private Guid? RunIdOf(string name) =>
+        diagnostics.RunningModules.FirstOrDefault(run => string.Equals(run.ModuleName, name, StringComparison.OrdinalIgnoreCase)).RunId;
 
     private static Task<StressRunReply> Done(string outcome, IReadOnlyList<string> started, IReadOnlyList<string>? unknown = null, string? json = null,
         string? message = null) => Task.FromResult(new StressRunReply(outcome, started, unknown, json, message));

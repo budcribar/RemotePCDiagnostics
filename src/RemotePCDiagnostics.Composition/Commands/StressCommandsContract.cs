@@ -26,12 +26,30 @@ public interface IStressCommands
     /// <summary>Stops the stress run, as the banner's Cancel does. Outcome: stopping, not_running.</summary>
     [AppMessage("stress.stop", 1)]
     Task<StressStopReply> StopAsync(StressStopRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Configures the drive self-test's mode (short or extended) and drives (null: every supported drive), validates requested drives
+    /// against the PC's drives, and starts DriveSelfTest as its Run button does. Follow with checks.result.
+    /// Outcome: started, running (DriveSelfTest is already running), busy (another run or stress test holds it),
+    /// disk_not_supported (a requested disk is missing or unsupported), unavailable (DriveSelfTest is not on this PC), invalid_argument.
+    /// </summary>
+    [AppMessage("stress.drive_selftest", 1)]
+    Task<DriveSelfTestReply> DriveSelfTestAsync(DriveSelfTestRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the graphics memory (VRAM) test's mode (quick or extended) and starts GpuMemory as its Run button does. Follow with checks.result.
+    /// Outcome: started, running (GpuMemory is already running), busy (another run or stress test holds it),
+    /// unavailable (GpuMemory is not on this PC), invalid_argument.
+    /// </summary>
+    [AppMessage("stress.gpu_memory", 1)]
+    Task<GpuMemoryReply> GpuMemoryAsync(GpuMemoryRequest request, CancellationToken cancellationToken);
 }
 
 public static class StressOutcomes
 {
     public const string StressStarted = "stress_started", Running = "running", UnknownTest = "unknown_test", NothingToRun = "nothing_to_run",
-        Stopping = "stopping", NotRunning = "not_running";
+        Stopping = "stopping", NotRunning = "not_running",
+        Started = "started", Busy = "busy", DiskNotSupported = "disk_not_supported", Unavailable = "unavailable", InvalidArgument = "invalid_argument";
 }
 
 public sealed record StressStateRequest;
@@ -49,6 +67,14 @@ public sealed record StressStopRequest;
 
 public sealed record StressStopReply(string Outcome);
 
+public sealed record DriveSelfTestRequest(string Mode, IReadOnlyList<int>? Disks = null);
+
+public sealed record DriveSelfTestReply(string Outcome, Guid? RunId = null, string? Message = null);
+
+public sealed record GpuMemoryRequest(string Mode);
+
+public sealed record GpuMemoryReply(string Outcome, Guid? RunId = null, string? Message = null);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(StressStateRequest))]
 [JsonSerializable(typeof(StressStateReply))]
@@ -56,4 +82,8 @@ public sealed record StressStopReply(string Outcome);
 [JsonSerializable(typeof(StressRunReply))]
 [JsonSerializable(typeof(StressStopRequest))]
 [JsonSerializable(typeof(StressStopReply))]
+[JsonSerializable(typeof(DriveSelfTestRequest))]
+[JsonSerializable(typeof(DriveSelfTestReply))]
+[JsonSerializable(typeof(GpuMemoryRequest))]
+[JsonSerializable(typeof(GpuMemoryReply))]
 public sealed partial class StressCommandsJson : JsonSerializerContext;
