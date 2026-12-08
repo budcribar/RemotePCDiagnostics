@@ -282,7 +282,7 @@ table.sortable th.sortable-th { cursor: pointer; user-select: none; white-space:
 table.sortable th.sortable-th:hover { color: var(--text-strong); }
 table.sortable .sort-arrow { font-size: var(--fs-2xs); color: var(--text-faint); }
 table.sortable td { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
-table.sortable td:first-child { white-space: nowrap; }
+table.sortable td:first-child:where(:not([colspan])) { white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -447,8 +447,9 @@ td.svc-actions button + button { margin-left: var(--space-3); }
 .history-table td.history-time, .history-table td.history-result { white-space: nowrap; }
 .history-status { display: inline-flex; align-items: center; white-space: nowrap; }
 .history-table td.history-fix-actions { white-space: nowrap; width: 1%; text-align: right; }
-.history-details td { background: var(--surface-2); }
-.history-details ul { margin: var(--space-2) 0; padding-left: var(--space-9); columns: 2 260px; }
+.history-details td { background: var(--surface-2); white-space: normal; overflow-wrap: anywhere; }
+.history-details ul { margin: var(--space-2) 0; padding-left: var(--space-9); columns: 2 260px; column-gap: var(--space-12); }
+.history-details li { break-inside: avoid; margin-bottom: var(--space-1); overflow-wrap: anywhere; }
 .trend { display: flex; align-items: flex-end; gap: 3px; height: 40px; margin: var(--space-4) 0 var(--space-2); }
 .trend span { display: block; width: 14px; background: var(--accent); border-radius: 3px 3px 0 0; opacity: .8; min-height: 2px; }
 

@@ -330,6 +330,18 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
+    public void AppCss_HistoryDetails_WrapsWithoutOverlappingColumns()
+    {
+        var root = RepoRoot();
+        var css = File.ReadAllText(Path.Combine(root, "src", "RemotePCDiagnostics.UI", "wwwroot", "app.css"));
+
+        Assert.Contains("table.sortable td:first-child:where(:not([colspan])) { white-space: nowrap; }", css);
+        Assert.Contains(".history-details td { background: var(--surface-2); white-space: normal; overflow-wrap: anywhere; }", css);
+        Assert.Contains(".history-details ul { margin: var(--space-2) 0; padding-left: var(--space-9); columns: 2 260px; column-gap: var(--space-12); }", css);
+        Assert.Contains(".history-details li { break-inside: avoid; margin-bottom: var(--space-1); overflow-wrap: anywhere; }", css);
+    }
+
+    [Fact]
     public void AreaPage_ExpandedRowDetail_ReviewWithCopilotCopiesPromptBeforeOpening()
     {
         var store = new ResultStore();
