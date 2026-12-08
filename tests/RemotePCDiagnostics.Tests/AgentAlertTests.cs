@@ -216,6 +216,27 @@ public class AlertRulesTests
     }
 
     [Fact]
+    public void Update_failed_ignores_packages_in_use_formats_hex_hresult_and_keys_by_title()
+    {
+        // ERROR_PACKAGES_IN_USE (0x80073D02 / -2147009278): Store app open during background update is ignored.
+        Assert.Empty(AlertRules.FromEvent(Event("System", "Microsoft-Windows-WindowsUpdateClient", 20, "-2147009278", "9P6K58THS811-AnthropicPBC.Claude", "{guid-1}"), AlertSettings.Default, null, out _));
+        Assert.Empty(AlertRules.FromEvent(Event("System", "Microsoft-Windows-WindowsUpdateClient", 20, "0x80073d02", "9PLM9XGG6VKS-OpenAI.Codex", "{guid-2}"), AlertSettings.Default, null, out _));
+
+        // Real OS update failure: signed int HRESULT formatted as hex; repeated attempts with different revision GUIDs share InstanceId.
+        var first = Assert.Single(AlertRules.FromEvent(Event("System", "Microsoft-Windows-WindowsUpdateClient", 20, "-1047526943", "Windows 11, version 26H2", "{guid-1}"), AlertSettings.Default, null, out _));
+        var second = Assert.Single(AlertRules.FromEvent(Event("System", "Microsoft-Windows-WindowsUpdateClient", 20, "-1047526943", "Windows 11, version 26H2", "{guid-2}"), AlertSettings.Default, null, out _));
+        Assert.Equal("0xC19001E1", Assert.Single(first.Facts!).Value);
+        Assert.Equal("windows 11, version 26h2", first.InstanceId);
+        Assert.Equal(first.InstanceId, second.InstanceId);
+
+        var book = new AgentAlertBook(null, () => T0, () => "1.2.3");
+        book.Raise(first, AlertSettings.Default);
+        var merged = book.Raise(second, AlertSettings.Default)!;
+        Assert.Single(book.Open);
+        Assert.Equal(2, merged.Count);
+    }
+
+    [Fact]
     public void The_low_disk_event_asks_for_a_reading_instead_of_an_alert()
     {
         Assert.Empty(AlertRules.FromEvent(Event("System", "srv", 2013, "C:"), AlertSettings.Default, null, out var readNow));
