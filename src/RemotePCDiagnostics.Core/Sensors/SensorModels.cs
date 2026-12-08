@@ -109,12 +109,17 @@ public sealed record SensorGroup(string Id, string Title, IReadOnlyList<Evaluate
 
 public sealed record SensorReport(SensorSnapshot Snapshot, IReadOnlyList<SensorGroup> Groups) : IKeyMetrics
 {
+    /// <summary>When set by a scheduled pass, overrides the point-in-time snapshot metrics with interval peak temperatures.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<KeyMetric>? OverrideKeyMetrics { get; init; }
+
     /// <summary>Peak CPU and GPU temperatures: creeping up over weeks is the sign of dust or dried thermal paste.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<KeyMetric>? KeyMetrics
     {
         get
         {
+            if (OverrideKeyMetrics is { Count: > 0 } overridden) return overridden;
             var list = new List<KeyMetric>();
             if (Groups.FirstOrDefault(g => g.Id == "cpu")?.Hottest is { } cpu) list.Add(new("sensors.cpu", "Peak CPU temperature", Math.Round(cpu), "°C", MetricTrend.LowerIsBetter));
             if (Groups.FirstOrDefault(g => g.Id == "gpu")?.Hottest is { } gpu) list.Add(new("sensors.gpu", "Peak GPU temperature", Math.Round(gpu), "°C", MetricTrend.LowerIsBetter));

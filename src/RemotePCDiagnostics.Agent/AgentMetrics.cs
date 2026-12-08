@@ -3,8 +3,10 @@ using System.Runtime.InteropServices;
 using Google.Protobuf.WellKnownTypes;
 using PeakSWC.RemoteWebView.Agent;
 using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.History;
 using RemotePCDiagnostics.Core.Logging;
 using RemotePCDiagnostics.Core.Metrics;
+using RemotePCDiagnostics.Core.Sensors;
 
 namespace RemotePCDiagnostics.Agent;
 
@@ -21,10 +23,13 @@ public sealed class AgentMetrics
     public static readonly TimeSpan MinUploadBackoff = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan MaxUploadBackoff = TimeSpan.FromHours(1);
     public static readonly TimeSpan Tick = TimeSpan.FromMinutes(1);
+    /// <summary>How often the Agent passively samples CPU/GPU temperatures while idle to record a true daily peak.</summary>
+    public static readonly TimeSpan TempSampleInterval = TimeSpan.FromMinutes(5);
 
     private readonly string _machineId;
     private readonly string _schedulePath;
     private readonly string _lastPassPath;
+    private readonly string _stressCursorPath;
     private readonly MetricsOutbox _outbox;
     private readonly Func<IMetricsProbes> _probes;
     private readonly Action<DiagnosticResult>? _history;
@@ -33,6 +38,9 @@ public sealed class AgentMetrics
     private readonly Func<DateTimeOffset> _now;
     private readonly Func<DateTimeOffset> _bootTime;
     private readonly Action<string>? _log;
+    private readonly SensorPeakTracker? _peakTracker;
+    private readonly Func<CancellationToken, Task<SensorSnapshot?>>? _sampleSensors;
+    private readonly IHistoryStore? _historyStore;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _uploadGate = new(1, 1);
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
@@ -40,6 +48,8 @@ public sealed class AgentMetrics
     private MetricsSchedule _schedule;
     private DateTimeOffset? _lastPass;
     private DateTimeOffset? _lastOnDemand;
+    private DateTimeOffset _lastTempSample;
+    private DateTimeOffset _stressCursor;
     private bool _onDemand;
     private int _passRunning;
     private Func<AgentMessage, CancellationToken, Task>? _write;
@@ -51,11 +61,14 @@ public sealed class AgentMetrics
     private TimeSpan _uploadBackoff = MinUploadBackoff;
 
     public AgentMetrics(string machineId, string stateFolder, Func<IMetricsProbes> probes, Action<DiagnosticResult>? history, Func<string> appVersion,
-        Func<(bool OnBattery, int? Percent)>? power = null, Func<DateTimeOffset>? now = null, Func<DateTimeOffset>? bootTime = null, Action<string>? log = null)
+        Func<(bool OnBattery, int? Percent)>? power = null, Func<DateTimeOffset>? now = null, Func<DateTimeOffset>? bootTime = null, Action<string>? log = null,
+        SensorPeakTracker? peakTracker = null, Func<CancellationToken, Task<SensorSnapshot?>>? sampleSensors = null,
+        IHistoryStore? historyStore = null)
     {
         _machineId = machineId;
         _schedulePath = Path.Combine(stateFolder, MetricsScheduleFile.FileName);
         _lastPassPath = Path.Combine(stateFolder, "metrics-last-pass.txt");
+        _stressCursorPath = Path.Combine(stateFolder, "metrics-stress-cursor.txt");
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _outbox = new MetricsOutbox(Path.Combine(stateFolder, "metrics-outbox.json"), _now);
         _probes = probes;
@@ -64,8 +77,12 @@ public sealed class AgentMetrics
         _power = power ?? ReadPower;
         _bootTime = bootTime ?? (() => _now() - TimeSpan.FromMilliseconds(Environment.TickCount64));
         _log = log;
+        _peakTracker = peakTracker;
+        _sampleSensors = sampleSensors;
+        _historyStore = historyStore;
         _schedule = MetricsScheduleFile.Load(_schedulePath);
-        _lastPass = ReadLastPass();
+        _lastPass = ReadTimestamp(_lastPassPath);
+        _stressCursor = ReadTimestamp(_stressCursorPath) ?? (_now() - TimeSpan.FromDays(30));
     }
 
     public MetricsSchedule Schedule { get { lock (_gate) return _schedule; } }
@@ -80,10 +97,89 @@ public sealed class AgentMetrics
         {
             try { await _wake.WaitAsync(Tick, ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
-            try { await RunIfDueAsync(busy(), ct).ConfigureAwait(false); }
+            var isBusy = busy();
+            try { await CollectStressTemperaturesAsync(ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (Exception ex) { Log($"Stress temperature metrics: {ex.GetType().Name}: {ex.Message}"); }
+            try { await SampleTemperaturesIfDueAsync(isBusy, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (Exception ex) { Log($"Temperature peak sample: {ex.GetType().Name}: {ex.Message}"); }
+            try { await RunIfDueAsync(isBusy, ct).ConfigureAwait(false); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { Log($"Scheduled metrics: {ex.GetType().Name}: {ex.Message}"); }
         }
+    }
+
+    /// <summary>
+    /// Passively samples CPU/GPU temperatures while no RPCD app or stress session is running, building a daily high-water mark
+    /// so the scheduled <c>Sensors</c> upload reflects real-world peak temperature rather than a single idle snapshot.
+    /// </summary>
+    public async Task<bool> SampleTemperaturesIfDueAsync(bool busy, CancellationToken ct)
+    {
+        if (_peakTracker is null || _sampleSensors is null || busy || Volatile.Read(ref _passRunning) == 1)
+            return false;
+        MetricsSchedule schedule;
+        DateTimeOffset now;
+        lock (_gate)
+        {
+            schedule = _schedule;
+            now = _now();
+            if (!schedule.Enabled || !schedule.Checks.Any(c => string.Equals(c, ModuleSlugs.Sensors, StringComparison.OrdinalIgnoreCase)))
+                return false;
+            if (now - _lastTempSample < TempSampleInterval)
+                return false;
+        }
+        var (onBattery, percent) = _power();
+        if (onBattery && percent is < MetricsPlanner.MinBatteryPercent)
+            return false;
+        lock (_gate) _lastTempSample = now;
+        var snap = await _sampleSensors(ct).ConfigureAwait(false);
+        if (snap is null) return false;
+        _peakTracker.Record(snap);
+        return true;
+    }
+
+    /// <summary>
+    /// Scans History for newly finished CPU/GPU stress or Cooling tests and queues their load-tested peak temperatures under
+    /// <see cref="StressTemperatureMetrics.CheckId"/> so Admin charts them separately from daily normal-use temperatures.
+    /// </summary>
+    public async Task<int> CollectStressTemperaturesAsync(CancellationToken ct)
+    {
+        if (_historyStore is null) return 0;
+        DateTimeOffset since;
+        lock (_gate) since = _stressCursor;
+        var now = _now();
+        var window = now - since;
+        if (window < TimeSpan.FromMinutes(1)) window = TimeSpan.FromMinutes(1);
+        var read = await Task.Run(() => _historyStore.Read(window), ct).ConfigureAwait(false);
+        if (!read.Available) return 0;
+
+        var newer = read.Entries
+            .Where(e => e.TimeUtc > since)
+            .OrderBy(e => e.TimeUtc)
+            .ToList();
+        var added = 0;
+        var latestSeen = since;
+        foreach (var entry in newer)
+        {
+            if (entry.TimeUtc > latestSeen) latestSeen = entry.TimeUtc;
+            if (StressTemperatureMetrics.TryExtract(entry) is not { } run) continue;
+            var version = string.IsNullOrWhiteSpace(run.AppVersion) ? _appVersion() : run.AppVersion;
+            _outbox.Add(StressTemperatureMetrics.CheckId, null, null, run.FinishedUtc, run.Outcome, run.Summary, run.Metrics, version, run.RunId);
+            added++;
+        }
+        if (latestSeen > since || !File.Exists(_stressCursorPath))
+        {
+            var nextCursor = latestSeen > since ? latestSeen : now;
+            lock (_gate) _stressCursor = nextCursor;
+            WriteTimestamp(_stressCursorPath, nextCursor);
+        }
+        if (added > 0)
+        {
+            lock (_gate) _uploadNotBefore = DateTimeOffset.MinValue;
+            await UploadAsync(ct).ConfigureAwait(false);
+        }
+        return added;
     }
 
     /// <summary>One look at the clock: runs a pass if it's due (or asked for) and nothing says to wait, then uploads. Returns why not.</summary>
@@ -121,7 +217,7 @@ public sealed class AgentMetrics
             using var lower = LowerPriority();
             await new ScheduledMetricsPass(_probes(), _outbox, _history, _appVersion(), null).RunAsync(schedule, ct).ConfigureAwait(false);
             lock (_gate) _lastPass = now;
-            WriteLastPass(now);
+            WriteTimestamp(_lastPassPath, now);
         }
         finally { Volatile.Write(ref _passRunning, 0); }
         lock (_gate) _uploadNotBefore = DateTimeOffset.MinValue; // a new pass may upload at once
@@ -267,15 +363,41 @@ public sealed class AgentMetrics
 
     // ------------------------------------------------------------------ the PC
 
-    private DateTimeOffset? ReadLastPass()
+    private static DateTimeOffset? ReadTimestamp(string path)
     {
-        try { return File.Exists(_lastPassPath) && DateTimeOffset.TryParse(File.ReadAllText(_lastPassPath).Trim(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var t) ? t : null; }
+        try { return File.Exists(path) && DateTimeOffset.TryParse(File.ReadAllText(path).Trim(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var t) ? t : null; }
         catch { return null; }
     }
 
-    private void WriteLastPass(DateTimeOffset t)
+    private static void WriteTimestamp(string path, DateTimeOffset t)
     {
-        try { File.WriteAllText(_lastPassPath, t.ToString("O", System.Globalization.CultureInfo.InvariantCulture)); } catch { }
+        try { File.WriteAllText(path, t.ToString("O", System.Globalization.CultureInfo.InvariantCulture)); } catch { }
+    }
+
+    /// <summary>Reads RemotePCDiagnostics Event 1100 history entries on Windows so the Agent can pick up completed stress and cooling runs.</summary>
+    public static IHistoryStore CreateEventLogHistoryStore(Microsoft.Extensions.Logging.ILogger? log = null)
+    {
+        if (!OperatingSystem.IsWindows()) return new NullHistoryStore();
+        return new EventLogHistoryStore((xpath, max) =>
+        {
+            var list = new List<RawHistoryEvent>();
+            var q = new System.Diagnostics.Eventing.Reader.EventLogQuery(AppEventLog.OwnLogName, System.Diagnostics.Eventing.Reader.PathType.LogName, xpath) { ReverseDirection = true };
+            System.Diagnostics.Eventing.Reader.EventLogReader reader;
+            try { reader = new System.Diagnostics.Eventing.Reader.EventLogReader(q); }
+            catch (System.Diagnostics.Eventing.Reader.EventLogNotFoundException) { return list; }
+            using var _ = reader;
+            for (var i = 0; i < max; i++)
+            {
+                using var rec = reader.ReadEvent();
+                if (rec is null) break;
+                string? msg;
+                try { msg = rec.FormatDescription(); } catch { msg = null; }
+                if (string.IsNullOrEmpty(msg)) try { msg = rec.Properties.Count > 0 ? rec.Properties[0].Value?.ToString() : null; } catch { }
+                if (string.IsNullOrWhiteSpace(msg)) continue;
+                list.Add(new RawHistoryEvent(rec.TimeCreated is { } t ? new DateTimeOffset(t) : DateTimeOffset.Now, msg));
+            }
+            return list;
+        }, log);
     }
 
     /// <summary>The pass and the tools it starts (PowerShell, osquery inherit the priority class) run below normal priority.</summary>

@@ -77,11 +77,12 @@ public sealed class MetricsOutbox
 
     /// <summary>Adds a finished run with the next sequence number, dropping what is too old or over the cap.</summary>
     public MetricsRunRecord Add(string checkId, string? instanceId, string? instanceLabel, DateTimeOffset finished, string outcome, string summary,
-        IReadOnlyList<MetricsValue> metrics, string appVersion)
+        IReadOnlyList<MetricsValue> metrics, string appVersion, string? runId = null)
     {
         lock (_gate)
         {
-            var run = new MetricsRunRecord(Guid.NewGuid().ToString("D"), _state.NextSeq, checkId, instanceId, instanceLabel, finished.ToUniversalTime(),
+            var id = string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("D") : runId;
+            var run = new MetricsRunRecord(id, _state.NextSeq, checkId, instanceId, instanceLabel, finished.ToUniversalTime(),
                 outcome, summary.Length > 300 ? summary[..300] : summary,
                 // NaN and infinity have no JSON form: one would make every later save of the outbox fail.
                 metrics.Where(m => double.IsFinite(m.Value)).Take(16).ToList(), appVersion);

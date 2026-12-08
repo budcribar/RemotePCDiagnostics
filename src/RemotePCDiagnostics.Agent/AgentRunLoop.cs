@@ -78,9 +78,14 @@ internal static class AgentRunLoop
                     using var provider = AgentAdminHost.CreateWindowsSensorProvider(metricsLog, out var reader);
                     return reader is null ? null : await reader(token).ConfigureAwait(false);
                 }
-                metrics = new AgentMetrics(config.MachineId, RemotePCDiagnostics.Core.ProtectedState.Folder(),
-                    () => new RemotePCDiagnostics.Core.Metrics.CoreMetricsProbes(AppFolder(), ReadSensorsAsync, metricsLog),
-                    AgentMetrics.EventLogHistory(log), AgentPaths.GetInstalledOrCachedAppVersion, log: log);
+                var stateFolder = RemotePCDiagnostics.Core.ProtectedState.Folder();
+                var peakTracker = new RemotePCDiagnostics.Core.Metrics.SensorPeakTracker(
+                    Path.Combine(stateFolder, "metrics-temp-peaks.json"), metricsLog);
+                metrics = new AgentMetrics(config.MachineId, stateFolder,
+                    () => new RemotePCDiagnostics.Core.Metrics.CoreMetricsProbes(AppFolder(), ReadSensorsAsync, metricsLog, peakTracker: peakTracker),
+                    AgentMetrics.EventLogHistory(log), AgentPaths.GetInstalledOrCachedAppVersion, log: log,
+                    peakTracker: peakTracker, sampleSensors: ReadSensorsAsync,
+                    historyStore: AgentMetrics.CreateEventLogHistoryStore(metricsLog));
             }
             catch (Exception ex) { log?.Invoke($"Scheduled metrics unavailable: {ex.Message}"); }
         }

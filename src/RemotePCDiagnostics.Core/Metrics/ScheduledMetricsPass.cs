@@ -69,7 +69,7 @@ public sealed class ScheduledMetricsPass(IMetricsProbes probes, MetricsOutbox ou
 /// <param name="wmi">Where WMI is read (a recording in the replay tests); the PC's own WMI when null.</param>
 /// <param name="driveHistoryPath">The drives' history file; the protected state folder's when null.</param>
 public sealed class CoreMetricsProbes(string? appFolder, Func<CancellationToken, Task<SensorSnapshot?>>? sensors, ILogger? log = null,
-    DataSources.IWmiSource? wmi = null, string? driveHistoryPath = null) : IMetricsProbes
+    DataSources.IWmiSource? wmi = null, string? driveHistoryPath = null, SensorPeakTracker? peakTracker = null) : IMetricsProbes
 {
     public string? AppFolder { get; } = appFolder;
     public async Task<IReadOnlyList<DiagnosticResult>> MeasureAsync(string checkId, CancellationToken ct)
@@ -125,9 +125,18 @@ public sealed class CoreMetricsProbes(string? appFolder, Func<CancellationToken,
     {
         if (sensors is null) return [];
         var snap = await sensors(ct).ConfigureAwait(false);
+        var peaks = peakTracker?.TakeAndReset() ?? default;
         if (snap is null) return [CouldNotRun.Result(ModuleSlugs.Sensors, "Couldn't read the temperature sensors.")];
         var report = LibreHardwareMonitorModule.BuildReport(snap);
-        return [new DiagnosticResult(ModuleSlugs.Sensors, LibreHardwareMonitorModule.ToStatus(report), LibreHardwareMonitorModule.Summarize(report), DateTimeOffset.Now, report)];
+        var summary = LibreHardwareMonitorModule.Summarize(report);
+        if (peaks.HasAny)
+        {
+            var merged = SensorPeakTracker.MergeKeyMetrics(report, peaks);
+            report = report with { OverrideKeyMetrics = merged };
+            var parts = merged.Select(m => $"{m.Label.Replace(" temperature", "")}: {m.Value:0}{m.Unit}");
+            summary = string.Join(" · ", parts) + (peaks.Samples > 0 ? $" ({peaks.Samples} samples)" : "");
+        }
+        return [new DiagnosticResult(ModuleSlugs.Sensors, LibreHardwareMonitorModule.ToStatus(report), summary, DateTimeOffset.Now, report)];
     }
 
     private static DiagnosticResult Memory()

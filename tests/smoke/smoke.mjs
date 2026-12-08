@@ -140,6 +140,11 @@ try {
       await page.getByTestId('checks-detail-title').waitFor({ state: 'visible', timeout: 10_000 });
       if (await page.getByTestId('cooling-switch-modes').count()) throw new Error('cooling-switch-modes should be hidden when no Agent is installed');
       console.log('No-Agent degradation on Stress page: Agent-only tests and cooling thermal-modes checkbox hidden');
+      // Selecting a stress test row tucks the list to focus that test; reopen the list before testing select-all.
+      if (await page.getByTestId('checks-list-toggle').count()) {
+        await page.getByTestId('checks-list-toggle').click();
+        await page.getByTestId('checks-selectall-stress').waitFor({ state: 'visible', timeout: 10_000 });
+      }
     }
   }
   if (await page.getByTestId('checks-run-stress').isDisabled()) throw new Error('Run selected (stress) should be enabled when idle');
