@@ -168,6 +168,37 @@ public class VendorDriverReinstallTests
     }
 
     [Fact]
+    public void FindBestMatch_MatchesGenericHpFingerprintPackageForSynapticsBiometricDevice()
+    {
+        var fingerprintPkg = new VendorDriverUpdate(
+            "HP Universal WBF Fingerprint Driver",
+            "Driver - Keyboard, Mouse and Input Devices",
+            "6.0.130.1110",
+            "6.0.130.1110",
+            new DateOnly(2024, 6, 25),
+            "https://ftp.hp.com/pub/softpaq/sp153001-153500/sp153464.exe",
+            PackageId: "sp153464");
+        var sensorHubPkg = new VendorDriverUpdate(
+            "Intel Sensor Hub Components Driver",
+            "Driver - Chipset",
+            "3.1.0.4599",
+            "3.1.0.4599",
+            new DateOnly(2025, 12, 8),
+            "https://ftp.hp.com/pub/softpaq/sp167001-167500/sp167164.exe",
+            PackageId: "sp167164");
+        var scan = new VendorDriverScan("HP", Updates: [], Compared: 20, AllPackages: [sensorHubPkg, fingerprintPkg]);
+
+        var match = VendorDriverInstaller.FindBestMatch(
+            scan,
+            "Synaptics FS7605 Touch Fingerprint Sensor with PurePrint(TM)",
+            "Biometric",
+            @"USB\VID_06CB&PID_00F0\C339B5BD8711");
+        Assert.NotNull(match);
+        Assert.Equal("sp153464", match!.Value.Package.PackageId);
+        Assert.False(match.Value.IsNewer);
+    }
+
+    [Fact]
     public async Task StageAndInstallStaged_VerifiesSignatureAndHash_RunsSilentArgs_AndCleansUp()
     {
         var ct = TestContext.Current.CancellationToken;
