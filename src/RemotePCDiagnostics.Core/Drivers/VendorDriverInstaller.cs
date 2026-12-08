@@ -227,14 +227,17 @@ public static class VendorDriverInstaller
 
         if (!string.IsNullOrWhiteSpace(deviceId))
         {
-            foreach (var part in deviceId.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            var parts = deviceId.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in parts)
             {
-                if (part.Contains("VEN_", StringComparison.OrdinalIgnoreCase) || part.Contains("VID_", StringComparison.OrdinalIgnoreCase))
-                {
-                    var segs = part.Split('&');
-                    if (segs.Length >= 2) hwTokens.Add($"{segs[0]}&{segs[1]}");
-                }
+                // "VEN_8086&DEV_51F0", "VID_06CB&PID_00F0", also when it isn't first ("FUNC_01&VEN_10EC&DEV_0236").
+                var segs = part.Split('&');
+                var at = Array.FindIndex(segs, s => s.StartsWith("VEN_", StringComparison.OrdinalIgnoreCase) || s.StartsWith("VID_", StringComparison.OrdinalIgnoreCase));
+                if (at >= 0 && at + 1 < segs.Length) hwTokens.Add($"{segs[at]}&{segs[at + 1]}");
             }
+            // ACPI devices have no vendor/device pair: "ACPI\INTC1055\0" is matched as "ACPI\INTC1055".
+            if (parts.Length >= 2 && parts[0].Equals("ACPI", StringComparison.OrdinalIgnoreCase) && !parts[1].Contains('&'))
+                hwTokens.Add($"ACPI\\{parts[1]}");
         }
 
         VendorDriverUpdate? best = null;
@@ -252,7 +255,7 @@ public static class VendorDriverInstaller
             {
                 foreach (var hw in hwTokens)
                 {
-                    if (pkg.HardwareIds.Contains(hw, StringComparison.OrdinalIgnoreCase))
+                    if (ContainsHardwareId(pkg.HardwareIds, hw))
                     {
                         score += 10;
                         hwMatched = true;
@@ -296,6 +299,22 @@ public static class VendorDriverInstaller
         if (best is null) return null;
         var isNewer = scan.Updates.Any(u => string.Equals(u.PackageId, best.PackageId, StringComparison.OrdinalIgnoreCase));
         return (best, isNewer);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="ids"/> holds <paramref name="token"/> as a whole part of an ID: "VEN_8086&amp;DEV_51F0" is in
+    /// "PCI\VEN_8086&amp;DEV_51F0&amp;SUBSYS_00908086", but "ACPI\INTC105" isn't in "ACPI\INTC1055".
+    /// </summary>
+    internal static bool ContainsHardwareId(string ids, string token)
+    {
+        for (var at = ids.IndexOf(token, StringComparison.OrdinalIgnoreCase); at >= 0;
+             at = ids.IndexOf(token, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var before = at == 0 ? ' ' : ids[at - 1];
+            var after = at + token.Length >= ids.Length ? ' ' : ids[at + token.Length];
+            if ((before is ' ' or '\\' or '&') && (after is ' ' or '\\' or '&' or '*')) return true;
+        }
+        return false;
     }
 
     internal static bool IsFirmwareOrBiosPackage(VendorDriverUpdate pkg)

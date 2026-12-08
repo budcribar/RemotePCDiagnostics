@@ -64,6 +64,82 @@ public sealed class VendorDriverCatalogTests
         Assert.Contains(updates, u => u.PackageId == "sp173748");
     }
 
+    [Fact]
+    public async Task Hp_catalog_reads_past_stale_system32_copies_and_files_hp_left_behind()
+    {
+        var doc = await HpFixtureAsync();
+        // IA8: an Intel 22.250 SoftPaq once put ibtusb.sys and IntelWLANdriver.dll in System32\drivers. The newer drivers Windows Update
+        // installed run from the driver store, so those copies never changed, and HP listed both as out of date.
+        var files = new Dictionary<string, Version>(StringComparer.OrdinalIgnoreCase)
+        {
+            [@"%SystemRoot%\System32\drivers\ibtusb.sys"] = new(22, 250, 0, 2),
+            [@"%SystemRoot%\System32\DriverStore\FileRepository\*\ibtusb.sys"] = new(24, 40, 11, 1),
+            [@"%SystemRoot%\System32\drivers\IntelWLANdriver.dll"] = new(22, 250, 1, 2),
+        };
+        IReadOnlySet<Version> drivers = HpDriverCatalog.DriverVersions(
+        [
+            new(@"PCI\VEN_8086&DEV_51F0\3&1", @"PCI\VEN_8086&DEV_51F0", "Intel(R) Wi-Fi 6E AX211 160MHz", "24.60.0.3"),
+            new(@"USB\VID_8087&PID_0033\5&1", @"USB\VID_8087&PID_0033", "Intel(R) Wireless Bluetooth(R)", "24.40.11.1"),
+            new(@"ROOT\X\0", @"ROOT\X", "Some inbox device", "10.0"),
+        ])!;
+
+        var (updates, _) = HpDriverCatalog.Evaluate(doc, ["W11_23H2"], p => files.GetValueOrDefault(p), drivers);
+
+        var bluetooth = Assert.Single(updates, u => u.PackageId == "sp173984");
+        Assert.Equal("24.40.11.1", bluetooth.InstalledVersion); // the driver store's copy, still older than HP's 24.60.0.4
+        Assert.DoesNotContain(updates, u => u.PackageId == "sp173903"); // WLAN 24.60.0.3 is what the Wi-Fi adapter runs
+        Assert.DoesNotContain(new Version(10, 0, 0, 0), drivers);
+
+        // Without the installed drivers, the left-behind file still decides (no worse than before).
+        var (withoutDrivers, _) = HpDriverCatalog.Evaluate(doc, ["W11_23H2"], p => files.GetValueOrDefault(p));
+        Assert.Contains(withoutDrivers, u => u.PackageId == "sp173903");
+    }
+
+    [Fact]
+    public async Task Hp_catalog_finds_the_package_for_a_device_with_no_driver_by_hardware_id()
+    {
+        var doc = await HpFixtureAsync();
+        var (updates, all, _) = HpDriverCatalog.EvaluateCatalog(doc, ["W11_23H2"], _ => null);
+        var scan = new VendorDriverScan("HP", updates, 0, AllPackages: all);
+
+        // HP's <Devices> list ties each hardware ID to its SoftPaqs.
+        var fingerprint = Assert.Single(all, p => p.PackageId == "sp153464");
+        Assert.Contains(@"USB\VID_06CB&PID_00F0", fingerprint.HardwareIds);
+
+        // Code 28: Windows has no driver, so it names the device "Unknown device" with no class. Only the hardware ID can match it.
+        var problems = DeviceDriversModule.Build(
+            [new ProblemDevice("Unknown device", "", @"USB\VID_06CB&PID_00F0\C339B5BD8711", 28, "Error")], []);
+        var report = DeviceDriversModule.WithPendingUpdates(problems, null, scan);
+        var row = Assert.Single(report.Cards.Single(c => c.Id == "problems").Rows);
+        var reinstall = Assert.Single(row.Actions!, a => a.Kind == RemediationKind.ReinstallVendorDriver);
+        Assert.StartsWith("HP|sp153464|", reinstall.Target);
+        Assert.Equal("Reinstall from HP (sp153464)", reinstall.ButtonText);
+
+        // ACPI devices have no vendor/device pair; their ID itself matches (Intel Serial IO GPIO, ACPI\INTC1055).
+        var gpio = VendorDriverInstaller.FindBestMatch(scan, "Unknown device", null, @"ACPI\INTC1055\0");
+        Assert.Equal("sp158675", gpio?.Package.PackageId);
+        Assert.Null(VendorDriverInstaller.FindBestMatch(scan, "Unknown device", null, @"ACPI\INTC105\0"));
+    }
+
+    [Theory]
+    [InlineData(@"PCI\VEN_8086&DEV_51F0&SUBSYS_00908086", "VEN_8086&DEV_51F0", true)]
+    [InlineData(@"USB\VID_06CB&PID_00F0 USB\VID_06CB&PID_00C0", "VID_06CB&PID_00C0", true)]
+    [InlineData(@"PCI\VEN_8086&DEV_51F0*", "VEN_8086&DEV_51F0", true)]
+    [InlineData(@"ACPI\INTC1055", @"ACPI\INTC1055", true)]
+    [InlineData(@"ACPI\INTC10550", @"ACPI\INTC1055", false)]
+    [InlineData(@"PCI\VEN_8086&DEV_51F01", "VEN_8086&DEV_51F0", false)]
+    [InlineData(@"PCI\XVEN_8086&DEV_51F0", "VEN_8086&DEV_51F0", false)]
+    public void Hardware_ids_match_only_whole_parts(string ids, string token, bool expected) =>
+        Assert.Equal(expected, VendorDriverInstaller.ContainsHardwareId(ids, token));
+
+    [Theory]
+    [InlineData(@"%SystemRoot%\System32\drivers\ibtusb.sys", @"%SystemRoot%\System32\DriverStore\FileRepository\*\ibtusb.sys")]
+    [InlineData(@"%SystemRoot%\System32\igdumdim64.dll", @"%SystemRoot%\System32\DriverStore\FileRepository\*\igdumdim64.dll")]
+    [InlineData(@"%SystemRoot%\System32\DriverStore\FileRepository\ish.inf_amd64_*\ISH.sys", null)]
+    [InlineData(@"%ProgramFiles%\Intel\TXT\x.dll", null)]
+    public void Hp_driver_store_copy_of_a_system32_file(string path, string? expected) =>
+        Assert.Equal(expected, HpDriverCatalog.DriverStorePath(path));
+
     [Theory]
     [InlineData(@"<WINSYSDIR>\DriverStore\FileRepository\ish.inf_amd64_e0c5ebcbfde15d36\", @"%SystemRoot%\System32\DriverStore\FileRepository\ish.inf_amd64_*")]
     [InlineData(@"<WINSYSDIR>\DriverStore\FileRepository\hpsvcsscancomp.inf_amd64_af1aa699aae8adfb\x64", @"%SystemRoot%\System32\DriverStore\FileRepository\hpsvcsscancomp.inf_amd64_*\x64")]
