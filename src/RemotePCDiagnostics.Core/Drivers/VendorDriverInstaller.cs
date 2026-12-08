@@ -1,6 +1,6 @@
-using System.Diagnostics;
-using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RemotePCDiagnostics.Core.Bios;
@@ -16,14 +16,44 @@ namespace RemotePCDiagnostics.Core.Drivers;
 public static partial class VendorDriverInstaller
 {
     public const long MaxPackageBytes = 512L * 1024 * 1024;
+    private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(10);
+    internal static readonly TimeSpan StaleStagingAge = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// Dedicated redirect-safe download client with a 15-minute timeout (unlike <see cref="BiosProviderHttp.SharedClient"/>'s
+    /// 30-second timeout, which aborts 50–512 MB driver downloads mid-stream).
+    /// </summary>
+    private static readonly HttpClient DownloadClient = CreateDownloadClient();
+
+    private static HttpClient CreateDownloadClient()
+    {
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+        };
+        var client = new HttpClient(handler, disposeHandler: true)
+        {
+            Timeout = DownloadTimeout,
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(BiosProviderHttp.DefaultUserAgent);
+        return client;
+    }
+
+    private static readonly char[] WordSeparators = [' ', '\t', '-', '_', '/', '\\', '(', ')', ',', '.', ':', ';', '[', ']'];
 
     private static readonly HashSet<string> StopWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "usb", "pci", "device", "driver", "controller", "generic", "standard", "microsoft", "windows", "system",
+        "usb", "pci", "device", "driver", "drivers", "controller", "generic", "standard", "microsoft", "windows", "system",
         "software", "composite", "root", "hub", "port", "bus", "host", "bridge", "interface", "unknown", "other",
         "corporation", "corp", "inc", "ltd", "technologies", "technology", "co", "for", "and", "the", "with", "series",
+        "family", "adapter", "module", "edition", "high", "definition", "integrated", "builtin", "internal", "external",
     };
+
+    private static readonly string[] WirelessIndicators = ["wifi", "wireless", "wlan", "802.11", "80211", "ax200", "ax201", "ax210", "ax211", "be200", "be201", "be202", "ac9560", "ac9260"];
+    private static readonly string[] WiredIndicators = ["ethernet", "gbe", "gigabit", "wired", "nic", "lan", "i219", "i225", "i226", "rtl8111", "rtl8125", "rtl8168"];
 
     public static string? NormalizeVendor(string? vendor) => (vendor ?? "").Trim().ToLowerInvariant() switch
     {
@@ -49,15 +79,25 @@ public static partial class VendorDriverInstaller
         _ => [],
     };
 
-    public static bool IsSafePackageId(string? packageId) =>
-        !string.IsNullOrWhiteSpace(packageId) && packageId.Length <= 64 && SafePackageIdRegex().IsMatch(packageId.Trim());
+    public static bool IsSafePackageId(string? packageId)
+    {
+        if (string.IsNullOrWhiteSpace(packageId)) return false;
+        var trimmed = packageId.Trim();
+        return trimmed.Length <= 64
+            && trimmed is not ("." or "..")
+            && !trimmed.Contains("..", StringComparison.Ordinal)
+            && SafePackageIdRegex().IsMatch(trimmed);
+    }
 
     public static bool IsValidDownloadUrl(string? vendor, string? url, out Uri? validated)
     {
         validated = null;
         var hosts = AllowedHostSuffixes(vendor);
         if (hosts is null || string.IsNullOrWhiteSpace(url)) return false;
-        if (!BiosProviderHttp.TryValidateHttpsUrl(url.Trim(), hosts, out var uri, out _)) return false;
+        var trimmed = url.Trim();
+        if (trimmed.Contains('\\') || BiosProviderHttp.HasUnsafePathSegments(trimmed, rejectAtSign: true))
+            return false;
+        if (!BiosProviderHttp.TryValidateHttpsUrl(trimmed, hosts, out var uri, out _)) return false;
         if (!uri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
         validated = uri;
         return true;
@@ -87,7 +127,11 @@ public static partial class VendorDriverInstaller
         return true;
     }
 
-    /// <summary>Finds the best matching OEM catalog package for a faulting device (score &gt;= 3, or null when no confident match).</summary>
+    /// <summary>
+    /// Finds the best matching OEM driver package for a faulting device. Excludes firmware/BIOS packages, uses
+    /// whole-word matching, never cross-matches Wi-Fi vs Ethernet on <c>Net</c>, and requires either a hardware ID
+    /// match or at least one concrete device-name token hit in the package title (score &gt;= 6).
+    /// </summary>
     public static (VendorDriverUpdate Package, bool IsNewer)? FindBestMatch(
         VendorDriverScan? scan,
         string deviceName,
@@ -98,26 +142,54 @@ public static partial class VendorDriverInstaller
         var pool = scan.AllPackages is { Count: > 0 } ? scan.AllPackages : scan.Updates;
         if (pool.Count == 0) return null;
 
-        var tokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var nameTokens = TokenizeWords(deviceName);
+        var classHints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var hwTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        void AddWords(string? text)
+        if (string.Equals(deviceClass, "Biometric", StringComparison.OrdinalIgnoreCase))
         {
-            if (string.IsNullOrWhiteSpace(text)) return;
-            foreach (var raw in text.Split([' ', '\t', '-', '_', '/', '\\', '(', ')', ',', '.', ':', ';'], StringSplitOptions.RemoveEmptyEntries))
+            classHints.Add("fingerprint");
+            classHints.Add("biometric");
+        }
+        else if (string.Equals(deviceClass, "Net", StringComparison.OrdinalIgnoreCase))
+        {
+            var isWireless = HasAnyIndicator(deviceName, nameTokens, WirelessIndicators);
+            var isWired = HasAnyIndicator(deviceName, nameTokens, WiredIndicators);
+            if (isWireless && !isWired)
             {
-                if (raw.Length < 3 || StopWords.Contains(raw)) continue;
-                tokens.Add(raw);
+                classHints.Add("wireless");
+                classHints.Add("wlan");
+                classHints.Add("wifi");
+            }
+            else if (isWired && !isWireless)
+            {
+                classHints.Add("ethernet");
+                classHints.Add("lan");
+                classHints.Add("gbe");
+                classHints.Add("gigabit");
             }
         }
-
-        AddWords(deviceName);
-        AddWords(deviceClass);
-        if (string.Equals(deviceClass, "Biometric", StringComparison.OrdinalIgnoreCase)) { tokens.Add("fingerprint"); tokens.Add("biometric"); }
-        else if (string.Equals(deviceClass, "Net", StringComparison.OrdinalIgnoreCase)) { tokens.Add("wireless"); tokens.Add("wlan"); tokens.Add("wifi"); tokens.Add("ethernet"); tokens.Add("lan"); }
-        else if (string.Equals(deviceClass, "Display", StringComparison.OrdinalIgnoreCase)) { tokens.Add("graphics"); tokens.Add("video"); }
-        else if (string.Equals(deviceClass, "MEDIA", StringComparison.OrdinalIgnoreCase)) { tokens.Add("audio"); tokens.Add("sound"); }
-        else if (string.Equals(deviceClass, "Camera", StringComparison.OrdinalIgnoreCase) || string.Equals(deviceClass, "Image", StringComparison.OrdinalIgnoreCase)) { tokens.Add("camera"); tokens.Add("webcam"); }
+        else if (string.Equals(deviceClass, "Display", StringComparison.OrdinalIgnoreCase))
+        {
+            classHints.Add("graphics");
+            classHints.Add("video");
+            classHints.Add("display");
+        }
+        else if (string.Equals(deviceClass, "MEDIA", StringComparison.OrdinalIgnoreCase))
+        {
+            classHints.Add("audio");
+            classHints.Add("sound");
+        }
+        else if (string.Equals(deviceClass, "Camera", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(deviceClass, "Image", StringComparison.OrdinalIgnoreCase))
+        {
+            classHints.Add("camera");
+            classHints.Add("webcam");
+        }
+        else if (string.Equals(deviceClass, "Bluetooth", StringComparison.OrdinalIgnoreCase))
+        {
+            classHints.Add("bluetooth");
+        }
 
         if (!string.IsNullOrWhiteSpace(deviceId))
         {
@@ -135,19 +207,52 @@ public static partial class VendorDriverInstaller
         var bestScore = 0;
         foreach (var pkg in pool)
         {
-            if (string.IsNullOrWhiteSpace(pkg.PackageId) || !IsValidDownloadUrl(scan.Vendor, pkg.DownloadUrl, out _))
+            if (string.IsNullOrWhiteSpace(pkg.PackageId)
+                || IsFirmwareOrBiosPackage(pkg)
+                || !IsValidDownloadUrl(scan.Vendor, pkg.DownloadUrl, out _))
                 continue;
+
             var score = 0;
+            var hwMatched = false;
             if (!string.IsNullOrWhiteSpace(pkg.HardwareIds))
             {
                 foreach (var hw in hwTokens)
-                    if (pkg.HardwareIds.Contains(hw, StringComparison.OrdinalIgnoreCase)) score += 10;
+                {
+                    if (pkg.HardwareIds.Contains(hw, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score += 10;
+                        hwMatched = true;
+                    }
+                }
             }
-            foreach (var tok in tokens)
+
+            var titleWords = TokenizeAllWords(pkg.Title);
+            var categoryWords = TokenizeAllWords(pkg.Category);
+            var concreteTitleHits = 0;
+
+            foreach (var tok in nameTokens)
             {
-                if (pkg.Title.Contains(tok, StringComparison.OrdinalIgnoreCase)) score += 3;
-                else if (pkg.Category.Contains(tok, StringComparison.OrdinalIgnoreCase)) score += 1;
+                if (titleWords.Contains(tok))
+                {
+                    score += 4;
+                    concreteTitleHits++;
+                }
+                else if (categoryWords.Contains(tok))
+                {
+                    score += 1;
+                }
             }
+
+            foreach (var hint in classHints)
+            {
+                if (nameTokens.Contains(hint)) continue;
+                if (titleWords.Contains(hint)) score += 2;
+                else if (categoryWords.Contains(hint)) score += 1;
+            }
+
+            if (!hwMatched && (concreteTitleHits == 0 || score < 6))
+                continue;
+
             if (score > bestScore)
             {
                 bestScore = score;
@@ -155,9 +260,56 @@ public static partial class VendorDriverInstaller
             }
         }
 
-        if (best is null || bestScore < 3) return null;
+        if (best is null) return null;
         var isNewer = scan.Updates.Any(u => string.Equals(u.PackageId, best.PackageId, StringComparison.OrdinalIgnoreCase));
         return (best, isNewer);
+    }
+
+    internal static bool IsFirmwareOrBiosPackage(VendorDriverUpdate pkg)
+    {
+        var catWords = TokenizeAllWords(pkg.Category);
+        var titleWords = TokenizeAllWords(pkg.Title);
+        return catWords.Contains("firmware")
+            || catWords.Contains("bios")
+            || catWords.Contains("uefi")
+            || titleWords.Contains("firmware")
+            || titleWords.Contains("bios")
+            || titleWords.Contains("uefi");
+    }
+
+    private static bool HasAnyIndicator(string text, HashSet<string> tokens, string[] indicators)
+    {
+        var normalized = NormalizeDeviceText(text);
+        foreach (var indicator in indicators)
+        {
+            if (tokens.Contains(indicator) || normalized.Contains(indicator, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static string NormalizeDeviceText(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? "" : text.Replace("Wi-Fi", "wifi", StringComparison.OrdinalIgnoreCase);
+
+    private static HashSet<string> TokenizeWords(string? text)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var word in TokenizeAllWords(text))
+        {
+            if (word.Length >= 3 && !StopWords.Contains(word))
+                result.Add(word);
+        }
+        return result;
+    }
+
+    private static HashSet<string> TokenizeAllWords(string? text)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var normalized = NormalizeDeviceText(text);
+        if (normalized.Length == 0) return result;
+        foreach (var raw in normalized.Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries))
+            result.Add(raw);
+        return result;
     }
 
     public static IReadOnlyList<string> BuildSilentArguments(string vendor) => NormalizeVendor(vendor) switch
@@ -200,25 +352,37 @@ public static partial class VendorDriverInstaller
         if (normVendor is null || hosts is null || !IsSafePackageId(packageId) || !IsValidDownloadUrl(normVendor, downloadUrl, out var uri))
             return new ProcessResult(1, "", "Unsupported vendor, package ID, or download URL.");
 
+        var isCustomDir = stagingDir is not null;
         var dir = stagingDir ?? StagingDirectory();
-        Directory.CreateDirectory(dir);
+        if (!AgentBiosOperations.EnsureSecureAdminStagingDirectory(dir, isCustomDir, isNewUniqueDir: false, out var dirError))
+            return new ProcessResult(1, "", dirError);
+
+        SweepStaleStagingEntries(dir);
+
         var targetPath = StagedFilePath(normVendor, packageId, dir);
-        var tempPath = targetPath + ".part";
+        var tempPath = $"{targetPath}.{Guid.NewGuid():N}.part";
+
+        if (BiosProviderHttp.IsSymlinkOrReparsePath(targetPath) || Directory.Exists(targetPath) || BiosProviderHttp.IsSymlinkOrReparsePath(tempPath))
+            return new ProcessResult(1, "", "Staged driver path is an unsafe symbolic link, reparse point, or directory.");
 
         try
         {
-            var client = http ?? BiosProviderHttp.SharedClient;
+            var client = http ?? DownloadClient;
             using var response = await BiosProviderHttp.GetFollowingAllowedRedirectsAsync(
                 client, uri!.AbsoluteUri, hosts, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 return new ProcessResult(1, "", $"{normVendor} download server answered HTTP {(int)response.StatusCode}.");
+
+            if (response.RequestMessage?.RequestUri is { } finalUri
+                && !finalUri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                return new ProcessResult(1, "", $"Redirected {normVendor} download target is not an executable (.exe).");
 
             if (response.Content.Headers.ContentLength is { } cl && cl > MaxPackageBytes)
                 return new ProcessResult(1, "", $"Package exceeds maximum allowed size ({MaxPackageBytes / (1024 * 1024)} MB).");
 
             long totalRead = 0;
             using (var src = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            using (var dst = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            using (var dst = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
                 var buffer = new byte[81920];
                 int read;
@@ -246,7 +410,7 @@ public static partial class VendorDriverInstaller
                 sha256 = Convert.ToHexString(hashBytes).ToLowerInvariant();
             }
 
-            File.Move(tempPath, targetPath, overwrite: true);
+            await BiosProviderHttp.MoveIntoPlaceOrReuseIdenticalAsync(tempPath, targetPath, ct).ConfigureAwait(false);
             var json = JsonSerializer.Serialize(new { vendor = normVendor, packageId = packageId.Trim(), stagedBytes = totalRead, sha256 });
             return new ProcessResult(0, json, "");
         }
@@ -257,7 +421,7 @@ public static partial class VendorDriverInstaller
         }
         finally
         {
-            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            BiosProviderHttp.TryDeleteFile(tempPath);
         }
     }
 
@@ -272,13 +436,24 @@ public static partial class VendorDriverInstaller
         string? stagingDir = null)
     {
         var normVendor = NormalizeVendor(vendor);
-        if (normVendor is null || !IsSafePackageId(packageId) || string.IsNullOrWhiteSpace(expectedSha256) || expectedSha256.Length != 64)
+        if (normVendor is null || !IsSafePackageId(packageId)
+            || string.IsNullOrWhiteSpace(expectedSha256)
+            || expectedSha256.Trim().Length != 64
+            || !expectedSha256.Trim().All(char.IsAsciiHexDigit))
             return new ProcessResult(1, "", "Invalid vendor, package ID, or SHA-256 hash.");
 
-        var stagedPath = StagedFilePath(normVendor, packageId, stagingDir);
+        var isCustomDir = stagingDir is not null;
+        var dir = stagingDir ?? StagingDirectory();
+        if (!AgentBiosOperations.EnsureSecureAdminStagingDirectory(dir, isCustomDir, isNewUniqueDir: false, out var dirError))
+            return new ProcessResult(1, "", dirError);
+
+        var stagedPath = StagedFilePath(normVendor, packageId, dir);
+        if (BiosProviderHttp.IsSymlinkOrReparsePath(stagedPath) || Directory.Exists(stagedPath))
+            return new ProcessResult(1, "", "Staged driver path is an unsafe symbolic link, reparse point, or directory.");
         if (!File.Exists(stagedPath))
             return new ProcessResult(1, "", $"Staged package '{packageId}' was not found.");
 
+        string? extractDir = null;
         try
         {
             string actualSha256;
@@ -287,15 +462,50 @@ public static partial class VendorDriverInstaller
                 var hashBytes = await SHA256.HashDataAsync(hashStream, ct).ConfigureAwait(false);
                 actualSha256 = Convert.ToHexString(hashBytes).ToLowerInvariant();
             }
-            if (!string.Equals(actualSha256, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+            var expectedBytes = Encoding.ASCII.GetBytes(expectedSha256.Trim().ToLowerInvariant());
+            var actualBytes = Encoding.ASCII.GetBytes(actualSha256);
+            if (!CryptographicOperations.FixedTimeEquals(actualBytes, expectedBytes))
                 return new ProcessResult(1, "", "Staged driver package hash mismatch; installation aborted.");
 
             var sigVerifier = verifier ?? WinVerifyTrustSignatureVerifier.Instance;
             if (!await sigVerifier.VerifyAuthenticodeAsync(stagedPath, AllowedSignerOrganizations(normVendor), ct).ConfigureAwait(false))
                 return new ProcessResult(1, "", $"Authenticode signature verification failed before running {normVendor} package {packageId}.");
 
-            var args = BuildSilentArguments(normVendor);
             var procLauncher = launcher ?? new SystemProcessLauncher();
+
+            if (normVendor == "Lenovo")
+            {
+                extractDir = Path.Combine(dir, $"lenovo-extract-{Guid.NewGuid():N}");
+                if (!AgentBiosOperations.EnsureSecureAdminStagingDirectory(extractDir, isCustomDir, isNewUniqueDir: true, out var extractDirErr))
+                    return new ProcessResult(1, "", extractDirErr);
+
+                var extractArgs = AgentBiosOperations.BuildLenovoSfxExtractArguments(extractDir);
+                var extractPr = await procLauncher.RunAsync(stagedPath, extractArgs, InstallTimeout, ct).ConfigureAwait(false);
+                if (extractPr.TimedOut)
+                    return new ProcessResult(1, "", $"Lenovo driver extractor timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+                if (extractPr.ExitCode != 0)
+                    return new ProcessResult(1, "", $"Lenovo driver extractor exited with code {extractPr.ExitCode}." + (string.IsNullOrWhiteSpace(extractPr.StdErr) ? "" : " " + extractPr.StdErr.Trim()));
+
+                var infFiles = Directory.GetFiles(extractDir, "*.inf", SearchOption.AllDirectories);
+                if (infFiles.Length == 0)
+                    return new ProcessResult(1, "", $"Lenovo package {packageId} did not unpack installable .inf driver files. Install it via Lenovo Vantage or Lenovo System Update.");
+
+                var pnpPr = await procLauncher.RunAsync(
+                    "pnputil.exe",
+                    ["/add-driver", Path.Combine(extractDir, "*.inf"), "/subdirs", "/install"],
+                    InstallTimeout,
+                    ct).ConfigureAwait(false);
+                if (pnpPr.TimedOut)
+                    return new ProcessResult(1, "", $"Windows driver install (pnputil) timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
+
+                var pnpOk = IsSuccessExitCode(normVendor, pnpPr.ExitCode, out var pnpReboot);
+                var pnpJson = JsonSerializer.Serialize(new { vendor = normVendor, packageId = packageId.Trim(), exitCode = pnpPr.ExitCode, rebootRequired = pnpReboot });
+                return pnpOk
+                    ? new ProcessResult(0, pnpJson, "")
+                    : new ProcessResult(1, pnpJson, $"Windows driver install (pnputil) exited with code {pnpPr.ExitCode}." + (string.IsNullOrWhiteSpace(pnpPr.StdErr) ? "" : " " + pnpPr.StdErr.Trim()));
+            }
+
+            var args = BuildSilentArguments(normVendor);
             var pr = await procLauncher.RunAsync(stagedPath, args, InstallTimeout, ct).ConfigureAwait(false);
             if (pr.TimedOut)
                 return new ProcessResult(1, "", $"{normVendor} installer timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
@@ -313,8 +523,35 @@ public static partial class VendorDriverInstaller
         }
         finally
         {
-            try { if (File.Exists(stagedPath)) File.Delete(stagedPath); } catch { }
+            BiosProviderHttp.TryDeleteFile(stagedPath);
+            if (extractDir is not null)
+            {
+                try { if (Directory.Exists(extractDir) && !BiosProviderHttp.IsSymlinkOrReparsePath(extractDir)) Directory.Delete(extractDir, recursive: true); }
+                catch { }
+            }
         }
+    }
+
+    /// <summary>Best-effort cleanup of abandoned staged packages or extract directories older than <see cref="StaleStagingAge"/>.</summary>
+    internal static void SweepStaleStagingEntries(string dir, DateTimeOffset? utcNow = null)
+    {
+        try
+        {
+            var cutoff = (utcNow ?? DateTimeOffset.UtcNow) - StaleStagingAge;
+            foreach (var file in Directory.EnumerateFiles(dir))
+            {
+                if (BiosProviderHttp.IsSymlinkOrReparsePath(file)) continue;
+                if (File.GetLastWriteTimeUtc(file) < cutoff.UtcDateTime)
+                    BiosProviderHttp.TryDeleteFile(file);
+            }
+            foreach (var sub in Directory.EnumerateDirectories(dir))
+            {
+                if (BiosProviderHttp.IsSymlinkOrReparsePath(sub)) continue;
+                if (Directory.GetLastWriteTimeUtc(sub) < cutoff.UtcDateTime)
+                    try { Directory.Delete(sub, recursive: true); } catch { }
+            }
+        }
+        catch { }
     }
 
     [GeneratedRegex(@"^[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant)]

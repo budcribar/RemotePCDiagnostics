@@ -143,9 +143,10 @@ public sealed class RemediationService(
             "If driver updates are available, Windows will download and install them (or open Optional Driver Updates if confirmation is needed).",
             "Installing display or network drivers may briefly flicker the screen or reconnect the network.", true),
         RemediationKind.ReinstallVendorDriver => Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var drvVendor, out var drvPkgId, out _)
-            ? new(action, $"Download & reinstall {label}?",
-                $"Downloads official driver package {drvPkgId} from {drvVendor}, verifies its digital signature in the elevated Agent, runs a silent reinstall, and rescans hardware.",
-                "Replaces missing or half-installed driver files with a clean copy from the PC maker.",
+            ? new(action,
+                action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? $"Download & update {label}?" : $"Download & reinstall {label}?",
+                $"Downloads official driver package {drvPkgId} from {drvVendor}, verifies its digital signature in the elevated Agent, runs a silent {(action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? "update" : "reinstall")}, and rescans hardware.",
+                "Replaces missing, outdated, or half-installed driver files with a clean copy from the PC maker.",
                 AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
             : new(action, "Reinstall vendor driver?", "", "", "Unsupported vendor driver package.", false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)

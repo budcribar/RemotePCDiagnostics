@@ -1433,37 +1433,41 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
     private bool TryCreateSecureSubdirectory(string path, out string error) =>
         EnsureSecureDirectory(path, isNewUniqueDir: true, out error);
 
-    private bool EnsureSecureDirectory(string path, bool isNewUniqueDir, out string error)
+    private bool EnsureSecureDirectory(string path, bool isNewUniqueDir, out string error) =>
+        EnsureSecureAdminStagingDirectory(path, _isCustomStagingRoot, isNewUniqueDir, out error);
+
+    internal static bool EnsureSecureAdminStagingDirectory(string path, bool isCustomStagingRoot, bool isNewUniqueDir, out string error)
     {
         error = "";
         try
         {
-            if (OperatingSystem.IsWindows())
-                return EnsureSecureDirectoryWindows(path, isNewUniqueDir, out error);
-
-            if (IsSymlinkOrReparsePath(path))
+            var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if (IsSymlinkOrReparsePath(fullPath) || HasSymlinkOrReparseAncestor(new DirectoryInfo(fullPath)))
             {
-                error = "Staging directory is an unsafe symbolic link or reparse point.";
+                error = "Staging directory traverses an unsafe symbolic link or reparse point.";
                 return false;
             }
 
-            if (isNewUniqueDir && Directory.Exists(path))
+            if (OperatingSystem.IsWindows())
+                return EnsureSecureDirectoryWindows(fullPath, isCustomStagingRoot, isNewUniqueDir, out error);
+
+            if (isNewUniqueDir && Directory.Exists(fullPath))
             {
                 error = "Staging subdirectory unexpectedly already exists.";
                 return false;
             }
 
-            if (File.Exists(path))
+            if (File.Exists(fullPath))
             {
                 error = "Staging directory path conflicts with an existing file.";
                 return false;
             }
 
             Directory.CreateDirectory(
-                path,
+                fullPath,
                 UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
-            if (IsSymlinkOrReparsePath(path))
+            if (IsSymlinkOrReparsePath(fullPath))
             {
                 error = "Staging directory is an unsafe symbolic link or reparse point.";
                 return false;
@@ -1479,7 +1483,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
     }
 
     [SupportedOSPlatform("windows")]
-    private bool EnsureSecureDirectoryWindows(string path, bool isNewUniqueDir, out string error)
+    private static bool EnsureSecureDirectoryWindows(string path, bool isCustomStagingRoot, bool isNewUniqueDir, out string error)
     {
         error = "";
         var normalizedPath = Path.TrimEndingDirectorySeparator(path);
@@ -1508,9 +1512,9 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
 
         if (Environment.IsPrivilegedProcess)
         {
-            // Ensure ProtectedState.AppDataFolder() exists BEFORE creating BiosStaging with admin-only ACLs
+            // Ensure ProtectedState.AppDataFolder() exists BEFORE creating staging root with admin-only ACLs
             // so Users ReadAndExecute on the parent AppDataFolder is never overwritten.
-            if (!_isCustomStagingRoot && !isNewUniqueDir)
+            if (!isCustomStagingRoot && !isNewUniqueDir)
             {
                 var parentPath = dirInfo.Parent?.FullName ?? ProtectedState.AppDataFolder();
                 if (!string.IsNullOrWhiteSpace(parentPath))
@@ -1559,7 +1563,7 @@ public sealed partial class AgentBiosOperations : IAgentBiosOperations
         }
 
         // Non-elevated Windows process: NEVER relax ACLs on the default production staging root.
-        if (!_isCustomStagingRoot)
+        if (!isCustomStagingRoot)
         {
             error = "Default admin staging directory requires an elevated process on Windows.";
             return false;

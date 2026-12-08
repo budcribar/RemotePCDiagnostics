@@ -88,10 +88,82 @@ public class VendorDriverReinstallTests
         Assert.Null(VendorDriverInstaller.FormatTarget("HP", "sp154321", "http://ftp.hp.com/pub/softpaq/sp154321.exe"));
         Assert.Null(VendorDriverInstaller.FormatTarget("HP", "sp154321", "https://ftp.hp.com/pub/softpaq/sp154321.zip"));
         Assert.Null(VendorDriverInstaller.FormatTarget("HP", "../sp154321", "https://ftp.hp.com/pub/softpaq/sp154321.exe"));
+        Assert.Null(VendorDriverInstaller.FormatTarget("HP", "..", "https://ftp.hp.com/pub/softpaq/sp154321.exe"));
+        Assert.Null(VendorDriverInstaller.FormatTarget("HP", "a..b", "https://ftp.hp.com/pub/softpaq/sp154321.exe"));
+        Assert.Null(VendorDriverInstaller.FormatTarget("HP", "sp154321", "https://ftp.hp.com/pub/..%2f/sp154321.exe"));
+        Assert.Null(VendorDriverInstaller.FormatTarget("HP", "sp154321", "https://ftp.hp.com/pub/@evil/sp154321.exe"));
 
         Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.InstallVendorDriver, "stage", "HP", "sp154321", "https://evil.example.com/a.exe"), null, out _));
         Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", "HP", "sp154321", "not-a-sha256"), null, out _));
         Assert.NotNull(AgentScripts.Plan(AgentScripts.Of(AgentScripts.InstallVendorDriver, "stage", "HP", "sp154321", "https://ftp.hp.com/pub/softpaq/sp154321.exe"), null, out _));
+    }
+
+    [Fact]
+    public void FindBestMatch_RejectsCrossMatchedNetDriversFirmwareAndUnrelatedPeripherals()
+    {
+        var wifiPkg = new VendorDriverUpdate(
+            "Intel Wireless LAN Driver",
+            "Driver - Network",
+            "23.60.1.2",
+            "23.60.1.2",
+            new DateOnly(2025, 1, 10),
+            "https://ftp.hp.com/pub/softpaq/sp155001-155500/sp155100.exe",
+            PackageId: "sp155100");
+        var firmwarePkg = new VendorDriverUpdate(
+            "Realtek PCIe GbE Firmware Update",
+            "Firmware",
+            "1.0",
+            "1.1",
+            new DateOnly(2025, 2, 1),
+            "https://ftp.hp.com/pub/softpaq/sp155001-155500/sp155200.exe",
+            PackageId: "sp155200");
+        var cameraPkg = new VendorDriverUpdate(
+            "HP HD Camera Driver",
+            "Driver - Camera",
+            "10.0",
+            "10.0",
+            new DateOnly(2025, 2, 1),
+            "https://ftp.hp.com/pub/softpaq/sp155001-155500/sp155300.exe",
+            PackageId: "sp155300");
+        var scan = new VendorDriverScan("HP", Updates: [], Compared: 3, AllPackages: [wifiPkg, firmwarePkg, cameraPkg]);
+
+        // Wired Ethernet NIC must NOT match Intel Wi-Fi or a Firmware package.
+        Assert.Null(VendorDriverInstaller.FindBestMatch(scan, "Realtek PCIe GbE Family Controller", "Net", @"PCI\VEN_10EC&DEV_8168\1"));
+        // Third-party USB webcam must NOT match built-in HP HD Camera purely via the synthetic "camera" class hint.
+        Assert.Null(VendorDriverInstaller.FindBestMatch(scan, "Logitech Brio 4K Stream Edition", "Camera", @"USB\VID_046D&PID_085E\1"));
+        // Intel Wi-Fi adapter DOES match Intel Wireless LAN Driver.
+        var wifiMatch = VendorDriverInstaller.FindBestMatch(scan, "Intel(R) Wi-Fi 6E AX211 160MHz", "Net", @"PCI\VEN_8086&DEV_51F1\1");
+        Assert.NotNull(wifiMatch);
+        Assert.Equal("sp155100", wifiMatch!.Value.Package.PackageId);
+    }
+
+    [Fact]
+    public void FindBestMatch_PrefersHardwareIdMatchAndExcludesDellFirmware()
+    {
+        var dockFw = new VendorDriverUpdate(
+            "Dell WD19 Dock Firmware Utility",
+            "Firmware",
+            "1.0",
+            "2.0",
+            null,
+            "https://downloads.dell.com/FOLDER12345M/1/WD19FW.exe",
+            PackageId: "WD19FW",
+            HardwareIds: "VEN_10EC&DEV_8168");
+        var ethDrv = new VendorDriverUpdate(
+            "Realtek PCIe Ethernet Controller Driver",
+            "Network",
+            "10.60",
+            "10.68",
+            null,
+            "https://downloads.dell.com/FOLDER12346M/1/RealtekEth.exe",
+            PackageId: "R8168",
+            HardwareIds: "VEN_10EC&DEV_8168");
+        var scan = new VendorDriverScan("Dell", Updates: [ethDrv], Compared: 2, AllPackages: [dockFw, ethDrv]);
+
+        var match = VendorDriverInstaller.FindBestMatch(scan, "Unknown Ethernet Adapter", "Net", @"PCI\VEN_10EC&DEV_8168&SUBSYS_0A1B1028\1");
+        Assert.NotNull(match);
+        Assert.Equal("R8168", match!.Value.Package.PackageId);
+        Assert.True(match.Value.IsNewer);
     }
 
     [Fact]
@@ -132,6 +204,150 @@ public class VendorDriverReinstallTests
     }
 
     [Fact]
+    public async Task InstallStaged_RejectsHashMismatchBadSigAndHandlesDellRebootCodeAndFailure()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-install-");
+        try
+        {
+            var fakeBytes = Encoding.UTF8.GetBytes("fake-dell-dup-payload");
+            using var http = new HttpClient(new FakeHttpHandler(fakeBytes));
+
+            // 1. Hash mismatch aborts before running installer and cleans up staged file.
+            var staged1 = await VendorDriverInstaller.StageAsync("Dell", "R8168", "https://downloads.dell.com/FOLDER1/R8168.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            Assert.Equal(0, staged1.ExitCode);
+            var badHashLauncher = new ScriptedLauncher((_, _) => new ProcessResult(0, "", ""));
+            var badHash = await VendorDriverInstaller.InstallStagedAsync("Dell", "R8168", new string('0', 64), ct, new FakeVerifier(true), badHashLauncher, dir.FullName);
+            Assert.NotEqual(0, badHash.ExitCode);
+            Assert.Empty(badHashLauncher.Calls);
+            Assert.False(File.Exists(VendorDriverInstaller.StagedFilePath("Dell", "R8168", dir.FullName)));
+
+            // 2. Phase-2 signature failure aborts before running installer.
+            var staged2 = await VendorDriverInstaller.StageAsync("Dell", "R8168", "https://downloads.dell.com/FOLDER1/R8168.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha = JsonDocument.Parse(staged2.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var badSigLauncher = new ScriptedLauncher((_, _) => new ProcessResult(0, "", ""));
+            var badSig = await VendorDriverInstaller.InstallStagedAsync("Dell", "R8168", sha, ct, new FakeVerifier(false), badSigLauncher, dir.FullName);
+            Assert.NotEqual(0, badSig.ExitCode);
+            Assert.Empty(badSigLauncher.Calls);
+
+            // 3. Dell exit code 2 maps to success + rebootRequired=true with /s arg.
+            var staged3 = await VendorDriverInstaller.StageAsync("Dell", "R8168", "https://downloads.dell.com/FOLDER1/R8168.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha3 = JsonDocument.Parse(staged3.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var dellLauncher = new ScriptedLauncher((_, _) => new ProcessResult(2, "", ""));
+            var dellRes = await VendorDriverInstaller.InstallStagedAsync("Dell", "R8168", sha3, ct, new FakeVerifier(true), dellLauncher, dir.FullName);
+            Assert.Equal(0, dellRes.ExitCode);
+            Assert.Equal(["/s"], Assert.Single(dellLauncher.Calls).Args);
+            Assert.True(JsonDocument.Parse(dellRes.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+
+            // 4. Non-zero failure exit code returns failure.
+            var staged4 = await VendorDriverInstaller.StageAsync("Dell", "R8168", "https://downloads.dell.com/FOLDER1/R8168.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha4 = JsonDocument.Parse(staged4.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var failLauncher = new ScriptedLauncher((_, _) => new ProcessResult(1603, "", "Fatal error"));
+            var failRes = await VendorDriverInstaller.InstallStagedAsync("Dell", "R8168", sha4, ct, new FakeVerifier(true), failLauncher, dir.FullName);
+            Assert.NotEqual(0, failRes.ExitCode);
+            Assert.Contains("1603", failRes.StdErr);
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task InstallStaged_Lenovo_ExtractsAndInstallsInfViaPnpUtil_OrFailsWhenNoInfUnpacked()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-lenovo-");
+        try
+        {
+            var fakeBytes = Encoding.UTF8.GetBytes("fake-lenovo-sfx-payload");
+            using var http = new HttpClient(new FakeHttpHandler(fakeBytes));
+
+            // Case A: SFX extracts an .inf file -> pnputil /add-driver ...\*.inf /subdirs /install runs and succeeds.
+            var staged = await VendorDriverInstaller.StageAsync("Lenovo", "n3xwl12w", "https://download.lenovo.com/pccbbs/mobiles/n3xwl12w.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            Assert.Equal(0, staged.ExitCode);
+            var sha = JsonDocument.Parse(staged.StdOut).RootElement.GetProperty("sha256").GetString()!;
+
+            var launcher = new ScriptedLauncher((file, args) =>
+            {
+                if (!file.Equals("pnputil.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    var dirArg = args.First(a => a.StartsWith("/DIR=", StringComparison.OrdinalIgnoreCase))["/DIR=".Length..];
+                    File.WriteAllText(Path.Combine(dirArg, "netwtw6e.inf"), "[Version]");
+                    return new ProcessResult(0, "", "");
+                }
+                return new ProcessResult(3010, "", "");
+            });
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("Lenovo", "n3xwl12w", sha, ct, new FakeVerifier(true), launcher, dir.FullName);
+            Assert.Equal(0, res.ExitCode);
+            Assert.Equal(2, launcher.Calls.Count);
+            Assert.Contains("/EXTRACT=YES", launcher.Calls[0].Args);
+            Assert.Equal("pnputil.exe", launcher.Calls[1].FileName);
+            Assert.Contains("/add-driver", launcher.Calls[1].Args);
+            Assert.Contains("/subdirs", launcher.Calls[1].Args);
+            Assert.Contains("/install", launcher.Calls[1].Args);
+            Assert.True(JsonDocument.Parse(res.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+            Assert.Empty(Directory.GetDirectories(dir.FullName));
+
+            // Case B: SFX extracts no .inf files -> fails cleanly instead of falsely reporting success.
+            var staged2 = await VendorDriverInstaller.StageAsync("Lenovo", "n3xwl12w", "https://download.lenovo.com/pccbbs/mobiles/n3xwl12w.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha2 = JsonDocument.Parse(staged2.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var noInfLauncher = new ScriptedLauncher((_, _) => new ProcessResult(0, "", ""));
+            var noInfRes = await VendorDriverInstaller.InstallStagedAsync("Lenovo", "n3xwl12w", sha2, ct, new FakeVerifier(true), noInfLauncher, dir.FullName);
+            Assert.NotEqual(0, noInfRes.ExitCode);
+            Assert.Single(noInfLauncher.Calls);
+            Assert.Contains(".inf", noInfRes.StdErr, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task StageAsync_RejectsSymlinkTargetAndSweepsStaleFiles()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-sec-");
+        try
+        {
+            var staleFile = Path.Combine(dir.FullName, "hp-sp000001.exe");
+            File.WriteAllText(staleFile, "stale");
+            File.SetLastWriteTimeUtc(staleFile, DateTime.UtcNow.AddDays(-2));
+
+            var decoy = Path.Combine(dir.FullName, "decoy.exe");
+            File.WriteAllText(decoy, "decoy");
+            var linkPath = VendorDriverInstaller.StagedFilePath("HP", "sp999999", dir.FullName);
+            var symlinkCreated = false;
+            try
+            {
+                File.CreateSymbolicLink(linkPath, decoy);
+                symlinkCreated = true;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+
+            using var http = new HttpClient(new FakeHttpHandler(Encoding.UTF8.GetBytes("payload")));
+            if (symlinkCreated)
+            {
+                var rejected = await VendorDriverInstaller.StageAsync("HP", "sp999999", "https://ftp.hp.com/pub/softpaq/sp999999.exe", ct, http, new FakeVerifier(true), dir.FullName);
+                Assert.NotEqual(0, rejected.ExitCode);
+                Assert.Contains("symbolic link", rejected.StdErr, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Stale file (> 24h) is swept during staging.
+            var ok = await VendorDriverInstaller.StageAsync("HP", "sp154322", "https://ftp.hp.com/pub/softpaq/sp154322.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            Assert.Equal(0, ok.ExitCode);
+            Assert.False(File.Exists(staleFile));
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
     public async Task RemediationService_ReinstallVendorDriver_ReportsStepByStepProgress()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -148,10 +364,16 @@ public class VendorDriverReinstallTests
         var progressMessages = new List<string>();
         var target = VendorDriverInstaller.FormatTarget("HP", "sp154321", "https://ftp.hp.com/pub/softpaq/sp154321.exe")!;
         var action = new AreaAction(RemediationKind.ReinstallVendorDriver, "Reinstall from HP (sp154321)", target, "Synaptics Fingerprint Sensor Driver (sp154321)");
+        var updateAction = new AreaAction(RemediationKind.ReinstallVendorDriver, "Update from HP (sp154321)", target, "Synaptics Fingerprint Sensor Driver (sp154321)");
 
         var plan = service.Plan(action);
         Assert.True(plan.Allowed);
+        Assert.Contains("reinstall", plan.Title, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("sp154321", plan.WhatItIs);
+
+        var updatePlan = service.Plan(updateAction);
+        Assert.True(updatePlan.Allowed);
+        Assert.Contains("update", updatePlan.Title, StringComparison.OrdinalIgnoreCase);
 
         service.RepairProgress = new SyncProgress(progressMessages.Add);
         var result = await service.ExecuteAsync(action, ct);
