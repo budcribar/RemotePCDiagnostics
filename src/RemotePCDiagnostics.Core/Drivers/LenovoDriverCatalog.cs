@@ -52,7 +52,7 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
             try
             {
                 var descriptor = await GetXmlAsync(p.Url, ct).ConfigureAwait(false);
-                return descriptor is null ? null : Evaluate(descriptor, new Uri(p.Url), p.Category, drivers);
+                return descriptor is null ? null : EvaluateCatalog(descriptor, new Uri(p.Url), p.Category, drivers);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception)
@@ -65,7 +65,8 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
 
         var compared = results.Count(r => r is not null && r.Value.Compared);
         var updates = results.Where(r => r?.Update is not null).Select(r => r!.Value.Update!).ToList();
-        return new(Vendor, updates, compared, unread > 0 && compared == 0 ? "Couldn't read Lenovo's package descriptions." : null);
+        var allPackages = results.Where(r => r?.Package is not null).Select(r => r!.Value.Package!).ToList();
+        return new(Vendor, updates, compared, unread > 0 && compared == 0 ? "Couldn't read Lenovo's package descriptions." : null, AllPackages: allPackages);
     }
 
     private async Task<XDocument?> GetXmlAsync(string url, CancellationToken ct)
@@ -95,7 +96,12 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
     /// One descriptor against the PC's drivers: <c>Compared</c> when one of its devices is on the PC, and the update when that device's
     /// driver is older than the version the descriptor counts as installed. Null when the descriptor has no driver rule.
     /// </summary>
-    public static (bool Compared, VendorDriverUpdate? Update)? Evaluate(XDocument descriptor, Uri descriptorUri, string category, IReadOnlyList<InstalledDriver> drivers)
+    public static (bool Compared, VendorDriverUpdate? Update)? Evaluate(XDocument descriptor, Uri descriptorUri, string category, IReadOnlyList<InstalledDriver> drivers) =>
+        EvaluateCatalog(descriptor, descriptorUri, category, drivers) is { } r ? (r.Compared, r.Update) : null;
+
+    /// <summary>Same as <see cref="Evaluate"/>, also returning the descriptor's package metadata even when already up to date or not installed.</summary>
+    public static (bool Compared, VendorDriverUpdate? Update, VendorDriverUpdate? Package)? EvaluateCatalog(
+        XDocument descriptor, Uri descriptorUri, string category, IReadOnlyList<InstalledDriver> drivers)
     {
         var root = descriptor.Root;
         if (root is null) return null;
@@ -107,43 +113,52 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
 
         var compared = false;
         (InstalledDriver Driver, Version Installed, Version Wanted)? older = null;
+        (InstalledDriver Driver, Version Installed, Version Wanted)? anyMatched = null;
+        Version? firstWanted = null;
+        var allIds = new List<string>();
         foreach (var rule in rules)
         {
             var versionText = Child(rule, "Version") ?? "";
             // "10.50^" is "10.50 or newer"; a rule with only an upper bound ("^10.50") or an exact version says nothing about newer.
             if (!versionText.EndsWith('^') || versionText.StartsWith('^')) continue;
             if (DriverVersion.Parse(versionText.TrimEnd('^')) is not { } wanted) continue;
+            firstWanted ??= wanted;
             var ids = rule.Elements().Where(e => e.Name.LocalName == "HardwareID")
                 .SelectMany(e => e.Value.Split([' ', '\r', '\n', '\t', ','], StringSplitOptions.RemoveEmptyEntries)).ToList();
+            allIds.AddRange(ids);
             foreach (var d in drivers.Where(d => ids.Any(id => Matches(d, id))))
             {
                 if (DriverVersion.Parse(d.Version) is not { } installed) continue;
                 compared = true;
+                anyMatched ??= (d, installed, wanted);
                 if (installed < wanted && (older is null || installed < older.Value.Installed)) older = (d, installed, wanted);
             }
         }
-        if (older is not { } o) return (compared, null);
+        if (firstWanted is null) return (compared, null, null);
 
         var installer = FileName(root, "Installer");
         if (installer is null || !LenovoBiosUpdateProvider.TryResolveDescriptorRelativeUrl(descriptorUri, installer.Value.Name,
                 LenovoBiosUpdateProvider.AllowedHostSuffixes, out var download))
-            return (compared, null);
+            return (compared, null, null);
         string? readme = null;
         if (FileName(root, "Readme") is { } r
             && LenovoBiosUpdateProvider.TryResolveDescriptorRelativeUrl(descriptorUri, r.Name, LenovoBiosUpdateProvider.AllowedHostSuffixes, out var readmeUrl))
             readme = readmeUrl;
 
         var title = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Title")?.Elements().FirstOrDefault()?.Value.Trim();
-        return (compared, new VendorDriverUpdate(
+        var chosen = older ?? anyMatched;
+        var pkg = new VendorDriverUpdate(
             Title: string.IsNullOrEmpty(title) ? root.Attribute("name")?.Value ?? "Lenovo driver" : title,
-            Category: category.Length > 0 ? category : o.Driver.DeviceName,
-            InstalledVersion: DriverVersion.Format(o.Installed),
-            AvailableVersion: DriverVersion.Format(o.Wanted),
+            Category: category.Length > 0 ? category : (chosen?.Driver.DeviceName ?? "Driver"),
+            InstalledVersion: chosen is { } c ? DriverVersion.Format(c.Installed) : "",
+            AvailableVersion: DriverVersion.Format(chosen?.Wanted ?? firstWanted),
             Released: DateOnly.TryParse(Child(root, "ReleaseDate"), CultureInfo.InvariantCulture, out var date) ? date : null,
             DownloadUrl: download,
             DetailsUrl: readme,
             SizeBytes: installer.Value.Size,
-            PackageId: root.Attribute("id")?.Value ?? root.Attribute("name")?.Value ?? ""));
+            PackageId: root.Attribute("id")?.Value ?? root.Attribute("name")?.Value ?? "",
+            HardwareIds: allIds.Count > 0 ? string.Join(" ", allIds.Distinct(StringComparer.OrdinalIgnoreCase)) : null);
+        return (compared, older is not null ? pkg : null, pkg);
     }
 
     /// <summary>

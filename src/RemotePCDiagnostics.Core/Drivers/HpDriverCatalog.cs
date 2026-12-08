@@ -56,8 +56,8 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         if (string.IsNullOrWhiteSpace(xml)) return VendorDriverScan.Failed(Vendor, "HP's driver catalog couldn't be read.");
 
         var doc = BiosArchiveAndXml.ParseXmlSafe(xml);
-        var (updates, compared) = Evaluate(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion);
-        return new(Vendor, updates, compared);
+        var (updates, allPackages, compared) = EvaluateCatalog(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion);
+        return new(Vendor, updates, compared, AllPackages: allPackages);
     }
 
     /// <summary>
@@ -93,15 +93,27 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
     /// <summary>Compares each current driver or firmware SoftPaq with the PC's files: the newer ones, and how many applied to this PC.</summary>
     public static (IReadOnlyList<VendorDriverUpdate> Updates, int Compared) Evaluate(XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion)
     {
+        var (updates, _, compared) = EvaluateCatalog(doc, osTags, fileVersion);
+        return (updates, compared);
+    }
+
+    /// <summary>
+    /// Evaluates every driver/firmware SoftPaq for this model and OS, returning strictly newer <c>Updates</c>,
+    /// all model-applicable <c>AllPackages</c> (including same-version and not-installed packages for clean reinstall), and how many compared.
+    /// </summary>
+    public static (IReadOnlyList<VendorDriverUpdate> Updates, IReadOnlyList<VendorDriverUpdate> AllPackages, int Compared) EvaluateCatalog(
+        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion)
+    {
         var root = doc.Root;
         var solutions = root?.Elements().FirstOrDefault(e => e.Name.LocalName == "Solutions");
-        if (root is null || solutions is null) return ([], 0);
+        if (root is null || solutions is null) return ([], [], 0);
 
         // A current entry can be a reference to an entry written elsewhere in the catalog.
         var byId = root.Descendants().Where(e => e.Name.LocalName == "UpdateInfo" && Child(e, "Id") is { Length: > 0 })
             .GroupBy(e => Child(e, "Id")!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var updates = new List<VendorDriverUpdate>();
+        var allPackages = new List<VendorDriverUpdate>();
         var compared = 0;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var raw in solutions.Elements().Where(e => e.Name.LocalName == "UpdateInfo"))
@@ -111,37 +123,40 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
             if (id.Length == 0 || !seen.Add(id)) continue;
             var category = Child(entry, "Category") ?? "";
             if (!IsDriverCategory(category)) continue;
+            var url = HttpsUrl(Child(entry, "Url"));
+            if (url is null) continue;
 
             var files = FilesFor(entry, osTags);
-            if (files.Count == 0) continue;
             // The first of its files found on the PC decides: a SoftPaq's files are the same driver, and a file it doesn't update isn't listed.
-            Version? oldest = null;
-            Version? newVersion = null;
+            Version? installedVersion = null;
+            Version? availableVersion = files.Count > 0 ? files[0].Version : DriverVersion.Parse(Child(entry, "Version"));
             foreach (var (path, version) in files)
             {
                 if (fileVersion(path) is not { } found) continue;
                 compared++;
-                var installed = DriverVersion.Normalize(found);
-                if (installed < version) (oldest, newVersion) = (installed, version);
+                installedVersion = DriverVersion.Normalize(found);
+                availableVersion = version;
                 break;
             }
-            if (oldest is null || newVersion is null) continue;
 
-            var url = HttpsUrl(Child(entry, "Url"));
-            if (url is null) continue;
-            updates.Add(new(
+            var availText = availableVersion is not null ? DriverVersion.Format(availableVersion) : (Child(entry, "Version") ?? "");
+            var pkg = new VendorDriverUpdate(
                 Title: Child(entry, "Name") ?? id,
                 Category: category,
-                InstalledVersion: DriverVersion.Format(oldest),
-                // Both file versions, so they compare like for like (the SoftPaq's own version can count differently).
-                AvailableVersion: DriverVersion.Format(newVersion),
+                InstalledVersion: installedVersion is not null ? DriverVersion.Format(installedVersion) : "",
+                // Both file versions when matched, so they compare like for like (the SoftPaq's own version can count differently).
+                AvailableVersion: availText,
                 Released: DateOnly.TryParse(Child(entry, "DateReleased"), CultureInfo.InvariantCulture, out var d) ? d : null,
                 DownloadUrl: url,
                 DetailsUrl: HttpsUrl(Child(entry, "ReleaseNotesUrl")),
                 SizeBytes: long.TryParse(Child(entry, "Size"), NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0,
-                PackageId: id));
+                PackageId: id);
+            allPackages.Add(pkg);
+
+            if (installedVersion is not null && availableVersion is not null && installedVersion < availableVersion)
+                updates.Add(pkg);
         }
-        return (updates, compared);
+        return (updates, allPackages, compared);
     }
 
     /// <summary>Drivers and firmware; BIOS has its own check, docks report their own firmware, and driver packs repeat the drivers.</summary>

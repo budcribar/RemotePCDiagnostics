@@ -46,8 +46,8 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
         var arm64 = system.Architecture.Contains("arm64", StringComparison.OrdinalIgnoreCase);
         var win11 = BiosVendorIdentity.IsWindows11(system.OsVersion);
         using var reader = new StringReader(xml);
-        var (updates, compared) = Evaluate(reader, sku, drivers, win11, arm64);
-        return new(Vendor, updates, compared);
+        var (updates, allPackages, compared) = EvaluateCatalog(reader, sku, drivers, win11, arm64);
+        return new(Vendor, updates, compared, AllPackages: allPackages);
     }
 
     /// <summary>
@@ -56,10 +56,22 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
     /// </summary>
     public static (IReadOnlyList<VendorDriverUpdate> Updates, int Compared) Evaluate(TextReader catalog, string sku, IReadOnlyList<InstalledDriver> drivers, bool win11, bool arm64)
     {
+        var (updates, _, compared) = EvaluateCatalog(catalog, sku, drivers, win11, arm64);
+        return (updates, compared);
+    }
+
+    /// <summary>
+    /// Evaluates Dell's catalog for <paramref name="sku"/>, returning strictly newer <c>Updates</c>,
+    /// all model-applicable <c>AllPackages</c> (including same-version and not-installed drivers for reinstall), and how many compared.
+    /// </summary>
+    public static (IReadOnlyList<VendorDriverUpdate> Updates, IReadOnlyList<VendorDriverUpdate> AllPackages, int Compared) EvaluateCatalog(
+        TextReader catalog, string sku, IReadOnlyList<InstalledDriver> drivers, bool win11, bool arm64)
+    {
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true };
         using var reader = XmlReader.Create(catalog, settings);
         var baseLocation = "downloads.dell.com";
         var best = new Dictionary<string, VendorDriverUpdate>(StringComparer.OrdinalIgnoreCase);
+        var allBest = new Dictionary<string, VendorDriverUpdate>(StringComparer.OrdinalIgnoreCase);
         var comparedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         reader.MoveToContent();
@@ -73,17 +85,23 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
             }
             if (XNode.ReadFrom(reader) is not XElement comp) continue;
             if (Evaluate(comp, baseLocation, sku, drivers, win11, arm64) is not { } result) continue;
-            comparedNames.Add(result.Name);
+            if (result.Compared) comparedNames.Add(result.Name);
+            if (result.Package is { } p && (!allBest.TryGetValue(result.Name, out var hadAll)
+                    || DriverVersion.Parse(p.AvailableVersion) > DriverVersion.Parse(hadAll.AvailableVersion)))
+                allBest[result.Name] = p;
             if (result.Update is { } u && (!best.TryGetValue(result.Name, out var had)
                     || DriverVersion.Parse(u.AvailableVersion) > DriverVersion.Parse(had.AvailableVersion)))
                 best[result.Name] = u;
         }
         // A newer package for the same driver supersedes an older one that's also still listed.
-        return ([.. best.Values.OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)], comparedNames.Count);
+        return ([.. best.Values.OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)],
+            [.. allBest.Values.OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)],
+            comparedNames.Count);
     }
 
-    /// <summary>One package: null when it isn't a Windows driver or firmware for this model or none of its devices is on the PC.</summary>
-    private static (string Name, VendorDriverUpdate? Update)? Evaluate(XElement comp, string baseLocation, string sku, IReadOnlyList<InstalledDriver> drivers, bool win11, bool arm64)
+    /// <summary>One package: null when it isn't a Windows driver or firmware for this model.</summary>
+    private static (string Name, bool Compared, VendorDriverUpdate? Update, VendorDriverUpdate? Package)? Evaluate(
+        XElement comp, string baseLocation, string sku, IReadOnlyList<InstalledDriver> drivers, bool win11, bool arm64)
     {
         var type = comp.Elements().FirstOrDefault(e => e.Name.LocalName == "ComponentType")?.Attribute("value")?.Value;
         if (type is not ("DRVR" or "FRMW")) return null;
@@ -93,12 +111,14 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
         var devices = comp.Elements().FirstOrDefault(e => e.Name.LocalName == "SupportedDevices")?.Elements().Where(e => e.Name.LocalName == "Device").ToList() ?? [];
         Version? oldest = null;
         var found = false;
+        var pciKeys = new List<string>();
         foreach (var pci in devices.SelectMany(d => d.Elements().Where(e => e.Name.LocalName == "PCIInfo")))
         {
             var ven = pci.Attribute("vendorID")?.Value;
             var dev = pci.Attribute("deviceID")?.Value;
             if (string.IsNullOrWhiteSpace(ven) || string.IsNullOrWhiteSpace(dev)) continue;
             var key = $"VEN_{ven.Trim()}&DEV_{dev.Trim()}";
+            pciKeys.Add(key);
             foreach (var d in drivers.Where(d => d.DeviceId.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase)
                          && d.DeviceId.Contains(key, StringComparison.OrdinalIgnoreCase)))
             {
@@ -107,28 +127,29 @@ public sealed class DellDriverCatalog(HttpClient? http = null, SystemCommandRunn
                 if (oldest is null || installed < oldest) oldest = installed;
             }
         }
-        if (!found) return null;
 
         var name = Display(comp, "Name") ?? comp.Attribute("packageID")?.Value ?? "Dell driver";
-        if (oldest is null || oldest >= available) return (name, null);
         if (!DellBiosUpdateProvider.TryBuildDellPackageUrl(baseLocation, comp.Attribute("path")?.Value, out var url)
             || !new Uri(url).AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            return (name, null);
+            return found ? (name, true, null, null) : null;
 
         var notes = comp.Elements().FirstOrDefault(e => e.Name.LocalName == "ImportantInfo")?.Attribute("URL")?.Value;
         string? details = notes is not null && BiosProviderHttp.TryValidateHttpsUrl(notes, DellBiosUpdateProvider.AllowedHostSuffixes, out var n, out _) ? n.AbsoluteUri : null;
         var released = DateTimeOffset.TryParse(comp.Attribute("dateTime")?.Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
             ? DateOnly.FromDateTime(dt.UtcDateTime) : (DateOnly?)null;
-        return (name, new VendorDriverUpdate(
+        var pkg = new VendorDriverUpdate(
             Title: name,
             Category: Display(comp, "Category") ?? (type == "FRMW" ? "Firmware" : "Driver"),
-            InstalledVersion: DriverVersion.Format(oldest),
+            InstalledVersion: oldest is not null ? DriverVersion.Format(oldest) : "",
             AvailableVersion: DriverVersion.Format(available),
             Released: released,
             DownloadUrl: url,
             DetailsUrl: details,
             SizeBytes: long.TryParse(comp.Attribute("size")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0,
-            PackageId: comp.Attribute("releaseID")?.Value ?? comp.Attribute("packageID")?.Value ?? ""));
+            PackageId: comp.Attribute("releaseID")?.Value ?? comp.Attribute("packageID")?.Value ?? "",
+            HardwareIds: pciKeys.Count > 0 ? string.Join(" ", pciKeys.Distinct(StringComparer.OrdinalIgnoreCase)) : null);
+        var update = found && oldest is not null && oldest < available ? pkg : null;
+        return (name, found, update, pkg);
     }
 
     private static bool ForModel(XElement comp, string sku) =>

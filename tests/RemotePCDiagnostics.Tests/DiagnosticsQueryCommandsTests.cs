@@ -1,8 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using RemotePCDiagnostics.Commands;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Bios;
+using RemotePCDiagnostics.Core.Drivers;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Platform;
 
@@ -309,6 +312,145 @@ public class DiagnosticsQueryCommandsTests
         Assert.DoesNotContain("Bud", req.Process);
     }
 
+    private sealed class FakeBiosProbe(BiosSystemIdentity identity) : IBiosSystemProbe
+    {
+        public Task<BiosSystemIdentity> ProbeAsync(CancellationToken ct) => Task.FromResult(identity);
+    }
+
+    private sealed class FakeDriverInventory : IDriverInventory
+    {
+        public Task<string> ReadDisplayVersionAsync(CancellationToken ct) => Task.FromResult("24H2");
+        public Version? ReadFileVersion(string path) => null;
+        public Task<IReadOnlyList<InstalledDriver>?> ReadDriversAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<InstalledDriver>?>([]);
+    }
+
+    private sealed class ScriptedVendorCatalog(string vendor, Func<CancellationToken, Task<VendorDriverScan>> scan) : IVendorDriverCatalog
+    {
+        public int Calls { get; private set; }
+        public string Vendor { get; } = vendor;
+        public bool CanHandle(BiosSystemIdentity system) => true;
+        public async Task<VendorDriverScan> ScanAsync(BiosSystemIdentity system, IDriverInventory pc, CancellationToken ct)
+        {
+            Calls++;
+            return await scan(ct).ConfigureAwait(false);
+        }
+    }
+
+    [Fact]
+    public async Task DriversLookup_CatalogReturnsReinstallMatches_CachesFor12Hours_AndReturnsPendingWhenCold()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        // 1. Verify HpDriverCatalog.EvaluateCatalog exposes same-version and not-installed SoftPaqs alongside newer ones.
+        var hpXml = XDocument.Parse("""
+            <ImagePal>
+              <Solutions>
+                <UpdateInfo>
+                  <Id>sp154321</Id>
+                  <Name>Synaptics Fingerprint Sensor Driver</Name>
+                  <Category>Driver - Keyboard, Mouse and Input Devices</Category>
+                  <Version>6.0.130.1110</Version>
+                  <DateReleased>2024-05-08</DateReleased>
+                  <Url>ftp.hp.com/pub/softpaq/sp154001-154500/sp154321.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail>
+                      <OS>W11_24H2</OS>
+                      <Directory>&lt;WINSYSDIR&gt;\DriverStore\FileRepository\syna.inf_amd64_abcd1234</Directory>
+                      <FileName>synafp.dll</FileName>
+                      <Version>6.0.130.1110</Version>
+                    </FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+                <UpdateInfo>
+                  <Id>sp160000</Id>
+                  <Name>Intel Wi-Fi Driver</Name>
+                  <Category>Driver - Network</Category>
+                  <Version>23.80.0.1</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp160001-160500/sp160000.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail>
+                      <OS>W11_24H2</OS>
+                      <Directory>&lt;DRIVERS&gt;</Directory>
+                      <FileName>netwtw.sys</FileName>
+                      <Version>23.80.0.1</Version>
+                    </FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+                <UpdateInfo>
+                  <Id>sp160001</Id>
+                  <Name>Realtek Audio Driver</Name>
+                  <Category>Driver - Audio</Category>
+                  <Version>6.0.9700.1</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp160001-160500/sp160001.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail>
+                      <OS>W11_24H2</OS>
+                      <Directory>&lt;DRIVERS&gt;</Directory>
+                      <FileName>rtkvhd64.sys</FileName>
+                      <Version>6.0.9700.1</Version>
+                    </FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+              </Solutions>
+            </ImagePal>
+            """);
+        var (hpUpdates, hpAll, hpCompared) = HpDriverCatalog.EvaluateCatalog(hpXml, ["W11_24H2"], path =>
+            path.Contains("synafp.dll", StringComparison.OrdinalIgnoreCase) ? new Version(6, 0, 130, 1110) // same version (broken!)
+            : path.Contains("netwtw.sys", StringComparison.OrdinalIgnoreCase) ? new Version(23, 40, 0, 1)  // older -> newer available
+            : null); // audio missing/uninstalled
+        Assert.Equal(2, hpCompared);
+        Assert.Single(hpUpdates);
+        Assert.Equal("sp160000", hpUpdates[0].PackageId);
+        Assert.Equal(3, hpAll.Count);
+        Assert.Contains(hpAll, p => p.PackageId == "sp154321" && p.InstalledVersion == "6.0.130.1110" && p.AvailableVersion == "6.0.130.1110");
+        Assert.Contains(hpAll, p => p.PackageId == "sp160001" && p.InstalledVersion == "");
+
+        // 2. Verify lookup_driver returns catalog.matching (same_version reinstall URL) + caches for 12 h.
+        var devicePayload = new[]
+        {
+            new { name = "Synaptics FS7605 Touch Fingerprint Sensor", deviceId = @"USB\VID_06CB&PID_00F0\C339", hardwareId = @"USB\VID_06CB&PID_00F0", @class = "Biometric", status = "Error", problemCode = 43, provider = "Synaptics", version = "6.0.130.1110", date = "2024-05-08", infName = "oem42.inf", signer = "Microsoft" },
+        };
+        var fakeScan = new VendorDriverScan("HP", hpUpdates, hpCompared, AllPackages: hpAll);
+        var catalogGate = new TaskCompletionSource<VendorDriverScan>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var catalog = new ScriptedVendorCatalog("HP", _ => catalogGate.Task);
+        var vendorUpdates = new VendorDriverUpdates(
+            new FakeBiosProbe(new BiosSystemIdentity("HP", "HP Laptop", "8A1B", "HP", "8A1B", "1.0", "", "Windows 11", "x64",
+                new BiosCurrentInfo("HP", "F.10", null, "", "", BiosFirmwareMode.Uefi))),
+            [catalog],
+            new FakeDriverInventory());
+
+        var launcher = new ScriptedLauncher((_, _) => new ProcessResult(0, JsonSerializer.Serialize(devicePayload), ""));
+        var cmds = new WindowsDiagnosticsQueryCommands(new SystemCommandRunner(launcher, scripted: true), vendorUpdates, catalogColdWait: TimeSpan.FromMilliseconds(40));
+
+        // Cold call exceeds short wait budget -> returns installed immediately with catalog.status == "pending".
+        var pending = await cmds.DriversLookupAsync(new DriversLookupRequest(ProblemCode: 43), ct);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, pending.Outcome);
+        using (var doc = JsonDocument.Parse(pending.Json!))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("installed").GetArrayLength());
+            Assert.Equal("pending", doc.RootElement.GetProperty("catalog").GetProperty("status").GetString());
+        }
+
+        // Complete the background scan and retry -> returns compared + matching reinstall SoftPaq without re-scanning.
+        catalogGate.SetResult(fakeScan);
+        await Task.Delay(25, ct);
+        var warm1 = await cmds.DriversLookupAsync(new DriversLookupRequest(ProblemCode: 43), ct);
+        var warm2 = await cmds.DriversLookupAsync(new DriversLookupRequest(ProblemCode: 43), ct);
+        Assert.Equal(1, catalog.Calls);
+        using (var doc = JsonDocument.Parse(warm1.Json!))
+        {
+            var cat = doc.RootElement.GetProperty("catalog");
+            Assert.Equal("compared", cat.GetProperty("status").GetString());
+            Assert.Equal("HP", cat.GetProperty("vendor").GetString());
+            var match0 = cat.GetProperty("matching")[0];
+            Assert.Equal("sp154321", match0.GetProperty("packageId").GetString());
+            Assert.Equal("same_version", match0.GetProperty("relation").GetString());
+            Assert.Contains("sp154321.exe", match0.GetProperty("downloadUrl").GetString());
+        }
+        using (var doc = JsonDocument.Parse(warm2.Json!))
+            Assert.Equal("compared", doc.RootElement.GetProperty("catalog").GetProperty("status").GetString());
+    }
+
     [Fact]
     public async Task LinuxCommands_EventsProgramsDriversMemoryCrashesAndSubsystems_WorkEndToEnd()
     {
@@ -381,14 +523,15 @@ public class DiagnosticsQueryCommandsTests
             using (var doc = JsonDocument.Parse(progs.Json!))
                 Assert.Equal(2, doc.RootElement.GetProperty("matched").GetInt32()); // firefox (dpkg) + org.mozilla.firefox (flatpak)
 
-            // Drivers: parses lspci + modinfo + kernel events
-            var drv = await linux.DriversLookupAsync(new DriversLookupRequest(HardwareId: "10de:2204", Include: ["installed", "problem", "metadata", "events"]), ct);
+            // Drivers: parses lspci + modinfo + kernel events + explicit catalog unavailable
+            var drv = await linux.DriversLookupAsync(new DriversLookupRequest(HardwareId: "10de:2204", Include: ["installed", "problem", "metadata", "events", "catalog"]), ct);
             using (var doc = JsonDocument.Parse(drv.Json!))
             {
                 var d0 = doc.RootElement.GetProperty("installed")[0];
                 Assert.Equal("nvidia", d0.GetProperty("provider").GetString());
                 Assert.Equal("560.35.03", d0.GetProperty("version").GetString());
                 Assert.Equal(1, doc.RootElement.GetProperty("events").GetArrayLength());
+                Assert.Equal("unavailable", doc.RootElement.GetProperty("catalog").GetProperty("status").GetString());
             }
 
             // Process memory: groups chrome + redacts token & /home/alice

@@ -224,7 +224,9 @@ public static class RpcdComposition
             sp.GetService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>()));
         services.TryAddSingleton<RemotePCDiagnostics.Commands.IDiagnosticsQueryCommands>(sp =>
             simulate is not null || platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Windows
-                ? new RemotePCDiagnostics.Commands.WindowsDiagnosticsQueryCommands(sp.GetRequiredService<SystemCommandRunner>())
+                ? new RemotePCDiagnostics.Commands.WindowsDiagnosticsQueryCommands(
+                    sp.GetRequiredService<SystemCommandRunner>(),
+                    sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>())
                 : platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux
                     ? new RemotePCDiagnostics.Commands.LinuxDiagnosticsQueryCommands(sp.GetRequiredService<SystemCommandRunner>())
                     : new RemotePCDiagnostics.Commands.UnsupportedDiagnosticsQueryCommands(platform.Kind));

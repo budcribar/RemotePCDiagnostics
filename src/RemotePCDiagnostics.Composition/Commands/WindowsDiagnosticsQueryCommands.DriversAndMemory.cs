@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RemotePCDiagnostics.Core.Drivers;
 using static RemotePCDiagnostics.Commands.DiagnosticQuerySupport;
 
 namespace RemotePCDiagnostics.Commands;
@@ -11,6 +12,19 @@ public sealed partial class WindowsDiagnosticsQueryCommands
     {
         "installed", "problem", "metadata", "events", "installLog", "catalog",
     };
+
+    private static readonly HashSet<string> CatalogStopWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "usb", "pci", "device", "driver", "controller", "generic", "standard", "microsoft", "windows", "system",
+        "software", "composite", "root", "hub", "port", "bus", "host", "bridge", "interface", "unknown", "other",
+        "corporation", "corp", "inc", "ltd", "technologies", "technology", "co", "for", "and", "the", "with", "series",
+    };
+
+    private readonly Lock _catalogGate = new();
+    private bool _hasCatalogMemo;
+    private VendorDriverScan? _cachedCatalog;
+    private DateTimeOffset _cachedCatalogAtUtc;
+    private Task<VendorDriverScan?>? _inFlightCatalogScan;
 
     // ---- Phase 3A: drivers.lookup@1 ----
 
@@ -139,6 +153,13 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             installLog = ReadSetupApiSections(matchTokens, request.DeviceId, request.HardwareId, maxLogLines);
         }
 
+        // Optional OEM driver catalog (HP / Lenovo / Dell) with 12-hour memo and 8-second cold wait budget.
+        JsonObject? catalog = null;
+        if (includes.Contains("catalog"))
+        {
+            catalog = await QueryDriverCatalogAsync(matched, request, cancellationToken).ConfigureAwait(false);
+        }
+
         var page = matched.Skip(offset).Take(limit).ToList();
         var json = DiagnosticQuerySupport.SerializePaged(page, matched.Count, offset, limit, (slice, nextOffset, truncated, dropped) =>
         {
@@ -156,9 +177,258 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             };
             if (driverEvents is not null) root["events"] = driverEvents.DeepClone();
             if (installLog is not null) root["installLog"] = installLog.DeepClone();
+            if (catalog is not null) root["catalog"] = catalog.DeepClone();
             return root;
         });
         return Ok(json);
+    }
+
+    private async Task<JsonObject> QueryDriverCatalogAsync(IReadOnlyList<JsonObject> matchedDevices, DriversLookupRequest request, CancellationToken ct)
+    {
+        if (_vendorDrivers is null)
+            return new JsonObject { ["status"] = "unavailable", ["reason"] = "OEM driver catalog is not available on this host." };
+
+        var now = DateTimeOffset.UtcNow;
+        Task<VendorDriverScan?> scanTask;
+        lock (_catalogGate)
+        {
+            if (_hasCatalogMemo)
+            {
+                var ttl = _cachedCatalog?.Problem is not null ? TimeSpan.FromMinutes(5) : _catalogCacheTtl;
+                if (now - _cachedCatalogAtUtc < ttl)
+                    return FormatCatalogResult(_cachedCatalog, _cachedCatalogAtUtc, matchedDevices, request);
+            }
+
+            if (_inFlightCatalogScan is null || _inFlightCatalogScan.IsCompleted)
+            {
+                // Run decoupled from the per-request cancellation token so a cold catalog download finishes populating the 12h memo.
+                var service = _vendorDrivers;
+                _inFlightCatalogScan = Task.Run(async () =>
+                {
+                    var result = await service.ScanAsync(CancellationToken.None).ConfigureAwait(false);
+                    lock (_catalogGate)
+                    {
+                        _cachedCatalog = result;
+                        _cachedCatalogAtUtc = DateTimeOffset.UtcNow;
+                        _hasCatalogMemo = true;
+                    }
+                    return result;
+                }, CancellationToken.None);
+            }
+            scanTask = _inFlightCatalogScan;
+        }
+
+        if (request.Compact)
+        {
+            if (!scanTask.IsCompletedSuccessfully)
+            {
+                return new JsonObject
+                {
+                    ["status"] = "pending",
+                    ["reason"] = "OEM driver catalog scan is warming up in the background; retry once cached or query a single computer.",
+                };
+            }
+            return FormatCatalogResult(scanTask.Result, _cachedCatalogAtUtc, matchedDevices, request);
+        }
+
+        if (!scanTask.IsCompleted)
+        {
+            var finished = await Task.WhenAny(scanTask, Task.Delay(_catalogColdWait, ct)).ConfigureAwait(false);
+            if (finished != scanTask)
+            {
+                return new JsonObject
+                {
+                    ["status"] = "pending",
+                    ["reason"] = "OEM driver catalog scan is still running in the background; call lookup_driver again in a few seconds for cached results.",
+                };
+            }
+        }
+
+        try
+        {
+            var scan = await scanTask.ConfigureAwait(false);
+            DateTimeOffset cachedAt;
+            lock (_catalogGate) cachedAt = _cachedCatalogAtUtc;
+            return FormatCatalogResult(scan, cachedAt, matchedDevices, request);
+        }
+        catch (Exception ex)
+        {
+            return new JsonObject { ["status"] = "unavailable", ["reason"] = CapText(ex.Message, 200, out _) };
+        }
+    }
+
+    private static JsonObject FormatCatalogResult(
+        VendorDriverScan? scan,
+        DateTimeOffset cachedAtUtc,
+        IReadOnlyList<JsonObject> matchedDevices,
+        DriversLookupRequest request)
+    {
+        if (scan is null)
+            return new JsonObject { ["status"] = "unavailable", ["reason"] = "No OEM driver catalog covers this computer's manufacturer." };
+
+        var allPackages = scan.AllPackages ?? scan.Updates;
+        if (scan.Problem is not null && scan.Updates.Count == 0 && allPackages.Count == 0)
+        {
+            return new JsonObject
+            {
+                ["status"] = "unavailable",
+                ["vendor"] = scan.Vendor,
+                ["reason"] = scan.Problem,
+            };
+        }
+
+        var (deviceTokens, hwTokens) = BuildCatalogMatchTokens(matchedDevices, request);
+        var hasDeviceFilter = deviceTokens.Count > 0 || hwTokens.Count > 0;
+
+        static JsonObject SerializePkg(VendorDriverUpdate u, string relation) => new()
+        {
+            ["title"] = CapText(u.Title, 200, out _),
+            ["category"] = CapText(u.Category, 120, out _),
+            ["relation"] = relation,
+            ["installedVersion"] = string.IsNullOrWhiteSpace(u.InstalledVersion) ? null : u.InstalledVersion,
+            ["availableVersion"] = string.IsNullOrWhiteSpace(u.AvailableVersion) ? null : u.AvailableVersion,
+            ["released"] = u.Released?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["packageId"] = string.IsNullOrWhiteSpace(u.PackageId) ? null : u.PackageId,
+            ["downloadUrl"] = u.DownloadUrl,
+            ["detailsUrl"] = u.DetailsUrl,
+            ["sizeBytes"] = u.SizeBytes > 0 ? u.SizeBytes : null,
+        };
+
+        var scoredNewer = scan.Updates
+            .Select(u => (Pkg: u, Score: ScoreCatalogPackage(u, deviceTokens, hwTokens)))
+            .ToList();
+        var matchedNewer = hasDeviceFilter ? scoredNewer.Where(x => x.Score > 0).OrderByDescending(x => x.Score).ThenBy(x => x.Pkg.Title, StringComparer.OrdinalIgnoreCase).Take(10).ToList() : [];
+        var chosenNewer = matchedNewer.Count > 0
+            ? matchedNewer
+            : scoredNewer.OrderBy(x => x.Pkg.Title, StringComparer.OrdinalIgnoreCase).Take(request.Compact ? 5 : 15).ToList();
+
+        var newerArr = new JsonArray();
+        foreach (var (pkg, _) in chosenNewer)
+            newerArr.Add(SerializePkg(pkg, "newer"));
+
+        var matchingArr = new JsonArray();
+        if (hasDeviceFilter)
+        {
+            var matchedAll = allPackages
+                .Select(u => (Pkg: u, Score: ScoreCatalogPackage(u, deviceTokens, hwTokens)))
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .ThenBy(x => x.Pkg.Title, StringComparer.OrdinalIgnoreCase)
+                .Take(request.Compact ? 3 : 10);
+            foreach (var (pkg, _) in matchedAll)
+                matchingArr.Add(SerializePkg(pkg, ClassifyPackageRelation(pkg)));
+        }
+
+        var obj = new JsonObject
+        {
+            ["status"] = "compared",
+            ["vendor"] = scan.Vendor,
+            ["compared"] = scan.Compared,
+            ["cachedAtUtc"] = cachedAtUtc.ToString("O"),
+            ["newer"] = newerArr,
+            ["matching"] = matchingArr,
+            ["allNewerCount"] = scan.Updates.Count,
+            ["allPackagesCount"] = allPackages.Count,
+        };
+        if (scan.Problem is not null) obj["problem"] = scan.Problem;
+        return obj;
+    }
+
+    private static string ClassifyPackageRelation(VendorDriverUpdate pkg)
+    {
+        if (string.IsNullOrWhiteSpace(pkg.InstalledVersion))
+            return "not_installed";
+        var inst = DriverVersion.Parse(pkg.InstalledVersion);
+        var avail = DriverVersion.Parse(pkg.AvailableVersion);
+        if (inst is null || avail is null)
+            return pkg.InstalledVersion.Equals(pkg.AvailableVersion, StringComparison.OrdinalIgnoreCase) ? "same_version" : "available";
+        var nInst = DriverVersion.Normalize(inst);
+        var nAvail = DriverVersion.Normalize(avail);
+        if (nInst < nAvail) return "newer";
+        if (nInst == nAvail) return "same_version";
+        return "older";
+    }
+
+    private static (HashSet<string> Tokens, HashSet<string> HwTokens) BuildCatalogMatchTokens(
+        IReadOnlyList<JsonObject> matchedDevices, DriversLookupRequest request)
+    {
+        var tokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var hwTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddWords(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            foreach (var raw in text.Split([' ', '\t', '-', '_', '/', '\\', '(', ')', ',', '.', ':', ';', '*', '?'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (raw.Length < 3 || CatalogStopWords.Contains(raw)) continue;
+                tokens.Add(raw);
+            }
+        }
+
+        void AddClassSynonyms(string? devClass)
+        {
+            if (string.IsNullOrWhiteSpace(devClass)) return;
+            AddWords(devClass);
+            if (devClass.Equals("Biometric", StringComparison.OrdinalIgnoreCase)) { tokens.Add("fingerprint"); tokens.Add("biometric"); }
+            else if (devClass.Equals("Net", StringComparison.OrdinalIgnoreCase)) { tokens.Add("wireless"); tokens.Add("wlan"); tokens.Add("wifi"); tokens.Add("ethernet"); tokens.Add("lan"); }
+            else if (devClass.Equals("Display", StringComparison.OrdinalIgnoreCase)) { tokens.Add("graphics"); tokens.Add("video"); }
+            else if (devClass.Equals("MEDIA", StringComparison.OrdinalIgnoreCase) || devClass.Equals("AudioEndpoint", StringComparison.OrdinalIgnoreCase)) { tokens.Add("audio"); tokens.Add("sound"); }
+            else if (devClass.Equals("Camera", StringComparison.OrdinalIgnoreCase) || devClass.Equals("Image", StringComparison.OrdinalIgnoreCase)) { tokens.Add("camera"); tokens.Add("webcam"); }
+            else if (devClass.Equals("Mouse", StringComparison.OrdinalIgnoreCase) || devClass.Equals("HIDClass", StringComparison.OrdinalIgnoreCase)) { tokens.Add("touchpad"); }
+        }
+
+        void AddHwId(string? id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return;
+            var clean = id.Trim();
+            if (clean.Length >= 6) hwTokens.Add(clean);
+            // Extract VEN_xxxx&DEV_xxxx or VID_xxxx&PID_xxxx substring if present.
+            foreach (var part in clean.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part.Contains("VEN_", StringComparison.OrdinalIgnoreCase) || part.Contains("VID_", StringComparison.OrdinalIgnoreCase))
+                {
+                    var segs = part.Split('&');
+                    if (segs.Length >= 2) hwTokens.Add($"{segs[0]}&{segs[1]}");
+                }
+            }
+        }
+
+        AddWords(request.Name);
+        AddHwId(request.HardwareId);
+        AddHwId(request.DeviceId);
+
+        foreach (var d in matchedDevices.Take(10))
+        {
+            AddWords(d["name"]?.GetValue<string>());
+            AddWords(d["provider"]?.GetValue<string>());
+            AddClassSynonyms(d["class"]?.GetValue<string>());
+            AddHwId(d["hardwareId"]?.GetValue<string>());
+            AddHwId(d["deviceId"]?.GetValue<string>());
+        }
+        return (tokens, hwTokens);
+    }
+
+    private static int ScoreCatalogPackage(VendorDriverUpdate pkg, HashSet<string> tokens, HashSet<string> hwTokens)
+    {
+        var score = 0;
+        if (!string.IsNullOrWhiteSpace(pkg.HardwareIds) && hwTokens.Count > 0)
+        {
+            foreach (var hw in hwTokens)
+            {
+                if (pkg.HardwareIds.Contains(hw, StringComparison.OrdinalIgnoreCase))
+                    score += 10;
+            }
+        }
+        var title = pkg.Title ?? "";
+        var category = pkg.Category ?? "";
+        foreach (var tok in tokens)
+        {
+            if (title.Contains(tok, StringComparison.OrdinalIgnoreCase))
+                score += 3;
+            else if (category.Contains(tok, StringComparison.OrdinalIgnoreCase))
+                score += 1;
+        }
+        return score;
     }
 
     private async Task<JsonArray> QueryPnpEventsAsync(IReadOnlyList<string> tokens, int windowDays, int maxLines, CancellationToken ct)

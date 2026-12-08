@@ -9,10 +9,19 @@ namespace RemotePCDiagnostics.Core.Drivers;
 /// </summary>
 public sealed record VendorDriverUpdate(
     string Title, string Category, string InstalledVersion, string AvailableVersion, DateOnly? Released,
-    string DownloadUrl, string? DetailsUrl = null, long SizeBytes = 0, string PackageId = "");
+    string DownloadUrl, string? DetailsUrl = null, long SizeBytes = 0, string PackageId = "", string? HardwareIds = null);
 
-/// <summary>What one PC maker's catalog says about this PC: the newer packages, how many it could compare, or why it couldn't be read.</summary>
-public sealed record VendorDriverScan(string Vendor, IReadOnlyList<VendorDriverUpdate> Updates, int Compared, string? Problem = null)
+/// <summary>
+/// What one PC maker's catalog says about this PC: the newer packages, how many it could compare, or why it couldn't be read.
+/// <paramref name="AllPackages"/> (when populated) lists every driver/firmware package for this model and OS, including same-version
+/// or not-yet-installed packages so a technician can cleanly reinstall a broken driver.
+/// </summary>
+public sealed record VendorDriverScan(
+    string Vendor,
+    IReadOnlyList<VendorDriverUpdate> Updates,
+    int Compared,
+    string? Problem = null,
+    IReadOnlyList<VendorDriverUpdate>? AllPackages = null)
 {
     public static VendorDriverScan Failed(string vendor, string problem) => new(vendor, [], 0, problem);
 }

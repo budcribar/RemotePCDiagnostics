@@ -636,6 +636,14 @@ public sealed partial class LinuxDiagnosticsQueryCommands(SystemCommandRunner co
                     ["truncated"] = false,
                 };
             }
+            if (includes.Contains("catalog"))
+            {
+                root["catalog"] = new JsonObject
+                {
+                    ["status"] = "unavailable",
+                    ["reason"] = "OEM Windows driver catalogs are not applicable on Linux.",
+                };
+            }
             return root;
         });
         return Ok(json);
