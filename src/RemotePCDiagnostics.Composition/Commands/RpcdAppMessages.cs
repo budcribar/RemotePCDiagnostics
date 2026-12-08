@@ -18,5 +18,7 @@ public static class RpcdAppMessages
         handlers.MapBenchmarkCommands(services.GetRequiredService<IBenchmarkCommands>());
         handlers.MapAuditCommands(services.GetRequiredService<IAuditCommands>());
         handlers.MapPcInfoCommands(services.GetRequiredService<IPcInfoCommands>());
+        if (services.GetService<IDiagnosticsQueryCommands>() is { } queries)
+            handlers.MapDiagnosticsQueryCommands(queries);
     }
 }

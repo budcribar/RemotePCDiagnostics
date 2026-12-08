@@ -1,0 +1,466 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using RemotePCDiagnostics.Commands;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Platform;
+
+namespace RemotePCDiagnostics.Tests;
+
+public class DiagnosticsQueryCommandsTests
+{
+    private sealed class ScriptedLauncher(Func<string, IReadOnlyList<string>, ProcessResult> handler) : IProcessLauncher
+    {
+        public List<(string FileName, IReadOnlyList<string> Args)> Calls { get; } = [];
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct)
+        {
+            Calls.Add((fileName, arguments));
+            return Task.FromResult(handler(fileName, arguments));
+        }
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? onOutputLine) =>
+            RunAsync(fileName, arguments, timeout, ct);
+    }
+
+    private static (WindowsDiagnosticsQueryCommands Cmds, ScriptedLauncher Launcher) Create(Func<string, IReadOnlyList<string>, ProcessResult> handler)
+    {
+        var launcher = new ScriptedLauncher(handler);
+        var runner = new SystemCommandRunner(launcher, scripted: true);
+        return (new WindowsDiagnosticsQueryCommands(runner), launcher);
+    }
+
+    private static (LinuxDiagnosticsQueryCommands Cmds, ScriptedLauncher Launcher) CreateLinux(Func<string, IReadOnlyList<string>, ProcessResult> handler, LinuxDiagnosticPaths? paths = null)
+    {
+        var launcher = new ScriptedLauncher(handler);
+        var runner = new SystemCommandRunner(launcher, scripted: true);
+        return (new LinuxDiagnosticsQueryCommands(runner, paths), launcher);
+    }
+
+    [Fact]
+    public void DiagnosticQuerySupport_CapsWholeRowsUnder64KiB_MasksPaths_AndRedactsSecrets()
+    {
+        var bigRows = Enumerable.Range(0, 200).Select(i => new string('x', 800) + "-" + i).ToList();
+        var json = DiagnosticQuerySupport.SerializePaged(bigRows, 500, offset: 10, limit: 200, (slice, nextOffset, truncated, dropped) =>
+        {
+            var arr = new JsonArray();
+            foreach (var r in slice) arr.Add(r);
+            return new JsonObject { ["rows"] = arr, ["nextOffset"] = nextOffset, ["truncated"] = truncated, ["droppedRows"] = dropped };
+        });
+
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) <= DiagnosticQuerySupport.MaxReplyBytes);
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        Assert.True(root.GetProperty("truncated").GetBoolean());
+        var dropped = root.GetProperty("droppedRows").GetInt32();
+        Assert.True(dropped > 0);
+        var kept = root.GetProperty("rows").GetArrayLength();
+        Assert.Equal(200 - dropped, kept);
+        Assert.Equal(10 + kept, root.GetProperty("nextOffset").GetInt32());
+
+        var masked = DiagnosticQuerySupport.MaskUserPaths(@"C:\Users\Alice\AppData\Local\foo.exe and C:\Users\Public\bar.txt and /home/bob/app and /Users/Carol/docs and /Users/Shared/pub");
+        Assert.DoesNotContain("Alice", masked);
+        Assert.DoesNotContain("bob", masked);
+        Assert.DoesNotContain("Carol", masked);
+        Assert.Contains("<user:", masked);
+        Assert.Contains(@"C:\Users\Public\bar.txt", masked);
+        Assert.Contains("/Users/Shared/pub", masked);
+
+        var redacted = DiagnosticQuerySupport.RedactCommandLine(@"C:\Users\Alice\app.exe --token supersecret123 --mode fast Password=hunter2");
+        Assert.DoesNotContain("Alice", redacted);
+        Assert.DoesNotContain("supersecret123", redacted);
+        Assert.DoesNotContain("hunter2", redacted);
+        Assert.Contains("<redacted>", redacted);
+        Assert.Contains("--mode fast", redacted);
+
+        Assert.True(DiagnosticQuerySupport.MatchesFilter("WorkloadsSessionHost", "*SessionHost*", forceGlob: true));
+        Assert.False(DiagnosticQuerySupport.MatchesFilter("chrome", "*SessionHost*", forceGlob: true));
+    }
+
+    [Fact]
+    public void AreaReportExport_DeleteDuplicateFiles_TargetRemainsValidJsonWhenOversized()
+    {
+        var sets = Enumerable.Range(1, 25)
+            .Select(i => new { keep = $@"C:\Users\Test\Downloads\file_{i}_keep_long_name.bin", delete = new[] { $@"C:\Users\Test\Downloads\file_{i}_copy_long_name.bin" } })
+            .ToList();
+        var rawTarget = JsonSerializer.Serialize(sets);
+        Assert.True(rawTarget.Length > AreaReportExport.MaxTextLength);
+
+        var report = new AreaReport(
+            [new AreaCard("duplicates", "Duplicates", AreaLevel.Neutral, "25 sets", "", ["File"], [],
+                Actions: [new AreaAction(RemediationKind.DeleteDuplicateFiles, "Delete all", rawTarget, "25 files")])],
+            "25 sets",
+            DiagnosticStatus.Ok);
+
+        var exported = AreaReportExport.Build(report);
+        var exportedTarget = exported.Cards[0].Actions![0].Target;
+        Assert.True(exportedTarget.Length <= AreaReportExport.MaxTextLength);
+        using var parsed = JsonDocument.Parse(exportedTarget);
+        Assert.Equal(JsonValueKind.Array, parsed.RootElement.ValueKind);
+        Assert.True(parsed.RootElement.GetArrayLength() > 0);
+    }
+
+    [Fact]
+    public async Task EventsBreakdown_SplitsDotNetByAppAndException_AndRejectsUnknownLog()
+    {
+        var payload = new
+        {
+            scanTruncated = false,
+            events = new[]
+            {
+                new { id = "Application:1", atUtc = "2026-12-07T10:00:00Z", log = "Application", provider = ".NET Runtime", eventId = 1026, level = 2,
+                    message = "Application: AppA.exe\nFramework Version: v8.0\nException Info: System.NullReferenceException: Object ref\n   at AppA.Main()" },
+                new { id = "Application:2", atUtc = "2026-12-07T10:05:00Z", log = "Application", provider = ".NET Runtime", eventId = 1026, level = 2,
+                    message = "Application: AppA.exe\nFramework Version: v8.0\nException Info: System.IO.IOException: Disk busy\n   at AppA.Save()" },
+                new { id = "Application:3", atUtc = "2026-12-07T10:10:00Z", log = "Application", provider = ".NET Runtime", eventId = 1026, level = 2,
+                    message = "Application: AppB.exe\nFramework Version: v8.0\nException Info: System.NullReferenceException: Missing cfg\n   at AppB.Init()" },
+            }
+        };
+        var (cmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(payload), ""));
+
+        var bad = await cmds.EventsBreakdownAsync(new EventsBreakdownRequest(Logs: ["Security"]), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.InvalidArgument, bad.Outcome);
+
+        var split = await cmds.EventsBreakdownAsync(new EventsBreakdownRequest(ParseExceptions: true), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, split.Outcome);
+        using (var doc = JsonDocument.Parse(split.Json!))
+        {
+            Assert.Equal(3, doc.RootElement.GetProperty("totalGroups").GetInt32());
+        }
+
+        var unsplit = await cmds.EventsBreakdownAsync(new EventsBreakdownRequest(ParseExceptions: false), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, unsplit.Outcome);
+        using (var doc = JsonDocument.Parse(unsplit.Json!))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("totalGroups").GetInt32());
+        }
+
+        var entry = await cmds.EventsBreakdownAsync(new EventsBreakdownRequest(Mode: "entries", EntryIds: ["Application:1"], MaxMessageChars: 80), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, entry.Outcome);
+        using (var doc = JsonDocument.Parse(entry.Json!))
+        {
+            var e0 = doc.RootElement.GetProperty("entries")[0];
+            Assert.True(e0.GetProperty("messageTruncated").GetBoolean());
+            Assert.Equal("System.NullReferenceException", e0.GetProperty("dotNet").GetProperty("exceptionType").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task ProgramsList_FiltersFrameworksPublisherGlobAndDate()
+    {
+        var payload = new object[]
+        {
+            new { name = "Antigravity", version = "2.36.0", publisher = "Google", installed = (string?)"2026-12-01", source = "registry", architecture = "x64", isFramework = false },
+            new { name = "Microsoft.WindowsAppRuntime.2.7", version = "2.7.0.0", publisher = "Microsoft", installed = (string?)null, source = "appx-framework", architecture = "x64", isFramework = true },
+            new { name = "OldTool", version = "1.0", publisher = "Acme", installed = (string?)"2024-01-01", source = "registry", architecture = "x86", isFramework = false },
+        };
+        var (cmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(payload), ""));
+
+        var noFw = await cmds.ProgramsListAsync(new ProgramsListRequest(IncludeFrameworks: false), TestContext.Current.CancellationToken);
+        using (var doc = JsonDocument.Parse(noFw.Json!))
+            Assert.Equal(2, doc.RootElement.GetProperty("matched").GetInt32());
+
+        var withFw = await cmds.ProgramsListAsync(new ProgramsListRequest(IncludeFrameworks: true), TestContext.Current.CancellationToken);
+        using (var doc = JsonDocument.Parse(withFw.Json!))
+            Assert.Equal(3, doc.RootElement.GetProperty("matched").GetInt32());
+
+        var filtered = await cmds.ProgramsListAsync(new ProgramsListRequest(Name: "Anti*", Publisher: "Google", InstalledSince: "2026-01-01"), TestContext.Current.CancellationToken);
+        using (var doc = JsonDocument.Parse(filtered.Json!))
+        {
+            var p = doc.RootElement.GetProperty("programs")[0];
+            Assert.Equal("Antigravity", p.GetProperty("name").GetString());
+            Assert.Equal("2.36.0", p.GetProperty("version").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task DriversLookup_ProblemCode43_AndSetupApiSectionExtraction()
+    {
+        var payload = new[]
+        {
+            new { name = "Synaptics FS7605", deviceId = @"USB\VID_06CB&PID_00F0\C339", hardwareId = @"USB\VID_06CB&PID_00F0", @class = "Biometric", status = "Error", problemCode = 43, provider = "Synaptics", version = "6.0.130.1110", date = "2024-05-08", infName = "oem42.inf", signer = "Microsoft" },
+            new { name = "Realtek Audio", deviceId = @"HDAUDIO\FUNC_01", hardwareId = @"HDAUDIO\FUNC_01", @class = "MEDIA", status = "OK", problemCode = 0, provider = "Realtek", version = "6.0.1.0", date = "2025-01-01", infName = "oem10.inf", signer = "Microsoft" },
+        };
+        var (cmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(payload), ""));
+
+        var reply = await cmds.DriversLookupAsync(new DriversLookupRequest(ProblemCode: 43, Include: ["installed", "problem", "metadata"]), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, reply.Outcome);
+        using (var doc = JsonDocument.Parse(reply.Json!))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("total").GetInt32());
+            var row = doc.RootElement.GetProperty("installed")[0];
+            Assert.Equal("oem42.inf", row.GetProperty("infName").GetString());
+            Assert.Contains("Code 43", row.GetProperty("problemText").GetString());
+        }
+
+        // Verify setupapi section parser isolates only the matching device section and masks user paths.
+        var tmp = Path.Combine(Path.GetTempPath(), "rpcd-setupapi-" + Guid.NewGuid().ToString("N") + ".log");
+        try
+        {
+            await File.WriteAllTextAsync(tmp,
+                ">>>  [Device Install - OTHER\\DEV]\n     Other line\n<<<  [Exit status: SUCCESS]\n" +
+                ">>>  [Device Install - USB\\VID_06CB&PID_00F0\\C339]\n     Source C:\\Users\\Bud\\driver.inf\n<<<  [Exit status: FAILURE]\n",
+                TestContext.Current.CancellationToken);
+            var setupObj = WindowsDiagnosticsQueryCommands.ReadSetupApiSections([@"USB\VID_06CB&PID_00F0\C339"], @"USB\VID_06CB&PID_00F0\C339", null, 20, tmp);
+            var lines = setupObj["lines"]!.AsArray();
+            Assert.Equal(3, lines.Count);
+            Assert.DoesNotContain("Bud", lines[1]!["text"]!.GetValue<string>());
+            Assert.Contains("<user:", lines[1]!["text"]!.GetValue<string>());
+        }
+        finally
+        {
+            try { File.Delete(tmp); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task ProcessesMemory_GroupsByApp_FiltersByGlobAndMinPrivate_AndRedactsCommandLine()
+    {
+        var payload = new
+        {
+            atUtc = "2026-12-07T15:00:00Z",
+            totals = new { ramUsedPct = 70.5, usedMB = 11280.0, freeMB = 4720.0, usableMB = 16000.0, commitMB = 14000.0, commitLimitMB = 24000.0, processCount = 4, uptimeSec = 1000 },
+            processes = new object[]
+            {
+                new { pid = 10, name = "chrome", privateMB = 300.0, workingSetMB = 350.0, handles = 100, threads = 10, cpuSec = 5.0, startTimeUtc = "2026-12-07T14:00:00Z", path = @"C:\Users\Bud\chrome.exe", version = "130.0", publisher = "Google", commandLine = (string?)@"C:\Users\Bud\chrome.exe --token abc123" },
+                new { pid = 11, name = "chrome", privateMB = 450.0, workingSetMB = 500.0, handles = 120, threads = 12, cpuSec = 8.0, startTimeUtc = "2026-12-07T14:01:00Z", path = @"C:\Users\Bud\chrome.exe", version = "130.0", publisher = "Google", commandLine = (string?)@"C:\Users\Bud\chrome.exe --type=renderer" },
+                new { pid = 20, name = "WorkloadsSessionHost", privateMB = 3700.0, workingSetMB = 3800.0, handles = 900, threads = 30, cpuSec = 40.0, startTimeUtc = "2026-12-07T14:05:00Z", path = @"C:\Windows\WorkloadsSessionHost.exe", version = "1.0", publisher = "Microsoft", commandLine = (string?)null },
+            }
+        };
+        var (cmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(payload), ""));
+
+        var grouped = await cmds.ProcessesMemoryAsync(new ProcessesMemoryRequest(GroupByApp: true, MinPrivateMb: 500, IncludeDetails: true, IncludeCommandLine: true), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, grouped.Outcome);
+        using (var doc = JsonDocument.Parse(grouped.Json!))
+        {
+            var apps = doc.RootElement.GetProperty("apps");
+            Assert.Equal(2, apps.GetArrayLength());
+            Assert.Equal("WorkloadsSessionHost", apps[0].GetProperty("app").GetString());
+            Assert.Equal("chrome", apps[1].GetProperty("app").GetString());
+            Assert.Equal(2, apps[1].GetProperty("pidCount").GetInt32());
+            Assert.Equal(750.0, apps[1].GetProperty("privateMB").GetDouble());
+            var cmdLine = apps[1].GetProperty("processes")[1].GetProperty("commandLine").GetString()!;
+            Assert.DoesNotContain("abc123", cmdLine);
+            Assert.DoesNotContain("Bud", cmdLine);
+        }
+
+        var globbed = await cmds.ProcessesMemoryAsync(new ProcessesMemoryRequest(NameGlob: "*SessionHost*"), TestContext.Current.CancellationToken);
+        using (var doc = JsonDocument.Parse(globbed.Json!))
+            Assert.Equal(1, doc.RootElement.GetProperty("apps").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task CrashesServicingReliabilityStartupAndPowerRequests_WorkEndToEnd()
+    {
+        // Crashes
+        var crashPayload = new
+        {
+            events = new[]
+            {
+                new { recordId = "10", atUtc = "2026-12-07T12:00:00Z", eventId = 1000, provider = "Application Error",
+                    message = "Faulting application name: PhoneExperienceHost.exe, version: 1.26101.119.0\nFaulting module name: Microsoft.UI.Xaml.dll, version: 3.3.0.0\nException code: 0xc000027b\nFault offset: 0x001234\nReport Id: rep-1" },
+                new { recordId = "11", atUtc = "2026-12-07T12:05:00Z", eventId = 1000, provider = "Application Error",
+                    message = "Faulting application name: PhoneExperienceHost.exe, version: 1.26101.119.0\nFaulting module name: Microsoft.UI.Xaml.dll, version: 3.3.0.0\nException code: 0xc000027b\nFault offset: 0x001234\nReport Id: rep-2" },
+                new { recordId = "12", atUtc = "2026-12-07T12:10:00Z", eventId = 1000, provider = "Application Error",
+                    message = "Faulting application name: Taskmgr.exe, version: 10.0\nFaulting module name: OLEAUT32.dll, version: 10.0\nException code: 0xc0000005\nReport Id: rep-3" },
+            },
+            wer = Array.Empty<object>(),
+        };
+        var (crashCmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(crashPayload), ""));
+        var crashRes = await crashCmds.CrashesDetailsAsync(new CrashesDetailsRequest(Module: "Xaml"), TestContext.Current.CancellationToken);
+        using (var doc = JsonDocument.Parse(crashRes.Json!))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("totalGroups").GetInt32());
+            Assert.Equal(2, doc.RootElement.GetProperty("groups")[0].GetProperty("count").GetInt32());
+            Assert.Equal("3.3.0.0", doc.RootElement.GetProperty("groups")[0].GetProperty("moduleVersion").GetString());
+        }
+
+        // Updates log (never invokes dism.exe)
+        var servPayload = new
+        {
+            pendingRestart = true,
+            reasons = new[] { "PendingFileRenameOperations" },
+            wu = new[] { new { atUtc = "2026-12-07T10:00:00Z", level = 2, eventId = 20, message = "Installation Failure: KB5132057 failed with error 0x800f0922." } },
+        };
+        var (servCmds, servLauncher) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(servPayload), ""));
+        var servRes = await servCmds.UpdatesLogAsync(new UpdatesLogRequest(Sources: ["wu"], Mode: "summary"), TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(servLauncher.Calls, c => c.FileName.Contains("dism", StringComparison.OrdinalIgnoreCase));
+        using (var doc = JsonDocument.Parse(servRes.Json!))
+        {
+            Assert.True(doc.RootElement.GetProperty("summary").GetProperty("pendingRestart").GetBoolean());
+            Assert.Equal("KB5132057", doc.RootElement.GetProperty("summary").GetProperty("failuresByUpdate")[0].GetProperty("updateId").GetString());
+        }
+
+        // Reliability disabled gracefully
+        var (relCmds, _) = Create((_, _) => new ProcessResult(0, "{\"available\":false,\"metrics\":[],\"records\":[]}", ""));
+        var relRes = await relCmds.ReliabilityHistoryAsync(new ReliabilityHistoryRequest(Days: 14), TestContext.Current.CancellationToken);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, relRes.Outcome);
+        using (var doc = JsonDocument.Parse(relRes.Json!))
+        {
+            Assert.False(doc.RootElement.GetProperty("available").GetBoolean());
+            Assert.Equal(14, doc.RootElement.GetProperty("daily").GetArrayLength());
+        }
+
+        // Power requests parser
+        var parsedPower = WindowsDiagnosticsQueryCommands.ParsePowerCfgRequests(
+            "DISPLAY:\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\Bud\\Antigravity.exe\nElectron\n\nSYSTEM:\nNone.\n");
+        var req = Assert.Single(parsedPower);
+        Assert.Equal("display", req.Type);
+        Assert.Equal("Electron", req.Reason);
+        Assert.DoesNotContain("Bud", req.Process);
+    }
+
+    [Fact]
+    public async Task LinuxCommands_EventsProgramsDriversMemoryCrashesAndSubsystems_WorkEndToEnd()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tmpDir = Directory.CreateTempSubdirectory("rpcd-linux-q-");
+        try
+        {
+            var rebootFile = Path.Combine(tmpDir.FullName, "reboot-required");
+            var rebootPkgs = Path.Combine(tmpDir.FullName, "reboot-required.pkgs");
+            var aptLog = Path.Combine(tmpDir.FullName, "history.log");
+            var autostartDir = Path.Combine(tmpDir.FullName, "autostart");
+            Directory.CreateDirectory(autostartDir);
+            await File.WriteAllTextAsync(rebootFile, "*** System restart required ***\n", ct);
+            await File.WriteAllTextAsync(rebootPkgs, "linux-image-6.8.0-generic\n", ct);
+            await File.WriteAllTextAsync(aptLog,
+                $"Start-Date: {DateTime.Now:yyyy-MM-dd HH:mm:ss}\nUpgrade: mesa-vulkan-drivers:amd64 (24.0, 24.1)\nError: Sub-process /usr/bin/dpkg returned an error code (1)\n", ct);
+            await File.WriteAllTextAsync(Path.Combine(autostartDir, "tracker.desktop"),
+                "[Desktop Entry]\nName=Tracker\nExec=/home/alice/bin/tracker --token secret999\n", ct);
+
+            var paths = new LinuxDiagnosticPaths(rebootFile, rebootPkgs, aptLog, Path.Combine(tmpDir.FullName, "missing-dpkg.log"), autostartDir);
+            var (linux, _) = CreateLinux((file, args) => file switch
+            {
+                "journalctl" when args.Contains("-o") && args.Contains("json") => new ProcessResult(0,
+                    "{\"__CURSOR\":\"s=1\",\"__REALTIME_TIMESTAMP\":\"1796640000000000\",\"_SYSTEMD_UNIT\":\"kernel\",\"PRIORITY\":\"3\",\"MESSAGE\":\"firefox[1234]: segfault at 0 ip 00007f in libxul.so\"}\n" +
+                    "{\"__CURSOR\":\"s=2\",\"__REALTIME_TIMESTAMP\":\"1796640060000000\",\"_SYSTEMD_UNIT\":\"myapp.service\",\"PRIORITY\":\"3\",\"_COMM\":\"myapp\",\"MESSAGE\":\"Unhandled System.IO.IOException: /home/alice/data.db locked\"}\n", ""),
+                "journalctl" => new ProcessResult(0, "2026-12-07T10:00:00Z host kernel: nvidia 0000:01:00.0: GPU initialized\n", ""),
+                "dpkg-query" => new ProcessResult(0,
+                    "firefox\t133.0\tamd64\tMozilla\tweb\n" +
+                    "libssl3\t3.0.13\tamd64\tUbuntu\tlibs\n", ""),
+                "flatpak" when args.Any(a => a.Contains("installation")) => new ProcessResult(0,
+                    "org.mozilla.firefox\tFirefox\t133.0\tflathub\tapp/org.mozilla.firefox/x86_64/stable\tsystem\n" +
+                    "org.freedesktop.Platform\tPlatform\t24.08\tflathub\truntime/org.freedesktop.Platform/x86_64/24.08\tsystem\n", ""),
+                "flatpak" => new ProcessResult(0,
+                    "org.mozilla.firefox\t133.0\tflathub\tapp/org.mozilla.firefox/x86_64/stable\n" +
+                    "org.freedesktop.Platform\t24.08\tflathub\truntime/org.freedesktop.Platform/x86_64/24.08\n", ""),
+                "snap" => new ProcessResult(0, "Name Version Rev Tracking Publisher Notes\ncore22 20261101 100 latest/stable canonical base\ncode 1.95 200 latest/stable vscode classic\n", ""),
+                "lspci" => new ProcessResult(0,
+                    "01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GA102 [GeForce RTX 3090] [10de:2204] (rev a1)\n" +
+                    "\tKernel driver in use: nvidia\n" +
+                    "\tKernel modules: nvidiafb, nouveau, nvidia\n", ""),
+                "modinfo" => new ProcessResult(0, "filename: /lib/modules/6.8/nvidia.ko\nversion: 560.35.03\nsigner: Ubuntu Secure Boot\n", ""),
+                "ps" => new ProcessResult(0,
+                    " 100 chrome 307200 1000000 12 3600 45 /home/alice/chrome --token secret999\n" +
+                    " 101 chrome 409600 1200000 14 3500 50 /home/alice/chrome --type=renderer\n", ""),
+                "free" => new ProcessResult(0,
+                    "               total        used        free      shared  buff/cache   available\n" +
+                    "Mem:     17179869184  8589934592  4294967296   104857600  4294967296  8589934592\n", ""),
+                "coredumpctl" => new ProcessResult(0,
+                    "[{\"time\":1796640000000000,\"pid\":1234,\"sig\":11,\"exe\":\"/home/alice/bin/firefox\",\"corefile\":\"present\",\"size\":10485760}]", ""),
+                "systemctl" when args.Contains("list-unit-files") => new ProcessResult(0, "ssh.service enabled enabled\n", ""),
+                "systemctl" when args.Contains("list-timers") => new ProcessResult(0, "Mon 2026-12-07 12:00:00 UTC 1h left Mon 2026-12-07 11:00:00 UTC 1h ago apt-daily.timer apt-daily.service\n", ""),
+                "systemd-inhibit" => new ProcessResult(0,
+                    "[{\"who\":\"/home/alice/app\",\"uid\":1000,\"user\":\"alice\",\"pid\":42,\"comm\":\"app\",\"what\":\"idle:sleep\",\"why\":\"Video playback\",\"mode\":\"block\"}]", ""),
+                _ => new ProcessResult(1, "", "not mocked"),
+            }, paths);
+
+            // Events: rejects bad unit, parses segfault & masks /home/alice/
+            var badEv = await linux.EventsBreakdownAsync(new EventsBreakdownRequest(Logs: ["bad unit; rm -rf"]), ct);
+            Assert.Equal(DiagnosticsQueryOutcomes.InvalidArgument, badEv.Outcome);
+            var ev = await linux.EventsBreakdownAsync(new EventsBreakdownRequest(ParseExceptions: true), ct);
+            Assert.Equal(DiagnosticsQueryOutcomes.Ok, ev.Outcome);
+            using (var doc = JsonDocument.Parse(ev.Json!))
+            {
+                Assert.Equal(2, doc.RootElement.GetProperty("totalGroups").GetInt32());
+                Assert.DoesNotContain("alice", ev.Json!, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Programs: skips lib* & flatpak runtimes by default
+            var progs = await linux.ProgramsListAsync(new ProgramsListRequest(IncludeFrameworks: false), ct);
+            using (var doc = JsonDocument.Parse(progs.Json!))
+                Assert.Equal(2, doc.RootElement.GetProperty("matched").GetInt32()); // firefox (dpkg) + org.mozilla.firefox (flatpak)
+
+            // Drivers: parses lspci + modinfo + kernel events
+            var drv = await linux.DriversLookupAsync(new DriversLookupRequest(HardwareId: "10de:2204", Include: ["installed", "problem", "metadata", "events"]), ct);
+            using (var doc = JsonDocument.Parse(drv.Json!))
+            {
+                var d0 = doc.RootElement.GetProperty("installed")[0];
+                Assert.Equal("nvidia", d0.GetProperty("provider").GetString());
+                Assert.Equal("560.35.03", d0.GetProperty("version").GetString());
+                Assert.Equal(1, doc.RootElement.GetProperty("events").GetArrayLength());
+            }
+
+            // Process memory: groups chrome + redacts token & /home/alice
+            var mem = await linux.ProcessesMemoryAsync(new ProcessesMemoryRequest(GroupByApp: true, IncludeDetails: true, IncludeCommandLine: true), ct);
+            using (var doc = JsonDocument.Parse(mem.Json!))
+            {
+                var app = doc.RootElement.GetProperty("apps")[0];
+                Assert.Equal("chrome", app.GetProperty("app").GetString());
+                Assert.Equal(2, app.GetProperty("pidCount").GetInt32());
+                Assert.Equal(700.0, app.GetProperty("privateMB").GetDouble());
+                Assert.DoesNotContain("secret999", mem.Json!);
+                Assert.DoesNotContain("alice", mem.Json!, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Crashes: coredumpctl SIGSEGV + single crashId lookup
+            var cr = await linux.CrashesDetailsAsync(new CrashesDetailsRequest(ExceptionCode: "SIGSEGV"), ct);
+            string crashId;
+            using (var doc = JsonDocument.Parse(cr.Json!))
+            {
+                var g = doc.RootElement.GetProperty("groups")[0];
+                Assert.Equal("firefox", g.GetProperty("app").GetString());
+                crashId = g.GetProperty("crashIds")[0].GetString()!;
+            }
+            var crDetail = await linux.CrashesDetailsAsync(new CrashesDetailsRequest(CrashId: crashId), ct);
+            using (var doc = JsonDocument.Parse(crDetail.Json!))
+            {
+                Assert.True(doc.RootElement.GetProperty("found").GetBoolean());
+                Assert.True(doc.RootElement.GetProperty("dumpAvailable").GetBoolean());
+                Assert.DoesNotContain("alice", crDetail.Json!, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Packages: flatpak + snap (skips runtimes/core22 when includeFrameworks=false)
+            var pkgs = await linux.PackagesListAsync(new PackagesListRequest(IncludeFrameworks: false), ct);
+            using (var doc = JsonDocument.Parse(pkgs.Json!))
+                Assert.Equal(2, doc.RootElement.GetProperty("total").GetInt32());
+
+            // Updates: reboot-required + apt history error
+            var upd = await linux.UpdatesLogAsync(new UpdatesLogRequest(Sources: ["apt"], Mode: "summary"), ct);
+            using (var doc = JsonDocument.Parse(upd.Json!))
+            {
+                var s = doc.RootElement.GetProperty("summary");
+                Assert.True(s.GetProperty("pendingRestart").GetBoolean());
+                Assert.Equal("mesa-vulkan-drivers", s.GetProperty("failuresByUpdate")[0].GetProperty("updateId").GetString());
+            }
+
+            // Startup: service + timer + autostart desktop entry (redacted)
+            var startup = await linux.StartupListAsync(new StartupListRequest(), ct);
+            using (var doc = JsonDocument.Parse(startup.Json!))
+            {
+                Assert.Equal(3, doc.RootElement.GetProperty("total").GetInt32());
+                Assert.DoesNotContain("secret999", startup.Json!);
+                Assert.DoesNotContain("alice", startup.Json!, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Power requests: systemd-inhibit mapped to display
+            var pwr = await linux.PowerRequestsAsync(new PowerRequestsRequest(), ct);
+            using (var doc = JsonDocument.Parse(pwr.Json!))
+            {
+                var r0 = doc.RootElement.GetProperty("requests")[0];
+                Assert.Equal("display", r0.GetProperty("type").GetString());
+                Assert.Equal("Video playback", r0.GetProperty("reason").GetString());
+                Assert.DoesNotContain("alice", pwr.Json!, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Unsupported platform fallback (macOS placeholder)
+            var mac = new UnsupportedDiagnosticsQueryCommands(PlatformKind.MacOS);
+            var macReply = await mac.PowerRequestsAsync(new PowerRequestsRequest(), ct);
+            Assert.Equal(DiagnosticsQueryOutcomes.Unavailable, macReply.Outcome);
+        }
+        finally
+        {
+            try { tmpDir.Delete(true); } catch { }
+        }
+    }
+}

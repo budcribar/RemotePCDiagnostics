@@ -65,7 +65,7 @@ public static class AreaReportExport
         actions is { Count: > 0 } ? actions.Select(BuildAction).ToList() : null;
 
     private static ExportedAction BuildAction(AreaAction a) =>
-        new(a.Kind.ToString(), Text(a.Target, MaxValueLength) ?? "",
+        new(a.Kind.ToString(), ExportTarget(a),
             Text(a.TargetLabel, MaxValueLength), Text(a.ButtonText, MaxValueLength) ?? "", Text(a.CurrentSetting, MaxValueLength))
         {
             Risk = FixTraits.Risk(a.Kind),
@@ -79,6 +79,44 @@ public static class AreaReportExport
             Consent = Text(a.Consent, MaxValueLength),
             EmptyChoicesText = a.Choices is { Count: 0 } ? Text(a.EmptyChoicesText, MaxValueLength) : null,
         };
+
+    /// <summary>
+    /// Preserves valid JSON for <see cref="RemediationKind.DeleteDuplicateFiles"/> targets by dropping whole trailing sets
+    /// instead of slicing JSON mid-string with "...".
+    /// </summary>
+    private static string ExportTarget(AreaAction a)
+    {
+        if (a.Kind != RemediationKind.DeleteDuplicateFiles)
+            return Text(a.Target, MaxValueLength) ?? "";
+        if (string.IsNullOrWhiteSpace(a.Target))
+            return "[]";
+        if (a.Target.Length <= MaxTextLength)
+            return a.Target;
+        try
+        {
+            using var doc = JsonDocument.Parse(a.Target);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return "[]";
+            var items = doc.RootElement.EnumerateArray().Select(e => e.GetRawText()).ToList();
+            var sb = new StringBuilder("[");
+            var added = 0;
+            foreach (var raw in items)
+            {
+                var sep = added > 0 ? 1 : 0;
+                if (sb.Length + sep + raw.Length + 1 > MaxTextLength)
+                    break;
+                if (added > 0) sb.Append(',');
+                sb.Append(raw);
+                added++;
+            }
+            sb.Append(']');
+            return sb.ToString();
+        }
+        catch (JsonException)
+        {
+            return "[]";
+        }
+    }
 
     private static IReadOnlyList<ExportedChoice>? BuildChoices(IReadOnlyList<AreaChoice>? choices) =>
         choices?.Select(c => new ExportedChoice(Text(c.Id, MaxValueLength) ?? "", Text(c.Label, MaxValueLength) ?? "",

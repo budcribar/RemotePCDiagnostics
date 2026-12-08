@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
@@ -221,6 +222,12 @@ public static class RpcdComposition
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<RemotePCDiagnostics.Core.History.IHistoryStore>(),
             sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>(), sp.GetRequiredService<ISessionContext>(),
             sp.GetService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>()));
+        services.TryAddSingleton<RemotePCDiagnostics.Commands.IDiagnosticsQueryCommands>(sp =>
+            simulate is not null || platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Windows
+                ? new RemotePCDiagnostics.Commands.WindowsDiagnosticsQueryCommands(sp.GetRequiredService<SystemCommandRunner>())
+                : platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux
+                    ? new RemotePCDiagnostics.Commands.LinuxDiagnosticsQueryCommands(sp.GetRequiredService<SystemCommandRunner>())
+                    : new RemotePCDiagnostics.Commands.UnsupportedDiagnosticsQueryCommands(platform.Kind));
         services.AddSingleton<RemotePCDiagnostics.Commands.IStressCommands>(sp => new RemotePCDiagnostics.Commands.StressCommands(
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>()));
         services.AddSingleton<RemotePCDiagnostics.Commands.IFixCommands>(sp => new RemotePCDiagnostics.Commands.FixCommands(

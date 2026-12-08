@@ -71,7 +71,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
         if (!string.IsNullOrWhiteSpace(latest.LatestVersion))
             updateRows.Add(new(updateLevel, ["Latest version", latest.LatestVersion]));
         if (latest.ReleaseDate is { } lDate)
-            updateRows.Add(new(AreaLevel.Neutral, ["Release date", lDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)]));
+            updateRows.Add(new(AreaLevel.Neutral, ["Latest release date", lDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)]));
         if (latest.Severity != BiosUpdateSeverity.Unknown && latest.Status == BiosCheckStatus.UpdateAvailable)
             updateRows.Add(new(updateLevel, ["Severity", latest.Severity.ToString()]));
         if (!string.IsNullOrWhiteSpace(latest.PackageId))
@@ -135,7 +135,7 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
             ? rel.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : cur.ReleaseDateRaw;
         if (!string.IsNullOrWhiteSpace(releaseDateText))
-            currentRows.Add(new(AreaLevel.Neutral, ["Release date", releaseDateText]));
+            currentRows.Add(new(AreaLevel.Neutral, ["Installed release date", releaseDateText]));
         currentRows.Add(new(AreaLevel.Neutral, ["Firmware mode", cur.FirmwareMode.ToString()]));
         if (!string.IsNullOrWhiteSpace(cur.Family))
             currentRows.Add(new(AreaLevel.Neutral, ["BIOS family", cur.Family]));

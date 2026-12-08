@@ -183,13 +183,14 @@ public sealed class ChecksCommands(
             return new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page.");
         if (diagnostics.IsRunning(module.Name))
             return new RunCheckReply(ChecksOutcomes.Running, module.Name, RunIdOf(module.Name), Message: "This check is already running.");
-        if (!screen.CanRunSingle(module))
+        var canRunBesideScan = !screen.CanRunSingle(module) && CanRunQuickBesideLongScan(module);
+        if (!screen.CanRunSingle(module) && !canRunBesideScan)
             return new RunCheckReply(ChecksOutcomes.Busy, module.Name, BlockedBy: screen.BlockingIntegrityScan(module)?.Name,
                 Message: "A run or a stress test is going; nothing was started.");
 
         // DiagnosticsService marks the run (and its run id) before RunSingleAsync's first await, so the id is there on return.
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var task = screen.RunSingleAsync(module);
+        var task = canRunBesideScan ? diagnostics.RunAsync(module.Name, null, CancellationToken.None) : screen.RunSingleAsync(module);
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         var runId = RunIdOf(module.Name) ?? store.Get(module.Name).RunId;
 
@@ -214,6 +215,25 @@ public sealed class ChecksCommands(
 
     private Guid? RunIdOf(string name) =>
         diagnostics.RunningModules.FirstOrDefault(run => string.Equals(run.ModuleName, name, StringComparison.OrdinalIgnoreCase)).RunId;
+
+    /// <summary>
+    /// Allows quick non-scan checks to run alongside a Checks sequence that is only waiting on long scans (DiskSpace,
+    /// DuplicateFiles, SfcVerifyOnly, DismScanHealth) when this check isn't already running or queued in that sequence.
+    /// </summary>
+    private bool CanRunQuickBesideLongScan(IDiagnosticModule module)
+    {
+        if (module is ICancellableScan or IStressSuiteModule or WindowsIntegrityModule)
+            return false;
+        if (screen.RunningGroup != CheckGroup.Checks || diagnostics.IsStressSuiteRunning || screen.BlockingIntegrityScan(module) is not null)
+            return false;
+        if (screen.RemainingSteps().Contains(module.Name, StringComparer.OrdinalIgnoreCase))
+            return false;
+        var running = diagnostics.RunningModules;
+        if (running.Count == 0)
+            return false;
+        return running.All(run =>
+            diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, run.ModuleName, StringComparison.OrdinalIgnoreCase)) is ICancellableScan);
+    }
 
     public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) =>
         Done(new ActivityReply(activityJson?.Invoke() ?? "{}"));
