@@ -106,6 +106,9 @@ public enum RemediationKind
     /// <summary>Limits charging on an HP PC to about 80% (HP's "Battery Health Manager" or "Battery Care Function" BIOS setting), through the
     /// Agent. Target = "{setting}|{value}" (HpBatteryCharge.Target). Refused when a BIOS setup password is set. Undo sets the old value back.</summary>
     SetHpBatteryChargeLimit,
+    /// <summary>Downloads an OEM driver package from an allowlisted vendor host (HP, Dell, Lenovo), verifies its Authenticode signature in the
+    /// elevated Agent, runs it silently, and rescans hardware. Target = "{vendor}|{packageId}|{downloadUrl}". Not undoable.</summary>
+    ReinstallVendorDriver,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>

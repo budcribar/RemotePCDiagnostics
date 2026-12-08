@@ -142,6 +142,13 @@ public sealed class RemediationService(
             "Searches Windows Update for pending hardware driver updates for this PC.",
             "If driver updates are available, Windows will download and install them (or open Optional Driver Updates if confirmation is needed).",
             "Installing display or network drivers may briefly flicker the screen or reconnect the network.", true),
+        RemediationKind.ReinstallVendorDriver => Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var drvVendor, out var drvPkgId, out _)
+            ? new(action,
+                action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? $"Download & update {label}?" : $"Download & reinstall {label}?",
+                $"Downloads official driver package {drvPkgId} from {drvVendor}, verifies its digital signature in the elevated Agent, runs a silent {(action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? "update" : "reinstall")}, and rescans hardware.",
+                "Replaces missing, outdated, or half-installed driver files with a clean copy from the PC maker.",
+                AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
+            : new(action, "Reinstall vendor driver?", "", "", "Unsupported vendor driver package.", false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
             ? new(action, "Close running apps & retry Windows updates?",
                 $"Closes {string.Join(", ", closeProcs)} before scanning and installing Windows updates.",
@@ -566,7 +573,7 @@ public sealed class RemediationService(
         if (Changes.Undoability.Of(kind) != Changes.UndoSupport.None || kind == RemediationKind.CleanTempFiles)
             return false;
         var isUpdateKind = kind is RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.CheckAndInstallDriverUpdates
-            or RemediationKind.InstallUpdate or RemediationKind.InstallBiosUpdate;
+            or RemediationKind.InstallUpdate or RemediationKind.InstallBiosUpdate or RemediationKind.ReinstallVendorDriver;
         return !isUpdateKind || result.UpdatesInstalled > 0;
     }
 
@@ -621,6 +628,7 @@ public sealed class RemediationService(
     private async Task<RemediationResult> RunActionAsync(AreaAction action, CancellationToken ct) => action.Kind switch
     {
         RemediationKind.CheckAndInstallDriverUpdates => await RunWindowsUpdateAsync(driversOnly: true, ct).ConfigureAwait(false),
+        RemediationKind.ReinstallVendorDriver => await RunReinstallVendorDriverAsync(action, ct).ConfigureAwait(false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
             ? await RunCloseAndWindowsUpdateAsync(closeProcs, ct).ConfigureAwait(false)
             : await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false),
@@ -1340,6 +1348,78 @@ public sealed class RemediationService(
             Message = prefix + update.Message,
             FreedMemoryBytes = update.FreedMemoryBytes + freedMem
         };
+    }
+
+    private async Task<RemediationResult> RunReinstallVendorDriverAsync(AreaAction action, CancellationToken ct)
+    {
+        if (!Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var vendor, out var packageId, out var downloadUrl, out var deviceInstanceId))
+            return new(false, "This vendor driver package URL is not from an allowlisted manufacturer.");
+
+        var label = string.IsNullOrWhiteSpace(action.TargetLabel) ? packageId : action.TargetLabel;
+        RepairProgress?.Report($"Downloading & verifying {label} from {vendor}…");
+
+        var stagePr = await commands.RunAgentScriptAsync(
+            AgentScripts.Of(AgentScripts.InstallVendorDriver, "stage", vendor, packageId, downloadUrl),
+            UpdateTimeout, ct).ConfigureAwait(false);
+        if (stagePr is not { ExitCode: 0 } || string.IsNullOrWhiteSpace(stagePr.StdOut))
+        {
+            if (SystemCommandRunner.AgentFailure(stagePr) is { } agentErr) return new(false, agentErr);
+            var why = stagePr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"Couldn't download or verify {packageId} from {vendor}.";
+            return new(false, why);
+        }
+
+        string? sha256 = null;
+        long stagedBytes = 0;
+        try
+        {
+            using var doc = JsonDocument.Parse(stagePr.StdOut);
+            if (doc.RootElement.TryGetProperty("sha256", out var sEl)) sha256 = sEl.GetString();
+            if (doc.RootElement.TryGetProperty("stagedBytes", out var bEl) && bEl.TryGetInt64(out var b)) stagedBytes = b;
+        }
+        catch { }
+        if (string.IsNullOrWhiteSpace(sha256))
+            return new(false, $"Couldn't read staging verification result for {packageId}.");
+
+        var sizeText = stagedBytes > 0 ? $" ({stagedBytes / (1024.0 * 1024.0):F1} MB)" : "";
+        RepairProgress?.Report($"Verified {vendor} signature{sizeText}. Running silent installer…");
+
+        var installPr = await commands.RunAgentScriptAsync(
+            deviceInstanceId is null
+                ? AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256)
+                : AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256, deviceInstanceId),
+            UpdateTimeout, ct).ConfigureAwait(false);
+        if (installPr is not { ExitCode: 0 })
+        {
+            if (SystemCommandRunner.AgentFailure(installPr) is { } agentErr) return new(false, agentErr);
+            var why = installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId}.";
+            return new(false, why);
+        }
+
+        var rebootRequired = false;
+        string? method = null;
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(installPr.StdOut))
+            {
+                using var doc = JsonDocument.Parse(installPr.StdOut);
+                if (doc.RootElement.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True)
+                    rebootRequired = true;
+                if (doc.RootElement.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String)
+                    method = mEl.GetString();
+            }
+        }
+        catch { }
+
+        if (method == "alreadyInstalled")
+            return new(true, $"{label} from {vendor} is already installed; Windows kept the current driver.");
+
+        RepairProgress?.Report("Rescanning hardware changes…");
+        await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false);
+
+        var msg = rebootRequired
+            ? $"Installed {label} from {vendor}. Restart Windows to finish applying the driver."
+            : $"Installed {label} from {vendor} and rescanned hardware.";
+        return new(true, msg, UpdatesInstalled: 1, RestartNeeded: rebootRequired);
     }
 
     private async Task<RemediationResult> RunWindowsUpdateAsync(bool driversOnly, CancellationToken ct)

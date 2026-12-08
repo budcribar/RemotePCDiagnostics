@@ -53,9 +53,52 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         await PendingUpdates.ReadDriversOnlineAsync(commands, ct).ConfigureAwait(false)
         ?? await PendingUpdates.ReadAsync(commands, ct).ConfigureAwait(false);
 
-    /// <summary>Adds the driver-updates card (Windows Update's and the PC maker's). It never changes the check's result.</summary>
-    public static AreaReport WithPendingUpdates(AreaReport report, PendingUpdateList? pending, VendorDriverScan? vendor = null) =>
-        report.Cards.Count == 0 ? report : report with { Cards = [.. report.Cards, PendingUpdates.Card(pending, drivers: true, vendor)] };
+    /// <summary>
+    /// Adds the driver-updates card (Windows Update's and the PC maker's), and attaches OEM driver reinstall actions to
+    /// faulting rows on the Device Manager problems card when the vendor catalog has a matching package. Never changes the check's result.
+    /// </summary>
+    public static AreaReport WithPendingUpdates(AreaReport report, PendingUpdateList? pending, VendorDriverScan? vendor = null)
+    {
+        if (report.Cards.Count == 0) return report;
+        var cards = report.Cards.Select(c => AttachVendorReinstallActions(c, vendor)).ToList();
+        cards.Add(PendingUpdates.Card(pending, drivers: true, vendor));
+        return report with { Cards = cards };
+    }
+
+    private static AreaCard AttachVendorReinstallActions(AreaCard card, VendorDriverScan? vendor)
+    {
+        if (card.Id != "problems" || vendor is null || card.Rows.Count == 0)
+            return card;
+
+        var changed = false;
+        var rows = new List<AreaRow>(card.Rows.Count);
+        foreach (var row in card.Rows)
+        {
+            var restart = row.Actions?.FirstOrDefault(a => a.Kind == RemediationKind.RestartDevice);
+            if (restart is null || row.Values.Count < 2)
+            {
+                rows.Add(row);
+                continue;
+            }
+            var match = VendorDriverInstaller.FindBestMatch(vendor, row.Values[0], row.Values[1], restart.Target);
+            if (match is not { } m
+                || VendorDriverInstaller.FormatTarget(vendor.Vendor, m.Package.PackageId, m.Package.DownloadUrl, restart.Target) is not { } target)
+            {
+                rows.Add(row);
+                continue;
+            }
+            var verb = m.IsNewer ? "Update" : "Reinstall";
+            var btn = $"{verb} from {vendor.Vendor} ({m.Package.PackageId})";
+            var label = $"{m.Package.Title} ({m.Package.PackageId})";
+            var actions = new List<AreaAction>(row.Actions!)
+            {
+                new(RemediationKind.ReinstallVendorDriver, btn, target, label),
+            };
+            rows.Add(row with { Actions = actions });
+            changed = true;
+        }
+        return changed ? card with { Rows = rows } : card;
+    }
 
     private static readonly HashSet<string> KeyClasses = new(StringComparer.OrdinalIgnoreCase)
     {
