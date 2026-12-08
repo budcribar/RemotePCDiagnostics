@@ -324,6 +324,17 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         }
     }
 
+    public string? LastCommandError
+    {
+        get
+        {
+            AdminPipeClient? client;
+            lock (_stateLock)
+                client = _client;
+            return client?.LastCommandError ?? (client is not { IsConnected: true } ? "The Agent isn't connected." : null);
+        }
+    }
+
     public async Task<ProcessResult?> RunElevatedAsync(
         string fileName,
         IReadOnlyList<string> arguments,

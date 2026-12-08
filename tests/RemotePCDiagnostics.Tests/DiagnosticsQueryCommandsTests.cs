@@ -8,6 +8,7 @@ using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Drivers;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Platform;
+using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Tests;
 
@@ -449,6 +450,93 @@ public class DiagnosticsQueryCommandsTests
         }
         using (var doc = JsonDocument.Parse(warm2.Json!))
             Assert.Equal("compared", doc.RootElement.GetProperty("catalog").GetProperty("status").GetString());
+    }
+
+    private sealed class FailingAgentBridge(bool connected, string? lastError) : IElevatedCommandBridge
+    {
+        public bool IsConnected => connected;
+        public string? LastCommandError => lastError;
+        public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
+            Task.FromResult<ProcessResult?>(null);
+        public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) =>
+            Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+    }
+
+    [Fact]
+    public async Task Regression_CrashesProps_PackagesFiltersAndSidMask_AndAgentPowerRequestsError()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        // 1. Crashes: ignores non-Application Error 1000, parses structured Event 1000 props[] even when message is empty, matches app=PhoneExperienceHost.
+        var crashPayload = new
+        {
+            events = new object[]
+            {
+                new { recordId = "1", atUtc = "2026-12-07T12:00:00Z", eventId = 1000, provider = ".NET Runtime", message = "Unrelated event 1000", props = Array.Empty<string>() },
+                new { recordId = "2", atUtc = "2026-12-07T12:05:00Z", eventId = 1000, provider = "Application Error", message = "",
+                    props = new[] { "PhoneExperienceHost.exe", "1.26101.119.0", "67500000", "Microsoft.UI.Xaml.dll", "3.3.0.0", "67500001", "c000027b", "00000000001234", "0x123", "0x456", @"C:\Program Files\WindowsApps\PhoneExperienceHost.exe", @"C:\Program Files\WindowsApps\Microsoft.UI.Xaml.dll", "rep-pe-1", "Microsoft.YourPhone_1.26" } },
+            },
+            wer = Array.Empty<object>(),
+        };
+        var (crashCmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(crashPayload), ""));
+        var peCrashes = await crashCmds.CrashesDetailsAsync(new CrashesDetailsRequest(App: "PhoneExperienceHost"), ct);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, peCrashes.Outcome);
+        using (var doc = JsonDocument.Parse(peCrashes.Json!))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("totalGroups").GetInt32());
+            var g0 = doc.RootElement.GetProperty("groups")[0];
+            Assert.Equal("PhoneExperienceHost.exe", g0.GetProperty("app").GetString());
+            Assert.Equal("Microsoft.UI.Xaml.dll", g0.GetProperty("faultingModule").GetString());
+            Assert.Equal("0xc000027b", g0.GetProperty("exceptionCode").GetString());
+        }
+
+        // 2. Packages: filters deploymentLog, excludes Event 617 success rows under errorCodeOnly=true, masks SIDs, extracts inUse apps, explains compact skip.
+        var pkgPayload = new
+        {
+            packages = new[]
+            {
+                new { name = "Microsoft.YourPhone", displayName = "Microsoft.YourPhone", packageFullName = "Microsoft.YourPhone_1.26", version = "1.26", publisher = "CN=Microsoft", architecture = "X64", isFramework = false, installLocation = @"C:\Program Files\WindowsApps\Microsoft.YourPhone_1.26", installedForUsers = 1 },
+            },
+            deploymentLog = new object[]
+            {
+                new { atUtc = "2026-12-07T10:00:00Z", eventId = 617, level = 4, errorCode = "0x00000001", message = "Successfully updated the status for Microsoft.YourPhone with flags 0x00000001" },
+                new { atUtc = "2026-12-07T10:01:00Z", eventId = 404, level = 2, errorCode = "0x80073D02", message = "AppX Deployment operation failed for OtherApp_1.0 user S-1-5-21-1111111111-2222222222-3333333333-1001" },
+                new { atUtc = "2026-12-07T10:02:00Z", eventId = 404, level = 2, errorCode = "0x80073D02", message = "error 0x80073D02: Unable to install Microsoft.YourPhone for S-1-5-21-1111111111-2222222222-3333333333-1001 because the following apps need to be closed: PhoneExperienceHost" },
+            },
+            inUse = new object[]
+            {
+                new { packageFullName = "Microsoft.YourPhone_1.26", errorCode = "0x80073D02", holdingProcesses = Array.Empty<object>(), source = "deploymentLog",
+                    message = "error 0x80073D02: Unable to install Microsoft.YourPhone because the following apps need to be closed: PhoneExperienceHost" },
+            },
+        };
+        var (pkgCmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(pkgPayload), ""));
+        var pkgRes = await pkgCmds.PackagesListAsync(new PackagesListRequest(NameFilter: "YourPhone", Include: ["packages", "deploymentLog", "inUse"], ErrorCodeOnly: true), ct);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, pkgRes.Outcome);
+        Assert.DoesNotContain("1111111111-2222222222", pkgRes.Json!);
+        using (var doc = JsonDocument.Parse(pkgRes.Json!))
+        {
+            var dep = doc.RootElement.GetProperty("deploymentLog");
+            Assert.Equal(1, dep.GetArrayLength());
+            Assert.Equal(404, dep[0].GetProperty("eventId").GetInt32());
+            Assert.Contains("S-1-5-21-<sid:", dep[0].GetProperty("resultText").GetString()!);
+            var inUse = doc.RootElement.GetProperty("inUse");
+            Assert.Equal(1, inUse.GetArrayLength());
+            Assert.Equal("PhoneExperienceHost", inUse[0].GetProperty("holdingProcesses")[0].GetProperty("name").GetString());
+        }
+        var pkgBatch = await pkgCmds.PackagesListAsync(new PackagesListRequest(NameFilter: "YourPhone", Include: ["packages", "inUse"], Compact: true), ct);
+        using (var doc = JsonDocument.Parse(pkgBatch.Json!))
+            Assert.True(doc.RootElement.TryGetProperty("inUseSkipped", out _));
+
+        // 3. PowerRequests: surfaces real Agent error without misleading "Update Remote PC Diagnostics" message.
+        var bridge = new FailingAgentBridge(connected: true, lastError: "Agent helper pipe disconnected.");
+        var runner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var powerCmds = new WindowsDiagnosticsQueryCommands(runner);
+        var powerRes = await powerCmds.PowerRequestsAsync(new PowerRequestsRequest(), ct);
+        Assert.Equal(DiagnosticsQueryOutcomes.AgentUnavailable, powerRes.Outcome);
+        Assert.Contains("Agent helper pipe disconnected", powerRes.Message);
+        Assert.DoesNotContain("Update Remote PC Diagnostics", powerRes.Message);
     }
 
     [Fact]

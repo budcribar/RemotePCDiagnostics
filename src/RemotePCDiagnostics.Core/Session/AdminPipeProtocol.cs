@@ -30,6 +30,9 @@ public interface IElevatedCommandBridge
 {
     bool IsConnected { get; }
 
+    /// <summary>Last error detail reported by the Agent when a command returned null (e.g. disconnected, busy, or refused).</summary>
+    string? LastCommandError => null;
+
     Task<ProcessResult?> RunElevatedAsync(
         string fileName,
         IReadOnlyList<string> arguments,
@@ -1120,6 +1123,9 @@ public sealed class AdminPipeClient : IElevatedCommandBridge, IAsyncDisposable, 
         return response;
     }
 
+    private string? _lastCommandError;
+    public string? LastCommandError => Volatile.Read(ref _lastCommandError);
+
     public async Task<ProcessResult?> RunElevatedAsync(
         string fileName,
         IReadOnlyList<string> arguments,
@@ -1127,14 +1133,20 @@ public sealed class AdminPipeClient : IElevatedCommandBridge, IAsyncDisposable, 
         CancellationToken ct,
         Action<string>? outputLine = null)
     {
+        Volatile.Write(ref _lastCommandError, null);
         var response = await RunCommandAsync(fileName, arguments, timeout, ct, outputLine).ConfigureAwait(false);
         if (!response.Allowed)
         {
-            _log.Warn($"[admin-pipe] Rejected non-allowlisted command '{fileName}': {response.Error}");
+            var reason = string.IsNullOrWhiteSpace(response.Error)
+                ? $"Command '{Path.GetFileName(fileName)}' was rejected by the Agent allowlist."
+                : response.Error;
+            Volatile.Write(ref _lastCommandError, reason);
+            _log.Warn($"[admin-pipe] Rejected non-allowlisted command '{fileName}': {reason}");
             return null;
         }
         if (!response.Ok && response.Error is not null && response.ExitCode < 0 && !response.TimedOut)
         {
+            Volatile.Write(ref _lastCommandError, response.Error);
             _log.Warn($"[admin-pipe] Command '{Path.GetFileName(fileName)}' failed in helper: {response.Error}");
             return null;
         }

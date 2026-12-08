@@ -70,7 +70,7 @@ public static partial class DiagnosticQuerySupport
         return maxChars <= 3 ? clean[..maxChars] : clean[..(maxChars - 3)] + "...";
     }
 
-    /// <summary>Replaces C:\Users\&lt;name&gt;\ (and /home/&lt;name&gt;/) with a stable per-username hash token.</summary>
+    /// <summary>Replaces C:\Users\&lt;name&gt;\, /home/&lt;name&gt;/, /Users/&lt;name&gt;/, and Windows user SIDs (S-1-5-21-...) with stable short hashes.</summary>
     public static string? MaskUserPaths(string? text)
     {
         if (string.IsNullOrEmpty(text))
@@ -86,13 +86,14 @@ public static partial class DiagnosticQuerySupport
         });
         masked = UnixHomePathRegex().Replace(masked, m =>
             $"{m.Groups["prefix"].Value}<user:{ShortHash(m.Groups["user"].Value)}>{m.Groups["sep"].Value}");
-        return MacUserPathRegex().Replace(masked, m =>
+        masked = MacUserPathRegex().Replace(masked, m =>
         {
             var user = m.Groups["user"].Value;
             if (user.Equals("Shared", StringComparison.OrdinalIgnoreCase))
                 return m.Value;
             return $"{m.Groups["prefix"].Value}<user:{ShortHash(user)}>{m.Groups["sep"].Value}";
         });
+        return WinUserSidRegex().Replace(masked, m => $"S-1-5-21-<sid:{ShortHash(m.Value)}>");
     }
 
     /// <summary>Masks user paths and redacts secret-looking argument values (--token, password=, key=, bearer, connection strings).</summary>
@@ -475,6 +476,9 @@ public static partial class DiagnosticQuerySupport
 
     [GeneratedRegex(@"(?<prefix>/Users/)(?<user>[^/\s""':;]+)(?<sep>/|$)", RegexOptions.CultureInvariant)]
     private static partial Regex MacUserPathRegex();
+
+    [GeneratedRegex(@"\bS-1-5-21-\d+-\d+-\d+-\d+\b", RegexOptions.CultureInvariant)]
+    private static partial Regex WinUserSidRegex();
 
     [GeneratedRegex(@"(?<key>(?:--?|/)(?:password|passwd|pwd|secret|token|apikey|api-key|key|auth|bearer|connectionstring|connstr|sas)|(?:Password|Pwd|AccountKey|SharedAccessKey|Secret|Token))(?<sep>\s*[=:]\s*|\s+)(?:""[^""]*""|'[^']*'|\S+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SecretArgValueRegex();

@@ -91,8 +91,14 @@ public sealed class SystemCommandRunner(
             }
             if (bridged is null)
             {
-                Write($"[admin-helper] command {Path.GetFileName(fileName)} was refused or failed in the Agent.");
-                return AgentFailed($"The Agent didn't run {Path.GetFileNameWithoutExtension(fileName)}. Update Remote PC Diagnostics, then try again.");
+                var reason = elevatedBridge.LastCommandError;
+                var tool = Path.GetFileNameWithoutExtension(fileName);
+                Write($"[admin-helper] command {Path.GetFileName(fileName)} was refused or failed in the Agent{(string.IsNullOrWhiteSpace(reason) ? "" : $": {reason}")}.");
+                if (!elevatedBridge.IsConnected)
+                    return AgentFailed("The Agent isn't connected. " + ElevationService.AdminRepairHint);
+                return AgentFailed(!string.IsNullOrWhiteSpace(reason)
+                    ? $"The Agent couldn't run {tool}: {reason}"
+                    : $"The Agent didn't run {tool}. Check that the Remote PC Diagnostics Agent service is running and connected.");
             }
             LogResult("[admin-helper] ", fileName, arguments, bridged, sw.ElapsedMilliseconds);
             (_launcher as Recording.IProcessCallRecorder)?.Ran(fileName, arguments, bridged);

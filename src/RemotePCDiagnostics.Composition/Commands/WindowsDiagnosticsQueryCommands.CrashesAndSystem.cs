@@ -62,17 +62,24 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 
         var script = $$"""
             $ErrorActionPreference = 'SilentlyContinue'
-            $ids = if ({{includeHangsPs}}) { '(EventID=1000 or EventID=1001 or EventID=1002)' } else { '(EventID=1000 or EventID=1001)' }
-            $xpath = "*[System[$ids and TimeCreated[timediff(@SystemTime) <= {{msWindow}}]]]"
+            $cond = if ({{includeHangsPs}}) {
+                "((Provider[@Name='Application Error'] and EventID=1000) or (Provider[@Name='Application Hang'] and EventID=1002))"
+            } else {
+                "(Provider[@Name='Application Error'] and EventID=1000)"
+            }
+            $xpath = "*[System[$cond and TimeCreated[timediff(@SystemTime) <= {{msWindow}}]]]"
             $evts = @(Get-WinEvent -LogName Application -FilterXPath $xpath -MaxEvents 300 -ErrorAction SilentlyContinue)
             $out = New-Object System.Collections.Generic.List[object]
             foreach ($e in $evts) {
+                $props = @()
+                if ($e.Properties) { $props = @($e.Properties | ForEach-Object { [string]$_.Value }) }
                 $out.Add([pscustomobject]@{
                     recordId = [string]$e.RecordId
                     atUtc = $e.TimeCreated.ToUniversalTime().ToString('O')
                     eventId = [int]$e.Id
                     provider = [string]$e.ProviderName
                     message = [string]$e.Message
+                    props = $props
                 })
             }
             $werDirs = @(Get-ChildItem "$env:ProgramData\Microsoft\Windows\WER\ReportArchive" -Directory -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 40)
@@ -129,12 +136,18 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                 foreach (var e in AsArray(evEl))
                 {
                     var eventId = Int(e, "eventId") ?? 0;
+                    var provider = Str(e, "provider") ?? "";
+                    if (eventId == 1000 && !string.IsNullOrEmpty(provider) && !provider.Equals("Application Error", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (eventId == 1002 && !string.IsNullOrEmpty(provider) && !provider.Equals("Application Hang", StringComparison.OrdinalIgnoreCase))
+                        continue;
                     if (eventId is not (1000 or 1002)) continue;
                     var msg = DiagnosticQuerySupport.MaskUserPaths(Str(e, "message")) ?? "";
                     if (eventId == 1002 && !request.IncludeHangs) continue;
                     if (eventId == 1002 && msg.Contains("background suspend", StringComparison.OrdinalIgnoreCase)) continue;
 
-                    var parsed = ParseAppError1000(msg);
+                    var props = ExtractEventProps(e);
+                    var parsed = ParseAppError1000(msg, props, eventId);
                     var atUtc = DateTimeOffset.TryParse(Str(e, "atUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
                         ? dt.ToUniversalTime()
                         : DateTimeOffset.UtcNow;
@@ -277,9 +290,50 @@ public sealed partial class WindowsDiagnosticsQueryCommands
     private sealed record Parsed1000(string? App, string? AppVersion, string? Module, string? ModuleVersion, string? ExceptionCode,
         string? FaultOffset, string? AppPath, string? ModulePath, string? ReportId, string? PackageFullName);
 
-    private static Parsed1000 ParseAppError1000(string msg)
+    private static IReadOnlyList<string> ExtractEventProps(JsonElement e)
+    {
+        if (!e.TryGetProperty("props", out var pEl) || pEl.ValueKind != JsonValueKind.Array)
+            return [];
+        var list = new List<string>();
+        foreach (var item in pEl.EnumerateArray())
+            list.Add(item.ValueKind == JsonValueKind.String ? (item.GetString() ?? "") : item.ToString());
+        return list;
+    }
+
+    private static string? Prop(IReadOnlyList<string> props, int idx) =>
+        idx < props.Count && !string.IsNullOrWhiteSpace(props[idx]) ? props[idx].Trim() : null;
+
+    private static Parsed1000 ParseAppError1000(string msg, IReadOnlyList<string> props, int eventId)
     {
         static string? Match1(Regex r, string text) => r.Match(text) is { Success: true } m ? m.Groups[1].Value.Trim() : null;
+        if (eventId == 1000 && props.Count >= 7)
+        {
+            return new Parsed1000(
+                Prop(props, 0) ?? Match1(AppNameRegex(), msg),
+                Prop(props, 1) ?? Match1(AppVerRegex(), msg),
+                Prop(props, 3) ?? Match1(ModNameRegex(), msg),
+                Prop(props, 4) ?? Match1(ModVerRegex(), msg),
+                EnsureHexPrefix(Prop(props, 6)) ?? Match1(ExCodeRegex(), msg),
+                EnsureHexPrefix(Prop(props, 7)) ?? Match1(FaultOffRegex(), msg),
+                Prop(props, 10) ?? Match1(AppPathRegex(), msg),
+                Prop(props, 11) ?? Match1(ModPathRegex(), msg),
+                Prop(props, 12) ?? Match1(ReportIdRegex(), msg),
+                Prop(props, 13) ?? Match1(PkgFullNameRegex(), msg));
+        }
+        if (eventId == 1002 && props.Count >= 2)
+        {
+            return new Parsed1000(
+                Prop(props, 0) ?? Match1(AppNameRegex(), msg),
+                Prop(props, 1) ?? Match1(AppVerRegex(), msg),
+                "hang",
+                null,
+                "hang",
+                null,
+                Prop(props, 5) ?? Match1(AppPathRegex(), msg),
+                null,
+                Prop(props, 6) ?? Match1(ReportIdRegex(), msg),
+                Prop(props, 7) ?? Match1(PkgFullNameRegex(), msg));
+        }
         return new Parsed1000(
             Match1(AppNameRegex(), msg),
             Match1(AppVerRegex(), msg),
@@ -291,6 +345,14 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             Match1(ModPathRegex(), msg),
             Match1(ReportIdRegex(), msg),
             Match1(PkgFullNameRegex(), msg));
+    }
+
+    private static string? EnsureHexPrefix(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var v = value.Trim();
+        if (v.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) return v;
+        return v.All(c => char.IsAsciiHexDigit(c)) ? "0x" + v : v;
     }
 
     private static string? NormalizeHex(string? code)
@@ -308,6 +370,8 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             .Select(s => s.Trim())
             .Where(s => s.Length > 0)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var requestedInUse = includes.Contains("inUse");
+        var requestedDepLog = includes.Contains("deploymentLog");
         if (request.Compact)
         {
             includes.Remove("deploymentLog");
@@ -344,11 +408,15 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             }
             $depLog = New-Object System.Collections.Generic.List[object]
             if ({{includeLogPs}}) {
-                $xpath = "*[System[TimeCreated[timediff(@SystemTime) <= {{msWindow}}]]]"
-                foreach ($e in @(Get-WinEvent -LogName 'Microsoft-Windows-AppXDeploymentServer/Operational' -FilterXPath $xpath -MaxEvents 200 -ErrorAction SilentlyContinue)) {
+                $lvlExpr = if ({{(request.ErrorCodeOnly ? "$true" : "$false")}}) { '(Level=1 or Level=2 or Level=3) and ' } else { '' }
+                $xpath = "*[System[$($lvlExpr)TimeCreated[timediff(@SystemTime) <= {{msWindow}}]]]"
+                foreach ($e in @(Get-WinEvent -LogName 'Microsoft-Windows-AppXDeploymentServer/Operational' -FilterXPath $xpath -MaxEvents 250 -ErrorAction SilentlyContinue)) {
                     $m = [string]$e.Message
-                    $code = if ($m -match '(0x[0-9A-Fa-f]{8})') { $Matches[1] } else { $null }
-                    if ({{(request.ErrorCodeOnly ? "$true" : "$false")}} -and (-not $code -or $code -eq '0x00000000')) { continue }
+                    $code = if ($m -match '(0x[8Cc][0-9A-Fa-f]{7})') { $Matches[1] } elseif ($m -match '(0x[0-9A-Fa-f]{8})') { $Matches[1] } else { $null }
+                    if ({{(request.ErrorCodeOnly ? "$true" : "$false")}}) {
+                        if ($e.Level -gt 3 -and (-not $code -or $code -notmatch '^0x[8Cc]')) { continue }
+                        if ($code -and $code -notmatch '^0x[8Cc]' -and $e.Level -gt 2) { continue }
+                    }
                     $depLog.Add([pscustomobject]@{
                         atUtc = $e.TimeCreated.ToUniversalTime().ToString('O')
                         eventId = [int]$e.Id
@@ -377,6 +445,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         packageFullName = if ($pkgMatch) { $pkgMatch.packageFullName } else { $null }
                         errorCode = $entry.errorCode
                         holdingProcesses = $holders
+                        message = $entry.message
                         source = if ($holders.Count -gt 0) { 'processPath' } else { 'deploymentLog' }
                     })
                 }
@@ -420,25 +489,45 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             var codesSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (includes.Contains("deploymentLog") && root.TryGetProperty("deploymentLog", out var dEl))
             {
-                foreach (var el in AsArray(dEl).Take(30))
+                foreach (var el in AsArray(dEl))
                 {
+                    var level = Int(el, "level") ?? 4;
+                    var rawMsg = Str(el, "message") ?? "";
                     var code = Str(el, "errorCode");
+                    if (request.ErrorCodeOnly)
+                    {
+                        var isFailureCode = !string.IsNullOrWhiteSpace(code) && (code.StartsWith("0x8", StringComparison.OrdinalIgnoreCase) || code.StartsWith("0xC", StringComparison.OrdinalIgnoreCase));
+                        if (level >= 4 && !isFailureCode) continue;
+                        if (!isFailureCode && rawMsg.Contains("Successfully ", StringComparison.OrdinalIgnoreCase)) continue;
+                    }
+                    var maskedMsg = DiagnosticQuerySupport.MaskUserPaths(rawMsg) ?? "";
+                    if (!MatchesPackageLogFilter(maskedMsg, request.NameFilter)) continue;
+
                     if (!string.IsNullOrWhiteSpace(code)) codesSeen.Add(code);
                     depArr.Add(new JsonObject
                     {
                         ["atUtc"] = Str(el, "atUtc"),
                         ["eventId"] = Int(el, "eventId") ?? 0,
+                        ["level"] = level switch { 1 => "critical", 2 => "error", 3 => "warning", _ => "information" },
                         ["errorCode"] = code,
-                        ["resultText"] = DiagnosticQuerySupport.CapText(DiagnosticQuerySupport.MaskUserPaths(Str(el, "message")), 300, out _),
+                        ["resultText"] = DiagnosticQuerySupport.CapText(maskedMsg, 300, out _),
                     });
+                    if (depArr.Count >= 30) break;
                 }
             }
 
             var inUseArr = new JsonArray();
             if (includes.Contains("inUse") && root.TryGetProperty("inUse", out var uEl))
             {
-                foreach (var el in AsArray(uEl).Take(15))
+                foreach (var el in AsArray(uEl))
                 {
+                    var pkgFull = Str(el, "packageFullName");
+                    var rawMsg = DiagnosticQuerySupport.MaskUserPaths(Str(el, "message")) ?? "";
+                    if (!string.IsNullOrWhiteSpace(request.NameFilter)
+                        && !DiagnosticQuerySupport.MatchesFilter(pkgFull, request.NameFilter)
+                        && !MatchesPackageLogFilter(rawMsg, request.NameFilter))
+                        continue;
+
                     var holders = new JsonArray();
                     if (el.TryGetProperty("holdingProcesses", out var hEl))
                     {
@@ -452,13 +541,27 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                             });
                         }
                     }
+                    // Also extract apps named directly in 0x80073D02 deployment messages ("apps need to be closed: ...").
+                    if (holders.Count == 0 && !string.IsNullOrWhiteSpace(rawMsg))
+                    {
+                        var closedMatch = AppsNeedClosedRegex().Match(rawMsg);
+                        if (closedMatch.Success)
+                        {
+                            foreach (var appToken in closedMatch.Groups[1].Value.Split([' ', ',', ';', '.'], StringSplitOptions.RemoveEmptyEntries).Take(5))
+                            {
+                                if (appToken.Length >= 3)
+                                    holders.Add(new JsonObject { ["name"] = appToken.Trim() });
+                            }
+                        }
+                    }
                     inUseArr.Add(new JsonObject
                     {
-                        ["packageFullName"] = Str(el, "packageFullName"),
+                        ["packageFullName"] = pkgFull,
                         ["errorCode"] = Str(el, "errorCode"),
                         ["holdingProcesses"] = holders,
                         ["source"] = Str(el, "source") ?? "deploymentLog",
                     });
+                    if (inUseArr.Count >= 15) break;
                 }
             }
 
@@ -487,12 +590,23 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                     ["droppedRows"] = dropped,
                 };
                 if (includes.Contains("deploymentLog")) obj["deploymentLog"] = depArr.DeepClone();
+                else if (requestedDepLog && request.Compact) obj["deploymentLogSkipped"] = "deploymentLog is only collected for single-computer queries.";
                 if (includes.Contains("inUse")) obj["inUse"] = inUseArr.DeepClone();
+                else if (requestedInUse && request.Compact) obj["inUseSkipped"] = "inUse is only collected for single-computer queries.";
                 if (helpObj.Count > 0) obj["codeHelp"] = helpObj.DeepClone();
                 return obj;
             });
             return Ok(json);
         }
+    }
+
+    private static bool MatchesPackageLogFilter(string text, string? filter)
+    {
+        if (string.IsNullOrWhiteSpace(filter)) return true;
+        var clean = filter.Trim().Trim('*');
+        if (clean.Length == 0) return true;
+        return text.Contains(clean, StringComparison.OrdinalIgnoreCase)
+            || DiagnosticQuerySupport.MatchesFilter(text, filter);
     }
 
     // ---- Phase 4C: updates.log@1 ----
@@ -1002,9 +1116,9 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         if (res.ExitCode != 0)
         {
             var err = FirstLine(res.StdErr) ?? FirstLine(res.StdOut) ?? $"powercfg exited with {res.ExitCode}.";
-            return !commands.HasAdminRights && !commands.IsScripted
-                ? AgentUnavailable(err)
-                : Failed(err);
+            var isAgentError = (!commands.HasAdminRights && !commands.IsScripted)
+                || err.StartsWith("The Agent", StringComparison.OrdinalIgnoreCase);
+            return isAgentError ? AgentUnavailable(err) : Failed(err);
         }
 
         var parsed = ParsePowerCfgRequests(res.StdOut ?? "", wantedTypes);
@@ -1108,4 +1222,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 
     [GeneratedRegex(@"\b0x[0-9a-fA-F]{8}\b", RegexOptions.CultureInvariant)]
     private static partial Regex HexCodeRegex();
+
+    [GeneratedRegex(@"following apps need to be closed[:\s]+([^\r\n]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AppsNeedClosedRegex();
 }
