@@ -93,6 +93,7 @@ public static class FixCatalog
         RemediationKind.CleanUpComponentStore => CleanupOrder,
         RemediationKind.RepairComponentStoreFromImage => DismRepairOrder,
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates => 90,
+        RemediationKind.ReinstallVendorDriver => 92,
         RemediationKind.InstallBiosUpdate => 95,
         _ => 50,
     };
@@ -103,7 +104,7 @@ public static class FixCatalog
             or RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.SetPublicDns
             or RemediationKind.ResetDhcpDns or RemediationKind.DisableSystemProxy or RemediationKind.RestartDevice or RemediationKind.EnableDevice
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage or RemediationKind.InstallBiosUpdate
-            or RemediationKind.RestartAudioServices => SuggestionRisk.Medium,
+            or RemediationKind.RestartAudioServices or RemediationKind.ReinstallVendorDriver => SuggestionRisk.Medium,
         _ => SuggestionRisk.Low,
     };
 
@@ -113,7 +114,8 @@ public static class FixCatalog
         or RemediationKind.DisableFastStartup or RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns
         or RemediationKind.OptimizeSsd or RemediationKind.RestartDevice or RemediationKind.EnableDevice
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate
-        or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic;
+        or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
+        or RemediationKind.ReinstallVendorDriver;
 
     /// <summary>Stable fix ids (remembered ticks use them): fixed type keys from <see cref="FixKeys"/>, never display text.</summary>
     public static string RemediationId(AreaAction a) => $"rem:{FixKeys.Of(a.Kind)}:{a.Target}".ToLowerInvariant();
