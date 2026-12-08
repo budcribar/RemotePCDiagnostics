@@ -187,6 +187,67 @@ public class FixCommandsTests
         Assert.Single(actions.Recent);
     }
 
+    [Fact]
+    public async Task Review_marks_and_unmarks_rows_and_refreshes_the_check()
+    {
+        var reviewedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var key1 = "d3eaf5f651f311a2000000000000000000000000000000000000000000000001";
+        var key2 = "0d0aab905190845b000000000000000000000000000000000000000000000002";
+        var allRows = new[]
+        {
+            new AreaRow(AreaLevel.Error, ["Event 1"]) { ReviewKeys = [key1] },
+            new AreaRow(AreaLevel.Warning, ["Event 2"]) { ReviewKeys = [key2] },
+        };
+        var module = new DynamicReviewCheck(ModuleSlugs.EventLog, ModuleIds.EventLog, () =>
+        {
+            var open = allRows.Where(r => !reviewedKeys.Contains(r.ReviewKeys![0])).ToList();
+            var done = allRows.Where(r => reviewedKeys.Contains(r.ReviewKeys![0])).ToList();
+            var card = new AreaCard("win-errors", "Windows errors", open.Count > 0 ? AreaLevel.Error : AreaLevel.Ok, "", "", ["Event"], open);
+            var reviewedCards = done.Count > 0 ? new[] { new AreaCard("win-errors", "Windows errors", AreaLevel.Neutral, "", "", ["Event"], done) } : null;
+            return new AreaReport([card], "summary", open.Count > 0 ? DiagnosticStatus.Error : DiagnosticStatus.Ok) { ReviewedCards = reviewedCards };
+        });
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [module]);
+        await diag.RedetectAsync();
+        var commands = new FixCommands(diag, store, new ChecksScreenState(diag, store), null,
+            setReview: (keys, rev) => { if (rev) reviewedKeys.UnionWith(keys); else reviewedKeys.ExceptWith(keys); });
+
+        Assert.Equal(FixOutcomes.UnknownCheck, (await commands.ReviewAsync(new("Nope", "win-errors", null, true), CancellationToken.None)).Outcome);
+        Assert.Equal(FixOutcomes.RunCheckFirst, (await commands.ReviewAsync(new(ModuleSlugs.EventLog, "win-errors", null, true), CancellationToken.None)).Outcome);
+
+        await diag.RunAsync(ModuleSlugs.EventLog);
+        Assert.Equal(FixOutcomes.CardNotFound, (await commands.ReviewAsync(new(ModuleSlugs.EventLog, "missing", null, true), CancellationToken.None)).Outcome);
+        Assert.Equal(FixOutcomes.RowNotFound, (await commands.ReviewAsync(new(ModuleSlugs.EventLog, "win-errors", "deadbeefdeadbeef", true), CancellationToken.None)).Outcome);
+
+        var marked = await commands.ReviewAsync(new(ModuleSlugs.EventLog, "win-errors", "d3eaf5f651f311a2", true), CancellationToken.None);
+        Assert.Equal(FixOutcomes.Reviewed, marked.Outcome);
+        Assert.Contains(key1, reviewedKeys);
+        Assert.DoesNotContain(key2, reviewedKeys);
+        Assert.Contains("\"reviewedRows\"", marked.Report);
+
+        var unmarked = await commands.ReviewAsync(new(ModuleSlugs.EventLog, "win-errors", "d3eaf5f651f311a2", false), CancellationToken.None);
+        Assert.Equal(FixOutcomes.Unreviewed, unmarked.Outcome);
+        Assert.Empty(reviewedKeys);
+
+        var markedAll = await commands.ReviewAsync(new(ModuleSlugs.EventLog, "win-errors", null, true), CancellationToken.None);
+        Assert.Equal(FixOutcomes.Reviewed, markedAll.Outcome);
+        Assert.Equal(2, reviewedKeys.Count);
+    }
+
+    private sealed class DynamicReviewCheck(string name, Guid id, Func<AreaReport> build) : IDiagnosticModule
+    {
+        public Guid Id => id;
+        public string Name => name;
+        public string DisplayName => name;
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken ct = default)
+        {
+            var r = build();
+            return Task.FromResult(new DiagnosticResult(Name, r.Status, r.Summary, DateTimeOffset.Now, r));
+        }
+    }
+
     private sealed class ListServices(IReadOnlyList<ServiceInfo> services) : IServiceSource
     {
         public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);

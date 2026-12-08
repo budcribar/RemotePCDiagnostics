@@ -21,18 +21,11 @@ async function openList(page) {
   await page.waitForFunction(() => document.querySelector('[data-testid="checks-workspace"]')?.dataset.listState === 'open', null, { timeout: 10_000 });
 }
 async function clearSelection(page, toggleId, runId) {
-  for (let i = 0, misses = 0; i < 3; i++) {
+  for (let i = 0; i < 3; i++) {
     if (await page.getByTestId(runId).isDisabled()) return;
     await openList(page);
     const before = await page.evaluate(id => document.querySelector(`[data-testid="${id}"]`)?.outerHTML ?? '', toggleId);
-    // A row click handled late can tuck the list again between openList and this click: reopen and try again.
-    try { await page.getByTestId(toggleId).click({ timeout: 5_000 }); }
-    catch (e) {
-      console.log(`clearSelection: ${toggleId} not clickable (list ${await listState(page) || 'n/a'}), retrying`);
-      if (++misses > 3) throw e;
-      i--;
-      continue;
-    }
+    await page.getByTestId(toggleId).click();
     await page.waitForFunction(([id, html]) => (document.querySelector(`[data-testid="${id}"]`)?.outerHTML ?? '') !== html,
       [toggleId, before], { timeout: 5_000 }).catch(() => {});
   }
@@ -151,10 +144,12 @@ try {
     for (const id of ['checks-row-dismscanhealth', 'checks-row-sfcverifyonly', 'checks-row-disksurfacescan', 'checks-row-driveselftest'])
       if (await page.getByTestId(id).count()) throw new Error(`Agent-only module ${id} should be hidden when no Agent is installed`);
     if (await page.getByTestId('checks-row-cooling').count()) {
-      await page.getByTestId('checks-row-cooling').click();
-      // The detail title can already show an earlier selection, so wait for the row click itself to be handled.
-      await page.waitForFunction(() => document.querySelector('[data-testid="checks-row-cooling"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 15_000 });
-      console.log(`Cooling selected; list ${await listState(page)}`);
+      // Wait for the list to expand from the previous page's tucked 40px rail before clicking, and target .ct-row-text
+      // so the click can never land on the row's stopPropagation checkbox.
+      await page.waitForFunction(() => (document.querySelector('[data-testid="checks-row-cooling"] .ct-row-text')?.getBoundingClientRect().width ?? 0) > 40, null, { timeout: 10_000 });
+      await page.getByTestId('checks-row-cooling').locator('.ct-row-text').click();
+      // The detail title can already show an earlier selection, so wait for the row click itself: it tucks the list.
+      await page.waitForFunction(() => document.querySelector('[data-testid="checks-workspace"]')?.dataset.listState === 'tucked', null, { timeout: 10_000 });
       await page.getByTestId('checks-detail-title').waitFor({ state: 'visible', timeout: 10_000 });
       if (await page.getByTestId('cooling-switch-modes').count()) throw new Error('cooling-switch-modes should be hidden when no Agent is installed');
       console.log('No-Agent degradation on Stress page: Agent-only tests and cooling thermal-modes checkbox hidden');

@@ -52,6 +52,14 @@ public interface IFixCommands
     /// </summary>
     [AppMessage("fixes.service", 1)]
     Task<ServiceActionReply> ServiceAsync(ServiceActionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marks one row of a card (ReviewId) or every row of it (ReviewId null) as reviewed, or puts reviewed rows back (Reviewed false),
+    /// then refreshes the check quietly and returns the updated area-report-data JSON. Outcome: reviewed, unreviewed, unknown_check,
+    /// run_check_first, not_reviewable, card_not_found, row_not_found.
+    /// </summary>
+    [AppMessage("fixes.review", 1)]
+    Task<MarkReviewedReply> ReviewAsync(MarkReviewedRequest request, CancellationToken cancellationToken);
 }
 
 public static class FixOutcomes
@@ -60,7 +68,8 @@ public static class FixOutcomes
         ChoiceRequired = "choice_required", ChoiceNotOffered = "choice_not_offered", ChoiceUnavailable = "choice_unavailable",
         ConsentRequired = "consent_required", NotAllowed = "not_allowed", FixFailed = "fix_failed", UnknownCheck = "unknown_check",
         Ok = "ok", Started = "started", Busy = "busy", NotOffered = "not_offered",
-        UnknownService = "unknown_service", InvalidArgument = "invalid_argument";
+        UnknownService = "unknown_service", InvalidArgument = "invalid_argument",
+        Reviewed = "reviewed", Unreviewed = "unreviewed", NotReviewable = "not_reviewable", CardNotFound = "card_not_found", RowNotFound = "row_not_found";
 }
 
 public sealed record ApplyFixRequest(string CheckId, string Kind, string Target, string? Choice = null, bool? Option = null, bool Consent = false);
@@ -87,6 +96,11 @@ public sealed record ServiceActionRequest(string Service, string Action);
 /// <summary>Status: the service's state afterwards as the Services rows word it (Running, Stopped, ...). Title: e.g. "Restart Print Spooler".</summary>
 public sealed record ServiceActionReply(string Outcome, string? Service = null, string? Title = null, string? Status = null, string? Message = null);
 
+public sealed record MarkReviewedRequest(string CheckId, string CardId, string? ReviewId, bool Reviewed);
+
+/// <summary>Report: the check's area-report-data JSON (updated after the quiet refresh on reviewed/unreviewed, or the current report on error).</summary>
+public sealed record MarkReviewedReply(string Outcome, string? Report = null, string? Message = null);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ApplyFixRequest))]
 [JsonSerializable(typeof(ApplyFixReply))]
@@ -98,4 +112,6 @@ public sealed record ServiceActionReply(string Outcome, string? Service = null, 
 [JsonSerializable(typeof(SuggestionReply))]
 [JsonSerializable(typeof(ServiceActionRequest))]
 [JsonSerializable(typeof(ServiceActionReply))]
+[JsonSerializable(typeof(MarkReviewedRequest))]
+[JsonSerializable(typeof(MarkReviewedReply))]
 public sealed partial class FixCommandsJson : JsonSerializerContext;

@@ -2,6 +2,7 @@ using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Checks;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Recording;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Commands;
@@ -18,7 +19,8 @@ public sealed class ChecksCommands(
     CheckSettingsService? checkSettings,
     ISessionContext? session = null,
     Func<AreaReport?, AreaReport?>? offerableFixes = null,
-    Func<string>? activityJson = null) : IChecksCommands
+    Func<string>? activityJson = null,
+    RecordChecksRun? recorder = null) : IChecksCommands
 {
     /// <summary>Remote sessions change only the session's preferences, as the Checks page does there (the PC's saved file stays as it is).</summary>
     private bool PersistToHost => session?.Mode != SessionMode.Remote;
@@ -237,6 +239,26 @@ public sealed class ChecksCommands(
 
     public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) =>
         Done(new ActivityReply(activityJson?.Invoke() ?? "{}"));
+
+    public Task<RecordStartReply> RecordStartAsync(RecordStartRequest request, CancellationToken cancellationToken)
+    {
+        if (recorder is null || !recorder.IsAvailable)
+            return Done(new RecordStartReply(ChecksOutcomes.RecordUnavailable,
+                "This computer's Remote PC Diagnostics can't record the checks (it is a simulated PC or a replay)."));
+        if (recorder.IsRunning || screen.IsBusy || diagnostics.IsAnyStressRunning)
+            return Done(new RecordStartReply(ChecksOutcomes.Running, "A recording or run is already going on this computer."));
+        if (!recorder.TryStart(request.UploadLink, out var run))
+            return Done(new RecordStartReply(ChecksOutcomes.RecordRefused, recorder.Message));
+        _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return Done(new RecordStartReply(ChecksOutcomes.RecordingStarted, recorder.Message));
+    }
+
+    public Task<RecordStateReply> RecordStateAsync(RecordStateRequest request, CancellationToken cancellationToken)
+    {
+        if (recorder is null || !recorder.IsAvailable)
+            return Done(new RecordStateReply(ChecksOutcomes.RecordUnavailable));
+        return Done(new RecordStateReply(ChecksOutcomes.Ok, Lower(recorder.State.ToString()), recorder.Seq, recorder.RecordingId, recorder.Message));
+    }
 
     public Task<SetEnabledChecksReply> SetEnabledAsync(SetEnabledChecksRequest request, CancellationToken cancellationToken)
     {

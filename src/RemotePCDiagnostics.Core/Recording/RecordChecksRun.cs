@@ -57,6 +57,9 @@ public sealed class RecordChecksRun
 
     public bool IsRunning => Volatile.Read(ref _running) == 1;
 
+    /// <summary>True when this PC has a recorder (false on a simulated PC or in a replay).</summary>
+    public bool IsAvailable => _recording is not null;
+
     /// <summary>Why a recording can't start now, or null when it can.</summary>
     public string? CannotStart()
     {
