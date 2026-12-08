@@ -78,6 +78,9 @@ public static class AgentScripts
     /// </summary>
     public const string BatteryDrainPower = "battery_drain_power";
 
+    /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated <c>Get-AppxPackage -AllUsers</c> JSON for <c>packages.list@1</c>.</summary>
+    public const string ListAllUsersPackages = "list_all_users_packages";
+
     public const string RebootTask = "reboot";
     public const string WorkflowTask = "workflow";
 
@@ -208,6 +211,31 @@ public static class AgentScripts
             case BatteryDrainPower:
                 return a.Count == 1 && Battery.BatteryDrainPowerAction.IsVerb(Arg(0))
                     ? Native(new Battery.BatteryDrainPowerAction(Arg(0)!)) : Refuse("That isn't a battery drain test request.");
+
+            case ListAllUsersPackages:
+                if (a.Count != 1 || Arg(0) is not ("true" or "false"))
+                    return Refuse("Pass 'true' or 'false' for includeFrameworks.");
+                var includeFwPs = Arg(0) == "true" ? "$true" : "$false";
+                return new($$"""
+                    $ErrorActionPreference = 'SilentlyContinue'
+                    $includeFw = {{includeFwPs}}
+                    $pkgs = New-Object System.Collections.Generic.List[object]
+                    foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)) {
+                        if (-not $includeFw -and $p.IsFramework) { continue }
+                        $pkgs.Add([pscustomobject]@{
+                            name = [string]$p.Name
+                            displayName = [string]$p.Name
+                            packageFullName = [string]$p.PackageFullName
+                            version = [string]$p.Version
+                            publisher = [string]$p.Publisher
+                            architecture = [string]$p.Architecture
+                            isFramework = [bool]$p.IsFramework
+                            installLocation = [string]$p.InstallLocation
+                            installedForUsers = if ($p.PackageUserInformation) { @($p.PackageUserInformation).Count } else { 1 }
+                        })
+                    }
+                    [pscustomobject]@{ packages = $pkgs } | ConvertTo-Json -Depth 4 -Compress
+                    """, null);
 
             default:
                 return Refuse($"Unknown script '{request.Name}'.");

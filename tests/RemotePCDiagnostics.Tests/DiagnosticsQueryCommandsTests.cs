@@ -452,12 +452,18 @@ public class DiagnosticsQueryCommandsTests
             Assert.Equal("compared", doc.RootElement.GetProperty("catalog").GetProperty("status").GetString());
     }
 
-    private sealed class FailingAgentBridge(bool connected, string? lastError) : IElevatedCommandBridge
+    private sealed class FailingAgentBridge(bool connected, string? lastError, Func<AdminPipeScript, ProcessResult>? onScript = null) : IElevatedCommandBridge
     {
         public bool IsConnected => connected;
         public string? LastCommandError => lastError;
+        public List<AdminPipeScript> ScriptCalls { get; } = [];
         public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
             Task.FromResult<ProcessResult?>(null);
+        public Task<ProcessResult> RunAgentScriptAsync(AdminPipeScript script, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null)
+        {
+            ScriptCalls.Add(script);
+            return Task.FromResult(onScript is not null ? onScript(script) : new ProcessResult(1, "", lastError ?? "Agent script failed"));
+        }
         public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) =>
             Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
         public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) =>
@@ -492,9 +498,12 @@ public class DiagnosticsQueryCommandsTests
             Assert.Equal("0xc000027b", g0.GetProperty("exceptionCode").GetString());
         }
 
-        // 2. Packages: filters deploymentLog, excludes Event 617 success rows under errorCodeOnly=true, masks SIDs, extracts inUse apps, explains compact skip.
+        // 2. Packages: filters deploymentLog, excludes Event 617 success rows under errorCodeOnly=true, masks SIDs (including _S-1-5-21-..._42.rslc inside paths),
+        //    deduplicates inUse with count/lastUtc, falls back with warning on allUsers, and explains compact skip.
         var pkgPayload = new
         {
+            actualUserScope = "currentUser",
+            scopeWarning = "userScope='allUsers' requires elevation (Access is denied.); returned currentUser packages instead.",
             packages = new[]
             {
                 new { name = "Microsoft.YourPhone", displayName = "Microsoft.YourPhone", packageFullName = "Microsoft.YourPhone_1.26", version = "1.26", publisher = "CN=Microsoft", architecture = "X64", isFramework = false, installLocation = @"C:\Program Files\WindowsApps\Microsoft.YourPhone_1.26", installedForUsers = 1 },
@@ -503,31 +512,89 @@ public class DiagnosticsQueryCommandsTests
             {
                 new { atUtc = "2026-12-07T10:00:00Z", eventId = 617, level = 4, errorCode = "0x00000001", message = "Successfully updated the status for Microsoft.YourPhone with flags 0x00000001" },
                 new { atUtc = "2026-12-07T10:01:00Z", eventId = 404, level = 2, errorCode = "0x80073D02", message = "AppX Deployment operation failed for OtherApp_1.0 user S-1-5-21-1111111111-2222222222-3333333333-1001" },
-                new { atUtc = "2026-12-07T10:02:00Z", eventId = 404, level = 2, errorCode = "0x80073D02", message = "error 0x80073D02: Unable to install Microsoft.YourPhone for S-1-5-21-1111111111-2222222222-3333333333-1001 because the following apps need to be closed: PhoneExperienceHost" },
+                new { atUtc = "2026-12-07T10:02:00Z", eventId = 404, level = 2, errorCode = "0x80073D02", message = @"error 0x80073D02: Creating Resiliency File C:\ProgramData\Microsoft\Windows\AppRepository\abcd1234_S-1-5-21-1111111111-2222222222-3333333333-1001_42.rslc for Microsoft.YourPhone because the following apps need to be closed: PhoneExperienceHost" },
             },
             inUse = new object[]
             {
-                new { packageFullName = "Microsoft.YourPhone_1.26", errorCode = "0x80073D02", holdingProcesses = Array.Empty<object>(), source = "deploymentLog",
+                new { atUtc = "2026-12-07T10:01:00Z", packageFullName = "Microsoft.YourPhone_1.26", errorCode = "0x80073D02", holdingProcesses = Array.Empty<object>(), source = "deploymentLog",
+                    message = "error 0x80073D02: Unable to install Microsoft.YourPhone because the following apps need to be closed: PhoneExperienceHost" },
+                new { atUtc = "2026-12-07T10:02:00Z", packageFullName = "Microsoft.YourPhone_1.26", errorCode = "0x80073D02", holdingProcesses = Array.Empty<object>(), source = "deploymentLog",
                     message = "error 0x80073D02: Unable to install Microsoft.YourPhone because the following apps need to be closed: PhoneExperienceHost" },
             },
         };
         var (pkgCmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(pkgPayload), ""));
-        var pkgRes = await pkgCmds.PackagesListAsync(new PackagesListRequest(NameFilter: "YourPhone", Include: ["packages", "deploymentLog", "inUse"], ErrorCodeOnly: true), ct);
+        // Verify AgentScripts.ListAllUsersPackages builds cleanly and validates its argument.
+        Assert.NotNull(AgentScripts.Build(AgentScripts.Of(AgentScripts.ListAllUsersPackages, "false"), null, out _));
+        Assert.Null(AgentScripts.Build(AgentScripts.Of(AgentScripts.ListAllUsersPackages, "bogus"), null, out _));
+
+        // userScope=allUsers runs via AgentScripts.ListAllUsersPackages when the Agent is connected...
+        var agentBridge = new FailingAgentBridge(connected: true, lastError: null, onScript: s =>
+            new ProcessResult(0, JsonSerializer.Serialize(new { packages = pkgPayload.packages }), ""));
+        var agentRunner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, JsonSerializer.Serialize(pkgPayload), "")),
+            elevatedBridge: agentBridge, isProcessElevated: () => false, scripted: false);
+        var agentPkgCmds = new WindowsDiagnosticsQueryCommands(agentRunner);
+        var allUsersOk = await agentPkgCmds.PackagesListAsync(new PackagesListRequest(NameFilter: "YourPhone", UserScope: "allUsers"), ct);
+        Assert.Equal(DiagnosticsQueryOutcomes.Ok, allUsersOk.Outcome);
+        Assert.Contains(agentBridge.ScriptCalls, s => s.Name == AgentScripts.ListAllUsersPackages);
+        using (var doc = JsonDocument.Parse(allUsersOk.Json!))
+        {
+            Assert.Equal("allUsers", doc.RootElement.GetProperty("userScope").GetString());
+            Assert.Equal(1, doc.RootElement.GetProperty("total").GetInt32());
+            Assert.False(doc.RootElement.TryGetProperty("warning", out _));
+        }
+
+        // ...and falls back to currentUser with a clear warning when the Agent isn't connected.
+        var noAgentRunner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, JsonSerializer.Serialize(pkgPayload), "")),
+            elevatedBridge: new FailingAgentBridge(connected: false, lastError: "Not connected"), isProcessElevated: () => false, scripted: false);
+        var pkgRes = await new WindowsDiagnosticsQueryCommands(noAgentRunner).PackagesListAsync(
+            new PackagesListRequest(NameFilter: "YourPhone", UserScope: "allUsers", Include: ["packages", "deploymentLog", "inUse"], ErrorCodeOnly: true), ct);
         Assert.Equal(DiagnosticsQueryOutcomes.Ok, pkgRes.Outcome);
         Assert.DoesNotContain("1111111111-2222222222", pkgRes.Json!);
         using (var doc = JsonDocument.Parse(pkgRes.Json!))
         {
+            Assert.Equal("currentUser", doc.RootElement.GetProperty("userScope").GetString());
+            Assert.Equal("allUsers", doc.RootElement.GetProperty("requestedUserScope").GetString());
+            Assert.Contains("requires the elevated Agent", doc.RootElement.GetProperty("warning").GetString()!);
             var dep = doc.RootElement.GetProperty("deploymentLog");
             Assert.Equal(1, dep.GetArrayLength());
             Assert.Equal(404, dep[0].GetProperty("eventId").GetInt32());
-            Assert.Contains("S-1-5-21-<sid:", dep[0].GetProperty("resultText").GetString()!);
+            Assert.Contains("_S-1-5-21-<sid:", dep[0].GetProperty("resultText").GetString()!);
+            Assert.Contains("_42.rslc", dep[0].GetProperty("resultText").GetString()!);
             var inUse = doc.RootElement.GetProperty("inUse");
             Assert.Equal(1, inUse.GetArrayLength());
+            Assert.Equal(2, inUse[0].GetProperty("count").GetInt32());
             Assert.Equal("PhoneExperienceHost", inUse[0].GetProperty("holdingProcesses")[0].GetProperty("name").GetString());
         }
         var pkgBatch = await pkgCmds.PackagesListAsync(new PackagesListRequest(NameFilter: "YourPhone", Include: ["packages", "inUse"], Compact: true), ct);
         using (var doc = JsonDocument.Parse(pkgBatch.Json!))
             Assert.True(doc.RootElement.TryGetProperty("inUseSkipped", out _));
+
+        // 2b. EventsBreakdown partial: reports raw scannedEvents, matchedEvents, per-log logsScanned, and scanTruncatedReason.
+        var partialEvPayload = new
+        {
+            scanTruncated = true,
+            logsScanned = new object[]
+            {
+                new { log = "System", scanned = 4, truncated = false, error = (string?)null },
+                new { log = "Application", scanned = 300, truncated = true, error = (string?)null },
+            },
+            events = new[]
+            {
+                new { id = "System:1", atUtc = "2026-12-07T10:00:00Z", log = "System", provider = "Kernel-PnP", eventId = 219, level = 2, message = "WUDFRd failed" },
+                new { id = "Application:2", atUtc = "2026-12-07T10:01:00Z", log = "Application", provider = "Other", eventId = 100, level = 2, message = "unrelated noise" },
+            },
+        };
+        var (evPartialCmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(partialEvPayload), ""));
+        var evPartial = await evPartialCmds.EventsBreakdownAsync(new EventsBreakdownRequest(Logs: ["System", "Application"], Text: "WUDFRd"), ct);
+        Assert.Equal(DiagnosticsQueryOutcomes.Partial, evPartial.Outcome);
+        Assert.Contains("Application", evPartial.Message);
+        using (var doc = JsonDocument.Parse(evPartial.Json!))
+        {
+            Assert.Equal(2, doc.RootElement.GetProperty("scannedEvents").GetInt32());
+            Assert.Equal(1, doc.RootElement.GetProperty("matchedEvents").GetInt32());
+            Assert.Contains("Application", doc.RootElement.GetProperty("scanTruncatedReason").GetString()!);
+            Assert.Equal(2, doc.RootElement.GetProperty("logsScanned").GetArrayLength());
+        }
 
         // 3. PowerRequests: surfaces real Agent error without misleading "Update Remote PC Diagnostics" message.
         var bridge = new FailingAgentBridge(connected: true, lastError: "Agent helper pipe disconnected.");

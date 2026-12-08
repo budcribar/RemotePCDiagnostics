@@ -112,10 +112,21 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             $logs = @({{logArr}})
             $xpath = {{PsQuote(xpath)}}
             $out = New-Object System.Collections.Generic.List[object]
+            $logStats = New-Object System.Collections.Generic.List[object]
             $truncated = $false
             foreach ($log in $logs) {
-                $evts = @(Get-WinEvent -LogName $log -FilterXPath $xpath -MaxEvents {{MaxEventsPerLog + 1}} -ErrorAction SilentlyContinue)
-                if ($evts.Count -gt {{MaxEventsPerLog}}) { $truncated = $true; $evts = $evts[0..{{MaxEventsPerLog - 1}}] }
+                $logErr = $null
+                $evts = @(Get-WinEvent -LogName $log -FilterXPath $xpath -MaxEvents {{MaxEventsPerLog + 1}} -ErrorAction SilentlyContinue -ErrorVariable logErr)
+                $logTrunc = $false
+                if ($evts.Count -gt {{MaxEventsPerLog}}) { $truncated = $true; $logTrunc = $true; $evts = $evts[0..{{MaxEventsPerLog - 1}}] }
+                $errMsg = $null
+                if ($logErr) {
+                    $firstErr = ($logErr | Select-Object -First 1)
+                    if ($firstErr -and $firstErr.Exception -and $firstErr.Exception.Message -notmatch 'No events were found') {
+                        $errMsg = $firstErr.Exception.Message
+                    }
+                }
+                $logStats.Add([pscustomobject]@{ log = $log; scanned = $evts.Count; truncated = $logTrunc; error = $errMsg })
                 foreach ($e in $evts) {
                     $out.Add([pscustomobject]@{
                         id = "$log`:$($e.RecordId)"
@@ -128,23 +139,55 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                     })
                 }
             }
-            [pscustomobject]@{ scanTruncated = $truncated; events = $out } | ConvertTo-Json -Depth 4 -Compress
+            [pscustomobject]@{ scanTruncated = $truncated; logsScanned = $logStats; events = $out } | ConvertTo-Json -Depth 4 -Compress
             """;
 
         var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
         if (doc is null)
-            return timedOut ? Partial("{\"groups\":[],\"truncated\":true,\"scanTruncated\":true}", error) : Failed(error ?? "Event log query failed.");
+            return timedOut ? Partial(new JsonObject
+            {
+                ["groups"] = new JsonArray(),
+                ["truncated"] = true,
+                ["scanTruncated"] = true,
+                ["scanTruncatedReason"] = error ?? "Event log query timed out before finishing all requested logs.",
+                ["logsRequested"] = ToJsonArray(logs),
+            }.ToJsonString(DiagnosticQuerySupport.Json), error) : Failed(error ?? "Event log query failed.");
 
         using (doc)
         {
             var root = doc.RootElement;
             var scanTruncated = Bool(root, "scanTruncated") ?? false;
+            var logsScannedArr = new JsonArray();
+            var truncatedLogNames = new List<string>();
+            var erroredLogNotes = new List<string>();
+            if (root.TryGetProperty("logsScanned", out var lsEl))
+            {
+                foreach (var ls in AsArray(lsEl))
+                {
+                    var lName = Str(ls, "log") ?? "";
+                    var lScanned = Int(ls, "scanned") ?? 0;
+                    var lTrunc = Bool(ls, "truncated") ?? false;
+                    var lErr = DiagnosticQuerySupport.MaskUserPaths(Str(ls, "error"));
+                    if (lTrunc) truncatedLogNames.Add(lName);
+                    if (!string.IsNullOrWhiteSpace(lErr)) erroredLogNotes.Add($"{lName}: {DiagnosticQuerySupport.CapText(lErr, 120, out _)}");
+                    logsScannedArr.Add(new JsonObject
+                    {
+                        ["log"] = lName,
+                        ["scanned"] = lScanned,
+                        ["truncated"] = lTrunc,
+                        ["error"] = string.IsNullOrWhiteSpace(lErr) ? null : DiagnosticQuerySupport.CapText(lErr, 160, out _),
+                    });
+                }
+            }
+
+            var rawScannedCount = 0;
             var rawEvents = new List<RawEventRow>();
 
             if (root.TryGetProperty("events", out var evEl))
             {
                 foreach (var e in AsArray(evEl))
                 {
+                    rawScannedCount++;
                     var id = Str(e, "id") ?? "";
                     var log = Str(e, "log") ?? "";
                     var provider = Str(e, "provider") ?? "";
@@ -177,6 +220,20 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                     rawEvents.Add(new RawEventRow(id, atUtc, log, provider, eventId, level, maskedMsg, faultingApp, faultingModule, dotNet));
                 }
             }
+
+            string? scanTruncatedReason = null;
+            if (scanTruncated)
+            {
+                scanTruncatedReason = truncatedLogNames.Count > 0
+                    ? $"Per-log cap ({MaxEventsPerLog} events) reached on: {string.Join(", ", truncatedLogNames)}. Narrow windowHours, provider, or eventIds for complete counts."
+                    : $"Per-log cap ({MaxEventsPerLog} events) reached before applying post-scan text/entryId filters.";
+            }
+            if (erroredLogNotes.Count > 0)
+            {
+                var errNote = "Unreadable log(s): " + string.Join("; ", erroredLogNotes);
+                scanTruncatedReason = scanTruncatedReason is null ? errNote : $"{scanTruncatedReason} {errNote}";
+            }
+            var isPartial = scanTruncated || erroredLogNotes.Count > 0;
 
             if (mode == "entries")
             {
@@ -214,7 +271,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         }
                         arr.Add(item);
                     }
-                    return new JsonObject
+                    var rootObj = new JsonObject
                     {
                         ["mode"] = "entries",
                         ["entries"] = arr,
@@ -222,13 +279,17 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         ["offset"] = offset,
                         ["limit"] = limit,
                         ["nextOffset"] = nextOffset,
-                        ["scannedEvents"] = rawEvents.Count,
+                        ["scannedEvents"] = rawScannedCount,
+                        ["matchedEvents"] = rawEvents.Count,
                         ["scanTruncated"] = scanTruncated,
+                        ["scanTruncatedReason"] = scanTruncatedReason,
                         ["truncated"] = truncated,
                         ["droppedRows"] = dropped,
                     };
+                    if (logsScannedArr.Count > 0) rootObj["logsScanned"] = logsScannedArr.DeepClone();
+                    return rootObj;
                 });
-                return scanTruncated ? Partial(json) : Ok(json);
+                return isPartial ? Partial(json, scanTruncatedReason) : Ok(json);
             }
             else
             {
@@ -306,7 +367,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         };
                         arr.Add(item);
                     }
-                    return new JsonObject
+                    var rootObj = new JsonObject
                     {
                         ["mode"] = "groups",
                         ["countsByLevel"] = levelCounts.DeepClone(),
@@ -316,13 +377,17 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                         ["offset"] = offset,
                         ["limit"] = limit,
                         ["nextOffset"] = nextOffset,
-                        ["scannedEvents"] = rawEvents.Count,
+                        ["scannedEvents"] = rawScannedCount,
+                        ["matchedEvents"] = rawEvents.Count,
                         ["scanTruncated"] = scanTruncated,
+                        ["scanTruncatedReason"] = scanTruncatedReason,
                         ["truncated"] = truncated,
                         ["droppedRows"] = dropped,
                     };
+                    if (logsScannedArr.Count > 0) rootObj["logsScanned"] = logsScannedArr.DeepClone();
+                    return rootObj;
                 });
-                return scanTruncated ? Partial(json) : Ok(json);
+                return isPartial ? Partial(json, scanTruncatedReason) : Ok(json);
             }
         }
     }

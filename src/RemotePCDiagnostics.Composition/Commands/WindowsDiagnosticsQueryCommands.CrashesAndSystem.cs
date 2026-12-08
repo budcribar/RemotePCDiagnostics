@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Session;
 using static RemotePCDiagnostics.Commands.DiagnosticQuerySupport;
 
 namespace RemotePCDiagnostics.Commands;
@@ -379,7 +380,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         }
 
         var userScope = (request.UserScope ?? "currentUser").Trim();
-        var allUsersPs = userScope.Equals("allUsers", StringComparison.OrdinalIgnoreCase) ? "-AllUsers" : "";
+        var wantsAllUsers = userScope.Equals("allUsers", StringComparison.OrdinalIgnoreCase);
         var includeFwPs = request.IncludeFrameworks ? "$true" : "$false";
         var includeLogPs = includes.Contains("deploymentLog") || includes.Contains("inUse") ? "$true" : "$false";
         var includeInUsePs = includes.Contains("inUse") ? "$true" : "$false";
@@ -388,80 +389,125 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         var offset = Math.Max(0, request.Offset);
         var limit = request.Compact ? Math.Min(5, Math.Clamp(request.Limit, 1, 100)) : Math.Clamp(request.Limit, 1, 100);
 
-        var script = $$"""
-            $ErrorActionPreference = 'SilentlyContinue'
-            $pkgs = New-Object System.Collections.Generic.List[object]
-            $includeFw = {{includeFwPs}}
-            foreach ($p in @(Get-AppxPackage {{allUsersPs}} -ErrorAction SilentlyContinue)) {
-                if (-not $includeFw -and $p.IsFramework) { continue }
-                $pkgs.Add([pscustomobject]@{
-                    name = [string]$p.Name
-                    displayName = [string]$p.Name
-                    packageFullName = [string]$p.PackageFullName
-                    version = [string]$p.Version
-                    publisher = [string]$p.Publisher
-                    architecture = [string]$p.Architecture
-                    isFramework = [bool]$p.IsFramework
-                    installLocation = [string]$p.InstallLocation
-                    installedForUsers = if ($p.PackageUserInformation) { @($p.PackageUserInformation).Count } else { 1 }
-                })
-            }
-            $depLog = New-Object System.Collections.Generic.List[object]
-            if ({{includeLogPs}}) {
-                $lvlExpr = if ({{(request.ErrorCodeOnly ? "$true" : "$false")}}) { '(Level=1 or Level=2 or Level=3) and ' } else { '' }
-                $xpath = "*[System[$($lvlExpr)TimeCreated[timediff(@SystemTime) <= {{msWindow}}]]]"
-                foreach ($e in @(Get-WinEvent -LogName 'Microsoft-Windows-AppXDeploymentServer/Operational' -FilterXPath $xpath -MaxEvents 250 -ErrorAction SilentlyContinue)) {
-                    $m = [string]$e.Message
-                    $code = if ($m -match '(0x[8Cc][0-9A-Fa-f]{7})') { $Matches[1] } elseif ($m -match '(0x[0-9A-Fa-f]{8})') { $Matches[1] } else { $null }
-                    if ({{(request.ErrorCodeOnly ? "$true" : "$false")}}) {
-                        if ($e.Level -gt 3 -and (-not $code -or $code -notmatch '^0x[8Cc]')) { continue }
-                        if ($code -and $code -notmatch '^0x[8Cc]' -and $e.Level -gt 2) { continue }
-                    }
-                    $depLog.Add([pscustomobject]@{
-                        atUtc = $e.TimeCreated.ToUniversalTime().ToString('O')
-                        eventId = [int]$e.Id
-                        level = [int]$e.Level
-                        errorCode = $code
-                        message = $m
-                    })
+        // Get-AppxPackage -AllUsers requires administrator rights: run the allowlisted read-only Agent script first.
+        JsonDocument? agentAllUsersDoc = null;
+        string? agentScopeWarning = null;
+        if (wantsAllUsers)
+        {
+            var agentRes = await commands.RunAgentScriptAsync(
+                AgentScripts.Of(AgentScripts.ListAllUsersPackages, request.IncludeFrameworks ? "true" : "false"),
+                QueryTimeout, cancellationToken).ConfigureAwait(false);
+            if (agentRes is { ExitCode: 0 } && !string.IsNullOrWhiteSpace(agentRes.StdOut))
+            {
+                var stdout = agentRes.StdOut.Trim();
+                var start = stdout.IndexOf('{');
+                if (start > 0) stdout = stdout[start..];
+                try
+                {
+                    agentAllUsersDoc = JsonDocument.Parse(stdout);
+                }
+                catch (JsonException)
+                {
+                    agentScopeWarning = "userScope='allUsers' Agent script returned unparseable output; returned currentUser packages instead.";
                 }
             }
-            $inUse = New-Object System.Collections.Generic.List[object]
-            if ({{includeInUsePs}}) {
-                # Match running processes whose executable lives inside a package folder with a 0x80073D02 / 0x80073CF9 / 0x80073D01 failure.
-                $procs = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
-                    $fp = $null; try { $fp = $_.MainModule.FileName } catch {}
-                    if ($fp) { [pscustomobject]@{ name = $_.ProcessName; pid = $_.Id; path = $fp } }
-                })
-                foreach ($entry in $depLog) {
-                    if ($entry.errorCode -notin @('0x80073D02','0x80073CF9','0x80073D01','0x80073d02','0x80073cf9','0x80073d01')) { continue }
-                    $pkgMatch = $pkgs | Where-Object { $_.installLocation -and ($entry.message -like "*$($_.name)*") } | Select-Object -First 1
-                    $holders = @()
-                    if ($pkgMatch -and $pkgMatch.installLocation) {
-                        $loc = $pkgMatch.installLocation
-                        $holders = @($procs | Where-Object { $_.path -and $_.path.StartsWith($loc, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 5)
-                    }
-                    $inUse.Add([pscustomobject]@{
-                        packageFullName = if ($pkgMatch) { $pkgMatch.packageFullName } else { $null }
-                        errorCode = $entry.errorCode
-                        holdingProcesses = $holders
-                        message = $entry.message
-                        source = if ($holders.Count -gt 0) { 'processPath' } else { 'deploymentLog' }
-                    })
-                }
+            else
+            {
+                var why = agentRes is null
+                    ? "Agent timed out."
+                    : FirstLine(agentRes.StdErr) ?? FirstLine(agentRes.StdOut) ?? $"Agent exited with code {agentRes.ExitCode}.";
+                agentScopeWarning = $"userScope='allUsers' requires the elevated Agent ({why}); returned currentUser packages instead.";
             }
-            [pscustomobject]@{ packages = $pkgs; deploymentLog = $depLog; inUse = $inUse } | ConvertTo-Json -Depth 5 -Compress
-            """;
+        }
 
-        var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
-        if (doc is null)
-            return timedOut ? Partial("{\"packages\":[],\"truncated\":true}", error) : Failed(error ?? "AppX package query failed.");
+        // Skip the in-app Get-AppxPackage script when the Agent already returned allUsers packages and no logs/inUse are needed.
+        JsonDocument? doc = null;
+        var timedOut = false;
+        string? error = null;
+        var needLocalScript = agentAllUsersDoc is null || includes.Contains("deploymentLog") || includes.Contains("inUse");
+        if (needLocalScript)
+        {
+            var skipLocalPkgsPs = agentAllUsersDoc is not null ? "$true" : "$false";
+            var script = $$"""
+                $ErrorActionPreference = 'SilentlyContinue'
+                $pkgs = New-Object System.Collections.Generic.List[object]
+                $includeFw = {{includeFwPs}}
+                if (-not {{skipLocalPkgsPs}}) {
+                    foreach ($p in @(Get-AppxPackage -ErrorAction SilentlyContinue)) {
+                        if (-not $includeFw -and $p.IsFramework) { continue }
+                        $pkgs.Add([pscustomobject]@{
+                            name = [string]$p.Name
+                            displayName = [string]$p.Name
+                            packageFullName = [string]$p.PackageFullName
+                            version = [string]$p.Version
+                            publisher = [string]$p.Publisher
+                            architecture = [string]$p.Architecture
+                            isFramework = [bool]$p.IsFramework
+                            installLocation = [string]$p.InstallLocation
+                            installedForUsers = if ($p.PackageUserInformation) { @($p.PackageUserInformation).Count } else { 1 }
+                        })
+                    }
+                }
+                $depLog = New-Object System.Collections.Generic.List[object]
+                if ({{includeLogPs}}) {
+                    $lvlExpr = if ({{(request.ErrorCodeOnly ? "$true" : "$false")}}) { '(Level=1 or Level=2 or Level=3) and ' } else { '' }
+                    $xpath = "*[System[$($lvlExpr)TimeCreated[timediff(@SystemTime) <= {{msWindow}}]]]"
+                    foreach ($e in @(Get-WinEvent -LogName 'Microsoft-Windows-AppXDeploymentServer/Operational' -FilterXPath $xpath -MaxEvents 250 -ErrorAction SilentlyContinue)) {
+                        $m = [string]$e.Message
+                        $code = if ($m -match '(0x[8Cc][0-9A-Fa-f]{7})') { $Matches[1] } elseif ($m -match '(0x[0-9A-Fa-f]{8})') { $Matches[1] } else { $null }
+                        if ({{(request.ErrorCodeOnly ? "$true" : "$false")}}) {
+                            if ($e.Level -gt 3 -and (-not $code -or $code -notmatch '^0x[8Cc]')) { continue }
+                            if ($code -and $code -notmatch '^0x[8Cc]' -and $e.Level -gt 2) { continue }
+                        }
+                        $depLog.Add([pscustomobject]@{
+                            atUtc = $e.TimeCreated.ToUniversalTime().ToString('O')
+                            eventId = [int]$e.Id
+                            level = [int]$e.Level
+                            errorCode = $code
+                            message = $m
+                        })
+                    }
+                }
+                $inUse = New-Object System.Collections.Generic.List[object]
+                if ({{includeInUsePs}}) {
+                    # Match running processes whose executable lives inside a package folder with a 0x80073D02 / 0x80073CF9 / 0x80073D01 failure.
+                    $procs = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
+                        $fp = $null; try { $fp = $_.MainModule.FileName } catch {}
+                        if ($fp) { [pscustomobject]@{ name = $_.ProcessName; pid = $_.Id; path = $fp } }
+                    })
+                    foreach ($entry in $depLog) {
+                        if ($entry.errorCode -notin @('0x80073D02','0x80073CF9','0x80073D01','0x80073d02','0x80073cf9','0x80073d01')) { continue }
+                        $pkgMatch = $pkgs | Where-Object { $_.installLocation -and ($entry.message -like "*$($_.name)*") } | Select-Object -First 1
+                        $holders = @()
+                        if ($pkgMatch -and $pkgMatch.installLocation) {
+                            $loc = $pkgMatch.installLocation
+                            $holders = @($procs | Where-Object { $_.path -and $_.path.StartsWith($loc, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 5)
+                        }
+                        $inUse.Add([pscustomobject]@{
+                            atUtc = $entry.atUtc
+                            packageFullName = if ($pkgMatch) { $pkgMatch.packageFullName } else { $null }
+                            errorCode = $entry.errorCode
+                            holdingProcesses = $holders
+                            message = $entry.message
+                            source = if ($holders.Count -gt 0) { 'processPath' } else { 'deploymentLog' }
+                        })
+                    }
+                }
+                [pscustomobject]@{ packages = $pkgs; deploymentLog = $depLog; inUse = $inUse } | ConvertTo-Json -Depth 5 -Compress
+                """;
 
+            (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
+            if (doc is null && agentAllUsersDoc is null)
+                return timedOut ? Partial("{\"packages\":[],\"truncated\":true}", error) : Failed(error ?? "AppX package query failed.");
+        }
+
+        using (agentAllUsersDoc)
         using (doc)
         {
-            var root = doc.RootElement;
+            var pkgRoot = agentAllUsersDoc?.RootElement ?? doc!.RootElement;
+            var root = doc?.RootElement ?? agentAllUsersDoc!.RootElement;
             var allPkgs = new List<JsonObject>();
-            if (root.TryGetProperty("packages", out var pEl))
+            if (pkgRoot.TryGetProperty("packages", out var pEl))
             {
                 foreach (var el in AsArray(pEl))
                 {
@@ -516,19 +562,23 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                 }
             }
 
+            var actualUserScope = wantsAllUsers && agentAllUsersDoc is not null ? "allUsers" : "currentUser";
+            var scopeWarning = DiagnosticQuerySupport.MaskUserPaths(agentScopeWarning ?? Str(root, "scopeWarning"));
             var inUseArr = new JsonArray();
             if (includes.Contains("inUse") && root.TryGetProperty("inUse", out var uEl))
             {
+                var dedup = new Dictionary<string, (string? PkgFull, string? ErrorCode, string Source, List<JsonObject> Holders, int Count, DateTimeOffset? LastUtc)>(StringComparer.OrdinalIgnoreCase);
                 foreach (var el in AsArray(uEl))
                 {
                     var pkgFull = Str(el, "packageFullName");
+                    var errCode = Str(el, "errorCode");
                     var rawMsg = DiagnosticQuerySupport.MaskUserPaths(Str(el, "message")) ?? "";
                     if (!string.IsNullOrWhiteSpace(request.NameFilter)
                         && !DiagnosticQuerySupport.MatchesFilter(pkgFull, request.NameFilter)
                         && !MatchesPackageLogFilter(rawMsg, request.NameFilter))
                         continue;
 
-                    var holders = new JsonArray();
+                    var holders = new List<JsonObject>();
                     if (el.TryGetProperty("holdingProcesses", out var hEl))
                     {
                         foreach (var h in AsArray(hEl).Take(5))
@@ -554,14 +604,35 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                             }
                         }
                     }
+
+                    DateTimeOffset? atUtc = DateTimeOffset.TryParse(Str(el, "atUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsedDt)
+                        ? parsedDt.ToUniversalTime() : null;
+                    var holderKey = string.Join(",", holders.Select(h => $"{h["name"]?.GetValue<string>()}:{h["pid"]?.GetValue<int>()}").OrderBy(s => s, StringComparer.OrdinalIgnoreCase));
+                    var dedupKey = $"{pkgFull ?? ""}\n{errCode ?? ""}\n{holderKey}";
+                    if (dedup.TryGetValue(dedupKey, out var existing))
+                    {
+                        var latest = (atUtc is not null && (existing.LastUtc is null || atUtc > existing.LastUtc)) ? atUtc : existing.LastUtc;
+                        dedup[dedupKey] = (existing.PkgFull, existing.ErrorCode, existing.Source, existing.Holders, existing.Count + 1, latest);
+                    }
+                    else
+                    {
+                        dedup[dedupKey] = (pkgFull, errCode, Str(el, "source") ?? "deploymentLog", holders, 1, atUtc);
+                    }
+                }
+
+                foreach (var entry in dedup.Values.OrderByDescending(v => v.Count).ThenByDescending(v => v.LastUtc).Take(15))
+                {
+                    var holdersArr = new JsonArray();
+                    foreach (var h in entry.Holders) holdersArr.Add(h.DeepClone());
                     inUseArr.Add(new JsonObject
                     {
-                        ["packageFullName"] = pkgFull,
-                        ["errorCode"] = Str(el, "errorCode"),
-                        ["holdingProcesses"] = holders,
-                        ["source"] = Str(el, "source") ?? "deploymentLog",
+                        ["packageFullName"] = entry.PkgFull,
+                        ["errorCode"] = entry.ErrorCode,
+                        ["count"] = entry.Count,
+                        ["lastUtc"] = entry.LastUtc?.ToString("O"),
+                        ["holdingProcesses"] = holdersArr,
+                        ["source"] = entry.Source,
                     });
-                    if (inUseArr.Count >= 15) break;
                 }
             }
 
@@ -581,6 +652,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                 foreach (var p in slice) arr.Add(p.DeepClone());
                 var obj = new JsonObject
                 {
+                    ["userScope"] = actualUserScope,
                     ["packages"] = arr,
                     ["total"] = ordered.Count,
                     ["offset"] = offset,
@@ -589,6 +661,11 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                     ["truncated"] = truncated,
                     ["droppedRows"] = dropped,
                 };
+                if (!string.IsNullOrWhiteSpace(scopeWarning))
+                {
+                    obj["requestedUserScope"] = userScope;
+                    obj["warning"] = DiagnosticQuerySupport.CapText(scopeWarning, 260, out _);
+                }
                 if (includes.Contains("deploymentLog")) obj["deploymentLog"] = depArr.DeepClone();
                 else if (requestedDepLog && request.Compact) obj["deploymentLogSkipped"] = "deploymentLog is only collected for single-computer queries.";
                 if (includes.Contains("inUse")) obj["inUse"] = inUseArr.DeepClone();

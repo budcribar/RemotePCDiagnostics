@@ -477,7 +477,7 @@ public static partial class DiagnosticQuerySupport
     [GeneratedRegex(@"(?<prefix>/Users/)(?<user>[^/\s""':;]+)(?<sep>/|$)", RegexOptions.CultureInvariant)]
     private static partial Regex MacUserPathRegex();
 
-    [GeneratedRegex(@"\bS-1-5-21-\d+-\d+-\d+-\d+\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![A-Za-z0-9-])S-1-5-21-\d+-\d+-\d+-\d+(?!\d)", RegexOptions.CultureInvariant)]
     private static partial Regex WinUserSidRegex();
 
     [GeneratedRegex(@"(?<key>(?:--?|/)(?:password|passwd|pwd|secret|token|apikey|api-key|key|auth|bearer|connectionstring|connstr|sas)|(?:Password|Pwd|AccountKey|SharedAccessKey|Secret|Token))(?<sep>\s*[=:]\s*|\s+)(?:""[^""]*""|'[^']*'|\S+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
