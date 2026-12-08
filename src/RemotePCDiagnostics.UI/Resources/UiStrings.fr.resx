@@ -510,6 +510,9 @@
   <data name="Checks.RunThisCheck" xml:space="preserve">
     <value>Exécuter cette vérification</value>
   </data>
+  <data name="Checks.RunThisTest" xml:space="preserve">
+    <value>Exécuter ce test</value>
+  </data>
   <data name="Checks.RefreshThisCheck" xml:space="preserve">
     <value>Actualiser cette vérification</value>
   </data>

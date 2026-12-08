@@ -133,6 +133,10 @@ public class ModuleCatalogTests
         Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.Webcam).OnStressPage);
         Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SpeakerToMic).OnStressPage);
         Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.MicToSpeaker).OnStressPage);
+        Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.DismScanHealth).OnStressPage);
+        Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SfcVerifyOnly).OnStressPage);
+        Assert.Equal("checks", BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.DismScanHealth).Page);
+        Assert.Equal("checks", BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SfcVerifyOnly).Page);
         Assert.Equal("interactive", BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.Webcam).Page);
         Assert.Equal("interactive", BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SpeakerToMic).Page);
         Assert.Equal("interactive", BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.MicToSpeaker).Page);

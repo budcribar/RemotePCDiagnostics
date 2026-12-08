@@ -510,6 +510,9 @@
   <data name="Checks.RunThisCheck" xml:space="preserve">
     <value>Run this check</value>
   </data>
+  <data name="Checks.RunThisTest" xml:space="preserve">
+    <value>Run this test</value>
+  </data>
   <data name="Checks.RefreshThisCheck" xml:space="preserve">
     <value>Refresh this check</value>
   </data>

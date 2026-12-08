@@ -541,6 +541,11 @@ public class ChecksAndHistoryPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-gpumemory']").Click());
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='gpumemory-options']")));
 
+        // DISM and SFC belong on Checks, not Stress tests.
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-dismscanhealth']"));
+        await cut.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks"));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='checks-row-dismscanhealth']")));
+
         // WindowsIntegrityModule detail pane with CBS summary and fix confirmation dialog.
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-dismscanhealth']").Click());
         cut.WaitForAssertion(() =>
@@ -1151,6 +1156,92 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.Contains(ModuleSlugs.Network, selectedIds);
             Assert.DoesNotContain(ModuleSlugs.BatteryPower, selectedIds);
         });
+    }
+
+    [Fact]
+    public async Task ChecksPage_ClickingStressRow_TucksList_RunsOnlyThatTest_AndPreservesSelection()
+    {
+        var runCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        FakeStressModule Make(string name, string suiteName) => new(name, suiteName, (_, _) =>
+        {
+            runCounts[name] = runCounts.GetValueOrDefault(name) + 1;
+            return Task.FromResult(FakeModule.Ok(name));
+        });
+        RegisterChecksServices([
+            Make(ModuleSlugs.CpuStress, "CPU"),
+            Make(ModuleSlugs.GpuStress, "GPU"),
+        ]);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+
+        // Case 1: Nothing selected (0/2) -> clicking CpuStress tucks the list and runs only CpuStress.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-stress']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("0/2", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim()));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cpustress']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("tucked", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+            var btn = cut.Find("[data-testid='checks-run-stress']");
+            Assert.Equal("run-check", btn.GetAttribute("data-action"));
+            Assert.Equal(ModuleSlugs.CpuStress, btn.GetAttribute("data-check-id"));
+            Assert.False(btn.HasAttribute("disabled"));
+            Assert.Contains("Run this test", btn.TextContent);
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-stress']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, runCounts.GetValueOrDefault(ModuleSlugs.CpuStress));
+            Assert.Equal(0, runCounts.GetValueOrDefault(ModuleSlugs.GpuStress));
+        });
+
+        // Returning to the list restores the untouched 0/2 selection and disabled Run selected button.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state"));
+            Assert.Equal("0/2", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+            var btn = cut.Find("[data-testid='checks-run-stress']");
+            Assert.Equal("run-selected", btn.GetAttribute("data-action"));
+            Assert.True(btn.HasAttribute("disabled"));
+        });
+
+        // Case 2: All stress tests selected (2/2) -> clicking GpuStress runs only GpuStress and preserves 2/2 on return.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-selectall-stress']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("2/2", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim()));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-gpustress']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            var btn = cut.Find("[data-testid='checks-run-stress']");
+            Assert.Equal("run-check", btn.GetAttribute("data-action"));
+            Assert.Equal(ModuleSlugs.GpuStress, btn.GetAttribute("data-check-id"));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-run-stress']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, runCounts.GetValueOrDefault(ModuleSlugs.CpuStress));
+            Assert.Equal(1, runCounts.GetValueOrDefault(ModuleSlugs.GpuStress));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("2/2", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+            var btn = cut.Find("[data-testid='checks-run-stress']");
+            Assert.Equal("run-selected", btn.GetAttribute("data-action"));
+            Assert.False(btn.HasAttribute("disabled"));
+        });
+
+        // Case 3: Navigating from tucked /stress to /checks starts /checks with its list open.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cpustress']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("tucked", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state")));
+        await cut.InvokeAsync(() => nav.NavigateTo("http://localhost/checks"));
+        cut.WaitForAssertion(() => Assert.Equal("open", cut.Find("[data-testid='checks-workspace']").GetAttribute("data-list-state")));
     }
 
     [Fact]

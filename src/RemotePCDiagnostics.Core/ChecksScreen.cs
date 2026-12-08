@@ -210,7 +210,7 @@ public sealed class ChecksScreenState
             foreach (var m in ChecksModules.Concat(StressModules).Where(m => sel.Contains(m.Id))) _selected.Add(m.Name);
         else
         {
-            foreach (var m in ChecksModules) _selected.Add(m.Name);
+            foreach (var m in ChecksModules.Where(m => m.IncludeInRunAll)) _selected.Add(m.Name);
             foreach (var m in StressModules.Where(m => !IsSeparateStep(m))) _selected.Add(m.Name);
         }
         if (saved?.ChecksCollapsed is { } cc) _collapsedChecks = cc;
@@ -229,7 +229,8 @@ public sealed class ChecksScreenState
     private IReadOnlyList<IDiagnosticModule> GetChecksModules()
     {
         var noAgent = NoAgentInstalled?.Invoke() == true;
-        return _diag.Modules.Where(m => m.IncludeInRunAll && _diag.Catalog.Get(m.Id) is var d && d?.Page is null
+        return _diag.Modules.Where(m => _diag.Catalog.Get(m.Id) is var d
+            && (string.Equals(d?.Page, ChecksRoute, StringComparison.OrdinalIgnoreCase) || (m.IncludeInRunAll && d?.Page is null))
             && !(noAgent && (d?.RequiresAgent == true || m is Areas.WindowsIntegrityModule)))
             .OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -498,7 +499,7 @@ public sealed class ChecksScreenState
         lock (_gate)
         {
             if (RunningGroup is not null || _diag.IsStressSuiteRunning || (g == CheckGroup.Stress && _diag.IsAnyStressRunning)) return;
-            selected = (allModules ? Modules(g) : Modules(g).Where(m => _selected.Contains(m.Name))).ToList();
+            selected = (allModules ? Modules(g).Where(m => g != CheckGroup.Checks || m.IncludeInRunAll) : Modules(g).Where(m => _selected.Contains(m.Name))).ToList();
             if (selected.Count == 0) return;
             if (g == CheckGroup.Checks)
             {

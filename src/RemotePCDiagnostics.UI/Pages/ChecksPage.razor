@@ -49,9 +49,10 @@
     var heldByOwner = _group == CheckGroup.Stress && _heldByOwner && !stressRunning;
     var listRunning = _listRunning = stressRunning || heldByOwner || (_group == CheckGroup.Checks && Screen.RunningGroup == CheckGroup.Checks);
     if (!listRunning) _listPeek = false;
-    if (_group != CheckGroup.Checks || selected is null) _listTuckedBySelect = false;
-    var listTucked = (listRunning && !_listPeek) || (_group == CheckGroup.Checks && _listTuckedBySelect);
-    var showListToggle = listRunning || (_group == CheckGroup.Checks && _listTuckedBySelect);
+    if (_tuckedBySelectGroup != _group || selected is null) _tuckedBySelectGroup = null;
+    var tuckedBySelect = _tuckedBySelectGroup == _group;
+    var listTucked = listRunning ? !_listPeek : tuckedBySelect;
+    var showListToggle = listRunning || tuckedBySelect;
     // One Cancel for each running operation: the banner's for a group run or a stress test, the scan card's own Cancel scan for a long
     // scan started on its own. The group's Run selected button is not drawn while the banner has Cancel (they share the test id).
     var groupRunHere = Screen.RunningGroup == _group;
@@ -99,16 +100,17 @@
             @* While a run goes, Cancel is in the Running banner (with this button's test id), so nothing is drawn here. *@
             @if (!_bannerCancel)
             {
-                var singleFocus = _group == CheckGroup.Checks && _listTuckedBySelect && selected is not null && !HasOwnStart(selected);
+                var singleFocus = tuckedBySelect && selected is not null && (_group == CheckGroup.Stress || !HasOwnStart(selected));
                 @if (singleFocus)
                 {
                     var focused = selected!;
                     var canRunFocused = Screen.CanRunSingle(focused) && !curOtherBusy && !curRunning && _busyReason is null;
+                    var runFocusedLabel = _group == CheckGroup.Stress ? L("Checks.RunThisTest") : L("Checks.RunThisCheck");
                     <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-check" data-check-group="@curId"
                             data-check-id="@focused.Name" data-blocked-by="@Screen.BlockingIntegrityScan(focused)?.Name"
                             disabled="@(!canRunFocused)" data-busy-reason="@_busyReason"
-                            title="@(_busyReason ?? (Screen.CanRunSingle(focused) ? L("Checks.RunThisCheck") : ChecksScreenState.UnavailableTooltip))"
-                            @onclick="() => { _ = Screen.RunSingleAsync(focused); }"><Icon Name="play" Size="12" /> @L("Checks.RunThisCheck")</button>
+                            title="@(_busyReason ?? (Screen.CanRunSingle(focused) ? runFocusedLabel : ChecksScreenState.UnavailableTooltip))"
+                            @onclick="() => { _ = Screen.RunSingleAsync(focused); }"><Icon Name="play" Size="12" /> @runFocusedLabel</button>
                 }
                 else
                 {
@@ -437,13 +439,17 @@
     /// <summary>The tucked list was opened again during a run ("Show tests" / "Show checks"); cleared when the run ends.</summary>
     private bool _listPeek;
     private bool _listRunning;
-    /// <summary>On the Checks page, clicking a check tucks the master list to the left so the detail card gets the width.</summary>
-    private bool _listTuckedBySelect;
+    /// <summary>Clicking a check or stress test tucks the master list to the left so the detail card gets the width.</summary>
+    private CheckGroup? _tuckedBySelectGroup;
 
     private void ToggleList()
     {
-        if (_listRunning) _listPeek = !_listPeek;
-        else _listTuckedBySelect = !_listTuckedBySelect;
+        if (_listRunning)
+        {
+            _listPeek = !_listPeek;
+            if (_listPeek) _tuckedBySelectGroup = null;
+        }
+        else _tuckedBySelectGroup = _tuckedBySelectGroup == _group ? null : _group;
     }
 
     /// <summary>A stress test runs: a Run selected, a test started from its own card, or one an agent started.</summary>
@@ -513,15 +519,12 @@
     private string StressJson() => StressExport.Snapshot(Screen, Diagnostics, Store);
 
     private void Select(IDiagnosticModule m) { Screen.SelectedModule = m.Name; }
-    /// <summary>Row click: select, tuck the Checks master list to the left so the detail card gets the width, and in the stacked (narrow) layout scroll the details panel into view.</summary>
+    /// <summary>Row click: select, tuck the master list to the left so the detail card gets the width, and in the stacked (narrow) layout scroll the details panel into view.</summary>
     private async Task SelectAndShowAsync(IDiagnosticModule m)
     {
         Select(m);
-        if (_group == CheckGroup.Checks)
-        {
-            _listTuckedBySelect = true;
-            if (_listRunning) _listPeek = false;
-        }
+        _tuckedBySelectGroup = _group;
+        if (_listRunning) _listPeek = false;
         StateHasChanged();
         await Task.Yield();
         try { await JS.InvokeVoidAsync("rpdSplit.showDetail"); } catch { /* older host page without the helper */ }

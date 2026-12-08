@@ -265,8 +265,8 @@ public class ChecksScreenTests
         step ??= FakeModule.Ok;
         var separate = new[]
         {
-            new SeparateStep("SfcScan", _ => Task.FromResult(step("SfcScan"))),
-            new SeparateStep("DismScanHealth", _ => Task.FromResult(step("DismScanHealth"))),
+            new SeparateStep(ModuleSlugs.Cooling, _ => Task.FromResult(step(ModuleSlugs.Cooling))),
+            new SeparateStep(ModuleSlugs.NpuTest, _ => Task.FromResult(step(ModuleSlugs.NpuTest))),
         };
         var svc = new DiagnosticsService(store, [new FakeStressModule("CpuStress", "CPU", stressRun), separate[0], separate[1]]);
         var s = new ChecksScreenState(svc, store);
