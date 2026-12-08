@@ -9,6 +9,11 @@
     <RootNamespace>RemotePCDiagnostics.Composition</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Planned macOS diagnostic query stub: kept as a naming/design reference and excluded from compilation until a macOS host exists. -->
+    <Compile Remove="Commands\MacOsDiagnosticsQueryCommands.cs" />
+    <None Include="Commands\MacOsDiagnosticsQueryCommands.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\RemotePCDiagnostics.Core\RemotePCDiagnostics.Core.csproj" />
     <ProjectReference Include="..\RemotePCDiagnostics.Agent.Core\RemotePCDiagnostics.Agent.Core.csproj" />
     <ProjectReference Include="..\RemotePCDiagnostics.UI\RemotePCDiagnostics.UI.csproj" />
