@@ -1436,7 +1436,7 @@ jobs:
 
   unix-host:
     # The Linux/macOS host (src/RemotePCDiagnostics.Host.Unix, docs/linux.md): builds it and the Agent for linux-x64 and osx-arm64 (build
-    # only: no Mac code yet, this keeps a Mac port cheap), runs the Linux container and Agent tests, and builds the Simulator .deb. It uses the
+    # only: no Mac code yet, this keeps a Mac port cheap), runs the Linux container and Agent tests, and builds the .deb for linux-x64 and linux-arm64. It uses the
     # RemoteBlazorWebView package at RbwvUnixVersion. Runs on every push; it is a short Linux job.
     name: Linux/macOS host
     runs-on: ubuntu-latest
@@ -1473,26 +1473,41 @@ jobs:
           dotnet build tests/RemotePCDiagnostics.Agent.Core.Tests -c Release
           tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests
 
-      - name: Simulator package (.deb)
+      - name: Simulator packages (.deb, linux-x64 and linux-arm64)
         shell: bash
         working-directory: RemotePCDiagnostics
         run: |
           set -euo pipefail
-          installer/linux/build-deb.sh linux-x64 artifacts
-          deb=$(ls artifacts/remotepcdiagnostics-simulator_*_amd64.deb)
-          dpkg-deb --info "$deb"
-          dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent -e ./usr/sbin/rpcd-simulator-setup -e ./etc/sudoers.d/rpcd-simulator
-          # The release's name for it (Admin's update_rpcd on a Linux simulated PC picks it by this name) and its checksum.
           ver=$(dotnet msbuild src/RemotePCDiagnostics.Host.Unix -getProperty:Version)
           mkdir -p artifacts/release
-          name="RemotePCDiagnostics-Simulator-$ver-linux-x64.deb"
-          cp "$deb" "artifacts/release/$name"
-          (cd artifacts/release && sha256sum "$name" > "$name.sha256" && sha256sum --check --strict "$name.sha256")
+          # Both are cross-published from this x64 runner (self-contained, so the arm64 one carries its own runtime and Photino.Native).
+          for pair in linux-x64:amd64 linux-arm64:arm64; do
+            rid=${pair%%:*} arch=${pair##*:}
+            installer/linux/build-deb.sh "$rid" artifacts
+            deb=$(ls artifacts/remotepcdiagnostics-simulator_*_"$arch".deb)
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Agent -e ./usr/sbin/rpcd-simulator-setup -e ./etc/sudoers.d/rpcd-simulator
+            # The release's name for it (Admin's update_rpcd on a Linux PC picks it by this name and its architecture) and its checksum.
+            name="RemotePCDiagnostics-Simulator-$ver-$rid.deb"
+            cp "$deb" "artifacts/release/$name"
+            (cd artifacts/release && sha256sum "$name" > "$name.sha256" && sha256sum --check --strict "$name.sha256")
+          done
 
       - uses: actions/upload-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
-          path: RemotePCDiagnostics/artifacts/release/*
+          path: |
+            RemotePCDiagnostics/artifacts/release/*-linux-x64.deb
+            RemotePCDiagnostics/artifacts/release/*-linux-x64.deb.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Simulator-linux-arm64
+          path: |
+            RemotePCDiagnostics/artifacts/release/*-linux-arm64.deb
+            RemotePCDiagnostics/artifacts/release/*-linux-arm64.deb.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -1547,6 +1562,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
+          path: release-assets
+
+      - name: Download Linux Simulator package artifact (linux-arm64)
+        uses: actions/download-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Simulator-linux-arm64
           path: release-assets
 
       # In-app, helper and remote updates refuse an installer or Agent MSI without a matching .sha256 asset,
@@ -1696,6 +1717,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
+          path: release-assets
+
+      - name: Download Linux Simulator package artifact (linux-arm64)
+        uses: actions/download-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Simulator-linux-arm64
           path: release-assets
 
       - name: Verify TestShop installers have matching SHA-256 files
