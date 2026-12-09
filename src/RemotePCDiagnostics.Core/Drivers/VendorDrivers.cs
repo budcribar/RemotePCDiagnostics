@@ -74,8 +74,45 @@ public sealed class VendorDriverInstallLog
         get { lock (_recordsGate) return [.. _records]; }
     }
 
-    public bool TryGet(string vendor, string packageId, out VendorDriverInstallOutcome outcome) =>
-        _outcomes.TryGetValue(Key(vendor, packageId), out outcome!);
+    public bool TryGet(string vendor, string packageId, out VendorDriverInstallOutcome outcome)
+    {
+        if (_outcomes.TryGetValue(Key(vendor, packageId), out outcome!))
+            return true;
+        if (TryGetLatestRecord(vendor, packageId, out var rec))
+        {
+            outcome = new VendorDriverInstallOutcome(
+                rec.Vendor,
+                rec.PackageId,
+                rec.BoundDriverVersionBefore ?? "",
+                rec.PackageVersion ?? "",
+                rec.SoftPaqExitCode ?? 0,
+                rec.RebootRequired,
+                rec.TimestampUtc,
+                rec.Outcome,
+                rec.RebootComponents);
+            return true;
+        }
+        outcome = default!;
+        return false;
+    }
+
+    public bool TryGetLatestRecord(string vendor, string packageId, out VendorDriverInstallRecord record)
+    {
+        var key = Key(vendor, packageId);
+        lock (_recordsGate)
+        {
+            foreach (var rec in _records)
+            {
+                if (string.Equals(Key(rec.Vendor, rec.PackageId), key, StringComparison.OrdinalIgnoreCase))
+                {
+                    record = rec;
+                    return true;
+                }
+            }
+        }
+        record = default!;
+        return false;
+    }
 
     public bool AnyRestartNeeded => _outcomes.Values.Any(o => o.RebootRequired);
 

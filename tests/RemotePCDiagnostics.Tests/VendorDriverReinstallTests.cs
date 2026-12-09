@@ -1203,12 +1203,14 @@ public class VendorDriverReinstallTests
         Assert.Contains("restart required", result.Message);
         Assert.Contains("sp144422: skipped (already up to date)", result.Message);
 
-        // Each installed package got its own permanent ChangeRecord in History/list_changes.
+        // Every package attempted in the batch gets its own permanent ChangeRecord in History/list_changes for auditability.
         var entries = journal.All;
-        Assert.Equal(2, entries.Count);
+        Assert.Equal(4, entries.Count);
         Assert.All(entries, e => Assert.Equal(RemotePCDiagnostics.Core.Changes.ChangeKind.NotUndoable, e.Kind));
         Assert.Contains(entries, e => e.Label.Contains("sp154711") && e.Label.Contains("1.9.15 → 1.9.17.2325"));
+        Assert.Contains(entries, e => e.Label.Contains("sp173984") && e.Label.Contains("failed"));
         Assert.Contains(entries, e => e.Label.Contains("sp173746") && e.Label.Contains("2149.16.0.2602 → 2613.9.28") && e.Label.Contains("3010"));
+        Assert.Contains(entries, e => e.Label.Contains("sp144422") && e.Label.Contains("skipped"));
 
         // Never restarts the PC automatically.
         Assert.DoesNotContain(launcher.Calls, c => c.FileName.Contains("shutdown", StringComparison.OrdinalIgnoreCase));

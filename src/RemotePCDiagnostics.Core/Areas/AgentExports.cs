@@ -77,8 +77,12 @@ public static class AgentExports
     }
 
     public sealed record ExportedFixRun(string Kind, string Target, string? Title, string Origin, DateTimeOffset StartedAt, string? Progress);
+    public sealed record ExportedVendorInf(string InfName, string? PublishedInf, string? DriverVersion, string? ImportOutcome,
+        int? ExitCode, bool DeviceUpdated, bool NoDevicesUpdated, bool RebootRequired, string? DeviceId);
+    public sealed record ExportedVendorPackage(string PackageId, string? Title, string Outcome, int ExitCode, bool RebootRequired,
+        string? Reason, IReadOnlyList<string>? RebootComponents, IReadOnlyList<ExportedVendorInf> Infs);
     public sealed record ExportedFixResult(int Seq, string Kind, string Target, string Origin, string Outcome, string? Message, bool RestartNeeded,
-        bool ReadOnly, DateTimeOffset FinishedAt);
+        bool ReadOnly, DateTimeOffset FinishedAt, IReadOnlyList<ExportedVendorPackage>? Packages = null);
 
     public static string FixState(FixRun? running, FixRunResult? last, ExportedFixDialog? dialog = null) =>
         JsonSerializer.Serialize(BuildFixState(running, last) with { Dialog = dialog }, Json);
@@ -86,7 +90,27 @@ public static class AgentExports
     public static ExportedFixState BuildFixState(FixRun? running, FixRunResult? last) => new(SchemaVersion,
         running is null ? null : new(running.Action.Kind.ToString(), V(running.Action.Target) ?? "", V(running.Title), running.Origin, running.StartedUtc, V(running.Progress)),
         last is null ? null : new(last.Seq, last.Action.Kind.ToString(), V(last.Action.Target) ?? "", last.Origin, last.Success ? "succeeded" : "failed",
-            T(last.Message), last.RestartNeeded, RemediationService.IsReadOnly(last.Action.Kind), last.FinishedUtc));
+            T(last.Message), last.RestartNeeded, RemediationService.IsReadOnly(last.Action.Kind), last.FinishedUtc,
+            last.Packages is { Count: > 0 } pkgs
+                ? pkgs.Select(p => new ExportedVendorPackage(
+                    V(p.PackageId) ?? "",
+                    V(p.Title),
+                    p.Outcome,
+                    p.ExitCode,
+                    p.RebootRequired,
+                    T(p.Reason),
+                    p.RebootComponents is { Count: > 0 } rc ? rc.Select(V).OfType<string>().ToList() : null,
+                    p.InfResults.Select(i => new ExportedVendorInf(
+                        V(i.InfName) ?? "",
+                        V(i.PublishedInf),
+                        V(i.DriverVersion),
+                        V(i.ImportOutcome),
+                        i.ExitCode,
+                        i.DeviceUpdated,
+                        i.NoDevicesUpdated,
+                        i.RebootRequired,
+                        V(i.DeviceId))).ToList())).ToList()
+                : null));
 
     // ---- Activity ---------------------------------------------------------------------------------------------------------
 

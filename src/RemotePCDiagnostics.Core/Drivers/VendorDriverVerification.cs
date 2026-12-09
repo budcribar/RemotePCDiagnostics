@@ -250,6 +250,7 @@ public static partial class VendorDriverSetupApiAnalyzer
             if (line.Contains("No devices were updated", StringComparison.OrdinalIgnoreCase)
                 || line.Contains("No better matching drivers found", StringComparison.OrdinalIgnoreCase)
                 || line.Contains("Device does not need an update", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("Unable to find any matching devices", StringComparison.OrdinalIgnoreCase)
                 || line.Contains("Device Updated: false", StringComparison.OrdinalIgnoreCase))
             {
                 hasNoDevicesUpdatedSignal = true;
@@ -347,33 +348,42 @@ public static partial class VendorDriverSetupApiAnalyzer
     private static List<VendorInfInstallResult> MergeByInf(List<VendorInfInstallResult> items)
     {
         var merged = new List<VendorInfInstallResult>();
-        var byKey = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in items)
         {
-            var key = !VendorDriverInstaller.IsOemPublishedInf(item.InfName)
-                ? item.InfName
-                : item.PublishedInf ?? item.InfName;
-
-            if (!byKey.TryGetValue(key, out var idx))
+            var idx = -1;
+            if (!string.IsNullOrWhiteSpace(item.PublishedInf))
             {
-                // Also match by PublishedInf if one section only had oemXX.inf and another had realName.inf (oemXX.inf).
-                if (item.PublishedInf is not null)
+                // Primary key: published oem*.inf so multi-variant packages (e.g. FMP/GAP/GFP/HRP ibtusb.inf)
+                // keep one entry per published oem*.inf instead of collapsing into the first variant.
+                idx = merged.FindIndex(existing =>
+                    string.Equals(existing.PublishedInf, item.PublishedInf, StringComparison.OrdinalIgnoreCase));
+
+                if (idx < 0 && !VendorDriverInstaller.IsOemPublishedInf(item.InfName))
                 {
-                    var matchIdx = merged.FindIndex(existing =>
-                        string.Equals(existing.PublishedInf, item.PublishedInf, StringComparison.OrdinalIgnoreCase));
-                    if (matchIdx >= 0) idx = matchIdx;
-                    else idx = -1;
+                    // Merge with an earlier section for the same original INF only if that section had no PublishedInf yet.
+                    idx = merged.FindIndex(existing =>
+                        string.IsNullOrWhiteSpace(existing.PublishedInf)
+                        && string.Equals(existing.InfName, item.InfName, StringComparison.OrdinalIgnoreCase));
                 }
-                else
+            }
+            else if (!VendorDriverInstaller.IsOemPublishedInf(item.InfName))
+            {
+                if (!string.IsNullOrWhiteSpace(item.DeviceId))
                 {
-                    idx = -1;
+                    idx = merged.FindIndex(existing =>
+                        string.Equals(existing.InfName, item.InfName, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(existing.DeviceId, item.DeviceId, StringComparison.OrdinalIgnoreCase));
+                }
+                if (idx < 0)
+                {
+                    idx = merged.FindIndex(existing =>
+                        string.Equals(existing.InfName, item.InfName, StringComparison.OrdinalIgnoreCase));
                 }
             }
 
             if (idx < 0)
             {
-                byKey[key] = merged.Count;
                 merged.Add(item);
             }
             else
@@ -382,13 +392,21 @@ public static partial class VendorDriverSetupApiAnalyzer
                 var bestInf = !VendorDriverInstaller.IsOemPublishedInf(prev.InfName) ? prev.InfName : item.InfName;
                 var updated = prev.DeviceUpdated || item.DeviceUpdated;
                 var noUpdate = !updated && (prev.NoDevicesUpdated || item.NoDevicesUpdated);
+                int? exitCode;
+                if (updated)
+                    exitCode = item.ExitCode ?? prev.ExitCode;
+                else if (item.NoDevicesUpdated && item.ExitCode is not null and not 0)
+                    exitCode = item.ExitCode;
+                else
+                    exitCode = prev.ExitCode ?? item.ExitCode;
+
                 merged[idx] = prev with
                 {
                     InfName = bestInf,
                     PublishedInf = prev.PublishedInf ?? item.PublishedInf,
                     DriverVersion = prev.DriverVersion ?? item.DriverVersion,
                     ImportOutcome = prev.ImportOutcome ?? item.ImportOutcome,
-                    ExitCode = updated ? (item.ExitCode ?? prev.ExitCode) : (prev.ExitCode ?? item.ExitCode),
+                    ExitCode = exitCode,
                     DeviceUpdated = updated,
                     NoDevicesUpdated = noUpdate,
                     RebootRequired = prev.RebootRequired || item.RebootRequired,
@@ -444,6 +462,8 @@ public static partial class VendorDriverSetupApiAnalyzer
 
     /// <summary>
     /// Classifies a package install from its per-INF setupapi results, bound-driver diff, installer exit code, and reboot signals.
+    /// When <paramref name="presentDrivers"/> or <paramref name="boundDriverInfBefore"/> is provided, multi-variant packages whose
+    /// present device's INF was already current (even if sibling model INFs were newly staged) classify as <see cref="VendorDriverOutcomes.AlreadyCurrent"/>.
     /// </summary>
     public static VendorDriverVerificationSummary Classify(
         IReadOnlyList<VendorInfInstallResult> infResults,
@@ -452,7 +472,9 @@ public static partial class VendorDriverSetupApiAnalyzer
         bool exitCodeRebootRequired,
         bool pendingRegistryReboot,
         bool installerSucceeded,
-        string? failureReason = null)
+        string? failureReason = null,
+        IReadOnlyList<InstalledDriver>? presentDrivers = null,
+        string? boundDriverInfBefore = null)
     {
         var rebootComponents = infResults
             .Where(r => r.RebootRequired)
@@ -503,44 +525,92 @@ public static partial class VendorDriverSetupApiAnalyzer
         if (hasAnyUpdate && unchangedInfs.Count > 0)
         {
             var parts = new List<string>();
-            foreach (var u in updatedInfs)
+            foreach (var u in updatedInfs.Take(3))
                 parts.Add(FormatUpdatedInf(u));
-            foreach (var bc in extraBoundChanges)
+            if (updatedInfs.Count > 3) parts.Add($"+{updatedInfs.Count - 3} more updated");
+            foreach (var bc in extraBoundChanges.Take(3))
                 parts.Add(FormatBoundChange(bc));
-            foreach (var unch in unchangedInfs)
+            foreach (var unch in unchangedInfs.Take(3))
                 parts.Add(FormatUnchangedInf(unch));
+            if (unchangedInfs.Count > 3) parts.Add($"+{unchangedInfs.Count - 3} more unchanged");
             return new(VendorDriverOutcomes.Partial, string.Join("; ", parts), anyReboot, rebootComponents, enriched, boundChanges);
         }
 
         if (hasAnyUpdate)
         {
             var parts = new List<string>();
-            foreach (var u in updatedInfs)
+            foreach (var u in updatedInfs.Take(4))
                 parts.Add(FormatUpdatedInf(u));
-            foreach (var bc in extraBoundChanges)
+            if (updatedInfs.Count > 4) parts.Add($"+{updatedInfs.Count - 4} more updated");
+            foreach (var bc in extraBoundChanges.Take(4))
                 parts.Add(FormatBoundChange(bc));
             return new(VendorDriverOutcomes.Updated, string.Join("; ", parts), anyReboot, rebootComponents, enriched, boundChanges);
         }
 
         if (enriched.Count > 0)
         {
+            var presentBoundInfs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(boundDriverInfBefore))
+                presentBoundInfs.Add(boundDriverInfBefore.Trim());
+            if (presentDrivers is not null)
+            {
+                foreach (var d in presentDrivers)
+                    if (!string.IsNullOrWhiteSpace(d.InfName))
+                        presentBoundInfs.Add(d.InfName.Trim());
+            }
+
+            // Identify INFs in this package that actually match a present device on this PC (bound oem*.inf or DeviceId matched in setupapi).
+            var matchedPresentInfs = enriched.Where(r =>
+                (!string.IsNullOrWhiteSpace(r.PublishedInf) && presentBoundInfs.Contains(r.PublishedInf))
+                || !string.IsNullOrWhiteSpace(r.DeviceId))
+                .ToList();
+
             var newlyImported = enriched.Any(r => string.Equals(r.ImportOutcome, "Imported", StringComparison.OrdinalIgnoreCase));
             var allAlreadyOrNoChange = enriched.All(r =>
                 r.NoDevicesUpdated || string.Equals(r.ImportOutcome, "Already Imported", StringComparison.OrdinalIgnoreCase));
 
+            if (matchedPresentInfs.Count > 0)
+            {
+                var summaryParts = matchedPresentInfs.Take(3).Select(FormatUnchangedInf).ToList();
+                if (matchedPresentInfs.Count > 3)
+                    summaryParts.Add($"+{matchedPresentInfs.Count - 3} more unchanged");
+                var otherCount = enriched.Count - matchedPresentInfs.Count;
+                if (otherCount > 0)
+                {
+                    var otherStaged = enriched.Except(matchedPresentInfs).Count(r => string.Equals(r.ImportOutcome, "Imported", StringComparison.OrdinalIgnoreCase));
+                    summaryParts.Add(otherStaged > 0
+                        ? $"{otherStaged} other model INF(s) staged"
+                        : $"{otherCount} other variant INF(s) had no matching device");
+                }
+                return new(VendorDriverOutcomes.AlreadyCurrent,
+                    $"already current ({string.Join("; ", summaryParts)}; no devices were updated)",
+                    anyReboot, rebootComponents, enriched, boundChanges);
+            }
+
             if (newlyImported && enriched.Any(r => r.NoDevicesUpdated))
             {
-                var names = string.Join(", ", enriched.Select(r => r.PublishedInf is not null ? $"{r.InfName} ({r.PublishedInf})" : r.InfName));
-                return new(VendorDriverOutcomes.StagedNoDevice,
-                    $"added to driver store ({names}), but no present device uses it",
-                    anyReboot, rebootComponents, enriched, boundChanges);
+                var staged = enriched.Where(r => string.Equals(r.ImportOutcome, "Imported", StringComparison.OrdinalIgnoreCase)).ToList();
+                var list = staged.Count > 0 ? staged : enriched;
+                string summary;
+                if (list.Count <= 3)
+                {
+                    var names = string.Join(", ", list.Select(r => r.PublishedInf is not null ? $"{r.InfName} ({r.PublishedInf})" : r.InfName));
+                    summary = $"added to driver store ({names}), but no present device uses it";
+                }
+                else
+                {
+                    var sample = string.Join(", ", list.Take(2).Select(r => r.PublishedInf is not null ? $"{r.InfName} ({r.PublishedInf})" : r.InfName));
+                    summary = $"{list.Count} INFs staged to driver store ({sample}, +{list.Count - 2} more), none used by a present device";
+                }
+                return new(VendorDriverOutcomes.StagedNoDevice, summary, anyReboot, rebootComponents, enriched, boundChanges);
             }
 
             if (allAlreadyOrNoChange)
             {
-                var summary = string.Join("; ", enriched.Select(FormatUnchangedInf));
+                var parts = enriched.Take(3).Select(FormatUnchangedInf).ToList();
+                if (enriched.Count > 3) parts.Add($"+{enriched.Count - 3} more unchanged");
                 return new(VendorDriverOutcomes.AlreadyCurrent,
-                    $"already current ({summary}; no devices were updated)",
+                    $"already current ({string.Join("; ", parts)}; no devices were updated)",
                     anyReboot, rebootComponents, enriched, boundChanges);
             }
         }

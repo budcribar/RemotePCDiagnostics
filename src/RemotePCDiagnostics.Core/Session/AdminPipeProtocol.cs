@@ -552,10 +552,10 @@ public static class AdminCommandAllowlist
         return true;
     }
 
-    /// <summary>Restarting or enabling one device by its instance id, and scanning for hardware changes (RemediationService).</summary>
+    /// <summary>Restarting or enabling one device by its instance id, scanning for hardware changes, and read-only driver store enumeration.</summary>
     private static bool IsPnpUtilCommand(IReadOnlyList<string> args)
     {
-        if (IsOneOf(args, ["/scan-devices"])) return true;
+        if (IsOneOf(args, ["/scan-devices"], ["/enum-drivers"])) return true;
         return args.Count == 2 && (Is(args[0], "/restart-device") || Is(args[0], "/enable-device")) && IsPlainValue(args[1], 512);
     }
 

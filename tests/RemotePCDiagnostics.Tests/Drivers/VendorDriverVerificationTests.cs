@@ -519,4 +519,436 @@ public sealed class VendorDriverVerificationTests
             try { dir.Delete(true); } catch { }
         }
     }
+
+    [Fact]
+    public void FollowUp_Bug1_PendingCard_SuppressesSettledOutcomes_PersistsAcrossRestart_AndReoffersOnNewerVersion()
+    {
+        var dir = Directory.CreateTempSubdirectory("rpcd-bug1-");
+        var auditFile = Path.Combine(dir.FullName, "vendor-driver-installs.json");
+        try
+        {
+            var log = new VendorDriverInstallLog(auditFile);
+            log.RecordAudit(new VendorDriverInstallRecord(DateTimeOffset.UtcNow, "HP", "sp165987", "HP Services Scan", "https://ftp.hp.com/pub/softpaq/sp165987.exe",
+                true, 1000, true, new string('a', 64), true, 0, "vendorInstaller", VendorDriverOutcomes.StagedNoDevice, "2 INFs staged", false, [], [], [], [],
+                BoundDriverInfBefore: "oem186.inf", BoundDriverVersionBefore: "4.8.130.0", PackageVersion: "4.8.125.0"));
+            log.RecordAudit(new VendorDriverInstallRecord(DateTimeOffset.UtcNow, "HP", "sp168641", "HP Universal Camera", "https://ftp.hp.com/pub/softpaq/sp168641.exe",
+                true, 1000, true, new string('b', 64), true, 0, "vendorInstaller", VendorDriverOutcomes.AlreadyCurrent, "already current", false, [], [], [], [],
+                BoundDriverInfBefore: "oem61.inf", BoundDriverVersionBefore: "5.0.8.87", PackageVersion: "5.0.8.87"));
+            log.RecordAudit(new VendorDriverInstallRecord(DateTimeOffset.UtcNow, "HP", "sp173984", "Intel Bluetooth", "https://ftp.hp.com/pub/softpaq/sp173984.exe",
+                true, 1000, true, new string('c', 64), true, 0, "vendorInstaller", VendorDriverOutcomes.AlreadyCurrent, "already current", false, [], [], [], [],
+                BoundDriverInfBefore: "oem46.inf", BoundDriverVersionBefore: "24.40.11.1", PackageVersion: "24.60.0.4"));
+            log.RecordAudit(new VendorDriverInstallRecord(DateTimeOffset.UtcNow, "HP", "sp151788", "Intel Chipset", "https://ftp.hp.com/pub/softpaq/sp151788.exe",
+                true, 1000, true, new string('d', 64), true, 0, "vendorInstaller", VendorDriverOutcomes.Partial, "2 updated, 2 unchanged", false, [], [], [], [],
+                BoundDriverInfBefore: "oem138.inf", BoundDriverVersionBefore: "10.1.45.9", PackageVersion: "10.1.19627.8423"));
+            log.RecordAudit(new VendorDriverInstallRecord(DateTimeOffset.UtcNow, "HP", "sp173746", "Intel ME", "https://ftp.hp.com/pub/softpaq/sp173746.exe",
+                true, 1000, true, new string('e', 64), true, 0, "vendorInstaller", VendorDriverOutcomes.AlreadyCurrent, "already current", false, [], [], [], [],
+                BoundDriverInfBefore: "oem10.inf", BoundDriverVersionBefore: "2603.9.4.0", PackageVersion: "2613.9.28.0"));
+
+            // Reload from disk to simulate restart.
+            var reloaded = new VendorDriverInstallLog(auditFile);
+
+            VendorDriverUpdate[] updates =
+            [
+                new("HP Services Scan for Commercial", "Driver - System", "4.8.125.0", "4.8.125.0", null, "https://ftp.hp.com/pub/softpaq/sp165987.exe", PackageId: "sp165987", PackageVersion: "4.8.125.0", BoundDriverInf: "oem186.inf", BoundDriverVersion: "4.8.130.0", HardwarePresent: true),
+                new("HP Universal Camera Driver", "Driver - Camera", "5.0.8.87", "5.0.8.87", null, "https://ftp.hp.com/pub/softpaq/sp168641.exe", PackageId: "sp168641", PackageVersion: "5.0.8.87", BoundDriverInf: "oem61.inf", BoundDriverVersion: "5.0.8.87", HardwarePresent: true),
+                new("Intel Bluetooth Driver", "Driver - Network", "24.40.11.1", "24.60.0.4", null, "https://ftp.hp.com/pub/softpaq/sp173984.exe", PackageId: "sp173984", PackageVersion: "24.60.0.4", BoundDriverInf: "oem46.inf", BoundDriverVersion: "24.40.11.1", HardwarePresent: true),
+                new("Intel Chipset Installation Utility", "Driver - Chipset", "10.1.45.9", "10.1.19627.8423", null, "https://ftp.hp.com/pub/softpaq/sp151788.exe", PackageId: "sp151788", PackageVersion: "10.1.19627.8423", BoundDriverInf: "oem138.inf", BoundDriverVersion: "10.1.45.9", HardwarePresent: true),
+                new("Intel Management Engine Driver", "Driver - Chipset", "2603.9.4.0", "2613.9.28.0", null, "https://ftp.hp.com/pub/softpaq/sp173746.exe", PackageId: "sp173746", PackageVersion: "2613.9.28.0", BoundDriverInf: "oem10.inf", BoundDriverVersion: "2603.9.4.0", HardwarePresent: true),
+            ];
+
+            var card = PendingUpdates.Card(new PendingUpdateList([], false), drivers: true, new VendorDriverScan("HP", updates, Compared: 5), reloaded);
+            Assert.Equal("No driver updates waiting", card.Headline);
+            Assert.Null(card.Actions); // No "Install all from HP"
+            Assert.All(card.Rows, r => Assert.Null(r.Actions)); // No per-row "Install from HP"
+            Assert.Contains("Already current: the device uses oem46.inf 24.40.11.1", card.Rows.Single(r => r.Key == "hp:sp173984").Values[1]);
+            Assert.Contains("No matching device on this PC", card.Rows.Single(r => r.Key == "hp:sp165987").Values[1]);
+            Assert.Contains("Partly applied", card.Rows.Single(r => r.Key == "hp:sp151788").Values[1]);
+
+            // When HP publishes a newer INF/package version, it comes back as actionable.
+            var newerBt = updates[2] with { PackageId = "sp175000", AvailableVersion = "24.70.0.1", PackageVersion = "24.70.0.1" };
+            var cardNewer = PendingUpdates.Card(new PendingUpdateList([], false), drivers: true, new VendorDriverScan("HP", [newerBt], Compared: 1), reloaded);
+            Assert.Equal("1 driver update waiting", cardNewer.Headline);
+            Assert.Single(cardNewer.Rows[0].Actions!, a => a.Kind == RemediationKind.ReinstallVendorDriver);
+            Assert.Single(cardNewer.Actions!, a => a.Kind == RemediationKind.InstallAllVendorDrivers);
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void FollowUp_Bug2_HpServicesScan_ExtensionBindsToSwcNotApplicationDriver_NeverOffersDowngrade()
+    {
+        var xml = XDocument.Parse("""
+            <ImagePal>
+              <Devices>
+                <Device>
+                  <ClassName>System</ClassName>
+                  <FriendlyName>HP Application Driver</FriendlyName>
+                  <DeviceId>ACPI\HPIC000C</DeviceId>
+                  <HardwareId>acpi\hpic000c</HardwareId>
+                  <DriverVersion>1.66.3710.0</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp173791" /></Solutions>
+                </Device>
+                <Device>
+                  <ClassName>Extension</ClassName>
+                  <FriendlyName>HP Application Driver</FriendlyName>
+                  <DeviceId>ACPI\HPIC000C</DeviceId>
+                  <DriverVersion>4.8.125.0</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp165987" /></Solutions>
+                </Device>
+              </Devices>
+              <Solutions>
+                <UpdateInfo>
+                  <Id>sp173791</Id>
+                  <Name>HP Application Driver</Name>
+                  <Category>Driver - System</Category>
+                  <Version>1.66.3710.0</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp173501-174000/sp173791.exe</Url>
+                </UpdateInfo>
+                <UpdateInfo>
+                  <Id>sp165987</Id>
+                  <Name>HP Services Scan for Commercial</Name>
+                  <Category>Driver - System</Category>
+                  <Version>4.8.125.0</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp165501-166000/sp165987.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail><OS>W11_26H2</OS><Directory>&lt;WINSYSDIR&gt;\DriverStore\FileRepository\hpsvcsscancomp.inf_amd64_af1aa699aae8adfb\x64</Directory><FileName>hpsvcsscan.exe</FileName><Version>4.8.125.0</Version></FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+              </Solutions>
+            </ImagePal>
+            """);
+
+        InstalledDriver[] present =
+        [
+            new(@"ACPI\HPIC000C\0", @"ACPI\HPIC000C", "HP Application Driver", "1.88.4838.0", "oem82.inf"),
+            new(@"SWC\HPTPSH000C\4&1", @"SWC\HPTPSH000C", "HP Services Scan", "4.8.130.0", "oem186.inf"),
+        ];
+
+        var (updates, all, _) = HpDriverCatalog.EvaluateCatalog(xml, ["W11_26H2"], _ => null, HpDriverCatalog.DriverVersions(present), present);
+
+        Assert.DoesNotContain(updates, u => u.PackageId == "sp165987");
+        Assert.DoesNotContain(updates, u => u.PackageId == "sp173791");
+
+        var scanPkg = Assert.Single(all, p => p.PackageId == "sp165987");
+        Assert.Equal("oem186.inf", scanPkg.BoundDriverInf);
+        Assert.Equal("4.8.130.0", scanPkg.BoundDriverVersion);
+
+        var appPkg = Assert.Single(all, p => p.PackageId == "sp173791");
+        Assert.Equal("oem82.inf", appPkg.BoundDriverInf);
+        Assert.Equal("1.88.4838.0", appPkg.BoundDriverVersion);
+    }
+
+    [Fact]
+    public void FollowUp_Bug3_MultiVariantCatalogUsesPerDeviceDriverVer_AndSetupApiMergesByPublishedOem()
+    {
+        var xml = XDocument.Parse("""
+            <ImagePal>
+              <Devices>
+                <Device>
+                  <ClassName>Bluetooth</ClassName>
+                  <DeviceId>USB\VID_8087&amp;PID_0036&amp;REV_0000</DeviceId>
+                  <DriverVersion>24.60.0.4</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp173984" /></Solutions>
+                </Device>
+                <Device>
+                  <ClassName>Bluetooth</ClassName>
+                  <DeviceId>USB\VID_8087&amp;PID_0033\5&amp;E36035&amp;0&amp;10</DeviceId>
+                  <HardwareId>usb\vid_8087&amp;pid_0033&amp;rev_0000</HardwareId>
+                  <DriverVersion>24.40.11.1</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp173984" /></Solutions>
+                </Device>
+                <Device>
+                  <ClassName>System</ClassName>
+                  <DeviceId>PCI\VEN_8086&amp;DEV_51E0</DeviceId>
+                  <DriverVersion>2603.9.4.0</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp173746" /></Solutions>
+                </Device>
+              </Devices>
+              <Solutions>
+                <UpdateInfo>
+                  <Id>sp173984</Id>
+                  <Name>Intel Bluetooth Driver</Name>
+                  <Category>Driver - Network</Category>
+                  <Version>24.60.0.4</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp173501-174000/sp173984.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail><OS>W11_26H2</OS><Directory>&lt;DRIVERS&gt;</Directory><FileName>ibtusb.sys</FileName><Version>24.60.0.4</Version></FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+                <UpdateInfo>
+                  <Id>sp173746</Id>
+                  <Name>Intel Management Engine Driver</Name>
+                  <Category>Driver - Chipset</Category>
+                  <Version>2613.9.28.0</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp173501-174000/sp173746.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail><OS>W11_26H2</OS><Directory>&lt;DRIVERS&gt;</Directory><FileName>IntelMEFWVer.dll</FileName><Version>2613.9.28.0</Version></FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+              </Solutions>
+            </ImagePal>
+            """);
+
+        InstalledDriver[] present =
+        [
+            new(@"USB\VID_8087&PID_0033\5&1", @"USB\VID_8087&PID_0033&REV_0000", "Intel(R) Wireless Bluetooth(R)", "24.40.11.1", "oem46.inf"),
+            new(@"PCI\VEN_8086&DEV_51E0\3&1", @"PCI\VEN_8086&DEV_51E0", "Intel(R) Management Engine Interface #1", "2603.9.4.0", "oem10.inf"),
+        ];
+
+        var (updates, _, _) = HpDriverCatalog.EvaluateCatalog(xml, ["W11_26H2"], _ => null, HpDriverCatalog.DriverVersions(present), present);
+        Assert.DoesNotContain(updates, u => u.PackageId == "sp173984");
+        Assert.DoesNotContain(updates, u => u.PackageId == "sp173746");
+
+        // Replay sp173984 setupapi with FMP/GAP/GFP/HRP/ibtpci variants -> keeps 1 entry per published oem*.inf, identifies oem46.inf 24.40.11.1 (exit 259).
+        const string multiVariantBtLog = """
+            >>>  [Import Driver Package - C:\SWSetup\sp173984\src\Drivers\FMP\ibtusb.inf]
+                 sto:      Outcome         - Already Imported
+                 sto:      Driver INF      - ibtusb.inf (oem22.inf)
+                 sto:      Driver Version  - 07/02/2026,24.60.0.4
+                 dvi:      Unable to find any matching devices.
+            <<<  [Exit status: SUCCESS]
+            >>>  [Import Driver Package - C:\SWSetup\sp173984\src\Drivers\GAP\ibtusb.inf]
+                 sto:      Outcome         - Already Imported
+                 sto:      Driver INF      - ibtusb.inf (oem41.inf)
+                 sto:      Driver Version  - 07/02/2026,24.60.0.4
+                 dvi:      Unable to find any matching devices.
+            <<<  [Exit status: SUCCESS]
+            >>>  [Import Driver Package - C:\SWSetup\sp173984\src\Drivers\GFP\ibtusb.inf]
+                 sto:      Outcome         - Already Imported
+                 sto:      Driver INF      - ibtusb.inf (oem46.inf)
+                 sto:      Driver Version  - 07/02/2026,24.40.11.1
+            <<<  [Exit status: SUCCESS]
+            >>>  [Device Install (UpdateDriverForPlugAndPlayDevices) - USB\VID_8087&PID_0033\5&1]
+                 dvi:      Driver INF      - ibtusb.inf (oem46.inf)
+                 dvi:      Device does not need an update.
+                 dvi:      No devices were updated.
+            <<<  [Exit status: FAILURE(0x00000103)]
+            >>>  [Import Driver Package - C:\SWSetup\sp173984\src\Drivers\HRP\ibtusb.inf]
+                 sto:      Outcome         - Already Imported
+                 sto:      Driver INF      - ibtusb.inf (oem43.inf)
+                 sto:      Driver Version  - 07/02/2026,24.40.11.1
+                 dvi:      Unable to find any matching devices.
+            <<<  [Exit status: SUCCESS]
+            >>>  [Import Driver Package - C:\SWSetup\sp173984\src\Drivers\ibtpci\ibtpci.inf]
+                 sto:      Outcome         - Already Imported
+                 sto:      Driver INF      - ibtpci.inf (oem51.inf)
+                 sto:      Driver Version  - 07/02/2026,24.60.0.4
+                 dvi:      Unable to find any matching devices.
+            <<<  [Exit status: SUCCESS]
+            """;
+
+        var parsed = VendorDriverSetupApiAnalyzer.ParseSections(multiVariantBtLog);
+        Assert.Equal(5, parsed.Count);
+        var oem46 = Assert.Single(parsed, i => i.PublishedInf == "oem46.inf");
+        Assert.Equal("ibtusb.inf", oem46.InfName);
+        Assert.Contains("24.40.11.1", oem46.DriverVersion);
+        Assert.Equal(259, oem46.ExitCode);
+        Assert.Equal(@"USB\VID_8087&PID_0033\5&1", oem46.DeviceId);
+
+        var summary = VendorDriverSetupApiAnalyzer.Classify(parsed, [], 0, false, false, true, presentDrivers: present, boundDriverInfBefore: "oem46.inf");
+        Assert.Equal(VendorDriverOutcomes.AlreadyCurrent, summary.Outcome);
+        Assert.Contains("oem46.inf 24.40.11.1", summary.Reason);
+        Assert.DoesNotContain("oem22.inf", summary.Reason);
+    }
+
+    [Fact]
+    public void FollowUp_Bug4_UniversalCamera_CatalogNotOffered_AndReplayWith27StagedPlus2BoundClassifiesAlreadyCurrent()
+    {
+        var xml = XDocument.Parse("""
+            <ImagePal>
+              <Devices>
+                <Device>
+                  <ClassName>Camera</ClassName>
+                  <FriendlyName>HP 5MP Camera</FriendlyName>
+                  <DeviceId>USB\VID_05C8&amp;PID_0615&amp;MI_00</DeviceId>
+                  <DriverVersion>5.0.8.87</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp168641" /></Solutions>
+                </Device>
+                <Device>
+                  <ClassName>Camera</ClassName>
+                  <FriendlyName>HP 5MP Camera</FriendlyName>
+                  <DeviceId>USB\VID_30C9&amp;PID_0096&amp;MI_00</DeviceId>
+                  <DriverVersion>10.0.22000.20390</DriverVersion>
+                  <Solutions><UpdateInfo IdRef="sp168641" /></Solutions>
+                </Device>
+              </Devices>
+              <Solutions>
+                <UpdateInfo>
+                  <Id>sp168641</Id>
+                  <Name>HP Universal Camera Driver</Name>
+                  <Category>Driver - Camera</Category>
+                  <Version>RTK20390.SPS50887</Version>
+                  <Url>ftp.hp.com/pub/softpaq/sp168501-169000/sp168641.exe</Url>
+                  <DetailFileInformation>
+                    <FileDetail><OS>W11_26H2</OS><Directory>&lt;DRIVERS&gt;</Directory><FileName>SigFile.exe</FileName><Version>23.20390.50887.0</Version></FileDetail>
+                  </DetailFileInformation>
+                </UpdateInfo>
+              </Solutions>
+            </ImagePal>
+            """);
+
+        InstalledDriver[] present =
+        [
+            new(@"USB\VID_05C8&PID_0615&MI_00\6&1", @"USB\VID_05C8&PID_0615&MI_00", "HP 5MP Camera", "5.0.8.87", "oem49.inf"),
+            new(@"USB\VID_05C8&PID_0615&MI_02\6&1", @"USB\VID_05C8&PID_0615&MI_02", "HP IR Camera", "5.0.8.87", "oem61.inf"),
+        ];
+
+        var (updates, _, _) = HpDriverCatalog.EvaluateCatalog(xml, ["W11_26H2"], _ => null, HpDriverCatalog.DriverVersions(present), present);
+        Assert.DoesNotContain(updates, u => u.PackageId == "sp168641");
+
+        // Replay sp168641 setupapi: 27 newly staged sibling INFs + 2 bound Already Imported INFs (oem49.inf, oem61.inf) -> already_current!
+        var sb = new StringBuilder();
+        for (var i = 1; i <= 27; i++)
+        {
+            sb.AppendLine($">>>  [Import Driver Package - C:\\SWSetup\\sp168641\\SPUVCbv{i}.inf]");
+            sb.AppendLine("     sto:      Outcome         - Imported");
+            sb.AppendLine($"     sto:      Driver INF      - SPUVCbv{i}.inf (oem{110 + i}.inf)");
+            sb.AppendLine("     sto:      Driver Version  - 01/01/2026,5.0.8.87");
+            sb.AppendLine("     dvi:      Unable to find any matching devices.");
+            sb.AppendLine("<<<  [Exit status: SUCCESS]");
+        }
+        sb.AppendLine(">>>  [Import Driver Package - C:\\SWSetup\\sp168641\\SPUVCbv22.inf]");
+        sb.AppendLine("     sto:      Outcome         - Already Imported");
+        sb.AppendLine("     sto:      Driver INF      - SPUVCbv22.inf (oem49.inf)");
+        sb.AppendLine("     sto:      Driver Version  - 01/01/2026,5.0.8.87");
+        sb.AppendLine("     dvi:      No devices were updated.");
+        sb.AppendLine("<<<  [Exit status: FAILURE(0x00000103)]");
+        sb.AppendLine(">>>  [Import Driver Package - C:\\SWSetup\\sp168641\\SPUVCbvIR1.inf]");
+        sb.AppendLine("     sto:      Outcome         - Already Imported");
+        sb.AppendLine("     sto:      Driver INF      - SPUVCbvIR1.inf (oem61.inf)");
+        sb.AppendLine("     sto:      Driver Version  - 01/01/2026,5.0.8.87");
+        sb.AppendLine("     dvi:      No devices were updated.");
+        sb.AppendLine("<<<  [Exit status: FAILURE(0x00000103)]");
+
+        var parsed = VendorDriverSetupApiAnalyzer.ParseSections(sb.ToString());
+        Assert.Equal(29, parsed.Count);
+        var summary = VendorDriverSetupApiAnalyzer.Classify(parsed, [], 0, false, false, true, presentDrivers: present);
+        Assert.Equal(VendorDriverOutcomes.AlreadyCurrent, summary.Outcome);
+        Assert.Contains("oem49.inf", summary.Reason);
+        Assert.Contains("oem61.inf", summary.Reason);
+        Assert.True(summary.Reason.Length < 400);
+    }
+
+    [Fact]
+    public async Task FollowUp_Bug5And6_FivePackageBatch_NeverTruncatesMidToken_ExposesStructuredPackages_AndJournalsAll5()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-bug56-");
+        var setupApiLog = Path.Combine(dir.FullName, "setupapi.dev.log");
+        try
+        {
+            File.WriteAllText(setupApiLog, ">>>  [Start]\n<<<  [Exit status: SUCCESS]\n");
+            using var http = new HttpClient(new FakeHttpHandler(Encoding.UTF8.GetBytes("fake-pkg")));
+
+            var sp165987Log = """
+                >>>  [Import Driver Package - C:\SWSetup\sp165987\hpsvcsscancomp.inf]
+                     sto:      Outcome         - Imported
+                     sto:      Driver INF      - hpsvcsscancomp.inf (oem91.inf)
+                     dvi:      No devices were updated.
+                <<<  [Exit status: FAILURE(0x00000103)]
+                >>>  [Import Driver Package - C:\SWSetup\sp165987\hpsvcsscanext.inf]
+                     sto:      Outcome         - Imported
+                     sto:      Driver INF      - hpsvcsscanext.inf (oem101.inf)
+                     dvi:      No devices were updated.
+                <<<  [Exit status: FAILURE(0x00000103)]
+                """;
+            var sp168641Sb = new StringBuilder();
+            for (var i = 1; i <= 29; i++)
+            {
+                sp168641Sb.AppendLine($">>>  [Import Driver Package - C:\\SWSetup\\sp168641\\SPUVCbv{i}.inf]");
+                sp168641Sb.AppendLine("     sto:      Outcome         - Imported");
+                sp168641Sb.AppendLine($"     sto:      Driver INF      - SPUVCbv{i}.inf (oem{200 + i}.inf)");
+                sp168641Sb.AppendLine("     dvi:      No devices were updated.");
+                sp168641Sb.AppendLine("<<<  [Exit status: FAILURE(0x00000103)]");
+            }
+
+            async Task<(ProcessResult Staged, ProcessResult Installed)> Prep(string id, string logText)
+            {
+                var st = await VendorDriverInstaller.StageAsync("HP", id, $"https://ftp.hp.com/pub/softpaq/{id}.exe", ct, http, new FakeVerifier(true), dir.FullName);
+                var sha = JsonDocument.Parse(st.StdOut).RootElement.GetProperty("sha256").GetString()!;
+                var l = new ScriptedLauncher((_, _) => { File.AppendAllText(setupApiLog, logText + "\n"); return new ProcessResult(0, "", ""); });
+                var inst = await VendorDriverInstaller.InstallStagedAsync("HP", id, sha, ct, new FakeVerifier(true), l, dir.FullName, setupApiLogPath: setupApiLog, readPendingRestartSignals: () => []);
+                return (st, inst);
+            }
+
+            var p1 = await Prep("sp165987", sp165987Log);
+            var p2 = await Prep("sp168641", sp168641Sb.ToString());
+            var p3 = await Prep("sp173984", BluetoothAlreadyCurrentLog);
+            var p4 = await Prep("sp151788", IntelMePartialLog);
+            var p5 = await Prep("sp173746", BluetoothAlreadyCurrentLog);
+
+            var updates = new[]
+            {
+                new VendorDriverUpdate("HP Services Scan", "Driver - System", "1.0", "4.8.125.0", null, "https://ftp.hp.com/pub/softpaq/sp165987.exe", PackageId: "sp165987"),
+                new VendorDriverUpdate("HP Universal Camera", "Driver - Camera", "1.0", "5.0.8.87", null, "https://ftp.hp.com/pub/softpaq/sp168641.exe", PackageId: "sp168641"),
+                new VendorDriverUpdate("Intel Bluetooth", "Driver - Network", "24.40.11.1", "24.60.0.4", null, "https://ftp.hp.com/pub/softpaq/sp173984.exe", PackageId: "sp173984"),
+                new VendorDriverUpdate("Intel Chipset", "Driver - Chipset", "10.1.45.9", "10.1.19627.8423", null, "https://ftp.hp.com/pub/softpaq/sp151788.exe", PackageId: "sp151788"),
+                new VendorDriverUpdate("Intel ME", "Driver - Chipset", "2603.9.4.0", "2613.9.28.0", null, "https://ftp.hp.com/pub/softpaq/sp173746.exe", PackageId: "sp173746"),
+            };
+
+            var bridge = new ScriptedAgentBridge(s => (s.Args![0], s.Args[2]) switch
+            {
+                ("stage", "sp165987") => p1.Staged, ("install", "sp165987") => p1.Installed,
+                ("stage", "sp168641") => p2.Staged, ("install", "sp168641") => p2.Installed,
+                ("stage", "sp173984") => p3.Staged, ("install", "sp173984") => p3.Installed,
+                ("stage", "sp151788") => p4.Staged, ("install", "sp151788") => p4.Installed,
+                ("stage", "sp173746") => p5.Staged, ("install", "sp173746") => p5.Installed,
+                _ => new ProcessResult(1, "", "unexpected"),
+            });
+            var journal = new MemoryChangeJournal();
+            var runner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+            var svc = new RemediationService(runner, journal: journal,
+                scanVendorDrivers: _ => Task.FromResult<VendorDriverScan?>(new VendorDriverScan("HP", updates, 5, AllPackages: updates)),
+                readPendingRestartSignals: () => []);
+
+            var res = await svc.RunTrackedAsync(
+                new AreaAction(RemediationKind.InstallAllVendorDrivers, "Install all from HP", "HP|sp165987,sp168641,sp173984,sp151788,sp173746", "All 5"),
+                ModuleSlugs.DeviceDrivers);
+
+            // Bug 5: all 5 package IDs and outcomes fit comfortably within 1024 chars without truncation.
+            Assert.True(res.Message.Length <= AreaReportExport.MaxTextLength, $"Message length was {res.Message.Length}: {res.Message}");
+            foreach (var id in new[] { "sp165987", "sp168641", "sp173984", "sp151788", "sp173746" })
+                Assert.Contains(id, res.Message);
+
+            var fixStateJson = AgentExports.FixState(svc.Running, svc.LastRun);
+            using var stateDoc = JsonDocument.Parse(fixStateJson);
+            var lastEl = stateDoc.RootElement.GetProperty("last");
+            var exportedMsg = lastEl.GetProperty("message").GetString()!;
+            foreach (var id in new[] { "sp165987", "sp168641", "sp173984", "sp151788", "sp173746" })
+                Assert.Contains(id, exportedMsg);
+
+            // Structured packages array has all 5 packages and all 29 camera INFs without truncation.
+            var packages = lastEl.GetProperty("packages").EnumerateArray().ToList();
+            Assert.Equal(5, packages.Count);
+            var camPkg = Assert.Single(packages, p => p.GetProperty("packageId").GetString() == "sp168641");
+            Assert.Equal(29, camPkg.GetProperty("infs").GetArrayLength());
+
+            // Bug 6: list_changes journal has all 5 per-package entries, and staged_no_device lists added oem*.inf files.
+            Assert.Equal(5, journal.All.Count);
+            var scanJournal = Assert.Single(journal.All, c => c.Label.Contains("sp165987"));
+            Assert.Contains("oem91.inf", scanJournal.Previous ?? "");
+            Assert.Contains("oem101.inf", scanJournal.Previous ?? "");
+            var camJournal = Assert.Single(journal.All, c => c.Label.Contains("sp168641"));
+            Assert.Contains("oem201.inf", camJournal.Previous ?? "");
+            Assert.Contains("oem229.inf", camJournal.Previous ?? "");
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void FollowUp_Bug7_AdminAllowlist_AllowsReadOnlyPnpUtilEnumDrivers_AndRejectsOtherVerbs()
+    {
+        var pnp = SystemCommandRunner.SystemTool("pnputil.exe");
+        Assert.True(AdminCommandAllowlist.TryValidateArguments(pnp, ["/enum-drivers"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments(pnp, ["/scan-devices"], out _));
+        Assert.False(AdminCommandAllowlist.TryValidateArguments(pnp, ["/enum-drivers", "/files"], out _));
+        Assert.False(AdminCommandAllowlist.TryValidateArguments(pnp, ["/delete-driver", "oem1.inf"], out _));
+        Assert.False(AdminCommandAllowlist.TryValidateArguments(pnp, ["/add-driver", "bad.inf"], out _));
+    }
 }
