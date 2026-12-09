@@ -578,7 +578,8 @@ public static class VendorDriverInstaller
 
                 if (infFiles.Length > 0)
                 {
-                    var forced = ForceInstallFromInfs(normVendor, packageId.Trim(), infFiles, device, deviceForcer, ct, out forceError);
+                    var (forced, err) = await ForceInstallFromInfsAsync(normVendor, packageId.Trim(), infFiles, device, deviceForcer, procLauncher, ct).ConfigureAwait(false);
+                    forceError = err;
                     if (forced is not null)
                         return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct,
                             forcedInstall: true, forceReason: null).ConfigureAwait(false);
@@ -682,9 +683,12 @@ public static class VendorDriverInstaller
         IDeviceDriverForcer? forcer, IProcessLauncher launcher, CancellationToken ct)
     {
         string? forceError = null;
-        if (deviceInstanceId is not null && forcer is not null
-            && ForceInstallFromInfs(vendor, packageId, infFiles, deviceInstanceId, forcer, ct, out forceError) is { } forced)
-            return forced;
+        if (deviceInstanceId is not null && forcer is not null)
+        {
+            var (forced, err) = await ForceInstallFromInfsAsync(vendor, packageId, infFiles, deviceInstanceId, forcer, launcher, ct).ConfigureAwait(false);
+            forceError = err;
+            if (forced is not null) return forced;
+        }
 
         var pnpPr = await launcher.RunAsync(
             "pnputil.exe",
@@ -781,27 +785,41 @@ public static class VendorDriverInstaller
         return infFiles.OrderBy(Rank).ThenBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>
-    /// Force-installs the first INF from the package that lists one of the device's hardware IDs (most specific first), even when it is the
-    /// version the device already has. The result when one installed, otherwise null with why in <paramref name="error"/>.
-    /// </summary>
-    private static ProcessResult? ForceInstallFromInfs(
-        string vendor, string packageId, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer, CancellationToken ct, out string? error)
+    /// <summary>True when <paramref name="name"/> is a third-party published INF (<c>oem123.inf</c>); never true for inbox Windows INFs.</summary>
+    internal static bool IsOemPublishedInf(string? name)
     {
-        error = null;
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var s = name.Trim();
+        if (s.Length < 8 || !s.StartsWith("oem", StringComparison.OrdinalIgnoreCase) || !s.EndsWith(".inf", StringComparison.OrdinalIgnoreCase))
+            return false;
+        for (var i = 3; i < s.Length - 4; i++)
+            if (!char.IsAsciiDigit(s[i])) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Force-installs the first INF from the package that lists one of the device's hardware IDs (most specific first).
+    /// When the device currently uses a third-party published <c>oem*.inf</c>, purges it from the Driver Store first
+    /// (<c>pnputil /delete-driver oem*.inf /uninstall /force</c>) so Windows copies fresh files from the vendor package
+    /// instead of reusing a potentially corrupt Driver Store copy.
+    /// </summary>
+    private static async Task<(ProcessResult? Result, string? Error)> ForceInstallFromInfsAsync(
+        string vendor, string packageId, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer,
+        IProcessLauncher launcher, CancellationToken ct)
+    {
         if (infFiles.Count == 0)
-        {
-            error = $"0 .inf files unpacked from {packageId}.";
-            return null;
-        }
+            return (null, $"0 .inf files unpacked from {packageId}.");
         var hwids = HardwareIdsForMatching(deviceInstanceId, forcer);
         if (hwids.Count == 0)
-        {
-            error = $"No hardware IDs found for {deviceInstanceId}.";
-            return null;
-        }
+            return (null, $"No hardware IDs found for {deviceInstanceId}.");
+
         var orderedInfs = OrderInfsForCurrentArch(infFiles);
         var matched = false;
+        var purgedAttempted = false;
+        string? purgeNote = null;
+        string? error = null;
+        const int ErrorNoSuchDevInst = unchecked((int)0xE000020B);
+
         foreach (var hwid in hwids)
         {
             foreach (var inf in orderedInfs)
@@ -809,19 +827,51 @@ public static class VendorDriverInstaller
                 ct.ThrowIfCancellationRequested();
                 if (!InfListsHardwareId(inf, hwid)) continue;
                 matched = true;
+
+                // Only purge the existing oem*.inf AFTER we have a confirmed matching signed replacement INF on disk.
+                if (!purgedAttempted)
+                {
+                    purgedAttempted = true;
+                    var currentInf = forcer.CurrentDriverInf(deviceInstanceId)?.Trim();
+                    if (IsOemPublishedInf(currentInf))
+                    {
+                        var delPr = await launcher.RunAsync("pnputil.exe", ["/delete-driver", currentInf!, "/uninstall", "/force"], InstallTimeout, ct).ConfigureAwait(false);
+                        purgeNote = delPr is { TimedOut: false, ExitCode: 0 or 3010 }
+                            ? $"purged {currentInf}"
+                            : $"purge {currentInf} exit {delPr.ExitCode}";
+                    }
+                }
+
                 var err = forcer.ForceInstall(hwid, inf, out var reboot);
+                if (err == ErrorNoSuchDevInst)
+                {
+                    await launcher.RunAsync("pnputil.exe", ["/scan-devices"], InstallTimeout, ct).ConfigureAwait(false);
+                    err = forcer.ForceInstall(hwid, inf, out reboot);
+                }
                 if (err == 0)
-                    return Installed(vendor, packageId, 0, reboot, "forced", $"Forced {Path.GetFileName(inf)} onto {hwid}");
+                {
+                    var diag = purgeNote is null
+                        ? $"Forced {Path.GetFileName(inf)} onto {hwid}"
+                        : $"{purgeNote}; forced {Path.GetFileName(inf)} onto {hwid}";
+                    return (Installed(vendor, packageId, 0, reboot, "forced", diag), null);
+                }
                 error ??= $"UpdateDriverForPlugAndPlayDevices({Path.GetFileName(inf)}, {hwid}) failed (Win32 error {err}).";
             }
         }
         if (!matched)
             error = $"0/{orderedInfs.Count} .inf files in {packageId} matched [{string.Join(", ", hwids.Take(3))}].";
-        return null;
+        return (null, error);
     }
 
     /// <summary>How long a reinstalled device gets to start before its problem code counts.</summary>
     internal static readonly TimeSpan DeviceSettleTime = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// How long a device must stay continuously healthy (problem code 0) before declaring success.
+    /// Catches post-start failures like Code 43 (<c>CM_PROB_FAILED_POST_START</c>), where a UMDF/WUDF driver briefly
+    /// reports <c>DN_STARTED</c> right after <c>UpdateDriverForPlugAndPlayDevices</c> returns and then fails seconds later.
+    /// </summary>
+    internal static readonly TimeSpan DeviceHealthyHoldTime = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// <paramref name="installed"/>, or a failure when the device still has a problem once Windows has set it up again.
@@ -829,21 +879,34 @@ public static class VendorDriverInstaller
     /// otherwise surfaces <paramref name="forceReason"/> so callers know the forced INF install did not run.
     /// A reboot that is pending, or a device that can't be read, isn't judged.
     /// </summary>
-    private static async Task<ProcessResult> CheckDeviceWorksAsync(
+    internal static async Task<ProcessResult> CheckDeviceWorksAsync(
         ProcessResult installed, string vendor, string packageId, string deviceInstanceId, IDeviceDriverForcer? forcer, TimeSpan settle,
-        CancellationToken ct, bool forcedInstall, string? forceReason)
+        CancellationToken ct, bool forcedInstall, string? forceReason, TimeSpan? pollInterval = null)
     {
         if (forcer is null) return installed;
         try { if (JsonDocument.Parse(installed.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean()) return installed; }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { }
 
+        var hold = settle <= TimeSpan.Zero ? TimeSpan.Zero : TimeSpan.FromTicks(Math.Min(settle.Ticks, DeviceHealthyHoldTime.Ticks));
+        var delay = pollInterval ?? TimeSpan.FromMilliseconds(500);
         var until = DateTime.UtcNow + settle;
+        DateTime? healthySince = null;
         int? problem;
         while (true)
         {
+            var now = DateTime.UtcNow;
             problem = forcer.ProblemCode(deviceInstanceId);
-            if (problem is 0 || DateTime.UtcNow >= until) break;
-            await Task.Delay(TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false);
+            if (problem is 0)
+            {
+                healthySince ??= now;
+                if (now - healthySince.Value >= hold || now >= until) break;
+            }
+            else
+            {
+                healthySince = null;
+                if (now >= until) break;
+            }
+            await Task.Delay(delay, ct).ConfigureAwait(false);
         }
         if (problem is null or 0) return installed;
         if (forcedInstall)

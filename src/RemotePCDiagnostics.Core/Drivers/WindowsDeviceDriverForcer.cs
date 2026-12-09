@@ -16,6 +16,9 @@ public interface IDeviceDriverForcer
 
     /// <summary>The device's Device Manager problem code: 0 when it works, null when it isn't present (or is still being set up).</summary>
     int? ProblemCode(string deviceInstanceId);
+
+    /// <summary>The device's currently installed published INF name (e.g. <c>oem101.inf</c>), or null when none or unreadable.</summary>
+    string? CurrentDriverInf(string deviceInstanceId) => null;
 }
 
 /// <summary>
@@ -38,6 +41,9 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
     private const uint DnHasProblem = 0x400;
     private const uint DnStarted = 0x8;
     private const uint InstallFlagNonInteractive = 0x4;
+
+    // DEVPKEY_Device_DriverInfPath = {a8b865dd-2e3d-4094-ad97-e593a70c75d6}, 5
+    private static readonly DevPropKey DevpkeyDeviceDriverInfPath = new(new Guid("a8b865dd-2e3d-4094-ad97-e593a70c75d6"), 5);
 
     public IReadOnlyList<string> HardwareIds(string deviceInstanceId)
     {
@@ -111,6 +117,33 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
         }
     }
 
+    public string? CurrentDriverInf(string deviceInstanceId)
+    {
+        try
+        {
+            if (CM_Locate_DevNodeW(out var devInst, deviceInstanceId, CmLocateDevNodeNormal) != CrSuccess) return null;
+            var key = DevpkeyDeviceDriverInfPath;
+            uint size = 0;
+            var cr = CM_Get_DevNode_PropertyW(devInst, in key, out _, null, ref size, 0);
+            if (cr != CrBufferSmall || size == 0 || size > 4096) return null;
+            var buffer = new byte[size];
+            if (CM_Get_DevNode_PropertyW(devInst, in key, out _, buffer, ref size, 0) != CrSuccess) return null;
+            var text = System.Text.Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length)).TrimEnd('\0').Trim();
+            return text.Length > 0 ? text : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct DevPropKey(Guid fmtid, uint pid)
+    {
+        public readonly Guid Fmtid = fmtid;
+        public readonly uint Pid = pid;
+    }
+
     [DllImport("cfgmgr32.dll")]
     private static extern uint CM_Get_DevNode_Status(out uint pulStatus, out uint pulProblemNumber, uint dnDevInst, uint ulFlags);
 
@@ -120,6 +153,10 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern uint CM_Get_DevNode_Registry_PropertyW(
         uint dnDevInst, uint ulProperty, out uint pulRegDataType, [Out] byte[]? buffer, ref uint pulLength, uint ulFlags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_DevNode_PropertyW(
+        uint dnDevInst, in DevPropKey propertyKey, out uint propertyType, [Out] byte[]? buffer, ref uint bufferSize, uint ulFlags);
 
     [DllImport("newdev.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

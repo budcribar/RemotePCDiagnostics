@@ -598,7 +598,7 @@ public class VendorDriverReinstallTests
             var launcher = HpLauncher();
             var forcer = new FakeForcer(FingerprintIds, 0, problemCode: 0);
 
-            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName, FingerprintDevice, forcer);
+            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName, FingerprintDevice, forcer, TimeSpan.Zero);
 
             Assert.Equal(0, res.ExitCode);
             Assert.Contains("-e", Assert.Single(launcher.Calls).Args); // unpacked only: no "-s" install, no pnputil, nothing from the driver store
@@ -612,6 +612,57 @@ public class VendorDriverReinstallTests
         {
             try { dir.Delete(true); } catch { }
         }
+    }
+
+    [Fact]
+    public async Task InstallStaged_Hp_PurgesExistingOemInfFromDriverStoreBeforeForceInstall_AndNeverDeletesInboxInfs()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-purge-");
+        try
+        {
+            Assert.True(VendorDriverInstaller.IsOemPublishedInf("oem101.inf"));
+            Assert.True(VendorDriverInstaller.IsOemPublishedInf("OEM0.INF"));
+            Assert.False(VendorDriverInstaller.IsOemPublishedInf("usb.inf"));
+            Assert.False(VendorDriverInstaller.IsOemPublishedInf("oem.inf"));
+            Assert.False(VendorDriverInstaller.IsOemPublishedInf("..\\oem101.inf"));
+
+            var sha = await StageHpAsync(dir.FullName, ct);
+            var launcher = HpLauncher();
+            var forcer = new OemInfForcer(FingerprintIds, "oem101.inf");
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName,
+                FingerprintDevice, forcer, TimeSpan.Zero);
+
+            Assert.Equal(0, res.ExitCode);
+            Assert.Equal(2, launcher.Calls.Count);
+            Assert.Equal("pnputil.exe", launcher.Calls[1].FileName);
+            Assert.Equal(["/delete-driver", "oem101.inf", "/uninstall", "/force"], launcher.Calls[1].Args);
+            var doc = JsonDocument.Parse(res.StdOut).RootElement;
+            Assert.Equal("forced", doc.GetProperty("method").GetString());
+            Assert.Contains("purged oem101.inf", doc.GetProperty("forceDiagnostic").GetString());
+
+            // Inbox INF (not oem*.inf) must never be passed to pnputil /delete-driver.
+            var sha2 = await StageHpAsync(dir.FullName, ct);
+            var launcher2 = HpLauncher();
+            var inboxForcer = new OemInfForcer(FingerprintIds, "input.inf");
+            var res2 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha2, ct, new FakeVerifier(true), launcher2, dir.FullName,
+                FingerprintDevice, inboxForcer, TimeSpan.Zero);
+            Assert.Equal(0, res2.ExitCode);
+            Assert.Single(launcher2.Calls); // only extract; no pnputil /delete-driver
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    private sealed class OemInfForcer(IReadOnlyList<string> hwids, string? currentInf) : IDeviceDriverForcer
+    {
+        public IReadOnlyList<string> HardwareIds(string deviceInstanceId) => hwids;
+        public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired) { rebootRequired = false; return 0; }
+        public int? ProblemCode(string deviceInstanceId) => 0;
+        public string? CurrentDriverInf(string deviceInstanceId) => currentInf;
     }
 
     [Fact]
@@ -704,6 +755,37 @@ public class VendorDriverReinstallTests
             new FakeForcer([@"USB\VID_06CB&PID_00F0&REV_0164"], 0));
 
         Assert.Equal([@"USB\VID_06CB&PID_00F0&REV_0164", @"USB\VID_06CB&PID_00F0"], ids);
+    }
+
+    [Fact]
+    public async Task CheckDeviceWorksAsync_CatchesPostStartCode43AfterTransientHealthyStart()
+    {
+        // Right after UpdateDriverForPlugAndPlayDevices returns, a UMDF driver can briefly report DN_STARTED (0)
+        // before failing post-start with Code 43 (CM_PROB_FAILED_POST_START).
+        var ct = TestContext.Current.CancellationToken;
+        var forcer = new SequenceForcer(0, 0, 43);
+        var installed = new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = "sp153464", exitCode = 0, rebootRequired = false, method = "forced" }), "");
+
+        var res = await VendorDriverInstaller.CheckDeviceWorksAsync(
+            installed, "HP", "sp153464", FingerprintDevice, forcer,
+            settle: TimeSpan.FromMilliseconds(150), ct, forcedInstall: true, forceReason: null,
+            pollInterval: TimeSpan.FromMilliseconds(10));
+
+        Assert.Equal(1, res.ExitCode);
+        Assert.Contains("Code 43", res.StdErr);
+        Assert.Contains("device itself or its firmware", res.StdErr);
+    }
+
+    private sealed class SequenceForcer(params int?[] problemCodes) : IDeviceDriverForcer
+    {
+        private int _index;
+        public IReadOnlyList<string> HardwareIds(string deviceInstanceId) => [];
+        public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired) { rebootRequired = false; return 0; }
+        public int? ProblemCode(string deviceInstanceId)
+        {
+            var i = Interlocked.Increment(ref _index) - 1;
+            return problemCodes[Math.Min(i, problemCodes.Length - 1)];
+        }
     }
 
     [Fact]
