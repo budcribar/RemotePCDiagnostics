@@ -45,7 +45,9 @@ internal static class AgentRunLoop
             configuredServer: () => config.Server);
         using var windows = OperatingSystem.IsWindows() ? new WindowsAgentPlatform(config.Server, log, updater) : null;
         using var unix = windows is null ? new UnixAgentPlatform() : null;
-        IAgentPlatform real = (IAgentPlatform?)windows ?? unix!;
+        // The real Linux Agent (root service): the person's desktop through logind; a simulated PC's Agent keeps the plain Unix platform.
+        var linux = OperatingSystem.IsLinux() && simulation is null ? new LinuxAgentPlatform(unix!, log) : null;
+        IAgentPlatform real = (IAgentPlatform?)windows ?? (IAgentPlatform?)linux ?? unix!;
         // A simulated PC's Agent gets its own platform: the simulated PC's name and Windows version, the Simulator's app, no admin pipe.
         var simulated = simulation is null ? null
             : new SimulatedAgentPlatform(real, simulation, recordedOs: RecordedOperatingSystem(simulation, log), configuredServer: config.Server, log: log);
@@ -155,7 +157,8 @@ internal static class AgentRunLoop
         // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
         var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token) : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
-        var watch = simulation is not null ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
+        // Linux: removing the package removes the Agent (prerm), so there is nothing to watch.
+        var watch = simulation is not null || !OperatingSystem.IsWindows() ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
         {
             Interlocked.Exchange(ref removing, 1);
             try { linked.Cancel(); } catch { }

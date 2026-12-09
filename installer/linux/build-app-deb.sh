@@ -1,8 +1,10 @@
 #!/bin/sh
 # Builds the Remote PC Diagnostics app package for Debian and Ubuntu: the real app that checks the Linux PC it runs on (docs/linux.md).
 #   installer/linux/build-app-deb.sh [linux-x64|linux-arm64] [output folder] [extra dotnet publish options...]
-# The app (Host.Unix) goes self-contained into /opt/remotepcdiagnostics, with /usr/bin/remotepcdiagnostics, a menu entry and an icon.
-# It is not the Simulator package (build-deb.sh): no Agent, no simulated PCs, no sudo or polkit rules. The two can be installed side by side.
+# The app (Host.Unix) and the Agent go self-contained into /opt/remotepcdiagnostics, with /usr/bin/remotepcdiagnostics, a menu entry and
+# an icon. The Agent is installed but not enrolled: `sudo /opt/remotepcdiagnostics/RemotePCDiagnostics.Agent install --server=... --key=...`
+# (or the portal's Linux enroll download) makes it the root service remotepcdiagnostics-agent. It is not the Simulator package
+# (build-deb.sh): no simulated PCs, no sudo or polkit rules. The two can be installed side by side.
 set -eu
 
 RID=${1:-linux-x64}
@@ -20,6 +22,7 @@ ROOT="$WORK/$NAME"
 APP="$ROOT/opt/$NAME"
 
 dotnet publish "$REPO/src/RemotePCDiagnostics.Host.Unix" -c Release -r "$RID" --self-contained true -o "$APP" "$@"
+dotnet publish "$REPO/src/RemotePCDiagnostics.Agent" -c Release -r "$RID" --self-contained true -o "$APP"
 
 # A script rather than a link, so the app always starts from its own folder (builtin-modules, wwwroot).
 mkdir -p "$ROOT/usr/bin"
@@ -46,8 +49,9 @@ StartupNotify=true
 DESKTOP
 
 mkdir -p "$ROOT/DEBIAN"
-# Recommends: the tools some checks read (SMART through udisks, PCI devices, addresses, ping without root, failed units, the journal). Without one, that check
-# says what it couldn't read; the app still runs.
+for script in postinst prerm postrm; do install -m 0755 "$REPO/installer/linux/app-$script" "$ROOT/DEBIAN/$script"; done
+# Recommends: the tools some checks read (SMART through udisks, PCI devices, addresses, ping without root, failed units, the journal), and
+# zenity, the Agent's consent prompt (kdialog works too on KDE). Without a tool, that check says what it couldn't read; the app still runs.
 cat > "$ROOT/DEBIAN/control" <<CONTROL
 Package: $NAME
 Version: $DEB_VERSION
@@ -56,7 +60,7 @@ Maintainer: PeakSWC <support@peakswc.com>
 Section: utils
 Priority: optional
 Depends: libwebkit2gtk-4.1-0, libnotify4
-Recommends: udisks2, pciutils, iproute2, iputils-ping, systemd
+Recommends: udisks2, pciutils, iproute2, iputils-ping, systemd, zenity
 Description: Remote PC Diagnostics
  Checks the health of this Linux PC: hardware inventory, battery wear, drive health (SMART), temperatures, resource hogs, network,
  error log, crashes, failed services, pending updates, drivers, security basics and sleep. Start it from the applications menu or run

@@ -29,10 +29,25 @@ public static class Program
             return ExitBadArguments;
         }
 
-        // Linux and macOS run only a simulated PC's Agent yet (docs/linux.md): the real Agent is a Windows service.
-        if (!OperatingSystem.IsWindows() && parsed.Command is not (AgentCommand.Help or AgentCommand.Simulate or AgentCommand.SimulateInstall or AgentCommand.SimulateUninstall))
+        // Linux: the real Agent is a root systemd service (install, uninstall, status, run; docs/linux.md) and simulated PCs have their own.
+        // macOS runs only a simulated PC's Agent yet.
+        if (OperatingSystem.IsLinux())
         {
-            await Console.Error.WriteLineAsync($"'{args.FirstOrDefault()}' runs only on Windows. On this system: simulate-install, simulate, simulate-uninstall.");
+            switch (parsed.Command)
+            {
+                case AgentCommand.Install: return LinuxAgentService.Install(parsed);
+                case AgentCommand.Uninstall: return LinuxAgentService.Uninstall();
+                case AgentCommand.Status: return LinuxAgentService.Status();
+            }
+        }
+        var onThisSystem = OperatingSystem.IsLinux()
+            ? parsed.Command is AgentCommand.Help or AgentCommand.Run or AgentCommand.Simulate or AgentCommand.SimulateInstall or AgentCommand.SimulateUninstall
+            : OperatingSystem.IsWindows() || parsed.Command is AgentCommand.Help or AgentCommand.Simulate or AgentCommand.SimulateInstall or AgentCommand.SimulateUninstall;
+        if (!onThisSystem)
+        {
+            await Console.Error.WriteLineAsync(OperatingSystem.IsLinux()
+                ? $"'{args.FirstOrDefault()}' runs only on Windows. On Linux: install, uninstall, status, run, simulate-install, simulate, simulate-uninstall."
+                : $"'{args.FirstOrDefault()}' runs only on Windows. On this system: simulate-install, simulate, simulate-uninstall.");
             return ExitBadArguments;
         }
 
@@ -159,6 +174,9 @@ public static class Program
             try { cts.Cancel(); } catch { }
         };
         Console.CancelKeyPress += onCancel;
+        // systemd stops the Linux service with SIGTERM: leave the relay cleanly instead of dying mid-write.
+        using var onTerm = OperatingSystem.IsWindows() ? null : System.Runtime.InteropServices.PosixSignalRegistration.Create(
+            System.Runtime.InteropServices.PosixSignal.SIGTERM, ctx => { ctx.Cancel = true; try { cts.Cancel(); } catch { } });
 
         try
         {
