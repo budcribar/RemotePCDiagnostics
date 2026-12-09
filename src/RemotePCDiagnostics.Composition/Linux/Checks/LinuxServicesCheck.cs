@@ -1,5 +1,6 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Composition.Linux.Checks;
 
@@ -45,7 +46,11 @@ public sealed class LinuxServicesCheck(LinuxSystemFiles files, SystemCommandRunn
 
     public static AreaReport Build(IReadOnlyList<Unit> system, IReadOnlyList<Unit> user, int? runningCount)
     {
+        // A system service restarts through the root Agent; the person's own services they can restart themselves (systemctl --user).
         static AreaRow Row(Unit u, string scope) => new(AreaLevel.Warning, [u.Name, u.Description, scope, $"{u.Active} ({u.Sub})"], Key: u.Name,
+            Actions: scope == "System" && AdminCommandAllowlist.IsServiceUnitName(u.Name)
+                ? [new AreaAction(RemediationKind.RestartLinuxService, "Restart", u.Name, u.Name)]
+                : null,
             Detail: $"See why: journalctl {(scope == "Yours" ? "--user " : "")}-u {u.Name} -b");
         var rows = system.Select(u => Row(u, "System")).Concat(user.Select(u => Row(u, "Yours"))).ToList();
         var card = new AreaCard("failed", "Failed services", rows.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,

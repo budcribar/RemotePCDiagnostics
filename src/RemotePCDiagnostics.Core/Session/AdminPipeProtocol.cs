@@ -292,6 +292,9 @@ public static class AdminCommandAllowlist
         resolvedPath = "";
         if (string.IsNullOrWhiteSpace(requestedFileName))
             return false;
+        // Linux's repair tools have no .exe, so they never collide with Windows' (which a simulated PC on Linux still sends).
+        if (OperatingSystem.IsLinux() && TryResolveLinuxTool(requestedFileName.Trim(), out resolvedPath))
+            return true;
 
         var trimmed = requestedFileName.Trim();
         var leaf = Path.GetFileName(trimmed);
@@ -334,7 +337,7 @@ public static class AdminCommandAllowlist
     {
         var leaf = LeafName(requestedFileName).ToLowerInvariant();
         var args = arguments ?? [];
-        var ok = leaf switch
+        var ok = OperatingSystem.IsLinux() && LinuxTools.ContainsKey(leaf) ? IsLinuxAdminCommand(leaf, args) : leaf switch
         {
             "sfc.exe" => IsOneOf(args, ["/verifyonly"], ["/scannow"]),
             "dism.exe" => IsDismCommand(args),
@@ -360,8 +363,59 @@ public static class AdminCommandAllowlist
     /// <c>powercfg /batteryreport</c>: it writes its report to a path the app picks, which the Agent never does for the app.
     /// </summary>
     public static bool RunsWithoutAdmin(string? fileName, IReadOnlyList<string>? arguments) =>
-        string.Equals(LeafName(fileName), "powercfg.exe", StringComparison.OrdinalIgnoreCase)
-        && arguments is [var first, ..] && Is(first, "/batteryreport");
+        (string.Equals(LeafName(fileName), "powercfg.exe", StringComparison.OrdinalIgnoreCase)
+            && arguments is [var first, ..] && Is(first, "/batteryreport"))
+        // Linux: the checks read with the same tools (systemctl list-units, ufw status); only the repairs go to the Agent.
+        || (OperatingSystem.IsLinux() && LinuxTools.ContainsKey(LeafName(fileName)) && !IsLinuxAdminCommand(LeafName(fileName), arguments ?? []));
+
+    /// <summary>
+    /// Linux (docs/linux.md): the tools the root Agent runs for the app, each from its fixed place (never a path the app gives).
+    /// Like Windows' list, every tool has a rule for its arguments (<see cref="IsLinuxAdminCommand"/>).
+    /// </summary>
+    private static readonly FrozenDictionary<string, string[]> LinuxTools = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["systemctl"] = ["/usr/bin/systemctl", "/bin/systemctl"],
+        ["ufw"] = ["/usr/sbin/ufw", "/sbin/ufw"],
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    private static bool TryResolveLinuxTool(string requested, out string resolvedPath)
+    {
+        resolvedPath = "";
+        var leaf = LeafName(requested);
+        if (!LinuxTools.TryGetValue(leaf, out var places))
+            return false;
+        var hasDirectory = requested.Contains('/');
+        if (hasDirectory && !places.Contains(requested, StringComparer.Ordinal))
+            return false;
+        resolvedPath = places.FirstOrDefault(File.Exists) ?? places[0];
+        return true;
+    }
+
+    /// <summary>
+    /// The Linux repairs: <c>systemctl restart -- &lt;unit&gt;.service</c> (a failed service) and <c>ufw --force enable</c> (the
+    /// firewall). Anything else from the app is refused.
+    /// </summary>
+    public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
+    {
+        "systemctl" => args is ["restart", "--", var unit] && IsServiceUnitName(unit),
+        "ufw" => IsOneOf(args, ["--force", "enable"]),
+        _ => false,
+    };
+
+    /// <summary>A systemd service's name: letters, digits and <c>:-_.@\</c>, ending in .service, not starting with '-'.</summary>
+    public static bool IsServiceUnitName(string? unit)
+    {
+        const string suffix = ".service";
+        if (string.IsNullOrEmpty(unit) || unit.Length > 256 || unit[0] == '-' || unit.Length <= suffix.Length
+            || !unit.EndsWith(suffix, StringComparison.Ordinal))
+            return false;
+        foreach (var c in unit)
+        {
+            if (!(char.IsAsciiLetterOrDigit(c) || c is ':' or '-' or '_' or '.' or '@' or '\\'))
+                return false;
+        }
+        return true;
+    }
 
     /// <summary>The program's file name, after the last <c>\</c> or <c>/</c>.</summary>
     private static string LeafName(string? fileName)

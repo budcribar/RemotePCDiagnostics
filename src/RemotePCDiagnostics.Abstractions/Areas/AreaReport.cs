@@ -111,6 +111,10 @@ public enum RemediationKind
     ReinstallVendorDriver,
     /// <summary>Runs DISM /Online /Cleanup-Image /RestoreHealth followed by SFC /scannow through the elevated Agent. Not undoable; requires approval.</summary>
     RepairWindowsSystemFiles,
+    /// <summary>Linux: restarts one failed systemd service through the root Agent (<c>systemctl restart -- &lt;unit&gt;</c>). Target = the unit's name. Nothing to undo.</summary>
+    RestartLinuxService,
+    /// <summary>Linux: turns the firewall on through the root Agent (<c>ufw --force enable</c>). Not undoable here (<c>sudo ufw disable</c> turns it off).</summary>
+    EnableLinuxFirewall,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>
