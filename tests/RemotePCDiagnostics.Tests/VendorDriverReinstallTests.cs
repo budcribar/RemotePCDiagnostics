@@ -1196,10 +1196,10 @@ public class VendorDriverReinstallTests
         Assert.Equal(2, result.UpdatesInstalled);
         Assert.True(result.RestartNeeded);
         Assert.Equal(["sp154711", "sp173984", "sp173746"], stagedOrder); // exact order, sp144422 skipped without staging
-        Assert.Contains("sp154711: installed", result.Message);
+        Assert.Contains("sp154711: updated", result.Message);
         Assert.Contains("sp173984: failed", result.Message);
         Assert.Contains("1603", result.Message);
-        Assert.Contains("sp173746: installed", result.Message);
+        Assert.Contains("sp173746: updated", result.Message);
         Assert.Contains("restart required", result.Message);
         Assert.Contains("sp144422: skipped (already up to date)", result.Message);
 

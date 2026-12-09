@@ -41,7 +41,7 @@ public sealed partial class LinuxDiagnosticsQueryCommands(SystemCommandRunner co
 
     private static readonly HashSet<string> ValidDriverIncludes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "installed", "problem", "metadata", "events", "installLog", "catalog",
+        "installed", "problem", "metadata", "events", "installLog", "catalog", "driverStore", "installRecords",
     };
 
     private sealed record LinuxEventRow(

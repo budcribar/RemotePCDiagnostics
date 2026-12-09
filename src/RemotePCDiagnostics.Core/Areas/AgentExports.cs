@@ -391,6 +391,7 @@ public static class AgentExports
         at = c.TimeUtc.ToString("O"),
         actor = V(c.Actor),
         needsRestart = c.NeedsRestart,
+        detail = c.Kind == Changes.ChangeKind.NotUndoable ? T(c.Previous) : null,
     };
 
     private static object Item(Changes.UndoItemResult i) => new

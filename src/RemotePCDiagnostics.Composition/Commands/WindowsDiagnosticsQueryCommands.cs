@@ -15,10 +15,14 @@ public sealed partial class WindowsDiagnosticsQueryCommands(
     SystemCommandRunner commands,
     VendorDriverUpdates? vendorDrivers = null,
     TimeSpan? catalogColdWait = null,
-    TimeSpan? catalogCacheTtl = null) : IDiagnosticsQueryCommands
+    TimeSpan? catalogCacheTtl = null,
+    VendorDriverInstallLog? vendorInstalls = null,
+    string? setupApiLogPathOverride = null) : IDiagnosticsQueryCommands
 {
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(18);
     private readonly VendorDriverUpdates? _vendorDrivers = vendorDrivers;
+    private readonly VendorDriverInstallLog? _vendorInstalls = vendorInstalls;
+    private readonly string? _setupApiLogPathOverride = setupApiLogPathOverride;
     private readonly TimeSpan _catalogColdWait = catalogColdWait ?? TimeSpan.FromSeconds(8);
     private readonly TimeSpan _catalogCacheTtl = catalogCacheTtl ?? TimeSpan.FromHours(12);
 

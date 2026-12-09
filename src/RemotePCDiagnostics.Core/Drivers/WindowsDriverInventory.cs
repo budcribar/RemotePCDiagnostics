@@ -10,7 +10,7 @@ namespace RemotePCDiagnostics.Core.Drivers;
 /// </summary>
 public sealed class WindowsDriverInventory(IWmiSource? wmi, IRegistrySource? registry) : IDriverInventory
 {
-    public const string DriversSql = "SELECT DeviceID, HardWareID, DeviceName, DriverVersion FROM Win32_PnPSignedDriver";
+    public const string DriversSql = "SELECT DeviceID, HardWareID, DeviceName, DriverVersion, InfName FROM Win32_PnPSignedDriver";
     private static readonly RegistryRead CurrentVersion = new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion", ["DisplayVersion", "CurrentBuild"]);
 
     public async Task<string> ReadDisplayVersionAsync(CancellationToken ct)
@@ -78,7 +78,12 @@ public sealed class WindowsDriverInventory(IWmiSource? wmi, IRegistrySource? reg
         var q = await wmi.QueryAsync(WmiHardwareInventorySource.Cimv2, DriversSql, ct).ConfigureAwait(false);
         return q.Success
             ? q.Rows!.Where(r => r.Str("DeviceID").Length > 0)
-                .Select(r => new InstalledDriver(r.Str("DeviceID"), r.Str("HardWareID"), r.Str("DeviceName"), r.Str("DriverVersion"))).ToList()
+                .Select(r => new InstalledDriver(
+                    r.Str("DeviceID"),
+                    r.Str("HardWareID"),
+                    r.Str("DeviceName"),
+                    r.Str("DriverVersion"),
+                    r.Str("InfName") is { Length: > 0 } inf ? inf : null)).ToList()
             : null;
     }
 }

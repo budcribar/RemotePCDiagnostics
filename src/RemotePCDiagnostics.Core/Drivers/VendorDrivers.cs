@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text.Json;
 using RemotePCDiagnostics.Core.Bios;
 
 namespace RemotePCDiagnostics.Core.Drivers;
@@ -9,7 +10,8 @@ namespace RemotePCDiagnostics.Core.Drivers;
 /// </summary>
 public sealed record VendorDriverUpdate(
     string Title, string Category, string InstalledVersion, string AvailableVersion, DateOnly? Released,
-    string DownloadUrl, string? DetailsUrl = null, long SizeBytes = 0, string PackageId = "", string? HardwareIds = null);
+    string DownloadUrl, string? DetailsUrl = null, long SizeBytes = 0, string PackageId = "", string? HardwareIds = null,
+    string? PackageVersion = null, string? BoundDriverInf = null, string? BoundDriverVersion = null, bool? HardwarePresent = null);
 
 /// <summary>
 /// Outcome of an in-session vendor driver install for one package, used so the Pending driver updates card can show
@@ -22,14 +24,34 @@ public sealed record VendorDriverInstallOutcome(
     string TargetVersion,
     int ExitCode,
     bool RebootRequired,
-    DateTimeOffset CompletedUtc);
+    DateTimeOffset CompletedUtc,
+    string Outcome = VendorDriverOutcomes.Updated,
+    IReadOnlyList<string>? RebootComponents = null);
 
 /// <summary>
-/// In-memory record of vendor driver packages installed during this session, keyed by normalized <c>vendor:packageId</c>.
+/// Record of vendor driver installs (outcomes + detailed per-SoftPaq audit records), optionally persisted across restarts.
 /// </summary>
 public sealed class VendorDriverInstallLog
 {
+    private const int MaxRecords = 100;
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
     private readonly ConcurrentDictionary<string, VendorDriverInstallOutcome> _outcomes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<VendorDriverInstallRecord> _records = [];
+    private readonly Lock _recordsGate = new();
+    private readonly string? _persistPath;
+    private readonly ILogger? _log;
+
+    public VendorDriverInstallLog(string? persistPath = null, ILogger? log = null)
+    {
+        _persistPath = persistPath;
+        _log = log;
+        if (!string.IsNullOrWhiteSpace(_persistPath))
+            LoadFromDisk();
+    }
+
+    public static string DefaultPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", "vendor-driver-installs.json");
 
     public static string Key(string vendor, string packageId) =>
         $"{(VendorDriverInstaller.NormalizeVendor(vendor) ?? vendor.Trim()).ToLowerInvariant()}:{packageId.Trim()}";
@@ -37,10 +59,61 @@ public sealed class VendorDriverInstallLog
     public void Record(VendorDriverInstallOutcome outcome) =>
         _outcomes[Key(outcome.Vendor, outcome.PackageId)] = outcome;
 
+    public void RecordAudit(VendorDriverInstallRecord record)
+    {
+        lock (_recordsGate)
+        {
+            _records.Insert(0, record);
+            if (_records.Count > MaxRecords) _records.RemoveAt(_records.Count - 1);
+            SaveToDiskLocked();
+        }
+    }
+
+    public IReadOnlyList<VendorDriverInstallRecord> Records
+    {
+        get { lock (_recordsGate) return [.. _records]; }
+    }
+
     public bool TryGet(string vendor, string packageId, out VendorDriverInstallOutcome outcome) =>
         _outcomes.TryGetValue(Key(vendor, packageId), out outcome!);
 
     public bool AnyRestartNeeded => _outcomes.Values.Any(o => o.RebootRequired);
+
+    private void LoadFromDisk()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_persistPath) || !File.Exists(_persistPath)) return;
+            var loaded = JsonSerializer.Deserialize<List<VendorDriverInstallRecord>>(File.ReadAllText(_persistPath), Json);
+            if (loaded is null) return;
+            lock (_recordsGate)
+            {
+                _records.Clear();
+                _records.AddRange(loaded.Take(MaxRecords));
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn($"vendor-driver-installs load failed: {ex.Message}");
+        }
+    }
+
+    private void SaveToDiskLocked()
+    {
+        if (string.IsNullOrWhiteSpace(_persistPath)) return;
+        try
+        {
+            var dir = Path.GetDirectoryName(_persistPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var tmp = $"{_persistPath}.{Guid.NewGuid():N}.tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(_records, Json));
+            File.Move(tmp, _persistPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn($"vendor-driver-installs save failed: {ex.Message}");
+        }
+    }
 }
 
 /// <summary>
@@ -58,8 +131,8 @@ public sealed record VendorDriverScan(
     public static VendorDriverScan Failed(string vendor, string problem) => new(vendor, [], 0, problem);
 }
 
-/// <summary>One installed device driver: the device's instance ID, the hardware ID its driver matched, and the driver's version.</summary>
-public sealed record InstalledDriver(string DeviceId, string HardwareId, string DeviceName, string Version);
+/// <summary>One installed device driver: the device's instance ID, the hardware ID its driver matched, the driver's version, and its bound INF.</summary>
+public sealed record InstalledDriver(string DeviceId, string HardwareId, string DeviceName, string Version, string? InfName = null);
 
 /// <summary>What the catalogs read from this PC. Each method never throws except on cancellation.</summary>
 public interface IDriverInventory

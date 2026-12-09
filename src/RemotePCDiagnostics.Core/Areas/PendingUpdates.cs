@@ -614,7 +614,10 @@ public static class PendingUpdates
     {
         var wu = list?.Updates.Where(u => u.Driver).OrderByDescending(u => u.Severity.Length > 0)
             .ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
-        var maker = vendor.Updates.OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var maker = vendor.Updates
+            .Where(u => u.HardwarePresent != false)
+            .OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
         var normVendor = Drivers.VendorDriverInstaller.NormalizeVendor(vendor.Vendor);
         var rows = wu.Select(u => BuildUpdateRow(u, drivers: true))
             .Concat(maker.Select(u => VendorRow(vendor.Vendor, normVendor, u, OverlapsWindowsUpdate(u, wu), vendorInstalls)))
@@ -624,7 +627,8 @@ public static class PendingUpdates
 
         var installableMaker = normVendor is null
             ? []
-            : maker.Where(u => !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(u)
+            : maker.Where(u => u.HardwarePresent != false
+                && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(u)
                 && Drivers.VendorDriverInstaller.FormatTarget(normVendor, u.PackageId, u.DownloadUrl) is not null)
                 .ToList();
         var vendorRestartNeeded = vendorInstalls?.AnyRestartNeeded == true;
@@ -680,25 +684,48 @@ public static class PendingUpdates
         Drivers.VendorDriverInstallLog? vendorInstalls)
     {
         var size = u.SizeBytes > 0 ? Osquery.HardwareInventory.FormatBytes(u.SizeBytes) : "";
-        var installTarget = normVendor is not null && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(u)
+        var installTarget = normVendor is not null && u.HardwarePresent != false && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(u)
             ? Drivers.VendorDriverInstaller.FormatTarget(normVendor, u.PackageId, u.DownloadUrl)
             : null;
         IReadOnlyList<AreaAction>? rowActions = installTarget is not null
             ? [new AreaAction(RemediationKind.ReinstallVendorDriver, $"Install from {normVendor}", installTarget, $"{u.Title} ({u.PackageId})")]
             : null;
 
-        var restartText = vendorInstalls is not null && !string.IsNullOrWhiteSpace(u.PackageId)
-            && vendorInstalls.TryGet(vendor, u.PackageId, out var outcome)
-                ? (outcome.RebootRequired ? "Restart required" : "No")
-                : "May be needed";
+        string restartText;
+        if (vendorInstalls is not null && !string.IsNullOrWhiteSpace(u.PackageId)
+            && vendorInstalls.TryGet(vendor, u.PackageId, out var outcome))
+        {
+            restartText = outcome.RebootRequired
+                ? (outcome.RebootComponents is { Count: > 0 } comps
+                    ? $"Restart required ({string.Join(", ", comps)})"
+                    : "Restart required")
+                : "No";
+        }
+        else
+        {
+            restartText = "May be needed";
+        }
 
-        var deviceColumn = $"Newer from {vendor} (installed {u.InstalledVersion})"
-            + (overlapsWu ? " · Also on Windows Update (install WU first)" : "");
+        var hasBoundLabel = !string.IsNullOrWhiteSpace(u.BoundDriverInf) || !string.IsNullOrWhiteSpace(u.BoundDriverVersion);
+        var boundDriverPart = hasBoundLabel
+            ? string.Join(" ", new[] { u.BoundDriverInf, string.IsNullOrWhiteSpace(u.BoundDriverVersion) ? u.InstalledVersion : u.BoundDriverVersion }.Where(s => !string.IsNullOrWhiteSpace(s)))
+            : null;
+        var pkgVerPart = !string.IsNullOrWhiteSpace(u.PackageVersion) ? u.PackageVersion : u.AvailableVersion;
+
+        var deviceColumn = boundDriverPart is not null
+            ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}"
+            : $"Newer from {vendor} (installed {u.InstalledVersion})";
+        if (overlapsWu)
+            deviceColumn += " · Also on Windows Update (install WU first)";
+
+        var versionDetailLine = boundDriverPart is not null
+            ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}" + (!string.Equals(pkgVerPart, u.AvailableVersion, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(u.AvailableVersion) ? $" (INF {u.AvailableVersion})" : "")
+            : $"Installed: {u.InstalledVersion} · {vendor}: {u.AvailableVersion}";
 
         var detail = string.Join("\n", new[]
         {
             $"{u.Title} ({u.Category})",
-            $"Installed: {u.InstalledVersion} · {vendor}: {u.AvailableVersion}",
+            versionDetailLine,
             overlapsWu ? "Windows Update also offers a driver for this device — install Windows Update's first and check again." : null,
             u.Released is { } d ? $"Released: {d.ToString("d", CultureInfo.CurrentCulture)}" : null,
             u.PackageId.Length > 0 ? $"Package: {u.PackageId}" : null,

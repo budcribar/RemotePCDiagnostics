@@ -87,7 +87,9 @@ public sealed record DriversLookupRequest(
     int MaxLogLines = 20,
     int Offset = 0,
     int Limit = 20,
-    bool Compact = false);
+    bool Compact = false,
+    string? LogFilter = null,
+    int? LogOffset = null);
 
 public sealed record ProcessesMemoryRequest(
     string? Name = null,

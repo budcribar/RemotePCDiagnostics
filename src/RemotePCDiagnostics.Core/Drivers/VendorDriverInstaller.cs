@@ -588,7 +588,8 @@ public static class VendorDriverInstaller
             if (!await sigVerifier.VerifyAuthenticodeAsync(stagedPath, AllowedSignerOrganizations(normVendor), ct).ConfigureAwait(false))
                 return new ProcessResult(1, "", $"Authenticode signature verification failed before running {normVendor} package {packageId}.");
 
-            var procLauncher = launcher ?? new SystemProcessLauncher();
+            var pnpCalls = new List<VendorPnpUtilCall>();
+            var procLauncher = new RecordingPnpLauncher(launcher ?? new SystemProcessLauncher(), pnpCalls);
 
             if (normVendor == "Lenovo")
             {
@@ -612,7 +613,7 @@ public static class VendorDriverInstaller
                     lenovoForcer, procLauncher, effectiveSetupApiPath, ct).ConfigureAwait(false);
                 if (lenovo.ExitCode == 0)
                 {
-                    lenovo = ApplyPostInstallRebootChecks(lenovo, normVendor, packageId.Trim(), device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader);
+                    lenovo = ApplyPostInstallVerification(lenovo, normVendor, packageId.Trim(), device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader, pnpCalls);
                     if (device is not null)
                     {
                         var lenovoMethod = ReadJsonString(lenovo.StdOut, "method");
@@ -644,7 +645,7 @@ public static class VendorDriverInstaller
                     forceError = err;
                     if (forced is not null)
                     {
-                        forced = ApplyPostInstallRebootChecks(forced, normVendor, packageId.Trim(), device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader);
+                        forced = ApplyPostInstallVerification(forced, normVendor, packageId.Trim(), device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader, pnpCalls);
                         return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct,
                             forcedInstall: true, forceReason: null).ConfigureAwait(false);
                     }
@@ -662,15 +663,30 @@ public static class VendorDriverInstaller
 
             var ok = IsSuccessExitCode(normVendor, pr.ExitCode, out var rebootRequired);
             var diag = forceError;
-            if (ok && !rebootRequired)
+            var setupApiInspected = !string.IsNullOrWhiteSpace(effectiveSetupApiPath);
+            var setupApiDelta = ReadSetupApiAppendedText(effectiveSetupApiPath, setupApiOffset);
+            var infResults = VendorDriverSetupApiAnalyzer.ParseSections(setupApiDelta);
+            var pendingRegistryReboot = HasPendingRestartMarkers(effectivePendingRestartReader, out var pendingReason);
+            var deviceSectionReboot = !string.IsNullOrWhiteSpace(device) && !string.IsNullOrWhiteSpace(effectiveSetupApiPath)
+                && ReadSetupApiRebootRequired(device, logPathOverride: effectiveSetupApiPath);
+            var rawDeltaReboot = VendorDriverSetupApiAnalyzer.ParseSections(setupApiDelta).Any(r => r.RebootRequired)
+                || SetupApiTextIndicatesReboot(setupApiDelta);
+
+            var summary = setupApiInspected
+                ? VendorDriverSetupApiAnalyzer.Classify(
+                    infResults, [], pr.ExitCode, rebootRequired || deviceSectionReboot || rawDeltaReboot, pendingRegistryReboot, ok)
+                : null;
+
+            if (ok && !rebootRequired && (rawDeltaReboot || deviceSectionReboot || pendingRegistryReboot))
             {
-                var (detected, note) = CheckPostInstallRebootSignals(device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader);
-                if (detected)
-                {
-                    rebootRequired = true;
-                    diag = string.IsNullOrWhiteSpace(diag) ? note : $"{diag}; {note}";
-                }
+                rebootRequired = true;
+                var notes = new List<string>();
+                if (rawDeltaReboot || deviceSectionReboot) notes.Add("setupapi.dev.log reported reboot required");
+                if (pendingRegistryReboot && pendingReason is not null) notes.Add(pendingReason);
+                var note = string.Join("; ", notes);
+                diag = string.IsNullOrWhiteSpace(diag) ? note : $"{diag}; {note}";
             }
+
             var json = JsonSerializer.Serialize(new
             {
                 vendor = normVendor,
@@ -679,6 +695,12 @@ public static class VendorDriverInstaller
                 rebootRequired,
                 method = "vendorInstaller",
                 forceDiagnostic = diag,
+                setupApiInspected,
+                outcome = summary?.Outcome,
+                outcomeReason = summary?.Reason,
+                rebootComponents = summary?.RebootComponents ?? [],
+                infResults,
+                pnputilCalls = pnpCalls,
             });
             if (!ok)
                 return new ProcessResult(1, json, $"{normVendor} installer exited with code {pr.ExitCode}." + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim())
@@ -1093,28 +1115,90 @@ public static class VendorDriverInstaller
         catch { return 0; }
     }
 
-    private static ProcessResult ApplyPostInstallRebootChecks(
+    private sealed class RecordingPnpLauncher(IProcessLauncher inner, List<VendorPnpUtilCall> calls) : IProcessLauncher
+    {
+        public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct)
+        {
+            var pr = await inner.RunAsync(fileName, arguments, timeout, ct).ConfigureAwait(false);
+            if (fileName.Contains("pnputil", StringComparison.OrdinalIgnoreCase))
+                calls.Add(new(string.Join(" ", arguments), pr.ExitCode));
+            return pr;
+        }
+
+        public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? onOutputLine)
+        {
+            var pr = await inner.RunAsync(fileName, arguments, timeout, ct, onOutputLine).ConfigureAwait(false);
+            if (fileName.Contains("pnputil", StringComparison.OrdinalIgnoreCase))
+                calls.Add(new(string.Join(" ", arguments), pr.ExitCode));
+            return pr;
+        }
+    }
+
+    private static ProcessResult ApplyPostInstallVerification(
         ProcessResult installed,
         string vendor,
         string packageId,
         string? deviceInstanceId,
         string? setupApiLogPath,
         long setupApiOffset,
-        Func<IReadOnlyList<string>?>? readPendingRestartSignals)
+        Func<IReadOnlyList<string>?>? readPendingRestartSignals,
+        List<VendorPnpUtilCall> pnpCalls)
     {
         try
         {
             using var doc = JsonDocument.Parse(installed.StdOut);
             var root = doc.RootElement;
-            if (root.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True)
-                return installed;
-            var (detected, note) = CheckPostInstallRebootSignals(deviceInstanceId, setupApiLogPath, setupApiOffset, readPendingRestartSignals);
-            if (!detected) return installed;
             var exitCode = root.TryGetProperty("exitCode", out var eEl) && eEl.TryGetInt32(out var ec) ? ec : 0;
             var method = root.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String ? mEl.GetString() ?? "vendorInstaller" : "vendorInstaller";
             var prevDiag = root.TryGetProperty("forceDiagnostic", out var dEl) && dEl.ValueKind == JsonValueKind.String ? dEl.GetString() : null;
-            var diag = string.IsNullOrWhiteSpace(prevDiag) ? note : $"{prevDiag}; {note}";
-            return Installed(vendor, packageId, exitCode, rebootRequired: true, method, diag);
+            var rebootRequired = root.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True;
+
+            var setupApiInspected = !string.IsNullOrWhiteSpace(setupApiLogPath);
+            var setupApiDelta = ReadSetupApiAppendedText(setupApiLogPath, setupApiOffset);
+            var infResults = VendorDriverSetupApiAnalyzer.ParseSections(setupApiDelta);
+            var pendingRegistryReboot = HasPendingRestartMarkers(readPendingRestartSignals, out var pendingReason);
+            var deviceSectionReboot = !string.IsNullOrWhiteSpace(deviceInstanceId) && !string.IsNullOrWhiteSpace(setupApiLogPath)
+                && ReadSetupApiRebootRequired(deviceInstanceId, logPathOverride: setupApiLogPath);
+            var rawDeltaReboot = infResults.Any(r => r.RebootRequired) || SetupApiTextIndicatesReboot(setupApiDelta);
+
+            var diag = prevDiag;
+            if (!rebootRequired && (rawDeltaReboot || deviceSectionReboot || pendingRegistryReboot))
+            {
+                rebootRequired = true;
+                var notes = new List<string>();
+                if (rawDeltaReboot || deviceSectionReboot) notes.Add("setupapi.dev.log reported reboot required");
+                if (pendingRegistryReboot && pendingReason is not null) notes.Add(pendingReason);
+                var note = string.Join("; ", notes);
+                diag = string.IsNullOrWhiteSpace(diag) ? note : $"{diag}; {note}";
+            }
+
+            VendorDriverVerificationSummary? summary = null;
+            if (setupApiInspected)
+            {
+                summary = VendorDriverSetupApiAnalyzer.Classify(
+                    infResults, [], exitCode, rebootRequired || rawDeltaReboot || deviceSectionReboot, pendingRegistryReboot, installed.ExitCode == 0);
+            }
+            else if (method == "alreadyInstalled")
+            {
+                summary = new(VendorDriverOutcomes.AlreadyCurrent, "pnputil reported no devices were updated (exit 259)", rebootRequired, [], infResults, []);
+            }
+
+            var json = JsonSerializer.Serialize(new
+            {
+                vendor,
+                packageId,
+                exitCode,
+                rebootRequired,
+                method,
+                forceDiagnostic = diag,
+                setupApiInspected,
+                outcome = summary?.Outcome,
+                outcomeReason = summary?.Reason,
+                rebootComponents = summary?.RebootComponents ?? [],
+                infResults,
+                pnputilCalls = pnpCalls,
+            });
+            return new ProcessResult(installed.ExitCode, json, installed.StdErr);
         }
         catch
         {
@@ -1122,56 +1206,51 @@ public static class VendorDriverInstaller
         }
     }
 
-    private static (bool RebootRequired, string? Diagnostic) CheckPostInstallRebootSignals(
-        string? deviceInstanceId,
-        string? setupApiLogPath,
-        long setupApiOffset,
-        Func<IReadOnlyList<string>?>? readPendingRestartSignals)
+    private static bool HasPendingRestartMarkers(Func<IReadOnlyList<string>?>? readPendingRestartSignals, out string? diagnostic)
     {
-        var reasons = new List<string>();
-        if (!string.IsNullOrWhiteSpace(setupApiLogPath)
-            && (ReadSetupApiAppendedRebootRequired(setupApiLogPath, setupApiOffset)
-                || (!string.IsNullOrWhiteSpace(deviceInstanceId) && ReadSetupApiRebootRequired(deviceInstanceId, logPathOverride: setupApiLogPath))))
+        diagnostic = null;
+        if (readPendingRestartSignals is null) return false;
+        try
         {
-            reasons.Add("setupapi.dev.log reported reboot required");
-        }
-        if (readPendingRestartSignals is not null)
-        {
-            try
+            var pending = readPendingRestartSignals();
+            if (pending is { Count: > 0 })
             {
-                var pending = readPendingRestartSignals();
-                if (pending is { Count: > 0 })
-                    reasons.Add($"Windows pending restart ({string.Join(", ", pending)})");
+                diagnostic = $"Windows pending restart ({string.Join(", ", pending)})";
+                return true;
             }
-            catch { }
         }
-        return reasons.Count > 0 ? (true, string.Join("; ", reasons)) : (false, null);
+        catch { }
+        return false;
+    }
+
+    /// <summary>Reads only the bytes appended to <paramref name="logPath"/> after <paramref name="startOffset"/> (up to 512 KB).</summary>
+    internal static string? ReadSetupApiAppendedText(string? logPath, long startOffset)
+    {
+        if (string.IsNullOrWhiteSpace(logPath)) return null;
+        try
+        {
+            if (!File.Exists(logPath)) return null;
+            using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (fs.Length == 0 || fs.Length == startOffset) return null;
+            const long maxDeltaBytes = 512 * 1024;
+            var effectiveStart = fs.Length < startOffset ? 0 : startOffset;
+            var seekTo = Math.Max(effectiveStart, fs.Length - maxDeltaBytes);
+            if (seekTo > 0) fs.Seek(seekTo, SeekOrigin.Begin);
+            using var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return sr.ReadToEnd();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>
     /// Reads only the bytes appended to <paramref name="logPath"/> after <paramref name="startOffset"/> (e.g., during an installer run)
     /// and returns true if any appended line contains a Windows reboot/restart marker (<c>0xbc2</c>, <c>0xbc3</c>, <c>DI_NEEDREBOOT</c>, etc.).
     /// </summary>
-    internal static bool ReadSetupApiAppendedRebootRequired(string? logPath, long startOffset)
-    {
-        if (string.IsNullOrWhiteSpace(logPath)) return false;
-        try
-        {
-            if (!File.Exists(logPath)) return false;
-            using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (fs.Length == 0 || fs.Length == startOffset) return false;
-            const long tailBytes = 256 * 1024;
-            var effectiveStart = fs.Length < startOffset ? 0 : startOffset;
-            var seekTo = Math.Max(effectiveStart, fs.Length - tailBytes);
-            if (seekTo > 0) fs.Seek(seekTo, SeekOrigin.Begin);
-            using var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            return SetupApiTextIndicatesReboot(sr.ReadToEnd());
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    internal static bool ReadSetupApiAppendedRebootRequired(string? logPath, long startOffset) =>
+        SetupApiTextIndicatesReboot(ReadSetupApiAppendedText(logPath, startOffset));
 
     /// <summary>True when any line in <paramref name="logText"/> contains a Windows setupapi reboot/restart marker.</summary>
     internal static bool SetupApiTextIndicatesReboot(string? logText)
@@ -1260,7 +1339,7 @@ public static class VendorDriverInstaller
         return false;
     }
 
-    private static bool ContainsSetupApiRebootMarker(string line) =>
+    internal static bool ContainsSetupApiRebootMarker(string line) =>
         line.Contains("0x00000bc2", StringComparison.OrdinalIgnoreCase)
         || line.Contains("0x00000bc3", StringComparison.OrdinalIgnoreCase)
         || line.Contains("0xbc2", StringComparison.OrdinalIgnoreCase)
