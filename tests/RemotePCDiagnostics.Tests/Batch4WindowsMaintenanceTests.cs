@@ -321,6 +321,56 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Contains("24 hours", cp2.Message);
     }
 
+    [Fact]
+    public void AgentSystemProtection_Run_HandlesEnableDisableCheckpointAndErrors()
+    {
+        var host = new FakeSystemProtectionHost();
+
+        var enable = AgentSystemProtection.Run(new SystemProtectionAction("enable", "C"), host);
+        Assert.Equal(0, enable.ExitCode);
+        Assert.Equal(@"C:\", host.LastEnabledDrive);
+        Assert.Contains("\"Enabled\":true", enable.StdOut);
+
+        var disable = AgentSystemProtection.Run(new SystemProtectionAction("disable", "C"), host);
+        Assert.Equal(0, disable.ExitCode);
+        Assert.Equal(@"C:\", host.LastDisabledDrive);
+        Assert.Contains("\"Enabled\":false", disable.StdOut);
+
+        var cpCreated = AgentSystemProtection.Run(new SystemProtectionAction("checkpoint", "C"), host);
+        Assert.Equal(0, cpCreated.ExitCode);
+        Assert.Contains("\"Created\":true", cpCreated.StdOut);
+
+        host.IncrementOnCheckpoint = false;
+        var cpThrottled = AgentSystemProtection.Run(new SystemProtectionAction("checkpoint", "C"), host);
+        Assert.Equal(0, cpThrottled.ExitCode);
+        Assert.Contains("\"Created\":false", cpThrottled.StdOut);
+
+        host.ReturnCode = 1260;
+        var blocked = AgentSystemProtection.Run(new SystemProtectionAction("enable", "C"), host);
+        Assert.Equal(1, blocked.ExitCode);
+        Assert.Contains("policy", blocked.StdErr, StringComparison.OrdinalIgnoreCase);
+
+        Assert.True(typeof(AgentSystemProtection.WindowsHost).IsDefined(typeof(RemotePCDiagnostics.Core.Simulation.HardwareAccessAttribute), inherit: false));
+    }
+
+    private sealed class FakeSystemProtectionHost : AgentSystemProtection.IHost
+    {
+        public string? LastEnabledDrive { get; private set; }
+        public string? LastDisabledDrive { get; private set; }
+        public bool IncrementOnCheckpoint { get; set; } = true;
+        public uint ReturnCode { get; set; }
+        private int _count;
+
+        public uint Enable(string driveRoot) { LastEnabledDrive = driveRoot; return ReturnCode; }
+        public uint Disable(string driveRoot) { LastDisabledDrive = driveRoot; return ReturnCode; }
+        public uint CreateRestorePoint(string description, uint restorePointType, uint eventType)
+        {
+            if (ReturnCode == 0 && IncrementOnCheckpoint) _count++;
+            return ReturnCode;
+        }
+        public int CountRestorePoints() => _count;
+    }
+
     private sealed class FakeLauncher : IProcessLauncher
     {
         public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct) =>
