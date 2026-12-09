@@ -197,7 +197,15 @@ public sealed class WorkflowCommands(
                 return Done(WorkflowOutcomes.NeedsPerson, [], guided, "These items wait for a person at the PC, so they can't run remotely.");
         }
         else
-            items = BenchQaRunner.DefaultSelection(null).Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase)).ToList();
+        {
+            var shopDefaults = app.Preferences?.Current?.Branding?.QaDefaultItems;
+            var defaults = BenchQaRunner.DefaultSelection(null, shopDefaults);
+            items = defaults
+                .Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+            if (items.Count == 0 && shopDefaults is { Count: > 0 })
+                return Done(WorkflowOutcomes.NeedsPerson, [], defaults.ToList(), "This shop's default QA list only contains interactive bench tests; pass items explicitly to run remotely.");
+        }
         if (items.Count == 0)
             return Done(WorkflowOutcomes.UnknownItem, [], message: "No QA item to run.");
         Forget(qa.StartBenchQaAsync(items));

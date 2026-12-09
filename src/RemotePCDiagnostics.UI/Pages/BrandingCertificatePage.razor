@@ -346,16 +346,25 @@ else if (waitingFor is { Length: > 0 })
     private ShopRelayClient ActiveRelay => App.ShopRelay ?? _fallbackRelay;
     private BenchQaRunner ActiveBenchQa => App.BenchQa ?? (_fallbackBenchQa ??= new BenchQaRunner(Diagnostics, Store, App.Workflow, App.Preferences, ActivePhysicalQa, pointerTest: App.PointerTest));
 
-    // The pointer test starts selected on a PC with a battery (a laptop's touchpad); see BenchQaRunner.DefaultSelection.
-    private readonly HashSet<string> _selectedItems = new(
-        BenchQaRunner.DefaultSelection(new RemotePCDiagnostics.Core.Areas.WindowsPowerLineSource().Read()?.HasBattery), StringComparer.OrdinalIgnoreCase);
+    private readonly bool? _hasBattery = new RemotePCDiagnostics.Core.Areas.WindowsPowerLineSource().Read()?.HasBattery;
+    // The shop's default QA list takes precedence when set; otherwise built-in defaults plus pointer on a PC with a battery.
+    private readonly HashSet<string> _selectedItems = new(StringComparer.OrdinalIgnoreCase);
+    private bool _userModifiedSelection;
     private readonly HashSet<string> _expandedGroups = new(StringComparer.OrdinalIgnoreCase);
+
+    private void ApplyDefaultSelection()
+    {
+        _selectedItems.Clear();
+        foreach (var id in BenchQaRunner.DefaultSelection(_hasBattery, _sessionBranding?.QaDefaultItems))
+            _selectedItems.Add(id);
+    }
 
     private bool AllQaOptionsSelected =>
         HardwareQaCertificate.AllSelectableItemIds.All(_selectedItems.Contains);
 
     private void ToggleAllQaOptions(ChangeEventArgs e)
     {
+        _userModifiedSelection = true;
         if (e.Value is true)
         {
             foreach (var id in HardwareQaCertificate.AllSelectableItemIds) _selectedItems.Add(id);
@@ -373,6 +382,7 @@ else if (waitingFor is { Length: > 0 })
 
     private void ToggleGroupSelection(HardwareQaGroup group, bool selected)
     {
+        _userModifiedSelection = true;
         foreach (var item in group.Items)
         {
             if (selected) _selectedItems.Add(item.Id);
@@ -382,6 +392,7 @@ else if (waitingFor is { Length: > 0 })
 
     private void ToggleItemSelection(string itemId, bool selected)
     {
+        _userModifiedSelection = true;
         if (selected) _selectedItems.Add(itemId);
         else _selectedItems.Remove(itemId);
     }
@@ -477,6 +488,7 @@ else if (waitingFor is { Length: > 0 })
         base.OnInitialized();
         _sessionBranding = App.Preferences?.Current?.Branding;
         _certGeneratedAt = DateTimeOffset.Now;
+        ApplyDefaultSelection();
         SyncActiveBenchOptions();
         ActivePhysicalQa.Changed += OnBenchStateChanged;
         ActiveBenchQa.Changed += OnBenchStateChanged;
@@ -498,6 +510,8 @@ else if (waitingFor is { Length: > 0 })
                 if (result is ShopRelayBrandingResult.Found found)
                 {
                     _sessionBranding = found.Branding.Normalized();
+                    if (!ActiveBenchQa.IsRunning && !_userModifiedSelection)
+                        ApplyDefaultSelection();
                     if (App.Workflow is { State.Stage: WorkflowStage.Done } wf)
                         wf.RefreshReportBranding(_sessionBranding.HasAny ? _sessionBranding : null);
                     EnsureCertificateSnapshot(force: true);

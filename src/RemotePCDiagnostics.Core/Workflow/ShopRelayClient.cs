@@ -20,7 +20,8 @@ public sealed record ShopBrandingDto(
     string? Address = null,
     string? TechnicianName = null,
     string? WarrantyFooter = null,
-    string? VerificationBaseUrl = null);
+    string? VerificationBaseUrl = null,
+    IReadOnlyList<string>? QaDefaultItems = null);
 
 public abstract record ShopRelayBrandingResult
 {
@@ -210,6 +211,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
                 TechnicianName = dto.TechnicianName,
                 WarrantyFooter = dto.WarrantyFooter,
                 VerificationBaseUrl = verificationBase,
+                QaDefaultItems = dto.QaDefaultItems,
             }.Normalized();
 
             var resolvedGroup = SessionLaunchOptions.NormalizeGroup(dto.Group) ?? normalizedGroup;

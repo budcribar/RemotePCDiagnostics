@@ -613,6 +613,14 @@ public class BenchQaAndWheaTests
         Assert.Contains("pointer", BenchQaRunner.DefaultSelection(hasBattery: true));
         Assert.DoesNotContain("pointer", BenchQaRunner.DefaultSelection(hasBattery: false));
         Assert.DoesNotContain("pointer", BenchQaRunner.DefaultSelection(hasBattery: null));
+
+        // Shop defaults override built-in defaults (including laptop pointer auto-enable), filter unknown IDs, and preserve canonical order.
+        var fromShop = BenchQaRunner.DefaultSelection(hasBattery: true, shopDefaultItems: ["keyboard", "hardware", "unknown-id", "hardware"]);
+        Assert.Equal(["hardware", "keyboard"], fromShop);
+
+        // Empty or all-unknown shop defaults fall back to RPCD built-in defaults.
+        Assert.Equal(BenchQaRunner.DefaultSelection(hasBattery: true), BenchQaRunner.DefaultSelection(hasBattery: true, shopDefaultItems: []));
+        Assert.Equal(BenchQaRunner.DefaultSelection(hasBattery: false), BenchQaRunner.DefaultSelection(hasBattery: false, shopDefaultItems: ["nope", "still-nope"]));
     }
 
     [Fact]

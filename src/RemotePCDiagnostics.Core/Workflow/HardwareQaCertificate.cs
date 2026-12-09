@@ -120,6 +120,26 @@ public static class HardwareQaCertificate
     public static IReadOnlyList<string> DefaultSelectedItemIds { get; } =
         Groups.SelectMany(g => g.Items).Where(i => i.DefaultSelected).Select(i => i.Id).ToList();
 
+    private static readonly Dictionary<string, string> CanonicalItemIds =
+        AllSelectableItemIds.ToDictionary(id => id, id => id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Filters <paramref name="itemIds"/> to known canonical QA item IDs in catalog order (deduplicated).
+    /// Returns null when null or when no known IDs remain.
+    /// </summary>
+    public static IReadOnlyList<string>? NormalizeItemIds(IEnumerable<string>? itemIds)
+    {
+        if (itemIds is null) return null;
+        var picked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in itemIds)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            if (CanonicalItemIds.TryGetValue(raw.Trim(), out var canonical))
+                picked.Add(canonical);
+        }
+        return picked.Count == 0 ? null : AllSelectableItemIds.Where(picked.Contains).ToList();
+    }
+
     public static string GroupLabelFor(string itemId) => itemId switch
     {
         "hardware" or "battery" or "smart" or "sensors" or "stability" or "usb" or "displays" or "device-sensors" or "drive-self-test" or "cooling" => Localization.CoreText.L("Cert.GroupHardwareHealth"),

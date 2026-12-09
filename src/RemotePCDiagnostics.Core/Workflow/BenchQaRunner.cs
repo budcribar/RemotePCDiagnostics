@@ -96,11 +96,13 @@ public sealed class BenchQaRunner(
     private static readonly string[] LoadSlugs = [ModuleSlugs.Cooling, ModuleSlugs.GpuMemory];
 
     /// <summary>
-    /// The QA selection the page starts with: the default items, plus the pointer test on a PC with a battery (a laptop's touchpad is a
-    /// common refurb failure).
+    /// The QA selection the page starts with: the shop's owner-configured default items when set, otherwise the built-in default items
+    /// plus the pointer test on a PC with a battery (a laptop's touchpad is a common refurb failure).
     /// </summary>
-    public static IReadOnlyCollection<string> DefaultSelection(bool? hasBattery)
+    public static IReadOnlyCollection<string> DefaultSelection(bool? hasBattery, IEnumerable<string>? shopDefaultItems = null)
     {
+        if (HardwareQaCertificate.NormalizeItemIds(shopDefaultItems) is { Count: > 0 } shopDefaults)
+            return shopDefaults;
         var set = new HashSet<string>(HardwareQaCertificate.DefaultSelectedItemIds, StringComparer.OrdinalIgnoreCase);
         if (hasBattery == true) set.Add("pointer");
         return set;

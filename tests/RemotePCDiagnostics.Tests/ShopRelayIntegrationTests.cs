@@ -192,6 +192,7 @@ public class ShopRelayIntegrationTests
             technicianName = "Alex",
             warrantyFooter = "90-day hardware warranty",
             verificationBaseUrl = "",
+            qaDefaultItems = new[] { "keyboard", "hardware", "smart", "invalid-id", "hardware" },
         });
 
         var okHandler = new StubHttpHandler((req, _) =>
@@ -214,6 +215,7 @@ public class ShopRelayIntegrationTests
         Assert.Equal("Alex", found.Branding.TechnicianName);
         Assert.Equal("90-day hardware warranty", found.Branding.WarrantyFooter);
         Assert.Equal("https://relay.example/r", found.Branding.SafeVerificationBaseUrl);
+        Assert.Equal(["hardware", "smart", "keyboard"], found.Branding.QaDefaultItems);
 
         // 2. 404 Not Found -> NotFoundOrInactive.
         var notFoundHandler = new StubHttpHandler((_, _) =>

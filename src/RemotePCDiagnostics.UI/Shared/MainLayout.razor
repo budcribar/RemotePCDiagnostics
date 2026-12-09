@@ -503,17 +503,34 @@
         var current = prefs.Current;
         var cleanServer = ShopRelayClient.BaseUrl(serverUri);
         var shouldImportBranding = current.Branding is null || !current.Branding.HasAny;
+        var qaDefaultsChanged = !QaDefaultsEqual(current.Branding?.QaDefaultItems, branding.QaDefaultItems);
         if (shouldImportBranding
+            || qaDefaultsChanged
             || !string.Equals(current.RelayServerUrl, cleanServer, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(current.ShopGroupSlug, groupSlug, StringComparison.Ordinal))
         {
-            prefs.Update(p => p with
+            prefs.Update(p =>
             {
-                RelayServerUrl = string.IsNullOrWhiteSpace(p.RelayServerUrl) ? cleanServer : p.RelayServerUrl,
-                ShopGroupSlug = string.IsNullOrWhiteSpace(p.ShopGroupSlug) ? groupSlug : p.ShopGroupSlug,
-                Branding = (p.Branding is null || !p.Branding.HasAny) && branding.HasAny ? branding : p.Branding,
+                var nextBranding = (p.Branding is null || !p.Branding.HasAny) && branding.HasAny
+                    ? branding
+                    : p.Branding;
+                if (!QaDefaultsEqual(nextBranding?.QaDefaultItems, branding.QaDefaultItems))
+                    nextBranding = (nextBranding ?? new ShopBranding()) with { QaDefaultItems = branding.QaDefaultItems };
+                return p with
+                {
+                    RelayServerUrl = string.IsNullOrWhiteSpace(p.RelayServerUrl) ? cleanServer : p.RelayServerUrl,
+                    ShopGroupSlug = string.IsNullOrWhiteSpace(p.ShopGroupSlug) ? groupSlug : p.ShopGroupSlug,
+                    Branding = nextBranding,
+                };
             });
         }
+    }
+
+    private static bool QaDefaultsEqual(IReadOnlyList<string>? a, IReadOnlyList<string>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null) return false;
+        return a.SequenceEqual(b, StringComparer.Ordinal);
     }
 
     private (string Title, string Detail)? BuildShopWarningBanner()
