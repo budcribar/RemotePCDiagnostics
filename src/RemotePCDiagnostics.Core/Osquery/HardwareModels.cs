@@ -19,7 +19,7 @@ public sealed record SystemInfo(
     /// Empty when the firmware left the field unset: osquery reports a missing SMBIOS version as -1, and many boards ship
     /// OEM filler text instead of a value. Anything else is kept as it came.
     /// </summary>
-    internal static string Reported(string raw) => Unset.Contains(raw.Trim()) ? "" : raw;
+    public static string Reported(string raw) => Unset.Contains(raw.Trim()) ? "" : raw;
 
     private static readonly HashSet<string> Unset = new(StringComparer.OrdinalIgnoreCase)
     {

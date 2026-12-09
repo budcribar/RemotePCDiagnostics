@@ -82,7 +82,8 @@ public sealed class ChecksCommands(
             var byName = modules.ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
             var unknown = ids!.Where(id => !byName.ContainsKey(id.Trim())).ToList();
             if (unknown.Count > 0)
-                return Done(new RunChecksReply(ChecksOutcomes.UnknownCheck, false, [], unknown, "These are not checks on this PC; nothing was started."));
+                return Done(new RunChecksReply(ChecksOutcomes.UnknownCheck, false, [], unknown,
+                    "These are not checks on this PC; nothing was started. " + string.Join(" ", unknown.Select(u => HiddenChecks.Why(diagnostics, u.Trim())).Distinct())));
             wanted = ids!.Select(id => byName[id.Trim()].Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
         if (wanted.Count == 0)
@@ -139,7 +140,7 @@ public sealed class ChecksCommands(
         var id = request.CheckId?.Trim() ?? "";
         var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
         if (module is null)
-            return Task.FromResult(new CheckResultReply(ChecksOutcomes.UnknownCheck, id));
+            return Task.FromResult(new CheckResultReply(ChecksOutcomes.UnknownCheck, id, Message: HiddenChecks.Why(diagnostics, id)));
         return Task.FromResult(BuildResultReply(module));
     }
 
@@ -180,7 +181,7 @@ public sealed class ChecksCommands(
                 Message: $"waitMs must be between {RunCheckRequest.MinWaitMs} and {RunCheckRequest.MaxWaitMs}.");
         var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
         if (module is null)
-            return new RunCheckReply(ChecksOutcomes.UnknownCheck, id, Message: "No check has that id on this PC.");
+            return new RunCheckReply(ChecksOutcomes.UnknownCheck, id, Message: HiddenChecks.Why(diagnostics, id));
         if (screen.GroupOf(module.Name) is null)
             return new RunCheckReply(ChecksOutcomes.Unavailable, module.Name, Message: "This check is on neither the Checks nor the Stress tests page.");
         if (diagnostics.IsRunning(module.Name))

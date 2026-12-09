@@ -28,6 +28,12 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
 
     public void ExitForUpdate() => exitForUpdate?.Invoke();
 
+    public static string NotOnLinuxYet(string check) => $"{check} isn't available on Linux yet. This computer runs Linux; the check is Windows-only for now.";
+
+    /// <summary>On a real Linux PC, Linux's version of each check (<see cref="Linux.Checks.LinuxChecks"/>). A simulated PC runs every check from its recording.</summary>
+    public Func<IServiceProvider, IDiagnosticModule>? StandInFor(Guid moduleId, bool readsRecording) =>
+        readsRecording || Kind != PlatformKind.Linux ? null : Linux.Checks.LinuxChecks.For(moduleId);
+
     public void AddPlatformServices(IServiceCollection services, RpcdPlatformContext context)
     {
         ILogger L<T>() => context.For<T>();
@@ -75,5 +81,8 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
         services.AddSingleton<IWifiConnector, UnixStandIns.NoWifiConnector>();
         services.AddSingleton<IEthernetPortIo, UnixStandIns.NoEthernetPort>();
         services.AddSingleton<RemotePCDiagnostics.Core.Npu.INpuIo, RemotePCDiagnostics.Core.Npu.NullNpuIo>();
+        // A real Linux PC: the checks read this computer through the Linux readers. A simulated PC reads its recording (WMI) instead.
+        if (Kind == PlatformKind.Linux && !context.ReadsRecording)
+            Linux.LinuxReaders.AddLinuxReaders(services);
     }
 }

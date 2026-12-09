@@ -24,7 +24,7 @@ public sealed record DriveCapacityInfo(
     public double FreePercent => TotalBytes > 0 ? (double)FreeBytes / TotalBytes * 100.0 : 0.0;
 
     /// <summary>The volume as people say it: "C:".</summary>
-    public string Letter => DriveName.TrimEnd('\\', '/');
+    public string Letter => DriveName.Length > 1 ? DriveName.TrimEnd('\\', '/') : DriveName; // C:\ is C:, and Linux's root stays /
 
     /// <summary>Nearly full. Never a removable volume: a full USB stick or camera card is normal.</summary>
     public bool IsLowOnSpace => !Removable && TotalBytes > 0 && FreePercent < LowFreePercent && FreeBytes < LowFreeBytes;

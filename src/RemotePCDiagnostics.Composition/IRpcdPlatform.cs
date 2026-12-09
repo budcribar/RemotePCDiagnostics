@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core;
 using Microsoft.Extensions.DependencyInjection;
 using RemotePCDiagnostics.Core.Platform;
 using RemotePCDiagnostics.Core.Plugins;
@@ -24,6 +25,13 @@ public interface IRpcdPlatform
 
     /// <summary>Closes the app so Setup can replace it (an in-app update).</summary>
     void ExitForUpdate();
+
+    /// <summary>
+    /// This OS's own version of a check, by its module id: built in place of the check's module (Linux's check of the same name, or one that
+    /// says the check isn't on this OS yet). Null runs the check's own module. <paramref name="readsRecording"/>: a simulated PC or a replay,
+    /// which answers every check from its recording with the checks' own modules.
+    /// </summary>
+    Func<IServiceProvider, IDiagnosticModule>? StandInFor(Guid moduleId, bool readsRecording) => null;
 }
 
 /// <summary>What a platform needs to register its classes.</summary>
@@ -39,6 +47,12 @@ public sealed class RpcdPlatformContext(SessionContext session, Microsoft.Extens
 
     /// <summary>A logger whose category is the type's full name.</summary>
     public ILogger For<T>() => RpcdComposition.For<T>(Loggers);
+
+    /// <summary>
+    /// The checks read a recording of a Windows PC (<c>--simulate</c>, or a replay): its answers are WMI's, so the platform keeps the WMI
+    /// readers (<see cref="RemotePCDiagnostics.Core.Areas.ReaderRegistration.AddReaders"/>) instead of its own OS's.
+    /// </summary>
+    public bool ReadsRecording { get; init; }
 }
 
 /// <summary>What the host passes to <see cref="RpcdComposition.AddRpcdApp"/>.</summary>
