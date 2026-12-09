@@ -30,6 +30,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
     private bool _restored;
     private readonly TimeSpan _waitLimit;
     private readonly TimeSpan _waitHeartbeat;
+    private readonly TimeSpan _installTimeout;
 
     /// <summary>
     /// The service and elevated helper share the update status and a lock file in the admin-only staging folder.
@@ -43,10 +44,12 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         Func<string?>? configuredServer = null,
         Func<IDisposable?>? holdUpdateLock = null,
         TimeSpan? waitLimit = null,
-        TimeSpan? waitHeartbeat = null)
+        TimeSpan? waitHeartbeat = null,
+        TimeSpan? installTimeout = null)
     {
         _waitLimit = waitLimit ?? RpcdUpdateSession.WaitLimit;
         _waitHeartbeat = waitHeartbeat ?? RpcdUpdateSession.WaitHeartbeat;
+        _installTimeout = installTimeout ?? RpcdUpdateSession.InstallGiveUp;
         _installedVersion = installedVersion;
         _holdUpdateLock = holdUpdateLock ?? (() => UpdateBusyLock.TryHold(TimeSpan.FromSeconds(2)));
         _relaunchArguments = relaunchArguments;
@@ -118,7 +121,22 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         if (_stagingError is not null && !TryPrepareStaging())
             return StagingRefusal(requestId);
         LoadShared();
-        return _session.Current(requestId, _installedVersion(), DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion());
+        var before = ReadSavedStatus();
+        var current = _session.Current(
+            requestId,
+            _installedVersion(),
+            DateTimeOffset.UtcNow,
+            ReadInstalledAgentProductVersion(),
+            ReadInstallDiagnostics,
+            _installTimeout);
+        if (current is { Terminal: true }
+            && before is { Terminal: false }
+            && string.Equals(before.RequestId, current.RequestId, StringComparison.Ordinal))
+        {
+            _log?.Invoke($"[rpcd-update] Finalizing timed-out or completed update {current.RequestId} as {current.Stage}.");
+            Persist(current);
+        }
+        return current;
     }
 
     /// <summary>
@@ -194,6 +212,9 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             UtcNow = at,
             IsPersistentAgentInstalled = PersistentAgentInstalled,
             ReadInstalledAgentVersion = ReadInstalledAgentProductVersion,
+            InstallTimeout = _installTimeout,
+            IsSetupProcessRunning = IsSetupProcessRunning,
+            ReadSetupExitCode = () => AgentSelfUpdater.ReadSetupExit(Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName)),
             RunInstaller = (install, ct) => RunInstallerAsync(install, relaunchArgs, ct),
         };
         var run = NewRun(now);
@@ -464,7 +485,13 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             if (original is null)
                 return;
             // This process is the service, so a version that now matches was installed and the service is up.
-            var status = RpcdUpdateSeal.Seal(FinishFromSetupExit(original) ?? original, InstalledHostVersion(), serviceRunning: true, DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion());
+            var status = RpcdUpdateSeal.Seal(
+                FinishFromSetupExit(original) ?? original,
+                InstalledHostVersion(),
+                serviceRunning: true,
+                DateTimeOffset.UtcNow,
+                ReadInstalledAgentProductVersion(),
+                ReadInstallDiagnostics());
             if (status is { Terminal: false }
                 && status.Stage is not (RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching)
                 && !IsOtherProcessAlive(status.OwnerPid))
@@ -480,7 +507,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
                 };
             }
             _session.Restore(status);
-            var reconciled = _session.Current(null, InstalledHostVersion(), DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion());
+            var reconciled = _session.Current(null, InstalledHostVersion(), DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion(), ReadInstallDiagnostics, _installTimeout);
             if (reconciled is not null && (reconciled.Stage != original.Stage || reconciled.Terminal != original.Terminal))
                 Persist(reconciled);
         }
@@ -562,7 +589,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             if (parsed is null)
                 return;
             var withExits = AttachExitCodes(parsed);
-            var done = RpcdUpdateSeal.Seal(withExits, InstalledHostVersion(), serviceRunning: true, DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion());
+            var done = RpcdUpdateSeal.Seal(withExits, InstalledHostVersion(), serviceRunning: true, DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion(), ReadInstallDiagnostics());
             var changed = done.Stage != parsed.Stage || done.Terminal != parsed.Terminal
                 || done.InstallerExitCode != parsed.InstallerExitCode || done.AgentMsiExitCode != parsed.AgentMsiExitCode;
             if (changed)
@@ -667,8 +694,40 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         }
     }
 
+    private RpcdUpdateStatus? ReadSavedStatus()
+    {
+        try { return File.Exists(_statusPath) ? RpcdUpdateStatus.Parse(File.ReadAllText(_statusPath)) : null; }
+        catch { return null; }
+    }
+
+    private RpcdInstallDiagnostics ReadInstallDiagnostics() => new(
+        SetupProcessRunning: IsSetupProcessRunning(),
+        SetupExitCode: AgentSelfUpdater.ReadSetupExit(Path.Combine(_stagingDirectory, ScheduledSetup.ExitCodeFileName)),
+        InstallerLogTail: RpcdSetupLog.ReadTail(Path.Combine(_stagingDirectory, RpcdSetupLog.FileName)));
+
+    private static bool IsSetupProcessRunning()
+    {
+        try
+        {
+            foreach (var p in Process.GetProcesses())
+            {
+                try
+                {
+                    if (p.ProcessName.StartsWith("RemotePCDiagnostics-Setup", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                catch { }
+                finally { p.Dispose(); }
+            }
+        }
+        catch { }
+        return false;
+    }
+
     private string? InstalledHostVersion()
     {
+        if (!_secureStaging)
+            return _installedVersion();
         var host = AgentPaths.GetInstalledHostProductVersion();
         return string.IsNullOrWhiteSpace(host) ? _installedVersion() : host;
     }

@@ -104,6 +104,12 @@ public sealed record RpcdPreparedInstall(string InstallerPath, string Arguments,
     public string? AgentMsiPath { get; init; }
 }
 
+/// <summary>Live diagnostics gathered when an RPCD install times out in <c>installing</c> or <c>relaunching</c>.</summary>
+public sealed record RpcdInstallDiagnostics(
+    bool? SetupProcessRunning = null,
+    int? SetupExitCode = null,
+    string? InstallerLogTail = null);
+
 /// <summary>What the agent needs around the pure update steps: clock, versions, and a way to run Setup.</summary>
 public sealed class RpcdUpdateRun
 {
@@ -121,6 +127,12 @@ public sealed class RpcdUpdateRun
     public Func<string?>? ReadInstalledAgentVersion { get; init; }
     public required Func<RpcdPreparedInstall, CancellationToken, Task<int>> RunInstaller { get; init; }
     public DateTimeOffset UtcNow { get; init; } = DateTimeOffset.UtcNow;
+    /// <summary>Maximum time to wait for Setup before marking the update failed with diagnostics. Defaults to <see cref="RpcdUpdateSession.InstallGiveUp"/>.</summary>
+    public TimeSpan? InstallTimeout { get; init; }
+    /// <summary>Optional probe reporting whether a Setup installer process is still running when a timeout occurs.</summary>
+    public Func<bool>? IsSetupProcessRunning { get; init; }
+    /// <summary>Optional reader for the Setup wrapper's exit-code file when a timeout occurs.</summary>
+    public Func<int?>? ReadSetupExitCode { get; init; }
     /// <summary>Which Setup of the release to install: the real one, or the Simulator's (<see cref="RpcdGitHubRelease.SimulatorSetupPrefix"/>).</summary>
     public string SetupPrefix { get; init; } = RpcdGitHubRelease.SetupPrefix;
     /// <summary>
@@ -187,21 +199,57 @@ public sealed class RpcdUpdateSession
             _status = status;
     }
 
-    public RpcdUpdateStatus? Current(string? requestId, string? installedVersion, DateTimeOffset utcNow, string? installedAgentVersion = null)
+    public RpcdUpdateStatus? Current(
+        string? requestId,
+        string? installedVersion,
+        DateTimeOffset utcNow,
+        string? installedAgentVersion = null,
+        Func<RpcdInstallDiagnostics>? readDiagnostics = null,
+        TimeSpan? installGiveUp = null)
     {
+        var giveUp = installGiveUp ?? InstallGiveUp;
         RpcdUpdateStatus? status;
         lock (_gate)
         {
             if (_status is null)
                 return null;
-            if (Volatile.Read(ref _localInstaller) == 0)
-                _status = RpcdGitHubRelease.Reconcile(_status, installedVersion, utcNow, InstallGiveUp, installedAgentVersion);
+            var localRunning = Volatile.Read(ref _localInstaller) != 0;
+            var timedOutWhileLocal = localRunning
+                && !_status.Terminal
+                && _status.Stage is RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching
+                && utcNow - _status.UpdatedUtc > giveUp;
+            if (!localRunning || timedOutWhileLocal)
+            {
+                RpcdInstallDiagnostics? diag = null;
+                if (!_status.Terminal
+                    && _status.Stage is RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching
+                    && utcNow - _status.UpdatedUtc > giveUp)
+                {
+                    try { diag = readDiagnostics?.Invoke(); }
+                    catch { diag = null; }
+                }
+                _status = RpcdGitHubRelease.Reconcile(_status, installedVersion, utcNow, giveUp, installedAgentVersion, diag);
+            }
             status = _status;
         }
         if (!string.IsNullOrEmpty(requestId)
             && !string.Equals(status.RequestId, requestId, StringComparison.Ordinal))
             return null;
-        return status;
+        return WithInstallingElapsed(status, utcNow);
+    }
+
+    private static RpcdUpdateStatus WithInstallingElapsed(RpcdUpdateStatus status, DateTimeOffset utcNow)
+    {
+        if (status.Terminal || status.Stage is not (RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching))
+            return status;
+        var elapsed = utcNow - status.UpdatedUtc;
+        if (elapsed < TimeSpan.FromMinutes(1))
+            return status;
+        var mins = (int)elapsed.TotalMinutes;
+        var baseDetail = status.Detail ?? $"Installing RPCD {status.NewVersion ?? "update"}.";
+        if (baseDetail.Contains("elapsed)", StringComparison.OrdinalIgnoreCase))
+            return status;
+        return status with { Detail = $"{baseDetail} ({mins} min elapsed)" };
     }
 
     /// <summary>
@@ -537,6 +585,8 @@ public sealed class RpcdUpdateSession
                 logPath: logPath,
                 forceCloseApplications: true);
 
+            var installTimeout = run.InstallTimeout ?? InstallGiveUp;
+            var installStartedUtc = DateTimeOffset.UtcNow;
             Touch(current with
             {
                 Stage = RpcdUpdateStages.Installing,
@@ -546,10 +596,13 @@ public sealed class RpcdUpdateSession
                     ? $"Installing RPCD {target} and the agent service. The previous enrollment, consent, and lifetime settings are kept."
                     : $"Installing RPCD {target}. The previous enrollment, consent, and lifetime settings are kept.",
                 Percent = 100,
-                UpdatedUtc = DateTimeOffset.UtcNow,
+                UpdatedUtc = installStartedUtc,
             });
 
             int exit;
+            var installerTimedOut = false;
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(installTimeout);
             Interlocked.Exchange(ref _localInstaller, 1);
             try
             {
@@ -560,11 +613,58 @@ public sealed class RpcdUpdateSession
                         InstallerUrl = release.Choice.InstallerUrl,
                         Sha256Url = release.Choice.Sha256Url,
                     },
-                    ct).ConfigureAwait(false);
+                    timeoutCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested && timeoutCts.IsCancellationRequested)
+            {
+                installerTimedOut = true;
+                exit = -1;
             }
             finally
             {
                 Interlocked.Exchange(ref _localInstaller, 0);
+            }
+
+            if (installerTimedOut)
+            {
+                var nowAfterTimeout = run.ReadInstalledVersion() ?? oldVersion;
+                string? agentAfterTimeout = null;
+                if (updateAgent)
+                {
+                    try { agentAfterTimeout = run.ReadInstalledAgentVersion?.Invoke(); }
+                    catch (Exception ex) when (ex is not OperationCanceledException) { agentAfterTimeout = null; }
+                }
+                bool? setupRunning = null;
+                try { setupRunning = run.IsSetupProcessRunning?.Invoke(); }
+                catch { setupRunning = null; }
+                int? exitFromFile = null;
+                try { exitFromFile = run.ReadSetupExitCode?.Invoke(); }
+                catch { exitFromFile = null; }
+                var logTail = RpcdSetupLog.ReadTail(logPath);
+                var diag = new RpcdInstallDiagnostics(setupRunning, exitFromFile, logTail);
+                var timeoutUtc = DateTimeOffset.UtcNow;
+                var installingSnapshot = current with
+                {
+                    Stage = RpcdUpdateStages.Installing,
+                    OldVersion = oldVersion,
+                    NewVersion = target,
+                    Percent = 100,
+                    UpdatedUtc = installStartedUtc,
+                };
+                var error = RpcdGitHubRelease.BuildInstallTimeoutError(
+                    installingSnapshot, nowAfterTimeout, agentAfterTimeout, diag, timeoutUtc - installStartedUtc, installTimeout);
+                Set(installingSnapshot with
+                {
+                    Stage = RpcdUpdateStages.Failed,
+                    Terminal = true,
+                    AgentVersion = string.IsNullOrWhiteSpace(agentAfterTimeout) ? null : AppVersionComparer.Normalize(agentAfterTimeout) ?? agentAfterTimeout,
+                    Error = error,
+                    Detail = error,
+                    InstallerExitCode = exitFromFile,
+                    InstallerLog = logTail,
+                    UpdatedUtc = timeoutUtc,
+                });
+                return;
             }
 
             var now = run.ReadInstalledVersion() ?? oldVersion;
@@ -858,7 +958,13 @@ public static class RpcdGitHubRelease
     /// After this process stopped running Setup: the installed version caught the target, or the install sat unfinished
     /// long enough that the previous build is still the one on disk.
     /// </summary>
-    public static RpcdUpdateStatus Reconcile(RpcdUpdateStatus status, string? installedVersion, DateTimeOffset utcNow, TimeSpan giveUp, string? installedAgentVersion = null)
+    public static RpcdUpdateStatus Reconcile(
+        RpcdUpdateStatus status,
+        string? installedVersion,
+        DateTimeOffset utcNow,
+        TimeSpan giveUp,
+        string? installedAgentVersion = null,
+        RpcdInstallDiagnostics? diagnostics = null)
     {
         // The waiting process refreshes its status every WaitHeartbeat. One that stopped doing so ended (an agent restart).
         if (status is { Terminal: false, Stage: RpcdUpdateStages.Waiting } && utcNow - status.UpdatedUtc > RpcdUpdateSession.WaitStale)
@@ -888,6 +994,7 @@ public static class RpcdGitHubRelease
                         : AppVersionComparer.Normalize(installedAgentVersion) ?? installedAgentVersion,
                     Error = error,
                     Detail = error,
+                    InstallerLog = diagnostics?.InstallerLogTail ?? status.InstallerLog,
                     UpdatedUtc = utcNow,
                 };
             }
@@ -906,6 +1013,7 @@ public static class RpcdGitHubRelease
                         Terminal = true,
                         Error = error,
                         Detail = error,
+                        InstallerLog = diagnostics?.InstallerLogTail ?? status.InstallerLog,
                         UpdatedUtc = utcNow,
                     };
                 }
@@ -930,6 +1038,7 @@ public static class RpcdGitHubRelease
                     Terminal = true,
                     Error = missing,
                     Detail = missing,
+                    InstallerLog = diagnostics?.InstallerLogTail ?? status.InstallerLog,
                     UpdatedUtc = utcNow,
                 };
             }
@@ -952,18 +1061,55 @@ public static class RpcdGitHubRelease
         }
         if (utcNow - status.UpdatedUtc > giveUp)
         {
-            var still = installedVersion ?? status.OldVersion ?? "the previous version";
-            var error = $"The installer did not finish. Remote PC Diagnostics is still {still}.";
+            var error = BuildInstallTimeoutError(status, installedVersion, installedAgentVersion, diagnostics, utcNow - status.UpdatedUtc, giveUp);
             return status with
             {
                 Stage = RpcdUpdateStages.Failed,
                 Terminal = true,
+                AgentVersion = string.IsNullOrWhiteSpace(installedAgentVersion)
+                    ? status.AgentVersion
+                    : AppVersionComparer.Normalize(installedAgentVersion) ?? installedAgentVersion,
                 Error = error,
                 Detail = error,
+                InstallerExitCode = diagnostics?.SetupExitCode ?? status.InstallerExitCode,
+                InstallerLog = diagnostics?.InstallerLogTail ?? status.InstallerLog,
                 UpdatedUtc = utcNow,
             };
         }
         return status;
+    }
+
+    internal static string BuildInstallTimeoutError(
+        RpcdUpdateStatus status,
+        string? installedVersion,
+        string? installedAgentVersion,
+        RpcdInstallDiagnostics? diagnostics,
+        TimeSpan elapsed,
+        TimeSpan giveUp)
+    {
+        var still = string.IsNullOrWhiteSpace(installedVersion) ? (status.OldVersion ?? "the previous version") : installedVersion.Trim();
+        var target = string.IsNullOrWhiteSpace(status.NewVersion) ? "target" : status.NewVersion.Trim();
+        var elapsedMins = Math.Max(0, (int)elapsed.TotalMinutes);
+        var limitText = elapsedMins >= 1
+            ? $"{elapsedMins} min"
+            : $"{Math.Max(1, (int)Math.Ceiling(giveUp.TotalSeconds))}s";
+
+        var parts = new List<string>
+        {
+            $"The installer did not finish after {limitText} in {status.Stage}.",
+            $"Remote PC Diagnostics is still {still} (target {target}).",
+        };
+        if (!string.IsNullOrWhiteSpace(installedAgentVersion))
+            parts.Add($"Agent service: {AppVersionComparer.Normalize(installedAgentVersion) ?? installedAgentVersion.Trim()}.");
+        if (diagnostics is not null)
+        {
+            if (diagnostics.SetupProcessRunning is bool running)
+                parts.Add($"Setup process running: {(running ? "yes" : "no")}.");
+            parts.Add(diagnostics.SetupExitCode is int code
+                ? $"Setup exit file: {code} ({InnoSetupExitCodes.Describe(code)})."
+                : "Setup exit file: missing.");
+        }
+        return string.Join(" ", parts);
     }
 
     public static string? ParseBuildVersion(string? notes)
@@ -1277,11 +1423,17 @@ public static class RpcdUpdateSeal
     /// the relay stops polling only when <see cref="RpcdUpdateStatus.Terminal"/> is set.
     /// A later call with the service running promotes that specific failure to success.
     /// </summary>
-    public static RpcdUpdateStatus Seal(RpcdUpdateStatus status, string? installedVersion, bool serviceRunning, DateTimeOffset utcNow, string? installedAgentVersion = null)
+    public static RpcdUpdateStatus Seal(
+        RpcdUpdateStatus status,
+        string? installedVersion,
+        bool serviceRunning,
+        DateTimeOffset utcNow,
+        string? installedAgentVersion = null,
+        RpcdInstallDiagnostics? diagnostics = null)
     {
         if (status.Terminal)
             return PromoteIfServiceStarted(status, installedVersion, serviceRunning, utcNow);
-        var done = RpcdGitHubRelease.Reconcile(status, installedVersion, utcNow, RpcdUpdateSession.InstallGiveUp, installedAgentVersion);
+        var done = RpcdGitHubRelease.Reconcile(status, installedVersion, utcNow, RpcdUpdateSession.InstallGiveUp, installedAgentVersion, diagnostics);
         if (done.Stage != RpcdUpdateStages.Succeeded || serviceRunning)
             return done;
         var error = $"RPCD {done.NewVersion} {ServiceNotRunning}";

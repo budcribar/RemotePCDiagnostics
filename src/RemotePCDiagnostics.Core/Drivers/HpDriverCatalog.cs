@@ -119,7 +119,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         var byId = root.Descendants().Where(e => e.Name.LocalName == "UpdateInfo" && Child(e, "Id") is { Length: > 0 })
             .GroupBy(e => Child(e, "Id")!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        var hardwareIds = HardwareIdsBySoftPaq(root);
+        var catalogDevices = DevicesBySoftPaq(root);
         var updates = new List<VendorDriverUpdate>();
         var allPackages = new List<VendorDriverUpdate>();
         var compared = 0;
@@ -134,16 +134,14 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
             var url = HttpsUrl(Child(entry, "Url"));
             if (url is null) continue;
 
+            var title = Child(entry, "Name") ?? id;
             var packageVersion = Child(entry, "Version");
-            var hasCatalogHwIds = hardwareIds.TryGetValue(id, out var pkgHwIds) && pkgHwIds.Count > 0;
-            bool? hardwarePresent = null;
-            InstalledDriver? boundDriver = null;
-            if (installedDrivers is not null && hasCatalogHwIds)
-            {
-                var matched = FindMatchingInstalledDrivers(pkgHwIds!, installedDrivers);
-                hardwarePresent = matched.Count > 0;
-                boundDriver = SelectPrimaryBoundDriver(matched);
-            }
+            var hasCatalogDevices = catalogDevices.TryGetValue(id, out var pkgDevices) && pkgDevices.Count > 0;
+            var pkgHwIds = hasCatalogDevices
+                ? pkgDevices!.SelectMany(d => d.HardwareIds).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                : [];
+            var hasCatalogHwIds = pkgHwIds.Count > 0;
+            var isExtensionOnly = hasCatalogDevices && pkgDevices!.All(d => d.IsExtension);
 
             var files = FilesFor(entry, osTags);
             // The first of its files found on the PC decides: a SoftPaq's files are the same driver, and a file it doesn't update isn't listed.
@@ -163,15 +161,78 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 break;
             }
 
-            // When we have the device's actual bound PnP driver, compare against the bound driver's DriverVer rather than
-            // a stale file version left behind on disk.
-            var boundVersion = boundDriver is not null && DriverVersion.Parse(boundDriver.Version) is { } parsedBound
-                ? DriverVersion.Normalize(parsedBound)
-                : null;
-            if (boundVersion is not null)
+            bool? hardwarePresent = null;
+            InstalledDriver? boundDriver = null;
+            if (installedDrivers is not null && hasCatalogDevices)
             {
-                if (!matchedFile) compared++;
-                installedVersion = boundVersion;
+                if (isExtensionOnly)
+                {
+                    // An Extension INF (e.g. HP Services Scan on ACPI\HPIC000C) extends a parent device without replacing
+                    // its base driver (HP Application Driver, oem82.inf). Never bind to or compare against the parent's
+                    // base driver version; instead look for the extension's own SWC component or compare its files.
+                    var parentMatches = FindMatchingInstalledDrivers(pkgDevices!, installedDrivers);
+                    var swcDriver = FindMatchingExtensionComponent(title, pkgDevices!, installedDrivers);
+                    hardwarePresent = parentMatches.Count > 0 || swcDriver is not null;
+                    if (swcDriver is not null)
+                    {
+                        boundDriver = swcDriver;
+                        var swcVer = DriverVersion.Parse(swcDriver.Version) is { } pv ? DriverVersion.Normalize(pv) : null;
+                        var extTargetVer = pkgDevices!.Select(d => d.DriverVersion).OfType<Version>().OrderDescending().FirstOrDefault();
+                        if (swcVer is not null)
+                        {
+                            if (!matchedFile) compared++;
+                            installedVersion = swcVer;
+                            if (extTargetVer is not null)
+                                availableVersion = extTargetVer;
+                        }
+                    }
+                    else
+                    {
+                        var extTargetVer = pkgDevices!.Select(d => d.DriverVersion).OfType<Version>().OrderDescending().FirstOrDefault();
+                        if (extTargetVer is not null && !matchedFile)
+                            availableVersion = extTargetVer;
+                    }
+                }
+                else
+                {
+                    var nonExtDevices = pkgDevices!.Where(d => !d.IsExtension).ToList();
+                    var matchedPairs = FindMatchingInstalledDrivers(nonExtDevices, installedDrivers);
+                    hardwarePresent = matchedPairs.Count > 0;
+                    if (matchedPairs.Count > 0)
+                    {
+                        // Each matched present device is compared against its own catalog <Device><DriverVersion> when present
+                        // (HP multi-variant SoftPaqs like Intel Bluetooth sp173984 or Universal Camera sp168641 ship different
+                        // INF DriverVer values per hardware ID inside one SoftPaq).
+                        var outdatedPair = matchedPairs
+                            .Where(p =>
+                            {
+                                if (DriverVersion.Parse(p.Driver.Version) is not { } bv) return false;
+                                var targetVer = p.Catalog.DriverVersion ?? availableVersion;
+                                return targetVer is not null && DriverVersion.Normalize(bv) < targetVer;
+                            })
+                            .OrderByDescending(p => VendorDriverInstaller.IsOemPublishedInf(p.Driver.InfName))
+                            .ThenByDescending(p => p.Specificity)
+                            .ThenByDescending(p => p.Catalog.DriverVersion ?? new Version(0, 0, 0, 0))
+                            .FirstOrDefault();
+
+                        var chosen = outdatedPair.Driver is not null
+                            ? outdatedPair
+                            : matchedPairs
+                                .OrderByDescending(p => VendorDriverInstaller.IsOemPublishedInf(p.Driver.InfName))
+                                .ThenByDescending(p => p.Specificity)
+                                .ThenByDescending(p => DriverVersion.Parse(p.Driver.Version) is { } v ? DriverVersion.Normalize(v) : new Version(0, 0, 0, 0))
+                                .First();
+
+                        boundDriver = chosen.Driver;
+                        if (DriverVersion.Parse(boundDriver.Version) is { } parsedBound)
+                        {
+                            if (!matchedFile) compared++;
+                            installedVersion = DriverVersion.Normalize(parsedBound);
+                            if (chosen.Catalog.DriverVersion is { } deviceTargetVer)
+                                availableVersion = deviceTargetVer;
+                        }
+                    }
+                }
             }
 
             // A file the SoftPaq leaves behind (IntelWLANdriver.dll) keeps the version HP's package wrote, even after Windows Update
@@ -183,7 +244,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
 
             var availText = availableVersion is not null ? DriverVersion.Format(availableVersion) : (packageVersion ?? "");
             var pkg = new VendorDriverUpdate(
-                Title: Child(entry, "Name") ?? id,
+                Title: title,
                 Category: category,
                 InstalledVersion: installedVersion is not null ? DriverVersion.Format(installedVersion) : "",
                 // Both file/INF versions when matched, so they compare like for like (the SoftPaq's own package version can count differently).
@@ -193,7 +254,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 DetailsUrl: HttpsUrl(Child(entry, "ReleaseNotesUrl")),
                 SizeBytes: long.TryParse(Child(entry, "Size"), NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0,
                 PackageId: id,
-                HardwareIds: hasCatalogHwIds ? string.Join(' ', pkgHwIds!) : null,
+                HardwareIds: hasCatalogHwIds ? string.Join(' ', pkgHwIds) : null,
                 PackageVersion: packageVersion,
                 BoundDriverInf: string.IsNullOrWhiteSpace(boundDriver?.InfName) ? null : boundDriver!.InfName!.Trim(),
                 BoundDriverVersion: string.IsNullOrWhiteSpace(boundDriver?.Version) ? null : boundDriver!.Version.Trim(),
@@ -207,46 +268,191 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
         return (updates, allPackages, compared);
     }
 
-    private static List<InstalledDriver> FindMatchingInstalledDrivers(HashSet<string> pkgHwIds, IReadOnlyList<InstalledDriver> installedDrivers)
+    private sealed record CatalogDeviceEntry(
+        IReadOnlyList<string> HardwareIds,
+        string? ClassName,
+        string? FriendlyName,
+        Version? DriverVersion)
     {
-        var tokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in pkgHwIds)
-        {
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-            var trimmed = raw.Trim();
-            tokens.Add(trimmed);
-            var parts = trimmed.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            foreach (var part in parts)
-            {
-                var segs = part.Split('&');
-                var at = Array.FindIndex(segs, s => s.StartsWith("VEN_", StringComparison.OrdinalIgnoreCase) || s.StartsWith("VID_", StringComparison.OrdinalIgnoreCase));
-                if (at >= 0 && at + 1 < segs.Length)
-                    tokens.Add($"{segs[at]}&{segs[at + 1]}");
-            }
-            if (parts.Length >= 2 && parts[0].Equals("ACPI", StringComparison.OrdinalIgnoreCase) && !parts[1].Contains('&'))
-                tokens.Add($"ACPI\\{parts[1]}");
-        }
+        public bool IsExtension => string.Equals(ClassName, "Extension", StringComparison.OrdinalIgnoreCase);
+    }
 
-        var matched = new List<InstalledDriver>();
+    private static List<(InstalledDriver Driver, CatalogDeviceEntry Catalog, int Specificity)> FindMatchingInstalledDrivers(
+        IReadOnlyList<CatalogDeviceEntry> catalogDevices,
+        IReadOnlyList<InstalledDriver> installedDrivers)
+    {
+        var matched = new List<(InstalledDriver Driver, CatalogDeviceEntry Catalog, int Specificity)>();
         foreach (var drv in installedDrivers)
         {
-            if (tokens.Any(tok =>
-                (!string.IsNullOrWhiteSpace(drv.DeviceId) && VendorDriverInstaller.ContainsHardwareId(drv.DeviceId, tok))
-                || (!string.IsNullOrWhiteSpace(drv.HardwareId) && VendorDriverInstaller.ContainsHardwareId(drv.HardwareId, tok))))
+            CatalogDeviceEntry? bestEntry = null;
+            var bestSpec = 0;
+            foreach (var entry in catalogDevices)
             {
-                matched.Add(drv);
+                var spec = MatchSpecificity(entry.HardwareIds, drv);
+                if (spec <= 0) continue;
+                if (spec > bestSpec
+                    || (spec == bestSpec && (entry.DriverVersion ?? new Version(0, 0, 0, 0)) > (bestEntry?.DriverVersion ?? new Version(0, 0, 0, 0))))
+                {
+                    bestSpec = spec;
+                    bestEntry = entry;
+                }
             }
+            if (bestEntry is not null)
+                matched.Add((drv, bestEntry, bestSpec));
         }
         return matched;
     }
 
-    private static InstalledDriver? SelectPrimaryBoundDriver(List<InstalledDriver> matched)
+    private static int MatchSpecificity(IReadOnlyList<string> catalogHwIds, InstalledDriver drv)
     {
-        if (matched.Count == 0) return null;
-        return matched
-            .OrderByDescending(d => VendorDriverInstaller.IsOemPublishedInf(d.InfName))
-            .ThenByDescending(d => DriverVersion.Parse(d.Version) is { } v ? DriverVersion.Normalize(v) : new Version(0, 0, 0, 0))
-            .First();
+        var best = 0;
+        var drvMi = ExtractUsbInterface(drv.DeviceId) ?? ExtractUsbInterface(drv.HardwareId);
+        foreach (var raw in catalogHwIds)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var trimmed = raw.Trim();
+            var catMi = ExtractUsbInterface(trimmed);
+
+            // Don't cross-match different USB composite interfaces (e.g. MI_00 RGB camera vs MI_02 IR camera, or composite parent).
+            if (catMi is not null && drvMi is not null && !string.Equals(catMi, drvMi, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Normalize instance suffix (BUS\HWID\INSTANCE -> BUS\HWID) for exact hardware-ID matching.
+            var parts = trimmed.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+            var busHwid = parts.Length >= 2 ? $"{parts[0]}\\{parts[1]}" : trimmed;
+            if (MatchesDriverId(drv, trimmed) || MatchesDriverId(drv, busHwid))
+            {
+                best = Math.Max(best, 3);
+                continue;
+            }
+
+            if (parts.Length >= 2)
+            {
+                var segs = parts[1].Split('&');
+                var at = Array.FindIndex(segs, s => s.StartsWith("VEN_", StringComparison.OrdinalIgnoreCase) || s.StartsWith("VID_", StringComparison.OrdinalIgnoreCase));
+                if (at >= 0 && at + 1 < segs.Length)
+                {
+                    var vp = $"{segs[at]}&{segs[at + 1]}";
+                    if (catMi is not null)
+                    {
+                        var vpMi = $"{vp}&{catMi}";
+                        if (MatchesDriverId(drv, vpMi))
+                        {
+                            best = Math.Max(best, 2);
+                            continue;
+                        }
+                        // A catalog entry scoped to a specific USB interface (MI_xx) must not fall back to the composite parent.
+                        continue;
+                    }
+                    if (MatchesDriverId(drv, $"{parts[0]}\\{vp}") || MatchesDriverId(drv, vp))
+                        best = Math.Max(best, 1);
+                }
+                else if (parts[0].Equals("ACPI", StringComparison.OrdinalIgnoreCase) && !parts[1].Contains('&'))
+                {
+                    if (MatchesDriverId(drv, $"ACPI\\{parts[1]}"))
+                        best = Math.Max(best, 3);
+                }
+            }
+        }
+        return best;
+    }
+
+    private static bool MatchesDriverId(InstalledDriver drv, string token) =>
+        (!string.IsNullOrWhiteSpace(drv.DeviceId) && VendorDriverInstaller.ContainsHardwareId(drv.DeviceId, token))
+        || (!string.IsNullOrWhiteSpace(drv.HardwareId) && VendorDriverInstaller.ContainsHardwareId(drv.HardwareId, token));
+
+    private static string? ExtractUsbInterface(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        foreach (var seg in id.Split(['\\', '&', ' '], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (seg.StartsWith("MI_", StringComparison.OrdinalIgnoreCase) && seg.Length >= 5)
+                return seg;
+        }
+        return null;
+    }
+
+    private static readonly HashSet<string> ExtensionTitleStopWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "hp", "inc", "for", "and", "the", "with", "commercial", "consumer", "business", "enterprise",
+        "driver", "drivers", "software", "component", "extension", "utility", "update", "package", "windows", "system",
+    };
+
+    /// <summary>
+    /// For an Extension-class SoftPaq (such as HP Services Scan extending <c>ACPI\HPIC000C</c>), finds the extension's own
+    /// installed software component (e.g. <c>SWC\HPTPSH000C</c> "HP Services Scan", <c>oem186.inf</c>) rather than the parent
+    /// device's base driver (<c>HP Application Driver</c>, <c>oem82.inf</c>).
+    /// </summary>
+    private static InstalledDriver? FindMatchingExtensionComponent(
+        string packageTitle,
+        IReadOnlyList<CatalogDeviceEntry> catalogDevices,
+        IReadOnlyList<InstalledDriver> installedDrivers)
+    {
+        var titleTokens = TokenizeExtensionWords(packageTitle);
+        if (titleTokens.Count == 0) return null;
+
+        // Exclude the parent device(s) themselves so an extension never binds to the parent's base driver.
+        var parentDrivers = new HashSet<InstalledDriver>(FindMatchingInstalledDrivers(catalogDevices, installedDrivers).Select(p => p.Driver));
+        InstalledDriver? best = null;
+        var bestScore = 0;
+        foreach (var drv in installedDrivers)
+        {
+            if (parentDrivers.Contains(drv)) continue;
+            if (string.IsNullOrWhiteSpace(drv.DeviceName)) continue;
+            var devTokens = TokenizeExtensionWords(drv.DeviceName);
+            if (devTokens.Count == 0) continue;
+            var overlap = titleTokens.Count(devTokens.Contains);
+            var minNeeded = Math.Min(2, titleTokens.Count);
+            if (overlap < minNeeded) continue;
+            var score = overlap * 10
+                + (drv.DeviceId.StartsWith("SWC\\", StringComparison.OrdinalIgnoreCase) ? 20 : 0)
+                + (VendorDriverInstaller.IsOemPublishedInf(drv.InfName) ? 5 : 0);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = drv;
+            }
+        }
+        return best;
+    }
+
+    private static HashSet<string> TokenizeExtensionWords(string text)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in text.Split([' ', '\t', '-', '_', '/', '\\', '(', ')', ',', '.', ':'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (raw.Length >= 3 && !ExtensionTitleStopWords.Contains(raw) && !raw.All(char.IsAsciiDigit))
+                result.Add(raw);
+        }
+        return result;
+    }
+
+    private static Dictionary<string, List<CatalogDeviceEntry>> DevicesBySoftPaq(XElement root)
+    {
+        var result = new Dictionary<string, List<CatalogDeviceEntry>>(StringComparer.OrdinalIgnoreCase);
+        var devices = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Devices");
+        if (devices is null) return result;
+        foreach (var device in devices.Elements().Where(e => e.Name.LocalName == "Device"))
+        {
+            var ids = new[] { Child(device, "DeviceId"), Child(device, "HardwareId") }
+                .Where(i => i is { Length: > 0 } && i.Contains('\\') && !i.Any(char.IsWhiteSpace))
+                .Select(i => i!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (ids.Count == 0) continue;
+            var solutions = device.Elements().FirstOrDefault(e => e.Name.LocalName == "Solutions");
+            if (solutions is null) continue;
+            var className = Child(device, "ClassName");
+            var friendlyName = Child(device, "FriendlyName");
+            var driverVer = DriverVersion.Parse(Child(device, "DriverVersion")) is { } parsed ? DriverVersion.Normalize(parsed) : null;
+            var entry = new CatalogDeviceEntry(ids, className, friendlyName, driverVer);
+            foreach (var idRef in solutions.Elements().Select(u => u.Attribute("IdRef")?.Value).OfType<string>().Where(r => r.Length > 0))
+            {
+                if (!result.TryGetValue(idRef, out var list)) result[idRef] = list = [];
+                list.Add(entry);
+            }
+        }
+        return result;
     }
 
     /// <summary>
@@ -256,20 +462,11 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
     public static Dictionary<string, HashSet<string>> HardwareIdsBySoftPaq(XElement root)
     {
         var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-        var devices = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Devices");
-        if (devices is null) return result;
-        foreach (var device in devices.Elements().Where(e => e.Name.LocalName == "Device"))
+        foreach (var (id, entries) in DevicesBySoftPaq(root))
         {
-            var ids = new[] { Child(device, "DeviceId"), Child(device, "HardwareId") }
-                .Where(i => i is { Length: > 0 } && i.Contains('\\') && !i.Any(char.IsWhiteSpace)).Select(i => i!).ToList();
-            if (ids.Count == 0) continue;
-            var solutions = device.Elements().FirstOrDefault(e => e.Name.LocalName == "Solutions");
-            if (solutions is null) continue;
-            foreach (var idRef in solutions.Elements().Select(u => u.Attribute("IdRef")?.Value).OfType<string>().Where(r => r.Length > 0))
-            {
-                if (!result.TryGetValue(idRef, out var set)) result[idRef] = set = new(StringComparer.OrdinalIgnoreCase);
-                set.UnionWith(ids);
-            }
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in entries) set.UnionWith(e.HardwareIds);
+            result[id] = set;
         }
         return result;
     }

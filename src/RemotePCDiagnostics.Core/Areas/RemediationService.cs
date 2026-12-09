@@ -43,6 +43,17 @@ public sealed record RemediationPlan(
     string? Warning,
     bool Allowed);
 
+/// <summary>Structured per-package outcome for vendor driver install fixes, exposed on <see cref="FixRunResult"/> without text truncation.</summary>
+public sealed record VendorPackageRunSummary(
+    string PackageId,
+    string Title,
+    string Outcome,
+    int ExitCode,
+    bool RebootRequired,
+    string Reason,
+    IReadOnlyList<string> RebootComponents,
+    IReadOnlyList<Drivers.VendorInfInstallResult> InfResults);
+
 public sealed record RemediationResult(
     bool Success,
     string Message,
@@ -51,13 +62,15 @@ public sealed record RemediationResult(
     long FreedMemoryBytes = 0,
     int UpdatesInstalled = 0,
     bool RestartNeeded = false,
-    string? CreatedDriveRoot = null);
+    string? CreatedDriveRoot = null,
+    IReadOnlyList<VendorPackageRunSummary>? Packages = null);
 
 /// <summary>A fix that is running now (started from a page or by a remote agent). It keeps running when its page is left.</summary>
 public sealed record FixRun(AreaAction Action, string Title, string Origin, DateTimeOffset StartedUtc, string? Progress = null);
 
 /// <summary>How the last fix started with <see cref="RemediationService.RunTrackedAsync"/> ended. <see cref="Seq"/> grows with every result.</summary>
-public sealed record FixRunResult(int Seq, AreaAction Action, string Origin, bool Success, string Message, bool RestartNeeded, DateTimeOffset FinishedUtc);
+public sealed record FixRunResult(int Seq, AreaAction Action, string Origin, bool Success, string Message, bool RestartNeeded, DateTimeOffset FinishedUtc,
+    IReadOnlyList<VendorPackageRunSummary>? Packages = null);
 
 public sealed record RemediationRecord(
     DateTime When,
@@ -1226,7 +1239,7 @@ public sealed class RemediationService(
         lock (_gate)
         {
             _runSeq = Math.Max(_runSeq, _lastRun?.Seq ?? 0) + 1;
-            completed = new(_runSeq, action, origin, result.Success, result.Message, result.RestartNeeded, DateTimeOffset.UtcNow);
+            completed = new(_runSeq, action, origin, result.Success, result.Message, result.RestartNeeded, DateTimeOffset.UtcNow, result.Packages);
             _lastRun = completed;
             _running = null;
             _runCts = null;
@@ -1473,7 +1486,8 @@ public sealed class RemediationService(
         string ShortReason,
         string VersionSummary,
         string? Detail = null,
-        Drivers.VendorDriverScan? LatestScan = null);
+        Drivers.VendorDriverScan? LatestScan = null,
+        IReadOnlyList<Drivers.VendorInfInstallResult>? InfResults = null);
 
     private async Task<RemediationResult> RunReinstallVendorDriverAsync(AreaAction action, CancellationToken ct)
     {
@@ -1485,11 +1499,28 @@ public sealed class RemediationService(
             vendor, packageId, downloadUrl, deviceInstanceId, label,
             preScan: null, catalogUpdateOverride: null, progressPrefix: "", ct).ConfigureAwait(false);
 
+        VendorPackageRunSummary[] packages =
+        [
+            new(packageId, label, outcome.OutcomeKind, outcome.ExitCode, outcome.RebootRequired,
+                outcome.ShortReason, outcome.RebootComponents, outcome.InfResults ?? []),
+        ];
+
+        // StagedNoDevice still added oem*.inf files to the driver store, so record it in the change journal.
+        if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.StagedNoDevice)
+        {
+            TryAddJournalRecord(Changes.Undoability.Permanent(
+                $"ReinstallVendorDriver:{action.Target}:{Guid.NewGuid():N}",
+                $"Download & install {label}: {FormatJournalOutcomeLabel(outcome)}",
+                Actor,
+                needsRestart: outcome.RebootRequired,
+                detail: FormatJournalOutcomeDetail(outcome)));
+        }
+
         if (outcome.Installed)
-            return new(true, outcome.Message, UpdatesInstalled: 1, RestartNeeded: outcome.RebootRequired);
+            return new(true, outcome.Message, UpdatesInstalled: 1, RestartNeeded: outcome.RebootRequired, Packages: packages);
         if (outcome.Skipped)
-            return new(true, outcome.Message, UpdatesInstalled: 0, RestartNeeded: false);
-        return new(false, outcome.Message, UpdatesInstalled: 0, RestartNeeded: outcome.RebootRequired);
+            return new(true, outcome.Message, UpdatesInstalled: 0, RestartNeeded: false, Packages: packages);
+        return new(false, outcome.Message, UpdatesInstalled: 0, RestartNeeded: outcome.RebootRequired, Packages: packages);
     }
 
     private async Task<RemediationResult> RunInstallAllVendorDriversAsync(AreaAction action, CancellationToken ct)
@@ -1529,6 +1560,7 @@ public sealed class RemediationService(
         var anyReboot = false;
         var rebootComponents = new List<string>();
         var items = new List<string>(packageIds.Count);
+        var packageSummaries = new List<VendorPackageRunSummary>(packageIds.Count);
 
         for (var i = 0; i < packageIds.Count; i++)
         {
@@ -1541,12 +1573,19 @@ public sealed class RemediationService(
             {
                 var knownPkg = currentScan.AllPackages?.FirstOrDefault(u => string.Equals(u.PackageId, pkgId, StringComparison.OrdinalIgnoreCase));
                 skippedCount++;
-                if (knownPkg is { HardwarePresent: false })
-                    items.Add($"{pkgId}: skipped (not applicable: hardware not present)");
-                else if (knownPkg is not null && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(knownPkg))
-                    items.Add($"{pkgId}: skipped (already up to date)");
-                else
-                    items.Add($"{pkgId}: skipped (no longer in {vendor}'s catalog)");
+                var skipReason = knownPkg is { HardwarePresent: false }
+                    ? "not applicable: hardware not present"
+                    : knownPkg is not null && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(knownPkg)
+                        ? "already up to date"
+                        : $"no longer in {vendor}'s catalog";
+                items.Add($"{pkgId}: skipped ({skipReason})");
+                packageSummaries.Add(new(pkgId, knownPkg?.Title ?? pkgId, "skipped", 0, false, skipReason, [], []));
+                TryAddJournalRecord(Changes.Undoability.Permanent(
+                    $"ReinstallVendorDriver:{vendor}|{pkgId}:{Guid.NewGuid():N}",
+                    $"Download & install {knownPkg?.Title ?? pkgId} ({pkgId}): skipped ({skipReason})",
+                    Actor,
+                    needsRestart: false,
+                    detail: $"Skipped {pkgId}: {skipReason}."));
                 continue;
             }
 
@@ -1554,6 +1593,13 @@ public sealed class RemediationService(
             {
                 skippedCount++;
                 items.Add($"{pkgId}: skipped (not applicable: hardware not present)");
+                packageSummaries.Add(new(pkgId, catalogUpdate.Title, "skipped", 0, false, "not applicable: hardware not present", [], []));
+                TryAddJournalRecord(Changes.Undoability.Permanent(
+                    $"ReinstallVendorDriver:{vendor}|{pkgId}:{Guid.NewGuid():N}",
+                    $"Download & install {catalogUpdate.Title} ({pkgId}): skipped (hardware not present)",
+                    Actor,
+                    needsRestart: false,
+                    detail: $"Skipped {catalogUpdate.Title} ({pkgId}): hardware not present."));
                 continue;
             }
 
@@ -1561,6 +1607,13 @@ public sealed class RemediationService(
             {
                 skippedCount++;
                 items.Add($"{pkgId}: skipped (BIOS/firmware — use BIOS update flow)");
+                packageSummaries.Add(new(pkgId, catalogUpdate.Title, "skipped", 0, false, "BIOS/firmware — use BIOS update flow", [], []));
+                TryAddJournalRecord(Changes.Undoability.Permanent(
+                    $"ReinstallVendorDriver:{vendor}|{pkgId}:{Guid.NewGuid():N}",
+                    $"Download & install {catalogUpdate.Title} ({pkgId}): skipped (BIOS/firmware)",
+                    Actor,
+                    needsRestart: false,
+                    detail: $"Skipped {catalogUpdate.Title} ({pkgId}): BIOS/firmware — use BIOS update flow."));
                 continue;
             }
 
@@ -1569,6 +1622,13 @@ public sealed class RemediationService(
             {
                 failedCount++;
                 items.Add($"{pkgId}: failed (download URL rejected by allowlist)");
+                packageSummaries.Add(new(pkgId, catalogUpdate.Title, Drivers.VendorDriverOutcomes.Failed, 1, false, "download URL rejected by allowlist", [], []));
+                TryAddJournalRecord(Changes.Undoability.Permanent(
+                    $"ReinstallVendorDriver:{vendor}|{pkgId}:{Guid.NewGuid():N}",
+                    $"Download & install {catalogUpdate.Title} ({pkgId}): failed (download URL rejected by allowlist)",
+                    Actor,
+                    needsRestart: false,
+                    detail: $"Failed {catalogUpdate.Title} ({pkgId}): download URL rejected by allowlist."));
                 continue;
             }
 
@@ -1594,12 +1654,14 @@ public sealed class RemediationService(
                 ? (outcome.RebootComponents.Count > 0 ? $", restart required ({string.Join(", ", outcome.RebootComponents)})" : ", restart required")
                 : "";
 
+            var compactReason = FormatCompactBatchReason(outcome);
+
             if (outcome.Installed)
             {
                 if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.Partial)
                 {
                     partialCount++;
-                    items.Add($"{pkgId}: partial ({outcome.ShortReason}, exit {outcome.ExitCode}{restartTag})");
+                    items.Add($"{pkgId}: partial ({compactReason}, exit {outcome.ExitCode}{restartTag})");
                 }
                 else
                 {
@@ -1607,39 +1669,51 @@ public sealed class RemediationService(
                     var verPart = string.IsNullOrWhiteSpace(outcome.VersionSummary) ? "" : $"{outcome.VersionSummary}, ";
                     items.Add($"{pkgId}: updated ({verPart}exit {outcome.ExitCode}{restartTag})");
                 }
-
-                TryAddJournalRecord(Changes.Undoability.Permanent(
-                    $"ReinstallVendorDriver:{pkgTarget}:{Guid.NewGuid():N}",
-                    $"Download & install {pkgLabel}: {outcome.Message}",
-                    Actor,
-                    needsRestart: outcome.RebootRequired,
-                    detail: outcome.Detail ?? outcome.Message));
             }
             else if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.AlreadyCurrent)
             {
                 alreadyCurrentCount++;
-                items.Add($"{pkgId}: already_current ({outcome.ShortReason})");
+                items.Add($"{pkgId}: already_current ({compactReason})");
             }
             else if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.StagedNoDevice)
             {
                 stagedNoDeviceCount++;
-                items.Add($"{pkgId}: staged_no_device ({outcome.ShortReason})");
+                items.Add($"{pkgId}: staged_no_device ({compactReason})");
             }
             else if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.Unknown)
             {
                 unknownCount++;
-                items.Add($"{pkgId}: unknown ({outcome.ShortReason})");
+                items.Add($"{pkgId}: unknown ({compactReason})");
             }
             else if (outcome.Skipped)
             {
                 skippedCount++;
-                items.Add($"{pkgId}: skipped ({outcome.ShortReason})");
+                items.Add($"{pkgId}: skipped ({compactReason})");
             }
             else
             {
                 failedCount++;
-                items.Add($"{pkgId}: failed ({outcome.ShortReason})");
+                items.Add($"{pkgId}: failed ({compactReason})");
             }
+
+            packageSummaries.Add(new(
+                catalogUpdate.PackageId,
+                catalogUpdate.Title,
+                outcome.OutcomeKind,
+                outcome.ExitCode,
+                outcome.RebootRequired,
+                outcome.ShortReason,
+                outcome.RebootComponents,
+                outcome.InfResults ?? []));
+
+            // Record every package attempted in the batch so list_changes has a full audit trail
+            // (including already_current and staged_no_device with its added oem*.inf files).
+            TryAddJournalRecord(Changes.Undoability.Permanent(
+                $"ReinstallVendorDriver:{pkgTarget}:{Guid.NewGuid():N}",
+                $"Download & install {pkgLabel}: {FormatJournalOutcomeLabel(outcome)}",
+                Actor,
+                needsRestart: outcome.RebootRequired,
+                detail: FormatJournalOutcomeDetail(outcome)));
         }
 
         var installedTotal = updatedCount + partialCount;
@@ -1658,7 +1732,7 @@ public sealed class RemediationService(
                 ? $" Restart required ({string.Join(", ", rebootComponents)})."
                 : " Restart Windows to finish applying installed drivers.")
             : "";
-        var message = header + string.Join("; ", items) + "." + footer;
+        var message = BuildBoundedBatchMessage(header, items, footer, AreaReportExport.MaxTextLength);
 
         // Batch succeeds only when every requested package updated (or partially updated) with no failures/no-ops/unknowns.
         var allChanged = packageIds.Count > 0
@@ -1668,7 +1742,73 @@ public sealed class RemediationService(
             && unknownCount == 0
             && skippedCount == 0
             && installedTotal == packageIds.Count;
-        return new(allChanged, message, UpdatesInstalled: installedTotal, RestartNeeded: anyReboot);
+        return new(allChanged, message, UpdatesInstalled: installedTotal, RestartNeeded: anyReboot, Packages: packageSummaries);
+    }
+
+    private static string FormatCompactBatchReason(VendorPackageOutcome outcome)
+    {
+        var infs = outcome.InfResults;
+        if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.StagedNoDevice && infs is { Count: > 0 })
+        {
+            var stagedCount = infs.Count(i => string.Equals(i.ImportOutcome, "Imported", StringComparison.OrdinalIgnoreCase));
+            var count = stagedCount > 0 ? stagedCount : infs.Count;
+            return $"{count} INF{(count == 1 ? "" : "s")} staged, none used by a present device";
+        }
+        if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.Partial && infs is { Count: > 0 })
+        {
+            var upd = infs.Count(i => i.DeviceUpdated);
+            var unch = infs.Count(i => i.NoDevicesUpdated && !i.DeviceUpdated);
+            if (upd > 0 || unch > 0)
+                return $"{upd} updated, {unch} unchanged";
+        }
+        if (outcome.ShortReason.Length <= 110)
+            return outcome.ShortReason;
+        return AreaReportExport.Text(outcome.ShortReason, 110) ?? outcome.ShortReason[..110];
+    }
+
+    private static string BuildBoundedBatchMessage(string header, IReadOnlyList<string> items, string footer, int maxChars)
+    {
+        var full = header + string.Join("; ", items) + "." + footer;
+        if (full.Length <= maxChars)
+            return full;
+
+        // Cut cleanly between packages so no package ID or INF name is ever sliced mid-token.
+        var sb = new System.Text.StringBuilder(header);
+        var included = 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var remainingAfter = items.Count - (i + 1);
+            var omitTail = remainingAfter > 0 ? $"; +{remainingAfter} more (see installRecords)" : "";
+            var sep = included > 0 ? "; " : "";
+            if (sb.Length + sep.Length + items[i].Length + omitTail.Length + 1 + footer.Length > maxChars)
+            {
+                var omitted = items.Count - included;
+                if (omitted > 0)
+                    sb.Append(included > 0 ? $"; +{omitted} more (see installRecords)" : $"{omitted} package(s) (see installRecords)");
+                break;
+            }
+            sb.Append(sep);
+            sb.Append(items[i]);
+            included++;
+        }
+        sb.Append('.');
+        sb.Append(footer);
+        return sb.ToString();
+    }
+
+    private static string FormatJournalOutcomeLabel(VendorPackageOutcome outcome) =>
+        outcome.Installed ? outcome.Message : $"{outcome.OutcomeKind}: {FormatCompactBatchReason(outcome)}";
+
+    private static string FormatJournalOutcomeDetail(VendorPackageOutcome outcome)
+    {
+        if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.StagedNoDevice && outcome.InfResults is { Count: > 0 } infs)
+        {
+            var staged = infs.Where(i => string.Equals(i.ImportOutcome, "Imported", StringComparison.OrdinalIgnoreCase)).ToList();
+            var list = staged.Count > 0 ? staged : [.. infs];
+            var oemList = string.Join(", ", list.Select(i => i.PublishedInf is not null ? $"{i.PublishedInf} ({i.InfName})" : i.InfName));
+            return $"Staged to driver store (no matching present device): {oemList}.";
+        }
+        return outcome.Detail ?? outcome.Message;
     }
 
     private async Task<VendorPackageOutcome> InstallSingleVendorPackageAsync(
@@ -1908,7 +2048,8 @@ public sealed class RemediationService(
         {
             var exitCodeReboot = Drivers.VendorDriverInstaller.IsSuccessExitCode(vendor, installerExitCode, out var ecReboot) && ecReboot;
             var verified = Drivers.VendorDriverSetupApiAnalyzer.Classify(
-                infResults, boundChanges, installerExitCode, exitCodeReboot || rebootRequired, pendingRegistryReboot, installerSucceeded: true);
+                infResults, boundChanges, installerExitCode, exitCodeReboot || rebootRequired, pendingRegistryReboot, installerSucceeded: true,
+                presentDrivers: afterDrivers ?? beforeDrivers, boundDriverInfBefore: boundInfBefore);
 
             // Preserve explicit reboot components reported by the Agent if setupapi wasn't re-parsed here.
             var finalRebootComponents = verified.RebootComponents.Count > 0 ? verified.RebootComponents : agentRebootComponents;
@@ -1941,6 +2082,13 @@ public sealed class RemediationService(
 
             if (finalOutcome is Drivers.VendorDriverOutcomes.AlreadyCurrent or Drivers.VendorDriverOutcomes.StagedNoDevice or Drivers.VendorDriverOutcomes.Unknown)
             {
+                if (finalOutcome is Drivers.VendorDriverOutcomes.AlreadyCurrent or Drivers.VendorDriverOutcomes.StagedNoDevice)
+                {
+                    vendorInstalls?.Record(new Drivers.VendorDriverInstallOutcome(
+                        vendor, packageId, boundVerBefore ?? catalogUpdate?.InstalledVersion ?? "",
+                        pkgVersion ?? catalogUpdate?.AvailableVersion ?? "", installerExitCode, finalReboot, DateTimeOffset.UtcNow,
+                        finalOutcome, finalRebootComponents));
+                }
                 var prefixWord = finalOutcome switch
                 {
                     Drivers.VendorDriverOutcomes.AlreadyCurrent => "Already current",
@@ -1949,7 +2097,7 @@ public sealed class RemediationService(
                 };
                 var versionClause = string.IsNullOrWhiteSpace(versionLabels) ? "" : $" [{versionLabels}]";
                 var honestMsg = $"{prefixWord} ({finalOutcome}) for {label}{versionClause}: {finalReason}.{rebootSuffix}";
-                return new(finalOutcome, false, false, finalReboot, finalRebootComponents, installerExitCode, honestMsg, finalReason, versionLabels, Detail: honestMsg);
+                return new(finalOutcome, false, false, finalReboot, finalRebootComponents, installerExitCode, honestMsg, finalReason, versionLabels, Detail: honestMsg, InfResults: verified.InfResults);
             }
 
             // Updated or Partial: real driver change confirmed!
@@ -1963,7 +2111,7 @@ public sealed class RemediationService(
             var okMsg = isPartial
                 ? $"Partially updated {label} ({versionPart}): {finalReason}.{rebootSuffix}"
                 : $"Updated {label} ({versionPart}): {finalReason}.{rebootSuffix}";
-            return new(finalOutcome, true, false, finalReboot, finalRebootComponents, installerExitCode, okMsg, finalReason, versionLabels, Detail: okMsg);
+            return new(finalOutcome, true, false, finalReboot, finalRebootComponents, installerExitCode, okMsg, finalReason, versionLabels, Detail: okMsg, InfResults: verified.InfResults);
         }
 
         // Fallback verification path when Agent did not report setupapi inspection (e.g. scripted unit tests without setupapi log).

@@ -468,6 +468,152 @@ public class RpcdRemoteUpdaterTests
         Assert.Equal(giveControl, SessionLaunchOptions.Parse(args).GiveControl);
     }
 
+    [Fact]
+    public void Stuck_installing_status_past_timeout_becomes_terminal_failed_with_diagnostics_and_allows_retry()
+    {
+        var dir = TempDir();
+        var stuck = new RpcdUpdateStatus
+        {
+            RequestId = "0ee7ae808c36452b917b1bfcb747a32b",
+            Stage = RpcdUpdateStages.Installing,
+            OldVersion = "1.4.0-ci.2654.1",
+            NewVersion = "1.4.0-ci.2656.1",
+            UpdateAgent = true,
+            OldAgentVersion = "1.4.0-ci.2654.1",
+            Percent = 100,
+            Terminal = false,
+            Detail = "Installing RPCD 1.4.0-ci.2656.1 and the agent service.",
+            UpdatedUtc = DateTimeOffset.UtcNow.AddMinutes(-60),
+            StartedUtc = DateTimeOffset.UtcNow.AddMinutes(-61),
+            OwnerPid = 424242,
+        };
+        File.WriteAllText(Path.Combine(dir, RpcdUpdateSeal.FileName), stuck.ToJson());
+        File.WriteAllText(Path.Combine(dir, RpcdSetupLog.FileName), "2026-12-09 13:10:00 Stopping service...\r\n2026-12-09 13:10:05 Waiting on lock...\r\n");
+
+        using var http = new HttpClient(new Stub(() => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using var updater = NewUpdater(dir, http, installedVersion: "1.4.0-ci.2654.1");
+
+        var current = updater.Current(stuck.RequestId);
+        Assert.NotNull(current);
+        Assert.Equal(RpcdUpdateStages.Failed, current.Stage);
+        Assert.True(current.Terminal);
+        Assert.Contains("1.4.0-ci.2654.1", current.Error);
+        Assert.Contains("1.4.0-ci.2656.1", current.Error);
+        Assert.Contains("Setup exit file: missing", current.Error);
+        Assert.Contains("Setup process running:", current.Error);
+        Assert.Contains("Waiting on lock", current.InstallerLog);
+
+        // Persisted back to disk as terminal.
+        var saved = RpcdUpdateStatus.Parse(File.ReadAllText(Path.Combine(dir, RpcdUpdateSeal.FileName)));
+        Assert.NotNull(saved);
+        Assert.True(saved.Terminal);
+        Assert.Equal(RpcdUpdateStages.Failed, saved.Stage);
+
+        // A new update request is not blocked by the timed-out request.
+        var retry = updater.Start(Approved, relaunch: null);
+        Assert.Equal(RpcdUpdateStages.Checking, retry.Stage);
+    }
+
+    [Fact]
+    public void Active_installing_status_reports_elapsed_minutes_without_resetting_timeout()
+    {
+        var dir = TempDir();
+        var entered = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var active = new RpcdUpdateStatus
+        {
+            RequestId = "req-elapsed",
+            Stage = RpcdUpdateStages.Installing,
+            OldVersion = "1.4.0-ci.2654.1",
+            NewVersion = "1.4.0-ci.2656.1",
+            Percent = 100,
+            Terminal = false,
+            Detail = "Installing RPCD 1.4.0-ci.2656.1.",
+            UpdatedUtc = entered,
+            StartedUtc = entered,
+            OwnerPid = Environment.ProcessId,
+        };
+        File.WriteAllText(Path.Combine(dir, RpcdUpdateSeal.FileName), active.ToJson());
+
+        using var http = new HttpClient(new Stub(() => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using var updater = NewUpdater(dir, http, installedVersion: "1.4.0-ci.2654.1");
+
+        var current = updater.Current("req-elapsed");
+        Assert.NotNull(current);
+        Assert.Equal(RpcdUpdateStages.Installing, current.Stage);
+        Assert.False(current.Terminal);
+        Assert.Contains("5 min elapsed", current.Detail);
+        Assert.Equal(entered, current.UpdatedUtc);
+    }
+
+    [Fact]
+    public async Task Simulated_hung_local_setup_times_out_and_becomes_terminal_failed_with_diagnostics()
+    {
+        using var _ = UpdatePublisher.SkipForTests();
+        var dir = TempDir();
+        var payload = System.Text.Encoding.ASCII.GetBytes("MZ" + new string('P', 256));
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)).ToLowerInvariant();
+        var arch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "win-arm64" : "win-x64";
+        var exeName = $"RemotePCDiagnostics-Setup-1.4.0-{arch}.exe";
+        var releaseJson = $$"""
+            {
+              "tag_name": "prerelease",
+              "prerelease": true,
+              "body": "Build version: `1.4.0-ci.2656.1`",
+              "assets": [
+                { "name": "{{exeName}}", "browser_download_url": "https://github.com/budcribar/RemotePCDiagnostics/releases/download/prerelease/{{exeName}}" },
+                { "name": "{{exeName}}.sha256", "browser_download_url": "https://github.com/budcribar/RemotePCDiagnostics/releases/download/prerelease/{{exeName}}.sha256" }
+              ]
+            }
+            """;
+
+        using var http = new HttpClient(new Stub(() => new HttpResponseMessage(HttpStatusCode.OK)));
+        using var routeHttp = new HttpClient(new RouteStub(url =>
+        {
+            if (url.Contains("api.github.com")) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(releaseJson) };
+            if (url.EndsWith(".sha256")) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{sha}  {exeName}") };
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) };
+        }));
+
+        var session = new RpcdUpdateSession();
+        Assert.True(session.TryBegin(new RpcdUpdateRequest("prerelease", "1.4.0-ci.2656.1", Approved: true, ApprovedBy: "Bud"), DateTimeOffset.UtcNow, out var started));
+
+        var run = new RpcdUpdateRun
+        {
+            Http = routeHttp,
+            InstalledVersion = "1.4.0-ci.2654.1",
+            ReadInstalledVersion = () => "1.4.0-ci.2654.1",
+            StagingDirectory = dir,
+            IsPersistentAgentInstalled = () => false,
+            InstallTimeout = TimeSpan.FromMilliseconds(150),
+            IsSetupProcessRunning = () => true,
+            ReadSetupExitCode = () => null,
+            RunInstaller = async (_, ct) =>
+            {
+                File.WriteAllText(Path.Combine(dir, RpcdSetupLog.FileName), "Setup started\r\nHung waiting for file lock\r\n");
+                await Task.Delay(TimeSpan.FromSeconds(30), ct);
+                return 0;
+            },
+        };
+
+        await session.ExecuteAsync(new RpcdUpdateRequest("prerelease", "1.4.0-ci.2656.1", Approved: true, ApprovedBy: "Bud"), run, CancellationToken.None);
+
+        var final = session.Current(started.RequestId, "1.4.0-ci.2654.1", DateTimeOffset.UtcNow);
+        Assert.NotNull(final);
+        Assert.Equal(RpcdUpdateStages.Failed, final.Stage);
+        Assert.True(final.Terminal);
+        Assert.Contains("1.4.0-ci.2654.1", final.Error);
+        Assert.Contains("1.4.0-ci.2656.1", final.Error);
+        Assert.Contains("Setup process running: yes", final.Error);
+        Assert.Contains("Setup exit file: missing", final.Error);
+        Assert.Contains("Hung waiting for file lock", final.InstallerLog);
+    }
+
+    private sealed class RouteStub(Func<string, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(respond(request.RequestUri!.AbsoluteUri));
+    }
+
     private sealed class FreeLock : IDisposable
     {
         public void Dispose() { }
