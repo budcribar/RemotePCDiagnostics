@@ -403,7 +403,7 @@ public static class HistorySummary
         RemediationKind.ReinstallVendorDriver => "Vendor driver install",
         RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate => "Windows updates",
         RemediationKind.AnalyzeComponentStore or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStore
-            or RemediationKind.RepairComponentStoreFromImage or RemediationKind.RepairSystemFiles => "Windows repair",
+            or RemediationKind.RepairComponentStoreFromImage or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles => "Windows repair",
         RemediationKind.RestartDevice => "Device reset",
         RemediationKind.EnableDevice => "Device enabled",
         RemediationKind.ScanHardwareChanges => "Hardware scan",

@@ -1,6 +1,8 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Optimizations;
+using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Workflow;
 
 namespace RemotePCDiagnostics.Tests;
@@ -218,5 +220,88 @@ public class WindowsRepairTests
         var fix = FixCatalog.RepairFixes([R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning, DismScanHealthModule.CannotBeRepairedSummary)])
             .Single(f => f.Remediation!.Kind == RemediationKind.RepairComponentStore);
         Assert.Equal("needs-source", fix.Remediation!.Target);
+    }
+
+    [Fact]
+    public async Task Combined_repair_runs_dism_restorehealth_then_sfc_scannow()
+    {
+        var calls = new List<string>();
+        var progress = new List<string>();
+        var launcher = new ScriptedLauncher((exe, args) =>
+        {
+            calls.Add($"{Path.GetFileName(exe)} {string.Join(' ', args)}");
+            return Path.GetFileName(exe).Equals("dism.exe", StringComparison.OrdinalIgnoreCase)
+                ? ScriptedLauncher.Ok("The restore operation completed successfully.")
+                : ScriptedLauncher.Ok("Windows Resource Protection found corrupt files and successfully repaired them.\nNote: Changes will take effect after the next reboot.");
+        });
+        var runner = new SystemCommandRunner(launcher, isProcessElevated: () => true);
+
+        var result = await WindowsRepair.RunCombinedRepairAsync(runner, new InlineProgress(progress.Add), CancellationToken.None);
+
+        Assert.Equal(WindowsRepair.CombinedId, result.Id);
+        Assert.Equal(DiagnosticStatus.Ok, result.Status);
+        Assert.True(result.RebootRequired);
+        Assert.Equal(2, calls.Count);
+        Assert.Equal("dism.exe /English /Online /Cleanup-Image /RestoreHealth", calls[0]);
+        Assert.Equal("sfc.exe /scannow", calls[1]);
+        Assert.Contains("DISM:", result.Summary);
+        Assert.Contains("SFC:", result.Summary);
+        Assert.Contains(progress, p => p.StartsWith("Step 1/2 (DISM):", StringComparison.Ordinal));
+        Assert.Contains(progress, p => p.StartsWith("Step 2/2 (SFC):", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Combined_repair_stops_after_dism_when_dism_fails()
+    {
+        var calls = new List<string>();
+        var launcher = new ScriptedLauncher((exe, args) =>
+        {
+            calls.Add(Path.GetFileName(exe));
+            return new ProcessResult(unchecked((int)0x800f081f), "Error: 0x800f081f\nThe source files could not be found.", "");
+        });
+        var runner = new SystemCommandRunner(launcher, isProcessElevated: () => true);
+
+        var result = await WindowsRepair.RunCombinedRepairAsync(runner, null, CancellationToken.None);
+
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
+        Assert.Equal(["dism.exe"], calls);
+        Assert.Contains("SFC did not run", result.Summary);
+    }
+
+    [Fact]
+    public void RepairWindowsSystemFiles_is_gated_not_undoable_and_requires_agent()
+    {
+        Assert.Equal(UndoSupport.None, Undoability.Of(RemediationKind.RepairWindowsSystemFiles));
+        Assert.Equal("none", FixTraits.Undo(RemediationKind.RepairWindowsSystemFiles));
+        Assert.True(FixAccess.NeedsAgent(RemediationKind.RepairWindowsSystemFiles));
+        Assert.True(FixTraits.Slow(RemediationKind.RepairWindowsSystemFiles));
+        Assert.True(FixTraits.MayNeedRestart(RemediationKind.RepairWindowsSystemFiles));
+        Assert.Equal(SuggestionRisk.Medium, FixCatalog.RiskOf(RemediationKind.RepairWindowsSystemFiles));
+        Assert.Equal("repairwindowssystemfiles", FixKeys.Of(RemediationKind.RepairWindowsSystemFiles));
+    }
+
+    [Fact]
+    public async Task Sfc_card_offers_combined_repair_on_ok_and_warning_and_not_on_error()
+    {
+        var okLauncher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("Windows Resource Protection did not find any integrity violations."));
+        var okModule = new SfcVerifyOnlyModule(new SystemCommandRunner(okLauncher, isProcessElevated: () => true));
+        var okReport = Assert.IsType<AreaReport>((await okModule.RefreshAsync(null)).Payload);
+        Assert.Equal([RemediationKind.RepairWindowsSystemFiles], okReport.Cards[0].Actions!.Select(a => a.Kind));
+
+        var warnLauncher = new ScriptedLauncher((_, _) => new ProcessResult(1, "Windows Resource Protection found integrity violations.", ""));
+        var warnModule = new SfcVerifyOnlyModule(new SystemCommandRunner(warnLauncher, isProcessElevated: () => true));
+        var warnReport = Assert.IsType<AreaReport>((await warnModule.RefreshAsync(null)).Payload);
+        Assert.Equal([RemediationKind.RepairWindowsSystemFiles, RemediationKind.RepairSystemFiles, RemediationKind.ScheduleCleanRestart],
+            warnReport.Cards[0].Actions!.Select(a => a.Kind));
+
+        var errLauncher = new ScriptedLauncher((_, _) => new ProcessResult(1, "Windows Resource Protection could not start the repair service.", ""));
+        var errModule = new SfcVerifyOnlyModule(new SystemCommandRunner(errLauncher, isProcessElevated: () => true));
+        var errReport = Assert.IsType<AreaReport>((await errModule.RefreshAsync(null)).Payload);
+        Assert.Null(errReport.Cards[0].Actions);
+    }
+
+    private sealed class InlineProgress(Action<string> report) : IProgress<string>
+    {
+        public void Report(string value) => report(value);
     }
 }

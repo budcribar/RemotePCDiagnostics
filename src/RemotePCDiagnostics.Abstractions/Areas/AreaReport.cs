@@ -109,6 +109,8 @@ public enum RemediationKind
     /// <summary>Downloads an OEM driver package from an allowlisted vendor host (HP, Dell, Lenovo), verifies its Authenticode signature in the
     /// elevated Agent, runs it silently, and rescans hardware. Target = "{vendor}|{packageId}|{downloadUrl}". Not undoable.</summary>
     ReinstallVendorDriver,
+    /// <summary>Runs DISM /Online /Cleanup-Image /RestoreHealth followed by SFC /scannow through the elevated Agent. Not undoable; requires approval.</summary>
+    RepairWindowsSystemFiles,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>

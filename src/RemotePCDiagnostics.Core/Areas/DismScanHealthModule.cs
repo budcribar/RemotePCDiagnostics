@@ -152,6 +152,7 @@ public sealed class DismScanHealthModule(SystemCommandRunner commands) : Windows
         {
             new(RemediationKind.AnalyzeComponentStore, Localization.CoreText.L("Integrity.DismAnalyzeAction"), "", "Windows component store"),
             new(RemediationKind.CleanUpComponentStore, Localization.CoreText.L("Integrity.DismCleanUpAction"), "", "Windows component store"),
+            new(RemediationKind.RepairWindowsSystemFiles, "Repair system files (DISM + SFC)", "", "Windows system files"),
         };
         if (status != DiagnosticStatus.Warning) return actions;
         actions.Add(new(RemediationKind.RepairComponentStore, Localization.CoreText.L("Integrity.DismRepairWuAction"), "", "Windows component store"));

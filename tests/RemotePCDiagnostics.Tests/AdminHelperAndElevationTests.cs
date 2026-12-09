@@ -886,6 +886,17 @@ public sealed class AdminHelperAndElevationTests
         Assert.Equal("boom", AdminPipeServer.LaunchError("x.exe", new InvalidOperationException("boom")));
     }
 
+    [Fact]
+    public void SystemProcessLauncher_redirects_stdin_so_detached_console_handles_are_not_inherited()
+    {
+        var psi = SystemProcessLauncher.BuildStartInfo(@"C:\Windows\System32\dism.exe", ["/English", "/Online", "/Cleanup-Image", "/ScanHealth"], null);
+        Assert.False(psi.UseShellExecute);
+        Assert.True(psi.CreateNoWindow);
+        Assert.True(psi.RedirectStandardInput);
+        Assert.True(psi.RedirectStandardOutput);
+        Assert.True(psi.RedirectStandardError);
+    }
+
     private static async Task<bool> WaitUntilAsync(Func<bool> ready, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;

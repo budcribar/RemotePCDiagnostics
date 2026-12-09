@@ -40,7 +40,7 @@ public static class Undoability
         RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices => UndoSupport.NothingToUndo,
         RemediationKind.CleanTempFiles or RemediationKind.DeleteDuplicateFiles or RemediationKind.DeleteLargeFile => UndoSupport.None,
         RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.RepairComponentStoreFromImage
-            or RemediationKind.CleanUpComponentStore => UndoSupport.None, // repaired or removed Windows files aren't put back
+            or RemediationKind.CleanUpComponentStore or RemediationKind.RepairWindowsSystemFiles => UndoSupport.None, // repaired or removed Windows files aren't put back
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate
             or RemediationKind.InstallBiosUpdate or RemediationKind.EnableDevice or RemediationKind.InstallDotNetSdk
             or RemediationKind.ReinstallVendorDriver => UndoSupport.None,

@@ -30,10 +30,21 @@ public sealed class SfcVerifyOnlyModule(SystemCommandRunner commands) : WindowsI
         return string.Join("\n", compact).Trim();
     }
 
-    /// <summary>Violations found: offer the repair, and the restart that can be needed to finish it.</summary>
-    protected override IReadOnlyList<AreaAction>? CardActions(DiagnosticStatus status) => status == DiagnosticStatus.Warning
-        ? [new(RemediationKind.RepairSystemFiles, Localization.CoreText.L("Integrity.SfcRepairAction"), "", "Protected system files"), PendingUpdates.RestartAction]
-        : null;
+    /// <summary>Offers the gated DISM + SFC repair on any finished scan, plus SFC-only and restart when violations were found.</summary>
+    protected override IReadOnlyList<AreaAction>? CardActions(DiagnosticStatus status) => status switch
+    {
+        DiagnosticStatus.Ok =>
+        [
+            new(RemediationKind.RepairWindowsSystemFiles, "Repair system files (DISM + SFC)", "", "Windows system files"),
+        ],
+        DiagnosticStatus.Warning =>
+        [
+            new(RemediationKind.RepairWindowsSystemFiles, "Repair system files (DISM + SFC)", "", "Windows system files"),
+            new(RemediationKind.RepairSystemFiles, Localization.CoreText.L("Integrity.SfcRepairAction"), "", "Protected system files"),
+            PendingUpdates.RestartAction,
+        ],
+        _ => null,
+    };
 
     // Localized Windows Resource Protection phrases across Tier 1 Windows editions (en, es, de, fr, pt-BR, ja, zh-Hans).
     private static readonly string[] CleanPhrases =

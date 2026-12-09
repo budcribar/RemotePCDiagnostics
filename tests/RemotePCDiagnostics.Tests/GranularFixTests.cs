@@ -240,14 +240,15 @@ public class GranularFixTests
     }
 
     [Fact]
-    public void Dism_card_offers_analyze_and_cleanup_always_and_the_repairs_only_for_corruption()
+    public void Dism_card_offers_analyze_cleanup_and_combined_repair_always_and_store_repairs_for_corruption()
     {
         Assert.Null(DismScanHealthModule.Actions(DiagnosticStatus.Error, []));
-        Assert.Equal([RemediationKind.AnalyzeComponentStore, RemediationKind.CleanUpComponentStore],
+        Assert.Equal([RemediationKind.AnalyzeComponentStore, RemediationKind.CleanUpComponentStore, RemediationKind.RepairWindowsSystemFiles],
             DismScanHealthModule.Actions(DiagnosticStatus.Ok, [@"D:\sources\install.wim"])!.Select(a => a.Kind));
         var corrupt = DismScanHealthModule.Actions(DiagnosticStatus.Warning, [@"D:\sources\install.wim", @"D:\not-an-image.txt"])!;
-        Assert.Equal([RemediationKind.AnalyzeComponentStore, RemediationKind.CleanUpComponentStore, RemediationKind.RepairComponentStore,
-            RemediationKind.RepairComponentStoreFromImage, RemediationKind.ScheduleCleanRestart], corrupt.Select(a => a.Kind));
+        Assert.Equal([RemediationKind.AnalyzeComponentStore, RemediationKind.CleanUpComponentStore, RemediationKind.RepairWindowsSystemFiles,
+            RemediationKind.RepairComponentStore, RemediationKind.RepairComponentStoreFromImage, RemediationKind.ScheduleCleanRestart],
+            corrupt.Select(a => a.Kind));
         Assert.Equal(@"D:\sources\install.wim", corrupt.Single(a => a.Kind == RemediationKind.RepairComponentStoreFromImage).Target);
     }
 

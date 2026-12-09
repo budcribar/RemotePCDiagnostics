@@ -39,9 +39,10 @@ public sealed record WimImageInfo(int Index, string Name, string Edition, string
 /// </summary>
 public static class WindowsRepair
 {
-    public const string DismId = "dism-restorehealth", SfcId = "sfc-scannow";
+    public const string DismId = "dism-restorehealth", SfcId = "sfc-scannow", CombinedId = "dism-sfc-repair";
     public const string AnalyzeId = "dism-analyzecomponentstore", CleanupId = "dism-startcomponentcleanup", ImageId = "dism-restorehealth-image";
-    public const string DismTitle = "Repair Windows component store (DISM RestoreHealth)", SfcTitle = "Repair protected system files (SFC /scannow)";
+    public const string DismTitle = "Repair Windows component store (DISM RestoreHealth)", SfcTitle = "Repair protected system files (SFC /scannow)",
+        CombinedTitle = "Repair system files (DISM RestoreHealth + SFC /scannow)";
     public const string AnalyzeTitle = "Analyze Windows component store", CleanupTitle = "Clean up Windows component store",
         ImageTitle = "Repair Windows component store from a Windows image";
     public static readonly string[] DismArgs = ["/English", "/Online", "/Cleanup-Image", "/RestoreHealth"];
@@ -337,6 +338,42 @@ public static class WindowsRepair
     /// <summary>Runs the repair. <paramref name="progress"/> gets "Repair 45% complete" lines.</summary>
     public static Task<RepairResult> RunAsync(SystemCommandRunner commands, bool componentStore, IProgress<string>? progress, CancellationToken ct) =>
         RunStepAsync(commands, componentStore ? RepairStep.RestoreHealth : RepairStep.SfcScanNow, null, progress, ct);
+
+    /// <summary>
+    /// Runs <c>DISM /Online /Cleanup-Image /RestoreHealth</c> first, then <c>SFC /scannow</c> when DISM succeeds.
+    /// Stops after DISM if DISM fails so the caller sees why the component store could not be repaired.
+    /// </summary>
+    public static async Task<RepairResult> RunCombinedRepairAsync(SystemCommandRunner commands, IProgress<string>? progress, CancellationToken ct)
+    {
+        var dismProgress = progress is null ? null : new PrefixedProgress(progress, "Step 1/2 (DISM): ");
+        var dism = await RunStepAsync(commands, RepairStep.RestoreHealth, null, dismProgress, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+
+        if (!dism.Success)
+        {
+            var dismDetails = dism.Details.Select(d => ($"DISM {d.Label}", d.Value)).ToList();
+            return new(CombinedId, CombinedTitle, dism.Status,
+                $"DISM RestoreHealth failed (SFC did not run): {dism.Summary}",
+                $"DISM: {dism.Evidence}", dism.RebootRequired, dismDetails);
+        }
+
+        var sfcProgress = progress is null ? null : new PrefixedProgress(progress, "Step 2/2 (SFC): ");
+        var sfc = await RunStepAsync(commands, RepairStep.SfcScanNow, null, sfcProgress, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+
+        var details = new List<(string Label, string Value)>();
+        foreach (var (label, value) in dism.Details) details.Add(($"DISM {label}", value));
+        foreach (var (label, value) in sfc.Details) details.Add(($"SFC {label}", value));
+        var reboot = dism.RebootRequired || sfc.RebootRequired;
+        var summary = $"DISM: {dism.Summary} SFC: {sfc.Summary}";
+        var evidence = $"DISM: {dism.Evidence}; SFC: {sfc.Evidence}";
+        return new(CombinedId, CombinedTitle, sfc.Status, summary, evidence, reboot, details);
+    }
+
+    private sealed class PrefixedProgress(IProgress<string> inner, string prefix) : IProgress<string>
+    {
+        public void Report(string value) => inner.Report(prefix + value);
+    }
 
     /// <summary>Runs one repair step. <paramref name="imagePath"/> is the install.wim / install.esd for <see cref="RepairStep.RestoreHealthFromImage"/>.</summary>
     public static async Task<RepairResult> RunStepAsync(SystemCommandRunner commands, RepairStep step, string? imagePath, IProgress<string>? progress, CancellationToken ct)

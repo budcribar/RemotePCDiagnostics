@@ -23,7 +23,7 @@ public static class FixCatalog
     /// reason and their order), and single updates are covered by the workflow's "install all updates" fixes.
     /// </summary>
     private static bool ListedElsewhere(RemediationKind k) =>
-        k is RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.InstallUpdate;
+        k is RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles or RemediationKind.InstallUpdate;
 
     /// <summary>Single repair steps a technician picks on purpose: listed, but not ticked to start with.
     /// Stopping a device from waking the PC changes how the customer wakes it, so it is listed but left for the technician to tick.</summary>
@@ -101,7 +101,8 @@ public static class FixCatalog
     public static SuggestionRisk RiskOf(RemediationKind k) => k switch
     {
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate
-            or RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.SetPublicDns
+            or RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles
+            or RemediationKind.SetPublicDns
             or RemediationKind.ResetDhcpDns or RemediationKind.DisableSystemProxy or RemediationKind.RestartDevice or RemediationKind.EnableDevice
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage or RemediationKind.InstallBiosUpdate
             or RemediationKind.RestartAudioServices or RemediationKind.ReinstallVendorDriver => SuggestionRisk.Medium,
@@ -110,7 +111,8 @@ public static class FixCatalog
 
     private static bool RequiresAdmin(RemediationKind k) => k is
         RemediationKind.ApplySecuritySetting or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStore
-        or RemediationKind.RepairComponentStoreFromImage or RemediationKind.RepairSystemFiles or RemediationKind.AnalyzeComponentStore
+        or RemediationKind.RepairComponentStoreFromImage or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles
+        or RemediationKind.AnalyzeComponentStore
         or RemediationKind.DisableFastStartup or RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns
         or RemediationKind.OptimizeSsd or RemediationKind.RestartDevice or RemediationKind.EnableDevice
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate

@@ -61,6 +61,7 @@ public static class FixKeys
         [RemediationKind.EvenAudioBalance] = "evenaudiobalance",
         [RemediationKind.SetHpBatteryChargeLimit] = "sethpbatterychargelimit",
         [RemediationKind.ReinstallVendorDriver] = "reinstallvendordriver",
+        [RemediationKind.RepairWindowsSystemFiles] = "repairwindowssystemfiles",
     };
 
     public static readonly IReadOnlyDictionary<MemoryActionType, string> Memory = new Dictionary<MemoryActionType, string>

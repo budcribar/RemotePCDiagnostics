@@ -257,6 +257,10 @@ public sealed class RemediationService(
         RemediationKind.RepairSystemFiles => new(action, "Repair protected system files (SFC /scannow)?",
             "Replaces corrupt or changed protected Windows files with good copies from the component store.",
             "Runs 'sfc.exe /scannow' (10–20 minutes), after DISM RestoreHealth when both run. Not undoable.", AdminNote(), true),
+        RemediationKind.RepairWindowsSystemFiles => new(action, "Repair system files (DISM RestoreHealth, then SFC /scannow)?",
+            "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
+            "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
+            AdminNote("May need a restart to finish."), true),
         RemediationKind.AnalyzeComponentStore => new(action, "Analyze the Windows component store?",
             "Measures the component store (WinSxS) and reports whether a cleanup is recommended.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /AnalyzeComponentStore' (a few minutes). Changes nothing on the PC.", AdminNote(), true),
@@ -686,6 +690,7 @@ public sealed class RemediationService(
 
         RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.AnalyzeComponentStore
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage
+            or RemediationKind.RepairWindowsSystemFiles
             => ToResult(LastRepair = await RepairAsync(action, RepairProgress, ct).ConfigureAwait(false)),
 
         RemediationKind.InstallUpdate => await RunInstallUpdateAsync(action, ct).ConfigureAwait(false),
@@ -1153,10 +1158,12 @@ public sealed class RemediationService(
     /// <summary>Receives "Repair 45% complete" while a DISM/SFC repair runs through <see cref="ExecuteAsync"/>.</summary>
     public IProgress<string>? RepairProgress { get; set; }
 
-    /// <summary>DISM RestoreHealth or SFC /scannow with the full finding (output, exit code, log excerpts, restart needed).</summary>
+    /// <summary>DISM RestoreHealth, SFC /scannow, or both in sequence with the full finding (output, exit code, log excerpts, restart needed).</summary>
     public Task<RepairResult> RepairAsync(AreaAction action, IProgress<string>? progress, CancellationToken ct) =>
-        WindowsRepair.RunStepAsync(commands, StepOf(action.Kind) ?? RepairStep.SfcScanNow,
-            action.Kind == RemediationKind.RepairComponentStoreFromImage ? action.Target : null, progress, ct);
+        action.Kind == RemediationKind.RepairWindowsSystemFiles
+            ? WindowsRepair.RunCombinedRepairAsync(commands, progress, ct)
+            : WindowsRepair.RunStepAsync(commands, StepOf(action.Kind) ?? RepairStep.SfcScanNow,
+                action.Kind == RemediationKind.RepairComponentStoreFromImage ? action.Target : null, progress, ct);
 
     private async Task<RemediationResult> RunScheduleCleanRestartAsync(AreaAction action, CancellationToken ct)
     {

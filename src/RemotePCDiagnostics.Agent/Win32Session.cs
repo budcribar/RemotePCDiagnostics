@@ -21,10 +21,23 @@ internal static class Win32Session
     private const uint MB_TOPMOST = 0x00040000;
     private const int SW_HIDE = 0;
 
+    private const int STD_INPUT_HANDLE = -10;
+    private const int STD_OUTPUT_HANDLE = -11;
+    private const int STD_ERROR_HANDLE = -12;
+    private const uint FILE_TYPE_UNKNOWN = 0x0000;
+    private const uint FILE_TYPE_CHAR = 0x0002;
+    private static readonly IntPtr InvalidHandleValue = new(-1);
+
     /// <summary>
     /// Hides and detaches the console window allocated for this process when running in non-console modes
     /// (such as launcher mode, helper mode, or Windows Service mode).
     /// </summary>
+    /// <remarks>
+    /// <c>FreeConsole</c> closes the underlying console handles without resetting the process's standard handle table.
+    /// Later, Windows can recycle those numeric handle slots for kernel objects that cannot be duplicated (such as ALPC ports
+    /// or completion packets), causing child process launches that inherit an unredirected standard handle to fail with
+    /// <c>ERROR_NOT_SUPPORTED</c> (50). Resetting freed console/invalid standard handles to <see cref="IntPtr.Zero"/> prevents that.
+    /// </remarks>
     public static void SuppressConsoleWindow()
     {
         if (!OperatingSystem.IsWindows())
@@ -32,17 +45,39 @@ internal static class Win32Session
 
         try
         {
+            var clearIn = ShouldClearStdHandle(STD_INPUT_HANDLE);
+            var clearOut = ShouldClearStdHandle(STD_OUTPUT_HANDLE);
+            var clearErr = ShouldClearStdHandle(STD_ERROR_HANDLE);
+
             var hWnd = GetConsoleWindow();
             if (hWnd != IntPtr.Zero)
             {
                 ShowWindow(hWnd, SW_HIDE);
             }
-            FreeConsole();
+
+            var freed = FreeConsole();
+            if (freed || clearIn)
+            {
+                if (clearIn) SetStdHandle(STD_INPUT_HANDLE, IntPtr.Zero);
+                if (clearOut) SetStdHandle(STD_OUTPUT_HANDLE, IntPtr.Zero);
+                if (clearErr) SetStdHandle(STD_ERROR_HANDLE, IntPtr.Zero);
+            }
         }
         catch
         {
             // Best effort; ignore failures if running under headless/restricted environments.
         }
+    }
+
+    private static bool ShouldClearStdHandle(int stdHandle)
+    {
+        var h = GetStdHandle(stdHandle);
+        if (h == IntPtr.Zero || h == InvalidHandleValue)
+            return h == InvalidHandleValue;
+        var type = GetFileType(h);
+        if (type == FILE_TYPE_CHAR)
+            return true;
+        return type == FILE_TYPE_UNKNOWN && Marshal.GetLastWin32Error() != 0;
     }
 
     /// <summary>
@@ -766,6 +801,15 @@ internal static class Win32Session
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool FreeConsole();
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int nStdHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetStdHandle(int nStdHandle, IntPtr hHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint GetFileType(IntPtr hFile);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);

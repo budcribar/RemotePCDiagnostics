@@ -39,13 +39,17 @@ public sealed class SystemProcessLauncher : IProcessLauncher
         CancellationToken cancellationToken, Action<string>? outputLine) =>
         RunAsync(fileName, arguments, timeout, cancellationToken, outputLine, workingDirectory: null);
 
-    public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout,
-        CancellationToken cancellationToken, Action<string>? outputLine, string? workingDirectory)
+    internal static ProcessStartInfo BuildStartInfo(string fileName, IReadOnlyList<string> arguments, string? workingDirectory)
     {
         var psi = new ProcessStartInfo(fileName)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
+            // Redirect stdin as well as stdout/stderr and close it immediately after Start():
+            // when stdout/stderr are redirected with RedirectStandardInput=false, .NET sets STARTF_USESTDHANDLES and
+            // inherits/duplicates the parent's STD_INPUT_HANDLE. In a detached console service/helper (after FreeConsole),
+            // a recycled or non-duplicable handle slot makes CreateProcess/DuplicateHandle fail with ERROR_NOT_SUPPORTED (50).
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             // Callers that name a directory (the developer build temp folder) must not inherit the
@@ -55,9 +59,17 @@ public sealed class SystemProcessLauncher : IProcessLauncher
                 : Path.GetDirectoryName(fileName) ?? "",
         };
         foreach (var a in arguments) psi.ArgumentList.Add(a);
+        return psi;
+    }
+
+    public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout,
+        CancellationToken cancellationToken, Action<string>? outputLine, string? workingDirectory)
+    {
+        var psi = BuildStartInfo(fileName, arguments, workingDirectory);
 
         using var p = new Process { StartInfo = psi };
         p.Start();
+        try { p.StandardInput.Close(); } catch { /* child exited or pipe already closed */ }
         var stdout = outputLine is null ? p.StandardOutput.ReadToEndAsync(CancellationToken.None)
             : ReadOutputAsync(p.StandardOutput, outputLine);
         var stderr = p.StandardError.ReadToEndAsync(CancellationToken.None);

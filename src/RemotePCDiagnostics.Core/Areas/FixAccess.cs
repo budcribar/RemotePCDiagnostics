@@ -19,7 +19,7 @@ public static class FixAccess
         or RemediationKind.EndProcessGroup or RemediationKind.CloseAudioHolder
         or RemediationKind.CleanTempFiles or RemediationKind.OptimizeSsd
         or RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.AnalyzeComponentStore
-        or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage
+        or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage or RemediationKind.RepairWindowsSystemFiles
         or RemediationKind.ApplySecuritySetting
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer
         or RemediationKind.InstallBiosUpdate or RemediationKind.CreatePersistentDevDrive or RemediationKind.InstallDotNetSdk
