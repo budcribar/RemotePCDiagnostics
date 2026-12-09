@@ -732,7 +732,7 @@ public class VendorDriverReinstallTests
                 FingerprintDevice, new FakeForcer(FingerprintIds, 0, problemCode: 43, reboot: false), TimeSpan.Zero);
             Assert.Equal(1, res.ExitCode);
             Assert.Contains("Code 43", res.StdErr);
-            Assert.Contains("device itself or its firmware", res.StdErr);
+            Assert.Contains("Restart Windows", res.StdErr);
 
             // No INF in the package fits the device: HP's own installer runs, and the failure says forced INF reinstall did not run (NOT hardware/firmware).
             var sha2 = await StageHpAsync(dir.FullName, ct);
@@ -744,7 +744,7 @@ public class VendorDriverReinstallTests
             Assert.Equal(1, res2.ExitCode);
             Assert.Contains("Code 43", res2.StdErr);
             Assert.Contains("Forced INF reinstall did not run", res2.StdErr);
-            Assert.DoesNotContain("device itself or its firmware", res2.StdErr);
+            Assert.DoesNotContain("hardware, firmware", res2.StdErr);
 
             // A pending restart isn't judged: the device can't be expected to work before it.
             var sha3 = await StageHpAsync(dir.FullName, ct);
@@ -827,7 +827,59 @@ public class VendorDriverReinstallTests
 
         Assert.Equal(1, res.ExitCode);
         Assert.Contains("Code 43", res.StdErr);
-        Assert.Contains("device itself or its firmware", res.StdErr);
+        Assert.Contains("Restart Windows", res.StdErr);
+    }
+
+    [Fact]
+    public async Task InstallStaged_Hp_PropagatesRebootRequiredFromPurge3010_AndCode14()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-reboot-");
+        try
+        {
+            // 1. pnputil /delete-driver exits 3010 (reboot required): returns ExitCode=0 with rebootRequired=true even if device currently shows Code 43.
+            var sha = await StageHpAsync(dir.FullName, ct);
+            var launcher = new ScriptedLauncher((file, args) =>
+            {
+                if (args.Contains("-e"))
+                {
+                    var f = args.First(a => a.StartsWith("-f", StringComparison.Ordinal))[2..];
+                    var infDir = Path.Combine(f, "src", "driver", "x64", "SYNA");
+                    Directory.CreateDirectory(infDir);
+                    File.WriteAllText(Path.Combine(infDir, "synaWudfBioUsbUwpSvc.inf"), "%Desc%=Install, USB\\VID_06CB&PID_00F0\r\n");
+                    return new ProcessResult(0, "", "");
+                }
+                if (file == "pnputil.exe" && args.Count >= 3 && args[0] == "/export-driver")
+                {
+                    Directory.CreateDirectory(args[2]);
+                    File.WriteAllText(Path.Combine(args[2], "synaWudfBioUsbUwpSvc.inf"), "%Desc%=Install, USB\\VID_06CB&PID_00F0\r\n");
+                    return new ProcessResult(0, "", "");
+                }
+                if (file == "pnputil.exe" && args[0] == "/delete-driver")
+                    return new ProcessResult(3010, "", "");
+                return new ProcessResult(0, "", "");
+            });
+            var forcer = new OemInfForcer(FingerprintIds, "oem101.inf", [FingerprintDevice], forceExit: 0, problemCode: 43);
+
+            var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName,
+                FingerprintDevice, forcer, TimeSpan.Zero);
+
+            Assert.Equal(0, res.ExitCode);
+            Assert.True(JsonDocument.Parse(res.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+
+            // 2. Device reports Code 14 (CM_PROB_NEED_RESTART): CheckDeviceWorksAsync returns ExitCode=0 with rebootRequired=true.
+            var installed = new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = "sp153464", exitCode = 0, rebootRequired = false, method = "forced" }), "");
+            var res14 = await VendorDriverInstaller.CheckDeviceWorksAsync(
+                installed, "HP", "sp153464", FingerprintDevice, new SequenceForcer(14),
+                settle: TimeSpan.FromMilliseconds(50), ct, forcedInstall: true, forceReason: null,
+                pollInterval: TimeSpan.FromMilliseconds(10));
+            Assert.Equal(0, res14.ExitCode);
+            Assert.True(JsonDocument.Parse(res14.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
     }
 
     private sealed class SequenceForcer(params int?[] problemCodes) : IDeviceDriverForcer

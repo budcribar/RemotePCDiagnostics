@@ -816,6 +816,7 @@ public static class VendorDriverInstaller
         var orderedInfs = OrderInfsForCurrentArch(infFiles);
         var matched = false;
         var purgedAttempted = false;
+        var purgeRebootRequired = false;
         string? purgedOemInf = null;
         string? rollbackDir = null;
         string? firstMatchedHwid = null;
@@ -865,8 +866,11 @@ public static class VendorDriverInstaller
                                     {
                                         purgedOemInf = currentInf;
                                         rollbackDir = backup;
+                                        purgeRebootRequired = delPr.ExitCode == 3010;
                                         var affected = users.Count > 0 ? string.Join(", ", users) : deviceInstanceId;
-                                        purgeNote = $"purged {currentInf} (affected=[{affected}])";
+                                        purgeNote = purgeRebootRequired
+                                            ? $"purged {currentInf} (reboot required, affected=[{affected}])"
+                                            : $"purged {currentInf} (affected=[{affected}])";
                                     }
                                     else
                                     {
@@ -890,10 +894,11 @@ public static class VendorDriverInstaller
                 }
                 if (err == 0)
                 {
+                    var needsReboot = reboot || purgeRebootRequired;
                     var diag = purgeNote is null
                         ? $"Forced {Path.GetFileName(inf)} onto {hwid}"
                         : $"{purgeNote}; forced {Path.GetFileName(inf)} onto {hwid}";
-                    return (Installed(vendor, packageId, 0, reboot, "forced", diag), null);
+                    return (Installed(vendor, packageId, 0, needsReboot, "forced", diag), null);
                 }
                 error ??= $"UpdateDriverForPlugAndPlayDevices({Path.GetFileName(inf)}, {hwid}) failed (Win32 error {err}).";
             }
@@ -943,11 +948,12 @@ public static class VendorDriverInstaller
     /// </summary>
     internal static readonly TimeSpan DeviceHealthyHoldTime = TimeSpan.FromSeconds(10);
 
+    /// <summary>Device Manager <c>CM_PROB_NEED_RESTART</c>: the device won't work until Windows restarts.</summary>
+    private const int CmProbNeedRestart = 14;
+
     /// <summary>
     /// <paramref name="installed"/>, or a failure when the device still has a problem once Windows has set it up again.
-    /// Only attributes a persistent problem to hardware/firmware when <paramref name="forcedInstall"/> actually ran;
-    /// otherwise surfaces <paramref name="forceReason"/> so callers know the forced INF install did not run.
-    /// A reboot that is pending, or a device that can't be read, isn't judged.
+    /// A reboot that is pending (from the installer, pnputil, or <c>CM_PROB_NEED_RESTART</c>), or a device that can't be read, isn't judged.
     /// </summary>
     internal static async Task<ProcessResult> CheckDeviceWorksAsync(
         ProcessResult installed, string vendor, string packageId, string deviceInstanceId, IDeviceDriverForcer? forcer, TimeSpan settle,
@@ -966,6 +972,12 @@ public static class VendorDriverInstaller
         {
             var now = DateTime.UtcNow;
             problem = forcer.ProblemCode(deviceInstanceId);
+            if (problem == CmProbNeedRestart)
+            {
+                return Installed(vendor, packageId, 0, rebootRequired: true,
+                    ReadJsonString(installed.StdOut, "method") ?? (forcedInstall ? "forced" : "vendorInstaller"),
+                    ReadJsonString(installed.StdOut, "forceDiagnostic"));
+            }
             if (problem is 0)
             {
                 healthySince ??= now;
@@ -982,7 +994,7 @@ public static class VendorDriverInstaller
         if (forcedInstall)
         {
             return new ProcessResult(1, installed.StdOut,
-                $"Force-reinstalled the {vendor} driver ({packageId}), but the device still reports a problem (Code {problem}). The same driver failing again points to the device itself or its firmware.");
+                $"Force-reinstalled the {vendor} driver ({packageId}), but the device still reports a problem (Code {problem}). Restart Windows to finish applying it; if Code {problem} remains after a restart, it may point to a hardware, firmware, or Windows device-state issue.");
         }
         var why = string.IsNullOrWhiteSpace(forceReason) ? "vendor installer ran instead" : forceReason;
         return new ProcessResult(1, installed.StdOut,
