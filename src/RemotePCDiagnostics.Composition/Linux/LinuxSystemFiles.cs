@@ -15,7 +15,14 @@ public sealed class LinuxSystemFiles(string root = "/")
     public string Root { get; } = root;
 
     /// <summary>The path under <see cref="Root"/> for an absolute Linux path such as <c>/sys/class/power_supply</c>.</summary>
-    public string Path(string linuxPath) => System.IO.Path.Combine(Root, linuxPath.TrimStart('/'));
+    public string Path(string linuxPath)
+    {
+        var relative = linuxPath.TrimStart('/');
+        // Windows forbids ':' in path segments (Linux PCI/udev paths like pci0000:00 and b8:0), so tests on Windows map ':' to '_'.
+        if (OperatingSystem.IsWindows())
+            relative = relative.Replace(':', '_');
+        return System.IO.Path.Combine(Root, relative);
+    }
 
     /// <summary>The file's text, trimmed; null when it is missing, unreadable or empty.</summary>
     public string? Text(string linuxPath)
@@ -61,14 +68,16 @@ public sealed class LinuxSystemFiles(string root = "/")
     }
 
     /// <summary>The last part of where a sysfs link points (<c>device/driver</c> to the driver's name), or null.</summary>
-    public string? LinkName(string linuxPath) => LinkTarget(linuxPath) is { } target ? System.IO.Path.GetFileName(target.TrimEnd('/')) : null;
+    public string? LinkName(string linuxPath) => LinkTarget(linuxPath) is { } target ? System.IO.Path.GetFileName(target.TrimEnd('/', '\\')) : null;
 
     /// <summary>Where a sysfs link points, as the link says it (often relative: <c>../devices/pci0000:00/…</c>), or null.</summary>
     public string? LinkTarget(string linuxPath)
     {
         try
         {
-            return new FileInfo(Path(linuxPath)).LinkTarget;
+            var path = Path(linuxPath);
+            var target = new FileInfo(path).LinkTarget ?? new DirectoryInfo(path).LinkTarget;
+            return OperatingSystem.IsWindows() ? target?.Replace('\\', '/') : target;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {

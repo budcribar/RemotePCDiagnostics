@@ -30,7 +30,8 @@ public sealed class LinuxReadersTests : IDisposable
     {
         var path = Files.Path(linuxPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.CreateSymbolicLink(path, target);
+        var linkTarget = OperatingSystem.IsWindows() ? target.Replace(':', '_').Replace('/', '\\') : target;
+        Directory.CreateSymbolicLink(path, linkTarget);
     }
 
     private const string CpuInfo = """
