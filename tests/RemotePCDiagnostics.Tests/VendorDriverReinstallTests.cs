@@ -959,6 +959,261 @@ public class VendorDriverReinstallTests
         Assert.False(VendorDriverInstaller.SetupApiSectionIndicatesReboot(logLatestClean, devId, "synawudfbiousbuwpsvc.inf"));
     }
 
+    private sealed class RedirectHttpHandler(Uri redirectTo) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var res = new HttpResponseMessage(HttpStatusCode.Found);
+            res.Headers.Location = redirectTo;
+            return Task.FromResult(res);
+        }
+    }
+
+    [Fact]
+    public async Task StageAsync_RejectsRedirectToUntrustedHost()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-redir-");
+        try
+        {
+            using var http = new HttpClient(new RedirectHttpHandler(new Uri("https://evil.example.com/sp154711.exe")));
+            var staged = await VendorDriverInstaller.StageAsync(
+                "HP", "sp154711", "https://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe",
+                ct, http, new FakeVerifier(true), dir.FullName);
+
+            Assert.NotEqual(0, staged.ExitCode);
+            Assert.False(File.Exists(VendorDriverInstaller.StagedFilePath("HP", "sp154711", dir.FullName)));
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task InstallStaged_SilentInstaller_DetectsSetupApi0xbc3AndPendingRestartMarkers()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("rpcd-drv-reboot-");
+        var setupApiLog = Path.Combine(dir.FullName, "setupapi.dev.log");
+        try
+        {
+            File.WriteAllText(setupApiLog, ">>>  [Old Section]\n     dvi: {Install Device - exit(0x00000000)}\n<<<  Section end\n");
+            using var http = new HttpClient(new FakeHttpHandler(Encoding.UTF8.GetBytes("fake-hp-softpaq")));
+
+            // 1. Exit 0 + setupapi.dev.log appended 0xbc3 -> rebootRequired: true
+            var staged1 = await VendorDriverInstaller.StageAsync("HP", "sp154711", "https://ftp.hp.com/pub/softpaq/sp154711.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha1 = JsonDocument.Parse(staged1.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var launcher0xbc3 = new ScriptedLauncher((_, _) =>
+            {
+                File.AppendAllText(setupApiLog, ">>>  [Device Install]\n     dvi: {Install Device - exit(0x00000bc3)}\n<<<  [Exit status: SUCCESS (REBOOT_REQUIRED)]\n");
+                return new ProcessResult(0, "", "");
+            });
+            var res1 = await VendorDriverInstaller.InstallStagedAsync(
+                "HP", "sp154711", sha1, ct, new FakeVerifier(true), launcher0xbc3, dir.FullName,
+                setupApiLogPath: setupApiLog, readPendingRestartSignals: () => []);
+            Assert.Equal(0, res1.ExitCode);
+            Assert.True(JsonDocument.Parse(res1.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+
+            // 2. Exit 0 + Windows pending-restart registry markers -> rebootRequired: true
+            var staged2 = await VendorDriverInstaller.StageAsync("HP", "sp154711", "https://ftp.hp.com/pub/softpaq/sp154711.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha2 = JsonDocument.Parse(staged2.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var cleanLauncher = new ScriptedLauncher((_, _) => new ProcessResult(0, "", ""));
+            var res2 = await VendorDriverInstaller.InstallStagedAsync(
+                "HP", "sp154711", sha2, ct, new FakeVerifier(true), cleanLauncher, dir.FullName,
+                setupApiLogPath: setupApiLog, readPendingRestartSignals: () => ["Windows Update"]);
+            Assert.Equal(0, res2.ExitCode);
+            Assert.True(JsonDocument.Parse(res2.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+
+            // 3. Exit 0 + no appended setupapi reboot + no pending-restart markers -> rebootRequired: false
+            var staged3 = await VendorDriverInstaller.StageAsync("HP", "sp154711", "https://ftp.hp.com/pub/softpaq/sp154711.exe", ct, http, new FakeVerifier(true), dir.FullName);
+            var sha3 = JsonDocument.Parse(staged3.StdOut).RootElement.GetProperty("sha256").GetString()!;
+            var res3 = await VendorDriverInstaller.InstallStagedAsync(
+                "HP", "sp154711", sha3, ct, new FakeVerifier(true), cleanLauncher, dir.FullName,
+                setupApiLogPath: setupApiLog, readPendingRestartSignals: () => []);
+            Assert.Equal(0, res3.ExitCode);
+            Assert.False(JsonDocument.Parse(res3.StdOut).RootElement.GetProperty("rebootRequired").GetBoolean());
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task RemediationService_PendingVendorDriver_RechecksCatalog_VerifiesVersion_AndJournalsPermanent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fakeSha = new string('c', 64);
+        var url = "https://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe";
+        var target = VendorDriverInstaller.FormatTarget("HP", "sp154711", url)!;
+        var pkgBefore = new VendorDriverUpdate("Alcor Micro Smart Card Reader Driver", "Driver - Storage", "1.9.15", "1.9.17.2325", null, url, PackageId: "sp154711");
+        var pkgAfter = pkgBefore with { InstalledVersion = "1.9.17.2325" };
+
+        // 1. Live catalog URL mismatch -> rejected without staging or installing.
+        var mismatchBridge = new ScriptedAgentBridge(_ => new ProcessResult(0, "", ""));
+        var mismatchRunner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: mismatchBridge, isProcessElevated: () => false, scripted: false);
+        var mismatchSvc = new RemediationService(mismatchRunner,
+            scanVendorDrivers: _ => Task.FromResult<VendorDriverScan?>(new VendorDriverScan("HP", [pkgBefore with { DownloadUrl = "https://ftp.hp.com/pub/softpaq/other/sp154711.exe" }], 10)));
+        var mismatchRes = await mismatchSvc.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Install from HP", target, "Alcor (sp154711)"), ct);
+        Assert.False(mismatchRes.Success);
+        Assert.Empty(mismatchBridge.Scripts);
+
+        // 2. Driver already up to date in live catalog -> installs nothing and writes no permanent journal entry.
+        var currentJournal = new RemotePCDiagnostics.Core.Changes.MemoryChangeJournal();
+        var currentBridge = new ScriptedAgentBridge(_ => new ProcessResult(0, "", ""));
+        var currentRunner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: currentBridge, isProcessElevated: () => false, scripted: false);
+        var currentSvc = new RemediationService(currentRunner, journal: currentJournal,
+            scanVendorDrivers: _ => Task.FromResult<VendorDriverScan?>(new VendorDriverScan("HP", Updates: [], Compared: 10, AllPackages: [pkgAfter])));
+        var currentRes = await currentSvc.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Install from HP", target, "Alcor (sp154711)"), ct);
+        Assert.True(currentRes.Success);
+        Assert.Equal(0, currentRes.UpdatesInstalled);
+        Assert.Contains("already up to date", currentRes.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(currentBridge.Scripts);
+        Assert.Empty(currentJournal.All);
+
+        // 3. Installer exits 0 with no reboot markers, but rerun still reports old version -> fails honestly.
+        var unchangedJournal = new RemotePCDiagnostics.Core.Changes.MemoryChangeJournal();
+        var unchangedBridge = new ScriptedAgentBridge(script => script.Args![0] switch
+        {
+            "stage" => new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = "sp154711", stagedBytes = 800_000L, sha256 = fakeSha }), ""),
+            "install" => new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = "sp154711", exitCode = 0, rebootRequired = false }), ""),
+            _ => new ProcessResult(1, "", "unexpected"),
+        });
+        var unchangedRunner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "")), elevatedBridge: unchangedBridge, isProcessElevated: () => false, scripted: false);
+        var unchangedSvc = new RemediationService(unchangedRunner, journal: unchangedJournal,
+            scanVendorDrivers: _ => Task.FromResult<VendorDriverScan?>(new VendorDriverScan("HP", [pkgBefore], 10, AllPackages: [pkgBefore])),
+            readPendingRestartSignals: () => []);
+        var unchangedRes = await unchangedSvc.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Install from HP", target, "Alcor (sp154711)"), ct);
+        Assert.False(unchangedRes.Success);
+        Assert.Equal(0, unchangedRes.UpdatesInstalled);
+        Assert.Contains("remained 1.9.15", unchangedRes.Message);
+        Assert.Empty(unchangedJournal.All);
+
+        // 4. Exit 0 and rerun shows updated version -> succeeds, logs install outcome, journals permanent record with versions & exit code.
+        var okJournal = new RemotePCDiagnostics.Core.Changes.MemoryChangeJournal();
+        var okLog = new VendorDriverInstallLog();
+        var scanCalls = 0;
+        var okSvc = new RemediationService(unchangedRunner, journal: okJournal, vendorInstalls: okLog,
+            scanVendorDrivers: _ => Task.FromResult<VendorDriverScan?>(++scanCalls == 1
+                ? new VendorDriverScan("HP", [pkgBefore], 10, AllPackages: [pkgBefore])
+                : new VendorDriverScan("HP", [], 10, AllPackages: [pkgAfter])),
+            readPendingRestartSignals: () => []);
+        var okRes = await okSvc.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Install from HP", target, "Alcor Micro Smart Card Reader Driver (sp154711)"), ct);
+        Assert.True(okRes.Success);
+        Assert.False(okRes.RestartNeeded);
+        Assert.Equal(1, okRes.UpdatesInstalled);
+        Assert.Contains("1.9.15 → 1.9.17.2325", okRes.Message);
+        Assert.Contains("exit 0", okRes.Message);
+        Assert.True(okLog.TryGet("HP", "sp154711", out var recorded));
+        Assert.False(recorded.RebootRequired);
+        var jEntry = Assert.Single(okJournal.All);
+        Assert.Equal(RemotePCDiagnostics.Core.Changes.ChangeKind.NotUndoable, jEntry.Kind);
+        Assert.Contains("sp154711", jEntry.Label);
+        Assert.Contains("1.9.15 → 1.9.17.2325", jEntry.Label);
+
+        // 5. Exit 3010 with old version still active until reboot -> succeeds with restartNeeded=true, records log & journal.
+        var rebootJournal = new RemotePCDiagnostics.Core.Changes.MemoryChangeJournal();
+        var rebootLog = new VendorDriverInstallLog();
+        var rebootBridge = new ScriptedAgentBridge(script => script.Args![0] switch
+        {
+            "stage" => new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = "sp154711", stagedBytes = 800_000L, sha256 = fakeSha }), ""),
+            "install" => new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = "sp154711", exitCode = 3010, rebootRequired = true }), ""),
+            _ => new ProcessResult(1, "", "unexpected"),
+        });
+        var rebootLauncher = new ScriptedLauncher((_, _) => new ProcessResult(0, "", ""));
+        var rebootRunner = new SystemCommandRunner(rebootLauncher, elevatedBridge: rebootBridge, isProcessElevated: () => false, scripted: false);
+        var rebootSvc = new RemediationService(rebootRunner, journal: rebootJournal, vendorInstalls: rebootLog,
+            scanVendorDrivers: _ => Task.FromResult<VendorDriverScan?>(new VendorDriverScan("HP", [pkgBefore], 10, AllPackages: [pkgBefore])),
+            readPendingRestartSignals: () => []);
+        var rebootRes = await rebootSvc.ExecuteAsync(new AreaAction(RemediationKind.ReinstallVendorDriver, "Install from HP", target, "Alcor (sp154711)"), ct);
+        Assert.True(rebootRes.Success);
+        Assert.True(rebootRes.RestartNeeded);
+        Assert.Equal(1, rebootRes.UpdatesInstalled);
+        Assert.True(rebootLog.AnyRestartNeeded);
+        Assert.Single(rebootJournal.All);
+        Assert.DoesNotContain(rebootLauncher.Calls, c => c.FileName.Contains("shutdown", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task RemediationService_InstallAllVendorDrivers_RunsSequentially_ContinuesAfterMiddleFailure_AndJournalsEachInstalledPackage()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fakeSha = new string('d', 64);
+        var p1 = new VendorDriverUpdate("Alcor Smart Card", "Driver - Storage", "1.9.15", "1.9.17.2325", null, "https://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe", PackageId: "sp154711");
+        var p2 = new VendorDriverUpdate("Intel Bluetooth", "Driver - Network", "24.40.11.1", "24.60.0.4", null, "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173984.exe", PackageId: "sp173984");
+        var p3 = new VendorDriverUpdate("Intel ME", "Driver - Chipset", "2149.16.0.2602", "2613.9.28", null, "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173746.exe", PackageId: "sp173746");
+        var p4Current = new VendorDriverUpdate("Intel TXT/ACM", "Driver - Chipset", "1.18.11", "1.18.11", null, "https://ftp.hp.com/pub/softpaq/sp144001-144500/sp144422.exe", PackageId: "sp144422");
+
+        var installedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var stagedOrder = new List<string>();
+        var bridge = new ScriptedAgentBridge(script =>
+        {
+            var phase = script.Args![0];
+            var pkgId = script.Args[2];
+            if (phase == "stage")
+            {
+                stagedOrder.Add(pkgId);
+                return new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = pkgId, stagedBytes = 1_000_000L, sha256 = fakeSha }), "");
+            }
+            if (pkgId == "sp154711")
+            {
+                installedSet.Add(pkgId);
+                return new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = pkgId, exitCode = 0, rebootRequired = false }), "");
+            }
+            if (pkgId == "sp173984")
+                return new ProcessResult(1, JsonSerializer.Serialize(new { vendor = "HP", packageId = pkgId, exitCode = 1603, rebootRequired = false }), "HP installer exited with code 1603.");
+            if (pkgId == "sp173746")
+                return new ProcessResult(0, JsonSerializer.Serialize(new { vendor = "HP", packageId = pkgId, exitCode = 3010, rebootRequired = true }), "");
+            return new ProcessResult(1, "", "unexpected");
+        });
+
+        var launcher = new ScriptedLauncher((_, _) => new ProcessResult(0, "", ""));
+        var runner = new SystemCommandRunner(launcher, elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var journal = new RemotePCDiagnostics.Core.Changes.MemoryChangeJournal();
+        var installLog = new VendorDriverInstallLog();
+
+        Task<VendorDriverScan?> Scan(CancellationToken _)
+        {
+            var updates = new[] { p1, p2, p3 }.Where(p => !installedSet.Contains(p.PackageId)).ToList();
+            var all = new[] { installedSet.Contains("sp154711") ? p1 with { InstalledVersion = p1.AvailableVersion } : p1, p2, p3, p4Current };
+            return Task.FromResult<VendorDriverScan?>(new VendorDriverScan("HP", updates, 20, AllPackages: all));
+        }
+
+        var service = new RemediationService(runner, journal: journal, vendorInstalls: installLog, scanVendorDrivers: Scan, readPendingRestartSignals: () => []);
+        var batchTarget = VendorDriverInstaller.FormatBatchTarget("HP", ["sp154711", "sp173984", "sp173746", "sp144422"])!;
+        var batchAction = new AreaAction(RemediationKind.InstallAllVendorDrivers, "Install all from HP", batchTarget,
+            "Alcor Smart Card (sp154711), Intel Bluetooth (sp173984), Intel ME (sp173746), Intel TXT/ACM (sp144422)");
+
+        var plan = service.Plan(batchAction);
+        Assert.True(plan.Allowed);
+        Assert.Contains("sp154711", plan.WhatItIs);
+        Assert.Contains("sp173984", plan.WhatItIs);
+
+        var result = await service.ExecuteAsync(batchAction, ct);
+
+        Assert.False(result.Success); // 1 package failed
+        Assert.Equal(2, result.UpdatesInstalled);
+        Assert.True(result.RestartNeeded);
+        Assert.Equal(["sp154711", "sp173984", "sp173746"], stagedOrder); // exact order, sp144422 skipped without staging
+        Assert.Contains("sp154711: installed", result.Message);
+        Assert.Contains("sp173984: failed", result.Message);
+        Assert.Contains("1603", result.Message);
+        Assert.Contains("sp173746: installed", result.Message);
+        Assert.Contains("restart required", result.Message);
+        Assert.Contains("sp144422: skipped (already up to date)", result.Message);
+
+        // Each installed package got its own permanent ChangeRecord in History/list_changes.
+        var entries = journal.All;
+        Assert.Equal(2, entries.Count);
+        Assert.All(entries, e => Assert.Equal(RemotePCDiagnostics.Core.Changes.ChangeKind.NotUndoable, e.Kind));
+        Assert.Contains(entries, e => e.Label.Contains("sp154711") && e.Label.Contains("1.9.15 → 1.9.17.2325"));
+        Assert.Contains(entries, e => e.Label.Contains("sp173746") && e.Label.Contains("2149.16.0.2602 → 2613.9.28") && e.Label.Contains("3010"));
+
+        // Never restarts the PC automatically.
+        Assert.DoesNotContain(launcher.Calls, c => c.FileName.Contains("shutdown", StringComparison.OrdinalIgnoreCase));
+    }
+
     private sealed class SyncProgress(Action<string> report) : IProgress<string>
     {
         public void Report(string value) => report(value);

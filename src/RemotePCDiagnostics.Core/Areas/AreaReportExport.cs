@@ -66,7 +66,7 @@ public static class AreaReportExport
 
     private static ExportedAction BuildAction(AreaAction a) =>
         new(a.Kind.ToString(), ExportTarget(a),
-            Text(a.TargetLabel, MaxValueLength), Text(a.ButtonText, MaxValueLength) ?? "", Text(a.CurrentSetting, MaxValueLength))
+            Text(a.TargetLabel, a.Kind == RemediationKind.InstallAllVendorDrivers ? MaxTextLength : MaxValueLength), Text(a.ButtonText, MaxValueLength) ?? "", Text(a.CurrentSetting, MaxValueLength))
         {
             Risk = FixTraits.Risk(a.Kind),
             Undo = FixTraits.Undo(a.Kind),

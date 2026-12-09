@@ -144,6 +144,57 @@ public static class VendorDriverInstaller
     }
 
     /// <summary>
+    /// Encodes <c>"{vendor}|{pkg1},{pkg2},..."</c> for <see cref="Areas.RemediationKind.InstallAllVendorDrivers"/>, preserving list
+    /// order and fitting within <see cref="Areas.AreaReportExport.MaxValueLength"/> so exported targets match verbatim.
+    /// </summary>
+    public static string? FormatBatchTarget(string vendor, IEnumerable<string> packageIds)
+    {
+        var normVendor = NormalizeVendor(vendor);
+        if (normVendor is null) return null;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sb = new StringBuilder(normVendor).Append('|');
+        var count = 0;
+        foreach (var raw in packageIds)
+        {
+            if (!IsSafePackageId(raw)) continue;
+            var id = raw.Trim();
+            if (!seen.Add(id)) continue;
+            var sep = count > 0 ? 1 : 0;
+            if (sb.Length + sep + id.Length > Areas.AreaReportExport.MaxValueLength)
+                break;
+            if (count > 0) sb.Append(',');
+            sb.Append(id);
+            count++;
+        }
+        return count > 0 ? sb.ToString() : null;
+    }
+
+    /// <summary>Parses a <c>"{vendor}|{pkg1},{pkg2},..."</c> batch target into a normalized vendor and distinct safe package IDs in order.</summary>
+    public static bool TryParseBatchTarget(string? target, out string vendor, out IReadOnlyList<string> packageIds)
+    {
+        vendor = "";
+        packageIds = [];
+        if (string.IsNullOrWhiteSpace(target)) return false;
+        var parts = target.Split('|');
+        if (parts.Length != 2) return false;
+        var normVendor = NormalizeVendor(parts[0]);
+        if (normVendor is null) return false;
+        var rawIds = parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (rawIds.Length == 0) return false;
+        var list = new List<string>(rawIds.Length);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in rawIds)
+        {
+            if (!IsSafePackageId(id)) return false;
+            if (seen.Add(id)) list.Add(id);
+        }
+        if (list.Count == 0) return false;
+        vendor = normVendor;
+        packageIds = list;
+        return true;
+    }
+
+    /// <summary>
     /// A Device Manager instance ID such as <c>PCI\VEN_8086&amp;DEV_2723&amp;SUBSYS_00848086\3&amp;11583659&amp;0&amp;A3</c>: printable,
     /// at most 200 characters, and none of the characters the target or a command line treats specially (<c>|</c>, quotes, <c>%</c>).
     /// </summary>
@@ -317,7 +368,7 @@ public static class VendorDriverInstaller
         return false;
     }
 
-    internal static bool IsFirmwareOrBiosPackage(VendorDriverUpdate pkg)
+    public static bool IsFirmwareOrBiosPackage(VendorDriverUpdate pkg)
     {
         var catWords = TokenizeAllWords(pkg.Category);
         var titleWords = TokenizeAllWords(pkg.Title);
@@ -489,7 +540,9 @@ public static class VendorDriverInstaller
         string? stagingDir = null,
         string? deviceInstanceId = null,
         IDeviceDriverForcer? forcer = null,
-        TimeSpan? deviceSettleTime = null)
+        TimeSpan? deviceSettleTime = null,
+        string? setupApiLogPath = null,
+        Func<IReadOnlyList<string>?>? readPendingRestartSignals = null)
     {
         var normVendor = NormalizeVendor(vendor);
         var device = string.IsNullOrWhiteSpace(deviceInstanceId) ? null : deviceInstanceId.Trim();
@@ -511,6 +564,11 @@ public static class VendorDriverInstaller
             return new ProcessResult(1, "", "Staged driver path is an unsafe symbolic link, reparse point, or directory.");
         if (!File.Exists(stagedPath))
             return new ProcessResult(1, "", $"Staged package '{packageId}' was not found.");
+
+        var useSystemRestartProbes = launcher is null && OperatingSystem.IsWindows();
+        var effectiveSetupApiPath = setupApiLogPath ?? (useSystemRestartProbes ? DefaultSetupApiLogPath() : null);
+        var effectivePendingRestartReader = readPendingRestartSignals ?? (useSystemRestartProbes ? () => Alerts.PendingRestartSignals.Read() : null);
+        var setupApiOffset = GetFileLengthOrZero(effectiveSetupApiPath);
 
         string? extractDir = null;
         try
@@ -551,13 +609,17 @@ public static class VendorDriverInstaller
 
                 var lenovoForcer = forcer ?? DefaultForcer();
                 var lenovo = await InstallLenovoInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device,
-                    lenovoForcer, procLauncher, ct).ConfigureAwait(false);
-                if (lenovo.ExitCode == 0 && device is not null)
+                    lenovoForcer, procLauncher, effectiveSetupApiPath, ct).ConfigureAwait(false);
+                if (lenovo.ExitCode == 0)
                 {
-                    var lenovoMethod = ReadJsonString(lenovo.StdOut, "method");
-                    var lenovoForced = lenovoMethod is "forced" or "reinstalledDevice";
-                    return await CheckDeviceWorksAsync(lenovo, normVendor, packageId.Trim(), device, lenovoForcer, settle, ct,
-                        forcedInstall: lenovoForced, forceReason: ReadJsonString(lenovo.StdOut, "forceDiagnostic")).ConfigureAwait(false);
+                    lenovo = ApplyPostInstallRebootChecks(lenovo, normVendor, packageId.Trim(), device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader);
+                    if (device is not null)
+                    {
+                        var lenovoMethod = ReadJsonString(lenovo.StdOut, "method");
+                        var lenovoForced = lenovoMethod is "forced" or "reinstalledDevice";
+                        return await CheckDeviceWorksAsync(lenovo, normVendor, packageId.Trim(), device, lenovoForcer, settle, ct,
+                            forcedInstall: lenovoForced, forceReason: ReadJsonString(lenovo.StdOut, "forceDiagnostic")).ConfigureAwait(false);
+                    }
                 }
                 return lenovo;
             }
@@ -578,11 +640,14 @@ public static class VendorDriverInstaller
 
                 if (infFiles.Length > 0)
                 {
-                    var (forced, err) = await ForceInstallFromInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device, deviceForcer, procLauncher, ct).ConfigureAwait(false);
+                    var (forced, err) = await ForceInstallFromInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device, deviceForcer, procLauncher, effectiveSetupApiPath, ct).ConfigureAwait(false);
                     forceError = err;
                     if (forced is not null)
+                    {
+                        forced = ApplyPostInstallRebootChecks(forced, normVendor, packageId.Trim(), device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader);
                         return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct,
                             forcedInstall: true, forceReason: null).ConfigureAwait(false);
+                    }
                 }
                 else
                 {
@@ -596,6 +661,16 @@ public static class VendorDriverInstaller
                 return new ProcessResult(1, "", $"{normVendor} installer timed out after {(int)InstallTimeout.TotalMinutes} minutes.");
 
             var ok = IsSuccessExitCode(normVendor, pr.ExitCode, out var rebootRequired);
+            var diag = forceError;
+            if (ok && !rebootRequired)
+            {
+                var (detected, note) = CheckPostInstallRebootSignals(device, effectiveSetupApiPath, setupApiOffset, effectivePendingRestartReader);
+                if (detected)
+                {
+                    rebootRequired = true;
+                    diag = string.IsNullOrWhiteSpace(diag) ? note : $"{diag}; {note}";
+                }
+            }
             var json = JsonSerializer.Serialize(new
             {
                 vendor = normVendor,
@@ -603,7 +678,7 @@ public static class VendorDriverInstaller
                 exitCode = pr.ExitCode,
                 rebootRequired,
                 method = "vendorInstaller",
-                forceDiagnostic = forceError,
+                forceDiagnostic = diag,
             });
             if (!ok)
                 return new ProcessResult(1, json, $"{normVendor} installer exited with code {pr.ExitCode}." + (string.IsNullOrWhiteSpace(pr.StdErr) ? "" : " " + pr.StdErr.Trim())
@@ -680,12 +755,12 @@ public static class VendorDriverInstaller
     /// </summary>
     private static async Task<ProcessResult> InstallLenovoInfsAsync(
         string vendor, string packageId, string extractDir, IReadOnlyList<string> infFiles, string? deviceInstanceId,
-        IDeviceDriverForcer? forcer, IProcessLauncher launcher, CancellationToken ct)
+        IDeviceDriverForcer? forcer, IProcessLauncher launcher, string? setupApiLogPath, CancellationToken ct)
     {
         string? forceError = null;
         if (deviceInstanceId is not null && forcer is not null)
         {
-            var (forced, err) = await ForceInstallFromInfsAsync(vendor, packageId, extractDir, infFiles, deviceInstanceId, forcer, launcher, ct).ConfigureAwait(false);
+            var (forced, err) = await ForceInstallFromInfsAsync(vendor, packageId, extractDir, infFiles, deviceInstanceId, forcer, launcher, setupApiLogPath, ct).ConfigureAwait(false);
             forceError = err;
             if (forced is not null) return forced;
         }
@@ -805,7 +880,7 @@ public static class VendorDriverInstaller
     /// </summary>
     private static async Task<(ProcessResult? Result, string? Error)> ForceInstallFromInfsAsync(
         string vendor, string packageId, string extractDir, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer,
-        IProcessLauncher launcher, CancellationToken ct)
+        IProcessLauncher launcher, string? setupApiLogPath, CancellationToken ct)
     {
         if (infFiles.Count == 0)
             return (null, $"0 .inf files unpacked from {packageId}.");
@@ -894,7 +969,7 @@ public static class VendorDriverInstaller
                 }
                 if (err == 0)
                 {
-                    var setupApiReboot = ReadSetupApiRebootRequired(deviceInstanceId, Path.GetFileName(inf));
+                    var setupApiReboot = setupApiLogPath is not null && ReadSetupApiRebootRequired(deviceInstanceId, Path.GetFileName(inf), setupApiLogPath);
                     var needsReboot = reboot || purgeRebootRequired || setupApiReboot;
                     var diag = purgeNote is null
                         ? $"Forced {Path.GetFileName(inf)} onto {hwid}"
@@ -1004,6 +1079,112 @@ public static class VendorDriverInstaller
             $"Ran the {vendor} installer ({packageId}), but the device still reports a problem (Code {problem}). Forced INF reinstall did not run ({why}).");
     }
 
+    private static string? DefaultSetupApiLogPath()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return string.IsNullOrWhiteSpace(winDir) ? null : Path.Combine(winDir, "INF", "setupapi.dev.log");
+    }
+
+    private static long GetFileLengthOrZero(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return 0;
+        try { return File.Exists(path) ? new FileInfo(path).Length : 0; }
+        catch { return 0; }
+    }
+
+    private static ProcessResult ApplyPostInstallRebootChecks(
+        ProcessResult installed,
+        string vendor,
+        string packageId,
+        string? deviceInstanceId,
+        string? setupApiLogPath,
+        long setupApiOffset,
+        Func<IReadOnlyList<string>?>? readPendingRestartSignals)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(installed.StdOut);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True)
+                return installed;
+            var (detected, note) = CheckPostInstallRebootSignals(deviceInstanceId, setupApiLogPath, setupApiOffset, readPendingRestartSignals);
+            if (!detected) return installed;
+            var exitCode = root.TryGetProperty("exitCode", out var eEl) && eEl.TryGetInt32(out var ec) ? ec : 0;
+            var method = root.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String ? mEl.GetString() ?? "vendorInstaller" : "vendorInstaller";
+            var prevDiag = root.TryGetProperty("forceDiagnostic", out var dEl) && dEl.ValueKind == JsonValueKind.String ? dEl.GetString() : null;
+            var diag = string.IsNullOrWhiteSpace(prevDiag) ? note : $"{prevDiag}; {note}";
+            return Installed(vendor, packageId, exitCode, rebootRequired: true, method, diag);
+        }
+        catch
+        {
+            return installed;
+        }
+    }
+
+    private static (bool RebootRequired, string? Diagnostic) CheckPostInstallRebootSignals(
+        string? deviceInstanceId,
+        string? setupApiLogPath,
+        long setupApiOffset,
+        Func<IReadOnlyList<string>?>? readPendingRestartSignals)
+    {
+        var reasons = new List<string>();
+        if (!string.IsNullOrWhiteSpace(setupApiLogPath)
+            && (ReadSetupApiAppendedRebootRequired(setupApiLogPath, setupApiOffset)
+                || (!string.IsNullOrWhiteSpace(deviceInstanceId) && ReadSetupApiRebootRequired(deviceInstanceId, logPathOverride: setupApiLogPath))))
+        {
+            reasons.Add("setupapi.dev.log reported reboot required");
+        }
+        if (readPendingRestartSignals is not null)
+        {
+            try
+            {
+                var pending = readPendingRestartSignals();
+                if (pending is { Count: > 0 })
+                    reasons.Add($"Windows pending restart ({string.Join(", ", pending)})");
+            }
+            catch { }
+        }
+        return reasons.Count > 0 ? (true, string.Join("; ", reasons)) : (false, null);
+    }
+
+    /// <summary>
+    /// Reads only the bytes appended to <paramref name="logPath"/> after <paramref name="startOffset"/> (e.g., during an installer run)
+    /// and returns true if any appended line contains a Windows reboot/restart marker (<c>0xbc2</c>, <c>0xbc3</c>, <c>DI_NEEDREBOOT</c>, etc.).
+    /// </summary>
+    internal static bool ReadSetupApiAppendedRebootRequired(string? logPath, long startOffset)
+    {
+        if (string.IsNullOrWhiteSpace(logPath)) return false;
+        try
+        {
+            if (!File.Exists(logPath)) return false;
+            using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (fs.Length == 0 || fs.Length == startOffset) return false;
+            const long tailBytes = 256 * 1024;
+            var effectiveStart = fs.Length < startOffset ? 0 : startOffset;
+            var seekTo = Math.Max(effectiveStart, fs.Length - tailBytes);
+            if (seekTo > 0) fs.Seek(seekTo, SeekOrigin.Begin);
+            using var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return SetupApiTextIndicatesReboot(sr.ReadToEnd());
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>True when any line in <paramref name="logText"/> contains a Windows setupapi reboot/restart marker.</summary>
+    internal static bool SetupApiTextIndicatesReboot(string? logText)
+    {
+        if (string.IsNullOrWhiteSpace(logText)) return false;
+        foreach (var raw in logText.Split('\n'))
+        {
+            if (ContainsSetupApiRebootMarker(raw))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>
     /// Reads <c>%SystemRoot%\INF\setupapi.dev.log</c> (or <paramref name="logPathOverride"/>) and returns true when the most
     /// recent install section for <paramref name="deviceInstanceId"/> (or <paramref name="infFileName"/>) logged a reboot or
@@ -1013,15 +1194,8 @@ public static class VendorDriverInstaller
     {
         try
         {
-            var path = logPathOverride;
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                if (!OperatingSystem.IsWindows()) return false;
-                var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-                if (string.IsNullOrWhiteSpace(winDir)) return false;
-                path = Path.Combine(winDir, "INF", "setupapi.dev.log");
-            }
-            if (!File.Exists(path)) return false;
+            var path = string.IsNullOrWhiteSpace(logPathOverride) ? DefaultSetupApiLogPath() : logPathOverride;
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
 
             // Read up to the last 256 KB so large logs stay fast.
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -1080,22 +1254,23 @@ public static class VendorDriverInstaller
 
         foreach (var line in lastMatching)
         {
-            if (line.Contains("0x00000bc2", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("0x00000bc3", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("0xbc2", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("0xbc3", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("ERROR_SUCCESS_REBOOT_REQUIRED", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("ERROR_SUCCESS_RESTART_REQUIRED", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("DI_NEEDREBOOT", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("DI_NEEDRESTART", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("reboot required", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("restart required", StringComparison.OrdinalIgnoreCase))
-            {
+            if (ContainsSetupApiRebootMarker(line))
                 return true;
-            }
         }
         return false;
     }
+
+    private static bool ContainsSetupApiRebootMarker(string line) =>
+        line.Contains("0x00000bc2", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("0x00000bc3", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("0xbc2", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("0xbc3", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("ERROR_SUCCESS_REBOOT_REQUIRED", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("ERROR_SUCCESS_RESTART_REQUIRED", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("DI_NEEDREBOOT", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("DI_NEEDRESTART", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("reboot required", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("restart required", StringComparison.OrdinalIgnoreCase);
 
     private static string? ReadJsonString(string? json, string property)
     {

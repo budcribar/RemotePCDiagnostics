@@ -67,13 +67,16 @@ public static class RpcdComposition
         // Large files & folders: this computer's folders (a recording or a simulated PC registers its own in their place).
         services.AddSingleton<ILargeFileScanSource>(_ => new LocalLargeFileScanSource());
         services.AddSingleton<ILargeFileStore>(_ => new LocalLargeFileStore());
+        services.AddSingleton<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>();
         services.AddSingleton(sp => new RemediationService(sp.GetRequiredService<SystemCommandRunner>(), sp.GetRequiredService<ISessionContext>(), L<RemediationService>(), sp.GetRequiredService<RebootResumeCoordinator>(),
             sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<RetrimLog>(), sp.GetRequiredService<ISystemSettings>(),
             sp.GetService<IBiosUpdateService>(), openUri: sp.GetRequiredService<IMemorySystem>().OpenUri,
             registryTweaks: sp.GetService<IRegistryTweaks>(),
             audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>(),
             userEnv: sp.GetRequiredService<IUserEnvironmentStore>(),
-            largeFiles: sp.GetRequiredService<ILargeFileStore>()));
+            largeFiles: sp.GetRequiredService<ILargeFileStore>(),
+            vendorDrivers: sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>(),
+            vendorInstalls: sp.GetRequiredService<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>()));
         services.AddSingleton(sp => new UndoService(sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IServiceControlBackend>(),
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), L<UndoService>(),

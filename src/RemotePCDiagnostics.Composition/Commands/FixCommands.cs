@@ -83,7 +83,7 @@ public sealed class FixCommands(
     /// as "Run just this").</summary>
     private void AfterFix(IDiagnosticModule module, AreaAction action, Task<RemediationResult> run)
     {
-        if (!run.IsCompletedSuccessfully || !run.Result.Success || RemediationService.IsReadOnly(action.Kind))
+        if (!run.IsCompletedSuccessfully || (!run.Result.Success && run.Result.UpdatesInstalled <= 0) || RemediationService.IsReadOnly(action.Kind))
             return;
         if (module is SecurityAuditModule audit && store.Get(module.Name).Payload is SecurityAuditReport { NeedsAttention.Count: > 0 } rep)
             audit.RecheckOnNextRun(rep.NeedsAttention.Select(f => f.Id));

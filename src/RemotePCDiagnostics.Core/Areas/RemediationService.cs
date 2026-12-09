@@ -92,8 +92,18 @@ public sealed class RemediationService(
     IUserEnvironmentStore? userEnv = null,
     IMachineTweaks? machineTweaks = null,
     Audio.AudioFixService? audio = null,
-    ILargeFileStore? largeFiles = null)
+    ILargeFileStore? largeFiles = null,
+    Drivers.VendorDriverUpdates? vendorDrivers = null,
+    Drivers.VendorDriverInstallLog? vendorInstalls = null,
+    Func<CancellationToken, Task<Drivers.VendorDriverScan?>>? scanVendorDrivers = null,
+    Func<IReadOnlyList<string>?>? readPendingRestartSignals = null)
 {
+    private Func<CancellationToken, Task<Drivers.VendorDriverScan?>>? EffectiveVendorScanner =>
+        scanVendorDrivers ?? (vendorDrivers is null ? null : vendorDrivers.ScanAsync);
+
+    private Func<IReadOnlyList<string>?>? EffectivePendingRestartReader =>
+        readPendingRestartSignals ?? (!commands.IsScripted && OperatingSystem.IsWindows() ? () => Alerts.PendingRestartSignals.Read() : null);
+
     /// <summary>The files Large files &amp; folders deletes: this PC's, or a simulated PC's recorded ones.</summary>
     private ILargeFileStore LargeFiles => largeFiles ?? new LocalLargeFileStore(recycleBin);
 
@@ -144,11 +154,20 @@ public sealed class RemediationService(
             "Installing display or network drivers may briefly flicker the screen or reconnect the network.", true),
         RemediationKind.ReinstallVendorDriver => Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var drvVendor, out var drvPkgId, out _)
             ? new(action,
-                action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? $"Download & update {label}?" : $"Download & reinstall {label}?",
-                $"Downloads official driver package {drvPkgId} from {drvVendor}, verifies its digital signature in the elevated Agent, runs a silent {(action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? "update" : "reinstall")}, and rescans hardware.",
-                "Replaces missing, outdated, or half-installed driver files with a clean copy from the PC maker.",
+                action.ButtonText.StartsWith("Install ", StringComparison.OrdinalIgnoreCase) ? $"Download & install {label}?"
+                    : action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? $"Download & update {label}?"
+                    : $"Download & reinstall {label}?",
+                $"Downloads official driver package {drvPkgId} from {drvVendor}, verifies its digital signature in the elevated Agent, runs a silent {(action.ButtonText.StartsWith("Install ", StringComparison.OrdinalIgnoreCase) ? "install" : action.ButtonText.StartsWith("Update ", StringComparison.OrdinalIgnoreCase) ? "update" : "reinstall")}, and rescans hardware.",
+                "Replaces missing, outdated, or half-installed driver files with a clean copy from the PC maker. Never restarts the PC automatically.",
                 AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
             : new(action, "Reinstall vendor driver?", "", "", "Unsupported vendor driver package.", false),
+        RemediationKind.InstallAllVendorDrivers => Drivers.VendorDriverInstaller.TryParseBatchTarget(action.Target, out var batchVendor, out var batchPkgIds)
+            ? new(action,
+                $"Install all {batchPkgIds.Count} driver update{(batchPkgIds.Count == 1 ? "" : "s")} from {batchVendor}?",
+                $"Downloads, verifies, and silently installs {batchPkgIds.Count} {batchVendor} driver package{(batchPkgIds.Count == 1 ? "" : "s")} one at a time: {(string.IsNullOrWhiteSpace(action.TargetLabel) ? string.Join(", ", batchPkgIds) : action.TargetLabel)}.",
+                "Installs each package in order through the elevated Agent, verifies its Authenticode signature and SHA-256 hash, rescans hardware, and checks that each driver updated. A failure on one package does not skip the rest. Never restarts the PC automatically.",
+                AdminNote("Installing display, network, or input drivers may briefly flicker or reconnect. A restart may be required to finish."), true)
+            : new(action, "Install vendor drivers?", "", "", "Unsupported vendor driver batch target.", false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
             ? new(action, "Close running apps & retry Windows updates?",
                 $"Closes {string.Join(", ", closeProcs)} before scanning and installing Windows updates.",
@@ -593,8 +612,9 @@ public sealed class RemediationService(
     private static bool ShouldJournalPermanent(RemediationKind kind, RemediationResult result)
     {
         // Permanent changes are journaled too, so "Undo all" can say what it left as is. Update checks that installed nothing changed nothing.
-        // Temp cleanup writes its own TempFiles record (with the amount freed), so it isn't recorded twice.
-        if (Changes.Undoability.Of(kind) != Changes.UndoSupport.None || kind == RemediationKind.CleanTempFiles)
+        // Temp cleanup writes its own TempFiles record (with the amount freed), and InstallAllVendorDrivers writes one permanent record per installed package.
+        if (Changes.Undoability.Of(kind) != Changes.UndoSupport.None
+            || kind is RemediationKind.CleanTempFiles or RemediationKind.InstallAllVendorDrivers)
             return false;
         var isUpdateKind = kind is RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.CheckAndInstallDriverUpdates
             or RemediationKind.InstallUpdate or RemediationKind.InstallBiosUpdate or RemediationKind.ReinstallVendorDriver;
@@ -653,6 +673,7 @@ public sealed class RemediationService(
     {
         RemediationKind.CheckAndInstallDriverUpdates => await RunWindowsUpdateAsync(driversOnly: true, ct).ConfigureAwait(false),
         RemediationKind.ReinstallVendorDriver => await RunReinstallVendorDriverAsync(action, ct).ConfigureAwait(false),
+        RemediationKind.InstallAllVendorDrivers => await RunInstallAllVendorDriversAsync(action, ct).ConfigureAwait(false),
         RemediationKind.CheckAndInstallWindowsUpdates => PendingUpdates.TryParseCloseAndUpdateTarget(action.Target, out var closeProcs)
             ? await RunCloseAndWindowsUpdateAsync(closeProcs, ct).ConfigureAwait(false)
             : await RunWindowsUpdateAsync(driversOnly: false, ct).ConfigureAwait(false),
@@ -1416,22 +1437,217 @@ public sealed class RemediationService(
         };
     }
 
+    private sealed record VendorPackageOutcome(
+        bool Installed,
+        bool Skipped,
+        bool RebootRequired,
+        int ExitCode,
+        string Message,
+        string ShortReason,
+        string VersionSummary,
+        Drivers.VendorDriverScan? LatestScan = null);
+
     private async Task<RemediationResult> RunReinstallVendorDriverAsync(AreaAction action, CancellationToken ct)
     {
         if (!Drivers.VendorDriverInstaller.TryParseTarget(action.Target, out var vendor, out var packageId, out var downloadUrl, out var deviceInstanceId))
             return new(false, "This vendor driver package URL is not from an allowlisted manufacturer.");
 
         var label = string.IsNullOrWhiteSpace(action.TargetLabel) ? packageId : action.TargetLabel;
-        RepairProgress?.Report($"Downloading & verifying {label} from {vendor}…");
+        var outcome = await InstallSingleVendorPackageAsync(
+            vendor, packageId, downloadUrl, deviceInstanceId, label,
+            preScan: null, catalogUpdateOverride: null, progressPrefix: "", ct).ConfigureAwait(false);
 
+        if (outcome.Installed)
+            return new(true, outcome.Message, UpdatesInstalled: 1, RestartNeeded: outcome.RebootRequired);
+        if (outcome.Skipped)
+            return new(true, outcome.Message, UpdatesInstalled: 0, RestartNeeded: false);
+        return new(false, outcome.Message);
+    }
+
+    private async Task<RemediationResult> RunInstallAllVendorDriversAsync(AreaAction action, CancellationToken ct)
+    {
+        if (!Drivers.VendorDriverInstaller.TryParseBatchTarget(action.Target, out var vendor, out var packageIds))
+            return new(false, "Unsupported vendor driver batch target.");
+
+        var scanner = EffectiveVendorScanner;
+        if (scanner is null)
+            return new(false, $"Couldn't verify {vendor}'s driver catalog on this PC; nothing was installed.");
+
+        RepairProgress?.Report($"Checking {vendor}'s driver catalog before installing {packageIds.Count} package(s)…");
+        Drivers.VendorDriverScan? currentScan;
+        try { currentScan = await scanner(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            LogWarn($"InstallAllVendorDrivers {vendor}: catalog pre-check failed: {ex.Message}");
+            currentScan = null;
+        }
+
+        if (currentScan is null || currentScan.Problem is not null)
+            return new(false, currentScan?.Problem is { Length: > 0 } p
+                ? $"Couldn't verify {vendor}'s driver catalog before installing ({p}); nothing was installed."
+                : $"Couldn't read {vendor}'s driver catalog before installing; nothing was installed.");
+
+        if (!string.Equals(Drivers.VendorDriverInstaller.NormalizeVendor(currentScan.Vendor), vendor, StringComparison.OrdinalIgnoreCase))
+            return new(false, $"This PC's driver catalog is for {currentScan.Vendor}, not {vendor}; nothing was installed.");
+
+        var installedCount = 0;
+        var failedCount = 0;
+        var skippedCount = 0;
+        var anyReboot = false;
+        var items = new List<string>(packageIds.Count);
+
+        for (var i = 0; i < packageIds.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var pkgId = packageIds[i];
+            var prefix = $"[{i + 1}/{packageIds.Count}] ";
+
+            var catalogUpdate = currentScan.Updates.FirstOrDefault(u => string.Equals(u.PackageId, pkgId, StringComparison.OrdinalIgnoreCase));
+            if (catalogUpdate is null)
+            {
+                var knownPkg = currentScan.AllPackages?.FirstOrDefault(u => string.Equals(u.PackageId, pkgId, StringComparison.OrdinalIgnoreCase));
+                skippedCount++;
+                if (knownPkg is not null && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(knownPkg))
+                    items.Add($"{pkgId}: skipped (already up to date)");
+                else
+                    items.Add($"{pkgId}: skipped (no longer in {vendor}'s catalog)");
+                continue;
+            }
+
+            if (Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(catalogUpdate))
+            {
+                skippedCount++;
+                items.Add($"{pkgId}: skipped (BIOS/firmware — use BIOS update flow)");
+                continue;
+            }
+
+            if (Drivers.VendorDriverInstaller.FormatTarget(vendor, catalogUpdate.PackageId, catalogUpdate.DownloadUrl) is not { } pkgTarget
+                || !Drivers.VendorDriverInstaller.TryParseTarget(pkgTarget, out _, out _, out var validatedUrl))
+            {
+                failedCount++;
+                items.Add($"{pkgId}: failed (download URL rejected by allowlist)");
+                continue;
+            }
+
+            var pkgLabel = $"{catalogUpdate.Title} ({catalogUpdate.PackageId})";
+            var outcome = await InstallSingleVendorPackageAsync(
+                vendor, catalogUpdate.PackageId, validatedUrl, deviceInstanceId: null, pkgLabel,
+                preScan: currentScan, catalogUpdateOverride: catalogUpdate, progressPrefix: prefix, ct).ConfigureAwait(false);
+
+            if (outcome.LatestScan is { Problem: null } refreshedScan)
+                currentScan = refreshedScan;
+
+            if (outcome.Installed)
+            {
+                installedCount++;
+                if (outcome.RebootRequired) anyReboot = true;
+                var restartTag = outcome.RebootRequired ? ", restart required" : "";
+                var verPart = string.IsNullOrWhiteSpace(outcome.VersionSummary) ? "" : $"{outcome.VersionSummary}, ";
+                items.Add($"{pkgId}: installed ({verPart}exit {outcome.ExitCode}{restartTag})");
+                TryAddJournalRecord(Changes.Undoability.Permanent(
+                    $"ReinstallVendorDriver:{pkgTarget}:{Guid.NewGuid():N}",
+                    $"Download & install {pkgLabel}: {outcome.Message}",
+                    Actor));
+            }
+            else if (outcome.Skipped)
+            {
+                skippedCount++;
+                items.Add($"{pkgId}: skipped ({outcome.ShortReason})");
+            }
+            else
+            {
+                failedCount++;
+                items.Add($"{pkgId}: failed ({outcome.ShortReason})");
+            }
+        }
+
+        var summaryParts = new List<string>();
+        if (installedCount > 0) summaryParts.Add($"{installedCount} installed");
+        if (failedCount > 0) summaryParts.Add($"{failedCount} failed");
+        if (skippedCount > 0) summaryParts.Add($"{skippedCount} skipped");
+        var header = $"{vendor} driver updates ({string.Join(", ", summaryParts)}): ";
+        var footer = anyReboot ? " Restart Windows to finish applying installed drivers." : "";
+        var message = header + string.Join("; ", items) + "." + footer;
+        return new(failedCount == 0, message, UpdatesInstalled: installedCount, RestartNeeded: anyReboot);
+    }
+
+    private async Task<VendorPackageOutcome> InstallSingleVendorPackageAsync(
+        string vendor,
+        string packageId,
+        string downloadUrl,
+        string? deviceInstanceId,
+        string label,
+        Drivers.VendorDriverScan? preScan,
+        Drivers.VendorDriverUpdate? catalogUpdateOverride,
+        string progressPrefix,
+        CancellationToken ct)
+    {
+        var scanner = EffectiveVendorScanner;
+        var catalogUpdate = catalogUpdateOverride;
+
+        // Re-check live catalog at apply time for pending-update installs (rows without a specific Device Manager device).
+        if (deviceInstanceId is null && catalogUpdate is null && scanner is not null)
+        {
+            RepairProgress?.Report($"{progressPrefix}Checking {vendor}'s catalog for {packageId}…");
+            var beforeScan = preScan;
+            if (beforeScan is null)
+            {
+                try { beforeScan = await scanner(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex)
+                {
+                    LogWarn($"ReinstallVendorDriver {vendor}/{packageId}: catalog pre-check failed: {ex.Message}");
+                    beforeScan = null;
+                }
+            }
+            if (beforeScan is null || beforeScan.Problem is not null)
+            {
+                var err = beforeScan?.Problem is { Length: > 0 } p
+                    ? $"Couldn't verify {packageId} in {vendor}'s catalog ({p}); nothing was installed."
+                    : $"Couldn't verify {packageId} in {vendor}'s catalog; nothing was installed.";
+                return new(false, false, false, 1, err, "catalog check failed", "");
+            }
+            if (!string.Equals(Drivers.VendorDriverInstaller.NormalizeVendor(beforeScan.Vendor), vendor, StringComparison.OrdinalIgnoreCase))
+            {
+                var err = $"This PC's catalog is for {beforeScan.Vendor}, not {vendor}; nothing was installed.";
+                return new(false, false, false, 1, err, "vendor mismatch", "");
+            }
+
+            catalogUpdate = beforeScan.Updates.FirstOrDefault(u => string.Equals(u.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
+            if (catalogUpdate is null)
+            {
+                var known = beforeScan.AllPackages?.FirstOrDefault(u => string.Equals(u.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
+                if (known is not null && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(known))
+                {
+                    var upToDate = $"{label} from {vendor} is already up to date (installed {known.InstalledVersion}); nothing was installed.";
+                    return new(false, true, false, 0, upToDate, "already up to date", "", beforeScan);
+                }
+                var missing = $"Package {packageId} is no longer offered as a newer update in {vendor}'s catalog for this model; nothing was installed.";
+                return new(false, false, false, 1, missing, "no longer in catalog", "", beforeScan);
+            }
+            if (Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(catalogUpdate))
+            {
+                var fwMsg = $"Skipped {label}: firmware and BIOS packages must be installed from the BIOS update flow.";
+                return new(false, true, false, 0, fwMsg, "BIOS/firmware package", "", beforeScan);
+            }
+            if (!string.Equals(catalogUpdate.DownloadUrl.Trim(), downloadUrl.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                var urlMsg = $"Package {packageId} download URL does not match {vendor}'s live catalog for this model; refresh Device drivers and try again.";
+                return new(false, false, false, 1, urlMsg, "catalog URL mismatch", "", beforeScan);
+            }
+        }
+
+        RepairProgress?.Report($"{progressPrefix}Downloading & verifying {label} from {vendor}…");
         var stagePr = await commands.RunAgentScriptAsync(
             AgentScripts.Of(AgentScripts.InstallVendorDriver, "stage", vendor, packageId, downloadUrl),
             UpdateTimeout, ct).ConfigureAwait(false);
         if (stagePr is not { ExitCode: 0 } || string.IsNullOrWhiteSpace(stagePr.StdOut))
         {
-            if (SystemCommandRunner.AgentFailure(stagePr) is { } agentErr) return new(false, agentErr);
+            if (SystemCommandRunner.AgentFailure(stagePr) is { } agentErr)
+                return new(false, false, false, stagePr?.ExitCode ?? 1, agentErr, agentErr, "");
             var why = stagePr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"Couldn't download or verify {packageId} from {vendor}.";
-            return new(false, why);
+            return new(false, false, false, stagePr?.ExitCode ?? 1, why, why, "");
         }
 
         string? sha256 = null;
@@ -1444,17 +1660,19 @@ public sealed class RemediationService(
         }
         catch { }
         if (string.IsNullOrWhiteSpace(sha256))
-            return new(false, $"Couldn't read staging verification result for {packageId}.");
+            return new(false, false, false, 1, $"Couldn't read staging verification result for {packageId}.", "invalid staging output", "");
 
         var sizeText = stagedBytes > 0 ? $" ({stagedBytes / (1024.0 * 1024.0):F1} MB)" : "";
-        RepairProgress?.Report($"Verified {vendor} signature{sizeText}. Running silent installer…");
+        RepairProgress?.Report($"{progressPrefix}Verified {vendor} signature{sizeText}. Running silent installer…");
 
         var installPr = await commands.RunAgentScriptAsync(
             deviceInstanceId is null
                 ? AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256)
                 : AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", vendor, packageId, sha256, deviceInstanceId),
             UpdateTimeout, ct).ConfigureAwait(false);
+
         var rebootRequired = false;
+        var installerExitCode = installPr?.ExitCode ?? 1;
         string? method = null;
         string? forceDiagnostic = null;
         try
@@ -1464,6 +1682,8 @@ public sealed class RemediationService(
                 using var doc = JsonDocument.Parse(installPr.StdOut);
                 if (doc.RootElement.TryGetProperty("rebootRequired", out var rEl) && rEl.ValueKind == JsonValueKind.True)
                     rebootRequired = true;
+                if (doc.RootElement.TryGetProperty("exitCode", out var eEl) && eEl.TryGetInt32(out var ec))
+                    installerExitCode = ec;
                 if (doc.RootElement.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String)
                     method = mEl.GetString();
                 if (doc.RootElement.TryGetProperty("forceDiagnostic", out var dEl) && dEl.ValueKind == JsonValueKind.String)
@@ -1474,27 +1694,108 @@ public sealed class RemediationService(
 
         if (installPr is not { ExitCode: 0 })
         {
-            log.Warn($"ReinstallVendorDriver {vendor}/{packageId} (device={deviceInstanceId ?? "none"}): failed via method={method ?? "unknown"}"
+            LogWarn($"ReinstallVendorDriver {vendor}/{packageId} (device={deviceInstanceId ?? "none"}): failed exit={installerExitCode} method={method ?? "unknown"}"
                 + (string.IsNullOrWhiteSpace(forceDiagnostic) ? "" : $"; force={forceDiagnostic}")
                 + (string.IsNullOrWhiteSpace(installPr?.StdErr) ? "" : $"; err={installPr.StdErr.Trim()}"));
-            if (SystemCommandRunner.AgentFailure(installPr) is { } agentErr) return new(false, agentErr);
-            var why = installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId}.";
-            return new(false, why);
+            if (SystemCommandRunner.AgentFailure(installPr) is { } agentErr)
+                return new(false, false, false, installerExitCode, agentErr, agentErr, "");
+            var why = installPr?.StdErr.Trim() is { Length: > 0 } e ? (AreaReportExport.Text(e, 300) ?? e) : $"{vendor} driver installer failed for {packageId} (exit {installerExitCode}).";
+            return new(false, false, false, installerExitCode, why, why, "");
         }
 
-        log.Info($"ReinstallVendorDriver {vendor}/{packageId} (device={deviceInstanceId ?? "none"}): succeeded via method={method ?? "unknown"}, reboot={rebootRequired}"
+        // Defense-in-depth: also check Windows pending-restart registry markers here in case the installer set them.
+        if (!rebootRequired && EffectivePendingRestartReader is { } pendingReader)
+        {
+            try
+            {
+                if (pendingReader() is { Count: > 0 } reasons)
+                {
+                    rebootRequired = true;
+                    Log($"ReinstallVendorDriver {vendor}/{packageId}: Windows pending restart markers detected ({string.Join(", ", reasons)}).");
+                }
+            }
+            catch { }
+        }
+
+        Log($"ReinstallVendorDriver {vendor}/{packageId} (device={deviceInstanceId ?? "none"}): installer exit={installerExitCode}, method={method ?? "unknown"}, reboot={rebootRequired}"
             + (string.IsNullOrWhiteSpace(forceDiagnostic) ? "" : $"; force={forceDiagnostic}"));
 
-        if (method == "alreadyInstalled")
-            return new(true, $"{label} from {vendor} is already installed; Windows kept the current driver.");
+        if (method == "alreadyInstalled" && catalogUpdate is null)
+            return new(false, true, false, installerExitCode, $"{label} from {vendor} is already installed; Windows kept the current driver.", "already installed", "");
 
-        RepairProgress?.Report("Rescanning hardware changes…");
+        RepairProgress?.Report($"{progressPrefix}Rescanning hardware changes…");
         await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false);
 
-        var msg = rebootRequired
-            ? $"Installed {label} from {vendor}. Restart Windows to finish applying the driver."
-            : $"Installed {label} from {vendor} and rescanned hardware.";
-        return new(true, msg, UpdatesInstalled: 1, RestartNeeded: rebootRequired);
+        Drivers.VendorDriverScan? afterScan = null;
+        var oldVersion = catalogUpdate?.InstalledVersion ?? "";
+        var targetVersion = catalogUpdate?.AvailableVersion ?? "";
+        var reportedNewVersion = targetVersion;
+
+        // Honesty check: when installing a newer catalog update, re-read the catalog and verify the installed version actually moved.
+        if (catalogUpdate is not null && scanner is not null)
+        {
+            RepairProgress?.Report($"{progressPrefix}Verifying installed driver version for {packageId}…");
+            try { afterScan = await scanner(ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { LogWarn($"ReinstallVendorDriver {vendor}/{packageId}: post-install catalog check failed: {ex.Message}"); }
+
+            if (afterScan is { Problem: null })
+            {
+                var stillPending = afterScan.Updates.FirstOrDefault(u => string.Equals(u.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
+                var afterPkg = afterScan.AllPackages?.FirstOrDefault(u => string.Equals(u.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
+                var reachedTarget = stillPending is null
+                    || (afterPkg is not null && HasInstalledVersionReachedTarget(afterPkg.InstalledVersion, targetVersion));
+
+                if (reachedTarget)
+                {
+                    if (afterPkg is not null && !string.IsNullOrWhiteSpace(afterPkg.InstalledVersion)
+                        && HasInstalledVersionReachedTarget(afterPkg.InstalledVersion, targetVersion))
+                    {
+                        reportedNewVersion = afterPkg.InstalledVersion;
+                    }
+                }
+                else if (!rebootRequired)
+                {
+                    var currentVer = !string.IsNullOrWhiteSpace(stillPending!.InstalledVersion) ? stillPending.InstalledVersion : oldVersion;
+                    var unchangedMsg = $"Installer for {label} exited {installerExitCode}, but installed version remained {currentVer} (expected {targetVersion}).";
+                    return new(false, false, false, installerExitCode, unchangedMsg, $"exit {installerExitCode}, version unchanged ({currentVer})", "", afterScan);
+                }
+            }
+        }
+
+        var versionSummary = !string.IsNullOrWhiteSpace(oldVersion) && !string.IsNullOrWhiteSpace(reportedNewVersion)
+            ? $"{oldVersion} → {reportedNewVersion}"
+            : reportedNewVersion;
+
+        vendorInstalls?.Record(new Drivers.VendorDriverInstallOutcome(
+            vendor, packageId, oldVersion, reportedNewVersion, installerExitCode, rebootRequired, DateTimeOffset.UtcNow));
+
+        string msg;
+        if (!string.IsNullOrWhiteSpace(versionSummary))
+        {
+            msg = rebootRequired
+                ? $"Installed {label} ({versionSummary}, exit {installerExitCode}) from {vendor}. Restart Windows to finish applying the driver."
+                : $"Installed {label} ({versionSummary}, exit {installerExitCode}) from {vendor} and rescanned hardware (no restart required).";
+        }
+        else
+        {
+            msg = rebootRequired
+                ? $"Installed {label} (exit {installerExitCode}) from {vendor}. Restart Windows to finish applying the driver."
+                : $"Installed {label} (exit {installerExitCode}) from {vendor} and rescanned hardware.";
+        }
+
+        return new(true, false, rebootRequired, installerExitCode, msg, rebootRequired ? "installed (restart required)" : "installed", versionSummary, afterScan);
+    }
+
+    private static bool HasInstalledVersionReachedTarget(string? installedVersion, string? targetVersion)
+    {
+        var inst = Drivers.DriverVersion.Parse(installedVersion);
+        var target = Drivers.DriverVersion.Parse(targetVersion);
+        if (inst is not null && target is not null)
+            return Drivers.DriverVersion.Normalize(inst) >= Drivers.DriverVersion.Normalize(target);
+        return !string.IsNullOrWhiteSpace(installedVersion)
+            && !string.IsNullOrWhiteSpace(targetVersion)
+            && string.Equals(installedVersion.Trim(), targetVersion.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<RemediationResult> RunWindowsUpdateAsync(bool driversOnly, CancellationToken ct)

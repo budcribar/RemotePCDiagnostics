@@ -234,6 +234,93 @@ public class FixCommandsTests
         Assert.Equal(2, reviewedKeys.Count);
     }
 
+    [Fact]
+    public async Task Apply_DeviceDrivers_pending_vendor_fixes_accepts_offered_and_rejects_tampered_targets()
+    {
+        var p1 = new RemotePCDiagnostics.Core.Drivers.VendorDriverUpdate(
+            "Alcor Micro Smart Card Reader Driver", "Driver - Storage", "1.9.15", "1.9.17.2325", null,
+            "https://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe", PackageId: "sp154711");
+        var p2 = new RemotePCDiagnostics.Core.Drivers.VendorDriverUpdate(
+            "Intel Bluetooth Driver", "Driver - Network", "24.40.11.1", "24.60.0.4", null,
+            "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173984.exe", PackageId: "sp173984");
+
+        var installed = false;
+        AreaReport BuildReport()
+        {
+            var updates = installed ? new[] { p2 } : new[] { p1, p2 };
+            var scan = new RemotePCDiagnostics.Core.Drivers.VendorDriverScan("HP", updates, Compared: 20,
+                AllPackages: [installed ? p1 with { InstalledVersion = p1.AvailableVersion } : p1, p2]);
+            return DeviceDriversModule.WithPendingUpdates(DeviceDriversModule.Build([], []), new PendingUpdateList([], false), scan);
+        }
+
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [new DynamicReviewCheck(ModuleSlugs.DeviceDrivers, ModuleIds.DeviceDrivers, BuildReport)]);
+        await diag.RedetectAsync();
+        await diag.RunAsync(ModuleSlugs.DeviceDrivers);
+
+        var bridge = new InlineAgentBridge(script =>
+        {
+            if (script.Args![0] == "stage")
+                return new ProcessResult(0, System.Text.Json.JsonSerializer.Serialize(new { vendor = "HP", packageId = script.Args[2], stagedBytes = 794_500L, sha256 = new string('e', 64) }), "");
+            installed = true;
+            return new ProcessResult(0, System.Text.Json.JsonSerializer.Serialize(new { vendor = "HP", packageId = script.Args[2], exitCode = 0, rebootRequired = false }), "");
+        });
+        var runner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new ProcessResult(0, "", "", false)), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var remediation = new RemediationService(runner, new SessionContext(SessionMode.Remote),
+            scanVendorDrivers: _ => Task.FromResult<RemotePCDiagnostics.Core.Drivers.VendorDriverScan?>(
+                new RemotePCDiagnostics.Core.Drivers.VendorDriverScan("HP", installed ? [p2] : [p1, p2], 20,
+                    AllPackages: [installed ? p1 with { InstalledVersion = p1.AvailableVersion } : p1, p2])),
+            readPendingRestartSignals: () => []);
+        var commands = new FixCommands(diag, store, new ChecksScreenState(diag, store), remediation);
+
+        // Tampered targets (other host, non-https, bad package id) must be rejected with fix_not_offered and install nothing.
+        Assert.Equal(FixOutcomes.FixNotOffered, (await commands.ApplyAsync(
+            new ApplyFixRequest("DeviceDrivers", "ReinstallVendorDriver", "HP|sp154711|https://evil.example.com/sp154711.exe"), CancellationToken.None)).Outcome);
+        Assert.Equal(FixOutcomes.FixNotOffered, (await commands.ApplyAsync(
+            new ApplyFixRequest("DeviceDrivers", "ReinstallVendorDriver", "HP|sp154711|http://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe"), CancellationToken.None)).Outcome);
+        Assert.Equal(FixOutcomes.FixNotOffered, (await commands.ApplyAsync(
+            new ApplyFixRequest("DeviceDrivers", "ReinstallVendorDriver", "HP|../bad|https://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe"), CancellationToken.None)).Outcome);
+        Assert.Empty(bridge.Scripts);
+
+        // Exact offered target starts, installs, and automatic rerun drops sp154711 from pending-driver-updates.
+        var offeredTarget = RemotePCDiagnostics.Core.Drivers.VendorDriverInstaller.FormatTarget("HP", "sp154711", p1.DownloadUrl)!;
+        var started = await commands.ApplyAsync(new ApplyFixRequest("DeviceDrivers", "ReinstallVendorDriver", offeredTarget), CancellationToken.None);
+        Assert.Equal(FixOutcomes.FixStarted, started.Outcome);
+        await WaitDoneAsync(remediation);
+
+        var state = (await commands.StateAsync(new FixStateRequest(), CancellationToken.None)).Json;
+        Assert.Contains("\"outcome\":\"succeeded\"", state);
+        Assert.Contains("\"restartNeeded\":false", state);
+
+        // Wait briefly for the quiet refresh triggered by AfterFix to drop sp154711.
+        for (var i = 0; i < 100; i++)
+        {
+            var latest = (AreaReport?)store.Get(ModuleSlugs.DeviceDrivers).Report();
+            var pendingCard = latest?.Cards.FirstOrDefault(c => c.Id == PendingUpdates.DriverCardId);
+            if (pendingCard is not null && pendingCard.Rows.All(r => r.Key != "hp:sp154711"))
+                break;
+            await Task.Delay(10);
+        }
+        var refreshedCard = ((AreaReport)store.Get(ModuleSlugs.DeviceDrivers).Report()!).Cards.Single(c => c.Id == PendingUpdates.DriverCardId);
+        Assert.DoesNotContain(refreshedCard.Rows, r => r.Key == "hp:sp154711");
+        Assert.Contains(refreshedCard.Rows, r => r.Key == "hp:sp173984");
+    }
+
+    private sealed class InlineAgentBridge(Func<AdminPipeScript, ProcessResult> onScript) : IElevatedCommandBridge
+    {
+        public bool IsConnected => true;
+        public List<AdminPipeScript> Scripts { get; } = [];
+        public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
+            Task.FromResult<ProcessResult?>(new ProcessResult(0, "", ""));
+        public Task<ProcessResult> RunAgentScriptAsync(AdminPipeScript script, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null)
+        {
+            Scripts.Add(script);
+            return Task.FromResult(onScript(script));
+        }
+        public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+    }
+
     private sealed class DynamicReviewCheck(string name, Guid id, Func<AreaReport> build) : IDiagnosticModule
     {
         public Guid Id => id;

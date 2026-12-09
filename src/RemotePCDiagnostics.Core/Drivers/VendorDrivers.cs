@@ -1,15 +1,47 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using RemotePCDiagnostics.Core.Bios;
 
 namespace RemotePCDiagnostics.Core.Drivers;
 
 /// <summary>
-/// One driver or firmware package the PC maker lists for this model that is newer than what this PC has. Read only: the technician
-/// downloads it from <see cref="DownloadUrl"/> (on the maker's site) and runs it.
+/// One driver or firmware package the PC maker lists for this model that is newer than what this PC has.
 /// </summary>
 public sealed record VendorDriverUpdate(
     string Title, string Category, string InstalledVersion, string AvailableVersion, DateOnly? Released,
     string DownloadUrl, string? DetailsUrl = null, long SizeBytes = 0, string PackageId = "", string? HardwareIds = null);
+
+/// <summary>
+/// Outcome of an in-session vendor driver install for one package, used so the Pending driver updates card can show
+/// actual restart status ("Restart required" / "No") instead of "May be needed" and offer a restart step.
+/// </summary>
+public sealed record VendorDriverInstallOutcome(
+    string Vendor,
+    string PackageId,
+    string InstalledVersionBefore,
+    string TargetVersion,
+    int ExitCode,
+    bool RebootRequired,
+    DateTimeOffset CompletedUtc);
+
+/// <summary>
+/// In-memory record of vendor driver packages installed during this session, keyed by normalized <c>vendor:packageId</c>.
+/// </summary>
+public sealed class VendorDriverInstallLog
+{
+    private readonly ConcurrentDictionary<string, VendorDriverInstallOutcome> _outcomes = new(StringComparer.OrdinalIgnoreCase);
+
+    public static string Key(string vendor, string packageId) =>
+        $"{(VendorDriverInstaller.NormalizeVendor(vendor) ?? vendor.Trim()).ToLowerInvariant()}:{packageId.Trim()}";
+
+    public void Record(VendorDriverInstallOutcome outcome) =>
+        _outcomes[Key(outcome.Vendor, outcome.PackageId)] = outcome;
+
+    public bool TryGet(string vendor, string packageId, out VendorDriverInstallOutcome outcome) =>
+        _outcomes.TryGetValue(Key(vendor, packageId), out outcome!);
+
+    public bool AnyRestartNeeded => _outcomes.Values.Any(o => o.RebootRequired);
+}
 
 /// <summary>
 /// What one PC maker's catalog says about this PC: the newer packages, how many it could compare, or why it couldn't be read.

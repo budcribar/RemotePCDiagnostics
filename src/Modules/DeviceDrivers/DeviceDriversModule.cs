@@ -10,7 +10,7 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// Windows Update offers (asked online) and the newer packages in the PC maker's catalog (<paramref name="vendor"/>).
 /// </summary>
 public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemCommandRunner? commands = null, ILogger? log = null,
-    VendorDriverUpdates? vendor = null) : AreaModuleBase(log)
+    VendorDriverUpdates? vendor = null, VendorDriverInstallLog? vendorInstalls = null) : AreaModuleBase(log)
 {
     public const string ModuleName = ModuleSlugs.DeviceDrivers;
 
@@ -45,7 +45,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { LogWarn($"{Name}: PC maker's driver catalog unreadable: {ex.Message}"); }
         }
-        return WithPendingUpdates(report, pending, scan);
+        return WithPendingUpdates(report, pending, scan, vendorInstalls);
     }
 
     /// <summary>Windows Update asked online for driver updates, or its last answer when it can't be asked now.</summary>
@@ -57,11 +57,15 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
     /// Adds the driver-updates card (Windows Update's and the PC maker's), and attaches OEM driver reinstall actions to
     /// faulting rows on the Device Manager problems card when the vendor catalog has a matching package. Never changes the check's result.
     /// </summary>
-    public static AreaReport WithPendingUpdates(AreaReport report, PendingUpdateList? pending, VendorDriverScan? vendor = null)
+    public static AreaReport WithPendingUpdates(
+        AreaReport report,
+        PendingUpdateList? pending,
+        VendorDriverScan? vendor = null,
+        VendorDriverInstallLog? vendorInstalls = null)
     {
         if (report.Cards.Count == 0) return report;
         var cards = report.Cards.Select(c => AttachVendorReinstallActions(c, vendor)).ToList();
-        cards.Add(PendingUpdates.Card(pending, drivers: true, vendor));
+        cards.Add(PendingUpdates.Card(pending, drivers: true, vendor, vendorInstalls));
         return report with { Cards = cards };
     }
 
