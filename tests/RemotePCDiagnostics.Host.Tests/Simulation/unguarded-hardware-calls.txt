@@ -17,7 +17,6 @@ native advapi32!QueryServiceObjectSecurity in RemotePCDiagnostics.Host.WindowsMe
 native advapi32!SetTokenInformation in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
 native dxcore!DXCoreCreateAdapterFactory in RemotePCDiagnostics.Host.DxCore
 native kernel32!CloseHandle in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
-native kernel32!CloseHandle in RemotePCDiagnostics.Host.SystemAwake
 native kernel32!CloseHandle in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
 native kernel32!CreatePipe in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
 native kernel32!CreateToolhelp32Snapshot in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
@@ -28,9 +27,6 @@ native kernel32!GlobalMemoryStatusEx in RemotePCDiagnostics.Host.WindowsMemorySy
 native kernel32!InitializeProcThreadAttributeList in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
 native kernel32!LocalFree in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher
 native kernel32!OpenProcess in RemotePCDiagnostics.Host.WindowsMemorySystem
-native kernel32!PowerClearRequest in RemotePCDiagnostics.Host.SystemAwake
-native kernel32!PowerCreateRequest in RemotePCDiagnostics.Host.SystemAwake
-native kernel32!PowerSetRequest in RemotePCDiagnostics.Host.SystemAwake
 native kernel32!Process32FirstW in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
 native kernel32!Process32NextW in RemotePCDiagnostics.Host.WindowsBenchmarkProbes
 native kernel32!SetHandleInformation in RemotePCDiagnostics.Host.RestrictedModuleHostLauncher

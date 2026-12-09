@@ -38,6 +38,7 @@ public interface IAwakeClock
 }
 
 /// <summary>Production clock backed by <see cref="DateTimeOffset.UtcNow"/> and Windows <c>QueryUnbiasedInterruptTime</c>.</summary>
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("read-only monotonic awake-time clock (excludes sleep)")]
 public sealed class SystemAwakeClock : IAwakeClock
 {
     public static readonly SystemAwakeClock Instance = new();
@@ -60,6 +61,7 @@ public sealed class SystemAwakeClock : IAwakeClock
 }
 
 /// <summary>Reads the host PC's AC/battery state (<c>GetSystemPowerStatus</c> on Windows).</summary>
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("read-only Windows AC/battery charge check for keep-awake policy")]
 public static class WindowsPowerSupplyReader
 {
     public static PowerSupplyStatus Read()
@@ -109,6 +111,7 @@ public interface IWindowsPowerRequest : IDisposable
 /// visible in <c>powercfg /requests</c>. Recreates the request handle when the reason changes so Windows always displays the
 /// current work. Never modifies the user's power plan.
 /// </summary>
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("holds a temporary Windows power request while RPCD is running; never changes the PC's power plan and releases automatically on close")]
 public sealed class WindowsPowerRequest : IWindowsPowerRequest
 {
     private const int PowerRequestDisplayRequired = 0;

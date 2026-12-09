@@ -7,6 +7,7 @@ namespace RemotePCDiagnostics.Agent;
 /// <c>PBT_APMRESUMEAUTOMATIC</c> / <c>PBT_APMRESUMESUSPEND</c>) so console/helper Agent processes receive resume events
 /// alongside <see cref="AgentWindowsService.OnPowerEvent"/>.
 /// </summary>
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("subscribes this Agent process to Windows suspend/resume notifications")]
 internal sealed class AgentPowerEvents : IDisposable
 {
     private const uint DeviceNotifyCallback = 2;
