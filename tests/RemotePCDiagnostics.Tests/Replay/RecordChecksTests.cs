@@ -39,11 +39,17 @@ public sealed class RecordChecksTests : IDisposable
     /// </summary>
     private static (FakeModule Alpha, FakeModule Beta) Checks(IWmiSource wmi, bool interleave)
     {
+        var alphaFirstRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var betaRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!interleave) betaRead.SetResult();
+        if (!interleave)
+        {
+            alphaFirstRead.SetResult();
+            betaRead.SetResult();
+        }
         var alpha = new FakeModule("Alpha", async ct =>
         {
             var a = await Read(wmi, Q1);
+            alphaFirstRead.TrySetResult();
             await betaRead.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             var b = await Read(wmi, Q1);
             var c = await Read(wmi, Q2);
@@ -51,7 +57,7 @@ public sealed class RecordChecksTests : IDisposable
         });
         var beta = new FakeModule("Beta", async ct =>
         {
-            await Task.Yield();
+            await alphaFirstRead.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             var a = await Read(wmi, Q1);
             betaRead.TrySetResult();
             var b = await Read(wmi, Q2);

@@ -21,13 +21,6 @@ internal static class Win32Session
     private const uint MB_TOPMOST = 0x00040000;
     private const int SW_HIDE = 0;
 
-    private const int STD_INPUT_HANDLE = -10;
-    private const int STD_OUTPUT_HANDLE = -11;
-    private const int STD_ERROR_HANDLE = -12;
-    private const uint FILE_TYPE_UNKNOWN = 0x0000;
-    private const uint FILE_TYPE_CHAR = 0x0002;
-    private static readonly IntPtr InvalidHandleValue = new(-1);
-
     /// <summary>
     /// Hides and detaches the console window allocated for this process when running in non-console modes
     /// (such as launcher mode, helper mode, or Windows Service mode).
@@ -45,9 +38,7 @@ internal static class Win32Session
 
         try
         {
-            var clearIn = ShouldClearStdHandle(STD_INPUT_HANDLE);
-            var clearOut = ShouldClearStdHandle(STD_OUTPUT_HANDLE);
-            var clearErr = ShouldClearStdHandle(STD_ERROR_HANDLE);
+            var clear = ConsoleStdHandles.CaptureHandlesToClear();
 
             var hWnd = GetConsoleWindow();
             if (hWnd != IntPtr.Zero)
@@ -56,12 +47,7 @@ internal static class Win32Session
             }
 
             var freed = FreeConsole();
-            if (freed || clearIn)
-            {
-                if (clearIn) SetStdHandle(STD_INPUT_HANDLE, IntPtr.Zero);
-                if (clearOut) SetStdHandle(STD_OUTPUT_HANDLE, IntPtr.Zero);
-                if (clearErr) SetStdHandle(STD_ERROR_HANDLE, IntPtr.Zero);
-            }
+            ConsoleStdHandles.ClearAfterFreeConsole(clear, freed);
         }
         catch
         {
@@ -69,15 +55,47 @@ internal static class Win32Session
         }
     }
 
-    private static bool ShouldClearStdHandle(int stdHandle)
+    [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("clears this process's own freed console handles so child process creation doesn't fail")]
+    private static class ConsoleStdHandles
     {
-        var h = GetStdHandle(stdHandle);
-        if (h == IntPtr.Zero || h == InvalidHandleValue)
-            return h == InvalidHandleValue;
-        var type = GetFileType(h);
-        if (type == FILE_TYPE_CHAR)
-            return true;
-        return type == FILE_TYPE_UNKNOWN && Marshal.GetLastWin32Error() != 0;
+        private const int STD_INPUT_HANDLE = -10;
+        private const int STD_OUTPUT_HANDLE = -11;
+        private const int STD_ERROR_HANDLE = -12;
+        private const uint FILE_TYPE_UNKNOWN = 0x0000;
+        private const uint FILE_TYPE_CHAR = 0x0002;
+        private static readonly IntPtr InvalidHandleValue = new(-1);
+
+        public static (bool In, bool Out, bool Err) CaptureHandlesToClear() =>
+            (ShouldClear(STD_INPUT_HANDLE), ShouldClear(STD_OUTPUT_HANDLE), ShouldClear(STD_ERROR_HANDLE));
+
+        public static void ClearAfterFreeConsole((bool In, bool Out, bool Err) clear, bool freed)
+        {
+            if (!freed && !clear.In)
+                return;
+            if (clear.In) SetStdHandle(STD_INPUT_HANDLE, IntPtr.Zero);
+            if (clear.Out) SetStdHandle(STD_OUTPUT_HANDLE, IntPtr.Zero);
+            if (clear.Err) SetStdHandle(STD_ERROR_HANDLE, IntPtr.Zero);
+        }
+
+        private static bool ShouldClear(int stdHandle)
+        {
+            var h = GetStdHandle(stdHandle);
+            if (h == IntPtr.Zero || h == InvalidHandleValue)
+                return h == InvalidHandleValue;
+            var type = GetFileType(h);
+            if (type == FILE_TYPE_CHAR)
+                return true;
+            return type == FILE_TYPE_UNKNOWN && Marshal.GetLastWin32Error() != 0;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetStdHandle(int nStdHandle);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetStdHandle(int nStdHandle, IntPtr hHandle);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern uint GetFileType(IntPtr hFile);
     }
 
     /// <summary>
@@ -801,15 +819,6 @@ internal static class Win32Session
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool FreeConsole();
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr GetStdHandle(int nStdHandle);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool SetStdHandle(int nStdHandle, IntPtr hHandle);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern uint GetFileType(IntPtr hFile);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
