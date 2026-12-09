@@ -89,6 +89,7 @@
                                 @foreach (var item in g.Items)
                                 {
                                     var it = item;
+                                    var testedItem = snap.Items.FirstOrDefault(x => string.Equals(x.Id, it.Id, StringComparison.OrdinalIgnoreCase) && HardwareQaSnapshot.IsTested(x));
                                     <label @key="it.Id" class="bench-kind meta bench-qa-child">
                                         <input type="checkbox"
                                                data-testid="bench-qa-include-@it.Id"
@@ -96,6 +97,22 @@
                                                @onchange="e => ToggleItemSelection(it.Id, e.Value is true)"
                                                disabled="@benchRunning" />
                                         <span>@it.Label</span>
+                                        @if (testedItem is not null)
+                                        {
+                                            var chipClass = testedItem.Status switch
+                                            {
+                                                DiagnosticStatus.Ok => "ok",
+                                                DiagnosticStatus.Warning => "warn",
+                                                _ => "err",
+                                            };
+                                            var chipLabel = testedItem.Status switch
+                                            {
+                                                DiagnosticStatus.Ok => L("Dashboard.Passed"),
+                                                DiagnosticStatus.Warning => L("Qa.ChipNote"),
+                                                _ => L("Qa.ChipFail"),
+                                            };
+                                            <span class="chip chip-@chipClass" data-testid="bench-qa-item-status-@it.Id">@chipLabel</span>
+                                        }
                                     </label>
                                 }
                             </div>
@@ -359,16 +376,18 @@ else if (waitingFor is { Length: > 0 })
     private ShopRelayClient ActiveRelay => App.ShopRelay ?? _fallbackRelay;
     private BenchQaRunner ActiveBenchQa => App.BenchQa ?? (_fallbackBenchQa ??= new BenchQaRunner(Diagnostics, Store, App.Workflow, App.Preferences, ActivePhysicalQa, pointerTest: App.PointerTest));
 
-    // The pointer test starts selected on a PC with a battery (a laptop's touchpad); see BenchQaRunner.DefaultSelection.
-    private readonly HashSet<string> _selectedItems = new(
-        BenchQaRunner.DefaultSelection(new RemotePCDiagnostics.Core.Areas.WindowsPowerLineSource().Read()?.HasBattery), StringComparer.OrdinalIgnoreCase);
+    private readonly bool? _hasBattery = new RemotePCDiagnostics.Core.Areas.WindowsPowerLineSource().Read()?.HasBattery;
+    private readonly HashSet<string> _selectedItems = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _expandedGroups = new(StringComparer.OrdinalIgnoreCase);
+    private ShopQaDefaults? _qaDefaults;
+    private bool _userEditedSelection;
 
     private bool AllQaOptionsSelected =>
         HardwareQaCertificate.AllSelectableItemIds.All(_selectedItems.Contains);
 
     private void ToggleAllQaOptions(ChangeEventArgs e)
     {
+        _userEditedSelection = true;
         if (e.Value is true)
         {
             foreach (var id in HardwareQaCertificate.AllSelectableItemIds) _selectedItems.Add(id);
@@ -386,6 +405,7 @@ else if (waitingFor is { Length: > 0 })
 
     private void ToggleGroupSelection(HardwareQaGroup group, bool selected)
     {
+        _userEditedSelection = true;
         foreach (var item in group.Items)
         {
             if (selected) _selectedItems.Add(item.Id);
@@ -395,8 +415,17 @@ else if (waitingFor is { Length: > 0 })
 
     private void ToggleItemSelection(string itemId, bool selected)
     {
+        _userEditedSelection = true;
         if (selected) _selectedItems.Add(itemId);
         else _selectedItems.Remove(itemId);
+    }
+
+    private void ApplyDefaultSelection()
+    {
+        if (ActiveBenchQa.IsRunning) return;
+        var resolved = ShopQaDefaults.ResolveSelection(_qaDefaults, _hasBattery, ShopQaDefaults.StatusMapFrom(_cachedSnap));
+        _selectedItems.Clear();
+        foreach (var id in resolved) _selectedItems.Add(id);
     }
 
     // Progress in QA items, the unit the page lists (16 selected → 14 run + 2 skipped); a Re-run has no item plan, so it counts steps.
@@ -485,6 +514,8 @@ else if (waitingFor is { Length: > 0 })
             if (App.Workflow is not null)
                 _qaDraft = QaDraftStore.Default.SetStage(_reportStage) ?? _qaDraft;
             EnsureCertificateSnapshot(force: true);
+            if (!_userEditedSelection && !ActiveBenchQa.IsRunning)
+                ApplyDefaultSelection();
         }
     }
 
@@ -493,7 +524,9 @@ else if (waitingFor is { Length: > 0 })
         if (App.Workflow is not null)
             QaDraftStore.Default.Clear();
         _qaDraft = null;
+        _userEditedSelection = false;
         EnsureCertificateSnapshot(force: true);
+        ApplyDefaultSelection();
     }
 
     private HardwareQaSnapshot EnsureCertificateSnapshot(bool force = false)
@@ -513,18 +546,18 @@ else if (waitingFor is { Length: > 0 })
     {
         base.OnInitialized();
         _sessionBranding = App.Preferences?.Current?.Branding;
+        _qaDefaults = App.Preferences?.Current?.QaDefaults;
         _certGeneratedAt = DateTimeOffset.Now;
         if (App.Workflow is not null)
-        {
             _qaDraft = QaDraftStore.Default.Load();
-            if (_qaDraft is not null) _reportStage = _qaDraft.Stage;
-        }
-        SyncActiveBenchOptions();
+        _reportStage = _qaDraft?.Stage ?? _qaDefaults?.DefaultStage ?? HardwareQaStage.Final;
         ActivePhysicalQa.Changed += OnBenchStateChanged;
         ActiveBenchQa.Changed += OnBenchStateChanged;
         Screen.Changed += OnOtherRunChanged;
         if (App.Workflow is { } flow) flow.Changed += OnOtherRunChanged;
         EnsureCertificateSnapshot(force: true);
+        if (ActiveBenchQa.IsRunning) SyncActiveBenchOptions();
+        else ApplyDefaultSelection();
     }
 
     protected override async Task OnInitializedAsync()
@@ -540,9 +573,18 @@ else if (waitingFor is { Length: > 0 })
                 if (result is ShopRelayBrandingResult.Found found)
                 {
                     _sessionBranding = found.Branding.Normalized();
+                    if (found.QaDefaults is not null)
+                    {
+                        _qaDefaults = found.QaDefaults;
+                        App.Preferences?.Update(p => p with { QaDefaults = found.QaDefaults });
+                        if (_qaDraft is null)
+                            _reportStage = _qaDefaults.DefaultStage;
+                    }
                     if (App.Workflow is { State.Stage: WorkflowStage.Done } wf)
                         wf.RefreshReportBranding(_sessionBranding.HasAny ? _sessionBranding : null);
                     EnsureCertificateSnapshot(force: true);
+                    if (!_userEditedSelection && !ActiveBenchQa.IsRunning)
+                        ApplyDefaultSelection();
                     await InvokeAsync(StateHasChanged);
                 }
             }
@@ -595,6 +637,8 @@ else if (waitingFor is { Length: > 0 })
         {
             _certGeneratedAt = DateTimeOffset.Now;
             EnsureCertificateSnapshot(force: true);
+            if (!isRunning && !_userEditedSelection)
+                ApplyDefaultSelection();
         }
         _wasBenchRunning = isRunning;
         _wasRecheckRunning = isRecheck;
@@ -658,6 +702,7 @@ else if (waitingFor is { Length: > 0 })
         _publishError = null;
         _publishedCertUrl = null;
         _publishedCertShortHash = null;
+        _userEditedSelection = false;
         _certGeneratedAt = DateTimeOffset.Now;
         _ = ActiveBenchQa.StartBenchQaAsync(_selectedItems.ToList());
         return Task.CompletedTask;

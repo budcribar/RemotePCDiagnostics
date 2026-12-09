@@ -37,6 +37,9 @@ public sealed record UserPreferences
     /// <summary>White-label shop or refurbisher branding applied to client service reports and 1-page buyer Hardware QA certificates.</summary>
     public Workflow.ShopBranding? Branding { get; init; }
 
+    /// <summary>Shop-wide default QA report settings and checklist synced from <c>GET /api/shops/{group}/branding</c>.</summary>
+    public Workflow.ShopQaDefaults? QaDefaults { get; init; }
+
     /// <summary>Preferred shop relay server URL (e.g. <c>https://relay.example.com</c>) for remote sessions and hosted QR certificate publishing.</summary>
     public string? RelayServerUrl { get; init; }
 

@@ -170,8 +170,12 @@ public sealed class WorkflowCommands(
             return Task.FromResult(new QaStateReply(false, null, 0, [], []));
         string? certificate = null;
         if (!qa.IsRunning)
+        {
+            var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
+            var stage = draft?.Stage ?? app.Preferences?.Current.QaDefaults?.DefaultStage ?? HardwareQaStage.Final;
             certificate = HardwareQaCertificate.ToSnapshotJson(HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
-                app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc));
+                app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft));
+        }
         return Task.FromResult(new QaStateReply(qa.IsRunning, qa.Status, qa.CompletedItems, qa.RunItemIds, qa.SkippedItemIds, qa.WaitingFor, certificate));
     }
 
@@ -197,7 +201,14 @@ public sealed class WorkflowCommands(
                 return Done(WorkflowOutcomes.NeedsPerson, [], guided, "These items wait for a person at the PC, so they can't run remotely.");
         }
         else
-            items = BenchQaRunner.DefaultSelection(null).Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase)).ToList();
+        {
+            var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
+            var snap = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
+                app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, draft: draft);
+            items = ShopQaDefaults.ResolveSelection(app.Preferences?.Current.QaDefaults, hasBattery: null, ShopQaDefaults.StatusMapFrom(snap))
+                .Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+        }
         if (items.Count == 0)
             return Done(WorkflowOutcomes.UnknownItem, [], message: "No QA item to run.");
         Forget(qa.StartBenchQaAsync(items));

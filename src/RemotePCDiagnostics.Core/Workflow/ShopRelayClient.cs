@@ -20,13 +20,14 @@ public sealed record ShopBrandingDto(
     string? Address = null,
     string? TechnicianName = null,
     string? WarrantyFooter = null,
-    string? VerificationBaseUrl = null);
+    string? VerificationBaseUrl = null,
+    ShopQaDefaultsDto? QaDefaults = null);
 
 public abstract record ShopRelayBrandingResult
 {
     private ShopRelayBrandingResult() { }
 
-    public sealed record Found(ShopBranding Branding, string GroupSlug) : ShopRelayBrandingResult;
+    public sealed record Found(ShopBranding Branding, string GroupSlug, ShopQaDefaults? QaDefaults = null) : ShopRelayBrandingResult;
     public sealed record NotFoundOrInactive(string GroupSlug) : ShopRelayBrandingResult;
     public sealed record NetworkError(string Message) : ShopRelayBrandingResult;
 }
@@ -213,8 +214,9 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             }.Normalized();
 
             var resolvedGroup = SessionLaunchOptions.NormalizeGroup(dto.Group) ?? normalizedGroup;
+            var qaDefaults = ShopQaDefaults.FromDto(dto.QaDefaults);
             LogInfo($"Verified active shop '{branding.ShopName ?? resolvedGroup}' (group={resolvedGroup}) on {relayBase}");
-            return new ShopRelayBrandingResult.Found(branding, resolvedGroup);
+            return new ShopRelayBrandingResult.Found(branding, resolvedGroup, qaDefaults);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

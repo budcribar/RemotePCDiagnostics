@@ -99,12 +99,8 @@ public sealed class BenchQaRunner(
     /// The QA selection the page starts with: the default items, plus the pointer test on a PC with a battery (a laptop's touchpad is a
     /// common refurb failure).
     /// </summary>
-    public static IReadOnlyCollection<string> DefaultSelection(bool? hasBattery)
-    {
-        var set = new HashSet<string>(HardwareQaCertificate.DefaultSelectedItemIds, StringComparer.OrdinalIgnoreCase);
-        if (hasBattery == true) set.Add("pointer");
-        return set;
-    }
+    public static IReadOnlyCollection<string> DefaultSelection(bool? hasBattery) =>
+        ShopQaDefaults.ResolveSelection(defaults: null, hasBattery);
 
     private static readonly string[] IntegritySlugs =
     [

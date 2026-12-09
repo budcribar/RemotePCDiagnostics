@@ -782,4 +782,98 @@ public class BenchQaAndWheaTests
         Assert.Equal(HardwareQaVerdict.CertifiedPass, snap.Verdict);
         Assert.DoesNotContain(snap.Items, i => i.Id == "displays");
     }
+
+    [Fact]
+    public void ShopQaDefaults_ResolveSelection_HonorsChecklistBatteryAndSkipPassingModes()
+    {
+        var existing = new Dictionary<string, DiagnosticStatus>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["keyboard"] = DiagnosticStatus.Ok,
+            ["display"] = DiagnosticStatus.Error,
+            ["cpu-stress"] = DiagnosticStatus.Ok,
+            ["integrity"] = DiagnosticStatus.Ok,
+            ["battery"] = DiagnosticStatus.Ok,
+            ["drivers"] = DiagnosticStatus.Warning,
+        };
+
+        var baseItems = new[] { "hardware", "battery", "cpu-stress", "integrity", "keyboard", "display", "drivers" };
+
+        // 1. Interactive mode (default): skips passing keyboard, keeps failed display, keeps passing cpu-stress/integrity/battery
+        var interactive = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.Interactive, AutoPointerOnBattery = true },
+            hasBattery: true,
+            existing);
+        Assert.DoesNotContain("keyboard", interactive);
+        Assert.Contains("display", interactive);     // failed -> stays ticked
+        Assert.Contains("pointer", interactive);     // battery=true & not yet tested -> ticked
+        Assert.Contains("cpu-stress", interactive);  // automated -> stays ticked
+        Assert.Contains("battery", interactive);
+        Assert.Contains("drivers", interactive);     // warning -> stays ticked
+
+        // 2. InteractiveAndLong: also skips passing cpu-stress & integrity, but keeps fast checks (battery) & failed/warning items
+        var interactiveAndLong = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.InteractiveAndLong, AutoPointerOnBattery = false },
+            hasBattery: true,
+            existing);
+        Assert.DoesNotContain("keyboard", interactiveAndLong);
+        Assert.DoesNotContain("cpu-stress", interactiveAndLong);
+        Assert.DoesNotContain("integrity", interactiveAndLong);
+        Assert.DoesNotContain("pointer", interactiveAndLong);
+        Assert.Contains("battery", interactiveAndLong);
+        Assert.Contains("hardware", interactiveAndLong);
+        Assert.Contains("display", interactiveAndLong);
+        Assert.Contains("drivers", interactiveAndLong);
+
+        // 3. All: skips every passing item, keeps untested + failed + warning
+        var skipAll = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.All, AutoPointerOnBattery = false },
+            hasBattery: false,
+            existing);
+        Assert.Equal(["display", "drivers", "hardware"], skipAll.OrderBy(x => x).ToArray());
+
+        // 4. None: skips nothing
+        var skipNone = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.None, AutoPointerOnBattery = false },
+            hasBattery: false,
+            existing);
+        Assert.Equal(baseItems.OrderBy(x => x), skipNone.OrderBy(x => x));
+    }
+
+    [Fact]
+    public async Task ShopRelayClient_FetchBrandingAsync_ParsesQaDefaultsFromPortalPayload()
+    {
+        const string payload = """
+            {
+              "group": "acme-shop",
+              "active": true,
+              "shopName": "Acme PC Repair",
+              "qaDefaults": {
+                "defaultStage": "intake",
+                "skipPassing": "interactive_and_long",
+                "autoPointerOnBattery": false,
+                "selectedItems": ["hardware", "battery", "keyboard", "drivers", "bogus-ignored"]
+              }
+            }
+            """;
+        using var http = new HttpClient(new StubJsonHandler(payload));
+        var client = new ShopRelayClient(http);
+        var res = await client.FetchBrandingAsync(new Uri("https://portal.example.test"), "acme-shop", TestContext.Current.CancellationToken);
+
+        var found = Assert.IsType<ShopRelayBrandingResult.Found>(res);
+        Assert.Equal("Acme PC Repair", found.Branding.ShopName);
+        Assert.NotNull(found.QaDefaults);
+        Assert.Equal(HardwareQaStage.Intake, found.QaDefaults!.DefaultStage);
+        Assert.Equal(QaSkipPassingMode.InteractiveAndLong, found.QaDefaults.SkipPassing);
+        Assert.False(found.QaDefaults.AutoPointerOnBattery);
+        Assert.Equal(["hardware", "battery", "keyboard", "drivers"], found.QaDefaults.SelectedItems);
+    }
+
+    private sealed class StubJsonHandler(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            });
+    }
 }

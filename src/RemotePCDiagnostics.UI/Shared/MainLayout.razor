@@ -482,7 +482,7 @@
                 _activeRemoteBranding = found.Branding;
                 _remoteGroupInactive = false;
                 _remoteBrandingNetworkError = null;
-                ApplyBrandingFallbackToPreferences(serverUri, found.GroupSlug, found.Branding);
+                ApplyBrandingFallbackToPreferences(serverUri, found.GroupSlug, found.Branding, found.QaDefaults);
                 break;
 
             case ShopRelayBrandingResult.NotFoundOrInactive:
@@ -497,13 +497,15 @@
         }
     }
 
-    private void ApplyBrandingFallbackToPreferences(Uri serverUri, string groupSlug, ShopBranding branding)
+    private void ApplyBrandingFallbackToPreferences(Uri serverUri, string groupSlug, ShopBranding branding, ShopQaDefaults? qaDefaults)
     {
         if (App.Preferences is not { } prefs) return;
         var current = prefs.Current;
         var cleanServer = ShopRelayClient.BaseUrl(serverUri);
         var shouldImportBranding = current.Branding is null || !current.Branding.HasAny;
+        var qaChanged = qaDefaults is not null && !Equals(current.QaDefaults, qaDefaults);
         if (shouldImportBranding
+            || qaChanged
             || !string.Equals(current.RelayServerUrl, cleanServer, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(current.ShopGroupSlug, groupSlug, StringComparison.Ordinal))
         {
@@ -512,6 +514,7 @@
                 RelayServerUrl = string.IsNullOrWhiteSpace(p.RelayServerUrl) ? cleanServer : p.RelayServerUrl,
                 ShopGroupSlug = string.IsNullOrWhiteSpace(p.ShopGroupSlug) ? groupSlug : p.ShopGroupSlug,
                 Branding = (p.Branding is null || !p.Branding.HasAny) && branding.HasAny ? branding : p.Branding,
+                QaDefaults = qaDefaults ?? p.QaDefaults,
             });
         }
     }
