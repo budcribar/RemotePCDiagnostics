@@ -197,7 +197,7 @@ public sealed class AppKeepAwakeService : IDisposable
     public async Task RefreshStatusAsync(CancellationToken ct = default)
     {
         if (_disposed) return;
-        var bridge = _bridge();
+        var bridge = TryGetBridge();
         if (bridge is { IsConnected: true })
         {
             try
@@ -246,8 +246,7 @@ public sealed class AppKeepAwakeService : IDisposable
             _desired.Clear();
         }
         try { _pollTimer?.Dispose(); } catch { }
-        var bridge = _bridge();
-        if (bridge is { IsConnected: true })
+        if (activeIds.Count > 0 && TryGetBridge() is { IsConnected: true } bridge)
         {
             foreach (var id in activeIds)
             {
@@ -255,6 +254,12 @@ public sealed class AppKeepAwakeService : IDisposable
             }
         }
         _fallback.Dispose();
+    }
+
+    private IElevatedCommandBridge? TryGetBridge()
+    {
+        try { return _bridge(); }
+        catch { return null; }
     }
 
     private bool SetLease(AwakeLeaseRequest request)
@@ -286,7 +291,7 @@ public sealed class AppKeepAwakeService : IDisposable
 
     private void ApplyAcquire(AwakeLeaseRequest request)
     {
-        var bridge = _bridge();
+        var bridge = TryGetBridge();
         if (bridge is { IsConnected: true })
         {
             _ = Task.Run(async () =>
@@ -314,7 +319,7 @@ public sealed class AppKeepAwakeService : IDisposable
 
     private void ApplyRelease(string workId)
     {
-        var bridge = _bridge();
+        var bridge = TryGetBridge();
         if (bridge is { IsConnected: true })
         {
             _ = Task.Run(async () =>

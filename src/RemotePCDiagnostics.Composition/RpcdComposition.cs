@@ -258,10 +258,14 @@ public static class RpcdComposition
                 return FixAccess.WithoutAgentHints(FixAccess.Offerable(report, app.AgentFixes), app.NoAgent);
             },
             sp.GetService<MemorySuggestionService>(), sp.GetService<ServiceActionService>()));
-        services.TryAddSingleton(sp => new AppKeepAwakeService(
-            bridge: () => sp.GetService<IElevationContext>() as IElevatedCommandBridge,
-            log: options.Log,
-            startBackgroundPoll: simulate is null));
+        services.TryAddSingleton(sp =>
+        {
+            var elevationBridge = sp.GetService<IElevationContext>() as IElevatedCommandBridge;
+            return new AppKeepAwakeService(
+                bridge: () => elevationBridge,
+                log: options.Log,
+                startBackgroundPoll: simulate is null);
+        });
         // The optional host services pages may use (instead of injecting IServiceProvider).
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.AppServices(sp.GetService<RemediationService>(), sp.GetService<ServiceActionService>(),
             sp.GetService<MemorySuggestionService>(), sp.GetService<ICopilotHandoff>(),
