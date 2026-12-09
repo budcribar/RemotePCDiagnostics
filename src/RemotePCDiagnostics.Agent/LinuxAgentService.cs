@@ -57,6 +57,59 @@ internal static class LinuxAgentService
         }
     }
 
+    /// <summary>The app package's name (installer/linux/build-app-deb.sh): the app and this Agent are one package.</summary>
+    public const string PackageName = "remotepcdiagnostics";
+    internal const string RemoveUnitName = "remotepcdiagnostics-remove";
+
+    /// <summary>
+    /// <c>uninstall_rpcd</c> on a Linux PC. The app and the Agent are one package, so removing either removes both: apt removes the package in a
+    /// unit of its own (its prerm stops and deletes this service, so this Agent disconnects), or purges it when saved state goes too.
+    /// Removing only the app, or only saved state, is refused: nothing can be removed while the other part stays.
+    /// </summary>
+    internal static RpcdRemoteUninstaller.UninstallExecutionResult RemoteUninstall(RpcdRemoteUninstaller.UninstallTargets targets, Func<string, IReadOnlyList<string>, (int ExitCode, string Output)>? run = null)
+    {
+        if (RefuseOnLinux(targets) is { } refused)
+            return refused;
+        run ??= Run;
+        var (code, output) = run("systemd-run", RemoveArguments(targets.RemoveSavedState));
+        if (code != 0)
+            return new RpcdRemoteUninstaller.UninstallExecutionResult(false, Error: $"Couldn't start apt to remove {PackageName} (systemd-run {code}): {output.Trim()}");
+        return new RpcdRemoteUninstaller.UninstallExecutionResult(true,
+            Detail: targets.RemoveSavedState ? "Removing Remote PC Diagnostics and its Agent data (apt purge)." : "Removing Remote PC Diagnostics (apt remove).",
+            AgentWillDisconnect: true);
+    }
+
+    /// <summary>Why a target set can't be done on Linux, or null when it can (the Agent goes, with or without the app).</summary>
+    internal static RpcdRemoteUninstaller.UninstallExecutionResult? RefuseOnLinux(RpcdRemoteUninstaller.UninstallTargets targets) =>
+        targets.RemoveAgent
+            ? null
+            : new RpcdRemoteUninstaller.UninstallExecutionResult(false, Error:
+                "On Linux the app and the Agent are one package (remotepcdiagnostics), so the app can't be removed while the Agent stays. Uninstall the Agent too.");
+
+    internal static IReadOnlyList<string> RemoveArguments(bool purge) =>
+    [
+        "--unit=" + RemoveUnitName, "--collect", "--quiet", "--setenv=DEBIAN_FRONTEND=noninteractive",
+        "apt-get", purge ? "purge" : "remove", "-y", "-o", "DPkg::Lock::Timeout=300", PackageName,
+    ];
+
+    private static (int ExitCode, string Output) Run(string file, IReadOnlyList<string> arguments)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(file) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var a in arguments) psi.ArgumentList.Add(a);
+            using var p = Process.Start(psi)!;
+            var stdout = p.StandardOutput.ReadToEndAsync();
+            var stderr = p.StandardError.ReadToEndAsync();
+            p.WaitForExit();
+            return (p.ExitCode, stdout.Result + stderr.Result);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return (-1, ex.Message);
+        }
+    }
+
     public static int Uninstall()
     {
         if (!Environment.IsPrivilegedProcess)

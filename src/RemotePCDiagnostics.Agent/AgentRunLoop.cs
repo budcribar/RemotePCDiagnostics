@@ -106,10 +106,14 @@ internal static class AgentRunLoop
         // A simulated PC is uninstalled with the Simulator's own uninstaller and updated with the Simulator's own Setup.
         using var simulatedUpdater = simulation is null ? null : new SimulatedRpcdUpdater(simulation, config.Server, log,
             package: OperatingSystem.IsLinux() ? SimulatorPackage.LinuxDeb : SimulatorPackage.WindowsSetup);
-        IRpcdHubUpdater hubUpdater = simulatedUpdater is null ? updater : simulatedUpdater;
-        using var uninstaller = simulation is null
-            ? new RpcdRemoteUninstaller(log: log)
-            : new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token));
+        // The real Linux Agent installs and removes the app package with apt (the app and the Agent are one package).
+        using var linuxUpdater = linux is not null && OperatingSystem.IsLinux() ? new LinuxRpcdUpdater(log) : null;
+        IRpcdHubUpdater hubUpdater = (IRpcdHubUpdater?)simulatedUpdater ?? (IRpcdHubUpdater?)linuxUpdater ?? updater;
+        using var uninstaller = simulation is not null
+            ? new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token))
+            : linux is not null && OperatingSystem.IsLinux()
+                ? new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, _) => Task.FromResult(LinuxAgentService.RemoteUninstall(targets)))
+                : new RpcdRemoteUninstaller(log: log);
         using var trayLauncher = new AgentTrayLauncher(log);
         var worker = new AgentHubWorker(config, platform, new AgentSessionOptions
         {
@@ -128,7 +132,7 @@ internal static class AgentRunLoop
             UninstallRpcd = uninstaller.HandleHubAsync,
             ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
             CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),
-            BeforeConnect = simulatedUpdater is null ? updater.RefreshCompletion : null,
+            BeforeConnect = simulatedUpdater is null && linuxUpdater is null ? updater.RefreshCompletion : null,
             UseRecording = recordingLoader is null ? null : async (command, token) =>
             {
                 // One at a time: a second command while one loads is dropped (Admin sees the recording in the next hello).
