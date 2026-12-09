@@ -152,6 +152,28 @@ The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulate
   (`--remove-saved-state` for saved state). The uninstall runs outside the Agent's own unit, so stopping the unit doesn't kill it.
   `simulate-uninstall` disables and stops the unit, deletes it, and stops the Agent. Like Windows, it waits while the app is open.
 
+## The app package for Linux PCs (.deb)
+
+`installer/linux/build-app-deb.sh [linux-x64|linux-arm64] [output folder] [dotnet publish options]` builds
+`remotepcdiagnostics_<version>_<arch>.deb`, the real app that checks the PC it runs on (see [Checking a real Linux PC](#checking-a-real-linux-pc)):
+
+- The app goes self-contained into `/opt/remotepcdiagnostics`; `/usr/bin/remotepcdiagnostics` starts it, and a menu entry
+  (`remotepcdiagnostics.desktop`) with the app's icon puts it in the applications menu.
+- It depends on `libwebkit2gtk-4.1-0` and `libnotify4`, and recommends the tools some checks read (`udisks2`, `pciutils`, `iproute2`,
+  `iputils-ping`, `systemd`). Without one, that check says what it couldn't read.
+- No Agent, no simulated PCs, no sudo or polkit rules: it can be installed next to the Simulator package.
+- CI (unix-host) builds it for linux-x64 and linux-arm64 (artifacts `RemotePCDiagnostics-Linux-x64` / `-arm64`), and every release
+  carries `RemotePCDiagnostics-<version>-linux-x64.deb` and `-linux-arm64.deb` with their `.sha256`. Admin's Linux download buttons
+  (platform admins only for now) hand out these.
+
+```bash
+sudo apt install ./RemotePCDiagnostics-1.4.0-linux-x64.deb
+remotepcdiagnostics          # or Remote PC Diagnostics in the applications menu
+```
+
+Not yet: in-app updates (install a newer .deb the same way), a Linux Agent (so the PC can't enroll in Admin or take remote sessions),
+and the checks listed as not on Linux yet.
+
 ## The Simulator package (.deb)
 
 `installer/linux/build-deb.sh [linux-x64|linux-arm64] [output folder] [dotnet publish options]` builds
