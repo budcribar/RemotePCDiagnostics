@@ -127,6 +127,12 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
     private readonly SemaphoreSlim _gate = new(1, 1);
     private OfflineMemoryState _state = OfflineMemoryState.Initial;
     private DateTimeOffset? _restartScheduledUtc;
+
+    /// <summary>Whole seconds left in the 60-second Windows restart before the boot memory test starts, or null when not counting down.</summary>
+    public int? RestartRemainingSeconds =>
+        _restartScheduledUtc is { } at && _state.Phase == OfflineMemoryPhase.Restarting
+            ? new Workflow.PendingRestartCountdown(at, RemediationService.CleanRestartDuration, "memory-test").RemainingSeconds(Now)
+            : null;
     private DateTimeOffset? _completedRequestUtc;
     private DateTimeOffset? _notRunRequestUtc;
     private DateTimeOffset? _firstSeenAfterBootUtc;

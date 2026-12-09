@@ -188,7 +188,7 @@
                             disabled="@(Blocked || _blanking)"
                             title="@(IsRemoteDisplay ? HandOffHint : L("Pane.DisplayBlankTooltip"))"
                             @onclick="RunBlankAsync">
-                        @(_blanking ? L("Pane.DisplayBlankRunning") : L("Pane.DisplayBlankRun"))
+                        @(_blanking ? BlankRunningLabel() : L("Pane.DisplayBlankRun"))
                     </button>
                     <span class="chip chip-@BlankChip(snap.BlankScreen)" data-testid="display-blank-status">@BlankLabel(snap.BlankScreen)</span>
                     @if (snap.BlankScreen == BlankScreenOutcome.NotSupported && !string.IsNullOrEmpty(snap.BlankScreenReason))
@@ -542,6 +542,8 @@ else
             _displayOverlayOpen = false;
             App.Fullscreen?.RequestFullscreen(false);
         }
+        _blankTimer?.Dispose();
+        _blankTimer = null;
         _blankCts?.Cancel();
         _blankCts?.Dispose();
         _blankCts = null;
@@ -879,6 +881,17 @@ else
         }
     }
 
+    private DateTimeOffset _blankStartedUtc;
+    private System.Threading.Timer? _blankTimer;
+
+    private string BlankRunningLabel()
+    {
+        var totalSecs = Math.Max(1, (int)Math.Ceiling(DisplayColorCheck.BlankDuration.TotalSeconds));
+        var rem = (DisplayColorCheck.BlankDuration - (DateTimeOffset.UtcNow - _blankStartedUtc)).TotalSeconds;
+        var secsLeft = Math.Clamp((int)Math.Ceiling(rem), 1, totalSecs);
+        return $"{L("Pane.DisplayBlankRunning")} ({L("Pane.SecondsLeft", secsLeft)})";
+    }
+
     /// <summary>Screen off and on: every display goes dark for 2 seconds, then the person says whether each came back.</summary>
     private async Task RunBlankAsync()
     {
@@ -893,6 +906,14 @@ else
         _blankCts = new CancellationTokenSource();
         var token = _blankCts.Token;
         _blanking = true;
+        _blankStartedUtc = DateTimeOffset.UtcNow;
+        _blankTimer?.Dispose();
+        _blankTimer = new System.Threading.Timer(_ =>
+        {
+            if (_disposed || !_blanking) return;
+            try { _ = InvokeAsync(() => { if (!_disposed && _blanking) StateHasChanged(); }); }
+            catch { }
+        }, null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
         StateHasChanged();
         string? reason;
         try { reason = await screens.BlankScreensAsync(DisplayColorCheck.BlankDuration, token); }
@@ -901,6 +922,8 @@ else
         finally
         {
             _blanking = false;
+            _blankTimer?.Dispose();
+            _blankTimer = null;
         }
         if (_disposed || token.IsCancellationRequested) return;
         if (reason is not null)

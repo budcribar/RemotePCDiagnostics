@@ -1004,7 +1004,11 @@ public sealed class BenchQaRunner
         {
             PendingCleanBootRestart = false;
             ActiveDraftStore?.ClearPendingContinuation();
-            try { benchmarks?.Stop(); } catch { }
+            if (benchmarks is not null)
+            {
+                try { benchmarks.Stop(); } catch { }
+                _ = benchmarks.CancelPendingRestartAsync();
+            }
             Status = "Clean-boot QA continuation cancelled.";
             Raise();
         }

@@ -96,7 +96,28 @@
 </nav>
 
 <AgentData TestId="bench-report-data" Json="@RemotePCDiagnostics.Core.Areas.AgentExports.Benchmark(Bench)" />
-@if (!running && Bench.Message is { } msg) { <p class="notice" data-testid="bench-message">@msg</p> }
+@{
+    var benchPendingRestart = Bench.PendingRestart;
+    var benchNow = Bench.Clock.GetUtcNow();
+    var benchRestartSecs = benchPendingRestart?.RemainingSeconds(benchNow);
+}
+@if (!running && benchPendingRestart is not null && benchRestartSecs is { } bSecs)
+{
+    <div class="notice svc-result-ok" role="status" aria-live="polite" data-testid="bench-message" style="margin-bottom:var(--space-3)">
+        <span>@CountdownText.WithLiveSeconds(Bench.Message ?? L("Workflow.CaptionRestarting"), 60, bSecs)</span>
+        <span style="display:inline-flex;align-items:center;gap:var(--space-3);flex-shrink:0">
+            <span class="chip chip-warn" data-testid="bench-restart-countdown">@L("Pane.SecondsLeft", bSecs)</span>
+            <button type="button" class="btn-small" data-testid="bench-cancel-restart" @onclick="() => Bench.CancelPendingRestartAsync()">@L("Common.Cancel")</button>
+        </span>
+    </div>
+    <div class="progress run-progress" data-testid="bench-restart-bar" style="max-width:none;margin:0 0 var(--space-5)" aria-hidden="true">
+        <div style="width:@($"{benchPendingRestart.RemainingFraction(benchNow) * 100.0:0.#}%")"></div>
+    </div>
+}
+else if (!running && Bench.Message is { } msg)
+{
+    <p class="notice" data-testid="bench-message">@msg</p>
+}
 
 @* ===================== STAGE 1: SETUP BASELINE ===================== *@
 @if (stage == "setup")
@@ -632,6 +653,7 @@ else if (stage == "results" && before is not null && after is not null)
         Bench.Changed += OnChanged;
         Uploader.Changed += OnChanged;
         _afterSolutionPath = Bench.Settings.CustomSolutionPath ?? string.Empty;
+        EnsureRestartTimer();
     }
 
     protected override Task OnInitializedAsync() => Bench.RefreshDeveloperEnvironmentAsync();
@@ -667,13 +689,54 @@ else if (stage == "results" && before is not null && after is not null)
                 _forceSetup = false;
             }
             _wasRunning = isRunningNow;
-            _ = InvokeAsync(StateHasChanged);
+            _ = InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                EnsureRestartTimer();
+                StateHasChanged();
+            });
         }
         catch { }
     }
     private bool _wasRunning;
+    private bool _disposed;
+    private System.Threading.Timer? _restartTimer;
 
-    public void Dispose() { Bench.Changed -= OnChanged; Uploader.Changed -= OnChanged; }
+    private void EnsureRestartTimer()
+    {
+        var active = !_disposed && Bench.RestartRemainingSeconds is not null;
+        if (active && _restartTimer is null)
+        {
+            _restartTimer = new System.Threading.Timer(_ =>
+            {
+                if (_disposed) return;
+                try
+                {
+                    _ = InvokeAsync(() =>
+                    {
+                        if (_disposed) return;
+                        EnsureRestartTimer();
+                        StateHasChanged();
+                    });
+                }
+                catch { }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+        else if (!active && _restartTimer is not null)
+        {
+            _restartTimer.Dispose();
+            _restartTimer = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _restartTimer?.Dispose();
+        _restartTimer = null;
+        Bench.Changed -= OnChanged;
+        Uploader.Changed -= OnChanged;
+    }
 
     [SupplyParameterFromQuery(Name = "goal")] public string? GoalQuery { get; set; }
     private string? _appliedGoalQuery;

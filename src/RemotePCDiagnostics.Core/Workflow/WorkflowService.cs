@@ -337,7 +337,7 @@ public sealed class WorkflowService(
     private async Task<string?> RestartAsync(string why, CancellationToken ct)
     {
         Note(why);
-        var asked = DateTimeOffset.UtcNow;
+        var asked = Clock.GetUtcNow();
         Save(s => s with { RestartRequestedUtc = asked });
         var ok = await sys.RestartAsync(RestartDelay, "Remote PC Diagnostics: restarting to continue the service workflow. Please save your work.", ct).ConfigureAwait(false);
         Save(s => s with { Restarts = [.. s.Restarts, new WorkflowRestart(why, asked, ok)] });
@@ -357,7 +357,7 @@ public sealed class WorkflowService(
     {
         var stage = State.Stage;
         if (!State.IsRunning || Busy) return;
-        if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(DateTimeOffset.UtcNow))
+        if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow()))
         {
             Note(Localization.CoreText.L("Workflow.WaitingForRestart"));
             return;
@@ -659,9 +659,19 @@ public sealed class WorkflowService(
 
     // ---- control ----
 
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>Retries a restart that was cancelled or didn't happen.</summary>
     /// <summary>True only while the workflow is really waiting for a restart (not once it has restarted and is continuing).</summary>
-    public bool WaitingForRestart => !Busy && State.Stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(DateTimeOffset.UtcNow);
+    public bool WaitingForRestart => !Busy && State.Stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow());
+
+    /// <summary>Active 30-second countdown right after <see cref="RestartAsync"/> schedules a workflow reboot.</summary>
+    public PendingRestartCountdown? PendingRestart =>
+        WaitingForRestart && State.RestartRequestedUtc is { } asked
+            ? new PendingRestartCountdown(asked, RestartDelay, State.Stage == WorkflowStage.RestartBefore ? "before" : "after")
+            : null;
+
+    public int? RestartRemainingSeconds => PendingRestart?.RemainingSeconds(Clock.GetUtcNow());
 
     /// <summary>When the app starts with a workflow in progress, it opens on the Service workflow page.</summary>
     public bool ShouldOpenWorkflowPage => State.IsRunning;

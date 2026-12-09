@@ -200,7 +200,10 @@
             : wfState.Stage switch
             {
                 WorkflowStage.Review => L("Workflow.StepReview"),
-                WorkflowStage.RestartBefore or WorkflowStage.RestartAfter => L("Workflow.CaptionRestarting"),
+                WorkflowStage.RestartBefore or WorkflowStage.RestartAfter =>
+                    workflowSvc.RestartRemainingSeconds is { } wfSecs
+                        ? $"{L("Workflow.CaptionRestarting")} ({L("Pane.SecondsLeft", wfSecs)})"
+                        : L("Workflow.CaptionRestarting"),
                 _ => CoreText.L("Status.RunningWord"),
             };
         <section class="card dash-sum-card @(wfActive ? "is-running" : "")" data-testid="dashboard-summary-workflow">
@@ -485,6 +488,36 @@
         {
             _ = Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Osquery);
         }
+        EnsureWorkflowRestartTimer();
+    }
+
+    private System.Threading.Timer? _wfRestartTimer;
+
+    private void EnsureWorkflowRestartTimer()
+    {
+        var active = !_disposed && _workflow?.RestartRemainingSeconds is not null;
+        if (active && _wfRestartTimer is null)
+        {
+            _wfRestartTimer = new System.Threading.Timer(_ =>
+            {
+                if (_disposed) return;
+                try
+                {
+                    _ = InvokeAsync(() =>
+                    {
+                        if (_disposed) return;
+                        EnsureWorkflowRestartTimer();
+                        StateHasChanged();
+                    });
+                }
+                catch { }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+        else if (!active && _wfRestartTimer is not null)
+        {
+            _wfRestartTimer.Dispose();
+            _wfRestartTimer = null;
+        }
     }
 
     private async Task LoadHistoryFallbackAsync(IHistoryStore historyStore)
@@ -524,6 +557,8 @@
     public new void Dispose()
     {
         _disposed = true;
+        _wfRestartTimer?.Dispose();
+        _wfRestartTimer = null;
         Screen.Changed -= OnExternalChanged;
         Diagnostics.RunEnded -= OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
@@ -572,7 +607,12 @@
     }
 
     private void OnRunEnded(object? sender, string moduleName) => OnExternalChanged();
-    private void OnExternalChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnExternalChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed) return;
+        EnsureWorkflowRestartTimer();
+        StateHasChanged();
+    });
 
     private CardUiState GetCardState(string id)
     {

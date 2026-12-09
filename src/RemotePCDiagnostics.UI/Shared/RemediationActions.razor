@@ -89,10 +89,7 @@
     }
     @if (last is not null && !mine)
     {
-        <div class="notice @(last.Success ? "svc-result-ok" : "notice-error")" data-testid="remediation-result"
-             data-outcome="@(last.Success ? "succeeded" : "failed")" data-action-kind="@last.Action.Kind" data-action-target="@last.Action.Target"
-             data-restart-needed="@(last.RestartNeeded ? "true" : "false")"
-             data-result-seq="@last.Seq">@last.Message</div>
+        <RemediationResultBanner Result="last" Actions="Actions" />
     }
 }
 @if (ShowRecent && Actions is not null && !string.IsNullOrEmpty(Origin))

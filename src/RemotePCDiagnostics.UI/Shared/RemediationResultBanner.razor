@@ -1,0 +1,93 @@
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Workflow
+@implements IDisposable
+@* Shared remediation result notice used by both RemediationActions.razor and inline card banners in AreaPage.razor.
+   Displays a live 60-second ticking countdown, draining bar, and Cancel button when a clean restart is pending. *@
+@{
+    var pending = IsRestartResult && Actions?.PendingRestart is { } pr ? pr : null;
+    var now = Actions?.Clock.GetUtcNow() ?? DateTimeOffset.UtcNow;
+    var remSecs = pending?.RemainingSeconds(now);
+}
+<div class="notice @(Result.Success ? "svc-result-ok" : "notice-error")" data-testid="remediation-result"
+     data-outcome="@(Result.Success ? "succeeded" : "failed")" data-action-kind="@Result.Action.Kind" data-action-target="@Result.Action.Target"
+     data-restart-needed="@(Result.RestartNeeded ? "true" : "false")"
+     data-result-seq="@Result.Seq">
+    @if (pending is not null && remSecs is { } secs)
+    {
+        <span>@CountdownText.WithLiveSeconds(Result.Message, 60, secs)</span>
+        <span style="display:inline-flex;align-items:center;gap:var(--space-3);flex-shrink:0">
+            <span class="chip chip-warn" data-testid="remediation-restart-countdown">@L("Pane.SecondsLeft", secs)</span>
+            @if (pending.CanCancel && Actions is not null)
+            {
+                <button type="button" class="btn-small" data-testid="remediation-cancel-restart"
+                        disabled="@(Actions.Running is not null)" @onclick="CancelRestart">@L("Common.Cancel")</button>
+            }
+        </span>
+    }
+    else
+    {
+        @Result.Message
+    }
+</div>
+@if (pending is not null && remSecs is not null)
+{
+    <div class="progress run-progress" data-testid="remediation-restart-bar" style="max-width:none;margin:0 0 var(--space-5)" aria-hidden="true">
+        <div style="width:@($"{pending.RemainingFraction(now) * 100.0:0.#}%")"></div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public FixRunResult Result { get; set; } = default!;
+    [Parameter] public RemediationService? Actions { get; set; }
+
+    private System.Threading.Timer? _timer;
+    private bool _disposed;
+
+    private bool IsRestartResult =>
+        Result.Success && Result.Action.Kind is RemediationKind.ScheduleCleanRestart or RemediationKind.InstallBiosUpdate;
+
+    protected override void OnParametersSet() => EnsureTimer();
+
+    private void EnsureTimer()
+    {
+        var active = !_disposed
+            && IsRestartResult
+            && Actions?.PendingRestart is { } pr
+            && pr.RemainingSeconds(Actions.Clock.GetUtcNow()) is not null;
+
+        if (active && _timer is null)
+        {
+            _timer = new System.Threading.Timer(_ =>
+            {
+                if (_disposed) return;
+                try { _ = InvokeAsync(OnTick); }
+                catch { }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+        else if (!active && _timer is not null)
+        {
+            _timer.Dispose();
+            _timer = null;
+        }
+    }
+
+    private void OnTick()
+    {
+        if (_disposed) return;
+        EnsureTimer();
+        StateHasChanged();
+    }
+
+    private void CancelRestart()
+    {
+        if (Actions is null || Actions.Running is not null) return;
+        _ = Actions.RunTrackedAsync(new AreaAction(RemediationKind.CancelScheduledRestart, L("Common.Cancel")), Result.Origin);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer?.Dispose();
+        _timer = null;
+    }
+}

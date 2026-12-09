@@ -48,8 +48,20 @@
         {
             <div class="meta" data-testid="memdiag-no-result">@L("Mod1.MemoryTest.NoBootResult")</div>
         }
-        @if (OfflineStatus(os) is { Length: > 0 } statusText) { <p class="meta" data-testid="memdiag-status">@statusText</p> }
-        @if (os.Message is { } msg) { <div class="meta" data-testid="memdiag-message">@msg</div> }
+        @{
+            var memRestartSecs = os.Phase == OfflineMemoryPhase.Restarting ? off.RestartRemainingSeconds : null;
+        }
+        @if (OfflineStatus(os, memRestartSecs) is { Length: > 0 } statusText) { <p class="meta" data-testid="memdiag-status">@statusText</p> }
+        @if (os.Message is { } msg)
+        {
+            <div class="meta" data-testid="memdiag-message">@RemotePCDiagnostics.Core.Workflow.CountdownText.WithLiveSeconds(msg, 60, memRestartSecs)</div>
+        }
+        @if (memRestartSecs is { } mSecs)
+        {
+            <div class="progress run-progress" data-testid="memdiag-restart-bar" style="max-width:none;margin:var(--space-2) 0 var(--space-3)" aria-hidden="true">
+                <div style="width:@($"{Math.Clamp(mSecs / 60.0 * 100.0, 0.0, 100.0):0.#}%")"></div>
+            </div>
+        }
         @if (os.CanCancel)
         {
             <button class="btn" data-testid="memdiag-cancel" @onclick="CancelOfflineAsync" disabled="@_offlineBusy">@L("Mod1.MemoryTest.DontRunIt")</button>
@@ -138,6 +150,7 @@
     private OfflineMemoryWhen _when = OfflineMemoryWhen.Now;
     private bool _offlineConfirm, _offlineBusy, _disposed;
     private System.Threading.Timer? _offlinePoll;
+    private System.Threading.Timer? _countdownTimer;
 
     protected override void OnInitialized()
     {
@@ -172,6 +185,30 @@
             _offlinePoll = new System.Threading.Timer(_ => _ = InvokeAsync(PollOfflineAsync), null, OfflinePollInterval, OfflinePollInterval);
         else if (!shouldPoll)
             Interlocked.Exchange(ref _offlinePoll, null)?.Dispose();
+
+        var shouldTickCountdown = phase == OfflineMemoryPhase.Restarting && Module?.Offline?.RestartRemainingSeconds is not null;
+        if (shouldTickCountdown && _countdownTimer is null)
+        {
+            _countdownTimer = new System.Threading.Timer(_ =>
+            {
+                if (_disposed) return;
+                try
+                {
+                    _ = InvokeAsync(() =>
+                    {
+                        if (_disposed) return;
+                        if (Module?.Offline?.RestartRemainingSeconds is null)
+                            Interlocked.Exchange(ref _countdownTimer, null)?.Dispose();
+                        StateHasChanged();
+                    });
+                }
+                catch { }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+        else if (!shouldTickCountdown)
+        {
+            Interlocked.Exchange(ref _countdownTimer, null)?.Dispose();
+        }
     }
 
     private async Task PollOfflineAsync()
@@ -190,6 +227,7 @@
     {
         _disposed = true;
         Interlocked.Exchange(ref _offlinePoll, null)?.Dispose();
+        Interlocked.Exchange(ref _countdownTimer, null)?.Dispose();
         if (Module?.Offline is { } off) off.Changed -= OnOfflineChanged;
         base.Dispose();
     }
@@ -233,13 +271,15 @@
 
     private bool NoAgent => RemotePCDiagnostics.Core.Session.AgentShopPillState.NoAgent(Services)();
 
-    private string OfflineStatus(OfflineMemoryState s) => s.Phase switch
+    private string OfflineStatus(OfflineMemoryState s, int? restartSecs) => s.Phase switch
     {
         OfflineMemoryPhase.Loading => "",
         OfflineMemoryPhase.NeedsAgent => NoAgent ? "" : L("Mod1.MemoryTest.OfflineNeedsAgent") + (s.Error is { Length: > 0 } e ? $" ({e})" : ""),
         OfflineMemoryPhase.Unavailable => L("Mod1.MemoryTest.OfflineUnavailable", s.Error ?? ""),
         OfflineMemoryPhase.Scheduled => L("Mod1.MemoryTest.OfflineScheduled", MixText(s.Agent?.Mix)),
-        OfflineMemoryPhase.Restarting => L("Mod1.MemoryTest.OfflineRestarting", MixText(s.Agent?.Mix)),
+        OfflineMemoryPhase.Restarting => restartSecs is { } rs
+            ? $"{L("Mod1.MemoryTest.OfflineRestarting", MixText(s.Agent?.Mix))} · {L("Pane.SecondsLeft", rs)}"
+            : L("Mod1.MemoryTest.OfflineRestarting", MixText(s.Agent?.Mix)),
         OfflineMemoryPhase.WaitingForResult => L("Mod1.MemoryTest.OfflineWaiting"),
         OfflineMemoryPhase.NotRun => L("Mod1.MemoryTest.OfflineNotRun"),
         OfflineMemoryPhase.Done => L("Mod1.MemoryTest.OfflineDone"),

@@ -114,10 +114,16 @@ public sealed class RemediationService(
 
     public const int MaxRecent = 50;
     public const string BalancedPlanGuid = "381b4222-f694-41f0-9685-ff5bb260df2e";
+    public static readonly TimeSpan CleanRestartDuration = TimeSpan.FromSeconds(60);
 
     private readonly List<RemediationRecord> _recent = [];
     private volatile IReadOnlyList<RemediationRecord> _recentSnapshot = [];
     private readonly object _gate = new();
+
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
+
+    /// <summary>Active 60-second Windows restart countdown initiated by <see cref="RemediationKind.ScheduleCleanRestart"/> (cleared on cancel).</summary>
+    public Workflow.PendingRestartCountdown? PendingRestart { get; private set; }
 
     public RebootResumeCoordinator RebootResume { get; } = rebootResume ?? new RebootResumeCoordinator(commands, log: log);
 
@@ -1110,6 +1116,11 @@ public sealed class RemediationService(
             ct).ConfigureAwait(false);
         if (!restart.Success)
             return staged with { Message = $"{staged.Message.TrimEnd()} Couldn't schedule the restart ({restart.Message.TrimEnd('.')}). Restart the PC to finish the BIOS update." };
+        if (PendingRestart is { } pr)
+        {
+            PendingRestart = pr with { CanCancel = false };
+            RaiseRunChanged();
+        }
         var after = session?.Mode == SessionMode.Remote
             ? "This remote session reconnects by itself once Windows signs back in."
             : "Remote PC Diagnostics opens again after sign-in.";
@@ -1276,6 +1287,12 @@ public sealed class RemediationService(
             return new(false, detail);
         }
 
+        PendingRestart = new Workflow.PendingRestartCountdown(
+            Clock.GetUtcNow(),
+            CleanRestartDuration,
+            !string.IsNullOrWhiteSpace(action.TargetLabel) ? action.TargetLabel : action.ButtonText);
+        RaiseRunChanged();
+
         var baselineNote = state.PreUsedMemoryBytes > 0
             ? $" Recorded pre-reboot baseline ({HardwareInventory.FormatBytes(state.PreUsedMemoryBytes)} across {state.PreProcessCount} processes); Remote PC Diagnostics will automatically relaunch after sign-in and log the resource reduction in History."
             : " Remote PC Diagnostics will automatically relaunch onto the same session after sign-in and log the resource reduction in History.";
@@ -1286,6 +1303,8 @@ public sealed class RemediationService(
     {
         var pr = await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/a"], ct).ConfigureAwait(false);
         await RebootResume.CancelPendingRebootAsync(ct).ConfigureAwait(false);
+        PendingRestart = null;
+        RaiseRunChanged();
         return pr is { ExitCode: 0 }
             ? new(true, "Cancelled the scheduled restart and cleared the post-reboot auto-resume entry.")
             : new(false, SystemCommandRunner.AgentFailure(pr) ?? "No scheduled restart was active to cancel.");
