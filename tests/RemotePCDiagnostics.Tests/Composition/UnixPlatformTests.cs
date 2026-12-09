@@ -143,14 +143,14 @@ public class UnixPlatformTests
 
             var diagnostics = provider.GetRequiredService<DiagnosticsService>();
             var all = provider.GetServices<IDiagnosticModule>().ToList(); // Modules leaves out drives until they are detected
-            var eventLog = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.EventLog));
-            Assert.Equal(UnixPlatform.NotOnLinuxYet, (await eventLog.CheckAvailabilityAsync()).Reason);
-            foreach (var slug in UnixPlatform.LinuxChecks)
+            var sound = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.Sound));
+            Assert.Equal(UnixPlatform.NotOnLinuxYet, (await sound.CheckAvailabilityAsync()).Reason);
+            foreach (var slug in RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OverLinuxReaders.Concat(RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OwnVersions.Keys.Select(id => BuiltInModules.Descriptors.Single(d => d.Id == id).Slug)))
                 Assert.IsNotType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == slug));
 
             if (!OperatingSystem.IsLinux()) return;
             var results = new List<string>();
-            foreach (var slug in UnixPlatform.LinuxChecks)
+            foreach (var slug in RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OverLinuxReaders.Concat(RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OwnVersions.Keys.Select(id => BuiltInModules.Descriptors.Single(d => d.Id == id).Slug)))
             {
                 var module = Assert.Single(all, m => m.Name == slug);
                 if (!(await module.CheckAvailabilityAsync()).IsAvailable) { results.Add($"{slug}: unavailable"); continue; }

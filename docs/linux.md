@@ -3,9 +3,10 @@
 `src/RemotePCDiagnostics.Host.Unix` is the app's host for Linux and macOS: the same pages and checks as the Windows app, in a
 RemoteBlazorWebView Photino window (WebKitGTK on Linux, WKWebView on macOS) or served to a browser through the relay.
 
-Today it runs only a **simulated PC** (`--simulate`, see [simulation.md](simulation.md)): the first use is a cheap Linux server that
-shows a simulated Windows PC to reviewers and in demos. Real Linux checks are a later product. The Agent runs there too, for simulated PCs
-only (see [The simulated PC's Agent on Linux](#the-simulated-pcs-agent-on-linux)).
+It runs a **simulated PC** (`--simulate`, see [simulation.md](simulation.md)), the first use being a cheap Linux server that shows a
+simulated Windows PC to reviewers and in demos, and, on Linux, the **real computer it runs on** (no `--simulate`; see
+[Checking a real Linux PC](#checking-a-real-linux-pc)). macOS still needs `--simulate`. The Agent runs on Linux for simulated PCs only
+(see [The simulated PC's Agent on Linux](#the-simulated-pcs-agent-on-linux)).
 
 ## How it is put together
 
@@ -30,6 +31,46 @@ only (see [The simulated PC's Agent on Linux](#the-simulated-pcs-agent-on-linux)
 - A simulated PC's state (its changes, events) defaults to `<state>/simulated/<name>`, so it survives restarts.
 - Platform enum: `PlatformKind` is `Windows | Linux | MacOS`. Shared non-Windows code is named Unix, not Linux, to keep a Mac port cheap.
 
+## Checking a real Linux PC
+
+Every check keeps one name and id on every platform (Admin, the AI technician, History and reports address it the same way). On a real
+Linux PC (`UnixPlatform`, Kind Linux, not reading a recording) a check runs in one of three ways, chosen in `Linux/Checks/LinuxChecks.cs`:
+
+1. **The Windows check over Linux readers** (`LinuxChecks.OverLinuxReaders`): the check's code is shared and only its reader interface
+   gets a Linux implementation, registered by `AddLinuxReaders` (`Linux/LinuxReaders.cs`) in place of the WMI one:
+
+   | Check | Interface | Linux reader reads |
+   |---|---|---|
+   | Hardware inventory (Osquery) | `IHardwareInventorySource` | `/sys/class/dmi/id`, `/proc/cpuinfo`, `/proc/meminfo`, `/sys/block`, drm + `lspci -mm`, `/sys/class/net` |
+   | Battery & power | `IBatteryPowerSource` | `/sys/class/power_supply`, `powerprofilesctl` or `/sys/firmware/acpi/platform_profile` |
+   | Drive health | `IDriveSource` | `udisksctl dump` (SMART without root), hwmon temps, volumes from `/proc/self/mounts` |
+   | Resource hogs | `IResourceHogsSource` | `/proc/<pid>/stat`, `status`, `io`, `/proc/meminfo` (swap as the page file) |
+   | Network | `INetworkSource` | `/sys/class/net`, `ip -j addr/route`, resolv.conf |
+   | Sensors | `ISensorProvider` | `/sys/class/hwmon` (coretemp, k10temp, nvme, drivetemp) |
+
+2. **Its own Linux version** (`LinuxChecks.OwnVersions`, classes `Linux*Check : LinuxCheck`) where the Windows check is about
+   Windows itself:
+
+   | Check | Linux version reads |
+   |---|---|
+   | Error log (EventLog) | `journalctl --priority 0..3` over 7 days; kernel and system cards; repeats grouped (numbers folded) |
+   | Crashes | `coredumpctl list --json=short`, `/var/crash/*.crash`, kernel panics/oopses/lockups/MCEs/GPU hangs from `journalctl --dmesg` |
+   | Services | `systemctl list-units --state=failed` (system and `--user`) |
+   | Programs | `/etc/os-release`, `apt list --upgradable` or `dnf check-update` (security flagged), `/var/run/reboot-required`, apt history |
+   | Device drivers | PCI devices of classes that need a driver but have none, firmware load failures this boot |
+   | Security basics | ufw/firewalld/nftables, unattended-upgrades/dnf-automatic, LUKS root (through LVM), Secure Boot efivar, AppArmor/SELinux |
+   | Sleep & wake | `/sys/power/mem_sleep` and `state`, systemd-sleep journal entries (failed sleeps), `/proc/acpi/wakeup` |
+
+3. **Not on Linux yet**: every other built-in check is a `NotOnThisPlatformModule` ("Not available on Linux yet.").
+
+Cases 2 and 3 go through `PluginRegistrar.StandIn` (`IRpcdPlatform.StandInFor`), so the Windows module is never constructed and nothing
+it needs has to be registered. Nothing reads as root: the journal needs the user in the `adm` group (the check says so when it saw only
+the user's own entries); `udisksctl` gives SMART through polkit. Tools run through `SystemCommandRunner`, files through
+`LinuxSystemFiles`, whose root folder lets the tests (`LinuxReadersTests`, `LinuxChecksTests`) use sample `/sys` and `/proc` trees.
+
+Simulation and replay (`--simulate`, `RPCD_REPLAY`) keep the Windows readers and checks, because the recordings are of Windows
+(`RpcdPlatformContext.ReadsRecording`).
+
 ## Running it
 
 Needs the .NET 11 runtime, `libwebkit2gtk-4.1-0` and `libnotify4`. On a server with no display, run it under Xvfb.
@@ -46,7 +87,7 @@ RemotePCDiagnostics.Host --simulate --simulate-recording <folder> --simulate-nam
 Xvfb :99 & DISPLAY=:99 WEBKIT_DISABLE_COMPOSITING_MODE=1 RemotePCDiagnostics.Host --simulate ...
 ```
 
-Exit codes: 2 for bad switches or no `--simulate`, 3 when a copy for that name is already running.
+Exit codes: 2 for bad switches (or no `--simulate` on macOS), 3 when a copy for that name is already running.
 
 ## Building
 
@@ -192,7 +233,8 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
   `SimulatedLargeFiles`: a delete only takes the file off the list (kept in `deleted-large-files.json` in the simulated PC's folder),
   frees its size on the recorded drive and survives a restart. A recording without a scan, and Duplicate files, say "Not simulated"
   (`NotSimulatedModule`), so they never read the server's disk.
-- Real Linux checks (the Linux product), the Mac port.
+- The remaining checks on real Linux PCs (stress tests, benchmarks, interactive tests, BIOS, Wi-Fi, sound), fixes (row actions)
+  through the Agent, the Linux Agent for real PCs, the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)
 

@@ -27,11 +27,11 @@ public interface IRpcdPlatform
     void ExitForUpdate();
 
     /// <summary>
-    /// A check this OS doesn't run, by its module id: one that says it isn't available here (a Windows-only check on Linux), registered in
-    /// place of the check's own module; null runs the check. <paramref name="readsRecording"/>: a simulated PC or a replay, which answers
-    /// every check from its recording.
+    /// This OS's own version of a check, by its module id: built in place of the check's module (Linux's check of the same name, or one that
+    /// says the check isn't on this OS yet). Null runs the check's own module. <paramref name="readsRecording"/>: a simulated PC or a replay,
+    /// which answers every check from its recording with the checks' own modules.
     /// </summary>
-    IDiagnosticModule? StandInFor(Guid moduleId, bool readsRecording) => null;
+    Func<IServiceProvider, IDiagnosticModule>? StandInFor(Guid moduleId, bool readsRecording) => null;
 }
 
 /// <summary>What a platform needs to register its classes.</summary>

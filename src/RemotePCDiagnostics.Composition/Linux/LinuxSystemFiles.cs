@@ -31,6 +31,13 @@ public sealed class LinuxSystemFiles(string root = "/")
         }
     }
 
+    /// <summary>The file's bytes (efivars), or null when it can't be read.</summary>
+    public byte[]? Bytes(string linuxPath)
+    {
+        try { return File.ReadAllBytes(Path(linuxPath)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
+    }
+
     /// <summary>The file's lines; empty when it can't be read.</summary>
     public IReadOnlyList<string> Lines(string linuxPath) => Text(linuxPath) is { } t ? t.Split('\n') : [];
 

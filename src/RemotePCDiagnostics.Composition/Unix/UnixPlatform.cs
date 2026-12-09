@@ -30,20 +30,9 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
 
     public const string NotOnLinuxYet = "Not available on Linux yet.";
 
-    /// <summary>
-    /// The checks a real Linux PC runs: those whose readers have a Linux class (<see cref="Linux.LinuxReaders"/>). The others call Windows
-    /// tools, so they say they aren't available on Linux yet. A simulated PC runs every check (from its recording).
-    /// </summary>
-    public static IReadOnlySet<string> LinuxChecks { get; } = new HashSet<string>(StringComparer.Ordinal)
-    {
-        ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.ResourceHogs, ModuleSlugs.Network, ModuleSlugs.Sensors,
-    };
-
-    /// <summary>A built-in check with no Linux readers yet; a shop's own modules (not built in) run as they are.</summary>
-    public IDiagnosticModule? StandInFor(Guid moduleId, bool readsRecording) =>
-        readsRecording || Kind != PlatformKind.Linux || BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == moduleId) is not { } check || LinuxChecks.Contains(check.Slug)
-            ? null
-            : new NotOnThisPlatformModule(check.Slug, check.Id, check.DisplayName, NotOnLinuxYet);
+    /// <summary>On a real Linux PC, Linux's version of each check (<see cref="Linux.Checks.LinuxChecks"/>). A simulated PC runs every check from its recording.</summary>
+    public Func<IServiceProvider, IDiagnosticModule>? StandInFor(Guid moduleId, bool readsRecording) =>
+        readsRecording || Kind != PlatformKind.Linux ? null : Linux.Checks.LinuxChecks.For(moduleId);
 
     public void AddPlatformServices(IServiceCollection services, RpcdPlatformContext context)
     {
