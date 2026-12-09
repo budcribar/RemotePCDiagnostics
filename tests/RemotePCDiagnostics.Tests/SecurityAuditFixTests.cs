@@ -24,12 +24,26 @@ public sealed class SecurityAuditFixTests
     }
 
     [Theory]
+    [InlineData("1000", RemediationKind.ApplySecuritySetting, SecurityFixes.SmbV1)]
+    [InlineData("1100", RemediationKind.ApplySecuritySetting, SecurityFixes.AccountLockout)]
+    [InlineData("1103", RemediationKind.ApplySecuritySetting, SecurityFixes.ReversibleEncryption)]
+    [InlineData("1326", RemediationKind.ApplySecuritySetting, SecurityFixes.NoLmHash)]
+    [InlineData("1329", RemediationKind.ApplySecuritySetting, SecurityFixes.SmbPlaintextPassword)]
+    [InlineData("1418", RemediationKind.ApplySecuritySetting, SecurityFixes.FirewallDomain)]
+    [InlineData("1419", RemediationKind.ApplySecuritySetting, SecurityFixes.FirewallDomainInbound)]
+    [InlineData("1424", RemediationKind.ApplySecuritySetting, SecurityFixes.FirewallPrivate)]
+    [InlineData("1425", RemediationKind.ApplySecuritySetting, SecurityFixes.FirewallPrivateInbound)]
+    [InlineData("1430", RemediationKind.ApplySecuritySetting, SecurityFixes.FirewallPublic)]
+    [InlineData("1431", RemediationKind.ApplySecuritySetting, SecurityFixes.FirewallPublicInbound)]
     [InlineData("1601", RemediationKind.ApplySecuritySetting, SecurityFixes.Llmnr)]
     [InlineData("1602", RemediationKind.ApplySecuritySetting, SecurityFixes.GuestLogons)]
+    [InlineData("1614", RemediationKind.ApplySecuritySetting, SecurityFixes.Vbs)]
+    [InlineData("1620", RemediationKind.ApplySecuritySetting, SecurityFixes.Hvci)]
     [InlineData("1704", RemediationKind.ApplySecuritySetting, SecurityFixes.AutoRun)]
+    [InlineData("1764", RemediationKind.ApplySecuritySetting, SecurityFixes.PrintNightmareInstall)]
+    [InlineData("1765", RemediationKind.ApplySecuritySetting, SecurityFixes.PrintNightmareUpdate)]
     [InlineData("1925", RemediationKind.ApplySecuritySetting, SecurityFixes.AsrRules)]
-    [InlineData("1430", RemediationKind.OpenSettings, "windowsdefender://network")]
-    [InlineData("1620", RemediationKind.OpenSettings, "windowsdefender://coreisolation")]
+    [InlineData("2203", RemediationKind.ApplySecuritySetting, SecurityFixes.WDigest)]
     [InlineData("1826", RemediationKind.OpenSettings, "windowsdefender://threatsettings")]
     [InlineData("1708", RemediationKind.OpenSettings, "ms-settings:deviceencryption")]
     public void Failed_settings_get_the_fix_for_them(string id, RemediationKind kind, string target)
@@ -41,11 +55,28 @@ public sealed class SecurityAuditFixTests
     }
 
     [Fact]
+    public void Every_home_audit_setting_has_a_fix_and_ToAreaReport_projects_them()
+    {
+        foreach (var id in HomeAuditProfile.RelevantIds)
+            Assert.NotNull(SecurityAuditFixes.ForId(id));
+
+        var rep = Home(F("1602", AuditOutcome.Failed), F("1614", AuditOutcome.Failed), F("1620", AuditOutcome.Failed), F("1100", AuditOutcome.Warning, "Low"), F("1704", AuditOutcome.Passed));
+        var area = SecurityAuditFixes.ToAreaReport(rep);
+        var card = Assert.Single(area.Cards);
+        Assert.Equal("security-audit", card.Id);
+        Assert.Equal(4, card.Rows.Count);
+        Assert.Contains(card.Rows, r => r.Actions![0].Target == SecurityFixes.GuestLogons);
+        Assert.Contains(card.Rows, r => r.Actions![0].Target == SecurityFixes.Vbs);
+        Assert.Contains(card.Rows, r => r.Actions![0].Target == SecurityFixes.Hvci);
+        Assert.Contains(card.Rows, r => r.Actions![0].Target == SecurityFixes.AccountLockout);
+    }
+
+    [Fact]
     public void Passed_and_unknown_settings_get_no_fix_and_the_ASR_fix_is_offered_once()
     {
         Assert.Null(SecurityAuditFixes.For(F("1601", AuditOutcome.Passed)));
-        Assert.Null(SecurityAuditFixes.For(F("1329", AuditOutcome.Failed)));
-        var fixes = SecurityAuditFixes.ForReport(Home(F("1916", AuditOutcome.Failed), F("1921", AuditOutcome.Failed), F("1601", AuditOutcome.Failed), F("1329", AuditOutcome.Failed)));
+        Assert.Null(SecurityAuditFixes.For(F("9999", AuditOutcome.Failed)));
+        var fixes = SecurityAuditFixes.ForReport(Home(F("1916", AuditOutcome.Failed), F("1921", AuditOutcome.Failed), F("1601", AuditOutcome.Failed), F("9999", AuditOutcome.Failed)));
         Assert.Equal([SecurityFixes.AsrRules, SecurityFixes.Llmnr], fixes.Select(x => x.Action.Target).Order());
         Assert.Equal(2, fixes.Single(x => x.Action.Target == SecurityFixes.AsrRules).Findings.Count);
     }

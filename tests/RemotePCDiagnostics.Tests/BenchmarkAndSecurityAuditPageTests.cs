@@ -818,12 +818,12 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var findings = new List<AuditFinding>
         {
             new("1601", "Networking", "LLMNR disabled", "High", "1", "0", AuditOutcome.Failed),          // ApplySecuritySetting (needs Agent)
-            new("1418", "Firewall", "Public firewall enabled", "High", "0", "1", AuditOutcome.Failed),   // OpenSettings (works without Agent)
-            new("1000", "Networking", "SMBv1 disabled", "Critical", "1", "0", AuditOutcome.Failed),      // No automatic fix
+            new("1708", "BitLocker", "BitLocker drive encryption", "High", "Decrypted", "FullyEncrypted", AuditOutcome.Failed), // OpenSettings (works without Agent)
+            new("9999", "Enterprise", "Enterprise-only policy", "Low", "1", "0", AuditOutcome.Failed),   // No automatic fix
         };
         var report = new SecurityAuditReport(findings);
 
-        // Case 1: With Agent (adminConnected = true) -> both 1601 and 1418 offer fix buttons, 1000 shows nofix
+        // Case 1: With Agent (adminConnected = true) -> both 1601 and 1708 offer fix buttons, 9999 shows nofix
         var auditModWithAgent = new SecurityAuditModule(new SecurityAuditOptions { FileExists = _ => true });
         var (storeWithAgent, _) = RegisterSecurityAuditServices(auditModWithAgent, withRemediation: true, adminConnected: true);
         storeWithAgent.Set(new DiagnosticResult<SecurityAuditReport>(auditModWithAgent.Name, report.Status, report.Summary, DateTimeOffset.Now, report));
@@ -831,8 +831,8 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var cutWithAgent = Render<SecurityAuditPage>(p => p.Add(c => c.DiagnosticModule, auditModWithAgent));
 
         Assert.NotNull(cutWithAgent.Find("[data-testid='audit-fix-1601']"));
-        Assert.NotNull(cutWithAgent.Find("[data-testid='audit-fix-1418']"));
-        Assert.NotNull(cutWithAgent.Find("[data-testid='audit-nofix-1000']"));
+        Assert.NotNull(cutWithAgent.Find("[data-testid='audit-fix-1708']"));
+        Assert.NotNull(cutWithAgent.Find("[data-testid='audit-nofix-9999']"));
 
         // Opening drawer for 1601 offers drawer fix button and clicking it opens confirmation modal
         cutWithAgent.Find("[data-testid='audit-attention-open-1601']").Click();
@@ -862,8 +862,8 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.False(appNoAgent.AgentFixes);
         Assert.Empty(cutNoAgent.FindAll("[data-testid='audit-fix-1601']"));
         Assert.NotNull(cutNoAgent.Find("[data-testid='audit-nofix-1601']"));
-        Assert.NotNull(cutNoAgent.Find("[data-testid='audit-fix-1418']"));
-        Assert.NotNull(cutNoAgent.Find("[data-testid='audit-nofix-1000']"));
+        Assert.NotNull(cutNoAgent.Find("[data-testid='audit-fix-1708']"));
+        Assert.NotNull(cutNoAgent.Find("[data-testid='audit-nofix-9999']"));
     }
 
     [Theory]

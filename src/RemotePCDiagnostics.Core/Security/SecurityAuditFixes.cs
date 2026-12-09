@@ -27,13 +27,28 @@ public static class SecurityAuditFixes
     {
         id = id?.Trim() ?? "";
         if (AsrFindingIds.Contains(id)) return Apply(SecurityFixes.AsrRules);
-        if (FirewallFindingIds.Contains(id)) return Open("Open Firewall settings", "windowsdefender://network", "Windows Security (Firewall & network protection)");
         return id switch
         {
+            "1000" => Apply(SecurityFixes.SmbV1),
+            "1100" => Apply(SecurityFixes.AccountLockout),
+            "1103" => Apply(SecurityFixes.ReversibleEncryption),
+            "1326" => Apply(SecurityFixes.NoLmHash),
+            "1329" => Apply(SecurityFixes.SmbPlaintextPassword),
+            "1418" => Apply(SecurityFixes.FirewallDomain),
+            "1419" => Apply(SecurityFixes.FirewallDomainInbound),
+            "1424" => Apply(SecurityFixes.FirewallPrivate),
+            "1425" => Apply(SecurityFixes.FirewallPrivateInbound),
+            "1430" => Apply(SecurityFixes.FirewallPublic),
+            "1431" => Apply(SecurityFixes.FirewallPublicInbound),
             "1601" => Apply(SecurityFixes.Llmnr),
             "1602" => Apply(SecurityFixes.GuestLogons),
+            "1614" => Apply(SecurityFixes.Vbs),
+            "1620" => Apply(SecurityFixes.Hvci),
             "1704" => Apply(SecurityFixes.AutoRun),
-            "1614" or "1620" => Open("Open Core isolation", "windowsdefender://coreisolation", "Windows Security (Core isolation)"),
+            "1764" => Apply(SecurityFixes.PrintNightmareInstall),
+            "1765" => Apply(SecurityFixes.PrintNightmareUpdate),
+            "2203" => Apply(SecurityFixes.WDigest),
+            // Windows kernel blocks programmatic Tamper Protection changes; BitLocker requires saving a recovery key.
             "1826" => Open("Open Windows Security", "windowsdefender://threatsettings", "Windows Security (Virus & threat protection settings)"),
             "1708" => Open("Open Device encryption", "ms-settings:deviceencryption", "Settings (Device encryption)"),
             _ => null,
@@ -55,5 +70,28 @@ public static class SecurityAuditFixes
             else list[i].Findings.Add(f);
         }
         return list.Select(x => (x.Action, (IReadOnlyList<AuditFinding>)x.Findings)).ToList();
+    }
+
+    /// <summary>
+    /// Projects a <see cref="SecurityAuditReport"/> into an <see cref="AreaReport"/> so <c>list_fixes</c> and <c>apply_fix</c>
+    /// can list and execute every offered Security Audit fix through the standard remediation pipeline.
+    /// </summary>
+    public static AreaReport ToAreaReport(SecurityAuditReport report)
+    {
+        var grouped = ForReport(report);
+        var rows = new List<AreaRow>(grouped.Count);
+        foreach (var (action, findings) in grouped)
+        {
+            var first = findings[0];
+            var level = findings.Any(f => f.Outcome == AuditOutcome.Failed) ? AreaLevel.Error : AreaLevel.Warning;
+            var ids = string.Join(", ", findings.Select(f => f.Id));
+            var name = findings.Count == 1 ? first.Name : $"{action.TargetLabel ?? action.ButtonText} ({findings.Count} rules)";
+            rows.Add(new AreaRow(level, [ids, name, first.CurrentValue, first.RecommendedValue], Actions: [action], Key: first.Id));
+        }
+        var cardLevel = report.Failed > 0 ? AreaLevel.Error : report.Warnings > 0 ? AreaLevel.Warning : AreaLevel.Ok;
+        var card = new AreaCard("security-audit", "Security audit findings", cardLevel, report.Summary,
+            rows.Count > 0 ? $"{rows.Count} fix{(rows.Count == 1 ? "" : "es")} available" : "No fixes needed",
+            ["ID", "Setting", "Current", "Recommended"], rows);
+        return new AreaReport([card], report.Summary, report.Status);
     }
 }

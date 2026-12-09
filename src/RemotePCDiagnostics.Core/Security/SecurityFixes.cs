@@ -15,6 +15,13 @@ public sealed record SecurityFix(string Key, string Label, string ButtonText, st
 public static class SecurityFixes
 {
     public const string Pua = "pua", NetworkProtection = "network-protection", CloudProtection = "cloud-protection", AsrRules = "asr", Llmnr = "llmnr", AutoRun = "autorun", GuestLogons = "guest-logons";
+    public const string NoLmHash = "no-lm-hash", SmbPlaintextPassword = "smb-plaintext-password", WDigest = "wdigest",
+        PrintNightmareInstall = "print-nightmare-install", PrintNightmareUpdate = "print-nightmare-update",
+        FirewallDomain = "firewall-domain", FirewallDomainInbound = "firewall-domain-inbound",
+        FirewallPrivate = "firewall-private", FirewallPrivateInbound = "firewall-private-inbound",
+        FirewallPublic = "firewall-public", FirewallPublicInbound = "firewall-public-inbound",
+        Vbs = "vbs", Hvci = "hvci",
+        AccountLockout = "account-lockout", ReversibleEncryption = "reversible-encryption", SmbV1 = "smbv1";
 
     /// <summary>Attack Surface Reduction rules that rarely get in a home user's way (the ones Microsoft suggests starting with).</summary>
     public static readonly IReadOnlyList<(string Id, string Name)> SafeAsrRules =
@@ -39,6 +46,27 @@ public static class SecurityFixes
     /// <summary>Policy "Enable insecure guest logons" (Lanman Workstation): 0 = off.</summary>
     public const string GuestKey = @"HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation";
     public const string GuestValue = "AllowInsecureGuestAuth";
+
+    // Additional HomeAuditProfile registry policies (all REG_DWORD under HKLM).
+    public const string NoLmHashKey = @"HKLM:\SYSTEM\CurrentControlSet\Control\Lsa";
+    public const string NoLmHashValue = "NoLMHash";
+    public const string SmbPlaintextKey = @"HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters";
+    public const string SmbPlaintextValue = "EnablePlainTextPassword";
+    public const string WDigestKey = @"HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest";
+    public const string WDigestValue = "UseLogonCredential";
+    public const string PointAndPrintKey = @"HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint";
+    public const string PointAndPrintInstallValue = "NoWarningNoElevationOnInstall";
+    public const string PointAndPrintUpdateValue = "UpdatePromptSettings";
+    public const string FirewallDomainKey = @"HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile";
+    public const string FirewallPrivateKey = @"HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile";
+    public const string FirewallPublicKey = @"HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile";
+    public const string FirewallEnableValue = "EnableFirewall";
+    public const string FirewallInboundValue = "DefaultInboundAction";
+    public const string VbsKey = @"HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard";
+    public const string VbsValue = "EnableVirtualizationBasedSecurity";
+    public const string HvciKey = @"HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+    public const string HvciValue = "Enabled";
+    public const int RecommendedLockoutThreshold = 10;
 
     public static readonly IReadOnlyList<SecurityFix> All =
     [
@@ -77,6 +105,86 @@ public static class SecurityFixes
             "Turns off insecure guest logons with the Windows policy (AllowInsecureGuestAuth = 0), so shared folders need a user name and password.",
             "An older network drive (NAS) that only allows guest access stops opening until you set a password on it. Not ticked by default for that reason.",
             "Turned off insecure guest logons.", "Insecure guest logons are back to how they were.", DefaultOn: false),
+        new(NoLmHash, "LAN Manager password hashes", "Stop storing LM password hashes",
+            "Older LAN Manager (LM) password hashes are weak and can be cracked quickly if stolen.",
+            "Sets NoLMHash = 1 so Windows does not store LM hashes on future password changes.",
+            null,
+            "Disabled storing LAN Manager password hashes.", "LAN Manager hash storage is back to how it was."),
+        new(SmbPlaintextPassword, "Unencrypted SMB passwords", "Block unencrypted SMB passwords",
+            "Sending unencrypted passwords to third-party file servers lets anyone on the network read your sign-in password.",
+            "Sets EnablePlainTextPassword = 0 on the Lanman Workstation client.",
+            null,
+            "Blocked unencrypted SMB passwords.", "Unencrypted SMB password setting is back to how it was."),
+        new(WDigest, "WDigest plaintext credentials", "Disable WDigest credential caching",
+            "WDigest authentication can cache plaintext passwords in memory where credential-theft tools look for them.",
+            "Sets WDigest UseLogonCredential = 0 so Windows does not store plaintext credentials in memory.",
+            null,
+            "Disabled WDigest plaintext credential caching.", "WDigest credential caching is back to how it was."),
+        new(PrintNightmareInstall, "Point and Print driver installs", "Require admin prompt for new printer drivers",
+            "Allowing non-administrators to silently install printer drivers from network print servers exposes the PC to PrintNightmare (CVE-2021-34527).",
+            "Sets PointAndPrint NoWarningNoElevationOnInstall = 0 so installing a new network printer driver shows a security prompt.",
+            null,
+            "Required elevation prompt for new Point and Print driver installs.", "Point and Print install prompt is back to how it was."),
+        new(PrintNightmareUpdate, "Point and Print driver updates", "Require admin prompt for printer driver updates",
+            "Allowing silent printer driver updates without a prompt exposes the PC to PrintNightmare (CVE-2021-34527).",
+            "Sets PointAndPrint UpdatePromptSettings = 0 so updating a network printer driver shows a security prompt.",
+            null,
+            "Required elevation prompt for Point and Print driver updates.", "Point and Print update prompt is back to how it was."),
+        new(FirewallDomain, "Windows Firewall (Domain)", "Turn on Domain firewall",
+            "Windows Firewall blocks unwanted network traffic when connected to a domain network.",
+            "Turns on Windows Firewall for the Domain profile (EnableFirewall = 1).",
+            null,
+            "Turned on Windows Firewall (Domain profile).", "Domain firewall setting is back to how it was."),
+        new(FirewallDomainInbound, "Firewall inbound blocking (Domain)", "Block inbound connections (Domain)",
+            "Blocking unsolicited inbound connections prevents other devices on a domain network from reaching services on this PC.",
+            "Sets Windows Firewall Domain profile default inbound action to Block (DefaultInboundAction = 1).",
+            null,
+            "Blocked unsolicited inbound connections (Domain profile).", "Domain firewall inbound rule is back to how it was."),
+        new(FirewallPrivate, "Windows Firewall (Private)", "Turn on Private firewall",
+            "Windows Firewall protects this PC from unsolicited connections on home and private networks.",
+            "Turns on Windows Firewall for the Private profile (EnableFirewall = 1).",
+            null,
+            "Turned on Windows Firewall (Private profile).", "Private firewall setting is back to how it was."),
+        new(FirewallPrivateInbound, "Firewall inbound blocking (Private)", "Block inbound connections (Private)",
+            "Blocking unsolicited inbound connections prevents other devices on your home network from reaching services on this PC unless allowed.",
+            "Sets Windows Firewall Private profile default inbound action to Block (DefaultInboundAction = 1).",
+            null,
+            "Blocked unsolicited inbound connections (Private profile).", "Private firewall inbound rule is back to how it was."),
+        new(FirewallPublic, "Windows Firewall (Public)", "Turn on Public firewall",
+            "Windows Firewall is essential on public Wi-Fi and untrusted networks.",
+            "Turns on Windows Firewall for the Public profile (EnableFirewall = 1).",
+            null,
+            "Turned on Windows Firewall (Public profile).", "Public firewall setting is back to how it was."),
+        new(FirewallPublicInbound, "Firewall inbound blocking (Public)", "Block inbound connections (Public)",
+            "Blocking unsolicited inbound connections stops strangers on public Wi-Fi from connecting to this PC.",
+            "Sets Windows Firewall Public profile default inbound action to Block (DefaultInboundAction = 1).",
+            null,
+            "Blocked unsolicited inbound connections (Public profile).", "Public firewall inbound rule is back to how it was."),
+        new(Vbs, "Virtualization-based security (VBS)", "Enable Virtualization-based security",
+            "Virtualization-based security isolates sensitive Windows security features in a hardware-protected region of memory.",
+            "Sets DeviceGuard EnableVirtualizationBasedSecurity = 1. Takes effect after a restart.",
+            "Requires a restart and CPU virtualization enabled in BIOS/UEFI.",
+            "Enabled Virtualization-based security (restart required to take effect).", "Virtualization-based security setting is back to how it was.", DefaultOn: false),
+        new(Hvci, "Memory integrity (HVCI)", "Enable Memory integrity (HVCI)",
+            "Memory integrity prevents attackers from injecting malicious code into high-security Windows processes and drivers.",
+            "Enables DeviceGuard HypervisorEnforcedCodeIntegrity (and VBS). Takes effect after a restart.",
+            "Requires a restart. If an older unsigned or incompatible driver is installed, Windows may keep Memory integrity off until that driver is updated.",
+            "Enabled Memory integrity (HVCI) (restart required to take effect).", "Memory integrity (HVCI) setting is back to how it was.", DefaultOn: false),
+        new(AccountLockout, "Account lockout threshold", "Set account lockout threshold to 10",
+            "Locking an account briefly after repeated wrong passwords stops brute-force sign-in guessing.",
+            "Sets the Windows account lockout threshold to 10 invalid sign-in attempts (net accounts /lockoutthreshold:10).",
+            "After 10 wrong passwords in a row, the account locks temporarily before you can try again.",
+            "Set account lockout threshold to 10 invalid attempts.", "Account lockout threshold is back to how it was.", DefaultOn: false),
+        new(ReversibleEncryption, "Reversible password encryption", "Turn off reversible password encryption",
+            "Storing passwords with reversible encryption is nearly as risky as storing plaintext passwords.",
+            "Configures Windows security policy ClearTextPassword = 0 via secedit.",
+            null,
+            "Turned off storing passwords with reversible encryption.", "Reversible password encryption policy is back to how it was."),
+        new(SmbV1, "SMBv1 file sharing", "Disable SMBv1 support",
+            "SMBv1 is a 30-year-old file-sharing protocol exploited by ransomware such as WannaCry.",
+            "Disables the SMB1Protocol Windows optional feature via DISM (/NoRestart).",
+            "Requires a restart to finish removing SMBv1. Very old NAS devices or printers that only speak SMBv1 will no longer connect.",
+            "Disabled SMBv1 support (restart may be required to complete).", "SMBv1 support is back to how it was.", DefaultOn: false),
     ];
 
     public static SecurityFix? Find(string? key) => All.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
@@ -92,9 +200,19 @@ public static class SecurityFixes
         {
             case Pua or NetworkProtection or CloudProtection:
                 return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n is >= 0 and <= 6 ? new(n, []) : null;
-            case Llmnr or AutoRun or GuestLogons:
+            case Llmnr or AutoRun or GuestLogons
+                or NoLmHash or SmbPlaintextPassword or WDigest
+                or PrintNightmareInstall or PrintNightmareUpdate
+                or FirewallDomain or FirewallDomainInbound
+                or FirewallPrivate or FirewallPrivateInbound
+                or FirewallPublic or FirewallPublicInbound
+                or Vbs or Hvci:
                 if (text.Length == 0) return new(null, []);
                 return long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var d) && d is >= 0 and <= uint.MaxValue ? new(d, []) : null;
+            case AccountLockout:
+                return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var threshold) && threshold is >= 0 and <= 999 ? new(threshold, []) : null;
+            case ReversibleEncryption or SmbV1:
+                return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var flag) && flag is 0 or 1 ? new(flag, []) : null;
             case AsrRules:
                 var rules = new List<(string, int?)>();
                 foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
