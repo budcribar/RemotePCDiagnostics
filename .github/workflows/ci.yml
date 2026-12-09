@@ -1493,6 +1493,44 @@ jobs:
             (cd artifacts/release && sha256sum "$name" > "$name.sha256" && sha256sum --check --strict "$name.sha256")
           done
 
+      - name: App packages (.deb, linux-x64 and linux-arm64)
+        shell: bash
+        working-directory: RemotePCDiagnostics
+        run: |
+          set -euo pipefail
+          # The real app for Linux PCs (installer/linux/build-app-deb.sh): no Agent, no simulated PCs. Admin's Linux download buttons
+          # pick RemotePCDiagnostics-<version>-linux-<arch>.deb; the Simulator keeps its own name, so neither is taken for the other.
+          ver=$(dotnet msbuild src/RemotePCDiagnostics.Host.Unix -getProperty:Version)
+          mkdir -p artifacts/app-release
+          for pair in linux-x64:amd64 linux-arm64:arm64; do
+            rid=${pair%%:*} arch=${pair##*:}
+            installer/linux/build-app-deb.sh "$rid" artifacts
+            deb=$(ls artifacts/remotepcdiagnostics_*_"$arch".deb)
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb" | grep -F -e ./opt/remotepcdiagnostics/RemotePCDiagnostics.Host -e ./opt/remotepcdiagnostics/RemotePCDiagnostics.Agent -e ./usr/bin/remotepcdiagnostics -e ./usr/share/applications/remotepcdiagnostics.desktop
+            name="RemotePCDiagnostics-$ver-$rid.deb"
+            cp "$deb" "artifacts/app-release/$name"
+            (cd artifacts/app-release && sha256sum "$name" > "$name.sha256" && sha256sum --check --strict "$name.sha256")
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Linux-x64
+          path: |
+            RemotePCDiagnostics/artifacts/app-release/*-linux-x64.deb
+            RemotePCDiagnostics/artifacts/app-release/*-linux-x64.deb.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemotePCDiagnostics-Linux-arm64
+          path: |
+            RemotePCDiagnostics/artifacts/app-release/*-linux-arm64.deb
+            RemotePCDiagnostics/artifacts/app-release/*-linux-arm64.deb.sha256
+          if-no-files-found: error
+          retention-days: 7
+
       - uses: actions/upload-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-x64
@@ -1568,6 +1606,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-arm64
+          path: release-assets
+
+      - name: Download Linux app package artifacts (linux-x64, linux-arm64)
+        uses: actions/download-artifact@v4
+        with:
+          pattern: RemotePCDiagnostics-Linux-*
+          merge-multiple: true
           path: release-assets
 
       # In-app, helper and remote updates refuse an installer or Agent MSI without a matching .sha256 asset,
@@ -1723,6 +1768,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: RemotePCDiagnostics-Simulator-linux-arm64
+          path: release-assets
+
+      - name: Download Linux app package artifacts (linux-x64, linux-arm64)
+        uses: actions/download-artifact@v4
+        with:
+          pattern: RemotePCDiagnostics-Linux-*
+          merge-multiple: true
           path: release-assets
 
       - name: Verify TestShop installers have matching SHA-256 files

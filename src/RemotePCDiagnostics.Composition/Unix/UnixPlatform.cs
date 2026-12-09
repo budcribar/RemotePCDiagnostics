@@ -38,10 +38,20 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
     {
         ILogger L<T>() => context.For<T>();
         services.AddSingleton(Folders);
-        // No Agent on this computer yet: a simulated PC brings its own (SimulatedAgentBridge).
+        // A Linux PC: the root Agent service's socket (docs/linux.md), the same client as Windows' service pipe; the app never starts
+        // a helper of its own. macOS has no Agent yet. A simulated PC replaces both with its own (SimulatedAgentBridge).
         services.AddSingleton<UnixStandIns.NoAgent>();
-        services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<UnixStandIns.NoAgent>());
-        services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<UnixStandIns.NoAgent>());
+        if (Kind == PlatformKind.Linux)
+        {
+            services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>(), canStartHelper: false));
+            services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
+            services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
+        }
+        else
+        {
+            services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<UnixStandIns.NoAgent>());
+            services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<UnixStandIns.NoAgent>());
+        }
         // Changes that need administrator rights go through the Agent on every platform.
         services.AddSingleton<IAdminSettingsBackend>(sp => new AgentAdminSettings(sp.GetRequiredService<IElevatedCommandBridge>()));
         services.AddSingleton<IMachineTweaks>(sp => new AgentMachineTweaks(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentMachineTweaks>()));

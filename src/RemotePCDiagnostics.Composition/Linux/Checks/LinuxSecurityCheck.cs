@@ -19,7 +19,8 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
 
     public enum Firewall { Unknown, Off, Ufw, Firewalld, Nftables }
 
-    public sealed record Facts(Firewall Firewall, bool? AutoUpdates, bool? DiskEncrypted, bool? SecureBoot, string? Confinement, bool IsLaptop);
+    /// <param name="UfwInstalled">ufw is there to turn on (the Turn on fix, through the Agent).</param>
+    public sealed record Facts(Firewall Firewall, bool? AutoUpdates, bool? DiskEncrypted, bool? SecureBoot, string? Confinement, bool IsLaptop, bool UfwInstalled = false);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -29,7 +30,8 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
         progress.ReportStep(2, 2, "Reading disk encryption and Secure Boot…");
         var isLaptop = Files.Names(LinuxBatteryPowerSource.PowerSupply).Any(n => Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/type") == "Battery"
             && Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/scope") is null or "System");
-        return Build(new Facts(firewall, autoUpdates, RootEncrypted(), SecureBoot(), Confinement(), isLaptop));
+        return Build(new Facts(firewall, autoUpdates, RootEncrypted(), SecureBoot(), Confinement(), isLaptop,
+            Files.Exists("/usr/sbin/ufw") || Files.Exists("/sbin/ufw")));
     }
 
     private async Task<bool> ActiveAsync(string unit, CancellationToken ct) =>
@@ -101,7 +103,9 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
         {
             f.Firewall switch
             {
-                Firewall.Off => new AreaRow(AreaLevel.Warning, ["Firewall", "Off"], Detail: "Turn it on with: sudo ufw enable (or Firewall Configuration on Fedora)."),
+                Firewall.Off => new AreaRow(AreaLevel.Warning, ["Firewall", "Off"], Key: "firewall",
+                    Actions: f.UfwInstalled ? [new AreaAction(RemediationKind.EnableLinuxFirewall, "Turn on")] : null,
+                    Detail: "Turn it on with: sudo ufw enable (or Firewall Configuration on Fedora)."),
                 Firewall.Unknown => new AreaRow(AreaLevel.Neutral, ["Firewall", "No firewall found"]),
                 var on => new AreaRow(AreaLevel.Ok, ["Firewall", $"On ({on.ToString().ToLowerInvariant()})"]),
             },

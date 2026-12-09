@@ -152,6 +152,60 @@ The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulate
   (`--remove-saved-state` for saved state). The uninstall runs outside the Agent's own unit, so stopping the unit doesn't kill it.
   `simulate-uninstall` disables and stops the unit, deletes it, and stops the Agent. Like Windows, it waits while the app is open.
 
+## The app package for Linux PCs (.deb)
+
+`installer/linux/build-app-deb.sh [linux-x64|linux-arm64] [output folder] [dotnet publish options]` builds
+`remotepcdiagnostics_<version>_<arch>.deb`, the real app that checks the PC it runs on (see [Checking a real Linux PC](#checking-a-real-linux-pc)):
+
+- The app goes self-contained into `/opt/remotepcdiagnostics`; `/usr/bin/remotepcdiagnostics` starts it, and a menu entry
+  (`remotepcdiagnostics.desktop`) with the app's icon puts it in the applications menu.
+- It depends on `libwebkit2gtk-4.1-0` and `libnotify4`, and recommends the tools some checks read (`udisks2`, `pciutils`, `iproute2`,
+  `iputils-ping`, `systemd`). Without one, that check says what it couldn't read.
+- The Agent is in the package too (`/opt/remotepcdiagnostics/RemotePCDiagnostics.Agent`) but not enrolled until `install` runs (see
+  [The Agent on a Linux PC](#the-agent-on-a-linux-pc)). No simulated PCs, no sudo or polkit rules: it can be installed next to the
+  Simulator package.
+- CI (unix-host) builds it for linux-x64 and linux-arm64 (artifacts `RemotePCDiagnostics-Linux-x64` / `-arm64`), and every release
+  carries `RemotePCDiagnostics-<version>-linux-x64.deb` and `-linux-arm64.deb` with their `.sha256`. Admin's Linux download buttons
+  (platform admins only for now) hand out these.
+
+```bash
+sudo apt install ./RemotePCDiagnostics-1.4.0-linux-x64.deb
+remotepcdiagnostics          # or Remote PC Diagnostics in the applications menu
+```
+
+Not yet: in-app updates (install a newer .deb the same way, or update from Admin through the Agent), and the checks listed as not on
+Linux yet.
+
+## The Agent on a Linux PC
+
+Like Windows, the Agent is a root service and the app never runs as root. Bud chose this design on Dec 9, 2026.
+
+- **Enroll:** `sudo /opt/remotepcdiagnostics/RemotePCDiagnostics.Agent install --server=https://relay.peakswc.com:34544 --key=<shop key>`
+  (or Admin's admin-only *Linux — enroll script (.sh)*, which downloads the release's package, checks its SHA-256, installs it and runs
+  this). agent.json goes to `/var/lib/remotepcdiagnostics` (0600); the unit is `/etc/systemd/system/remotepcdiagnostics-agent.service`
+  (`ExecStart=… run`, `Restart=on-failure`, `KillMode=process` so a restart doesn't close the app). `status` and `uninstall` as on Windows;
+  `apt remove remotepcdiagnostics` uninstalls the service (prerm), `apt purge` also deletes `/var/lib/remotepcdiagnostics`.
+- **Sessions:** `LinuxAgentPlatform` finds the person at the computer's own screen with `loginctl` (a graphical, local, active session;
+  not the login screen's greeter, not ssh), reads their desktop's variables (DISPLAY/WAYLAND_DISPLAY, XAUTHORITY, DBUS_SESSION_BUS_ADDRESS,
+  XDG_RUNTIME_DIR…) from one of their processes in `/proc`, and starts the app as them with `runuser -u <user> -- env … RemotePCDiagnostics.Host`.
+  Consent asks with zenity (or kdialog) on their desktop; lock and idle come from logind's LockedHint/IdleSinceHint; power from
+  `/sys/class/power_supply`. With nobody signed in at the screen, a session is refused (no unattended launch at the login screen yet).
+- **Updates and uninstall from Admin:** `LinuxRpcdUpdater` installs the release's `RemotePCDiagnostics-<version>-linux-<arch>.deb` (never the
+  Simulator's) after the same release, approval, version and SHA-256 checks as Windows. apt runs in its own unit (`systemd-run --unit=remotepcdiagnostics-update`)
+  because the package restarts the Agent; the next Agent finishes the update from apt's exit code. `uninstall_rpcd` runs `apt-get remove`
+  (`purge` with saved state) the same way. Removing only the app is refused: the app and the Agent are one package. The app already open
+  in the desktop keeps the old version until it is started again.
+- **The app's Agent connection:** the root Agent serves `/run/remotepcdiagnostics/agent.sock` (mode 0666), Windows' service pipe as a Unix
+  socket. Each client is checked by SO_PEERCRED: it must be `/opt/remotepcdiagnostics/RemotePCDiagnostics.Host`, run by the person at the
+  desktop. Members of sudo/admin/wheel get repairs; anyone else only reads, as a standard Windows user does. The app checks that root
+  serves the socket.
+- **Fixes through the Agent:** `systemctl restart -- <unit>.service` (Services: Restart on a failed system service) and `ufw --force enable`
+  (Security: Turn on). Nothing else is on the Linux allowlist.
+- **Alerts:** free space per local disk, RAM and swap in use, battery and power, and a pending restart (`/var/run/reboot-required`), in
+  `/var/lib/remotepcdiagnostics/state`. There are no Windows event logs, so no event alerts. Scheduled metrics are still Windows-only.
+- **Tested in a container** (no systemd): the install wrote agent.json and the unit; the app launched in an Xvfb desktop as the user;
+  the socket served it and rejected another program; the pending-restart alert opened. Not yet on a real systemd PC.
+
 ## The Simulator package (.deb)
 
 `installer/linux/build-deb.sh [linux-x64|linux-arm64] [output folder] [dotnet publish options]` builds
@@ -237,8 +291,8 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
   `SimulatedLargeFiles`: a delete only takes the file off the list (kept in `deleted-large-files.json` in the simulated PC's folder),
   frees its size on the recorded drive and survives a restart. A recording without a scan, and Duplicate files, say "Not simulated"
   (`NotSimulatedModule`), so they never read the server's disk.
-- The remaining checks on real Linux PCs (stress tests, benchmarks, interactive tests, BIOS, Wi-Fi, sound), fixes (row actions)
-  through the Agent, the Linux Agent for real PCs, the Mac port.
+- The remaining checks on real Linux PCs (stress tests, benchmarks, interactive tests, BIOS, Wi-Fi, sound), more fixes through the
+  Agent (apt upgrades), scheduled metrics and journal alerts on the Linux Agent, unattended sessions at the login screen, the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)
 

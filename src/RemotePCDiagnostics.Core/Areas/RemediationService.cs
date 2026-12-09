@@ -257,6 +257,14 @@ public sealed class RemediationService(
         RemediationKind.RepairSystemFiles => new(action, "Repair protected system files (SFC /scannow)?",
             "Replaces corrupt or changed protected Windows files with good copies from the component store.",
             "Runs 'sfc.exe /scannow' (10–20 minutes), after DISM RestoreHealth when both run. Not undoable.", AdminNote(), true),
+        RemediationKind.RestartLinuxService => new(action, $"Restart {action.Target}?",
+            "Starts a service that failed again. If it fails at once, the journal says why (journalctl -u " + action.Target + " -b).",
+            $"The Agent runs 'systemctl restart -- {action.Target}'. Nothing to undo.", AdminNote(),
+            OperatingSystem.IsLinux() && AdminCommandAllowlist.IsServiceUnitName(action.Target)),
+        RemediationKind.EnableLinuxFirewall => new(action, "Turn on the firewall (ufw)?",
+            "Blocks connections from other computers that nothing on this PC asked for. Programs on this PC can still reach the internet.",
+            "The Agent runs 'ufw --force enable'. A remote session over ssh to this PC would need 'sudo ufw allow ssh'. Not undoable here: 'sudo ufw disable' turns it off.",
+            AdminNote(), OperatingSystem.IsLinux()),
         RemediationKind.RepairWindowsSystemFiles => new(action, "Repair system files (DISM RestoreHealth, then SFC /scannow)?",
             "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
@@ -694,6 +702,14 @@ public sealed class RemediationService(
             => ToResult(LastRepair = await RepairAsync(action, RepairProgress, ct).ConfigureAwait(false)),
 
         RemediationKind.InstallUpdate => await RunInstallUpdateAsync(action, ct).ConfigureAwait(false),
+
+        RemediationKind.RestartLinuxService => AdminCommandAllowlist.IsServiceUnitName(action.Target)
+            ? await RunAdminSimpleAsync("systemctl", ["restart", "--", action.Target], $"Restarted {action.Target}.",
+                $"{action.Target} didn't start. See why: journalctl -u {action.Target} -b", ct).ConfigureAwait(false)
+            : new(false, "That isn't a service name."),
+
+        RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], "Turned on the firewall.",
+            "The firewall (ufw) didn't turn on.", ct).ConfigureAwait(false),
 
         RemediationKind.DisableDeviceWake => await RunDisableDeviceWakeAsync(action, ct).ConfigureAwait(false),
 

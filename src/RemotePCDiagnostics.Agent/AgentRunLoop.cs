@@ -45,7 +45,9 @@ internal static class AgentRunLoop
             configuredServer: () => config.Server);
         using var windows = OperatingSystem.IsWindows() ? new WindowsAgentPlatform(config.Server, log, updater) : null;
         using var unix = windows is null ? new UnixAgentPlatform() : null;
-        IAgentPlatform real = (IAgentPlatform?)windows ?? unix!;
+        // The real Linux Agent (root service): the person's desktop through logind; a simulated PC's Agent keeps the plain Unix platform.
+        var linux = OperatingSystem.IsLinux() && simulation is null ? new LinuxAgentPlatform(unix!, log) : null;
+        IAgentPlatform real = (IAgentPlatform?)windows ?? (IAgentPlatform?)linux ?? unix!;
         // A simulated PC's Agent gets its own platform: the simulated PC's name and Windows version, the Simulator's app, no admin pipe.
         var simulated = simulation is null ? null
             : new SimulatedAgentPlatform(real, simulation, recordedOs: RecordedOperatingSystem(simulation, log), configuredServer: config.Server, log: log);
@@ -89,14 +91,17 @@ internal static class AgentRunLoop
             }
             catch (Exception ex) { log?.Invoke($"Scheduled metrics unavailable: {ex.Message}"); }
         }
-        // Alerts (persistent Windows agents only): event watchers and level readings, an outbox in the protected state folder.
-        // Linux is not polled. A pending restart there is /var/run/reboot-required, and this loop never starts.
+        // Alerts (persistent agents): Windows watches its event logs and reads levels; the real Linux Agent reads the levels (disks, memory,
+        // power) and /var/run/reboot-required (LinuxAlertReadings). An outbox in the protected state folder.
         AgentAlerts? alerts = null;
-        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
+        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null)
         {
             try
             {
-                alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                // Linux keeps the Agent's state with its agent.json (/var/lib/remotepcdiagnostics), not under /usr/share.
+                var alertState = linux is not null ? Path.Combine(AgentLayout.LinuxDataDirectory, "state") : RemotePCDiagnostics.Core.ProtectedState.Folder();
+                Directory.CreateDirectory(alertState);
+                alerts = new AgentAlerts(alertState,
                     () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version), log: log);
             }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }
@@ -104,10 +109,14 @@ internal static class AgentRunLoop
         // A simulated PC is uninstalled with the Simulator's own uninstaller and updated with the Simulator's own Setup.
         using var simulatedUpdater = simulation is null ? null : new SimulatedRpcdUpdater(simulation, config.Server, log,
             package: OperatingSystem.IsLinux() ? SimulatorPackage.LinuxDeb : SimulatorPackage.WindowsSetup);
-        IRpcdHubUpdater hubUpdater = simulatedUpdater is null ? updater : simulatedUpdater;
-        using var uninstaller = simulation is null
-            ? new RpcdRemoteUninstaller(log: log)
-            : new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token));
+        // The real Linux Agent installs and removes the app package with apt (the app and the Agent are one package).
+        using var linuxUpdater = linux is not null && OperatingSystem.IsLinux() ? new LinuxRpcdUpdater(log) : null;
+        IRpcdHubUpdater hubUpdater = (IRpcdHubUpdater?)simulatedUpdater ?? (IRpcdHubUpdater?)linuxUpdater ?? updater;
+        using var uninstaller = simulation is not null
+            ? new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, token) => AgentSimulatedHost.RemoteUninstallAsync(targets, log, token))
+            : linux is not null && OperatingSystem.IsLinux()
+                ? new RpcdRemoteUninstaller(log: log, executeUninstall: (targets, _) => Task.FromResult(LinuxAgentService.RemoteUninstall(targets)))
+                : new RpcdRemoteUninstaller(log: log);
         using var trayLauncher = new AgentTrayLauncher(log);
         var worker = new AgentHubWorker(config, platform, new AgentSessionOptions
         {
@@ -126,7 +135,7 @@ internal static class AgentRunLoop
             UninstallRpcd = uninstaller.HandleHubAsync,
             ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
             CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),
-            BeforeConnect = simulatedUpdater is null ? updater.RefreshCompletion : null,
+            BeforeConnect = simulatedUpdater is null && linuxUpdater is null ? updater.RefreshCompletion : null,
             UseRecording = recordingLoader is null ? null : async (command, token) =>
             {
                 // One at a time: a second command while one loads is dropped (Admin sees the recording in the next hello).
@@ -153,9 +162,12 @@ internal static class AgentRunLoop
             },
         });
         // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
-        var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token) : Task.CompletedTask;
+        var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token)
+            : linux is not null && OperatingSystem.IsLinux() ? LinuxServiceSocket.RunAsync(linux, log, linked.Token)
+            : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
-        var watch = simulation is not null ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
+        // Linux: removing the package removes the Agent (prerm), so there is nothing to watch.
+        var watch = simulation is not null || !OperatingSystem.IsWindows() ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
         {
             Interlocked.Exchange(ref removing, 1);
             try { linked.Cancel(); } catch { }

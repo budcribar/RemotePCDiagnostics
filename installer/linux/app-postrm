@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# Purge forgets the computer entirely (the token copy too).
+if [ "$1" = purge ]; then
+    rm -rf /var/lib/remotepcdiagnostics
+fi

@@ -70,6 +70,7 @@ native kernel32!GetCurrentProcess in RemotePCDiagnostics.Agent.JobBreakawayProce
 native kernel32!GetCurrentProcess in RemotePCDiagnostics.Agent.ProtectedStateFolder
 native kernel32!GetCurrentThread in RemotePCDiagnostics.Core.Stress.StressThreadQos
 native kernel32!GetCurrentThread in RemotePCDiagnostics.Core.Stress.WindowsCpuPinning
+native kernel32!GetFileType in RemotePCDiagnostics.Agent.Win32Session
 native kernel32!GetFirmwareType in RemotePCDiagnostics.Core.Bios.DefaultBiosSystemProbe
 native kernel32!GetLogicalProcessorInformationEx in RemotePCDiagnostics.Core.Stress.WindowsCpuPinning
 native kernel32!GetModuleHandleW in RemotePCDiagnostics.Agent.AgentTrayHost
@@ -80,6 +81,7 @@ native kernel32!GetNamedPipeClientSessionId in RemotePCDiagnostics.Core.Session.
 native kernel32!GetNamedPipeServerProcessId in RemotePCDiagnostics.Core.Session.AdminPipeClient
 native kernel32!GetPackageFamilyName in RemotePCDiagnostics.Core.Session.AdminPipeServer
 native kernel32!GetPhysicallyInstalledSystemMemory in RemotePCDiagnostics.Legacy.FastStartupReader
+native kernel32!GetStdHandle in RemotePCDiagnostics.Agent.Win32Session
 native kernel32!GetSystemPowerStatus in RemotePCDiagnostics.Agent.AgentMetrics
 native kernel32!GetSystemPowerStatus in RemotePCDiagnostics.Agent.AgentPower
 native kernel32!GetSystemPowerStatus in RemotePCDiagnostics.Agent.WindowsAlertReadings
@@ -111,6 +113,7 @@ native kernel32!QueryFullProcessImageName in RemotePCDiagnostics.Agent.AgentMach
 native kernel32!QueryFullProcessImageNameW in RemotePCDiagnostics.Core.Session.AdminPipeServer
 native kernel32!ReadFile in RemotePCDiagnostics.Core.Storage.WindowsDiskBlockDevice
 native kernel32!SetInformationJobObject in RemotePCDiagnostics.Agent.AgentAdminHost
+native kernel32!SetStdHandle in RemotePCDiagnostics.Agent.Win32Session
 native kernel32!SetThreadExecutionState in RemotePCDiagnostics.Core.Battery.ThreadBatteryDrainLoad
 native kernel32!SetThreadExecutionState in RemotePCDiagnostics.Core.Storage.AgentDiskScans
 native kernel32!SetThreadGroupAffinity in RemotePCDiagnostics.Core.Stress.WindowsCpuPinning
@@ -219,6 +222,9 @@ process Process.Start in RemotePCDiagnostics.Agent.AgentInstallDirectoryCleanup
 process Process.Start in RemotePCDiagnostics.Agent.AgentSelfUpdater
 process Process.Start in RemotePCDiagnostics.Agent.AgentServiceInstaller
 process Process.Start in RemotePCDiagnostics.Agent.AgentTrayHost
+process Process.Start in RemotePCDiagnostics.Agent.LinuxAgentPlatform
+process Process.Start in RemotePCDiagnostics.Agent.LinuxAgentService
+process Process.Start in RemotePCDiagnostics.Agent.LinuxRpcdUpdater
 process Process.Start in RemotePCDiagnostics.Agent.RpcdRemoteUninstaller
 process Process.Start in RemotePCDiagnostics.Agent.ScheduledSetupLaunch
 process Process.Start in RemotePCDiagnostics.Agent.ScheduledSetupWait

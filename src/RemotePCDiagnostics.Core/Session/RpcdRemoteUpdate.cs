@@ -760,10 +760,24 @@ public static class RpcdGitHubRelease
     public const string SimulatorDebPrefix = "RemotePCDiagnostics-Simulator-";
     public const string SimulatorDebSuffix = "-linux-x64.deb";
     public const string SimulatorDebArm64Suffix = "-linux-arm64.deb";
+    /// <summary>
+    /// The Linux app package a real Linux PC's Agent installs: RemotePCDiagnostics-&lt;version&gt;-linux-x64.deb (docs/linux.md). Every other
+    /// installer's name starts with it too, so <see cref="IsInstallerName"/> also requires the rest to begin with the version.
+    /// </summary>
+    public const string AppDebPrefix = "RemotePCDiagnostics-";
 
     /// <summary>The x64 and ARM64 file endings of the installer a prefix names: the Linux .deb, otherwise a Windows Setup exe.</summary>
     private static (string X64, string Arm64) InstallerSuffixes(string prefix) =>
-        prefix == SimulatorDebPrefix ? (SimulatorDebSuffix, SimulatorDebArm64Suffix) : (SetupSuffix, SetupArm64Suffix);
+        prefix is SimulatorDebPrefix or AppDebPrefix ? (SimulatorDebSuffix, SimulatorDebArm64Suffix) : (SetupSuffix, SetupArm64Suffix);
+
+    /// <summary>True when <paramref name="name"/> is the prefix's installer, not another one whose name shares the prefix (the app's .deb vs the Simulator's).</summary>
+    public static bool IsInstallerName(string name, string prefix) =>
+        name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        && (prefix != AppDebPrefix || (name.Length > prefix.Length && char.IsAsciiDigit(name[prefix.Length])));
+
+    /// <summary>The version a Linux app package's file name carries (1.4.0-ci.2550.1), or null when the name isn't one.</summary>
+    public static string? AppDebVersion(string? name) =>
+        name is not null && !name.Contains('/') && IsInstallerName(name, AppDebPrefix) ? FilenameVersion(name, AppDebPrefix) : null;
 
     /// <summary>The version a Linux Simulator package's file name carries (1.4.0), or null when the name isn't one.</summary>
     public static string? SimulatorDebVersion(string? name) =>
@@ -1009,7 +1023,7 @@ public static class RpcdGitHubRelease
                     shaByName[name] = url;
                     continue;
                 }
-                if (name.StartsWith(setupPrefix, StringComparison.OrdinalIgnoreCase))
+                if (IsInstallerName(name, setupPrefix))
                 {
                     var (x64End, arm64End) = InstallerSuffixes(setupPrefix);
                     if (name.EndsWith(arm64End, StringComparison.OrdinalIgnoreCase))
@@ -1035,7 +1049,9 @@ public static class RpcdGitHubRelease
             if (exeUrl is null || exeName is null)
                 return new RpcdReleaseFetch(null, setupPrefix == SetupPrefix
                     ? "The release has no production installer. TestShop bundles are not installed by an update."
-                    : $"The release has no {setupPrefix}<version>{x64Suffix}, so this simulated PC can't be updated from it. Nothing was installed.");
+                    : setupPrefix == AppDebPrefix
+                        ? $"The release has no {AppDebPrefix}<version>{x64Suffix} (the Linux app package), so this Linux PC can't be updated from it. Nothing was installed."
+                        : $"The release has no {setupPrefix}<version>{x64Suffix}, so this simulated PC can't be updated from it. Nothing was installed.");
             if (!AppVersionComparer.IsTrustedDownloadUrl(exeUrl))
                 return new RpcdReleaseFetch(null, "Refusing to download the installer from a URL that is not the official GitHub release.");
             var shaName = exeName + ".sha256";
@@ -1185,7 +1201,7 @@ public static class RpcdGitHubRelease
 
     private static string? FilenameVersion(string exeName, string setupPrefix)
     {
-        if (!exeName.StartsWith(setupPrefix, StringComparison.OrdinalIgnoreCase))
+        if (!IsInstallerName(exeName, setupPrefix))
             return null;
         var (x64, arm64) = InstallerSuffixes(setupPrefix);
         foreach (var suffix in new[] { arm64, x64 })

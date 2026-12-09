@@ -62,6 +62,8 @@ public static class FixKeys
         [RemediationKind.SetHpBatteryChargeLimit] = "sethpbatterychargelimit",
         [RemediationKind.ReinstallVendorDriver] = "reinstallvendordriver",
         [RemediationKind.RepairWindowsSystemFiles] = "repairwindowssystemfiles",
+        [RemediationKind.RestartLinuxService] = "restartlinuxservice",
+        [RemediationKind.EnableLinuxFirewall] = "enablelinuxfirewall",
     };
 
     public static readonly IReadOnlyDictionary<MemoryActionType, string> Memory = new Dictionary<MemoryActionType, string>

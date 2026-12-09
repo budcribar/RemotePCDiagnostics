@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# Removing the package removes the Agent's service and enrollment (its token copy stays, so a reinstall is the same computer in Admin).
+if [ "$1" = remove ] && [ -f /etc/systemd/system/remotepcdiagnostics-agent.service ]; then
+    /opt/remotepcdiagnostics/RemotePCDiagnostics.Agent uninstall || true
+fi

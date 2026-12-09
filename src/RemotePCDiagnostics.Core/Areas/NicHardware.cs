@@ -297,6 +297,7 @@ public sealed class NicLinkProbe(Func<IPAddress, TimeSpan, CancellationToken, Ta
         }
         catch (PingException) { return false; }
         catch (SocketException) { return false; }
+        catch (PlatformNotSupportedException) { return false; } // Linux without root and without the system's ping
     }
 }
 

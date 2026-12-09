@@ -188,6 +188,9 @@ public static class NetworkDiagnostics
         }
         catch (PingException) { return null; }
         catch (SocketException) { return null; }
+        // Linux without root sends ICMP through the system's ping, and a PC without one (no iputils-ping) can't ping at all: unknown,
+        // not a failed Network check.
+        catch (PlatformNotSupportedException) { return null; }
     }
 
     private static async Task<bool?> ResolveAsync(CancellationToken ct)

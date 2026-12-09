@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# An upgrade: the enrolled Agent still runs the old files, so start it again on the new ones. A fresh install enrolls nothing.
+if [ "$1" = configure ] && [ -f /etc/systemd/system/remotepcdiagnostics-agent.service ] && command -v systemctl >/dev/null; then
+    systemctl daemon-reload || true
+    systemctl restart remotepcdiagnostics-agent || true
+fi

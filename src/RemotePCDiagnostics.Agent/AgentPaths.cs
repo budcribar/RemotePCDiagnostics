@@ -344,6 +344,10 @@ public static class AgentPaths
         }
         if (DataFolderGuard.IsLink(dir))
             throw new IOException($"Not writing '{path}': '{dir}' is a link.");
+        // The real Linux Agent (root): the folder can be listed by everyone (the app reads the status file), the files only by root.
+        if (OperatingSystem.IsLinux() && defaultLocation)
+            File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
         DataFolderGuard.RemoveLink(path);
 
         var tempPath = path + ".tmp";
@@ -351,6 +355,11 @@ public static class AgentPaths
         if (OperatingSystem.IsWindows())
         {
             TryApplyAdminSystemOnlyFileAcl(tempPath);
+        }
+        else
+        {
+            // Holds the shop key and the agent token: the owner only (root for the real Agent, the person for a simulated PC's).
+            File.SetUnixFileMode(tempPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
 
         File.WriteAllText(tempPath, contents);

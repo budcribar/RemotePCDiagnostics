@@ -54,6 +54,19 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     public const string AdminPipeArgPrefix = "--admin-pipe=";
     /// <summary>Well-known local pipe hosted by the persistent Agent service so a user-mode Host launched from the Desktop connects with no UAC prompt.</summary>
     public const string ServiceAdminPipeName = "rpd-agent-service";
+    /// <summary>The Linux Agent service's socket (docs/linux.md): root's, in a folder the Agent makes at start; any local user may connect and is checked.</summary>
+    public const string LinuxServiceSocketPath = "/run/remotepcdiagnostics/agent.sock";
+
+    /// <summary>The always-on Agent service's pipe on this computer, or null when there is none to try (macOS; Linux without the Agent).</summary>
+    public static string? LocalServicePipeName =>
+        OperatingSystem.IsWindows() ? ServiceAdminPipeName
+        : OperatingSystem.IsLinux() && File.Exists(LinuxServiceSocketPath) ? LinuxServiceSocketPath
+        : null;
+
+    /// <summary>True for the Agent service's well-known pipe, whose server must be the service itself (SYSTEM; root on Linux).</summary>
+    public static bool IsServicePipe(string? pipeName) =>
+        string.Equals(pipeName, ServiceAdminPipeName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(pipeName, LinuxServiceSocketPath, StringComparison.Ordinal);
     private const int ErrorCancelled = 1223; // ERROR_CANCELLED when user declines UAC prompt
 
     private readonly ISessionContext _session;
@@ -114,10 +127,10 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 }
             });
         }
-        else if (_customConnector is null && OperatingSystem.IsWindows())
+        else if (_customConnector is null && LocalServicePipeName is { } servicePipe)
         {
             // Launched locally (e.g. Desktop icon): connect silently to the persistent Agent service pipe if it is running (zero UAC).
-            _ = KeepInitialPipeAsync(ServiceAdminPipeName, quiet: true);
+            _ = KeepInitialPipeAsync(servicePipe, quiet: true);
         }
     }
 
@@ -225,11 +238,11 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 return new ElevationResult(true, false, "Admin Repair Mode is already active.");
 
             // A standard user's service pipe only reads; fall through to the helper, whose UAC prompt asks for an administrator.
-            if (_customConnector is null && OperatingSystem.IsWindows() && !IsAdminHelperConnected)
+            if (_customConnector is null && LocalServicePipeName is { } servicePipe && !IsAdminHelperConnected)
             {
                 try
                 {
-                    if (await TryConnectPipeAsync(ServiceAdminPipeName, TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false)
+                    if (await TryConnectPipeAsync(servicePipe, TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false)
                         && HasAdminCapabilities)
                         return new ElevationResult(true, false, "Connected to the Remote PC Diagnostics Agent.");
                 }
@@ -551,7 +564,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         try
         {
             var client = await AdminPipeClient.ConnectAsync(pipeName, timeout, ct, _log,
-                requireSystemOwnedPipe: string.Equals(pipeName, ServiceAdminPipeName, StringComparison.OrdinalIgnoreCase)).ConfigureAwait(false);
+                requireSystemOwnedPipe: IsServicePipe(pipeName)).ConfigureAwait(false);
             AdminPipeClient? previous;
             lock (_stateLock)
             {
@@ -694,7 +707,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             try
             {
                 back = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromMilliseconds(500), CancellationToken.None, _log,
-                    requireSystemOwnedPipe: string.Equals(pipeName, ServiceAdminPipeName, StringComparison.OrdinalIgnoreCase)).ConfigureAwait(false);
+                    requireSystemOwnedPipe: IsServicePipe(pipeName)).ConfigureAwait(false);
             }
             catch { return; } // Still down: try again later, quietly.
 

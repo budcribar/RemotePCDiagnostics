@@ -68,7 +68,13 @@ builder.Services.AddRpcdApp(new RpcdAppOptions
 }, platform);
 builder.RootComponents.Add<RemotePCDiagnostics.UI.Routes>("#app");
 
-app = builder.Build(session.Mode == SessionMode.Remote ? session.ServerUri! : null!, session.SessionId);
+// RBW's Photino app finds wwwroot/index.html from the current folder, and a menu launcher (or a terminal) starts the app in the user's home:
+// the window then showed "There is no content at". Build from the app's own folder, then give the current folder back (relative paths
+// on the command line, such as a recording folder, keep meaning what the user meant).
+var startFolder = Environment.CurrentDirectory;
+Environment.CurrentDirectory = AppContext.BaseDirectory;
+try { app = builder.Build(session.Mode == SessionMode.Remote ? session.ServerUri! : null!, session.SessionId); }
+finally { Environment.CurrentDirectory = startFolder; }
 var window = app.MainWindow!;
 // The relay lets only the shop whose group the session carries open it; RBW's default group ("test") is nobody's shop.
 // Like the Windows app, set it before the window connects (it creates the session when it starts).

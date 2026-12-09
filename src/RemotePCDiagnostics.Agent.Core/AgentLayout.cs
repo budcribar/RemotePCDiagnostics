@@ -58,8 +58,13 @@ public static class AgentLayout
             if (!string.IsNullOrEmpty(parent))
                 return parent;
         }
+        // Linux: .NET's CommonApplicationData is /usr/share, which belongs to packages. The real Linux Agent keeps its state where services do.
+        if (OperatingSystem.IsLinux()) return LinuxDataDirectory;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), DataFolderName);
     }
+
+    /// <summary>The real Linux Agent's data folder (agent.json, its token copy, status, logs): root's, like %ProgramData% on Windows.</summary>
+    public const string LinuxDataDirectory = "/var/lib/remotepcdiagnostics";
 
     public static string ConfigPath()
     {
