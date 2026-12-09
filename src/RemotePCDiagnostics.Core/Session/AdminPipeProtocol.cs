@@ -825,14 +825,16 @@ public sealed class AdminPipeClient : IElevatedCommandBridge, IAsyncDisposable, 
             connectCts.CancelAfter(connectTimeout);
             await pipe.ConnectAsync(connectCts.Token).ConfigureAwait(false);
             var mustVerifySystemServer = requireSystemOwnedPipe
-                || string.Equals(pipeName, ElevationService.ServiceAdminPipeName, StringComparison.OrdinalIgnoreCase);
+                || ElevationService.IsServicePipe(pipeName);
             if (mustVerifySystemServer)
             {
                 var serverProblem = pipeServerVerifier is not null
                     ? pipeServerVerifier(pipe)
                     : OperatingSystem.IsWindows()
                         ? VerifySystemPipeServer(pipe, pipeName)
-                        : null;
+                        : OperatingSystem.IsLinux()
+                            ? VerifyRootSocketServer(pipe)
+                            : null;
                 if (serverProblem is not null)
                     throw new IOException(serverProblem);
             }
@@ -855,6 +857,11 @@ public sealed class AdminPipeClient : IElevatedCommandBridge, IAsyncDisposable, 
             throw;
         }
     }
+
+    /// <summary>Linux: the Agent service's socket must be served by root (anyone could bind a stale path in a writable folder).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    internal static string? VerifyRootSocketServer(NamedPipeClientStream pipe) =>
+        UnixPeer.Of(pipe.SafePipeHandle) is { Uid: 0 } ? null : "The Agent's socket is not served by root. Not connecting to it.";
 
     internal const string LocalSystemSidValue = "S-1-5-18";
     internal const string BuiltinAdministratorsSidValue = "S-1-5-32-544";
@@ -1652,6 +1659,11 @@ public sealed record AdminPipeServerOptions
     public Func<NamedPipeServerStream, bool>? ClientIsAdministrator { get; set; }
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
     public Func<NamedPipeServerStream, (bool Allowed, string? Reason)>? CustomClientVerifier { get; set; }
+    /// <summary>
+    /// Linux and macOS: the socket file's mode once it is made (the Linux Agent service's socket is 0666, and each client is checked by
+    /// <see cref="CustomClientVerifier"/>). A <see cref="PipeName"/> that is an absolute path is the socket's path; its folder is made 0755.
+    /// </summary>
+    public UnixFileMode? UnixSocketMode { get; set; }
     /// <summary>Folders vendor uninstallers may be run from (null = Program Files, see <see cref="AppRemoval.IsVendorUninstaller"/>). Tests only.</summary>
     public IReadOnlyList<string>? UninstallerRoots { get; set; }
 
@@ -2900,12 +2912,25 @@ public sealed class AdminPipeServer(
         const PipeOptions pipeOpts = PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance;
         if (!OperatingSystem.IsWindows())
         {
-            return new NamedPipeServerStream(
+            if (Path.IsPathRooted(options.PipeName) && options.UnixSocketMode is not null)
+            {
+                var folder = Path.GetDirectoryName(options.PipeName)!;
+                Directory.CreateDirectory(folder);
+                File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                    | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                // A socket left by an Agent that was killed would make bind fail.
+                File.Delete(options.PipeName);
+            }
+            var unixServer = new NamedPipeServerStream(
                 options.PipeName,
                 PipeDirection.InOut,
                 maxNumberOfServerInstances: 1,
                 PipeTransmissionMode.Byte,
                 pipeOpts);
+            // .NET binds in the constructor with the process umask (0755: no one else could connect).
+            if (options.UnixSocketMode is { } mode && Path.IsPathRooted(options.PipeName))
+                File.SetUnixFileMode(options.PipeName, mode);
+            return unixServer;
         }
 
         var security = new PipeSecurity();

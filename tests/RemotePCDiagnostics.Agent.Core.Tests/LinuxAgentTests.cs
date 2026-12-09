@@ -189,3 +189,41 @@ public class LinuxAgentLiveLaunchTests
         throw new InvalidOperationException("no RemotePCDiagnostics.Host with -g live-test is running");
     }
 }
+
+/// <summary>The Linux Agent's service socket: who may connect, and who gets repairs (docs/linux.md).</summary>
+public class LinuxServiceSocketTests
+{
+    private const string Host = "/opt/remotepcdiagnostics/RemotePCDiagnostics.Host";
+
+    [Fact]
+    public void Only_the_installed_app_of_the_desktop_user_is_served()
+    {
+        static string? Exe(int pid) => pid == 10 ? Host : "/usr/bin/python3";
+        var app = new RemotePCDiagnostics.Core.Session.UnixPeer.Credentials(10, 1000, 1000);
+        Assert.True(LinuxSocketClients.Verify(app, Host, 1000, Exe).Allowed);
+        Assert.False(LinuxSocketClients.Verify(app, Host, null, Exe).Allowed);                         // nobody at the desktop
+        Assert.False(LinuxSocketClients.Verify(app with { Uid = 1001 }, Host, 1000, Exe).Allowed);     // another user (ssh)
+        Assert.False(LinuxSocketClients.Verify(app with { Pid = 11 }, Host, 1000, Exe).Allowed);       // another program
+        Assert.False(LinuxSocketClients.Verify(null, Host, 1000, Exe).Allowed);
+    }
+
+    [Fact]
+    public void Sudo_admin_and_wheel_members_are_administrators()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-groups-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var passwd = Path.Combine(dir, "passwd");
+            var group = Path.Combine(dir, "group");
+            File.WriteAllText(passwd, "root:x:0:0::/root:/bin/bash\nbud:x:1000:1000::/home/bud:/bin/bash\nkid:x:1001:1001::/home/kid:/bin/bash\nfed:x:1002:10::/home/fed:/bin/bash\n");
+            File.WriteAllText(group, "root:x:0:\nwheel:x:10:\nsudo:x:27:bud\nkid:x:1001:\nusers:x:100:kid,bud\n");
+            Assert.True(RemotePCDiagnostics.Core.Session.UnixPeer.IsAdministrator(0, group, passwd));
+            Assert.True(RemotePCDiagnostics.Core.Session.UnixPeer.IsAdministrator(1000, group, passwd));
+            Assert.False(RemotePCDiagnostics.Core.Session.UnixPeer.IsAdministrator(1001, group, passwd));
+            Assert.True(RemotePCDiagnostics.Core.Session.UnixPeer.IsAdministrator(1002, group, passwd)); // wheel as primary group
+            Assert.False(RemotePCDiagnostics.Core.Session.UnixPeer.IsAdministrator(4242, group, passwd));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+}
