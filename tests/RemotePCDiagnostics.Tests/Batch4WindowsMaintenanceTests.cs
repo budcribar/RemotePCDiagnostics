@@ -1,6 +1,10 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Changes;
 using RemotePCDiagnostics.Core.DataSources;
+using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Storage;
 using RemotePCDiagnostics.Modules.WindowsMaintenance;
 using Xunit;
 
@@ -207,6 +211,139 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Contains("internet", WindowsMaintenanceModule.DescribeDeliveryOptimizationMode(3), StringComparison.OrdinalIgnoreCase);
         Assert.Equal("time.windows.com", WindowsMaintenanceModule.CleanTimeSource("time.windows.com,0x9"));
         Assert.Equal("Local CMOS Clock", WindowsMaintenanceModule.CleanTimeSource("Local CMOS Clock"));
+    }
+
+    [Fact]
+    public void RestorePointsCard_OffersEnableSystemProtectionWhenOff_CreateRestorePointWhenOn_AndNothingWithoutAgent()
+    {
+        var healthyClock = new ClockAssessment(false, false, 0, false, "Within a few seconds of HTTPS server time",
+            new W32tmStatus("time.windows.com", Now, null, false), TimeSpan.Zero, false);
+        var hosts = new HostsFileStatus(true, 0, []);
+        var dopt = new DeliveryOptimizationStatus(1, "Windows", "LAN");
+
+        // System Protection off with Agent -> offers EnableSystemProtection
+        var offReport = WindowsMaintenanceModule.Build(healthyClock, hosts, new(false, [], AgentRequired: false), dopt);
+        var offCard = Assert.Single(offReport.Cards, c => c.Id == "restore-points");
+        Assert.Equal(AreaLevel.Warning, offCard.Level);
+        var enableAction = Assert.Single(offCard.Actions!);
+        Assert.Equal(RemediationKind.EnableSystemProtection, enableAction.Kind);
+        Assert.Equal("Turn on System Protection", enableAction.ButtonText);
+        Assert.True(FixAccess.NeedsAgent(RemediationKind.EnableSystemProtection));
+
+        // System Protection on with Agent -> offers CreateRestorePoint
+        var onReport = WindowsMaintenanceModule.Build(healthyClock, hosts, new(true, [], AgentRequired: false), dopt);
+        var onCard = Assert.Single(onReport.Cards, c => c.Id == "restore-points");
+        var checkpointAction = Assert.Single(onCard.Actions!);
+        Assert.Equal(RemediationKind.CreateRestorePoint, checkpointAction.Kind);
+        Assert.Equal("Create restore point", checkpointAction.ButtonText);
+        Assert.True(FixAccess.NeedsAgent(RemediationKind.CreateRestorePoint));
+
+        // Without Agent -> no actions offered
+        var noAgentReport = WindowsMaintenanceModule.Build(healthyClock, hosts, new(false, null, AgentRequired: true), dopt);
+        var noAgentCard = Assert.Single(noAgentReport.Cards, c => c.Id == "restore-points");
+        Assert.Null(noAgentCard.Actions);
+    }
+
+    [Fact]
+    public void AgentScripts_SystemProtection_ValidatesVerbAndDriveLetter()
+    {
+        var enablePlan = AgentScripts.Plan(AgentScripts.Of(AgentScripts.SystemProtection, "enable", "C:"), null, out var err1);
+        Assert.Null(err1);
+        var enableAction = Assert.IsType<SystemProtectionAction>(enablePlan?.Native);
+        Assert.Equal("enable", enableAction.Verb);
+        Assert.Equal("C", enableAction.DriveLetter);
+
+        var disablePlan = AgentScripts.Plan(AgentScripts.Of(AgentScripts.SystemProtection, "disable", "D"), null, out var err2);
+        Assert.Null(err2);
+        Assert.Equal("disable", Assert.IsType<SystemProtectionAction>(disablePlan?.Native).Verb);
+
+        var cpPlan = AgentScripts.Plan(AgentScripts.Of(AgentScripts.SystemProtection, "checkpoint", "C"), null, out var err3);
+        Assert.Null(err3);
+        Assert.Equal("checkpoint", Assert.IsType<SystemProtectionAction>(cpPlan?.Native).Verb);
+
+        // Rejects invalid verbs, multiple drives, and shell injection
+        Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.SystemProtection, "delete", "C"), null, out _));
+        Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.SystemProtection, "enable", "CD"), null, out _));
+        Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.SystemProtection, "enable", "123"), null, out _));
+    }
+
+    [Fact]
+    public async Task EnableSystemProtection_ExecutesJournalsAndUndoes_AndCreateRestorePointHandlesThrottle()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var checkpointCreated = true;
+        var bridge = new FakeSystemProtectionBridge(script => script.Args![0] switch
+        {
+            "enable" => new ProcessResult(0, """{"Drive":"C:","Enabled":true}""", ""),
+            "disable" => new ProcessResult(0, """{"Drive":"C:","Enabled":false}""", ""),
+            "checkpoint" => new ProcessResult(0, checkpointCreated ? """{"Created":true,"Count":1}""" : """{"Created":false,"Count":1}""", ""),
+            _ => new ProcessResult(1, "", "unexpected"),
+        });
+        var runner = new SystemCommandRunner(new FakeLauncher(), elevatedBridge: bridge, isProcessElevated: () => false, scripted: false);
+        var journal = new MemoryChangeJournal();
+        var service = new RemediationService(runner, journal: journal);
+
+        // 1. Enable System Protection
+        var enableAction = new AreaAction(RemediationKind.EnableSystemProtection, "Turn on System Protection", "C:", "System Protection on C:");
+        Assert.True(service.Plan(enableAction).Allowed);
+        var enableResult = await service.ExecuteAsync(enableAction, ct);
+        Assert.True(enableResult.Success);
+        Assert.Contains("Turned on System Protection on C:", enableResult.Message);
+        Assert.Single(bridge.Scripts);
+        Assert.Equal("enable", bridge.Scripts[0].Args![0]);
+        Assert.Equal("C", bridge.Scripts[0].Args![1]);
+
+        // Journaled for Undo
+        var change = Assert.Single(journal.All);
+        Assert.Equal(ChangeKind.SystemProtection, change.Kind);
+        Assert.Equal("C", change.Target);
+        Assert.Equal("off", change.Previous);
+        Assert.Equal(UndoSupport.Full, Undoability.Of(RemediationKind.EnableSystemProtection));
+
+        // 2. Undo turns System Protection back off through Agent
+        var undo = new UndoService(journal, runner);
+        var undoResults = await undo.UndoAllAsync("test", ct);
+        Assert.True(Assert.Single(undoResults.Items).Success);
+        Assert.Equal(2, bridge.Scripts.Count);
+        Assert.Equal("disable", bridge.Scripts[1].Args![0]);
+        Assert.Equal("C", bridge.Scripts[1].Args![1]);
+
+        // 3. CreateRestorePoint (created vs 24h throttled)
+        var cpAction = new AreaAction(RemediationKind.CreateRestorePoint, "Create restore point", "C:", "Restore point on C:");
+        Assert.True(service.Plan(cpAction).Allowed);
+        var cp1 = await service.ExecuteAsync(cpAction, ct);
+        Assert.True(cp1.Success);
+        Assert.Contains("Created a System Restore point", cp1.Message);
+
+        checkpointCreated = false;
+        var cp2 = await service.ExecuteAsync(cpAction, ct);
+        Assert.True(cp2.Success);
+        Assert.Contains("24 hours", cp2.Message);
+    }
+
+    private sealed class FakeLauncher : IProcessLauncher
+    {
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct) =>
+            Task.FromResult(new ProcessResult(0, "", ""));
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? onOutputLine) =>
+            RunAsync(fileName, arguments, timeout, ct);
+    }
+
+    private sealed class FakeSystemProtectionBridge(Func<AdminPipeScript, ProcessResult> handler) : IElevatedCommandBridge
+    {
+        public List<AdminPipeScript> Scripts { get; } = [];
+        public bool IsConnected => true;
+        public Task<ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null) =>
+            Task.FromResult<ProcessResult?>(new ProcessResult(0, "", ""));
+        public Task<ProcessResult> RunAgentScriptAsync(AdminPipeScript script, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null)
+        {
+            Scripts.Add(script);
+            return Task.FromResult(handler(script));
+        }
+        public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) =>
+            Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
     }
 
     private sealed class SequenceClockProber(params ClockHttpsSample[] samples) : IClockHttpsProber

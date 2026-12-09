@@ -115,6 +115,10 @@ public enum RemediationKind
     RestartLinuxService,
     /// <summary>Linux: turns the firewall on through the root Agent (<c>ufw --force enable</c>). Not undoable here (<c>sudo ufw disable</c> turns it off).</summary>
     EnableLinuxFirewall,
+    /// <summary>Turns on Windows System Protection (System Restore) on the system drive through the elevated Agent. Target = drive letter (e.g. "C:"). Undo turns System Protection back off.</summary>
+    EnableSystemProtection,
+    /// <summary>Creates a Windows System Restore point through the elevated Agent. Target = drive letter (e.g. "C:"). Nothing to undo.</summary>
+    CreateRestorePoint,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>

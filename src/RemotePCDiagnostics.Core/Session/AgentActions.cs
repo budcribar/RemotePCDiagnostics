@@ -45,6 +45,8 @@ public sealed record InstallDotNetSdkAction(int MajorVersion) : AgentNativeActio
 /// <summary>Stages (downloads + Authenticode verifies) or silently installs an allowlisted OEM driver package (HP/Dell/Lenovo) in the elevated Agent.</summary>
 /// <see cref="DeviceInstanceId"/> (install only) names the Device Manager device to reinstall the driver on.
 public sealed record InstallVendorDriverAction(string Phase, string Vendor, string PackageId, string UrlOrSha256, string? DeviceInstanceId = null) : AgentNativeAction;
+/// <summary><see cref="AgentScripts.SystemProtection"/>: enables/disables System Protection or creates a restore point on one drive.</summary>
+public sealed record SystemProtectionAction(string Verb, string DriveLetter) : AgentNativeAction;
 
 /// <summary>What the Agent does for an <see cref="AdminPipeScript"/>: PowerShell it built (<see cref="Script"/>) or a change it makes itself (<see cref="Native"/>).</summary>
 public sealed record AgentPlan(string? Script, AgentNativeAction? Native);
@@ -191,6 +193,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                 InstallVendorDriverAction drv => drv.Phase == "stage"
                     ? Drivers.VendorDriverInstaller.StageAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct)
                     : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId),
+                SystemProtectionAction sp => RunSystemProtectionAsync(sp, ct),
                 Storage.DriveSelfTestAction selfTest => Task.FromResult(Storage.AgentDriveSelfTestHost.Run(selfTest)),
                 _ => RunOtherAsync(action, ct),
             };
@@ -205,6 +208,10 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
     [SupportedOSPlatform("windows")]
     private static Task<ProcessResult> RunAudioServicesAsync(string verb, CancellationToken ct) =>
         Task.Run(() => Audio.AudioServices.Run(verb, new Audio.AudioServices.WindowsHost()) is { } why ? Failed(why) : Ok(), ct);
+
+    [SupportedOSPlatform("windows")]
+    private static Task<ProcessResult> RunSystemProtectionAsync(SystemProtectionAction action, CancellationToken ct) =>
+        Task.Run(() => RunSystemProtection(action), ct);
 
     /// <summary>Actions added in other files of this partial class; this one knows none.</summary>
     private Task<ProcessResult> RunOtherAsync(AgentNativeAction action, CancellationToken ct)
@@ -333,4 +340,72 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
         var output = await Areas.CrashDumpDebugger.AnalyzeLocalAsync(dump.DumpPath, ct).ConfigureAwait(false);
         return new ProcessResult(0, output, "");
     }
+
+    [SupportedOSPlatform("windows")]
+    private static ProcessResult RunSystemProtection(SystemProtectionAction action)
+    {
+        var driveRoot = $"{action.DriveLetter}:\\";
+        var scope = new ManagementScope(@"\\.\root\default");
+        scope.Connect();
+        using var sr = new ManagementClass(scope, new ManagementPath("SystemRestore"), null);
+
+        if (action.Verb is "enable" or "disable")
+        {
+            var method = action.Verb == "enable" ? "Enable" : "Disable";
+            using var input = sr.GetMethodParameters(method);
+            input["Drive"] = driveRoot;
+            using var output = sr.InvokeMethod(method, input, null);
+            var code = Convert.ToUInt32(output?["ReturnValue"] ?? 1u, CultureInfo.InvariantCulture);
+            if (code == 0)
+                return Ok(new { Drive = $"{action.DriveLetter}:", Enabled = action.Verb == "enable" });
+            return Failed(SystemProtectionError(action.Verb, action.DriveLetter, code));
+        }
+
+        if (action.Verb == "checkpoint")
+        {
+            var beforeCount = CountRestorePoints(scope);
+            using var input = sr.GetMethodParameters("CreateRestorePoint");
+            input["Description"] = "Remote PC Diagnostics";
+            input["RestorePointType"] = 12u; // MODIFY_SETTINGS
+            input["EventType"] = 100u;       // BEGIN_SYSTEM_CHANGE
+            using var output = sr.InvokeMethod("CreateRestorePoint", input, null);
+            var code = Convert.ToUInt32(output?["ReturnValue"] ?? 1u, CultureInfo.InvariantCulture);
+            if (code == 0)
+            {
+                var afterCount = CountRestorePoints(scope);
+                return Ok(new { Created = afterCount > beforeCount, Count = afterCount });
+            }
+            return Failed(SystemProtectionError("checkpoint", action.DriveLetter, code));
+        }
+
+        return Failed($"Unsupported System Protection verb '{action.Verb}'.");
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static int CountRestorePoints(ManagementScope scope)
+    {
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT SequenceNumber FROM SystemRestore"));
+            using var results = searcher.Get();
+            return results.Count;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static string SystemProtectionError(string verb, string driveLetter, uint code) => code switch
+    {
+        5 => "Administrator rights are required to change System Protection.",
+        1058 => "System Protection or Volume Shadow Copy service is disabled.",
+        1260 => "System Protection is blocked by an organization policy.",
+        _ => verb switch
+        {
+            "enable" => $"Windows couldn't turn on System Protection on {driveLetter}: (error {code}).",
+            "disable" => $"Windows couldn't turn off System Protection on {driveLetter}: (error {code}).",
+            _ => $"Windows couldn't create a restore point (error {code}).",
+        },
+    };
 }

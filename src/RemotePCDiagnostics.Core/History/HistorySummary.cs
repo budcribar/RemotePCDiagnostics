@@ -431,6 +431,8 @@ public static class HistorySummary
         RemediationKind.SetHpBatteryChargeLimit => "Battery charge limit",
         RemediationKind.CloseAudioHolder => "Sound / app closed",
         RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic => "Sound / Windows Audio",
+        RemediationKind.EnableSystemProtection => "System Protection",
+        RemediationKind.CreateRestorePoint => "System Restore point",
         _ => "Automated fix",
     };
 

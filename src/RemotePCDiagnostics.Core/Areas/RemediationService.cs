@@ -336,6 +336,18 @@ public sealed class RemediationService(
                 "Runs winget install silently for the official Microsoft package. Existing SDKs remain installed and global.json-pinned repos stay on their pinned version.",
                 "Requires internet access and winget (App Installer). Can be uninstalled later from Windows Installed Apps.", true)
             : new(action, action.ButtonText, "", "This .NET SDK package isn't on the allowlist.", "This .NET SDK package isn't on the allowlist.", Allowed: false),
+        RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
+            ? new(action, $"Turn on System Protection on {spDrive}:?",
+                "Windows System Protection lets Windows save restore points before major updates, driver installs, or repairs so you can roll back if something goes wrong.",
+                $"Enables System Protection on {spDrive}: through the elevated Agent using Windows' default storage cap. Undo turns System Protection back off on {spDrive}:.",
+                AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
+            : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
+        RemediationKind.CreateRestorePoint => DriveLetters(action.Target) is { Length: 1 } rpDrive
+            ? new(action, $"Create a System Restore point on {rpDrive}:?",
+                "Creates a Windows System Restore snapshot (\"Remote PC Diagnostics\") of system files and settings before making changes.",
+                $"Calls Windows System Restore through the elevated Agent to record a restore point on {rpDrive}:. Leaves user documents untouched.",
+                AdminNote("Windows skips creating another restore point if one was already created within the last 24 hours."), true)
+            : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         _ => null,
     };
 
@@ -733,6 +745,16 @@ public sealed class RemediationService(
 
         RemediationKind.EnableStorageSense => RunEnableStorageSense(action),
 
+        RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
+            ? await RunAgentScriptAsync(
+                AgentScripts.Of(AgentScripts.SystemProtection, "enable", spDrive),
+                $"Turned on System Protection on {spDrive}:.",
+                $"Couldn't turn on System Protection on {spDrive}: (administrator rights required).",
+                ct).ConfigureAwait(false)
+            : new(false, "That isn't a valid drive letter."),
+
+        RemediationKind.CreateRestorePoint => await RunCreateRestorePointAsync(action, ct).ConfigureAwait(false),
+
         RemediationKind.ResetMaxProcessorState => await RunResetMaxProcessorStateAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.MovePackageCacheToDevDrive => RunMovePackageCacheToDevDrive(action),
@@ -760,6 +782,27 @@ public sealed class RemediationService(
         foreach (var c in o.Changes)
             try { journal?.Add(c); } catch (Exception ex) { Log($"journal: {ex.Message}"); }
         return new(o.Success, o.Message);
+    }
+
+    private async Task<RemediationResult> RunCreateRestorePointAsync(AreaAction action, CancellationToken ct)
+    {
+        var drive = DriveLetters(action.Target);
+        if (drive.Length != 1)
+            return new(false, "That isn't a valid drive letter.");
+        var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SystemProtection, "checkpoint", drive), null, ct).ConfigureAwait(false);
+        if (pr is not { ExitCode: 0 })
+            return new(false, Failure(pr, $"Couldn't create a restore point on {drive}: (administrator rights required)."));
+        if (!string.IsNullOrWhiteSpace(pr.StdOut))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(pr.StdOut);
+                if (doc.RootElement.TryGetProperty("Created", out var createdProp) && createdProp.ValueKind == System.Text.Json.JsonValueKind.False)
+                    return new(true, "Windows already created a restore point within the last 24 hours, so it skipped creating another one.");
+            }
+            catch { /* plain success */ }
+        }
+        return new(true, $"Created a System Restore point on {drive}: (\"Remote PC Diagnostics\").");
     }
 
     /// <summary>Device busy: closes the chosen app, only while it still has a session on that device, through the End task path.</summary>
@@ -1718,6 +1761,9 @@ public sealed class RemediationService(
                     ? NewChangeRecord(Changes.ChangeKind.WakeTimer, action.Target, "true", $"{DeviceWake.ShortTaskName(action.Target)} can't wake the PC") : null,
                 RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns => CaptureAdapterDnsBefore(action),
                 RemediationKind.SetHpBatteryChargeLimit => await CaptureHpBatteryBeforeAsync(action.Target, ct).ConfigureAwait(false),
+                RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
+                    ? NewChangeRecord(Changes.ChangeKind.SystemProtection, spDrive, "off", $"System Protection turned on for {spDrive}:")
+                    : null,
                 _ => null,
             };
         }

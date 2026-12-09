@@ -390,9 +390,26 @@ public sealed class WindowsMaintenanceModule(
             rows.Add(new(AreaLevel.Neutral, ["Most recent", latest.CreatedUtc is { } dt ? $"{latest.Description} ({dt:yyyy-MM-dd HH:mm} UTC)" : latest.Description]));
         }
 
+        var drive = SystemDriveTarget();
+        var actions = restore.AgentRequired
+            ? null
+            : restore.SystemProtectionEnabled == false
+                ? new List<AreaAction> { new(RemediationKind.EnableSystemProtection, "Turn on System Protection", drive, $"System Protection on {drive}") }
+                : restore.SystemProtectionEnabled == true
+                    ? new List<AreaAction> { new(RemediationKind.CreateRestorePoint, "Create restore point", drive, $"Restore point on {drive}") }
+                    : null;
+
         return new("restore-points", "System Restore points", level, headline,
             restore.AgentRequired ? ElevationService.AdminRepairHint : $"System Protection: {protText}",
-            ["Detail", "Value"], rows, Note: restore.Note);
+            ["Detail", "Value"], rows, Actions: actions, Note: restore.Note);
+    }
+
+    private static string SystemDriveTarget()
+    {
+        var root = Path.GetPathRoot(Environment.SystemDirectory);
+        if (!string.IsNullOrWhiteSpace(root) && root.Length >= 2 && char.IsAsciiLetter(root[0]) && root[1] == ':')
+            return $"{char.ToUpperInvariant(root[0])}:";
+        return "C:";
     }
 
     private static AreaCard BuildDeliveryOptimizationCard(DeliveryOptimizationStatus dopt)

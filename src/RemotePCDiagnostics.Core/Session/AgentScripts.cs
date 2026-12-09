@@ -82,6 +82,8 @@ public static class AgentScripts
     public const string ListAllUsersPackages = "list_all_users_packages";
     /// <summary>Args: ("stage", vendor, packageId, downloadUrl) or ("install", vendor, packageId, sha256[, deviceInstanceId]). Downloads/verifies/installs an allowlisted OEM driver package.</summary>
     public const string InstallVendorDriver = "install_vendor_driver";
+    /// <summary>Args: ("enable" | "disable" | "checkpoint", driveLetter). Turns Windows System Protection on/off or creates a restore point via WMI root\default:SystemRestore.</summary>
+    public const string SystemProtection = "system_protection";
 
     public const string RebootTask = "reboot";
     public const string WorkflowTask = "workflow";
@@ -264,6 +266,16 @@ public static class AgentScripts
                     return Native(new InstallVendorDriverAction("install", vendor, pkgId!, arg3.ToLowerInvariant(), device));
                 }
                 return Refuse("Phase must be 'stage' or 'install'.");
+
+            case SystemProtection:
+                if (a.Count != 2) return Refuse("System Protection expects a verb and drive letter.");
+                var spVerb = Arg(0)?.Trim().ToLowerInvariant();
+                if (spVerb is not ("enable" or "disable" or "checkpoint"))
+                    return Refuse("System Protection verb must be 'enable', 'disable', or 'checkpoint'.");
+                var spDrive = RemediationService.DriveLetters(Arg(1));
+                if (spDrive.Length != 1)
+                    return Refuse("System Protection expects a single drive letter (e.g. C).");
+                return Native(new SystemProtectionAction(spVerb, spDrive));
 
             default:
                 return Refuse($"Unknown script '{request.Name}'.");

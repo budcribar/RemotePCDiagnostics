@@ -325,6 +325,13 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.HpBatterySet, c.Target, c.Previous!), c,
                     $"{c.Target} set back to \"{c.Previous}\" (takes effect after a restart).", ct).ConfigureAwait(false);
 
+            case ChangeKind.SystemProtection:
+                var drive = RemediationService.DriveLetters(c.Target);
+                if (drive.Length != 1)
+                    return Fail("The drive letter wasn't recorded, so System Protection was left as is.");
+                return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.SystemProtection, "disable", drive), c,
+                    $"System Protection turned back off on {drive}:.", ct).ConfigureAwait(false);
+
             case ChangeKind.AdapterDns:
                 if (!SystemSettingsRules.IsAdapterName(c.Target)) return Fail("Invalid network adapter name.");
                 var servers = SystemSettingsRules.Ipv4Servers(c.Previous); // anything that isn't an address counts as automatic

@@ -64,6 +64,8 @@ public static class FixKeys
         [RemediationKind.RepairWindowsSystemFiles] = "repairwindowssystemfiles",
         [RemediationKind.RestartLinuxService] = "restartlinuxservice",
         [RemediationKind.EnableLinuxFirewall] = "enablelinuxfirewall",
+        [RemediationKind.EnableSystemProtection] = "enablesystemprotection",
+        [RemediationKind.CreateRestorePoint] = "createrestorepoint",
     };
 
     public static readonly IReadOnlyDictionary<MemoryActionType, string> Memory = new Dictionary<MemoryActionType, string>

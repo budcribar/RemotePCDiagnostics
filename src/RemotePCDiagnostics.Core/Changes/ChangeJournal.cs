@@ -38,6 +38,7 @@ public enum ChangeKind
     AudioSession,        // Target = "{endpointId}|{process name}"; Previous = "true" (it was muted); undo mutes it again while the app still runs
     CapturePrivacy,      // Target = "HKCU|microphone", "HKCU|microphone|NonPackaged", "HKLM|microphone" (or webcam; CapturePrivacy.TryParseJournalTarget); Previous = "Allow" | "Deny" | null (absent: undo deletes it); HKLM through the Agent
     HpBiosSetting,       // Target = an HP battery charging BIOS setting (HpBatteryCharge.IsSetting); Previous = its value before; undo sets it back through the Agent (which checks the setting lists it)
+    SystemProtection,    // Target = single drive letter ("C"); Previous = "off"; undo turns System Protection back off through the Agent
 }
 
 /// <param name="Label">Friendly, e.g. "Spotify won't start with Windows".</param>

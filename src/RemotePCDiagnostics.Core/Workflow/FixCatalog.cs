@@ -79,7 +79,8 @@ public static class FixCatalog
     private static int OrderOf(RemediationKind k) => k switch
     {
         RemediationKind.SetBalancedPowerPlan or RemediationKind.ResetMaxProcessorState or RemediationKind.DisableFastStartup or RemediationKind.DisableSystemProxy
-            or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.SetHpBatteryChargeLimit => 10,
+            or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.SetHpBatteryChargeLimit
+            or RemediationKind.EnableSystemProtection => 10,
         // Sound, in the order that makes a silent device play: Windows Audio, turn the device on, unmute, volume, format, enhancements.
         RemediationKind.SetAudioServicesAutomatic => 23,
         RemediationKind.EnableAudioEndpoint => 24,
@@ -88,7 +89,8 @@ public static class FixCatalog
         RemediationKind.ResetAudioFormat => 27,
         RemediationKind.ToggleAudioEnhancements => 28,
         RemediationKind.EnableDevice or RemediationKind.RestartDevice or RemediationKind.ScanHardwareChanges => 30,
-        RemediationKind.CleanTempFiles or RemediationKind.DeleteDuplicateFiles or RemediationKind.OptimizeSsd or RemediationKind.EnableStorageSense => 40,
+        RemediationKind.CleanTempFiles or RemediationKind.DeleteDuplicateFiles or RemediationKind.OptimizeSsd or RemediationKind.EnableStorageSense
+            or RemediationKind.CreateRestorePoint => 40,
         RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns or RemediationKind.FlushDnsAndRenewIp => 60,
         RemediationKind.CleanUpComponentStore => CleanupOrder,
         RemediationKind.RepairComponentStoreFromImage => DismRepairOrder,
@@ -117,7 +119,7 @@ public static class FixCatalog
         or RemediationKind.OptimizeSsd or RemediationKind.RestartDevice or RemediationKind.EnableDevice
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
-        or RemediationKind.ReinstallVendorDriver;
+        or RemediationKind.ReinstallVendorDriver or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint;
 
     /// <summary>Stable fix ids (remembered ticks use them): fixed type keys from <see cref="FixKeys"/>, never display text.</summary>
     public static string RemediationId(AreaAction a) => $"rem:{FixKeys.Of(a.Kind)}:{a.Target}".ToLowerInvariant();
@@ -224,6 +226,7 @@ public static class FixCatalog
                 RemediationKind.EnableStorageSense => Has(Changes.ChangeKind.RegistryValue, Changes.RegistryAllowlist.StorageSenseEnabled.Target),
                 RemediationKind.ResetMaxProcessorState => HasKind(Changes.ChangeKind.PowerSetting),
                 RemediationKind.SetHpBatteryChargeLimit => HasKind(Changes.ChangeKind.HpBiosSetting),
+                RemediationKind.EnableSystemProtection => Has(Changes.ChangeKind.SystemProtection, RemediationService.DriveLetters(a.Target)),
                 RemediationKind.MovePackageCacheToDevDrive => Has(Changes.ChangeKind.UserEnvironmentVariable, DevDrivePackageCaches.TargetEnvVar(a.Target)),
                 RemediationKind.CreatePersistentDevDrive => HasKind(Changes.ChangeKind.PersistentDevDrive),
                 RemediationKind.UnmuteAudioEndpoint => Has(Changes.ChangeKind.AudioEndpoint, $"{a.Target}|{Audio.AudioTargets.Mute}"),
