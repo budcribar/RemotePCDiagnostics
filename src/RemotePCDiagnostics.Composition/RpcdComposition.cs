@@ -172,7 +172,9 @@ public static class RpcdComposition
             sp.GetService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
             L<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>(),
-            sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>()));
+            sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
+            benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
+            draftStore: RemotePCDiagnostics.Core.Workflow.QaDraftStore.Default));
         services.AddSingleton(_ => new RemotePCDiagnostics.Core.Workflow.ShopRelayClient(log: L<RemotePCDiagnostics.Core.Workflow.ShopRelayClient>()));
         services.AddSingleton<RemoteSessionHealth>();
         services.AddSingleton(sp => new DesktopSessionRelauncher(sp.GetRequiredService<ISessionContext>(), L<DesktopSessionRelauncher>()));
@@ -272,7 +274,8 @@ public static class RpcdComposition
             sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
             sp.GetService<RemotePCDiagnostics.Core.Display.IScreenControl>(),
             SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>(),
-            Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
+            Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(),
+            Benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>()));
         // --simulate: every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
         if (simulate is not null)

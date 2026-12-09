@@ -109,4 +109,40 @@ public class QaGuidedStepsPageTests : BunitContext
         Assert.True(cut.Find("[data-testid='bench-qa-include-battery']").HasAttribute("checked"));
         Assert.Equal("Passed", cut.Find("[data-testid='bench-qa-item-status-battery']").TextContent);
     }
+
+    [Fact]
+    public async Task Clean_boot_checkbox_appears_when_benchmark_is_selected_and_honors_shop_default()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, []);
+        var prefs = new Core.Preferences.PreferencesService(new Core.Preferences.MemoryPreferencesStore());
+        prefs.Update(p => p with
+        {
+            QaDefaults = new ShopQaDefaults
+            {
+                DefaultStage = HardwareQaStage.Intake,
+                CleanBootBeforeBenchmark = true,
+                SelectedItems = ["hardware", "benchmark"],
+            },
+        });
+        var runner = new BenchQaRunner(diag, store, null, prefs);
+
+        Services.AddSingleton(store);
+        Services.AddSingleton(diag);
+        Services.AddSingleton(new ChecksScreenState(diag, store));
+        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
+        Services.AddSingleton(new AppServices(BenchQa: runner, Preferences: prefs));
+
+        var cut = Render<BrandingCertificatePage>();
+
+        // Benchmark is selected via shop defaults -> clean-boot checkbox is visible and checked
+        var cleanBootBox = cut.Find("[data-testid='bench-qa-clean-boot']");
+        Assert.True(cleanBootBox.HasAttribute("checked"));
+
+        // Expand Performance group and untick benchmark -> clean-boot checkbox disappears
+        await cut.Find("[data-testid='bench-qa-toggle-performance']").ClickAsync(new());
+        await cut.Find("[data-testid='bench-qa-include-benchmark']").ChangeAsync(false);
+        Assert.Empty(cut.FindAll("[data-testid='bench-qa-clean-boot']"));
+    }
 }

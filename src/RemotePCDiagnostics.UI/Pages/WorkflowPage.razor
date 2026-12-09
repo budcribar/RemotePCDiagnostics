@@ -283,6 +283,15 @@
                     @L("Workflow.RestartSignOnCarryOn")</p>
             </section>
         }
+        @if (Flow.CanReuseBeforeBenchmark && Bench.Before is { } savedBefore)
+        {
+            <section class="card wf-section" data-testid="wf-baseline-reuse-card">
+                <label class="bench-kind">
+                    <input type="checkbox" data-testid="wf-reuse-baseline" checked="@_reuseBaseline" @onchange="e => _reuseBaseline = e.Value is true" />
+                    <span><strong>Reuse saved Intake baseline benchmark</strong> (@savedBefore.TimeUtc.ToLocalTime().ToString("g")) — skips the first restart and starts applying fixes right away.</span>
+                </label>
+            </section>
+        }
         @if (_startError is { } se) { <p class="notice notice-error" role="alert" data-testid="wf-signin-error">@se</p> }
         <div class="toolbar">
             <button class="btn btn-primary" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || BusyReason is not null)" @onclick="Start"><Icon Name="play" Size="12" /> @(_starting ? L("Common.Starting") : approved == 1 ? L("Workflow.StartGoSingular", approved) : L("Workflow.StartGoPlural", approved))</button>
@@ -508,6 +517,7 @@
 
     private RestartSignInStatus? _signIn;
     private bool _starting, _adminActionBusy;
+    private bool _reuseBaseline = true;
     private string? _message, _startError, _changeMessage;
 
     /// <summary>The page's state for browser agents (workflow-data).</summary>
@@ -515,8 +525,8 @@
         _message, Flow.CheckItems, _openAreas,
         new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
 
-    /// <summary>Checks, stress tests or a QA check running elsewhere: the workflow's Start waits for them, and says why.</summary>
-    private string? BusyReason => RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Workflow, Screen, Diagnostics, App.BenchQa, null);
+    /// <summary>Checks, stress tests, a benchmark or a QA check running elsewhere: the workflow's Start waits for them, and says why.</summary>
+    private string? BusyReason => RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Workflow, Screen, Diagnostics, App.BenchQa, null, Bench);
 
     protected override void OnInitialized()
     {
@@ -527,6 +537,7 @@
         Screen.Changed += OnChanged;
         if (App.BenchQa is { } qa) qa.Changed += OnChanged;
         LoadSignIn();
+        _reuseBaseline = Flow.CanReuseBeforeBenchmark && Bench.After is null;
         foreach (var a in Prefs?.Current.WorkflowOpenAreas ?? []) _openAreas.Add(a);
         Nav.LocationChanged += OnLeftWorkflow;
         if (Flow.State.Stage == WorkflowStage.Idle && !Flow.Busy && Flow.HasCompletedCheckModuleResults && BusyReason is null)
@@ -686,7 +697,7 @@
     private async Task Start()
     {
         _starting = true; _message = null; _startError = null;
-        try { _startError = await Flow.StartAsync(); } // a failed start is shown next to the Start button
+        try { _startError = await Flow.StartAsync(reuseExistingBaseline: _reuseBaseline && Flow.CanReuseBeforeBenchmark); } // a failed start is shown next to the Start button
         finally { _starting = false; }
     }
 

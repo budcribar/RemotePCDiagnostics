@@ -20,7 +20,8 @@ public sealed record ShopQaDefaultsDto(
     string? DefaultStage = null,
     string? SkipPassing = null,
     bool AutoPointerOnBattery = true,
-    IReadOnlyList<string>? SelectedItems = null);
+    IReadOnlyList<string>? SelectedItems = null,
+    bool CleanBootBeforeBenchmark = true);
 
 /// <summary>
 /// Shop-level QA report defaults configured on the Portal's <c>/shop#qa-defaults</c> tab and synced down via
@@ -31,15 +32,17 @@ public sealed record ShopQaDefaults
     public HardwareQaStage DefaultStage { get; init; } = HardwareQaStage.Final;
     public QaSkipPassingMode SkipPassing { get; init; } = QaSkipPassingMode.Interactive;
     public bool AutoPointerOnBattery { get; init; } = true;
+    public bool CleanBootBeforeBenchmark { get; init; } = true;
     public IReadOnlyList<string>? SelectedItems { get; init; }
 
     /// <summary>
-    /// Long-running automated checks (stress suite, drive self-test, cooling load, and DISM/SFC image integrity) skipped by
-    /// <see cref="QaSkipPassingMode.InteractiveAndLong"/> when they already passed, while fast ~5s hardware/SMART/battery/driver/sensor
+    /// Long-running automated checks (stress suite, performance benchmark, drive self-test, cooling load, and DISM/SFC image integrity) skipped by
+    /// <see cref="QaSkipPassingMode.InteractiveAndLong"/> when they already passed for the active stage, while fast ~5s hardware/SMART/battery/driver/sensor
     /// checks still re-run to verify post-repair state.
     /// </summary>
     public static readonly IReadOnlySet<string> LongAutomatedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
+        "benchmark",
         "cpu-stress",
         "ram-test",
         "disk-speed",
@@ -56,6 +59,7 @@ public sealed record ShopQaDefaults
         DefaultStage = DefaultStage is HardwareQaStage.Intake ? HardwareQaStage.Intake : HardwareQaStage.Final,
         SkipPassing = Enum.IsDefined(SkipPassing) ? SkipPassing : QaSkipPassingMode.Interactive,
         AutoPointerOnBattery = AutoPointerOnBattery,
+        CleanBootBeforeBenchmark = CleanBootBeforeBenchmark,
         SelectedItems = SelectedItems is null
             ? null
             : HardwareQaCertificate.AllSelectableItemIds
@@ -71,6 +75,7 @@ public sealed record ShopQaDefaults
             DefaultStage = ParseStage(dto.DefaultStage),
             SkipPassing = ParseSkipPassing(dto.SkipPassing),
             AutoPointerOnBattery = dto.AutoPointerOnBattery,
+            CleanBootBeforeBenchmark = dto.CleanBootBeforeBenchmark,
             SelectedItems = dto.SelectedItems,
         }.Normalized();
     }

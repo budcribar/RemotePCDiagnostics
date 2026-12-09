@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Benchmarks;
 using RemotePCDiagnostics.Core.Checks;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Sensors;
@@ -28,6 +30,199 @@ public enum HardwareQaStage
 public sealed record HardwareQaCatalogItem(string Id, string Label, bool DefaultSelected);
 
 public sealed record HardwareQaGroup(string Id, string Label, IReadOnlyList<HardwareQaCatalogItem> Items);
+
+public sealed record QaBenchmarkMetric(
+    string Kind,
+    string Label,
+    string? Before,
+    string? After = null,
+    string? Change = null,
+    string? Verdict = null);
+
+public sealed record QaBenchmarkSummary(
+    string Mode,
+    string? Headline,
+    double? OverallPercent,
+    bool CleanBoot,
+    IReadOnlyList<QaBenchmarkMetric> Metrics)
+{
+    private static readonly BenchmarkKind[][] PrioritySlots =
+    [
+        [BenchmarkKind.BootTime, BenchmarkKind.DnsLookup],
+        [BenchmarkKind.ProgramStart, BenchmarkKind.Speedometer],
+        [BenchmarkKind.MemoryUsedMb, BenchmarkKind.Paging],
+        [BenchmarkKind.EnabledStartupApps, BenchmarkKind.BackgroundProcesses],
+        [BenchmarkKind.CpuMulti, BenchmarkKind.CpuSingle],
+        [BenchmarkKind.DiskLatency, BenchmarkKind.IdleCpu],
+    ];
+
+    public const int MaxCertificateMetrics = 6;
+
+    public static QaBenchmarkSummary? FromRuns(
+        HardwareQaStage stage,
+        BenchmarkRun? before,
+        BenchmarkRun? after,
+        bool intakeBaselineRecorded = false,
+        bool? cleanBoot = null)
+    {
+        static bool HasMeasured(BenchmarkRun? r) => r is not null && r.Measurements.Any(m => m.Median is not null);
+        var hasBefore = HasMeasured(before);
+        var hasAfter = HasMeasured(after);
+        if (!hasBefore && !hasAfter)
+            return null;
+
+        if (stage == HardwareQaStage.Intake)
+        {
+            if (!hasBefore) return null;
+            var metrics = PickSingleRunMetrics(before!, asBefore: true);
+            if (metrics.Count == 0) return null;
+            var isClean = cleanBoot ?? (before!.Get(BenchmarkKind.BootTime)?.Median is not null);
+            return new QaBenchmarkSummary(
+                Mode: "baseline",
+                Headline: isClean ? "Clean-boot intake baseline" : "Intake baseline",
+                OverallPercent: null,
+                CleanBoot: isClean,
+                Metrics: metrics);
+        }
+
+        // Final stage:
+        if (hasBefore && hasAfter)
+        {
+            var cmp = BenchmarkComparison.Build(before, after);
+            var metrics = PickComparisonMetrics(cmp);
+            if (metrics.Count > 0)
+            {
+                var isClean = cleanBoot ?? (before!.Get(BenchmarkKind.BootTime)?.Median is not null && after!.Get(BenchmarkKind.BootTime)?.Median is not null);
+                var betterCount = cmp.Deltas.Count(d => d.Verdict == BenchmarkVerdict.Better);
+                var comparedCount = cmp.Deltas.Count(d => d.Verdict != BenchmarkVerdict.NotMeasured);
+                var headline = betterCount > 0
+                    ? $"{betterCount} of {comparedCount} metrics improved{(isClean ? " · clean boot" : "")}"
+                    : $"{cmp.OverallText}{(isClean ? " · clean boot" : "")}";
+                return new QaBenchmarkSummary(
+                    Mode: "comparison",
+                    Headline: headline,
+                    OverallPercent: cmp.OverallPercent,
+                    CleanBoot: isClean,
+                    Metrics: metrics);
+            }
+        }
+
+        // If Intake recorded Before and Final hasn't run After yet, return null so Final keeps "benchmark" ticked for the After pass.
+        if (!hasAfter && hasBefore && intakeBaselineRecorded)
+            return null;
+
+        var single = hasAfter ? after! : before!;
+        var singleMetrics = PickSingleRunMetrics(single, asBefore: false);
+        if (singleMetrics.Count == 0) return null;
+        var singleClean = cleanBoot ?? (single.Get(BenchmarkKind.BootTime)?.Median is not null);
+        return new QaBenchmarkSummary(
+            Mode: "final_only",
+            Headline: singleClean ? "Verified post-service performance · clean boot" : "Verified post-service performance",
+            OverallPercent: null,
+            CleanBoot: singleClean,
+            Metrics: singleMetrics);
+    }
+
+    private static List<QaBenchmarkMetric> PickSingleRunMetrics(BenchmarkRun run, bool asBefore)
+    {
+        var list = new List<QaBenchmarkMetric>(MaxCertificateMetrics);
+        var used = new HashSet<BenchmarkKind>();
+
+        void AddKind(BenchmarkKind kind)
+        {
+            if (list.Count >= MaxCertificateMetrics || Benchmarks.Benchmarks.IsDeveloperKind(kind) || !used.Add(kind))
+                return;
+            if (run.Get(kind)?.Median is not { } val)
+                return;
+            var info = Benchmarks.Benchmarks.Info(kind);
+            var text = info.Show(val);
+            list.Add(new QaBenchmarkMetric(
+                Kind: kind.ToString(),
+                Label: info.Title,
+                Before: asBefore ? text : null,
+                After: asBefore ? null : text));
+        }
+
+        foreach (var slot in PrioritySlots)
+        {
+            var beforeCount = list.Count;
+            foreach (var kind in slot)
+            {
+                AddKind(kind);
+                if (list.Count > beforeCount) break;
+            }
+        }
+
+        if (list.Count < MaxCertificateMetrics)
+        {
+            foreach (var info in Benchmarks.Benchmarks.All)
+            {
+                AddKind(info.Kind);
+                if (list.Count >= MaxCertificateMetrics) break;
+            }
+        }
+
+        return list;
+    }
+
+    private static List<QaBenchmarkMetric> PickComparisonMetrics(BenchmarkComparison cmp)
+    {
+        var byKind = cmp.Deltas
+            .Where(d => d.Verdict != BenchmarkVerdict.NotMeasured && d.Before is not null && d.After is not null && !Benchmarks.Benchmarks.IsDeveloperKind(d.Info.Kind))
+            .ToDictionary(d => d.Info.Kind);
+
+        var list = new List<QaBenchmarkMetric>(MaxCertificateMetrics);
+        var used = new HashSet<BenchmarkKind>();
+
+        void AddDelta(BenchmarkDelta d)
+        {
+            if (list.Count >= MaxCertificateMetrics || !used.Add(d.Info.Kind))
+                return;
+            var verdict = d.Verdict switch
+            {
+                BenchmarkVerdict.Better => "better",
+                BenchmarkVerdict.Worse => "worse",
+                _ => "same",
+            };
+            var change = d.Verdict is BenchmarkVerdict.Better or BenchmarkVerdict.Worse
+                ? d.ChangeSummary
+                : "no change";
+            list.Add(new QaBenchmarkMetric(
+                Kind: d.Info.Kind.ToString(),
+                Label: d.Info.Title,
+                Before: d.Info.Show(d.Before!.Value),
+                After: d.Info.Show(d.After!.Value),
+                Change: change,
+                Verdict: verdict));
+        }
+
+        foreach (var slot in PrioritySlots)
+        {
+            var beforeCount = list.Count;
+            foreach (var kind in slot)
+            {
+                if (byKind.TryGetValue(kind, out var d))
+                {
+                    AddDelta(d);
+                    break;
+                }
+            }
+            _ = beforeCount;
+        }
+
+        if (list.Count < MaxCertificateMetrics)
+        {
+            foreach (var d in cmp.Deltas)
+            {
+                if (byKind.ContainsKey(d.Info.Kind))
+                    AddDelta(d);
+                if (list.Count >= MaxCertificateMetrics) break;
+            }
+        }
+
+        return list;
+    }
+}
 
 public sealed record HardwareQaItem(
     string Id,
@@ -55,7 +250,8 @@ public sealed record HardwareQaSnapshot(
     IReadOnlyList<HardwareQaItem> Items,
     ShopBranding? Branding = null,
     bool Simulated = false,
-    HardwareQaStage Stage = HardwareQaStage.Final)
+    HardwareQaStage Stage = HardwareQaStage.Final,
+    QaBenchmarkSummary? Benchmark = null)
 {
     public int TestedCount => Items.Count(i => IsTested(i));
     public int PassedCount => Items.Count(i => i.Status == DiagnosticStatus.Ok && !i.Cancelled);
@@ -90,6 +286,10 @@ public static class HardwareQaCertificate
             new("device-sensors", Localization.CoreText.L("Cert.Item.device-sensors"), DefaultSelected: true),
             new("drive-self-test", Localization.CoreText.L("Cert.Item.drive-self-test"), DefaultSelected: true),
             new("cooling", Localization.CoreText.L("Cert.Item.cooling"), DefaultSelected: false),
+        ]),
+        new("performance", "Performance",
+        [
+            new("benchmark", "Performance & responsiveness benchmark", DefaultSelected: false),
         ]),
         new("stress", Localization.CoreText.L("Cert.GroupStress"),
         [
@@ -133,6 +333,7 @@ public static class HardwareQaCertificate
     public static string GroupLabelFor(string itemId) => itemId switch
     {
         "hardware" or "battery" or "smart" or "sensors" or "stability" or "usb" or "displays" or "device-sensors" or "drive-self-test" or "cooling" => Localization.CoreText.L("Cert.GroupHardwareHealth"),
+        "benchmark" => "Performance",
         "cpu-stress" or "ram-test" or "disk-speed" or "gpu-stress" or "gpu-memory" or "npu" => Localization.CoreText.L("Cert.GroupStress"),
         "audio" or "webcam" => Localization.CoreText.L("Cert.GroupPeripherals"),
         "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" => Localization.CoreText.L("Cert.GroupInteractive"),
@@ -152,7 +353,10 @@ public static class HardwareQaCertificate
         PhysicalBenchQaSnapshot? physicalQa = null,
         bool simulated = false,
         HardwareQaStage stage = HardwareQaStage.Final,
-        QaDraft? draft = null)
+        QaDraft? draft = null,
+        BenchmarkRun? beforeBenchmark = null,
+        BenchmarkRun? afterBenchmark = null,
+        bool? cleanBootBenchmark = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         var when = generated ?? DateTimeOffset.Now;
@@ -206,6 +410,20 @@ public static class HardwareQaCertificate
             storage = Fallback(storage, draft.Storage);
         }
 
+        var benchmarkSummary = QaBenchmarkSummary.FromRuns(
+            stage,
+            beforeBenchmark,
+            afterBenchmark,
+            intakeBaselineRecorded: draft?.IntakeBaselineRecorded == true,
+            cleanBoot: cleanBootBenchmark);
+
+        if (benchmarkSummary is null && beforeBenchmark is null && afterBenchmark is null && draft?.Benchmark is { Metrics.Count: > 0 } savedBench)
+        {
+            // Offline draft fallback only when stage matches (never carry an Intake "baseline" summary onto Final before After runs).
+            if (draft.Stage == stage && !(stage == HardwareQaStage.Final && string.Equals(savedBench.Mode, "baseline", StringComparison.OrdinalIgnoreCase)))
+                benchmarkSummary = savedBench;
+        }
+
         var items = new List<HardwareQaItem>
         {
             BuildSimpleItem("hardware", Localization.CoreText.L("Cert.Item.hardware"), hwRes,
@@ -233,12 +451,19 @@ public static class HardwareQaCertificate
         // The checks added to the QA page later appear only once they have a result, so a certificate from a run without them
         // doesn't list a row of "not run" items.
         var hardwareIndex = items.FindIndex(i => i.Id == "stability") + 1;
-        items.InsertRange(hardwareIndex, RanOnly(
+        var addedHardware = RanOnly(
             BuildAddedItem("usb", Localization.CoreText.L("Cert.Item.usb"), store.Get(ModuleSlugs.UsbPorts)),
             BuildAddedItem("displays", Localization.CoreText.L("Cert.Item.displays"), store.Get(ModuleSlugs.Displays)),
             BuildAddedItem("device-sensors", Localization.CoreText.L("Cert.Item.device-sensors"), store.Get(ModuleSlugs.DeviceSensors)),
             BuildAddedItem("drive-self-test", Localization.CoreText.L("Cert.Item.drive-self-test-short"), store.Get(ModuleSlugs.DriveSelfTest)),
-            BuildAddedItem("cooling", Localization.CoreText.L("Cert.Item.cooling-short"), store.Get(ModuleSlugs.Cooling))));
+            BuildAddedItem("cooling", Localization.CoreText.L("Cert.Item.cooling-short"), store.Get(ModuleSlugs.Cooling))).ToList();
+        items.InsertRange(hardwareIndex, addedHardware);
+
+        if (benchmarkSummary is not null)
+        {
+            items.Insert(hardwareIndex + addedHardware.Count, BuildBenchmarkItem(benchmarkSummary));
+        }
+
         items.InsertRange(items.FindIndex(i => i.Id == "gpu-stress") + 1, RanOnly(
             BuildAddedItem("gpu-memory", Localization.CoreText.L("Cert.Item.gpu-memory-short"), store.Get(ModuleSlugs.GpuMemory))));
 
@@ -258,12 +483,18 @@ public static class HardwareQaCertificate
         items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.DismScanHealth), store.Get(ModuleSlugs.SfcVerifyOnly)));
         items.Add(BuildSecurityItem(store.Get(ModuleSlugs.SecurityAudit)));
 
+        var skipDraftBenchmark = benchmarkSummary is null
+            && stage == HardwareQaStage.Final
+            && (draft?.IntakeBaselineRecorded == true || string.Equals(draft?.Benchmark?.Mode, "baseline", StringComparison.OrdinalIgnoreCase));
+
         if (draft is { Items.Count: > 0 })
         {
             var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < items.Count; i++)
             {
                 present.Add(items[i].Id);
+                if (skipDraftBenchmark && string.Equals(items[i].Id, "benchmark", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 if (items[i].Status == DiagnosticStatus.NotRun
                     && draft.Items.TryGetValue(items[i].Id, out var saved)
                     && HardwareQaSnapshot.ShouldShowOnReport(saved))
@@ -273,6 +504,8 @@ public static class HardwareQaCertificate
             }
             foreach (var saved in draft.Items.Values.Where(HardwareQaSnapshot.ShouldShowOnReport))
             {
+                if (skipDraftBenchmark && string.Equals(saved.Id, "benchmark", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 if (!present.Add(saved.Id)) continue;
                 var grp = !string.IsNullOrWhiteSpace(saved.Group) ? saved.Group : GroupLabelFor(saved.Id);
                 var insertAt = items.FindLastIndex(x => GroupLabelFor(x.Id) == grp);
@@ -285,7 +518,7 @@ public static class HardwareQaCertificate
             items[i] = items[i] with { Group = GroupLabelFor(items[i].Id) };
 
         var verdict = ComputeVerdict(items);
-        var digestHex = ComputeVerificationHash(when, resolvedMachine, vendorModel, serial, verdict, items);
+        var digestHex = ComputeVerificationHash(when, resolvedMachine, vendorModel, serial, verdict, items, benchmarkSummary);
         var shortHash = digestHex[..12].ToUpperInvariant();
         // A simulated PC's certificate must never pass for a real one: its id starts with SIM- and the QR says so.
         var certId = $"{(simulated ? "SIM-" : "")}QA-{when.UtcDateTime:yyyyMMdd}-{digestHex[..6].ToUpperInvariant()}";
@@ -307,7 +540,18 @@ public static class HardwareQaCertificate
             Items: items,
             Branding: normBrand,
             Simulated: simulated,
-            Stage: stage);
+            Stage: stage,
+            Benchmark: benchmarkSummary);
+    }
+
+    private static HardwareQaItem BuildBenchmarkItem(QaBenchmarkSummary summary)
+    {
+        var summaryText = summary.OverallPercent is { } pct && Math.Abs(pct) >= 1
+            ? pct >= 0
+                ? $"Overall {pct.ToString("0", CultureInfo.InvariantCulture)}% faster · {summary.Headline}"
+                : $"Overall {Math.Abs(pct).ToString("0", CultureInfo.InvariantCulture)}% slower · {summary.Headline}"
+            : summary.Headline ?? $"{summary.Metrics.Count} performance metrics recorded";
+        return new HardwareQaItem("benchmark", "Performance & responsiveness benchmark", DiagnosticStatus.Ok, summaryText, Group: "Performance", Ran: true);
     }
 
     public const string EmbeddedSnapshotMetaName = "rpcd-qa-snapshot";
@@ -338,6 +582,7 @@ public static class HardwareQaCertificate
             s.Simulated,
             Stage = s.Stage.ToString(),
             Verdict = s.Verdict.ToString(),
+            s.Benchmark,
             Items = s.Items.Where(HardwareQaSnapshot.ShouldShowOnReport).Select(i => new
             {
                 i.Id,
@@ -357,7 +602,10 @@ public static class HardwareQaCertificate
         var b = s.Branding?.Normalized();
         var certTitle = s.Stage == HardwareQaStage.Intake ? "Intake Diagnostic Report" : Localization.CoreText.L("Cert.Title");
         var shopTitle = b?.ShopName is { Length: > 0 } sn ? sn : certTitle;
-        var visibleItems = s.Items.Where(HardwareQaSnapshot.ShouldShowOnReport).ToList();
+        var hasPerfSection = s.Benchmark is { Metrics.Count: > 0 };
+        var visibleItems = s.Items
+            .Where(i => HardwareQaSnapshot.ShouldShowOnReport(i) && !(hasPerfSection && string.Equals(i.Id, "benchmark", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
         var issuesFound = s.ErrorCount + s.WarningCount;
         var (badgeBg, badgeBorder, badgeFg, verdictTitle, verdictSub) = s.Stage == HardwareQaStage.Intake
             ? issuesFound > 0
@@ -393,7 +641,7 @@ public static class HardwareQaCertificate
 
         var qrSvg = QrCodeSvg.Render(s.QrPayload, quietZoneModules: 2, ariaLabel: Localization.CoreText.L("Cert.QrAriaLabel", s.CertificateId));
         var embeddedSnapshotB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(ToSnapshotJson(s)));
-        var sb = new StringBuilder(14_000);
+        var sb = new StringBuilder(15_000);
 
         sb.Append("<!DOCTYPE html><html lang=\"").Append(E(Localization.SupportedLanguages.CurrentCode)).Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
           .Append("<meta name=\"").Append(EmbeddedSnapshotMetaName).Append("\" content=\"").Append(embeddedSnapshotB64).Append("\">")
@@ -413,6 +661,15 @@ public static class HardwareQaCertificate
           .Append(".verdict strong{font-size:17px;letter-spacing:.02em;display:block}.verdict span{font-size:13px}")
           .Append(".specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12.5px}")
           .Append(".spec-k{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;font-weight:600}.spec-v{font-weight:600;color:#0f172a;overflow-wrap:anywhere}")
+          .Append(".perf-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:14px}")
+          .Append(".perf-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}")
+          .Append(".perf-title{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569;font-weight:700}")
+          .Append(".perf-sub{display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;font-weight:600}")
+          .Append(".perf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;font-size:12px}")
+          .Append(".perf-cell{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px}")
+          .Append(".perf-val{font-weight:700;color:#0f172a;font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}")
+          .Append(".perf-chg{font-size:11px;font-weight:700;margin-left:5px}")
+          .Append(".perf-better{color:#065f46}.perf-worse{color:#991b1b}.perf-same{color:#64748b}")
           .Append("table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px}")
           .Append("th:nth-child(1),td:nth-child(1){width:32%}th:nth-child(2),td:nth-child(2){width:16%}th:nth-child(3),td:nth-child(3){width:52%}")
           .Append("th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;background:#f9fafb;text-align:left;padding:6px 8px;border-bottom:1px solid #e5e7eb;vertical-align:middle}")
@@ -423,7 +680,7 @@ public static class HardwareQaCertificate
           .Append(".notes{background:#f8fafc;border-left:3px solid #3b82f6;padding:8px 12px;margin-top:12px;font-size:12.5px;border-radius:0 8px 8px 0}")
           .Append(".footer{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:11.5px;color:#4b5563}")
           .Append(".hash{font-family:Consolas,monospace;font-size:10.5px;color:#6b7280}")
-          .Append("@media print{body{margin:0;padding:0}.cert-shell{border-width:1.5px;padding:14px 16px}}")
+          .Append("@media print{body{margin:0;padding:0}.cert-shell{border-width:1.5px;padding:14px 16px}.perf-box{padding:8px 10px;margin-bottom:10px}.perf-cell{padding:4px 7px}}")
           .Append("</style></head><body><div class=\"cert-shell\" data-testid=\"qa-certificate\">");
 
         // Header: Shop Branding + Scannable QR Badge
@@ -461,6 +718,51 @@ public static class HardwareQaCertificate
           .Append("<div><div class=\"spec-k\">").Append(E(Localization.CoreText.L("Cert.SpecMemory"))).Append("</div><div class=\"spec-v\">").Append(E(s.Memory)).Append("</div></div>")
           .Append("<div><div class=\"spec-k\">").Append(E(Localization.CoreText.L("Cert.SpecStorage"))).Append("</div><div class=\"spec-v\">").Append(E(s.Storage)).Append("</div></div>")
           .Append("</div>");
+
+        // Performance Benchmark Section (Intake baseline, Before -> After comparison, or standalone verified numbers)
+        if (hasPerfSection && s.Benchmark is { } bench)
+        {
+            var isComparison = string.Equals(bench.Mode, "comparison", StringComparison.OrdinalIgnoreCase);
+            var perfTitle = isComparison
+                ? "Performance — Before → After"
+                : s.Stage == HardwareQaStage.Intake || string.Equals(bench.Mode, "baseline", StringComparison.OrdinalIgnoreCase)
+                    ? "Performance — Intake Baseline"
+                    : "Performance — Verified Benchmark";
+            sb.Append("<div class=\"perf-box\" data-testid=\"qa-performance\" data-perf-mode=\"").Append(E(bench.Mode)).Append("\">")
+              .Append("<div class=\"perf-head\"><div class=\"perf-title\">").Append(E(perfTitle)).Append("</div><div class=\"perf-sub\">");
+            if (!string.IsNullOrWhiteSpace(bench.Headline))
+                sb.Append("<span>").Append(E(bench.Headline)).Append("</span>");
+            if (bench.OverallPercent is { } pct && Math.Abs(pct) >= 1)
+            {
+                var badgeCls = pct >= 0 ? "pill-ok" : "pill-warn";
+                var badgeText = pct >= 0
+                    ? $"{pct.ToString("0", CultureInfo.InvariantCulture)}% FASTER"
+                    : $"{Math.Abs(pct).ToString("0", CultureInfo.InvariantCulture)}% SLOWER";
+                sb.Append("<span class=\"pill ").Append(badgeCls).Append("\" data-testid=\"qa-performance-overall\">").Append(E(badgeText)).Append("</span>");
+            }
+            sb.Append("</div></div><div class=\"perf-grid\">");
+            foreach (var m in bench.Metrics)
+            {
+                var valText = isComparison && !string.IsNullOrWhiteSpace(m.Before) && !string.IsNullOrWhiteSpace(m.After)
+                    ? $"{m.Before} → {m.After}"
+                    : m.After ?? m.Before ?? "—";
+                sb.Append("<div class=\"perf-cell\" data-perf-kind=\"").Append(E(m.Kind)).Append("\">")
+                  .Append("<div class=\"spec-k\">").Append(E(m.Label)).Append("</div>")
+                  .Append("<div class=\"perf-val\">").Append(E(valText));
+                if (!string.IsNullOrWhiteSpace(m.Change))
+                {
+                    var chgCls = m.Verdict?.ToLowerInvariant() switch
+                    {
+                        "better" => "perf-better",
+                        "worse" => "perf-worse",
+                        _ => "perf-same",
+                    };
+                    sb.Append("<span class=\"perf-chg ").Append(chgCls).Append("\">(").Append(E(m.Change)).Append(")</span>");
+                }
+                sb.Append("</div></div>");
+            }
+            sb.Append("</div></div>");
+        }
 
         // Subsystem Verification Table
         sb.Append("<table data-testid=\"qa-items-table\"><thead><tr><th>").Append(E(Localization.CoreText.L("Cert.ColSubsystem")))
@@ -528,7 +830,8 @@ public static class HardwareQaCertificate
     }
 
     private static string ComputeVerificationHash(
-        DateTimeOffset when, string machine, string model, string serial, HardwareQaVerdict verdict, IReadOnlyList<HardwareQaItem> items)
+        DateTimeOffset when, string machine, string model, string serial, HardwareQaVerdict verdict,
+        IReadOnlyList<HardwareQaItem> items, QaBenchmarkSummary? benchmark = null)
     {
         var canonical = new StringBuilder(512);
         canonical.Append("RPD-QA-V1|")
@@ -539,6 +842,12 @@ public static class HardwareQaCertificate
                  .Append(verdict);
         foreach (var item in items)
             canonical.Append('|').Append(item.Id).Append(':').Append(item.Cancelled ? "Cancelled" : item.Status.ToString()).Append(':').Append(item.Summary);
+        if (benchmark is { Metrics.Count: > 0 })
+        {
+            canonical.Append("|BENCH:").Append(benchmark.Mode).Append(':').Append(benchmark.Headline ?? "");
+            foreach (var m in benchmark.Metrics)
+                canonical.Append('|').Append(m.Kind).Append('=').Append(m.Before ?? "").Append('>').Append(m.After ?? "").Append(':').Append(m.Change ?? "");
+        }
 
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString()));
         return Convert.ToHexStringLower(bytes);

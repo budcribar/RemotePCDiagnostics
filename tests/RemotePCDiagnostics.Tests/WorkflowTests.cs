@@ -1835,4 +1835,53 @@ public class WorkflowTests
         Assert.True(sqlOutcome.Success);
         Assert.True(sqlOutcome.Skipped);
     }
+
+    [Fact]
+    public async Task StartAsync_with_reuseExistingBaseline_skips_RestartBefore_preserves_Intake_Before_benchmark_and_runs_After()
+    {
+        var benchStore = new MemBenchStore
+        {
+            State = new BenchmarkState(
+                new BenchmarkSettings
+                {
+                    Runs = 1,
+                    IdleSample = TimeSpan.Zero,
+                    CpuSingleRun = TimeSpan.FromMilliseconds(20),
+                    CpuMultiRun = TimeSpan.FromMilliseconds(20),
+                    DiskRun = TimeSpan.Zero,
+                    SettleAfterRestart = TimeSpan.Zero,
+                },
+                Before: new BenchmarkRun(
+                    BenchmarkPhase.Before,
+                    DateTimeOffset.UtcNow.AddHours(-1),
+                    new BenchmarkConditions(false, 50, "Balanced"),
+                    [new BenchmarkMeasurement(BenchmarkKind.ProgramStart, [640])]))
+        };
+        var probes = new Probes { ProgramMs = 240 };
+        var (flow, sys, _, _, _, _) = Make(benchmarkStore: benchStore, benchmarkProbes: probes);
+
+        await flow.RunChecksAsync();
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        Assert.True(flow.CanReuseBeforeBenchmark);
+
+        var err = await flow.StartAsync(reuseExistingBaseline: true);
+        Assert.Null(err);
+
+        // Wait for ResumeAsync to apply fixes and schedule RestartAfter (with zero RestartBefore!)
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (flow.State.Stage != WorkflowStage.RestartAfter && DateTime.UtcNow < deadline)
+            await Task.Delay(15);
+
+        Assert.Equal(WorkflowStage.RestartAfter, flow.State.Stage);
+        Assert.Single(flow.State.Restarts);
+        Assert.Equal(640, benchStore.State!.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
+
+        // Simulate post-fix reboot -> runs After benchmark (240 ms) and writes client report comparing 640 ms -> 240 ms
+        sys.Uptime = TimeSpan.Zero;
+        await flow.ResumeAsync();
+
+        Assert.Equal(WorkflowStage.Done, flow.State.Stage);
+        Assert.Equal(640, benchStore.State!.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
+        Assert.Equal(240, benchStore.State!.After!.Get(BenchmarkKind.ProgramStart)!.Median);
+    }
 }

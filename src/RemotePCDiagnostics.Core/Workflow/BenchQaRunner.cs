@@ -17,16 +17,53 @@ namespace RemotePCDiagnostics.Core.Workflow;
 /// 6) Automatic save of the 1-page Buyer Hardware QA QR Certificate.
 /// The long tests (disk surface scan, extended drive self-test, boot memory test, battery drain) are not part of it.
 /// </summary>
-public sealed class BenchQaRunner(
-    DiagnosticsService diag,
-    ResultStore store,
-    WorkflowService? workflow = null,
-    PreferencesService? prefs = null,
-    PhysicalBenchQaService? physicalQa = null,
-    ILogger? log = null,
-    PointerTestService? pointerTest = null,
-    IPowerLineSource? power = null)
+public sealed class BenchQaRunner
 {
+    private readonly DiagnosticsService diag;
+    private readonly ResultStore store;
+    private readonly WorkflowService? workflow;
+    private readonly PreferencesService? prefs;
+    private readonly PhysicalBenchQaService? physicalQa;
+    private readonly ILogger? log;
+    private readonly PointerTestService? pointerTest;
+    private readonly IPowerLineSource? power;
+    private readonly Benchmarks.BenchmarkService? benchmarks;
+    private readonly QaDraftStore? draftStore;
+
+    public const string BenchmarkItemId = "benchmark";
+
+    public BenchQaRunner(
+        DiagnosticsService diag,
+        ResultStore store,
+        WorkflowService? workflow = null,
+        PreferencesService? prefs = null,
+        PhysicalBenchQaService? physicalQa = null,
+        ILogger? log = null,
+        PointerTestService? pointerTest = null,
+        IPowerLineSource? power = null,
+        Benchmarks.BenchmarkService? benchmarks = null,
+        QaDraftStore? draftStore = null)
+    {
+        this.diag = diag;
+        this.store = store;
+        this.workflow = workflow;
+        this.prefs = prefs;
+        this.physicalQa = physicalQa;
+        this.log = log;
+        this.pointerTest = pointerTest;
+        this.power = power;
+        this.benchmarks = benchmarks;
+        this.draftStore = draftStore;
+        if (this.benchmarks is not null)
+        {
+            this.benchmarks.PassFinished += OnBenchmarkPassFinished;
+            if (ActiveDraftStore?.Load() is { PendingBenchmarkPhase: not null })
+                PendingCleanBootRestart = true;
+        }
+    }
+
+    private QaDraftStore? ActiveDraftStore => draftStore ?? (workflow is not null ? QaDraftStore.Default : null);
+
     public static readonly IReadOnlyList<string> LocalHardwareStressSlugs =
     [
         ModuleSlugs.CpuStress,
@@ -111,8 +148,11 @@ public sealed class BenchQaRunner(
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
     private int _running;
+    private bool _runningBenchmarkStep;
 
     public bool IsRunning => Volatile.Read(ref _running) == 1;
+    /// <summary>True while a clean-boot QA run is waiting for Windows to restart, settle, and finish the benchmark pass before continuing QA items.</summary>
+    public bool PendingCleanBootRestart { get; private set; }
     public string? Status { get; private set; }
     public int CompletedSteps { get; private set; }
     public int TotalSteps { get; private set; }
@@ -155,6 +195,36 @@ public sealed class BenchQaRunner(
 
     public event Action? Changed;
 
+    private void OnBenchmarkPassFinished(Benchmarks.BenchmarkRun run)
+    {
+        var drafts = ActiveDraftStore;
+        if (drafts?.ConsumePendingContinuation(run.Phase) is not { } cont)
+            return;
+
+        PendingCleanBootRestart = false;
+        var measured = run.Completed || run.Measurements.Any(m => m.Median is not null);
+        if (!measured)
+        {
+            Status = "Clean-boot benchmark was stopped before finishing; remaining QA checks were not started.";
+            Raise();
+            return;
+        }
+
+        if (cont.RemainingItems.Count == 0)
+        {
+            if (workflow is not null)
+                LastSavedCertificatePath = workflow.SaveHardwareQaCertificate(prefs?.Current.Branding, physicalQa?.Current, stage: cont.Stage);
+            Status = LastSavedCertificatePath is { Length: > 0 } savedPath
+                ? $"Clean-boot QA benchmark finished · Certificate saved to {savedPath}"
+                : "Clean-boot QA benchmark finished.";
+            Raise();
+            return;
+        }
+
+        log.Info($"[bench-qa] Resuming {cont.RemainingItems.Count} remaining QA items after clean-boot {run.Phase} benchmark");
+        _ = StartBenchQaAsync(cont.RemainingItems, stage: cont.Stage, cleanBoot: false);
+    }
+
     public Task StartBenchQaAsync(
         bool includeStress = true,
         bool includeAudioCamera = true,
@@ -168,8 +238,10 @@ public sealed class BenchQaRunner(
     public Task StartBenchQaAsync(
         IReadOnlyCollection<string> selectedItemIds,
         Func<string, CancellationToken, Task>? waitInteractive = null,
-        CancellationToken ct = default) =>
-        Task.Run(() => RunIntakeAsync(selectedItemIds, waitInteractive, ct), ct);
+        CancellationToken ct = default,
+        HardwareQaStage? stage = null,
+        bool cleanBoot = false) =>
+        Task.Run(() => RunIntakeAsync(selectedItemIds, waitInteractive, ct, stage, cleanBoot), ct);
 
     public Task RunIntakeAsync(
         bool includeStress = true,
@@ -208,7 +280,9 @@ public sealed class BenchQaRunner(
     public async Task RunIntakeAsync(
         IReadOnlyCollection<string> selectedItemIds,
         Func<string, CancellationToken, Task>? waitInteractive = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        HardwareQaStage? stage = null,
+        bool cleanBoot = false)
     {
         ArgumentNullException.ThrowIfNull(diag);
         ArgumentNullException.ThrowIfNull(store);
@@ -219,6 +293,19 @@ public sealed class BenchQaRunner(
 
         var selected = new HashSet<string>(selectedItemIds, StringComparer.OrdinalIgnoreCase);
         SelectedItemIds = selected;
+
+        var activeDrafts = ActiveDraftStore;
+        var effectiveStage = stage
+            ?? activeDrafts?.Load()?.Stage
+            ?? prefs?.Current.QaDefaults?.DefaultStage
+            ?? HardwareQaStage.Final;
+
+        var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
+        var targetBenchPhase = effectiveStage == HardwareQaStage.Intake
+            ? Benchmarks.BenchmarkPhase.Before
+            : benchmarks?.Before is not null
+                ? Benchmarks.BenchmarkPhase.After
+                : Benchmarks.BenchmarkPhase.Before;
 
         var selectedStressSlugs = StressItemToSlug
             .Where(kv => selected.Contains(kv.Key))
@@ -286,21 +373,91 @@ public sealed class BenchQaRunner(
             log.Info($"[bench-qa] Can't run here: {string.Join(", ", SkippedItemIds)}");
 
         var baseStepCount = runAllBaseChecks ? 1 : selectiveBaseSlugs.Count;
+        var benchmarkStep = includeBenchmark ? 1 : 0;
         var keyboardStep = includeKeyboard ? 1 : 0;
         var displayStep = includeDisplay ? 1 : 0;
         var saveStep = workflow is not null ? 1 : 0;
-        TotalSteps = baseStepCount + addedSlugs.Count + integrityToConsider.Count + suiteStressSlugs.Count + plainStressSlugs.Count + (gpuMemory ? 1 : 0)
+        TotalSteps = benchmarkStep + baseStepCount + addedSlugs.Count + integrityToConsider.Count + suiteStressSlugs.Count + plainStressSlugs.Count + (gpuMemory ? 1 : 0)
             + peripheralSlugs.Count + securitySlugs.Count + keyboardStep + displayStep + guidedItems.Count + saveStep;
         CompletedSteps = 0;
         LastSavedCertificatePath = null;
-        Status = runAllBaseChecks
-            ? "Running hardware inventory, SMART, battery, driver & WHEA checks…"
-            : "Starting selected hardware QA checks…";
+        Status = includeBenchmark
+            ? cleanBoot
+                ? "Scheduling clean-boot restart for performance benchmark…"
+                : "Running performance & responsiveness benchmark…"
+            : runAllBaseChecks
+                ? "Running hardware inventory, SMART, battery, driver & WHEA checks…"
+                : "Starting selected hardware QA checks…";
         Raise();
 
         try
         {
-            log.Info($"[bench-qa] Starting hardware QA ({selected.Count} selected: {string.Join(", ", selected)})");
+            log.Info($"[bench-qa] Starting hardware QA ({selected.Count} selected: {string.Join(", ", selected)}, stage={effectiveStage}, cleanBoot={cleanBoot})");
+
+            // Step 0: Performance benchmark (runs first on a cool, idle PC — or schedules a clean-boot restart & resumes remaining items after sign-in).
+            if (includeBenchmark && benchmarks is not null)
+            {
+                if (cleanBoot)
+                {
+                    if (activeDrafts is null)
+                    {
+                        Status = "Clean-boot benchmark requires draft storage; running without restart.";
+                        Raise();
+                    }
+                    else
+                    {
+                        var remainingItems = selected.Where(id => !string.Equals(id, BenchmarkItemId, StringComparison.OrdinalIgnoreCase)).ToList();
+                        activeDrafts.SetPendingContinuation(effectiveStage, targetBenchPhase, remainingItems);
+                        var passStart = await benchmarks.BeginPassAsync(targetBenchPhase, restart: true, token).ConfigureAwait(false);
+                        if (passStart.Started)
+                        {
+                            PendingCleanBootRestart = true;
+                            Status = passStart.Restart?.Message ?? "Restarting PC for a clean-boot performance benchmark; QA checks will continue automatically after sign-in…";
+                            log.Info($"[bench-qa] Scheduled clean-boot {targetBenchPhase} benchmark; {remainingItems.Count} QA items queued for post-restart continuation");
+                            return;
+                        }
+                        activeDrafts.ClearPendingContinuation();
+                        Status = $"Clean-boot restart could not be scheduled ({passStart.Blocked?.Reason ?? "restart unavailable"}).";
+                        log.Warn($"[bench-qa] Clean-boot benchmark blocked: {passStart.Blocked?.Setting} - {passStart.Blocked?.Reason}");
+                        return;
+                    }
+                }
+
+                token.ThrowIfCancellationRequested();
+                _runningBenchmarkStep = true;
+                void OnBenchProgress()
+                {
+                    if (!string.IsNullOrWhiteSpace(benchmarks.Progress))
+                    {
+                        Status = $"Performance benchmark: {benchmarks.Progress}";
+                        Raise();
+                    }
+                }
+                benchmarks.Changed += OnBenchProgress;
+                Benchmarks.BenchmarkRun? benchRun;
+                try
+                {
+                    benchRun = await benchmarks.RunAsync(targetBenchPhase, token, restartChoice: false).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _runningBenchmarkStep = false;
+                    benchmarks.Changed -= OnBenchProgress;
+                }
+                token.ThrowIfCancellationRequested();
+                if (benchRun is { } finishedRun && (finishedRun.Completed || finishedRun.Measurements.Any(m => m.Median is not null)))
+                {
+                    if (effectiveStage == HardwareQaStage.Intake && activeDrafts is not null)
+                    {
+                        var snap = HardwareQaCertificate.Capture(store, "", stage: HardwareQaStage.Intake, draft: activeDrafts.Load(),
+                            beforeBenchmark: benchmarks.Before, afterBenchmark: benchmarks.After, cleanBootBenchmark: false);
+                        activeDrafts.SaveFromSnapshot(snap);
+                    }
+                    MarkItemDone(BenchmarkItemId, raise: false);
+                }
+                CompletedSteps++;
+                Raise();
+            }
 
             // Step 1: Standard read-only checks (all at once when every base item is selected, or only the selected ones)
             if (runAllBaseChecks)
@@ -497,7 +654,7 @@ public sealed class BenchQaRunner(
             {
                 Status = "Saving 1-page Buyer Hardware QA Certificate…";
                 Raise();
-                LastSavedCertificatePath = workflow.SaveHardwareQaCertificate(prefs?.Current.Branding, physicalQa?.Current);
+                LastSavedCertificatePath = workflow.SaveHardwareQaCertificate(prefs?.Current.Branding, physicalQa?.Current, stage: effectiveStage);
                 CompletedSteps = TotalSteps;
             }
 
@@ -843,6 +1000,14 @@ public sealed class BenchQaRunner(
 
     public void Cancel()
     {
+        if (PendingCleanBootRestart)
+        {
+            PendingCleanBootRestart = false;
+            ActiveDraftStore?.ClearPendingContinuation();
+            try { benchmarks?.Stop(); } catch { }
+            Status = "Clean-boot QA continuation cancelled.";
+            Raise();
+        }
         CancellationTokenSource? cts;
         lock (_gate) cts = _cts;
         if (cts is null) return;
@@ -850,6 +1015,10 @@ public sealed class BenchQaRunner(
         Raise();
         try { cts.Cancel(); } catch (ObjectDisposedException) { }
         try { diag.CancelStressSuite(); } catch { }
+        if (_runningBenchmarkStep)
+        {
+            try { benchmarks?.Stop(); } catch { }
+        }
     }
 
     private async Task RunModuleSafeAsync(string slug, CancellationToken ct, IProgress<string>? progress = null)
@@ -905,6 +1074,8 @@ public sealed class BenchQaRunner(
     /// <summary>Whether a selected item has a check this PC can run now (keyboard and display are checked by the person, so always).</summary>
     private bool ItemCanRun(string itemId, List<string> suiteStressSlugs, List<string> plainStressSlugs)
     {
+        if (string.Equals(itemId, BenchmarkItemId, StringComparison.OrdinalIgnoreCase))
+            return benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
         if (itemId is "keyboard" or "display") return true;
         if (GuidedItemIds.Contains(itemId)) return GuidedCanRun(itemId);
         if (itemId == "stability") return diag.CanRun(ModuleSlugs.Crashes) || diag.CanRun(ModuleSlugs.BsodHistory);

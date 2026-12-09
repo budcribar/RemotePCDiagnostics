@@ -24,8 +24,9 @@
         _ => L("Qa.VerdictIntakeSnapshot"),
     };
     var benchRunning = ActiveBenchQa.IsRunning;
-    // Checks, stress tests or the service workflow running: Start waits for them (one long run at a time), and says why.
-    var busyReason = benchRunning ? null : RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Qa, Screen, Diagnostics, ActiveBenchQa, App.Workflow);
+    var cleanBootPending = ActiveBenchQa.PendingCleanBootRestart;
+    // Checks, stress tests, a benchmark or the service workflow running: Start waits for them (one long run at a time), and says why.
+    var busyReason = benchRunning ? null : RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Qa, Screen, Diagnostics, ActiveBenchQa, App.Workflow, App.Benchmarks);
     var benchBusyElsewhere = busyReason is not null;
     // Waiting on the person (keyboard, display): every automated check is done, so what failed can be fixed and re-checked now.
     var waitingFor = benchRunning ? ActiveBenchQa.WaitingFor : null;
@@ -120,18 +121,37 @@
                     </div>
                 }
             </div>
+            @if (_selectedItems.Contains(BenchQaRunner.BenchmarkItemId))
+            {
+                <div style="margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--border, #334155)">
+                    <label class="bench-kind">
+                        <input type="checkbox"
+                               data-testid="bench-qa-clean-boot"
+                               checked="@(_cleanBootBeforeBenchmark && !App.NoAgent)"
+                               disabled="@(benchRunning || cleanBootPending || App.NoAgent)"
+                               @onchange="OnCleanBootToggled" />
+                        <span>Restart PC for a clean boot before benchmark (measures start-up time &amp; clean idle memory)</span>
+                    </label>
+                    @if (_cleanBootBeforeBenchmark && !App.NoAgent && _restartSignIn is { SignsInBySelf: false })
+                    {
+                        <p class="meta" style="margin:var(--space-2) 0 0 24px" data-testid="bench-qa-clean-boot-signin-note">
+                            Windows won't sign back in automatically on this PC — sign in once after the restart and the benchmark + QA checks will continue automatically.
+                        </p>
+                    }
+                </div>
+            }
         </div>
     }
     <div class="banner-actions">
         <button type="button"
                 class="btn btn-primary"
                 data-testid="bench-qa-start" data-busy-reason="@busyReason" title="@busyReason"
-                disabled="@(benchRunning || benchBusyElsewhere || _selectedItems.Count == 0)"
+                disabled="@(benchRunning || cleanBootPending || benchBusyElsewhere || _selectedItems.Count == 0)"
                 @onclick="StartBenchQa">
-            <Icon Name="@(benchRunning ? "refresh" : "play")" Size="14" />
+            <Icon Name="@(benchRunning || cleanBootPending ? "refresh" : "play")" Size="14" />
             @(benchRunning ? RunningLabel : L("Qa.StartQaCheck"))
         </button>
-        @if (benchRunning || ActiveBenchQa.IsRecheckRunning)
+        @if (benchRunning || ActiveBenchQa.IsRecheckRunning || cleanBootPending)
         {
             <button type="button" class="btn btn-stop" data-testid="bench-qa-stop" @onclick="StopBenchQa">@L("Common.Cancel")</button>
         }
@@ -153,9 +173,16 @@
                 : L("Qa.SkippedDone", ActiveBenchQa.SkippedItemIds.Count, ActiveBenchQa.SelectedItemIds.Count, skippedList))
         </p>
     }
-    @if (benchRunning && !string.IsNullOrWhiteSpace(ActiveBenchQa.Status))
+    @{
+        var liveBannerStatus = benchRunning
+            ? ActiveBenchQa.Status
+            : cleanBootPending
+                ? (App.Benchmarks?.Progress ?? App.Benchmarks?.Message ?? ActiveBenchQa.Status)
+                : null;
+    }
+    @if (!string.IsNullOrWhiteSpace(liveBannerStatus))
     {
-        <p class="meta" style="margin:var(--space-2) 0 0;color:var(--text, #cbd5e1)" data-testid="bench-qa-status">@ActiveBenchQa.Status</p>
+        <p class="meta" style="margin:var(--space-2) 0 0;color:var(--text, #cbd5e1)" data-testid="bench-qa-status">@liveBannerStatus</p>
     }
 </section>
 
@@ -374,13 +401,39 @@ else if (waitingFor is { Length: > 0 })
     private BenchQaRunner? _fallbackBenchQa;
     private PhysicalBenchQaService ActivePhysicalQa => App.PhysicalQa ?? _fallbackPhysicalQa;
     private ShopRelayClient ActiveRelay => App.ShopRelay ?? _fallbackRelay;
-    private BenchQaRunner ActiveBenchQa => App.BenchQa ?? (_fallbackBenchQa ??= new BenchQaRunner(Diagnostics, Store, App.Workflow, App.Preferences, ActivePhysicalQa, pointerTest: App.PointerTest));
+    private BenchQaRunner ActiveBenchQa => App.BenchQa ?? (_fallbackBenchQa ??= new BenchQaRunner(Diagnostics, Store, App.Workflow, App.Preferences, ActivePhysicalQa, pointerTest: App.PointerTest, benchmarks: App.Benchmarks));
 
     private readonly bool? _hasBattery = new RemotePCDiagnostics.Core.Areas.WindowsPowerLineSource().Read()?.HasBattery;
     private readonly HashSet<string> _selectedItems = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _expandedGroups = new(StringComparer.OrdinalIgnoreCase);
     private ShopQaDefaults? _qaDefaults;
     private bool _userEditedSelection;
+    private bool _cleanBootBeforeBenchmark = true;
+    private bool _userEditedCleanBoot;
+    private RestartSignInStatus? _restartSignIn;
+
+    private void OnCleanBootToggled(ChangeEventArgs e)
+    {
+        _userEditedCleanBoot = true;
+        _cleanBootBeforeBenchmark = e.Value is true;
+    }
+
+    private void SyncCleanBootChoice()
+    {
+        if (App.NoAgent)
+        {
+            _cleanBootBeforeBenchmark = false;
+            return;
+        }
+        if (_userEditedCleanBoot) return;
+        if (_reportStage == HardwareQaStage.Final && App.Benchmarks?.Before is { } beforeRun)
+        {
+            _cleanBootBeforeBenchmark = beforeRun.Get(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.BootTime)?.Median is not null
+                || App.Benchmarks.Settings.RestartBeforeAfter;
+            return;
+        }
+        _cleanBootBeforeBenchmark = _qaDefaults?.CleanBootBeforeBenchmark ?? true;
+    }
 
     private bool AllQaOptionsSelected =>
         HardwareQaCertificate.AllSelectableItemIds.All(_selectedItems.Contains);
@@ -426,6 +479,7 @@ else if (waitingFor is { Length: > 0 })
         var resolved = ShopQaDefaults.ResolveSelection(_qaDefaults, _hasBattery, ShopQaDefaults.StatusMapFrom(_cachedSnap));
         _selectedItems.Clear();
         foreach (var id in resolved) _selectedItems.Add(id);
+        SyncCleanBootChoice();
     }
 
     // Progress in QA items, the unit the page lists (16 selected → 14 run + 2 skipped); a Re-run has no item plan, so it counts steps.
@@ -514,6 +568,7 @@ else if (waitingFor is { Length: > 0 })
             if (App.Workflow is not null)
                 _qaDraft = QaDraftStore.Default.SetStage(_reportStage) ?? _qaDraft;
             EnsureCertificateSnapshot(force: true);
+            SyncCleanBootChoice();
             if (!_userEditedSelection && !ActiveBenchQa.IsRunning)
                 ApplyDefaultSelection();
         }
@@ -523,8 +578,10 @@ else if (waitingFor is { Length: > 0 })
     {
         if (App.Workflow is not null)
             QaDraftStore.Default.Clear();
+        App.Benchmarks?.Clear();
         _qaDraft = null;
         _userEditedSelection = false;
+        _userEditedCleanBoot = false;
         EnsureCertificateSnapshot(force: true);
         ApplyDefaultSelection();
     }
@@ -535,8 +592,18 @@ else if (waitingFor is { Length: > 0 })
         // made it (and its ID and hash) change all through the run. It is built again when they finish and once more when the run ends.
         if (!force && _cachedSnap is not null && ((ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null) || ActiveBenchQa.IsRecheckRunning))
             return _cachedSnap;
-        _cachedSnap = HardwareQaCertificate.Capture(Store, Session.MachineName, _certGeneratedAt, _sessionBranding, physicalQa: ActivePhysicalQa.Current, simulated: App.SimulatedPc, stage: _reportStage, draft: _qaDraft);
-        if (App.Workflow is not null && _cachedSnap.TestedCount > 0)
+        _cachedSnap = HardwareQaCertificate.Capture(
+            Store,
+            Session.MachineName,
+            _certGeneratedAt,
+            _sessionBranding,
+            physicalQa: ActivePhysicalQa.Current,
+            simulated: App.SimulatedPc,
+            stage: _reportStage,
+            draft: _qaDraft,
+            beforeBenchmark: App.Benchmarks?.Before,
+            afterBenchmark: App.Benchmarks?.After);
+        if (App.Workflow is not null && (_cachedSnap.TestedCount > 0 || _cachedSnap.Benchmark is not null))
             _qaDraft = QaDraftStore.Default.SaveFromSnapshot(_cachedSnap) ?? _qaDraft;
         _cachedCertHtml = HardwareQaCertificate.BuildHtml(_cachedSnap);
         return _cachedSnap;
@@ -549,14 +616,22 @@ else if (waitingFor is { Length: > 0 })
         _qaDefaults = App.Preferences?.Current?.QaDefaults;
         _certGeneratedAt = DateTimeOffset.Now;
         if (App.Workflow is not null)
+        {
             _qaDraft = QaDraftStore.Default.Load();
+            try { _restartSignIn = App.Workflow.RestartSignIn(); } catch { _restartSignIn = null; }
+        }
         _reportStage = _qaDraft?.Stage ?? _qaDefaults?.DefaultStage ?? HardwareQaStage.Final;
         ActivePhysicalQa.Changed += OnBenchStateChanged;
         ActiveBenchQa.Changed += OnBenchStateChanged;
+        if (App.Benchmarks is { } bm) bm.Changed += OnBenchStateChanged;
         Screen.Changed += OnOtherRunChanged;
         if (App.Workflow is { } flow) flow.Changed += OnOtherRunChanged;
         EnsureCertificateSnapshot(force: true);
-        if (ActiveBenchQa.IsRunning) SyncActiveBenchOptions();
+        if (ActiveBenchQa.IsRunning)
+        {
+            SyncActiveBenchOptions();
+            SyncCleanBootChoice();
+        }
         else ApplyDefaultSelection();
     }
 
@@ -583,6 +658,7 @@ else if (waitingFor is { Length: > 0 })
                     if (App.Workflow is { State.Stage: WorkflowStage.Done } wf)
                         wf.RefreshReportBranding(_sessionBranding.HasAny ? _sessionBranding : null);
                     EnsureCertificateSnapshot(force: true);
+                    SyncCleanBootChoice();
                     if (!_userEditedSelection && !ActiveBenchQa.IsRunning)
                         ApplyDefaultSelection();
                     await InvokeAsync(StateHasChanged);
@@ -632,12 +708,13 @@ else if (waitingFor is { Length: > 0 })
         var isRunning = ActiveBenchQa.IsRunning;
         var isRecheck = ActiveBenchQa.IsRecheckRunning;
         var waiting = ActiveBenchQa.WaitingFor;
+        var benchPassIdle = App.Benchmarks is not { Running: not null } and not { Settling: not null };
         var transition = isRunning != _wasBenchRunning || isRecheck != _wasRecheckRunning || waiting != _wasWaitingFor;
-        if ((_wasBenchRunning && !isRunning) || (_wasRecheckRunning && !isRecheck))
+        if ((_wasBenchRunning && !isRunning) || (_wasRecheckRunning && !isRecheck) || (!isRunning && benchPassIdle))
         {
-            _certGeneratedAt = DateTimeOffset.Now;
-            EnsureCertificateSnapshot(force: true);
-            if (!isRunning && !_userEditedSelection)
+            if (transition) _certGeneratedAt = DateTimeOffset.Now;
+            EnsureCertificateSnapshot(force: transition || !isRunning);
+            if (transition && !isRunning && !_userEditedSelection)
                 ApplyDefaultSelection();
         }
         _wasBenchRunning = isRunning;
@@ -689,6 +766,7 @@ else if (waitingFor is { Length: > 0 })
         _pageDisposed = true;
         ActivePhysicalQa.Changed -= OnBenchStateChanged;
         ActiveBenchQa.Changed -= OnBenchStateChanged;
+        if (App.Benchmarks is { } bm) bm.Changed -= OnBenchStateChanged;
         Screen.Changed -= OnOtherRunChanged;
         if (App.Workflow is { } flow) flow.Changed -= OnOtherRunChanged;
         // The run keeps going after the page closes (it waits on the keyboard and display checks itself).
@@ -703,8 +781,11 @@ else if (waitingFor is { Length: > 0 })
         _publishedCertUrl = null;
         _publishedCertShortHash = null;
         _userEditedSelection = false;
+        _userEditedCleanBoot = false;
         _certGeneratedAt = DateTimeOffset.Now;
-        _ = ActiveBenchQa.StartBenchQaAsync(_selectedItems.ToList());
+        if (App.Workflow is not null)
+            _qaDraft = QaDraftStore.Default.SetStage(_reportStage) ?? _qaDraft;
+        _ = ActiveBenchQa.StartBenchQaAsync(_selectedItems.ToList(), stage: _reportStage, cleanBoot: _cleanBootBeforeBenchmark && !App.NoAgent);
         return Task.CompletedTask;
     }
 
