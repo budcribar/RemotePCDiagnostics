@@ -58,7 +58,7 @@ public sealed class AgentAlerts : IDisposable
         IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null)
     {
         _now = now ?? (() => DateTimeOffset.UtcNow);
-        _readings = readings ?? new WindowsAlertReadings();
+        _readings = readings ?? (OperatingSystem.IsLinux() ? new LinuxAlertReadings() : new WindowsAlertReadings());
         _pendingRestart = pendingRestart ?? ReadPendingRestart;
         _log = log;
         _settingsPath = Path.Combine(stateFolder, AlertSettingsFile.FileName);
@@ -90,8 +90,9 @@ public sealed class AgentAlerts : IDisposable
     /// <summary>Watches events and reads levels until <paramref name="ct"/> ends.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        await StartWatchersAsync(ct).ConfigureAwait(false);
+        if (!OperatingSystem.IsWindows() && _readings is not LinuxAlertReadings) return;
+        // Linux has no Windows event logs to watch: only the levels (disks, memory, power) and the pending restart are read.
+        if (OperatingSystem.IsWindows()) await StartWatchersAsync(ct).ConfigureAwait(false);
         var nextLevels = DateTimeOffset.MinValue;
         while (!ct.IsCancellationRequested)
         {
@@ -269,6 +270,7 @@ public sealed class AgentAlerts : IDisposable
     /// <summary>This PC's registry when the alerts are reading the real PC. Anything else (a recording) is not asked, and answers nothing pending.</summary>
     private IReadOnlyList<string>? ReadPendingRestart()
     {
+        if (_readings is LinuxAlertReadings) return LinuxAlertReadings.PendingRestart();
         if (_readings is not WindowsAlertReadings || !OperatingSystem.IsWindows()) return [];
         try { return PendingRestartSignals.Read(); }
         catch (Exception ex)

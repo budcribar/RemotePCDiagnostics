@@ -91,14 +91,17 @@ internal static class AgentRunLoop
             }
             catch (Exception ex) { log?.Invoke($"Scheduled metrics unavailable: {ex.Message}"); }
         }
-        // Alerts (persistent Windows agents only): event watchers and level readings, an outbox in the protected state folder.
-        // Linux is not polled. A pending restart there is /var/run/reboot-required, and this loop never starts.
+        // Alerts (persistent agents): Windows watches its event logs and reads levels; the real Linux Agent reads the levels (disks, memory,
+        // power) and /var/run/reboot-required (LinuxAlertReadings). An outbox in the protected state folder.
         AgentAlerts? alerts = null;
-        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
+        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null)
         {
             try
             {
-                alerts = new AgentAlerts(RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                // Linux keeps the Agent's state with its agent.json (/var/lib/remotepcdiagnostics), not under /usr/share.
+                var alertState = linux is not null ? Path.Combine(AgentLayout.LinuxDataDirectory, "state") : RemotePCDiagnostics.Core.ProtectedState.Folder();
+                Directory.CreateDirectory(alertState);
+                alerts = new AgentAlerts(alertState,
                     () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version), log: log);
             }
             catch (Exception ex) { log?.Invoke($"Alerts unavailable: {ex.Message}"); }

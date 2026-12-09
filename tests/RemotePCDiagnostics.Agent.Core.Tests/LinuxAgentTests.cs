@@ -227,3 +227,63 @@ public class LinuxServiceSocketTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 }
+
+/// <summary>The Linux Agent's alert readings (docs/linux.md): memory, power and the pending restart, from /proc, /sys and /var/run.</summary>
+public class LinuxAlertReadingsTests
+{
+    [Fact]
+    public void Memory_counts_ram_and_swap_in_use()
+    {
+        const string meminfo = "MemTotal:       16000000 kB\nMemFree:          500000 kB\nMemAvailable:    4000000 kB\nSwapTotal:       4000000 kB\nSwapFree:        3000000 kB\n";
+        Assert.Equal(65.0, LinuxAlertReadings.MemoryPercent(meminfo)); // (12 + 1) / 20
+        Assert.Equal(75.0, LinuxAlertReadings.MemoryPercent("MemTotal: 8 kB\nMemAvailable: 2 kB\n"));
+        Assert.Null(LinuxAlertReadings.MemoryPercent("MemTotal: 8 kB\n"));
+        Assert.Null(LinuxAlertReadings.MemoryPercent(null));
+    }
+
+    [Fact]
+    public void Power_is_on_battery_only_when_discharging_without_mains()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var unplugged = LinuxAlertReadings.Power([new("Mains", "0", null, null), new("Battery", null, "Discharging", "42")], now);
+        Assert.True(unplugged.OnBattery);
+        Assert.Equal(42, unplugged.Percent);
+        Assert.True(unplugged.HasBattery);
+        var charging = LinuxAlertReadings.Power([new("Mains", "1", null, null), new("Battery", null, "Charging", "80")], now);
+        Assert.False(charging.OnBattery);
+        Assert.True(charging.Charging);
+        var desktop = LinuxAlertReadings.Power([new("Mains", "1", null, null)], now);
+        Assert.False(desktop.HasBattery);
+        Assert.Null(desktop.Percent);
+    }
+
+    [Fact]
+    public void A_pending_restart_names_the_packages()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-reboot-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var flag = Path.Combine(dir, "reboot-required");
+            Assert.Empty(LinuxAlertReadings.PendingRestart(flag)!);
+            File.WriteAllText(flag, "*** System restart required ***\n");
+            File.WriteAllText(flag + ".pkgs", "linux-image-6.8.0-50-generic\nlinux-base\nlinux-base\n");
+            var reason = Assert.Single(LinuxAlertReadings.PendingRestart(flag)!);
+            Assert.Contains("linux-image-6.8.0-50-generic, linux-base", reason);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Event_readings_answer_no_events_and_levels_answer()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var readings = new LinuxAlertReadings();
+        var events = await readings.ReadAsync(RemotePCDiagnostics.Core.Alerts.AlertReadings.Events("System"), 0, TimeSpan.FromDays(1), default);
+        Assert.Empty(events.Rows ?? []);
+        var memory = await readings.ReadAsync(RemotePCDiagnostics.Core.Alerts.AlertReadings.Memory, 0, TimeSpan.Zero, default);
+        Assert.NotNull(RemotePCDiagnostics.Core.Alerts.AlertReadings.ToCommitPercent(memory));
+        var disks = await readings.ReadAsync(RemotePCDiagnostics.Core.Alerts.AlertReadings.Disks, 0, TimeSpan.Zero, default);
+        Assert.Null(disks.Error);
+    }
+}
