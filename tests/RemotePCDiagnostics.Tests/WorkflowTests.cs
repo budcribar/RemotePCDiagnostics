@@ -786,6 +786,36 @@ public class WorkflowTests
     }
 
     [Fact]
+    public async Task Typed_qa_run_uses_shop_default_items_minus_guided_steps()
+    {
+        var (flow, _, _, _, _) = MakeFull();
+        var results = new ResultStore();
+        var diag = new DiagnosticsService(results, []);
+        var qa = new BenchQaRunner(diag, results, flow);
+        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore());
+        prefs.Update(p => p with
+        {
+            QaDefaults = new ShopQaDefaults { SelectedItems = ["hardware", "smart", "keyboard", "pointer"] },
+        });
+        var commands = new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
+            new RemotePCDiagnostics.UI.AppServices(BenchQa: qa, Preferences: prefs), new SessionContext(SessionMode.Remote));
+
+        var started = await commands.QaRunAsync(new(), CancellationToken.None);
+        Assert.Equal("qa_started", started.Outcome);
+        Assert.Equal(["hardware", "smart"], started.Items);
+
+        for (var i = 0; i < 100 && qa.IsRunning; i++) await Task.Delay(20);
+
+        prefs.Update(p => p with
+        {
+            QaDefaults = new ShopQaDefaults { SelectedItems = ["keyboard", "pointer"] },
+        });
+        var guidedOnly = await commands.QaRunAsync(new(), CancellationToken.None);
+        Assert.Equal("needs_person", guidedOnly.Outcome);
+        Assert.Equal(["keyboard", "pointer"], guidedOnly.Refused!);
+    }
+
+    [Fact]
     public async Task Typed_benchmark_commands_set_tests_and_runs_run_a_pass_and_clear_it()
     {
         var bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new MemBenchStore());

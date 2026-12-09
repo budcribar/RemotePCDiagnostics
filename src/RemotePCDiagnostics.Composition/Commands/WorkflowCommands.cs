@@ -223,9 +223,12 @@ public sealed class WorkflowCommands(
             var snap = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
                 app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: effectiveStage, draft: draft,
                 beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
-            items = ShopQaDefaults.ResolveSelection(app.Preferences?.Current.QaDefaults, hasBattery: null, ShopQaDefaults.StatusMapFrom(snap))
+            var resolved = ShopQaDefaults.ResolveSelection(app.Preferences?.Current.QaDefaults, hasBattery: null, ShopQaDefaults.StatusMapFrom(snap));
+            items = resolved
                 .Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase))
                 .ToList();
+            if (items.Count == 0 && resolved.Count > 0)
+                return Done(WorkflowOutcomes.NeedsPerson, [], resolved.ToList(), "This shop's default QA list only contains interactive bench tests; pass items explicitly to run remotely.");
         }
         if (items.Count == 0)
             return Done(WorkflowOutcomes.UnknownItem, [], message: "No QA item to run.");
