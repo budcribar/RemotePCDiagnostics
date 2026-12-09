@@ -3,7 +3,9 @@
        Intentionally NOT bundled inside the Microsoft Store MSIX package (Store Policy 10.2.4);
        published separately as RemotePCDiagnostics.Agent-<Version>-win-x64.exe for winget and RMM deployment. -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <!-- WinExe prevents Windows from flashing a console window at reboot/sign-in (tray, simulate, launcher, helper, service).
+         CLI subcommands (install, uninstall, status, help) attach to the parent console on demand in Program.Main. -->
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

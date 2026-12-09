@@ -55,7 +55,28 @@ internal static class Win32Session
         }
     }
 
-    [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("clears this process's own freed console handles so child process creation doesn't fail")]
+    /// <summary>
+    /// Attaches to the parent console when a CLI subcommand (status, install, uninstall, help) is invoked interactively
+    /// from a terminal, without creating a console window for redirected or background launches.
+    /// </summary>
+    public static void AttachParentConsole(bool allocateIfNeeded = false)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        try
+        {
+            if (Console.IsOutputRedirected && Console.IsErrorRedirected)
+                return;
+            ConsoleStdHandles.AttachOrAllocate(allocateIfNeeded);
+        }
+        catch
+        {
+            // Best effort.
+        }
+    }
+
+    [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("manages this process's own console handles so background runs don't flash a window and child launches don't inherit freed handles")]
     private static class ConsoleStdHandles
     {
         private const int STD_INPUT_HANDLE = -10;
@@ -63,7 +84,16 @@ internal static class Win32Session
         private const int STD_ERROR_HANDLE = -12;
         private const uint FILE_TYPE_UNKNOWN = 0x0000;
         private const uint FILE_TYPE_CHAR = 0x0002;
+        private const uint ATTACH_PARENT_PROCESS = 0xFFFFFFFF;
         private static readonly IntPtr InvalidHandleValue = new(-1);
+
+        public static void AttachOrAllocate(bool allocateIfNeeded)
+        {
+            if (AttachConsole(ATTACH_PARENT_PROCESS))
+                return;
+            if (allocateIfNeeded)
+                AllocConsole();
+        }
 
         public static (bool In, bool Out, bool Err) CaptureHandlesToClear() =>
             (ShouldClear(STD_INPUT_HANDLE), ShouldClear(STD_OUTPUT_HANDLE), ShouldClear(STD_ERROR_HANDLE));
@@ -87,6 +117,12 @@ internal static class Win32Session
                 return true;
             return type == FILE_TYPE_UNKNOWN && Marshal.GetLastWin32Error() != 0;
         }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool AttachConsole(uint dwProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool AllocConsole();
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr GetStdHandle(int nStdHandle);
@@ -353,6 +389,8 @@ internal static class Win32Session
             {
                 cb = (uint)Marshal.SizeOf<STARTUPINFOW>(),
                 lpDesktop = @"winsta0\default",
+                dwFlags = createNoWindow ? 0x00000001u /* STARTF_USESHOWWINDOW */ : 0u,
+                wShowWindow = createNoWindow ? (ushort)SW_HIDE : (ushort)0,
             };
 
             var cmdBuilder = new StringBuilder(fullCommandLine + "\0");

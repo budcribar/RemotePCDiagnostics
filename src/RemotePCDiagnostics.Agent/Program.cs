@@ -23,6 +23,7 @@ public static class Program
         var parsed = AgentCommandLine.Parse(args);
         if (parsed.Error is not null)
         {
+            Win32Session.AttachParentConsole();
             await Console.Error.WriteLineAsync(parsed.Error);
             await Console.Error.WriteLineAsync();
             await Console.Error.WriteAsync(AgentCommandLine.Usage);
@@ -36,7 +37,13 @@ public static class Program
             return ExitBadArguments;
         }
 
-        if (parsed.Command is AgentCommand.Launch or AgentCommand.Helper or AgentCommand.Tray)
+        if (parsed.Command is AgentCommand.Help or AgentCommand.Status or AgentCommand.Install or AgentCommand.Uninstall
+            or AgentCommand.SimulateInstall or AgentCommand.SimulateUninstall
+            || (parsed.Command == AgentCommand.Run && !Win32Session.IsStartedByServiceControlManager()))
+        {
+            Win32Session.AttachParentConsole(allocateIfNeeded: parsed.Pause);
+        }
+        else if (parsed.Command is AgentCommand.Launch or AgentCommand.Helper or AgentCommand.Tray)
         {
             Win32Session.SuppressConsoleWindow();
         }
