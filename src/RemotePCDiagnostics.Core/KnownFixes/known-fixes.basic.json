@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "bundleVersion": 1,
+  "generatedUtc": "2026-12-09T05:28:00.0000000Z",
+  "entries": [
+    {
+      "id": "kf_hp_synaptics_fs7605_code43_bios",
+      "version": 1,
+      "match": {
+        "vendor": [
+          "HP"
+        ],
+        "model": [
+          "HP ZBook Firefly 14 G9*",
+          "HP EliteBook*G9*",
+          "HP ZBook*G9*"
+        ],
+        "hardwareId": [
+          "USB\\VID_06CB&PID_00F0"
+        ],
+        "problemCode": [
+          43
+        ],
+        "checkId": [
+          "DeviceDrivers"
+        ],
+        "alsoSeen": [
+          {
+            "checkId": "EventLog",
+            "status": "0xC0000365",
+            "provider": "WUDFRd"
+          }
+        ],
+        "requiresFailedFixes": [
+          "ReinstallVendorDriver"
+        ]
+      },
+      "hint": {
+        "title": "Try BIOS: Reset fingerprint on boot",
+        "text": "Code 43 on an HP Synaptics fingerprint reader that passes UEFI diagnostics is often the sensor's own stored state. Reinstalling the driver does not clear it. In BIOS setup, enable 'Reset fingerprint on boot', boot once, then recheck.",
+        "stepKind": "manual",
+        "requiresPhysicalAccess": true,
+        "tryBefore": [
+          "ReinstallVendorDriver"
+        ],
+        "customerNote": "Re-enrolling fingerprints may be needed afterwards."
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "kf_umdf_shared_wudfrd_0xc0000365",
+      "version": 1,
+      "match": {
+        "eventId": [
+          {
+            "provider": "WUDFRd",
+            "status": "0xC0000365"
+          }
+        ],
+        "checkId": [
+          "EventLog"
+        ],
+        "minDistinctDevices": 3
+      },
+      "hint": {
+        "title": "Shared UMDF boot failure across multiple devices",
+        "text": "The same WUDFRd 0xC0000365 across several devices points to a shared cause (BIOS or firmware state, or the UMDF stack). Do not reinstall each driver. Check the vendor's reset or firmware options and Windows system-file health first.",
+        "stepKind": "info",
+        "requiresPhysicalAccess": false
+      },
+      "confidence": "high"
+    }
+  ],
+  "signature": "T5ljT7VhoswrnB0GubyxtKvIdAtpMGxJLRMmJbLp3Qtf3on9YVbQ3CWFHWEkZfxeY4MK/HgtaoKG0/BdH9GcsQ=="
+}

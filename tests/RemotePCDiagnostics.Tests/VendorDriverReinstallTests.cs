@@ -914,6 +914,51 @@ public class VendorDriverReinstallTests
         Assert.Equal(["install", "Lenovo", "n3xwl12w", new string('b', 64), WifiDevice], bridge.Scripts[1].Args);
     }
 
+    [Fact]
+    public void SetupApiSectionIndicatesReboot_Detects0xbc3And0xbc2AndIgnoresOlderSections()
+    {
+        const string devId = @"USB\VID_06CB&PID_00F0\C339B5BD8711";
+
+        const string logWith0xbc3 = """
+            >>>  [Device Install (UpdateDriverForPlugAndPlayDevices) - USB\VID_06CB&PID_00F0]
+            >>>  Section start 2026/12/08 19:01:12.100
+                 dvi: Force Installing Driver: synawudfbiousbuwpsvc.inf
+                 dvi: Device Status: 0x01802400 [0x2b]
+                 dvi: {Install Device - exit(0x00000bc3)} 19:01:14.200
+            <<<  Section end 2026/12/08 19:01:14.250
+            <<<  [Exit status: SUCCESS (REBOOT_REQUIRED)]
+            """;
+        Assert.True(VendorDriverInstaller.SetupApiSectionIndicatesReboot(logWith0xbc3, devId, "synawudfbiousbuwpsvc.inf"));
+
+        const string logWith0xbc2AndFile = """
+            >>>  [Device Install (UpdateDriverForPlugAndPlayDevices) - USB\VID_06CB&PID_00F0]
+                 dvi: Flags: DI_NEEDREBOOT (0xbc2)
+            <<<  Section end
+            """;
+        var tmp = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(tmp, logWith0xbc2AndFile);
+            Assert.True(VendorDriverInstaller.ReadSetupApiRebootRequired(devId, "synawudfbiousbuwpsvc.inf", tmp));
+        }
+        finally
+        {
+            try { File.Delete(tmp); } catch { }
+        }
+
+        // Older section had 0xbc3, latest section for same device succeeded cleanly with 0x00000000 -> false
+        const string logLatestClean = """
+            >>>  [Device Install (UpdateDriverForPlugAndPlayDevices) - USB\VID_06CB&PID_00F0]
+                 dvi: {Install Device - exit(0x00000bc3)}
+            <<<  Section end
+            >>>  [Device Install (UpdateDriverForPlugAndPlayDevices) - USB\VID_06CB&PID_00F0]
+                 dvi: {Install Device - exit(0x00000000)}
+            <<<  Section end
+            <<<  [Exit status: SUCCESS]
+            """;
+        Assert.False(VendorDriverInstaller.SetupApiSectionIndicatesReboot(logLatestClean, devId, "synawudfbiousbuwpsvc.inf"));
+    }
+
     private sealed class SyncProgress(Action<string> report) : IProgress<string>
     {
         public void Report(string value) => report(value);

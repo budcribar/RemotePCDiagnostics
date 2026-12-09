@@ -1,4 +1,6 @@
 @using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.KnownFixes
+@using RemotePCDiagnostics.Core.Osquery
 @inherits StoreAwareComponent
 @inject AppServices App
 @inject Microsoft.JSInterop.IJSRuntime ClipboardJs
@@ -193,6 +195,14 @@ else
                             }
                         }
                         @if (open.Note is { } note) { <p class="meta">@note</p> }
+                        @{
+                            var (sysVendor, sysModel, sysBoard) = SystemHardware();
+                            var cardHints = KnownFixBasicCatalog.Default.MatchCard(m.Name, open, sysVendor, sysModel, sysBoard);
+                        }
+                        @foreach (var hint in cardHints)
+                        {
+                            <div class="notice" data-testid="known-fix-card-hint" data-hint-id="@hint.Id"><strong>Suggested step: @hint.Title</strong> — @hint.Text@if (!string.IsNullOrEmpty(hint.CustomerNote)) { <span> @hint.CustomerNote</span> }</div>
+                        }
                         @if (open.Id == "memory" && memSvc is not null) { <p><button class="linklike" data-testid="mem-suggest-link" @onclick="ShowSuggestions">@L("Area.SeeLessMemory")</button></p> }
                         @if (remActions is not null && !ReferenceEquals(open, c) && open.Actions is { Count: > 0 })
                         {
@@ -253,7 +263,8 @@ else
                                         var svc = SvcInfo(svcModule, row);
                                         var level = svc is not null && _svcStatus.ContainsKey(svc.Name) ? (svc.IsRunning ? AreaLevel.Ok : svc.IsAutomatic ? AreaLevel.Warning : AreaLevel.Neutral) : row.Level;
                                         var rowRef = row;
-                                        var expandable = row.Detail is not null || row.GetHelpUri is not null || row.EventCopyText is not null || row.ReviewKeys is { Count: > 0 } || row.LinkUri is not null;
+                                        var rowHints = KnownFixBasicCatalog.Default.MatchRow(m.Name, open, row, sysVendor, sysModel, sysBoard);
+                                        var expandable = row.Detail is not null || row.GetHelpUri is not null || row.EventCopyText is not null || row.ReviewKeys is { Count: > 0 } || row.LinkUri is not null || rowHints.Count > 0;
                                         var expanded = expandable && _expandedCardId == cardId && (ReferenceEquals(_expanded, row) || (_expandedKey is not null && _expandedKey == RowId(row)));
                                         <tr @key="row" data-testid="@(row.Key is null ? null : "svc-row-" + row.Key)" class="@(expandable ? "row-expandable" : null)"
                                             data-action="@(AreaReportExport.ReviewId(row) is null ? null : "review-expand")" data-card-id="@(AreaReportExport.ReviewId(row) is null ? null : open.Id)" data-review-id="@AreaReportExport.ReviewId(row)"
@@ -324,6 +335,10 @@ else
                                                 @if (row.Detail is { } detail)
                                                 {
                                                     <div class="row-detail-text">@detail</div>
+                                                }
+                                                @foreach (var hint in rowHints)
+                                                {
+                                                    <div class="notice" data-testid="known-fix-row-hint" data-hint-id="@hint.Id"><strong>Suggested step: @hint.Title</strong> — @hint.Text@if (!string.IsNullOrEmpty(hint.CustomerNote)) { <span> @hint.CustomerNote</span> }</div>
                                                 }
                                                 @if (hasRowDetailActions)
                                                 {
@@ -987,6 +1002,13 @@ else
         return _svcStatus.TryGetValue(s.Name, out var st) ? s with { Status = st } : s;
     }
     private void RowChanged((string Name, string Status) c) { _svcStatus[c.Name] = c.Status; _svcStatusVersion++; }
+    private (string? Vendor, string? Model, string? Board) SystemHardware()
+    {
+        if (Store.Get("Osquery").Report() is HardwareInventory inv && inv.System.Items.FirstOrDefault() is { } sys)
+            return (sys.HardwareVendor, sys.HardwareModel, sys.BoardModel);
+        return (null, null, null);
+    }
+
     private static string Dot(AreaLevel l) => l switch
     {
         AreaLevel.Ok => "ok", AreaLevel.Warning => "warning", AreaLevel.Error => "error", _ => "neutral",

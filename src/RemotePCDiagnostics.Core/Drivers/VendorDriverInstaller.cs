@@ -894,10 +894,13 @@ public static class VendorDriverInstaller
                 }
                 if (err == 0)
                 {
-                    var needsReboot = reboot || purgeRebootRequired;
+                    var setupApiReboot = ReadSetupApiRebootRequired(deviceInstanceId, Path.GetFileName(inf));
+                    var needsReboot = reboot || purgeRebootRequired || setupApiReboot;
                     var diag = purgeNote is null
                         ? $"Forced {Path.GetFileName(inf)} onto {hwid}"
                         : $"{purgeNote}; forced {Path.GetFileName(inf)} onto {hwid}";
+                    if (setupApiReboot && !reboot && !purgeRebootRequired)
+                        diag += " (setupapi.dev.log reported reboot required)";
                     return (Installed(vendor, packageId, 0, needsReboot, "forced", diag), null);
                 }
                 error ??= $"UpdateDriverForPlugAndPlayDevices({Path.GetFileName(inf)}, {hwid}) failed (Win32 error {err}).";
@@ -999,6 +1002,99 @@ public static class VendorDriverInstaller
         var why = string.IsNullOrWhiteSpace(forceReason) ? "vendor installer ran instead" : forceReason;
         return new ProcessResult(1, installed.StdOut,
             $"Ran the {vendor} installer ({packageId}), but the device still reports a problem (Code {problem}). Forced INF reinstall did not run ({why}).");
+    }
+
+    /// <summary>
+    /// Reads <c>%SystemRoot%\INF\setupapi.dev.log</c> (or <paramref name="logPathOverride"/>) and returns true when the most
+    /// recent install section for <paramref name="deviceInstanceId"/> (or <paramref name="infFileName"/>) logged a reboot or
+    /// restart requirement (<c>0xbc2</c>, <c>0xbc3</c>, <c>ERROR_SUCCESS_REBOOT_REQUIRED</c>, <c>DI_NEEDREBOOT</c>, <c>DI_NEEDRESTART</c>).
+    /// </summary>
+    internal static bool ReadSetupApiRebootRequired(string deviceInstanceId, string? infFileName = null, string? logPathOverride = null)
+    {
+        try
+        {
+            var path = logPathOverride;
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                if (!OperatingSystem.IsWindows()) return false;
+                var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                if (string.IsNullOrWhiteSpace(winDir)) return false;
+                path = Path.Combine(winDir, "INF", "setupapi.dev.log");
+            }
+            if (!File.Exists(path)) return false;
+
+            // Read up to the last 256 KB so large logs stay fast.
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            const long tailBytes = 256 * 1024;
+            if (fs.Length > tailBytes)
+                fs.Seek(-tailBytes, SeekOrigin.End);
+            using var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return SetupApiSectionIndicatesReboot(sr.ReadToEnd(), deviceInstanceId, infFileName);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Inspects the most recent <c>&gt;&gt;&gt; [Device Install ...]</c> section in <paramref name="logText"/> matching
+    /// <paramref name="deviceInstanceId"/> (or <paramref name="infFileName"/>) for Windows reboot/restart status codes.
+    /// </summary>
+    internal static bool SetupApiSectionIndicatesReboot(string? logText, string deviceInstanceId, string? infFileName = null)
+    {
+        if (string.IsNullOrWhiteSpace(logText))
+            return false;
+
+        var hwPrefix = deviceInstanceId.Split('\\', StringSplitOptions.RemoveEmptyEntries) is { Length: >= 2 } parts
+            ? $"{parts[0]}\\{parts[1]}"
+            : deviceInstanceId;
+
+        var lines = logText.Split('\n');
+        var current = new List<string>();
+        List<string>? lastMatching = null;
+
+        void Flush()
+        {
+            if (current.Count == 0) return;
+            var joined = string.Join('\n', current);
+            var matchesDevice = !string.IsNullOrWhiteSpace(deviceInstanceId) && joined.Contains(deviceInstanceId, StringComparison.OrdinalIgnoreCase)
+                || (!string.IsNullOrWhiteSpace(hwPrefix) && joined.Contains(hwPrefix, StringComparison.OrdinalIgnoreCase));
+            var matchesInf = !string.IsNullOrWhiteSpace(infFileName) && joined.Contains(infFileName, StringComparison.OrdinalIgnoreCase);
+            if (matchesDevice || matchesInf)
+                lastMatching = [.. current];
+            current.Clear();
+        }
+
+        foreach (var raw in lines)
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.StartsWith(">>>  [", StringComparison.Ordinal) || line.StartsWith(">>> [", StringComparison.Ordinal))
+                Flush();
+            current.Add(line);
+        }
+        Flush();
+
+        if (lastMatching is null)
+            return false;
+
+        foreach (var line in lastMatching)
+        {
+            if (line.Contains("0x00000bc2", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("0x00000bc3", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("0xbc2", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("0xbc3", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("ERROR_SUCCESS_REBOOT_REQUIRED", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("ERROR_SUCCESS_RESTART_REQUIRED", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("DI_NEEDREBOOT", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("DI_NEEDRESTART", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("reboot required", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("restart required", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static string? ReadJsonString(string? json, string property)
