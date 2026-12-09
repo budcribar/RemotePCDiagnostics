@@ -67,13 +67,21 @@ public static class RpcdComposition
         // Large files & folders: this computer's folders (a recording or a simulated PC registers its own in their place).
         services.AddSingleton<ILargeFileScanSource>(_ => new LocalLargeFileScanSource());
         services.AddSingleton<ILargeFileStore>(_ => new LocalLargeFileStore());
+        services.AddSingleton(_ => new RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog(
+            RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog.DefaultPath(),
+            L<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>()));
+        services.AddSingleton<ILastFixRunStore>(_ => new FileLastFixRunStore(FileLastFixRunStore.DefaultPath(), L<FileLastFixRunStore>()));
         services.AddSingleton(sp => new RemediationService(sp.GetRequiredService<SystemCommandRunner>(), sp.GetRequiredService<ISessionContext>(), L<RemediationService>(), sp.GetRequiredService<RebootResumeCoordinator>(),
             sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<RetrimLog>(), sp.GetRequiredService<ISystemSettings>(),
             sp.GetService<IBiosUpdateService>(), openUri: sp.GetRequiredService<IMemorySystem>().OpenUri,
             registryTweaks: sp.GetService<IRegistryTweaks>(),
             audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>(),
             userEnv: sp.GetRequiredService<IUserEnvironmentStore>(),
-            largeFiles: sp.GetRequiredService<ILargeFileStore>()));
+            largeFiles: sp.GetRequiredService<ILargeFileStore>(),
+            vendorDrivers: sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>(),
+            vendorInstalls: sp.GetRequiredService<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>(),
+            driverInventory: sp.GetService<RemotePCDiagnostics.Core.Drivers.IDriverInventory>(),
+            lastRunStore: sp.GetRequiredService<ILastFixRunStore>()));
         services.AddSingleton(sp => new UndoService(sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IServiceControlBackend>(),
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), L<UndoService>(),
@@ -169,7 +177,9 @@ public static class RpcdComposition
             sp.GetService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
             L<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>(),
-            sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>()));
+            sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
+            benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
+            draftStore: RemotePCDiagnostics.Core.Workflow.QaDraftStore.Default));
         services.AddSingleton(_ => new RemotePCDiagnostics.Core.Workflow.ShopRelayClient(log: L<RemotePCDiagnostics.Core.Workflow.ShopRelayClient>()));
         services.AddSingleton<RemoteSessionHealth>();
         services.AddSingleton(sp => new DesktopSessionRelauncher(sp.GetRequiredService<ISessionContext>(), L<DesktopSessionRelauncher>()));
@@ -232,7 +242,8 @@ public static class RpcdComposition
             simulate is not null || platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Windows
                 ? new RemotePCDiagnostics.Commands.WindowsDiagnosticsQueryCommands(
                     sp.GetRequiredService<SystemCommandRunner>(),
-                    sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>())
+                    sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>(),
+                    vendorInstalls: sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>())
                 : platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux
                     ? new RemotePCDiagnostics.Commands.LinuxDiagnosticsQueryCommands(sp.GetRequiredService<SystemCommandRunner>())
                     : new RemotePCDiagnostics.Commands.UnsupportedDiagnosticsQueryCommands(platform.Kind));
@@ -269,7 +280,8 @@ public static class RpcdComposition
             sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
             sp.GetService<RemotePCDiagnostics.Core.Display.IScreenControl>(),
             SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>(),
-            Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
+            Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(),
+            Benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>()));
         // --simulate: every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
         if (simulate is not null)

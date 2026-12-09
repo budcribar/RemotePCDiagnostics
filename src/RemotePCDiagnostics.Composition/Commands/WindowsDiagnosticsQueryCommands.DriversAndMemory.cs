@@ -10,7 +10,7 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 {
     private static readonly HashSet<string> ValidDriverIncludes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "installed", "problem", "metadata", "events", "installLog", "catalog",
+        "installed", "problem", "metadata", "events", "installLog", "catalog", "driverStore", "installRecords",
     };
 
     private static readonly HashSet<string> CatalogStopWords = new(StringComparer.OrdinalIgnoreCase)
@@ -30,12 +30,6 @@ public sealed partial class WindowsDiagnosticsQueryCommands
 
     public async Task<DiagnosticsQueryReply> DriversLookupAsync(DriversLookupRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Name)
-            && string.IsNullOrWhiteSpace(request.HardwareId)
-            && string.IsNullOrWhiteSpace(request.DeviceId)
-            && request.ProblemCode is null)
-            return Invalid("Pass at least one of name, hardwareId, deviceId, or problemCode.");
-
         var includes = (request.Include is { Count: > 0 } ? request.Include : ["installed", "problem", "catalog"])
             .Select(s => s.Trim())
             .Where(s => s.Length > 0)
@@ -46,10 +40,21 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                 return Invalid($"Unknown include value '{inc}'. Allowed: {string.Join(", ", ValidDriverIncludes)}.");
         }
 
+        var hasDeviceQuery = !string.IsNullOrWhiteSpace(request.Name)
+            || !string.IsNullOrWhiteSpace(request.HardwareId)
+            || !string.IsNullOrWhiteSpace(request.DeviceId)
+            || request.ProblemCode is not null;
+        var hasLogFilter = !string.IsNullOrWhiteSpace(request.LogFilter);
+        var hasStandaloneSection = includes.Contains("driverStore") || includes.Contains("installRecords");
+        if (!hasDeviceQuery && !hasLogFilter && !hasStandaloneSection)
+            return Invalid("Pass at least one of name, hardwareId, deviceId, problemCode, or logFilter (or include driverStore/installRecords).");
+
         if (request.Compact)
         {
             includes.Remove("installLog");
             includes.Remove("events");
+            includes.Remove("driverStore");
+            includes.Remove("installRecords");
         }
 
         var windowDays = Math.Clamp(request.WindowDays, 1, 30);
@@ -57,85 +62,98 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         var offset = Math.Max(0, request.Offset);
         var limit = request.Compact ? Math.Min(5, Math.Clamp(request.Limit, 1, 50)) : Math.Clamp(request.Limit, 1, 50);
 
-        var script = """
-            $ErrorActionPreference = 'SilentlyContinue'
-            $entities = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue)
-            $drivers = @{}
-            foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
-                if ($d.DeviceID) { $drivers[$d.DeviceID] = $d }
-            }
-            $rows = New-Object System.Collections.Generic.List[object]
-            foreach ($e in $entities) {
-                $did = [string]$e.PNPDeviceID
-                $drv = if ($did -and $drivers.ContainsKey($did)) { $drivers[$did] } else { $null }
-                $hw = if ($e.HardwareID -and $e.HardwareID.Count -gt 0) { [string]$e.HardwareID[0] } else { $null }
-                $dt = if ($drv -and $drv.DriverDate) { try { ([datetime]$drv.DriverDate).ToString('yyyy-MM-dd') } catch { $null } } else { $null }
-                $rows.Add([pscustomobject]@{
-                    name = [string]$e.Name
-                    deviceId = $did
-                    hardwareId = $hw
-                    class = [string]$e.PNPClass
-                    status = [string]$e.Status
-                    problemCode = [int]$e.ConfigManagerErrorCode
-                    provider = if ($drv) { [string]$drv.DriverProviderName } else { [string]$e.Manufacturer }
-                    version = if ($drv) { [string]$drv.DriverVersion } else { $null }
-                    date = $dt
-                    infName = if ($drv) { [string]$drv.InfName } else { $null }
-                    signer = if ($drv) { [string]$drv.Signer } else { $null }
-                })
-            }
-            $rows | ConvertTo-Json -Depth 3 -Compress
-            """;
-
-        var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
-        if (doc is null)
-            return timedOut ? Partial("{\"installed\":[],\"truncated\":true}", error) : Failed(error ?? "Driver query failed.");
-
+        var allDevices = new List<JsonObject>();
         var matched = new List<JsonObject>();
         var matchTokens = new List<string>();
-        using (doc)
+        var needPnpQuery = hasDeviceQuery || includes.Contains("installed") || includes.Contains("problem") || includes.Contains("driverStore");
+
+        if (needPnpQuery)
         {
-            foreach (var el in AsArray(doc.RootElement))
+            var script = """
+                $ErrorActionPreference = 'SilentlyContinue'
+                $entities = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue)
+                $drivers = @{}
+                foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
+                    if ($d.DeviceID) { $drivers[$d.DeviceID] = $d }
+                }
+                $rows = New-Object System.Collections.Generic.List[object]
+                foreach ($e in $entities) {
+                    $did = [string]$e.PNPDeviceID
+                    $drv = if ($did -and $drivers.ContainsKey($did)) { $drivers[$did] } else { $null }
+                    $hw = if ($e.HardwareID -and $e.HardwareID.Count -gt 0) { [string]$e.HardwareID[0] } else { $null }
+                    $dt = if ($drv -and $drv.DriverDate) { try { ([datetime]$drv.DriverDate).ToString('yyyy-MM-dd') } catch { $null } } else { $null }
+                    $rows.Add([pscustomobject]@{
+                        name = [string]$e.Name
+                        deviceId = $did
+                        hardwareId = $hw
+                        class = [string]$e.PNPClass
+                        status = [string]$e.Status
+                        problemCode = [int]$e.ConfigManagerErrorCode
+                        provider = if ($drv) { [string]$drv.DriverProviderName } else { [string]$e.Manufacturer }
+                        version = if ($drv) { [string]$drv.DriverVersion } else { $null }
+                        date = $dt
+                        infName = if ($drv) { [string]$drv.InfName } else { $null }
+                        signer = if ($drv) { [string]$drv.Signer } else { $null }
+                    })
+                }
+                $rows | ConvertTo-Json -Depth 3 -Compress
+                """;
+
+            var (doc, timedOut, error) = await RunPsJsonAsync(script, cancellationToken).ConfigureAwait(false);
+            if (doc is null && hasDeviceQuery)
+                return timedOut ? Partial("{\"installed\":[],\"truncated\":true}", error) : Failed(error ?? "Driver query failed.");
+
+            if (doc is not null)
             {
-                var name = Str(el, "name") ?? "";
-                var devId = Str(el, "deviceId") ?? "";
-                var hwId = Str(el, "hardwareId") ?? "";
-                var probCode = Int(el, "problemCode") ?? 0;
+                using (doc)
+                {
+                    foreach (var el in AsArray(doc.RootElement))
+                    {
+                        var name = Str(el, "name") ?? "";
+                        var devId = Str(el, "deviceId") ?? "";
+                        var hwId = Str(el, "hardwareId") ?? "";
+                        var probCode = Int(el, "problemCode") ?? 0;
 
-                if (!string.IsNullOrWhiteSpace(request.Name) && !DiagnosticQuerySupport.MatchesFilter(name, request.Name))
-                    continue;
-                if (!string.IsNullOrWhiteSpace(request.HardwareId) && !hwId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase)
-                    && !devId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (!string.IsNullOrWhiteSpace(request.DeviceId) && !devId.Equals(request.DeviceId.Trim(), StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (request.ProblemCode is { } wantedCode && probCode != wantedCode)
-                    continue;
+                        var row = new JsonObject
+                        {
+                            ["name"] = DiagnosticQuerySupport.CapText(name, 200, out _),
+                            ["deviceId"] = devId,
+                            ["hardwareId"] = string.IsNullOrWhiteSpace(hwId) ? null : hwId,
+                            ["class"] = Str(el, "class"),
+                            ["provider"] = Str(el, "provider"),
+                            ["version"] = Str(el, "version"),
+                            ["date"] = Str(el, "date"),
+                            ["status"] = Str(el, "status"),
+                        };
+                        if (includes.Contains("problem") || probCode != 0)
+                        {
+                            row["problemCode"] = probCode;
+                            row["problemText"] = ConfigManagerProblemText(probCode);
+                        }
+                        if (includes.Contains("metadata") || includes.Contains("installed") || includes.Contains("driverStore"))
+                        {
+                            row["infName"] = Str(el, "infName");
+                            row["signer"] = Str(el, "signer");
+                        }
+                        allDevices.Add(row);
 
-                var row = new JsonObject
-                {
-                    ["name"] = DiagnosticQuerySupport.CapText(name, 200, out _),
-                    ["deviceId"] = devId,
-                    ["hardwareId"] = string.IsNullOrWhiteSpace(hwId) ? null : hwId,
-                    ["class"] = Str(el, "class"),
-                    ["provider"] = Str(el, "provider"),
-                    ["version"] = Str(el, "version"),
-                    ["date"] = Str(el, "date"),
-                    ["status"] = Str(el, "status"),
-                };
-                if (includes.Contains("problem") || probCode != 0)
-                {
-                    row["problemCode"] = probCode;
-                    row["problemText"] = ConfigManagerProblemText(probCode);
+                        if (!hasDeviceQuery)
+                            continue;
+                        if (!string.IsNullOrWhiteSpace(request.Name) && !DiagnosticQuerySupport.MatchesFilter(name, request.Name))
+                            continue;
+                        if (!string.IsNullOrWhiteSpace(request.HardwareId) && !hwId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase)
+                            && !devId.Contains(request.HardwareId.Trim(), StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        if (!string.IsNullOrWhiteSpace(request.DeviceId) && !devId.Equals(request.DeviceId.Trim(), StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        if (request.ProblemCode is { } wantedCode && probCode != wantedCode)
+                            continue;
+
+                        matched.Add(row);
+                        if (!string.IsNullOrWhiteSpace(devId)) matchTokens.Add(devId);
+                        if (!string.IsNullOrWhiteSpace(hwId)) matchTokens.Add(hwId);
+                    }
                 }
-                if (includes.Contains("metadata") || includes.Contains("installed"))
-                {
-                    row["infName"] = Str(el, "infName");
-                    row["signer"] = Str(el, "signer");
-                }
-                matched.Add(row);
-                if (!string.IsNullOrWhiteSpace(devId)) matchTokens.Add(devId);
-                if (!string.IsNullOrWhiteSpace(hwId)) matchTokens.Add(hwId);
             }
         }
 
@@ -146,11 +164,39 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             driverEvents = await QueryPnpEventsAsync(matchTokens, windowDays, maxLogLines, cancellationToken).ConfigureAwait(false);
         }
 
-        // Optional setupapi.dev.log section extraction for matched devices.
+        // Optional setupapi.dev.log section extraction (supports matched devices, text/path logFilter, and forward line paging).
         JsonObject? installLog = null;
-        if (includes.Contains("installLog") && matchTokens.Count > 0)
+        if (includes.Contains("installLog"))
         {
-            installLog = ReadSetupApiSections(matchTokens, request.DeviceId, request.HardwareId, maxLogLines);
+            var logTokens = new List<string>();
+            if (hasLogFilter) logTokens.Add(request.LogFilter!.Trim());
+            logTokens.AddRange(matchTokens);
+            if (logTokens.Count == 0)
+            {
+                if (!string.IsNullOrWhiteSpace(request.DeviceId)) logTokens.Add(request.DeviceId.Trim());
+                else if (!string.IsNullOrWhiteSpace(request.HardwareId)) logTokens.Add(request.HardwareId.Trim());
+                else if (!string.IsNullOrWhiteSpace(request.Name)) logTokens.Add(request.Name.Trim());
+            }
+            if (logTokens.Count > 0)
+            {
+                var startLine = request.LogOffset is { } lo ? Math.Max(0, lo) : offset;
+                installLog = ReadSetupApiSections(logTokens, request.DeviceId, request.HardwareId, maxLogLines,
+                    _setupApiLogPathOverride, startLine: startLine, requestedLogFilter: request.LogFilter);
+            }
+        }
+
+        // Optional Windows driver store listing (pnputil /enum-drivers equivalent, with bound devices cross-referenced).
+        JsonObject? driverStore = null;
+        if (includes.Contains("driverStore"))
+        {
+            driverStore = await QueryDriverStoreAsync(allDevices, request.LogFilter ?? request.Name, offset, limit, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Optional RPCD per-SoftPaq install audit records (persisted across restarts).
+        JsonArray? installRecords = null;
+        if (includes.Contains("installRecords"))
+        {
+            installRecords = BuildInstallRecordsJson(request.LogFilter ?? request.Name, limit);
         }
 
         // Optional OEM driver catalog (HP / Lenovo / Dell) with 12-hour memo and 8-second cold wait budget.
@@ -177,6 +223,8 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             };
             if (driverEvents is not null) root["events"] = driverEvents.DeepClone();
             if (installLog is not null) root["installLog"] = installLog.DeepClone();
+            if (driverStore is not null) root["driverStore"] = driverStore.DeepClone();
+            if (installRecords is not null) root["installRecords"] = installRecords.DeepClone();
             if (catalog is not null) root["catalog"] = catalog.DeepClone();
             return root;
         });
@@ -287,6 +335,10 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             ["relation"] = relation,
             ["installedVersion"] = string.IsNullOrWhiteSpace(u.InstalledVersion) ? null : u.InstalledVersion,
             ["availableVersion"] = string.IsNullOrWhiteSpace(u.AvailableVersion) ? null : u.AvailableVersion,
+            ["packageVersion"] = string.IsNullOrWhiteSpace(u.PackageVersion) ? null : u.PackageVersion,
+            ["boundDriverInf"] = string.IsNullOrWhiteSpace(u.BoundDriverInf) ? null : u.BoundDriverInf,
+            ["boundDriverVersion"] = string.IsNullOrWhiteSpace(u.BoundDriverVersion) ? null : u.BoundDriverVersion,
+            ["hardwarePresent"] = u.HardwarePresent,
             ["released"] = u.Released?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["packageId"] = string.IsNullOrWhiteSpace(u.PackageId) ? null : u.PackageId,
             ["downloadUrl"] = u.DownloadUrl,
@@ -472,11 +524,25 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         return arr;
     }
 
-    /// <summary>Extracts matching device sections (delimited by >>> / &lt;&lt;&lt;) from C:\Windows\INF\setupapi.dev.log.</summary>
-    public static JsonObject ReadSetupApiSections(IReadOnlyList<string> matchTokens, string? requestedDeviceId, string? requestedHardwareId, int maxLines, string? logPathOverride = null)
+    /// <summary>
+    /// Extracts matching sections (delimited by <c>&gt;&gt;&gt;</c> / <c>&lt;&lt;&lt;</c>) from <c>C:\Windows\INF\setupapi.dev.log</c>,
+    /// supporting device/hardware tokens or arbitrary text/path filters (e.g. <c>sp173984</c>, <c>C:\SWSetup\</c>) and forward line paging
+    /// via <paramref name="startLine"/> (pass <c>nextLine</c> from the previous reply to advance).
+    /// </summary>
+    public static JsonObject ReadSetupApiSections(
+        IReadOnlyList<string> matchTokens,
+        string? requestedDeviceId,
+        string? requestedHardwareId,
+        int maxLines,
+        string? logPathOverride = null,
+        int startLine = 0,
+        string? requestedLogFilter = null)
     {
         var path = logPathOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF", "setupapi.dev.log");
-        var matchedBy = !string.IsNullOrWhiteSpace(requestedDeviceId) ? "deviceId" : !string.IsNullOrWhiteSpace(requestedHardwareId) ? "hardwareId" : "deviceId";
+        var matchedBy = !string.IsNullOrWhiteSpace(requestedLogFilter) ? "logFilter"
+            : !string.IsNullOrWhiteSpace(requestedDeviceId) ? "deviceId"
+            : !string.IsNullOrWhiteSpace(requestedHardwareId) ? "hardwareId"
+            : "deviceId";
         if (!File.Exists(path))
             return new JsonObject { ["source"] = Path.GetFileName(path), ["lines"] = new JsonArray(), ["matchedBy"] = matchedBy, ["truncated"] = false };
 
@@ -498,20 +564,26 @@ public sealed partial class WindowsDiagnosticsQueryCommands
             foreach (var (lineNo, text) in allLines)
             {
                 var trimmed = text.TrimStart();
-                if (trimmed.StartsWith(">>>  [", StringComparison.Ordinal))
+                if (trimmed.StartsWith(">>>  [", StringComparison.Ordinal) || trimmed.StartsWith(">>> [", StringComparison.Ordinal))
                     FlushSection();
 
                 currentSection.Add((lineNo, text));
                 if (!sectionMatches && matchTokens.Any(tok => text.Contains(tok, StringComparison.OrdinalIgnoreCase)))
                     sectionMatches = true;
 
-                if (trimmed.StartsWith("<<<  [Exit status:", StringComparison.Ordinal))
+                if (trimmed.StartsWith("<<<  [Exit status:", StringComparison.Ordinal) || trimmed.StartsWith("<<< [Exit status:", StringComparison.Ordinal))
                     FlushSection();
             }
             FlushSection();
 
-            var truncated = scanTruncated || matchedLines.Count > maxLines;
-            var kept = matchedLines.Count > maxLines ? matchedLines.Skip(matchedLines.Count - maxLines).ToList() : matchedLines;
+            var effectiveStart = Math.Max(0, startLine);
+            var filtered = effectiveStart > 0
+                ? matchedLines.Where(l => l.LineNo >= effectiveStart).ToList()
+                : matchedLines;
+            var hasMore = filtered.Count > maxLines;
+            var kept = hasMore ? filtered.Take(maxLines).ToList() : filtered;
+            var truncated = scanTruncated || hasMore;
+
             var arr = new JsonArray();
             foreach (var (lineNo, text) in kept)
             {
@@ -526,8 +598,10 @@ public sealed partial class WindowsDiagnosticsQueryCommands
                 ["source"] = Path.GetFileName(path),
                 ["lines"] = arr,
                 ["matchedBy"] = matchedBy,
+                ["totalMatchedLines"] = matchedLines.Count,
+                ["startLine"] = effectiveStart,
                 ["truncated"] = truncated,
-                ["nextLine"] = matchedLines.Count > maxLines ? kept[^1].LineNo + 1 : null,
+                ["nextLine"] = hasMore && kept.Count > 0 ? kept[^1].LineNo + 1 : null,
             };
         }
         catch (UnauthorizedAccessException)
@@ -538,6 +612,229 @@ public sealed partial class WindowsDiagnosticsQueryCommands
         {
             return new JsonObject { ["source"] = Path.GetFileName(path), ["lines"] = new JsonArray(), ["matchedBy"] = matchedBy, ["truncated"] = false, ["error"] = ex.Message };
         }
+    }
+
+    private async Task<JsonObject> QueryDriverStoreAsync(
+        IReadOnlyList<JsonObject> allDevices,
+        string? filter,
+        int offset,
+        int limit,
+        CancellationToken ct)
+    {
+        var pr = await commands.RunAsync(Core.Areas.SystemCommandRunner.SystemTool("pnputil.exe"), ["/enum-drivers"], ct).ConfigureAwait(false);
+        if (pr is null || pr.ExitCode != 0)
+        {
+            return new JsonObject
+            {
+                ["entries"] = new JsonArray(),
+                ["total"] = 0,
+                ["error"] = pr is null ? "pnputil /enum-drivers did not finish." : FirstLine(pr.StdErr) ?? $"pnputil exited with code {pr.ExitCode}.",
+            };
+        }
+
+        var entries = ParsePnpUtilEnumDrivers(pr.StdOut, allDevices);
+        if (!string.IsNullOrWhiteSpace(filter))
+        {
+            var f = filter.Trim();
+            entries = entries.Where(e =>
+                (e["publishedName"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e["originalName"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e["provider"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e["className"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e["driverVer"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e["devices"] is JsonArray devs && devs.Any(d =>
+                    (d?["name"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (d?["deviceId"]?.GetValue<string>()?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false))))
+                .ToList();
+        }
+
+        var slice = entries.Skip(offset).Take(limit).ToList();
+        var arr = new JsonArray();
+        foreach (var e in slice) arr.Add(e.DeepClone());
+        var hasMore = offset + slice.Count < entries.Count;
+        return new JsonObject
+        {
+            ["entries"] = arr,
+            ["total"] = entries.Count,
+            ["offset"] = offset,
+            ["limit"] = limit,
+            ["nextOffset"] = hasMore ? offset + slice.Count : null,
+            ["truncated"] = hasMore,
+        };
+    }
+
+    /// <summary>
+    /// Parses <c>pnputil /enum-drivers</c> stdout into structured driver-store entries, cross-referencing each <c>oem*.inf</c>
+    /// with the present PnP devices currently bound to it.
+    /// </summary>
+    public static List<JsonObject> ParsePnpUtilEnumDrivers(string? output, IReadOnlyList<JsonObject>? allDevices = null)
+    {
+        var result = new List<JsonObject>();
+        if (string.IsNullOrWhiteSpace(output)) return result;
+
+        var devicesByInf = new Dictionary<string, List<JsonObject>>(StringComparer.OrdinalIgnoreCase);
+        if (allDevices is not null)
+        {
+            foreach (var d in allDevices)
+            {
+                var inf = d["infName"]?.GetValue<string>()?.Trim();
+                if (string.IsNullOrWhiteSpace(inf)) continue;
+                if (!devicesByInf.TryGetValue(inf, out var list))
+                    devicesByInf[inf] = list = [];
+                list.Add(new JsonObject
+                {
+                    ["deviceId"] = d["deviceId"]?.GetValue<string>(),
+                    ["name"] = d["name"]?.GetValue<string>(),
+                    ["version"] = d["version"]?.GetValue<string>(),
+                });
+            }
+        }
+
+        string? published = null, original = null, provider = null, className = null, driverVersionRaw = null, signer = null;
+
+        void Flush()
+        {
+            if (string.IsNullOrWhiteSpace(published)) return;
+            string? driverDate = null;
+            string? driverVersion = null;
+            string? driverVer = null;
+            if (!string.IsNullOrWhiteSpace(driverVersionRaw))
+            {
+                var parts = driverVersionRaw.Trim().Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (parts.Length >= 2)
+                {
+                    driverDate = parts[0];
+                    driverVersion = parts[1];
+                    driverVer = $"{driverDate}, {driverVersion}";
+                }
+                else
+                {
+                    driverVersion = driverVersionRaw.Trim();
+                    driverVer = driverVersion;
+                }
+            }
+            var devs = new JsonArray();
+            if (devicesByInf.TryGetValue(published, out var bound))
+            {
+                foreach (var b in bound) devs.Add(b.DeepClone());
+            }
+            result.Add(new JsonObject
+            {
+                ["publishedName"] = published.ToLowerInvariant(),
+                ["originalName"] = original,
+                ["provider"] = provider,
+                ["className"] = className,
+                ["driverDate"] = driverDate,
+                ["driverVersion"] = driverVersion,
+                ["driverVer"] = driverVer,
+                ["signer"] = signer,
+                ["devices"] = devs,
+            });
+            published = original = provider = className = driverVersionRaw = signer = null;
+        }
+
+        foreach (var raw in output.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0)
+            {
+                Flush();
+                continue;
+            }
+            var colon = line.IndexOf(':');
+            if (colon <= 0) continue;
+            var key = line[..colon].Trim();
+            var val = line[(colon + 1)..].Trim();
+            if (key.Equals("Published Name", StringComparison.OrdinalIgnoreCase))
+            {
+                Flush();
+                published = val;
+            }
+            else if (key.Equals("Original Name", StringComparison.OrdinalIgnoreCase))
+                original = val;
+            else if (key.Equals("Provider Name", StringComparison.OrdinalIgnoreCase))
+                provider = val;
+            else if (key.Equals("Class Name", StringComparison.OrdinalIgnoreCase))
+                className = val;
+            else if (key.Equals("Driver Version", StringComparison.OrdinalIgnoreCase))
+                driverVersionRaw = val;
+            else if (key.Equals("Signer Name", StringComparison.OrdinalIgnoreCase))
+                signer = val;
+        }
+        Flush();
+        return result;
+    }
+
+    private JsonArray BuildInstallRecordsJson(string? filter, int limit)
+    {
+        var arr = new JsonArray();
+        var records = _vendorInstalls?.Records ?? [];
+        var filtered = string.IsNullOrWhiteSpace(filter)
+            ? records
+            : records.Where(r =>
+                r.PackageId.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || r.Title.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || r.Vendor.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || r.Outcome.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || r.InfResults.Any(i => i.InfName.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || (i.PublishedInf?.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)));
+
+        foreach (var rec in filtered.Take(limit))
+        {
+            var pnpArr = new JsonArray();
+            foreach (var c in rec.PnpUtilCalls)
+                pnpArr.Add(new JsonObject { ["arguments"] = c.Arguments, ["exitCode"] = c.ExitCode });
+
+            var infArr = new JsonArray();
+            foreach (var inf in rec.InfResults)
+            {
+                infArr.Add(new JsonObject
+                {
+                    ["infName"] = inf.InfName,
+                    ["publishedInf"] = inf.PublishedInf,
+                    ["driverVersion"] = inf.DriverVersion,
+                    ["importOutcome"] = inf.ImportOutcome,
+                    ["exitCode"] = inf.ExitCode,
+                    ["deviceUpdated"] = inf.DeviceUpdated,
+                    ["noDevicesUpdated"] = inf.NoDevicesUpdated,
+                    ["rebootRequired"] = inf.RebootRequired,
+                    ["componentLabel"] = inf.ComponentLabel,
+                    ["previousInf"] = inf.PreviousInf,
+                    ["newInf"] = inf.NewInf,
+                    ["previousVersion"] = inf.PreviousVersion,
+                    ["newVersion"] = inf.NewVersion,
+                });
+            }
+
+            var rebootArr = new JsonArray();
+            foreach (var rc in rec.RebootComponents) rebootArr.Add(rc);
+
+            arr.Add(new JsonObject
+            {
+                ["timestampUtc"] = rec.TimestampUtc.ToString("O"),
+                ["vendor"] = rec.Vendor,
+                ["packageId"] = rec.PackageId,
+                ["title"] = CapText(rec.Title, 200, out _),
+                ["downloadUrl"] = rec.DownloadUrl,
+                ["downloadOk"] = rec.DownloadOk,
+                ["stagedBytes"] = rec.StagedBytes,
+                ["signatureVerified"] = rec.SignatureVerified,
+                ["sha256"] = rec.Sha256,
+                ["hashVerified"] = rec.HashVerified,
+                ["softPaqExitCode"] = rec.SoftPaqExitCode,
+                ["method"] = rec.Method,
+                ["outcome"] = rec.Outcome,
+                ["outcomeReason"] = CapText(rec.OutcomeReason, 400, out _),
+                ["rebootRequired"] = rec.RebootRequired,
+                ["rebootComponents"] = rebootArr,
+                ["boundDriverInfBefore"] = rec.BoundDriverInfBefore,
+                ["boundDriverVersionBefore"] = rec.BoundDriverVersionBefore,
+                ["packageVersion"] = rec.PackageVersion,
+                ["pnputilCalls"] = pnpArr,
+                ["infResults"] = infArr,
+            });
+        }
+        return arr;
     }
 
     internal static string ConfigManagerProblemText(int code) => code switch

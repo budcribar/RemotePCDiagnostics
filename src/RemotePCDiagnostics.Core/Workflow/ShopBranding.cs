@@ -24,8 +24,6 @@ public sealed partial record ShopBranding
     public string? WarrantyFooter { get; init; }
     /// <summary>Optional base URL (e.g. <c>https://reports.example.com/r</c>) encoded into buyer QR certificates when hosted verification is enabled.</summary>
     public string? VerificationBaseUrl { get; init; }
-    /// <summary>Optional owner-configured default QA certificate item IDs synced from the shop portal. Null uses RPCD built-in defaults.</summary>
-    public IReadOnlyList<string>? QaDefaultItems { get; init; }
 
     public string? SafeLogoDataUri => SanitizeLogoDataUri(LogoDataUri);
     public string? SafeWebsiteHref => SanitizeHttpUrl(Website);
@@ -58,7 +56,6 @@ public sealed partial record ShopBranding
         TechnicianNotes = TrimOrNull(TechnicianNotes, 2_000),
         WarrantyFooter = TrimOrNull(WarrantyFooter, 500),
         VerificationBaseUrl = TrimOrNull(VerificationBaseUrl, 200),
-        QaDefaultItems = HardwareQaCertificate.NormalizeItemIds(QaDefaultItems),
     };
 
     /// <summary>

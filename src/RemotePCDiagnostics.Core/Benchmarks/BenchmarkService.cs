@@ -149,6 +149,14 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
     private DateTimeOffset? _restartScheduledAt;
     private bool RestartImminent => _restartScheduledAt is { } at && Clock.GetUtcNow() - at < RestartCountdown
         && (BeforePendingRestart || AfterPendingRestart);
+
+    /// <summary>Active 60-second restart countdown before a scheduled Before/After benchmark pass.</summary>
+    public Workflow.PendingRestartCountdown? PendingRestart =>
+        _restartScheduledAt is { } at && (BeforePendingRestart || AfterPendingRestart)
+            ? new Workflow.PendingRestartCountdown(at, RemediationService.CleanRestartDuration, BeforePendingRestart ? "before" : "after")
+            : null;
+
+    public int? RestartRemainingSeconds => PendingRestart?.RemainingSeconds(Clock.GetUtcNow());
     public BenchmarkComparison Comparison => BenchmarkComparison.Build(Before, After);
 
     // ---- Developer benchmarks (Phase 1 & 2) ----
@@ -421,6 +429,19 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
         }
         if (r.Success) _restartScheduledAt = Clock.GetUtcNow();
         else Save(previous);
+        return r;
+    }
+
+    /// <summary>Calls off a scheduled 60-second benchmark restart (<c>shutdown /a</c>) and clears the pending startup pass.</summary>
+    public async Task<RemediationResult> CancelPendingRestartAsync(CancellationToken ct = default)
+    {
+        _restartScheduledAt = null;
+        Save(_state with { RunBeforeOnStartup = false, RunAfterOnStartup = false, RestartRequestedUtc = null });
+        var r = remediation is not null
+            ? await remediation.ExecuteAsync(new AreaAction(RemediationKind.CancelScheduledRestart, "Cancel scheduled restart"), ct).ConfigureAwait(false)
+            : new RemediationResult(true, "Cancelled the scheduled benchmark restart.");
+        Message = r.Message;
+        Raise();
         return r;
     }
 

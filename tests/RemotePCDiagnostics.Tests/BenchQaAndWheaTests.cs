@@ -460,11 +460,87 @@ public class BenchQaAndWheaTests
 
         var snap = HardwareQaCertificate.Capture(store, "BENCH-GROUP-01");
         var html = HardwareQaCertificate.BuildHtml(snap);
-        Assert.Contains("data-qa-group=\"Hardware &amp; health\"", html);
         Assert.Contains("data-qa-group=\"Stress tests\"", html);
         Assert.Contains("data-qa-group=\"Audio &amp; camera\"", html);
-        Assert.Contains("data-qa-group=\"Interactive tests\"", html);
-        Assert.Contains("data-qa-group=\"Windows &amp; security\"", html);
+        Assert.DoesNotContain("data-qa-group=\"Hardware &amp; health\"", html);
+        Assert.DoesNotContain("data-qa-group=\"Interactive tests\"", html);
+        Assert.DoesNotContain("data-qa-group=\"Windows &amp; security\"", html);
+    }
+
+    [Fact]
+    public void Certificate_OmitsNotRun_ShowsProblemDetails_PlainEnglishIntegrity_AndIntakeStage()
+    {
+        var now = DateTimeOffset.Parse("2026-12-09T15:00:00Z");
+        var store = new ResultStore();
+        var driverCard = new AreaCard("problems", "Device Manager problems", AreaLevel.Error, "1 device with a problem", "",
+            ["Device", "Category", "Problem"],
+            [new AreaRow(AreaLevel.Error, ["Synaptics FS7605 Touch Fingerprint Sensor", "Biometric", "Device reported a problem and was stopped (Code 43)"])]);
+        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.DeviceDrivers, DiagnosticStatus.Error, "1 device problem · 158 drivers", now,
+            new AreaReport([driverCard], "1 device problem · 158 drivers", DiagnosticStatus.Error)));
+        store.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now));
+        store.Set(new DiagnosticResult(ModuleSlugs.SfcVerifyOnly, DiagnosticStatus.Warning, "SFC found integrity violations in protected system files.", now));
+
+        var intakeSnap = HardwareQaCertificate.Capture(store, "BENCH-INTAKE", now, stage: HardwareQaStage.Intake);
+        var html = WebUtility.HtmlDecode(HardwareQaCertificate.BuildHtml(intakeSnap));
+        var json = HardwareQaCertificate.ToSnapshotJson(intakeSnap);
+
+        Assert.Contains("Intake Diagnostic Report", html);
+        Assert.Contains("INTAKE REPORT — 2 ISSUES FOUND", html);
+        Assert.Contains("Synaptics FS7605 Touch Fingerprint Sensor (Device reported a problem and was stopped (Code 43))", html);
+        Assert.Contains("Windows image & system files", html);
+        Assert.Contains("Windows image: No corruption detected · System files: Found integrity violations in protected system files.", html);
+        Assert.DoesNotContain("DISM:", html);
+        Assert.DoesNotContain("SFC:", html);
+        Assert.DoesNotContain("NOT RUN", html);
+        Assert.DoesNotContain("cpu-stress", json);
+        Assert.Contains("\"stage\":\"Intake\"", json);
+    }
+
+    [Fact]
+    public void QaDraftStore_PersistsAcrossSessionsAndMergesBenchInteractiveTests()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), "rpcd-qa-draft-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var now = DateTimeOffset.Parse("2026-12-09T15:00:00Z");
+            var draftStore = new QaDraftStore(tempPath);
+
+            // Session 1: remote pre-intake checks at customer's home
+            var remoteStore = new ResultStore();
+            remoteStore.Set(new DiagnosticResult(ModuleSlugs.CpuStress, DiagnosticStatus.Ok, "Stable 60s", now));
+            remoteStore.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now));
+            var remoteSnap = HardwareQaCertificate.Capture(remoteStore, "CUST-LAPTOP", now, stage: HardwareQaStage.Intake);
+            draftStore.SaveFromSnapshot(remoteSnap, now);
+
+            // Session 2: customer shut down and brought laptop to shop; fresh ResultStore + interactive tests on bench
+            var loadedDraft = new QaDraftStore(tempPath).Load(now.AddHours(6));
+            Assert.NotNull(loadedDraft);
+            Assert.Equal(HardwareQaStage.Intake, loadedDraft!.Stage);
+
+            var benchStore = new ResultStore();
+            var benchQa = new PhysicalBenchQaSnapshot(
+                KeyboardOutcome: PhysicalCheckOutcome.Passed,
+                UniqueKeysPressed: 52,
+                PeakKeyRollover: 6,
+                DisplayOutcome: PhysicalCheckOutcome.Passed,
+                SolidColorsInspected: 5);
+            var combined = HardwareQaCertificate.Capture(benchStore, "CUST-LAPTOP", now.AddHours(6), physicalQa: benchQa, stage: loadedDraft.Stage, draft: loadedDraft);
+            var html = WebUtility.HtmlDecode(HardwareQaCertificate.BuildHtml(combined));
+
+            Assert.Contains("Stable 60s", html);
+            Assert.Contains("Windows image: No corruption detected", html);
+            Assert.Contains("52 keys verified · 6-key rollover", html);
+            Assert.Contains("5 test patterns inspected", html);
+            Assert.DoesNotContain("NOT RUN", html);
+
+            // Clearing the draft resets for a fresh Final run
+            draftStore.Clear();
+            Assert.Null(draftStore.Load(now.AddHours(7)));
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+        }
     }
 
     [Fact]
@@ -613,14 +689,6 @@ public class BenchQaAndWheaTests
         Assert.Contains("pointer", BenchQaRunner.DefaultSelection(hasBattery: true));
         Assert.DoesNotContain("pointer", BenchQaRunner.DefaultSelection(hasBattery: false));
         Assert.DoesNotContain("pointer", BenchQaRunner.DefaultSelection(hasBattery: null));
-
-        // Shop defaults override built-in defaults (including laptop pointer auto-enable), filter unknown IDs, and preserve canonical order.
-        var fromShop = BenchQaRunner.DefaultSelection(hasBattery: true, shopDefaultItems: ["keyboard", "hardware", "unknown-id", "hardware"]);
-        Assert.Equal(["hardware", "keyboard"], fromShop);
-
-        // Empty or all-unknown shop defaults fall back to RPCD built-in defaults.
-        Assert.Equal(BenchQaRunner.DefaultSelection(hasBattery: true), BenchQaRunner.DefaultSelection(hasBattery: true, shopDefaultItems: []));
-        Assert.Equal(BenchQaRunner.DefaultSelection(hasBattery: false), BenchQaRunner.DefaultSelection(hasBattery: false, shopDefaultItems: ["nope", "still-nope"]));
     }
 
     [Fact]
@@ -713,5 +781,273 @@ public class BenchQaAndWheaTests
         Assert.Equal("Touchpad: 5 of 5 steps passed", pointer.Summary);
         Assert.Equal(HardwareQaVerdict.CertifiedPass, snap.Verdict);
         Assert.DoesNotContain(snap.Items, i => i.Id == "displays");
+    }
+
+    [Fact]
+    public void ShopQaDefaults_ResolveSelection_HonorsChecklistBatteryAndSkipPassingModes()
+    {
+        var existing = new Dictionary<string, DiagnosticStatus>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["keyboard"] = DiagnosticStatus.Ok,
+            ["display"] = DiagnosticStatus.Error,
+            ["cpu-stress"] = DiagnosticStatus.Ok,
+            ["integrity"] = DiagnosticStatus.Ok,
+            ["battery"] = DiagnosticStatus.Ok,
+            ["drivers"] = DiagnosticStatus.Warning,
+        };
+
+        var baseItems = new[] { "hardware", "battery", "cpu-stress", "integrity", "keyboard", "display", "drivers" };
+
+        // 1. Interactive mode (default): skips passing keyboard, keeps failed display, keeps passing cpu-stress/integrity/battery
+        var interactive = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.Interactive, AutoPointerOnBattery = true },
+            hasBattery: true,
+            existing);
+        Assert.DoesNotContain("keyboard", interactive);
+        Assert.Contains("display", interactive);     // failed -> stays ticked
+        Assert.Contains("pointer", interactive);     // battery=true & not yet tested -> ticked
+        Assert.Contains("cpu-stress", interactive);  // automated -> stays ticked
+        Assert.Contains("battery", interactive);
+        Assert.Contains("drivers", interactive);     // warning -> stays ticked
+
+        // 2. InteractiveAndLong: also skips passing cpu-stress & integrity, but keeps fast checks (battery) & failed/warning items
+        var interactiveAndLong = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.InteractiveAndLong, AutoPointerOnBattery = false },
+            hasBattery: true,
+            existing);
+        Assert.DoesNotContain("keyboard", interactiveAndLong);
+        Assert.DoesNotContain("cpu-stress", interactiveAndLong);
+        Assert.DoesNotContain("integrity", interactiveAndLong);
+        Assert.DoesNotContain("pointer", interactiveAndLong);
+        Assert.Contains("battery", interactiveAndLong);
+        Assert.Contains("hardware", interactiveAndLong);
+        Assert.Contains("display", interactiveAndLong);
+        Assert.Contains("drivers", interactiveAndLong);
+
+        // 3. All: skips every passing item, keeps untested + failed + warning
+        var skipAll = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.All, AutoPointerOnBattery = false },
+            hasBattery: false,
+            existing);
+        Assert.Equal(["display", "drivers", "hardware"], skipAll.OrderBy(x => x).ToArray());
+
+        // 4. None: skips nothing
+        var skipNone = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.None, AutoPointerOnBattery = false },
+            hasBattery: false,
+            existing);
+        Assert.Equal(baseItems.OrderBy(x => x), skipNone.OrderBy(x => x));
+    }
+
+    [Fact]
+    public async Task ShopRelayClient_FetchBrandingAsync_ParsesQaDefaultsFromPortalPayload()
+    {
+        const string payload = """
+            {
+              "group": "acme-shop",
+              "active": true,
+              "shopName": "Acme PC Repair",
+              "qaDefaults": {
+                "defaultStage": "intake",
+                "skipPassing": "interactive_and_long",
+                "autoPointerOnBattery": false,
+                "cleanBootBeforeBenchmark": false,
+                "selectedItems": ["hardware", "battery", "benchmark", "keyboard", "drivers", "bogus-ignored"]
+              }
+            }
+            """;
+        using var http = new HttpClient(new StubJsonHandler(payload));
+        var client = new ShopRelayClient(http);
+        var res = await client.FetchBrandingAsync(new Uri("https://portal.example.test"), "acme-shop", TestContext.Current.CancellationToken);
+
+        var found = Assert.IsType<ShopRelayBrandingResult.Found>(res);
+        Assert.Equal("Acme PC Repair", found.Branding.ShopName);
+        Assert.NotNull(found.QaDefaults);
+        Assert.Equal(HardwareQaStage.Intake, found.QaDefaults!.DefaultStage);
+        Assert.Equal(QaSkipPassingMode.InteractiveAndLong, found.QaDefaults.SkipPassing);
+        Assert.False(found.QaDefaults.AutoPointerOnBattery);
+        Assert.False(found.QaDefaults.CleanBootBeforeBenchmark);
+        Assert.Equal(["hardware", "battery", "benchmark", "keyboard", "drivers"], found.QaDefaults.SelectedItems);
+    }
+
+    [Fact]
+    public void HardwareQaCertificate_PerformanceSection_RendersIntakeBaseline_FinalComparison_AndStandaloneFinalOnly()
+    {
+        var now = new DateTimeOffset(2026, 12, 9, 18, 0, 0, TimeSpan.Zero);
+        var store = new ResultStore();
+        foreach (var slug in new[] { ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.DeviceDrivers })
+            store.Set(FakeModule.Ok(slug));
+
+        var beforeRun = new BenchmarkRun(
+            BenchmarkPhase.Before,
+            now.AddHours(-2),
+            new BenchmarkConditions(false, 48, "Balanced"),
+            [
+                new BenchmarkMeasurement(BenchmarkKind.BootTime, [44.0]),
+                new BenchmarkMeasurement(BenchmarkKind.ProgramStart, [680, 690, 670]),
+                new BenchmarkMeasurement(BenchmarkKind.MemoryUsedMb, [9200]),
+                new BenchmarkMeasurement(BenchmarkKind.EnabledStartupApps, [14]),
+            ]);
+
+        var afterRun = new BenchmarkRun(
+            BenchmarkPhase.After,
+            now,
+            new BenchmarkConditions(false, 46, "Balanced"),
+            [
+                new BenchmarkMeasurement(BenchmarkKind.BootTime, [19.5]),
+                new BenchmarkMeasurement(BenchmarkKind.ProgramStart, [400, 410, 390]),
+                new BenchmarkMeasurement(BenchmarkKind.MemoryUsedMb, [5400]),
+                new BenchmarkMeasurement(BenchmarkKind.EnabledStartupApps, [4]),
+            ]);
+
+        var drafts = new QaDraftStore();
+
+        // 1) Intake Report with Before baseline -> renders "Performance — Intake Baseline" and records IntakeBaselineRecorded
+        var intakeSnap = HardwareQaCertificate.Capture(store, "CLIENT-PC", now, stage: HardwareQaStage.Intake, beforeBenchmark: beforeRun);
+        Assert.NotNull(intakeSnap.Benchmark);
+        Assert.Equal("baseline", intakeSnap.Benchmark!.Mode);
+        Assert.True(intakeSnap.Benchmark.CleanBoot);
+        var savedIntakeDraft = drafts.SaveFromSnapshot(intakeSnap, now)!;
+        Assert.True(savedIntakeDraft.IntakeBaselineRecorded);
+
+        var intakeHtml = HardwareQaCertificate.BuildHtml(intakeSnap);
+        Assert.Contains("Intake Diagnostic Report", intakeHtml);
+        Assert.Contains("data-testid=\"qa-performance\"", intakeHtml);
+        Assert.Contains("Performance — Intake Baseline", intakeHtml);
+        Assert.Contains("44.0 s", intakeHtml);
+        Assert.DoesNotContain("data-qa-item=\"benchmark\"", intakeHtml); // rendered in perf-box, not duplicated in subsystem table
+
+        // 2) Switching Intake -> Final BEFORE After pass runs: benchmark is NOT marked completed yet so ResolveSelection keeps "benchmark" ticked!
+        var preFinalDraft = drafts.SetStage(HardwareQaStage.Final, now)!;
+        var preFinalSnap = HardwareQaCertificate.Capture(store, "CLIENT-PC", now, stage: HardwareQaStage.Final, draft: preFinalDraft, beforeBenchmark: beforeRun, afterBenchmark: null);
+        Assert.Null(preFinalSnap.Benchmark);
+        Assert.DoesNotContain(preFinalSnap.Items, i => i.Id == "benchmark");
+        var finalSelection = ShopQaDefaults.ResolveSelection(
+            new ShopQaDefaults { SelectedItems = ["hardware", "benchmark", "drivers"], SkipPassing = QaSkipPassingMode.InteractiveAndLong },
+            hasBattery: false,
+            ShopQaDefaults.StatusMapFrom(preFinalSnap));
+        Assert.Contains("benchmark", finalSelection);
+
+        // 3) Final QA Certificate AFTER After pass runs -> renders Before -> After comparison + overall % FASTER badge
+        var finalSnap = HardwareQaCertificate.Capture(store, "CLIENT-PC", now, stage: HardwareQaStage.Final, draft: preFinalDraft, beforeBenchmark: beforeRun, afterBenchmark: afterRun);
+        Assert.NotNull(finalSnap.Benchmark);
+        Assert.Equal("comparison", finalSnap.Benchmark!.Mode);
+        Assert.True(finalSnap.Benchmark.OverallPercent > 20);
+        var finalHtml = HardwareQaCertificate.BuildHtml(finalSnap);
+        Assert.Contains("Performance — Before → After", finalHtml);
+        Assert.Contains("data-testid=\"qa-performance-overall\"", finalHtml);
+        Assert.Contains("% FASTER", finalHtml);
+        Assert.Contains("44.0 s → 19.5 s", finalHtml);
+        Assert.NotEqual(preFinalSnap.VerificationHash, finalSnap.VerificationHash);
+
+        // 4) Standalone Refurbisher Final QA (no Intake baseline ever recorded, single pass) -> renders "final_only" verified numbers
+        var refurbSnap = HardwareQaCertificate.Capture(store, "REFURB-PC", now, stage: HardwareQaStage.Final, draft: null, beforeBenchmark: beforeRun, afterBenchmark: null);
+        Assert.NotNull(refurbSnap.Benchmark);
+        Assert.Equal("final_only", refurbSnap.Benchmark!.Mode);
+        var refurbHtml = HardwareQaCertificate.BuildHtml(refurbSnap);
+        Assert.Contains("Performance — Verified Benchmark", refurbHtml);
+        Assert.Contains("44.0 s", refurbHtml);
+    }
+
+    [Fact]
+    public async Task BenchQaRunner_RunsBenchmarkAtStepZeroBeforeStress_AndResumesRemainingItemsAfterCleanBoot()
+    {
+        var events = new List<string>();
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store,
+        [
+            new FakeModule(ModuleSlugs.Osquery, _ => { events.Add("check:hardware"); return Task.FromResult(FakeModule.Ok(ModuleSlugs.Osquery)); }),
+            new OnDemandFakeModule(ModuleSlugs.CpuStress, _ => { events.Add("stress:cpu"); return Task.FromResult(FakeModule.Ok(ModuleSlugs.CpuStress)); }),
+        ]);
+
+        var probes = new RecordingBenchProbes(() => events.Add("bench:probe"));
+        var benchStore = new InMemoryBenchStore();
+        var launcher = new ScriptedLauncher((_, _) =>
+        {
+            events.Add("remediation:restart");
+            return ScriptedLauncher.Ok("");
+        });
+        var remediation = new RemediationService(new SystemCommandRunner(launcher), new SessionContext(SessionMode.Local));
+        var bench = new BenchmarkService(
+            new BenchmarkRunner(probes, resolve: (_, _) => Task.CompletedTask),
+            benchStore,
+            remediation: remediation,
+            delay: (_, _) => Task.CompletedTask)
+        {
+            Uptime = () => TimeSpan.Zero,
+        };
+        bench.UpdateSettings(new BenchmarkSettings
+        {
+            Enabled = [BenchmarkKind.ProgramStart],
+            Runs = 1,
+            IdleSample = TimeSpan.Zero,
+            ResourceSamples = 1,
+            ResourceSampleInterval = TimeSpan.Zero,
+            SettleAfterRestart = TimeSpan.Zero,
+        });
+
+        var drafts = new QaDraftStore();
+        var runner = new BenchQaRunner(diag, store, benchmarks: bench, draftStore: drafts);
+
+        // Part A: In-place Intake QA run (cleanBoot: false) executes benchmark at Step 0 BEFORE hardware check & CPU stress
+        await runner.RunIntakeAsync(["hardware", "benchmark", "cpu-stress"], stage: HardwareQaStage.Intake, cleanBoot: false, ct: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(bench.Before);
+        Assert.Null(bench.After);
+        Assert.True(events.IndexOf("bench:probe") >= 0);
+        Assert.True(events.IndexOf("bench:probe") < events.IndexOf("check:hardware"));
+        Assert.True(events.IndexOf("check:hardware") < events.IndexOf("stress:cpu"));
+        Assert.True(drafts.Load()?.IntakeBaselineRecorded);
+
+        // Part B: Clean-boot Final QA run (cleanBoot: true) schedules restart, saves pending items, and auto-resumes after ResumeAfterRestartAsync()
+        events.Clear();
+        probes.ProgramMs = 180;
+        await runner.RunIntakeAsync(["hardware", "benchmark", "cpu-stress"], stage: HardwareQaStage.Final, cleanBoot: true, ct: TestContext.Current.CancellationToken);
+
+        Assert.True(runner.PendingCleanBootRestart);
+        Assert.True(bench.AfterPendingRestart);
+        Assert.DoesNotContain("check:hardware", events);
+        Assert.Equal(BenchmarkPhase.After, drafts.Load()?.PendingBenchmarkPhase);
+        Assert.Equal(["hardware", "cpu-stress"], drafts.Load()?.PendingRunItems);
+
+        // Simulate reboot completing -> MainWindow calls bench.ResumeAfterRestartAsync(), which runs After benchmark and triggers BenchQaRunner continuation!
+        await bench.ResumeAfterRestartAsync(TestContext.Current.CancellationToken);
+        await WaitUntil(() => !runner.IsRunning && events.Contains("stress:cpu"));
+
+        Assert.False(runner.PendingCleanBootRestart);
+        Assert.NotNull(bench.After);
+        Assert.Null(drafts.Load()?.PendingBenchmarkPhase);
+        Assert.True(events.IndexOf("bench:probe") < events.IndexOf("check:hardware"));
+        Assert.Contains("stress:cpu", events);
+    }
+
+    private sealed class InMemoryBenchStore : IBenchmarkStore
+    {
+        public BenchmarkState? State;
+        public BenchmarkState? Load() => State;
+        public void Save(BenchmarkState state) => State = state;
+    }
+
+    private sealed class RecordingBenchProbes(Action onSample) : IBenchmarkProbes
+    {
+        public double ProgramMs { get; set; } = 420;
+        public BenchmarkConditions ReadConditions() => new(false, 45, "Balanced");
+        public Task<IdleSample?> SampleIdleAsync(TimeSpan duration, CancellationToken ct) => Task.FromResult<IdleSample?>(new(3, 10));
+        public Task<double?> StartProgramAsync(BuiltInProgram program, CancellationToken ct)
+        {
+            onSample();
+            return Task.FromResult<double?>(ProgramMs);
+        }
+        public Task<double?> DiskRandomReadIopsAsync(TimeSpan duration, CancellationToken ct) => Task.FromResult<double?>(8000);
+        public Task<IReadOnlyList<WinEvent>> ReadBootEventsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<WinEvent>>([]);
+    }
+
+    private sealed class StubJsonHandler(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            });
     }
 }

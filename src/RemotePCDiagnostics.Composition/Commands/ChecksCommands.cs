@@ -3,6 +3,7 @@ using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Checks;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Recording;
+using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Commands;
@@ -165,6 +166,7 @@ public sealed class ChecksCommands(
         var payload = r.Report();
         var shown = !finished ? null
             : payload is AreaReport area ? (offerableFixes is null ? area : offerableFixes(area))
+            : payload is SecurityAuditReport audit ? (offerableFixes is null ? SecurityAuditFixes.ToAreaReport(audit) : offerableFixes(SecurityAuditFixes.ToAreaReport(audit)))
             : payload is HardwareInventory inventory ? HardwareInventoryReport.Build(inventory, r.Status, r.Message)
             : null;
         var fields = finished ? CheckResultFields.For(module.Name, payload, shown) : null;

@@ -145,10 +145,7 @@ else
                             }
                             @if (remLast is not null && !remMine)
                             {
-                                <div class="notice @(remLast.Success ? "svc-result-ok" : "notice-error")" data-testid="remediation-result"
-                                     data-outcome="@(remLast.Success ? "succeeded" : "failed")" data-action-kind="@remLast.Action.Kind" data-action-target="@remLast.Action.Target"
-                                     data-restart-needed="@(remLast.RestartNeeded ? "true" : "false")"
-                                     data-result-seq="@remLast.Seq">@remLast.Message</div>
+                                <RemediationResultBanner Result="remLast" Actions="remActions" />
                             }
                         }
                         @if (hasReviewed || groupKeys.Count > 0)

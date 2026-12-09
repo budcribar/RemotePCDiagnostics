@@ -570,13 +570,17 @@ public static class PendingUpdates
     /// The card listing the pending Windows updates (<paramref name="drivers"/> false) or driver updates (true), one Install button per
     /// update. A list that couldn't be read gives a neutral card that says so: it doesn't change the check's result.
     /// </summary>
-    public static AreaCard Card(PendingUpdateList? list, bool drivers, Drivers.VendorDriverScan? vendor = null)
+    public static AreaCard Card(
+        PendingUpdateList? list,
+        bool drivers,
+        Drivers.VendorDriverScan? vendor = null,
+        Drivers.VendorDriverInstallLog? vendorInstalls = null)
     {
         var id = drivers ? DriverCardId : SoftwareCardId;
         var title = drivers ? "Pending driver updates" : "Pending Windows updates";
         var word = drivers ? "driver update" : "update";
         string[] columns = drivers ? ["Driver update", "Device", "Size", "Restart"] : ["Update", "Category", "Size", "Restart"];
-        if (drivers && vendor is not null) return DriverCard(list, vendor, columns);
+        if (drivers && vendor is not null) return DriverCard(list, vendor, columns, vendorInstalls);
         if (list is null)
             return new(id, title, AreaLevel.Neutral, "Not available", "", columns, [],
                 EmptyText: "Windows couldn't be asked which updates are waiting. Use \"Check & install\" to check with Windows Update.");
@@ -598,16 +602,37 @@ public static class PendingUpdates
     }
 
     /// <summary>
-    /// The driver-updates card with the PC maker's newer packages after Windows Update's: one card for every out-of-date driver. The
-    /// maker's rows have no Install button (they're downloaded from the maker's site); Windows Update's keep theirs.
+    /// The driver-updates card with the PC maker's newer packages after Windows Update's: one card for every out-of-date driver.
+    /// Non-firmware maker rows get an "Install from {Vendor}" action alongside the download link, and the card gets an
+    /// "Install all from {Vendor}" action (kept separate from Windows Update's "Check &amp; install driver updates").
     /// </summary>
-    private static AreaCard DriverCard(PendingUpdateList? list, Drivers.VendorDriverScan vendor, string[] columns)
+    private static AreaCard DriverCard(
+        PendingUpdateList? list,
+        Drivers.VendorDriverScan vendor,
+        string[] columns,
+        Drivers.VendorDriverInstallLog? vendorInstalls)
     {
         var wu = list?.Updates.Where(u => u.Driver).OrderByDescending(u => u.Severity.Length > 0)
             .ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
-        var maker = vendor.Updates.OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var rows = wu.Select(u => BuildUpdateRow(u, drivers: true)).Concat(maker.Select(u => VendorRow(vendor.Vendor, u))).Take(MaxRows).ToList();
+        var maker = vendor.Updates
+            .Where(u => u.HardwarePresent != false)
+            .OrderBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var normVendor = Drivers.VendorDriverInstaller.NormalizeVendor(vendor.Vendor);
+        var rows = wu.Select(u => BuildUpdateRow(u, drivers: true))
+            .Concat(maker.Select(u => VendorRow(vendor.Vendor, normVendor, u, OverlapsWindowsUpdate(u, wu), vendorInstalls)))
+            .Take(MaxRows)
+            .ToList();
         var total = wu.Count + maker.Count;
+
+        var installableMaker = normVendor is null
+            ? []
+            : maker.Where(u => u.HardwarePresent != false
+                && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(u)
+                && Drivers.VendorDriverInstaller.FormatTarget(normVendor, u.PackageId, u.DownloadUrl) is not null)
+                .ToList();
+        var vendorRestartNeeded = vendorInstalls?.AnyRestartNeeded == true;
+        var anyRebootRequired = list?.RebootRequired == true || vendorRestartNeeded;
 
         var headline = total == 0 ? "No driver updates waiting" : AreaModuleBase.Plural(total, "driver update") + " waiting";
         var parts = new List<string>();
@@ -615,6 +640,7 @@ public static class PendingUpdates
         else if (list.RebootRequired) parts.Add(BuildCardMeta(wu.Count, list));
         else if (wu.Count > 0) parts.Add($"{wu.Count} from Windows Update");
         if (maker.Count > 0) parts.Add($"{maker.Count} newer from {vendor.Vendor}");
+        if (vendorRestartNeeded && list?.RebootRequired != true) parts.Add("Restart Windows to finish applying installed drivers");
         if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update and {vendor.Vendor} just now" : $"Checked with Windows Update and {vendor.Vendor}");
 
         var notes = new List<string>
@@ -625,13 +651,24 @@ public static class PendingUpdates
         };
         notes.Add(vendor.Problem is { } problem
             ? $"{vendor.Vendor}: {problem}"
-            : $"{vendor.Vendor}: from {vendor.Vendor}'s driver catalog for this model ({AreaModuleBase.Plural(vendor.Compared, "package")} matched this PC). Download and run them from {vendor.Vendor}. When Windows Update also offers that driver, install Windows Update's first and check again.");
+            : installableMaker.Count > 0
+                ? $"{vendor.Vendor}: from {vendor.Vendor}'s driver catalog for this model ({AreaModuleBase.Plural(vendor.Compared, "package")} matched this PC). Install directly from {vendor.Vendor} or download from {vendor.Vendor}'s site. When Windows Update also offers that driver, install Windows Update's first and check again."
+                : $"{vendor.Vendor}: from {vendor.Vendor}'s driver catalog for this model ({AreaModuleBase.Plural(vendor.Compared, "package")} matched this PC). Download and run them from {vendor.Vendor}. When Windows Update also offers that driver, install Windows Update's first and check again.");
 
         var actions = new List<AreaAction>();
         if (wu.Count > 0) actions.Add(new(RemediationKind.CheckAndInstallDriverUpdates, wu.Count > 1 ? "Check & install all driver updates" : "Check & install driver updates"));
-        if (list?.RebootRequired == true) actions.Add(RestartAction);
+        if (normVendor is not null && installableMaker.Count > 0
+            && Drivers.VendorDriverInstaller.FormatBatchTarget(normVendor, installableMaker.Select(u => u.PackageId)) is { } batchTarget)
+        {
+            Drivers.VendorDriverInstaller.TryParseBatchTarget(batchTarget, out _, out var includedIds);
+            var includedSet = new HashSet<string>(includedIds, StringComparer.OrdinalIgnoreCase);
+            var includedPackages = installableMaker.Where(u => includedSet.Contains(u.PackageId)).ToList();
+            var batchLabel = string.Join(", ", includedPackages.Select(u => $"{u.Title} ({u.PackageId})"));
+            actions.Add(new(RemediationKind.InstallAllVendorDrivers, $"Install all from {normVendor}", batchTarget, batchLabel));
+        }
+        if (anyRebootRequired) actions.Add(RestartAction);
 
-        return new(DriverCardId, "Pending driver updates", total == 0 && list is { RebootRequired: false } ? AreaLevel.Ok : AreaLevel.Neutral,
+        return new(DriverCardId, "Pending driver updates", total == 0 && list is { RebootRequired: false } && !vendorRestartNeeded ? AreaLevel.Ok : AreaLevel.Neutral,
             headline, string.Join(" · ", parts), columns, rows,
             EmptyText: total == 0 ? $"Neither Windows Update nor {vendor.Vendor} lists a newer driver. \"Check & install\" asks Windows Update again." : null,
             Note: string.Join(" ", notes),
@@ -639,26 +676,130 @@ public static class PendingUpdates
             PreserveRowOrder: false);
     }
 
-    private static AreaRow VendorRow(string vendor, Drivers.VendorDriverUpdate u)
+    private static AreaRow VendorRow(
+        string vendor,
+        string? normVendor,
+        Drivers.VendorDriverUpdate u,
+        bool overlapsWu,
+        Drivers.VendorDriverInstallLog? vendorInstalls)
     {
         var size = u.SizeBytes > 0 ? Osquery.HardwareInventory.FormatBytes(u.SizeBytes) : "";
+        var installTarget = normVendor is not null && u.HardwarePresent != false && !Drivers.VendorDriverInstaller.IsFirmwareOrBiosPackage(u)
+            ? Drivers.VendorDriverInstaller.FormatTarget(normVendor, u.PackageId, u.DownloadUrl)
+            : null;
+        IReadOnlyList<AreaAction>? rowActions = installTarget is not null
+            ? [new AreaAction(RemediationKind.ReinstallVendorDriver, $"Install from {normVendor}", installTarget, $"{u.Title} ({u.PackageId})")]
+            : null;
+
+        string restartText;
+        if (vendorInstalls is not null && !string.IsNullOrWhiteSpace(u.PackageId)
+            && vendorInstalls.TryGet(vendor, u.PackageId, out var outcome))
+        {
+            restartText = outcome.RebootRequired
+                ? (outcome.RebootComponents is { Count: > 0 } comps
+                    ? $"Restart required ({string.Join(", ", comps)})"
+                    : "Restart required")
+                : "No";
+        }
+        else
+        {
+            restartText = "May be needed";
+        }
+
+        var hasBoundLabel = !string.IsNullOrWhiteSpace(u.BoundDriverInf) || !string.IsNullOrWhiteSpace(u.BoundDriverVersion);
+        var boundDriverPart = hasBoundLabel
+            ? string.Join(" ", new[] { u.BoundDriverInf, string.IsNullOrWhiteSpace(u.BoundDriverVersion) ? u.InstalledVersion : u.BoundDriverVersion }.Where(s => !string.IsNullOrWhiteSpace(s)))
+            : null;
+        var pkgVerPart = !string.IsNullOrWhiteSpace(u.PackageVersion) ? u.PackageVersion : u.AvailableVersion;
+
+        var deviceColumn = boundDriverPart is not null
+            ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}"
+            : $"Newer from {vendor} (installed {u.InstalledVersion})";
+        if (overlapsWu)
+            deviceColumn += " · Also on Windows Update (install WU first)";
+
+        var versionDetailLine = boundDriverPart is not null
+            ? $"Device driver: {boundDriverPart} · {vendor} package: {pkgVerPart}" + (!string.Equals(pkgVerPart, u.AvailableVersion, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(u.AvailableVersion) ? $" (INF {u.AvailableVersion})" : "")
+            : $"Installed: {u.InstalledVersion} · {vendor}: {u.AvailableVersion}";
+
         var detail = string.Join("\n", new[]
         {
             $"{u.Title} ({u.Category})",
-            $"Installed: {u.InstalledVersion} · {vendor}: {u.AvailableVersion}",
+            versionDetailLine,
+            overlapsWu ? "Windows Update also offers a driver for this device — install Windows Update's first and check again." : null,
             u.Released is { } d ? $"Released: {d.ToString("d", CultureInfo.CurrentCulture)}" : null,
             u.PackageId.Length > 0 ? $"Package: {u.PackageId}" : null,
             $"Download: {u.DownloadUrl}",
             u.DetailsUrl is { } notes ? $"Release notes: {notes}" : null,
         }.Where(l => l is not null));
         return new(AreaLevel.Neutral,
-            [$"{u.Title} {u.AvailableVersion}", $"Newer from {vendor} (installed {u.InstalledVersion})", size, "May be needed"],
+            [$"{u.Title} {u.AvailableVersion}", deviceColumn, size, restartText],
             [null, null, u.SizeBytes.ToString("D20", CultureInfo.InvariantCulture), null],
             Key: $"{vendor.ToLowerInvariant()}:{u.PackageId}",
             Detail: detail,
             LinkUri: u.DownloadUrl,
-            LinkText: $"Download from {vendor}");
+            LinkText: $"Download from {vendor}",
+            Actions: rowActions);
     }
+
+    private static readonly HashSet<string> DriverOverlapStopWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "driver", "drivers", "software", "update", "updates", "system", "device", "devices", "controller",
+        "adapter", "corporation", "corp", "inc", "ltd", "microsoft", "windows", "generic", "standard",
+        "series", "family", "package", "installer", "extension", "component", "utility", "version",
+        "for", "and", "the", "with", "high", "definition", "universal", "micro", "hp", "dell", "lenovo",
+        "enabling", "application", "support", "hardware", "interface", "bus", "host", "root", "hub",
+    };
+
+    /// <summary>
+    /// True when a Windows Update driver row appears to cover the same hardware driver as <paramref name="maker"/>
+    /// (at least two shared concrete tokens such as <c>intel</c> + <c>bluetooth</c>, or a shared alphanumeric model ID).
+    /// </summary>
+    internal static bool OverlapsWindowsUpdate(Drivers.VendorDriverUpdate maker, IReadOnlyList<PendingUpdate> wuDrivers)
+    {
+        if (wuDrivers.Count == 0 || string.IsNullOrWhiteSpace(maker.Title)) return false;
+        var makerTokens = TokenizeDriverOverlap(maker.Title);
+        if (makerTokens.Count == 0) return false;
+        foreach (var wu in wuDrivers)
+        {
+            var wuTokens = TokenizeDriverOverlap($"{wu.Title} {wu.DriverModel}");
+            if (wuTokens.Count == 0) continue;
+            var shared = 0;
+            foreach (var tok in makerTokens)
+            {
+                if (!wuTokens.Contains(tok)) continue;
+                if (IsSpecificModelToken(tok)) return true;
+                shared++;
+                if (shared >= 2) return true;
+            }
+        }
+        return false;
+    }
+
+    private static HashSet<string> TokenizeDriverOverlap(string? text)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(text)) return result;
+        var normalized = text.Replace("Wi-Fi", "wifi", StringComparison.OrdinalIgnoreCase);
+        foreach (var raw in normalized.Split([' ', '\t', '-', '_', '/', '\\', '(', ')', ',', '.', ':', ';', '[', ']'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (raw.Length < 3 || raw.All(char.IsAsciiDigit)) continue;
+            var tok = raw.ToLowerInvariant() switch
+            {
+                "wlan" or "wireless" => "wifi",
+                "gbe" or "gigabit" or "lan" => "ethernet",
+                "graphics" or "video" => "display",
+                "sound" => "audio",
+                var other => other,
+            };
+            if (!DriverOverlapStopWords.Contains(tok))
+                result.Add(tok);
+        }
+        return result;
+    }
+
+    private static bool IsSpecificModelToken(string tok) =>
+        tok.Length >= 4 && tok.Any(char.IsAsciiLetter) && tok.Any(char.IsAsciiDigit);
 
     private static AreaRow BuildUpdateRow(PendingUpdate u, bool drivers)
     {

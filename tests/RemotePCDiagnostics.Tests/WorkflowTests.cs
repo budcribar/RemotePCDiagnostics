@@ -795,7 +795,7 @@ public class WorkflowTests
         var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore());
         prefs.Update(p => p with
         {
-            Branding = new ShopBranding { QaDefaultItems = ["hardware", "smart", "keyboard", "pointer"] },
+            QaDefaults = new ShopQaDefaults { SelectedItems = ["hardware", "smart", "keyboard", "pointer"] },
         });
         var commands = new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
             new RemotePCDiagnostics.UI.AppServices(BenchQa: qa, Preferences: prefs), new SessionContext(SessionMode.Remote));
@@ -804,12 +804,11 @@ public class WorkflowTests
         Assert.Equal("qa_started", started.Outcome);
         Assert.Equal(["hardware", "smart"], started.Items);
 
-        // Wait for the empty-module runner to finish before testing the guided-only shop default case.
         for (var i = 0; i < 100 && qa.IsRunning; i++) await Task.Delay(20);
 
         prefs.Update(p => p with
         {
-            Branding = new ShopBranding { QaDefaultItems = ["keyboard", "pointer"] },
+            QaDefaults = new ShopQaDefaults { SelectedItems = ["keyboard", "pointer"] },
         });
         var guidedOnly = await commands.QaRunAsync(new(), CancellationToken.None);
         Assert.Equal("needs_person", guidedOnly.Outcome);
@@ -1865,5 +1864,54 @@ public class WorkflowTests
         var sqlOutcome = Assert.Single(flow.State.Outcomes, o => o.FixId == fixes[2].Id);
         Assert.True(sqlOutcome.Success);
         Assert.True(sqlOutcome.Skipped);
+    }
+
+    [Fact]
+    public async Task StartAsync_with_reuseExistingBaseline_skips_RestartBefore_preserves_Intake_Before_benchmark_and_runs_After()
+    {
+        var benchStore = new MemBenchStore
+        {
+            State = new BenchmarkState(
+                new BenchmarkSettings
+                {
+                    Runs = 1,
+                    IdleSample = TimeSpan.Zero,
+                    CpuSingleRun = TimeSpan.FromMilliseconds(20),
+                    CpuMultiRun = TimeSpan.FromMilliseconds(20),
+                    DiskRun = TimeSpan.Zero,
+                    SettleAfterRestart = TimeSpan.Zero,
+                },
+                Before: new BenchmarkRun(
+                    BenchmarkPhase.Before,
+                    DateTimeOffset.UtcNow.AddHours(-1),
+                    new BenchmarkConditions(false, 50, "Balanced"),
+                    [new BenchmarkMeasurement(BenchmarkKind.ProgramStart, [640])]))
+        };
+        var probes = new Probes { ProgramMs = 240 };
+        var (flow, sys, _, _, _, _) = Make(benchmarkStore: benchStore, benchmarkProbes: probes);
+
+        await flow.RunChecksAsync();
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        Assert.True(flow.CanReuseBeforeBenchmark);
+
+        var err = await flow.StartAsync(reuseExistingBaseline: true);
+        Assert.Null(err);
+
+        // Wait for ResumeAsync to apply fixes and schedule RestartAfter (with zero RestartBefore!)
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (flow.State.Stage != WorkflowStage.RestartAfter && DateTime.UtcNow < deadline)
+            await Task.Delay(15);
+
+        Assert.Equal(WorkflowStage.RestartAfter, flow.State.Stage);
+        Assert.Single(flow.State.Restarts);
+        Assert.Equal(640, benchStore.State!.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
+
+        // Simulate post-fix reboot -> runs After benchmark (240 ms) and writes client report comparing 640 ms -> 240 ms
+        sys.Uptime = TimeSpan.Zero;
+        await flow.ResumeAsync();
+
+        Assert.Equal(WorkflowStage.Done, flow.State.Stage);
+        Assert.Equal(640, benchStore.State!.Before!.Get(BenchmarkKind.ProgramStart)!.Median);
+        Assert.Equal(240, benchStore.State!.After!.Get(BenchmarkKind.ProgramStart)!.Median);
     }
 }

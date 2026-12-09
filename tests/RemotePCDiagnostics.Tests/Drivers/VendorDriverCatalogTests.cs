@@ -310,14 +310,127 @@ public sealed class VendorDriverCatalogTests
         Assert.Equal(2, card.Rows.Count);
         Assert.Equal(RemediationKind.InstallUpdate, Assert.Single(card.Rows[0].Actions!).Kind);
         var hp = card.Rows[1];
-        Assert.Null(hp.Actions);
+        var hpAction = Assert.Single(hp.Actions!);
+        Assert.Equal(RemediationKind.ReinstallVendorDriver, hpAction.Kind);
+        Assert.Equal("Install from HP", hpAction.ButtonText);
+        Assert.Equal(VendorDriverInstaller.FormatTarget("HP", "sp173748", "https://ftp.hp.com/pub/softpaq/sp173748.exe"), hpAction.Target);
         Assert.Equal("Intel Management Engine Driver 2613.9.28", hp.Values[0]);
         Assert.Equal("Newer from HP (installed 2603.9.4)", hp.Values[1]);
         Assert.Equal("https://ftp.hp.com/pub/softpaq/sp173748.exe", hp.LinkUri);
         Assert.Equal("Download from HP", hp.LinkText);
         Assert.Contains("12 packages matched this PC", card.Note);
         Assert.Contains("checked online just now", card.Note);
-        Assert.Equal(RemediationKind.CheckAndInstallDriverUpdates, Assert.Single(card.Actions!).Kind);
+        Assert.Equal([RemediationKind.CheckAndInstallDriverUpdates, RemediationKind.InstallAllVendorDrivers], card.Actions!.Select(a => a.Kind));
+        Assert.Equal("Install all from HP", card.Actions![1].ButtonText);
+        Assert.Equal("HP|sp173748", card.Actions[1].Target);
+    }
+
+    [Fact]
+    public void Driver_card_with_two_hp_updates_and_no_wu_offers_row_and_card_install_actions()
+    {
+        var bt = new VendorDriverUpdate(
+            "Intel Bluetooth Driver", "Driver - Network", "24.40.11.1", "24.60.0.4", new DateOnly(2026, 11, 20),
+            "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173984.exe", SizeBytes: 13_200_000, PackageId: "sp173984");
+        var me = new VendorDriverUpdate(
+            "Intel Management Engine Driver", "Driver - Chipset", "2149.16.0.2602", "2613.9.28", new DateOnly(2026, 11, 22),
+            "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173746.exe", SizeBytes: 110_200_000, PackageId: "sp173746");
+        var scan = new VendorDriverScan("HP", [me, bt], Compared: 20);
+
+        var card = PendingUpdates.Card(new PendingUpdateList([], RebootRequired: false), drivers: true, scan);
+
+        Assert.Equal(2, card.Rows.Count);
+        // Sorted by title: Intel Bluetooth Driver, then Intel Management Engine Driver
+        Assert.Equal("hp:sp173984", card.Rows[0].Key);
+        var btAction = Assert.Single(card.Rows[0].Actions!);
+        Assert.Equal(RemediationKind.ReinstallVendorDriver, btAction.Kind);
+        Assert.Equal("Install from HP", btAction.ButtonText);
+        Assert.Equal(VendorDriverInstaller.FormatTarget("HP", "sp173984", bt.DownloadUrl), btAction.Target);
+        Assert.True(VendorDriverInstaller.TryParseTarget(btAction.Target, out var v1, out var p1, out var u1, out var dev1));
+        Assert.Equal(("HP", "sp173984", bt.DownloadUrl), (v1, p1, u1));
+        Assert.Null(dev1);
+        Assert.Equal("Download from HP", card.Rows[0].LinkText);
+
+        Assert.Equal("hp:sp173746", card.Rows[1].Key);
+        var meAction = Assert.Single(card.Rows[1].Actions!);
+        Assert.Equal(RemediationKind.ReinstallVendorDriver, meAction.Kind);
+        Assert.Equal("Install from HP", meAction.ButtonText);
+        Assert.Equal(VendorDriverInstaller.FormatTarget("HP", "sp173746", me.DownloadUrl), meAction.Target);
+        Assert.Equal("Download from HP", card.Rows[1].LinkText);
+
+        var cardAction = Assert.Single(card.Actions!);
+        Assert.Equal(RemediationKind.InstallAllVendorDrivers, cardAction.Kind);
+        Assert.Equal("Install all from HP", cardAction.ButtonText);
+        Assert.Equal("HP|sp173984,sp173746", cardAction.Target);
+        Assert.Contains("sp173984", cardAction.TargetLabel);
+        Assert.Contains("sp173746", cardAction.TargetLabel);
+
+        // Export preserves full package list in targetLabel and marks slow + mayNeedRestart + undo=none.
+        var exported = AreaReportExport.Build(new AreaReport([card], "", RemotePCDiagnostics.Core.DiagnosticStatus.Ok));
+        var exportedCardAction = Assert.Single(exported.Cards[0].Actions!);
+        Assert.Equal("InstallAllVendorDrivers", exportedCardAction.Kind);
+        Assert.Equal("HP|sp173984,sp173746", exportedCardAction.Target);
+        Assert.Equal("none", exportedCardAction.Undo);
+        Assert.Equal("medium", exportedCardAction.Risk);
+        Assert.True(exportedCardAction.Slow);
+        Assert.True(exportedCardAction.MayNeedRestart);
+    }
+
+    [Fact]
+    public void Driver_card_skips_firmware_and_bios_packages_for_install_actions()
+    {
+        var bios = new VendorDriverUpdate(
+            "HP System BIOS Update", "BIOS", "F.20", "F.25", null,
+            "https://ftp.hp.com/pub/softpaq/sp170001-170500/sp170123.exe", PackageId: "sp170123");
+        var fw = new VendorDriverUpdate(
+            "Dock Firmware Update", "Firmware", "1.0", "1.2", null,
+            "https://ftp.hp.com/pub/softpaq/sp170001-170500/sp170124.exe", PackageId: "sp170124");
+        var drv = new VendorDriverUpdate(
+            "Intel Bluetooth Driver", "Driver - Network", "24.40.11.1", "24.60.0.4", null,
+            "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173984.exe", PackageId: "sp173984");
+
+        var card = PendingUpdates.Card(new PendingUpdateList([], false), drivers: true, new VendorDriverScan("HP", [bios, fw, drv], Compared: 3));
+
+        var biosRow = card.Rows.Single(r => r.Key == "hp:sp170123");
+        var fwRow = card.Rows.Single(r => r.Key == "hp:sp170124");
+        var drvRow = card.Rows.Single(r => r.Key == "hp:sp173984");
+        Assert.Null(biosRow.Actions);
+        Assert.Equal("Download from HP", biosRow.LinkText);
+        Assert.Null(fwRow.Actions);
+        Assert.Single(drvRow.Actions!);
+
+        var cardAction = Assert.Single(card.Actions!);
+        Assert.Equal(RemediationKind.InstallAllVendorDrivers, cardAction.Kind);
+        Assert.Equal("HP|sp173984", cardAction.Target);
+    }
+
+    [Fact]
+    public void Driver_card_marks_windows_update_overlap_and_reflects_post_install_restart_status()
+    {
+        var wu = new PendingUpdateList(
+            [new("11111111-1111-1111-1111-111111111111", "Intel Corporation - Bluetooth - 24.60.0.4", "", true, "Drivers", 1000, false, false, "", "Intel Wireless Bluetooth")],
+            RebootRequired: false, CheckedOnline: true);
+        var bt = new VendorDriverUpdate(
+            "Intel Bluetooth Driver", "Driver - Network", "24.40.11.1", "24.60.0.4", null,
+            "https://ftp.hp.com/pub/softpaq/sp173501-174000/sp173984.exe", PackageId: "sp173984");
+        var cardReader = new VendorDriverUpdate(
+            "Alcor Micro Smart Card Reader Driver", "Driver - Storage", "1.9.15", "1.9.17.2325", null,
+            "https://ftp.hp.com/pub/softpaq/sp154501-155000/sp154711.exe", PackageId: "sp154711");
+
+        var log = new VendorDriverInstallLog();
+        log.Record(new VendorDriverInstallOutcome("HP", "sp173984", "24.40.11.1", "24.60.0.4", 3010, RebootRequired: true, DateTimeOffset.UtcNow));
+        log.Record(new VendorDriverInstallOutcome("HP", "sp154711", "1.9.15", "1.9.17.2325", 0, RebootRequired: false, DateTimeOffset.UtcNow));
+
+        var card = PendingUpdates.Card(wu, drivers: true, new VendorDriverScan("HP", [bt, cardReader], Compared: 10), log);
+
+        var btRow = card.Rows.Single(r => r.Key == "hp:sp173984");
+        var readerRow = card.Rows.Single(r => r.Key == "hp:sp154711");
+        Assert.Contains("Also on Windows Update", btRow.Values[1]);
+        Assert.Contains("Windows Update also offers", btRow.Detail ?? "");
+        Assert.DoesNotContain("Also on Windows Update", readerRow.Values[1]);
+
+        Assert.Equal("Restart required", btRow.Values[3]);
+        Assert.Equal("No", readerRow.Values[3]);
+        Assert.Contains(card.Actions!, a => a.Kind == RemediationKind.ScheduleCleanRestart);
     }
 
     [Fact]

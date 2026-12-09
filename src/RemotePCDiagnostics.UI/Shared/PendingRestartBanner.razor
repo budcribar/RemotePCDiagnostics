@@ -1,0 +1,170 @@
+@using Microsoft.Extensions.DependencyInjection
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Checks
+@using RemotePCDiagnostics.Core.Workflow
+@inject AppServices App
+@inject NavigationManager Nav
+@inject IServiceProvider Services
+@implements IDisposable
+@* Global pending-restart countdown strip shown when the user navigates away from the view that scheduled a 60-second clean restart.
+   Suppressed on routes/panes that already display their own live restart banner so there is never duplicate status on one screen. *@
+@{
+    var rem = App.Remediation;
+    var pending = rem?.PendingRestart;
+    var now = rem?.Clock.GetUtcNow() ?? DateTimeOffset.UtcNow;
+    var remSecs = pending?.RemainingSeconds(now);
+}
+@if (pending is not null && remSecs is { } secs && !IsSuppressedOnCurrentRoute())
+{
+    var rawMessage = App.Benchmarks?.PendingRestart is not null && !string.IsNullOrWhiteSpace(App.Benchmarks.Message)
+        ? App.Benchmarks.Message
+        : !string.IsNullOrWhiteSpace(rem?.LastRun?.Message)
+            ? rem!.LastRun!.Message
+            : L("Workflow.CaptionRestarting");
+    <div class="notice svc-result-ok" role="status" aria-live="polite" data-testid="global-restart-banner" style="margin-bottom:var(--space-3)">
+        <span>@CountdownText.WithLiveSeconds(rawMessage, 60, secs)</span>
+        <span style="display:inline-flex;align-items:center;gap:var(--space-3);flex-shrink:0">
+            <span class="chip chip-warn" data-testid="global-restart-countdown">@L("Pane.SecondsLeft", secs)</span>
+            @if (pending.CanCancel)
+            {
+                <button type="button" class="btn-small" data-testid="global-cancel-restart"
+                        disabled="@(rem?.Running is not null)" @onclick="CancelPendingRestartAsync">@L("Common.Cancel")</button>
+            }
+        </span>
+    </div>
+    <div class="progress run-progress" data-testid="global-restart-bar" style="max-width:none;margin:0 0 var(--space-5)" aria-hidden="true">
+        <div style="width:@($"{pending.RemainingFraction(now) * 100.0:0.#}%")"></div>
+    </div>
+}
+
+@code {
+    private System.Threading.Timer? _timer;
+    private ChecksScreenState? _checksScreen;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        _checksScreen = Services.GetService<ChecksScreenState>();
+        if (App.Remediation is { } rem) rem.RunChanged += OnStateChanged;
+        if (App.Benchmarks is { } bm) bm.Changed += OnStateChanged;
+        if (App.BenchQa is { } qa) qa.Changed += OnStateChanged;
+        if (_checksScreen is not null) _checksScreen.Changed += OnStateChanged;
+        Nav.LocationChanged += OnLocationChanged;
+        EnsureTimer();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnStateChanged();
+
+    private void OnStateChanged()
+    {
+        if (_disposed) return;
+        try
+        {
+            _ = InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                EnsureTimer();
+                StateHasChanged();
+            });
+        }
+        catch { }
+    }
+
+    private void EnsureTimer()
+    {
+        var active = !_disposed
+            && App.Remediation?.PendingRestart is { } pr
+            && pr.RemainingSeconds(App.Remediation.Clock.GetUtcNow()) is not null;
+
+        if (active && _timer is null)
+        {
+            _timer = new System.Threading.Timer(_ =>
+            {
+                if (_disposed) return;
+                try
+                {
+                    _ = InvokeAsync(() =>
+                    {
+                        if (_disposed) return;
+                        EnsureTimer();
+                        StateHasChanged();
+                    });
+                }
+                catch { }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+        else if (!active && _timer is not null)
+        {
+            _timer.Dispose();
+            _timer = null;
+        }
+    }
+
+    private static string NormSlug(string? s) =>
+        string.IsNullOrEmpty(s) ? "" : s.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
+
+    private bool IsSuppressedOnCurrentRoute()
+    {
+        var rel = Nav.ToBaseRelativePath(Nav.Uri);
+        var qIdx = rel.IndexOfAny(['?', '#']);
+        if (qIdx >= 0) rel = rel[..qIdx];
+        rel = rel.Trim('/').ToLowerInvariant();
+
+        if (rel == "benchmark" && App.Benchmarks?.PendingRestart is not null)
+            return true;
+        if (rel == "certificates" && (App.BenchQa?.PendingCleanBootRestart == true || App.Benchmarks?.PendingRestart is not null))
+            return true;
+        if (rel == "workflow")
+            return true;
+        if (rel.StartsWith("module/", StringComparison.Ordinal))
+        {
+            var slug = NormSlug(rel["module/".Length..]);
+            if (slug == NormSlug(ModuleSlugs.MemoryTest))
+                return true;
+            if (App.Remediation?.LastRun is { } lr && NormSlug(lr.Origin) == slug)
+                return true;
+        }
+        if (rel is "checks" or "stress" && _checksScreen is not null)
+        {
+            var group = rel == "stress" ? CheckGroup.Stress : CheckGroup.Checks;
+            var sel = NormSlug(_checksScreen.SelectedIn(group)?.Name);
+            if (sel == NormSlug(ModuleSlugs.MemoryTest))
+                return true;
+            if (sel.Length > 0 && App.Remediation?.LastRun is { } lr && NormSlug(lr.Origin) == sel)
+                return true;
+        }
+        return false;
+    }
+
+    private async Task CancelPendingRestartAsync()
+    {
+        if (App.BenchQa is { PendingCleanBootRestart: true } qa)
+        {
+            qa.Cancel();
+            return;
+        }
+        if (App.Benchmarks is { PendingRestart: not null } bm)
+        {
+            await bm.CancelPendingRestartAsync();
+            return;
+        }
+        if (App.Remediation is { } rem && rem.Running is null)
+        {
+            _ = rem.RunTrackedAsync(
+                new AreaAction(RemediationKind.CancelScheduledRestart, L("Common.Cancel")),
+                rem.LastRun?.Origin ?? "");
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer?.Dispose();
+        _timer = null;
+        if (App.Remediation is { } rem) rem.RunChanged -= OnStateChanged;
+        if (App.Benchmarks is { } bm) bm.Changed -= OnStateChanged;
+        if (App.BenchQa is { } qa) qa.Changed -= OnStateChanged;
+        if (_checksScreen is not null) _checksScreen.Changed -= OnStateChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

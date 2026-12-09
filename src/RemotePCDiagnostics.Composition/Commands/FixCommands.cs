@@ -1,6 +1,7 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Optimizations;
+using RemotePCDiagnostics.Core.Security;
 
 namespace RemotePCDiagnostics.Commands;
 
@@ -32,7 +33,13 @@ public sealed class FixCommands(
             return Reply(FixOutcomes.NotAllowed, message: "Fixes can't run in this app.");
         var result = store.Get(module.Name);
         var kind = CheckRows.KindOf(result);
-        if (kind is RowKind.NotRun or RowKind.Running || result.Report() is not AreaReport raw)
+        var raw = result.Report() switch
+        {
+            AreaReport area => area,
+            SecurityAuditReport audit => SecurityAuditFixes.ToAreaReport(audit),
+            _ => null,
+        };
+        if (kind is RowKind.NotRun or RowKind.Running || raw is null)
             return Reply(FixOutcomes.RunCheckFirst, message: "The check has no finished result to fix from. Run it first.");
         var report = offerableFixes is null ? raw : offerableFixes(raw);
         if (report is null || Find(report, request.Kind, request.Target ?? "") is not { } action)
@@ -76,8 +83,10 @@ public sealed class FixCommands(
     /// as "Run just this").</summary>
     private void AfterFix(IDiagnosticModule module, AreaAction action, Task<RemediationResult> run)
     {
-        if (!run.IsCompletedSuccessfully || !run.Result.Success || RemediationService.IsReadOnly(action.Kind))
+        if (!run.IsCompletedSuccessfully || (!run.Result.Success && run.Result.UpdatesInstalled <= 0) || RemediationService.IsReadOnly(action.Kind))
             return;
+        if (module is SecurityAuditModule audit && store.Get(module.Name).Payload is SecurityAuditReport { NeedsAttention.Count: > 0 } rep)
+            audit.RecheckOnNextRun(rep.NeedsAttention.Select(f => f.Id));
         var again = module is WindowsIntegrityModule ? screen.RunSingleAsync(module) : diagnostics.RefreshQuietlyAsync(module.Name);
         _ = again.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
     }

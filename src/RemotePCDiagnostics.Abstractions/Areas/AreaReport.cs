@@ -109,6 +109,9 @@ public enum RemediationKind
     /// <summary>Downloads an OEM driver package from an allowlisted vendor host (HP, Dell, Lenovo), verifies its Authenticode signature in the
     /// elevated Agent, runs it silently, and rescans hardware. Target = "{vendor}|{packageId}|{downloadUrl}". Not undoable.</summary>
     ReinstallVendorDriver,
+    /// <summary>Downloads and installs the listed newer OEM driver packages from an allowlisted vendor (HP, Dell, Lenovo) one at a time in order,
+    /// verifying each against the live catalog, Authenticode signer, and installed version. Target = "{vendor}|{pkg1},{pkg2},...". Not undoable.</summary>
+    InstallAllVendorDrivers,
     /// <summary>Runs DISM /Online /Cleanup-Image /RestoreHealth followed by SFC /scannow through the elevated Agent. Not undoable; requires approval.</summary>
     RepairWindowsSystemFiles,
     /// <summary>Linux: restarts one failed systemd service through the root Agent (<c>systemctl restart -- &lt;unit&gt;</c>). Target = the unit's name. Nothing to undo.</summary>

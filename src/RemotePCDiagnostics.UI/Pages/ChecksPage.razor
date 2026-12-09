@@ -58,7 +58,7 @@
     var groupRunHere = Screen.RunningGroup == _group;
     // A QA check, the service workflow or the other page's run going: this page's Run waits for it (one long run at a time).
     _busyReason = RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(_group == CheckGroup.Checks ? RemotePCDiagnostics.Core.Workflow.RunKind.Checks : RemotePCDiagnostics.Core.Workflow.RunKind.Stress,
-        Screen, Diagnostics, App.BenchQa, App.Workflow);
+        Screen, Diagnostics, App.BenchQa, App.Workflow, App.Benchmarks);
     _bannerCancel = groupRunHere || (stressRunning && !SoloScanRunning(pageModules));
     if (groupRunHere && Screen.Progress is null && !stressRunning) banner = ("run", L("Common.Starting"));
     if (stressRunning && Screen.Progress is null)

@@ -13,7 +13,7 @@ public static class FixAccess
     /// <summary>True when <paramref name="kind"/> needs the Agent (admin rights or registry writes virtualized under MSIX).</summary>
     public static bool NeedsAgent(RemediationKind kind) => kind is
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate
-        or RemediationKind.ReinstallVendorDriver
+        or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers
         or RemediationKind.RestartDevice or RemediationKind.EnableDevice or RemediationKind.ScanHardwareChanges
         or RemediationKind.DisableFastStartup or RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns
         or RemediationKind.EndProcessGroup or RemediationKind.CloseAudioHolder

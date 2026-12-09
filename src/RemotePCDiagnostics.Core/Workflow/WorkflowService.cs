@@ -35,6 +35,7 @@ public sealed class WorkflowService(
     /// 8: Microsoft Teams startup is opt-in (unticked).</summary>
     /// 14: Windows repair (DISM RestoreHealth, SFC /scannow) offered when the integrity scans found corruption.</summary>
     public const int CurrentReviewRulesVersion = 14;
+    private readonly QaDraftStore? _qaDrafts = store is FileWorkflowStore ? QaDraftStore.Default : null;
     private WorkflowState _state = LoadState(store);
 
     private static WorkflowState LoadState(IWorkflowStore store)
@@ -293,17 +294,36 @@ public sealed class WorkflowService(
 
     // ---- step 2: the tech's one click; everything after runs by itself ----
 
+    /// <summary>True when a non-empty baseline (<c>Before</c>) benchmark is already saved (for example from an Intake QA run) and can be reused to skip the pre-fix restart.</summary>
+    public bool CanReuseBeforeBenchmark => bench.Before is { } b && b.Measurements.Any(m => m.Median is not null);
+
     /// <summary>
     /// Starts the unattended part. Windows signs the PC back in after each restart where it can (shutdown /g); otherwise someone signs in
     /// and the workflow carries on from there. No password is asked for or stored.
+    /// When <paramref name="reuseExistingBaseline"/> is true and <see cref="CanReuseBeforeBenchmark"/> holds, skips the first restart and
+    /// baseline benchmark pass so fixes start right away while keeping the saved Intake baseline for the post-fix comparison.
     /// </summary>
-    public async Task<string?> StartAsync(CancellationToken ct = default)
+    public async Task<string?> StartAsync(CancellationToken ct = default, bool reuseExistingBaseline = false)
     {
         if (State.Stage != WorkflowStage.Review) return Localization.CoreText.L("Workflow.RunChecksFirst");
         var signsIn = false;
         try { signsIn = sys.GetRestartSignIn().SignsInBySelf; } catch (Exception ex) { Log("restart sign-in status: " + ex.Message); }
         if (!await sys.RegisterResumeAsync(ct).ConfigureAwait(false))
             return "Couldn't set the app to continue after the restart. " + NeedsAgentMessage;
+        var reuseBaseline = reuseExistingBaseline && CanReuseBeforeBenchmark;
+        if (reuseBaseline)
+        {
+            Save(s => s with
+            {
+                Stage = WorkflowStage.Applying, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null, SignsInAfterRestart = signsIn,
+                ResumeTaskCreated = true, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false,
+                Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null,
+            });
+            Note("Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.");
+            Event(LogLevel.Information, $"Service workflow started (reusing saved baseline benchmark)\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
+            _ = ResumeAsync(CancellationToken.None);
+            return null;
+        }
         Save(s => s with
         {
             Stage = WorkflowStage.RestartBefore, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null, SignsInAfterRestart = signsIn,
@@ -317,7 +337,7 @@ public sealed class WorkflowService(
     private async Task<string?> RestartAsync(string why, CancellationToken ct)
     {
         Note(why);
-        var asked = DateTimeOffset.UtcNow;
+        var asked = Clock.GetUtcNow();
         Save(s => s with { RestartRequestedUtc = asked });
         var ok = await sys.RestartAsync(RestartDelay, "Remote PC Diagnostics: restarting to continue the service workflow. Please save your work.", ct).ConfigureAwait(false);
         Save(s => s with { Restarts = [.. s.Restarts, new WorkflowRestart(why, asked, ok)] });
@@ -337,7 +357,7 @@ public sealed class WorkflowService(
     {
         var stage = State.Stage;
         if (!State.IsRunning || Busy) return;
-        if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(DateTimeOffset.UtcNow))
+        if (stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow()))
         {
             Note(Localization.CoreText.L("Workflow.WaitingForRestart"));
             return;
@@ -639,9 +659,19 @@ public sealed class WorkflowService(
 
     // ---- control ----
 
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>Retries a restart that was cancelled or didn't happen.</summary>
     /// <summary>True only while the workflow is really waiting for a restart (not once it has restarted and is continuing).</summary>
-    public bool WaitingForRestart => !Busy && State.Stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(DateTimeOffset.UtcNow);
+    public bool WaitingForRestart => !Busy && State.Stage is WorkflowStage.RestartBefore or WorkflowStage.RestartAfter && !RestartHappened(Clock.GetUtcNow());
+
+    /// <summary>Active 30-second countdown right after <see cref="RestartAsync"/> schedules a workflow reboot.</summary>
+    public PendingRestartCountdown? PendingRestart =>
+        WaitingForRestart && State.RestartRequestedUtc is { } asked
+            ? new PendingRestartCountdown(asked, RestartDelay, State.Stage == WorkflowStage.RestartBefore ? "before" : "after")
+            : null;
+
+    public int? RestartRemainingSeconds => PendingRestart?.RemainingSeconds(Clock.GetUtcNow());
 
     /// <summary>When the app starts with a workflow in progress, it opens on the Service workflow page.</summary>
     public bool ShouldOpenWorkflowPage => State.IsRunning;
@@ -1039,20 +1069,35 @@ public sealed class WorkflowService(
     }
 
     /// <summary>Builds and saves a 1-page Buyer Hardware QA Certificate from the latest diagnostic results.</summary>
-    public string? SaveHardwareQaCertificate(ShopBranding? overrideBranding = null, PhysicalBenchQaSnapshot? physicalQa = null) =>
-        SaveHardwareQaCertificate(out _, out _, overrideBranding, physicalQa);
+    public string? SaveHardwareQaCertificate(ShopBranding? overrideBranding = null, PhysicalBenchQaSnapshot? physicalQa = null, HardwareQaStage? stage = null) =>
+        SaveHardwareQaCertificate(out _, out _, overrideBranding, physicalQa, stage);
 
-    /// <summary>Builds and saves a 1-page Buyer Hardware QA Certificate from the latest diagnostic results.</summary>
+    /// <summary>Builds and saves a 1-page Buyer Hardware QA Certificate (or Intake report) from the latest diagnostic results.</summary>
     public string? SaveHardwareQaCertificate(
         out HardwareQaSnapshot snapshot,
         out string html,
         ShopBranding? overrideBranding = null,
-        PhysicalBenchQaSnapshot? physicalQa = null)
+        PhysicalBenchQaSnapshot? physicalQa = null,
+        HardwareQaStage? stage = null,
+        QaDraft? draft = null)
     {
         var when = DateTimeOffset.Now;
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
-        snapshot = HardwareQaCertificate.Capture(results, machine, when, branding, physicalQa: physicalQa, simulated: SimulatedPc);
+        var activeDraft = draft ?? _qaDrafts?.Load();
+        var effectiveStage = stage ?? activeDraft?.Stage ?? HardwareQaStage.Final;
+        snapshot = HardwareQaCertificate.Capture(
+            results,
+            machine,
+            when,
+            branding,
+            physicalQa: physicalQa,
+            simulated: SimulatedPc,
+            stage: effectiveStage,
+            draft: activeDraft,
+            beforeBenchmark: bench.Before,
+            afterBenchmark: bench.After);
+        _qaDrafts?.SaveFromSnapshot(snapshot);
         html = HardwareQaCertificate.BuildHtml(snapshot);
         string? path = null;
         try

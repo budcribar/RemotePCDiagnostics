@@ -43,7 +43,7 @@ public static class Undoability
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairWindowsSystemFiles => UndoSupport.None, // repaired or removed Windows files aren't put back
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate
             or RemediationKind.InstallBiosUpdate or RemediationKind.EnableDevice or RemediationKind.InstallDotNetSdk
-            or RemediationKind.ReinstallVendorDriver or RemediationKind.EnableLinuxFirewall => UndoSupport.None,
+            or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableLinuxFirewall => UndoSupport.None,
         _ => UndoSupport.NothingToUndo,
     };
 
@@ -107,6 +107,6 @@ public static class Undoability
     };
 
     /// <summary>Journal record for a permanent change, so "Undo all" lists it as skipped instead of silently ignoring it.</summary>
-    public static ChangeRecord Permanent(string target, string label, string actor) =>
-        ChangeRecord.New(ChangeKind.NotUndoable, target, null, label, actor);
+    public static ChangeRecord Permanent(string target, string label, string actor, bool needsRestart = false, string? detail = null) =>
+        ChangeRecord.New(ChangeKind.NotUndoable, target, detail, label, actor, needsRestart);
 }

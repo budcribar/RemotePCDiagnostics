@@ -75,7 +75,7 @@ public sealed record QaStateRequest;
 public sealed record QaStateReply(bool Running, string? Status, int CompletedItems, IReadOnlyList<string> Items, IReadOnlyList<string> Skipped,
     string? WaitingFor = null, string? Certificate = null);
 
-public sealed record QaRunRequest(IReadOnlyList<string>? Items = null);
+public sealed record QaRunRequest(IReadOnlyList<string>? Items = null, string? Stage = null, bool? CleanBoot = null);
 
 public sealed record QaRunReply(string Outcome, IReadOnlyList<string> Items, IReadOnlyList<string>? Refused = null, string? Message = null);
 

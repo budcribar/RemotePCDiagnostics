@@ -61,6 +61,7 @@ public static class FixKeys
         [RemediationKind.EvenAudioBalance] = "evenaudiobalance",
         [RemediationKind.SetHpBatteryChargeLimit] = "sethpbatterychargelimit",
         [RemediationKind.ReinstallVendorDriver] = "reinstallvendordriver",
+        [RemediationKind.InstallAllVendorDrivers] = "installallvendordrivers",
         [RemediationKind.RepairWindowsSystemFiles] = "repairwindowssystemfiles",
         [RemediationKind.RestartLinuxService] = "restartlinuxservice",
         [RemediationKind.EnableLinuxFirewall] = "enablelinuxfirewall",

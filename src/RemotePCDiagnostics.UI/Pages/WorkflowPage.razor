@@ -112,9 +112,14 @@
 
 @if (status is { } st && s.Stage is not (WorkflowStage.Idle or WorkflowStage.Review or WorkflowStage.Checking or WorkflowStage.BeforeBenchmark or WorkflowStage.AfterBenchmark or WorkflowStage.Applying))
 {
+    var wfRestartSecs = Flow.RestartRemainingSeconds;
     <p class="status-line" data-testid="wf-status">
         <span class="dot dot-@(s.IsRunning || Flow.Busy ? "running" : "ok")"></span>
         <span>@st</span>
+        @if (wfRestartSecs is { } rSecs)
+        {
+            <span class="chip chip-warn" data-testid="wf-restart-countdown" style="margin-left:var(--space-2)">@L("Pane.SecondsLeft", rSecs)</span>
+        }
     </p>
 }
 @if (s.Error is { } err) { <p class="notice notice-error" data-testid="wf-error">@err</p> }
@@ -281,6 +286,15 @@
                     ? L("Workflow.RestartSignOnOff")
                     : L("Workflow.RestartSignOnMaybe"))
                     @L("Workflow.RestartSignOnCarryOn")</p>
+            </section>
+        }
+        @if (Flow.CanReuseBeforeBenchmark && Bench.Before is { } savedBefore)
+        {
+            <section class="card wf-section" data-testid="wf-baseline-reuse-card">
+                <label class="bench-kind">
+                    <input type="checkbox" data-testid="wf-reuse-baseline" checked="@_reuseBaseline" @onchange="e => _reuseBaseline = e.Value is true" />
+                    <span><strong>Reuse saved Intake baseline benchmark</strong> (@savedBefore.TimeUtc.ToLocalTime().ToString("g")) — skips the first restart and starts applying fixes right away.</span>
+                </label>
             </section>
         }
         @if (_startError is { } se) { <p class="notice notice-error" role="alert" data-testid="wf-signin-error">@se</p> }
@@ -461,7 +475,8 @@
         (WorkflowStage.Checking, "done") => L("Workflow.CaptionChecksCount", checkCount),
         (WorkflowStage.Review, "now") => L("Workflow.CaptionSelectedCount", approved),
         (WorkflowStage.Review, "done") => L("Workflow.CaptionApprovedCount", approved),
-        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "now") => L("Workflow.CaptionRestarting"),
+        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "now") =>
+            Flow.RestartRemainingSeconds is { } rs ? $"{L("Workflow.CaptionRestarting")} ({L("Pane.SecondsLeft", rs)})" : L("Workflow.CaptionRestarting"),
         (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "done") => L("Workflow.CaptionRebooted"),
         (WorkflowStage.BeforeBenchmark, "now") => Bench.Settling is not null ? L("Workflow.CaptionSettling") : L("Workflow.CaptionMeasuring"),
         (WorkflowStage.BeforeBenchmark, "done") => L("Workflow.CaptionCaptured"),
@@ -480,6 +495,8 @@
     {
         (WorkflowStage.Checking, "now") when Flow.TotalChecksCount > 0 => Math.Clamp(Flow.CheckProgressFraction * 100.0, 0, 100),
         (WorkflowStage.Applying, "now") when approved > 0 => Math.Clamp((double)s.Outcomes.Count / approved * 100.0, 0, 100),
+        (WorkflowStage.RestartBefore or WorkflowStage.RestartAfter, "now") when Flow.PendingRestart is { } pr =>
+            Math.Clamp(pr.ElapsedFraction(Flow.Clock.GetUtcNow()) * 100.0, 0, 100),
         (WorkflowStage.BeforeBenchmark or WorkflowStage.AfterBenchmark, "now") when Bench.SettleFraction is { } sf => Math.Clamp(sf * 100.0, 0, 100),
         _ => null,
     };
@@ -508,6 +525,7 @@
 
     private RestartSignInStatus? _signIn;
     private bool _starting, _adminActionBusy;
+    private bool _reuseBaseline = true;
     private string? _message, _startError, _changeMessage;
 
     /// <summary>The page's state for browser agents (workflow-data).</summary>
@@ -515,8 +533,8 @@
         _message, Flow.CheckItems, _openAreas,
         new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
 
-    /// <summary>Checks, stress tests or a QA check running elsewhere: the workflow's Start waits for them, and says why.</summary>
-    private string? BusyReason => RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Workflow, Screen, Diagnostics, App.BenchQa, null);
+    /// <summary>Checks, stress tests, a benchmark or a QA check running elsewhere: the workflow's Start waits for them, and says why.</summary>
+    private string? BusyReason => RemotePCDiagnostics.Core.Workflow.RunGate.BusyReason(RemotePCDiagnostics.Core.Workflow.RunKind.Workflow, Screen, Diagnostics, App.BenchQa, null, Bench);
 
     protected override void OnInitialized()
     {
@@ -527,8 +545,10 @@
         Screen.Changed += OnChanged;
         if (App.BenchQa is { } qa) qa.Changed += OnChanged;
         LoadSignIn();
+        _reuseBaseline = Flow.CanReuseBeforeBenchmark && Bench.After is null;
         foreach (var a in Prefs?.Current.WorkflowOpenAreas ?? []) _openAreas.Add(a);
         Nav.LocationChanged += OnLeftWorkflow;
+        EnsureRestartTimer();
         if (Flow.State.Stage == WorkflowStage.Idle && !Flow.Busy && Flow.HasCompletedCheckModuleResults && BusyReason is null)
             _ = Flow.RunChecksAsync();
     }
@@ -571,6 +591,34 @@
 
     private int _renderQueued;
     private bool _disposed;
+    private System.Threading.Timer? _restartTimer;
+
+    private void EnsureRestartTimer()
+    {
+        var active = !_disposed && Flow.RestartRemainingSeconds is not null;
+        if (active && _restartTimer is null)
+        {
+            _restartTimer = new System.Threading.Timer(_ =>
+            {
+                if (_disposed) return;
+                try
+                {
+                    _ = InvokeAsync(() =>
+                    {
+                        if (_disposed) return;
+                        EnsureRestartTimer();
+                        StateHasChanged();
+                    });
+                }
+                catch { }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+        else if (!active && _restartTimer is not null)
+        {
+            _restartTimer.Dispose();
+            _restartTimer = null;
+        }
+    }
 
     private void OnChanged()
     {
@@ -580,7 +628,11 @@
             _ = InvokeAsync(() =>
             {
                 Interlocked.Exchange(ref _renderQueued, 0);
-                if (!_disposed) StateHasChanged();
+                if (!_disposed)
+                {
+                    EnsureRestartTimer();
+                    StateHasChanged();
+                }
             });
         }
         catch { Interlocked.Exchange(ref _renderQueued, 0); }
@@ -588,6 +640,8 @@
     public void Dispose()
     {
         _disposed = true;
+        _restartTimer?.Dispose();
+        _restartTimer = null;
         Nav.LocationChanged -= OnLeftWorkflow;
         if (!WorkflowService.IsWorkflowRoute(Nav.ToBaseRelativePath(Nav.Uri)))
             Flow.DismissParkedReview();
@@ -686,7 +740,7 @@
     private async Task Start()
     {
         _starting = true; _message = null; _startError = null;
-        try { _startError = await Flow.StartAsync(); } // a failed start is shown next to the Start button
+        try { _startError = await Flow.StartAsync(reuseExistingBaseline: _reuseBaseline && Flow.CanReuseBeforeBenchmark); } // a failed start is shown next to the Start button
         finally { _starting = false; }
     }
 

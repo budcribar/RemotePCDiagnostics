@@ -33,6 +33,15 @@ public interface ISecuritySettingsStore
     /// <summary>Writes a REG_DWORD under HKLM, creating the key.</summary>
     void WriteDword(string key, string name, long value);
     void DeleteValue(string key, string name);
+    /// <summary>Windows account lockout threshold (0 = Never).</summary>
+    int ReadLockoutThreshold() => 0;
+    void SetLockoutThreshold(int threshold) => throw new NotSupportedException("Account lockout threshold is not supported on this store.");
+    /// <summary>Windows secedit System Access\ClearTextPassword (true = 1, false = 0).</summary>
+    bool ReadClearTextPassword() => false;
+    void SetClearTextPassword(bool enabled) => throw new NotSupportedException("Reversible password encryption policy is not supported on this store.");
+    /// <summary>Windows optional feature SMB1Protocol (true = Enabled, false = Disabled).</summary>
+    bool ReadSmbV1Enabled() => false;
+    void SetSmbV1Enabled(bool enabled) => throw new NotSupportedException("SMBv1 optional feature is not supported on this store.");
 }
 
 /// <summary>
@@ -65,17 +74,39 @@ public static class AgentSecuritySettings
         }
     }
 
-    /// <summary>The registry value behind a policy fix (key without the hive), or null for a Defender one.</summary>
+    /// <summary>The registry value behind a policy fix (key without the hive), or null for a Defender/command fix.</summary>
     public static (string Key, string Name)? RegistryValue(string key) => SecurityFixes.Find(key)?.Key switch
     {
         SecurityFixes.Llmnr => (Hklm(SecurityFixes.LlmnrKey), SecurityFixes.LlmnrValue),
         SecurityFixes.AutoRun => (Hklm(SecurityFixes.AutoRunKey), SecurityFixes.AutoRunValue),
         SecurityFixes.GuestLogons => (Hklm(SecurityFixes.GuestKey), SecurityFixes.GuestValue),
+        SecurityFixes.NoLmHash => (Hklm(SecurityFixes.NoLmHashKey), SecurityFixes.NoLmHashValue),
+        SecurityFixes.SmbPlaintextPassword => (Hklm(SecurityFixes.SmbPlaintextKey), SecurityFixes.SmbPlaintextValue),
+        SecurityFixes.WDigest => (Hklm(SecurityFixes.WDigestKey), SecurityFixes.WDigestValue),
+        SecurityFixes.PrintNightmareInstall => (Hklm(SecurityFixes.PointAndPrintKey), SecurityFixes.PointAndPrintInstallValue),
+        SecurityFixes.PrintNightmareUpdate => (Hklm(SecurityFixes.PointAndPrintKey), SecurityFixes.PointAndPrintUpdateValue),
+        SecurityFixes.FirewallDomain => (Hklm(SecurityFixes.FirewallDomainKey), SecurityFixes.FirewallEnableValue),
+        SecurityFixes.FirewallDomainInbound => (Hklm(SecurityFixes.FirewallDomainKey), SecurityFixes.FirewallInboundValue),
+        SecurityFixes.FirewallPrivate => (Hklm(SecurityFixes.FirewallPrivateKey), SecurityFixes.FirewallEnableValue),
+        SecurityFixes.FirewallPrivateInbound => (Hklm(SecurityFixes.FirewallPrivateKey), SecurityFixes.FirewallInboundValue),
+        SecurityFixes.FirewallPublic => (Hklm(SecurityFixes.FirewallPublicKey), SecurityFixes.FirewallEnableValue),
+        SecurityFixes.FirewallPublicInbound => (Hklm(SecurityFixes.FirewallPublicKey), SecurityFixes.FirewallInboundValue),
+        SecurityFixes.Vbs => (Hklm(SecurityFixes.VbsKey), SecurityFixes.VbsValue),
+        SecurityFixes.Hvci => (Hklm(SecurityFixes.HvciKey), SecurityFixes.HvciValue),
         _ => null,
     };
 
     /// <summary>The value each policy fix writes.</summary>
-    private static long AppliedValue(string key) => key == SecurityFixes.AutoRun ? SecurityFixes.AutoRunAllDrives : 0;
+    private static long AppliedValue(string key) => key switch
+    {
+        SecurityFixes.AutoRun => SecurityFixes.AutoRunAllDrives,
+        SecurityFixes.NoLmHash
+            or SecurityFixes.FirewallDomain or SecurityFixes.FirewallDomainInbound
+            or SecurityFixes.FirewallPrivate or SecurityFixes.FirewallPrivateInbound
+            or SecurityFixes.FirewallPublic or SecurityFixes.FirewallPublicInbound
+            or SecurityFixes.Vbs or SecurityFixes.Hvci => 1,
+        _ => 0,
+    };
 
     /// <summary>The Defender preference behind a Defender fix (PUA, network protection, and cloud-delivered protection).</summary>
     private static string? DefenderSetting(string key) => key switch
@@ -105,6 +136,9 @@ public static class AgentSecuritySettings
     {
         key = Fixed(key);
         if (RegistryValue(key) is { } reg) return Ok(store.ReadDword(reg.Key, reg.Name) is { } v ? Number(v) : "");
+        if (key == SecurityFixes.AccountLockout) return Ok(Number(store.ReadLockoutThreshold()));
+        if (key == SecurityFixes.ReversibleEncryption) return Ok(store.ReadClearTextPassword() ? "1" : "0");
+        if (key == SecurityFixes.SmbV1) return Ok(store.ReadSmbV1Enabled() ? "1" : "0");
         var p = store.ReadDefender();
         return key switch
         {
@@ -130,7 +164,28 @@ public static class AgentSecuritySettings
         key = Fixed(key);
         if (RegistryValue(key) is { } reg)
         {
+            if (key == SecurityFixes.Hvci)
+            {
+                var vbs = RegistryValue(SecurityFixes.Vbs)!.Value;
+                if (store.ReadDword(vbs.Key, vbs.Name) != 1)
+                    store.WriteDword(vbs.Key, vbs.Name, 1);
+            }
             store.WriteDword(reg.Key, reg.Name, AppliedValue(key));
+            return Ok();
+        }
+        if (key == SecurityFixes.AccountLockout)
+        {
+            store.SetLockoutThreshold(SecurityFixes.RecommendedLockoutThreshold);
+            return store.ReadLockoutThreshold() == SecurityFixes.RecommendedLockoutThreshold ? Ok() : NotKept();
+        }
+        if (key == SecurityFixes.ReversibleEncryption)
+        {
+            store.SetClearTextPassword(false);
+            return !store.ReadClearTextPassword() ? Ok() : NotKept();
+        }
+        if (key == SecurityFixes.SmbV1)
+        {
+            store.SetSmbV1Enabled(false);
             return Ok();
         }
         if (DefenderSetting(key) is { } setting)
@@ -165,6 +220,21 @@ public static class AgentSecuritySettings
         {
             if (previous.Value is { } v) store.WriteDword(reg.Key, reg.Name, v);
             else store.DeleteValue(reg.Key, reg.Name);
+            return Ok();
+        }
+        if (key == SecurityFixes.AccountLockout)
+        {
+            store.SetLockoutThreshold((int)(previous.Value ?? throw new InvalidOperationException("No previous value was recorded.")));
+            return Ok();
+        }
+        if (key == SecurityFixes.ReversibleEncryption)
+        {
+            store.SetClearTextPassword((previous.Value ?? throw new InvalidOperationException("No previous value was recorded.")) != 0);
+            return Ok();
+        }
+        if (key == SecurityFixes.SmbV1)
+        {
+            store.SetSmbV1Enabled((previous.Value ?? throw new InvalidOperationException("No previous value was recorded.")) != 0);
             return Ok();
         }
         if (DefenderSetting(key) is { } setting)
@@ -257,5 +327,118 @@ public sealed class WindowsSecuritySettingsStore : ISecuritySettingsStore
         using var root = Hklm();
         using var k = root.OpenSubKey(key, writable: true);
         k?.DeleteValue(name, throwOnMissingValue: false);
+    }
+
+    public int ReadLockoutThreshold()
+    {
+        var (exit, stdout, stderr) = RunTool("net.exe", "accounts");
+        if (exit != 0) throw new InvalidOperationException($"net accounts failed (exit {exit}): {stderr}".Trim());
+        foreach (var raw in stdout.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("Lockout threshold", StringComparison.OrdinalIgnoreCase)) continue;
+            var colon = line.IndexOf(':');
+            if (colon < 0) continue;
+            var val = line[(colon + 1)..].Trim();
+            return int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= 0 ? n : 0;
+        }
+        return 0;
+    }
+
+    public void SetLockoutThreshold(int threshold)
+    {
+        if (threshold is < 0 or > 999) throw new InvalidOperationException($"Invalid lockout threshold: {threshold}.");
+        var (exit, _, stderr) = RunTool("net.exe", $"accounts /lockoutthreshold:{threshold.ToString(CultureInfo.InvariantCulture)}");
+        if (exit != 0) throw new InvalidOperationException($"net accounts /lockoutthreshold failed (exit {exit}): {stderr}".Trim());
+    }
+
+    public bool ReadClearTextPassword()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-sec-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var inf = Path.Combine(dir, "sec.inf");
+            var (exit, _, stderr) = RunTool("secedit.exe", $"/export /areas SECURITYPOLICY /cfg \"{inf}\" /quiet");
+            if (exit != 0 || !File.Exists(inf))
+                throw new InvalidOperationException($"secedit /export failed (exit {exit}): {stderr}".Trim());
+            foreach (var raw in File.ReadAllLines(inf))
+            {
+                var line = raw.Trim();
+                if (!line.StartsWith("ClearTextPassword", StringComparison.OrdinalIgnoreCase)) continue;
+                var eq = line.IndexOf('=');
+                if (eq >= 0 && int.TryParse(line[(eq + 1)..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
+                    return v != 0;
+            }
+            return false;
+        }
+        finally { try { Directory.Delete(dir, recursive: true); } catch { } }
+    }
+
+    public void SetClearTextPassword(bool enabled)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-sec-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var inf = Path.Combine(dir, "sec.inf");
+            var sdb = Path.Combine(dir, "sec.sdb");
+            File.WriteAllText(inf,
+                $"[Unicode]\r\nUnicode=yes\r\n[System Access]\r\nClearTextPassword = {(enabled ? 1 : 0)}\r\n[Version]\r\nsignature=\"$CHICAGO$\"\r\nRevision=1\r\n",
+                System.Text.Encoding.Unicode);
+            var (exit, _, stderr) = RunTool("secedit.exe", $"/configure /db \"{sdb}\" /cfg \"{inf}\" /areas SECURITYPOLICY /quiet");
+            if (exit != 0) throw new InvalidOperationException($"secedit /configure failed (exit {exit}): {stderr}".Trim());
+        }
+        finally { try { Directory.Delete(dir, recursive: true); } catch { } }
+    }
+
+    public bool ReadSmbV1Enabled()
+    {
+        var (exit, stdout, stderr) = RunTool("dism.exe", "/Online /Get-FeatureInfo /FeatureName:SMB1Protocol");
+        if (exit != 0) throw new InvalidOperationException($"DISM Get-FeatureInfo failed (exit {exit}): {stderr}".Trim());
+        foreach (var raw in stdout.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("State", StringComparison.OrdinalIgnoreCase)) continue;
+            var colon = line.IndexOf(':');
+            if (colon >= 0)
+                return line[(colon + 1)..].Trim().StartsWith("Enable", StringComparison.OrdinalIgnoreCase);
+        }
+        return false;
+    }
+
+    public void SetSmbV1Enabled(bool enabled)
+    {
+        var verb = enabled ? "/Enable-Feature" : "/Disable-Feature";
+        var (exit, _, stderr) = RunTool("dism.exe", $"/Online {verb} /FeatureName:SMB1Protocol /NoRestart", timeoutMs: 180_000);
+        // 0 = success, 3010 = ERROR_SUCCESS_REBOOT_REQUIRED
+        if (exit is not (0 or 3010))
+            throw new InvalidOperationException($"DISM {verb} SMB1Protocol failed (exit {exit}): {stderr}".Trim());
+    }
+
+    private static (int ExitCode, string StdOut, string StdErr) RunTool(string exeName, string arguments, int timeoutMs = 30_000)
+    {
+        var fullPath = Path.Combine(Environment.SystemDirectory, exeName);
+        using var proc = new System.Diagnostics.Process
+        {
+            StartInfo = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = File.Exists(fullPath) ? fullPath : exeName,
+                Arguments = arguments,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            },
+        };
+        proc.Start();
+        var stdOutTask = proc.StandardOutput.ReadToEndAsync();
+        var stdErrTask = proc.StandardError.ReadToEndAsync();
+        if (!proc.WaitForExit(timeoutMs))
+        {
+            try { proc.Kill(entireProcessTree: true); } catch { }
+            throw new InvalidOperationException($"{exeName} timed out after {timeoutMs / 1000}s.");
+        }
+        return (proc.ExitCode, stdOutTask.GetAwaiter().GetResult(), stdErrTask.GetAwaiter().GetResult());
     }
 }

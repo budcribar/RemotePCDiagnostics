@@ -57,7 +57,7 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
 
         var doc = BiosArchiveAndXml.ParseXmlSafe(xml);
         var drivers = await pc.ReadDriversAsync(ct).ConfigureAwait(false);
-        var (updates, allPackages, compared) = EvaluateCatalog(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers));
+        var (updates, allPackages, compared) = EvaluateCatalog(doc, OsTags(release, usedRelease, arm64, win11), pc.ReadFileVersion, DriverVersions(drivers), drivers);
         return new(Vendor, updates, compared, AllPackages: allPackages);
     }
 
@@ -93,18 +93,23 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
 
     /// <summary>Compares each current driver or firmware SoftPaq with the PC's files: the newer ones, and how many applied to this PC.</summary>
     public static (IReadOnlyList<VendorDriverUpdate> Updates, int Compared) Evaluate(
-        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion, IReadOnlySet<Version>? driverVersions = null)
+        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion, IReadOnlySet<Version>? driverVersions = null,
+        IReadOnlyList<InstalledDriver>? installedDrivers = null)
     {
-        var (updates, _, compared) = EvaluateCatalog(doc, osTags, fileVersion, driverVersions);
+        var (updates, _, compared) = EvaluateCatalog(doc, osTags, fileVersion, driverVersions, installedDrivers);
         return (updates, compared);
     }
 
     /// <summary>
     /// Evaluates every driver/firmware SoftPaq for this model and OS, returning strictly newer <c>Updates</c>,
     /// all model-applicable <c>AllPackages</c> (including same-version and not-installed packages for clean reinstall), and how many compared.
+    /// When <paramref name="installedDrivers"/> is provided, SoftPaqs whose <c>&lt;Devices&gt;</c> hardware IDs match no present device
+    /// are marked <see cref="VendorDriverUpdate.HardwarePresent"/> = <c>false</c> and excluded from <c>Updates</c>, and present devices
+    /// are compared against their bound driver INF/version separately from HP's package version.
     /// </summary>
     public static (IReadOnlyList<VendorDriverUpdate> Updates, IReadOnlyList<VendorDriverUpdate> AllPackages, int Compared) EvaluateCatalog(
-        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion, IReadOnlySet<Version>? driverVersions = null)
+        XDocument doc, IReadOnlyList<string> osTags, Func<string, Version?> fileVersion, IReadOnlySet<Version>? driverVersions = null,
+        IReadOnlyList<InstalledDriver>? installedDrivers = null)
     {
         var root = doc.Root;
         var solutions = root?.Elements().FirstOrDefault(e => e.Name.LocalName == "Solutions");
@@ -129,10 +134,22 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
             var url = HttpsUrl(Child(entry, "Url"));
             if (url is null) continue;
 
+            var packageVersion = Child(entry, "Version");
+            var hasCatalogHwIds = hardwareIds.TryGetValue(id, out var pkgHwIds) && pkgHwIds.Count > 0;
+            bool? hardwarePresent = null;
+            InstalledDriver? boundDriver = null;
+            if (installedDrivers is not null && hasCatalogHwIds)
+            {
+                var matched = FindMatchingInstalledDrivers(pkgHwIds!, installedDrivers);
+                hardwarePresent = matched.Count > 0;
+                boundDriver = SelectPrimaryBoundDriver(matched);
+            }
+
             var files = FilesFor(entry, osTags);
             // The first of its files found on the PC decides: a SoftPaq's files are the same driver, and a file it doesn't update isn't listed.
             Version? installedVersion = null;
-            Version? availableVersion = files.Count > 0 ? files[0].Version : DriverVersion.Parse(Child(entry, "Version"));
+            Version? availableVersion = files.Count > 0 ? files[0].Version : DriverVersion.Parse(packageVersion);
+            var matchedFile = false;
             foreach (var (path, version) in files)
             {
                 if (fileVersion(path) is not { } found) continue;
@@ -140,36 +157,96 @@ public sealed class HpDriverCatalog(HttpClient? http = null, SystemCommandRunner
                 // the newest copy of the file, there or in the driver store, is the one Windows uses.
                 if (DriverStorePath(path) is { } storePath && fileVersion(storePath) is { } stored && stored > found) found = stored;
                 compared++;
+                matchedFile = true;
                 installedVersion = DriverVersion.Normalize(found);
                 availableVersion = version;
                 break;
             }
+
+            // When we have the device's actual bound PnP driver, compare against the bound driver's DriverVer rather than
+            // a stale file version left behind on disk.
+            var boundVersion = boundDriver is not null && DriverVersion.Parse(boundDriver.Version) is { } parsedBound
+                ? DriverVersion.Normalize(parsedBound)
+                : null;
+            if (boundVersion is not null)
+            {
+                if (!matchedFile) compared++;
+                installedVersion = boundVersion;
+            }
+
             // A file the SoftPaq leaves behind (IntelWLANdriver.dll) keeps the version HP's package wrote, even after Windows Update
             // installs a newer driver. A device whose driver is exactly this package's version has it already.
             if (installedVersion is not null && availableVersion is not null && installedVersion < availableVersion && driverVersions is not null
                 && (driverVersions.Contains(DriverVersion.Normalize(availableVersion))
-                    || DriverVersion.Parse(Child(entry, "Version")) is { } packageVersion && driverVersions.Contains(packageVersion)))
+                    || DriverVersion.Parse(packageVersion) is { } parsedPkgVer && driverVersions.Contains(parsedPkgVer)))
                 installedVersion = availableVersion;
 
-            var availText = availableVersion is not null ? DriverVersion.Format(availableVersion) : (Child(entry, "Version") ?? "");
+            var availText = availableVersion is not null ? DriverVersion.Format(availableVersion) : (packageVersion ?? "");
             var pkg = new VendorDriverUpdate(
                 Title: Child(entry, "Name") ?? id,
                 Category: category,
                 InstalledVersion: installedVersion is not null ? DriverVersion.Format(installedVersion) : "",
-                // Both file versions when matched, so they compare like for like (the SoftPaq's own version can count differently).
+                // Both file/INF versions when matched, so they compare like for like (the SoftPaq's own package version can count differently).
                 AvailableVersion: availText,
                 Released: DateOnly.TryParse(Child(entry, "DateReleased"), CultureInfo.InvariantCulture, out var d) ? d : null,
                 DownloadUrl: url,
                 DetailsUrl: HttpsUrl(Child(entry, "ReleaseNotesUrl")),
                 SizeBytes: long.TryParse(Child(entry, "Size"), NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0,
                 PackageId: id,
-                HardwareIds: hardwareIds.TryGetValue(id, out var ids) ? string.Join(' ', ids) : null);
+                HardwareIds: hasCatalogHwIds ? string.Join(' ', pkgHwIds!) : null,
+                PackageVersion: packageVersion,
+                BoundDriverInf: string.IsNullOrWhiteSpace(boundDriver?.InfName) ? null : boundDriver!.InfName!.Trim(),
+                BoundDriverVersion: string.IsNullOrWhiteSpace(boundDriver?.Version) ? null : boundDriver!.Version.Trim(),
+                HardwarePresent: hardwarePresent);
             allPackages.Add(pkg);
 
-            if (installedVersion is not null && availableVersion is not null && installedVersion < availableVersion)
+            // Never offer a SoftPaq whose hardware isn't present on this PC.
+            if (hardwarePresent != false && installedVersion is not null && availableVersion is not null && installedVersion < availableVersion)
                 updates.Add(pkg);
         }
         return (updates, allPackages, compared);
+    }
+
+    private static List<InstalledDriver> FindMatchingInstalledDrivers(HashSet<string> pkgHwIds, IReadOnlyList<InstalledDriver> installedDrivers)
+    {
+        var tokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in pkgHwIds)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var trimmed = raw.Trim();
+            tokens.Add(trimmed);
+            var parts = trimmed.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in parts)
+            {
+                var segs = part.Split('&');
+                var at = Array.FindIndex(segs, s => s.StartsWith("VEN_", StringComparison.OrdinalIgnoreCase) || s.StartsWith("VID_", StringComparison.OrdinalIgnoreCase));
+                if (at >= 0 && at + 1 < segs.Length)
+                    tokens.Add($"{segs[at]}&{segs[at + 1]}");
+            }
+            if (parts.Length >= 2 && parts[0].Equals("ACPI", StringComparison.OrdinalIgnoreCase) && !parts[1].Contains('&'))
+                tokens.Add($"ACPI\\{parts[1]}");
+        }
+
+        var matched = new List<InstalledDriver>();
+        foreach (var drv in installedDrivers)
+        {
+            if (tokens.Any(tok =>
+                (!string.IsNullOrWhiteSpace(drv.DeviceId) && VendorDriverInstaller.ContainsHardwareId(drv.DeviceId, tok))
+                || (!string.IsNullOrWhiteSpace(drv.HardwareId) && VendorDriverInstaller.ContainsHardwareId(drv.HardwareId, tok))))
+            {
+                matched.Add(drv);
+            }
+        }
+        return matched;
+    }
+
+    private static InstalledDriver? SelectPrimaryBoundDriver(List<InstalledDriver> matched)
+    {
+        if (matched.Count == 0) return null;
+        return matched
+            .OrderByDescending(d => VendorDriverInstaller.IsOemPublishedInf(d.InfName))
+            .ThenByDescending(d => DriverVersion.Parse(d.Version) is { } v ? DriverVersion.Normalize(v) : new Version(0, 0, 0, 0))
+            .First();
     }
 
     /// <summary>

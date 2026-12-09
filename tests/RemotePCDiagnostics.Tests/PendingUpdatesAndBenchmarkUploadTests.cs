@@ -324,9 +324,13 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Equal(AreaLevel.Neutral, nullWuWithVendor.Level);
         Assert.Equal("2 driver updates waiting", nullWuWithVendor.Headline);
         Assert.Equal("Windows Update couldn't be asked · 2 newer from Dell", nullWuWithVendor.Meta);
-        Assert.Null(nullWuWithVendor.Actions);
-        // Sorted by title: Audio Driver first, Intel Chipset second
+        var dellBatch = Assert.Single(nullWuWithVendor.Actions!);
+        Assert.Equal(RemediationKind.InstallAllVendorDrivers, dellBatch.Kind);
+        Assert.Equal("Install all from Dell", dellBatch.ButtonText);
+        Assert.Equal("Dell|PKG01", dellBatch.Target);
+        // Sorted by title: Audio Driver first (no PackageId -> no install action), Intel Chipset second (PKG01 -> Install from Dell)
         Assert.Equal("Audio Driver 2.1.0", nullWuWithVendor.Rows[0].Values[0]);
+        Assert.Null(nullWuWithVendor.Rows[0].Actions);
         Assert.Equal("", nullWuWithVendor.Rows[0].Values[2]); // SizeBytes == 0
         Assert.DoesNotContain("Released:", nullWuWithVendor.Rows[0].Detail ?? "");
         Assert.DoesNotContain("Package:", nullWuWithVendor.Rows[0].Detail ?? "");
@@ -335,6 +339,7 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Contains("Package: PKG01", nullWuWithVendor.Rows[1].Detail ?? "");
         Assert.Contains("Release notes: https://www.dell.com/notes", nullWuWithVendor.Rows[1].Detail ?? "");
         Assert.Equal("dell:PKG01", nullWuWithVendor.Rows[1].Key);
+        Assert.Equal("Install from Dell", Assert.Single(nullWuWithVendor.Rows[1].Actions!).ButtonText);
 
         // 3) WU checked online, 0 updates, vendor 0 updates -> Ok
         var allCleanOnline = PendingUpdates.Card(new PendingUpdateList([], RebootRequired: false, CheckedOnline: true), drivers: true, new VendorDriverScan("HP", [], Compared: 1));
@@ -355,9 +360,10 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         Assert.Equal("3 driver updates waiting", combined.Headline);
         Assert.Contains("Windows is waiting for a restart to finish installing updates (Windows Update)", combined.Meta);
         Assert.Contains("1 newer from Dell", combined.Meta);
-        Assert.Equal(2, combined.Actions!.Count);
+        Assert.Equal(3, combined.Actions!.Count);
         Assert.Equal("Check & install all driver updates", combined.Actions[0].ButtonText);
-        Assert.Equal(RemediationKind.ScheduleCleanRestart, combined.Actions[1].Kind);
+        Assert.Equal(RemediationKind.InstallAllVendorDrivers, combined.Actions[1].Kind);
+        Assert.Equal(RemediationKind.ScheduleCleanRestart, combined.Actions[2].Kind);
     }
 
     [Fact]
