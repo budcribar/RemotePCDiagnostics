@@ -210,5 +210,5 @@ public static class LinuxDesktop
         [Install]
         WantedBy=multi-user.target
 
-        """;
+        """.ReplaceLineEndings("\n");
 }
