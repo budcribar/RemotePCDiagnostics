@@ -160,7 +160,8 @@ The same Agent (`RemotePCDiagnostics.Agent`, net11.0) runs on Linux for simulate
 - The app and the Agent go self-contained into `/opt/remotepcdiagnostics-simulator`.
 - It installs `/usr/sbin/rpcd-simulator-setup` and the polkit rule.
 - It depends on `libwebkit2gtk-4.1-0`, `libnotify4`, `xvfb`, `xauth`, polkit and systemd.
-- The CI job builds it for linux-x64 and uploads it as `RemotePCDiagnostics-Simulator-linux-x64`.
+- The CI job builds it for linux-x64 and linux-arm64 (both cross-published from the x64 runner) and uploads them as
+  `RemotePCDiagnostics-Simulator-linux-x64` and `RemotePCDiagnostics-Simulator-linux-arm64`.
 
 ```bash
 sudo apt install ./remotepcdiagnostics-simulator_1.4.0_amd64.deb
@@ -183,13 +184,13 @@ The recording folder must be readable by the user.
 ### Iterating on the VM
 
 Push a branch commit with `[linux-only]` in its message: CI skips the Windows TestShop build and runs only the Linux job, which uploads
-the .deb as the artifact `RemotePCDiagnostics-Simulator-linux-x64`. `Update-RpcdLinuxVmFromCi -Branch <branch>` (in the VM script,
+the .debs as the artifacts `RemotePCDiagnostics-Simulator-linux-x64` and `-linux-arm64`. `Update-RpcdLinuxVmFromCi -Branch <branch>` (in the VM script,
 on a PC with `gh`) downloads it from the newest green run, checks its `.sha256`, and installs it on the VM; postinst restarts the Agents.
 
 ### Updates from Admin (`update_rpcd`)
 
-The release carries `RemotePCDiagnostics-Simulator-<version>-linux-x64.deb` and its `.sha256` (CI job unix-host; the release job checks it
-like the Windows files). A Linux simulated PC's Agent (`SimulatedRpcdUpdater`, `SimulatorPackage.LinuxDeb`) picks that file, downloads it
+The release carries `RemotePCDiagnostics-Simulator-<version>-linux-x64.deb` and `-linux-arm64.deb`, each with its `.sha256` (CI job unix-host; the release job checks it
+like the Windows files). A Linux simulated PC's Agent (`SimulatedRpcdUpdater`, `SimulatorPackage.LinuxDeb`) picks the file for its own architecture, downloads it
 and checks its SHA-256 like any update. A .deb has no Authenticode signature, so the publisher pin doesn't apply to it. The package is
 root's and the Agents run as ordinary users, so:
 
