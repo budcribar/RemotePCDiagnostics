@@ -19,6 +19,12 @@ public enum HardwareQaVerdict
     IntakeSnapshot,
 }
 
+public enum HardwareQaStage
+{
+    Final,
+    Intake,
+}
+
 public sealed record HardwareQaCatalogItem(string Id, string Label, bool DefaultSelected);
 
 public sealed record HardwareQaGroup(string Id, string Label, IReadOnlyList<HardwareQaCatalogItem> Items);
@@ -48,7 +54,8 @@ public sealed record HardwareQaSnapshot(
     HardwareQaVerdict Verdict,
     IReadOnlyList<HardwareQaItem> Items,
     ShopBranding? Branding = null,
-    bool Simulated = false)
+    bool Simulated = false,
+    HardwareQaStage Stage = HardwareQaStage.Final)
 {
     public int TestedCount => Items.Count(i => IsTested(i));
     public int PassedCount => Items.Count(i => i.Status == DiagnosticStatus.Ok && !i.Cancelled);
@@ -57,6 +64,9 @@ public sealed record HardwareQaSnapshot(
 
     public static bool IsTested(HardwareQaItem i) =>
         i.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !i.Cancelled;
+
+    /// <summary>Only tests that actually ran (not unselected or skipped for missing hardware) appear on the customer QA report.</summary>
+    public static bool ShouldShowOnReport(HardwareQaItem i) => i.Status != DiagnosticStatus.NotRun;
 }
 
 /// <summary>
@@ -140,7 +150,9 @@ public static class HardwareQaCertificate
         string? operatingSystem = null,
         bool includeNpuWhenNotRun = false,
         PhysicalBenchQaSnapshot? physicalQa = null,
-        bool simulated = false)
+        bool simulated = false,
+        HardwareQaStage stage = HardwareQaStage.Final,
+        QaDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         var when = generated ?? DateTimeOffset.Now;
@@ -181,6 +193,18 @@ public static class HardwareQaCertificate
         var memory = FormatMemorySpec(inv);
         var storage = FormatStorageSpec(inv);
         var os = !string.IsNullOrWhiteSpace(operatingSystem) ? operatingSystem.Trim() : RuntimeInformation.OSDescription;
+
+        if (draft is not null)
+        {
+            static string Fallback(string current, string? saved) =>
+                (string.IsNullOrWhiteSpace(current) || string.Equals(current, "Not reported", StringComparison.OrdinalIgnoreCase))
+                && !string.IsNullOrWhiteSpace(saved) ? saved : current;
+            vendorModel = Fallback(vendorModel, draft.ManufacturerModel);
+            serial = Fallback(serial, draft.SerialNumber);
+            processor = Fallback(processor, draft.Processor);
+            memory = Fallback(memory, draft.Memory);
+            storage = Fallback(storage, draft.Storage);
+        }
 
         var items = new List<HardwareQaItem>
         {
@@ -232,7 +256,30 @@ public static class HardwareQaCertificate
 
         items.Add(BuildAreaItem("drivers", Localization.CoreText.L("Cert.Item.drivers"), store.Get(ModuleSlugs.DeviceDrivers)));
         items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.DismScanHealth), store.Get(ModuleSlugs.SfcVerifyOnly)));
-        items.Add(BuildSimpleItem("security", Localization.CoreText.L("Cert.Item.security"), store.Get(ModuleSlugs.SecurityAudit)));
+        items.Add(BuildSecurityItem(store.Get(ModuleSlugs.SecurityAudit)));
+
+        if (draft is { Items.Count: > 0 })
+        {
+            var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < items.Count; i++)
+            {
+                present.Add(items[i].Id);
+                if (items[i].Status == DiagnosticStatus.NotRun
+                    && draft.Items.TryGetValue(items[i].Id, out var saved)
+                    && HardwareQaSnapshot.ShouldShowOnReport(saved))
+                {
+                    items[i] = saved;
+                }
+            }
+            foreach (var saved in draft.Items.Values.Where(HardwareQaSnapshot.ShouldShowOnReport))
+            {
+                if (!present.Add(saved.Id)) continue;
+                var grp = !string.IsNullOrWhiteSpace(saved.Group) ? saved.Group : GroupLabelFor(saved.Id);
+                var insertAt = items.FindLastIndex(x => GroupLabelFor(x.Id) == grp);
+                if (insertAt >= 0) items.Insert(insertAt + 1, saved);
+                else items.Add(saved);
+            }
+        }
 
         for (var i = 0; i < items.Count; i++)
             items[i] = items[i] with { Group = GroupLabelFor(items[i].Id) };
@@ -259,7 +306,8 @@ public static class HardwareQaCertificate
             Verdict: verdict,
             Items: items,
             Branding: normBrand,
-            Simulated: simulated);
+            Simulated: simulated,
+            Stage: stage);
     }
 
     public const string EmbeddedSnapshotMetaName = "rpcd-qa-snapshot";
@@ -288,8 +336,9 @@ public static class HardwareQaCertificate
             s.Storage,
             s.OperatingSystem,
             s.Simulated,
+            Stage = s.Stage.ToString(),
             Verdict = s.Verdict.ToString(),
-            Items = s.Items.Select(i => new
+            Items = s.Items.Where(HardwareQaSnapshot.ShouldShowOnReport).Select(i => new
             {
                 i.Id,
                 i.Label,
@@ -306,9 +355,19 @@ public static class HardwareQaCertificate
     {
         ArgumentNullException.ThrowIfNull(s);
         var b = s.Branding?.Normalized();
-        var certTitle = Localization.CoreText.L("Cert.Title");
+        var certTitle = s.Stage == HardwareQaStage.Intake ? "Intake Diagnostic Report" : Localization.CoreText.L("Cert.Title");
         var shopTitle = b?.ShopName is { Length: > 0 } sn ? sn : certTitle;
-        var (badgeBg, badgeBorder, badgeFg, verdictTitle, verdictSub) = s.Verdict switch
+        var visibleItems = s.Items.Where(HardwareQaSnapshot.ShouldShowOnReport).ToList();
+        var issuesFound = s.ErrorCount + s.WarningCount;
+        var (badgeBg, badgeBorder, badgeFg, verdictTitle, verdictSub) = s.Stage == HardwareQaStage.Intake
+            ? issuesFound > 0
+                ? ("#fffbeb", "#f59e0b", "#92400e",
+                    $"INTAKE REPORT — {(issuesFound == 1 ? "1 ISSUE FOUND" : $"{issuesFound} ISSUES FOUND")}",
+                    $"Baseline recorded before repair · {s.TestedCount} {(s.TestedCount == 1 ? "subsystem" : "subsystems")} checked ({s.PassedCount} passed, {issuesFound} needing attention)")
+                : ("#f8fafc", "#94a3b8", "#334155",
+                    "INTAKE REPORT — NO ISSUES FOUND",
+                    $"Baseline recorded before repair · {s.TestedCount} {(s.TestedCount == 1 ? "subsystem" : "subsystems")} checked")
+            : s.Verdict switch
         {
             HardwareQaVerdict.CertifiedPass => (
                 "#ecfdf5", "#10b981", "#065f46",
@@ -329,7 +388,7 @@ public static class HardwareQaCertificate
             _ => (
                 "#f8fafc", "#94a3b8", "#334155",
                 Localization.CoreText.L("Cert.VerdictIntake"),
-                Localization.CoreText.L("Cert.VerdictIntakeSub", s.TestedCount, s.Items.Count)),
+                Localization.CoreText.L("Cert.VerdictIntakeSub", s.TestedCount, Math.Max(visibleItems.Count, s.TestedCount))),
         };
 
         var qrSvg = QrCodeSvg.Render(s.QrPayload, quietZoneModules: 2, ariaLabel: Localization.CoreText.L("Cert.QrAriaLabel", s.CertificateId));
@@ -408,7 +467,7 @@ public static class HardwareQaCertificate
           .Append("</th><th>").Append(E(Localization.CoreText.L("Cert.ColStatus")))
           .Append("</th><th>").Append(E(Localization.CoreText.L("Cert.ColMeasuredResult"))).Append("</th></tr></thead><tbody>");
         string? currentGroup = null;
-        foreach (var item in s.Items)
+        foreach (var item in visibleItems)
         {
             var group = !string.IsNullOrWhiteSpace(item.Group) ? item.Group : GroupLabelFor(item.Id);
             if (!string.IsNullOrWhiteSpace(group) && !string.Equals(group, currentGroup, StringComparison.Ordinal))
@@ -573,8 +632,74 @@ public static class HardwareQaCertificate
             return new HardwareQaItem(id, label, DiagnosticStatus.NotRun, r.Message);
         if (r.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem(id, label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
-        var summary = r.Report() is AreaReport ar && !string.IsNullOrWhiteSpace(ar.Summary) ? ar.Summary : r.Message;
+        var summary = r.Report() is AreaReport ar
+            ? SummarizeAreaResult(ar, r.Status, r.Message)
+            : r.Message;
         return new HardwareQaItem(id, label, r.Status, summary, r.Cancelled);
+    }
+
+    private static string SummarizeAreaResult(AreaReport ar, DiagnosticStatus status, string fallback)
+    {
+        var baseSummary = !string.IsNullOrWhiteSpace(ar.Summary) ? ar.Summary : fallback;
+        if (status is not (DiagnosticStatus.Error or DiagnosticStatus.Warning))
+            return baseSummary;
+
+        var details = new List<string>();
+        foreach (var card in ar.Cards.Where(c => c.Level is AreaLevel.Error or AreaLevel.Warning))
+        {
+            var problemRows = card.Rows.Where(row => row.Level is AreaLevel.Error or AreaLevel.Warning).ToList();
+            if (problemRows.Count > 0)
+            {
+                foreach (var row in problemRows)
+                {
+                    var text = FormatProblemRow(card.Id, row);
+                    if (!string.IsNullOrWhiteSpace(text) && !details.Contains(text, StringComparer.OrdinalIgnoreCase))
+                        details.Add(text);
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(card.Headline)
+                && !baseSummary.Contains(card.Headline, StringComparison.OrdinalIgnoreCase))
+            {
+                details.Add(card.Headline.Trim());
+            }
+        }
+        if (details.Count == 0)
+            return baseSummary;
+
+        var shown = details.Take(3).ToList();
+        var suffix = string.Join("; ", shown) + (details.Count > 3 ? $" (+{details.Count - 3} more)" : "");
+        return string.IsNullOrWhiteSpace(baseSummary) ? suffix : $"{baseSummary} — {suffix}";
+    }
+
+    private static string FormatProblemRow(string cardId, AreaRow row)
+    {
+        var vals = row.Values.Select(v => (v ?? "").Trim()).Where(v => v.Length > 0).ToList();
+        if (vals.Count == 0) return "";
+        if (string.Equals(cardId, "problems", StringComparison.OrdinalIgnoreCase) && vals.Count >= 3)
+            return $"{vals[0]} ({vals[2]})";
+        if (vals.Count >= 2 && !string.Equals(vals[0], vals[^1], StringComparison.OrdinalIgnoreCase))
+            return $"{vals[0]}: {vals[^1]}";
+        return vals[0];
+    }
+
+    private static HardwareQaItem BuildSecurityItem(DiagnosticResult r)
+    {
+        var label = Localization.CoreText.L("Cert.Item.security");
+        if (CheckEnableRules.IsTurnedOff(r))
+            return new HardwareQaItem("security", label, DiagnosticStatus.NotRun, r.Message);
+        if (r.Status == DiagnosticStatus.NotRun)
+            return new HardwareQaItem("security", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
+        var baseSummary = string.IsNullOrWhiteSpace(r.Message) ? r.Status.ToString() : r.Message;
+        if (r.Report() is Security.SecurityAuditReport sec && sec.NeedsAttention.Count > 0)
+        {
+            var names = sec.NeedsAttention.Take(3).Select(f => f.Name).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+            if (names.Count > 0)
+            {
+                var suffix = string.Join("; ", names) + (sec.NeedsAttention.Count > 3 ? $" (+{sec.NeedsAttention.Count - 3} more)" : "");
+                baseSummary = $"{baseSummary} — {suffix}";
+            }
+        }
+        return new HardwareQaItem("security", label, r.Status, baseSummary, r.Cancelled);
     }
 
     private static HardwareQaItem BuildSensorsItem(DiagnosticResult r)
@@ -627,17 +752,42 @@ public static class HardwareQaCertificate
 
     private static HardwareQaItem BuildIntegrityItem(DiagnosticResult dism, DiagnosticResult sfc)
     {
-        var label = Localization.CoreText.L("Cert.Item.integrity");
+        const string label = "Windows image & system files";
         if (dism.Status == DiagnosticStatus.NotRun && sfc.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem("integrity", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
+        var dismText = CleanIntegrityMessage(dism.Message, isSfc: false);
+        var sfcText = CleanIntegrityMessage(sfc.Message, isSfc: true);
         if (dism.Status != DiagnosticStatus.NotRun && sfc.Status == DiagnosticStatus.NotRun)
-            return new HardwareQaItem("integrity", label, dism.Status, $"DISM: {dism.Message}", dism.Cancelled);
+            return new HardwareQaItem("integrity", label, dism.Status, $"Windows image: {dismText}", dism.Cancelled);
         if (sfc.Status != DiagnosticStatus.NotRun && dism.Status == DiagnosticStatus.NotRun)
-            return new HardwareQaItem("integrity", label, sfc.Status, $"SFC: {sfc.Message}", sfc.Cancelled);
+            return new HardwareQaItem("integrity", label, sfc.Status, $"System files: {sfcText}", sfc.Cancelled);
 
         var worst = CombineStatus(dism.Status, sfc.Status);
         return new HardwareQaItem("integrity", label, worst,
-            $"DISM: {dism.Message} · SFC: {sfc.Message}", dism.Cancelled && sfc.Cancelled);
+            $"Windows image: {dismText} · System files: {sfcText}", dism.Cancelled && sfc.Cancelled);
+    }
+
+    private static string CleanIntegrityMessage(string? message, bool isSfc)
+    {
+        var text = (message ?? "").Trim();
+        if (text.Length == 0) return "";
+        if (isSfc)
+        {
+            if (text.StartsWith("SFC found ", StringComparison.OrdinalIgnoreCase))
+                text = "Found " + text["SFC found ".Length..];
+            else if (text.StartsWith("SFC ", StringComparison.OrdinalIgnoreCase))
+                text = char.ToUpperInvariant(text[4]) + text[5..];
+            else if (text.StartsWith("SFC: ", StringComparison.OrdinalIgnoreCase))
+                text = text["SFC: ".Length..];
+        }
+        else
+        {
+            if (text.StartsWith("DISM: ", StringComparison.OrdinalIgnoreCase))
+                text = text["DISM: ".Length..];
+            else if (text.StartsWith("DISM ", StringComparison.OrdinalIgnoreCase))
+                text = char.ToUpperInvariant(text[5]) + text[6..];
+        }
+        return text;
     }
 
     private static HardwareQaItem BuildStabilityItem(ResultStore store)

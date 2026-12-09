@@ -272,6 +272,19 @@ else if (waitingFor is { Length: > 0 })
             }
         </div>
         <div class="banner-actions">
+            <select class="btn btn-outline" aria-label="Report type" data-testid="qa-report-stage"
+                    value="@_reportStage" @onchange="OnStageChanged" disabled="@benchRunning">
+                <option value="@HardwareQaStage.Intake">Intake report</option>
+                <option value="@HardwareQaStage.Final">Final QA report</option>
+            </select>
+            @if (_qaDraft is { Items.Count: > 0 })
+            {
+                <button type="button" class="btn btn-outline" data-testid="qa-clear-draft"
+                        title="Clear saved QA results from earlier sessions to start a fresh report"
+                        disabled="@benchRunning" @onclick="ClearQaDraft">
+                    Clear saved (@_qaDraft.Items.Count)
+                </button>
+            }
             @if (_isRemoteDisplay)
             {
                 <button type="button"
@@ -461,13 +474,37 @@ else if (waitingFor is { Length: > 0 })
     private string EffectiveGroupSlug =>
         SessionLaunchOptions.NormalizeGroup(Session.Group ?? App.Preferences?.Current?.ShopGroupSlug) ?? "";
 
+    private HardwareQaStage _reportStage = HardwareQaStage.Final;
+    private QaDraft? _qaDraft;
+
+    private void OnStageChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<HardwareQaStage>(e.Value?.ToString(), out var parsed))
+        {
+            _reportStage = parsed;
+            if (App.Workflow is not null)
+                _qaDraft = QaDraftStore.Default.SetStage(_reportStage) ?? _qaDraft;
+            EnsureCertificateSnapshot(force: true);
+        }
+    }
+
+    private void ClearQaDraft()
+    {
+        if (App.Workflow is not null)
+            QaDraftStore.Default.Clear();
+        _qaDraft = null;
+        EnsureCertificateSnapshot(force: true);
+    }
+
     private HardwareQaSnapshot EnsureCertificateSnapshot(bool force = false)
     {
         // While the automated checks or a re-check run, keep the certificate as it was: rebuilding it from the store after every result
         // made it (and its ID and hash) change all through the run. It is built again when they finish and once more when the run ends.
         if (!force && _cachedSnap is not null && ((ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null) || ActiveBenchQa.IsRecheckRunning))
             return _cachedSnap;
-        _cachedSnap = HardwareQaCertificate.Capture(Store, Session.MachineName, _certGeneratedAt, _sessionBranding, physicalQa: ActivePhysicalQa.Current, simulated: App.SimulatedPc);
+        _cachedSnap = HardwareQaCertificate.Capture(Store, Session.MachineName, _certGeneratedAt, _sessionBranding, physicalQa: ActivePhysicalQa.Current, simulated: App.SimulatedPc, stage: _reportStage, draft: _qaDraft);
+        if (App.Workflow is not null && _cachedSnap.TestedCount > 0)
+            _qaDraft = QaDraftStore.Default.SaveFromSnapshot(_cachedSnap) ?? _qaDraft;
         _cachedCertHtml = HardwareQaCertificate.BuildHtml(_cachedSnap);
         return _cachedSnap;
     }
@@ -477,6 +514,11 @@ else if (waitingFor is { Length: > 0 })
         base.OnInitialized();
         _sessionBranding = App.Preferences?.Current?.Branding;
         _certGeneratedAt = DateTimeOffset.Now;
+        if (App.Workflow is not null)
+        {
+            _qaDraft = QaDraftStore.Default.Load();
+            if (_qaDraft is not null) _reportStage = _qaDraft.Stage;
+        }
         SyncActiveBenchOptions();
         ActivePhysicalQa.Changed += OnBenchStateChanged;
         ActiveBenchQa.Changed += OnBenchStateChanged;
@@ -673,7 +715,7 @@ else if (waitingFor is { Length: > 0 })
         _saveError = null;
         if (App.Workflow is null) return;
         _certGeneratedAt = DateTimeOffset.Now;
-        var path = App.Workflow.SaveHardwareQaCertificate(out var certSnap, out var html, _sessionBranding, ActivePhysicalQa.Current);
+        var path = App.Workflow.SaveHardwareQaCertificate(out var certSnap, out var html, _sessionBranding, ActivePhysicalQa.Current, _reportStage, _qaDraft);
         if (path is not null)
         {
             _savedCertPath = path;

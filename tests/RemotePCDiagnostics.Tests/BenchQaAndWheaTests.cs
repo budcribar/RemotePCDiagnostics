@@ -460,11 +460,87 @@ public class BenchQaAndWheaTests
 
         var snap = HardwareQaCertificate.Capture(store, "BENCH-GROUP-01");
         var html = HardwareQaCertificate.BuildHtml(snap);
-        Assert.Contains("data-qa-group=\"Hardware &amp; health\"", html);
         Assert.Contains("data-qa-group=\"Stress tests\"", html);
         Assert.Contains("data-qa-group=\"Audio &amp; camera\"", html);
-        Assert.Contains("data-qa-group=\"Interactive tests\"", html);
-        Assert.Contains("data-qa-group=\"Windows &amp; security\"", html);
+        Assert.DoesNotContain("data-qa-group=\"Hardware &amp; health\"", html);
+        Assert.DoesNotContain("data-qa-group=\"Interactive tests\"", html);
+        Assert.DoesNotContain("data-qa-group=\"Windows &amp; security\"", html);
+    }
+
+    [Fact]
+    public void Certificate_OmitsNotRun_ShowsProblemDetails_PlainEnglishIntegrity_AndIntakeStage()
+    {
+        var now = DateTimeOffset.Parse("2026-12-09T15:00:00Z");
+        var store = new ResultStore();
+        var driverCard = new AreaCard("problems", "Device Manager problems", AreaLevel.Error, "1 device with a problem", "",
+            ["Device", "Category", "Problem"],
+            [new AreaRow(AreaLevel.Error, ["Synaptics FS7605 Touch Fingerprint Sensor", "Biometric", "Device reported a problem and was stopped (Code 43)"])]);
+        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.DeviceDrivers, DiagnosticStatus.Error, "1 device problem · 158 drivers", now,
+            new AreaReport([driverCard], "1 device problem · 158 drivers", DiagnosticStatus.Error)));
+        store.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now));
+        store.Set(new DiagnosticResult(ModuleSlugs.SfcVerifyOnly, DiagnosticStatus.Warning, "SFC found integrity violations in protected system files.", now));
+
+        var intakeSnap = HardwareQaCertificate.Capture(store, "BENCH-INTAKE", now, stage: HardwareQaStage.Intake);
+        var html = WebUtility.HtmlDecode(HardwareQaCertificate.BuildHtml(intakeSnap));
+        var json = HardwareQaCertificate.ToSnapshotJson(intakeSnap);
+
+        Assert.Contains("Intake Diagnostic Report", html);
+        Assert.Contains("INTAKE REPORT — 2 ISSUES FOUND", html);
+        Assert.Contains("Synaptics FS7605 Touch Fingerprint Sensor (Device reported a problem and was stopped (Code 43))", html);
+        Assert.Contains("Windows image & system files", html);
+        Assert.Contains("Windows image: No corruption detected · System files: Found integrity violations in protected system files.", html);
+        Assert.DoesNotContain("DISM:", html);
+        Assert.DoesNotContain("SFC:", html);
+        Assert.DoesNotContain("NOT RUN", html);
+        Assert.DoesNotContain("cpu-stress", json);
+        Assert.Contains("\"stage\":\"Intake\"", json);
+    }
+
+    [Fact]
+    public void QaDraftStore_PersistsAcrossSessionsAndMergesBenchInteractiveTests()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), "rpcd-qa-draft-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var now = DateTimeOffset.Parse("2026-12-09T15:00:00Z");
+            var draftStore = new QaDraftStore(tempPath);
+
+            // Session 1: remote pre-intake checks at customer's home
+            var remoteStore = new ResultStore();
+            remoteStore.Set(new DiagnosticResult(ModuleSlugs.CpuStress, DiagnosticStatus.Ok, "Stable 60s", now));
+            remoteStore.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now));
+            var remoteSnap = HardwareQaCertificate.Capture(remoteStore, "CUST-LAPTOP", now, stage: HardwareQaStage.Intake);
+            draftStore.SaveFromSnapshot(remoteSnap, now);
+
+            // Session 2: customer shut down and brought laptop to shop; fresh ResultStore + interactive tests on bench
+            var loadedDraft = new QaDraftStore(tempPath).Load(now.AddHours(6));
+            Assert.NotNull(loadedDraft);
+            Assert.Equal(HardwareQaStage.Intake, loadedDraft!.Stage);
+
+            var benchStore = new ResultStore();
+            var benchQa = new PhysicalBenchQaSnapshot(
+                KeyboardOutcome: PhysicalCheckOutcome.Passed,
+                UniqueKeysPressed: 52,
+                PeakKeyRollover: 6,
+                DisplayOutcome: PhysicalCheckOutcome.Passed,
+                SolidColorsInspected: 5);
+            var combined = HardwareQaCertificate.Capture(benchStore, "CUST-LAPTOP", now.AddHours(6), physicalQa: benchQa, stage: loadedDraft.Stage, draft: loadedDraft);
+            var html = WebUtility.HtmlDecode(HardwareQaCertificate.BuildHtml(combined));
+
+            Assert.Contains("Stable 60s", html);
+            Assert.Contains("Windows image: No corruption detected", html);
+            Assert.Contains("52 keys verified · 6-key rollover", html);
+            Assert.Contains("5 test patterns inspected", html);
+            Assert.DoesNotContain("NOT RUN", html);
+
+            // Clearing the draft resets for a fresh Final run
+            draftStore.Clear();
+            Assert.Null(draftStore.Load(now.AddHours(7)));
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+        }
     }
 
     [Fact]

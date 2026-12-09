@@ -35,6 +35,7 @@ public sealed class WorkflowService(
     /// 8: Microsoft Teams startup is opt-in (unticked).</summary>
     /// 14: Windows repair (DISM RestoreHealth, SFC /scannow) offered when the integrity scans found corruption.</summary>
     public const int CurrentReviewRulesVersion = 14;
+    private readonly QaDraftStore? _qaDrafts = store is FileWorkflowStore ? QaDraftStore.Default : null;
     private WorkflowState _state = LoadState(store);
 
     private static WorkflowState LoadState(IWorkflowStore store)
@@ -1042,17 +1043,22 @@ public sealed class WorkflowService(
     public string? SaveHardwareQaCertificate(ShopBranding? overrideBranding = null, PhysicalBenchQaSnapshot? physicalQa = null) =>
         SaveHardwareQaCertificate(out _, out _, overrideBranding, physicalQa);
 
-    /// <summary>Builds and saves a 1-page Buyer Hardware QA Certificate from the latest diagnostic results.</summary>
+    /// <summary>Builds and saves a 1-page Buyer Hardware QA Certificate (or Intake report) from the latest diagnostic results.</summary>
     public string? SaveHardwareQaCertificate(
         out HardwareQaSnapshot snapshot,
         out string html,
         ShopBranding? overrideBranding = null,
-        PhysicalBenchQaSnapshot? physicalQa = null)
+        PhysicalBenchQaSnapshot? physicalQa = null,
+        HardwareQaStage? stage = null,
+        QaDraft? draft = null)
     {
         var when = DateTimeOffset.Now;
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
-        snapshot = HardwareQaCertificate.Capture(results, machine, when, branding, physicalQa: physicalQa, simulated: SimulatedPc);
+        var activeDraft = draft ?? _qaDrafts?.Load();
+        var effectiveStage = stage ?? activeDraft?.Stage ?? HardwareQaStage.Final;
+        snapshot = HardwareQaCertificate.Capture(results, machine, when, branding, physicalQa: physicalQa, simulated: SimulatedPc, stage: effectiveStage, draft: activeDraft);
+        _qaDrafts?.SaveFromSnapshot(snapshot);
         html = HardwareQaCertificate.BuildHtml(snapshot);
         string? path = null;
         try
