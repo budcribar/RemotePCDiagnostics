@@ -258,6 +258,14 @@ public static class RpcdComposition
                 return FixAccess.WithoutAgentHints(FixAccess.Offerable(report, app.AgentFixes), app.NoAgent);
             },
             sp.GetService<MemorySuggestionService>(), sp.GetService<ServiceActionService>()));
+        services.TryAddSingleton(sp =>
+        {
+            var elevationBridge = sp.GetService<IElevationContext>() as IElevatedCommandBridge;
+            return new AppKeepAwakeService(
+                bridge: () => elevationBridge,
+                log: options.Log,
+                startBackgroundPoll: simulate is null);
+        });
         // The optional host services pages may use (instead of injecting IServiceProvider).
         services.AddSingleton(sp => new RemotePCDiagnostics.UI.AppServices(sp.GetService<RemediationService>(), sp.GetService<ServiceActionService>(),
             sp.GetService<MemorySuggestionService>(), sp.GetService<ICopilotHandoff>(),
@@ -281,7 +289,8 @@ public static class RpcdComposition
             sp.GetService<RemotePCDiagnostics.Core.Display.IScreenControl>(),
             SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>(),
             Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(),
-            Benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>()));
+            Benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
+            KeepAwake: sp.GetService<AppKeepAwakeService>()));
         // --simulate: every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
         if (simulate is not null)

@@ -41,7 +41,8 @@ public sealed record AppServices(
     RemotePCDiagnostics.Core.Display.IScreenControl? Screens = null,
     RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService? SensorTest = null,
     RemotePCDiagnostics.Core.Platform.IMachineEnvironment? Machine = null,
-    RemotePCDiagnostics.Core.Benchmarks.BenchmarkService? Benchmarks = null)
+    RemotePCDiagnostics.Core.Benchmarks.BenchmarkService? Benchmarks = null,
+    AppKeepAwakeService? KeepAwake = null)
 {
     /// <summary>True on a simulated PC (<see cref="RemotePCDiagnostics.Core.Platform.IMachineEnvironment"/>): the top bar shows a badge and
     /// the certificate and reports are stamped. False when the host doesn't say (tests).</summary>

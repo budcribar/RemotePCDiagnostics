@@ -236,6 +236,7 @@ public sealed class AdminHelperAndElevationTests
             AdminPipeFraming.OpPing, AdminPipeFraming.OpCancel, AdminPipeFraming.OpReadSensors, AdminPipeFraming.OpReadDrives,
             AdminPipeFraming.OpWmiQuery, AdminPipeFraming.OpStateRead, AdminPipeFraming.OpJournalList,
             AdminPipeFraming.OpUpdateRpcdStatus, AdminPipeFraming.OpAgentEnrollment, AdminPipeFraming.OpDeviceEncryptionSupport,
+            AdminPipeFraming.OpAwakeAcquire, AdminPipeFraming.OpAwakeRelease, AdminPipeFraming.OpAwakeStatus,
         ];
         Assert.Equal(expectedReadOnly.OrderBy(x => x, StringComparer.OrdinalIgnoreCase),
             AdminPipeServer.ReadOnlyOps.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));

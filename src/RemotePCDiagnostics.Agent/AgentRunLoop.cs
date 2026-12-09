@@ -33,17 +33,33 @@ internal static class AgentRunLoop
     /// app is uninstalled. (Its files are in the simulated PC's folder, so the protected state folder is skipped as for any custom config.)
     /// </summary>
     /// <returns>True when a simulated PC loaded another recording and the caller should start the loop again on the saved agent.json.</returns>
-    public static async Task<bool> RunAsync(AgentConfig config, Action<string>? log, CancellationToken ct)
+    public static async Task<bool> RunAsync(
+        AgentConfig config,
+        Action<string>? log,
+        CancellationToken ct,
+        Action<Action<bool>?>? registerPowerHandler = null)
     {
         var simulation = config.Simulation;
         // Created before anything else, so the service sets the update lock's permissions before an app can make it.
         using var updateLock = AgentUpdateLock.Create(log);
+        using var awake = simulation is null && OperatingSystem.IsWindows()
+            ? new RemotePCDiagnostics.Core.Session.AwakeCoordinator(log: log)
+            : null;
+        using var powerEvents = awake is not null
+            ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), log)
+            : null;
+        registerPowerHandler?.Invoke(powerEvents is null ? null : isResume =>
+        {
+            if (isResume) powerEvents.HandleResume();
+            else powerEvents.HandleSuspend();
+        });
         using var updater = new RpcdRemoteUpdater(
             installedVersion: AgentPaths.GetUpdateInstalledVersion,
             relaunchArguments: () => RpcdRemoteUpdater.RelaunchForActiveSession(config.Server),
             log: log,
-            configuredServer: () => config.Server);
-        using var windows = OperatingSystem.IsWindows() ? new WindowsAgentPlatform(config.Server, log, updater) : null;
+            configuredServer: () => config.Server,
+            awake: awake);
+        using var windows = OperatingSystem.IsWindows() ? new WindowsAgentPlatform(config.Server, log, updater, awake) : null;
         using var unix = windows is null ? new UnixAgentPlatform() : null;
         // The real Linux Agent (root service): the person's desktop through logind; a simulated PC's Agent keeps the plain Unix platform.
         var linux = OperatingSystem.IsLinux() && simulation is null ? new LinuxAgentPlatform(unix!, log) : null;

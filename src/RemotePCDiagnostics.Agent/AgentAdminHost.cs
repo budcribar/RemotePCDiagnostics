@@ -174,7 +174,10 @@ internal static class AgentAdminHost
                 var machineTweaks = OperatingSystem.IsWindows() ? new WindowsMachineTweaks(log) : null;
                 StartDevBenchmarkSweep(machineTweaks, log);
                 RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower.RecoverAtStart(log);
-                using var updater = NewUpdater(log);
+                using var awake = OperatingSystem.IsWindows() ? new AwakeCoordinator(log: m => log.Info(m)) : null;
+                using var powerEvents = awake is not null ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), m => log.Info(m)) : null;
+                serverOptions.AwakeCoordinator = awake;
+                using var updater = NewUpdater(log, awake);
 
                 var launcher = new SystemProcessLauncher();
                 var server = new AdminPipeServer(
@@ -284,7 +287,9 @@ internal static class AgentAdminHost
                     var machineTweaks = OperatingSystem.IsWindows() ? new WindowsMachineTweaks(log) : null;
                     StartDevBenchmarkSweep(machineTweaks, log);
                     RemotePCDiagnostics.Core.Battery.AgentBatteryDrainPower.RecoverAtStart(log);
-                    using var updater = NewUpdater(log);
+                    using var awake = OperatingSystem.IsWindows() ? new AwakeCoordinator(log: m => log.Info(m)) : null;
+                    using var powerEvents = awake is not null ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), m => log.Info(m)) : null;
+                    using var updater = NewUpdater(log, awake);
                     var serverOptions = new AdminPipeServerOptions
                     {
                         PipeName = pipeName,
@@ -292,6 +297,7 @@ internal static class AgentAdminHost
                         ExpectedClientExePath = expectedClientExe,
                         AllowedClientSid = clientSid,
                         ConnectTimeout = TimeSpan.FromSeconds(30),
+                        AwakeCoordinator = awake,
                     };
                     updater.Bind(serverOptions);
 
@@ -329,11 +335,12 @@ internal static class AgentAdminHost
         }
     }
 
-    private static RpcdRemoteUpdater NewUpdater(ILogger log) => new(
+    private static RpcdRemoteUpdater NewUpdater(ILogger log, AwakeCoordinator? awake = null) => new(
         AgentPaths.GetUpdateInstalledVersion,
         () => RpcdRemoteUpdater.RelaunchForActiveSession(AgentPaths.TryLoadConfig(out _)?.Server),
         message => log.Info(message),
-        configuredServer: () => AgentPaths.TryLoadConfig(out _)?.Server);
+        configuredServer: () => AgentPaths.TryLoadConfig(out _)?.Server,
+        awake: awake);
 
     private static void StartDevBenchmarkSweep(IMachineTweaks? tweaks, ILogger log)
     {

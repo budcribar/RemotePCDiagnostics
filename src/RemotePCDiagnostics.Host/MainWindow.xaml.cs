@@ -584,6 +584,12 @@ public partial class MainWindow : Window
         try
         {
             var hold = KeepAwakePolicy.ShouldHold(_provider.GetService<ISessionContext>()?.Unattended ?? false, state);
+            if (_provider.GetService<AppKeepAwakeService>() is { } keepAwake)
+            {
+                if (keepAwake.SetUnattendedSession(hold))
+                    Logger.Info(hold ? "Keeping the PC awake while the unattended session is up (via Agent coordinator)" : "Released unattended session keep-awake lease");
+                return;
+            }
             if (_awake.Set(hold, "Remote PC Diagnostics: an unattended remote session is running"))
                 Logger.Info(hold ? "Keeping the PC awake while the unattended session is up" : "No longer keeping the PC awake");
             else if (hold && !_awake.Held)

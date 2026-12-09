@@ -1,0 +1,43 @@
+@using RemotePCDiagnostics.Core.Session
+@inject AppServices App
+@implements IDisposable
+@* Compact status strip showing when RPCD is holding a Windows keep-awake power request (or why it was just released).
+   Hidden whenever nothing is held and no transient release notice is active. Reuses the existing .notice banner styling. *@
+@{
+    var ka = App.KeepAwake?.Current;
+}
+@if (ka is { Held: true, Reasons.Count: > 0 })
+{
+    <div class="notice" role="status" aria-live="polite" data-testid="keep-awake-banner" style="margin-bottom:var(--space-3)">
+        <span>Keeping PC awake: @string.Join("; ", ka.Reasons)@(ka.Display ? " (display on)" : "")</span>
+    </div>
+}
+else if (ka is { Held: false, ReleasedBecause: { Length: > 0 } why })
+{
+    <div class="notice" role="status" aria-live="polite" data-testid="keep-awake-released-banner" style="margin-bottom:var(--space-3)">
+        <span>Not keeping PC awake: @why</span>
+    </div>
+}
+
+@code {
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        if (App.KeepAwake is { } ka)
+            ka.Changed += OnChanged;
+    }
+
+    private void OnChanged()
+    {
+        if (_disposed) return;
+        try { _ = InvokeAsync(StateHasChanged); } catch { }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (App.KeepAwake is { } ka)
+            ka.Changed -= OnChanged;
+    }
+}

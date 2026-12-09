@@ -68,6 +68,18 @@ public interface IElevatedCommandBridge
     Task<RpcdUpdateStatus?> GetRpcdUpdateStatusAsync(string? requestId = null, CancellationToken ct = default) =>
         Task.FromResult<RpcdUpdateStatus?>(null);
 
+    /// <summary>Acquires or refreshes a keep-awake lease on the Agent's <see cref="AwakeCoordinator"/>. Null when the Agent isn't connected or doesn't support it.</summary>
+    Task<KeepAwakeSnapshot?> AcquireAwakeLeaseAsync(AwakeLeaseRequest request, CancellationToken ct = default) =>
+        Task.FromResult<KeepAwakeSnapshot?>(null);
+
+    /// <summary>Releases a keep-awake lease on the Agent's <see cref="AwakeCoordinator"/>.</summary>
+    Task<KeepAwakeSnapshot?> ReleaseAwakeLeaseAsync(string workId, CancellationToken ct = default) =>
+        Task.FromResult<KeepAwakeSnapshot?>(null);
+
+    /// <summary>Reads the Agent's active keep-awake snapshot (including Agent-owned leases like RPCD updates).</summary>
+    Task<KeepAwakeSnapshot?> GetAwakeStatusAsync(CancellationToken ct = default) =>
+        Task.FromResult<KeepAwakeSnapshot?>(null);
+
     /// <summary>
     /// Has the elevated helper run the security audit with administrator rights, with the HardeningKitty installed next to it. Null when
     /// it can't (not connected, or a helper from before this existed); throws <see cref="OperationCanceledException"/> when cancelled.
@@ -617,7 +629,9 @@ public sealed record AdminPipeRequest(
     [property: JsonPropertyName("biosSystemDrive")] string? BiosSystemDrive = null,
     [property: JsonPropertyName("biosInstall")] BiosAgentInstallRequest? BiosInstall = null,
     [property: JsonPropertyName("biosWuaUpdateId")] string? BiosWuaUpdateId = null,
-    [property: JsonPropertyName("powerSetting")] AdminPipePowerSetting? PowerSetting = null);
+    [property: JsonPropertyName("powerSetting")] AdminPipePowerSetting? PowerSetting = null,
+    [property: JsonPropertyName("awakeLease")] AwakeLeaseRequest? AwakeLease = null,
+    [property: JsonPropertyName("awakeWorkId")] string? AwakeWorkId = null);
 
 public sealed record AdminPipePowerSetting(
     [property: JsonPropertyName("target")] string Target,
@@ -673,6 +687,7 @@ public sealed record AdminPipeResponse(
     [property: JsonPropertyName("commandJobRunning")] bool CommandJobRunning = false,
     [property: JsonPropertyName("outputLines")] IReadOnlyList<string>? OutputLines = null,
     [property: JsonPropertyName("deviceEncryption")] Security.DeviceEncryptionSupport? DeviceEncryption = null,
+    [property: JsonPropertyName("keepAwake")] KeepAwakeSnapshot? KeepAwake = null,
     /// <summary>On ping: this pipe only serves read-only ops to this client (a standard Windows user on the Agent service pipe).</summary>
     [property: JsonPropertyName("restricted")] bool Restricted = false);
 
@@ -754,6 +769,12 @@ public static class AdminPipeFraming
     public const string OpCommandJobCancel = "command_job_cancel";
     /// <summary>Why Windows won't turn on automatic Device encryption (<see cref="Security.DeviceEncryptionSupport"/>), which needs administrator rights to read.</summary>
     public const string OpDeviceEncryptionSupport = "device_encryption_support";
+    /// <summary>Acquires or refreshes a keep-awake lease in the Agent's <see cref="AwakeCoordinator"/>.</summary>
+    public const string OpAwakeAcquire = "awake_acquire";
+    /// <summary>Releases a keep-awake lease in the Agent's <see cref="AwakeCoordinator"/>.</summary>
+    public const string OpAwakeRelease = "awake_release";
+    /// <summary>Reads the Agent's active keep-awake status.</summary>
+    public const string OpAwakeStatus = "awake_status";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -1302,6 +1323,25 @@ public sealed class AdminPipeClient : IElevatedCommandBridge, IAsyncDisposable, 
         return response.UpdateStatus;
     }
 
+    public async Task<KeepAwakeSnapshot?> AcquireAwakeLeaseAsync(AwakeLeaseRequest request, CancellationToken ct = default)
+    {
+        var withPid = request.OwnerPid is > 0 ? request : request with { OwnerPid = Environment.ProcessId };
+        var response = await SendAsync(new AdminPipeRequest(AdminPipeFraming.OpAwakeAcquire, AwakeLease: withPid), ct).ConfigureAwait(false);
+        return response.Ok ? response.KeepAwake : null;
+    }
+
+    public async Task<KeepAwakeSnapshot?> ReleaseAwakeLeaseAsync(string workId, CancellationToken ct = default)
+    {
+        var response = await SendAsync(new AdminPipeRequest(AdminPipeFraming.OpAwakeRelease, AwakeWorkId: workId), ct).ConfigureAwait(false);
+        return response.Ok ? response.KeepAwake : null;
+    }
+
+    public async Task<KeepAwakeSnapshot?> GetAwakeStatusAsync(CancellationToken ct = default)
+    {
+        var response = await SendAsync(new AdminPipeRequest(AdminPipeFraming.OpAwakeStatus), ct).ConfigureAwait(false);
+        return response.Ok ? response.KeepAwake : null;
+    }
+
     /// <summary>How long the app waits to open the pipe of a module host the Agent started.</summary>
     public static TimeSpan ModulePipeConnectTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
@@ -1732,6 +1772,9 @@ public sealed record AdminPipeServerOptions
 
     /// <summary>The agent.json that <c>agent_enrollment</c> reads. Null is the installed one. Tests only.</summary>
     public string? EnrollmentConfigPath { get; set; }
+
+    /// <summary>Shared keep-awake coordinator owned by this Agent process.</summary>
+    public AwakeCoordinator? AwakeCoordinator { get; set; }
 }
 
 /// <summary>
@@ -1858,6 +1901,9 @@ public sealed class AdminPipeServer(
         AdminPipeFraming.OpUpdateRpcdStatus,
         AdminPipeFraming.OpAgentEnrollment,
         AdminPipeFraming.OpDeviceEncryptionSupport,
+        AdminPipeFraming.OpAwakeAcquire,
+        AdminPipeFraming.OpAwakeRelease,
+        AdminPipeFraming.OpAwakeStatus,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     internal const string RestrictedOpMessage =
@@ -2112,6 +2158,33 @@ public sealed class AdminPipeServer(
                 HelperPid: Environment.ProcessId,
                 ExitCode: 0,
                 UpdateStatus: snapshot);
+        }
+
+        if (string.Equals(request.Op, AdminPipeFraming.OpAwakeAcquire, StringComparison.OrdinalIgnoreCase))
+        {
+            if (options.AwakeCoordinator is null || request.AwakeLease is null)
+                return new AdminPipeResponse(Ok: false, Allowed: true, Elevated: Environment.IsPrivilegedProcess, HelperPid: Environment.ProcessId, ExitCode: -1, Error: "Keep-awake coordinator is not available.");
+            var lease = request.AwakeLease.OwnerPid is > 0 ? request.AwakeLease : request.AwakeLease with { OwnerPid = options.ExpectedClientPid };
+            var snap = options.AwakeCoordinator.Acquire(lease);
+            return new AdminPipeResponse(Ok: true, Allowed: true, Elevated: Environment.IsPrivilegedProcess, HelperPid: Environment.ProcessId, ExitCode: 0, KeepAwake: snap);
+        }
+
+        if (string.Equals(request.Op, AdminPipeFraming.OpAwakeRelease, StringComparison.OrdinalIgnoreCase))
+        {
+            if (options.AwakeCoordinator is null)
+                return new AdminPipeResponse(Ok: false, Allowed: true, Elevated: Environment.IsPrivilegedProcess, HelperPid: Environment.ProcessId, ExitCode: -1, Error: "Keep-awake coordinator is not available.");
+            var snap = string.IsNullOrWhiteSpace(request.AwakeWorkId)
+                ? options.AwakeCoordinator.Snapshot()
+                : options.AwakeCoordinator.Release(request.AwakeWorkId);
+            return new AdminPipeResponse(Ok: true, Allowed: true, Elevated: Environment.IsPrivilegedProcess, HelperPid: Environment.ProcessId, ExitCode: 0, KeepAwake: snap);
+        }
+
+        if (string.Equals(request.Op, AdminPipeFraming.OpAwakeStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            if (options.AwakeCoordinator is null)
+                return new AdminPipeResponse(Ok: false, Allowed: true, Elevated: Environment.IsPrivilegedProcess, HelperPid: Environment.ProcessId, ExitCode: -1, Error: "Keep-awake coordinator is not available.");
+            var snap = options.AwakeCoordinator.Evaluate();
+            return new AdminPipeResponse(Ok: true, Allowed: true, Elevated: Environment.IsPrivilegedProcess, HelperPid: Environment.ProcessId, ExitCode: 0, KeepAwake: snap);
         }
 
         if (string.Equals(request.Op, AdminPipeFraming.OpUpdateRpcd, StringComparison.OrdinalIgnoreCase))

@@ -22,6 +22,7 @@
         Bench.Changed += OnChanged;
         if (App.Remediation is { } fixes) fixes.RunChanged += OnChanged;
         if (App.Workflow is { } workflow) workflow.Changed += OnChanged;
+        if (App.KeepAwake is { } keepAwake) keepAwake.Changed += OnChanged;
         PublishActivity(Snapshot());
     }
 
@@ -33,6 +34,7 @@
 
     private void PublishActivity(AgentExports.ActivitySnapshot snap)
     {
+        App.KeepAwake?.SyncFromActivity(snap);
         var (kind, summary) = AgentActivityReport.FormatFromSnapshot(snap);
         var now = DateTimeOffset.UtcNow;
         var changed = !string.Equals(kind, _lastKind, StringComparison.Ordinal)
@@ -102,6 +104,7 @@
         Bench.Changed -= OnChanged;
         if (App.Remediation is { } fixes) fixes.RunChanged -= OnChanged;
         if (App.Workflow is { } workflow) workflow.Changed -= OnChanged;
+        if (App.KeepAwake is { } keepAwake) keepAwake.Changed -= OnChanged;
         if (!string.IsNullOrEmpty(_lastSummary))
             _ = WriteActivityAsync(null);
     }

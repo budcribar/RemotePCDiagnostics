@@ -1697,6 +1697,10 @@
 
     private void OnPointerTestChanged()
     {
+        if (ActivePointerTest.Current.Verdict == PointerTestVerdict.Running)
+            App.KeepAwake?.BeginLease("interactive:pointer", AwakeWorkKinds.Interactive, "running interactive pointer test", needsDisplay: true);
+        else
+            App.KeepAwake?.EndLease("interactive:pointer");
         if (_handOffTest == "pointer" && ActivePointerTest.Current.Verdict is not (PointerTestVerdict.NotRun or PointerTestVerdict.Running))
             _ = InvokeAsync(() => ReturnControlAsync("pointer"));
         _ = InvokeAsync(StateHasChanged);
@@ -1771,6 +1775,7 @@
         }
         if (_levelSource is not null) _levelSource.LevelChanged -= OnMicLevel;
         CancelAudioDevices();
+        App.KeepAwake?.EndLease("interactive:pointer");
         ActivePointerTest.Changed -= OnPointerTestChanged;
         _fallbackPointerTest?.Dispose();
         _fallbackPointerTest = null;

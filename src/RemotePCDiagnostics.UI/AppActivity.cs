@@ -22,6 +22,6 @@ public static class AppActivity
             ? new AgentExports.WorkflowActivity(workflow.State.Stage, workflow.Busy, workflow.Status)
             : null;
         return new(checks, sequence, diagnostics.IsStressSuiteRunning ? diagnostics.LastStressSuiteProgress : null, app.Remediation?.Running, flow,
-            bench.Running, bench.Settling is not null, bench.Progress);
+            bench.Running, bench.Settling is not null, bench.Progress, app.KeepAwake?.Current);
     }
 }
