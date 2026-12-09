@@ -206,7 +206,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     /// <summary>Free space per volume. Never fails the drive read: without it the report just has no free space.</summary>
     private async Task<IReadOnlyList<DriveCapacityInfo>> ReadVolumesAsync(CancellationToken ct)
     {
-        var read = volumes ?? (() => DriveVolumes.ReadLocal(Logger));
+        var read = volumes ?? (() => drives.ReadVolumes() ?? DriveVolumes.ReadLocal(Logger));
         try { return await Task.Run(read, ct).ConfigureAwait(false); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

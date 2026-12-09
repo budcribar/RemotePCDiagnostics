@@ -1,5 +1,6 @@
 // The app on Linux and macOS: the RPCD pages in RemoteBlazorWebView's Photino window, or served through the relay (-u=<relay>).
-// Stage 3 of the Linux plan (docs/linux.md): it runs a simulated PC only.
+// On Linux it checks this computer; with --simulate (Linux and macOS) it runs a simulated PC (docs/linux.md).
+//   RemotePCDiagnostics.Host [-u=<relay url> [-id=<session id>] [-g=<shop group>] [--unattended]]
 //   RemotePCDiagnostics.Host --simulate --simulate-recording <folder> [--simulate-name <name>] [--simulate-state <folder>]
 //                       [-u=<relay url> [-id=<session id>] [-g=<shop group>] [--unattended]]
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,8 @@ catch (ArgumentException ex)
     Console.Error.WriteLine(ex.Message);
     return 2;
 }
-if (simulate is null)
+// Linux: without --simulate the app checks this computer, through the Linux readers (Composition/Linux). macOS has no readers yet.
+if (simulate is null && !OperatingSystem.IsLinux())
 {
     Console.Error.WriteLine("Remote PC Diagnostics on this computer runs a simulated PC only for now:");
     Console.Error.WriteLine($"  RemotePCDiagnostics.Host {SimulationOptions.Switch} {SimulationOptions.RecordingSwitch} <recording folder> [{SimulationOptions.NameSwitch} <name>]");
@@ -36,14 +38,15 @@ if (simulate is null)
 
 // A simulated PC keeps its changes in the XDG state folder (~/Library on a Mac) unless told where.
 var commandLine = args.ToList();
-if (!commandLine.Contains(SimulationOptions.StateSwitch, StringComparer.OrdinalIgnoreCase))
+if (simulate is not null && !commandLine.Contains(SimulationOptions.StateSwitch, StringComparer.OrdinalIgnoreCase))
     commandLine.AddRange([SimulationOptions.StateSwitch, folders.SimulatedState(simulate.ComputerName)]);
 
-// One copy per simulated PC: a server can host several, each with its own name.
-using var instance = SingleInstanceLock.TryAcquire(folders.Runtime, simulate.ComputerName);
+// One copy per PC: a server can host several simulated PCs, each with its own name, and this computer's own copy.
+var instanceName = simulate?.ComputerName ?? Environment.MachineName;
+using var instance = SingleInstanceLock.TryAcquire(folders.Runtime, instanceName);
 if (instance is null)
 {
-    Console.Error.WriteLine($"Remote PC Diagnostics is already running for {simulate.ComputerName}.");
+    Console.Error.WriteLine($"Remote PC Diagnostics is already running for {instanceName}.");
     return 3;
 }
 

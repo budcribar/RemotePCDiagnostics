@@ -39,7 +39,10 @@ public static class RpcdComposition
         services.AddSingleton(platform);
 
         // The OS's own classes: readers, fixes, stores, the Agent link (RpcdPlatformContract.Required at least).
-        platform.AddPlatformServices(services, new RpcdPlatformContext(session, loggerFactory, logEvent));
+        // A simulated PC or a replay reads a recording (Windows' answers): the platform then leaves its own readers out.
+        var readsRecording = simulate is not null || (options.AllowReplay
+            && !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(RemotePCDiagnostics.Core.Recording.RecordReplaySwitches.ReplayVariable)));
+        platform.AddPlatformServices(services, new RpcdPlatformContext(session, loggerFactory, logEvent) { ReadsRecording = readsRecording });
 
         services.AddSingleton<RemoteUsers>(); // the top bar's "N Remote Users" badge
         services.AddSingleton<ResultStore>();
@@ -84,6 +87,8 @@ public static class RpcdComposition
         services.AddSingleton(prefs);
         // Every built-in module goes through the same registration path a plugin uses.
         var plugins = new PluginRegistrar(session, HostVersion(), L<PluginRegistrar>());
+        // The checks this OS doesn't run (yet) say so, without building them.
+        plugins.StandIn = id => platform.StandInFor(id, readsRecording);
         services.AddSingleton(plugins);
         plugins.Register(services, new BuiltInModulesPlugin(), BuiltInModulesPlugin.Id, ModuleSource.BuiltIn);
         var modulesFolder = options.ModulesFolder;

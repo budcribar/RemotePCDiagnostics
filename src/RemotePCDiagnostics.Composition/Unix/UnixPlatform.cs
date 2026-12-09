@@ -28,6 +28,23 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
 
     public void ExitForUpdate() => exitForUpdate?.Invoke();
 
+    public const string NotOnLinuxYet = "Not available on Linux yet.";
+
+    /// <summary>
+    /// The checks a real Linux PC runs: those whose readers have a Linux class (<see cref="Linux.LinuxReaders"/>). The others call Windows
+    /// tools, so they say they aren't available on Linux yet. A simulated PC runs every check (from its recording).
+    /// </summary>
+    public static IReadOnlySet<string> LinuxChecks { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.ResourceHogs, ModuleSlugs.Network, ModuleSlugs.Sensors,
+    };
+
+    /// <summary>A built-in check with no Linux readers yet; a shop's own modules (not built in) run as they are.</summary>
+    public IDiagnosticModule? StandInFor(Guid moduleId, bool readsRecording) =>
+        readsRecording || Kind != PlatformKind.Linux || BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == moduleId) is not { } check || LinuxChecks.Contains(check.Slug)
+            ? null
+            : new NotOnThisPlatformModule(check.Slug, check.Id, check.DisplayName, NotOnLinuxYet);
+
     public void AddPlatformServices(IServiceCollection services, RpcdPlatformContext context)
     {
         ILogger L<T>() => context.For<T>();
@@ -75,5 +92,8 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
         services.AddSingleton<IWifiConnector, UnixStandIns.NoWifiConnector>();
         services.AddSingleton<IEthernetPortIo, UnixStandIns.NoEthernetPort>();
         services.AddSingleton<RemotePCDiagnostics.Core.Npu.INpuIo, RemotePCDiagnostics.Core.Npu.NullNpuIo>();
+        // A real Linux PC: the checks read this computer through the Linux readers. A simulated PC reads its recording (WMI) instead.
+        if (Kind == PlatformKind.Linux && !context.ReadsRecording)
+            Linux.LinuxReaders.AddLinuxReaders(services);
     }
 }

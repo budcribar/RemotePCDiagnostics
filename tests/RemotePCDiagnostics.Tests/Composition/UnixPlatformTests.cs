@@ -98,11 +98,76 @@ public class UnixPlatformTests
 
             Assert.True(failures.Count == 0, "Not resolvable on Linux:\n" + string.Join("\n", failures.Distinct()));
             Assert.Equal(PlatformKind.Linux, provider.GetRequiredService<IRpcdPlatform>().Kind);
+            // A simulated PC reads its recording through the WMI readers, never the Linux ones, and runs every check.
+            Assert.IsType<RemotePCDiagnostics.Core.Areas.WmiHardwareInventorySource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IHardwareInventorySource>());
+            Assert.IsType<RemotePCDiagnostics.Core.Areas.WmiBatteryPowerSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IBatteryPowerSource>());
+            Assert.DoesNotContain(provider.GetRequiredService<DiagnosticsService>().Modules, m => m is NotOnThisPlatformModule);
         }
         finally
         {
             SimulationMode.ResetForTests();
             Environment.SetEnvironmentVariable(RemotePCDiagnostics.Agent.Core.AgentLayout.ConfigPathEnvVar, config);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// A real Linux PC (no --simulate): the checks read this computer through the Linux readers, and the checks that have no Linux readers
+    /// yet say so instead of calling Windows tools. On Linux the Linux checks then run against this computer and give a result.
+    /// </summary>
+    [Fact]
+    public async Task A_real_linux_pc_reads_through_the_linux_readers_and_marks_the_windows_only_checks()
+    {
+        var root = Directory.CreateTempSubdirectory("rpcd-unix-real-").FullName;
+        var bundled = BundledModules();
+        try
+        {
+            var folders = TempFolders(root);
+            var services = new ServiceCollection().AddRpcdApp(new RpcdAppOptions
+            {
+                Session = new SessionContext(SessionMode.Local),
+                Log = _ => { },
+                LogEvent = (_, _, _) => { },
+                ModulesFolder = Path.Combine(folders.Data, "modules"),
+                BundledModulesFolder = bundled,
+                CommandLine = [],
+            }, new UnixPlatform(folders));
+            using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+            Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxHardwareInventorySource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IHardwareInventorySource>());
+            Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxBatteryPowerSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IBatteryPowerSource>());
+            Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxDriveSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IDriveSource>());
+            Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxResourceHogsSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IResourceHogsSource>());
+            Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxNetworkSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.INetworkSource>());
+            Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxHwmonSensorProvider>(provider.GetRequiredService<RemotePCDiagnostics.Core.Sensors.ISensorProvider>());
+
+            var diagnostics = provider.GetRequiredService<DiagnosticsService>();
+            var all = provider.GetServices<IDiagnosticModule>().ToList(); // Modules leaves out drives until they are detected
+            var eventLog = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.EventLog));
+            Assert.Equal(UnixPlatform.NotOnLinuxYet, (await eventLog.CheckAvailabilityAsync()).Reason);
+            foreach (var slug in UnixPlatform.LinuxChecks)
+                Assert.IsNotType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == slug));
+
+            if (!OperatingSystem.IsLinux()) return;
+            var results = new List<string>();
+            foreach (var slug in UnixPlatform.LinuxChecks)
+            {
+                var module = Assert.Single(all, m => m.Name == slug);
+                if (!(await module.CheckAvailabilityAsync()).IsAvailable) { results.Add($"{slug}: unavailable"); continue; }
+                var result = await diagnostics.RunAsync(slug, ct: TestContext.Current.CancellationToken);
+                results.Add($"{slug}: {result.Status} {result.Message}");
+                if (result.Payload is RemotePCDiagnostics.Core.Areas.AreaReport report)
+                    foreach (var row in report.Cards.SelectMany(c => c.Rows).Where(r => r.Level >= RemotePCDiagnostics.Core.Areas.AreaLevel.Warning))
+                        results.Add("    " + string.Join(" | ", row.Values));
+                Assert.NotEqual(DiagnosticStatus.NotRun, result.Status);
+            }
+            TestContext.Current.SendDiagnosticMessage(string.Join("\n", results));
+            // Every Linux has /proc: these two read this computer.
+            Assert.Contains(results, r => r.StartsWith(ModuleSlugs.Osquery + ": Ok", StringComparison.Ordinal) || r.StartsWith(ModuleSlugs.Osquery + ": Warning", StringComparison.Ordinal));
+            Assert.DoesNotContain(results, r => r.StartsWith(ModuleSlugs.ResourceHogs + ": Error", StringComparison.Ordinal));
+        }
+        finally
+        {
             Directory.Delete(root, recursive: true);
         }
     }

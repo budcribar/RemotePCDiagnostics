@@ -38,6 +38,12 @@ public sealed class PluginRegistrar(ISessionContext session, Version hostVersion
 
     public IReadOnlyList<PluginRecord> Records { get { lock (_gate) return _records; } }
 
+    /// <summary>
+    /// A module to register in place of a plugin's, by the module id its manifest names, or null to keep the plugin's: a check this OS
+    /// doesn't run says so (the platform's stand-in), and the plugin's module is never built, so it needs none of the OS services it asks for.
+    /// </summary>
+    public Func<Guid, IDiagnosticModule?>? StandIn { get; set; }
+
     /// <summary>Calls the plugin's Register. Returns false (and records it Disabled) when it throws or the module id isn't the expected one.</summary>
     /// <param name="expectedModuleId">From the plugin's manifest: the one module it may register.</param>
     public bool Register(IServiceCollection services, IModulePlugin plugin, string pluginId, ModuleSource source = ModuleSource.Plugin,
@@ -117,7 +123,8 @@ public sealed class PluginRegistrar(ISessionContext session, Version hostVersion
 
     private ServiceDescriptor Tracked(ServiceDescriptor d, string pluginId, ModuleSource source, Guid? expectedModuleId)
     {
-        Func<IServiceProvider, object> create = d.ImplementationInstance is { } instance ? _ => instance
+        Func<IServiceProvider, object> create = expectedModuleId is { } moduleId && StandIn?.Invoke(moduleId) is { } standIn ? _ => standIn
+            : d.ImplementationInstance is { } instance ? _ => instance
             : d.ImplementationFactory ?? (sp => ActivatorUtilities.CreateInstance(sp, d.ImplementationType!));
         return ServiceDescriptor.Singleton(typeof(IDiagnosticModule), sp =>
         {

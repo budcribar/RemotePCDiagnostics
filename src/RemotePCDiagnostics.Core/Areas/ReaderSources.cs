@@ -29,6 +29,8 @@ public interface IDriveSource
 {
     /// <summary>The drives, or null when they couldn't be read.</summary>
     Task<DriveList?> ReadDrivesAsync(CancellationToken ct);
+    /// <summary>The volumes' free space, or null to read Windows' volumes (<see cref="DriveVolumes.ReadLocal"/>).</summary>
+    IReadOnlyList<DriveCapacityInfo>? ReadVolumes() => null;
 }
 
 /// <param name="Notice">Shown above the report, for instance when only the drive list (no health) could be read.</param>
