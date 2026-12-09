@@ -132,7 +132,8 @@ public static class AgentExports
         WorkflowActivity? Workflow = null,
         BenchmarkPhase? BenchmarkRunning = null,
         bool BenchmarkSettling = false,
-        string? BenchmarkProgress = null);
+        string? BenchmarkProgress = null,
+        Session.KeepAwakeSnapshot? KeepAwake = null);
 
     /// <summary>
     /// What is running now (activity-data, on every page): checks and scans, a group run with the steps still to come, the stress
@@ -197,6 +198,15 @@ public static class AgentExports
             fix = BuildFixActivity(s.Fix),
             workflow = workflow is null ? null : new { stage = workflow.Stage.ToString(), busy = workflow.Busy, status = T(workflow.Status) },
             benchmark = BuildBenchmarkActivity(benchmark, s.BenchmarkRunning, s.BenchmarkProgress),
+            keepAwake = s.KeepAwake is { } ka ? new
+            {
+                held = ka.Held,
+                display = ka.Display,
+                reasons = ka.Reasons.Select(V).OfType<string>().ToList(),
+                since = ka.Since?.ToString("O"),
+                capAt = ka.CapAt?.ToString("O"),
+                releasedBecause = V(ka.ReleasedBecause),
+            } : null,
         };
     }
 

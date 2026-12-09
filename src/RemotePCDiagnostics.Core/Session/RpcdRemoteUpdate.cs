@@ -73,6 +73,8 @@ public sealed record RpcdUpdateStatus
     /// that starts while another one is downloading must not call that update dead.
     /// </summary>
     public int? OwnerPid { get; init; }
+    /// <summary>Total minutes the PC spent asleep during this update (measured across suspend/resume), excluded from the awake-time timeout.</summary>
+    public int? SleptMinutes { get; init; }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -188,7 +190,11 @@ public sealed class RpcdUpdateSession
         {
             if (Volatile.Read(ref _localInstaller) != 0)
                 return;
-            if (_status is null || saved.UpdatedUtc > _status.UpdatedUtc)
+            if (_status is null
+                || saved.UpdatedUtc > _status.UpdatedUtc
+                || (string.Equals(saved.RequestId, _status.RequestId, StringComparison.Ordinal)
+                    && saved.Stage == _status.Stage
+                    && (saved.SleptMinutes ?? 0) > (_status.SleptMinutes ?? 0)))
                 _status = saved;
         }
     }
@@ -214,16 +220,17 @@ public sealed class RpcdUpdateSession
             if (_status is null)
                 return null;
             var localRunning = Volatile.Read(ref _localInstaller) != 0;
+            var awakeElapsed = EffectiveAwakeElapsed(_status, utcNow);
             var timedOutWhileLocal = localRunning
                 && !_status.Terminal
                 && _status.Stage is RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching
-                && utcNow - _status.UpdatedUtc > giveUp;
+                && awakeElapsed > giveUp;
             if (!localRunning || timedOutWhileLocal)
             {
                 RpcdInstallDiagnostics? diag = null;
                 if (!_status.Terminal
                     && _status.Stage is RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching
-                    && utcNow - _status.UpdatedUtc > giveUp)
+                    && awakeElapsed > giveUp)
                 {
                     try { diag = readDiagnostics?.Invoke(); }
                     catch { diag = null; }
@@ -238,18 +245,30 @@ public sealed class RpcdUpdateSession
         return WithInstallingElapsed(status, utcNow);
     }
 
+    internal static TimeSpan EffectiveAwakeElapsed(RpcdUpdateStatus status, DateTimeOffset utcNow)
+    {
+        var wall = utcNow - status.UpdatedUtc;
+        if (wall <= TimeSpan.Zero) return TimeSpan.Zero;
+        var slept = status.SleptMinutes is > 0 ? TimeSpan.FromMinutes(status.SleptMinutes.Value) : TimeSpan.Zero;
+        return wall > slept ? wall - slept : TimeSpan.Zero;
+    }
+
     private static RpcdUpdateStatus WithInstallingElapsed(RpcdUpdateStatus status, DateTimeOffset utcNow)
     {
         if (status.Terminal || status.Stage is not (RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching))
             return status;
-        var elapsed = utcNow - status.UpdatedUtc;
-        if (elapsed < TimeSpan.FromMinutes(1))
+        var awakeElapsed = EffectiveAwakeElapsed(status, utcNow);
+        var sleptMins = status.SleptMinutes ?? 0;
+        if (awakeElapsed < TimeSpan.FromMinutes(1) && sleptMins <= 0)
             return status;
-        var mins = (int)elapsed.TotalMinutes;
+        var mins = (int)awakeElapsed.TotalMinutes;
         var baseDetail = status.Detail ?? $"Installing RPCD {status.NewVersion ?? "update"}.";
-        if (baseDetail.Contains("elapsed)", StringComparison.OrdinalIgnoreCase))
+        if (baseDetail.Contains("elapsed)", StringComparison.OrdinalIgnoreCase) || baseDetail.Contains("slept ", StringComparison.OrdinalIgnoreCase))
             return status;
-        return status with { Detail = $"{baseDetail} ({mins} min elapsed)" };
+        var suffix = sleptMins > 0
+            ? $"({mins} min awake; PC slept {sleptMins} min)"
+            : $"({mins} min elapsed)";
+        return status with { Detail = $"{baseDetail} {suffix}" };
     }
 
     /// <summary>
@@ -1059,9 +1078,10 @@ public static class RpcdGitHubRelease
                 UpdatedUtc = utcNow,
             };
         }
-        if (utcNow - status.UpdatedUtc > giveUp)
+        var awakeElapsed = RpcdUpdateSession.EffectiveAwakeElapsed(status, utcNow);
+        if (awakeElapsed > giveUp)
         {
-            var error = BuildInstallTimeoutError(status, installedVersion, installedAgentVersion, diagnostics, utcNow - status.UpdatedUtc, giveUp);
+            var error = BuildInstallTimeoutError(status, installedVersion, installedAgentVersion, diagnostics, awakeElapsed, giveUp);
             return status with
             {
                 Stage = RpcdUpdateStages.Failed,
@@ -1096,7 +1116,9 @@ public static class RpcdGitHubRelease
 
         var parts = new List<string>
         {
-            $"The installer did not finish after {limitText} in {status.Stage}.",
+            status.SleptMinutes is > 0
+                ? $"The installer did not finish after {limitText} awake in {status.Stage} (PC slept {status.SleptMinutes} min)."
+                : $"The installer did not finish after {limitText} in {status.Stage}.",
             $"Remote PC Diagnostics is still {still} (target {target}).",
         };
         if (!string.IsNullOrWhiteSpace(installedAgentVersion))

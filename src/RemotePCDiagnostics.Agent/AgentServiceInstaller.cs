@@ -494,6 +494,8 @@ internal sealed class AgentWindowsService : ServiceBase
     private CancellationTokenSource? _cts;
     private Task? _workerTask;
     private AgentSingleInstance.Lease? _instance;
+    private readonly Action<bool> _powerEventSink;
+    private Action<bool>? _activePowerHandler;
 
     public AgentWindowsService(AgentConfig config)
     {
@@ -501,7 +503,21 @@ internal sealed class AgentWindowsService : ServiceBase
         ServiceName = AgentPaths.ServiceName;
         CanStop = true;
         CanShutdown = true;
+        CanHandlePowerEvent = true;
         AutoLog = false;
+        _powerEventSink = isResume =>
+        {
+            try { _activePowerHandler?.Invoke(isResume); } catch { }
+        };
+    }
+
+    protected override bool OnPowerEvent(PowerBroadcastStatus powerStatus)
+    {
+        if (powerStatus == PowerBroadcastStatus.Suspend)
+            _powerEventSink(false);
+        else if (powerStatus is PowerBroadcastStatus.ResumeAutomatic or PowerBroadcastStatus.ResumeSuspend)
+            _powerEventSink(true);
+        return true;
     }
 
     protected override void OnStart(string[] args)
@@ -532,10 +548,15 @@ internal sealed class AgentWindowsService : ServiceBase
         {
             try
             {
-                await AgentRunLoop.RunAsync(_config, line => AppendLogLineSafe(logFile, line), _cts.Token).ConfigureAwait(false);
+                await AgentRunLoop.RunAsync(
+                    _config,
+                    line => AppendLogLineSafe(logFile, line),
+                    _cts.Token,
+                    registerPowerHandler: handler => _activePowerHandler = handler).ConfigureAwait(false);
             }
             finally
             {
+                _activePowerHandler = null;
                 // If per-session lifetime ended naturally, tell SCM the service has stopped cleanly.
                 // A desktop-install self-removal cancels this token and lets the child uninstall stop us.
                 if (!_cts.IsCancellationRequested)

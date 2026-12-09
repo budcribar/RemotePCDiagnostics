@@ -608,6 +608,115 @@ public class RpcdRemoteUpdaterTests
         Assert.Contains("Hung waiting for file lock", final.InstallerLog);
     }
 
+    private sealed class FakeAwakeRequest : IWindowsPowerRequest
+    {
+        public bool SystemHeld { get; private set; }
+        public bool DisplayHeld { get; private set; }
+        public string? CurrentReason { get; private set; }
+
+        public bool Update(bool systemRequired, bool displayRequired, string? reason)
+        {
+            SystemHeld = systemRequired;
+            DisplayHeld = displayRequired;
+            CurrentReason = systemRequired || displayRequired ? reason : null;
+            return true;
+        }
+
+        public void Dispose() => Update(false, false, null);
+    }
+
+    [Fact]
+    public void Restarted_agent_reacquires_keep_awake_lease_for_open_update_and_releases_when_resume_settles_it()
+    {
+        var dir = TempDir();
+        var open = new RpcdUpdateStatus
+        {
+            RequestId = "req-keep-awake-resume",
+            Stage = RpcdUpdateStages.Installing,
+            OldVersion = "1.4.0-ci.2654.1",
+            NewVersion = "1.4.0-ci.2656.1",
+            Percent = 100,
+            Terminal = false,
+            Detail = "Installing RPCD 1.4.0-ci.2656.1.",
+            UpdatedUtc = DateTimeOffset.UtcNow.AddMinutes(-2),
+            OwnerPid = 424242,
+        };
+        File.WriteAllText(Path.Combine(dir, RpcdUpdateSeal.FileName), open.ToJson());
+
+        var fakeReq = new FakeAwakeRequest();
+        using var awake = new AwakeCoordinator(fakeReq, () => new PowerSupplyStatus(true, 100), startBackgroundTimer: false);
+        var currentInstalled = "1.4.0-ci.2654.1";
+        using var http = new HttpClient(new Stub(() => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using var updater = new RpcdRemoteUpdater(
+            () => currentInstalled,
+            () => null,
+            log: null,
+            http: http,
+            stagingDirectory: dir,
+            holdUpdateLock: () => new FreeLock(),
+            awake: awake);
+
+        // Agent started while update is still installing -> re-acquired keep-awake lease!
+        Assert.True(fakeReq.SystemHeld);
+        Assert.False(fakeReq.DisplayHeld);
+        Assert.Contains("installing RPCD update 1.4.0-ci.2656.1", fakeReq.CurrentReason);
+
+        // PC slept 48 minutes and Setup finished -> resume notification settles update to Succeeded and releases lease!
+        currentInstalled = "1.4.0-ci.2656.1";
+        awake.NotifyPowerResume(TimeSpan.FromMinutes(48));
+
+        var after = updater.Current("req-keep-awake-resume");
+        Assert.NotNull(after);
+        Assert.Equal(RpcdUpdateStages.Succeeded, after.Stage);
+        Assert.True(after.Terminal);
+        Assert.False(fakeReq.SystemHeld);
+    }
+
+    [Fact]
+    public void Resume_while_still_installing_records_slept_minutes_and_excludes_sleep_from_awake_timeout()
+    {
+        var dir = TempDir();
+        var statusFile = Path.Combine(dir, RpcdUpdateSeal.FileName);
+        var open = new RpcdUpdateStatus
+        {
+            RequestId = "req-sleep-still-running",
+            Stage = RpcdUpdateStages.Installing,
+            OldVersion = "1.4.0-ci.2654.1",
+            NewVersion = "1.4.0-ci.2656.1",
+            Percent = 100,
+            Terminal = false,
+            Detail = "Installing RPCD 1.4.0-ci.2656.1.",
+            UpdatedUtc = DateTimeOffset.UtcNow.AddMinutes(-2),
+            OwnerPid = 424242,
+        };
+        File.WriteAllText(statusFile, open.ToJson());
+
+        var fakeReq = new FakeAwakeRequest();
+        using var awake = new AwakeCoordinator(fakeReq, () => new PowerSupplyStatus(true, 100), startBackgroundTimer: false);
+        using var http = new HttpClient(new Stub(() => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using var updater = new RpcdRemoteUpdater(
+            () => "1.4.0-ci.2654.1",
+            () => null,
+            log: null,
+            http: http,
+            stagingDirectory: dir,
+            holdUpdateLock: () => new FreeLock(),
+            awake: awake);
+
+        // Simulate 48 min of sleep having passed since install started (50 min wall clock > 20 min InstallGiveUp,
+        // but only 2 min awake < 20 min InstallGiveUp).
+        File.WriteAllText(statusFile, (open with { UpdatedUtc = DateTimeOffset.UtcNow.AddMinutes(-50) }).ToJson());
+        awake.NotifyPowerResume(TimeSpan.FromMinutes(48));
+
+        var after = updater.Current("req-sleep-still-running");
+        Assert.NotNull(after);
+        Assert.Equal(RpcdUpdateStages.Installing, after.Stage);
+        Assert.False(after.Terminal);
+        Assert.Equal(48, after.SleptMinutes);
+        Assert.Contains("PC slept 48 min", after.Detail);
+        Assert.True(fakeReq.SystemHeld);
+    }
+
     private sealed class RouteStub(Func<string, HttpResponseMessage> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

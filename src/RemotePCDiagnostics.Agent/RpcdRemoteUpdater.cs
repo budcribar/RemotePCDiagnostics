@@ -31,6 +31,8 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
     private readonly TimeSpan _waitLimit;
     private readonly TimeSpan _waitHeartbeat;
     private readonly TimeSpan _installTimeout;
+    private readonly AwakeCoordinator? _awake;
+    private string? _heldAwakeWorkId;
 
     /// <summary>
     /// The service and elevated helper share the update status and a lock file in the admin-only staging folder.
@@ -45,11 +47,15 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         Func<IDisposable?>? holdUpdateLock = null,
         TimeSpan? waitLimit = null,
         TimeSpan? waitHeartbeat = null,
-        TimeSpan? installTimeout = null)
+        TimeSpan? installTimeout = null,
+        AwakeCoordinator? awake = null)
     {
         _waitLimit = waitLimit ?? RpcdUpdateSession.WaitLimit;
         _waitHeartbeat = waitHeartbeat ?? RpcdUpdateSession.WaitHeartbeat;
         _installTimeout = installTimeout ?? RpcdUpdateSession.InstallGiveUp;
+        _awake = awake;
+        if (_awake is not null)
+            _awake.ResumedFromSleep += OnResumeFromSleep;
         _installedVersion = installedVersion;
         _holdUpdateLock = holdUpdateLock ?? (() => UpdateBusyLock.TryHold(TimeSpan.FromSeconds(2)));
         _relaunchArguments = relaunchArguments;
@@ -348,8 +354,71 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
 
     public void Dispose()
     {
+        if (_awake is not null)
+            _awake.ResumedFromSleep -= OnResumeFromSleep;
+        ReleaseAwakeLease();
         if (_ownsHttp)
             _http.Dispose();
+    }
+
+    private void SyncAwakeLease(RpcdUpdateStatus? status)
+    {
+        if (_awake is null || status is null)
+            return;
+        var workId = $"rpcd-update:{status.RequestId}";
+        if (status.Terminal || status.Stage is RpcdUpdateStages.Idle or RpcdUpdateStages.Waiting)
+        {
+            ReleaseAwakeLease(workId);
+            return;
+        }
+        var target = string.IsNullOrWhiteSpace(status.NewVersion) ? "update" : status.NewVersion.Trim();
+        _heldAwakeWorkId = workId;
+        _awake.Acquire(new AwakeLeaseRequest(
+            WorkId: workId,
+            Kind: AwakeWorkKinds.RpcdUpdate,
+            Reason: $"installing RPCD update {target}",
+            NeedsDisplay: false,
+            ExpectedMaxSeconds: (int)AwakePolicy.UpdateAndDriverCap.TotalSeconds));
+    }
+
+    private void ReleaseAwakeLease(string? workId = null)
+    {
+        if (_awake is null) return;
+        var id = workId ?? _heldAwakeWorkId;
+        if (!string.IsNullOrWhiteSpace(id))
+            _awake.Release(id);
+        if (workId is null || string.Equals(workId, _heldAwakeWorkId, StringComparison.OrdinalIgnoreCase))
+            _heldAwakeWorkId = null;
+    }
+
+    /// <summary>
+    /// Called when Windows wakes from sleep/hibernation: records the slept minutes onto any active update so the
+    /// awake-time timeout does not falsely fail while asleep, then immediately checks Setup exit / installed version.
+    /// </summary>
+    internal void OnResumeFromSleep(TimeSpan slept)
+    {
+        try
+        {
+            if (_stagingError is not null && !TryPrepareStaging())
+                return;
+            var saved = ReadSavedStatus();
+            if (saved is { Terminal: false, Stage: RpcdUpdateStages.Installing or RpcdUpdateStages.Relaunching })
+            {
+                var addMins = slept >= TimeSpan.FromSeconds(30) ? Math.Max(1, (int)Math.Round(slept.TotalMinutes)) : 0;
+                if (addMins > 0)
+                {
+                    var updated = saved with { SleptMinutes = (saved.SleptMinutes ?? 0) + addMins };
+                    _session.Restore(updated);
+                    WriteAtomically(_statusPath, updated.ToJson(), "update status");
+                    _log?.Invoke($"[rpcd-update] PC slept {addMins} min during {saved.Stage} (total slept {updated.SleptMinutes} min); re-checking completion.");
+                }
+                RefreshCompletion();
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Invoke($"[rpcd-update] Post-resume check failed: {ex.Message}");
+        }
     }
 
     private async Task<int> RunInstallerAsync(RpcdPreparedInstall install, IReadOnlyList<string>? relaunch, CancellationToken ct)
@@ -510,6 +579,8 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             var reconciled = _session.Current(null, InstalledHostVersion(), DateTimeOffset.UtcNow, ReadInstalledAgentProductVersion(), ReadInstallDiagnostics, _installTimeout);
             if (reconciled is not null && (reconciled.Stage != original.Stage || reconciled.Terminal != original.Terminal))
                 Persist(reconciled);
+            // If Setup restarted this Agent service while the update is still non-terminal, re-acquire the keep-awake lease.
+            SyncAwakeLease(reconciled ?? status);
         }
         catch (Exception ex)
         {
@@ -569,6 +640,7 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
             // The write below is this process's copy.
         }
         WriteAtomically(_statusPath, status.ToJson(), "update status");
+        SyncAwakeLease(status);
         if (status.Terminal)
             TryWriteLastUpdate(status);
     }

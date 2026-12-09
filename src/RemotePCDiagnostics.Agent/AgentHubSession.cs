@@ -127,7 +127,11 @@ public sealed class AgentSessionOptions
 /// <summary>
 /// Production Windows implementation of <see cref="IAgentPlatform"/> backed by <see cref="Win32Session"/> and <see cref="AgentPaths"/>.
 /// </summary>
-internal sealed class WindowsAgentPlatform(string? configuredServer = null, Action<string>? log = null, RpcdRemoteUpdater? updater = null) : IAgentPlatform, IDisposable
+internal sealed class WindowsAgentPlatform(
+    string? configuredServer = null,
+    Action<string>? log = null,
+    RpcdRemoteUpdater? updater = null,
+    AwakeCoordinator? awake = null) : IAgentPlatform, IDisposable
 {
     /// <summary>The agent log line format (<c>RemotePCDiagnostics.Agent.log</c>), so the session pipe's lines land next to the agent's.</summary>
     private void Log(string message) => log?.Invoke($"{DateTimeOffset.Now:O} [agent] {message}");
@@ -281,6 +285,7 @@ internal sealed class WindowsAgentPlatform(string? configuredServer = null, Acti
             ExpectedClientExePath = hostExePath,
             AllowedClientSid = Win32Session.GetActiveUserSid(),
             ConnectTimeout = TimeSpan.FromSeconds(60),
+            AwakeCoordinator = awake,
         };
         var pipeServer = CreatePipeServer(serverOptions, workDir, pipeLog, out var sensorProvider);
         updater?.Bind(serverOptions);
@@ -358,6 +363,7 @@ internal sealed class WindowsAgentPlatform(string? configuredServer = null, Acti
                 // The client is a user-owned process: a standard user only gets reads, an administrator gets repairs.
                 RestrictStandardUsers = true,
                 ConnectTimeout = Timeout.InfiniteTimeSpan,
+                AwakeCoordinator = awake,
             };
             using var pipeServer = CreatePipeServer(serverOptions, workDir, pipeLog, out var sensorProvider);
             using (sensorProvider)
