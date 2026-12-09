@@ -28,7 +28,7 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
 
     public void ExitForUpdate() => exitForUpdate?.Invoke();
 
-    public const string NotOnLinuxYet = "Not available on Linux yet.";
+    public static string NotOnLinuxYet(string check) => $"{check} isn't available on Linux yet. This computer runs Linux; the check is Windows-only for now.";
 
     /// <summary>On a real Linux PC, Linux's version of each check (<see cref="Linux.Checks.LinuxChecks"/>). A simulated PC runs every check from its recording.</summary>
     public Func<IServiceProvider, IDiagnosticModule>? StandInFor(Guid moduleId, bool readsRecording) =>

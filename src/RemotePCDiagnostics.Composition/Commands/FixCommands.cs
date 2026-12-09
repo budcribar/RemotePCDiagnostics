@@ -27,7 +27,7 @@ public sealed class FixCommands(
         var id = request.CheckId?.Trim() ?? "";
         var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
         if (module is null)
-            return Reply(FixOutcomes.UnknownCheck, message: "No check has that id on this PC.");
+            return Reply(FixOutcomes.UnknownCheck, message: HiddenChecks.Why(diagnostics, id));
         if (remediation is null)
             return Reply(FixOutcomes.NotAllowed, message: "Fixes can't run in this app.");
         var result = store.Get(module.Name);
@@ -166,7 +166,7 @@ public sealed class FixCommands(
         var id = request.CheckId?.Trim() ?? "";
         var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
         if (module is null)
-            return new(FixOutcomes.UnknownCheck, Message: "No check has that id on this PC.");
+            return new(FixOutcomes.UnknownCheck, Message: HiddenChecks.Why(diagnostics, id));
         var result = store.Get(module.Name);
         if (CheckRows.KindOf(result) is RowKind.NotRun or RowKind.Running || result.Report() is not AreaReport raw)
             return new(FixOutcomes.RunCheckFirst, Message: "The check has no finished result. Run it first.");

@@ -176,6 +176,11 @@ public sealed class DiagnosticsService
             ? !_detections.TryGetValue(m.Id, out var d) || d.Applies // one read: detection may finish meanwhile
             : IsVisible(m)));
 
+    /// <summary>Any registered module by name, hidden ones too (absent hardware, a check this OS doesn't run): for saying why a check
+    /// isn't offered. Pages and runs use <see cref="Modules"/>.</summary>
+    public IDiagnosticModule? FindRegistered(string moduleName) =>
+        _modules.FirstOrDefault(m => string.Equals(m.Name, moduleName, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>True when <see cref="RunAsync(string, IProgress{string}?, CancellationToken)"/> would accept the module: unlike
     /// <see cref="Modules"/> this includes a detectable module whose detection hasn't finished yet (the run waits for it).</summary>
     public bool CanRun(string moduleName) => FindRunnable(moduleName) is not null;

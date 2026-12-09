@@ -44,6 +44,6 @@ public static class LinuxChecks
             return sp => own(f, sp.GetService<SystemCommandRunner>(),
                 sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers ? RpcdComposition.For<LinuxCheck>(loggers) : null);
         if (BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == moduleId) is not { } check || OverLinuxReaders.Contains(check.Slug)) return null;
-        return _ => new Unix.NotOnThisPlatformModule(check.Slug, check.Id, check.DisplayName, Unix.UnixPlatform.NotOnLinuxYet);
+        return _ => new Unix.NotOnThisPlatformModule(check.Slug, check.Id, check.DisplayName, Unix.UnixPlatform.NotOnLinuxYet(check.DisplayName));
     }
 }

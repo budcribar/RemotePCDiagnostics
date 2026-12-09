@@ -61,7 +61,10 @@ Linux PC (`UnixPlatform`, Kind Linux, not reading a recording) a check runs in o
    | Security basics | ufw/firewalld/nftables, unattended-upgrades/dnf-automatic, LUKS root (through LVM), Secure Boot efivar, AppArmor/SELinux |
    | Sleep & wake | `/sys/power/mem_sleep` and `state`, systemd-sleep journal entries (failed sleeps), `/proc/acpi/wakeup` |
 
-3. **Not on Linux yet**: every other built-in check is a `NotOnThisPlatformModule` ("Not available on Linux yet.").
+3. **Not on Linux yet**: every other built-in check is a `NotOnThisPlatformModule`, hidden like a check for hardware the PC lacks
+   (`IHardwareGatedModule`, never present): not on the Checks page, in list_checks, Quick checks or profiles. An MCP call that names one
+   gets `unknown_check` with a message saying why (`HiddenChecks.Why`: "Sound isn't available on Linux yet…"; for absent hardware,
+   "…doesn't have the hardware this check tests").
 
 Cases 2 and 3 go through `PluginRegistrar.StandIn` (`IRpcdPlatform.StandInFor`), so the Windows module is never constructed and nothing
 it needs has to be registered. Nothing reads as root: the journal needs the user in the `adm` group (the check says so when it saw only
