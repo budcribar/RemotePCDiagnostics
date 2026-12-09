@@ -615,7 +615,7 @@ public class VendorDriverReinstallTests
     }
 
     [Fact]
-    public async Task InstallStaged_Hp_PurgesExistingOemInfFromDriverStoreBeforeForceInstall_AndNeverDeletesInboxInfs()
+    public async Task InstallStaged_Hp_ExportsAndPurgesSingleDeviceOemInf_SkipsSharedOrInbox_AndRollsBackOnForceFailure()
     {
         var ct = TestContext.Current.CancellationToken;
         var dir = Directory.CreateTempSubdirectory("rpcd-drv-hp-purge-");
@@ -627,29 +627,82 @@ public class VendorDriverReinstallTests
             Assert.False(VendorDriverInstaller.IsOemPublishedInf("oem.inf"));
             Assert.False(VendorDriverInstaller.IsOemPublishedInf("..\\oem101.inf"));
 
+            static ScriptedLauncher HpExportLauncher(bool exportSucceeds = true) => new((file, args) =>
+            {
+                if (args.Contains("-e"))
+                {
+                    var f = args.First(a => a.StartsWith("-f", StringComparison.Ordinal))[2..];
+                    var infDir = Path.Combine(f, "src", "driver", "x64", "SYNA");
+                    Directory.CreateDirectory(infDir);
+                    File.WriteAllText(Path.Combine(infDir, "synaWudfBioUsbUwpSvc.inf"), "%Desc%=Install, USB\\VID_06CB&PID_00F0\r\n");
+                    return new ProcessResult(0, "", "");
+                }
+                if (file == "pnputil.exe" && args.Count >= 3 && args[0] == "/export-driver")
+                {
+                    if (!exportSucceeds) return new ProcessResult(1, "", "export failed");
+                    Directory.CreateDirectory(args[2]);
+                    File.WriteAllText(Path.Combine(args[2], "synaWudfBioUsbUwpSvc.inf"), "%Desc%=Install, USB\\VID_06CB&PID_00F0\r\n");
+                    return new ProcessResult(0, "", "");
+                }
+                return new ProcessResult(0, "", "");
+            });
+
+            // 1. Single device uses oem101.inf: exports backup first, then purges, logs affected device, and force-installs.
             var sha = await StageHpAsync(dir.FullName, ct);
-            var launcher = HpLauncher();
-            var forcer = new OemInfForcer(FingerprintIds, "oem101.inf");
+            var launcher = HpExportLauncher();
+            var forcer = new OemInfForcer(FingerprintIds, "oem101.inf", [FingerprintDevice], forceExit: 0);
 
             var res = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha, ct, new FakeVerifier(true), launcher, dir.FullName,
                 FingerprintDevice, forcer, TimeSpan.Zero);
 
             Assert.Equal(0, res.ExitCode);
-            Assert.Equal(2, launcher.Calls.Count);
+            Assert.Equal(3, launcher.Calls.Count);
             Assert.Equal("pnputil.exe", launcher.Calls[1].FileName);
-            Assert.Equal(["/delete-driver", "oem101.inf", "/uninstall", "/force"], launcher.Calls[1].Args);
+            Assert.Equal("/export-driver", launcher.Calls[1].Args[0]);
+            Assert.Equal("oem101.inf", launcher.Calls[1].Args[1]);
+            Assert.Equal("pnputil.exe", launcher.Calls[2].FileName);
+            Assert.Equal(["/delete-driver", "oem101.inf", "/uninstall", "/force"], launcher.Calls[2].Args);
             var doc = JsonDocument.Parse(res.StdOut).RootElement;
             Assert.Equal("forced", doc.GetProperty("method").GetString());
             Assert.Contains("purged oem101.inf", doc.GetProperty("forceDiagnostic").GetString());
+            Assert.Contains(FingerprintDevice, doc.GetProperty("forceDiagnostic").GetString());
 
-            // Inbox INF (not oem*.inf) must never be passed to pnputil /delete-driver.
-            var sha2 = await StageHpAsync(dir.FullName, ct);
-            var launcher2 = HpLauncher();
-            var inboxForcer = new OemInfForcer(FingerprintIds, "input.inf");
-            var res2 = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", sha2, ct, new FakeVerifier(true), launcher2, dir.FullName,
+            // 2. Shared INF (2 devices use oem101.inf): skips export & purge so the other device is never touched.
+            var shaShared = await StageHpAsync(dir.FullName, ct);
+            var launcherShared = HpExportLauncher();
+            var sharedForcer = new OemInfForcer(FingerprintIds, "oem101.inf", [FingerprintDevice, @"USB\VID_06CB&PID_00F0\OTHER"], forceExit: 0);
+            var resShared = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", shaShared, ct, new FakeVerifier(true), launcherShared, dir.FullName,
+                FingerprintDevice, sharedForcer, TimeSpan.Zero);
+            Assert.Equal(0, resShared.ExitCode);
+            Assert.Single(launcherShared.Calls); // only extract; no /export-driver or /delete-driver
+            Assert.Contains("shared by 2 devices", JsonDocument.Parse(resShared.StdOut).RootElement.GetProperty("forceDiagnostic").GetString());
+
+            // 3. Force-install fails after purge: rolls back exported oem101.inf via pnputil /add-driver ... /install.
+            var shaRollback = await StageHpAsync(dir.FullName, ct);
+            var launcherRollback = HpExportLauncher();
+            var failForcer = new OemInfForcer(FingerprintIds, "oem101.inf", [FingerprintDevice], forceExit: 5, problemCode: 43);
+            var resRollback = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", shaRollback, ct, new FakeVerifier(true), launcherRollback, dir.FullName,
+                FingerprintDevice, failForcer, TimeSpan.Zero);
+            Assert.Contains(launcherRollback.Calls, c => c.FileName == "pnputil.exe" && c.Args[0] == "/add-driver" && c.Args.Contains("/install"));
+            Assert.Contains("Rolled back oem101.inf", resRollback.StdErr);
+
+            // 4. Export fails: never deletes oem101.inf.
+            var shaNoExport = await StageHpAsync(dir.FullName, ct);
+            var launcherNoExport = HpExportLauncher(exportSucceeds: false);
+            var noExportForcer = new OemInfForcer(FingerprintIds, "oem101.inf", [FingerprintDevice], forceExit: 0);
+            var resNoExport = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", shaNoExport, ct, new FakeVerifier(true), launcherNoExport, dir.FullName,
+                FingerprintDevice, noExportForcer, TimeSpan.Zero);
+            Assert.Equal(0, resNoExport.ExitCode);
+            Assert.DoesNotContain(launcherNoExport.Calls, c => c.FileName == "pnputil.exe" && c.Args[0] == "/delete-driver");
+
+            // 5. Inbox INF (not oem*.inf): never exported or deleted.
+            var shaInbox = await StageHpAsync(dir.FullName, ct);
+            var launcherInbox = HpExportLauncher();
+            var inboxForcer = new OemInfForcer(FingerprintIds, "input.inf", [FingerprintDevice], forceExit: 0);
+            var resInbox = await VendorDriverInstaller.InstallStagedAsync("HP", "sp153464", shaInbox, ct, new FakeVerifier(true), launcherInbox, dir.FullName,
                 FingerprintDevice, inboxForcer, TimeSpan.Zero);
-            Assert.Equal(0, res2.ExitCode);
-            Assert.Single(launcher2.Calls); // only extract; no pnputil /delete-driver
+            Assert.Equal(0, resInbox.ExitCode);
+            Assert.Single(launcherInbox.Calls);
         }
         finally
         {
@@ -657,12 +710,13 @@ public class VendorDriverReinstallTests
         }
     }
 
-    private sealed class OemInfForcer(IReadOnlyList<string> hwids, string? currentInf) : IDeviceDriverForcer
+    private sealed class OemInfForcer(IReadOnlyList<string> hwids, string? currentInf, IReadOnlyList<string>? users, int forceExit, int? problemCode = 0) : IDeviceDriverForcer
     {
         public IReadOnlyList<string> HardwareIds(string deviceInstanceId) => hwids;
-        public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired) { rebootRequired = false; return 0; }
-        public int? ProblemCode(string deviceInstanceId) => 0;
+        public int ForceInstall(string hardwareId, string infPath, out bool rebootRequired) { rebootRequired = false; return forceExit; }
+        public int? ProblemCode(string deviceInstanceId) => problemCode;
         public string? CurrentDriverInf(string deviceInstanceId) => currentInf;
+        public IReadOnlyList<string>? DevicesUsingDriverInf(string publishedInf) => users;
     }
 
     [Fact]

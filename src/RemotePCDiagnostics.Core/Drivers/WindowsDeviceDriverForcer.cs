@@ -19,6 +19,9 @@ public interface IDeviceDriverForcer
 
     /// <summary>The device's currently installed published INF name (e.g. <c>oem101.inf</c>), or null when none or unreadable.</summary>
     string? CurrentDriverInf(string deviceInstanceId) => null;
+
+    /// <summary>Present device instance IDs currently using <paramref name="publishedInf"/> (e.g. <c>oem101.inf</c>), or null when unreadable.</summary>
+    IReadOnlyList<string>? DevicesUsingDriverInf(string publishedInf) => null;
 }
 
 /// <summary>
@@ -122,19 +125,53 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
         try
         {
             if (CM_Locate_DevNodeW(out var devInst, deviceInstanceId, CmLocateDevNodeNormal) != CrSuccess) return null;
-            var key = DevpkeyDeviceDriverInfPath;
-            uint size = 0;
-            var cr = CM_Get_DevNode_PropertyW(devInst, in key, out _, null, ref size, 0);
-            if (cr != CrBufferSmall || size == 0 || size > 4096) return null;
-            var buffer = new byte[size];
-            if (CM_Get_DevNode_PropertyW(devInst, in key, out _, buffer, ref size, 0) != CrSuccess) return null;
-            var text = System.Text.Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length)).TrimEnd('\0').Trim();
-            return text.Length > 0 ? text : null;
+            return ReadDriverInf(devInst);
         }
         catch
         {
             return null;
         }
+    }
+
+    public IReadOnlyList<string>? DevicesUsingDriverInf(string publishedInf)
+    {
+        if (string.IsNullOrWhiteSpace(publishedInf)) return null;
+        var target = publishedInf.Trim();
+        try
+        {
+            const uint CmGetIdListFilterPresent = 0x00000100;
+            if (CM_Get_Device_ID_List_SizeW(out var charCount, null, CmGetIdListFilterPresent) != CrSuccess || charCount == 0 || charCount > 2 * 1024 * 1024)
+                return null;
+            var buffer = new char[charCount];
+            if (CM_Get_Device_ID_ListW(null, buffer, charCount, CmGetIdListFilterPresent) != CrSuccess)
+                return null;
+            var allIds = new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var matches = new List<string>();
+            foreach (var id in allIds)
+            {
+                if (CM_Locate_DevNodeW(out var devInst, id, CmLocateDevNodeNormal) != CrSuccess) continue;
+                var inf = ReadDriverInf(devInst);
+                if (string.Equals(inf, target, StringComparison.OrdinalIgnoreCase))
+                    matches.Add(id);
+            }
+            return matches;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? ReadDriverInf(uint devInst)
+    {
+        var key = DevpkeyDeviceDriverInfPath;
+        uint size = 0;
+        var cr = CM_Get_DevNode_PropertyW(devInst, in key, out _, null, ref size, 0);
+        if (cr != CrBufferSmall || size == 0 || size > 4096) return null;
+        var buffer = new byte[size];
+        if (CM_Get_DevNode_PropertyW(devInst, in key, out _, buffer, ref size, 0) != CrSuccess) return null;
+        var text = System.Text.Encoding.Unicode.GetString(buffer, 0, (int)Math.Min(size, (uint)buffer.Length)).TrimEnd('\0').Trim();
+        return text.Length > 0 ? text : null;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -149,6 +186,12 @@ public sealed class WindowsDeviceDriverForcer : IDeviceDriverForcer
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_Device_ID_List_SizeW(out uint pulLen, string? pszFilter, uint ulFlags);
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint CM_Get_Device_ID_ListW(string? pszFilter, [Out] char[] buffer, uint bufferLen, uint ulFlags);
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern uint CM_Get_DevNode_Registry_PropertyW(

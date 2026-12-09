@@ -578,7 +578,7 @@ public static class VendorDriverInstaller
 
                 if (infFiles.Length > 0)
                 {
-                    var (forced, err) = await ForceInstallFromInfsAsync(normVendor, packageId.Trim(), infFiles, device, deviceForcer, procLauncher, ct).ConfigureAwait(false);
+                    var (forced, err) = await ForceInstallFromInfsAsync(normVendor, packageId.Trim(), extractDir, infFiles, device, deviceForcer, procLauncher, ct).ConfigureAwait(false);
                     forceError = err;
                     if (forced is not null)
                         return await CheckDeviceWorksAsync(forced, normVendor, packageId.Trim(), device, deviceForcer, settle, ct,
@@ -685,7 +685,7 @@ public static class VendorDriverInstaller
         string? forceError = null;
         if (deviceInstanceId is not null && forcer is not null)
         {
-            var (forced, err) = await ForceInstallFromInfsAsync(vendor, packageId, infFiles, deviceInstanceId, forcer, launcher, ct).ConfigureAwait(false);
+            var (forced, err) = await ForceInstallFromInfsAsync(vendor, packageId, extractDir, infFiles, deviceInstanceId, forcer, launcher, ct).ConfigureAwait(false);
             forceError = err;
             if (forced is not null) return forced;
         }
@@ -799,12 +799,12 @@ public static class VendorDriverInstaller
 
     /// <summary>
     /// Force-installs the first INF from the package that lists one of the device's hardware IDs (most specific first).
-    /// When the device currently uses a third-party published <c>oem*.inf</c>, purges it from the Driver Store first
-    /// (<c>pnputil /delete-driver oem*.inf /uninstall /force</c>) so Windows copies fresh files from the vendor package
-    /// instead of reusing a potentially corrupt Driver Store copy.
+    /// When the device currently uses a third-party published <c>oem*.inf</c> and no other device shares it, exports a backup copy
+    /// (<c>pnputil /export-driver</c>) and purges it from the Driver Store (<c>pnputil /delete-driver /uninstall /force</c>) so Windows
+    /// copies fresh files from the vendor package. If the new install fails after purging, restores the exported backup.
     /// </summary>
     private static async Task<(ProcessResult? Result, string? Error)> ForceInstallFromInfsAsync(
-        string vendor, string packageId, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer,
+        string vendor, string packageId, string extractDir, IReadOnlyList<string> infFiles, string deviceInstanceId, IDeviceDriverForcer forcer,
         IProcessLauncher launcher, CancellationToken ct)
     {
         if (infFiles.Count == 0)
@@ -816,6 +816,9 @@ public static class VendorDriverInstaller
         var orderedInfs = OrderInfsForCurrentArch(infFiles);
         var matched = false;
         var purgedAttempted = false;
+        string? purgedOemInf = null;
+        string? rollbackDir = null;
+        string? firstMatchedHwid = null;
         string? purgeNote = null;
         string? error = null;
         const int ErrorNoSuchDevInst = unchecked((int)0xE000020B);
@@ -827,18 +830,55 @@ public static class VendorDriverInstaller
                 ct.ThrowIfCancellationRequested();
                 if (!InfListsHardwareId(inf, hwid)) continue;
                 matched = true;
+                firstMatchedHwid ??= hwid;
 
-                // Only purge the existing oem*.inf AFTER we have a confirmed matching signed replacement INF on disk.
+                // Only purge the existing oem*.inf AFTER we have a confirmed matching signed replacement INF on disk,
+                // ONLY if no other present device shares that INF, and ONLY after exporting a rollback copy.
                 if (!purgedAttempted)
                 {
                     purgedAttempted = true;
                     var currentInf = forcer.CurrentDriverInf(deviceInstanceId)?.Trim();
                     if (IsOemPublishedInf(currentInf))
                     {
-                        var delPr = await launcher.RunAsync("pnputil.exe", ["/delete-driver", currentInf!, "/uninstall", "/force"], InstallTimeout, ct).ConfigureAwait(false);
-                        purgeNote = delPr is { TimedOut: false, ExitCode: 0 or 3010 }
-                            ? $"purged {currentInf}"
-                            : $"purge {currentInf} exit {delPr.ExitCode}";
+                        var users = forcer.DevicesUsingDriverInf(currentInf!);
+                        if (users is null)
+                        {
+                            purgeNote = $"skipped purge of {currentInf} (couldn't list devices using it)";
+                        }
+                        else
+                        {
+                            var others = users.Where(u => !string.Equals(u, deviceInstanceId, StringComparison.OrdinalIgnoreCase)).ToList();
+                            if (others.Count > 0)
+                            {
+                                purgeNote = $"skipped purge of {currentInf} (shared by {users.Count} devices: {string.Join(", ", others.Take(3))})";
+                            }
+                            else
+                            {
+                                var backup = Path.Combine(extractDir, "_rollback");
+                                Directory.CreateDirectory(backup);
+                                var exportPr = await launcher.RunAsync("pnputil.exe", ["/export-driver", currentInf!, backup], InstallTimeout, ct).ConfigureAwait(false);
+                                var exportedInfs = Directory.GetFiles(backup, "*.inf", SearchOption.AllDirectories);
+                                if (exportPr is { TimedOut: false, ExitCode: 0 } && exportedInfs.Length > 0)
+                                {
+                                    var delPr = await launcher.RunAsync("pnputil.exe", ["/delete-driver", currentInf!, "/uninstall", "/force"], InstallTimeout, ct).ConfigureAwait(false);
+                                    if (delPr is { TimedOut: false, ExitCode: 0 or 3010 })
+                                    {
+                                        purgedOemInf = currentInf;
+                                        rollbackDir = backup;
+                                        var affected = users.Count > 0 ? string.Join(", ", users) : deviceInstanceId;
+                                        purgeNote = $"purged {currentInf} (affected=[{affected}])";
+                                    }
+                                    else
+                                    {
+                                        purgeNote = $"purge {currentInf} exit {delPr.ExitCode}";
+                                    }
+                                }
+                                else
+                                {
+                                    purgeNote = $"skipped purge of {currentInf} (export exit {exportPr.ExitCode}, {exportedInfs.Length} .inf)";
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -858,8 +898,38 @@ public static class VendorDriverInstaller
                 error ??= $"UpdateDriverForPlugAndPlayDevices({Path.GetFileName(inf)}, {hwid}) failed (Win32 error {err}).";
             }
         }
+
         if (!matched)
             error = $"0/{orderedInfs.Count} .inf files in {packageId} matched [{string.Join(", ", hwids.Take(3))}].";
+
+        // If we purged the device's previous oem*.inf and every force-install failed, restore the exported backup
+        // so the device is never left without a driver.
+        if (purgedOemInf is not null && rollbackDir is not null)
+        {
+            var restorePr = await launcher.RunAsync(
+                "pnputil.exe",
+                ["/add-driver", Path.Combine(rollbackDir, "*.inf"), "/subdirs", "/install"],
+                InstallTimeout,
+                ct).ConfigureAwait(false);
+            var restored = restorePr is { TimedOut: false, ExitCode: 0 or 3010 };
+            if (!restored && firstMatchedHwid is not null)
+            {
+                foreach (var backupInf in Directory.GetFiles(rollbackDir, "*.inf", SearchOption.AllDirectories))
+                {
+                    if (forcer.ForceInstall(firstMatchedHwid, backupInf, out _) == 0)
+                    {
+                        restored = true;
+                        break;
+                    }
+                }
+            }
+            error = (error ?? "") + (restored ? $" Rolled back {purgedOemInf}." : $" Rollback of {purgedOemInf} failed (pnputil exit {restorePr.ExitCode}).");
+        }
+        else if (purgeNote is not null && error is not null)
+        {
+            error = $"{purgeNote}; {error}";
+        }
+
         return (null, error);
     }
 
@@ -871,7 +941,7 @@ public static class VendorDriverInstaller
     /// Catches post-start failures like Code 43 (<c>CM_PROB_FAILED_POST_START</c>), where a UMDF/WUDF driver briefly
     /// reports <c>DN_STARTED</c> right after <c>UpdateDriverForPlugAndPlayDevices</c> returns and then fails seconds later.
     /// </summary>
-    internal static readonly TimeSpan DeviceHealthyHoldTime = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan DeviceHealthyHoldTime = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// <paramref name="installed"/>, or a failure when the device still has a problem once Windows has set it up again.
