@@ -323,4 +323,27 @@ public class UnixPlatformTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public async Task Local_linux_session_with_xdg_config_writes_and_removes_autostart_entry()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var root = Directory.CreateTempSubdirectory("rpcd-unix-xdg-").FullName;
+        try
+        {
+            var xdgConfig = Path.Combine(root, "xdg-config");
+            var local = new UnixWorkflowSystem(TempFolders(root), new SessionContext(SessionMode.Local),
+                env: k => k == "XDG_CONFIG_HOME" ? xdgConfig : null);
+
+            Assert.True(await local.RegisterResumeAsync(default));
+            var desktop = Path.Combine(xdgConfig, "autostart", "remotepcdiagnostics-workflow.desktop");
+            Assert.True(File.Exists(desktop));
+            var content = File.ReadAllText(desktop);
+            Assert.Contains(SessionLaunchOptions.WorkflowArg, content);
+
+            Assert.True(await local.RemoveResumeAsync(default));
+            Assert.False(File.Exists(desktop));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

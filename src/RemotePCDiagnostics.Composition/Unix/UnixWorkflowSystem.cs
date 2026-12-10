@@ -21,6 +21,7 @@ public sealed class UnixWorkflowSystem(UnixFolders folders, SessionContext sessi
 {
     private readonly Func<string, IReadOnlyList<string>, CancellationToken, Task<int>> _run = run ?? RunAsync;
     private readonly Func<string, string?> _env = env ?? Environment.GetEnvironmentVariable;
+    private readonly bool _hasCustomEnv = env is not null;
     private readonly IElevatedCommandBridge? _bridge = bridge;
 
     /// <summary>The Agent's folder (where its agent.json is), or null when no Agent started this app.</summary>
@@ -33,13 +34,17 @@ public sealed class UnixWorkflowSystem(UnixFolders folders, SessionContext sessi
                 session.RemoteUserHadControl, session.RemoteUserName), SessionLaunchOptions.WorkflowArg]
             : null;
 
-    private string LocalAutostartFile()
+    private string? LocalAutostartFile()
     {
         var configHome = _env("XDG_CONFIG_HOME");
         if (string.IsNullOrWhiteSpace(configHome))
         {
-            var home = _env("HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            configHome = Path.Combine(string.IsNullOrWhiteSpace(home) ? folders.Config : home, ".config");
+            var home = _env("HOME");
+            if (string.IsNullOrWhiteSpace(home) && !_hasCustomEnv)
+                home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrWhiteSpace(home))
+                return null;
+            configHome = Path.Combine(home, ".config");
         }
         return Path.Combine(configHome, "autostart", "remotepcdiagnostics-workflow.desktop");
     }
@@ -77,16 +82,15 @@ public sealed class UnixWorkflowSystem(UnixFolders folders, SessionContext sessi
         }
 
         // 3. Local Linux desktop session (not launched from a relay): XDG autostart desktop entry.
-        if (session.Mode == SessionMode.Local && OperatingSystem.IsLinux())
+        if (session.Mode == SessionMode.Local && OperatingSystem.IsLinux() && LocalAutostartFile() is { } desktopPath)
         {
             try
             {
-                var path = LocalAutostartFile();
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                Directory.CreateDirectory(Path.GetDirectoryName(desktopPath)!);
                 var exe = Environment.ProcessPath is { Length: > 0 } p ? p : "/opt/remotepcdiagnostics/RemotePCDiagnostics.Host";
                 var entry = $"[Desktop Entry]\nType=Application\nName=Remote PC Diagnostics (Resume Workflow)\nExec=\"{exe}\" {SessionLaunchOptions.WorkflowArg}\nX-GNOME-Autostart-enabled=true\n";
-                File.WriteAllText(path, entry);
-                log?.Invoke($"[workflow] local resume autostart entry written: {path}");
+                File.WriteAllText(desktopPath, entry);
+                log?.Invoke($"[workflow] local resume autostart entry written: {desktopPath}");
                 return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -113,11 +117,10 @@ public sealed class UnixWorkflowSystem(UnixFolders folders, SessionContext sessi
             try { _ = await _bridge.WriteStateFileAsync(ProtectedState.PendingRelaunchFile, null, ct).ConfigureAwait(false); }
             catch { }
         }
-        if (OperatingSystem.IsLinux())
+        if (OperatingSystem.IsLinux() && LocalAutostartFile() is { } desktop)
         {
             try
             {
-                var desktop = LocalAutostartFile();
                 if (File.Exists(desktop)) File.Delete(desktop);
             }
             catch { }
