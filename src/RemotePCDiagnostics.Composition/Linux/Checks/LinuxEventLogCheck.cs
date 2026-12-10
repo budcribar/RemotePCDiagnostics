@@ -40,26 +40,46 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
         e.Source is "systemd-coredump" || (e.Kernel && e.Message.Contains(" segfault at ", StringComparison.Ordinal));
 
     /// <summary>
-    /// Plain-English explanation when a journal error is well-known harmless Linux kernel/BIOS boot noise that does
+    /// Plain-English explanation when a journal error is well-known harmless Linux kernel/BIOS/desktop noise that does
     /// not indicate a real problem, or <see langword="null"/> for normal errors. Critical entries (priority &lt;= 2)
-    /// are never treated as benign.
+    /// are never treated as benign except cancelled polkit password prompts (which <c>pam_unix</c> logs at LOG_CRIT).
     /// </summary>
     public static string? BenignReason(JournalEntry e)
     {
-        if (e.Priority <= 2 || !e.Kernel) return null;
         var m = e.Message;
-        if (m.Contains("ACPI BIOS Error (bug):", StringComparison.OrdinalIgnoreCase)
-            || m.Contains("ACPI Error: Aborting method ", StringComparison.OrdinalIgnoreCase)
-            || m.Contains("ACPI Error: AE_AML_", StringComparison.OrdinalIgnoreCase)
-            || m.Contains("ACPI Error: Method parse/execution failed", StringComparison.OrdinalIgnoreCase))
-            return "A firmware (ACPI/BIOS) table quirk logged by the Linux kernel at boot. Common on OEM laptops and usually harmless.";
-        if (m.Contains("x86/cpu: VMX", StringComparison.OrdinalIgnoreCase)
-            && m.Contains("disabled by BIOS", StringComparison.OrdinalIgnoreCase))
-            return "Hardware virtualization (Intel VT-x/VMX) is turned off in BIOS. Only needed if you run virtual machines; normal desktop use is unaffected.";
-        if (m.Contains("x86/cpu: SGX disabled", StringComparison.OrdinalIgnoreCase))
-            return "Intel SGX is disabled or unsupported by this PC's BIOS. Normal desktop and app operation is unaffected.";
-        if (m.Contains("KHO: Failed to reserve lowmem scratch buffer", StringComparison.OrdinalIgnoreCase))
-            return "Optional Linux kexec handover (KHO) boot memory reservation wasn't used on this system. Normal operation is unaffected.";
+        if (!e.Kernel
+            && e.Source.Equals("polkit-agent-helper-1", StringComparison.OrdinalIgnoreCase)
+            && m.Contains("pam_unix(polkit-1:auth):", StringComparison.OrdinalIgnoreCase)
+            && (m.Contains("auth could not identify password", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("conversation failed", StringComparison.OrdinalIgnoreCase)))
+            return "An administrator password prompt (polkit) was cancelled or closed without entering a password.";
+
+        if (e.Priority <= 2) return null;
+
+        if (e.Kernel)
+        {
+            if (m.Contains("ACPI BIOS Error (bug):", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("ACPI Error: Aborting method ", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("ACPI Error: AE_AML_", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("ACPI Error: Method parse/execution failed", StringComparison.OrdinalIgnoreCase))
+                return "A firmware (ACPI/BIOS) table quirk logged by the Linux kernel at boot. Common on OEM laptops and usually harmless.";
+            if (m.Contains("x86/cpu: VMX", StringComparison.OrdinalIgnoreCase)
+                && m.Contains("disabled by BIOS", StringComparison.OrdinalIgnoreCase))
+                return "Hardware virtualization (Intel VT-x/VMX) is turned off in BIOS. Only needed if you run virtual machines; normal desktop use is unaffected.";
+            if (m.Contains("x86/cpu: SGX disabled", StringComparison.OrdinalIgnoreCase))
+                return "Intel SGX is disabled or unsupported by this PC's BIOS. Normal desktop and app operation is unaffected.";
+            if (m.Contains("KHO: Failed to reserve lowmem scratch buffer", StringComparison.OrdinalIgnoreCase))
+                return "Optional Linux kexec handover (KHO) boot memory reservation wasn't used on this system. Normal operation is unaffected.";
+            return null;
+        }
+
+        if (e.Source.Equals("colord-sane", StringComparison.OrdinalIgnoreCase)
+            && m.Contains("Invalid usb_open: Permission denied", StringComparison.OrdinalIgnoreCase))
+            return "Ubuntu's color-profile service (colord-sane) probed non-scanner USB devices without scanner permissions. Harmless unless an HP USB scanner isn't detected.";
+        if (m.Contains("gkr-pam: unable to locate daemon control file", StringComparison.OrdinalIgnoreCase))
+            return "GNOME Keyring checked for its session socket before the desktop daemon started at login. Normal desktop operation is unaffected.";
+        if (m.Contains("gkr-pam: couldn't unlock the login keyring", StringComparison.OrdinalIgnoreCase))
+            return "Automatic login signs in without a password, so GNOME Keyring couldn't unlock automatically at boot.";
         return null;
     }
 
@@ -123,8 +143,8 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
         }).ToList();
         var headline = rows.Count == 0 ? "None" : AreaModuleBase.Plural(entries.Count, "event");
         return new AreaCard("benign", "Likely benign", AreaLevel.Ok, headline, $"Last {Days} days", Columns, rows,
-            EmptyText: "No known benign boot or firmware messages.",
-            Note: "Known harmless Linux kernel and firmware boot messages that usually don't affect apps or stability.")
+            EmptyText: "No known benign boot, firmware, or desktop messages.",
+            Note: "Known harmless Linux kernel, firmware, and desktop messages that usually don't affect apps or stability.")
             { EventCount = entries.Count, WindowDays = Days };
     }
 

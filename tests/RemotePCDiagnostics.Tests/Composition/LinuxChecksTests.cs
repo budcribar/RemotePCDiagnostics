@@ -141,6 +141,32 @@ public sealed class LinuxChecksTests : IDisposable
         Assert.Equal("1 error in the last 7 days · 1 critical · 15 likely benign", withCritical.Summary);
     }
 
+    [Fact]
+    public void Error_log_separates_benign_desktop_noise_and_cancelled_polkit_prompts()
+    {
+        var entries = new List<JournalEntry>();
+        for (var i = 0; i < 6; i++)
+            entries.Add(Entry(T0.AddMinutes(i), "io/hpmud/musb.c 2102: Invalid usb_open: Permission denied", kernel: false, source: "colord-sane"));
+        for (var i = 0; i < 5; i++)
+        {
+            entries.Add(Entry(T0.AddMinutes(i), "pam_unix(polkit-1:auth): auth could not identify password for [bud]", priority: 2, kernel: false, source: "polkit-agent-helper-1"));
+            entries.Add(Entry(T0.AddMinutes(i), "pam_unix(polkit-1:auth): conversation failed", priority: 3, kernel: false, source: "polkit-agent-helper-1"));
+        }
+        entries.Add(Entry(T0, "gkr-pam: unable to locate daemon control file", kernel: false, source: "gdm-password]"));
+        entries.Add(Entry(T0, "gkr-pam: couldn't unlock the login keyring.", kernel: false, source: "gdm-autologin]"));
+
+        var report = LinuxEventLogCheck.Build(entries, partial: false);
+        Assert.Equal(DiagnosticStatus.Ok, report.Status);
+        Assert.Empty(report.Cards.Single(c => c.Id == "system").Rows);
+        var benign = report.Cards.Single(c => c.Id == "benign");
+        Assert.Equal(5, benign.Rows.Count);
+        Assert.Equal("No errors in the last 7 days · 18 likely benign", report.Summary);
+
+        // Actual wrong-password polkit auth failures stay in System and apps.
+        var realAuthFail = Entry(T0, "pam_unix(polkit-1:auth): authentication failure; logname= uid=1000", priority: 3, kernel: false, source: "polkit-agent-helper-1");
+        Assert.Null(LinuxEventLogCheck.BenignReason(realAuthFail));
+    }
+
     // ---- crashes ----
 
     [Fact]
