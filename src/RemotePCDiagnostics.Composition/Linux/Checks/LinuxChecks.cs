@@ -16,10 +16,11 @@ namespace RemotePCDiagnostics.Composition.Linux.Checks;
 /// </summary>
 public static class LinuxChecks
 {
-    /// <summary>The checks that run unchanged over the Linux readers.</summary>
+    /// <summary>The checks and stress tests that run unchanged over the Linux readers.</summary>
     public static IReadOnlySet<string> OverLinuxReaders { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.ResourceHogs, ModuleSlugs.Network, ModuleSlugs.Sensors,
+        ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest,
     };
 
     /// <summary>The checks Linux has its own version of, by module id.</summary>
@@ -40,6 +41,9 @@ public static class LinuxChecks
     public static Func<IServiceProvider, IDiagnosticModule>? For(Guid moduleId, LinuxSystemFiles? files = null)
     {
         var f = files ?? LinuxSystemFiles.Live;
+        if (moduleId == ModuleIds.SecurityAudit)
+            return sp => new LinuxSecurityAuditModule(f, sp.GetService<SystemCommandRunner>(),
+                sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers ? RpcdComposition.For<LinuxSecurityAuditModule>(loggers) : null);
         if (OwnVersions.TryGetValue(moduleId, out var own))
             return sp => own(f, sp.GetService<SystemCommandRunner>(),
                 sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers ? RpcdComposition.For<LinuxCheck>(loggers) : null);

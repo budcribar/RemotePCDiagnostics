@@ -18,6 +18,8 @@ internal static class LinuxServiceSocket
     {
         var pipeLog = RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("AgentLocalSocket");
         var hostExe = LinuxAgentPlatform.HostPath();
+        var stateFolder = Path.Combine(RemotePCDiagnostics.Agent.Core.AgentLayout.LinuxDataDirectory, "state");
+        try { Directory.CreateDirectory(stateFolder); } catch { }
         while (!ct.IsCancellationRequested)
         {
             var options = new AdminPipeServerOptions
@@ -31,7 +33,7 @@ internal static class LinuxServiceSocket
                 ConnectTimeout = Timeout.InfiniteTimeSpan,
             };
             using var server = new AdminPipeServer(options, new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(), log: pipeLog,
-                appFolder: AppContext.BaseDirectory);
+                appFolder: AppContext.BaseDirectory, stateFolder: stateFolder);
             try
             {
                 await server.RunUntilCancelledAsync(ct).ConfigureAwait(false);

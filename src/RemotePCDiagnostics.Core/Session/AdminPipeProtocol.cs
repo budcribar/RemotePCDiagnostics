@@ -388,6 +388,9 @@ public static class AdminCommandAllowlist
     {
         ["systemctl"] = ["/usr/bin/systemctl", "/bin/systemctl"],
         ["ufw"] = ["/usr/sbin/ufw", "/sbin/ufw"],
+        ["shutdown"] = ["/usr/sbin/shutdown", "/sbin/shutdown"],
+        ["ubuntu-drivers"] = ["/usr/bin/ubuntu-drivers", "/bin/ubuntu-drivers"],
+        ["apt-get"] = ["/usr/bin/apt-get", "/bin/apt-get"],
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static bool TryResolveLinuxTool(string requested, out string resolvedPath)
@@ -404,15 +407,24 @@ public static class AdminCommandAllowlist
     }
 
     /// <summary>
-    /// The Linux repairs: <c>systemctl restart -- &lt;unit&gt;.service</c> (a failed service) and <c>ufw --force enable</c> (the
-    /// firewall). Anything else from the app is refused.
+    /// The Linux repairs: <c>systemctl restart -- &lt;unit&gt;.service</c> (a failed service), <c>ufw --force enable</c> (the
+    /// firewall), <c>shutdown -r/+N|-c</c> (service workflow restarts), <c>ubuntu-drivers install|autoinstall</c>, and
+    /// <c>apt-get update</c> / <c>apt-get install -y linux-firmware</c>. Anything else from the app is refused.
     /// </summary>
     public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
     {
         "systemctl" => args is ["restart", "--", var unit] && IsServiceUnitName(unit),
         "ufw" => IsOneOf(args, ["--force", "enable"]),
+        "shutdown" => args is ["-c"]
+            || (args.Count is 2 or 3 && args[0] == "-r" && IsLinuxShutdownWhen(args[1]) && (args.Count == 2 || !args[2].StartsWith('-'))),
+        "ubuntu-drivers" => args is ["install"] or ["autoinstall"],
+        "apt-get" => args is ["update"] or ["install", "-y", "linux-firmware"],
         _ => false,
     };
+
+    private static bool IsLinuxShutdownWhen(string when) =>
+        when == "now"
+        || (when.Length is >= 2 and <= 3 && when[0] == '+' && int.TryParse(when[1..], out var mins) && mins is >= 1 and <= 15);
 
     /// <summary>A systemd service's name: letters, digits and <c>:-_.@\</c>, ending in .service, not starting with '-'.</summary>
     public static bool IsServiceUnitName(string? unit)

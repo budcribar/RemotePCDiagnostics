@@ -23,6 +23,7 @@ APP="$ROOT/opt/$NAME"
 
 dotnet publish "$REPO/src/RemotePCDiagnostics.Host.Unix" -c Release -r "$RID" --self-contained true -o "$APP" "$@"
 dotnet publish "$REPO/src/RemotePCDiagnostics.Agent" -c Release -r "$RID" --self-contained true -o "$APP"
+dotnet publish "$REPO/src/RemotePCDiagnostics.MemTest" -c Release -r "$RID" --self-contained true -o "$APP"
 
 # A script rather than a link, so the app always starts from its own folder (builtin-modules, wwwroot).
 mkdir -p "$ROOT/usr/bin"

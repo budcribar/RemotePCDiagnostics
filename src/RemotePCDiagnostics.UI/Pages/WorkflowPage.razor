@@ -282,10 +282,17 @@
         {
             <section class="card wf-section" data-testid="wf-signin">
                 <div class="card-head"><strong>@L("Workflow.SignInHeading")</strong></div>
-                <p class="notice" data-testid="wf-restart-sign-on-off">@(_signIn?.RestartSignOn == false
-                    ? L("Workflow.RestartSignOnOff")
-                    : L("Workflow.RestartSignOnMaybe"))
-                    @L("Workflow.RestartSignOnCarryOn")</p>
+                @if (OperatingSystem.IsWindows() || App.SimulatedPc)
+                {
+                    <p class="notice" data-testid="wf-restart-sign-on-off">@(_signIn?.RestartSignOn == false
+                        ? L("Workflow.RestartSignOnOff")
+                        : L("Workflow.RestartSignOnMaybe"))
+                        @L("Workflow.RestartSignOnCarryOn")</p>
+                }
+                else
+                {
+                    <p class="notice" data-testid="wf-restart-sign-on-off">This computer may not sign back in by itself after a restart. The workflow restarts the computer twice. If it stops at the sign-in screen, sign in and the workflow carries on.</p>
+                }
             </section>
         }
         @if (Flow.CanReuseBeforeBenchmark && Bench.Before is { } savedBefore)

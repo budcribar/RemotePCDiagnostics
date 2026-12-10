@@ -120,15 +120,56 @@ public static class TempFileCleaner
 {
     public static readonly TimeSpan MinAge = TimeSpan.FromHours(24);
 
-    /// <summary>The Agent's own temp folder and %SystemRoot%\Temp, the folders the PowerShell version cleaned.</summary>
+    /// <summary>The Agent's own temp folder and %SystemRoot%\Temp on Windows, or /tmp and /var/tmp on Linux.</summary>
     public static IReadOnlyList<string> DefaultRoots()
     {
         var roots = new List<string>();
+        if (!OperatingSystem.IsWindows())
+        {
+            foreach (var dir in new[] { "/tmp", "/var/tmp" })
+                if (Directory.Exists(dir)) roots.Add(dir);
+            return roots;
+        }
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(localAppData)) roots.Add(Path.Combine(localAppData, "Temp"));
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         if (!string.IsNullOrEmpty(windows)) roots.Add(Path.Combine(windows, "Temp"));
         return roots;
+    }
+
+    /// <summary>Empties the user's freedesktop.org Trash (<c>~/.local/share/Trash/files</c> and <c>info</c>) on Linux without following symlinks.</summary>
+    public static (int Files, long Bytes) CleanLinuxTrash(string? homeDir = null, CancellationToken ct = default)
+    {
+        var home = !string.IsNullOrWhiteSpace(homeDir) ? homeDir : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrWhiteSpace(home)) return (0, 0);
+        var trashRoot = Path.Combine(home, ".local", "share", "Trash");
+        var filesDir = Path.Combine(trashRoot, "files");
+        var infoDir = Path.Combine(trashRoot, "info");
+        var (files, bytes) = Clean([filesDir], DateTime.MaxValue, ct);
+        TryDeleteEmptySubdirs(filesDir, ct);
+        _ = Clean([infoDir], DateTime.MaxValue, ct);
+        TryDeleteEmptySubdirs(infoDir, ct);
+        return (files, bytes);
+    }
+
+    private static void TryDeleteEmptySubdirs(string root, CancellationToken ct)
+    {
+        if (!Directory.Exists(root)) return;
+        try
+        {
+            foreach (var sub in Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories).OrderByDescending(p => p.Length))
+            {
+                ct.ThrowIfCancellationRequested();
+                try
+                {
+                    var di = new DirectoryInfo(sub);
+                    if (!di.Attributes.HasFlag(FileAttributes.ReparsePoint) && !di.EnumerateFileSystemInfos().Any())
+                        di.Delete();
+                }
+                catch { }
+            }
+        }
+        catch { }
     }
 
     /// <summary>Deletes files under <paramref name="roots"/> last written before <paramref name="cutoff"/>; returns how many went and their size.</summary>
@@ -152,7 +193,12 @@ public static class TempFileCleaner
             foreach (var entry in entries)
             {
                 if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-                if (entry is DirectoryInfo sub) { pending.Push(sub); continue; }
+                if (entry is DirectoryInfo sub)
+                {
+                    if (!OperatingSystem.IsWindows() && sub.Name.StartsWith("RemotePCDiagnostics", StringComparison.OrdinalIgnoreCase)) continue;
+                    pending.Push(sub);
+                    continue;
+                }
                 if (entry is not FileInfo file || file.LastWriteTime >= cutoff) continue;
                 var length = file.Length;
                 try
@@ -175,6 +221,16 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
 
     public Task<ProcessResult> RunAsync(AgentNativeAction action, CancellationToken ct)
     {
+        if (OperatingSystem.IsLinux() && action is CleanTempAction)
+        {
+            try
+            {
+                var (files, bytes) = TempFileCleaner.Clean(TempFileCleaner.DefaultRoots(), DateTime.Now - TempFileCleaner.MinAge, ct);
+                return Task.FromResult(Ok(new { RemovedFiles = files, FreedBytes = bytes }));
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
+        }
         if (!OperatingSystem.IsWindows()) return Task.FromResult(Failed("This change needs Windows."));
         try
         {

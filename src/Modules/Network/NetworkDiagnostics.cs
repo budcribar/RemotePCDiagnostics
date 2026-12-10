@@ -16,6 +16,9 @@ public static class NetworkDiagnostics
 
     public static async Task<AreaCard> ReadHistoryAsync(SystemCommandRunner commands, CancellationToken ct)
     {
+        if (OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn && !commands.IsScripted)
+            return await ReadLinuxHistoryAsync(commands, ct).ConfigureAwait(false);
+
         var log = new WindowsEventLog(commands);
         var sources = new[]
         {
@@ -27,6 +30,47 @@ public static class NetworkDiagnostics
         var results = await Task.WhenAll(sources.Select(async source => (source.Item1, await log.QueryAsync(source.Item1,
             $"*[System[({source.Item2}) and TimeCreated[timediff(@SystemTime) <= 604800000]]]", EventLimit, ct).ConfigureAwait(false)))).ConfigureAwait(false);
         return BuildHistory(results);
+    }
+
+    private static async Task<AreaCard> ReadLinuxHistoryAsync(SystemCommandRunner commands, CancellationToken ct)
+    {
+        var res = await commands.RunAsync("journalctl",
+            ["-u", "NetworkManager", "-u", "systemd-networkd", "-u", "wpa_supplicant", "--since", "7 days ago", "--priority", "0..4", "--output", "json", "--no-pager", "-n", EventLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)],
+            TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
+        if (res is not { ExitCode: 0 })
+        {
+            return new("network-timeline", "Recent network events", AreaLevel.Neutral, "Event history unavailable",
+                "Last 7 days · Linux system journal", ["When", "Event", "Source"], [],
+                EmptyText: "The system journal couldn't be read (adding this user to the 'adm' group enables system logs).",
+                PreserveRowOrder: true);
+        }
+
+        var rows = new List<AreaRow>();
+        foreach (var line in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                var msg = root.TryGetProperty("MESSAGE", out var m) && m.ValueKind == System.Text.Json.JsonValueKind.String ? m.GetString()?.Trim() ?? "" : "";
+                if (msg.Length == 0) continue;
+                var src = root.TryGetProperty("SYSLOG_IDENTIFIER", out var s) && s.ValueKind == System.Text.Json.JsonValueKind.String ? s.GetString() ?? "network" : "network";
+                DateTimeOffset time = default;
+                if (root.TryGetProperty("__REALTIME_TIMESTAMP", out var ts) && long.TryParse(ts.GetString(), out var us))
+                    time = DateTimeOffset.FromUnixTimeMilliseconds(us / 1000);
+                var label = msg.Length > 90 ? msg[..89] + "…" : msg;
+                rows.Add(new AreaRow(AreaLevel.Neutral, [time == default ? "" : WindowsEventLog.FormatTime(time), label, src],
+                    [time == default ? null : AreaSort.TimeKey(time), null, null], Detail: msg));
+            }
+            catch { }
+        }
+        rows.Reverse(); // newest first
+        return new("network-timeline", "Recent network events", AreaLevel.Neutral,
+            rows.Count == 0 ? "No network errors recorded" : $"{rows.Count} recent events shown",
+            "Last 7 days · Linux system journal", ["When", "Event", "Source"], rows,
+            EmptyText: "No recent network warnings or errors were recorded in the system journal.",
+            Note: "Shows warnings and errors from NetworkManager, systemd-networkd, and wpa_supplicant over the last 7 days.",
+            PreserveRowOrder: true);
     }
 
     public static AreaCard BuildHistory(IEnumerable<(string Channel, IReadOnlyList<WinEvent>? Events)> sources)

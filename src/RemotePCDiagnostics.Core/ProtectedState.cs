@@ -8,7 +8,7 @@ namespace RemotePCDiagnostics.Core;
 /// </summary>
 public static class ProtectedState
 {
-    public const string ChangesFile = "changes.json", WorkflowFile = "workflow.json", PendingRebootFile = "pending-reboot.json", BenchmarksFile = "benchmarks.json", DevBenchmarksFile = "dev-benchmarks.json", CheckSettingsFile = "check-settings.json", ActivityFile = "activity.json";
+    public const string ChangesFile = "changes.json", WorkflowFile = "workflow.json", PendingRebootFile = "pending-reboot.json", BenchmarksFile = "benchmarks.json", DevBenchmarksFile = "dev-benchmarks.json", CheckSettingsFile = "check-settings.json", ActivityFile = "activity.json", PendingRelaunchFile = "pending-app-relaunch.json";
 
     /// <summary>Every file that moved from %LOCALAPPDATA%\RemotePCDiagnostics to the state folder.</summary>
     public static readonly IReadOnlyList<string> FileNames = [ChangesFile, WorkflowFile, PendingRebootFile, BenchmarksFile];
@@ -30,7 +30,7 @@ public static class ProtectedState
 public static class ProtectedStateFiles
 {
     /// <summary>The state files the app reads and saves through the Agent. The undo journal has its own requests.</summary>
-    public static readonly IReadOnlyList<string> AgentManaged = [ProtectedState.WorkflowFile, ProtectedState.BenchmarksFile, ProtectedState.DevBenchmarksFile, ProtectedState.CheckSettingsFile, ProtectedState.ActivityFile];
+    public static readonly IReadOnlyList<string> AgentManaged = [ProtectedState.WorkflowFile, ProtectedState.BenchmarksFile, ProtectedState.DevBenchmarksFile, ProtectedState.CheckSettingsFile, ProtectedState.ActivityFile, ProtectedState.PendingRelaunchFile];
 
     /// <summary>A browser's whole Local State file is the largest "before" value a change keeps.</summary>
     public const int MaxPreviousChars = 4 * 1024 * 1024;
@@ -47,8 +47,34 @@ public static class ProtectedStateFiles
         ProtectedState.DevBenchmarksFile => Benchmarks.DeveloperSampleHistory.FromJson(json) is null ? "That isn't saved developer benchmark samples." : null,
         ProtectedState.CheckSettingsFile => Checks.CheckSettings.FromJson(json) is null ? "That isn't saved check settings." : null,
         ProtectedState.ActivityFile => Session.AgentActivityReport.FromJson(json) is null ? "That isn't a saved activity report." : null,
+        ProtectedState.PendingRelaunchFile => ValidatePendingRelaunch(json),
         _ => $"'{name}' isn't a state file the Agent keeps.",
     };
+
+    private static string? ValidatePendingRelaunch(string json)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("Arguments", out var argsEl) || argsEl.ValueKind != System.Text.Json.JsonValueKind.Array)
+                return "Pending relaunch request has no arguments.";
+            var args = new List<string>();
+            foreach (var item in argsEl.EnumerateArray())
+            {
+                if (item.ValueKind != System.Text.Json.JsonValueKind.String || item.GetString() is not { Length: > 0 } s)
+                    return "Pending relaunch arguments must be non-empty strings.";
+                args.Add(s);
+            }
+            var restartArgs = args.Where(a => !string.Equals(a, Session.SessionLaunchOptions.WorkflowArg, StringComparison.Ordinal)).ToList();
+            return Session.SessionLaunchOptions.IsRestartCommandLine(restartArgs)
+                ? null
+                : "Pending relaunch command line is not a valid session restart.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return "That isn't a valid pending relaunch request.";
+        }
+    }
 
     /// <summary>Why the Agent won't record this change in the undo journal, or null when it's fine.</summary>
     public static string? InvalidChange(Changes.ChangeRecord? c)

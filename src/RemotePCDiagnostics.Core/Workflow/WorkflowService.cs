@@ -342,8 +342,11 @@ public sealed class WorkflowService(
         var ok = await sys.RestartAsync(RestartDelay, "Remote PC Diagnostics: restarting to continue the service workflow. Please save your work.", ct).ConfigureAwait(false);
         Save(s => s with { Restarts = [.. s.Restarts, new WorkflowRestart(why, asked, ok)] });
         if (ok) return null;
-        await FailAsync("Windows didn't accept the restart.", ct).ConfigureAwait(false);
-        return "Windows didn't accept the restart.";
+        var restartErr = OperatingSystem.IsWindows() || Simulation.SimulationMode.IsOn
+            ? "Windows didn't accept the restart."
+            : "This computer didn't accept the restart.";
+        await FailAsync(restartErr, ct).ConfigureAwait(false);
+        return restartErr;
     }
 
     /// <summary>True when Windows started after the restart was requested (so this is the new boot, not the old one).</summary>

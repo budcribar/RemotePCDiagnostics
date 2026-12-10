@@ -45,6 +45,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
             await Task.Delay(IpConfigRetryDelay, ct).ConfigureAwait(false);
             (wlanRes, ipSnap) = await ReadWifiAndIpAsync(ct).ConfigureAwait(false);
         }
+        var isRealLinux = OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn && (commands is null || !commands.IsScripted);
         var wlanOk = wlanRes is { ExitCode: 0 };
         var ipOk = ipSnap is { Adapters.Count: > 0 };
         var gateway = ipSnap is null ? null : WifiConfigModule.PrimaryAdapter(ipSnap)?.Gateway;
@@ -60,15 +61,24 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         var history = commands is null ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ReadHistoryAsync(commands, ct));
         var probes = offline ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ProbeAsync(gateway, ct));
         var hasWifiHardware = adapters.Any(a => WmiNetworkSource.IsWifiName(a.Name) || WmiNetworkSource.IsWifiName(a.Description));
-        var radioCards = ReadRadioCardsAsync(hasWifiHardware, ct);
-        await Task.WhenAll(history, probes, radioCards).ConfigureAwait(false);
-        var wifi = wlanOk ? WifiConfigModule.ParseNetshWlan(wlanRes!.StdOut) : null;
-        var bandContext = !offline && commands is not null && wifi is { Connected: true } && WifiConfigModule.Is24Ghz(wifi)
+        var radioReadingTask = ReadRadioWithReadingAsync(hasWifiHardware, ct);
+        await Task.WhenAll(history, probes, radioReadingTask).ConfigureAwait(false);
+        var (radioList, radioReading) = await radioReadingTask.ConfigureAwait(false);
+        WifiInterfaceInfo? wifi;
+        if (isRealLinux)
+        {
+            wifi = BuildWifiInfoFromRadio(radioReading);
+            wlanOk = radioReading is { Error: null };
+        }
+        else
+        {
+            wifi = wlanOk ? WifiConfigModule.ParseNetshWlan(wlanRes!.StdOut) : null;
+        }
+        var bandContext = !isRealLinux && !offline && commands is not null && wifi is { Connected: true } && WifiConfigModule.Is24Ghz(wifi)
             ? await WifiConfigModule.ReadBandContextAsync(commands, wifi.Ssid, ct).ConfigureAwait(false)
             : null;
         var wifiRep = wlanOk || ipOk ? WifiConfigModule.Build(wifi, wlanOk, ipSnap, dns, connectedAdapters, bandContext) : null;
         // Without commands netsh wasn't asked, so there is no Wi-Fi card to show (rather than one saying it couldn't be read).
-        var radioList = await radioCards.ConfigureAwait(false);
         var combinedCards = (wifiRep?.Cards ?? []).Where(c => commands is not null || c.Id != "wifi").Concat(radioList).Concat(baseReport.Cards)
             .Concat(new[] { await history.ConfigureAwait(false), await probes.ConfigureAwait(false) }.OfType<AreaCard>()).ToList();
         var combinedStatus = AreaReport.Worst(combinedCards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
@@ -118,9 +128,9 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
     private static async Task<AreaCard?> Nullable(Task<AreaCard> card) => await card.ConfigureAwait(false);
 
     /// <summary>The Wi-Fi radio and scan cards (a few seconds for the scan); none without a radio source or a Wi-Fi adapter.</summary>
-    private async Task<IReadOnlyList<AreaCard>> ReadRadioCardsAsync(bool hasWifiHardware, CancellationToken ct)
+    private async Task<(IReadOnlyList<AreaCard> Cards, WifiRadioReading? Reading)> ReadRadioWithReadingAsync(bool hasWifiHardware, CancellationToken ct)
     {
-        if (radio is null) return [];
+        if (radio is null) return ([], null);
         var readingTask = radio.ReadAsync(scan: true, ct);
         var problemsTask = source.ReadWifiDeviceProblemsAsync(ct);
         var reading = await readingTask.ConfigureAwait(false);
@@ -128,7 +138,30 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         try { problems = await problemsTask.ConfigureAwait(false); }
         catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn($"{Name}: Wi-Fi device problems not read: {ex.Message}"); }
         Log($"{Name}: Wi-Fi radio: {reading.Interfaces.Count} adapter(s), service={reading.ServiceRunning}, airplane={reading.AirplaneMode}, strongest={WifiRadio.StrongestRssi(reading)}, problems={problems?.Count}");
-        return WifiRadio.BuildCards(reading, problems, hasWifiHardware);
+        return (WifiRadio.BuildCards(reading, problems, hasWifiHardware), reading);
+    }
+
+    private static WifiInterfaceInfo? BuildWifiInfoFromRadio(WifiRadioReading? reading)
+    {
+        if (reading is null || reading.Interfaces.Count == 0) return null;
+        var active = reading.Interfaces.FirstOrDefault(i => i.IsConnected) ?? reading.Interfaces[0];
+        var band = WifiRadio.BandOf(active.ConnectedFrequencyMhz);
+        var channel = WifiRadio.ChannelOf(active.ConnectedFrequencyMhz)?.ToString(CultureInfo.InvariantCulture) ?? "";
+        int? signalPct = active.Rssi is { } rssi ? Math.Clamp((rssi + 100) * 2, 0, 100) : null;
+        if (signalPct is null && active.Networks.FirstOrDefault(n => n.Connected)?.SignalPercent is { } netSig)
+            signalPct = netSig;
+        return new WifiInterfaceInfo(
+            Name: active.Id,
+            Description: active.Description,
+            State: active.State.ToLowerInvariant(),
+            Connected: active.IsConnected,
+            Ssid: active.ConnectedSsid ?? "",
+            Band: band,
+            Channel: channel,
+            RadioType: "",
+            ReceiveRateMbps: "",
+            TransmitRateMbps: "",
+            SignalPercent: signalPct);
     }
 
     /// <summary>Wait before re-reading IP configuration when it came back empty while an adapter is connected.</summary>
@@ -136,7 +169,8 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
 
     private async Task<(ProcessResult? Wlan, IpConfigSnapshot? Ip)> ReadWifiAndIpAsync(CancellationToken ct)
     {
-        var wlanRes = commands is null ? null : await commands.RunAsync(WifiConfigModule.Netsh, ["wlan", "show", "interfaces"], ct).ConfigureAwait(false);
+        var skipNetsh = OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn && (commands is null || !commands.IsScripted);
+        var wlanRes = commands is null || skipNetsh ? null : await commands.RunAsync(WifiConfigModule.Netsh, ["wlan", "show", "interfaces"], ct).ConfigureAwait(false);
         return (wlanRes, await source.ReadIpConfigAsync(ct).ConfigureAwait(false));
     }
 

@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RemotePCDiagnostics.Composition\RemotePCDiagnostics.Composition.csproj" />
+    <ProjectReference Include="..\RemotePCDiagnostics.MemTest\RemotePCDiagnostics.MemTest.csproj" />
   </ItemGroup>
   <!-- The modules that ship with the app, one DLL each, in builtin-modules/ next to the app (as on Windows). -->
   <Import Project="..\..\build\BundledModules.targets" />

@@ -8,11 +8,16 @@ namespace RemotePCDiagnostics.Modules.MemoryTest;
 public sealed class MemoryTestPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
-        services.AddModule(context, sp => new MemoryTestModule(new SystemMemoryInfo(),
-            sp.GetService<IMemTestHelperLauncher>() ?? new ProcessMemTestHelperLauncher(log: sp.LoggerFor<ProcessMemTestHelperLauncher>()),
-            sp.GetRequiredService<ISensorProvider>(), sp.GetService<IWindowsMemoryDiagnosticLauncher>() ?? new MdschedLauncher(sp.LoggerFor<MdschedLauncher>()), sp.LoggerFor<MemoryTestModule>(),
-            offline: Offline(sp)),
-            ModuleIds.MemoryTest, typeof(MemoryTestPage));
+        services.AddModule(context, sp =>
+        {
+            var isWindowsOrSim = OperatingSystem.IsWindows() || RemotePCDiagnostics.Core.Simulation.SimulationMode.IsOn;
+            var windowsDiag = sp.GetService<IWindowsMemoryDiagnosticLauncher>()
+                ?? (isWindowsOrSim ? new MdschedLauncher(sp.LoggerFor<MdschedLauncher>()) : null);
+            return new MemoryTestModule(new SystemMemoryInfo(),
+                sp.GetService<IMemTestHelperLauncher>() ?? new ProcessMemTestHelperLauncher(log: sp.LoggerFor<ProcessMemTestHelperLauncher>()),
+                sp.GetRequiredService<ISensorProvider>(), windowsDiag, sp.LoggerFor<MemoryTestModule>(),
+                offline: isWindowsOrSim ? Offline(sp) : null);
+        }, ModuleIds.MemoryTest, typeof(MemoryTestPage));
 
     private static OfflineMemoryDiagnostic? Offline(IServiceProvider sp)
     {

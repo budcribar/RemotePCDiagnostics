@@ -539,7 +539,10 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     {
         var actions = new List<AreaAction>();
         if (index == 0)
-            actions.Add(new(RemediationKind.CleanTempFiles, "Clean up temporary files", "", "Temporary files & Recycle Bin"));
+        {
+            var isLinux = OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn;
+            actions.Add(new(RemediationKind.CleanTempFiles, "Clean up temporary files", "", isLinux ? "Temporary files & Trash" : "Temporary files & Recycle Bin"));
+        }
         // Not offered when Windows or this app retrimmed every volume of this SSD in the last 30 days.
         var dueLetters = new string(ssdLetters.Where(letter => !RecentlyRetrimmed(letter.ToString(), retrims, timestamp)).ToArray());
         if (dueLetters.Length > 0)

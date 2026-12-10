@@ -181,6 +181,9 @@ internal static class AgentRunLoop
         var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token)
             : linux is not null && OperatingSystem.IsLinux() ? LinuxServiceSocket.RunAsync(linux, log, linked.Token)
             : Task.CompletedTask;
+        var linuxResume = linux is not null && OperatingSystem.IsLinux()
+            ? linux.WatchPendingRelaunchAsync(Path.Combine(AgentLayout.LinuxDataDirectory, "state"), config.Server, linked.Token)
+            : Task.CompletedTask;
         var trayMonitor = trayLauncher.RunMonitorAsync(linked.Token);
         // Linux: removing the package removes the Agent (prerm), so there is nothing to watch.
         var watch = simulation is not null || !OperatingSystem.IsWindows() ? Task.CompletedTask : DesktopInstallWatch.RunAsync(linked.Token, log, () =>
@@ -201,6 +204,8 @@ internal static class AgentRunLoop
             trayLauncher.OnLinkChanged(false);
             try { await linked.CancelAsync().ConfigureAwait(false); } catch { }
             try { await localPipe.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            try { await linuxResume.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             try { await trayMonitor.ConfigureAwait(false); }
             catch (OperationCanceledException) { }

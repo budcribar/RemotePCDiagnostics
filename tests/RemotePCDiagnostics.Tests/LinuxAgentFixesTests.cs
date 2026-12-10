@@ -31,6 +31,13 @@ public class LinuxAgentFixesTests
 
         Assert.True(AdminCommandAllowlist.TryValidateArguments("systemctl", ["restart", "--", "cups.service"], out _));
         Assert.True(AdminCommandAllowlist.TryValidateArguments("ufw", ["--force", "enable"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments("shutdown", ["-r", "+1", "Restarting"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments("shutdown", ["-c"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments("ubuntu-drivers", ["install"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments("apt-get", ["update"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments("apt-get", ["install", "-y", "linux-firmware"], out _));
+        Assert.False(AdminCommandAllowlist.TryValidateArguments("shutdown", ["-h", "now"], out _));
+        Assert.False(AdminCommandAllowlist.TryValidateArguments("apt-get", ["install", "-y", "curl"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("systemctl", ["restart", "cups.service"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("systemctl", ["stop", "--", "cups.service"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("ufw", ["disable"], out _));
@@ -61,5 +68,74 @@ public class LinuxAgentFixesTests
             .Cards.SelectMany(c => c.Rows).First(r => r.Values[0] == "Firewall");
         Assert.Equal(RemediationKind.EnableLinuxFirewall, Assert.Single(Firewall(true).Actions!).Kind);
         Assert.Null(Firewall(false).Actions);
+    }
+
+    [Fact]
+    public async Task UnixWorkflowSystem_saves_resume_and_restarts_through_root_agent_bridge()
+    {
+        var bridge = new FakeAgentBridge();
+        var root = Directory.CreateTempSubdirectory("rpcd-unix-wf-").FullName;
+        try
+        {
+            var folders = new RemotePCDiagnostics.Composition.Unix.UnixFolders(root, root, root, root, root);
+            var session = new SessionContext(SessionMode.Remote, new Uri("https://relay.example.com"), Guid.NewGuid(), unattended: true);
+            var wf = new RemotePCDiagnostics.Composition.Unix.UnixWorkflowSystem(folders, session, env: _ => null, bridge: bridge);
+
+            Assert.True(await wf.RegisterResumeAsync(TestContext.Current.CancellationToken));
+            Assert.True(bridge.StateFiles.TryGetValue(RemotePCDiagnostics.Core.ProtectedState.PendingRelaunchFile, out var json));
+            Assert.NotNull(json);
+            Assert.Null(RemotePCDiagnostics.Core.ProtectedStateFiles.InvalidState(RemotePCDiagnostics.Core.ProtectedState.PendingRelaunchFile, json!));
+
+            Assert.True(await wf.RestartAsync(TimeSpan.FromMinutes(1), "Restarting for workflow", TestContext.Current.CancellationToken));
+            Assert.Contains(bridge.Commands, c => c.File == "shutdown" && c.Args[0] == "-r" && c.Args[1] == "+1");
+
+            Assert.True(await wf.RemoveResumeAsync(TestContext.Current.CancellationToken));
+            Assert.Null(bridge.StateFiles[RemotePCDiagnostics.Core.ProtectedState.PendingRelaunchFile]);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void CleanLinuxTrash_deletes_trash_files_and_info()
+    {
+        var home = Directory.CreateTempSubdirectory("rpcd-trash-").FullName;
+        try
+        {
+            var filesDir = Path.Combine(home, ".local", "share", "Trash", "files");
+            var infoDir = Path.Combine(home, ".local", "share", "Trash", "info");
+            Directory.CreateDirectory(filesDir);
+            Directory.CreateDirectory(infoDir);
+            File.WriteAllText(Path.Combine(filesDir, "old.txt"), "hello world");
+            File.WriteAllText(Path.Combine(infoDir, "old.txt.trashinfo"), "[Trash Info]");
+
+            var (files, bytes) = TempFileCleaner.CleanLinuxTrash(home);
+            Assert.Equal(1, files);
+            Assert.True(bytes >= 11);
+            Assert.Empty(Directory.EnumerateFiles(filesDir));
+            Assert.Empty(Directory.EnumerateFiles(infoDir));
+        }
+        finally { Directory.Delete(home, recursive: true); }
+    }
+
+    private sealed class FakeAgentBridge : IElevatedCommandBridge
+    {
+        public bool IsConnected => true;
+        public Dictionary<string, string?> StateFiles { get; } = new(StringComparer.Ordinal);
+        public List<(string File, IReadOnlyList<string> Args)> Commands { get; } = [];
+
+        public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult?> RunElevatedAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null)
+        {
+            Commands.Add((fileName, arguments));
+            return Task.FromResult<RemotePCDiagnostics.Core.Osquery.ProcessResult?>(new(0, "", ""));
+        }
+
+        public Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(null);
+        public Task<IReadOnlyList<DriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DriveHealth>?>(null);
+
+        public Task<bool> WriteStateFileAsync(string name, string? json, CancellationToken ct = default)
+        {
+            StateFiles[name] = json;
+            return Task.FromResult(true);
+        }
     }
 }

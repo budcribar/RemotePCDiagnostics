@@ -20,6 +20,7 @@ public static class LinuxReaders
         RecordReplaySwitches.Replace<IDriveSource>(services, sp => new LinuxDriveSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<IResourceHogsSource>(services, _ => new LinuxResourceHogsSource(f));
         RecordReplaySwitches.Replace<INetworkSource>(services, sp => new LinuxNetworkSource(f, sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<IWifiRadioSource>(services, sp => new LinuxWifiRadioSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(services, _ => new LinuxHwmonSensorProvider(f));
         return services;
     }

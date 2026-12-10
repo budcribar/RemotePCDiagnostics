@@ -37,7 +37,27 @@ public sealed class LinuxDriversCheck(LinuxSystemFiles files, SystemCommandRunne
         progress.ReportStep(2, 2, "Reading the kernel log for firmware problems…");
         var kernel = await RunAsync("journalctl", ["--dmesg", "--boot", "--output", "json", "--no-pager"], ct).ConfigureAwait(false);
         var firmware = kernel is null ? null : FirmwareFailures(LinuxJournal.Parse(kernel)).ToList();
-        return Build(devices, firmware);
+        var nomodeset = Files.Text("/proc/cmdline")?.Contains("nomodeset", StringComparison.Ordinal) == true;
+        string? recommended = null;
+        if (devices.Any(d => d.Driver is null && NeedsDriver(d.Class)) && (Files.Exists("/usr/bin/ubuntu-drivers") || Files.Exists("/bin/ubuntu-drivers")))
+            recommended = ParseRecommendedDriver(await RunAsync("ubuntu-drivers", ["devices"], ct).ConfigureAwait(false));
+        return Build(devices, firmware, nomodeset, recommended);
+    }
+
+    /// <summary>Extracts the first recommended driver package printed by <c>ubuntu-drivers devices</c>, if any.</summary>
+    public static string? ParseRecommendedDriver(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output)) return null;
+        foreach (var raw in output.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("driver", StringComparison.OrdinalIgnoreCase) || !line.Contains("recommended", StringComparison.OrdinalIgnoreCase)) continue;
+            var colon = line.IndexOf(':');
+            if (colon < 0) continue;
+            var pkg = line[(colon + 1)..].Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(pkg)) return pkg;
+        }
+        return null;
     }
 
     /// <summary>Whether a device of this PCI class needs a driver to be useful: storage, network, display, sound, USB, wireless, card readers.
@@ -70,17 +90,30 @@ public sealed class LinuxDriversCheck(LinuxSystemFiles files, SystemCommandRunne
         }
     }
 
-    public static AreaReport Build(IReadOnlyList<PciDevice> devices, IReadOnlyList<FirmwareFailure>? firmware)
+    public static AreaReport Build(IReadOnlyList<PciDevice> devices, IReadOnlyList<FirmwareFailure>? firmware, bool nomodeset = false, string? recommendedDriver = null)
     {
         var missing = devices.Where(d => d.Driver is null && NeedsDriver(d.Class)).ToList();
-        var problemRows = missing.Select(d => new AreaRow(AreaLevel.Warning, [d.Name, d.Vendor, "No driver"], Key: d.Slot,
-            Detail: $"PCI {d.Slot}, class {d.Class}. Additional Drivers (Software & Updates) may offer one.")).ToList();
+        var problemRows = missing.Select(d =>
+        {
+            var isDisplay = d.Class.StartsWith("0x03", StringComparison.OrdinalIgnoreCase) || d.Class.StartsWith("03", StringComparison.OrdinalIgnoreCase);
+            var hint = isDisplay && nomodeset
+                ? "Booted with 'nomodeset', which disables the graphics driver (remove 'nomodeset' in /etc/default/grub and run update-grub)."
+                : !string.IsNullOrWhiteSpace(recommendedDriver)
+                    ? $"Recommended driver package: {recommendedDriver}."
+                    : "Installing recommended drivers and linux-firmware may resolve this.";
+            return new AreaRow(AreaLevel.Warning, [d.Name, d.Vendor, "No driver"], Key: d.Slot,
+                Detail: $"PCI {d.Slot}, class {d.Class}. {hint}");
+        }).ToList();
         if (firmware is not null)
             problemRows.AddRange(firmware.Select(f => new AreaRow(AreaLevel.Warning, [f.File, "", "Firmware missing"], Detail: f.Message)));
+        IReadOnlyList<AreaAction>? problemActions = problemRows.Count > 0
+            ? [new AreaAction(RemediationKind.InstallLinuxDrivers, "Install recommended drivers & firmware", "", "Linux drivers & firmware")]
+            : null;
         var problems = new AreaCard("problems", "Problem devices", problemRows.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             problemRows.Count == 0 ? "No problem devices" : AreaModuleBase.Plural(problemRows.Count, "problem"), "",
             ["Device", "Maker", "Problem"], problemRows, EmptyText: "Every device has its driver, and no firmware failed to load.",
-            Note: firmware is null ? "The kernel log couldn't be read, so firmware problems weren't checked." : null);
+            Note: firmware is null ? "The kernel log couldn't be read, so firmware problems weren't checked." : null,
+            Actions: problemActions);
         var driverRows = devices.Where(d => d.Driver is not null).OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .Select(d => new AreaRow(AreaLevel.Neutral, [d.Name, d.Vendor, d.Driver!])).ToList();
         var drivers = new AreaCard("drivers", "Drivers in use", AreaLevel.Neutral, AreaModuleBase.Plural(driverRows.Count, "device"), "PCI devices",

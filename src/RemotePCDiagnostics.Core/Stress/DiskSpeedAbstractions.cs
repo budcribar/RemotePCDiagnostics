@@ -5,7 +5,15 @@ namespace RemotePCDiagnostics.Core.Stress;
 /// <summary>A local fixed drive that can be tested.</summary>
 public sealed record TestDrive(string Root, string Label, long FreeBytes, long TotalBytes, bool IsSystem)
 {
-    public string DisplayName => string.IsNullOrWhiteSpace(Label) ? Root.TrimEnd('\\', '/') : $"{Label} ({Root.TrimEnd('\\', '/')})";
+    public string DisplayName
+    {
+        get
+        {
+            var trimmed = Root.TrimEnd('\\', '/');
+            var rootText = trimmed.Length > 0 ? trimmed : Root;
+            return string.IsNullOrWhiteSpace(Label) ? rootText : $"{Label} ({rootText})";
+        }
+    }
 }
 
 /// <summary>
@@ -32,17 +40,38 @@ public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestF
 {
     private const FileOptions NoBuffering = (FileOptions)0x20000000;
 
+    private static readonly HashSet<string> NonLocalLinuxFormats = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "squashfs", "tmpfs", "devtmpfs", "proc", "sysfs", "cgroup", "cgroup2", "overlay", "autofs",
+        "devpts", "mqueue", "hugetlbfs", "pstore", "securityfs", "debugfs", "tracefs", "fusectl",
+        "configfs", "efivarfs", "ramfs", "nsfs", "rpc_pipefs", "binfmt_misc", "bpf", "bpf_fs",
+    };
+
+    private static bool IsTestableLinuxMount(string root, string format)
+    {
+        if (NonLocalLinuxFormats.Contains(format)) return false;
+        if (root == "/") return true;
+        foreach (var skip in new[] { "/snap", "/boot", "/proc", "/sys", "/dev", "/run", "/var/snap", "/var/lib/docker", "/var/lib/containers", "/etc", "/usr" })
+            if (root.Equals(skip, StringComparison.Ordinal) || root.StartsWith(skip + "/", StringComparison.Ordinal))
+                return false;
+        return true;
+    }
+
     public IReadOnlyList<TestDrive> GetFixedDrives()
     {
-        var sys = Path.GetPathRoot(Environment.SystemDirectory) ?? "";
+        var sys = OperatingSystem.IsWindows() ? (Path.GetPathRoot(Environment.SystemDirectory) ?? "") : "/";
         var list = new List<TestDrive>();
         foreach (var d in DriveInfo.GetDrives())
         {
             try
             {
                 if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
-                list.Add(new TestDrive(d.RootDirectory.FullName, d.VolumeLabel, d.AvailableFreeSpace, d.TotalSize,
-                    string.Equals(d.RootDirectory.FullName, sys, StringComparison.OrdinalIgnoreCase)));
+                var root = d.RootDirectory.FullName;
+                if (!OperatingSystem.IsWindows() && !IsTestableLinuxMount(root, d.DriveFormat)) continue;
+                if (d.TotalSize <= 0) continue;
+                var label = OperatingSystem.IsWindows() ? d.VolumeLabel : (root == "/" ? "System" : Path.GetFileName(root.TrimEnd('/')));
+                list.Add(new TestDrive(root, label, d.AvailableFreeSpace, d.TotalSize,
+                    string.Equals(root, sys, StringComparison.OrdinalIgnoreCase)));
             }
             catch (Exception ex) { log.Info($"Disk speed: skipping drive {d.Name}: {ex.Message}"); }
         }
@@ -55,10 +84,12 @@ public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestF
     public string GetTestFolder(TestDrive drive)
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return !string.IsNullOrWhiteSpace(localAppData)
-            && string.Equals(Path.GetPathRoot(localAppData), drive.Root, StringComparison.OrdinalIgnoreCase)
-            ? Path.Combine(localAppData, "RemotePCDiagnostics", FolderName)
-            : Path.Combine(drive.Root, FolderName);
+        if (!string.IsNullOrWhiteSpace(localAppData)
+            && (drive.IsSystem || string.Equals(Path.GetPathRoot(localAppData), drive.Root, StringComparison.OrdinalIgnoreCase)))
+            return Path.Combine(localAppData, "RemotePCDiagnostics", FolderName);
+        if (!OperatingSystem.IsWindows() && drive.Root == "/")
+            return Path.Combine(Path.GetTempPath(), FolderName);
+        return Path.Combine(drive.Root, FolderName);
     }
 
     public long GetFreeBytes(string driveRoot) => new DriveInfo(driveRoot).AvailableFreeSpace;

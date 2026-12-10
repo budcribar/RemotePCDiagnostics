@@ -23,7 +23,7 @@ else
         @if (running) { <button data-testid="audit-cancel" @onclick="() => Cancel(m)">@L("Common.Cancel")</button> }
         else { <button data-testid="audit-start" disabled="@suiteBusy" @onclick="() => Start(m)">@(r.Status == DiagnosticStatus.NotRun ? L("SecurityAudit.StartAudit") : L("Common.RunAgain"))</button> }
     </CheckToolbar>
-    <p class="meta" data-testid="audit-intro">@L("SecurityAudit.Intro")</p>
+    <p class="meta" data-testid="audit-intro">@(OperatingSystem.IsLinux() && App?.SimulatedPc != true ? "Read-only Linux security baseline check (firewall, automatic updates, kernel and network hardening, SSH, and account settings)." : L("SecurityAudit.Intro"))</p>
     @* Red only when the audit ended in an error with no report; a finished audit shows its findings in the cards below. *@
     @if (running)
     {

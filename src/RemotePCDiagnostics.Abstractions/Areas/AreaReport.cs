@@ -118,6 +118,8 @@ public enum RemediationKind
     RestartLinuxService,
     /// <summary>Linux: turns the firewall on through the root Agent (<c>ufw --force enable</c>). Not undoable here (<c>sudo ufw disable</c> turns it off).</summary>
     EnableLinuxFirewall,
+    /// <summary>Linux: installs recommended hardware drivers (<c>ubuntu-drivers install</c>) and updates <c>linux-firmware</c> through the root Agent. Not undoable.</summary>
+    InstallLinuxDrivers,
     /// <summary>Turns on Windows System Protection (System Restore) on the system drive through the elevated Agent. Target = drive letter (e.g. "C:"). Undo turns System Protection back off.</summary>
     EnableSystemProtection,
     /// <summary>Creates a Windows System Restore point through the elevated Agent. Target = drive letter (e.g. "C:"). Nothing to undo.</summary>

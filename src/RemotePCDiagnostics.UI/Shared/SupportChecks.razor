@@ -2,6 +2,8 @@
 @inject AppServices App
 @implements IDisposable
 
+@if (!IsDock || IsWindowsOrSimulated)
+{
 <section class="card" data-testid="support-check-@Kind">
     @if (IsDock)
     {
@@ -49,13 +51,13 @@
     else
     {
         <h3>@(IsSignIn ? L("Shared.SupportChecks.SignInHeading") : L("Shared.SupportChecks.AccessHeading"))</h3>
-        @if (IsSignIn)
+        @if (IsSignIn && IsWindowsOrSimulated)
         {
             <label>@L("Shared.SupportChecks.SignInWhereLabel")
                 <select @bind="_webSignIn" disabled="@_busy"><option value="false">@L("Shared.SupportChecks.WindowsSignIn")</option><option value="true">@L("Shared.SupportChecks.WebSignIn")</option></select>
             </label>
         }
-        @if (!IsSignIn || _webSignIn)
+        @if (!IsSignIn || _webSignIn || !IsWindowsOrSimulated)
         {
             <label>@(IsSignIn ? L("Shared.SupportChecks.SignInUrlLabel") : L("Shared.SupportChecks.ResourceUrlLabel"))
                 <input type="text" maxlength="2048" placeholder="@(IsSignIn ? "https://sign-in.example.com" : L("Shared.SupportChecks.ResourceUrlPlaceholder"))"
@@ -76,9 +78,11 @@
     @if (_busy) { <p role="status">@L("Shared.Common.CollectingEvidence")</p> }
     @if (_error is not null) { <p role="status">@_error</p> }
 </section>
+}
 
 @code {
     [Parameter] public Guid ModuleId { get; set; }
+    private bool IsWindowsOrSimulated => OperatingSystem.IsWindows() || App.SimulatedPc;
     private bool IsSignIn => ModuleId == ModuleIds.SecurityEssentials;
     private bool IsDock => ModuleId == ModuleIds.DeviceDrivers;
     private string Kind => IsSignIn ? "sign-in" : IsDock ? "dock" : "access";
@@ -93,7 +97,7 @@
     {
         _observations = null;
         SupportEndpoint? endpoint = null;
-        if (!IsSignIn || _webSignIn)
+        if (!IsSignIn || _webSignIn || !IsWindowsOrSimulated)
         {
             if (!SupportDiagnostics.TryEndpoint(_target, out endpoint) || (IsSignIn && endpoint.Web is null))
             {
@@ -105,7 +109,7 @@
         await RunAsync(async ct =>
         {
             var observations = new List<SupportObservation>();
-            if (IsSignIn)
+            if (IsSignIn && IsWindowsOrSimulated)
             {
                 observations.Add(new(L("Shared.SupportChecks.PcClockUtc"), DateTimeOffset.UtcNow.ToString("u")));
                 observations.AddRange(await App.SupportDiagnostics!.ReadWindowsSignInAsync(ct));

@@ -218,6 +218,44 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
     /// <summary>A real PC's Agent stays installed after a session; the package removes it.</summary>
     public Task RemoveSelfAfterSessionAsync() => Task.CompletedTask;
 
+    /// <summary>
+    /// After a workflow restart on a real Linux PC, waits for a desktop session to appear (up to 30 min — matching the
+    /// relaunch request's max age) and then resumes <see cref="AppRelaunchFile"/> saved in the Agent's root-owned state folder.
+    /// </summary>
+    internal async Task WatchPendingRelaunchAsync(string stateFolder, string? configuredServer, CancellationToken ct)
+    {
+        var maxAge = TimeSpan.FromMinutes(30);
+        var path = AppRelaunchFile.PathIn(stateFolder);
+        if (!File.Exists(path)) return;
+
+        var deadline = DateTimeOffset.UtcNow + maxAge;
+        while (!ct.IsCancellationRequested && DateTimeOffset.UtcNow < deadline)
+        {
+            if (!File.Exists(path)) return;
+            if (Desktop() is not null)
+            {
+                PendingAppRelaunch.TryResume(
+                    stateFolder,
+                    configuredServer,
+                    () => File.Exists(HostPath()) ? HostPath() : null,
+                    trusted: _ => true, // root-owned /var/lib/remotepcdiagnostics/state
+                    maxAge,
+                    (hostExe, cmdLine) =>
+                    {
+                        var (proc, err) = StartHostProcess(hostExe, cmdLine);
+                        proc?.Dispose();
+                        return err;
+                    },
+                    log,
+                    tag: "linux-restart-resume",
+                    alsoAllowed: [RemotePCDiagnostics.Core.Session.SessionLaunchOptions.WorkflowArg]);
+                return;
+            }
+            try { await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return; }
+        }
+    }
+
     private static string? FindTool(string name)
     {
         foreach (var dir in new[] { "/usr/bin", "/bin", "/usr/local/bin" })

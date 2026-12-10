@@ -284,8 +284,55 @@ public sealed class LinuxChecksTests : IDisposable
         var problems = report.Cards.Single(c => c.Id == "problems");
         Assert.Equal(3, problems.Rows.Count);
         Assert.Equal("0000:00:14.3", problems.Rows[0].Key);
+        Assert.Equal(RemediationKind.InstallLinuxDrivers, Assert.Single(problems.Actions!).Kind);
         Assert.Equal("i915", Assert.Single(report.Cards.Single(c => c.Id == "drivers").Rows).Values[2]);
         Assert.Equal(DiagnosticStatus.Warning, report.Status);
+
+        var nomodesetReport = LinuxDriversCheck.Build([new("0000:00:02.0", "0x030000", "HD Graphics 620", "Intel Corporation", null)], [], nomodeset: true);
+        Assert.Contains("nomodeset", nomodesetReport.Cards[0].Rows[0].Detail);
+        Assert.Equal("nvidia-driver-550", LinuxDriversCheck.ParseRecommendedDriver("driver   : nvidia-driver-550 - distro non-free recommended\n"));
+    }
+
+    // ---- security audit ----
+
+    [Fact]
+    public void Linux_security_audit_builds_findings_and_offers_ufw_fix()
+    {
+        Write("/proc/sys/kernel/randomize_va_space", "2");
+        Write("/proc/sys/kernel/kptr_restrict", "1");
+        Write("/proc/sys/net/ipv4/tcp_syncookies", "1");
+        Write("/proc/sys/net/ipv4/ip_forward", "1");
+        Write("/etc/passwd", "root:x:0:0:root:/root:/bin/bash\nbud:x:1000:1000::/home/bud:/bin/bash");
+        Write("/etc/ssh/sshd_config", "PermitRootLogin yes\nPermitEmptyPasswords no");
+
+        var findings = LinuxSecurityAuditModule.BuildFindings(Files, new Facts(Firewall.Off, true, true, true, "AppArmor", IsLaptop: true, UfwInstalled: true));
+        Assert.Contains(findings, f => f.Id == "LNX-1001" && f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed);
+        Assert.Contains(findings, f => f.Id == "LNX-2001" && f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Passed);
+        Assert.Contains(findings, f => f.Id == "LNX-4001" && f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Passed);
+        Assert.Contains(findings, f => f.Id == "LNX-4002" && f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed);
+        Assert.Equal(RemediationKind.EnableLinuxFirewall, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-1001")?.Kind);
+    }
+
+    // ---- Wi-Fi radio ----
+
+    [Fact]
+    public void Linux_wifi_parsers_read_iw_proc_wireless_and_nmcli()
+    {
+        var iw = LinuxWifiRadioSource.ParseIwLink("Connected to aa:bb:cc:dd:ee:ff (on wlp2s0)\n\tSSID: PeakOffice\n\tfreq: 5180.0\n\tsignal: -58 dBm\n\trx bitrate: 866.7 MBit/s\n\ttx bitrate: 780.0 MBit/s");
+        Assert.True(iw.Connected);
+        Assert.Equal("PeakOffice", iw.Ssid);
+        Assert.Equal(5180, iw.FrequencyMhz);
+        Assert.Equal(-58, iw.RssiDbm);
+
+        var proc = LinuxWifiRadioSource.ParseProcNetWireless("Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |  nwid  crypt   frag\nwlp2s0: 0000   52.  -58.  -256        0      0      0\n");
+        Assert.Equal(-58, proc["wlp2s0"]);
+
+        var nets = LinuxWifiRadioSource.ParseNmcliWifiList("yes:PeakOffice:WPA2:5180 MHz:84\nno:Guest\\:Net:--:2437 MHz:42\n");
+        Assert.Equal(2, nets.Count);
+        Assert.True(nets[0].Connected);
+        Assert.Equal("PeakOffice", nets[0].Ssid);
+        Assert.Equal("Guest:Net", nets[1].Ssid);
+        Assert.Equal(WifiRadio.Open, nets[1].Security);
     }
 
     // ---- security ----
@@ -401,6 +448,9 @@ public sealed class LinuxChecksTests : IDisposable
     {
         Assert.Equal(7, LinuxChecks.OwnVersions.Count);
         Assert.Null(LinuxChecks.For(Guid.NewGuid()));
+        Assert.NotNull(LinuxChecks.For(ModuleIds.SecurityAudit));
+        foreach (var slug in new[] { ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest })
+            Assert.Contains(slug, LinuxChecks.OverLinuxReaders);
         foreach (var (id, make) in LinuxChecks.OwnVersions)
             Assert.Equal(id, make(Files, null, null).Id);
     }

@@ -78,7 +78,7 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.IWorkflowSystem>(sp =>
         {
             var log = L<UnixWorkflowSystem>();
-            return new UnixWorkflowSystem(Folders, context.Session, m => log.Info(m));
+            return new UnixWorkflowSystem(Folders, context.Session, m => log.Info(m), bridge: sp.GetRequiredService<IElevatedCommandBridge>());
         });
         services.AddSingleton<RemotePCDiagnostics.Core.History.IHistoryStore, RemotePCDiagnostics.Core.History.NullHistoryStore>();
         // What the modules take: sensors through the Agent only (a simulated PC's come from its recording), the interactive tests' devices.

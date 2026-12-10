@@ -282,11 +282,17 @@ public sealed class RemediationService(
             DeviceWake.CanDisableWake(action.Target));
     }
 
+    private static bool IsRealLinux => OperatingSystem.IsLinux() && !Simulation.SimulationMode.IsOn;
+
     private RemediationPlan? PlanStorageAndRepair(AreaAction action, string label) => action.Kind switch
     {
-        RemediationKind.CleanTempFiles => new(action, "Clean up temporary files & Recycle Bin?",
-            "Removes unlocked temporary files in %TEMP%, C:\\Windows\\Temp (older than 24 hours), and empties the Recycle Bin.",
-            "Frees disk space without touching personal documents, downloads, or active app files.", null, true),
+        RemediationKind.CleanTempFiles => IsRealLinux
+            ? new(action, "Clean up temporary files & Trash?",
+                "Removes unlocked temporary files in /tmp and /var/tmp (older than 24 hours), and empties the Trash (~/.local/share/Trash).",
+                "Frees disk space without touching personal documents, downloads, or active app files.", null, true)
+            : new(action, "Clean up temporary files & Recycle Bin?",
+                "Removes unlocked temporary files in %TEMP%, C:\\Windows\\Temp (older than 24 hours), and empties the Recycle Bin.",
+                "Frees disk space without touching personal documents, downloads, or active app files.", null, true),
         RemediationKind.DeleteDuplicateFiles => PlanDeleteDuplicates(action),
         RemediationKind.DeleteLargeFile => PlanDeleteLargeFile(action),
         RemediationKind.OptimizeSsd => PlanOptimizeSsd(action, label),
@@ -305,6 +311,10 @@ public sealed class RemediationService(
             "Blocks connections from other computers that nothing on this PC asked for. Programs on this PC can still reach the internet.",
             "The Agent runs 'ufw --force enable'. A remote session over ssh to this PC would need 'sudo ufw allow ssh'. Not undoable here: 'sudo ufw disable' turns it off.",
             AdminNote(), OperatingSystem.IsLinux()),
+        RemediationKind.InstallLinuxDrivers => new(action, "Install recommended Linux drivers & firmware?",
+            "Installs recommended hardware drivers via ubuntu-drivers (when available) and updates the linux-firmware package so missing device drivers and firmware can load.",
+            "The Agent runs 'ubuntu-drivers install' (if installed) and 'apt-get update' + 'apt-get install -y linux-firmware'. Not undoable. A restart is usually needed for newly installed kernel drivers to load.",
+            AdminNote("A restart may be needed afterwards."), OperatingSystem.IsLinux()),
         RemediationKind.RepairWindowsSystemFiles => new(action, "Repair system files (DISM RestoreHealth, then SFC /scannow)?",
             "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
@@ -764,6 +774,8 @@ public sealed class RemediationService(
 
         RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], "Turned on the firewall.",
             "The firewall (ufw) didn't turn on.", ct).ConfigureAwait(false),
+
+        RemediationKind.InstallLinuxDrivers => await RunInstallLinuxDriversAsync(ct).ConfigureAwait(false),
 
         RemediationKind.DisableDeviceWake => await RunDisableDeviceWakeAsync(action, ct).ConfigureAwait(false),
 
@@ -2349,8 +2361,83 @@ public sealed class RemediationService(
         return new(false, $"Windows couldn't download {title}. Check the internet connection and try again.");
     }
 
+    private async Task<RemediationResult> RunInstallLinuxDriversAsync(CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Linux driver installation is only available on Linux.");
+
+        var steps = new List<string>();
+        var anySucceeded = false;
+        var hasUbuntuDrivers = File.Exists("/usr/bin/ubuntu-drivers") || File.Exists("/bin/ubuntu-drivers");
+        if (hasUbuntuDrivers)
+        {
+            var drv = await commands.RunAsync("ubuntu-drivers", ["install"], TimeSpan.FromMinutes(10), ct).ConfigureAwait(false);
+            if (drv is { ExitCode: 0 })
+            {
+                anySucceeded = true;
+                var detail = FirstLine(drv.StdOut) ?? "completed";
+                steps.Add($"ubuntu-drivers install: {detail}");
+            }
+            else
+            {
+                var err = FirstLine(drv?.StdErr) ?? FirstLine(drv?.StdOut) ?? "failed";
+                steps.Add($"ubuntu-drivers install did not succeed ({err})");
+            }
+        }
+
+        var hasApt = File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get");
+        if (hasApt)
+        {
+            _ = await commands.RunAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
+            var fw = await commands.RunAsync("apt-get", ["install", "-y", "linux-firmware"], TimeSpan.FromMinutes(10), ct).ConfigureAwait(false);
+            if (fw is { ExitCode: 0 })
+            {
+                anySucceeded = true;
+                steps.Add("linux-firmware is installed and up to date");
+            }
+            else
+            {
+                var err = FirstLine(fw?.StdErr) ?? FirstLine(fw?.StdOut) ?? "failed";
+                steps.Add($"linux-firmware update did not succeed ({err})");
+            }
+        }
+
+        if (!hasUbuntuDrivers && !hasApt)
+            return new(false, "Neither ubuntu-drivers nor apt-get was found on this computer.");
+
+        var nomodeset = false;
+        try { nomodeset = File.Exists("/proc/cmdline") && File.ReadAllText("/proc/cmdline").Contains("nomodeset", StringComparison.Ordinal); }
+        catch { }
+
+        var summary = string.Join(". ", steps) + ".";
+        if (nomodeset)
+            summary += " Note: this PC booted with 'nomodeset', which prevents the Intel/AMD/NVIDIA graphics driver from loading until removed from GRUB (/etc/default/grub).";
+
+        if (!anySucceeded)
+            return new(false, summary);
+
+        return new(true, summary + " Restart the PC so any newly installed drivers or firmware can load.", RestartNeeded: true);
+
+        static string? FirstLine(string? text) =>
+            text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0);
+    }
+
     private async Task<RemediationResult> RunCleanTempFilesAsync(CancellationToken ct)
     {
+        if (IsRealLinux)
+        {
+            var (tempFiles, tempBytes) = await Task.Run(() => TempFileCleaner.Clean(TempFileCleaner.DefaultRoots(), DateTime.Now - TempFileCleaner.MinAge, ct), ct).ConfigureAwait(false);
+            var (trashFiles, trashBytes) = await Task.Run(() => TempFileCleaner.CleanLinuxTrash(ct: ct), ct).ConfigureAwait(false);
+            var totalFiles = tempFiles + trashFiles;
+            var totalBytes = tempBytes + trashBytes;
+            if (totalBytes > 0) try { journal?.Add(Changes.ChangeRecord.New(Changes.ChangeKind.TempFiles, Guid.NewGuid().ToString("N"), $"{totalFiles}:{totalBytes}", $"Temporary files & Trash cleaned ({HardwareInventory.FormatBytes(totalBytes)})", Actor)); } catch { }
+            return new(
+                true,
+                $"Cleaned {totalFiles} temporary file(s) ({HardwareInventory.FormatBytes(totalBytes)} freed) and emptied the Trash.",
+                FreedDiskBytes: Math.Max(0, totalBytes),
+                RemovedFiles: Math.Max(0, totalFiles));
+        }
+
         var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.CleanTemp), CleanupTimeout, ct).ConfigureAwait(false);
         if (pr is not { ExitCode: 0 } || string.IsNullOrWhiteSpace(pr.StdOut))
             return new(false, "Couldn't clean temporary files.");

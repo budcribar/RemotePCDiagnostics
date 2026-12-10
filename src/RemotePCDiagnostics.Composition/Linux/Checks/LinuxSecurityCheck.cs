@@ -25,13 +25,19 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
         progress.ReportStep(1, 2, "Reading the firewall and updates…");
+        var facts = await ReadFactsAsync(ct, progress).ConfigureAwait(false);
+        return Build(facts);
+    }
+
+    internal async Task<Facts> ReadFactsAsync(CancellationToken ct, IProgress<string>? progress = null)
+    {
         var firewall = await ReadFirewallAsync(ct).ConfigureAwait(false);
         var autoUpdates = await ReadAutoUpdatesAsync(ct).ConfigureAwait(false);
-        progress.ReportStep(2, 2, "Reading disk encryption and Secure Boot…");
+        progress?.ReportStep(2, 2, "Reading disk encryption and Secure Boot…");
         var isLaptop = Files.Names(LinuxBatteryPowerSource.PowerSupply).Any(n => Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/type") == "Battery"
             && Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/scope") is null or "System");
-        return Build(new Facts(firewall, autoUpdates, RootEncrypted(), SecureBoot(), Confinement(), isLaptop,
-            Files.Exists("/usr/sbin/ufw") || Files.Exists("/sbin/ufw")));
+        return new Facts(firewall, autoUpdates, RootEncrypted(), SecureBoot(), Confinement(), isLaptop,
+            Files.Exists("/usr/sbin/ufw") || Files.Exists("/sbin/ufw"));
     }
 
     private async Task<bool> ActiveAsync(string unit, CancellationToken ct) =>

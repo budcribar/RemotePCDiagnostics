@@ -51,6 +51,8 @@ public static class SecurityAuditFixes
             // Windows kernel blocks programmatic Tamper Protection changes; BitLocker requires saving a recovery key.
             "1826" => Open("Open Windows Security", "windowsdefender://threatsettings", "Windows Security (Virus & threat protection settings)"),
             "1708" => Open("Open Device encryption", "ms-settings:deviceencryption", "Settings (Device encryption)"),
+            // Linux security audit fixes
+            "LNX-1001" => new AreaAction(RemediationKind.EnableLinuxFirewall, "Turn on firewall (ufw)", "", "Firewall (ufw)"),
             _ => null,
         };
     }

@@ -29,6 +29,8 @@
     var off = Module?.Offline;
     var os = off?.State;
 }
+@if (off is not null || Module?.CanLaunchWindowsDiagnostic == true)
+{
 <div class="card" data-testid="memtest-deeper" style="margin-top:16px">
     <div class="card-head"><span class="@OfflineDot(os)"></span><strong>@L("Mod1.MemoryTest.BootTestTitle")</strong></div>
     <div class="deeper-text">@L("Mod1.MemoryTest.BootTestDescription")</div>
@@ -129,6 +131,7 @@
     }
     @if (_launchMessage is not null) { <div class="meta" data-testid="memtest-mdsched-result">@_launchMessage</div> }
 </div>
+}
 
 @code {
     private static readonly TimeSpan OfflinePollInterval = TimeSpan.FromSeconds(15);
