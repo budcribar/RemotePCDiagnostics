@@ -27,6 +27,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
 
     internal static string StagingDirectory => Path.Combine(AgentLayout.LinuxDataDirectory, "updates");
 
+    private readonly string _appFolder;
     private readonly string _stagingDirectory;
     private readonly string _statusPath;
     private readonly string _exitPath;
@@ -52,6 +53,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         _ownsHttp = http is null;
         _http = http ?? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(10) };
         var folder = appFolder ?? AppContext.BaseDirectory;
+        _appFolder = folder;
         // The apphost carries no version; the managed assembly does.
         _installedVersion = installedVersion ?? (() => RpcdProductVersion.ReadFile(Path.Combine(folder, HostAssemblyName)));
         _runInstaller = runInstaller ?? RunAptAsync;
@@ -136,6 +138,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
             return LinuxSimulatorPackage.ExitNotRoot;
         if (RpcdGitHubRelease.AppDebVersion(Path.GetFileName(install.InstallerPath)) is null)
             return LinuxSimulatorPackage.ExitNotOfficial;
+        StopRunningHost();
         TryDelete(_exitPath);
         var start = new ProcessStartInfo("systemd-run") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
         foreach (var arg in SystemdRunArguments(install.InstallerPath, _exitPath))
@@ -210,6 +213,46 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         {
             _log?.Invoke($"[rpcd-update] Couldn't save the update status: {ex.Message}");
         }
+    }
+
+    private void StopRunningHost()
+    {
+        var hostExe = Path.Combine(_appFolder, AgentLayout.HostFileName);
+        var pids = DesktopInstallProbe.FindLinuxHostPids(hostExe);
+        if (pids.Count > 0)
+        {
+            _log?.Invoke($"[rpcd-update] Closing running host process(es) before upgrade: {string.Join(", ", pids)}.");
+            foreach (var pid in pids)
+                SendSigTerm(pid);
+
+            var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(3);
+            while (DateTimeOffset.UtcNow < deadline && DesktopInstallProbe.FindLinuxHostPids(hostExe).Count > 0)
+                Thread.Sleep(150);
+
+            foreach (var pid in DesktopInstallProbe.FindLinuxHostPids(hostExe))
+            {
+                try
+                {
+                    using var proc = Process.GetProcessById(pid);
+                    proc.Kill(entireProcessTree: true);
+                }
+                catch { }
+            }
+        }
+        TryDelete(AgentLayout.ActiveSessionPath());
+    }
+
+    private static void SendSigTerm(int pid)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("kill") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
+            psi.ArgumentList.Add("-TERM");
+            psi.ArgumentList.Add(pid.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            using var p = Process.Start(psi);
+            p?.WaitForExit(2000);
+        }
+        catch { }
     }
 
     private static void TryDelete(string path)

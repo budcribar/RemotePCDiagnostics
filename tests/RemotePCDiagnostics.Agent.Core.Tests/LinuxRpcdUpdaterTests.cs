@@ -119,6 +119,26 @@ public sealed class LinuxRpcdUpdaterTests : IDisposable
         Assert.Contains("one package", result.Error);
     }
 
+    [Fact]
+    public void FindLinuxHostPids_MatchesRealAppPath_NotSimulatorOrAgent()
+    {
+        var procRoot = Path.Combine(_staging, "proc");
+        Directory.CreateDirectory(Path.Combine(procRoot, "101"));
+        Directory.CreateDirectory(Path.Combine(procRoot, "102"));
+        Directory.CreateDirectory(Path.Combine(procRoot, "103"));
+        File.WriteAllBytes(Path.Combine(procRoot, "101", "cmdline"),
+            Encoding.UTF8.GetBytes("/opt/remotepcdiagnostics/RemotePCDiagnostics.Host\0--remote\0"));
+        File.WriteAllBytes(Path.Combine(procRoot, "102", "cmdline"),
+            Encoding.UTF8.GetBytes("/opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host\0--simulate\0"));
+        File.WriteAllBytes(Path.Combine(procRoot, "103", "cmdline"),
+            Encoding.UTF8.GetBytes("/opt/remotepcdiagnostics/RemotePCDiagnostics.Agent\0run\0"));
+
+        var matched = DesktopInstallProbe.FindLinuxHostPids("/opt/remotepcdiagnostics/RemotePCDiagnostics.Host", procRoot);
+        Assert.Equal([101], matched);
+        Assert.True(DesktopInstallProbe.MatchesHostPath("/opt/remotepcdiagnostics/RemotePCDiagnostics.Host (deleted)", "/opt/remotepcdiagnostics/RemotePCDiagnostics.Host"));
+        Assert.False(DesktopInstallProbe.MatchesHostPath("/opt/remotepcdiagnostics-simulator/RemotePCDiagnostics.Host", "/opt/remotepcdiagnostics/RemotePCDiagnostics.Host"));
+    }
+
     private static async Task<RpcdUpdateStatus> WaitTerminal(LinuxRpcdUpdater updater, string requestId)
     {
         for (var i = 0; i < 200; i++)

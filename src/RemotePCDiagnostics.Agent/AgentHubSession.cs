@@ -1059,9 +1059,9 @@ public sealed class AgentHubWorker(
                     internalSessionId = _runningSessionId;
                 }
 
-                // A simulated PC asks its own platform: on a server with several, any other PC's app also runs as RemotePCDiagnostics.Host.
+                // A simulated PC (or real Linux Agent alongside a Simulator install) asks its own platform so it only counts its own Host.
                 var (running, sessionId) = ResolveSessionStatus(internalRunning, internalSessionId,
-                    hostProcessRunningChecker: platform.Simulated ? AppAlreadyOpen : null);
+                    hostProcessRunningChecker: platform.Simulated || OperatingSystem.IsLinux() ? AppAlreadyOpen : null);
 
                 var hb = new Heartbeat
                 {
@@ -1183,7 +1183,7 @@ public sealed class AgentHubWorker(
                     try
                     {
                         using var proc = Process.GetProcessById(info.ProcessId);
-                        if (!proc.HasExited && proc.ProcessName.Contains("RemotePCDiagnostics.Host", StringComparison.OrdinalIgnoreCase))
+                        if (!proc.HasExited && DesktopInstallProbe.IsHostProcess(proc))
                         {
                             // The process existing is the test. This service runs in session 0 and cannot see windows on the
                             // person's desktop (MainWindowHandle is always zero from here), so "no window" says nothing.

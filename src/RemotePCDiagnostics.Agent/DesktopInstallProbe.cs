@@ -74,10 +74,14 @@ internal static class DesktopInstallProbe
             HostProcessRunning());
     }
 
-    internal static bool HostProcessRunning()
+    internal static bool HostProcessRunning() => HostProcessRunning(expectedExePath: null);
+
+    internal static bool HostProcessRunning(string? expectedExePath)
     {
         try
         {
+            if (OperatingSystem.IsLinux())
+                return FindLinuxHostPids(expectedExePath).Count > 0;
             // Not by window: this runs in a service, which cannot see windows on the person's desktop.
             return Process.GetProcessesByName("RemotePCDiagnostics.Host").Length > 0;
         }
@@ -87,6 +91,72 @@ internal static class DesktopInstallProbe
             return true;
         }
     }
+
+    /// <summary>
+    /// True when <paramref name="proc"/> is a Remote PC Diagnostics Host process. On Linux, <see cref="Process.ProcessName"/>
+    /// is read from <c>/proc/&lt;pid&gt;/comm</c> and truncated to 15 chars ("RemotePCDiagnos"), so we inspect <c>/proc/&lt;pid&gt;/exe</c>
+    /// and <c>/proc/&lt;pid&gt;/cmdline</c> instead.
+    /// </summary>
+    internal static bool IsHostProcess(Process proc, string? expectedExePath = null)
+    {
+        if (!OperatingSystem.IsLinux())
+            return proc.ProcessName.Contains("RemotePCDiagnostics.Host", StringComparison.OrdinalIgnoreCase);
+        return MatchesLinuxHostProc(proc.Id, expectedExePath);
+    }
+
+    /// <summary>PIDs of running Linux Host processes. When <paramref name="expectedExePath"/> is set, only processes running that exact path match (never the Simulator).</summary>
+    internal static IReadOnlyList<int> FindLinuxHostPids(string? expectedExePath = null, string procRoot = "/proc")
+    {
+        var pids = new List<int>();
+        if (!Directory.Exists(procRoot)) return pids;
+        var self = Environment.ProcessId;
+        foreach (var dir in Directory.EnumerateDirectories(procRoot))
+        {
+            if (!int.TryParse(Path.GetFileName(dir), out var pid) || pid == self) continue;
+            if (MatchesLinuxHostProc(pid, expectedExePath, procRoot))
+                pids.Add(pid);
+        }
+        return pids;
+    }
+
+    internal static bool MatchesLinuxHostProc(int pid, string? expectedExePath = null, string procRoot = "/proc")
+    {
+        var dir = Path.Combine(procRoot, pid.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        string? exe = null;
+        try
+        {
+            var link = File.ResolveLinkTarget(Path.Combine(dir, "exe"), returnFinalTarget: false)?.FullName;
+            if (!string.IsNullOrEmpty(link))
+                exe = StripDeletedSuffix(link);
+        }
+        catch { }
+
+        if (exe is not null && MatchesHostPath(exe, expectedExePath))
+            return true;
+
+        try
+        {
+            var raw = File.ReadAllBytes(Path.Combine(dir, "cmdline"));
+            var nul = Array.IndexOf(raw, (byte)0);
+            var argv0 = System.Text.Encoding.UTF8.GetString(raw, 0, nul >= 0 ? nul : raw.Length).Trim();
+            if (argv0.Length > 0 && MatchesHostPath(argv0, expectedExePath))
+                return true;
+        }
+        catch { }
+
+        return false;
+    }
+
+    internal static bool MatchesHostPath(string candidatePath, string? expectedExePath)
+    {
+        var clean = StripDeletedSuffix(candidatePath);
+        if (!string.IsNullOrWhiteSpace(expectedExePath))
+            return string.Equals(clean, expectedExePath, StringComparison.Ordinal);
+        return string.Equals(Path.GetFileName(clean), "RemotePCDiagnostics.Host", StringComparison.Ordinal);
+    }
+
+    private static string StripDeletedSuffix(string path) =>
+        path.EndsWith(" (deleted)", StringComparison.Ordinal) ? path[..^" (deleted)".Length] : path;
 
     private static bool UninstallKeyPresent()
     {

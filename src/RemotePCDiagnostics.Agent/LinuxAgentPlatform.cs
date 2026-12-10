@@ -218,6 +218,9 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
     /// <summary>A real PC's Agent stays installed after a session; the package removes it.</summary>
     public Task RemoveSelfAfterSessionAsync() => Task.CompletedTask;
 
+    /// <summary>True when this package's real app (/opt/remotepcdiagnostics/RemotePCDiagnostics.Host) is running (never counts the Simulator).</summary>
+    public bool IsAppRunning() => DesktopInstallProbe.HostProcessRunning(HostPath());
+
     /// <summary>
     /// After a workflow restart on a real Linux PC, waits for a desktop session to appear (up to 30 min — matching the
     /// relaunch request's max age) and then resumes <see cref="AppRelaunchFile"/> saved in the Agent's root-owned state folder.
