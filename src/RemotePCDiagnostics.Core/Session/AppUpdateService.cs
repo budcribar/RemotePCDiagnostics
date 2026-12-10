@@ -406,35 +406,48 @@ public static class AppUpdateInstaller
 
         try
         {
-            progress?.Invoke(new AppUpdateProgress("downloading", 0, $"Downloading {fileName}..."));
-            using (var response = await GetFollowingAllowedRedirectsAsync(http, downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+            const int maxDownloadAttempts = 3;
+            for (var attempt = 1; ; attempt++)
             {
-                response.EnsureSuccessStatusCode();
-                var totalBytes = response.Content.Headers.ContentLength;
-                if (totalBytes is > MaxInstallerBytes)
-                    throw new InvalidOperationException("Update installer exceeds maximum allowed size.");
-
-                await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                await using var dest = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-                var buffer = new byte[81920];
-                long downloaded = 0;
-                int lastPercent = -1;
-                int read;
-                while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                try
                 {
-                    downloaded += read;
-                    if (downloaded > MaxInstallerBytes)
+                    progress?.Invoke(new AppUpdateProgress("downloading", 0, attempt == 1
+                        ? $"Downloading {fileName}..."
+                        : $"Retrying download of {fileName} (attempt {attempt}/{maxDownloadAttempts})..."));
+                    using var response = await GetFollowingAllowedRedirectsAsync(http, downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                    response.EnsureSuccessStatusCode();
+                    var totalBytes = response.Content.Headers.ContentLength;
+                    if (totalBytes is > MaxInstallerBytes)
                         throw new InvalidOperationException("Update installer exceeds maximum allowed size.");
-                    await dest.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                    if (totalBytes is > 0)
+
+                    await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                    await using var dest = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                    var buffer = new byte[81920];
+                    long downloaded = 0;
+                    int lastPercent = -1;
+                    int read;
+                    while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
                     {
-                        var percent = (int)Math.Clamp(downloaded * 100L / totalBytes.Value, 0, 100);
-                        if (percent != lastPercent)
+                        downloaded += read;
+                        if (downloaded > MaxInstallerBytes)
+                            throw new InvalidOperationException("Update installer exceeds maximum allowed size.");
+                        await dest.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                        if (totalBytes is > 0)
                         {
-                            lastPercent = percent;
-                            progress?.Invoke(new AppUpdateProgress("downloading", percent, $"Downloading {fileName} ({percent}%)..."));
+                            var percent = (int)Math.Clamp(downloaded * 100L / totalBytes.Value, 0, 100);
+                            if (percent != lastPercent)
+                            {
+                                lastPercent = percent;
+                                progress?.Invoke(new AppUpdateProgress("downloading", percent, $"Downloading {fileName} ({percent}%)..."));
+                            }
                         }
                     }
+                    break;
+                }
+                catch (Exception ex) when (attempt < maxDownloadAttempts && !ct.IsCancellationRequested && IsTransientDownloadError(ex))
+                {
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                    await Task.Delay(TimeSpan.FromSeconds(attempt * 2), ct).ConfigureAwait(false);
                 }
             }
 
@@ -467,6 +480,13 @@ public static class AppUpdateInstaller
             throw;
         }
     }
+
+    internal static bool IsTransientDownloadError(Exception ex) => ex switch
+    {
+        IOException => true, // includes HttpIOException (ResponseEnded) and SocketException wrappers
+        HttpRequestException hre => hre.StatusCode is null or >= System.Net.HttpStatusCode.InternalServerError or System.Net.HttpStatusCode.RequestTimeout or System.Net.HttpStatusCode.TooManyRequests,
+        _ => false,
+    };
 
     /// <summary>
     /// Downloads the Agent MSI the way <c>AgentSelfUpdater</c> and <see cref="AppUpdateService"/> do.

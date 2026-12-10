@@ -212,7 +212,31 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
     /// <summary>An update this Agent's predecessor started and Setup ended with a failure: record it now, from the wrapper's exit code.</summary>
     private RpcdUpdateStatus? FinishFromSetupExit(RpcdUpdateStatus? status)
     {
-        if (status is null || status.Terminal || status.Stage is not RpcdUpdateStages.Installing)
+        if (status is null)
+            return null;
+        // On Linux all simulated PCs share one /opt package: if another simulator finished installing the target version
+        // (and restarted this Agent while it was downloading or after a transient download error), this PC is now updated.
+        if (_package == SimulatorPackage.LinuxDeb
+            && status.Stage is not (RpcdUpdateStages.Succeeded or RpcdUpdateStages.AlreadyUpToDate or RpcdUpdateStages.Refused or RpcdUpdateStages.Idle)
+            && !string.IsNullOrWhiteSpace(status.NewVersion)
+            && RpcdGitHubRelease.InstalledMatches(_installedVersion(), status.NewVersion, status.OldVersion))
+        {
+            var current = AppVersionComparer.Normalize(_installedVersion()) ?? status.NewVersion;
+            var succeeded = status with
+            {
+                Stage = RpcdUpdateStages.Succeeded,
+                Percent = 100,
+                Terminal = true,
+                NewVersion = current,
+                Error = null,
+                Detail = $"Updated Remote PC Diagnostics to {current}.",
+                UpdatedUtc = DateTimeOffset.UtcNow,
+            };
+            _log?.Invoke($"[rpcd-update] Simulated PC: shared Linux Simulator package is now on {current}; marking update succeeded.");
+            Persist(succeeded);
+            return succeeded;
+        }
+        if (status.Terminal || status.Stage is not RpcdUpdateStages.Installing)
             return status;
         var exitPath = _exitPath;
         var exit = AgentSelfUpdater.ReadSetupExit(exitPath);

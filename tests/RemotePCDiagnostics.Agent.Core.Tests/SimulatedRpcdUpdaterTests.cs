@@ -178,6 +178,36 @@ public sealed class SimulatedRpcdUpdaterTests : IDisposable
         Assert.Equal(Root + SimDeb + ".sha256", ran.Sha256Url);
     }
 
+    [Fact]
+    public void Linux_deb_failed_download_reconciles_to_succeeded_when_sibling_installed_target()
+    {
+        var sim = Simulation();
+        var staging = Path.Combine(sim.State, SimulatedRpcdUpdater.StagingFolderName);
+        Directory.CreateDirectory(staging);
+        var failed = new RpcdUpdateStatus
+        {
+            RequestId = "req-1",
+            Stage = RpcdUpdateStages.Failed,
+            Channel = "prerelease",
+            OldVersion = "1.4.0-ci.2683.1",
+            NewVersion = "1.4.0-ci.2684.1",
+            Terminal = true,
+            Error = "The response ended prematurely, with at least 35029750 additional bytes expected. (ResponseEnded)",
+            Detail = "The response ended prematurely.",
+            UpdatedUtc = DateTimeOffset.UtcNow,
+        };
+        File.WriteAllText(Path.Combine(staging, SimulatedRpcdUpdater.StatusFileName), failed.ToJson());
+
+        using var updater = new SimulatedRpcdUpdater(sim, "https://relay.example.com", null, _app,
+            installedVersion: () => "1.4.0-ci.2684.1", package: SimulatorPackage.LinuxDeb);
+
+        var current = updater.Current("req-1");
+        Assert.NotNull(current);
+        Assert.Equal(RpcdUpdateStages.Succeeded, current!.Stage);
+        Assert.True(current.Terminal);
+        Assert.Null(current.Error);
+    }
+
     private static async Task<RpcdUpdateStatus> WaitTerminal(SimulatedRpcdUpdater updater, string requestId)
     {
         for (var i = 0; i < 200; i++)
