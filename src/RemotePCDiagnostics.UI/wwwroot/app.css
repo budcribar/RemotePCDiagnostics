@@ -444,6 +444,8 @@ td.svc-actions button + button { margin-left: var(--space-3); }
 
 /* History page */
 .history-table td.summary { max-width: 520px; white-space: normal; }
+.history-failed-preview { margin-top: var(--space-1); font-size: var(--fs-sm); line-height: 1.4; }
+.history-row-chevron { display: inline-block; width: 1.1em; color: var(--text-muted); font-size: var(--fs-sm); }
 .history-table td.history-time, .history-table td.history-result { white-space: nowrap; }
 .history-status { display: inline-flex; align-items: center; white-space: nowrap; }
 .history-table td.history-fix-actions { white-space: nowrap; width: 1%; text-align: right; }

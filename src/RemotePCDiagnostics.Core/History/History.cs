@@ -27,6 +27,14 @@ public sealed record HistoryEntry(
 /// <summary>Useful expansion fields, including cleanup of older generic payload snapshots.</summary>
 public static class HistoryPresentation
 {
+    private static readonly System.Text.RegularExpressions.Regex AuditFindingLine =
+        new(@"^(Failed|Warning):\s*(?:(?:[A-Z]{2,5}-\d+|\d{3,6})\s+)?(.+)$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly System.Text.RegularExpressions.Regex MoreTailLine =
+        new(@"^…\s*and\s+(\d+)\s+more$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private static bool Generic(string name) => name is "Cards" or "Summary" or "Status" or "Outcome";
 
     public static IReadOnlyList<HistoryMeasurement> Measurements(HistoryEntry entry) =>
@@ -37,12 +45,71 @@ public static class HistoryPresentation
         return (entry.Details ?? []).Where(line =>
         {
             var text = line.Trim();
+            if (text.Length == 0) return false;
+            if (IsRepeatedMeasurementSummary(entry, text)) return false;
             var split = text.IndexOfAny([':', '=']);
             if (split < 0) return text != entry.Summary;
             var name = text[..split].Trim();
             var value = text[(split + 1)..].Trim();
             return !Generic(name) && !entry.Measurements.Any(m => m.Name == name && m.Value == value);
         }).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// Short inline summary of failed/warning items stored in <see cref="HistoryEntry.Details"/> (for example,
+    /// Security audit findings like "Failed: System disk encryption (LUKS) · Warning: UEFI Secure Boot") so the
+    /// History table names what failed without requiring every row to be expanded.
+    /// </summary>
+    public static string? FailedPreview(HistoryEntry entry, int maxItems = 3)
+    {
+        if (entry.Details is not { Count: > 0 } || maxItems <= 0) return null;
+        var failed = new List<string>();
+        var warnings = new List<string>();
+        var extraHidden = 0;
+        foreach (var raw in Details(entry))
+        {
+            var more = MoreTailLine.Match(raw);
+            if (more.Success && int.TryParse(more.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n))
+            {
+                extraHidden += n;
+                continue;
+            }
+            var m = AuditFindingLine.Match(raw);
+            if (!m.Success) continue;
+            var label = m.Groups[1].Value;
+            var title = m.Groups[2].Value.Trim();
+            if (title.Length == 0) continue;
+            if (label.Equals("Failed", StringComparison.OrdinalIgnoreCase))
+                failed.Add($"Failed: {title}");
+            else
+                warnings.Add($"Warning: {title}");
+        }
+        if (failed.Count == 0 && warnings.Count == 0) return null;
+        var combined = new List<string>(failed.Count + warnings.Count);
+        combined.AddRange(failed);
+        combined.AddRange(warnings);
+        var shown = combined.Take(maxItems).ToList();
+        var remaining = (combined.Count - shown.Count) + extraHidden;
+        var text = string.Join(" · ", shown);
+        return remaining > 0 ? $"{text} (+{remaining} more)" : text;
+    }
+
+    private static bool IsRepeatedMeasurementSummary(HistoryEntry entry, string text)
+    {
+        if (entry.Measurements.Count == 0 || !text.Contains('=')) return false;
+        var tokens = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length < 2) return false;
+        foreach (var token in tokens)
+        {
+            var eq = token.IndexOf('=');
+            if (eq <= 0 || eq == token.Length - 1) return false;
+            var k = token[..eq];
+            var v = token[(eq + 1)..];
+            if (!entry.Measurements.Any(m => string.Equals(m.Name, k, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(m.Value, v, StringComparison.OrdinalIgnoreCase)))
+                return false;
+        }
+        return true;
     }
 }
 
@@ -266,6 +333,78 @@ public static class HistoryQuery
     /// <summary>A cancelled run didn't produce a result, so history ignores it (lists, counts and trends).</summary>
     public static IReadOnlyList<HistoryEntry> WithoutCancelled(IEnumerable<HistoryEntry> entries) =>
         entries.Where(e => !string.Equals(e.Outcome, "Cancelled", StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>
+    /// Default gap between consecutive Security audit runs that belong to the same fix/re-check burst.
+    /// Applying fixes on the Security audit page re-checks automatically after each fix; collapsing those rapid
+    /// follow-up re-checks keeps History showing the latest result instead of a running countdown of failures.
+    /// </summary>
+    public static readonly TimeSpan SecurityAuditRecheckGap = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Collapses back-to-back Security audit re-checks within <paramref name="gap"/> into a single entry (the newest
+    /// result in the burst), recording the initial audit summary in its expanded Details when it changed.
+    /// Non-SecurityAudit entries and separate audits further apart are preserved untouched.
+    /// </summary>
+    public static IReadOnlyList<HistoryEntry> CollapseSecurityAuditRechecks(IEnumerable<HistoryEntry> entries, TimeSpan? gap = null)
+    {
+        var list = entries.ToList();
+        var maxGap = gap ?? SecurityAuditRecheckGap;
+        var auditIndices = new List<int>();
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (string.Equals(list[i].Module, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase))
+                auditIndices.Add(i);
+        }
+        if (auditIndices.Count < 2) return list;
+
+        // Sort Security audit entries oldest-first so consecutive bursts group cleanly regardless of input order.
+        auditIndices.Sort((a, b) => list[a].TimeUtc.CompareTo(list[b].TimeUtc));
+
+        var drop = new HashSet<int>();
+        var replacements = new Dictionary<int, HistoryEntry>();
+
+        var burstStart = 0;
+        while (burstStart < auditIndices.Count)
+        {
+            var burstEnd = burstStart;
+            while (burstEnd + 1 < auditIndices.Count
+                && list[auditIndices[burstEnd + 1]].TimeUtc - list[auditIndices[burstEnd]].TimeUtc <= maxGap)
+            {
+                burstEnd++;
+            }
+            if (burstEnd > burstStart)
+            {
+                var firstIdx = auditIndices[burstStart];
+                var lastIdx = auditIndices[burstEnd];
+                for (var k = burstStart; k < burstEnd; k++)
+                    drop.Add(auditIndices[k]);
+
+                var first = list[firstIdx];
+                var latest = list[lastIdx];
+                var rechecks = burstEnd - burstStart;
+                var recheckText = rechecks == 1 ? "re-checked once" : $"re-checked {rechecks} times";
+                var note = !string.Equals(first.Summary, latest.Summary, StringComparison.Ordinal)
+                    ? $"Initial audit ({first.LocalTime.ToString("t", CultureInfo.InvariantCulture)}): {first.Summary} ({recheckText})"
+                    : $"Re-checked {rechecks} {(rechecks == 1 ? "time" : "times")} in this session";
+
+                var existingDetails = latest.Details is { Count: > 0 } d ? d : [];
+                var updatedDetails = new List<string>(existingDetails.Count + 1) { note };
+                updatedDetails.AddRange(existingDetails);
+                replacements[lastIdx] = latest with { Details = updatedDetails };
+            }
+            burstStart = burstEnd + 1;
+        }
+
+        if (drop.Count == 0) return list;
+        var result = new List<HistoryEntry>(list.Count - drop.Count);
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (drop.Contains(i)) continue;
+            result.Add(replacements.TryGetValue(i, out var updated) ? updated : list[i]);
+        }
+        return result;
+    }
 
     /// <summary>Day heading for the history list: "Today", "Yesterday", "Tuesday, Oct 27" (year added when not this year).</summary>
     public static string DayLabel(DateTimeOffset localTime, DateTimeOffset localNow)

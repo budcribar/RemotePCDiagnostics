@@ -284,9 +284,15 @@ else
                         data-check-id="@entry.Module" data-completed-at="@entry.TimeUtc.ToString("O")"
                         @onclick="() => _open = open ? null : entry" @onkeydown='k => { if (k.Key is "Enter" or " ") _open = open ? null : entry; }'>
                         <td class="history-time" title="@entry.LocalTime.ToString("g")">@entry.LocalTime.ToString("t")</td>
-                        <td>@CoreText.ModuleName(entry.Module, entry.Test)@if (!string.IsNullOrEmpty(entry.Instance)) {<span class="meta" data-testid="history-instance"> · @entry.Instance</span>}</td>
+                        <td><span class="history-row-chevron" aria-hidden="true">@(open ? "▾" : "▸")</span>@CoreText.ModuleName(entry.Module, entry.Test)@if (!string.IsNullOrEmpty(entry.Instance)) {<span class="meta" data-testid="history-instance"> · @entry.Instance</span>}</td>
                         <td class="history-result"><span class="history-status"><span class="dot dot-@Dot(entry.Outcome)"></span>@OutcomeText(entry.Outcome)</span></td>
-                        <td class="summary">@entry.Summary</td>
+                        <td class="summary">
+                            <div>@entry.Summary</div>
+                            @if (HistoryPresentation.FailedPreview(entry) is { Length: > 0 } failedPreview)
+                            {
+                                <div class="meta history-failed-preview" data-testid="history-failed-preview">@failedPreview</div>
+                            }
+                        </td>
                         <td>@HistoryQuery.FormatDuration(entry.DurationSeconds)</td>
                     </tr>
                     @if (open)
@@ -360,7 +366,8 @@ else
         if (string.IsNullOrWhiteSpace(LinkedModule) || _result is null) return;
         _open = _result.Entries.FirstOrDefault(entry =>
             string.Equals(entry.Module, LinkedModule, StringComparison.OrdinalIgnoreCase) &&
-            entry.TimeUtc.UtcTicks == LinkedRun);
+            entry.TimeUtc.UtcTicks == LinkedRun)
+            ?? _result.Entries.FirstOrDefault(entry => string.Equals(entry.Module, LinkedModule, StringComparison.OrdinalIgnoreCase));
         if (_open is not null)
             _dayOverrides[DateOnly.FromDateTime(_open.LocalTime.Date)] = true;
     }
@@ -392,8 +399,8 @@ else
             var within = HistoryQuery.RangeSpan(_range);
             // Event Log reads can take a moment: never on the render thread.
             var read = await Task.Run(() => History.Read(within));
-            // Cancelled runs produced no result: they're left out of history entirely.
-            _result = read with { Entries = HistoryQuery.WithoutCancelled(HistoryNames.Normalize(read.Entries, Diagnostics.Catalog)) };
+            // Cancelled runs produced no result; rapid Security audit post-fix re-checks collapse to the latest run.
+            _result = read with { Entries = HistoryQuery.CollapseSecurityAuditRechecks(HistoryQuery.WithoutCancelled(HistoryNames.Normalize(read.Entries, Diagnostics.Catalog))) };
             if (_open is { } previous)
             {
                 _open = _result.Entries.FirstOrDefault(entry => entry.TimeUtc == previous.TimeUtc &&

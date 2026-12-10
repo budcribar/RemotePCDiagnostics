@@ -276,7 +276,14 @@ public static class HistorySummary
 
             var badge = FormatImpactBadge(fb, mb, up, rf);
             if (isMemoryModule) memActs.Add((e.TimeUtc, e.Measurement("Suggestion") ?? "", action, undone, e.Measurement("DiskRestored") == "1", ok, fb, fixList.Count));
-            fixList.Add(new(e.TimeUtc, action is null ? e.Test : MemoryActionCategory(action), actor, ok, e.Summary, badge));
+            var category = action is not null
+                ? MemoryActionCategory(action)
+                : string.Equals(e.Module, RemediationModuleId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(e.Test, "Automated fix", StringComparison.OrdinalIgnoreCase)
+                    && Enum.TryParse<RemediationKind>(kind, ignoreCase: true, out var remKind)
+                    ? FriendlyKind(remKind)
+                    : e.Test;
+            fixList.Add(new(e.TimeUtc, category, actor, ok, e.Summary, badge));
             persistedUnmatched.Add((e.TimeUtc, NormalizeSummary(e.Summary)));
         }
 
@@ -433,6 +440,10 @@ public static class HistorySummary
         RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic => "Sound / Windows Audio",
         RemediationKind.EnableSystemProtection => "System Protection",
         RemediationKind.CreateRestorePoint => "System Restore point",
+        RemediationKind.ApplySecuritySetting or RemediationKind.ApplyLinuxSysctl => "Security setting",
+        RemediationKind.EnableLinuxFirewall => "Firewall",
+        RemediationKind.RestartLinuxService => "Service restart",
+        RemediationKind.InstallLinuxDrivers => "Driver updates",
         _ => "Automated fix",
     };
 

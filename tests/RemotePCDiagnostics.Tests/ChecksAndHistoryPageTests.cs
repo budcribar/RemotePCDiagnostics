@@ -909,6 +909,38 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
+    public async Task HistoryPage_CollapsesSecurityAuditRechecks_AndShowsFailedItemsInline()
+    {
+        var now = new DateTimeOffset(DateTimeOffset.Now.Date.AddHours(9).AddMinutes(9), DateTimeOffset.Now.Offset).ToUniversalTime();
+        RegisterHistoryServices(new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now.AddSeconds(30), ModuleSlugs.SecurityAudit, "Security audit", "Critical",
+                "1 high-risk · 1 failed, 1 warning, 18 passed", 0.1,
+                measurements: [new("Failed", "1"), new("Warnings", "1"), new("Passed", "18"), new("NotChecked", "0")],
+                details: ["Failed=1 Warnings=1 Passed=18 NotChecked=0", "Failed: LNX-1004 System disk encryption (LUKS)", "Warning: LNX-1005 UEFI Secure Boot"]),
+            MakeEntry(now.AddSeconds(15), ModuleSlugs.SecurityAudit, "Security audit", "Critical",
+                "1 high-risk · 2 failed, 2 warnings, 16 passed", 0.1),
+            MakeEntry(now, ModuleSlugs.SecurityAudit, "Security audit", "Critical",
+                "2 high-risk · 5 failed, 2 warnings, 13 passed", 0.1),
+        ], true)));
+
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='history-row']")));
+
+        // Inline preview names the remaining failed and warning findings without needing to expand.
+        var preview = cut.Find("[data-testid='history-failed-preview']").TextContent;
+        Assert.Contains("Failed: System disk encryption (LUKS)", preview);
+        Assert.Contains("Warning: UEFI Secure Boot", preview);
+
+        // Clicking the collapsed row expands it and shows the initial audit summary + full failed list.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-row']").Click());
+        var detailsText = cut.Find("[data-testid='history-details-lines']").TextContent;
+        Assert.Contains("Initial audit", detailsText);
+        Assert.Contains("5 failed", detailsText);
+        Assert.Contains("Failed: LNX-1004 System disk encryption (LUKS)", detailsText);
+    }
+
+    [Fact]
     public async Task ChecksPage_UncheckingSelectedStressTest_LeavesDetailPaneBlank()
     {
         var stressMod = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", (_, _) => Task.FromResult(FakeModule.Ok(ModuleSlugs.CpuStress)));

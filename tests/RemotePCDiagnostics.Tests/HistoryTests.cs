@@ -402,4 +402,60 @@ public sealed class HistoryTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void CollapseSecurityAuditRechecks_MergesBurstIntoLatest_AndKeepsSeparateRuns()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 10, 16, 9, 0, TimeSpan.Zero);
+        var entries = new[]
+        {
+            // Newest-first burst of 4 runs from applying 3 fixes in the same minute.
+            E(t0.AddSeconds(45), ModuleSlugs.SecurityAudit, "Critical", 0) with
+            {
+                Summary = "1 high-risk · 1 failed, 1 warning, 18 passed",
+                Measurements = [new("Failed", "1"), new("Warnings", "1"), new("Passed", "18"), new("NotChecked", "0")],
+                Details = ["Failed=1 Warnings=1 Passed=18 NotChecked=0", "Failed: LNX-1004 System disk encryption (LUKS)", "Warning: LNX-1005 UEFI Secure Boot"],
+            },
+            E(t0.AddSeconds(30), ModuleSlugs.SecurityAudit, "Critical", 0) with { Summary = "1 high-risk · 1 failed, 2 warnings, 17 passed" },
+            E(t0.AddSeconds(15), ModuleSlugs.SecurityAudit, "Critical", 0) with { Summary = "1 high-risk · 2 failed, 2 warnings, 16 passed" },
+            E(t0, ModuleSlugs.SecurityAudit, "Critical", 0) with { Summary = "2 high-risk · 5 failed, 2 warnings, 13 passed" },
+            // Non-audit entry is untouched.
+            E(t0.AddMinutes(-2), ModuleSlugs.DriveHealth, "OK", 1),
+            // An earlier audit run >10 min ago stays separate.
+            E(t0.AddMinutes(-30), ModuleSlugs.SecurityAudit, "Critical", 0) with { Summary = "2 high-risk · 5 failed, 2 warnings, 13 passed" },
+        };
+
+        var collapsed = HistoryQuery.CollapseSecurityAuditRechecks(entries);
+        Assert.Equal(3, collapsed.Count);
+        Assert.Equal(ModuleSlugs.SecurityAudit, collapsed[0].Module);
+        Assert.Equal("1 high-risk · 1 failed, 1 warning, 18 passed", collapsed[0].Summary);
+        Assert.Equal(ModuleSlugs.DriveHealth, collapsed[1].Module);
+        Assert.Equal(ModuleSlugs.SecurityAudit, collapsed[2].Module);
+
+        // Details hide the repeated Failed=1 Warnings=1 ... line and keep the initial-audit note + failed items.
+        var details = HistoryPresentation.Details(collapsed[0]);
+        Assert.DoesNotContain(details, d => d.StartsWith("Failed=1 "));
+        Assert.Contains(details, d => d.Contains("Initial audit") && d.Contains("5 failed") && d.Contains("re-checked 3 times"));
+        Assert.Contains("Failed: LNX-1004 System disk encryption (LUKS)", details);
+        Assert.Contains("Warning: LNX-1005 UEFI Secure Boot", details);
+
+        // Inline preview names the failed and warning items without internal IDs.
+        Assert.Equal("Failed: System disk encryption (LUKS) · Warning: UEFI Secure Boot", HistoryPresentation.FailedPreview(collapsed[0]));
+    }
+
+    [Fact]
+    public void FriendlyKind_AndPersistedRemediation_LabelLinuxAndSecurityFixesClearly()
+    {
+        Assert.Equal("Security setting", HistorySummary.FriendlyKind(RemediationKind.ApplyLinuxSysctl));
+        Assert.Equal("Security setting", HistorySummary.FriendlyKind(RemediationKind.ApplySecuritySetting));
+        Assert.Equal("Firewall", HistorySummary.FriendlyKind(RemediationKind.EnableLinuxFirewall));
+        Assert.Equal("Driver updates", HistorySummary.FriendlyKind(RemediationKind.InstallLinuxDrivers));
+
+        var now = DateTimeOffset.UtcNow;
+        var legacyEntry = new HistoryEntry(now, HistorySummary.RemediationModuleId, "Automated fix", "OK",
+            "Turned on the firewall.", null, null,
+            [new("Kind", nameof(RemediationKind.EnableLinuxFirewall)), new("Actor", "Bud Cribar")], "PC1", "1.4.0");
+        var summary = HistorySummary.Build([legacyEntry], now: now);
+        Assert.Equal("Firewall", Assert.Single(summary.Fixes).Category);
+    }
 }
