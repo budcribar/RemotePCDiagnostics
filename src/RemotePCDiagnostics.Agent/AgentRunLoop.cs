@@ -111,17 +111,22 @@ internal static class AgentRunLoop
                 {
                     var stateFolder = Path.Combine(AgentLayout.LinuxDataDirectory, "state");
                     Directory.CreateDirectory(stateFolder);
+                    var linuxHistory = new RemotePCDiagnostics.Core.History.FileHistoryStore(stateFolder);
                     var peakTracker = new RemotePCDiagnostics.Core.Metrics.SensorPeakTracker(
                         Path.Combine(stateFolder, "metrics-temp-peaks.json"), metricsLog);
                     var linuxProbes = new LinuxMetricsProbes(peakTracker: peakTracker, log: metricsLog);
                     metrics = new AgentMetrics(config.MachineId, stateFolder,
                         () => linuxProbes,
-                        history: null,
+                        history: r => linuxHistory.Write(new RemotePCDiagnostics.Core.Logging.LogEntry(
+                            RemotePCDiagnostics.Core.Logging.LogEventIds.TestResult,
+                            RemotePCDiagnostics.Core.Logging.ResultEventLogger.LevelFor(r),
+                            AgentMetrics.HistoryText(r))),
                         appVersion: () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version),
                         power: LinuxMetricsProbes.ReadPower,
                         log: log,
                         peakTracker: peakTracker,
-                        sampleSensors: _ => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(linuxProbes.ReadSensorsSnapshot()));
+                        sampleSensors: _ => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(linuxProbes.ReadSensorsSnapshot()),
+                        historyStore: linuxHistory);
                 }
             }
             catch (Exception ex) { log?.Invoke($"Scheduled metrics unavailable: {ex.Message}"); }

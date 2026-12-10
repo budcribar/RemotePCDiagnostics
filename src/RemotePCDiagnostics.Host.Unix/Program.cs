@@ -54,13 +54,18 @@ var launch = SessionLaunchOptions.Resolve(args, Environment.GetEnvironmentVariab
 var session = new SessionContext(launch.Mode, launch.ServerUri, launch.Id, launch.Unattended, launch.Voice, launch.Group, launch.Admin, launch.Requester);
 
 RemotePhotinoBlazorApp? app = null;
+ILogSink? historySink = null;
 var platform = new UnixPlatform(folders, exitForUpdate: () => app?.MainWindow?.Close());
 var builder = RemoteBlazorWebViewAppBuilder.CreateDefault(args);
 builder.Services.AddRpcdApp(new RpcdAppOptions
 {
     Session = session,
     Log = Log,
-    LogEvent = (id, level, text) => Log($"[{level}] event {id}: {text}"),
+    LogEvent = (id, level, text) =>
+    {
+        Log($"[{level}] event {id}: {text}");
+        historySink?.Write(new LogEntry(id, level, text));
+    },
     // Modules a shop adds go in the data folder (there is no Program Files here).
     ModulesFolder = Path.Combine(folders.Data, "modules"),
     AppVersion = typeof(UnixPlatform).Assembly.GetName().Version?.ToString() ?? "",
@@ -75,6 +80,34 @@ var startFolder = Environment.CurrentDirectory;
 Environment.CurrentDirectory = AppContext.BaseDirectory;
 try { app = builder.Build(session.Mode == SessionMode.Remote ? session.ServerUri! : null!, session.SessionId); }
 finally { Environment.CurrentDirectory = startFolder; }
+
+// Persist diagnostic runs, automated fixes, and service actions into the local history log (FileHistoryStore on real Linux/macOS,
+// SimulatedEventLog in --simulate mode) so the History page and MCP get_history work identically to Windows Event Log.
+var services = app.Services!;
+historySink = services.GetService<RemotePCDiagnostics.Core.History.IHistoryStore>() as ILogSink;
+var diag = services.GetRequiredService<RemotePCDiagnostics.Core.DiagnosticsService>();
+services.GetRequiredService<RemotePCDiagnostics.Core.ChecksScreenState>();
+if (historySink is not null)
+{
+    var appVersion = RemotePCDiagnostics.Core.AppBuildInfo.Version;
+    var eventContext = new ResultEventContext(
+        n => diag.Catalog.DisplayName(n),
+        () => session.MachineName,
+        appVersion,
+        n => RemotePCDiagnostics.Core.History.HistoryIds.For(n, diag.Catalog));
+    _ = new ResultEventLogger(services.GetRequiredService<RemotePCDiagnostics.Core.ResultStore>(), historySink, _ => diag.CurrentSuiteLabel, context: eventContext);
+    services.GetRequiredService<RemotePCDiagnostics.Core.Areas.ServiceActionService>().ActionCompleted += rec =>
+    {
+        historySink.Write(new LogEntry(LogEventIds.TestResult, rec.Success ? LogLevel.Information : LogLevel.Warning,
+            RemotePCDiagnostics.Core.History.HistorySummary.FormatServiceEvent(rec, session.MachineName, appVersion)));
+    };
+    services.GetRequiredService<RemotePCDiagnostics.Core.Areas.RemediationService>().ActionCompleted += rec =>
+    {
+        historySink.Write(new LogEntry(LogEventIds.TestResult, rec.Success ? LogLevel.Information : LogLevel.Warning,
+            RemotePCDiagnostics.Core.History.HistorySummary.FormatRemediationEvent(rec, session.MachineName, appVersion)));
+    };
+}
+
 var window = app.MainWindow!;
 // The relay lets only the shop whose group the session carries open it; RBW's default group ("test") is nobody's shop.
 // Like the Windows app, set it before the window connects (it creates the session when it starts).
@@ -82,7 +115,7 @@ if (session.Mode == SessionMode.Remote && !string.IsNullOrWhiteSpace(launch.Grou
     window.Group = launch.Group;
 window.SetTitle($"Remote PC Diagnostics: {session.MachineName}").SetSize(1400, 900);
 // Typed app messages from Admin over the relay (checks.run, checks.status, ...), answered by the same services the pages use.
-RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(window.AppMessages, app.Services!);
+RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(window.AppMessages, services);
 if (session.Mode == SessionMode.Remote)
 {
     // Shared control, as the Windows app does it ([RemoteBlazor(ShareControl = true)]): this window is the owner's page, and Admin's browser

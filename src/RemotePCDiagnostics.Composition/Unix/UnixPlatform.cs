@@ -80,7 +80,11 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
             var log = L<UnixWorkflowSystem>();
             return new UnixWorkflowSystem(Folders, context.Session, m => log.Info(m), bridge: sp.GetRequiredService<IElevatedCommandBridge>());
         });
-        services.AddSingleton<RemotePCDiagnostics.Core.History.IHistoryStore, RemotePCDiagnostics.Core.History.NullHistoryStore>();
+        services.AddSingleton<RemotePCDiagnostics.Core.History.IHistoryStore>(_ => new RemotePCDiagnostics.Core.History.FileHistoryStore(
+            Folders.State,
+            additionalReadFolders: Kind == PlatformKind.Linux
+                ? [Path.Combine(RemotePCDiagnostics.Agent.Core.AgentLayout.LinuxDataDirectory, "state")]
+                : null));
         // What the modules take: sensors through the Agent only (a simulated PC's come from its recording), the interactive tests' devices.
         services.AddSingleton<RemotePCDiagnostics.Core.Sensors.IEcFanSource, RemotePCDiagnostics.Core.Sensors.NoEcFanSource>();
         services.AddSingleton<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(sp => new RemotePCDiagnostics.Core.Sensors.LhmSensorProvider(

@@ -161,7 +161,7 @@
             @if (r.Failed > 0) { <ul class="undo-list">@foreach (var i in r.Items.Where(x => !x.Success && !x.Skipped)) { <li>@i.Change.Label: @i.Message</li> }</ul> }
             @if (r.Skipped > 0) { <p class="meta">@L("Undo.LeftAsIsPermanent")</p><ul class="undo-list" data-testid="undo-skipped">@foreach (var i in r.Permanent) { <li>@i.Change.Label</li> }</ul> }
         }
-        <p class="meta">@UndoService.NotUndoableNote@if (!App.NoAgent) { <text> @L("Undo.CommandLineLabel") <code>RemotePCDiagnostics.Host.exe --undo-all [--restart]</code></text> }</p>
+        <p class="meta">@UndoService.NotUndoableNote@if (!App.NoAgent) { <text> @L("Undo.CommandLineLabel") <code>@(OperatingSystem.IsWindows() ? "RemotePCDiagnostics.Host.exe" : "RemotePCDiagnostics.Host") --undo-all [--restart]</code></text> }</p>
     </div>
 </details>
 

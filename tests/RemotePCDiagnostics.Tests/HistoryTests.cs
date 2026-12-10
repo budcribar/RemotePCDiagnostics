@@ -351,4 +351,55 @@ public sealed class HistoryTests
         Assert.False(matched.ContainsKey(tempCleanFix));
         Assert.False(matched.ContainsKey(unrelatedFix));
     }
+
+    [Fact]
+    public void FileHistoryStore_PersistsResultsFixesAndMergesAgentStateFolder()
+    {
+        var root = Directory.CreateTempSubdirectory("rpcd-file-history-").FullName;
+        try
+        {
+            var userState = Path.Combine(root, "user-state");
+            var agentState = Path.Combine(root, "agent-state");
+            var missingState = Path.Combine(root, "missing-state");
+            var clock = new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+
+            // Empty folder is still Available=true (so Linux History shows "No results yet", not "Windows Event Log isn't available").
+            var store = new FileHistoryStore(userState, [agentState, missingState], () => clock);
+            var empty = store.Read(null);
+            Assert.True(empty.Available);
+            Assert.Empty(empty.Entries);
+
+            // Write a diagnostic test result via ResultEventLogger and a remediation fix event.
+            var results = new ResultStore();
+            var ctx = new ResultEventContext(n => n, () => "linux-laptop", "1.4.0", TestIds.For);
+            _ = new ResultEventLogger(results, store, context: ctx);
+            results.Set(new DiagnosticResult("DriveHealth", DiagnosticStatus.Ok, "All drives healthy", clock));
+
+            clock = clock.AddHours(1);
+            var fixRec = new RemediationRecord(clock.UtcDateTime, "Remote user", RemediationKind.CleanTempFiles, "temp", true, "Cleaned 42 MB", FreedDiskBytes: 42_000_000, RemovedFiles: 12);
+            store.Write(new LogEntry(LogEventIds.TestResult, LogLevel.Information, HistorySummary.FormatRemediationEvent(fixRec, "linux-laptop", "1.4.0")));
+
+            // Write an older scheduled metrics run into the Agent's state folder.
+            var agentClock = clock.AddDays(-3);
+            var agentStore = new FileHistoryStore(agentState, now: () => agentClock);
+            agentStore.Write(new LogEntry(LogEventIds.TestResult, LogLevel.Information, F("CpuStress", "OK", "CPU stress")));
+
+            // Simulate app restart with a fresh FileHistoryStore instance reading both folders.
+            var reloaded = new FileHistoryStore(userState, [agentState, missingState], () => clock);
+            var all = reloaded.Read(null);
+            Assert.True(all.Available);
+            Assert.Equal(3, all.Entries.Count);
+            // Newest first: remediation fix -> DriveHealth -> Agent CpuStress.
+            Assert.True(HistorySummary.IsFixEntry(all.Entries[0]));
+            Assert.Equal("DriveHealth", all.Entries[1].Module);
+            Assert.Equal("CpuStress", all.Entries[2].Module);
+
+            // Time-range filtering excludes the 3-day-old Agent entry when within=24h.
+            var lastDay = reloaded.Read(TimeSpan.FromHours(24));
+            Assert.True(lastDay.Available);
+            Assert.Equal(2, lastDay.Entries.Count);
+            Assert.DoesNotContain(lastDay.Entries, e => e.Module == "CpuStress");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }
