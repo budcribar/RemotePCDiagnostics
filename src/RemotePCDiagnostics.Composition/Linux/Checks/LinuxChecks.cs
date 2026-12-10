@@ -23,6 +23,7 @@ public static class LinuxChecks
         ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest, ModuleSlugs.GpuStress,
         ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
         ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect, ModuleSlugs.NpuTest,
+        ModuleSlugs.MicToSpeaker, ModuleSlugs.AudioDevices, ModuleSlugs.ChargerReplug, ModuleSlugs.EthernetPort,
     };
 
     /// <summary>Built-in Windows-only modules that do not exist on Linux and are skipped instead of loaded on real Linux hosts.</summary>
@@ -51,6 +52,7 @@ public static class LinuxChecks
             [ModuleIds.DiskSurfaceScan] = (f, c, l) => new LinuxDiskSurfaceScanCheck(f, c, l),
             [ModuleIds.GpuMemory] = (f, c, l) => new LinuxGpuMemoryCheck(f, c, l),
             [ModuleIds.VideoPlayback] = (f, c, l) => new LinuxVideoPlaybackCheck(f, c, l),
+            [ModuleIds.Displays] = (f, c, l) => new LinuxDisplaysCheck(f, c, l),
         };
 
     /// <summary>Linux's version of a built-in check: its own, one that says it isn't on Linux yet, or null to run the check over the readers.
