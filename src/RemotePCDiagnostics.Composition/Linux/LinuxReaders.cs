@@ -33,6 +33,7 @@ public static class LinuxReaders
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Webcam.IWebcamIo>(services, sp => new LinuxWebcamIo(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<IWifiConnector>(services, sp => new LinuxWifiConnector(sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Npu.INpuIo>(services, _ => new LinuxNpuIo(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Stress.IGpuDeviceFactory>(services, _ => new LinuxGpuDeviceFactory(f));
         return services;
     }
 }

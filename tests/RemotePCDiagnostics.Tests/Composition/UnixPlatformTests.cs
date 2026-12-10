@@ -159,7 +159,7 @@ public class UnixPlatformTests
             if (!OperatingSystem.IsLinux()) return;
             var slowOrInteractive = new HashSet<string>(StringComparer.Ordinal)
             {
-                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling,
+                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.GpuStress,
                 ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
                 ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect,
             };

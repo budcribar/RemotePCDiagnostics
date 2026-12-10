@@ -285,6 +285,26 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl", ["-i", "-H", "-l", "selftest", "-j", "/etc/passwd"]));
     }
 
+    [Fact]
+    public void LinuxGpuDeviceFactory_discovers_drm_adapters_and_rejects_software_renderers()
+    {
+        Write("/sys/class/drm/card0/device/vendor", "0x8086");
+        Write("/sys/class/drm/card0/device/device", "0x1916");
+        Write("/sys/class/drm/card0/device/subsystem_vendor", "0x103c");
+        Write("/sys/class/drm/card0/device/subsystem_device", "0x80fd");
+        Write("/sys/class/drm/card0/device/revision", "0x07");
+
+        var adapters = LinuxGpuDeviceFactory.DiscoverAdapters(Files);
+        var gpu = Assert.Single(adapters);
+        Assert.Equal(0x8086u, gpu.VendorId);
+        Assert.Contains("VEN_8086&DEV_1916", gpu.Id);
+        Assert.False(gpu.IsSoftware);
+
+        Assert.True(LinuxGpuDeviceFactory.IsSoftwareRenderer("llvmpipe (LLVM 19.1.0, 256 bits)"));
+        Assert.True(LinuxGpuDeviceFactory.IsSoftwareRenderer("softpipe"));
+        Assert.False(LinuxGpuDeviceFactory.IsSoftwareRenderer("Mesa Intel(R) HD Graphics 520 (SKL GT2)"));
+    }
+
     private sealed class EmptyServiceProvider : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;
