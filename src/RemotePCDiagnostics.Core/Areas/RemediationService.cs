@@ -315,6 +315,9 @@ public sealed class RemediationService(
             "Installs recommended hardware drivers via ubuntu-drivers (when available) and updates the linux-firmware package so missing device drivers and firmware can load.",
             "The Agent runs 'ubuntu-drivers install' (if installed) and 'apt-get update' + 'apt-get install -y linux-firmware'. Not undoable. A restart is usually needed for newly installed kernel drivers to load.",
             AdminNote("A restart may be needed afterwards."), OperatingSystem.IsLinux()),
+        RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
+            ? new(action, $"{lx.ButtonText}?", lx.WhatItIs, lx.WhatChanges, AdminNote(), OperatingSystem.IsLinux())
+            : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
         RemediationKind.RepairWindowsSystemFiles => new(action, "Repair system files (DISM RestoreHealth, then SFC /scannow)?",
             "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
@@ -776,6 +779,11 @@ public sealed class RemediationService(
             "The firewall (ufw) didn't turn on.", ct).ConfigureAwait(false),
 
         RemediationKind.InstallLinuxDrivers => await RunInstallLinuxDriversAsync(ct).ConfigureAwait(false),
+
+        RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
+            ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.LinuxSysctl, lx.Key), lx.Done,
+                $"Couldn't apply {lx.Label} (root Agent required).", ct).ConfigureAwait(false)
+            : new(false, "That isn't a Linux sysctl setting this app changes."),
 
         RemediationKind.DisableDeviceWake => await RunDisableDeviceWakeAsync(action, ct).ConfigureAwait(false),
 

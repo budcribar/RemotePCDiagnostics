@@ -34,6 +34,8 @@ public static class AgentScripts
     /// <summary>Args: "drivers" or "software".</summary>
     public const string WindowsUpdate = "windows_update";
     public const string CleanTemp = "clean_temp";
+    /// <summary>Args: an allowlisted Linux sysctl hardening key (<see cref="Security.LinuxSysctlFixes"/>).</summary>
+    public const string LinuxSysctl = "linux_sysctl";
     /// <summary>Args: a process name (not protected, no wildcards). Prints the memory it freed.</summary>
     public const string StopProcess = "stop_process";
     /// <summary>Args: <see cref="RebootTask"/> or <see cref="WorkflowTask"/>, the user (DOMAIN\name), then the app's launch arguments.</summary>
@@ -143,6 +145,11 @@ public static class AgentScripts
 
             case CleanTemp:
                 return a.Count == 0 ? Native(new CleanTempAction()) : Refuse("Cleaning temporary files takes no arguments.");
+
+            case LinuxSysctl:
+                if (a.Count != 1 || Security.LinuxSysctlFixes.Find(Arg(0)) is not { } sysctlFix)
+                    return Refuse("That isn't a Linux sysctl setting this app changes.");
+                return Native(new ApplyLinuxSysctlAction(sysctlFix.Key));
 
             case StopProcess:
                 var name = a.Count == 1 ? Arg(0)?.Trim() : null;

@@ -26,7 +26,7 @@ public static class FixAccess
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
         or RemediationKind.SetHpBatteryChargeLimit
         or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint
-        or RemediationKind.RestartLinuxService or RemediationKind.EnableLinuxFirewall or RemediationKind.InstallLinuxDrivers
+        or RemediationKind.RestartLinuxService or RemediationKind.EnableLinuxFirewall or RemediationKind.InstallLinuxDrivers or RemediationKind.ApplyLinuxSysctl
         // HKCU registry / user-environment writers: virtualized in MSIX without an unvirtualized Agent, so gated in Store no-Agent mode.
         or RemediationKind.DisableSystemProxy or RemediationKind.EnableStorageSense
         or RemediationKind.MovePackageCacheToDevDrive or RemediationKind.AllowCapturePrivacy;

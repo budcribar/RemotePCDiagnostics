@@ -374,6 +374,22 @@ public sealed class LinuxChecksTests : IDisposable
         Assert.Contains(findings, f => f.Id == "LNX-4001" && f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Passed);
         Assert.Contains(findings, f => f.Id == "LNX-4002" && f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed);
         Assert.Equal(RemediationKind.EnableLinuxFirewall, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-1001")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSysctl, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-2007")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSysctl, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-3003")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSysctl, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-3004")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSysctl, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-3006")?.Kind);
+
+        // Verify LinuxSysctlFixes.Apply writes both /proc/sys and /etc/sysctl.d/99-rpcd-hardening.conf cleanly.
+        Write("/proc/sys/net/ipv4/conf/all/accept_redirects", "1");
+        Write("/proc/sys/net/ipv4/conf/default/accept_redirects", "1");
+        var redirectFix = RemotePCDiagnostics.Core.Security.LinuxSysctlFixes.FindByFindingId("LNX-3003")!;
+        var (ok, err) = RemotePCDiagnostics.Core.Security.LinuxSysctlFixes.Apply(redirectFix, _root);
+        Assert.True(ok, err);
+        Assert.Equal("0", Files.Text("/proc/sys/net/ipv4/conf/all/accept_redirects")?.Trim());
+        Assert.Equal("0", Files.Text("/proc/sys/net/ipv4/conf/default/accept_redirects")?.Trim());
+        var conf = Files.Text(RemotePCDiagnostics.Core.Security.LinuxSysctlFixes.PersistenceFile);
+        Assert.Contains("net.ipv4.conf.all.accept_redirects = 0", conf);
+        Assert.Contains("net.ipv4.conf.default.accept_redirects = 0", conf);
     }
 
     // ---- Wi-Fi radio ----

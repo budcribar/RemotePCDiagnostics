@@ -91,7 +91,7 @@ else
                         }
                         else
                         {
-                            <span class="meta" data-testid="audit-nofix-@finding.Id"> · @L("SecurityAudit.NoAutoFix")</span>
+                            <span class="meta" data-testid="audit-nofix-@finding.Id"> · @(OperatingSystem.IsLinux() && App?.SimulatedPc != true ? "No automatic fix: change it on this computer, then check again" : L("SecurityAudit.NoAutoFix"))</span>
                         }
                     </li>
                 }

@@ -66,6 +66,7 @@ public static class FixKeys
         [RemediationKind.RestartLinuxService] = "restartlinuxservice",
         [RemediationKind.EnableLinuxFirewall] = "enablelinuxfirewall",
         [RemediationKind.InstallLinuxDrivers] = "installlinuxdrivers",
+        [RemediationKind.ApplyLinuxSysctl] = "applylinuxsysctl",
         [RemediationKind.EnableSystemProtection] = "enablesystemprotection",
         [RemediationKind.CreateRestorePoint] = "createrestorepoint",
     };

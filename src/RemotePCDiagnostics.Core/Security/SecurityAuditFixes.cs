@@ -53,6 +53,8 @@ public static class SecurityAuditFixes
             "1708" => Open("Open Device encryption", "ms-settings:deviceencryption", "Settings (Device encryption)"),
             // Linux security audit fixes
             "LNX-1001" => new AreaAction(RemediationKind.EnableLinuxFirewall, "Turn on firewall (ufw)", "", "Firewall (ufw)"),
+            _ when LinuxSysctlFixes.FindByFindingId(id) is { } sysctl =>
+                new AreaAction(RemediationKind.ApplyLinuxSysctl, sysctl.ButtonText, sysctl.Key, sysctl.Label),
             _ => null,
         };
     }

@@ -21,6 +21,9 @@ public sealed record StopProcessAction(string ProcessName) : AgentNativeAction;
 /// <summary>Deletes files older than a day from the temp folders and empties the Recycle Bin; prints <c>{"RemovedFiles":n,"FreedBytes":n}</c>.</summary>
 public sealed record CleanTempAction : AgentNativeAction;
 
+/// <summary>Applies an allowlisted Linux <c>sysctl</c> security hardening setting immediately and in <c>/etc/sysctl.d/99-rpcd-hardening.conf</c>.</summary>
+public sealed record ApplyLinuxSysctlAction(string Key) : AgentNativeAction;
+
 /// <summary>Retrims each volume in <paramref name="DriveLetters"/> ("C", "DE"), as <c>Optimize-Volume -ReTrim</c> does.</summary>
 public sealed record OptimizeVolumeAction(string DriveLetters) : AgentNativeAction;
 
@@ -221,15 +224,29 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
 
     public Task<ProcessResult> RunAsync(AgentNativeAction action, CancellationToken ct)
     {
-        if (OperatingSystem.IsLinux() && action is CleanTempAction)
+        if (OperatingSystem.IsLinux())
         {
-            try
+            if (action is CleanTempAction)
             {
-                var (files, bytes) = TempFileCleaner.Clean(TempFileCleaner.DefaultRoots(), DateTime.Now - TempFileCleaner.MinAge, ct);
-                return Task.FromResult(Ok(new { RemovedFiles = files, FreedBytes = bytes }));
+                try
+                {
+                    var (files, bytes) = TempFileCleaner.Clean(TempFileCleaner.DefaultRoots(), DateTime.Now - TempFileCleaner.MinAge, ct);
+                    return Task.FromResult(Ok(new { RemovedFiles = files, FreedBytes = bytes }));
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
+            if (action is ApplyLinuxSysctlAction sysctl)
+            {
+                try
+                {
+                    if (Security.LinuxSysctlFixes.Find(sysctl.Key) is not { } fix)
+                        return Task.FromResult(Failed("That isn't a Linux sysctl setting this app changes."));
+                    var (ok, err) = Security.LinuxSysctlFixes.Apply(fix);
+                    return Task.FromResult(ok ? Ok() : Failed(err ?? "Couldn't apply kernel setting."));
+                }
+                catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
+            }
         }
         if (!OperatingSystem.IsWindows()) return Task.FromResult(Failed("This change needs Windows."));
         try
