@@ -1,0 +1,267 @@
+using RemotePCDiagnostics.Composition.Linux;
+using RemotePCDiagnostics.Composition.Linux.Checks;
+using RemotePCDiagnostics.Composition.Unix;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Audio;
+using RemotePCDiagnostics.Core.Display;
+using RemotePCDiagnostics.Core.Usb;
+
+namespace RemotePCDiagnostics.Tests.Composition;
+
+public sealed class LinuxModulesTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("rpcd-linux-mods-").FullName;
+    private LinuxSystemFiles Files => new(_root);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+    }
+
+    private void Write(string linuxPath, string text)
+    {
+        var path = Files.Path(linuxPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text + "\n");
+    }
+
+    private void WriteBytes(string linuxPath, byte[] bytes)
+    {
+        var path = Files.Path(linuxPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, bytes);
+    }
+
+    [Fact]
+    public void All_18_requested_modules_are_registered_for_linux_not_placeholder()
+    {
+        Guid[] expectedIds =
+        [
+            ModuleIds.Sound,
+            ModuleIds.SoundCheck,
+            ModuleIds.SpeakerToMic,
+            ModuleIds.UsbPortCheck,
+            ModuleIds.UsbPorts,
+            ModuleIds.DisplayOutputCheck,
+            ModuleIds.VideoPlayback,
+            ModuleIds.Webcam,
+            ModuleIds.WifiConnect,
+            ModuleIds.GpuStress,
+            ModuleIds.GpuMemory,
+            ModuleIds.Cooling,
+            ModuleIds.BiosFirmware,
+            ModuleIds.DiskSpace,
+            ModuleIds.DuplicateFiles,
+            ModuleIds.DiskSurfaceScan,
+            ModuleIds.DriveSelfTest,
+            ModuleIds.NpuTest,
+        ];
+
+        foreach (var id in expectedIds)
+        {
+            var factory = LinuxChecks.For(id, Files);
+            if (factory is not null)
+            {
+                var module = factory(new EmptyServiceProvider());
+                Assert.IsNotType<NotOnThisPlatformModule>(module);
+            }
+            else
+            {
+                var slug = BuiltInModules.Descriptors.Single(d => d.Id == id).Slug;
+                Assert.Contains(slug, LinuxChecks.OverLinuxReaders);
+            }
+        }
+    }
+
+    [Fact]
+    public void DiskSpace_skips_linux_virtual_filesystems_and_uses_slash_root()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal("/", DiskSpaceModule.SystemRoot);
+            Assert.True(DiskSpaceModule.IsSystemDirectory("/proc"));
+            Assert.True(DiskSpaceModule.IsSystemDirectory("/sys"));
+            Assert.True(DiskSpaceModule.IsSystemDirectory("/dev"));
+            Assert.True(DiskSpaceModule.IsSystemDirectory("/run"));
+            Assert.True(DiskSpaceModule.IsSystemDirectory("/snap"));
+            Assert.False(DiskSpaceModule.IsSystemDirectory("/home"));
+        }
+    }
+
+    [Fact]
+    public void LinuxCpuLoadSource_reads_proc_stat_deltas()
+    {
+        Write("/proc/stat", "cpu  100 0 100 800 0 0 0 0");
+        var src = new LinuxCpuLoadSource(Files);
+        Assert.Null(src.Sample()); // first sample establishes baseline
+
+        Write("/proc/stat", "cpu  250 0 250 1000 0 0 0 0"); // +500 total, +200 idle => 60% busy
+        Assert.Equal(60.0, src.Sample());
+    }
+
+    [Fact]
+    public void LinuxUsbTreeSource_reads_root_hubs_and_devices()
+    {
+        Write("/sys/bus/usb/devices/usb1/idVendor", "1d6b");
+        Write("/sys/bus/usb/devices/usb1/idProduct", "0003");
+        Write("/sys/bus/usb/devices/usb1/product", "xHCI Host Controller");
+        Write("/sys/bus/usb/devices/usb1/bDeviceClass", "09");
+        Write("/sys/bus/usb/devices/usb1/speed", "5000");
+        Write("/sys/bus/usb/devices/usb1/maxchild", "2");
+
+        Write("/sys/bus/usb/devices/1-1/idVendor", "046d");
+        Write("/sys/bus/usb/devices/1-1/idProduct", "c52b");
+        Write("/sys/bus/usb/devices/1-1/manufacturer", "Logitech");
+        Write("/sys/bus/usb/devices/1-1/product", "Unifying Receiver");
+        Write("/sys/bus/usb/devices/1-1/speed", "12");
+        Write("/sys/bus/usb/devices/1-1/version", "2.00");
+        Write("/sys/bus/usb/devices/1-1/authorized", "1");
+
+        var snap = LinuxUsbTreeSource.Read(Files);
+        Assert.Null(snap.Error);
+        Assert.Equal(2, snap.Nodes.Count);
+        var hub = Assert.Single(snap.Nodes, n => n.Kind == UsbNodeKind.RootHub);
+        Assert.Equal(2, hub.Ports!.Count);
+        Assert.Equal(UsbPortStatus.Connected, hub.Ports[0].Status);
+        Assert.Equal(UsbSpeed.Full, hub.Ports[0].Speed);
+        Assert.Equal(UsbPortStatus.NoDevice, hub.Ports[1].Status);
+    }
+
+    [Fact]
+    public void LinuxDisplaySource_reads_drm_connectors_and_modes()
+    {
+        Write("/sys/class/drm/card0-HDMI-A-1/status", "connected");
+        Write("/sys/class/drm/card0-HDMI-A-1/enabled", "enabled");
+        Write("/sys/class/drm/card0-HDMI-A-1/modes", "1920x1080\n1280x720");
+        Write("/sys/class/drm/card0-DP-1/status", "disconnected");
+
+        var snap = LinuxDisplaySource.Read(Files);
+        Assert.Null(snap.Error);
+        Assert.Equal(2, snap.Outputs.Count);
+        var hdmi = Assert.Single(snap.Outputs, o => o.Connector == DisplayConnector.Hdmi);
+        Assert.True(hdmi.Available);
+        Assert.True(hdmi.Active);
+        Assert.Equal(1920, hdmi.Width);
+        Assert.Equal(1080, hdmi.Height);
+    }
+
+    [Fact]
+    public void LinuxBiosFirmwareCheck_reads_dmi_secureboot_tpm_and_fwupd()
+    {
+        Write("/sys/class/dmi/id/bios_vendor", "American Megatrends");
+        Write("/sys/class/dmi/id/bios_version", "F.42");
+        Write("/sys/class/dmi/id/bios_date", "08/12/2025");
+        WriteBytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c", [6, 0, 0, 0, 1]);
+        Write("/sys/class/tpm/tpm0/tpm_version_major", "2");
+
+        Assert.True(LinuxBiosFirmwareCheck.ReadSecureBoot(Files));
+        Assert.Equal("TPM 2.0", LinuxBiosFirmwareCheck.ReadTpmVersion(Files));
+
+        var updates = LinuxBiosFirmwareCheck.ParseFwupdUpdates("""
+            {"Devices":[{"Name":"System Firmware","Version":"1.0","Releases":[{"Version":"1.2","Summary":"Security fix"}]}]}
+            """);
+        var u = Assert.Single(updates);
+        Assert.Equal("System Firmware", u.DeviceName);
+        Assert.Equal("1.2", u.NewVersion);
+    }
+
+    [Fact]
+    public void LinuxAudioStateSource_parses_pactl_and_alsa()
+    {
+        const string sinks = """
+            Sink #1
+                State: RUNNING
+                Name: alsa_output.pci-0000_00_1f.3.analog-stereo
+                Description: Built-in Audio Analog Stereo
+                Mute: no
+                Volume: front-left: 49152 /  75% / -7.50 dB
+                Sample Specification: s16le 2ch 48000Hz
+            """;
+        var parsed = LinuxAudioStateSource.ParsePactlEndpoints(sinks, AudioFlow.Output, "alsa_output.pci-0000_00_1f.3.analog-stereo");
+        var dev = Assert.Single(parsed);
+        Assert.True(dev.IsDefault);
+        Assert.Equal(0.75, dev.Volume);
+        Assert.False(dev.Muted);
+
+        var alsa = LinuxAudioStateSource.ParseAlsaCards([" 0 [PCH            ]: HDA-Intel - HDA Intel PCH"]);
+        Assert.Single(alsa);
+        Assert.Equal("plughw:0,0", alsa[0].Id);
+    }
+
+    [Fact]
+    public void LinuxWebcamIo_discovers_v4l2_capture_devices_and_skips_metadata_nodes()
+    {
+        Write("/sys/class/video4linux/video0/name", "Integrated Webcam");
+        Write("/sys/class/video4linux/video0/index", "0");
+        Write("/sys/class/video4linux/video1/name", "Integrated Webcam");
+        Write("/sys/class/video4linux/video1/index", "1");
+
+        var devices = LinuxWebcamIo.DiscoverDevices(Files);
+        var cam = Assert.Single(devices);
+        Assert.Equal("/dev/video0", cam.Id);
+        Assert.Equal("Integrated Webcam", cam.Name);
+    }
+
+    [Fact]
+    public void LinuxWifiConnector_parses_nmcli_state_and_wlan_xml()
+    {
+        var state = LinuxWifiConnector.ParseDeviceShow("GENERAL.STATE:100 (connected)\nGENERAL.CONNECTION:HomeWiFi\n");
+        Assert.NotNull(state);
+        Assert.True(state!.IsConnected);
+        Assert.Equal("HomeWiFi", state.Ssid);
+
+        var (ssid, pwd) = LinuxWifiConnector.ParseWlanProfileXml(
+            "<WLANProfile><SSIDConfig><SSID><name>TestNet</name></SSID></SSIDConfig><MSM><security><sharedKey><keyMaterial>secret123</keyMaterial></sharedKey></security></MSM></WLANProfile>");
+        Assert.Equal("TestNet", ssid);
+        Assert.Equal("secret123", pwd);
+    }
+
+    [Fact]
+    public void LinuxDriveSelfTestCheck_parses_smartctl_json()
+    {
+        const string json = """
+            {
+              "smart_status": { "passed": true },
+              "ata_smart_self_test_log": {
+                "standard": {
+                  "table": [
+                    { "type": { "string": "Short offline" }, "status": { "string": "Completed without error", "passed": true }, "lifetime_hours": 1200 }
+                  ]
+                }
+              }
+            }
+            """;
+        var parsed = LinuxDriveSelfTestCheck.ParseSmartctlJson(json);
+        Assert.True(parsed.HealthPassed);
+        var entry = Assert.Single(parsed.Entries);
+        Assert.False(entry.Failed);
+        Assert.Equal(1200, entry.Hours);
+    }
+
+    [Fact]
+    public void LinuxGpuDiscovery_and_VideoPlayback_and_Npu_parse_linux_sysfs()
+    {
+        Write("/sys/class/drm/card0/device/vendor", "0x1002");
+        Write("/sys/class/drm/card0/device/device", "0x744c");
+        Write("/sys/class/drm/card0/device/mem_info_vram_total", "8589934592");
+        var gpus = LinuxGpuDiscovery.Discover(Files);
+        var gpu = Assert.Single(gpus);
+        Assert.Equal("AMD", gpu.Vendor);
+        Assert.Equal(8589934592L, gpu.VramTotalBytes);
+
+        var codecs = LinuxVideoPlaybackCheck.ParseVaapiCodecs("VAProfileH264High\nVAProfileHEVCMain\nVAProfileAV1Profile0\n");
+        Assert.Equal(["H.264", "HEVC", "AV1"], codecs);
+
+        Write("/sys/class/accel/accel0/device/vendor", "0x8086");
+        Write("/sys/class/accel/accel0/device/device", "0x7d1d");
+        var npus = LinuxNpuIo.DiscoverDevices(Files);
+        var npu = Assert.Single(npus);
+        Assert.Equal("Intel", npu.Vendor);
+    }
+
+    private sealed class EmptyServiceProvider : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
+    }
+}

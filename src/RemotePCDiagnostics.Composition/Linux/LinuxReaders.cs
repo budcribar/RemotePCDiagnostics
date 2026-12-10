@@ -22,6 +22,17 @@ public static class LinuxReaders
         RecordReplaySwitches.Replace<INetworkSource>(services, sp => new LinuxNetworkSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<IWifiRadioSource>(services, sp => new LinuxWifiRadioSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(services, _ => new LinuxHwmonSensorProvider(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Cooling.ICpuLoadSource>(services, _ => new LinuxCpuLoadSource(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Cooling.ICoolingSource>(services, sp => new LinuxCoolingSource(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(), f, sp.GetService<RemotePCDiagnostics.Core.Cooling.ICpuLoadSource>()));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Usb.IUsbTreeSource>(services, _ => new LinuxUsbTreeSource(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Display.IDisplaySource>(services, _ => new LinuxDisplaySource(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Audio.IAudioStateSource>(services, sp => new LinuxAudioStateSource(f, sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Audio.IAudioIo>(services, sp => new LinuxAudioIo(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.IAudioStateSource>(), sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Webcam.IWebcamIo>(services, sp => new LinuxWebcamIo(f, sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<IWifiConnector>(services, sp => new LinuxWifiConnector(sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Npu.INpuIo>(services, _ => new LinuxNpuIo(f));
         return services;
     }
 }

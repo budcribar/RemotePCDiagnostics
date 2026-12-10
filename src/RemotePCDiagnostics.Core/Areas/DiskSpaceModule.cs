@@ -423,6 +423,12 @@ public sealed class DiskSpaceModule(
     public static bool IsSystemDirectory(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
+        if (!OperatingSystem.IsWindows())
+        {
+            var trimmed = path.TrimEnd('/');
+            if (trimmed is "/proc" or "/sys" or "/dev" or "/run" or "/snap")
+                return true;
+        }
         var lastSlash = Math.Max(path.LastIndexOf('\\'), path.LastIndexOf('/'));
         var name = lastSlash >= 0 ? path[(lastSlash + 1)..] : path;
         return string.Equals(name, "System Volume Information", StringComparison.OrdinalIgnoreCase) ||
@@ -550,8 +556,11 @@ public sealed class DiskSpaceModule(
     [DllImport("kernel32.dll", EntryPoint = "GetCompressedFileSizeW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetCompressedFileSizeW(string lpFileName, out uint lpFileSizeHigh);
 
-    /// <summary>The system drive's root ("C:\\"): what a scan covers unless told otherwise.</summary>
-    public static string SystemRoot => Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+    /// <summary>The system drive's root ("C:\\" on Windows, "/" on Unix): what a scan covers unless told otherwise.</summary>
+    public static string SystemRoot =>
+        OperatingSystem.IsWindows()
+            ? (Path.GetPathRoot(Environment.SystemDirectory) is { Length: > 0 } root ? root : "C:\\")
+            : "/";
 
     /// <summary>The volume <paramref name="root"/> is on; when that can't be read, every fixed volume.</summary>
     public static IReadOnlyList<DriveCapacityInfo> GetDrivesForScan(string root, ILogger? log = null)

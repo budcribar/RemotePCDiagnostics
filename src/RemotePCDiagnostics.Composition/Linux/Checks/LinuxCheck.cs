@@ -15,19 +15,20 @@ public abstract class LinuxCheck(LinuxSystemFiles files, SystemCommandRunner? co
     public static readonly TimeSpan ToolTimeout = TimeSpan.FromSeconds(20);
 
     protected LinuxSystemFiles Files { get; } = files;
+    protected SystemCommandRunner? Commands { get; } = commands;
 
     /// <summary>A tool's output, or null when it isn't installed, failed to start or timed out. <paramref name="okExitCodes"/> defaults to 0.</summary>
     protected async Task<string?> RunAsync(string tool, IReadOnlyList<string> args, CancellationToken ct, params int[] okExitCodes)
     {
-        if (commands is null) return null;
-        var res = await commands.RunAsync(tool, args, ToolTimeout, ct).ConfigureAwait(false);
+        if (Commands is null) return null;
+        var res = await Commands.RunAsync(tool, args, ToolTimeout, ct).ConfigureAwait(false);
         if (res is null || res.TimedOut) return null;
         return res.ExitCode == 0 || okExitCodes.Contains(res.ExitCode) ? res.StdOut : null;
     }
 
     /// <summary>The full result, for tools whose exit code or error text matters.</summary>
     protected Task<Core.Osquery.ProcessResult?> RunRawAsync(string tool, IReadOnlyList<string> args, CancellationToken ct) =>
-        commands is null ? Task.FromResult<Core.Osquery.ProcessResult?>(null) : commands.RunAsync(tool, args, ToolTimeout, ct);
+        Commands is null ? Task.FromResult<Core.Osquery.ProcessResult?>(null) : Commands.RunAsync(tool, args, ToolTimeout, ct);
 
     protected static string When(DateTimeOffset t) => t.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 

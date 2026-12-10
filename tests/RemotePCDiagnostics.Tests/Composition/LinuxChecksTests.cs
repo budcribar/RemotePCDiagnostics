@@ -525,7 +525,7 @@ public sealed class LinuxChecksTests : IDisposable
     [Fact]
     public void Each_check_runs_as_its_linux_version_over_linux_readers_or_as_not_on_linux_yet()
     {
-        Assert.Equal(7, LinuxChecks.OwnVersions.Count);
+        Assert.Equal(15, LinuxChecks.OwnVersions.Count);
         Assert.Null(LinuxChecks.For(Guid.NewGuid()));
         Assert.NotNull(LinuxChecks.For(ModuleIds.SecurityAudit));
         foreach (var slug in new[] { ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest })

@@ -143,24 +143,32 @@ public class UnixPlatformTests
 
             var diagnostics = provider.GetRequiredService<DiagnosticsService>();
             var all = provider.GetServices<IDiagnosticModule>().ToList(); // Modules leaves out drives until they are detected
-            var sound = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.Sound));
+            var notYet = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.BatteryDrain));
             // Not shown anywhere (page, list_checks, profiles); an MCP call that names it is told why.
-            Assert.DoesNotContain(diagnostics.Modules, m => m.Name == ModuleSlugs.Sound);
+            Assert.DoesNotContain(diagnostics.Modules, m => m.Name == ModuleSlugs.BatteryDrain);
             var checks = provider.GetRequiredService<RemotePCDiagnostics.Commands.IChecksCommands>();
-            var asked = await checks.ResultAsync(new RemotePCDiagnostics.Commands.CheckResultRequest("sound"), TestContext.Current.CancellationToken);
+            var asked = await checks.ResultAsync(new RemotePCDiagnostics.Commands.CheckResultRequest(ModuleSlugs.BatteryDrain), TestContext.Current.CancellationToken);
             Assert.Equal(RemotePCDiagnostics.Commands.ChecksOutcomes.UnknownCheck, asked.Outcome);
-            Assert.Equal(UnixPlatform.NotOnLinuxYet(sound.DisplayName), asked.Message);
-            var run = await checks.RunOneAsync(new RemotePCDiagnostics.Commands.RunCheckRequest(ModuleSlugs.Sound, 1000), TestContext.Current.CancellationToken);
-            Assert.Equal(UnixPlatform.NotOnLinuxYet(sound.DisplayName), run.Message);
+            Assert.Equal(UnixPlatform.NotOnLinuxYet(notYet.DisplayName), asked.Message);
+            var run = await checks.RunOneAsync(new RemotePCDiagnostics.Commands.RunCheckRequest(ModuleSlugs.BatteryDrain, 1000), TestContext.Current.CancellationToken);
+            Assert.Equal(UnixPlatform.NotOnLinuxYet(notYet.DisplayName), run.Message);
             Assert.Equal("No check has that id on this PC.", (await checks.ResultAsync(new("NoSuchCheck"), TestContext.Current.CancellationToken)).Message);
             foreach (var slug in RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OverLinuxReaders.Concat(RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OwnVersions.Keys.Select(id => BuiltInModules.Descriptors.Single(d => d.Id == id).Slug)))
                 Assert.IsNotType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == slug));
 
             if (!OperatingSystem.IsLinux()) return;
+            var slowOrInteractive = new HashSet<string>(StringComparer.Ordinal)
+            {
+                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling,
+                ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
+                ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect,
+            };
             var results = new List<string>();
             foreach (var slug in RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OverLinuxReaders.Concat(RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OwnVersions.Keys.Select(id => BuiltInModules.Descriptors.Single(d => d.Id == id).Slug)))
             {
+                if (slowOrInteractive.Contains(slug)) continue;
                 var module = Assert.Single(all, m => m.Name == slug);
+                if (diagnostics.Modules.All(m => m.Name != slug)) { results.Add($"{slug}: not present"); continue; }
                 if (!(await module.CheckAvailabilityAsync()).IsAvailable) { results.Add($"{slug}: unavailable"); continue; }
                 var result = await diagnostics.RunAsync(slug, ct: TestContext.Current.CancellationToken);
                 results.Add($"{slug}: {result.Status} {result.Message}");
