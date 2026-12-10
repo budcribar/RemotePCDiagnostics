@@ -11,9 +11,12 @@ OUT=${2:-artifacts}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 case "$RID" in linux-x64) ARCH=amd64 ;; linux-arm64) ARCH=arm64 ;; *) echo "build-deb.sh: unknown runtime $RID" >&2; exit 2 ;; esac
 
-VERSION=$(dotnet msbuild "$REPO/src/RemotePCDiagnostics.Host.Unix" -getProperty:Version)
-# Debian versions can't contain '-' in the upstream part without a revision; 1.4.0-local -> 1.4.0~local.
-DEB_VERSION=$(echo "$VERSION" | tr '-' '~')
+VERSION=$(dotnet msbuild "$REPO/src/RemotePCDiagnostics.Host.Unix" -getProperty:InformationalVersion)
+[ -n "$VERSION" ] || VERSION=$(dotnet msbuild "$REPO/src/RemotePCDiagnostics.Host.Unix" -getProperty:Version)
+VERSION=${VERSION%%+*}
+# Debian versions can't contain '-' in the upstream part without a revision; use '+' (1.4.0-ci.2674.1 -> 1.4.0+ci.2674.1)
+# so every CI build is newer than both the bare 1.4.0 package and earlier CI builds.
+DEB_VERSION=$(echo "$VERSION" | tr '-' '+')
 NAME=remotepcdiagnostics-simulator
 WORK=$(mktemp -d)
 ROOT="$WORK/$NAME"

@@ -126,7 +126,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
     internal static IReadOnlyList<string> SystemdRunArguments(string package, string exitPath) =>
     [
         "--unit=" + UnitName, "--collect", "--quiet", "--setenv=DEBIAN_FRONTEND=noninteractive",
-        "/bin/sh", "-c", "apt-get install -y --allow-downgrades -o DPkg::Lock::Timeout=300 \"$1\"; echo $? > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\"", "sh", package, exitPath,
+        "/bin/sh", "-c", "apt-get install -y --reinstall --allow-downgrades -o DPkg::Lock::Timeout=300 \"$1\"; echo $? > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\"", "sh", package, exitPath,
     ];
 
     /// <summary>Starts apt in its own unit and waits for its exit code. On success the package restarts this Agent before it gets one.</summary>

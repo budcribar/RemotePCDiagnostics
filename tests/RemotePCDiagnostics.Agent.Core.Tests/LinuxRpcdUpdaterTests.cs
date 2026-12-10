@@ -84,7 +84,7 @@ public sealed class LinuxRpcdUpdaterTests : IDisposable
     {
         var args = LinuxRpcdUpdater.SystemdRunArguments("/var/lib/remotepcdiagnostics/updates/" + AppDeb, "/var/lib/remotepcdiagnostics/updates/apt-exit-code");
         Assert.Equal("--unit=" + LinuxRpcdUpdater.UnitName, args[0]);
-        Assert.Contains("apt-get install -y --allow-downgrades", args[6]);
+        Assert.Contains("apt-get install -y --reinstall --allow-downgrades", args[6]);
         Assert.Equal("/var/lib/remotepcdiagnostics/updates/" + AppDeb, args[8]);
         Assert.Equal("/var/lib/remotepcdiagnostics/updates/apt-exit-code", args[9]);
     }
