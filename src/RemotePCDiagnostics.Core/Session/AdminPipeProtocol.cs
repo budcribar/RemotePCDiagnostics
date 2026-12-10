@@ -395,6 +395,7 @@ public static class AdminCommandAllowlist
         ["pacman"] = ["/usr/bin/pacman", "/bin/pacman"],
         ["zypper"] = ["/usr/bin/zypper", "/bin/zypper"],
         ["smartctl"] = ["/usr/sbin/smartctl", "/sbin/smartctl", "/usr/bin/smartctl", "/bin/smartctl"],
+        ["dd"] = ["/usr/bin/dd", "/bin/dd"],
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly FrozenSet<string> AllowedLinuxToolPackages = new[]
@@ -411,6 +412,13 @@ public static class AdminCommandAllowlist
         var name = path[5..];
         return name.Length is >= 2 and <= 32 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
     }
+
+    private static bool IsReadOnlySurfaceSampleDd(IReadOnlyList<string> args) =>
+        args is [var ifArg, "of=/dev/null", "bs=1048576", "count=1", var skipArg]
+        && ifArg.StartsWith("if=", StringComparison.Ordinal) && IsSafeBlockDevicePath(ifArg[3..])
+        && skipArg.StartsWith("skip=", StringComparison.Ordinal)
+        && long.TryParse(skipArg[5..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var skip)
+        && skip >= 0;
 
     private static bool TryResolveLinuxTool(string requested, out string resolvedPath)
     {
@@ -444,6 +452,7 @@ public static class AdminCommandAllowlist
         "pacman" => args is ["-S", "--noconfirm", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "zypper" => args is ["--non-interactive", "install", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "smartctl" => args is ["-i", "-H", "-l", "selftest", "-j", var dev] && IsSafeBlockDevicePath(dev),
+        "dd" => IsReadOnlySurfaceSampleDd(args),
         _ => false,
     };
 

@@ -41,12 +41,15 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
             var sizeBytes = drive.SizeBytes ?? 0;
 
             var result = await Task.Run(() => SampleDisk(drive.DevicePath, sizeBytes, ct), ct).ConfigureAwait(false);
+            if (result.PermissionDenied && Commands is not null)
+                result = await SampleDiskViaAgentAsync(Commands, drive.DevicePath, sizeBytes, ct).ConfigureAwait(false);
+
             if (result.PermissionDenied)
             {
                 anyPermissionDenied = true;
                 cards.Add(new AreaCard("surface-" + drive.Name, label, AreaLevel.Warning, "Needs root / disk group",
-                    "Raw block reads require root or 'disk' group membership", ["Item", "Value"],
-                    [new AreaRow(AreaLevel.Warning, ["Surface scan", "Needs root / disk group permission"], Detail: result.Error)]));
+                    "Raw block reads require the root Agent or 'disk' group membership", ["Item", "Value"],
+                    [new AreaRow(AreaLevel.Warning, ["Surface scan", "Needs root Agent or 'disk' group permission"], Detail: result.Error)]));
                 continue;
             }
 
@@ -135,5 +138,49 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
         {
             return new(0, 1, 0, 0, false, ex.Message);
         }
+    }
+
+    private static async Task<DiskSampleResult> SampleDiskViaAgentAsync(
+        SystemCommandRunner commands, string devicePath, long sizeBytes, CancellationToken ct)
+    {
+        var totalBlocks = sizeBytes > SampleBlockBytes ? sizeBytes / SampleBlockBytes : 1L;
+        var readCount = 0;
+        var errors = 0;
+        var slow = 0;
+        double totalBytes = 0;
+        double totalSecs = 0;
+        string? firstError = null;
+
+        foreach (var frac in SampleFractions)
+        {
+            ct.ThrowIfCancellationRequested();
+            var skip = Math.Max(0L, (long)((totalBlocks - 1) * frac));
+            var sw = Stopwatch.StartNew();
+            var pr = await commands.RunAdminToolAsync(
+                "dd",
+                [$"if={devicePath}", "of=/dev/null", "bs=1048576", "count=1", $"skip={skip.ToString(CultureInfo.InvariantCulture)}"],
+                ct).ConfigureAwait(false);
+            sw.Stop();
+
+            if (pr is null || SystemCommandRunner.AgentFailure(pr) is not null)
+                return new(0, 0, 0, 0, true, SystemCommandRunner.AgentFailure(pr) ?? "Root Agent is not connected.");
+
+            if (pr.ExitCode != 0)
+            {
+                if (pr.StdErr.Contains("Permission denied", StringComparison.OrdinalIgnoreCase))
+                    return new(0, 0, 0, 0, true, pr.StdErr.Trim());
+                errors++;
+                firstError ??= $"Read error at block {skip}: {pr.StdErr.Trim()}";
+                continue;
+            }
+
+            readCount++;
+            totalBytes += SampleBlockBytes;
+            totalSecs += Math.Max(0.0001, sw.Elapsed.TotalSeconds);
+            if (sw.ElapsedMilliseconds > 500) slow++;
+        }
+
+        var mbps = totalSecs > 0 ? (totalBytes / (1024.0 * 1024.0)) / totalSecs : 0;
+        return new(readCount, errors, slow, mbps, false, firstError);
     }
 }

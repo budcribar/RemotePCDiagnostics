@@ -283,6 +283,8 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "evilpkg"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl", ["-i", "-H", "-l", "selftest", "-j", "/dev/nvme0n1"]));
         Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl", ["-i", "-H", "-l", "selftest", "-j", "/etc/passwd"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dd", ["if=/dev/nvme0n1", "of=/dev/null", "bs=1048576", "count=1", "skip=0"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dd", ["if=/dev/zero", "of=/dev/nvme0n1", "bs=1048576", "count=1", "skip=0"]));
     }
 
     [Fact]
