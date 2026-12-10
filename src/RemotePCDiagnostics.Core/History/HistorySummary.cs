@@ -446,6 +446,7 @@ public static class HistorySummary
         RemediationKind.InstallLinuxDrivers => "Driver updates",
         RemediationKind.InstallLinuxTool => "Diagnostic tool install",
         RemediationKind.InstallLinuxFirmware => "Firmware update",
+        RemediationKind.InstallLinuxUpdates => "System updates",
         _ => "Automated fix",
     };
 

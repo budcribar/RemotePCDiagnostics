@@ -341,6 +341,28 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.False(LinuxGpuDeviceFactory.IsSoftwareRenderer("Mesa Intel(R) HD Graphics 520 (SKL GT2)"));
     }
 
+    [Fact]
+    public void LinuxProgramsCheck_offers_install_updates_fix_when_updates_waiting()
+    {
+        var os = new Dictionary<string, string> { ["PRETTY_NAME"] = "Ubuntu 26.04.1 LTS" };
+        var report = LinuxProgramsCheck.Build(
+            os, "6.14.0", "apt",
+            [new LinuxProgramsCheck.Update("bluez", "5.85-4ubuntu0.5", Security: false)],
+            rebootRequired: false, [], null, 1500, 10, 0, DateTimeOffset.UtcNow);
+
+        var card = report.Cards.Single(c => c.Id == "updates");
+        var action = Assert.Single(card.Actions!);
+        Assert.Equal(RemediationKind.InstallLinuxUpdates, action.Kind);
+        Assert.Equal("Install updates", action.ButtonText);
+
+        var upToDate = LinuxProgramsCheck.Build(os, "6.14.0", "apt", [], false, [], null, 1500, 10, 0, DateTimeOffset.UtcNow);
+        Assert.Null(upToDate.Cards.Single(c => c.Id == "updates").Actions);
+
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand(
+            "apt-get", ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dnf", ["-y", "upgrade"]));
+    }
+
     private sealed class EmptyServiceProvider : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;

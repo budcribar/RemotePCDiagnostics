@@ -448,8 +448,10 @@ public static class AdminCommandAllowlist
             || (args.Count is 2 or 3 && args[0] == "-r" && IsLinuxShutdownWhen(args[1]) && (args.Count == 2 || !args[2].StartsWith('-'))),
         "ubuntu-drivers" => args is ["install"] or ["autoinstall"],
         "apt-get" => args is ["update"]
+            || args is ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"]
             || (args is ["install", "-y", var pkg] && (pkg == "linux-firmware" || IsAllowedLinuxToolPackage(pkg))),
-        "dnf" => args is ["install", "-y", var pkg] && IsAllowedLinuxToolPackage(pkg),
+        "dnf" => args is ["-y", "upgrade"]
+            || (args is ["install", "-y", var pkg] && IsAllowedLinuxToolPackage(pkg)),
         "pacman" => args is ["-S", "--noconfirm", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "zypper" => args is ["--non-interactive", "install", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "smartctl" => args is ["-i", "-H", "-l", "selftest", "-j", var dev] && IsSafeBlockDevicePath(dev),

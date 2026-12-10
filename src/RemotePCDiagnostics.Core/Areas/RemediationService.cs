@@ -333,6 +333,10 @@ public sealed class RemediationService(
             "The Agent runs 'fwupdmgr update --assume-yes --no-reboot-check'. Firmware updates cannot be undone.",
             AdminNote("Keep the computer plugged in to AC power until the update finishes. Some firmware updates need a restart to finish installing."),
             OperatingSystem.IsLinux()),
+        RemediationKind.InstallLinuxUpdates => new(action, "Install waiting Linux system updates?",
+            "Installs waiting package and security updates using the system package manager (apt-get or dnf).",
+            "The root Agent runs 'apt-get update' + non-interactive 'apt-get upgrade' (keeping existing config files) or 'dnf -y upgrade'. Not undoable. A restart may be needed afterwards.",
+            AdminNote("A restart may be needed afterwards."), OperatingSystem.IsLinux()),
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? new(action, $"{lx.ButtonText}?", lx.WhatItIs, lx.WhatChanges, AdminNote(), OperatingSystem.IsLinux())
             : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
@@ -801,6 +805,7 @@ public sealed class RemediationService(
         RemediationKind.InstallLinuxTool => await RunInstallLinuxToolAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.InstallLinuxFirmware => await RunInstallLinuxFirmwareAsync(ct).ConfigureAwait(false),
+        RemediationKind.InstallLinuxUpdates => await RunInstallLinuxUpdatesAsync(ct).ConfigureAwait(false),
 
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.LinuxSysctl, lx.Key), lx.Done,
@@ -2523,6 +2528,40 @@ public sealed class RemediationService(
 
         static string? FirstLine(string? text) =>
             text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0);
+    }
+
+    private async Task<RemediationResult> RunInstallLinuxUpdatesAsync(CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Linux system updates are only available on Linux.");
+
+        if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
+        {
+            _ = await commands.RunAdminToolAsync("apt-get", ["update"], ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync(
+                "apt-get",
+                ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"],
+                ct).ConfigureAwait(false);
+            if (pr is { ExitCode: 0 })
+            {
+                var restart = File.Exists("/var/run/reboot-required");
+                return new(true, "Installed waiting apt updates." + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
+            }
+            return new(false, Failure(pr, "Could not install waiting updates via apt-get."));
+        }
+
+        if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
+        {
+            var pr = await commands.RunAdminToolAsync("dnf", ["-y", "upgrade"], ct).ConfigureAwait(false);
+            if (pr is { ExitCode: 0 })
+            {
+                var restart = File.Exists("/var/run/reboot-required");
+                return new(true, "Installed waiting dnf updates." + (restart ? " Restart the PC to finish applying updates." : ""), RestartNeeded: restart);
+            }
+            return new(false, Failure(pr, "Could not install waiting updates via dnf."));
+        }
+
+        return new(false, "Neither apt-get nor dnf was found on this computer.");
     }
 
     private async Task<RemediationResult> RunCleanTempFilesAsync(CancellationToken ct)

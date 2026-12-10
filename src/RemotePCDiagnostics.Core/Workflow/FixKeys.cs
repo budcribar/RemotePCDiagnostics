@@ -68,6 +68,7 @@ public static class FixKeys
         [RemediationKind.InstallLinuxDrivers] = "installlinuxdrivers",
         [RemediationKind.InstallLinuxTool] = "installlinuxtool",
         [RemediationKind.InstallLinuxFirmware] = "installlinuxfirmware",
+        [RemediationKind.InstallLinuxUpdates] = "installlinuxupdates",
         [RemediationKind.ApplyLinuxSysctl] = "applylinuxsysctl",
         [RemediationKind.EnableSystemProtection] = "enablesystemprotection",
         [RemediationKind.CreateRestorePoint] = "createrestorepoint",

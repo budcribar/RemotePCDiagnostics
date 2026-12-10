@@ -124,10 +124,14 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
             var security = updates.Count(u => u.Security);
             var rows = updates.OrderByDescending(u => u.Security).ThenBy(u => u.Package, StringComparer.Ordinal)
                 .Select(u => new AreaRow(u.Security ? AreaLevel.Warning : AreaLevel.Neutral, [u.Package, u.Version, u.Security ? "Security" : "Update"])).ToList();
+            var actions = updates.Count > 0 && manager is "apt" or "dnf"
+                ? new[] { new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates", manager, $"{AreaModuleBase.Plural(updates.Count, "update")} ({manager})") }
+                : null;
             cards.Add(new AreaCard("updates", "Waiting updates", security > 0 ? AreaLevel.Warning : AreaLevel.Ok,
                 updates.Count == 0 ? "Up to date" : AreaModuleBase.Plural(updates.Count, "update") + " waiting" + (security > 0 ? $" ({security} security)" : ""),
                 manager, ["Package", "New version", "Kind"], rows, EmptyText: "No updates are waiting.",
-                Note: updates.Count > 0 ? (manager == "apt" ? "Install them with Software Updater, or: sudo apt update && sudo apt upgrade" : "Install them with: sudo dnf upgrade") : null));
+                Actions: actions,
+                Note: updates.Count > 0 ? (manager == "apt" ? "Install them with Install updates, Software Updater, or: sudo apt update && sudo apt upgrade" : "Install them with Install updates, or: sudo dnf upgrade") : null));
         }
 
         var waiting = updates?.Count ?? 0;
