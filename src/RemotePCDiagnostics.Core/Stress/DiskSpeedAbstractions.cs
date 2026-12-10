@@ -167,6 +167,7 @@ public sealed class AlignedBuffer
 /// reads and writes go to the disk, not the page cache, so they need sector-aligned buffers and offsets (the test's are). O_DIRECT's
 /// value differs by CPU, so only x64 and Arm64 are supported; elsewhere the open throws and the caller falls back.
 /// </summary>
+[Simulation.SimulationAllowed("opens only the disk speed test's own file for unbuffered reads and writes; a simulated PC replaces the disk test file system, so it never runs there")]
 internal static class LinuxDirectIo
 {
     private const int ReadWrite = 0x2, Create = 0x40, Truncate = 0x200, Sync = 0x101000, CloseOnExec = 0x80000, OwnerReadWrite = 0x180;
