@@ -44,9 +44,9 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
             if (result.PermissionDenied)
             {
                 anyPermissionDenied = true;
-                cards.Add(new AreaCard("surface-" + drive.Name, label, AreaLevel.Neutral, "Needs root / disk group",
+                cards.Add(new AreaCard("surface-" + drive.Name, label, AreaLevel.Warning, "Needs root / disk group",
                     "Raw block reads require root or 'disk' group membership", ["Item", "Value"],
-                    [new AreaRow(AreaLevel.Neutral, ["Surface scan", "Needs root / disk group permission"], Detail: result.Error)]));
+                    [new AreaRow(AreaLevel.Warning, ["Surface scan", "Needs root / disk group permission"], Detail: result.Error)]));
                 continue;
             }
 
@@ -72,13 +72,13 @@ public sealed class LinuxDiskSurfaceScanCheck(LinuxSystemFiles files, SystemComm
         var status = AreaReport.Worst(cards.Select(c => c.Level));
         var summary = status == DiagnosticStatus.Error
             ? "Unreadable sectors detected during surface scan"
-            : status == DiagnosticStatus.Warning
+            : status == DiagnosticStatus.Warning && !anyPermissionDenied
                 ? "Slow disk regions detected during surface scan"
                 : anyPermissionDenied
                     ? "Surface scan needs root or disk group permission"
                     : $"{AreaModuleBase.Plural(drives.Count, "disk")} passed sampled surface scan";
 
-        return new AreaReport(cards, summary, status);
+        return new AreaReport(cards, summary, status) { CouldNotRunReason = anyPermissionDenied ? summary : null };
     }
 
     private sealed record DiskSampleResult(int RegionsRead, int ReadErrors, int SlowRegions, double AvgMbPerSec, bool PermissionDenied, string? Error);

@@ -444,6 +444,7 @@ public static class HistorySummary
         RemediationKind.EnableLinuxFirewall => "Firewall",
         RemediationKind.RestartLinuxService => "Service restart",
         RemediationKind.InstallLinuxDrivers => "Driver updates",
+        RemediationKind.InstallLinuxTool => "Diagnostic tool install",
         _ => "Automated fix",
     };
 

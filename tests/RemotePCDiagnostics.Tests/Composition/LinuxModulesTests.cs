@@ -260,6 +260,31 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Equal("Intel", npu.Vendor);
     }
 
+    [Fact]
+    public async Task LinuxDriveSelfTestCheck_warns_and_offers_install_fix_when_smartctl_missing()
+    {
+        Write("/sys/block/nvme0n1/device/model", "SAMSUNG MZVKW512");
+        Write("/sys/block/nvme0n1/size", "1000215216");
+        Write("/sys/block/nvme0n1/queue/rotational", "0");
+
+        var check = new LinuxDriveSelfTestCheck(Files, commands: null);
+        var result = await check.RefreshAsync(null);
+        var report = Assert.IsType<AreaReport>(result.Payload);
+
+        Assert.Equal(DiagnosticStatus.Warning, report.Status);
+        Assert.NotNull(report.CouldNotRunReason);
+        var card = Assert.Single(report.Cards);
+        Assert.Equal(AreaLevel.Warning, card.Level);
+        var action = Assert.Single(card.Actions!);
+        Assert.Equal(RemediationKind.InstallLinuxTool, action.Kind);
+        Assert.Equal("smartmontools", action.Target);
+
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "smartmontools"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "evilpkg"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl", ["-i", "-H", "-l", "selftest", "-j", "/dev/nvme0n1"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl", ["-i", "-H", "-l", "selftest", "-j", "/etc/passwd"]));
+    }
+
     private sealed class EmptyServiceProvider : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;

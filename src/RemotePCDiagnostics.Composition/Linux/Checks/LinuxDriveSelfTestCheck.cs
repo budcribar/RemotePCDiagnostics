@@ -36,23 +36,29 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
         {
             ct.ThrowIfCancellationRequested();
             var label = string.IsNullOrWhiteSpace(drive.Model) ? drive.DevicePath : $"{drive.Model} ({drive.DevicePath})";
-            var res = await RunRawAsync("smartctl", ["-i", "-H", "-l", "selftest", "-j", drive.DevicePath], ct).ConfigureAwait(false);
-            if (res is null)
+            var smartArgs = new[] { "-i", "-H", "-l", "selftest", "-j", drive.DevicePath };
+            var res = Commands is not null
+                ? await Commands.RunAdminToolAsync("smartctl", smartArgs, ct).ConfigureAwait(false)
+                : null;
+            if (res is null || IsSmartctlMissing(res))
             {
                 smartctlMissing = true;
-                cards.Add(new AreaCard("drive-" + drive.Name, label, AreaLevel.Neutral, "smartctl not installed",
+                var installAction = new AreaAction(RemediationKind.InstallLinuxTool, "Install smartmontools", "smartmontools", "smartmontools (smartctl)");
+                cards.Add(new AreaCard("drive-" + drive.Name, label, AreaLevel.Warning, "smartctl not installed",
                     "Install smartmontools to read drive self-tests", ["Item", "Value"],
-                    [new AreaRow(AreaLevel.Neutral, ["Self-test status", "smartctl not installed"])]));
+                    [new AreaRow(AreaLevel.Warning, ["Self-test status", "smartctl not installed"])],
+                    Actions: [installAction]));
                 continue;
             }
 
             var parsed = ParseSmartctlJson(res.StdOut);
-            if (parsed.PermissionDenied)
+            if (parsed.PermissionDenied || SystemCommandRunner.AgentFailure(res) is not null)
             {
                 permissionNeeded = true;
-                cards.Add(new AreaCard("drive-" + drive.Name, label, AreaLevel.Neutral, "Needs root privileges",
+                var reason = SystemCommandRunner.AgentFailure(res) ?? parsed.Error ?? "Root privileges are required to read SMART self-test logs.";
+                cards.Add(new AreaCard("drive-" + drive.Name, label, AreaLevel.Warning, "Needs root privileges",
                     "SMART self-test logs require root or Agent access", ["Item", "Value"],
-                    [new AreaRow(AreaLevel.Neutral, ["Self-test status", "Needs root / Agent privileges"], Detail: parsed.Error)]));
+                    [new AreaRow(AreaLevel.Warning, ["Self-test status", "Needs root / Agent privileges"], Detail: reason)]));
                 continue;
             }
 
@@ -94,8 +100,15 @@ public sealed class LinuxDriveSelfTestCheck(LinuxSystemFiles files, SystemComman
                 : permissionNeeded
                     ? "Run with root / Agent privileges to read SMART self-tests"
                     : $"{AreaModuleBase.Plural(drives.Count, "drive")} checked — no self-test failures";
-        return new AreaReport(cards, summary, status);
+        var couldNotRun = smartctlMissing || permissionNeeded ? summary : null;
+        return new AreaReport(cards, summary, status) { CouldNotRunReason = couldNotRun };
     }
+
+    private static bool IsSmartctlMissing(Core.Osquery.ProcessResult res) =>
+        res.ExitCode != 0
+        && string.IsNullOrWhiteSpace(res.StdOut)
+        && (res.StdErr.Contains("No such file or directory", StringComparison.OrdinalIgnoreCase)
+            || res.StdErr.Contains("not found", StringComparison.OrdinalIgnoreCase));
 
     public sealed record SmartSelfTestEntry(string Type, string Status, bool Failed, long? Hours);
     public sealed record SmartctlParseResult(bool? HealthPassed, IReadOnlyList<SmartSelfTestEntry> Entries, bool PermissionDenied, string? Error);

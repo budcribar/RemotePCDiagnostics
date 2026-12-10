@@ -391,7 +391,26 @@ public static class AdminCommandAllowlist
         ["shutdown"] = ["/usr/sbin/shutdown", "/sbin/shutdown"],
         ["ubuntu-drivers"] = ["/usr/bin/ubuntu-drivers", "/bin/ubuntu-drivers"],
         ["apt-get"] = ["/usr/bin/apt-get", "/bin/apt-get"],
+        ["dnf"] = ["/usr/bin/dnf", "/bin/dnf"],
+        ["pacman"] = ["/usr/bin/pacman", "/bin/pacman"],
+        ["zypper"] = ["/usr/bin/zypper", "/bin/zypper"],
+        ["smartctl"] = ["/usr/sbin/smartctl", "/sbin/smartctl", "/usr/bin/smartctl", "/bin/smartctl"],
     }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    private static readonly FrozenSet<string> AllowedLinuxToolPackages = new[]
+    {
+        "smartmontools",
+    }.ToFrozenSet(StringComparer.Ordinal);
+
+    public static bool IsAllowedLinuxToolPackage(string? package) =>
+        !string.IsNullOrWhiteSpace(package) && AllowedLinuxToolPackages.Contains(package);
+
+    private static bool IsSafeBlockDevicePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !path.StartsWith("/dev/", StringComparison.Ordinal)) return false;
+        var name = path[5..];
+        return name.Length is >= 2 and <= 32 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+    }
 
     private static bool TryResolveLinuxTool(string requested, out string resolvedPath)
     {
@@ -408,8 +427,9 @@ public static class AdminCommandAllowlist
 
     /// <summary>
     /// The Linux repairs: <c>systemctl restart -- &lt;unit&gt;.service</c> (a failed service), <c>ufw --force enable</c> (the
-    /// firewall), <c>shutdown -r/+N|-c</c> (service workflow restarts), <c>ubuntu-drivers install|autoinstall</c>, and
-    /// <c>apt-get update</c> / <c>apt-get install -y linux-firmware</c>. Anything else from the app is refused.
+    /// firewall), <c>shutdown -r/+N|-c</c> (service workflow restarts), <c>ubuntu-drivers install|autoinstall</c>,
+    /// <c>apt-get</c>/<c>dnf</c>/<c>pacman</c>/<c>zypper</c> for <c>linux-firmware</c> or allowlisted diagnostic tools,
+    /// and read-only <c>smartctl -i -H -l selftest -j /dev/&lt;disk&gt;</c>. Anything else from the app is refused.
     /// </summary>
     public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
     {
@@ -418,7 +438,12 @@ public static class AdminCommandAllowlist
         "shutdown" => args is ["-c"]
             || (args.Count is 2 or 3 && args[0] == "-r" && IsLinuxShutdownWhen(args[1]) && (args.Count == 2 || !args[2].StartsWith('-'))),
         "ubuntu-drivers" => args is ["install"] or ["autoinstall"],
-        "apt-get" => args is ["update"] or ["install", "-y", "linux-firmware"],
+        "apt-get" => args is ["update"]
+            || (args is ["install", "-y", var pkg] && (pkg == "linux-firmware" || IsAllowedLinuxToolPackage(pkg))),
+        "dnf" => args is ["install", "-y", var pkg] && IsAllowedLinuxToolPackage(pkg),
+        "pacman" => args is ["-S", "--noconfirm", var pkg] && IsAllowedLinuxToolPackage(pkg),
+        "zypper" => args is ["--non-interactive", "install", var pkg] && IsAllowedLinuxToolPackage(pkg),
+        "smartctl" => args is ["-i", "-H", "-l", "selftest", "-j", var dev] && IsSafeBlockDevicePath(dev),
         _ => false,
     };
 

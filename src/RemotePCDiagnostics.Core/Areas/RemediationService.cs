@@ -322,6 +322,12 @@ public sealed class RemediationService(
             "Installs recommended hardware drivers via ubuntu-drivers (when available) and updates the linux-firmware package so missing device drivers and firmware can load.",
             "The Agent runs 'ubuntu-drivers install' (if installed) and 'apt-get update' + 'apt-get install -y linux-firmware'. Not undoable. A restart is usually needed for newly installed kernel drivers to load.",
             AdminNote("A restart may be needed afterwards."), OperatingSystem.IsLinux()),
+        RemediationKind.InstallLinuxTool => AdminCommandAllowlist.IsAllowedLinuxToolPackage(action.Target)
+            ? new(action, $"Install {label}?",
+                $"Installs the '{action.Target}' diagnostic package so this Linux check can read hardware telemetry.",
+                $"The root Agent installs '{action.Target}' using the system package manager (apt-get, dnf, pacman, or zypper). Not undoable here.",
+                AdminNote(), OperatingSystem.IsLinux())
+            : new(action, action.ButtonText, "", "This package isn't on the allowed diagnostic tool list.", "This package isn't on the allowed diagnostic tool list.", Allowed: false),
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? new(action, $"{lx.ButtonText}?", lx.WhatItIs, lx.WhatChanges, AdminNote(), OperatingSystem.IsLinux())
             : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
@@ -786,6 +792,8 @@ public sealed class RemediationService(
             "The firewall (ufw) didn't turn on.", ct).ConfigureAwait(false),
 
         RemediationKind.InstallLinuxDrivers => await RunInstallLinuxDriversAsync(ct).ConfigureAwait(false),
+
+        RemediationKind.InstallLinuxTool => await RunInstallLinuxToolAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.LinuxSysctl, lx.Key), lx.Done,
@@ -2435,6 +2443,43 @@ public sealed class RemediationService(
 
         static string? FirstLine(string? text) =>
             text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0);
+    }
+
+    private async Task<RemediationResult> RunInstallLinuxToolAsync(AreaAction action, CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Linux tool installation is only available on Linux.");
+        var pkg = action.Target.Trim();
+        if (!AdminCommandAllowlist.IsAllowedLinuxToolPackage(pkg))
+            return new(false, $"Package '{pkg}' is not on the allowed diagnostic tool list.");
+
+        if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
+        {
+            _ = await commands.RunAdminToolAsync("apt-get", ["update"], ct).ConfigureAwait(false);
+            return await RunAdminSimpleAsync("apt-get", ["install", "-y", pkg],
+                $"Installed {pkg}. Re-run the check to read drive self-tests.",
+                $"Could not install {pkg} via apt-get.", ct).ConfigureAwait(false);
+        }
+        if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
+        {
+            return await RunAdminSimpleAsync("dnf", ["install", "-y", pkg],
+                $"Installed {pkg}. Re-run the check to read drive self-tests.",
+                $"Could not install {pkg} via dnf.", ct).ConfigureAwait(false);
+        }
+        if (File.Exists("/usr/bin/pacman") || File.Exists("/bin/pacman"))
+        {
+            return await RunAdminSimpleAsync("pacman", ["-S", "--noconfirm", pkg],
+                $"Installed {pkg}. Re-run the check to read drive self-tests.",
+                $"Could not install {pkg} via pacman.", ct).ConfigureAwait(false);
+        }
+        if (File.Exists("/usr/bin/zypper") || File.Exists("/bin/zypper"))
+        {
+            return await RunAdminSimpleAsync("zypper", ["--non-interactive", "install", pkg],
+                $"Installed {pkg}. Re-run the check to read drive self-tests.",
+                $"Could not install {pkg} via zypper.", ct).ConfigureAwait(false);
+        }
+
+        return new(false, $"No supported Linux package manager (apt-get, dnf, pacman, zypper) was found to install {pkg}.");
     }
 
     private async Task<RemediationResult> RunCleanTempFilesAsync(CancellationToken ct)
