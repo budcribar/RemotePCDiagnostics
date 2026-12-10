@@ -24,16 +24,27 @@ public sealed record AppTreeUsage(
 public static class ProcessTree
 {
     /// <summary>
-    /// Windows shell and service hosts. The parent walk stops below them, so an app started from Explorer or by a service is its own
-    /// top-level app instead of being folded into explorer.exe or services.exe.
+    /// OS shell, init, and service hosts. The parent walk stops below them, so an app started from Explorer, systemd,
+    /// launchd, or a desktop session is its own top-level app instead of being folded into the host process.
+    /// Includes 15-char truncated Linux <c>/proc/&lt;pid&gt;/comm</c> names.
     /// </summary>
     private static readonly HashSet<string> StopAt = new(StringComparer.OrdinalIgnoreCase)
     {
+        // Windows
         "explorer", "services", "svchost", "wininit", "winlogon", "smss", "csrss", "userinit", "sihost", "System", "[System Process]",
+        // Linux / macOS init, service, display, and desktop session managers
+        "systemd", "init", "launchd", "kthreadd", "upstart", "runit", "supervisord", "s6-supervise",
+        "dbus-daemon", "dbus-broker", "sshd", "login", "su", "sudo", "cron", "crond",
+        "gdm", "gdm3", "gdm-session-worker", "gdm-session-wor", "gdm-wayland-session", "gdm-wayland-ses", "gdm-x-session",
+        "lightdm", "sddm", "lxdm", "xdm",
+        "gnome-session", "gnome-session-binary", "gnome-session-b", "gnome-session-c", "gnome-session-i", "gnome-session-s",
+        "gnome-shell", "plasmashell", "ksmserver", "xfce4-session", "cinnamon-session", "cinnamon-sessio",
+        "mate-session", "lxsession", "sway", "Hyprland", "mutter", "kwin_wayland", "kwin_x11",
+        "at-spi-bus-launcher", "at-spi-bus-laun", "xdg-desktop-portal", "xdg-desktop-por", "user-session-he",
     };
 
     /// <summary>Processes left out of the app list, matching <see cref="ResourceUsage.GroupProcesses"/>.</summary>
-    private static readonly HashSet<string> Hidden = new(StringComparer.OrdinalIgnoreCase) { "System", "[System Process]", "svchost" };
+    private static readonly HashSet<string> Hidden = new(StringComparer.OrdinalIgnoreCase) { "System", "[System Process]", "svchost", "kthreadd" };
 
     private static string BaseName(string name) => name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
 
@@ -48,7 +59,7 @@ public static class ProcessTree
     {
         var cur = p;
         var visited = new HashSet<int> { p.Pid };
-        while (cur.ParentPid > 0 && byPid.TryGetValue(cur.ParentPid, out var parent))
+        while (cur.ParentPid > 1 && byPid.TryGetValue(cur.ParentPid, out var parent))
         {
             if (IsStopProcess(parent.Name)) break;
             if (parent.StartTime > 0 && cur.StartTime > 0 && parent.StartTime > cur.StartTime) break;

@@ -20,6 +20,13 @@ public static class ProcessProtection
         "WmiPrvSE", "WmiPrvSE.exe", "ctfmon", "ctfmon.exe",
         // Service-hosting collector: use its Manual-only service recommendation, never generic End task.
         "StandardCollector.Service", "StandardCollector.Service.exe",
+        // Linux / macOS core system and session processes
+        "systemd", "init", "launchd", "kthreadd",
+        "dbus-daemon", "dbus-broker", "polkitd", "sshd", "NetworkManager",
+        "gdm", "gdm3", "lightdm", "sddm", "gnome-shell", "Xorg", "Xwayland",
+        "systemd-journald", "systemd-journal", "systemd-udevd", "systemd-logind",
+        "systemd-resolved", "systemd-resolve", "systemd-oomd",
+        "pipewire", "wireplumber", "snapd",
     };
 
     public static bool IsProtected(string name)

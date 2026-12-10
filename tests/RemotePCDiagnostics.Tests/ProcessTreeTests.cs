@@ -231,4 +231,38 @@ public class ProcessTreeTests
         Assert.Equal("2", chrome.Values[1]);
         Assert.NotEqual("0%", chrome.Values[2]); // CPU time grew between the snapshots
     }
+
+    [Fact]
+    public void RollUp_StopsAtLinuxSystemdAndDesktopManagers_AndProtectsSystemd()
+    {
+        var rows = new List<ProcessResourceRow>
+        {
+            new("systemd", 1, 15 * MB, 100, 0, 0, 1, 10 * MB),
+            new("systemd", 1000, 12 * MB, 50, 0, 1, 10, 8 * MB),               // systemd --user
+            new("gnome-shell", 1200, 300 * MB, 500, 0, 1000, 20, 200 * MB),
+            new("chrome", 2000, 400 * MB, 1000, 0, 1200, 30, 300 * MB),
+            new("chrome", 2001, 500 * MB, 1000, 0, 2000, 31, 400 * MB),
+            new("chrome_crashpad", 2002, 20 * MB, 10, 0, 2000, 32, 10 * MB),
+            new("NetworkManager", 500, 30 * MB, 20, 0, 1, 5, 15 * MB),
+        };
+
+        var apps = ProcessTree.RollUp(rows);
+
+        var chrome = Assert.Single(apps, a => a.Name == "chrome");
+        Assert.Equal(3, chrome.ProcessCount);
+        Assert.Equal(920 * MB, chrome.WorkingSetBytes);
+        Assert.Equal("Includes chrome_crashpad.", chrome.HelpersText);
+
+        var shell = Assert.Single(apps, a => a.Name == "gnome-shell");
+        Assert.Equal(1, shell.ProcessCount);
+
+        var systemd = Assert.Single(apps, a => a.Name == "systemd");
+        Assert.Equal(2, systemd.ProcessCount);
+        Assert.Null(systemd.HelpersText);
+
+        Assert.Single(apps, a => a.Name == "NetworkManager");
+        Assert.True(ProcessProtection.IsProtected("systemd"));
+        Assert.True(ProcessProtection.IsProtected("gnome-shell"));
+        Assert.False(ProcessProtection.IsProtected("chrome"));
+    }
 }
