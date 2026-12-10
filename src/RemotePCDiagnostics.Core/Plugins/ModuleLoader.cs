@@ -29,6 +29,8 @@ public sealed record ModuleLoaderOptions
     public ModuleProcessModeSetting ProcessModes { get; init; } = new();
     /// <summary>Module slugs, GUIDs, or plugin ids disabled by the user in Settings. Required core modules are never skipped.</summary>
     public IReadOnlySet<string>? DisabledModules { get; init; }
+    /// <summary>Built-in module IDs that do not apply on this OS (e.g. Windows-only DISM/SFC/WindowsMaintenance on Linux) and should not be loaded.</summary>
+    public IReadOnlySet<Guid>? SkipBundledModuleIds { get; init; }
 
     public static string DefaultModulesFolder() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RemotePCDiagnostics", "modules");
@@ -200,6 +202,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
                     (manifest, _) = ModuleManifest.ReadFromAssembly(dll);
                 }
                 record = record with { ModuleId = manifest.Id, DisplayName = manifest.DisplayName };
+                if (options.SkipBundledModuleIds?.Contains(manifest.Id) == true) continue;
                 var why = !byId.TryGetValue(manifest.Id, out var d) ? $"id {manifest.Id} is not a module that ships with this app"
                     : !string.Equals(d.Slug, manifest.Slug, StringComparison.Ordinal) ? $"slug {manifest.Slug} should be {d.Slug} for id {manifest.Id}"
                     : !loaded.Add(manifest.Id) ? $"module {manifest.Slug} was already loaded from another DLL"

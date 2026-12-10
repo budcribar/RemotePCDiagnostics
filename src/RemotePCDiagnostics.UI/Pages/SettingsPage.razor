@@ -1,6 +1,7 @@
 @page "/settings"
 @inject ISessionContext Session
 @inject AppServices App
+@inject IServiceProvider Services
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Plugins
 
@@ -81,7 +82,7 @@
                     <tr data-testid="about-builtin-module">
                         <td>
                             <div class="about-module-name">
-                                <strong>@(rec.DisplayName ?? rec.PluginId)</strong>
+                                <strong>@ModuleDisplayName(rec)</strong>
                                 @if (requiresAgent)
                                 {
                                     @if (App.NoAgent)
@@ -266,17 +267,26 @@
     private string BuiltInSortArrow(BuiltInSortCol col) =>
         _builtInSort.Col == col ? (_builtInSort.Desc ? " ▼" : " ▲") : "";
 
+    private string ModuleDisplayName(PluginRecord p)
+    {
+        if (p.ModuleId is { } id
+            && Services.GetService(typeof(DiagnosticsService)) is DiagnosticsService diag
+            && diag.Modules.FirstOrDefault(m => m.Id == id) is { DisplayName.Length: > 0 } mod)
+            return mod.DisplayName;
+        return p.DisplayName ?? p.PluginId;
+    }
+
     private IEnumerable<PluginRecord> SortBuiltIn(IReadOnlyList<PluginRecord> items)
     {
         Func<PluginRecord, string> key = _builtInSort.Col switch
         {
             BuiltInSortCol.File => p => System.IO.Path.GetFileName(p.Path) ?? "",
             BuiltInSortCol.State => p => p.State.ToString(),
-            _ => p => p.DisplayName ?? p.PluginId,
+            _ => ModuleDisplayName,
         };
         return _builtInSort.Desc
-            ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase)
-            : items.OrderBy(key, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.DisplayName ?? p.PluginId, StringComparer.OrdinalIgnoreCase);
+            ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase).ThenBy(ModuleDisplayName, StringComparer.OrdinalIgnoreCase)
+            : items.OrderBy(key, StringComparer.OrdinalIgnoreCase).ThenBy(ModuleDisplayName, StringComparer.OrdinalIgnoreCase);
     }
 
     private void TogglePluginSort(PluginSortCol col) =>

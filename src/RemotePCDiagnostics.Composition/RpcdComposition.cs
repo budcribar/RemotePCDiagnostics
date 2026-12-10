@@ -114,6 +114,7 @@ public static class RpcdComposition
             // All test modules run in-process in user mode (privileged actions run via Agent helper).
             ProcessModes = new ModuleProcessModeSetting { All = ModuleProcessMode.InProcess },
             DisabledModules = disabledModules,
+            SkipBundledModuleIds = platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux && !readsRecording ? Linux.Checks.LinuxChecks.WindowsOnlyModuleIds : null,
         }, options.LoadJsonChecks));
         services.AddSingleton(sp => new CheckSettingsService(
             new AgentCheckSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentCheckSettingsStore>())));

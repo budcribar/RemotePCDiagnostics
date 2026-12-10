@@ -23,6 +23,14 @@ public static class LinuxChecks
         ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest,
     };
 
+    /// <summary>Built-in Windows-only modules that do not exist on Linux and are skipped instead of loaded on real Linux hosts.</summary>
+    public static IReadOnlySet<Guid> WindowsOnlyModuleIds { get; } = new HashSet<Guid>
+    {
+        ModuleIds.DismScanHealth,
+        ModuleIds.SfcVerifyOnly,
+        ModuleIds.WindowsMaintenance,
+    };
+
     /// <summary>The checks Linux has its own version of, by module id.</summary>
     public static IReadOnlyDictionary<Guid, Func<LinuxSystemFiles, SystemCommandRunner?, ILogger?, LinuxCheck>> OwnVersions { get; } =
         new Dictionary<Guid, Func<LinuxSystemFiles, SystemCommandRunner?, ILogger?, LinuxCheck>>
