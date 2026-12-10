@@ -60,6 +60,12 @@ public interface IFixCommands
     /// </summary>
     [AppMessage("fixes.review", 1)]
     Task<MarkReviewedReply> ReviewAsync(MarkReviewedRequest request, CancellationToken cancellationToken);
+    /// <summary>
+    /// Schedules a 60-second clean PC reboot (Cancel=false, with post-reboot auto-resume) or cancels an active scheduled reboot (Cancel=true).
+    /// Works on both Windows and Linux. Outcome: restart_requested, cancelled, fix_running, not_allowed, fix_failed.
+    /// </summary>
+    [AppMessage("fixes.reboot", 1)]
+    Task<RebootReply> RebootAsync(RebootRequest request, CancellationToken cancellationToken);
 }
 
 public static class FixOutcomes
@@ -69,7 +75,8 @@ public static class FixOutcomes
         ConsentRequired = "consent_required", NotAllowed = "not_allowed", FixFailed = "fix_failed", UnknownCheck = "unknown_check",
         Ok = "ok", Started = "started", Busy = "busy", NotOffered = "not_offered",
         UnknownService = "unknown_service", InvalidArgument = "invalid_argument",
-        Reviewed = "reviewed", Unreviewed = "unreviewed", NotReviewable = "not_reviewable", CardNotFound = "card_not_found", RowNotFound = "row_not_found";
+        Reviewed = "reviewed", Unreviewed = "unreviewed", NotReviewable = "not_reviewable", CardNotFound = "card_not_found", RowNotFound = "row_not_found",
+        RestartRequested = "restart_requested", Cancelled = "cancelled";
 }
 
 public sealed record ApplyFixRequest(string CheckId, string Kind, string Target, string? Choice = null, bool? Option = null, bool Consent = false);
@@ -101,6 +108,10 @@ public sealed record MarkReviewedRequest(string CheckId, string CardId, string? 
 /// <summary>Report: the check's area-report-data JSON (updated after the quiet refresh on reviewed/unreviewed, or the current report on error).</summary>
 public sealed record MarkReviewedReply(string Outcome, string? Report = null, string? Message = null);
 
+public sealed record RebootRequest(bool Cancel = false, string? Reason = null);
+
+public sealed record RebootReply(string Outcome, string? Message = null);
+
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ApplyFixRequest))]
 [JsonSerializable(typeof(ApplyFixReply))]
@@ -114,4 +125,6 @@ public sealed record MarkReviewedReply(string Outcome, string? Report = null, st
 [JsonSerializable(typeof(ServiceActionReply))]
 [JsonSerializable(typeof(MarkReviewedRequest))]
 [JsonSerializable(typeof(MarkReviewedReply))]
+[JsonSerializable(typeof(RebootRequest))]
+[JsonSerializable(typeof(RebootReply))]
 public sealed partial class FixCommandsJson : JsonSerializerContext;
