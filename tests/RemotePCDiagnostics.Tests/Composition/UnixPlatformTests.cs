@@ -162,6 +162,7 @@ public class UnixPlatformTests
                 ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.GpuStress,
                 ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
                 ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect,
+                ModuleSlugs.MicToSpeaker, ModuleSlugs.AudioDevices, ModuleSlugs.ChargerReplug, ModuleSlugs.EthernetPort,
             };
             var results = new List<string>();
             foreach (var slug in RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OverLinuxReaders.Concat(RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.OwnVersions.Keys.Select(id => BuiltInModules.Descriptors.Single(d => d.Id == id).Slug)))

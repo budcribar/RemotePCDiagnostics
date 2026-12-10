@@ -305,19 +305,29 @@ public sealed class LinuxAudioIo(IAudioStateSource stateSource, SystemCommandRun
         return new PlayCaptureResult(captured, request.SampleRate, null, request.SampleRate, false);
     }
 
+    /// <summary>
+    /// Records the microphone for the whole time, then plays it back (the command-line tools can't pass sound through live, so it can't
+    /// feed back either). The recording goes through the test's controller in 10 ms blocks, as a live stream would, so its levels and
+    /// gain are judged the same way.
+    /// </summary>
     public async Task<MonitorResult> MonitorAsync(MonitorRequest request, CancellationToken ct)
     {
         const int sampleRate = 48000;
+        const int blockSize = sampleRate / 100;
         var recorded = await RecordWavAsync(request.InputId, request.Duration, sampleRate, ct).ConfigureAwait(false);
-        var gain = request.ProcessBlock(recorded, sampleRate);
-        if (gain > 0 && recorded.Length > 0)
+        var played = new List<float>(recorded.Length);
+        var stoppedEarly = false;
+        for (var start = 0; start < recorded.Length; start += blockSize)
         {
-            var scaled = new float[recorded.Length];
-            for (var i = 0; i < recorded.Length; i++)
-                scaled[i] = Math.Clamp(recorded[i] * gain, -1f, 1f);
-            await PlayWavAsync(request.OutputId, scaled, sampleRate, channels: 1, ct).ConfigureAwait(false);
+            var block = recorded.AsSpan(start, Math.Min(blockSize, recorded.Length - start)).ToArray();
+            var gain = request.ProcessBlock(block, sampleRate);
+            if (gain <= 0) { stoppedEarly = true; break; }
+            foreach (var x in block) played.Add(Math.Clamp(x * gain, -1f, 1f));
         }
-        return new MonitorResult(sampleRate, false, gain <= 0);
+        if (played.Count > 0)
+            await PlayWavAsync(request.OutputId, played.ToArray(), sampleRate, channels: 1, ct).ConfigureAwait(false);
+        return new MonitorResult(sampleRate, false, stoppedEarly,
+            request.HalfDuplex ? null : "On Linux the microphone is recorded first, then played back.");
     }
 
     private async Task PlayWavAsync(string? outputId, float[] samples, int sampleRate, int channels, CancellationToken ct)

@@ -34,6 +34,28 @@ public sealed class EthernetPortTests
         public bool IsOnlyRoute(string adapter) => false;
     }
 
+    /// <summary>Linux on a loopback plug: no address at all, so the frames go out from the port's link-local address.</summary>
+    private sealed class LinkLocalIo(Func<int, int> loopedBack, bool canSend = true) : IEthernetPortIo
+    {
+        private long _in, _out;
+        public int AddressReads { get; private set; }
+        public EthernetLink? Read(string adapter)
+        {
+            AddressReads++;
+            return new(true, 1_000_000_000, null, null, false, false, false, 500 + _in, 300 + _out);
+        }
+        public int SendBroadcasts(IPAddress from, IPAddress mask, int count) => throw new InvalidOperationException("no IPv4 address");
+        public bool IsOnlyRoute(string adapter) => false;
+        public TimeSpan? LoopbackAddressWait => TimeSpan.FromSeconds(4);
+        public int SendLinkLocal(string adapter, int count)
+        {
+            if (!canSend) return 0;
+            _out += count;
+            _in += loopedBack(count);
+            return count;
+        }
+    }
+
     private static EthernetLink Up(IPAddress? ip, bool auto = false, bool gateway = false, bool dhcp = false) =>
         new(true, 1_000_000_000, ip, Mask, auto, gateway, dhcp, 500, 300);
     private static readonly EthernetLink Down = new(false, 0, null, null, false, false, false, 0, 0);
@@ -118,6 +140,26 @@ public sealed class EthernetPortTests
         Assert.Equal(EthernetPort.LoopbackFrames, rep.FramesSent);
         Assert.Equal(EthernetPort.LoopbackFrames, rep.FramesCountedOut);
         Assert.Equal(EthernetPort.LoopbackFrames + 3, rep.FramesCountedIn);
+    }
+
+    [Fact]
+    public async Task LoopbackWithoutAnAddressSendsFromTheLinkLocalAddress()
+    {
+        var io = new LinkLocalIo(n => n + 2);
+        var (r, rep) = await RunAsync(Module(io, EthernetPortMode.Loopback));
+        Assert.Equal(DiagnosticStatus.Ok, r.Status);
+        Assert.Equal(EthernetPort.LoopbackFrames, rep.FramesSent);
+        Assert.Equal(EthernetPort.LoopbackFrames + 2, rep.FramesCountedIn);
+        Assert.True(io.AddressReads < 10); // waited the port's short address wait, not the 169.254 one
+    }
+
+    [Fact]
+    public async Task LoopbackWithoutAnAddressFailsWhenNothingCouldBeSent()
+    {
+        var (r, rep) = await RunAsync(Module(new LinkLocalIo(n => n, canSend: false), EthernetPortMode.Loopback));
+        Assert.Equal(EthernetPortOutcome.Failed, rep.Outcome);
+        Assert.Equal(0, rep.FramesSent);
+        Assert.Equal(DiagnosticStatus.Error, r.Status);
     }
 
     [Theory]

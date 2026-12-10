@@ -84,6 +84,8 @@ public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestF
     public string GetTestFolder(TestDrive drive)
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (OperatingSystem.IsLinux())
+            return LinuxTestFolder(drive.Root, localAppData, DriveInfo.GetDrives().Select(d => d.RootDirectory.FullName).ToList());
         if (!string.IsNullOrWhiteSpace(localAppData)
             && (drive.IsSystem || string.Equals(Path.GetPathRoot(localAppData), drive.Root, StringComparison.OrdinalIgnoreCase)))
             return Path.Combine(localAppData, "RemotePCDiagnostics", FolderName);
@@ -91,6 +93,23 @@ public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestF
             return Path.Combine(Path.GetTempPath(), FolderName);
         return Path.Combine(drive.Root, FolderName);
     }
+
+    /// <summary>
+    /// The test folder on a Linux mount: under the user's data folder (<c>~/.local/share</c>) when that folder is on this mount (Linux puts
+    /// /home on its own partition as often as not, so "the system drive" isn't enough); else <c>/var/tmp</c> for the root mount (on the
+    /// disk, unlike <c>/tmp</c>, which is often in memory, and every user may write there); else a folder at the mount's root.
+    /// </summary>
+    public static string LinuxTestFolder(string mountRoot, string localAppData, IReadOnlyList<string> mountRoots)
+    {
+        if (!string.IsNullOrWhiteSpace(localAppData) && MountOf(localAppData, mountRoots) == mountRoot)
+            return Path.Combine(localAppData, "RemotePCDiagnostics", FolderName);
+        return mountRoot == "/" ? Path.Combine("/var/tmp", FolderName) : Path.Combine(mountRoot, FolderName);
+    }
+
+    /// <summary>The mount a path is on: the longest mount root it starts with ("/" when no other fits).</summary>
+    public static string MountOf(string path, IEnumerable<string> mountRoots) =>
+        mountRoots.Where(r => r == "/" || path == r.TrimEnd('/') || path.StartsWith(r.TrimEnd('/') + "/", StringComparison.Ordinal))
+            .OrderByDescending(r => r.Length).FirstOrDefault() ?? "/";
 
     public long GetFreeBytes(string driveRoot) => new DriveInfo(driveRoot).AvailableFreeSpace;
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);
@@ -114,6 +133,12 @@ public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestF
             try { return Open(FileOptions.WriteThrough | NoBuffering); }
             catch (Exception ex) { log.Warn($"Disk speed: unbuffered open failed ({ex.Message}); using write-through only"); }
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            // Without O_DIRECT, reads come back from the page cache at memory speed rather than from the disk.
+            try { return LinuxDirectIo.Open(path, length); }
+            catch (Exception ex) { log.Warn($"Disk speed: unbuffered (O_DIRECT) open failed ({ex.Message}); using write-through only, so reads may come from memory"); }
+        }
         return Open(FileOptions.WriteThrough);
     }
 }
@@ -135,4 +160,45 @@ public sealed class AlignedBuffer
 
     public Span<byte> Span => _array.AsSpan(_offset, Length);
     public Span<byte> Slice(int length) => _array.AsSpan(_offset, length);
+}
+
+/// <summary>
+/// Opens a file with Linux's O_DIRECT, the counterpart of Windows' FILE_FLAG_NO_BUFFERING, which .NET's FileOptions can't ask for:
+/// reads and writes go to the disk, not the page cache, so they need sector-aligned buffers and offsets (the test's are). O_DIRECT's
+/// value differs by CPU, so only x64 and Arm64 are supported; elsewhere the open throws and the caller falls back.
+/// </summary>
+internal static class LinuxDirectIo
+{
+    private const int ReadWrite = 0x2, Create = 0x40, Truncate = 0x200, Sync = 0x101000, CloseOnExec = 0x80000, OwnerReadWrite = 0x180;
+
+    public static FileStream Open(string path, long length)
+    {
+        var direct = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => 0x4000,
+            Architecture.Arm64 => 0x10000,
+            var other => throw new PlatformNotSupportedException($"O_DIRECT isn't known on {other}"),
+        };
+        var fd = open(path, ReadWrite | Create | Truncate | Sync | CloseOnExec | direct, OwnerReadWrite);
+        if (fd < 0) throw new IOException($"open failed (errno {Marshal.GetLastPInvokeError()})");
+        var handle = new Microsoft.Win32.SafeHandles.SafeFileHandle(fd, ownsHandle: true);
+        try
+        {
+            var stream = new FileStream(handle, FileAccess.ReadWrite, bufferSize: 0);
+            // Reserve the blocks now, as Windows' preallocation does, so reads hit real blocks rather than holes.
+            if (length > 0 && posix_fallocate(fd, 0, length) != 0) stream.SetLength(length);
+            return stream;
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int flags, int mode);
+
+    [DllImport("libc")]
+    private static extern int posix_fallocate(int fd, long offset, long length);
 }
