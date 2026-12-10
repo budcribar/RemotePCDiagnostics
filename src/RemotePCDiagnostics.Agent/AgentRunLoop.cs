@@ -85,25 +85,44 @@ internal static class AgentRunLoop
         var recordingLoader = simulated is null ? null : new SimulatedRecordingLoader(log: log);
         // Scheduled metrics (persistent agents only): the fleet admin's schedule, a capped outbox in the protected state folder.
         AgentMetrics? metrics = null;
-        if (config.AgentLifetime != AgentLifetime.Session && OperatingSystem.IsWindows() && simulation is null)
+        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null)
         {
             try
             {
                 var metricsLog = RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("AgentMetrics");
-                // The sensor driver is opened for the one reading and closed again, not held for the life of the service.
-                async Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken token)
+                if (OperatingSystem.IsWindows())
                 {
-                    using var provider = AgentAdminHost.CreateWindowsSensorProvider(metricsLog, out var reader);
-                    return reader is null ? null : await reader(token).ConfigureAwait(false);
+                    // The sensor driver is opened for the one reading and closed again, not held for the life of the service.
+                    async Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?> ReadSensorsAsync(CancellationToken token)
+                    {
+                        using var provider = AgentAdminHost.CreateWindowsSensorProvider(metricsLog, out var reader);
+                        return reader is null ? null : await reader(token).ConfigureAwait(false);
+                    }
+                    var stateFolder = RemotePCDiagnostics.Core.ProtectedState.Folder();
+                    var peakTracker = new RemotePCDiagnostics.Core.Metrics.SensorPeakTracker(
+                        Path.Combine(stateFolder, "metrics-temp-peaks.json"), metricsLog);
+                    metrics = new AgentMetrics(config.MachineId, stateFolder,
+                        () => new RemotePCDiagnostics.Core.Metrics.CoreMetricsProbes(AppFolder(), ReadSensorsAsync, metricsLog, peakTracker: peakTracker),
+                        AgentMetrics.EventLogHistory(log), AgentPaths.GetInstalledOrCachedAppVersion, log: log,
+                        peakTracker: peakTracker, sampleSensors: ReadSensorsAsync,
+                        historyStore: AgentMetrics.CreateEventLogHistoryStore(metricsLog));
                 }
-                var stateFolder = RemotePCDiagnostics.Core.ProtectedState.Folder();
-                var peakTracker = new RemotePCDiagnostics.Core.Metrics.SensorPeakTracker(
-                    Path.Combine(stateFolder, "metrics-temp-peaks.json"), metricsLog);
-                metrics = new AgentMetrics(config.MachineId, stateFolder,
-                    () => new RemotePCDiagnostics.Core.Metrics.CoreMetricsProbes(AppFolder(), ReadSensorsAsync, metricsLog, peakTracker: peakTracker),
-                    AgentMetrics.EventLogHistory(log), AgentPaths.GetInstalledOrCachedAppVersion, log: log,
-                    peakTracker: peakTracker, sampleSensors: ReadSensorsAsync,
-                    historyStore: AgentMetrics.CreateEventLogHistoryStore(metricsLog));
+                else if (linux is not null)
+                {
+                    var stateFolder = Path.Combine(AgentLayout.LinuxDataDirectory, "state");
+                    Directory.CreateDirectory(stateFolder);
+                    var peakTracker = new RemotePCDiagnostics.Core.Metrics.SensorPeakTracker(
+                        Path.Combine(stateFolder, "metrics-temp-peaks.json"), metricsLog);
+                    var linuxProbes = new LinuxMetricsProbes(peakTracker: peakTracker, log: metricsLog);
+                    metrics = new AgentMetrics(config.MachineId, stateFolder,
+                        () => linuxProbes,
+                        history: null,
+                        appVersion: () => AgentAlerts.AppVersionOrAgent(AgentPaths.GetInstalledOrCachedAppVersion(), RemotePCDiagnostics.Core.AppBuildInfo.Version),
+                        power: LinuxMetricsProbes.ReadPower,
+                        log: log,
+                        peakTracker: peakTracker,
+                        sampleSensors: _ => Task.FromResult<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>(linuxProbes.ReadSensorsSnapshot()));
+                }
             }
             catch (Exception ex) { log?.Invoke($"Scheduled metrics unavailable: {ex.Message}"); }
         }

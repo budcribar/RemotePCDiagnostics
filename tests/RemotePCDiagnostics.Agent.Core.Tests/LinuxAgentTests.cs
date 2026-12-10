@@ -286,4 +286,52 @@ public class LinuxAlertReadingsTests
         var disks = await readings.ReadAsync(RemotePCDiagnostics.Core.Alerts.AlertReadings.Disks, 0, TimeSpan.Zero, default);
         Assert.Null(disks.Error);
     }
+
+    [Fact]
+    public async Task LinuxMetricsProbes_reads_battery_sensors_and_memory_key_metrics()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "rpcd-linux-metrics-" + Guid.NewGuid().ToString("N"));
+        void Write(string rel, string text)
+        {
+            var p = Path.Combine(root, rel.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+            File.WriteAllText(p, text);
+        }
+        try
+        {
+            Write("/sys/class/power_supply/BAT0/type", "Battery\n");
+            Write("/sys/class/power_supply/BAT0/status", "Discharging\n");
+            Write("/sys/class/power_supply/BAT0/capacity", "82\n");
+            Write("/sys/class/power_supply/BAT0/cycle_count", "114\n");
+            Write("/sys/class/power_supply/BAT0/energy_full_design", "50000000\n");
+            Write("/sys/class/power_supply/BAT0/energy_full", "45000000\n");
+            Write("/sys/class/power_supply/BAT0/model_name", "L21C3P71\n");
+
+            Write("/proc/cpuinfo", "model name\t: Intel Core i5-8250U\n");
+            Write("/proc/meminfo", "MemTotal:       16000000 kB\nMemAvailable:    4000000 kB\n");
+
+            Write("/sys/class/hwmon/hwmon0/name", "coretemp\n");
+            Write("/sys/class/hwmon/hwmon0/temp1_label", "Package id 0\n");
+            Write("/sys/class/hwmon/hwmon0/temp1_input", "56000\n");
+            Write("/sys/class/hwmon/hwmon0/temp1_crit", "100000\n");
+
+            var probes = new LinuxMetricsProbes(sysRoot: root);
+
+            var bat = Assert.Single(await probes.MeasureAsync(RemotePCDiagnostics.Core.ModuleSlugs.BatteryPower, default));
+            var batMetrics = ((RemotePCDiagnostics.Core.IKeyMetrics)bat.Payload!).KeyMetrics!;
+            Assert.Contains(batMetrics, m => m.Id == "battery.health" && m.Value == 90);
+            Assert.Contains(batMetrics, m => m.Id == "battery.capacity" && m.Value == 45000);
+            Assert.Contains(batMetrics, m => m.Id == "battery.cycles" && m.Value == 114);
+
+            var sens = Assert.Single(await probes.MeasureAsync(RemotePCDiagnostics.Core.ModuleSlugs.Sensors, default));
+            var sensMetrics = ((RemotePCDiagnostics.Core.IKeyMetrics)sens.Payload!).KeyMetrics!;
+            Assert.Contains(sensMetrics, m => m.Id == "sensors.cpu" && m.Value == 56);
+
+            var mem = Assert.Single(await probes.MeasureAsync(RemotePCDiagnostics.Core.ModuleSlugs.ResourceHogs, default));
+            var memMetrics = ((RemotePCDiagnostics.Core.IKeyMetrics)mem.Payload!).KeyMetrics!;
+            Assert.Contains(memMetrics, m => m.Id == "memory.used" && m.Value == 75);
+            Assert.Contains(memMetrics, m => m.Id == "uptime.days");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }
