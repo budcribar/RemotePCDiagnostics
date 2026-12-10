@@ -18,6 +18,8 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
     private readonly LinuxSystemFiles _files = files ?? LinuxSystemFiles.Live;
 
     public const int DefaultThreads = 256 * 256; // 65,536 threads = 256 workgroups of 256
+    public const int EglContextMajorVersion = 0x3098;
+    public const int EglContextMinorVersion = 0x30FB;
 
     private const string ComputeShaderSource = """
         #version 310 es
@@ -194,12 +196,13 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         const int EGL_SURFACE_TYPE = 0x3033;
         const int EGL_PBUFFER_BIT = 0x0001;
         const int EGL_RENDERABLE_TYPE = 0x3040;
+        const int EGL_OPENGL_ES2_BIT = 0x0004;
         const int EGL_OPENGL_ES3_BIT = 0x0040;
         const int EGL_WIDTH = 0x3057;
         const int EGL_HEIGHT = 0x3056;
         const int EGL_NONE = 0x3038;
-        const int EGL_CONTEXT_MAJOR_VERSION = 0x3098;
-        const int EGL_CONTEXT_MINOR_VERSION = 0x3099;
+        const int EGL_CONTEXT_MAJOR_VERSION = EglContextMajorVersion;
+        const int EGL_CONTEXT_MINOR_VERSION = EglContextMinorVersion;
 
         int major = 0, minor = 0;
         if (egl.Initialize(dpy, &major, &minor) == 0)
@@ -215,16 +218,27 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
             // Prefer a Pbuffer-capable ES3 config so we can fall back to a 1x1 pbuffer if surfaceless MakeCurrent fails.
             int* pbufCfgAttribs = stackalloc int[] { EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
             int* anyCfgAttribs = stackalloc int[] { EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
+            int* es2CfgAttribs = stackalloc int[] { EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE };
             nint cfg = 0;
             int numCfg = 0;
             bool hasPbufCfg = egl.ChooseConfig(dpy, pbufCfgAttribs, &cfg, 1, &numCfg) != 0 && numCfg > 0;
             if (!hasPbufCfg)
                 egl.ChooseConfig(dpy, anyCfgAttribs, &cfg, 1, &numCfg);
+            if (numCfg == 0)
+                egl.ChooseConfig(dpy, es2CfgAttribs, &cfg, 1, &numCfg);
 
-            int* ctxAttribs = stackalloc int[] { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE };
-            ctx = egl.CreateContext(dpy, numCfg > 0 ? cfg : 0, 0, ctxAttribs);
-            if (ctx == 0 && numCfg > 0)
-                ctx = egl.CreateContext(dpy, 0, 0, ctxAttribs); // try EGL_KHR_no_config_context
+            int* ctxAttribs31 = stackalloc int[] { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE };
+            int* ctxAttribs3 = stackalloc int[] { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_NONE };
+            var activeCfg = numCfg > 0 ? cfg : 0;
+            ctx = egl.CreateContext(dpy, activeCfg, 0, ctxAttribs31);
+            if (ctx == 0)
+                ctx = egl.CreateContext(dpy, activeCfg, 0, ctxAttribs3);
+            if (ctx == 0 && activeCfg != 0)
+            {
+                ctx = egl.CreateContext(dpy, 0, 0, ctxAttribs31); // try EGL_KHR_no_config_context
+                if (ctx == 0)
+                    ctx = egl.CreateContext(dpy, 0, 0, ctxAttribs3);
+            }
             if (ctx == 0)
                 return new DisplayAttempt(null, true, null, $"Could not create OpenGL ES 3.1 context on {label} (EGL 0x{egl.Error():X4}).");
 

@@ -367,6 +367,8 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.True(LinuxGpuDeviceFactory.IsSoftwareRenderer("llvmpipe (LLVM 19.1.0, 256 bits)"));
         Assert.True(LinuxGpuDeviceFactory.IsSoftwareRenderer("softpipe"));
         Assert.False(LinuxGpuDeviceFactory.IsSoftwareRenderer("Mesa Intel(R) HD Graphics 520 (SKL GT2)"));
+        Assert.Equal(0x3098, LinuxGpuDeviceFactory.EglContextMajorVersion);
+        Assert.Equal(0x30FB, LinuxGpuDeviceFactory.EglContextMinorVersion);
     }
 
     [Fact]
