@@ -2107,6 +2107,8 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 @media (max-width: 640px) { .ct-card-split { flex-wrap: wrap; } .ct-live { margin-left: 0; } .ct-card-has-visual .running-visual { display: none; } }
 .ct-detail-body.is-running .card.is-running.card-with-visual, .ct-detail-body.is-running .progress.run-progress,
 .ct-detail-body.is-running .run-progress-indeterminate, .ct-detail-body.is-stress-run > .toolbar { display: none; }
+p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(--space-4) var(--space-6); background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: var(--fs-sm); line-height: 1.5; }
+.stress-intro-extra:not(:empty) { display: inline-block; margin-left: var(--space-3); color: var(--text-muted); }
 
 /* Why a Start button is greyed out: another long run (checks, stress tests, QA, service workflow) has to stop or finish first. */
 .run-busy-note { margin: 0; color: var(--warn-text, var(--chip-warn)); font-weight: 600; }

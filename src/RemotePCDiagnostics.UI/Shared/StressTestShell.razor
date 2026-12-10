@@ -41,7 +41,7 @@
         <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
     }
 </div>
-<p class="meta" data-testid="@Id("intro")">@Description @DescriptionExtra</p>
+<p class="meta stress-intro" data-testid="@Id("intro")">@Description@if (DescriptionExtra is not null) { <span class="stress-intro-extra">@DescriptionExtra</span> }</p>
 
 <p data-testid="@Id("status")" class="status-line @(running ? "is-running" : "")">
     <span class="@StoreAwareComponent.DotClass(r.Status)"></span>
