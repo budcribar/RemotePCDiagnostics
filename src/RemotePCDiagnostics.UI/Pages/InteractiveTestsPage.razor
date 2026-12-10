@@ -80,8 +80,9 @@
     else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; }
     var tucked = anyRunning && _listTucked;
 
-    var allSelected = _selected.Count == AllTestIds.Length;
-    var mixedSelected = _selected.Count > 0 && _selected.Count < AllTestIds.Length;
+    var visibleIds = VisibleTestIds;
+    var allSelected = _selected.Count == visibleIds.Count;
+    var mixedSelected = _selected.Count > 0 && _selected.Count < visibleIds.Count;
 }
 
 <div class="ct-page">
@@ -150,7 +151,7 @@
                     <div class="ct-group-title">
                         <div class="ct-group-line">
                             <strong>@L("Interactive.Group.Title")</strong>
-                            <span class="meta" data-testid="interactive-selected-count">@L("Interactive.Group.SelectedCount", _selected.Count, AllTestIds.Length)</span>
+                            <span class="meta" data-testid="interactive-selected-count">@L("Interactive.Group.SelectedCount", _selected.Count, visibleIds.Count)</span>
                         </div>
                         <div class="meta">@L("Interactive.Group.Subtitle")</div>
                     </div>
@@ -407,13 +408,13 @@
                     </div>
                     }
 
-                    @* 7. Sensor test: tilt, cover the light sensor, presence *@
-                    @{
+                    @* 7. Sensor test: tilt, cover the light sensor, presence (hidden when this PC has no testable sensors) *@
+                    @if (_hasDeviceSensors)
+                    {
                         var senIsSel = _selectedTestId == "devicesensors";
                         var senRunning = senSnap.Verdict == SensorTestVerdict.Running;
                         var senChip = SensorChip(senSnap.Verdict);
                         var senSummary = DeviceSensorTestService.Summary(senSnap);
-                    }
                     <div class="ct-row @(senIsSel ? "selected" : "") @(senRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(senIsSel ? "true" : "false")"
                          data-testid="interactive-row-devicesensors" @onclick='() => SelectTest("devicesensors")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("devicesensors") ? "true" : "false")"
@@ -431,6 +432,7 @@
                             <span class="chip chip-@senChip" data-testid="interactive-status-devicesensors">@SensorLabel(senSnap.Verdict)</span>
                         </div>
                     </div>
+                    }
                     @* 8. Wi-Fi connect: join a network, ping, go back *@
                     @{
                         var wfIsSel = _selectedTestId == "wifi";
@@ -1533,8 +1535,11 @@
     private bool RemoteSessionActive => Session.Mode == SessionMode.Remote || _hasRemoteSession;
 
     private static readonly string[] AllTestIds = ["keyboard", "display", "pointer", "webcam", "speakertomic", "mictospeaker", "soundcheck", "charger", "wifi", "ethernet", "usbports", "audiodevices", "displayoutputs", "devicesensors"];
+    private static readonly string[] TestIdsWithoutSensors = AllTestIds.Where(id => id != "devicesensors").ToArray();
     /// <summary>Tests with a pane but never part of Run selected: the battery drain takes hours.</summary>
     private static readonly string[] PaneOnlyTestIds = ["batterydrain"];
+    private bool _hasDeviceSensors = true;
+    private IReadOnlyList<string> VisibleTestIds => _hasDeviceSensors ? AllTestIds : TestIdsWithoutSensors;
     private readonly HashSet<string> _selected = new(AllTestIds, StringComparer.OrdinalIgnoreCase);
 
     // The Wi-Fi connect pane: the last scan's networks, the one picked (null = the network the PC is on), and the typed password.
@@ -1643,6 +1648,10 @@
         if (GetDisplayOutputCheckModule() is { } dvCheck) dvCheck.Changed += OnDisplayOutputCheckChanged;
         // The row's chip and interactive-data follow the Sensor test as it runs.
         ActiveSensorTest.Changed += OnSensorTestChanged;
+        if (ActiveSensorTest.HasTestableSensors == false)
+            HideDeviceSensors();
+        else
+            _ = ProbeDeviceSensorsAsync();
         if (TestQuery is { Length: > 0 } t && (AllTestIds.Contains(t, StringComparer.OrdinalIgnoreCase) || PaneOnlyTestIds.Contains(t, StringComparer.OrdinalIgnoreCase))) _selectedTestId = t.ToLowerInvariant();
         if (_selectedTestId == "ethernet") _ = LoadEthernetPortsAsync();
         if (_selectedTestId == "soundcheck" && HelpQuery == "cant-hear") _ = OpenCantHearAsync();
@@ -1966,9 +1975,36 @@
         }
     }
 
+    private void HideDeviceSensors()
+    {
+        _hasDeviceSensors = false;
+        _selected.Remove("devicesensors");
+        if (string.Equals(_selectedTestId, "devicesensors", StringComparison.OrdinalIgnoreCase))
+            _selectedTestId = "keyboard";
+    }
+
+    private async Task ProbeDeviceSensorsAsync()
+    {
+        try
+        {
+            var has = await Task.Run(() => ActiveSensorTest.ProbeTestableSensorsAsync()).ConfigureAwait(false);
+            if (!has && !_disposed)
+            {
+                await InvokeAsync(() =>
+                {
+                    if (_disposed) return;
+                    HideDeviceSensors();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch { }
+    }
+
     private void ToggleSelectAll()
     {
-        if (_selected.Count == AllTestIds.Length)
+        var visible = VisibleTestIds;
+        if (_selected.Count == visible.Count)
         {
             _selected.Clear();
             _selectedTestId = null;
@@ -1976,7 +2012,7 @@
         else
         {
             _selected.Clear();
-            foreach (var id in AllTestIds) _selected.Add(id);
+            foreach (var id in visible) _selected.Add(id);
         }
     }
 

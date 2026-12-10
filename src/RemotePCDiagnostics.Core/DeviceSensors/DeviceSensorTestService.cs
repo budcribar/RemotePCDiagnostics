@@ -85,6 +85,7 @@ public sealed class DeviceSensorTestService : IDisposable
     private DateTimeOffset _stepStarted;
     private long _generation;
     private bool _disposed;
+    private bool? _hasTestableSensors;
     private CancellationTokenSource? _startCts;
     private CancellationTokenSource? _loop;
 
@@ -101,6 +102,35 @@ public sealed class DeviceSensorTestService : IDisposable
     public SensorTestSnapshot Current { get { lock (_lock) return _current; } }
 
     public bool IsRunning => Current.Verdict == SensorTestVerdict.Running;
+
+    /// <summary>Cached result of probing whether this PC has any testable sensor (tilt, light, or presence), or null before probing.</summary>
+    public bool? HasTestableSensors { get { lock (_lock) return _hasTestableSensors; } }
+
+    /// <summary>True when <paramref name="snapshot"/> succeeded and includes at least one sensor the interactive test can check.</summary>
+    public static bool HasTestableSensorsIn(DeviceSensorSnapshot snapshot) =>
+        snapshot.Error is null && Enum.GetValues<SensorTestStep>().Any(step => SensorFor(snapshot, step) is not null);
+
+    /// <summary>
+    /// Probes once whether this PC has any accelerometer, ambient light, or presence/proximity sensor.
+    /// Returns true when no sensor source is wired (e.g. unit tests using the fallback service).
+    /// </summary>
+    public async Task<bool> ProbeTestableSensorsAsync(CancellationToken ct = default)
+    {
+        lock (_lock)
+        {
+            if (_hasTestableSensors is { } cached) return cached;
+        }
+        if (_source is null) return true;
+        try
+        {
+            var snap = await _source.ReadAsync(ct).ConfigureAwait(false);
+            var has = HasTestableSensorsIn(snap);
+            lock (_lock) { _hasTestableSensors = has; }
+            return has;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { return false; }
+    }
 
     public static string Title(SensorTestStep step) => step switch
     {
@@ -172,6 +202,7 @@ public sealed class DeviceSensorTestService : IDisposable
             {
                 if (_disposed || _generation != gen) return;
                 ct.ThrowIfCancellationRequested();
+                _hasTestableSensors = HasTestableSensorsIn(first);
                 var now = _clock.GetUtcNow();
                 var steps = Enum.GetValues<SensorTestStep>().Select(step =>
                 {

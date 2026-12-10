@@ -48,7 +48,7 @@ public sealed class DeviceSensorTestPaneTests : BunitContext
     }
 
     [Fact]
-    public void Run_selected_on_a_sensorless_pc_finishes_with_skipped_without_hanging()
+    public void Sensorless_pc_hides_sensors_test_from_interactive_tests_page()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var store = new ResultStore();
@@ -61,15 +61,31 @@ public sealed class DeviceSensorTestPaneTests : BunitContext
         Services.AddSingleton(new AppServices(SensorTest: sensorTest));
 
         var page = Render<InteractiveTestsPage>();
-        page.Find("[data-testid=interactive-select-all]").Click();
-        page.Find("[data-testid=interactive-check-devicesensors]").Click();
-        page.Find("[data-testid=interactive-run-selected]").Click();
-
         page.WaitForAssertion(() =>
         {
-            Assert.Equal(SensorTestVerdict.Skipped, sensorTest.Current.Verdict);
-            Assert.Equal("Skipped", page.Find("[data-testid=interactive-status-devicesensors]").TextContent.Trim());
-            Assert.NotNull(page.Find("[data-testid=interactive-run-selected]"));
+            Assert.Empty(page.FindAll("[data-testid=interactive-row-devicesensors]"));
+            Assert.Contains("13 of 13", page.Find("[data-testid=interactive-selected-count]").TextContent);
+        });
+    }
+
+    [Fact]
+    public void Pc_with_sensors_shows_sensors_test_on_interactive_tests_page()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var store = new ResultStore();
+        var diagnostics = new DiagnosticsService(store, []);
+        using var sensorTest = new DeviceSensorTestService(new Fixed(Snap(0, 0, -1, 300)), autoPoll: false);
+        Services.AddSingleton(store);
+        Services.AddSingleton(diagnostics);
+        Services.AddSingleton(new ChecksScreenState(diagnostics, store));
+        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
+        Services.AddSingleton(new AppServices(SensorTest: sensorTest));
+
+        var page = Render<InteractiveTestsPage>();
+        page.WaitForAssertion(() =>
+        {
+            Assert.NotNull(page.Find("[data-testid=interactive-row-devicesensors]"));
+            Assert.Contains("14 of 14", page.Find("[data-testid=interactive-selected-count]").TextContent);
         });
     }
 }
