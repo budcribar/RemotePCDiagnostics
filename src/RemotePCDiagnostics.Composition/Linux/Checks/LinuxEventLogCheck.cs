@@ -39,14 +39,50 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
     public static bool IsCrashEntry(JournalEntry e) =>
         e.Source is "systemd-coredump" || (e.Kernel && e.Message.Contains(" segfault at ", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Plain-English explanation when a journal error is well-known harmless Linux kernel/BIOS boot noise that does
+    /// not indicate a real problem, or <see langword="null"/> for normal errors. Critical entries (priority &lt;= 2)
+    /// are never treated as benign.
+    /// </summary>
+    public static string? BenignReason(JournalEntry e)
+    {
+        if (e.Priority <= 2 || !e.Kernel) return null;
+        var m = e.Message;
+        if (m.Contains("ACPI BIOS Error (bug):", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("ACPI Error: Aborting method ", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("ACPI Error: AE_AML_", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("ACPI Error: Method parse/execution failed", StringComparison.OrdinalIgnoreCase))
+            return "A firmware (ACPI/BIOS) table quirk logged by the Linux kernel at boot. Common on OEM laptops and usually harmless.";
+        if (m.Contains("x86/cpu: VMX", StringComparison.OrdinalIgnoreCase)
+            && m.Contains("disabled by BIOS", StringComparison.OrdinalIgnoreCase))
+            return "Hardware virtualization (Intel VT-x/VMX) is turned off in BIOS. Only needed if you run virtual machines; normal desktop use is unaffected.";
+        if (m.Contains("x86/cpu: SGX disabled", StringComparison.OrdinalIgnoreCase))
+            return "Intel SGX is disabled or unsupported by this PC's BIOS. Normal desktop and app operation is unaffected.";
+        if (m.Contains("KHO: Failed to reserve lowmem scratch buffer", StringComparison.OrdinalIgnoreCase))
+            return "Optional Linux kexec handover (KHO) boot memory reservation wasn't used on this system. Normal operation is unaffected.";
+        return null;
+    }
+
+    public static bool IsBenign(JournalEntry e) => BenignReason(e) is not null;
+
     public static AreaReport Build(IReadOnlyList<JournalEntry> entries, bool partial)
     {
-        var kernel = Card("kernel", "Kernel", entries.Where(e => e.Kernel).ToList());
-        var system = Card("system", "System and apps", entries.Where(e => !e.Kernel).ToList());
-        var cards = new[] { kernel, system };
-        var critical = entries.Count(e => e.Priority <= 2);
-        var summary = entries.Count == 0 ? $"No errors in the last {Days} days"
-            : $"{AreaModuleBase.Plural(entries.Count, "error")} in the last {Days} days" + (critical > 0 ? $" · {critical} critical" : "");
+        var real = entries.Where(e => !IsBenign(e)).ToList();
+        var benign = entries.Where(IsBenign).ToList();
+        var kernel = Card("kernel", "Kernel", real.Where(e => e.Kernel).ToList());
+        var system = Card("system", "System and apps", real.Where(e => !e.Kernel).ToList());
+        var benignCard = BenignCard(benign);
+        var cards = new[] { kernel, system, benignCard };
+        var critical = real.Count(e => e.Priority <= 2);
+        string summary;
+        if (real.Count == 0 && benign.Count == 0)
+            summary = $"No errors in the last {Days} days";
+        else if (real.Count == 0)
+            summary = $"No errors in the last {Days} days · {benign.Count} likely benign";
+        else
+            summary = $"{AreaModuleBase.Plural(real.Count, "error")} in the last {Days} days"
+                + (critical > 0 ? $" · {critical} critical" : "")
+                + (benign.Count > 0 ? $" · {benign.Count} likely benign" : "");
         return new AreaReport(cards, summary, AreaReport.Worst(cards.Select(c => c.Level)), partial ? LinuxJournal.PartialNotice : null);
     }
 
@@ -65,6 +101,30 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
         var level = rows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok;
         var headline = rows.Count == 0 ? "No errors" : AreaModuleBase.Plural(entries.Count, "error") + (groups.Count < entries.Count ? $" ({AreaModuleBase.Plural(groups.Count, "kind")})" : "");
         return new AreaCard(id, title, level, headline, $"Last {Days} days", Columns, rows, EmptyText: "No critical entries or errors.")
+            { EventCount = entries.Count, WindowDays = Days };
+    }
+
+    private static AreaCard BenignCard(IReadOnlyList<JournalEntry> entries)
+    {
+        var groups = entries.GroupBy(e => (e.Source, Key: LinuxJournal.GroupKey(e.Message)))
+            .Select(g => (Last: g.MaxBy(e => e.Time)!, Count: g.Count()))
+            .OrderByDescending(g => g.Last.Time).ToList();
+        var rows = groups.Select(g =>
+        {
+            var reason = BenignReason(g.Last) is { } r ? "Why it's likely benign: " + r : null;
+            var full = g.Last.Message.Length > 160 ? g.Last.Message : null;
+            var detail = string.Join("\n\n", new[] { reason, full }.Where(x => x is not null));
+            return new AreaRow(
+                AreaLevel.Neutral,
+                [When(g.Last.Time), g.Last.Source, "Benign", g.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Short(g.Last.Message)],
+                [SortKey(g.Last.Time), null, "0", g.Count.ToString("D6", System.Globalization.CultureInfo.InvariantCulture), null],
+                Detail: detail.Length > 0 ? detail : null,
+                EventCopyText: $"Source: {g.Last.Source}\nUnit: {g.Last.Unit}\nPriority: {g.Last.Priority}\nTime: {g.Last.Time:O}\nTimes: {g.Count}\n\n{g.Last.Message}");
+        }).ToList();
+        var headline = rows.Count == 0 ? "None" : AreaModuleBase.Plural(entries.Count, "event");
+        return new AreaCard("benign", "Likely benign", AreaLevel.Ok, headline, $"Last {Days} days", Columns, rows,
+            EmptyText: "No known benign boot or firmware messages.",
+            Note: "Known harmless Linux kernel and firmware boot messages that usually don't affect apps or stability.")
             { EventCount = entries.Count, WindowDays = Days };
     }
 

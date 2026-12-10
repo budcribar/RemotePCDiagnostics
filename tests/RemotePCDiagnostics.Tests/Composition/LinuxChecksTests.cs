@@ -104,6 +104,43 @@ public sealed class LinuxChecksTests : IDisposable
         Assert.Equal("No errors in the last 7 days", report.Summary);
     }
 
+    [Fact]
+    public void Error_log_separates_benign_kernel_boot_noise_and_keeps_critical_errors()
+    {
+        var entries = new List<JournalEntry>();
+        // Repeat benign BIOS/boot messages 6 times (above RepeatErrors=5) — should stay Ok in Likely benign, not warn.
+        for (var i = 0; i < 6; i++)
+        {
+            entries.Add(Entry(T0.AddMinutes(i), @"ACPI BIOS Error (bug): AE_AML_PACKAGE_LIMIT, Index (0x000000005) is beyond end of object (length 0x5) (20251212/exoparg2-393)"));
+            entries.Add(Entry(T0.AddMinutes(i), @"ACPI Error: Aborting method \_TZ.GETP due to previous error (AE_AML_PACKAGE_LIMIT) (20251212/psparse-543)"));
+        }
+        entries.Add(Entry(T0, "x86/cpu: VMX (outside TXT) disabled by BIOS"));
+        entries.Add(Entry(T0, "x86/cpu: SGX disabled or unsupported by BIOS."));
+        entries.Add(Entry(T0, "KHO: Failed to reserve lowmem scratch buffer"));
+
+        var benignOnly = LinuxEventLogCheck.Build(entries, partial: false);
+        Assert.Equal(DiagnosticStatus.Ok, benignOnly.Status);
+        Assert.Empty(benignOnly.Cards.Single(c => c.Id == "kernel").Rows);
+        var benignCard = benignOnly.Cards.Single(c => c.Id == "benign");
+        Assert.Equal(AreaLevel.Ok, benignCard.Level);
+        Assert.Equal(5, benignCard.Rows.Count);
+        Assert.All(benignCard.Rows, r =>
+        {
+            Assert.Equal("Benign", r.Values[2]);
+            Assert.Equal(AreaLevel.Neutral, r.Level);
+            Assert.Contains("Why it's likely benign:", r.Detail ?? "");
+        });
+        Assert.Equal("No errors in the last 7 days · 15 likely benign", benignOnly.Summary);
+
+        // Critical (priority 2) entries are never classified as benign, even if their message matches.
+        var critical = Entry(T0, "KHO: Failed to reserve lowmem scratch buffer", priority: 2);
+        Assert.Null(LinuxEventLogCheck.BenignReason(critical));
+        var withCritical = LinuxEventLogCheck.Build([.. entries, critical], partial: false);
+        Assert.Equal(DiagnosticStatus.Warning, withCritical.Status);
+        Assert.Single(withCritical.Cards.Single(c => c.Id == "kernel").Rows);
+        Assert.Equal("1 error in the last 7 days · 1 critical · 15 likely benign", withCritical.Summary);
+    }
+
     // ---- crashes ----
 
     [Fact]
