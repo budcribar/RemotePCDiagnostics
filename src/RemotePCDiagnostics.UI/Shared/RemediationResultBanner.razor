@@ -26,7 +26,15 @@
     }
     else
     {
-        @Result.Message
+        <span>@Result.Message</span>
+        @if (Result.Success && Result.RestartNeeded && Actions is not null && Actions.PendingRestart is null)
+        {
+            <button type="button" class="btn-small" style="margin-left:var(--space-4);flex-shrink:0"
+                    data-testid="remediation-reboot-pc"
+                    disabled="@(Actions.Running is not null)" @onclick="ScheduleReboot">
+                Reboot PC
+            </button>
+        }
     }
 </div>
 @if (pending is not null && remSecs is not null)
@@ -76,6 +84,14 @@
         if (_disposed) return;
         EnsureTimer();
         StateHasChanged();
+    }
+
+    private void ScheduleReboot()
+    {
+        if (Actions is null || Actions.Running is not null) return;
+        _ = Actions.RunTrackedAsync(
+            new AreaAction(RemediationKind.ScheduleCleanRestart, "Reboot PC", "", "PC reboot"),
+            Result.Origin);
     }
 
     private void CancelRestart()

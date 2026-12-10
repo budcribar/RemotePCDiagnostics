@@ -5,7 +5,7 @@ namespace RemotePCDiagnostics.Core.Security;
 /// <summary>One security setting this app can turn on (and put back). All text is end-user friendly.</summary>
 /// <param name="Key">Stable id: the <see cref="Areas.AreaAction.Target"/> of the fix and the change journal's target. Never rename.</param>
 /// <param name="DefaultOn">Ticked by default in the fix list; false for a fix that can get in the way (guest logons and old NAS drives).</param>
-public sealed record SecurityFix(string Key, string Label, string ButtonText, string WhatItIs, string WhatHappens, string? Caveat, string Done, string UndoDone, bool DefaultOn = true);
+public sealed record SecurityFix(string Key, string Label, string ButtonText, string WhatItIs, string WhatHappens, string? Caveat, string Done, string UndoDone, bool DefaultOn = true, bool RestartNeeded = false);
 
 /// <summary>
 /// The fixed set of security settings the Security essentials check offers to change. The Agent reads, applies and restores them in C#
@@ -162,14 +162,14 @@ public static class SecurityFixes
             "Blocked unsolicited inbound connections (Public profile).", "Public firewall inbound rule is back to how it was."),
         new(Vbs, "Virtualization-based security (VBS)", "Enable Virtualization-based security",
             "Virtualization-based security isolates sensitive Windows security features in a hardware-protected region of memory.",
-            "Sets DeviceGuard EnableVirtualizationBasedSecurity = 1. Takes effect after a restart.",
-            "Requires a restart and CPU virtualization enabled in BIOS/UEFI.",
-            "Enabled Virtualization-based security (restart required to take effect).", "Virtualization-based security setting is back to how it was.", DefaultOn: false),
+            "Sets DeviceGuard EnableVirtualizationBasedSecurity = 1. Takes effect after a PC reboot.",
+            "Requires a PC reboot and CPU virtualization enabled in BIOS/UEFI.",
+            "Enabled Virtualization-based security (PC reboot required to take effect).", "Virtualization-based security setting is back to how it was.", DefaultOn: false, RestartNeeded: true),
         new(Hvci, "Memory integrity (HVCI)", "Enable Memory integrity (HVCI)",
             "Memory integrity prevents attackers from injecting malicious code into high-security Windows processes and drivers.",
-            "Enables DeviceGuard HypervisorEnforcedCodeIntegrity (and VBS). Takes effect after a restart.",
-            "Requires a restart. If an older unsigned or incompatible driver is installed, Windows may keep Memory integrity off until that driver is updated.",
-            "Enabled Memory integrity (HVCI) (restart required to take effect).", "Memory integrity (HVCI) setting is back to how it was.", DefaultOn: false),
+            "Enables DeviceGuard HypervisorEnforcedCodeIntegrity (and VBS). Takes effect after a PC reboot.",
+            "Requires a PC reboot. If an older unsigned or incompatible driver is installed, Windows may keep Memory integrity off until that driver is updated.",
+            "Enabled Memory integrity (HVCI) (PC reboot required to take effect).", "Memory integrity (HVCI) setting is back to how it was.", DefaultOn: false, RestartNeeded: true),
         new(AccountLockout, "Account lockout threshold", "Set account lockout threshold to 10",
             "Locking an account briefly after repeated wrong passwords stops brute-force sign-in guessing.",
             "Sets the Windows account lockout threshold to 10 invalid sign-in attempts (net accounts /lockoutthreshold:10).",
@@ -183,8 +183,8 @@ public static class SecurityFixes
         new(SmbV1, "SMBv1 file sharing", "Disable SMBv1 support",
             "SMBv1 is a 30-year-old file-sharing protocol exploited by ransomware such as WannaCry.",
             "Disables the SMB1Protocol Windows optional feature via DISM (/NoRestart).",
-            "Requires a restart to finish removing SMBv1. Very old NAS devices or printers that only speak SMBv1 will no longer connect.",
-            "Disabled SMBv1 support (restart may be required to complete).", "SMBv1 support is back to how it was.", DefaultOn: false),
+            "Requires a PC reboot to finish removing SMBv1. Very old NAS devices or printers that only speak SMBv1 will no longer connect.",
+            "Disabled SMBv1 support (PC reboot required to complete).", "SMBv1 support is back to how it was.", DefaultOn: false, RestartNeeded: true),
     ];
 
     public static SecurityFix? Find(string? key) => All.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
