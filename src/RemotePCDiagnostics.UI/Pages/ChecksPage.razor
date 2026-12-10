@@ -839,8 +839,8 @@
             {
                 <RemediationActions @ref="_scanFixUi" Actions="scanFixes" ShowRecent="false" Origin="@m.Name" OnCompleted="() => { _ = Screen.RunSingleAsync(m); }" />
             }
-            @* A running scan's progress is in its card above (ct-live), like every other test's: nothing more here while it runs. *@
-            @if (m is ICancellableScan && kind == RowKind.Running) { }
+            @* A running scan's progress is in its card above (ct-live), like every other test's; CoolingTest keeps its live chart mounted. *@
+            @if (m is ICancellableScan && m.Id != ModuleIds.Cooling && kind == RowKind.Running) { }
             else if (m is WindowsIntegrityModule && r.Payload is AreaReport integrity && kind != RowKind.Cancelled)
             {
                 <AreaReportData Report="integrity" CheckId="@m.Name" RunId="r.RunId" />
