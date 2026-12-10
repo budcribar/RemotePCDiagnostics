@@ -99,74 +99,156 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         try
         {
             var egl = new EglApi(eglLib);
-            var gl = new GlesApi(glesLib);
+            var gl = new GlesApi(glesLib, egl);
+            if (gl.MissingSymbol is { } missing)
+                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: $"GLES 3.1 compute symbol '{missing}' not available."));
 
-            // Prefer headless surfaceless Mesa platform (works without X11/Wayland DISPLAY), else default display.
-            const uint EGL_PLATFORM_SURFACELESS_MESA = 0x31DD;
-            const uint EGL_OPENGL_ES_API = 0x30A0;
-            const int EGL_SURFACE_TYPE = 0x3033;
-            const int EGL_RENDERABLE_TYPE = 0x3040;
-            const int EGL_OPENGL_ES3_BIT = 0x0040;
-            const int EGL_NONE = 0x3038;
-            const int EGL_CONTEXT_MAJOR_VERSION = 0x3098;
-            const int EGL_CONTEXT_MINOR_VERSION = 0x3099;
-
-            var dpy = egl.GetPlatformDisplay != null
-                ? egl.GetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, 0, null)
-                : 0;
-            if (dpy == 0) dpy = egl.GetDisplay(0);
-            if (dpy == 0)
+            // Enumerate candidate EGL displays in priority order:
+            // 1) EGL_PLATFORM_DEVICE_EXT hardware devices (works headless on Mesa & NVIDIA, lets us skip software devices)
+            // 2) EGL_PLATFORM_SURFACELESS_MESA (headless Mesa without X11/Wayland)
+            // 3) EGL_DEFAULT_DISPLAY (active X11/Wayland session)
+            var candidates = CollectCandidateDisplays(egl);
+            if (candidates.Count == 0)
                 return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: "No EGL display available."));
 
-            int major = 0, minor = 0;
-            if (egl.Initialize(dpy, &major, &minor) == 0)
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: "eglInitialize failed."));
+            bool anyInitialized = false;
+            string? softwareRenderer = null;
+            string? lastError = null;
 
-            if (egl.BindAPI(EGL_OPENGL_ES_API) == 0)
+            foreach (var (dpy, label) in candidates)
             {
-                egl.Terminate(dpy);
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: "eglBindAPI(OPENGL_ES) failed."));
+                var attempt = TryOpenOnDisplay(egl, gl, eglLib, glesLib, dpy, label, selected);
+                if (attempt.Device is not null)
+                    return GpuOpenResult.Ok(attempt.Device);
+
+                if (attempt.Initialized) anyInitialized = true;
+                if (attempt.SoftwareRenderer is not null) softwareRenderer ??= attempt.SoftwareRenderer;
+                if (attempt.Error is not null) lastError = attempt.Error;
             }
 
-            int* cfgAttribs = stackalloc int[] { EGL_SURFACE_TYPE, 0, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
+            if (softwareRenderer is not null)
+                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.SoftwareOnly, Detail: $"Only software renderer available ({softwareRenderer})."));
+            if (!anyInitialized)
+                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: lastError ?? "eglInitialize failed on all EGL displays."));
+
+            return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: lastError ?? "Could not initialize OpenGL ES 3.1 compute on any EGL display."));
+        }
+        catch (Exception ex)
+        {
+            return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: ex.Message));
+        }
+    }
+
+    private static List<(nint Display, string Label)> CollectCandidateDisplays(EglApi egl)
+    {
+        const uint EGL_PLATFORM_DEVICE_EXT = 0x313F;
+        const uint EGL_PLATFORM_SURFACELESS_MESA = 0x31DD;
+
+        var list = new List<(nint Display, string Label)>();
+        var seen = new HashSet<nint>();
+        void Add(nint dpy, string label)
+        {
+            if (dpy != 0 && seen.Add(dpy)) list.Add((dpy, label));
+        }
+
+        if (egl.QueryDevicesEXT != null)
+        {
+            var devices = stackalloc nint[16];
+            int count = 0;
+            if (egl.QueryDevicesEXT(16, devices, &count) != 0 && count > 0)
+            {
+                for (int i = 0; i < Math.Min(count, 16); i++)
+                {
+                    var dpy = GetPlatformDisplay(egl, EGL_PLATFORM_DEVICE_EXT, devices[i]);
+                    Add(dpy, $"device[{i}]");
+                }
+            }
+        }
+
+        Add(GetPlatformDisplay(egl, EGL_PLATFORM_SURFACELESS_MESA, 0), "surfaceless");
+        Add(egl.GetDisplay(0), "default");
+        return list;
+    }
+
+    private static nint GetPlatformDisplay(EglApi egl, uint platform, nint nativeDisplay)
+    {
+        if (egl.GetPlatformDisplay != null)
+        {
+            var d = egl.GetPlatformDisplay(platform, nativeDisplay, null);
+            if (d != 0) return d;
+        }
+        if (egl.GetPlatformDisplayEXT != null)
+        {
+            var d = egl.GetPlatformDisplayEXT(platform, nativeDisplay, null);
+            if (d != 0) return d;
+        }
+        return 0;
+    }
+
+    private readonly record struct DisplayAttempt(IGpuComputeDevice? Device, bool Initialized, string? SoftwareRenderer, string? Error);
+
+    private static DisplayAttempt TryOpenOnDisplay(
+        EglApi egl, GlesApi gl, nint eglLib, nint glesLib, nint dpy, string label, GpuAdapterInfo? selected)
+    {
+        const uint EGL_OPENGL_ES_API = 0x30A0;
+        const int EGL_SURFACE_TYPE = 0x3033;
+        const int EGL_PBUFFER_BIT = 0x0001;
+        const int EGL_RENDERABLE_TYPE = 0x3040;
+        const int EGL_OPENGL_ES3_BIT = 0x0040;
+        const int EGL_WIDTH = 0x3057;
+        const int EGL_HEIGHT = 0x3056;
+        const int EGL_NONE = 0x3038;
+        const int EGL_CONTEXT_MAJOR_VERSION = 0x3098;
+        const int EGL_CONTEXT_MINOR_VERSION = 0x3099;
+
+        int major = 0, minor = 0;
+        if (egl.Initialize(dpy, &major, &minor) == 0)
+            return new DisplayAttempt(null, false, null, $"eglInitialize({label}) failed (EGL 0x{egl.Error():X4}).");
+
+        nint surface = 0;
+        nint ctx = 0;
+        try
+        {
+            if (egl.BindAPI(EGL_OPENGL_ES_API) == 0)
+                return new DisplayAttempt(null, true, null, $"eglBindAPI({label}) failed (EGL 0x{egl.Error():X4}).");
+
+            // Prefer a Pbuffer-capable ES3 config so we can fall back to a 1x1 pbuffer if surfaceless MakeCurrent fails.
+            int* pbufCfgAttribs = stackalloc int[] { EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
+            int* anyCfgAttribs = stackalloc int[] { EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE };
             nint cfg = 0;
             int numCfg = 0;
-            egl.ChooseConfig(dpy, cfgAttribs, &cfg, 1, &numCfg);
+            bool hasPbufCfg = egl.ChooseConfig(dpy, pbufCfgAttribs, &cfg, 1, &numCfg) != 0 && numCfg > 0;
+            if (!hasPbufCfg)
+                egl.ChooseConfig(dpy, anyCfgAttribs, &cfg, 1, &numCfg);
 
             int* ctxAttribs = stackalloc int[] { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE };
-            var ctx = egl.CreateContext(dpy, numCfg > 0 ? cfg : 0, 0, ctxAttribs);
+            ctx = egl.CreateContext(dpy, numCfg > 0 ? cfg : 0, 0, ctxAttribs);
+            if (ctx == 0 && numCfg > 0)
+                ctx = egl.CreateContext(dpy, 0, 0, ctxAttribs); // try EGL_KHR_no_config_context
             if (ctx == 0)
-            {
-                egl.Terminate(dpy);
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: "Could not create an OpenGL ES 3.1 compute context."));
-            }
+                return new DisplayAttempt(null, true, null, $"Could not create OpenGL ES 3.1 context on {label} (EGL 0x{egl.Error():X4}).");
 
+            // Try surfaceless first; if the platform requires a surface, create a 1x1 pbuffer.
             if (egl.MakeCurrent(dpy, 0, 0, ctx) == 0)
             {
-                egl.DestroyContext(dpy, ctx);
-                egl.Terminate(dpy);
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: "eglMakeCurrent failed for surfaceless compute context."));
+                if (hasPbufCfg && egl.CreatePbufferSurface != null)
+                {
+                    int* pbufAttribs = stackalloc int[] { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
+                    surface = egl.CreatePbufferSurface(dpy, cfg, pbufAttribs);
+                }
+                if (surface == 0 || egl.MakeCurrent(dpy, surface, surface, ctx) == 0)
+                    return new DisplayAttempt(null, true, null, $"eglMakeCurrent({label}) failed (EGL 0x{egl.Error():X4}).");
             }
 
             const uint GL_RENDERER = 0x1F01;
             var rendererPtr = gl.GetString(GL_RENDERER);
             var renderer = rendererPtr != null ? Marshal.PtrToStringUTF8((nint)rendererPtr) ?? "" : "";
             if (IsSoftwareRenderer(renderer))
-            {
-                egl.MakeCurrent(dpy, 0, 0, 0);
-                egl.DestroyContext(dpy, ctx);
-                egl.Terminate(dpy);
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.SoftwareOnly, Detail: $"Only software renderer available ({renderer})."));
-            }
+                return new DisplayAttempt(null, true, renderer, null);
 
             var (program, ssbo, seedLoc, iterLoc, err) = CreateComputeProgram(gl, DefaultThreads);
             if (err is not null)
-            {
-                egl.MakeCurrent(dpy, 0, 0, 0);
-                egl.DestroyContext(dpy, ctx);
-                egl.Terminate(dpy);
-                return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: err));
-            }
+                return new DisplayAttempt(null, true, null, $"{label}: {err}");
 
             // Release context from the opening thread so any worker thread can bind it in RunBatch.
             egl.MakeCurrent(dpy, 0, 0, 0);
@@ -175,11 +257,19 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
                 ? selected with { Name = string.IsNullOrWhiteSpace(renderer) ? selected.Name : renderer }
                 : new GpuAdapterInfo(string.IsNullOrWhiteSpace(renderer) ? "Linux GPU" : renderer, GpuAdapterKind.Hardware);
 
-            return GpuOpenResult.Ok(new EglGpuComputeDevice(adapterInfo, eglLib, glesLib, egl, gl, dpy, ctx, program, ssbo, seedLoc, iterLoc, DefaultThreads));
+            var device = new EglGpuComputeDevice(adapterInfo, eglLib, glesLib, egl, gl, dpy, surface, ctx, program, ssbo, seedLoc, iterLoc, DefaultThreads);
+            ctx = 0; surface = 0; dpy = 0; // ownership transferred to device
+            return new DisplayAttempt(device, true, null, null);
         }
-        catch (Exception ex)
+        finally
         {
-            return Cleanup(eglLib, glesLib, new GpuOpenResult(GpuOpenStatus.Failed, Detail: ex.Message));
+            if (dpy != 0)
+            {
+                egl.MakeCurrent(dpy, 0, 0, 0);
+                if (surface != 0 && egl.DestroySurface != null) egl.DestroySurface(dpy, surface);
+                if (ctx != 0) egl.DestroyContext(dpy, ctx);
+                egl.Terminate(dpy);
+            }
         }
     }
 
@@ -228,8 +318,9 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         gl.GetProgramiv(program, GL_LINK_STATUS, &linked);
         if (linked == 0)
         {
+            var log = GetProgramLog(gl, program);
             gl.DeleteProgram(program);
-            return (0, 0, -1, -1, "Compute shader link failed.");
+            return (0, 0, -1, -1, "Compute shader link failed: " + log);
         }
 
         var seedLoc = GetUniformLocation(gl, program, "g_seed");
@@ -259,6 +350,15 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         return len > 0 ? Marshal.PtrToStringUTF8((nint)buf, len) : "unknown error";
     }
 
+    private static string GetProgramLog(GlesApi gl, uint program)
+    {
+        if (gl.GetProgramInfoLog == null) return "unknown error";
+        var buf = stackalloc byte[512];
+        int len = 0;
+        gl.GetProgramInfoLog(program, 512, &len, buf);
+        return len > 0 ? Marshal.PtrToStringUTF8((nint)buf, len) : "unknown error";
+    }
+
     private static GpuOpenResult Cleanup(nint eglLib, nint glesLib, GpuOpenResult result)
     {
         if (glesLib != 0) NativeLibrary.Free(glesLib);
@@ -278,9 +378,15 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
     {
         public readonly delegate* unmanaged<nint, nint> GetDisplay;
         public readonly delegate* unmanaged<uint, nint, nint*, nint> GetPlatformDisplay;
+        public readonly delegate* unmanaged<uint, nint, int*, nint> GetPlatformDisplayEXT;
+        public readonly delegate* unmanaged<int, nint*, int*, uint> QueryDevicesEXT;
+        public readonly delegate* unmanaged<byte*, nint> GetProcAddress;
+        public readonly delegate* unmanaged<int> GetError;
         public readonly delegate* unmanaged<nint, int*, int*, uint> Initialize;
         public readonly delegate* unmanaged<uint, uint> BindAPI;
         public readonly delegate* unmanaged<nint, int*, nint*, int, int*, uint> ChooseConfig;
+        public readonly delegate* unmanaged<nint, nint, int*, nint> CreatePbufferSurface;
+        public readonly delegate* unmanaged<nint, nint, uint> DestroySurface;
         public readonly delegate* unmanaged<nint, nint, nint, int*, nint> CreateContext;
         public readonly delegate* unmanaged<nint, nint, nint, nint, uint> MakeCurrent;
         public readonly delegate* unmanaged<nint, nint, uint> DestroyContext;
@@ -289,21 +395,47 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         public EglApi(nint lib)
         {
             GetDisplay = (delegate* unmanaged<nint, nint>)NativeLibrary.GetExport(lib, "eglGetDisplay");
+            GetProcAddress = NativeLibrary.TryGetExport(lib, "eglGetProcAddress", out var gpa)
+                ? (delegate* unmanaged<byte*, nint>)gpa
+                : null;
             GetPlatformDisplay = NativeLibrary.TryGetExport(lib, "eglGetPlatformDisplay", out var p)
                 ? (delegate* unmanaged<uint, nint, nint*, nint>)p
+                : (delegate* unmanaged<uint, nint, nint*, nint>)Resolve("eglGetPlatformDisplay");
+            GetPlatformDisplayEXT = (delegate* unmanaged<uint, nint, int*, nint>)Resolve("eglGetPlatformDisplayEXT");
+            QueryDevicesEXT = (delegate* unmanaged<int, nint*, int*, uint>)Resolve("eglQueryDevicesEXT");
+            GetError = NativeLibrary.TryGetExport(lib, "eglGetError", out var ge)
+                ? (delegate* unmanaged<int>)ge
                 : null;
             Initialize = (delegate* unmanaged<nint, int*, int*, uint>)NativeLibrary.GetExport(lib, "eglInitialize");
             BindAPI = (delegate* unmanaged<uint, uint>)NativeLibrary.GetExport(lib, "eglBindAPI");
             ChooseConfig = (delegate* unmanaged<nint, int*, nint*, int, int*, uint>)NativeLibrary.GetExport(lib, "eglChooseConfig");
+            CreatePbufferSurface = NativeLibrary.TryGetExport(lib, "eglCreatePbufferSurface", out var cps)
+                ? (delegate* unmanaged<nint, nint, int*, nint>)cps
+                : null;
+            DestroySurface = NativeLibrary.TryGetExport(lib, "eglDestroySurface", out var ds)
+                ? (delegate* unmanaged<nint, nint, uint>)ds
+                : null;
             CreateContext = (delegate* unmanaged<nint, nint, nint, int*, nint>)NativeLibrary.GetExport(lib, "eglCreateContext");
             MakeCurrent = (delegate* unmanaged<nint, nint, nint, nint, uint>)NativeLibrary.GetExport(lib, "eglMakeCurrent");
             DestroyContext = (delegate* unmanaged<nint, nint, uint>)NativeLibrary.GetExport(lib, "eglDestroyContext");
             Terminate = (delegate* unmanaged<nint, uint>)NativeLibrary.GetExport(lib, "eglTerminate");
         }
+
+        public int Error() => GetError != null ? GetError() : 0;
+
+        public nint Resolve(string name)
+        {
+            if (GetProcAddress == null) return 0;
+            var bytes = Encoding.ASCII.GetBytes(name + "\0");
+            fixed (byte* p = bytes)
+                return GetProcAddress(p);
+        }
     }
 
     private sealed class GlesApi
     {
+        public string? MissingSymbol { get; private set; }
+
         public readonly delegate* unmanaged<uint, byte*> GetString;
         public readonly delegate* unmanaged<uint> GetError;
         public readonly delegate* unmanaged<uint, uint> CreateShader;
@@ -316,6 +448,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         public readonly delegate* unmanaged<uint, uint, void> AttachShader;
         public readonly delegate* unmanaged<uint, void> LinkProgram;
         public readonly delegate* unmanaged<uint, uint, int*, void> GetProgramiv;
+        public readonly delegate* unmanaged<uint, int, int*, byte*, void> GetProgramInfoLog;
         public readonly delegate* unmanaged<uint, void> UseProgram;
         public readonly delegate* unmanaged<uint, void> DeleteProgram;
         public readonly delegate* unmanaged<uint, byte*, int> GetUniformLocation;
@@ -331,34 +464,44 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         public readonly delegate* unmanaged<uint, nint, nint, uint, void*> MapBufferRange;
         public readonly delegate* unmanaged<uint, byte> UnmapBuffer;
 
-        public GlesApi(nint lib)
+        public GlesApi(nint lib, EglApi egl)
         {
-            GetString = (delegate* unmanaged<uint, byte*>)NativeLibrary.GetExport(lib, "glGetString");
-            GetError = (delegate* unmanaged<uint>)NativeLibrary.GetExport(lib, "glGetError");
-            CreateShader = (delegate* unmanaged<uint, uint>)NativeLibrary.GetExport(lib, "glCreateShader");
-            ShaderSource = (delegate* unmanaged<uint, int, byte**, int*, void>)NativeLibrary.GetExport(lib, "glShaderSource");
-            CompileShader = (delegate* unmanaged<uint, void>)NativeLibrary.GetExport(lib, "glCompileShader");
-            GetShaderiv = (delegate* unmanaged<uint, uint, int*, void>)NativeLibrary.GetExport(lib, "glGetShaderiv");
-            GetShaderInfoLog = (delegate* unmanaged<uint, int, int*, byte*, void>)NativeLibrary.GetExport(lib, "glGetShaderInfoLog");
-            DeleteShader = (delegate* unmanaged<uint, void>)NativeLibrary.GetExport(lib, "glDeleteShader");
-            CreateProgram = (delegate* unmanaged<uint>)NativeLibrary.GetExport(lib, "glCreateProgram");
-            AttachShader = (delegate* unmanaged<uint, uint, void>)NativeLibrary.GetExport(lib, "glAttachShader");
-            LinkProgram = (delegate* unmanaged<uint, void>)NativeLibrary.GetExport(lib, "glLinkProgram");
-            GetProgramiv = (delegate* unmanaged<uint, uint, int*, void>)NativeLibrary.GetExport(lib, "glGetProgramiv");
-            UseProgram = (delegate* unmanaged<uint, void>)NativeLibrary.GetExport(lib, "glUseProgram");
-            DeleteProgram = (delegate* unmanaged<uint, void>)NativeLibrary.GetExport(lib, "glDeleteProgram");
-            GetUniformLocation = (delegate* unmanaged<uint, byte*, int>)NativeLibrary.GetExport(lib, "glGetUniformLocation");
-            Uniform1ui = (delegate* unmanaged<int, uint, void>)NativeLibrary.GetExport(lib, "glUniform1ui");
-            GenBuffers = (delegate* unmanaged<int, uint*, void>)NativeLibrary.GetExport(lib, "glGenBuffers");
-            DeleteBuffers = (delegate* unmanaged<int, uint*, void>)NativeLibrary.GetExport(lib, "glDeleteBuffers");
-            BindBuffer = (delegate* unmanaged<uint, uint, void>)NativeLibrary.GetExport(lib, "glBindBuffer");
-            BindBufferBase = (delegate* unmanaged<uint, uint, uint, void>)NativeLibrary.GetExport(lib, "glBindBufferBase");
-            BufferData = (delegate* unmanaged<uint, nint, void*, uint, void>)NativeLibrary.GetExport(lib, "glBufferData");
-            DispatchCompute = (delegate* unmanaged<uint, uint, uint, void>)NativeLibrary.GetExport(lib, "glDispatchCompute");
-            MemoryBarrier = (delegate* unmanaged<uint, void>)NativeLibrary.GetExport(lib, "glMemoryBarrier");
-            Finish = (delegate* unmanaged<void>)NativeLibrary.GetExport(lib, "glFinish");
-            MapBufferRange = (delegate* unmanaged<uint, nint, nint, uint, void*>)NativeLibrary.GetExport(lib, "glMapBufferRange");
-            UnmapBuffer = (delegate* unmanaged<uint, byte>)NativeLibrary.GetExport(lib, "glUnmapBuffer");
+            nint Load(string name, bool required = true)
+            {
+                if (NativeLibrary.TryGetExport(lib, name, out var p) && p != 0) return p;
+                var ep = egl.Resolve(name);
+                if (ep != 0) return ep;
+                if (required && MissingSymbol is null) MissingSymbol = name;
+                return 0;
+            }
+
+            GetString = (delegate* unmanaged<uint, byte*>)Load("glGetString");
+            GetError = (delegate* unmanaged<uint>)Load("glGetError");
+            CreateShader = (delegate* unmanaged<uint, uint>)Load("glCreateShader");
+            ShaderSource = (delegate* unmanaged<uint, int, byte**, int*, void>)Load("glShaderSource");
+            CompileShader = (delegate* unmanaged<uint, void>)Load("glCompileShader");
+            GetShaderiv = (delegate* unmanaged<uint, uint, int*, void>)Load("glGetShaderiv");
+            GetShaderInfoLog = (delegate* unmanaged<uint, int, int*, byte*, void>)Load("glGetShaderInfoLog");
+            DeleteShader = (delegate* unmanaged<uint, void>)Load("glDeleteShader");
+            CreateProgram = (delegate* unmanaged<uint>)Load("glCreateProgram");
+            AttachShader = (delegate* unmanaged<uint, uint, void>)Load("glAttachShader");
+            LinkProgram = (delegate* unmanaged<uint, void>)Load("glLinkProgram");
+            GetProgramiv = (delegate* unmanaged<uint, uint, int*, void>)Load("glGetProgramiv");
+            GetProgramInfoLog = (delegate* unmanaged<uint, int, int*, byte*, void>)Load("glGetProgramInfoLog", required: false);
+            UseProgram = (delegate* unmanaged<uint, void>)Load("glUseProgram");
+            DeleteProgram = (delegate* unmanaged<uint, void>)Load("glDeleteProgram");
+            GetUniformLocation = (delegate* unmanaged<uint, byte*, int>)Load("glGetUniformLocation");
+            Uniform1ui = (delegate* unmanaged<int, uint, void>)Load("glUniform1ui");
+            GenBuffers = (delegate* unmanaged<int, uint*, void>)Load("glGenBuffers");
+            DeleteBuffers = (delegate* unmanaged<int, uint*, void>)Load("glDeleteBuffers");
+            BindBuffer = (delegate* unmanaged<uint, uint, void>)Load("glBindBuffer");
+            BindBufferBase = (delegate* unmanaged<uint, uint, uint, void>)Load("glBindBufferBase");
+            BufferData = (delegate* unmanaged<uint, nint, void*, uint, void>)Load("glBufferData");
+            DispatchCompute = (delegate* unmanaged<uint, uint, uint, void>)Load("glDispatchCompute");
+            MemoryBarrier = (delegate* unmanaged<uint, void>)Load("glMemoryBarrier");
+            Finish = (delegate* unmanaged<void>)Load("glFinish");
+            MapBufferRange = (delegate* unmanaged<uint, nint, nint, uint, void*>)Load("glMapBufferRange");
+            UnmapBuffer = (delegate* unmanaged<uint, byte>)Load("glUnmapBuffer");
         }
     }
 
@@ -369,6 +512,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         EglApi egl,
         GlesApi gl,
         nint dpy,
+        nint surface,
         nint ctx,
         uint program,
         uint ssbo,
@@ -392,7 +536,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
             lock (_gate)
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (egl.MakeCurrent(dpy, 0, 0, ctx) == 0)
+                if (egl.MakeCurrent(dpy, surface, surface, ctx) == 0)
                     throw new GpuDeviceLostException("Lost EGL context on GPU.");
 
                 try
@@ -441,13 +585,14 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
             {
                 if (_disposed) return;
                 _disposed = true;
-                if (egl.MakeCurrent(dpy, 0, 0, ctx) != 0)
+                if (egl.MakeCurrent(dpy, surface, surface, ctx) != 0)
                 {
                     var buf = ssbo;
                     gl.DeleteBuffers(1, &buf);
                     gl.DeleteProgram(program);
                     egl.MakeCurrent(dpy, 0, 0, 0);
                 }
+                if (surface != 0 && egl.DestroySurface != null) egl.DestroySurface(dpy, surface);
                 egl.DestroyContext(dpy, ctx);
                 egl.Terminate(dpy);
                 if (glesLib != 0) NativeLibrary.Free(glesLib);

@@ -194,6 +194,34 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Equal("installlinuxfirmware", RemotePCDiagnostics.Core.Workflow.FixKeys.Of(RemediationKind.InstallLinuxFirmware));
     }
 
+    [Fact]
+    public void InterpretFwupdUpdateOutput_reports_silent_failures_and_success_accurately()
+    {
+        var skipped = RemediationService.InterpretFwupdUpdateOutput(
+            0,
+            "Devices with no available firmware updates:\n • System Firmware\nDevices that were not updated correctly:\n • UEFI dbx (20230501 → 20260402): Secure Boot is disabled\n",
+            "");
+        Assert.False(skipped.Success);
+        Assert.Contains("UEFI dbx", skipped.Message);
+        Assert.Contains("Secure Boot is disabled", skipped.Message);
+
+        var silentNoOp = RemediationService.InterpretFwupdUpdateOutput(0, "Upgrade available for UEFI dbx. Skipped in non-interactive mode.", "");
+        Assert.False(silentNoOp.Success);
+        Assert.Contains("Skipped", silentNoOp.Message);
+
+        var installed = RemediationService.InterpretFwupdUpdateOutput(0, "Successfully installed firmware", "");
+        Assert.True(installed.Success);
+        Assert.False(installed.RestartNeeded);
+
+        var staged = RemediationService.InterpretFwupdUpdateOutput(0, "Successfully installed firmware\nAn update requires a reboot to complete.", "");
+        Assert.True(staged.Success);
+        Assert.True(staged.RestartNeeded);
+
+        var alreadyUpToDate = RemediationService.InterpretFwupdUpdateOutput(2, "", "");
+        Assert.True(alreadyUpToDate.Success);
+        Assert.Equal(0, alreadyUpToDate.UpdatesInstalled);
+    }
+
     private sealed class FakeLauncher(string stdout) : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
     {
         public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>

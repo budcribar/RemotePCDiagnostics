@@ -29,5 +29,5 @@
 @code {
     private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
 
-    private static IEnumerable<string?> Facts(GpuStressReport r) => [r.AdapterName, L("Mod1.GpuStress.FactRanFor", Clock(r.Ran))];
+    private static IEnumerable<string?> Facts(GpuStressReport r) => [r.AdapterName, L("Mod1.GpuStress.FactRanFor", Clock(r.Ran)), r.FailureDetail];
 }

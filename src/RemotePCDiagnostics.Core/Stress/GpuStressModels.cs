@@ -33,7 +33,7 @@ public sealed record GpuStressProgress(
 
 public sealed record GpuStressReport(
     GpuStressOutcome Outcome, TimeSpan Ran, string? AdapterName, long Batches, long ValuesChecked, long Mismatches,
-    double? MaxGpuTemperatureC, double? BillionOpsPerSecond) : IStressReport
+    double? MaxGpuTemperatureC, double? BillionOpsPerSecond, string? FailureDetail = null) : IStressReport
 {
     [JsonIgnore] public RunEnd RunEnd => Outcome == GpuStressOutcome.StoppedByUser ? RunEnd.Cancelled : Outcome == GpuStressOutcome.NoGpu ? RunEnd.CouldNotRun : RunEnd.Finished;
     [JsonIgnore] public DiagnosticStatus Status => Outcome switch
@@ -67,9 +67,9 @@ public sealed record GpuStressReport(
     {
         GpuStressOutcome.Passed => "Your graphics chip worked hard for the whole test and every answer it gave was correct.",
         GpuStressOutcome.ErrorsFound => "Your graphics chip gave wrong answers under load. This can cause crashes, glitches or freezes. Try updating the graphics driver; if it keeps happening the hardware may be faulty.",
-        GpuStressOutcome.DriverReset => "The screen may have flickered while Windows restarted the graphics driver. This can be caused by an outdated driver, overheating or a hardware problem. Try updating the graphics driver and run the test again.",
-        GpuStressOutcome.NoGpu => "Windows didn't make a graphics chip available to this app. If you're connected through Remote Desktop, run the test on the PC itself. Otherwise, try updating the graphics driver.",
-        GpuStressOutcome.SoftwareOnly => "Windows is using its basic display driver instead of a real graphics driver, so there is no graphics chip to test. Install or update the graphics driver and try again.",
+        GpuStressOutcome.DriverReset => $"The screen may have flickered while {Localization.OsTerminology.CurrentOsName} restarted the graphics driver. This can be caused by an outdated driver, overheating or a hardware problem. Try updating the graphics driver and run the test again.",
+        GpuStressOutcome.NoGpu => $"{Localization.OsTerminology.CurrentOsName} didn't make a graphics chip available to this app. If you're connected through Remote Desktop, run the test on the PC itself. Otherwise, try updating the graphics driver.",
+        GpuStressOutcome.SoftwareOnly => $"{Localization.OsTerminology.CurrentOsName} is using its basic display driver instead of a real graphics driver, so there is no graphics chip to test. Install or update the graphics driver and try again.",
         GpuStressOutcome.StoppedByUser => "The test was stopped before it finished.",
         GpuStressOutcome.Overheated => "The test stopped early to protect your PC. Make sure the PC has good airflow.",
         _ => "Something went wrong while testing the graphics chip. Please try again.",

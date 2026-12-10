@@ -793,8 +793,7 @@ public sealed class RemediationService(
         RemediationKind.InstallUpdate => await RunInstallUpdateAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.RestartLinuxService => AdminCommandAllowlist.IsServiceUnitName(action.Target)
-            ? await RunAdminSimpleAsync("systemctl", ["restart", "--", action.Target], $"Restarted {action.Target}.",
-                $"{action.Target} didn't start. See why: journalctl -u {action.Target} -b", ct).ConfigureAwait(false)
+            ? await RunRestartLinuxServiceAsync(action.Target!, ct).ConfigureAwait(false)
             : new(false, "That isn't a service name."),
 
         RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], "Turned on the firewall.",
@@ -1322,28 +1321,45 @@ public sealed class RemediationService(
             : WindowsRepair.RunStepAsync(commands, StepOf(action.Kind) ?? RepairStep.SfcScanNow,
                 action.Kind == RemediationKind.RepairComponentStoreFromImage ? action.Target : null, progress, ct);
 
+    private async Task<RemediationResult> RunRestartLinuxServiceAsync(string unit, CancellationToken ct)
+    {
+        // Clear start-limit-hit / failed state first so oneshot services (e.g. apport-autoreport.service) can restart cleanly.
+        _ = await commands.RunAsync("systemctl", ["reset-failed", "--", unit], ct).ConfigureAwait(false);
+        return await RunAdminSimpleAsync("systemctl", ["restart", "--", unit], $"Restarted {unit}.",
+            $"{unit} didn't start. See why: journalctl -u {unit} -b", ct).ConfigureAwait(false);
+    }
+
     private async Task<RemediationResult> RunScheduleCleanRestartAsync(AreaAction action, CancellationToken ct)
     {
         var state = await RebootResume.PrepareForRebootAsync(Actor, session, action.Target, ct).ConfigureAwait(false);
         const string comment = "Remote PC Diagnostics: clean restart scheduled in 60 seconds. Session will automatically resume after sign-in.";
-        var shutdownExe = SystemCommandRunner.SystemTool("shutdown.exe");
-        var pr = await commands.RunAsync(
-            shutdownExe,
-            // /g = /r plus Automatic Restart Sign-On: where Windows allows it, the same user is signed back in and the screen locked,
-            // so the resume task runs without anyone at the PC. Where it is turned off (or when run from the Session-0 SYSTEM Agent),
-            // Windows can reject /g; fall back to a standard /r restart.
-            ["/g", "/t", "60", "/c", comment],
-            ct).ConfigureAwait(false);
-
-        if (pr is not { ExitCode: 0 })
+        ProcessResult? pr;
+        if (OperatingSystem.IsLinux())
         {
-            pr = await commands.RunAsync(shutdownExe, ["/r", "/t", "60", "/c", comment], ct).ConfigureAwait(false);
+            pr = await commands.RunAsync("shutdown", ["-r", "+1", comment], ct).ConfigureAwait(false);
+        }
+        else
+        {
+            var shutdownExe = SystemCommandRunner.SystemTool("shutdown.exe");
+            pr = await commands.RunAsync(
+                shutdownExe,
+                // /g = /r plus Automatic Restart Sign-On: where Windows allows it, the same user is signed back in and the screen locked,
+                // so the resume task runs without anyone at the PC. Where it is turned off (or when run from the Session-0 SYSTEM Agent),
+                // Windows can reject /g; fall back to a standard /r restart.
+                ["/g", "/t", "60", "/c", comment],
+                ct).ConfigureAwait(false);
+
+            if (pr is not { ExitCode: 0 })
+            {
+                pr = await commands.RunAsync(shutdownExe, ["/r", "/t", "60", "/c", comment], ct).ConfigureAwait(false);
+            }
         }
 
         if (pr is not { ExitCode: 0 })
         {
             await RebootResume.CancelPendingRebootAsync(ct).ConfigureAwait(false);
-            var detail = Failure(pr, pr is null ? "shutdown.exe did not run." : $"shutdown.exe exited with code {pr.ExitCode}.");
+            var toolName = OperatingSystem.IsLinux() ? "shutdown" : "shutdown.exe";
+            var detail = Failure(pr, pr is null ? $"{toolName} did not run." : $"{toolName} exited with code {pr.ExitCode}.");
             return new(false, detail);
         }
 
@@ -1361,7 +1377,9 @@ public sealed class RemediationService(
 
     private async Task<RemediationResult> RunCancelScheduledRestartAsync(CancellationToken ct)
     {
-        var pr = await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/a"], ct).ConfigureAwait(false);
+        var pr = OperatingSystem.IsLinux()
+            ? await commands.RunAsync("shutdown", ["-c"], ct).ConfigureAwait(false)
+            : await commands.RunAsync(SystemCommandRunner.SystemTool("shutdown.exe"), ["/a"], ct).ConfigureAwait(false);
         await RebootResume.CancelPendingRebootAsync(ct).ConfigureAwait(false);
         PendingRestart = null;
         RaiseRunChanged();
@@ -2510,24 +2528,100 @@ public sealed class RemediationService(
             return new(false, "The firmware update timed out or couldn't start.");
         if (SystemCommandRunner.AgentFailure(pr) is { } agentErr)
             return new(false, agentErr);
-        if (pr.ExitCode == 2)
-            return new(true, "Firmware is already up to date.");
-        if (pr.ExitCode != 0)
-        {
-            var err = FirstLine(pr.StdErr) ?? FirstLine(pr.StdOut) ?? $"exit code {pr.ExitCode}";
-            return new(false, $"Firmware update failed ({err}).");
-        }
 
-        var combined = $"{pr.StdOut}\n{pr.StdErr}";
+        return InterpretFwupdUpdateOutput(pr.ExitCode, pr.StdOut, pr.StdErr);
+    }
+
+    internal static RemediationResult InterpretFwupdUpdateOutput(int exitCode, string? stdOut, string? stdErr)
+    {
+        if (exitCode == 2)
+            return new(true, "Firmware is already up to date.");
+
+        var combined = $"{stdOut}\n{stdErr}";
+        var detail = ExtractFwupdDetail(stdOut, stdErr);
+
+        if (exitCode != 0)
+            return new(false, $"Firmware update failed ({detail ?? $"exit code {exitCode}"}).");
+
+        // fwupdmgr often exits 0 even when one or more devices were skipped or failed (e.g. UEFI dbx with Secure Boot off or ESP full).
+        bool reportedFailure =
+            combined.Contains("not updated correctly", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("failed to", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("could not", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("cannot update", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("no updates were installed", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("updates have not been installed", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("not enough space", StringComparison.OrdinalIgnoreCase);
+
+        if (reportedFailure)
+            return new(false, detail is not null
+                ? $"Firmware update did not complete: {detail}"
+                : "Firmware update did not complete (fwupdmgr reported an error).");
+
         var needsRestart = combined.Contains("reboot", StringComparison.OrdinalIgnoreCase)
             || combined.Contains("restart", StringComparison.OrdinalIgnoreCase);
-        var msg = needsRestart
-            ? "Firmware update staged via fwupd. Restart the computer while plugged in to AC power to finish installing."
-            : "Firmware update installed via fwupd.";
-        return new(true, msg, RestartNeeded: needsRestart, UpdatesInstalled: 1);
+        if (needsRestart)
+            return new(true, "Firmware update staged via fwupd. Restart the computer while plugged in to AC power to finish installing.", RestartNeeded: true, UpdatesInstalled: 1);
 
-        static string? FirstLine(string? text) =>
-            text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0);
+        bool confirmedSuccess =
+            combined.Contains("successfully installed", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("successfully updated", StringComparison.OrdinalIgnoreCase);
+        if (confirmedSuccess)
+            return new(true, "Firmware update installed via fwupd.", RestartNeeded: false, UpdatesInstalled: 1);
+
+        if (combined.Contains("no updates available", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("latest available firmware", StringComparison.OrdinalIgnoreCase))
+            return new(true, "Firmware is already up to date.");
+
+        return detail is not null
+            ? new(false, $"Firmware update was not applied by fwupdmgr: {detail}")
+            : new(false, "fwupdmgr exited without confirming any firmware update was installed.");
+    }
+
+    private static string? ExtractFwupdDetail(string? stdOut, string? stdErr)
+    {
+        // Strip ANSI CSI sequences and carriage-return progress spinner fragments, then keep meaningful lines.
+        var lines = new List<string>();
+        foreach (var raw in new[] { stdErr, stdOut })
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var cleaned = System.Text.RegularExpressions.Regex.Replace(raw, @"\x1B\[[0-9;?]*[ -/]*[@-~]", "");
+            foreach (var line in cleaned.Split('\n'))
+            {
+                var segment = line.Contains('\r') ? line[(line.LastIndexOf('\r') + 1)..] : line;
+                var trimmed = segment.Trim();
+                if (trimmed.Length == 0) continue;
+                if (trimmed.StartsWith("Devices with no available firmware", StringComparison.OrdinalIgnoreCase)) continue;
+                if (trimmed.StartsWith("Devices with the latest available firmware", StringComparison.OrdinalIgnoreCase)) continue;
+                if (trimmed.All(c => c is '[' or ']' or '*' or '-' or ' ' or '.' or '═' or '─')) continue;
+                lines.Add(trimmed);
+            }
+        }
+        if (lines.Count == 0) return null;
+
+        // Prefer lines after "Devices that were not updated correctly" or lines mentioning error/failed/skipped/UEFI.
+        var notUpdatedIdx = lines.FindIndex(l => l.Contains("not updated correctly", StringComparison.OrdinalIgnoreCase));
+        if (notUpdatedIdx >= 0)
+        {
+            var tail = lines.Skip(notUpdatedIdx + 1).Take(3).ToList();
+            if (tail.Count > 0) return Truncate(string.Join(" — ", tail), 240);
+        }
+
+        var interesting = lines.Where(l =>
+            l.Contains("fail", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("cannot", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("could not", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("not ", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("require", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("skip", StringComparison.OrdinalIgnoreCase)
+            || l.Contains("denied", StringComparison.OrdinalIgnoreCase)).Take(3).ToList();
+        if (interesting.Count > 0)
+            return Truncate(string.Join(" — ", interesting), 240);
+
+        return Truncate(string.Join(" — ", lines.TakeLast(2)), 240);
+
+        static string Truncate(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
     }
 
     private async Task<RemediationResult> RunInstallLinuxUpdatesAsync(CancellationToken ct)

@@ -164,15 +164,6 @@
             <div style="width:@($"{(progressTotal == 0 ? 0 : 100.0 * progressDone / progressTotal):0.#}%")"></div>
         </div>
     }
-    @if (ActiveBenchQa.SkippedItemIds.Count > 0)
-    {
-        var skippedList = string.Join(", ", ActiveBenchQa.SkippedItemIds.Select(ItemLabel));
-        <p class="meta" style="margin:var(--space-2) 0 0" data-testid="bench-qa-skipped">
-            @(benchRunning
-                ? L("Qa.SkippedRunning", ActiveBenchQa.SkippedItemIds.Count, ActiveBenchQa.SelectedItemIds.Count, skippedList)
-                : L("Qa.SkippedDone", ActiveBenchQa.SkippedItemIds.Count, ActiveBenchQa.SelectedItemIds.Count, skippedList))
-        </p>
-    }
     @{
         var cbPendingRestart = cleanBootPending ? App.Benchmarks?.PendingRestart : null;
         var cbNow = App.Benchmarks?.Clock.GetUtcNow() ?? DateTimeOffset.UtcNow;

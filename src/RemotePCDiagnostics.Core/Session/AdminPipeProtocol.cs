@@ -442,7 +442,7 @@ public static class AdminCommandAllowlist
     /// </summary>
     public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
     {
-        "systemctl" => args is ["restart", "--", var unit] && IsServiceUnitName(unit),
+        "systemctl" => args is ["restart" or "reset-failed", "--", var unit] && IsServiceUnitName(unit),
         "ufw" => IsOneOf(args, ["--force", "enable"]),
         "shutdown" => args is ["-c"]
             || (args.Count is 2 or 3 && args[0] == "-r" && IsLinuxShutdownWhen(args[1]) && (args.Count == 2 || !args[2].StartsWith('-'))),

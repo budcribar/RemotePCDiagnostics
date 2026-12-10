@@ -150,14 +150,15 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
         }
         var topMem = top.FirstOrDefault();
         var topCpu = sampled ? apps.OrderByDescending(a => a.CpuPercent).FirstOrDefault(a => a.CpuPercent > 0) : null;
-        var warn = topMem is not null && topMem.WorkingSetBytes >= HighSingleAppMemoryBytes || topCpu?.CpuPercent >= HighAppCpuPercent;
+        var topExternalCpu = sampled ? apps.Where(a => !IsSelfDiagnosticApp(a.Name)).OrderByDescending(a => a.CpuPercent).FirstOrDefault(a => a.CpuPercent > 0) : null;
+        var warn = topMem is not null && topMem.WorkingSetBytes >= HighSingleAppMemoryBytes || topExternalCpu?.CpuPercent >= HighAppCpuPercent;
 
         string[] cols = sampled
             ? ["App", "Processes", "CPU now", "Memory", "Private memory", "Disk now"]
             : ["App", "Processes", "Memory", "Private memory", "CPU time", "Disk I/O"];
         var rows = top.Select(a =>
         {
-            var level = a.WorkingSetBytes >= HighSingleAppMemoryBytes || a.CpuPercent >= HighAppCpuPercent ? AreaLevel.Warning : AreaLevel.Neutral;
+            var level = a.WorkingSetBytes >= HighSingleAppMemoryBytes || (!IsSelfDiagnosticApp(a.Name) && a.CpuPercent >= HighAppCpuPercent) ? AreaLevel.Warning : AreaLevel.Neutral;
             var count = a.ProcessCount.ToString(CultureInfo.InvariantCulture);
             var mem = HardwareInventory.FormatBytes(a.WorkingSetBytes);
             var priv = HardwareInventory.FormatBytes(a.PrivateBytes);
@@ -181,6 +182,13 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                 + "Each app includes the helper processes it started (for example browser tabs, or the web views inside an app). "
                 + "Memory is the working set; private memory is what the app has reserved for itself.");
     }
+
+    /// <summary>RPCD's own processes (including Linux's 15-char /proc/&lt;pid&gt;/stat truncation) shouldn't flag themselves as a CPU hog while running checks.</summary>
+    internal static bool IsSelfDiagnosticApp(string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && (name.StartsWith("RemotePCDiagnostics", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("RemotePCDiagnos", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("rpcd-", StringComparison.OrdinalIgnoreCase));
 
     public static AreaReport Build(SystemUptimeInfo? uptime, IReadOnlyList<ProcessResourceRow>? processes, MemoryUse? memory = null, bool restartPending = false,
         IReadOnlyDictionary<int, ProcessRate>? rates = null)

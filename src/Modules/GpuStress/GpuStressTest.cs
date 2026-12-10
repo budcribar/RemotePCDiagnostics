@@ -30,6 +30,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         bool stopped = false, hot = false;
         GpuStressOutcome? fatal = null;
         string? adapterName = null;
+        string? failureDetail = null;
 
         GpuOpenResult open;
         try { open = o.AdapterId is { } adapterId ? factory.Open(adapterId) : factory.Open(); }
@@ -39,7 +40,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         {
             log.Info($"GPU stress: no device status={open.Status} detail={open.Detail}");
             var outcome = open.Status switch { GpuOpenStatus.NoGpu => GpuStressOutcome.NoGpu, GpuOpenStatus.SoftwareOnly => GpuStressOutcome.SoftwareOnly, _ => GpuStressOutcome.Failed };
-            return new GpuStressReport(outcome, TimeSpan.Zero, null, 0, 0, 0, null, null);
+            return new GpuStressReport(outcome, TimeSpan.Zero, null, 0, 0, 0, null, null, FailureDetail: open.Detail);
         }
 
         var device = open.Device;
@@ -109,11 +110,13 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         catch (GpuDeviceLostException ex)
         {
             fatal = GpuStressOutcome.DriverReset;
+            failureDetail = ex.Message;
             log.Warn($"GPU stress: device lost after {batches} batches at {iterations} iterations: {ex.Message} {ex.InnerException}");
         }
         catch (Exception ex)
         {
             fatal = GpuStressOutcome.Failed;
+            failureDetail = ex.Message;
             log.Error($"GPU stress: failed: {ex}");
         }
 
@@ -123,7 +126,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
             : stopped ? GpuStressOutcome.StoppedByUser
             : batches == 0 ? GpuStressOutcome.Failed
             : GpuStressOutcome.Passed;
-        var report = new GpuStressReport(outcome2, clk.Elapsed - start, adapterName, batches, checkedValues, mismatches, maxT, rate);
+        var report = new GpuStressReport(outcome2, clk.Elapsed - start, adapterName, batches, checkedValues, mismatches, maxT, rate, FailureDetail: failureDetail);
         log.Info($"GPU stress: done outcome={outcome2} batches={batches} checked={checkedValues} mismatches={mismatches} maxTemp={maxT} rate={rate:0.00}G/s");
         return report;
     }
