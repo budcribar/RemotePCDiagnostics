@@ -52,8 +52,19 @@ public sealed class UsbPortCheckModule(IUsbTreeSource usb, ILogger? log = null, 
                 var at = DateTimeOffset.Now;
                 var came = Check.Arrivals(before, now, at);
                 var went = UsbAnalysis.Drops(before, now, at);
+                var presentIds = now.Nodes.Select(n => n.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var anyUnplugged = false;
+                for (var i = 0; i < arrivals.Count; i++)
+                {
+                    if (arrivals[i].Connected && !presentIds.Contains(arrivals[i].DeviceId))
+                    {
+                        arrivals[i] = arrivals[i] with { Connected = false, DisconnectedAt = at };
+                        anyUnplugged = true;
+                        Log($"{Name}: {arrivals[i].Name} unplugged from {arrivals[i].Where}");
+                    }
+                }
                 before = now;
-                if (came.Count == 0 && went.Count == 0) continue;
+                if (came.Count == 0 && went.Count == 0 && !anyUnplugged) continue;
                 arrivals.AddRange(came);
                 drops.AddRange(went);
                 foreach (var a in came) Log($"{Name}: {a.Name} on {a.Where} at {a.Speed}");

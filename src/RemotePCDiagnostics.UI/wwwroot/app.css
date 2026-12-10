@@ -2220,3 +2220,23 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .ct-record > .meta { flex-basis: 100%; margin: 0; }
 .ct-record-link { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); flex: 1 1 280px; }
 .ct-record-link input { flex: 1; min-width: 0; }
+
+/* ---------- USB port check live plug/unplug highlights ---------- */
+.usbports-table tbody tr.usb-row-connected td:first-child { border-left: 3px solid var(--dot-ok); }
+.usbports-table tbody tr.usb-row-connected { background: var(--ok-bg); }
+.usbports-table tbody tr.usb-row-warn td:first-child { border-left: 3px solid var(--dot-warning); }
+.usbports-table tbody tr.usb-row-warn { background: var(--warn-bg); }
+.usbports-table tbody tr.usb-row-error td:first-child { border-left: 3px solid var(--dot-error); }
+.usbports-table tbody tr.usb-row-error { background: var(--error-bg); }
+.usbports-table tbody tr.usb-row-disconnected td:first-child { border-left: 3px solid var(--dot-warning); }
+.usbports-table tbody tr.usb-row-disconnected { opacity: .78; }
+.usb-state-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 1px 7px; margin-right: 6px; border-radius: var(--radius-pill);
+    font-size: var(--fs-2xs); font-weight: 700; vertical-align: middle; white-space: nowrap;
+}
+.usb-state-pill.is-plugged { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-border); }
+.usb-state-pill.is-unplugged { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-border); }
+.usb-state-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.usb-state-pill.is-plugged .usb-state-dot { background: var(--dot-ok); }
+.usb-state-pill.is-unplugged .usb-state-dot { background: var(--dot-warning); }

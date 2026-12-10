@@ -2,11 +2,12 @@ using RemotePCDiagnostics.Core.Areas;
 
 namespace RemotePCDiagnostics.Core.Usb;
 
-/// <summary>A USB device that arrived while the port check was watching: where it was plugged in and how fast it connected.</summary>
+/// <summary>A USB device that arrived while the port check was watching: where it was plugged in, how fast it connected, and whether it is still plugged in.</summary>
 public sealed record UsbArrival(DateTimeOffset At, string DeviceId, string Name, string PortKey, string Where, UsbSpeed Speed, bool Usb4,
-    bool Downgraded, int ProblemCode, string? PortStatus)
+    bool Downgraded, int ProblemCode, string? PortStatus, bool Connected = true, DateTimeOffset? DisconnectedAt = null)
 {
     public bool Works => ProblemCode == 0 && (PortStatus is null || !UsbPortStatus.IsFailure(PortStatus));
+    public DateTimeOffset LastActivityAt => DisconnectedAt is { } d && d > At ? d : At;
 }
 
 /// <param name="Arrivals">Every device plugged in while watching, oldest first.</param>

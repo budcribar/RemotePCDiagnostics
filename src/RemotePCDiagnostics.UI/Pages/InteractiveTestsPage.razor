@@ -1286,18 +1286,27 @@
                     }
                     @if (usbRep is { PortsTested.Count: > 0 })
                     {
-                        <table class="detail" data-testid="usbports-table">
+                        <table class="detail usbports-table" data-testid="usbports-table">
                             <thead><tr><th>@L("Interactive.UsbPorts.ColDevice")</th><th>@L("Interactive.UsbPorts.ColPort")</th><th>@L("Interactive.UsbPorts.ColSpeed")</th><th>@L("Interactive.UsbPorts.ColStatus")</th></tr></thead>
                             <tbody>
-                                @foreach (var a in usbRep.PortsTested)
+                                @foreach (var a in usbRep.PortsTested.OrderByDescending(x => x.LastActivityAt))
                                 {
-                                    <tr data-testid="usbports-port" data-works="@(a.Works ? "true" : "false")" data-slow="@(a.Downgraded ? "true" : "false")">
+                                    var rowClass = !a.Works ? "usb-row-error"
+                                        : !a.Connected ? "usb-row-disconnected"
+                                        : a.Downgraded ? "usb-row-warn"
+                                        : "usb-row-connected";
+                                    <tr class="@rowClass" data-testid="usbports-port" data-works="@(a.Works ? "true" : "false")" data-slow="@(a.Downgraded ? "true" : "false")" data-connected="@(a.Connected ? "true" : "false")">
                                         <td>@a.Name</td>
                                         <td>@a.Where</td>
                                         <td>@UsbAnalysis.SpeedText(a.Speed, a.Usb4)</td>
-                                        <td>@(a.ProblemCode != 0 ? new ProblemDevice(a.Name, "USB", a.DeviceId, a.ProblemCode, "").FriendlyError
+                                        <td>
+                                            <span class="usb-state-pill @(a.Connected ? "is-plugged" : "is-unplugged")">
+                                                <span class="usb-state-dot"></span>@(a.Connected ? "Plugged in" : "Unplugged")
+                                            </span>
+                                            <span>@(a.ProblemCode != 0 ? new ProblemDevice(a.Name, "USB", a.DeviceId, a.ProblemCode, "").FriendlyError
                                               : a.PortStatus is { } ps && UsbPortStatus.IsFailure(ps) ? UsbPortStatus.Describe(ps)
-                                              : a.Downgraded ? L("Interactive.UsbPorts.WorksUsb2") : L("Interactive.UsbPorts.Works"))</td>
+                                              : a.Downgraded ? L("Interactive.UsbPorts.WorksUsb2") : L("Interactive.UsbPorts.Works"))</span>
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
