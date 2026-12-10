@@ -478,7 +478,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         var when = generated ?? DateTimeOffset.UtcNow;
         var hash = ComputeSha256Hex(html);
         var id = BuildServiceReportId(when, hash);
-        var resolvedMachine = string.IsNullOrWhiteSpace(machineName) ? "Windows PC" : machineName.Trim();
+        var resolvedMachine = string.IsNullOrWhiteSpace(machineName) ? Localization.OsTerminology.Adapt("Windows PC") : machineName.Trim();
         return new ShopReportUploadRequest(
             Id: id,
             Kind: KindServiceReport,

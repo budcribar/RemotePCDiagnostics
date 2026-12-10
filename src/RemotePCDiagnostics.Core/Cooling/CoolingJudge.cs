@@ -111,8 +111,8 @@ public static class CoolingJudge
             Row(hotFor >= r.HotForSeconds ? AreaLevel.Error : hotSamples > 0 ? AreaLevel.Warning : AreaLevel.Ok, "Longest time above the limit at low load", Secs(hotFor)),
             Row(AreaLevel.Neutral, "Watched for", Secs(idle.Count * r.SampleEvery.TotalSeconds)),
         };
-        if (approximate) rows.Add(Row(AreaLevel.Neutral, "Temperature source", "Windows thermal zone (an estimate)"));
-        var note = approximate ? "The CPU temperature is Windows' thermal zone estimate, which can read a few degrees off the chip." : null;
+        if (approximate) rows.Add(Row(AreaLevel.Neutral, "Temperature source", Localization.OsTerminology.Adapt("Windows thermal zone (an estimate)")));
+        var note = approximate ? Localization.OsTerminology.Adapt("The CPU temperature is Windows' thermal zone estimate, which can read a few degrees off the chip.") : null;
 
         if (hotFor >= r.HotForSeconds)
             return new(IdleCard, title, AreaLevel.Error, $"Hot at low load: above {C(limit)} for {Secs(hotFor)} while the CPU was under {Pct(r.LowLoadPercent)} busy (hottest {C(hottest)})",
@@ -210,7 +210,7 @@ public static class CoolingJudge
     /// <summary>The maker's fan control: no maker this app knows lets Windows apps set fan speeds, so it is reported, not run.</summary>
     public static AreaCard FanControl(string? maker) =>
         new(FanControlCard, "Fan speed control", AreaLevel.Neutral,
-            $"Not supported: {(maker is { Length: > 0 } ? maker + " doesn't" : "this PC's maker doesn't")} let Windows apps set the fan speed, so the 20% to 100% steps weren't run",
+            Localization.OsTerminology.Adapt($"Not supported: {(maker is { Length: > 0 } ? maker + " doesn't" : "this PC's maker doesn't")} let Windows apps set the fan speed, so the 20% to 100% steps weren't run"),
             "Fan steps need the maker's fan control", ["Measure", "Value"], [], EmptyText: "Fan response under load shows how the fans follow the heat on their own.");
 
     /// <summary>

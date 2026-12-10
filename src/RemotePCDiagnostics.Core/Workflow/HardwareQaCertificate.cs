@@ -370,7 +370,7 @@ public static class HardwareQaCertificate
             ? machineName.Trim()
             : sys is { ComputerName.Length: > 0 } cn ? cn.ComputerName
             : sys is { Hostname.Length: > 0 } hn ? hn.Hostname
-            : "Windows PC";
+            : Localization.OsTerminology.Adapt("Windows PC");
 
         var vendorModel = sys is not null ? $"{sys.HardwareVendor} {sys.HardwareModel}".Trim() : "";
         if (string.IsNullOrWhiteSpace(vendorModel) && sys is not null)

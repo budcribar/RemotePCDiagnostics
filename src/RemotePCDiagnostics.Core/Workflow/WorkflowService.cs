@@ -613,7 +613,7 @@ public sealed class WorkflowService(
                 RepairFindings = [.. s.RepairFindings, ToFinding(rr, afterRestart: false)],
                 RepairRebootPending = s.RepairRebootPending || rr.RebootRequired,
             });
-            if (rr.RebootRequired) Note($"{title}: Windows asked for a restart; the restart after the fixes covers it.");
+            if (rr.RebootRequired) Note(Localization.OsTerminology.Adapt($"{title}: Windows asked for a restart; the restart after the fixes covers it."));
         }
         return new(f.Id, f.Title, r.Success, r.Message);
     }
@@ -893,7 +893,7 @@ public sealed class WorkflowService(
             var before = JournalIds();
             FixOutcome o;
             try { o = await ApplyOneAsync(currentFix, fresh, token).ConfigureAwait(false); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { LogError($"redo {fixId} failed: {ex}"); o = new(currentFix.Id, currentFix.Title, false, "Windows didn't allow this change."); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { LogError($"redo {fixId} failed: {ex}"); o = new(currentFix.Id, currentFix.Title, false, Localization.OsTerminology.Adapt("Windows didn't allow this change.")); }
             var added = NewChanges(before);
             if (o.Success && !o.Skipped && added.Count > 0)
             {
@@ -974,7 +974,7 @@ public sealed class WorkflowService(
             catch (Exception ex)
             {
                 LogError($"post-run change {next.Key} failed: {ex}");
-                message = "Windows didn't allow this change.";
+                message = Localization.OsTerminology.Adapt("Windows didn't allow this change.");
             }
 
             bool drained;

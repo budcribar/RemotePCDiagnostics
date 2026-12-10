@@ -11,23 +11,23 @@ public static class CoreText
         new("RemotePCDiagnostics.Core.Resources.CoreStrings", typeof(CoreText).Assembly);
 
     public static string L(string key) =>
-        Resources.GetString(key, SupportedLanguages.ActiveCulture) ?? key;
+        OsTerminology.Adapt(Resources.GetString(key, SupportedLanguages.ActiveCulture) ?? key);
 
     public static string L(string key, params object?[] args)
     {
         var culture = SupportedLanguages.ActiveCulture;
         var template = Resources.GetString(key, culture);
         if (template is null) return key;
-        return string.Format(culture, template, args);
+        return OsTerminology.Adapt(string.Format(culture, template, args));
     }
 
     public static string ModuleName(string? slug, string fallback)
     {
-        if (string.IsNullOrWhiteSpace(slug)) return fallback;
+        if (string.IsNullOrWhiteSpace(slug)) return OsTerminology.Adapt(fallback);
         if (!string.IsNullOrWhiteSpace(fallback)
             && SupportedLanguages.CurrentCode.Equals(SupportedLanguages.DefaultCode, StringComparison.OrdinalIgnoreCase))
-            return fallback;
+            return OsTerminology.Adapt(fallback);
         var found = Resources.GetString($"Module.{slug}", SupportedLanguages.ActiveCulture);
-        return string.IsNullOrWhiteSpace(found) ? fallback : found;
+        return OsTerminology.Adapt(string.IsNullOrWhiteSpace(found) ? fallback : found);
     }
 }

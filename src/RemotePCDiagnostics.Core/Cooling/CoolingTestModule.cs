@@ -229,7 +229,7 @@ public sealed class CoolingTestModule(
         const string title = "Thermal modes";
         var columns = new[] { "Setting", "Mode", "Result" };
         if (listed.NoAgent)
-            return new(CoolingJudge.ModesCard, title, AreaLevel.Neutral, "Skipped: " + NeedsAgentText, "Windows power mode and the maker's thermal profile", columns, [],
+            return new(CoolingJudge.ModesCard, title, AreaLevel.Neutral, "Skipped: " + NeedsAgentText, Localization.OsTerminology.Adapt("Windows power mode and the maker's thermal profile"), columns, [],
                 EmptyText: "Install the Agent (or turn on Admin Repair Mode) and run the test again to switch them.");
         if (!listed.Ok)
             return new(CoolingJudge.ModesCard, title, AreaLevel.Warning, "Couldn't read the thermal modes: " + listed.Error, "", columns, []);
@@ -323,7 +323,7 @@ public sealed class CoolingTestModule(
                 Note: string.Join(" ", ["A thermal mode that won't set (or reads back as another) points to the maker's firmware or its service. Update the BIOS and the maker's app.", .. notes]), PreserveRowOrder: true);
         if (tookTotal == 0)
             return new(CoolingJudge.ModesCard, title, AreaLevel.Neutral,
-                stuck.Count > 0 ? "Not switchable here: " + string.Join("; ", stuck) + " whatever is set" : "Not supported: no thermal mode on this PC can be switched from Windows",
+                stuck.Count > 0 ? "Not switchable here: " + string.Join("; ", stuck) + " whatever is set" : Localization.OsTerminology.Adapt("Not supported: no thermal mode on this PC can be switched from Windows"),
                 meta, columns, rows, Note: note, PreserveRowOrder: true);
         return new(CoolingJudge.ModesCard, title, restored ? AreaLevel.Ok : AreaLevel.Warning,
             $"Passed: {AreaModuleBase.Plural(tookTotal, "mode")} switched and read back{(restored ? ", then put back" : "; the old modes couldn't all be put back")}", meta, columns, rows,

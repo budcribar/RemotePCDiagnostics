@@ -135,7 +135,7 @@
                     @if (_cleanBootBeforeBenchmark && !App.NoAgent && _restartSignIn is { SignsInBySelf: false })
                     {
                         <p class="meta" style="margin:var(--space-2) 0 0 24px" data-testid="bench-qa-clean-boot-signin-note">
-                            Windows won't sign back in automatically on this PC — sign in once after the restart and the benchmark + QA checks will continue automatically.
+                            @OsTerminology.Adapt("Windows won't sign back in automatically on this PC — sign in once after the restart and the benchmark + QA checks will continue automatically.")
                         </p>
                     }
                 </div>

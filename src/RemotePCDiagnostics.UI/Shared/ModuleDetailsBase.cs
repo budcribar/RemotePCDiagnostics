@@ -172,7 +172,7 @@ public abstract class AudioPageBase<TModule> : ModuleDetailsBase
             builder.OpenElement(3, "option");
             builder.AddAttribute(4, "value", "");
             builder.AddAttribute(5, "selected", selected is null);
-            builder.AddContent(6, "Windows default");
+            builder.AddContent(6, RemotePCDiagnostics.Core.Localization.OsTerminology.Adapt("Windows default"));
             builder.CloseElement();
             foreach (var d in devices)
             {

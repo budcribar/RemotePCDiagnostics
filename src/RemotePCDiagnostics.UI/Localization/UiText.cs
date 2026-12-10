@@ -14,7 +14,7 @@ public static class UiText
 
     /// <summary>Returns the localized string for <paramref name="key"/> in <see cref="SupportedLanguages.ActiveCulture"/>.</summary>
     public static string L(string key) =>
-        Resources.GetString(key, SupportedLanguages.ActiveCulture) ?? key;
+        OsTerminology.Adapt(Resources.GetString(key, SupportedLanguages.ActiveCulture) ?? key);
 
     /// <summary>Returns the localized composite-formatted string for <paramref name="key"/>.</summary>
     public static string L(string key, params object?[] args)
@@ -22,6 +22,6 @@ public static class UiText
         var culture = SupportedLanguages.ActiveCulture;
         var template = Resources.GetString(key, culture);
         if (template is null) return key;
-        return string.Format(culture, template, args);
+        return OsTerminology.Adapt(string.Format(culture, template, args));
     }
 }
