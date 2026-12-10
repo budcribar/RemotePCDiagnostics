@@ -426,7 +426,7 @@ public class ChecksCommandsTests
         handlers.MapRpcdCommands(services);
 
         Assert.Equal(["about.info@1", "audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.list@1", "checks.record_start@1", "checks.record_state@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
-                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.review@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
+                "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.reboot@1", "fixes.review@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
                 "history.read@1", "memory.cancel@1", "memory.schedule@1", "memory.state@1", "qa.run@1", "qa.state@1", "qa.stop@1", "stress.drive_selftest@1", "stress.gpu_memory@1", "stress.run@1", "stress.state@1", "stress.stop@1", "video.set@1", "video.state@1", "workflow.act@1", "workflow.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
     }
