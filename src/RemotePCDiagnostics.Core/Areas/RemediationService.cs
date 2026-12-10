@@ -328,6 +328,11 @@ public sealed class RemediationService(
                 $"The root Agent installs '{action.Target}' using the system package manager (apt-get, dnf, pacman, or zypper). Not undoable here.",
                 AdminNote(), OperatingSystem.IsLinux())
             : new(action, action.ButtonText, "", "This package isn't on the allowed diagnostic tool list.", "This package isn't on the allowed diagnostic tool list.", Allowed: false),
+        RemediationKind.InstallLinuxFirmware => new(action, "Install pending firmware updates (fwupd)?",
+            "Installs available UEFI/BIOS and device firmware updates from the Linux Vendor Firmware Service (LVFS) using fwupdmgr.",
+            "The Agent runs 'fwupdmgr update --assume-yes --no-reboot-check'. Firmware updates cannot be undone.",
+            AdminNote("Keep the computer plugged in to AC power until the update finishes. Some firmware updates need a restart to finish installing."),
+            OperatingSystem.IsLinux()),
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? new(action, $"{lx.ButtonText}?", lx.WhatItIs, lx.WhatChanges, AdminNote(), OperatingSystem.IsLinux())
             : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
@@ -664,7 +669,7 @@ public sealed class RemediationService(
             || kind is RemediationKind.CleanTempFiles or RemediationKind.InstallAllVendorDrivers)
             return false;
         var isUpdateKind = kind is RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.CheckAndInstallDriverUpdates
-            or RemediationKind.InstallUpdate or RemediationKind.InstallBiosUpdate or RemediationKind.ReinstallVendorDriver;
+            or RemediationKind.InstallUpdate or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware or RemediationKind.ReinstallVendorDriver;
         return !isUpdateKind || result.UpdatesInstalled > 0;
     }
 
@@ -794,6 +799,8 @@ public sealed class RemediationService(
         RemediationKind.InstallLinuxDrivers => await RunInstallLinuxDriversAsync(ct).ConfigureAwait(false),
 
         RemediationKind.InstallLinuxTool => await RunInstallLinuxToolAsync(action, ct).ConfigureAwait(false),
+
+        RemediationKind.InstallLinuxFirmware => await RunInstallLinuxFirmwareAsync(ct).ConfigureAwait(false),
 
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.LinuxSysctl, lx.Key), lx.Done,
@@ -2480,6 +2487,42 @@ public sealed class RemediationService(
         }
 
         return new(false, $"No supported Linux package manager (apt-get, dnf, pacman, zypper) was found to install {pkg}.");
+    }
+
+    private async Task<RemediationResult> RunInstallLinuxFirmwareAsync(CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Linux firmware updates (fwupd) are only available on Linux.");
+
+        if (!File.Exists("/usr/bin/fwupdmgr") && !File.Exists("/bin/fwupdmgr"))
+            return new(false, "fwupdmgr is not installed on this computer.");
+
+        if (!commands.HasAdminRights && !commands.IsScripted)
+            return new(false, "The Agent isn't connected. " + ElevationService.AdminRepairHint);
+
+        var pr = await commands.RunAsync("fwupdmgr", ["update", "--assume-yes", "--no-reboot-check"], TimeSpan.FromMinutes(15), ct).ConfigureAwait(false);
+        if (pr is null)
+            return new(false, "The firmware update timed out or couldn't start.");
+        if (SystemCommandRunner.AgentFailure(pr) is { } agentErr)
+            return new(false, agentErr);
+        if (pr.ExitCode == 2)
+            return new(true, "Firmware is already up to date.");
+        if (pr.ExitCode != 0)
+        {
+            var err = FirstLine(pr.StdErr) ?? FirstLine(pr.StdOut) ?? $"exit code {pr.ExitCode}";
+            return new(false, $"Firmware update failed ({err}).");
+        }
+
+        var combined = $"{pr.StdOut}\n{pr.StdErr}";
+        var needsRestart = combined.Contains("reboot", StringComparison.OrdinalIgnoreCase)
+            || combined.Contains("restart", StringComparison.OrdinalIgnoreCase);
+        var msg = needsRestart
+            ? "Firmware update staged via fwupd. Restart the computer while plugged in to AC power to finish installing."
+            : "Firmware update installed via fwupd.";
+        return new(true, msg, RestartNeeded: needsRestart, UpdatesInstalled: 1);
+
+        static string? FirstLine(string? text) =>
+            text?.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0);
     }
 
     private async Task<RemediationResult> RunCleanTempFilesAsync(CancellationToken ct)

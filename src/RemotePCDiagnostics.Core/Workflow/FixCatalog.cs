@@ -28,7 +28,7 @@ public static class FixCatalog
     /// <summary>Single repair steps a technician picks on purpose: listed, but not ticked to start with.
     /// Stopping a device from waking the PC changes how the customer wakes it, so it is listed but left for the technician to tick.</summary>
     private static bool OptIn(RemediationKind k) => k is RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage
-        or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate
+        or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
         // Audio enhancements change how everything sounds: listed for the technician to tick.
         or RemediationKind.ToggleAudioEnhancements;
 
@@ -96,7 +96,7 @@ public static class FixCatalog
         RemediationKind.RepairComponentStoreFromImage => DismRepairOrder,
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates => 90,
         RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers => 92,
-        RemediationKind.InstallBiosUpdate => 95,
+        RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware => 95,
         _ => 50,
     };
 
@@ -106,7 +106,7 @@ public static class FixCatalog
             or RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.RepairWindowsSystemFiles
             or RemediationKind.SetPublicDns
             or RemediationKind.ResetDhcpDns or RemediationKind.DisableSystemProxy or RemediationKind.RestartDevice or RemediationKind.EnableDevice
-            or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage or RemediationKind.InstallBiosUpdate
+            or RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
             or RemediationKind.RestartAudioServices or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers => SuggestionRisk.Medium,
         _ => SuggestionRisk.Low,
     };
@@ -117,7 +117,7 @@ public static class FixCatalog
         or RemediationKind.AnalyzeComponentStore
         or RemediationKind.DisableFastStartup or RemediationKind.SetPublicDns or RemediationKind.ResetDhcpDns
         or RemediationKind.OptimizeSsd or RemediationKind.RestartDevice or RemediationKind.EnableDevice
-        or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate
+        or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
         or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint;
 

@@ -74,6 +74,14 @@ public sealed class LinuxBiosFirmwareCheck(LinuxSystemFiles files, SystemCommand
                 AreaLevel.Warning,
                 [u.DeviceName, $"{u.CurrentVersion} → {u.NewVersion}"],
                 Detail: u.Summary)).ToList();
+            var actions = new[]
+            {
+                new AreaAction(
+                    RemediationKind.InstallLinuxFirmware,
+                    updates.Count == 1 ? $"Update firmware ({updates[0].DeviceName})" : $"Update firmware ({updates.Count} updates)",
+                    "",
+                    updates.Count == 1 ? updates[0].DeviceName : $"{updates.Count} firmware updates"),
+            };
             cards.Add(new AreaCard(
                 "fwupd-updates",
                 "Pending firmware updates (fwupd)",
@@ -81,7 +89,8 @@ public sealed class LinuxBiosFirmwareCheck(LinuxSystemFiles files, SystemCommand
                 $"{updates.Count} firmware update(s) available",
                 "LVFS / fwupdmgr",
                 ["Device", "Update"],
-                updateRows));
+                updateRows,
+                Actions: actions));
         }
         else if (fwupdJson is not null)
         {

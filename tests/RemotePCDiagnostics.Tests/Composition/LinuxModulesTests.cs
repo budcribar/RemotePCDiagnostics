@@ -167,6 +167,40 @@ public sealed class LinuxModulesTests : IDisposable
     }
 
     [Fact]
+    public async Task LinuxBiosFirmwareCheck_offers_firmware_update_action_and_allowlists_fwupdmgr()
+    {
+        Write("/sys/class/dmi/id/bios_vendor", "HP");
+        Write("/sys/class/dmi/id/bios_version", "P83 Ver. 01.32");
+        const string fwupdJson = """
+            {"Devices":[{"Name":"UEFI dbx","Version":"20230501","Releases":[{"Version":"20260402","Summary":"UEFI Secure Boot Forbidden Signature Database"}]}]}
+            """;
+        var runner = new SystemCommandRunner(new FakeLauncher(fwupdJson));
+        var check = new LinuxBiosFirmwareCheck(Files, runner);
+        var result = await check.RefreshAsync(null);
+
+        Assert.Equal(DiagnosticStatus.Warning, result.Status);
+        var report = Assert.IsType<AreaReport>(result.Payload);
+        var card = Assert.Single(report.Cards, c => c.Id == "fwupd-updates");
+        var action = Assert.Single(card.Actions!);
+        Assert.Equal(RemediationKind.InstallLinuxFirmware, action.Kind);
+        Assert.Contains("UEFI dbx", action.ButtonText);
+
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("fwupdmgr", ["update", "--assume-yes", "--no-reboot-check"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("fwupdmgr", ["refresh"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("fwupdmgr", ["update", "-y"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("fwupdmgr", ["install", "/tmp/evil.cab"]));
+        Assert.True(FixAccess.NeedsAgent(RemediationKind.InstallLinuxFirmware));
+        Assert.Equal("Firmware update", RemotePCDiagnostics.Core.History.HistorySummary.FriendlyKind(RemediationKind.InstallLinuxFirmware));
+        Assert.Equal("installlinuxfirmware", RemotePCDiagnostics.Core.Workflow.FixKeys.Of(RemediationKind.InstallLinuxFirmware));
+    }
+
+    private sealed class FakeLauncher(string stdout) : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
+    {
+        public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, stdout, "", false));
+    }
+
+    [Fact]
     public void LinuxAudioStateSource_parses_pactl_and_alsa()
     {
         const string sinks = """

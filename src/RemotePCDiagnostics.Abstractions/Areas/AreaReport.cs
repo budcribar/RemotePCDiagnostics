@@ -122,6 +122,8 @@ public enum RemediationKind
     InstallLinuxDrivers,
     /// <summary>Linux: installs an allowlisted diagnostic tool package (e.g. <c>smartmontools</c>) through the root Agent. Target = package name. Not undoable.</summary>
     InstallLinuxTool,
+    /// <summary>Linux: installs pending LVFS/UEFI firmware updates through the root Agent (<c>fwupdmgr update --assume-yes --no-reboot-check</c>). Not undoable.</summary>
+    InstallLinuxFirmware,
     /// <summary>Linux: applies an allowlisted kernel/network <c>sysctl</c> security hardening setting via the root Agent (immediately and in <c>/etc/sysctl.d/99-rpcd-hardening.conf</c>). Target = sysctl key.</summary>
     ApplyLinuxSysctl,
     /// <summary>Turns on Windows System Protection (System Restore) on the system drive through the elevated Agent. Target = drive letter (e.g. "C:"). Undo turns System Protection back off.</summary>

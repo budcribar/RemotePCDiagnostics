@@ -396,6 +396,7 @@ public static class AdminCommandAllowlist
         ["zypper"] = ["/usr/bin/zypper", "/bin/zypper"],
         ["smartctl"] = ["/usr/sbin/smartctl", "/sbin/smartctl", "/usr/bin/smartctl", "/bin/smartctl"],
         ["dd"] = ["/usr/bin/dd", "/bin/dd"],
+        ["fwupdmgr"] = ["/usr/bin/fwupdmgr", "/bin/fwupdmgr"],
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly FrozenSet<string> AllowedLinuxToolPackages = new[]
@@ -453,6 +454,7 @@ public static class AdminCommandAllowlist
         "zypper" => args is ["--non-interactive", "install", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "smartctl" => args is ["-i", "-H", "-l", "selftest", "-j", var dev] && IsSafeBlockDevicePath(dev),
         "dd" => IsReadOnlySurfaceSampleDd(args),
+        "fwupdmgr" => args is ["refresh"] or ["update", "--assume-yes", "--no-reboot-check"],
         _ => false,
     };
 
