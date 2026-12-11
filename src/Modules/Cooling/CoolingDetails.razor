@@ -30,7 +30,8 @@
         var total = Running && Module is { } mod
             ? Math.Max(1, Math.Max(mod.Estimated.TotalSeconds, pts[^1].At))
             : Math.Max(1, pts[^1].At);
-        var top = Math.Max(100, pts.Where(p => p.CpuC is not null).Select(p => p.CpuC!.Value).DefaultIfEmpty(0).Max() + 5);
+        var tjMax = CoolingRules.Default.DefaultTjMaxC;
+        var top = Math.Max(tjMax + 5, pts.Where(p => p.CpuC is not null).Select(p => p.CpuC!.Value).DefaultIfEmpty(0).Max() + 5);
         var hasFan = pts.Any(p => p.FanRpm is not null);
         var fanTop = Math.Max(1, pts.Where(p => p.FanRpm is not null).Select(p => p.FanRpm!.Value).DefaultIfEmpty(0).Max() * 1.1);
         double X(double at) => Pad + (W - 2 * Pad) * Math.Clamp(at / total, 0, 1);
@@ -39,13 +40,18 @@
         var loadStart = pts.FirstOrDefault(p => p.Phase == CoolingRules.Load)?.At;
         var coolStart = pts.FirstOrDefault(p => p.Phase == CoolingRules.Cool)?.At;
         var latestTemp = pts.LastOrDefault(p => p.CpuC.HasValue);
+        var tjY = Y(tjMax, top);
+        var midY = Y(50, 100);
         <svg data-testid="cooling-chart" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img"
              aria-label="@Describe(pts)" data-points="@pts.Count" data-live="@(Running ? "true" : "false")">
             @if (loadStart is { } ls)
             {
                 <rect x="@X(ls).ToString("0.#", CultureInfo.InvariantCulture)" y="@Pad" width="@((X(coolStart ?? pts[^1].At) - X(ls)).ToString("0.#", CultureInfo.InvariantCulture))" height="@(H - 2 * Pad)" style="fill:var(--chart-grid)" opacity="0.6" />
             }
-            <line x1="@Pad" y1="@Y(50, 100)" x2="@(W - Pad)" y2="@Y(50, 100)" style="stroke:var(--chart-grid)" />
+            <line x1="@Pad" y1="@midY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@midY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-grid)" />
+            <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((midY - 3).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-label)">50%</text>
+            <line x1="@Pad" y1="@tjY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@tjY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-lost)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" />
+            <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((tjY + 11).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-lost)">Tj max (@tjMax.ToString("0", CultureInfo.InvariantCulture) °C)</text>
             @if (pts.Count > 1)
             {
                 <polyline points="@Line(p => p.LoadPercent, 100)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" />

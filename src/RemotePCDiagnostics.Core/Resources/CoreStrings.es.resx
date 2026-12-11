@@ -337,10 +337,10 @@
     <value>5 minutos (Completa, unos 7 minutos en total)</value>
   </data>
   <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Cambiar modos térmicos (y ventiladores HP Omen al máximo) y luego restaurarlos (Agente)</value>
+    <value>Cambiar modos térmicos (y ventiladores al máximo si se admite) y luego restaurarlos (Agente)</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
-    <value>Observa la temperatura y la carga de la CPU, luego aplica 90 segundos de carga completa a la CPU y comprueba que los ventiladores aceleren y la temperatura se estabilice, y después deja que se enfríe durante 30 segundos. En portátiles HP Omen y Victus luego hace funcionar los ventiladores al máximo durante 20 segundos. Falla cuando la CPU permanece a menos de 10 °C de su Tj max durante un minuto con menos del 30 % de uso, o cuando los ventiladores no aceleran al calentarse. La carga se detiene antes cerca de Tj max. Cierra otras aplicaciones primero.</value>
+    <value>Observa la temperatura y la carga de la CPU, luego aplica 90 segundos de carga completa a la CPU y comprueba que los ventiladores aceleren y la temperatura se estabilice, y después deja que se enfríe durante 30 segundos. En sistemas que admiten control de ventiladores por software, luego hace funcionar los ventiladores al máximo durante 20 segundos. Falla cuando la CPU permanece a menos de 10 °C de su Tj max durante un minuto con menos del 30 % de uso, o cuando los ventiladores no aceleran al calentarse. La carga se detiene antes cerca de Tj max. Cierra otras aplicaciones primero.</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
     <value>CPU °C (0 a {0})</value>
