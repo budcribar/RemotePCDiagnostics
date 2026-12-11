@@ -240,4 +240,68 @@ public class EventLogTests
         Assert.Equal("5 events", benign.Headline);
         Assert.Equal(5, benign.Rows.Count);
     }
+
+    [Fact]
+    public void BenignEventCatalog_LoadsBuiltInJson_AndAppliesLiveShopCustomRulesSafely()
+    {
+        // Embedded JSON baseline covers both Windows and Linux rules.
+        Assert.Contains(BenignEventCatalog.BuiltInRules, r => r.Os == "windows" && r.Id == "win.dcom.10010");
+        Assert.Contains(BenignEventCatalog.BuiltInRules, r => r.Os == "linux" && r.Id == "linux.polkit.cancelled");
+        Assert.All(BenignEventCatalog.BuiltInRules, r => Assert.True(r.IsValid));
+
+        var tmpFile = Path.Combine(Path.GetTempPath(), $"rpcd-benign-{Guid.NewGuid():N}.json");
+        var prevEnv = Environment.GetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar);
+        try
+        {
+            Environment.SetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar, tmpFile);
+            Assert.Empty(BenignEventCatalog.ReadCustomRules());
+
+            // Save custom Windows & Linux shop rules, including one attempting AllowCritical=true.
+            var saved = BenignEventCatalog.SaveCustomRules([
+                new BenignEventRule
+                {
+                    Os = "windows",
+                    Source = "Service Control Manager",
+                    EventIds = [7000],
+                    MessageContainsAll = ["HPIEPerformanceAssist"],
+                    AllowCritical = true, // must be stripped for safety
+                    Reason = "Known noisy HP OEM service on this shop's fleet.",
+                },
+                new BenignEventRule
+                {
+                    Os = "linux",
+                    Source = "my-shop-daemon",
+                    MessageContainsAny = ["harmless startup probe"],
+                    Reason = "Expected first-boot probe.",
+                },
+                // Invalid rule (no match predicate) should be ignored.
+                new BenignEventRule { Os = "any", Reason = "Empty matcher should never match everything" },
+            ]);
+            Assert.Equal(2, saved.Count);
+            Assert.All(saved, r => Assert.False(r.AllowCritical));
+
+            // Matches normal Windows error live without rebuild/restart.
+            Assert.Equal("Known noisy HP OEM service on this shop's fleet.",
+                BenignEventCatalog.MatchWindows("Service Control Manager", 7000, level: 2, "The HPIEPerformanceAssist service failed to start."));
+            // Never suppresses Level 1 (Critical).
+            Assert.Null(BenignEventCatalog.MatchWindows("Service Control Manager", 7000, level: 1, "The HPIEPerformanceAssist service failed to start."));
+
+            // Matches Linux non-critical entry, never suppresses Priority <= 2 (Critical).
+            Assert.Equal("Expected first-boot probe.",
+                BenignEventCatalog.MatchLinux("my-shop-daemon", priority: 3, kernel: false, "harmless startup probe timed out"));
+            Assert.Null(BenignEventCatalog.MatchLinux("my-shop-daemon", priority: 2, kernel: false, "harmless startup probe timed out"));
+
+            // Shop-synced overlay also applies immediately.
+            BenignEventCatalog.SetShopSyncedRules([
+                new BenignEventRule { Os = "windows", Source = "CustomApp", MessageContainsAll = ["BenignSync"], Reason = "Synced from shop." },
+            ]);
+            Assert.Equal("Synced from shop.", BenignEventCatalog.MatchWindows("CustomApp", 1, 2, "BenignSync ok"));
+        }
+        finally
+        {
+            BenignEventCatalog.SetShopSyncedRules(null);
+            Environment.SetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar, prevEnv);
+            try { if (File.Exists(tmpFile)) File.Delete(tmpFile); } catch { }
+        }
+    }
 }

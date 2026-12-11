@@ -23,6 +23,8 @@
     <EmbeddedResource Include="Scripts\*.ps1" LogicalName="Scripts/%(Filename).ps1" />
     <!-- Offline signed basic-tier known-fixes catalog (KnownFixBasicCatalog.Default). -->
     <EmbeddedResource Include="KnownFixes\known-fixes.basic.json" LogicalName="KnownFixes/known-fixes.basic.json" />
+    <!-- Built-in declarative benign event log rules for Windows and Linux (BenignEventCatalog.BuiltInRules). -->
+    <EmbeddedResource Include="Areas\benign-events.json" LogicalName="Areas/benign-events.json" />
   </ItemGroup>
   <ItemGroup>
     <!-- Built-in modules use exactly the contract types a plugin uses. -->

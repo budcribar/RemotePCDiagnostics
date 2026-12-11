@@ -660,6 +660,8 @@ else if (waitingFor is { Length: > 0 })
                 if (result is ShopRelayBrandingResult.Found found)
                 {
                     _sessionBranding = found.Branding.Normalized();
+                    if (found.BenignEventRules is not null)
+                        RemotePCDiagnostics.Core.Areas.BenignEventCatalog.SetShopSyncedRules(found.BenignEventRules);
                     if (found.QaDefaults is not null)
                     {
                         _qaDefaults = found.QaDefaults;

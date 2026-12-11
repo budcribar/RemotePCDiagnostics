@@ -484,6 +484,8 @@
                 _activeRemoteBranding = found.Branding;
                 _remoteGroupInactive = false;
                 _remoteBrandingNetworkError = null;
+                if (found.BenignEventRules is not null)
+                    RemotePCDiagnostics.Core.Areas.BenignEventCatalog.SetShopSyncedRules(found.BenignEventRules);
                 ApplyBrandingFallbackToPreferences(serverUri, found.GroupSlug, found.Branding, found.QaDefaults);
                 break;
 

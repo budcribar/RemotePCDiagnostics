@@ -84,40 +84,12 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
 
     /// <summary>
     /// Plain-English explanation when an error event is well-known Windows or .NET noise that does not indicate a real
-    /// problem, or <see langword="null"/> for normal errors. Critical events (level 1) are never treated as benign.
+    /// problem, or <see langword="null"/> for normal errors. Rules come from the shared declarative catalog
+    /// (<see cref="BenignEventCatalog"/>: built-in <c>benign-events.json</c> plus any shop custom rules).
+    /// Critical events (level 1) are never treated as benign.
     /// </summary>
-    public static string? BenignReason(WinEvent e)
-    {
-        if (e.Level == 1) return null;
-        if (e.Source.Equals(".NET Runtime", StringComparison.OrdinalIgnoreCase) && e.EventId == 1022
-            && e.Message.Contains("profiling API attach infrastructure", StringComparison.OrdinalIgnoreCase))
-            return "A sandboxed or restricted .NET Framework process couldn't open a profiler attach channel. The app still runs normally.";
-        if (e.Source.Equals("DistributedCOM", StringComparison.OrdinalIgnoreCase) && e.EventId == 10016)
-            return "Expected by design in Windows (Microsoft KB4022522): a component checked a restricted COM permission and fell back normally.";
-        if (e.Source.Equals("DistributedCOM", StringComparison.OrdinalIgnoreCase) && e.EventId == 10010)
-            return "A background Windows or Store COM server didn't respond before its startup timeout (common during boot, shutdown, or app activation). Normal PC operation is unaffected.";
-        if (e.Source.Equals("WindowsUpdateClient", StringComparison.OrdinalIgnoreCase)
-            && e.Message.Contains("0x80073D02", StringComparison.OrdinalIgnoreCase))
-            return "Microsoft Store tried to update an app while it was open (0x80073D02). Windows retries automatically once the app closes.";
-        if (e.Source.Equals("WindowsUpdateClient", StringComparison.OrdinalIgnoreCase)
-            && e.Message.Contains("0x80240016", StringComparison.OrdinalIgnoreCase))
-            return "Windows skipped an update install because another update was already running (0x80240016). It retries automatically.";
-        if (e.Source.Equals("Windows Firewall With Advanced Security", StringComparison.OrdinalIgnoreCase)
-            && e.Message.Contains("Config Read Failed", StringComparison.OrdinalIgnoreCase))
-            return "Known Windows 11 firewall log bug on boot or network profile reload (Config Read Failed). The firewall remains active and unaffected.";
-        if (e.Source.Equals("Service Control Manager", StringComparison.OrdinalIgnoreCase)
-            && e.Message.Contains("Downloaded Maps Manager", StringComparison.OrdinalIgnoreCase))
-            return "Known Windows issue where the unused offline-maps background service (MapsBroker) exits on idle. Normal PC operation is unaffected.";
-        if (e.Source.Equals("DeviceSetupManager", StringComparison.OrdinalIgnoreCase) && e.EventId == 131)
-            return "Windows couldn't fetch optional device icon or description metadata from Microsoft's servers. Hardware and drivers are unaffected.";
-        if (e.Source.Equals("Kernel-EventTracing", StringComparison.OrdinalIgnoreCase) && e.EventId == 2
-            && (e.Message.Contains("0xC0000035", StringComparison.OrdinalIgnoreCase)
-                || e.Message.Contains("Cloud Files Diagnostic Event Listener", StringComparison.OrdinalIgnoreCase)))
-            return "A built-in Windows diagnostic trace session was already running or skipped. Normal PC operation is unaffected.";
-        if (e.Source.Equals("Perflib", StringComparison.OrdinalIgnoreCase) && e.EventId is 1008 or 1023)
-            return "An optional Windows performance counter couldn't be loaded. Normal apps and system stability are unaffected.";
-        return null;
-    }
+    public static string? BenignReason(WinEvent e) =>
+        BenignEventCatalog.MatchWindows(e.Source, e.EventId, e.Level, e.Message);
 
     public static bool IsBenign(WinEvent e) => BenignReason(e) is not null;
 
