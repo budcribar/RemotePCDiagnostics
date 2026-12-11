@@ -87,12 +87,50 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
     /// <summary>A disk the scan can read: its number for the Agent, its drive facts, and its instance.</summary>
     public sealed record ScanDisk(int? Number, DriveHealth Drive, ModuleInstance Instance);
 
+    /// <summary>Live surface map snapshot for one disk while a scan is running.</summary>
+    public sealed record LiveDiskMap(string Id, string Title, string Map, long Read, long Planned, long Slow, long Retried, long Unreadable, bool IsRunning);
+
     private readonly object _cancelGate = new();
     private CancellationTokenSource? _scan;
+    private readonly object _liveGate = new();
+    private readonly List<LiveDiskMap> _liveMaps = [];
+
+    /// <summary>Live surface maps collected during the current scan run.</summary>
+    public IReadOnlyList<LiveDiskMap> LiveMaps { get { lock (_liveGate) return [.. _liveMaps]; } }
+
+    /// <summary>Raised whenever a live disk map updates during a scan.</summary>
+    public event EventHandler? LiveUpdated;
 
     public void Cancel()
     {
-        lock (_cancelGate) _scan?.Cancel();
+        lock (_cancelGate)
+        {
+            try { _scan?.Cancel(); } catch (ObjectDisposedException) { }
+        }
+    }
+
+    private void BeginLiveDisk(string diskId, string title)
+    {
+        lock (_liveGate)
+        {
+            // Starting a fresh run (same disk scanned again): clear maps from the previous run.
+            if (_liveMaps.Any(m => m.Id == diskId)) _liveMaps.Clear();
+            _liveMaps.Add(new LiveDiskMap(diskId, title, new string(DiskSurfaceMap.NotRead, DiskSurfaceMap.Bins), 0, 0, 0, 0, 0, true));
+        }
+        LiveUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void UpdateLiveDisk(string diskId, string title, DiskScanStatus s)
+    {
+        var map = string.IsNullOrEmpty(s.Map) ? new string(DiskSurfaceMap.NotRead, DiskSurfaceMap.Bins) : s.Map;
+        var entry = new LiveDiskMap(diskId, title, map, s.Read, s.Planned, s.Slow, s.Retried, s.Unreadable, s.IsRunning);
+        lock (_liveGate)
+        {
+            var idx = _liveMaps.FindIndex(m => m.Id == diskId);
+            if (idx >= 0) _liveMaps[idx] = entry;
+            else _liveMaps.Add(entry);
+        }
+        LiveUpdated?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task<IReadOnlyList<ScanDisk>?> ReadDisksAsync(CancellationToken ct)
@@ -180,6 +218,8 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
     private async Task<AreaReport> ScanAsync(ScanDisk disk, IProgress<string>? progress, CancellationToken ct)
     {
         if (disk.Number is not { } number) return CouldNotRunReport(disk, disk.Instance.NotApplicableReason ?? "No disk number.");
+        var diskId = $"disk{number}";
+        BeginLiveDisk(diskId, disk.Drive.Label);
         using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
         lock (_cancelGate) _scan = scan;
         try
@@ -197,8 +237,9 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
                 var stoppedStatus = stopped.Status is { } st
                     ? (st.IsRunning ? st with { State = DiskScanStatus.Stopped } : st)
                     : new DiskScanStatus { Disk = number, Mode = DiskReadScanAction.ModeArg(Mode), State = DiskScanStatus.Stopped };
+                UpdateLiveDisk(diskId, disk.Drive.Label, stoppedStatus);
                 Report(progress, number, stoppedStatus);
-                return BuildReport(stoppedStatus, disk.Drive.Label, $"disk{number}");
+                return BuildReport(stoppedStatus, disk.Drive.Label, diskId);
             }
             if (answer.NeedsAgent) return NeedsAgentReport(disk, answer.Error);
             if (answer.Status is not { } status) return CouldNotRunReport(disk, answer.Error ?? "The scan didn't start.");
@@ -206,6 +247,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
             var failures = 0;
             while (status.IsRunning)
             {
+                UpdateLiveDisk(diskId, disk.Drive.Label, status);
                 Report(progress, number, status);
                 try { await Task.Delay(pollEvery ?? PollEvery, scan.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { break; }
@@ -220,9 +262,10 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
                 status = stopped.Status ?? status with { State = DiskScanStatus.Stopped };
                 if (status.IsRunning) status = status with { State = DiskScanStatus.Stopped };
             }
+            UpdateLiveDisk(diskId, disk.Drive.Label, status);
             Report(progress, number, status);
             Log($"{Name}: disk {number} {status.State}: {status.Read}/{status.Planned} blocks, {status.Unreadable} unreadable, {status.Retried} retried, {status.Slow} slow");
-            return BuildReport(status, disk.Drive.Label, $"disk{number}");
+            return BuildReport(status, disk.Drive.Label, diskId);
         }
         finally
         {
@@ -271,6 +314,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
             AreaLevel.Error => $"{Plural((int)Math.Min(s.Unreadable, int.MaxValue), "unreadable block")}",
             AreaLevel.Warning when s.Retried > 0 => $"{Plural((int)Math.Min(s.Retried, int.MaxValue), "block")} read only on the second try",
             AreaLevel.Warning => $"{Plural((int)Math.Min(s.Slow, int.MaxValue), "slow block")} (over {s.SlowMs} ms)",
+            _ when s.Slow > 0 => $"No unreadable blocks ({Plural((int)Math.Min(s.Slow, int.MaxValue), "slow block")} — within normal range)",
             _ => "No unreadable or slow blocks",
         };
         var partial = s.State switch

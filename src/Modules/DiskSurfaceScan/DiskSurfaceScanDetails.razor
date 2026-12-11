@@ -1,9 +1,10 @@
+@implements IDisposable
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Plugins
 @using RemotePCDiagnostics.Core.Storage
-@* Above the generic report: the next run's mode (and, for Full, its time limit), then each disk's surface map from the last run. The map
-   is the "Surface map" row of each disk's card, so Admin's report-data carries the same characters this draws. *@
+@* Above the generic report: the next run's mode (and, for Full, its time limit), then each disk's surface map (live while running,
+   or from the last run once finished). The map is the "Surface map" row of each disk's card, so Admin's report-data carries the same characters this draws. *@
 <div class="surface-scan" data-testid="surface-scan">
     <div class="toolbar">
         <label class="meta">@L("Mod2.Common.Mode")
@@ -25,27 +26,56 @@
         }
     </div>
     <p class="meta">@L("Mod2.DiskSurface.Description")</p>
-    @foreach (var card in Cards)
+    @if (Running && Module?.LiveMaps is { Count: > 0 } liveMaps)
     {
-        var map = card.Rows.FirstOrDefault(r => r.Key == DiskSurfaceScanModule.MapRowKey)?.Values.ElementAtOrDefault(1);
-        if (string.IsNullOrEmpty(map)) continue;
-        <div class="surface-map-block" data-testid="surface-map-@card.Id">
-            <div class="meta">@card.Title</div>
-            <div class="surface-map" role="img" aria-label="@Describe(map)" data-map="@map">
-                @for (var i = 0; i < map.Length; i++)
-                {
-                    var c = map[i];
-                    <span class="surface-bin @BinClass(c)" title="@L("Mod2.DiskSurface.BinTooltip", i, i + 1, DescribeBin(c))"></span>
-                }
+        @foreach (var live in liveMaps)
+        {
+            if (string.IsNullOrEmpty(live.Map)) continue;
+            <div class="surface-map-block" data-testid="surface-map-@live.Id" data-live="true">
+                <div class="meta">
+                    @live.Title@(live.Planned > 0 ? $" · {live.Read:N0} of {live.Planned:N0} blocks · {live.Unreadable:N0} unreadable · {live.Slow:N0} slow" : "")
+                </div>
+                <div class="surface-map" role="img" aria-label="@Describe(live.Map)" data-map="@live.Map">
+                    @for (var i = 0; i < live.Map.Length; i++)
+                    {
+                        var c = live.Map[i];
+                        <span class="surface-bin @BinClass(c)" title="@L("Mod2.DiskSurface.BinTooltip", i, i + 1, DescribeBin(c))"></span>
+                    }
+                </div>
+                <div class="surface-legend meta">
+                    <span><span class="surface-bin bin-ok"></span> @L("Mod2.DiskSurface.LegendOk")</span>
+                    <span><span class="surface-bin bin-slow"></span> @L("Mod2.DiskSurface.LegendSlow")</span>
+                    <span><span class="surface-bin bin-retried"></span> @L("Mod2.DiskSurface.LegendRetried")</span>
+                    <span><span class="surface-bin bin-bad"></span> @L("Mod2.DiskSurface.LegendUnreadable")</span>
+                    <span><span class="surface-bin bin-none"></span> @L("Mod2.DiskSurface.LegendNotRead")</span>
+                </div>
             </div>
-            <div class="surface-legend meta">
-                <span><span class="surface-bin bin-ok"></span> @L("Mod2.DiskSurface.LegendOk")</span>
-                <span><span class="surface-bin bin-slow"></span> @L("Mod2.DiskSurface.LegendSlow")</span>
-                <span><span class="surface-bin bin-retried"></span> @L("Mod2.DiskSurface.LegendRetried")</span>
-                <span><span class="surface-bin bin-bad"></span> @L("Mod2.DiskSurface.LegendUnreadable")</span>
-                <span><span class="surface-bin bin-none"></span> @L("Mod2.DiskSurface.LegendNotRead")</span>
+        }
+    }
+    else
+    {
+        @foreach (var card in Cards)
+        {
+            var map = card.Rows.FirstOrDefault(r => r.Key == DiskSurfaceScanModule.MapRowKey)?.Values.ElementAtOrDefault(1);
+            if (string.IsNullOrEmpty(map)) continue;
+            <div class="surface-map-block" data-testid="surface-map-@card.Id">
+                <div class="meta">@card.Title</div>
+                <div class="surface-map" role="img" aria-label="@Describe(map)" data-map="@map">
+                    @for (var i = 0; i < map.Length; i++)
+                    {
+                        var c = map[i];
+                        <span class="surface-bin @BinClass(c)" title="@L("Mod2.DiskSurface.BinTooltip", i, i + 1, DescribeBin(c))"></span>
+                    }
+                </div>
+                <div class="surface-legend meta">
+                    <span><span class="surface-bin bin-ok"></span> @L("Mod2.DiskSurface.LegendOk")</span>
+                    <span><span class="surface-bin bin-slow"></span> @L("Mod2.DiskSurface.LegendSlow")</span>
+                    <span><span class="surface-bin bin-retried"></span> @L("Mod2.DiskSurface.LegendRetried")</span>
+                    <span><span class="surface-bin bin-bad"></span> @L("Mod2.DiskSurface.LegendUnreadable")</span>
+                    <span><span class="surface-bin bin-none"></span> @L("Mod2.DiskSurface.LegendNotRead")</span>
+                </div>
             </div>
-        </div>
+        }
     }
 </div>
 <style>
@@ -66,11 +96,29 @@
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
 
+    private DiskSurfaceScanModule? _subscribed;
     private DiskSurfaceScanModule? Module => DiagnosticModule as DiskSurfaceScanModule;
     private bool Running => LastResult is { Status: DiagnosticStatus.Running };
 
     private IReadOnlyList<AreaCard> Cards =>
         LastResult is { Status: not (DiagnosticStatus.NotRun or DiagnosticStatus.Running) } r && r.Report() is AreaReport report ? report.Cards : [];
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_subscribed, Module))
+        {
+            if (_subscribed is not null) _subscribed.LiveUpdated -= OnLiveUpdated;
+            _subscribed = Module;
+            if (_subscribed is not null) _subscribed.LiveUpdated += OnLiveUpdated;
+        }
+    }
+
+    private void OnLiveUpdated(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.LiveUpdated -= OnLiveUpdated;
+    }
 
     private void SetMode(ChangeEventArgs e)
     {
