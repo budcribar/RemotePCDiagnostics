@@ -192,6 +192,19 @@ public sealed class GpuMemoryTests
     }
 
     [Fact]
+    public async Task Cpu_package_temperature_is_shown_when_the_graphics_chip_reports_none()
+    {
+        var sim = new SimulatedGpuMemory(new GpuMemoryAdapter("igpu", "Intel Graphics (i915)", 0x8086, 0, 256 * MB, true, 256 * MB, 0));
+        var sensors = new SequenceSensorProvider(_ => new SensorSnapshot(
+            [new("Intel(R) Core(TM) i5-7200U", HardwareKind.Cpu, "CPU Package", SensorKind.Temperature, 70, null, 100, "°C")], false));
+        var m = Module(sim, sensors, new GpuMemoryOptions { Duration = TimeSpan.FromMilliseconds(200), OpWatchdog = TimeSpan.FromSeconds(5), BlockBytes = 64 * MB });
+        var (report, _) = await RunAsync(m);
+        var card = Assert.Single(report.Cards);
+        Assert.Contains("CPU up to 70°C", card.Meta);
+        Assert.DoesNotContain("GPU up to", card.Meta);
+    }
+
+    [Fact]
     public async Task A_stuck_bit_fails_with_its_offset_the_wrong_bit_and_the_pattern()
     {
         var sim = new SimulatedGpuMemory(Discrete());

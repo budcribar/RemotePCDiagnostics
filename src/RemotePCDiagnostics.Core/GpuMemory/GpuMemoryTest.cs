@@ -17,6 +17,7 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
         public uint Flipped;
         public readonly List<GpuMemoryError> First = [];
         public double? Temp, MaxTemp, StartTemp;
+        public bool TempFromGpu;
         public bool Hot;
         public string? HotWhat;
         public TimeSpan NextSensor;
@@ -46,7 +47,7 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
         int blocks = 0;
         GpuMemoryAdapterResult Result(GpuMemoryOutcome outcome, string? reason = null) =>
             new(adapter, outcome, o.Mode, memory, planned, tested, blocks, passes, run.Errors, [.. run.First], run.Flipped, run.MaxTemp, run.StartTemp,
-                clk.Elapsed - start, reason);
+                clk.Elapsed - start, reason) { TemperatureFromGpu = run.TempFromGpu };
 
         if (planned <= 0)
         {
@@ -195,7 +196,18 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
         {
             var temps = sensors.Read().Readings.Where(r => r.SensorType == SensorKind.Temperature && r.IsLive).ToList();
             var gpu = temps.Where(r => r.HardwareType == HardwareKind.Gpu).ToList();
-            run.Temp = gpu.Count == 0 ? null : gpu.Max(r => r.Value);
+            // An integrated GPU often has no sensor of its own. The package temperature is the die it shares with the processor,
+            // so the test still shows a temperature and can stop when that die is critical.
+            if (gpu.Count > 0)
+            {
+                run.TempFromGpu = true;
+                run.Temp = gpu.Max(r => r.Value);
+            }
+            else if (!run.TempFromGpu)
+            {
+                var cpu = temps.Where(r => r.HardwareType == HardwareKind.Cpu).ToList();
+                run.Temp = cpu.Count == 0 ? null : cpu.Max(r => r.Value);
+            }
             if (run.Temp is { } t) run.MaxTemp = Math.Max(run.MaxTemp ?? t, t);
             var crit = temps.FirstOrDefault(r => SensorThresholds.Evaluate(r) == SensorLevel.Critical);
             if (crit is not null) { run.Hot = true; run.HotWhat = $"{crit.HardwareName} {crit.SensorName} {crit.Value:0}°C"; }

@@ -29,11 +29,12 @@ public sealed record GpuStressOptions
 
 public sealed record GpuStressProgress(
     TimeSpan Elapsed, TimeSpan Duration, string? AdapterName, long Batches, long ValuesChecked, long Mismatches,
-    double? GpuTemperatureC, double? FanRpm, bool SensorsAvailable, double? BillionOpsPerSecond) : StressProgressBase(Elapsed, Duration);
+    double? GpuTemperatureC, double? FanRpm, bool SensorsAvailable, double? BillionOpsPerSecond,
+    double? CpuTemperatureC = null) : StressProgressBase(Elapsed, Duration);
 
 public sealed record GpuStressReport(
     GpuStressOutcome Outcome, TimeSpan Ran, string? AdapterName, long Batches, long ValuesChecked, long Mismatches,
-    double? MaxGpuTemperatureC, double? BillionOpsPerSecond, string? FailureDetail = null) : IStressReport
+    double? MaxGpuTemperatureC, double? BillionOpsPerSecond, string? FailureDetail = null, double? MaxCpuTemperatureC = null) : IStressReport
 {
     [JsonIgnore] public RunEnd RunEnd => Outcome == GpuStressOutcome.StoppedByUser ? RunEnd.Cancelled : Outcome == GpuStressOutcome.NoGpu ? RunEnd.CouldNotRun : RunEnd.Finished;
     [JsonIgnore] public DiagnosticStatus Status => Outcome switch

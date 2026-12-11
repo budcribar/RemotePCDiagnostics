@@ -62,6 +62,10 @@ public sealed record GpuMemoryAdapterResult(
     int Passes, long Errors, IReadOnlyList<GpuMemoryError> FirstErrors, uint FlippedBits, double? MaxTemperatureC, double? StartTemperatureC,
     TimeSpan Ran, string? Reason = null)
 {
+    /// <summary>False when <see cref="MaxTemperatureC"/> is the CPU package because the graphics chip has no temperature of its own.
+    /// Not stored: the card's text is already written, and a missing value must stay "this was the GPU".</summary>
+    [JsonIgnore] public bool TemperatureFromGpu { get; init; } = true;
+
     /// <summary>The share of the chip's memory that was tested (0..1).</summary>
     public double TestedFraction => MemoryBytes <= 0 ? 0 : Math.Clamp((double)TestedBytes / MemoryBytes, 0, 1);
     public long TestedMb => TestedBytes / GpuMemoryPlan.MB;

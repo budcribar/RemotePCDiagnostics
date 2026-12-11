@@ -416,4 +416,56 @@ public sealed class LinuxReadersTests : IDisposable
     {
         Assert.False(new LinuxHwmonSensorProvider(Files).CheckAvailability().IsAvailable);
     }
+
+    [Fact]
+    public void Package_temperature_comes_from_the_thermal_zone_when_coretemp_is_absent()
+    {
+        Write("/proc/cpuinfo", CpuInfo.Replace("AMD Ryzen 7 5700U with Radeon Graphics", "Intel(R) Core(TM) i5-7200U CPU @ 2.50GHz"));
+        Write("/sys/class/thermal/thermal_zone0/type", "x86_pkg_temp");
+        Write("/sys/class/thermal/thermal_zone0/temp", "72000");
+        Write("/sys/class/thermal/thermal_zone1/type", "acpitz");
+        Write("/sys/class/thermal/thermal_zone1/temp", "48000");
+        Write("/sys/class/drm/card0/device/hwmon/hwmon4/name", "i915");
+        Write("/sys/class/drm/card0/device/hwmon/hwmon4/temp1_input", "61000");
+
+        var provider = new LinuxHwmonSensorProvider(Files);
+        Assert.True(provider.CheckAvailability().IsAvailable);
+        var r = provider.Read().Readings;
+        var package = Assert.Single(r, x => x.SensorName == "CPU Package");
+        Assert.Equal((HardwareKind.Cpu, 72.0), (package.HardwareType, package.Value));
+        Assert.StartsWith("Intel", package.HardwareName);
+        Assert.Equal(SensorLevel.Ok, SensorThresholds.Evaluate(package));
+        Assert.DoesNotContain(r, x => x.IsApproximate);
+        var gpu = Assert.Single(r, x => x.HardwareType == HardwareKind.Gpu);
+        Assert.Equal(("Intel graphics", "GPU Core", 61.0), (gpu.HardwareName, gpu.SensorName, gpu.Value));
+    }
+
+    [Fact]
+    public void Coretemp_package_is_not_duplicated_by_the_thermal_zone_or_the_drm_link()
+    {
+        Write("/proc/cpuinfo", CpuInfo);
+        Write("/sys/class/hwmon/hwmon0/name", "coretemp");
+        Write("/sys/class/hwmon/hwmon0/temp1_input", "61000");
+        Write("/sys/class/hwmon/hwmon0/temp1_label", "Package id 0");
+        Write("/sys/class/hwmon/hwmon0/temp1_crit", "100000");
+        Write("/sys/class/thermal/thermal_zone0/type", "x86_pkg_temp");
+        Write("/sys/class/thermal/thermal_zone0/temp", "61000");
+        Write("/sys/class/drm/card0/device/hwmon/hwmon0/name", "coretemp");
+        Write("/sys/class/drm/card0/device/hwmon/hwmon0/temp1_input", "61000");
+        Write("/sys/class/drm/card0/device/hwmon/hwmon0/temp1_label", "Package id 0");
+
+        var r = new LinuxHwmonSensorProvider(Files).Read().Readings;
+        Assert.Single(r, x => x.SensorName == "CPU Package");
+    }
+
+    [Fact]
+    public void Acpi_zone_is_an_approximate_cpu_temperature_only_when_nothing_else_exists()
+    {
+        Write("/sys/class/thermal/thermal_zone0/type", "acpitz");
+        Write("/sys/class/thermal/thermal_zone0/temp", "55000");
+        var r = new LinuxHwmonSensorProvider(Files).Read().Readings;
+        var approx = Assert.Single(r);
+        Assert.True(approx.IsApproximate);
+        Assert.Equal((HardwareKind.Cpu, 55.0), (approx.HardwareType, approx.Value));
+    }
 }

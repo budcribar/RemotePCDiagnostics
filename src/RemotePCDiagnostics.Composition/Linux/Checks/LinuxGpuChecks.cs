@@ -125,8 +125,9 @@ public sealed class LinuxGpuStressCheck(LinuxSystemFiles files, SystemCommandRun
 }
 
 /// <summary>
-/// Linux graphics memory (VRAM) check: reads VRAM capacity, usage, and ECC error counts from DRM sysfs
-/// (<c>mem_info_vram_total</c>/<c>mem_info_vram_used</c>) and <c>nvidia-smi</c>.
+/// VRAM capacity and ECC counters from DRM sysfs and <c>nvidia-smi</c>. Not registered: the graphics memory stress test is
+/// <see cref="RemotePCDiagnostics.Core.GpuMemory.GpuMemoryModule"/> over <see cref="LinuxGpuMemorySource"/>, the same check id the
+/// stress suite and Admin call. This reader stays for the telemetry it already parsed.
 /// </summary>
 public sealed class LinuxGpuMemoryCheck(LinuxSystemFiles files, SystemCommandRunner? commands, ILogger? log = null)
     : LinuxCheck(files, commands, log)

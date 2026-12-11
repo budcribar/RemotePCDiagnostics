@@ -26,7 +26,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         var start = clk.Elapsed;
         var duration = o.Duration <= TimeSpan.Zero ? TimeSpan.FromMinutes(1) : o.Duration > GpuStressOptions.MaxDuration ? GpuStressOptions.MaxDuration : o.Duration;
         long batches = 0, checkedValues = 0, mismatches = 0;
-        double? temp = null, fan = null, maxT = null, rate = null;
+        double? temp = null, cpuTemp = null, fan = null, maxT = null, maxCpu = null, rate = null;
         bool stopped = false, hot = false;
         GpuStressOutcome? fatal = null;
         string? adapterName = null;
@@ -73,9 +73,10 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
                 if (sensorsOk && elapsed >= nextSensor)
                 {
                     nextSensor = elapsed + o.SensorInterval;
-                    var (t, f, critical, what) = ReadSensors();
-                    temp = t; fan = f;
+                    var (t, cpu, f, critical, what) = ReadSensors();
+                    temp = t; cpuTemp = cpu; fan = f;
                     if (t is { } tv) maxT = Math.Max(maxT ?? tv, tv);
+                    if (cpu is { } cv) maxCpu = Math.Max(maxCpu ?? cv, cv);
                     if (critical) { hot = true; log.Warn($"GPU stress: abort, critical temperature: {what}"); break; }
                 }
 
@@ -95,7 +96,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
                 if (result.GpuTime >= o.SlowDispatch) log.Info($"GPU stress: slow dispatch {result.GpuTime.TotalMilliseconds:0} ms at {iterations} iterations, cutting to {next}");
                 iterations = next;
 
-                progress?.Report(new GpuStressProgress(clk.Elapsed - start, duration, adapterName, batches, checkedValues, mismatches, temp, fan, sensorsOk, rate));
+                progress?.Report(new GpuStressProgress(clk.Elapsed - start, duration, adapterName, batches, checkedValues, mismatches, temp, fan, sensorsOk, rate, cpuTemp));
                 if (o.Gap > TimeSpan.Zero)
                 {
                     try { await clk.DelayAsync(o.Gap, ct); } // stay on StressTaskScheduler.Default (BelowNormal priority)
@@ -126,7 +127,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
             : stopped ? GpuStressOutcome.StoppedByUser
             : batches == 0 ? GpuStressOutcome.Failed
             : GpuStressOutcome.Passed;
-        var report = new GpuStressReport(outcome2, clk.Elapsed - start, adapterName, batches, checkedValues, mismatches, maxT, rate, FailureDetail: failureDetail);
+        var report = new GpuStressReport(outcome2, clk.Elapsed - start, adapterName, batches, checkedValues, mismatches, maxT, rate, FailureDetail: failureDetail, MaxCpuTemperatureC: maxCpu);
         log.Info($"GPU stress: done outcome={outcome2} batches={batches} checked={checkedValues} mismatches={mismatches} maxTemp={maxT} rate={rate:0.00}G/s");
         return report;
     }
@@ -169,22 +170,25 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         catch (Exception ex) { log.Warn($"GPU stress: sensor availability failed: {ex.Message}"); return false; }
     }
 
-    /// <summary>GPU temperature (null when not reported: many integrated GPUs don't expose one), GPU fan (else any fan), and any critical temperature.</summary>
-    private (double? Temp, double? Fan, bool Critical, string What) ReadSensors()
+    /// <summary>GPU temperature (null when not reported: many integrated GPUs don't expose one), the hottest CPU temperature,
+    /// GPU fan (else any fan), and any critical temperature.</summary>
+    private (double? Gpu, double? Cpu, double? Fan, bool Critical, string What) ReadSensors()
     {
         try
         {
             var snap = sensors.Read();
             var temps = snap.Readings.Where(r => r.SensorType == SensorKind.Temperature && r.IsLive).ToList();
             var gpuTemps = temps.Where(r => r.HardwareType == HardwareKind.Gpu).ToList();
+            var cpuTemps = temps.Where(r => r.HardwareType == HardwareKind.Cpu).ToList();
             double? gpu = gpuTemps.Count == 0 ? null : gpuTemps.Max(r => r.Value);
+            double? cpu = cpuTemps.Count == 0 ? null : cpuTemps.Max(r => r.Value);
             var fans = snap.Readings.Where(r => r.SensorType == SensorKind.Fan && r.HasData).ToList();
             var gpuFans = fans.Where(r => r.HardwareType == HardwareKind.Gpu).ToList();
             var useFans = gpuFans.Count > 0 ? gpuFans : fans;
             double? fan = useFans.Count == 0 ? null : useFans.Max(r => r.Value);
             var crit = temps.FirstOrDefault(r => SensorThresholds.Evaluate(r) == SensorLevel.Critical);
-            return (gpu, fan, crit is not null, crit is null ? "" : $"{crit.HardwareName} {crit.SensorName} {crit.Value:0.0}°C");
+            return (gpu, cpu, fan, crit is not null, crit is null ? "" : $"{crit.HardwareName} {crit.SensorName} {crit.Value:0.0}°C");
         }
-        catch (Exception ex) { log.Warn($"GPU stress: sensor read failed: {ex.Message}"); return (null, null, false, ""); }
+        catch (Exception ex) { log.Warn($"GPU stress: sensor read failed: {ex.Message}"); return (null, null, null, false, ""); }
     }
 }
