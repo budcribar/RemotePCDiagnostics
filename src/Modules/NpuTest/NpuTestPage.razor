@@ -65,6 +65,7 @@ else
     bool IStressTestPage.IsBlocked => Diagnostics.IsStressSuiteRunning;
     bool IStressTestPage.ShowStop => Running;
     bool IStressTestPage.CanStart => Npu is not null;
+    bool IStressTestPage.HostManagesRunActions => HostManagesRunActions;
     TimeSpan IStressTestPage.Duration => Npu?.Settings.Duration ?? TimeSpan.Zero;
     RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress => Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null;
     RemotePCDiagnostics.Core.Stress.StressThermalSeries? IStressTestPage.ThermalSeries => Npu?.ThermalSeries;

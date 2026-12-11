@@ -32,13 +32,16 @@
             </select>
         </label>
     }
-    @if (Page.ShowStop)
+    @if (!Page.HostManagesRunActions)
     {
-        <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">@L("Common.Stop")</button>
-    }
-    else
-    {
-        <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
+        @if (Page.ShowStop)
+        {
+            <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">@L("Common.Stop")</button>
+        }
+        else
+        {
+            <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
+        }
     }
 </div>
 <p class="meta stress-intro" data-testid="@Id("intro")">@Description@if (DescriptionExtra is not null) { <span class="stress-intro-extra">@DescriptionExtra</span> }</p>
