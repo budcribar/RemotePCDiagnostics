@@ -654,4 +654,27 @@ public sealed class DiskSurfaceScanTests
             return DiskScanAnswer.Of(new DiskScanStatus { Disk = request.Disk, Mode = "quick", State = DiskScanStatus.Stopped });
         }
     }
+
+    [Fact]
+    public void Quick_mode_on_ssd_focuses_on_populated_partitions_and_stays_uniform_on_hdd()
+    {
+        const long size = 500L * GB;
+        const int sector = 512;
+        var partStart = 1L * GB;
+        var partLength = 200L * GB; // 40% of disk is C:, 60% unallocated
+        var partitions = new List<DiskPartitionInfo> { new(1, partStart, partLength, "C:") };
+
+        var ssdBlocks = DiskScanPlan.Blocks(size, sector, DiskScanMode.Quick, incursSeekPenalty: false, partitions).ToList();
+        Assert.Equal(DiskScanPlan.Count(size, sector, DiskScanMode.Quick, incursSeekPenalty: false, partitions), ssdBlocks.Count);
+        var ssdSamples = ssdBlocks.Skip(3).Select(b => b.Offset).ToList();
+        Assert.True(ssdSamples.Zip(ssdSamples.Skip(1)).All(p => p.First < p.Second), "SSD samples should be strictly ascending");
+        Assert.Contains(partStart, ssdSamples); // hits partition start / MFT region
+        var inPartition = ssdSamples.Count(o => o >= partStart && o < partStart + partLength);
+        Assert.True(inPartition >= 800, $"Expected ~85% of SSD quick samples inside C:, got {inPartition}/{ssdSamples.Count}");
+
+        var hddBlocks = DiskScanPlan.Blocks(size, sector, DiskScanMode.Quick, incursSeekPenalty: true, partitions).ToList();
+        var hddSamples = hddBlocks.Skip(3).Select(b => b.Offset).ToList();
+        var hddInPartition = hddSamples.Count(o => o >= partStart && o < partStart + partLength);
+        Assert.InRange(hddInPartition, 350, 450); // uniform ~40% on HDD
+    }
 }

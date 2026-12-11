@@ -330,7 +330,7 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
         var slowShare = s.Read > 0 ? (double)s.Slow / s.Read : 0;
         var rows = new List<AreaRow>
         {
-            new(AreaLevel.Neutral, ["Mode", mode + (s.Mode == "full" ? ": every block in order" : ": first, middle and last sectors, and blocks spread over the whole disk")]),
+            new(AreaLevel.Neutral, ["Mode", mode + (s.Mode == "full" ? ": every block in order" : s.Media == "SSD" ? ": first, middle and last sectors, and blocks focused on populated partitions" : ": first, middle and last sectors, and blocks spread over the whole disk")]),
             new(AreaLevel.Neutral, ["Disk size", HardwareInventory.FormatBytes(s.SizeBytes) + $" ({s.SectorBytes:N0}-byte sectors" + (s.Media.Length > 0 ? ", " + s.Media : "") + ")"]),
             new(AreaLevel.Neutral, ["Blocks read", $"{s.Read:N0} of {s.Planned:N0}" + partial]),
             new(s.Unreadable > 0 ? AreaLevel.Error : AreaLevel.Ok, ["Unreadable blocks", $"{s.Unreadable:N0}"]),

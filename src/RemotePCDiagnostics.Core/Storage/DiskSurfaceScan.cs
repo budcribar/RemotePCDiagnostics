@@ -138,7 +138,9 @@ public static class DiskSurfaceMap
 /// <summary>Which blocks a scan reads, in order.</summary>
 public static class DiskScanPlan
 {
-    public static IEnumerable<(long Offset, int Length)> Blocks(long size, int sector, DiskScanMode mode)
+    public static IEnumerable<(long Offset, int Length)> Blocks(
+        long size, int sector, DiskScanMode mode,
+        bool? incursSeekPenalty = null, IReadOnlyList<DiskPartitionInfo>? partitions = null)
     {
         if (size <= 0 || sector <= 0) yield break;
         var usable = size / sector * sector;
@@ -152,10 +154,20 @@ public static class DiskScanPlan
                 yield return (at, (int)Math.Min(block, usable - at));
             yield break;
         }
-        // Quick: the first, middle and last sectors (what a minimal surface test reads), then blocks spread evenly over the whole disk.
+        // Quick: the first, middle and last sectors (what a minimal surface test reads), then blocks spread over the disk.
         yield return (0, sector);
         yield return (size / 2 / sector * sector, sector);
         yield return (lastSector, sector);
+
+        // On an SSD, reading unallocated/TRIM'd space often returns zeroes straight from the controller without touching NAND.
+        // Bias Quick samples toward populated/mounted partitions (and their metadata starts) so real data regions get dense coverage.
+        if (incursSeekPenalty == false && BuildSsdPartitionSamples(usable, sector, block, partitions) is { Count: > 0 } ssdOffsets)
+        {
+            foreach (var at in ssdOffsets)
+                yield return (at, block);
+            yield break;
+        }
+
         var blocks = Math.Max(1, size / block);
         var samples = Math.Min(DiskScanOptions.QuickSamples, blocks);
         var stride = size / (double)samples;
@@ -167,14 +179,108 @@ public static class DiskScanPlan
         }
     }
 
-    public static long Count(long size, int sector, DiskScanMode mode)
+    public static long Count(
+        long size, int sector, DiskScanMode mode,
+        bool? incursSeekPenalty = null, IReadOnlyList<DiskPartitionInfo>? partitions = null)
     {
         if (size <= 0 || sector <= 0) return 0;
         var usable = size / sector * sector;
         var maxBlock = DiskScanOptions.BlockBytes / sector * sector;
         var block = Math.Min(maxBlock, usable);
         if (block <= 0) return 0;
-        return mode == DiskScanMode.Full ? (usable + block - 1) / block : 3 + Math.Min(DiskScanOptions.QuickSamples, Math.Max(1, size / block));
+        if (mode == DiskScanMode.Full) return (usable + block - 1) / block;
+        if (incursSeekPenalty == false && BuildSsdPartitionSamples(usable, sector, (int)block, partitions) is { Count: > 0 } ssdOffsets)
+            return 3 + ssdOffsets.Count;
+        return 3 + Math.Min(DiskScanOptions.QuickSamples, Math.Max(1, size / block));
+    }
+
+    /// <summary>
+    /// Plans up to <see cref="DiskScanOptions.QuickSamples"/> 1 MB block offsets in ascending LBA order on an SSD,
+    /// concentrating ~85% of samples inside populated (mounted) partitions (including each partition's start/MFT region)
+    /// and ~15% across any remaining unmounted/unallocated regions. Returns null when no usable partitions are known.
+    /// </summary>
+    private static List<long>? BuildSsdPartitionSamples(long usable, int sector, int block, IReadOnlyList<DiskPartitionInfo>? partitions)
+    {
+        if (partitions is not { Count: > 0 } || usable < block) return null;
+
+        var valid = partitions
+            .Select(p => (Start: Math.Clamp(p.Offset, 0, usable), End: Math.Clamp(p.Offset + p.Length, 0, usable), HasVolume: !string.IsNullOrWhiteSpace(p.Volume)))
+            .Where(p => p.End - p.Start >= block)
+            .OrderBy(p => p.Start)
+            .ToList();
+        if (valid.Count == 0) return null;
+
+        // Prefer partitions with a mounted drive letter (e.g. C:, D:); if none have letters (e.g. Linux/raw), use all partitions.
+        var populated = valid.Any(p => p.HasVolume) ? valid.Where(p => p.HasVolume).ToList() : valid;
+        var populatedBytes = populated.Sum(p => p.End - p.Start);
+        if (populatedBytes <= 0) return null;
+
+        var totalSamples = (int)Math.Min(DiskScanOptions.QuickSamples, Math.Max(1, usable / block));
+        var populatedShare = (double)populatedBytes / usable;
+        // If populated partitions already cover almost the whole disk, put 100% of samples in them; otherwise 85% populated / 15% elsewhere.
+        var popBudget = populatedShare >= 0.95 ? totalSamples : Math.Max(1, (int)Math.Round(totalSamples * 0.85));
+        var otherBudget = totalSamples - popBudget;
+
+        var offsets = new SortedSet<long>();
+        long Align(long pos, long min, long max) => Math.Clamp(pos, min, Math.Max(min, max)) / sector * sector;
+
+        // Distribute popBudget proportionally across populated partitions, always hitting the start of each partition (boot/MFT).
+        var allocated = 0;
+        for (var idx = 0; idx < populated.Count; idx++)
+        {
+            var p = populated[idx];
+            var maxBlocksInPart = (int)Math.Max(1, (p.End - p.Start) / block);
+            var share = idx == populated.Count - 1
+                ? popBudget - allocated
+                : Math.Max(1, (int)Math.Round(popBudget * ((double)(p.End - p.Start) / populatedBytes)));
+            var count = Math.Min(Math.Max(1, share), maxBlocksInPart);
+            allocated += count;
+            var span = p.End - p.Start;
+            var maxStart = p.End - block;
+            for (var i = 0; i < count; i++)
+            {
+                var pos = i == 0 ? p.Start : p.Start + (long)((i + 0.5) * (span / (double)count) - block / 2.0);
+                offsets.Add(Align(pos, p.Start, maxStart));
+            }
+        }
+
+        // Lightly sample remaining gaps / unmounted partitions so the rest of the disk isn't completely blind.
+        if (otherBudget > 0)
+        {
+            var gaps = new List<(long Start, long End)>();
+            long cursor = 0;
+            foreach (var p in populated)
+            {
+                if (p.Start - cursor >= block) gaps.Add((cursor, p.Start));
+                cursor = Math.Max(cursor, p.End);
+            }
+            if (usable - cursor >= block) gaps.Add((cursor, usable));
+            var gapBytes = gaps.Sum(g => g.End - g.Start);
+            if (gapBytes > 0)
+            {
+                var gapAllocated = 0;
+                for (var idx = 0; idx < gaps.Count; idx++)
+                {
+                    var g = gaps[idx];
+                    var maxBlocksInGap = (int)Math.Max(1, (g.End - g.Start) / block);
+                    var share = idx == gaps.Count - 1
+                        ? otherBudget - gapAllocated
+                        : Math.Max(1, (int)Math.Round(otherBudget * ((double)(g.End - g.Start) / gapBytes)));
+                    var count = Math.Min(Math.Max(0, share), maxBlocksInGap);
+                    gapAllocated += count;
+                    if (count <= 0) continue;
+                    var span = g.End - g.Start;
+                    var maxStart = g.End - block;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var pos = g.Start + (long)((i + 0.5) * (span / (double)count) - block / 2.0);
+                        offsets.Add(Align(pos, g.Start, maxStart));
+                    }
+                }
+            }
+        }
+
+        return [.. offsets];
     }
 }
 
@@ -222,6 +328,8 @@ public sealed class DiskSurfaceScanner(IDiskBlockDevice device, DiskScanOptions 
     /// <summary>Refining a bad 1 MB block into sectors is capped, so a dying disk can't make the scan read forever.</summary>
     private int _refineBudget = 4096;
 
+    private readonly long _planned = DiskScanPlan.Count(device.SizeBytes, device.SectorBytes, options.Mode, device.IncursSeekPenalty, device.Partitions);
+
     /// <summary>Blocks slower than this count as slow: 150 ms for a spinning (or unknown) drive, 50 ms for an SSD.</summary>
     public int SlowMs { get; } = device.IncursSeekPenalty == false ? DiskScanOptions.SlowSsdMs : DiskScanOptions.SlowHddMs;
 
@@ -243,7 +351,7 @@ public sealed class DiskSurfaceScanner(IDiskBlockDevice device, DiskScanOptions 
                 SectorBytes = device.SectorBytes,
                 Media = Media,
                 SlowMs = SlowMs,
-                Planned = DiskScanPlan.Count(device.SizeBytes, device.SectorBytes, options.Mode),
+                Planned = _planned,
                 Read = _read,
                 Unreadable = _unreadable,
                 Retried = _retried,
@@ -268,7 +376,7 @@ public sealed class DiskSurfaceScanner(IDiskBlockDevice device, DiskScanOptions 
         string end = DiskScanStatus.Finished;
         try
         {
-            foreach (var (offset, length) in DiskScanPlan.Blocks(device.SizeBytes, device.SectorBytes, options.Mode))
+            foreach (var (offset, length) in DiskScanPlan.Blocks(device.SizeBytes, device.SectorBytes, options.Mode, device.IncursSeekPenalty, device.Partitions))
             {
                 if (ShouldStop(ct)) { end = DiskScanStatus.Stopped; break; }
                 var elapsed = _clock.Elapsed - start;
