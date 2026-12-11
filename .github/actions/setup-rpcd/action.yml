@@ -18,7 +18,7 @@ runs:
           $rbwvVer = if ($rbwvNode -is [System.Xml.XmlElement]) { $rbwvNode.InnerText.Trim() } else { "$rbwvNode".Trim() }
           $verLower = $rbwvVer.ToLowerInvariant()
           $onNuGet = $true
-          foreach ($pkg in 'peakswc.remoteblazorwebview.remotecomponents', 'peakswc.remoteblazorwebview.wpf', 'peakswc.remotewebview', 'peakswc.remotewebviewservice.lib') {
+          foreach ($pkg in 'peakswc.remoteblazorwebview.remotecomponents', 'peakswc.remoteblazorwebview.wpf', 'peakswc.remoteblazorwebview', 'peakswc.remotewebview', 'peakswc.remotewebview.appmessages', 'peakswc.remotewebviewservice.lib') {
             try {
               $resp = Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/$pkg/$verLower/$pkg.$verLower.nupkg" -Method Head -UseBasicParsing -TimeoutSec 10
               if ($resp.StatusCode -ne 200) { $onNuGet = $false; break }
@@ -55,8 +55,8 @@ runs:
               npm run build:production
               if ($LASTEXITCODE -ne 0) { throw "JS bundle build failed ($LASTEXITCODE)" }
             } finally { Pop-Location }
-            foreach ($p in 'RemoteWebViewService.Lib', 'RemoteWebView', 'RemoteBlazorWebView.RemoteComponents', 'RemoteBlazorWebView.Wpf') {
-              $packArgs = @('pack', "$srcRoot/src/$p", '-c', 'Release', '-p:GeneratePackageOnBuild=false', '-o', $pkgDir)
+            foreach ($p in 'RemoteWebViewService.Lib', 'RemoteWebView', 'RemoteWebView.AppMessages.Generators', 'RemoteBlazorWebView.RemoteComponents', 'RemoteBlazorWebView', 'RemoteBlazorWebView.Wpf') {
+              $packArgs = @('pack', "$srcRoot/src/$p", '-c', 'Release', '-p:EnableWindowsTargeting=true', '-p:GeneratePackageOnBuild=false', '-o', $pkgDir)
               if ($suffix) { $packArgs += "-p:VersionSuffix=$suffix" }
               & dotnet @packArgs
               if ($LASTEXITCODE -ne 0) { throw "dotnet pack $p failed ($LASTEXITCODE)" }
