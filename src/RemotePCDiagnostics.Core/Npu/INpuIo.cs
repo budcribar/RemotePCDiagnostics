@@ -29,7 +29,8 @@ public sealed record DxCoreAdapterRow(long Luid, string Description, uint Vendor
 /// <param name="A">Row-major N×N input.</param>
 /// <param name="Budget">Time to keep repeating the workload (after the first, checked, run).</param>
 /// <param name="MaxIterations">Hard cap on repeats.</param>
-public sealed record NpuWorkloadRequest(int MatrixSize, float[] A, float[] B, TimeSpan Budget, int MaxIterations);
+/// <param name="OnProgress">Optional periodic callback receiving completed equivalent 256×256 iterations and elapsed compute time.</param>
+public sealed record NpuWorkloadRequest(int MatrixSize, float[] A, float[] B, TimeSpan Budget, int MaxIterations, Action<long, TimeSpan>? OnProgress = null);
 
 /// <summary>Kind of work that actually ran on the device.</summary>
 public enum NpuWorkloadKind { None, MatMulComputeShader, QueueRoundTrip }

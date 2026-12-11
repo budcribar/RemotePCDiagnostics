@@ -6,12 +6,17 @@
 @if (Series is { Samples: { Count: > 0 } pts } s && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null))
 {
     const double W = 560, H = 150, Pad = 14;
+    var unit = string.IsNullOrWhiteSpace(s.PrimaryUnit) ? "°C" : s.PrimaryUnit;
+    var isCelsius = string.Equals(unit, "°C", StringComparison.Ordinal);
+    var unitSuffix = isCelsius ? "°C" : $" {unit}";
     var hasPrimary = pts.Any(p => p.PrimaryTempC is not null);
     var hasSecondary = !string.IsNullOrWhiteSpace(s.SecondaryLabel) && pts.Any(p => p.SecondaryTempC is not null);
     var hasFan = pts.Any(p => p.FanRpm is > 0);
-    var maxTemp = pts.SelectMany(p => new[] { p.PrimaryTempC, p.SecondaryTempC }).OfType<double>().DefaultIfEmpty(60).Max();
+    var maxTemp = pts.SelectMany(p => new[] { p.PrimaryTempC, p.SecondaryTempC }).OfType<double>().DefaultIfEmpty(isCelsius ? 60 : 10).Max();
     var limit = s.LimitC;
-    var top = Math.Max(limit is { } l ? l + 5 : 100, Math.Ceiling((maxTemp + 5) / 10.0) * 10);
+    var top = isCelsius
+        ? Math.Max(limit is { } l ? l + 5 : 100, Math.Ceiling((maxTemp + 5) / 10.0) * 10)
+        : StressThermalSeries.NiceCeiling(Math.Max(limit ?? 0, maxTemp) * 1.2);
     var fanTop = hasFan ? Math.Max(1000, pts.Select(p => p.FanRpm).OfType<double>().Max()) : 1000;
     var lastAt = pts[^1].ElapsedSeconds;
     var xMax = Math.Max(1.0, Running ? Math.Max(s.PlannedDurationSeconds, lastAt) : Math.Max(1.0, lastAt));
@@ -30,13 +35,13 @@
         <svg data-testid="@TestId" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img"
              aria-label="@Describe(s, pts)" data-points="@pts.Count" data-live="@(Running ? "true" : "false")">
             <line x1="@Pad" y1="@midY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@midY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-grid)" />
-            <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((midY - 3).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-label)">@((top / 2.0).ToString("0", CultureInfo.InvariantCulture)) °C</text>
+            <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((midY - 3).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-label)">@((top / 2.0).ToString(top < 20 ? "0.#" : "0", CultureInfo.InvariantCulture)) @unit</text>
             @if (limit is { } lim)
             {
                 var limY = Y(lim, top);
                 <g>
                     <line x1="@Pad" y1="@limY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@limY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-lost)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" />
-                    <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((limY + 11).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-lost)">@(s.LimitLabel ?? $"Limit ({lim:0} °C)")</text>
+                    <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((limY + 11).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-lost)">@(s.LimitLabel ?? $"Limit ({lim:0} {unit})")</text>
                 </g>
             }
             @if (pts.Count > 1)
@@ -80,7 +85,7 @@
                     <circle cx="@px.ToString("0.#", CultureInfo.InvariantCulture)" cy="@py.ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-lost)" />
                     <text x="@pLabelX.ToString("0.#", CultureInfo.InvariantCulture)" y="@pLabelY.ToString("0.#", CultureInfo.InvariantCulture)"
                           text-anchor="@(pRight ? "start" : "end")" class="stress-point-label" style="fill:var(--chart-lost)"
-                          data-testid="@($"{TestId}-primary-label")">@curPrim.ToString("0", CultureInfo.InvariantCulture)°C</text>
+                          data-testid="@($"{TestId}-primary-label")">@curPrim.ToString(isCelsius ? "0" : "0.#", CultureInfo.InvariantCulture)@unitSuffix</text>
                 </g>
             }
         </svg>

@@ -24,6 +24,9 @@ public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null
         return new("CPU °C", limit, label, PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
     }
 
+    protected override CpuStressReport AttachThermalSeries(CpuStressReport report, StressThermalSeries series) =>
+        report with { ThermalSeries = series };
+
     protected override async Task<CpuStressReport> RunTestAsync(StressCleanup cleanup, IProgress<CpuStressProgress> progress, CancellationToken cancellationToken)
     {
         try { ecFan?.SetStressLogging(true); } catch { /* log-only diagnostic */ }

@@ -234,6 +234,17 @@ public sealed record HardwareQaItem(
     /// <summary>The check ran but reached no verdict on this PC (Couldn't run, Not applicable): shown with its reason, not left out.</summary>
     bool Ran = false);
 
+public sealed record QaStressChart(
+    string Id,
+    string ItemId,
+    string Title,
+    DiagnosticStatus Status,
+    string Summary,
+    StressThermalSeries Series,
+    string? SecondaryUnit = null,
+    double? LoadStartSeconds = null,
+    double? LoadEndSeconds = null);
+
 public sealed record HardwareQaSnapshot(
     string CertificateId,
     string VerificationHash,
@@ -251,7 +262,8 @@ public sealed record HardwareQaSnapshot(
     ShopBranding? Branding = null,
     bool Simulated = false,
     HardwareQaStage Stage = HardwareQaStage.Final,
-    QaBenchmarkSummary? Benchmark = null)
+    QaBenchmarkSummary? Benchmark = null,
+    IReadOnlyList<QaStressChart>? StressCharts = null)
 {
     public int TestedCount => Items.Count(i => IsTested(i));
     public int PassedCount => Items.Count(i => i.Status == DiagnosticStatus.Ok && !i.Cancelled);
@@ -517,6 +529,8 @@ public static class HardwareQaCertificate
         for (var i = 0; i < items.Count; i++)
             items[i] = items[i] with { Group = GroupLabelFor(items[i].Id) };
 
+        var stressCharts = CaptureStressCharts(store, items, draft);
+
         var verdict = ComputeVerdict(items);
         var digestHex = ComputeVerificationHash(when, resolvedMachine, vendorModel, serial, verdict, items, benchmarkSummary);
         var shortHash = digestHex[..12].ToUpperInvariant();
@@ -541,7 +555,8 @@ public static class HardwareQaCertificate
             Branding: normBrand,
             Simulated: simulated,
             Stage: stage,
-            Benchmark: benchmarkSummary);
+            Benchmark: benchmarkSummary,
+            StressCharts: stressCharts.Count > 0 ? stressCharts : null);
     }
 
     private static HardwareQaItem BuildBenchmarkItem(QaBenchmarkSummary summary)
@@ -592,6 +607,20 @@ public static class HardwareQaCertificate
                 i.Cancelled,
                 i.Group,
             }).ToArray(),
+            StressCharts = s.StressCharts is { Count: > 0 } charts
+                ? charts.Select(c => new
+                {
+                    c.Id,
+                    c.ItemId,
+                    c.Title,
+                    Status = c.Status.ToString(),
+                    c.Summary,
+                    c.SecondaryUnit,
+                    c.LoadStartSeconds,
+                    c.LoadEndSeconds,
+                    c.Series,
+                }).ToArray()
+                : null,
         };
         return JsonSerializer.Serialize(payload, SnapshotJsonOptions);
     }
@@ -680,7 +709,21 @@ public static class HardwareQaCertificate
           .Append(".notes{background:#f8fafc;border-left:3px solid #3b82f6;padding:8px 12px;margin-top:12px;font-size:12.5px;border-radius:0 8px 8px 0}")
           .Append(".footer{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:11.5px;color:#4b5563}")
           .Append(".hash{font-family:Consolas,monospace;font-size:10.5px;color:#6b7280}")
-          .Append("@media print{body{margin:0;padding:0}.cert-shell{border-width:1.5px;padding:14px 16px}.perf-box{padding:8px 10px;margin-bottom:10px}.perf-cell{padding:4px 7px}}")
+          .Append(".cert-page-2{margin-top:20px}")
+          .Append(".page-badge{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;text-align:right;flex-shrink:0;font-size:11.5px;color:#334155}")
+          .Append(".page-badge strong{display:block;font-family:Consolas,monospace;font-size:12px;color:#0f172a}")
+          .Append(".stress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}")
+          .Append(".stress-card{background:#fafafa;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;break-inside:avoid;page-break-inside:avoid}")
+          .Append(".stress-card-wide{grid-column:1/-1}")
+          .Append(".stress-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px}")
+          .Append(".stress-title{font-weight:700;font-size:13px;color:#0f172a;overflow-wrap:anywhere}")
+          .Append(".stress-badges{display:flex;align-items:center;gap:6px;flex-shrink:0}")
+          .Append(".stress-dur{font-size:11px;color:#475569;font-weight:600;font-family:Consolas,monospace}")
+          .Append(".stress-sum{font-size:11.5px;color:#4b5563;margin-bottom:6px;overflow-wrap:anywhere}")
+          .Append(".stress-svg{width:100%;height:auto;display:block;background:#fff;border:1px solid #e2e8f0;border-radius:6px}")
+          .Append(".stress-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11px;color:#475569}")
+          .Append("@media (max-width:680px){.stress-grid{grid-template-columns:1fr}}")
+          .Append("@media print{body{margin:0;padding:0}.cert-shell{border-width:1.5px;padding:14px 16px}.cert-page-2{margin-top:0;break-before:page;page-break-before:always}.stress-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.perf-box{padding:8px 10px;margin-bottom:10px}.perf-cell{padding:4px 7px}}")
           .Append("</style></head><body><div class=\"cert-shell\" data-testid=\"qa-certificate\">");
 
         // Header: Shop Branding + Scannable QR Badge
@@ -777,16 +820,7 @@ public static class HardwareQaCertificate
                 currentGroup = group;
                 sb.Append("<tr class=\"qa-group-row\" data-qa-group=\"").Append(E(group)).Append("\"><td colspan=\"3\">").Append(E(group)).Append("</td></tr>");
             }
-            var (pillCls, pillText) = item.Cancelled
-                ? ("pill-na", Localization.CoreText.L("Cert.PillStopped"))
-                : item.Status switch
-                {
-                    DiagnosticStatus.Ok => ("pill-ok", Localization.CoreText.L("Cert.PillPass")),
-                    DiagnosticStatus.Warning => ("pill-warn", Localization.CoreText.L("Cert.PillNote")),
-                    DiagnosticStatus.Error => ("pill-err", Localization.CoreText.L("Cert.PillFail")),
-                    DiagnosticStatus.Running => ("pill-na", Localization.CoreText.L("Cert.PillRunning")),
-                    _ => ("pill-na", Localization.CoreText.L("Cert.PillNotRun")),
-                };
+            var (pillCls, pillText) = PillFor(item.Status, item.Cancelled);
             sb.Append("<tr data-qa-item=\"").Append(E(item.Id)).Append("\"><td><strong>").Append(E(item.Label)).Append("</strong></td>")
               .Append("<td><span class=\"pill ").Append(pillCls).Append("\">").Append(E(pillText)).Append("</span></td>")
               .Append("<td>").Append(E(item.Summary)).Append("</td></tr>");
@@ -798,15 +832,429 @@ public static class HardwareQaCertificate
             sb.Append("<div class=\"notes\" data-testid=\"qa-tech-notes\"><strong>").Append(E(Localization.CoreText.L("Cert.TechNotesLabel"))).Append("</strong> ").Append(E(notes)).Append("</div>");
         }
 
+        var generatedBy = b?.ShopName is { Length: > 0 } shop ? $"{shop} (Remote PC Diagnostics)" : "Remote PC Diagnostics";
         sb.Append("<div class=\"footer\"><div>");
         if (b?.WarrantyFooter is { Length: > 0 } warranty)
             sb.Append("<div data-testid=\"qa-warranty\"><strong>").Append(E(warranty)).Append("</strong></div>");
-        var generatedBy = b?.ShopName is { Length: > 0 } shop ? $"{shop} (Remote PC Diagnostics)" : "Remote PC Diagnostics";
         sb.Append("<div>").Append(E(Localization.CoreText.L("Cert.GeneratedLocallyBy", s.OperatingSystem, generatedBy))).Append("</div></div>")
           .Append("<div class=\"hash\">").Append(E(Localization.CoreText.L("Cert.DigestLabel", s.VerificationHash[..24]))).Append("</div></div>")
-          .Append("</div></body></html>");
+          .Append("</div>");
+
+        if (s.StressCharts is { Count: > 0 } stressCharts)
+            RenderStressAppendixHtml(sb, s, b, generatedBy, stressCharts);
+
+        sb.Append("</body></html>");
 
         return sb.ToString();
+    }
+
+    private static (string PillClass, string PillText) PillFor(DiagnosticStatus status, bool cancelled = false) =>
+        cancelled
+            ? ("pill-na", Localization.CoreText.L("Cert.PillStopped"))
+            : status switch
+            {
+                DiagnosticStatus.Ok => ("pill-ok", Localization.CoreText.L("Cert.PillPass")),
+                DiagnosticStatus.Warning => ("pill-warn", Localization.CoreText.L("Cert.PillNote")),
+                DiagnosticStatus.Error => ("pill-err", Localization.CoreText.L("Cert.PillFail")),
+                DiagnosticStatus.Running => ("pill-na", Localization.CoreText.L("Cert.PillRunning")),
+                _ => ("pill-na", Localization.CoreText.L("Cert.PillNotRun")),
+            };
+
+    public const int MaxCertificateChartPoints = 90;
+
+    private static List<QaStressChart> CaptureStressCharts(ResultStore store, IReadOnlyList<HardwareQaItem> items, QaDraft? draft)
+    {
+        var charts = new List<QaStressChart>();
+        var itemsById = items.ToDictionary(i => i.Id, StringComparer.OrdinalIgnoreCase);
+        var liveTouchedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        static bool IsCompletedResult(DiagnosticResult r) =>
+            r.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error
+            && !r.Cancelled
+            && !CheckRows.IsCouldNotRun(r)
+            && !CheckEnableRules.IsTurnedOff(r);
+
+        static bool HasChartableSamples(StressThermalSeries? s) =>
+            s?.Samples is { Count: >= 2 } pts && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null);
+
+        string ItemSummary(string itemId, string fallback) =>
+            itemsById.TryGetValue(itemId, out var it) && !string.IsNullOrWhiteSpace(it.Summary) ? it.Summary : fallback;
+
+        void TryAddSingle(string itemId, string slug)
+        {
+            var r = store.Get(slug);
+            if (r.Status != DiagnosticStatus.NotRun)
+                liveTouchedItemIds.Add(itemId);
+            if (!IsCompletedResult(r))
+                return;
+            if ((r.Report() as IThermalSeriesReport)?.ThermalSeries is { } series && HasChartableSamples(series))
+            {
+                var title = itemsById.TryGetValue(itemId, out var it) ? it.Label : itemId;
+                charts.Add(new QaStressChart(itemId, itemId, title, r.Status, ItemSummary(itemId, r.Message), DownsampleSeries(series)));
+            }
+        }
+
+        TryAddSingle("cpu-stress", ModuleSlugs.CpuStress);
+        TryAddSingle("ram-test", ModuleSlugs.MemoryTest);
+        TryAddSingle("disk-speed", ModuleSlugs.DiskSpeed);
+
+        // GPU stress (supports single or multi-GPU machines)
+        var gpuMain = store.Get(ModuleSlugs.GpuStress);
+        if (gpuMain.Status != DiagnosticStatus.NotRun)
+            liveTouchedItemIds.Add("gpu-stress");
+        var gpuBaseLabel = itemsById.TryGetValue("gpu-stress", out var gpuItem) ? gpuItem.Label : Localization.CoreText.L("Cert.Item.gpu-stress");
+        var gpuInstances = store.InstancesOf(ModuleSlugs.GpuStress)
+            .Where(r => IsCompletedResult(r) && HasChartableSamples((r.Report() as IThermalSeriesReport)?.ThermalSeries))
+            .ToList();
+        if (gpuInstances.Count >= 2)
+        {
+            for (var idx = 0; idx < gpuInstances.Count; idx++)
+            {
+                var inst = gpuInstances[idx];
+                var rep = inst.Report();
+                var series = ((IThermalSeriesReport)rep!).ThermalSeries!;
+                var adapter = rep is GpuStressReport gr && !string.IsNullOrWhiteSpace(gr.AdapterName) ? gr.AdapterName : $"GPU #{idx + 1}";
+                charts.Add(new QaStressChart(
+                    $"gpu-stress-{idx + 1}",
+                    "gpu-stress",
+                    $"{gpuBaseLabel} — {adapter}",
+                    inst.Status,
+                    string.IsNullOrWhiteSpace(inst.Message) ? ItemSummary("gpu-stress", "") : inst.Message,
+                    DownsampleSeries(series)));
+            }
+        }
+        else if (IsCompletedResult(gpuMain) && (gpuMain.Report() as IThermalSeriesReport)?.ThermalSeries is { } gpuSeries && HasChartableSamples(gpuSeries))
+        {
+            var title = gpuMain.Report() is GpuStressReport gr && !string.IsNullOrWhiteSpace(gr.AdapterName)
+                ? $"{gpuBaseLabel} ({gr.AdapterName})"
+                : gpuBaseLabel;
+            charts.Add(new QaStressChart("gpu-stress", "gpu-stress", title, gpuMain.Status, ItemSummary("gpu-stress", gpuMain.Message), DownsampleSeries(gpuSeries)));
+        }
+
+        // NPU stress (supports single or multi-NPU machines)
+        var npuRes = store.Get(ModuleSlugs.NpuTest);
+        if (npuRes.Status != DiagnosticStatus.NotRun)
+            liveTouchedItemIds.Add("npu");
+        if (IsCompletedResult(npuRes))
+        {
+            var npuBaseLabel = itemsById.TryGetValue("npu", out var npuItem) ? npuItem.Label : Localization.CoreText.L("Cert.Item.npu");
+            if (npuRes.Report() is Npu.NpuTestReport npuRep && npuRep.Overall != Npu.NpuVerdict.NoNpu)
+            {
+                var devWithSeries = npuRep.Devices.Where(d => HasChartableSamples(d.ThermalSeries)).ToList();
+                if (devWithSeries.Count >= 2)
+                {
+                    for (var idx = 0; idx < devWithSeries.Count; idx++)
+                    {
+                        var d = devWithSeries[idx];
+                        var devStatus = d.Verdict switch
+                        {
+                            Npu.NpuVerdict.Pass => DiagnosticStatus.Ok,
+                            Npu.NpuVerdict.NoNpu or Npu.NpuVerdict.NoAdapter or Npu.NpuVerdict.Slow or Npu.NpuVerdict.SmokeOnly => DiagnosticStatus.Warning,
+                            _ => DiagnosticStatus.Error,
+                        };
+                        var devName = !string.IsNullOrWhiteSpace(d.Device.Name) ? d.Device.Name : $"NPU #{idx + 1}";
+                        charts.Add(new QaStressChart($"npu-{idx + 1}", "npu", $"{npuBaseLabel} — {devName}", devStatus, d.Message, DownsampleSeries(d.ThermalSeries!)));
+                    }
+                }
+                else if (devWithSeries.Count == 1)
+                {
+                    var d = devWithSeries[0];
+                    var title = !string.IsNullOrWhiteSpace(d.Device.Name) ? $"{npuBaseLabel} ({d.Device.Name})" : npuBaseLabel;
+                    charts.Add(new QaStressChart("npu", "npu", title, npuRes.Status, d.Message, DownsampleSeries(d.ThermalSeries!)));
+                }
+                else if (HasChartableSamples(npuRep.ThermalSeries))
+                {
+                    charts.Add(new QaStressChart("npu", "npu", npuBaseLabel, npuRes.Status, ItemSummary("npu", npuRes.Message), DownsampleSeries(npuRep.ThermalSeries!)));
+                }
+            }
+            else if ((npuRes.Report() as IThermalSeriesReport)?.ThermalSeries is { } genericNpuSeries && HasChartableSamples(genericNpuSeries))
+            {
+                charts.Add(new QaStressChart("npu", "npu", npuBaseLabel, npuRes.Status, ItemSummary("npu", npuRes.Message), DownsampleSeries(genericNpuSeries)));
+            }
+        }
+
+        // Cooling & fan response (converts AreaReport's samples card into a time-series chart with shaded load window)
+        var coolingRes = store.Get(ModuleSlugs.Cooling);
+        if (coolingRes.Status != DiagnosticStatus.NotRun)
+            liveTouchedItemIds.Add("cooling");
+        if (IsCompletedResult(coolingRes) && coolingRes.Report() is AreaReport coolingArea)
+        {
+            var coolingPts = Cooling.CoolingJudge.SamplesFromReport(coolingArea);
+            if (coolingPts.Count >= 2 && coolingPts.Any(p => p.CpuC is not null))
+            {
+                var hasLoadPct = coolingPts.Any(p => p.LoadPercent is not null);
+                var loadPts = coolingPts.Where(p => string.Equals(p.Phase, Cooling.CoolingRules.Load, StringComparison.OrdinalIgnoreCase)).ToList();
+                double? loadStart = loadPts.Count > 0 ? loadPts[0].At : null;
+                double? loadEnd = loadPts.Count > 0 ? loadPts[^1].At : null;
+                var tjMax = Cooling.CoolingRules.Default.DefaultTjMaxC;
+                var coolingSeries = new StressThermalSeries(
+                    PrimaryLabel: "CPU °C",
+                    LimitC: tjMax,
+                    LimitLabel: $"Tj max ({tjMax:0} °C)",
+                    SecondaryLabel: hasLoadPct ? "CPU load %" : null,
+                    PlannedDurationSeconds: Math.Max(1, coolingPts[^1].At),
+                    Samples: coolingPts.Select(p => new StressThermalSample(p.At, p.CpuC, p.LoadPercent, p.FanRpm)).ToList(),
+                    PrimaryUnit: "°C");
+                var coolingTitle = itemsById.TryGetValue("cooling", out var coolItem) ? coolItem.Label : Localization.CoreText.L("Cert.Item.cooling");
+                charts.Add(new QaStressChart(
+                    "cooling",
+                    "cooling",
+                    coolingTitle,
+                    coolingRes.Status,
+                    ItemSummary("cooling", coolingRes.Message),
+                    DownsampleSeries(coolingSeries),
+                    SecondaryUnit: hasLoadPct ? "%" : null,
+                    LoadStartSeconds: loadStart,
+                    LoadEndSeconds: loadEnd));
+            }
+        }
+
+        // Preserve charts from saved QA draft for tests that were completed earlier (e.g. before a reboot) and not re-run in this session.
+        if (draft?.StressCharts is { Count: > 0 } savedCharts)
+        {
+            var presentIds = new HashSet<string>(charts.Select(c => c.Id), StringComparer.OrdinalIgnoreCase);
+            foreach (var saved in savedCharts)
+            {
+                if (presentIds.Contains(saved.Id) || liveTouchedItemIds.Contains(saved.ItemId))
+                    continue;
+                if (itemsById.TryGetValue(saved.ItemId, out var ownerItem) && HardwareQaSnapshot.IsTested(ownerItem) && HasChartableSamples(saved.Series))
+                {
+                    presentIds.Add(saved.Id);
+                    charts.Add(saved);
+                }
+            }
+        }
+
+        return charts;
+    }
+
+    internal static StressThermalSeries DownsampleSeries(StressThermalSeries series, int maxPoints = MaxCertificateChartPoints)
+    {
+        var pts = series.Samples;
+        if (pts is null || pts.Count == 0)
+            return series;
+
+        static double? Round1(double? v) => v is { } x && double.IsFinite(x) ? Math.Round(x, 1) : null;
+        static StressThermalSample Clean(StressThermalSample p) =>
+            new(Math.Round(p.ElapsedSeconds, 1), Round1(p.PrimaryTempC), Round1(p.SecondaryTempC), p.FanRpm is { } f && double.IsFinite(f) ? Math.Round(f, 0) : null);
+
+        if (pts.Count <= maxPoints)
+            return series with { Samples = pts.Select(Clean).ToList() };
+
+        var mustKeep = new HashSet<int> { 0, pts.Count - 1 };
+        int BestIndex(Func<StressThermalSample, double?> pick)
+        {
+            var bestIdx = -1;
+            var bestVal = double.NegativeInfinity;
+            for (var i = 0; i < pts.Count; i++)
+            {
+                if (pick(pts[i]) is { } v && v > bestVal)
+                {
+                    bestVal = v;
+                    bestIdx = i;
+                }
+            }
+            return bestIdx;
+        }
+        if (BestIndex(p => p.PrimaryTempC) is >= 0 and var pMax) mustKeep.Add(pMax);
+        if (BestIndex(p => p.SecondaryTempC) is >= 0 and var sMax) mustKeep.Add(sMax);
+        if (BestIndex(p => p.FanRpm) is >= 0 and var fMax) mustKeep.Add(fMax);
+
+        var step = (double)(pts.Count - 1) / (maxPoints - 1);
+        for (var k = 0; k < maxPoints; k++)
+            mustKeep.Add((int)Math.Round(k * step));
+
+        var sampled = mustKeep.OrderBy(i => i).Select(i => Clean(pts[i])).ToList();
+        return series with { Samples = sampled };
+    }
+
+    private static void RenderStressAppendixHtml(
+        StringBuilder sb,
+        HardwareQaSnapshot s,
+        ShopBranding? b,
+        string generatedBy,
+        IReadOnlyList<QaStressChart> charts)
+    {
+        var appendixTitle = "Detailed Stress & Thermal Telemetry";
+        var fullTitle = b?.ShopName is { Length: > 0 } sn ? $"{sn} — {appendixTitle}" : appendixTitle;
+        var hwSubtitle = s.ManufacturerModel != "Not reported"
+            ? $"{s.ManufacturerModel} · S/N {s.SerialNumber} · {s.Processor}"
+            : $"{s.MachineName} · S/N {s.SerialNumber} · {s.Processor}";
+
+        sb.Append("<div class=\"cert-shell cert-page-2\" data-testid=\"qa-stress-appendix\">")
+          .Append("<div class=\"top-row\"><div class=\"brand-block\">");
+        if (b?.SafeLogoDataUri is { } logo)
+            sb.Append("<img class=\"shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(b.ShopName ?? Localization.CoreText.L("Report.ShopLogoAlt"))).Append("\">");
+        sb.Append("<div><h1>").Append(E(fullTitle)).Append("</h1>")
+          .Append("<div class=\"sub\">").Append(E(hwSubtitle)).Append("</div>")
+          .Append("<div class=\"sub\">Time-series load, temperature, and fan telemetry recorded during hardware stress verification</div>")
+          .Append("</div></div>")
+          .Append("<div class=\"page-badge\"><strong>").Append(E(s.CertificateId)).Append("</strong>")
+          .Append("<div>Page 2 of 2</div>")
+          .Append("<div class=\"hash\">SHA-256: ").Append(E(s.VerificationHash[..12].ToUpperInvariant())).Append("</div>")
+          .Append("</div></div>");
+
+        if (s.Simulated)
+            sb.Append(SimulatedStamp.Html("qa-simulated-stamp-p2"));
+
+        sb.Append("<div class=\"stress-grid\">");
+        for (var i = 0; i < charts.Count; i++)
+        {
+            var isWide = charts.Count == 1 || (charts.Count % 2 == 1 && i == charts.Count - 1);
+            RenderStressChartCard(sb, charts[i], isWide);
+        }
+        sb.Append("</div>");
+
+        sb.Append("<div class=\"footer\"><div>")
+          .Append("<div>").Append(E(Localization.CoreText.L("Cert.GeneratedLocallyBy", s.OperatingSystem, generatedBy))).Append("</div></div>")
+          .Append("<div class=\"hash\">").Append(E(Localization.CoreText.L("Cert.DigestLabel", s.VerificationHash[..24]))).Append("</div></div>")
+          .Append("</div>");
+    }
+
+    private static void RenderStressChartCard(StringBuilder sb, QaStressChart chart, bool wide)
+    {
+        var s = chart.Series;
+        var pts = s.Samples ?? [];
+        if (pts.Count == 0) return;
+
+        var (pillCls, pillText) = PillFor(chart.Status);
+        var lastAt = Math.Max(1.0, pts[^1].ElapsedSeconds);
+        var durationSpan = TimeSpan.FromSeconds(Math.Max(lastAt, s.PlannedDurationSeconds > 0 && lastAt >= s.PlannedDurationSeconds * 0.85 ? s.PlannedDurationSeconds : lastAt));
+        var durationLabel = LiveProgress.Clock(TimeSpan.FromSeconds(Math.Round(lastAt)));
+
+        var unit = string.IsNullOrWhiteSpace(s.PrimaryUnit) ? "°C" : s.PrimaryUnit;
+        var isCelsius = string.Equals(unit, "°C", StringComparison.Ordinal);
+        var unitSuffix = isCelsius ? "°C" : $" {unit}";
+        var secIsPercent = string.Equals(chart.SecondaryUnit, "%", StringComparison.Ordinal);
+
+        var primValues = pts.Select(p => p.PrimaryTempC).OfType<double>().ToList();
+        var secValues = !string.IsNullOrWhiteSpace(s.SecondaryLabel) ? pts.Select(p => p.SecondaryTempC).OfType<double>().ToList() : [];
+        var fanValues = pts.Where(p => p.FanRpm is > 0).Select(p => p.FanRpm!.Value).ToList();
+
+        var hasPrimary = primValues.Count > 0;
+        var hasSecondary = secValues.Count > 0;
+        var hasFan = fanValues.Count > 0;
+
+        var maxForPrimaryScale = secIsPercent
+            ? primValues.DefaultIfEmpty(isCelsius ? 60 : 10).Max()
+            : primValues.Concat(secValues).DefaultIfEmpty(isCelsius ? 60 : 10).Max();
+        var top = isCelsius
+            ? Math.Max(s.LimitC is { } l ? l + 5 : 100, Math.Ceiling((maxForPrimaryScale + 5) / 10.0) * 10)
+            : StressThermalSeries.NiceCeiling(Math.Max(s.LimitC ?? 0, maxForPrimaryScale) * 1.2);
+        var secTop = secIsPercent ? 100.0 : top;
+        var fanTop = hasFan ? Math.Max(1000, fanValues.Max()) : 1000;
+
+        double W = wide ? 760 : 380;
+        const double H = 132, PadL = 12, PadR = 12, PadT = 14, PadB = 20;
+        var plotW = W - PadL - PadR;
+        var plotH = H - PadT - PadB;
+
+        double X(double sec) => PadL + plotW * Math.Clamp(sec / lastAt, 0, 1);
+        double Y(double v, double max) => PadT + plotH * (1.0 - Math.Clamp(v / Math.Max(1, max), 0, 1));
+        static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+
+        string Polyline(Func<StressThermalSample, double?> pick, double max) => string.Join(" ",
+            pts.Where(p => pick(p).HasValue)
+               .Select(p => $"{F(X(p.ElapsedSeconds))},{F(Y(pick(p)!.Value, max))}"));
+
+        sb.Append("<div class=\"stress-card").Append(wide ? " stress-card-wide" : "").Append("\" data-testid=\"qa-stress-chart-").Append(E(chart.Id)).Append("\">")
+          .Append("<div class=\"stress-head\"><div class=\"stress-title\">").Append(E(chart.Title)).Append("</div>")
+          .Append("<div class=\"stress-badges\"><span class=\"stress-dur\">").Append(E(durationLabel)).Append("</span>")
+          .Append("<span class=\"pill ").Append(pillCls).Append("\">").Append(E(pillText)).Append("</span></div></div>")
+          .Append("<div class=\"stress-sum\">").Append(E(chart.Summary)).Append("</div>");
+
+        // Inline vector SVG (explicit light-mode hex palette for standalone HTML, print, PDF, and portal views)
+        sb.Append("<svg class=\"stress-svg\" viewBox=\"0 0 ").Append(F(W)).Append(' ').Append(F(H))
+          .Append("\" role=\"img\" aria-label=\"").Append(E($"{chart.Title} telemetry chart")).Append("\">");
+
+        // Optional shaded load window (Cooling full-load phase)
+        if (chart.LoadStartSeconds is { } ls && chart.LoadEndSeconds is { } le && le > ls)
+        {
+            var lx = X(ls);
+            var lw = Math.Max(2, X(le) - lx);
+            sb.Append("<rect x=\"").Append(F(lx)).Append("\" y=\"").Append(F(PadT)).Append("\" width=\"").Append(F(lw)).Append("\" height=\"").Append(F(plotH))
+              .Append("\" fill=\"#dc2626\" fill-opacity=\"0.07\"/>")
+              .Append("<text x=\"").Append(F(lx + 4)).Append("\" y=\"").Append(F(PadT + 10))
+              .Append("\" font-size=\"8.5\" fill=\"#b91c1c\">Full load</text>");
+        }
+
+        // Horizontal gridlines (top, 50%, baseline)
+        var topY = Y(top, top);
+        var midY = Y(top / 2.0, top);
+        var botY = Y(0, top);
+        var valFmt = top < 20 ? "0.#" : "0";
+        sb.Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(topY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(topY)).Append("\" stroke=\"#f1f5f9\" stroke-width=\"1\"/>")
+          .Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(midY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(midY)).Append("\" stroke=\"#e2e8f0\" stroke-width=\"1\"/>")
+          .Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(botY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(botY)).Append("\" stroke=\"#cbd5e1\" stroke-width=\"1\"/>")
+          .Append("<text x=\"").Append(F(W - PadR - 2)).Append("\" y=\"").Append(F(midY - 3)).Append("\" text-anchor=\"end\" font-size=\"8.5\" fill=\"#64748b\">")
+          .Append(E($"{(top / 2.0).ToString(valFmt, CultureInfo.InvariantCulture)} {unit}")).Append("</text>");
+
+        // Limit / Tj max line
+        if (s.LimitC is { } lim && lim > 0 && lim <= top)
+        {
+            var limY = Y(lim, top);
+            var limLabel = s.LimitLabel ?? $"Limit ({lim.ToString("0", CultureInfo.InvariantCulture)} {unit})";
+            sb.Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(limY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(limY))
+              .Append("\" stroke=\"#dc2626\" stroke-width=\"1\" stroke-dasharray=\"4 3\" opacity=\"0.7\"/>")
+              .Append("<text x=\"").Append(F(PadL + 2)).Append("\" y=\"").Append(F(Math.Max(PadT + 8, limY - 3)))
+              .Append("\" font-size=\"8.5\" fill=\"#dc2626\">").Append(E(limLabel)).Append("</text>");
+        }
+
+        // Curves: Fan RPM (dashed slate), Secondary (sky blue), Primary (crimson)
+        if (hasFan && pts.Count(p => p.FanRpm is not null) >= 2)
+        {
+            sb.Append("<polyline points=\"").Append(Polyline(p => p.FanRpm, fanTop))
+              .Append("\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.1\" stroke-dasharray=\"3 2\"/>");
+        }
+        if (hasSecondary && pts.Count(p => p.SecondaryTempC is not null) >= 2)
+        {
+            sb.Append("<polyline points=\"").Append(Polyline(p => p.SecondaryTempC, secTop))
+              .Append("\" fill=\"none\" stroke=\"#0284c7\" stroke-width=\"1.5\"/>");
+        }
+        if (hasPrimary && pts.Count(p => p.PrimaryTempC is not null) >= 2)
+        {
+            sb.Append("<polyline points=\"").Append(Polyline(p => p.PrimaryTempC, top))
+              .Append("\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.9\"/>");
+        }
+
+        // X-axis time ticks (0:00, midpoint, end)
+        var midClock = LiveProgress.Clock(TimeSpan.FromSeconds(Math.Round(lastAt / 2.0)));
+        sb.Append("<text x=\"").Append(F(PadL)).Append("\" y=\"").Append(F(H - 5)).Append("\" font-size=\"8.5\" fill=\"#64748b\">0:00</text>")
+          .Append("<text x=\"").Append(F(PadL + plotW / 2.0)).Append("\" y=\"").Append(F(H - 5)).Append("\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#64748b\">").Append(E(midClock)).Append("</text>")
+          .Append("<text x=\"").Append(F(W - PadR)).Append("\" y=\"").Append(F(H - 5)).Append("\" text-anchor=\"end\" font-size=\"8.5\" fill=\"#64748b\">").Append(E(durationLabel)).Append("</text>")
+          .Append("</svg>");
+
+        // Legend with concrete start -> peak -> end numbers
+        sb.Append("<div class=\"stress-legend\">");
+        if (hasPrimary)
+        {
+            var pFmt = isCelsius ? "0" : "0.0";
+            var pStart = primValues[0].ToString(pFmt, CultureInfo.InvariantCulture);
+            var pPeak = primValues.Max().ToString(pFmt, CultureInfo.InvariantCulture);
+            var pEnd = primValues[^1].ToString(pFmt, CultureInfo.InvariantCulture);
+            sb.Append("<span><strong style=\"color:#dc2626\">■</strong> ").Append(E(s.PrimaryLabel))
+              .Append(": start ").Append(E(pStart)).Append(E(unitSuffix))
+              .Append(" · peak <strong>").Append(E(pPeak)).Append(E(unitSuffix)).Append("</strong>")
+              .Append(" · end ").Append(E(pEnd)).Append(E(unitSuffix)).Append("</span>");
+        }
+        if (hasSecondary && !string.IsNullOrWhiteSpace(s.SecondaryLabel))
+        {
+            var sSuffix = secIsPercent ? "%" : unitSuffix;
+            var sPeak = secValues.Max().ToString("0", CultureInfo.InvariantCulture);
+            sb.Append("<span><strong style=\"color:#0284c7\">■</strong> ").Append(E(s.SecondaryLabel))
+              .Append(": peak ").Append(E(sPeak)).Append(E(sSuffix)).Append("</span>");
+        }
+        if (hasFan)
+        {
+            var fMin = fanValues.Min();
+            var fMax = fanValues.Max();
+            var fanRange = Math.Abs(fMax - fMin) < 25
+                ? $"{fMax.ToString("N0", CultureInfo.InvariantCulture)} RPM"
+                : $"{fMin.ToString("N0", CultureInfo.InvariantCulture)}–{fMax.ToString("N0", CultureInfo.InvariantCulture)} RPM";
+            sb.Append("<span><strong style=\"color:#64748b\">┅</strong> Fan: ").Append(E(fanRange)).Append("</span>");
+        }
+        _ = durationSpan;
+        sb.Append("</div></div>");
     }
 
     internal static List<string> BuildContactParts(ShopBranding? b)

@@ -143,17 +143,34 @@ public interface ILiveProgressSource
 /// <summary>One timestamped thermal reading captured during a stress test run.</summary>
 public sealed record StressThermalSample(double ElapsedSeconds, double? PrimaryTempC, double? SecondaryTempC = null, double? FanRpm = null);
 
-/// <summary>Thermal series metadata and samples for live and post-run SVG charting in <c>StressTestShell</c>.</summary>
+/// <summary>Thermal series metadata and samples for live and post-run SVG charting in <c>StressTestShell</c> and QA certificates.</summary>
 public sealed record StressThermalSeries(
     string PrimaryLabel,
     double? LimitC,
     string? LimitLabel = null,
     string? SecondaryLabel = null,
     double PlannedDurationSeconds = 60,
-    IReadOnlyList<StressThermalSample>? Samples = null);
+    IReadOnlyList<StressThermalSample>? Samples = null,
+    string PrimaryUnit = "°C")
+{
+    public static double NiceCeiling(double raw)
+    {
+        if (raw <= 10) return Math.Max(2, Math.Ceiling(raw));
+        if (raw <= 50) return Math.Ceiling(raw / 5.0) * 5;
+        if (raw <= 200) return Math.Ceiling(raw / 10.0) * 10;
+        var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        return Math.Ceiling(raw / (mag / 2.0)) * (mag / 2.0);
+    }
+}
 
 /// <summary>A stress module that records live temperature/fan samples during a run.</summary>
 public interface IStressThermalSource
+{
+    StressThermalSeries? ThermalSeries { get; }
+}
+
+/// <summary>A finished stress/load report carrying the time-series samples captured during its run.</summary>
+public interface IThermalSeriesReport
 {
     StressThermalSeries? ThermalSeries { get; }
 }
@@ -170,6 +187,7 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
     private CancellationTokenSource? _stop;
     private StressCleanup? _cleanup;
     private TimeSpan? _duration;
+    private TReport? _lastReport;
     private readonly object _gate = new();
     private readonly List<StressThermalSample> _thermalSamples = [];
 
@@ -196,14 +214,23 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
     protected virtual StressThermalSample? ExtractThermalSample(TProgress p) => null;
     /// <summary>Describes the thermal series labels and limit line for this module.</summary>
     protected virtual StressThermalSeries? DescribeThermalSeries(TProgress? p) => null;
+    /// <summary>Attaches captured time-series samples onto the finished report payload so <c>ResultStore</c> and QA certificates retain them.</summary>
+    protected virtual TReport AttachThermalSeries(TReport report, StressThermalSeries series) => report;
 
     public StressThermalSeries? ThermalSeries
     {
         get
         {
-            if (DescribeThermalSeries(LastProgress) is not { } desc) return null;
             List<StressThermalSample> copy;
-            lock (_gate) copy = [.. _thermalSamples];
+            TReport? lastRep;
+            lock (_gate)
+            {
+                copy = [.. _thermalSamples];
+                lastRep = _lastReport;
+            }
+            if (copy.Count == 0 && lastRep is IThermalSeriesReport { ThermalSeries: { Samples.Count: > 0 } saved })
+                return saved;
+            if (DescribeThermalSeries(LastProgress) is not { } desc) return null;
             return desc with { Samples = copy };
         }
     }
@@ -235,6 +262,7 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
         lock (_gate)
         {
             _stop = stop;
+            _lastReport = default;
             _thermalSamples.Clear();
         }
         try
@@ -261,6 +289,9 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
                 LiveProgressChanged?.Invoke(this, EventArgs.Empty);
             });
             var report = await RunTestAsync(cleanup, p, stop.Token).ConfigureAwait(false);
+            if (ThermalSeries is { Samples.Count: > 0 } series)
+                report = AttachThermalSeries(report, series);
+            lock (_gate) _lastReport = report;
             var (status, headline) = Describe(report);
             return new DiagnosticResult<TReport>(Name, status, headline, DateTimeOffset.Now, report);
         }

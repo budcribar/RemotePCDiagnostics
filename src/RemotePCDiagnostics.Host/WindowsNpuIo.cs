@@ -174,6 +174,7 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
         // Repeats: one command list with a batch of dispatches, executed until the budget is used up.
         using var repeat = Record(false);
         var iters = 0;
+        var nextReportMs = 400.0;
         sw.Restart();
         while (sw.Elapsed < req.Budget && iters < req.MaxIterations)
         {
@@ -181,6 +182,11 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
             queue.ExecuteCommandList(repeat);
             Wait(dev, queue, fence, ++value, ev, deadline, limit, ct);
             iters++;
+            if (sw.Elapsed.TotalMilliseconds >= nextReportMs)
+            {
+                nextReportMs = sw.Elapsed.TotalMilliseconds + 400.0;
+                req.OnProgress?.Invoke(iters, sw.Elapsed);
+            }
         }
         var avg = iters == 0 ? firstMs : sw.Elapsed.TotalMilliseconds / iters;
         return new NpuWorkloadResult(NpuWorkloadKind.MatMulComputeShader, output, firstMs, avg, Math.Max(iters, 1), adapterName, "Direct3D 12 compute shader (feature level 1_0_CORE)");
@@ -212,6 +218,7 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
         Download(dst, back);
         if (!back.AsSpan().SequenceEqual(req.A)) throw new NpuDeviceException("A buffer copy on the NPU returned different data.");
         var iters = 0;
+        var nextReportMs = 400.0;
         sw.Restart();
         while (sw.Elapsed < req.Budget && iters < req.MaxIterations)
         {
@@ -219,6 +226,11 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
             queue.ExecuteCommandList(list);
             Wait(dev, queue, fence, ++value, ev, deadline, limit, ct);
             iters++;
+            if (sw.Elapsed.TotalMilliseconds >= nextReportMs)
+            {
+                nextReportMs = sw.Elapsed.TotalMilliseconds + 400.0;
+                req.OnProgress?.Invoke(iters, sw.Elapsed);
+            }
         }
         var avg = iters == 0 ? firstMs : sw.Elapsed.TotalMilliseconds / iters;
         return new NpuWorkloadResult(NpuWorkloadKind.QueueRoundTrip, null, firstMs, avg, Math.Max(iters, 1), adapterName,

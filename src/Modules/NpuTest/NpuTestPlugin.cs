@@ -1,4 +1,5 @@
 using RemotePCDiagnostics.Core.Npu;
+using RemotePCDiagnostics.Core.Sensors;
 
 namespace RemotePCDiagnostics.Modules.NpuTest;
 
@@ -6,7 +7,7 @@ namespace RemotePCDiagnostics.Modules.NpuTest;
 public sealed class NpuTestPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
-        services.AddModule(context, sp => new NpuTestModule(sp.GetRequiredService<INpuIo>(), sp.LoggerFor<NpuTestModule>()),
+        services.AddModule(context, sp => new NpuTestModule(sp.GetRequiredService<INpuIo>(), sp.LoggerFor<NpuTestModule>(), sp.GetService<ISensorProvider>()),
             ModuleIds.NpuTest, typeof(NpuTestPage));
 }
 

@@ -273,6 +273,20 @@ public static class CoolingJudge
             PreserveRowOrder: true);
     }
 
+    public static IReadOnlyList<CoolingSample> SamplesFromRows(IReadOnlyList<AreaRow> rows) =>
+        rows.Select(r => new CoolingSample(
+            ParseDouble(r.Values.ElementAtOrDefault(0)) ?? 0,
+            r.Key ?? "",
+            ParseDouble(r.Values.ElementAtOrDefault(2)),
+            ParseDouble(r.Values.ElementAtOrDefault(3)),
+            ParseDouble(r.Values.ElementAtOrDefault(4)))).ToList();
+
+    public static IReadOnlyList<CoolingSample> SamplesFromReport(AreaReport report) =>
+        report.Cards.FirstOrDefault(c => c.Id == SamplesCard) is { } card ? SamplesFromRows(card.Rows) : [];
+
+    private static double? ParseDouble(string? s) =>
+        double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+
     public static string PhaseName(string phase) => phase switch
     {
         CoolingRules.Idle => "Low load", CoolingRules.Load => "Full load", CoolingRules.Cool => "Cooling down", CoolingRules.FanMax => "Fans at max", _ => phase,
