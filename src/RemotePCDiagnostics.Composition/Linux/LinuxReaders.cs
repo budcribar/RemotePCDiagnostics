@@ -34,6 +34,7 @@ public static class LinuxReaders
         RecordReplaySwitches.Replace<IWifiConnector>(services, sp => new LinuxWifiConnector(sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Npu.INpuIo>(services, _ => new LinuxNpuIo(f));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Stress.IGpuDeviceFactory>(services, _ => new LinuxGpuDeviceFactory(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.GpuMemory.IGpuMemorySource>(services, _ => new LinuxGpuMemorySource(f));
         return services;
     }
 }

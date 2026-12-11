@@ -12,6 +12,7 @@
                     Headline="@(p is null ? "—" : p.Mismatches == 0 ? L("Mod1.GpuStress.ValuesCorrect", p.ValuesChecked.ToString("N0", SupportedLanguages.ActiveCulture)) : L("Mod1.GpuStress.ValuesWrong", p.Mismatches.ToString("N0", SupportedLanguages.ActiveCulture)))"
                     Note="@(p?.BillionOpsPerSecond is { } g ? L("Mod1.GpuStress.WorkingSpeed", g.ToString("0.0", SupportedLanguages.ActiveCulture)) : null)" />
         <StressSensorCards Title="@L("Mod1.GpuStress.GraphicsTemperature")" TemperatureC="p?.GpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" FanRpm="p?.FanRpm" />
+        <StressSensorCards Id="live-cpu-temp" Title="@L("Mod1.Common.CpuTemperature")" TemperatureC="p?.CpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" />
     </LiveCards>
     <ReportCards Context="report">
         @if (report.Batches > 0)
@@ -22,6 +23,11 @@
             <StressCard Id="card-temp" Title="@L("Mod1.GpuStress.HottestGraphicsTemp")"
                         Headline="@(report.MaxGpuTemperatureC is { } t ? $"{t.ToString("0", SupportedLanguages.ActiveCulture)}°C" : L("Mod1.GpuStress.NotReportedOnThisPc"))"
                         Note="@L("Mod1.GpuStress.BuiltInGraphicsNote")" />
+            @if (report.MaxCpuTemperatureC is { } cpu)
+            {
+                <StressCard Id="card-cpu-temp" Title="@L("Mod1.Common.CpuTemperature")"
+                            Headline="@($"{cpu.ToString("0", SupportedLanguages.ActiveCulture)}°C")" />
+            }
         }
     </ReportCards>
 </StressTestShell>

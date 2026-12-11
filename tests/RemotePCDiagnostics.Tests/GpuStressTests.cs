@@ -186,7 +186,9 @@ public class GpuStressTests
         var r = await Make(FakeGpuFactory.With(new FakeGpuDevice()), sensors).RunAsync(Opts(), new SyncProgress<GpuStressProgress>(progress.Add));
         Assert.Equal(GpuStressOutcome.Passed, r.Outcome);
         Assert.Null(r.MaxGpuTemperatureC);
+        Assert.Equal(60, r.MaxCpuTemperatureC);
         Assert.All(progress, p => Assert.Null(p.GpuTemperatureC));
+        Assert.All(progress, p => Assert.Equal(60, p.CpuTemperatureC));
         Assert.All(progress, p => Assert.Equal(1800, p.FanRpm));
         Assert.All(progress, p => Assert.True(p.SensorsAvailable));
     }
@@ -197,6 +199,7 @@ public class GpuStressTests
         var r = await Make(FakeGpuFactory.With(new FakeGpuDevice()), new SequenceSensorProvider(n => GpuSnap(60 + n % 10))).RunAsync(Opts());
         Assert.Equal(GpuStressOutcome.Passed, r.Outcome);
         Assert.Equal(69, r.MaxGpuTemperatureC);
+        Assert.Equal(60, r.MaxCpuTemperatureC);
     }
 
     [Fact]

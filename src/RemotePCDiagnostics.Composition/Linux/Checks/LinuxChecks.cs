@@ -20,7 +20,7 @@ public static class LinuxChecks
     public static IReadOnlySet<string> OverLinuxReaders { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.ResourceHogs, ModuleSlugs.Network, ModuleSlugs.Sensors,
-        ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest, ModuleSlugs.GpuStress,
+        ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest, ModuleSlugs.GpuStress, ModuleSlugs.GpuMemory,
         ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
         ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect, ModuleSlugs.NpuTest,
     };
@@ -49,7 +49,6 @@ public static class LinuxChecks
             [ModuleIds.Sound] = (f, c, l) => new LinuxSoundCheck(f, c, l),
             [ModuleIds.DriveSelfTest] = (f, c, l) => new LinuxDriveSelfTestCheck(f, c, l),
             [ModuleIds.DiskSurfaceScan] = (f, c, l) => new LinuxDiskSurfaceScanCheck(f, c, l),
-            [ModuleIds.GpuMemory] = (f, c, l) => new LinuxGpuMemoryCheck(f, c, l),
             [ModuleIds.VideoPlayback] = (f, c, l) => new LinuxVideoPlaybackCheck(f, c, l),
         };
 

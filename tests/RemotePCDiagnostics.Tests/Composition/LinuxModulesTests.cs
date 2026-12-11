@@ -370,6 +370,34 @@ public sealed class LinuxModulesTests : IDisposable
     }
 
     [Fact]
+    public void Linux_graphics_memory_uses_system_ram_for_an_intel_igpu_and_vram_for_a_discrete_gpu()
+    {
+        Write("/sys/class/drm/card0/device/vendor", "0x8086");
+        Write("/sys/class/drm/card0/device/device", "0x5916");
+        Write("/sys/class/drm/card1/device/vendor", "0x1002");
+        Write("/sys/class/drm/card1/device/device", "0x744c");
+        Write("/sys/class/drm/card1/device/mem_info_vram_total", "8589934592");
+        Write("/proc/meminfo", "MemTotal:       16000000 kB\nMemAvailable:    8000000 kB\n");
+
+        var adapters = LinuxGpuMemorySource.Discover(Files);
+        Assert.Equal(2, adapters.Count);
+        var intel = Assert.Single(adapters, a => a.VendorId == 0x8086);
+        Assert.True(intel.Integrated);
+        Assert.Equal(0, intel.DedicatedBytes);
+        Assert.Equal(8000000L * 1024, intel.BudgetBytes);
+        Assert.Contains("VEN_8086", intel.Id);
+        Assert.Contains("0x7FEB352Du", LinuxGpuMemorySource.ComputeShaderSource);
+        Assert.Contains("atomicAdd", LinuxGpuMemorySource.ComputeShaderSource);
+
+        var amd = Assert.Single(adapters, a => a.VendorId == 0x1002);
+        Assert.False(amd.Integrated);
+        Assert.Equal(8589934592L, amd.DedicatedBytes);
+        Assert.Equal(8589934592L, amd.BudgetBytes);
+
+        Assert.Empty(LinuxGpuMemorySource.Discover(new LinuxSystemFiles(Path.Combine(_root, "empty"))));
+    }
+
+    [Fact]
     public void LinuxProgramsCheck_offers_install_updates_fix_when_updates_waiting()
     {
         var os = new Dictionary<string, string> { ["PRETTY_NAME"] = "Ubuntu 26.04.1 LTS" };

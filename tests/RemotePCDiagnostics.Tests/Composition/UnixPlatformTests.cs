@@ -140,9 +140,12 @@ public class UnixPlatformTests
             Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxResourceHogsSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IResourceHogsSource>());
             Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxNetworkSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.INetworkSource>());
             Assert.IsType<RemotePCDiagnostics.Composition.Linux.LinuxHwmonSensorProvider>(provider.GetRequiredService<RemotePCDiagnostics.Core.Sensors.ISensorProvider>());
+            // The recorder wraps the Linux source (the same wrap Windows' Direct3D source gets). It must not be the empty stand-in.
+            Assert.IsNotType<RemotePCDiagnostics.Core.GpuMemory.NoGpuMemorySource>(provider.GetRequiredService<RemotePCDiagnostics.Core.GpuMemory.IGpuMemorySource>());
 
             var diagnostics = provider.GetRequiredService<DiagnosticsService>();
             var all = provider.GetServices<IDiagnosticModule>().ToList(); // Modules leaves out drives until they are detected
+            Assert.IsType<RemotePCDiagnostics.Core.GpuMemory.GpuMemoryModule>(Assert.Single(all, m => m.Name == ModuleSlugs.GpuMemory));
             var notYet = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.BatteryDrain));
             // Not shown anywhere (page, list_checks, profiles); an MCP call that names it is told why.
             Assert.DoesNotContain(diagnostics.Modules, m => m.Name == ModuleSlugs.BatteryDrain);
@@ -159,7 +162,7 @@ public class UnixPlatformTests
             if (!OperatingSystem.IsLinux()) return;
             var slowOrInteractive = new HashSet<string>(StringComparer.Ordinal)
             {
-                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.GpuStress,
+                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.GpuStress, ModuleSlugs.GpuMemory,
                 ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
                 ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect,
             };

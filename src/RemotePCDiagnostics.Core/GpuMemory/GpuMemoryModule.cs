@@ -1,5 +1,6 @@
 using System.Globalization;
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Localization;
 using RemotePCDiagnostics.Core.Sensors;
 using RemotePCDiagnostics.Core.Stress;
 
@@ -105,7 +106,13 @@ public sealed class GpuMemoryModule(
         }
         LastResults = null;
         if (adapters.Count == 0)
-            return new AreaReport([], "Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)", DiagnosticStatus.Warning) { NotOnThisPc = true };
+        {
+            // Windows names the Basic Render Driver; Linux has no such adapter, so the reason is the missing driver instead.
+            var why = Localization.OsTerminology.IsNonWindows
+                ? "Not supported: no graphics chip with a usable driver was found. Install or update the graphics driver and try again."
+                : "Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)";
+            return new AreaReport([], why, DiagnosticStatus.Warning) { NotOnThisPc = true };
+        }
         if (_suiteTime is not null) opts = opts with { Duration = PerChip(adapters.Count) };
 
         using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -229,7 +236,7 @@ public sealed class GpuMemoryModule(
         };
         if (r.TestedBytes > 0) parts.Add($"{Mb(r.TestedBytes)} tested in {Plural(r.Blocks, "block")}");
         if (r.Passes > 0) parts.Add(Plural(r.Passes, "pass", "passes"));
-        if (r.MaxTemperatureC is { } t) parts.Add($"GPU up to {t:0}°C" + (r.StartTemperatureC is { } s ? $" (started at {s:0}°C)" : ""));
+        if (r.MaxTemperatureC is { } t) parts.Add($"{(r.TemperatureFromGpu ? "GPU" : "CPU")} up to {t:0}°C" + (r.StartTemperatureC is { } s ? $" (started at {s:0}°C)" : ""));
         else parts.Add("GPU temperature not reported");
         parts.Add($"ran {Clock(r.Ran)}");
         return string.Join(" · ", parts);
