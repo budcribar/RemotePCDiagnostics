@@ -42,7 +42,7 @@
     <!-- Windows ML (ONNX Runtime + dynamic NPU execution providers: Qualcomm QNN, AMD VitisAI, Intel OpenVINO). -->
     <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.5.96" />
     <!-- Start/stop/restart from the Services page (WindowsServiceControlBackend). -->
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RemotePCDiagnostics.Core\RemotePCDiagnostics.Core.csproj" />
