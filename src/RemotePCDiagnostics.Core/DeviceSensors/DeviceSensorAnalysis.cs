@@ -173,4 +173,97 @@ public static class DeviceSensorAnalysis
         if (bad > 0) parts.Add(Plural(bad, "sensor driver problem"));
         else if (off > 0) parts.Add(Plural(off, "sensor device") + " disabled");
     }
+
+    private static SensorTestStep? StepForSensorType(string typeTitle)
+    {
+        if (string.Equals(typeTitle, DeviceSensorTypes.Title(DeviceSensorKind.Accelerometer), StringComparison.OrdinalIgnoreCase))
+            return SensorTestStep.Tilt;
+        if (string.Equals(typeTitle, DeviceSensorTypes.Title(DeviceSensorKind.AmbientLight), StringComparison.OrdinalIgnoreCase))
+            return SensorTestStep.Light;
+        if (string.Equals(typeTitle, DeviceSensorTypes.Title(DeviceSensorKind.Proximity), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(typeTitle, DeviceSensorTypes.Title(DeviceSensorKind.HumanPresence), StringComparison.OrdinalIgnoreCase))
+            return SensorTestStep.Presence;
+        return null;
+    }
+
+    /// <summary>
+    /// Updates a stored <c>DeviceSensors</c> check result when the hands-on Sensor test has passed for a sensor type
+    /// that had a cold-poll warning (e.g. a proximity/presence sensor whose one-shot read returned no data, while the
+    /// live interactive test confirmed it works). Hardware/driver <see cref="AreaLevel.Error"/> rows are never cleared.
+    /// Returns null when nothing changed.
+    /// </summary>
+    public static DiagnosticResult? ApplyInteractiveTest(DiagnosticResult existing, SensorTestSnapshot sensorTest)
+    {
+        if (existing.Payload is not AreaReport report || sensorTest.Steps.Count == 0)
+            return null;
+
+        var passedSteps = sensorTest.Steps
+            .Where(s => s.State == SensorStepState.Passed)
+            .Select(s => s.Step)
+            .ToHashSet();
+        if (passedSteps.Count == 0)
+            return null;
+
+        var cardIdx = -1;
+        for (var i = 0; i < report.Cards.Count; i++)
+        {
+            if (report.Cards[i].Id == "sensors") { cardIdx = i; break; }
+        }
+        if (cardIdx < 0)
+            return null;
+
+        var card = report.Cards[cardIdx];
+        var changed = false;
+        var newRows = new List<AreaRow>(card.Rows.Count);
+        foreach (var row in card.Rows)
+        {
+            if (row.Level == AreaLevel.Warning
+                && row.Values.Count >= 7
+                && StepForSensorType(row.Values[1]) is { } step
+                && passedSteps.Contains(step))
+            {
+                var values = row.Values.ToArray();
+                values[6] = "Verified by Sensor test";
+                newRows.Add(row with { Level = AreaLevel.Ok, Values = values });
+                changed = true;
+            }
+            else
+            {
+                newRows.Add(row);
+            }
+        }
+        if (!changed)
+            return null;
+
+        var errors = newRows.Count(r => r.Level == AreaLevel.Error);
+        var warnings = newRows.Count(r => r.Level == AreaLevel.Warning);
+        var cardLevel = errors > 0 ? AreaLevel.Error : warnings > 0 ? AreaLevel.Warning : newRows.Count > 0 ? AreaLevel.Ok : AreaLevel.Neutral;
+        var headline = newRows.Count == 0 ? card.Headline
+            : errors > 0 ? $"{Plural(errors, "sensor")} with an error"
+            : warnings > 0 ? $"{Plural(warnings, "sensor")} to look at"
+            : $"{Plural(newRows.Count, "sensor")}, all ready";
+
+        var newCards = report.Cards.ToList();
+        newCards[cardIdx] = card with { Level = cardLevel, Headline = headline, Rows = newRows };
+
+        var parts = new List<string> { newRows.Count == 0 ? "No sensors" : Plural(newRows.Count, "sensor") };
+        if (errors > 0) parts.Add(Plural(errors, "sensor error"));
+        else if (warnings > 0) parts.Add(Plural(warnings, "sensor issue"));
+        if (newCards.FirstOrDefault(c => c.Id == "devices") is { } devCard)
+        {
+            var devErr = devCard.Rows.Count(r => r.Level == AreaLevel.Error);
+            var devWarn = devCard.Rows.Count(r => r.Level == AreaLevel.Warning);
+            if (devErr > 0) parts.Add(Plural(devErr, "sensor driver problem"));
+            else if (devWarn > 0) parts.Add(Plural(devWarn, "sensor device") + " disabled");
+        }
+
+        var summary = string.Join(" · ", parts);
+        var status = AreaReport.Worst(newCards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
+        var newReport = report with { Cards = newCards, Summary = summary, Status = status };
+        return new DiagnosticResult<AreaReport>(existing.ModuleName, status, summary, existing.Timestamp, newReport)
+        {
+            RunId = existing.RunId,
+            Cancelled = existing.Cancelled,
+        };
+    }
 }

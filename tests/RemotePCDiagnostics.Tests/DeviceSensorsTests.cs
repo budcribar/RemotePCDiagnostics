@@ -223,6 +223,34 @@ public sealed class DeviceSensorsTests
     }
 
     [Fact]
+    public void Passing_interactive_presence_test_clears_proximity_warning_in_check_report()
+    {
+        var prox = Presence(true, 500) with { ReadError = "No data yet" };
+        var report = DeviceSensorAnalysis.Build(Snap(prox), new SensorDeviceReading([]));
+        Assert.Equal(DiagnosticStatus.Warning, report.Status);
+        var existing = new DiagnosticResult<AreaReport>(ModuleSlugs.DeviceSensors, report.Status, report.Summary, DateTimeOffset.UtcNow, report);
+
+        var passed = new SensorTestSnapshot
+        {
+            Verdict = SensorTestVerdict.Passed,
+            Steps = [new SensorStepResult(SensorTestStep.Presence, SensorStepState.Passed)],
+        };
+
+        var updated = DeviceSensorAnalysis.ApplyInteractiveTest(existing, passed);
+        Assert.NotNull(updated);
+        Assert.Equal(DiagnosticStatus.Ok, updated!.Status);
+        Assert.Equal("1 sensor", updated.Message);
+        var updatedReport = Assert.IsType<AreaReport>(updated.Payload);
+        var card = updatedReport.Cards.Single(c => c.Id == "sensors");
+        Assert.Equal(AreaLevel.Ok, card.Level);
+        Assert.Equal("1 sensor, all ready", card.Headline);
+        Assert.Equal("Verified by Sensor test", card.Rows[0].Values[6]);
+
+        // Idempotent: applying again returns null
+        Assert.Null(DeviceSensorAnalysis.ApplyInteractiveTest(updated, passed));
+    }
+
+    [Fact]
     public async Task Tilt_fails_after_twenty_seconds_naming_the_still_axes()
     {
         var (t, clock) = await Started(Snap(Accel(0, 0, -1)));

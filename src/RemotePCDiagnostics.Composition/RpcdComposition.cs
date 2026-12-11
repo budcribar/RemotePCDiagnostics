@@ -93,7 +93,23 @@ public static class RpcdComposition
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Undo, level, text), L<UndoService>(),
             sp.GetRequiredService<ISystemSettings>(), userEnv: sp.GetRequiredService<IUserEnvironmentStore>(),
             audio: sp.GetRequiredService<RemotePCDiagnostics.Core.Audio.AudioFixService>()));
-        services.AddSingleton(sp => new RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService(sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.IDeviceSensorSource>()));
+        services.AddSingleton(sp =>
+        {
+            var svc = new RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService(sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.IDeviceSensorSource>());
+            var store = sp.GetRequiredService<ResultStore>();
+            void Sync()
+            {
+                if (RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorAnalysis.ApplyInteractiveTest(store.Get(ModuleSlugs.DeviceSensors), svc.Current) is { } updated)
+                    store.Set(updated);
+            }
+            svc.Changed += Sync;
+            store.Changed += (_, r) =>
+            {
+                if (string.Equals(r.ModuleName, ModuleSlugs.DeviceSensors, StringComparison.OrdinalIgnoreCase))
+                    Sync();
+            };
+            return svc;
+        });
         var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(
             new RemotePCDiagnostics.Core.Preferences.FilePreferencesStore(RemotePCDiagnostics.Core.Preferences.FilePreferencesStore.DefaultPath(), L<RemotePCDiagnostics.Core.Preferences.FilePreferencesStore>()));
         RemotePCDiagnostics.Core.Localization.SupportedLanguages.Apply(prefs.Current.Language);
