@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using RemotePCDiagnostics.Core.Sensors;
+using RemotePCDiagnostics.Core.Stress;
 
 namespace RemotePCDiagnostics.Core.Npu;
 
@@ -6,7 +8,7 @@ namespace RemotePCDiagnostics.Core.Npu;
 /// Detects NPUs, checks driver health, and runs a short matrix-multiply (or queue round-trip) on each one with a watchdog. Fully automatic.
 /// One instance per NPU (keyed on its PnP hardware id); a PC without an NPU doesn't show the test. Each NPU gets the whole time budget.
 /// </summary>
-public sealed class NpuTestModule(INpuIo io, ILogger? log = null) : OnDemandModuleBase(log), INpuTestModule, IInstanceSummary
+public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvider? sensors = null) : OnDemandModuleBase(log), INpuTestModule, IInstanceSummary, IStressThermalSource
 {
     public const string ModuleName = ModuleSlugs.NpuTest;
     public static readonly TimeSpan DefaultDuration = NpuTestLimits.DefaultDuration;
@@ -32,8 +34,17 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null) : OnDemandModu
     public static readonly TimeSpan DetectionTimeout = TimeSpan.FromSeconds(20);
     private Task<bool>? _detect;
     private volatile bool _present;
+    private readonly object _thermalGate = new();
+    private readonly List<StressThermalSample> _thermalSamples = [];
+    private double? _thermalLimitC;
 
     public bool IsPresent => _present;
+
+    /// <summary>Live and post-run CPU temperature + NPU utilization % samples for the chart.</summary>
+    public StressThermalSeries? ThermalSeries { get; private set; }
+
+    /// <summary>Raised whenever a new thermal/utilization sample is appended during a run.</summary>
+    public event EventHandler? ThermalUpdated;
 
     /// <summary>One cached detection on a background thread. Exceptions, an empty list or a timeout = no NPU (the test stays hidden).</summary>
     public Task<bool> DetectPresenceAsync(CancellationToken ct = default)
@@ -79,6 +90,7 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null) : OnDemandModu
         {
             try
             {
+                ResetThermalSeries();
                 var budget = ClampDuration(Settings.Duration);
                 var device = (await Task.Run(Devices, token).ConfigureAwait(false)).FirstOrDefault(d => d.Id == instance.Details);
                 if (device is null) return CouldNotRun.Result(Name, $"{instance.Label} is no longer connected.");
@@ -86,7 +98,8 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null) : OnDemandModu
                 float[] reference = [];
                 var cpu = await Stress.StressTaskScheduler.Run(() => CpuBaseline(a, b, MatrixSize, out reference), token).ConfigureAwait(false);
                 progress?.Report($"Testing {device.Name}…");
-                var report = await TestDeviceAsync(io, device, a, b, reference, cpu, budget, WatchdogGrace, token, Logger).ConfigureAwait(false);
+                var report = await RunWithThermalSamplingAsync(device, Stopwatch.StartNew(), () =>
+                    TestDeviceAsync(io, device, a, b, reference, cpu, budget, WatchdogGrace, token, Logger), token).ConfigureAwait(false);
                 Log($"{Name}: {device.Name}: {report.Verdict} {report.Message}");
                 return ToResult(new NpuTestReport([report], MatrixSize, budget, report.Verdict, null));
             }
@@ -127,8 +140,8 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null) : OnDemandModu
     }
 
     private async Task<DiagnosticResult> RunAllDevicesAsync(IProgress<string>? progress, CancellationToken ct)
-
     {
+        ResetThermalSeries();
         progress?.Report("Looking for an NPU…");
         var devices = await Task.Run(Devices, ct).ConfigureAwait(false);
         var budget = ClampDuration(Settings.Duration);
@@ -142,15 +155,121 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null) : OnDemandModu
         var cpu = await Stress.StressTaskScheduler.Run(() => CpuBaseline(a, b, MatrixSize, out reference), ct).ConfigureAwait(false);
         var per = budget / devices.Count;
         var reports = new List<NpuDeviceReport>();
+        var sw = Stopwatch.StartNew();
         foreach (var d in devices)
         {
             ct.ThrowIfCancellationRequested();
             progress?.Report($"Testing {d.Name}…");
-            reports.Add(await TestDeviceAsync(io, d, a, b, reference, cpu, per, WatchdogGrace, ct, Logger).ConfigureAwait(false));
+            reports.Add(await RunWithThermalSamplingAsync(d, sw, () =>
+                TestDeviceAsync(io, d, a, b, reference, cpu, per, WatchdogGrace, ct, Logger), ct).ConfigureAwait(false));
         }
         var rep = new NpuTestReport(reports, MatrixSize, budget, Worst(reports.Select(r => r.Verdict)), null);
         Log($"{Name}: {rep.Overall}; " + string.Join("; ", reports.Select(r => $"{r.Device.Name}: {r.Verdict} {r.Message}")));
         return ToResult(rep);
+    }
+
+    private void ResetThermalSeries()
+    {
+        lock (_thermalGate)
+        {
+            _thermalSamples.Clear();
+            _thermalLimitC = null;
+            ThermalSeries = null;
+        }
+        ThermalUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task<NpuDeviceReport> RunWithThermalSamplingAsync(NpuDevice device, Stopwatch sw, Func<Task<NpuDeviceReport>> run, CancellationToken ct)
+    {
+        using var sampleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        INpuUtilizationSampler? utilSampler = null;
+        try { utilSampler = io.StartUtilizationSampler(device); }
+        catch (Exception ex) { LogWarn($"{Name}: utilization sampler failed: {ex.Message}"); }
+
+        var sensorsAvailable = false;
+        if (sensors is not null)
+        {
+            try { sensorsAvailable = sensors.CheckAvailability().IsAvailable; }
+            catch (Exception ex) { LogWarn($"{Name}: sensor check failed: {ex.Message}"); }
+        }
+
+        Task? samplerTask = null;
+        if (utilSampler is not null || sensorsAvailable)
+            samplerTask = Task.Run(() => SampleLoopAsync(sw, utilSampler, sensorsAvailable, sampleCts.Token), CancellationToken.None);
+
+        try
+        {
+            return await run().ConfigureAwait(false);
+        }
+        finally
+        {
+            sampleCts.Cancel();
+            if (samplerTask is not null)
+            {
+                try { await samplerTask.ConfigureAwait(false); } catch { }
+            }
+            try { utilSampler?.Dispose(); } catch { }
+        }
+    }
+
+    private async Task SampleLoopAsync(Stopwatch sw, INpuUtilizationSampler? utilSampler, bool sensorsAvailable, CancellationToken ct)
+    {
+        // Brief initial pause lets PDH counters gather a first non-zero delta once the workload starts.
+        try { await Task.Delay(250, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+
+        while (!ct.IsCancellationRequested)
+        {
+            RecordThermalSample(sw.Elapsed.TotalSeconds, utilSampler, sensorsAvailable);
+            try { await Task.Delay(1000, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+        }
+    }
+
+    private void RecordThermalSample(double elapsedSeconds, INpuUtilizationSampler? utilSampler, bool sensorsAvailable)
+    {
+        double? cpuTemp = null;
+        double? fan = null;
+        double? limit = null;
+        double? util = null;
+
+        if (utilSampler is not null)
+        {
+            try { util = utilSampler.Sample(); } catch { }
+        }
+
+        if (sensorsAvailable && sensors is not null)
+        {
+            try
+            {
+                var snap = sensors.Read();
+                var cpuTemps = snap.Readings.Where(r => r.SensorType == SensorKind.Temperature && r.HardwareType == HardwareKind.Cpu && r.IsLive
+                    && !r.SensorName.Contains("Distance to TjMax", StringComparison.OrdinalIgnoreCase)).ToList();
+                var hottest = cpuTemps.OrderByDescending(r => r.Value).FirstOrDefault();
+                cpuTemp = hottest?.Value;
+                if (hottest is not null) limit = SensorThresholds.For(hottest)?.Critical ?? 100;
+                var fanMax = snap.Readings.Where(r => r.SensorType == SensorKind.Fan && r.HasData).Select(r => r.Value).DefaultIfEmpty().Max();
+                if (fanMax > 0) fan = fanMax;
+            }
+            catch { }
+        }
+
+        if (cpuTemp is null && util is null) return;
+
+        lock (_thermalGate)
+        {
+            if (limit is not null) _thermalLimitC = limit;
+            _thermalSamples.Add(new StressThermalSample(elapsedSeconds, cpuTemp, null, fan, util));
+            var lim = _thermalLimitC;
+            ThermalSeries = new StressThermalSeries(
+                PrimaryLabel: "CPU °C",
+                LimitC: lim,
+                LimitLabel: lim is not null ? $"Tjmax ({lim.Value:0} °C)" : null,
+                PlannedDurationSeconds: ClampDuration(Settings.Duration).TotalSeconds,
+                Samples: [.. _thermalSamples],
+                UtilizationLabel: "NPU load %");
+        }
+        ThermalUpdated?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Driver check, watchdog-bounded workload, then the decision table. Public for tests.</summary>

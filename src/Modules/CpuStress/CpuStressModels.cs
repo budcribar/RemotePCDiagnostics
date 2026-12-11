@@ -26,7 +26,7 @@ public sealed record CpuStressOptions
 /// <summary>Live progress pushed while the test runs.</summary>
 public sealed record CpuStressProgress(
     TimeSpan Elapsed, TimeSpan Duration, long ChunksDone, long Errors,
-    double? CpuTemperatureC, double? FanRpm, double? CpuCriticalC, bool SensorsAvailable) : StressProgressBase(Elapsed, Duration);
+    double? CpuTemperatureC, double? FanRpm, double? CpuCriticalC, bool SensorsAvailable, double? CpuLoadPercent = null) : StressProgressBase(Elapsed, Duration);
 
 public sealed record CpuStressReport(
     CpuStressOutcome Outcome, TimeSpan Ran, TimeSpan Requested, int Threads,

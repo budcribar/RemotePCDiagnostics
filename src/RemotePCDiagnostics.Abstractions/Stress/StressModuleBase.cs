@@ -140,17 +140,18 @@ public interface ILiveProgressSource
     event EventHandler? LiveProgressChanged;
 }
 
-/// <summary>One timestamped thermal reading captured during a stress test run.</summary>
-public sealed record StressThermalSample(double ElapsedSeconds, double? PrimaryTempC, double? SecondaryTempC = null, double? FanRpm = null);
+/// <summary>One timestamped thermal/utilization reading captured during a stress test run.</summary>
+public sealed record StressThermalSample(double ElapsedSeconds, double? PrimaryTempC, double? SecondaryTempC = null, double? FanRpm = null, double? UtilizationPercent = null);
 
-/// <summary>Thermal series metadata and samples for live and post-run SVG charting in <c>StressTestShell</c>.</summary>
+/// <summary>Thermal and utilization series metadata and samples for live and post-run SVG charting in <c>StressTestShell</c>.</summary>
 public sealed record StressThermalSeries(
     string PrimaryLabel,
     double? LimitC,
     string? LimitLabel = null,
     string? SecondaryLabel = null,
     double PlannedDurationSeconds = 60,
-    IReadOnlyList<StressThermalSample>? Samples = null);
+    IReadOnlyList<StressThermalSample>? Samples = null,
+    string? UtilizationLabel = null);
 
 /// <summary>A stress module that records live temperature/fan samples during a run.</summary>
 public interface IStressThermalSource
@@ -245,7 +246,7 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
             var p = new InlineProgress(x =>
             {
                 LastProgress = x;
-                if (ExtractThermalSample(x) is { } sample && (sample.PrimaryTempC is not null || sample.SecondaryTempC is not null || sample.FanRpm is not null))
+                if (ExtractThermalSample(x) is { } sample && (sample.PrimaryTempC is not null || sample.SecondaryTempC is not null || sample.FanRpm is not null || sample.UtilizationPercent is not null))
                 {
                     lock (_gate)
                     {

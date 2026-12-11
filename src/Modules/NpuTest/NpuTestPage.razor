@@ -53,6 +53,7 @@ else
     private static string L(string key, params object?[] args) => args.Length == 0 ? UiText.L(key) : UiText.L(key, args);
 
     private IReadOnlyList<NpuDevice> _devices = [];
+    private NpuTestModule? _subscribed;
 
     private NpuTestModule? Npu => DiagnosticModule as NpuTestModule;
     private DiagnosticResult Result => Store.Get(Npu?.Name ?? "");
@@ -66,6 +67,7 @@ else
     bool IStressTestPage.CanStart => Npu is not null;
     TimeSpan IStressTestPage.Duration => Npu?.Settings.Duration ?? TimeSpan.Zero;
     RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress => Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null;
+    RemotePCDiagnostics.Core.Stress.StressThermalSeries? IStressTestPage.ThermalSeries => Npu?.ThermalSeries;
     void IStressTestPage.SetDuration(TimeSpan duration) { if (Npu is { } m) m.Settings.Duration = duration; }
     void IStressTestPage.Start() { if (Npu is { } m && !Diagnostics.IsStressSuiteRunning) _ = Diagnostics.RunAsync(m.Name); }
     void IStressTestPage.Stop() => Npu?.Cancel();
@@ -73,7 +75,20 @@ else
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        if (Npu is { } m) _ = Task.Run(() => LoadDevices(m));
+        if (Npu is { } m)
+        {
+            _subscribed = m;
+            m.ThermalUpdated += OnThermalUpdated;
+            _ = Task.Run(() => LoadDevices(m));
+        }
+    }
+
+    private void OnThermalUpdated(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.ThermalUpdated -= OnThermalUpdated;
+        base.Dispose();
     }
 
     private void LoadDevices(NpuTestModule m) { _devices = m.Devices(); _ = InvokeAsync(StateHasChanged); }

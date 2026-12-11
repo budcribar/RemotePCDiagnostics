@@ -47,12 +47,20 @@ public sealed class NpuDeviceException(string message, Exception? inner = null) 
 /// <summary>The NPU is healthy and enumerated by DXCore, but its driver does not expose Direct3D 12 (DXGI_ERROR_UNSUPPORTED / 0x887A0004).</summary>
 public sealed class NpuDirect3DUnsupportedException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>Live NPU utilization sampler (0–100%). Disposed when the NPU test ends.</summary>
+public interface INpuUtilizationSampler : IDisposable
+{
+    double? Sample();
+}
+
 /// <summary>NPU access (Host: WMI/PnP + DXCore + Direct3D 12). Implementations never show OS dialogs, never use the network, and honour cancellation.</summary>
 public interface INpuIo
 {
     IReadOnlyList<NpuDevice> ListDevices();
     /// <summary>Runs a small bounded workload on the device's DXCore adapter. Throws <see cref="NpuDeviceException"/> on driver failure.</summary>
     Task<NpuWorkloadResult> RunWorkloadAsync(NpuDevice device, NpuWorkloadRequest request, CancellationToken ct);
+    /// <summary>Opens a live utilization sampler (0–100%) for the NPU, or null when unavailable.</summary>
+    INpuUtilizationSampler? StartUtilizationSampler(NpuDevice device) => null;
 }
 
 /// <summary>No NPU (CI, non-Windows): the test reports "No NPU found".</summary>
