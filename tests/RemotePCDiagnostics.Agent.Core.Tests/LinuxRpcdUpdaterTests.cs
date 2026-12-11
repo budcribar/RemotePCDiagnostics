@@ -56,6 +56,36 @@ public sealed class LinuxRpcdUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task SelfUpdate_downloads_verifies_saves_relaunch_and_queues_systemd_run()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        string? startedDeb = null;
+        var stateDir = Path.Combine(_staging, "state");
+        using var updater = new LinuxRpcdUpdater(null, stagingDirectory: _staging, http: new HttpClient(Release()),
+            installedVersion: () => "1.4.0-ci.100.1",
+            startSelfUpdate: (debPath, _) =>
+            {
+                startedDeb = debPath;
+                return Task.FromResult<string?>(null);
+            });
+
+        var result = await updater.SelfUpdateAsync(
+            AppUpdateChannel.Prerelease,
+            ["-u=https://relay.example.com", "-i=11111111-1111-1111-1111-111111111111"],
+            stateDir,
+            CancellationToken.None);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.True(result.Restarting);
+        var expected = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? AppDebArm : AppDeb;
+        Assert.Equal(expected, Path.GetFileName(startedDeb));
+        Assert.True(File.Exists(PendingAppRelaunch.FilePath(stateDir)));
+
+        var delayed = LinuxRpcdUpdater.SystemdRunArguments(startedDeb!, Path.Combine(_staging, "exit"), delaySeconds: 1);
+        Assert.StartsWith("sleep 1; apt-get install", delayed[6]);
+    }
+
+    [Fact]
     public void An_update_the_package_restart_interrupted_finishes_from_apts_exit_code()
     {
         if (!OperatingSystem.IsLinux()) return;

@@ -43,7 +43,9 @@ if (simulate is not null && !commandLine.Contains(SimulationOptions.StateSwitch,
 
 // One copy per PC: a server can host several simulated PCs, each with its own name, and this computer's own copy.
 var instanceName = simulate?.ComputerName ?? Environment.MachineName;
-using var instance = SingleInstanceLock.TryAcquire(folders.Runtime, instanceName);
+using var instance = SessionLaunchOptions.IsRestarted(args)
+    ? SingleInstanceLock.TryAcquireOrWait(folders.Runtime, instanceName, SessionLaunchOptions.RestartWait)
+    : SingleInstanceLock.TryAcquire(folders.Runtime, instanceName);
 if (instance is null)
 {
     Console.Error.WriteLine($"Remote PC Diagnostics is already running for {instanceName}.");
@@ -136,7 +138,13 @@ if (session.Mode == SessionMode.Remote)
         if (Interlocked.Exchange(ref restarting, 1) != 0 || session.ServerUri is not { } server || sessionId == Guid.Empty) return;
         var arguments = SessionLaunchOptions.RestartArguments(server, sessionId, session.Unattended, session.Voice, launch.Group, launch.Admin,
             giveControl: true, launch.Requester);
-        if (UnixAppRestart.HandOver(arguments, Log)) Environment.Exit(AppRelaunchFile.RestartExitCode);
+        if (simulate is not null || UnixAppRestart.AgentFolder() is not null)
+        {
+            if (UnixAppRestart.HandOver(arguments, Log)) Environment.Exit(AppRelaunchFile.RestartExitCode);
+            else Interlocked.Exchange(ref restarting, 0);
+            return;
+        }
+        if (UnixAppRestart.StartDirect(arguments, Log)) Environment.Exit(0);
         else Interlocked.Exchange(ref restarting, 0);
     }
     window.Refreshed += (_, _) => RestartThroughAgent();

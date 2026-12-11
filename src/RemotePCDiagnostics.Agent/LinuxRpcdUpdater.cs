@@ -36,6 +36,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
     private readonly bool _ownsHttp;
     private readonly Func<string?> _installedVersion;
     private readonly Func<RpcdPreparedInstall, CancellationToken, Task<int>> _runInstaller;
+    private readonly Func<string, CancellationToken, Task<string?>> _startSelfUpdate;
     private readonly RpcdUpdateSession _session;
 
     public LinuxRpcdUpdater(
@@ -44,7 +45,8 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         string? stagingDirectory = null,
         HttpClient? http = null,
         Func<string?>? installedVersion = null,
-        Func<RpcdPreparedInstall, CancellationToken, Task<int>>? runInstaller = null)
+        Func<RpcdPreparedInstall, CancellationToken, Task<int>>? runInstaller = null,
+        Func<string, CancellationToken, Task<string?>>? startSelfUpdate = null)
     {
         _log = log;
         _stagingDirectory = stagingDirectory ?? StagingDirectory;
@@ -57,6 +59,7 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         // The apphost carries no version; the managed assembly does.
         _installedVersion = installedVersion ?? (() => RpcdProductVersion.ReadFile(Path.Combine(folder, HostAssemblyName)));
         _runInstaller = runInstaller ?? RunAptAsync;
+        _startSelfUpdate = startSelfUpdate ?? StartSelfUpdateUnitAsync;
         _session = new RpcdUpdateSession(Persist);
         _session.Restore(FinishFromAptExit(Load()));
     }
@@ -82,6 +85,83 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         };
         _ = Task.Run(() => _session.ExecuteAsync(request, run, CancellationToken.None));
         return status;
+    }
+
+    /// <summary>
+    /// Handles an in-app self-update requested over <see cref="LinuxServiceSocket"/>. Downloads and SHA-256 verifies
+    /// the Linux .deb package, saves the app's relaunch arguments so the restarted Agent reopens the session, and queues
+    /// <c>apt-get install</c> via <c>systemd-run</c> with a 1-second delay so the response reaches the Host before exit.
+    /// </summary>
+    public async Task<AppUpdateResult> SelfUpdateAsync(
+        AppUpdateChannel channel,
+        IReadOnlyList<string>? relaunchArguments,
+        string stateFolder,
+        CancellationToken ct)
+    {
+        var channelName = channel == AppUpdateChannel.Prerelease ? "prerelease" : "stable";
+        var installed = _installedVersion();
+        _log?.Invoke($"[rpcd-update] In-app self-update requested (channel={channelName}, installed={installed ?? "unknown"}).");
+
+        var release = await RpcdGitHubRelease.FetchAsync(_http, channelName, null, ct, RpcdGitHubRelease.AppDebPrefix).ConfigureAwait(false);
+        if (release.Error is not null || release.Choice is null)
+            return new AppUpdateResult(false, Error: release.Error ?? "No Linux RPCD package was found in the release.");
+
+        var target = release.Choice.Version;
+        if (!string.IsNullOrWhiteSpace(installed) && AppVersionComparer.IsNewer(target, installed) == false)
+            return new AppUpdateResult(false, Error: $"RPCD {installed} is already up to date.");
+
+        try { PrepareStaging(); }
+        catch (Exception ex)
+        {
+            _log?.Invoke($"[rpcd-update] Could not prepare staging directory: {ex.Message}");
+            return new AppUpdateResult(false, Error: "Could not prepare a secure update staging directory.");
+        }
+
+        var packageDir = Path.Combine(_stagingDirectory, Guid.NewGuid().ToString("N"));
+        string debPath;
+        try
+        {
+            debPath = await AppUpdateInstaller.DownloadAndVerifyAsync(
+                _http,
+                release.Choice.InstallerUrl,
+                release.Choice.Sha256Url,
+                packageDir,
+                progress: null,
+                ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _log?.Invoke($"[rpcd-update] Self-update download/verification failed: {ex.Message}");
+            return new AppUpdateResult(false, Error: ex.Message);
+        }
+
+        if (RpcdGitHubRelease.AppDebVersion(Path.GetFileName(debPath)) is null)
+            return new AppUpdateResult(false, Error: "The downloaded package is not an official RemotePCDiagnostics Linux package.");
+
+        var savedRelaunch = false;
+        if (relaunchArguments is { Count: > 0 })
+        {
+            try
+            {
+                Directory.CreateDirectory(stateFolder);
+                PendingAppRelaunch.Save(stateFolder, relaunchArguments);
+                savedRelaunch = true;
+            }
+            catch (Exception ex)
+            {
+                _log?.Invoke($"[rpcd-update] Could not save pending relaunch: {ex.Message}");
+            }
+        }
+
+        var startError = await _startSelfUpdate(debPath, ct).ConfigureAwait(false);
+        if (startError is not null)
+        {
+            if (savedRelaunch)
+                TryDelete(PendingAppRelaunch.FilePath(stateFolder));
+            return new AppUpdateResult(false, Error: startError);
+        }
+
+        return new AppUpdateResult(true, Restarting: true);
     }
 
     public async Task HandleHubAsync(UpdateRpcdCommand command, Func<UpdateRpcdProgress, CancellationToken, Task> report, CancellationToken reportCt)
@@ -125,11 +205,37 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
     /// systemd-run's arguments: apt installs the package (waiting up to 5 minutes for the dpkg lock), then its exit code goes to
     /// <paramref name="exitPath"/> through a temp file, so a reader never sees half of it.
     /// </summary>
-    internal static IReadOnlyList<string> SystemdRunArguments(string package, string exitPath) =>
+    internal static IReadOnlyList<string> SystemdRunArguments(string package, string exitPath, int delaySeconds = 0) =>
     [
         "--unit=" + UnitName, "--collect", "--quiet", "--setenv=DEBIAN_FRONTEND=noninteractive",
-        "/bin/sh", "-c", "apt-get install -y --reinstall --allow-downgrades -o DPkg::Lock::Timeout=300 \"$1\"; echo $? > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\"", "sh", package, exitPath,
+        "/bin/sh", "-c",
+        (delaySeconds > 0 ? $"sleep {delaySeconds}; " : "")
+            + "apt-get install -y --reinstall --allow-downgrades -o DPkg::Lock::Timeout=300 \"$1\"; echo $? > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\"",
+        "sh", package, exitPath,
     ];
+
+    private async Task<string?> StartSelfUpdateUnitAsync(string debPath, CancellationToken ct)
+    {
+        if (!Environment.IsPrivilegedProcess)
+            return "Self-update requires the root Agent service.";
+        TryDelete(_exitPath);
+        var start = new ProcessStartInfo("systemd-run") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
+        foreach (var arg in SystemdRunArguments(debPath, _exitPath, delaySeconds: 1))
+            start.ArgumentList.Add(arg);
+        _log?.Invoke($"[rpcd-update] Queuing self-update install of {debPath} with apt in {UnitName}.");
+        using var run = Process.Start(start);
+        if (run is null)
+            return "Could not start systemd-run to install the update.";
+        var output = await run.StandardError.ReadToEndAsync(ct).ConfigureAwait(false);
+        await run.WaitForExitAsync(ct).ConfigureAwait(false);
+        if (run.ExitCode != 0)
+        {
+            var reason = output.Trim();
+            _log?.Invoke($"[rpcd-update] systemd-run failed ({run.ExitCode}): {reason}");
+            return string.IsNullOrWhiteSpace(reason) ? $"systemd-run exited with code {run.ExitCode}." : reason;
+        }
+        return null;
+    }
 
     /// <summary>Starts apt in its own unit and waits for its exit code. On success the package restarts this Agent before it gets one.</summary>
     private async Task<int> RunAptAsync(RpcdPreparedInstall install, CancellationToken ct)

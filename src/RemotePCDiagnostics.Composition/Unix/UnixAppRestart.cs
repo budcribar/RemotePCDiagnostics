@@ -35,4 +35,41 @@ public static class UnixAppRestart
             return false;
         }
     }
+
+    /// <summary>
+    /// Starts a fresh copy of this app directly in the current desktop session (real Linux PCs, where the app already has
+    /// DISPLAY / WAYLAND_DISPLAY and doesn't need the Simulator's Xvfb wrapper).
+    /// </summary>
+    public static bool StartDirect(IReadOnlyList<string> restartArguments, Action<string> log, string? executablePath = null)
+    {
+        var exe = executablePath ?? Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exe))
+        {
+            log("Restart requested, but the current executable path is unknown.");
+            return false;
+        }
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(exe)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? Environment.CurrentDirectory,
+            };
+            foreach (var arg in restartArguments)
+                psi.ArgumentList.Add(arg);
+            using var started = System.Diagnostics.Process.Start(psi);
+            if (started is null)
+            {
+                log("Restart requested, but the new copy did not start.");
+                return false;
+            }
+            log($"Restart requested from a browser: started a new copy ({string.Join(' ', restartArguments)}); this one exits.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log($"Restart requested, but starting the new copy failed: {ex.Message}");
+            return false;
+        }
+    }
 }

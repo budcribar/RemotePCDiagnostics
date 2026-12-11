@@ -14,7 +14,7 @@ namespace RemotePCDiagnostics.Agent;
 [SupportedOSPlatform("linux")]
 internal static class LinuxServiceSocket
 {
-    public static async Task RunAsync(LinuxAgentPlatform linux, Action<string>? log, CancellationToken ct)
+    public static async Task RunAsync(LinuxAgentPlatform linux, LinuxRpcdUpdater? updater, Action<string>? log, CancellationToken ct)
     {
         var pipeLog = RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("AgentLocalSocket");
         var hostExe = LinuxAgentPlatform.HostPath();
@@ -33,6 +33,7 @@ internal static class LinuxServiceSocket
                 ConnectTimeout = Timeout.InfiniteTimeSpan,
             };
             using var server = new AdminPipeServer(options, new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(), log: pipeLog,
+                selfUpdater: updater is null ? null : (channel, relaunchArgs, token) => updater.SelfUpdateAsync(channel, relaunchArgs, stateFolder, token),
                 appFolder: AppContext.BaseDirectory, stateFolder: stateFolder);
             try
             {

@@ -37,5 +37,19 @@ public sealed class SingleInstanceLock : IDisposable
         }
     }
 
+    /// <summary>Retries <see cref="TryAcquire"/> up to <paramref name="wait"/> while a previous copy is exiting on restart.</summary>
+    public static SingleInstanceLock? TryAcquireOrWait(string folder, string name, TimeSpan wait)
+    {
+        var deadline = DateTime.UtcNow + wait;
+        while (true)
+        {
+            if (TryAcquire(folder, name) is { } acquired)
+                return acquired;
+            if (DateTime.UtcNow >= deadline)
+                return null;
+            Thread.Sleep(100);
+        }
+    }
+
     public void Dispose() => _file.Dispose();
 }

@@ -203,7 +203,7 @@ internal static class AgentRunLoop
         });
         // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
         var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token)
-            : linux is not null && OperatingSystem.IsLinux() ? LinuxServiceSocket.RunAsync(linux, log, linked.Token)
+            : linux is not null && OperatingSystem.IsLinux() ? LinuxServiceSocket.RunAsync(linux, linuxUpdater, log, linked.Token)
             : Task.CompletedTask;
         var linuxResume = linux is not null && OperatingSystem.IsLinux()
             ? linux.WatchPendingRelaunchAsync(Path.Combine(AgentLayout.LinuxDataDirectory, "state"), config.Server, linked.Token)

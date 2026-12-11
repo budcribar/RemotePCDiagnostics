@@ -167,7 +167,7 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
             var process = Process.Start(psi);
             if (process is null) return (null, "The app didn't start.");
             log?.Invoke($"Started the app as {session.User} in session {session.Id} ({session.Type}).");
-            return (new LaunchedProcess(process), null);
+            return (new LaunchedProcess(process, hostExePath), null);
         }
         catch (Exception ex) { return (null, $"The app didn't start: {ex.Message}"); }
     }
@@ -294,12 +294,92 @@ internal sealed class LinuxAgentPlatform(UnixAgentPlatform unix, Action<string>?
         catch { return null; }
     }
 
-    private sealed class LaunchedProcess(Process process) : IAgentLaunchedProcess
+    private sealed class LaunchedProcess(Process process, string hostExe) : IAgentLaunchedProcess
     {
-        public bool HasExited { get { try { return process.HasExited; } catch { return true; } } }
-        public uint ExitCode { get { try { return unchecked((uint)process.ExitCode); } catch { return 0; } } }
-        public Task WaitForExitAsync(CancellationToken ct) => process.WaitForExitAsync(ct);
-        public void Kill() { try { process.Kill(entireProcessTree: true); } catch { } }
-        public void Dispose() => process.Dispose();
+        private readonly object _gate = new();
+        private Process _current = process;
+
+        public bool HasExited
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    try { return _current.HasExited; }
+                    catch { return true; }
+                }
+            }
+        }
+
+        public uint ExitCode
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    try { return unchecked((uint)_current.ExitCode); }
+                    catch { return 0; }
+                }
+            }
+        }
+
+        public async Task WaitForExitAsync(CancellationToken ct)
+        {
+            while (true)
+            {
+                Process current;
+                int exitedPid;
+                lock (_gate)
+                {
+                    current = _current;
+                    exitedPid = current.Id;
+                }
+                await current.WaitForExitAsync(ct).ConfigureAwait(false);
+
+                // If the Host restarted itself (browser Restart button), follow the new Host process so the session stays active.
+                var deadline = DateTime.UtcNow + RestartedCopy.SuccessorWait;
+                Process? successor = null;
+                while (DateTime.UtcNow < deadline && !ct.IsCancellationRequested)
+                {
+                    foreach (var pid in DesktopInstallProbe.FindLinuxHostPids(hostExe))
+                    {
+                        if (pid == exitedPid) continue;
+                        try
+                        {
+                            var candidate = Process.GetProcessById(pid);
+                            if (!candidate.HasExited)
+                            {
+                                successor = candidate;
+                                break;
+                            }
+                            candidate.Dispose();
+                        }
+                        catch { }
+                    }
+                    if (successor is not null) break;
+                    await Task.Delay(TimeSpan.FromMilliseconds(250), ct).ConfigureAwait(false);
+                }
+                if (successor is null) return;
+                lock (_gate)
+                {
+                    _current.Dispose();
+                    _current = successor;
+                }
+            }
+        }
+
+        public void Kill()
+        {
+            lock (_gate)
+            {
+                try { _current.Kill(entireProcessTree: true); }
+                catch { }
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_gate) _current.Dispose();
+        }
     }
 }
