@@ -222,4 +222,22 @@ public class EventLogTests
             EventLogModule.GroupMessageKey("USB device VID_045E&PID_07A5 failed"),
             EventLogModule.GroupMessageKey("USB device VID_045E&PID_07A6 failed"));
     }
+
+    [Fact]
+    public void BenignEvents_ClassifiesDcomTimeout_StoreInUse_FirewallConfigRead_AndMapsBroker()
+    {
+        var sysXml =
+            Ev("Microsoft-Windows-DistributedCOM", 10010, 2, "2026-12-11T06:00:00Z", "The server {383EDD52-69B2-473D-8EB6-2C0B4C81FD73} did not register with DCOM within the required timeout.") +
+            Ev("Microsoft-Windows-WindowsUpdateClient", 20, 2, "2026-12-11T06:01:00Z", "Installation Failure: Windows failed to install the following update with error 0x80073D02: 9P6H58TH5811-AnthropicPBC.Claude.") +
+            Ev("Microsoft-Windows-WindowsUpdateClient", 20, 2, "2026-12-11T06:02:00Z", "Installation Failure: Windows failed to install the following update with error 0x80240016: 9NR2T3Q9R1DL-Microsoft.WindowsAppRuntime.2.") +
+            Ev("Microsoft-Windows-Windows Firewall With Advanced Security", 2082, 2, "2026-12-11T06:03:00Z", "Config Read Failed") +
+            Ev("Service Control Manager", 7023, 2, "2026-12-11T06:04:00Z", "The Downloaded Maps Manager service terminated with the following error:");
+
+        var rep = EventLogModule.Build(WindowsEventLog.Parse(sysXml, "System").ToList(), []);
+        Assert.Equal(DiagnosticStatus.Ok, rep.Status);
+        Assert.Empty(rep.Cards.Single(c => c.Id == "system").Rows);
+        var benign = rep.Cards.Single(c => c.Id == "benign");
+        Assert.Equal("5 events", benign.Headline);
+        Assert.Equal(5, benign.Rows.Count);
+    }
 }

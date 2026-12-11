@@ -94,6 +94,20 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
             return "A sandboxed or restricted .NET Framework process couldn't open a profiler attach channel. The app still runs normally.";
         if (e.Source.Equals("DistributedCOM", StringComparison.OrdinalIgnoreCase) && e.EventId == 10016)
             return "Expected by design in Windows (Microsoft KB4022522): a component checked a restricted COM permission and fell back normally.";
+        if (e.Source.Equals("DistributedCOM", StringComparison.OrdinalIgnoreCase) && e.EventId == 10010)
+            return "A background Windows or Store COM server didn't respond before its startup timeout (common during boot, shutdown, or app activation). Normal PC operation is unaffected.";
+        if (e.Source.Equals("WindowsUpdateClient", StringComparison.OrdinalIgnoreCase)
+            && e.Message.Contains("0x80073D02", StringComparison.OrdinalIgnoreCase))
+            return "Microsoft Store tried to update an app while it was open (0x80073D02). Windows retries automatically once the app closes.";
+        if (e.Source.Equals("WindowsUpdateClient", StringComparison.OrdinalIgnoreCase)
+            && e.Message.Contains("0x80240016", StringComparison.OrdinalIgnoreCase))
+            return "Windows skipped an update install because another update was already running (0x80240016). It retries automatically.";
+        if (e.Source.Equals("Windows Firewall With Advanced Security", StringComparison.OrdinalIgnoreCase)
+            && e.Message.Contains("Config Read Failed", StringComparison.OrdinalIgnoreCase))
+            return "Known Windows 11 firewall log bug on boot or network profile reload (Config Read Failed). The firewall remains active and unaffected.";
+        if (e.Source.Equals("Service Control Manager", StringComparison.OrdinalIgnoreCase)
+            && e.Message.Contains("Downloaded Maps Manager", StringComparison.OrdinalIgnoreCase))
+            return "Known Windows issue where the unused offline-maps background service (MapsBroker) exits on idle. Normal PC operation is unaffected.";
         if (e.Source.Equals("DeviceSetupManager", StringComparison.OrdinalIgnoreCase) && e.EventId == 131)
             return "Windows couldn't fetch optional device icon or description metadata from Microsoft's servers. Hardware and drivers are unaffected.";
         if (e.Source.Equals("Kernel-EventTracing", StringComparison.OrdinalIgnoreCase) && e.EventId == 2
