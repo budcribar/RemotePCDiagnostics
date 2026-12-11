@@ -7,6 +7,7 @@ public interface ILastFixRunStore
 {
     FixRunResult? Load();
     void Save(FixRunResult result);
+    void Clear() { }
 }
 
 /// <summary>JSON-backed store for <see cref="FixRunResult"/> in the local app state directory.</summary>
@@ -44,6 +45,18 @@ public sealed class FileLastFixRunStore(string path, ILogger? log = null) : ILas
         catch (Exception ex)
         {
             log?.Warn($"last-fix-run save failed: {ex.Message}");
+        }
+    }
+
+    public void Clear()
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            log?.Warn($"last-fix-run clear failed: {ex.Message}");
         }
     }
 }

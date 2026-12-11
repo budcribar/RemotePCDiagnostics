@@ -5,13 +5,13 @@
 @* The module's own UI: find an installed program or update in the last run. It runs in the module UI host (user mode, its own process)
    and is framed on the module page above the generic report, so it only adds what the report doesn't have: a search. It uses nothing but
    Components and Core types (the app's UI assembly isn't in that process) and styles itself inline (the frame has none of the app's CSS). *@
-<div class="programs-find" style="display: flex; flex-direction: column; gap: var(--space-4)">
+<div class="programs-find" style="display: flex; flex-direction: column; gap: var(--space-4); border: 1px solid var(--border, rgba(128,128,128,.35)); border-radius: var(--radius-lg, 12px); background: var(--surface, rgba(255,255,255,.02)); padding: var(--space-6, 16px); margin-bottom: var(--space-5, 12px); overflow: hidden">
     <div style="display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap">
         <input type="search" placeholder="@L("Mod.Programs.SearchPlaceholder")" aria-label="@L("Mod.Programs.SearchAriaLabel")"
                data-testid="programs-find" style="flex: 1 1 260px; min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid rgba(128,128,128,.5); border-radius: var(--radius-sm); font: inherit; color: inherit; background: transparent"
-               @bind="_query" @bind:event="oninput" />
+               @bind="_query" @bind:event="oninput" @bind:after="OnFilterChanged" />
         <label style="display: flex; gap: var(--space-2); align-items: center; white-space: nowrap">
-            <input type="checkbox" data-testid="programs-recent" @bind="_recentOnly" /> @L("Mod.Programs.RecentDaysOnly", RecentDays)
+            <input type="checkbox" data-testid="programs-recent" @bind="_recentOnly" @bind:after="OnFilterChanged" /> @L("Mod.Programs.RecentDaysOnly", RecentDays)
         </label>
     </div>
     @if (Report is not { } report)
@@ -21,25 +21,38 @@
     else
     {
         var matches = Matches(report).ToList();
-        <div data-testid="programs-find-count" style="opacity: .8">
-            @(matches.Count == 1 ? L("Mod.Programs.MatchSingular") : L("Mod.Programs.MatchPlural", matches.Count))@(matches.Count > MaxShown ? " " + L("Mod.Programs.ShowingFirst", MaxShown) : "")
+        var showTable = _expanded && matches.Count > 0;
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap">
+            <div data-testid="programs-find-count" style="opacity: .8">
+                @(matches.Count == 1 ? L("Mod.Programs.MatchSingular") : L("Mod.Programs.MatchPlural", matches.Count))@(showTable && matches.Count > MaxShown ? " " + L("Mod.Programs.ShowingFirst", MaxShown) : "")
+            </div>
+            @if (matches.Count > 0)
+            {
+                <button type="button" data-testid="programs-find-toggle" aria-expanded="@(showTable ? "true" : "false")"
+                        style="padding: var(--space-2) var(--space-4); border: 1px solid rgba(128,128,128,.45); border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer"
+                        @onclick="() => _expanded = !_expanded">
+                    @(showTable ? "▾" : "▸") @(showTable ? "Hide" : "Show")
+                </button>
+            }
         </div>
-        @if (matches.Count > 0)
+        @if (showTable)
         {
-            <table style="border-collapse: collapse; width: 100%">
-                <thead><tr>@foreach (var h in new[] { L("Mod.Programs.ColName"), L("Mod.Programs.ColVersionType"), L("Mod.Programs.ColPublisher"), L("Mod.Programs.ColInstalled") }) { <th style="text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid rgba(128,128,128,.4)">@h</th> }</tr></thead>
-                <tbody>
-                @foreach (var m in matches.Take(MaxShown))
-                {
-                    <tr data-testid="programs-find-row">
-                        <td style="padding: var(--space-2) var(--space-3)">@m.Name@if (m.IsUpdate) { <span style="margin-left: var(--space-3); font-size: var(--fs-xs); opacity: .7">@L("Mod.Programs.UpdateBadge")</span> }</td>
-                        <td style="padding: var(--space-2) var(--space-3)">@m.Version</td>
-                        <td style="padding: var(--space-2) var(--space-3)">@m.Publisher</td>
-                        <td style="padding: var(--space-2) var(--space-3); white-space: nowrap">@m.Installed</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <div data-testid="programs-find-results" style="overflow: auto; max-height: 420px; border-top: 1px solid rgba(128,128,128,.25); padding-top: var(--space-3)">
+                <table style="border-collapse: collapse; width: 100%">
+                    <thead><tr>@foreach (var h in new[] { L("Mod.Programs.ColName"), L("Mod.Programs.ColVersionType"), L("Mod.Programs.ColPublisher"), L("Mod.Programs.ColInstalled") }) { <th style="text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid rgba(128,128,128,.4)">@h</th> }</tr></thead>
+                    <tbody>
+                    @foreach (var m in matches.Take(MaxShown))
+                    {
+                        <tr data-testid="programs-find-row">
+                            <td style="padding: var(--space-2) var(--space-3)">@m.Name@if (m.IsUpdate) { <span style="margin-left: var(--space-3); font-size: var(--fs-xs); opacity: .7">@L("Mod.Programs.UpdateBadge")</span> }</td>
+                            <td style="padding: var(--space-2) var(--space-3)">@m.Version</td>
+                            <td style="padding: var(--space-2) var(--space-3)">@m.Publisher</td>
+                            <td style="padding: var(--space-2) var(--space-3); white-space: nowrap">@m.Installed</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         }
     }
 </div>
@@ -55,6 +68,13 @@
 
     private string _query = "";
     private bool _recentOnly;
+    private bool _expanded;
+
+    private void OnFilterChanged()
+    {
+        if (!string.IsNullOrWhiteSpace(_query) || _recentOnly)
+            _expanded = true;
+    }
 
     private AreaReport? Report => LastResult is { Status: not (DiagnosticStatus.NotRun or DiagnosticStatus.Running) } r ? r.Payload as AreaReport : null;
 

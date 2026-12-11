@@ -423,6 +423,84 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
+    public void RemediationService_ClearsStaleCleanRestartAfterReboot()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"rpcd-last-fix-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new FileLastFixRunStore(tempPath);
+            var preBoot = DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64) - TimeSpan.FromMinutes(2);
+            store.Save(new FixRunResult(
+                1,
+                new AreaAction(RemediationKind.ScheduleCleanRestart, "Restart", "", "Clean restart"),
+                ModuleSlugs.Programs,
+                Success: true,
+                Message: "Clean restart scheduled for 60 seconds from now.",
+                RestartNeeded: false,
+                FinishedUtc: preBoot));
+
+            var service = new RemediationService(
+                new SystemCommandRunner(new FakeLauncher()),
+                lastRunStore: store);
+
+            Assert.Null(service.LastRun);
+            Assert.False(File.Exists(tempPath));
+
+            // A non-restart fix result from before reboot is still preserved.
+            store.Save(new FixRunResult(
+                2,
+                new AreaAction(RemediationKind.InstallUpdate, "Install update", "", "Update"),
+                ModuleSlugs.Programs,
+                Success: true,
+                Message: "Installed update.",
+                RestartNeeded: false,
+                FinishedUtc: preBoot));
+            var service2 = new RemediationService(
+                new SystemCommandRunner(new FakeLauncher()),
+                lastRunStore: store);
+            Assert.NotNull(service2.LastRun);
+            Assert.Equal(RemediationKind.InstallUpdate, service2.LastRun!.Action.Kind);
+        }
+        finally
+        {
+            try { File.Delete(tempPath); } catch { }
+        }
+    }
+
+    [Fact]
+    public void AppDiagnosis_And_ProgramsDetails_StartCollapsed_AndExpandOnClick()
+    {
+        var store = new ResultStore();
+        var progMod = new FakeModule(ModuleSlugs.Programs, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Programs)));
+        RegisterDashboardServices(store, progMod);
+
+        var diagCut = Render<AppDiagnosis>();
+        Assert.Empty(diagCut.FindAll("[data-testid='app-diagnosis-details']"));
+        diagCut.Find("[data-testid='app-diagnosis-toggle']").Click();
+        Assert.Single(diagCut.FindAll("[data-testid='app-diagnosis-details']"));
+
+        var report = new AreaReport(
+        [
+            new AreaCard("programs", "Installed programs", AreaLevel.Ok, "1 program", "", ["Name", "Version", "Publisher", "Installed"],
+                [new AreaRow(AreaLevel.Ok, ["GitHub CLI", "2.106.1", "GitHub, Inc.", "5 Dec 2026"])]),
+        ], "1 program", DiagnosticStatus.Ok);
+        var result = new DiagnosticResult<AreaReport>(ModuleSlugs.Programs, DiagnosticStatus.Ok, "1 program", DateTimeOffset.Now, report);
+
+        var progCut = Render<RemotePCDiagnostics.Modules.Programs.ProgramsDetails>(p => p
+            .AddCascadingValue(RemotePCDiagnostics.Core.Plugins.ModuleDetails.LastResult, result));
+        Assert.Empty(progCut.FindAll("[data-testid='programs-find-results']"));
+        progCut.Find("[data-testid='programs-find-toggle']").Click();
+        Assert.Single(progCut.FindAll("[data-testid='programs-find-results']"));
+        Assert.Single(progCut.FindAll("[data-testid='programs-find-row']"));
+    }
+
+    private sealed class FakeLauncher : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
+    {
+        public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", ""));
+    }
+
+    [Fact]
     public void AreaPage_MarkAsReviewed_MovesRowAtOnceWhileTheCheckRefreshes()
     {
         var store = new ResultStore();

@@ -1231,9 +1231,25 @@ public sealed class RemediationService(
 
     /// <summary>The update lock a fix holds. Tests pass their own.</summary>
     public RemotePCDiagnostics.Agent.Core.UpdateBusyHold UpdateLock { get; init; } = RemotePCDiagnostics.Agent.Core.UpdateBusyHold.App;
-    private FixRunResult? _lastRun = lastRunStore?.Load();
+    private FixRunResult? _lastRun = LoadInitialLastRun(lastRunStore, TimeProvider.System);
     private CancellationTokenSource? _runCts;
     private int _runSeq;
+
+    internal static bool IsStaleAfterReboot(FixRunResult result, DateTimeOffset bootUtc) =>
+        result.Action.Kind == RemediationKind.ScheduleCleanRestart && result.FinishedUtc < bootUtc;
+
+    private static FixRunResult? LoadInitialLastRun(ILastFixRunStore? store, TimeProvider timeProvider)
+    {
+        var loaded = store?.Load();
+        if (loaded is null) return null;
+        var bootUtc = timeProvider.GetUtcNow() - TimeSpan.FromMilliseconds(Environment.TickCount64);
+        if (IsStaleAfterReboot(loaded, bootUtc))
+        {
+            store!.Clear();
+            return null;
+        }
+        return loaded;
+    }
 
     /// <summary>The fix running now, if any.</summary>
     public FixRun? Running { get { lock (_gate) return _running; } }

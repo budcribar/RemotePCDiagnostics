@@ -2,41 +2,53 @@
 @inherits StoreAwareComponent
 @inject ChecksScreenState Screen
 
-<section class="card" data-testid="app-diagnosis">
-    <h3>@L("Shared.AppDiagnosis.Heading")</h3>
-    <p class="meta">@L("Shared.AppDiagnosis.Subtitle")</p>
-    @{ var crashedApps = CrashedApps(); }
-    <div class="toolbar">
-        <label>@L("Shared.AppDiagnosis.RecentlyCrashedLabel")
-            <select data-testid="app-diagnosis-crashed-app" @bind="_selectedCrash" @bind:after="SelectCrash" disabled="@(crashedApps.Count == 0)">
-                <option value="">@(crashedApps.Count > 0 ? L("Shared.AppDiagnosis.SelectApp") : IsRunning(ModuleSlugs.Crashes) ? L("Shared.AppDiagnosis.ReadingCrashes") :
-                    CrashCard is null ? L("Shared.AppDiagnosis.RefreshToLoadCrashes") : L("Shared.AppDiagnosis.NoCrashesInReport"))</option>
-                @foreach (var app in crashedApps) { <option value="@app">@app</option> }
-            </select>
-        </label>
-        <label>@L("Shared.AppDiagnosis.AppNameLabel") <input type="search" list="app-diagnosis-apps" @bind="_app" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
-        <datalist id="app-diagnosis-apps">
-            @foreach (var name in Names()) { <option value="@name"></option> }
-        </datalist>
-        <label>@L("Shared.AppDiagnosis.ExecutableNameLabel") <input type="search" placeholder="app.exe" @bind="_executable" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
-        <button type="button" class="btn-small" disabled="@(_refreshing || Screen.IsBusy || Sources.Any(IsRunning) || !Sources.Any(Diagnostics.CanRun))"
-                @onclick="RefreshAsync">@L("Shared.AppDiagnosis.RefreshEvidence")</button>
+<section class="card card-expandable @(_expanded ? "card-expanded" : "")" data-testid="app-diagnosis">
+    <div class="card-summary-toggle" role="button" tabindex="0" aria-expanded="@(_expanded ? "true" : "false")"
+         data-testid="app-diagnosis-toggle"
+         @onclick="ToggleExpanded" @onkeydown='e => { if (e.Key is "Enter" or " ") ToggleExpanded(); }'>
+        <div class="card-head">
+            <strong title="@L("Shared.AppDiagnosis.Heading")">@L("Shared.AppDiagnosis.Heading")</strong>
+            <span class="chevron-icon @(_expanded ? "is-open" : "")" aria-hidden="true">▾</span>
+        </div>
+        <p class="meta">@L("Shared.AppDiagnosis.Subtitle")</p>
     </div>
-    @if (_refreshing)
+    @if (_expanded)
     {
-        <p role="status">@L("Shared.AppDiagnosis.CollectingAppEvidence")</p>
-    }
-    @if (!string.IsNullOrWhiteSpace(_app) || !string.IsNullOrWhiteSpace(_executable))
-    {
-        @Evidence(ModuleSlugs.Programs, L("Shared.AppDiagnosis.SectionInstalledVersion"), ["programs"], 0, _app,
-            L("Shared.AppDiagnosis.EmptyInstalledVersion"))
-        @Evidence(ModuleSlugs.Crashes, L("Shared.AppDiagnosis.SectionCrashes"), ["crashes", "hangs"], 1, ProcessQuery,
-            L("Shared.AppDiagnosis.EmptyCrashes"))
-        @Evidence(ModuleSlugs.ResourceHogs, L("Shared.AppDiagnosis.SectionResourceSnapshot"), ["apps", "memory", "cpu"], 0, ProcessQuery,
-            L("Shared.AppDiagnosis.EmptyResourceSnapshot"))
-        @Evidence(ModuleSlugs.Programs, L("Shared.AppDiagnosis.SectionWindowsUpdates"), ["updates"], 0, null,
-            L("Shared.AppDiagnosis.EmptyWindowsUpdates"), limit: 5)
-        <p class="meta">@L("Shared.AppDiagnosis.Disclaimer")</p>
+        <div class="card-details" data-testid="app-diagnosis-details">
+            @{ var crashedApps = CrashedApps(); }
+            <div class="toolbar">
+                <label>@L("Shared.AppDiagnosis.RecentlyCrashedLabel")
+                    <select data-testid="app-diagnosis-crashed-app" @bind="_selectedCrash" @bind:after="SelectCrash" disabled="@(crashedApps.Count == 0)">
+                        <option value="">@(crashedApps.Count > 0 ? L("Shared.AppDiagnosis.SelectApp") : IsRunning(ModuleSlugs.Crashes) ? L("Shared.AppDiagnosis.ReadingCrashes") :
+                            CrashCard is null ? L("Shared.AppDiagnosis.RefreshToLoadCrashes") : L("Shared.AppDiagnosis.NoCrashesInReport"))</option>
+                        @foreach (var app in crashedApps) { <option value="@app">@app</option> }
+                    </select>
+                </label>
+                <label>@L("Shared.AppDiagnosis.AppNameLabel") <input type="search" list="app-diagnosis-apps" @bind="_app" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
+                <datalist id="app-diagnosis-apps">
+                    @foreach (var name in Names()) { <option value="@name"></option> }
+                </datalist>
+                <label>@L("Shared.AppDiagnosis.ExecutableNameLabel") <input type="search" placeholder="app.exe" @bind="_executable" @bind:event="oninput" @bind:after="ClearCrashSelection" /></label>
+                <button type="button" class="btn-small" disabled="@(_refreshing || Screen.IsBusy || Sources.Any(IsRunning) || !Sources.Any(Diagnostics.CanRun))"
+                        @onclick="RefreshAsync">@L("Shared.AppDiagnosis.RefreshEvidence")</button>
+            </div>
+            @if (_refreshing)
+            {
+                <p role="status">@L("Shared.AppDiagnosis.CollectingAppEvidence")</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(_app) || !string.IsNullOrWhiteSpace(_executable))
+            {
+                @Evidence(ModuleSlugs.Programs, L("Shared.AppDiagnosis.SectionInstalledVersion"), ["programs"], 0, _app,
+                    L("Shared.AppDiagnosis.EmptyInstalledVersion"))
+                @Evidence(ModuleSlugs.Crashes, L("Shared.AppDiagnosis.SectionCrashes"), ["crashes", "hangs"], 1, ProcessQuery,
+                    L("Shared.AppDiagnosis.EmptyCrashes"))
+                @Evidence(ModuleSlugs.ResourceHogs, L("Shared.AppDiagnosis.SectionResourceSnapshot"), ["apps", "memory", "cpu"], 0, ProcessQuery,
+                    L("Shared.AppDiagnosis.EmptyResourceSnapshot"))
+                @Evidence(ModuleSlugs.Programs, L("Shared.AppDiagnosis.SectionWindowsUpdates"), ["updates"], 0, null,
+                    L("Shared.AppDiagnosis.EmptyWindowsUpdates"), limit: 5)
+                <p class="meta">@L("Shared.AppDiagnosis.Disclaimer")</p>
+            }
+        </div>
     }
 </section>
 
@@ -44,6 +56,8 @@
     private static readonly string[] Sources = [ModuleSlugs.Programs, ModuleSlugs.Crashes, ModuleSlugs.ResourceHogs];
     private string _app = "", _executable = "", _selectedCrash = "";
     private bool _refreshing;
+    private bool _expanded;
+    private void ToggleExpanded() => _expanded = !_expanded;
     private string ProcessQuery => string.IsNullOrWhiteSpace(_executable) ? _app : _executable;
 
     private bool IsRunning(string module) => Store.Get(module).Status == DiagnosticStatus.Running;
