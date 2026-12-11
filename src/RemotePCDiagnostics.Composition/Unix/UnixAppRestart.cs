@@ -7,6 +7,7 @@ namespace RemotePCDiagnostics.Composition.Unix;
 /// needs its own virtual display, which only the Agent can give it. So the app saves its restart command line in the simulated PC's Agent
 /// folder (<see cref="AppRelaunchFile"/>) and exits with <see cref="AppRelaunchFile.RestartExitCode"/>; the Agent starts the new copy.
 /// </summary>
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("Restarts the app process itself on real desktop Linux; simulated PCs use HandOver instead.")]
 public static class UnixAppRestart
 {
     /// <summary>The Agent's folder (where its agent.json is), or null when no Agent started this app.</summary>
