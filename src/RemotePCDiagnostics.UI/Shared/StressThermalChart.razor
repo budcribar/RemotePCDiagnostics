@@ -1,0 +1,97 @@
+@using System.Globalization
+@using RemotePCDiagnostics.Core.Stress
+@* Live and post-run SVG temperature/fan chart for stress tests, matching CoolingDetails' visual style.
+   Plots PrimaryTempC (red, e.g. CPU °C / GPU °C / Drive °C), optional SecondaryTempC (cyan/blue, e.g. CPU °C on GPU stress),
+   dashed Limit / Tj max line with label, and optional dashed Fan RPM line. *@
+@if (Series is { Samples: { Count: > 0 } pts } s && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null))
+{
+    const double W = 560, H = 150, Pad = 14;
+    var hasPrimary = pts.Any(p => p.PrimaryTempC is not null);
+    var hasSecondary = !string.IsNullOrWhiteSpace(s.SecondaryLabel) && pts.Any(p => p.SecondaryTempC is not null);
+    var hasFan = pts.Any(p => p.FanRpm is > 0);
+    var maxTemp = pts.SelectMany(p => new[] { p.PrimaryTempC, p.SecondaryTempC }).OfType<double>().DefaultIfEmpty(60).Max();
+    var limit = s.LimitC;
+    var top = Math.Max(limit is { } l ? l + 5 : 100, Math.Ceiling((maxTemp + 5) / 10.0) * 10);
+    var fanTop = hasFan ? Math.Max(1000, pts.Select(p => p.FanRpm).OfType<double>().Max()) : 1000;
+    var lastAt = pts[^1].ElapsedSeconds;
+    var xMax = Math.Max(1.0, Running ? Math.Max(s.PlannedDurationSeconds, lastAt) : Math.Max(1.0, lastAt));
+
+    double X(double sec) => Pad + (W - 2 * Pad) * Math.Clamp(sec / xMax, 0, 1);
+    double Y(double v, double max) => H - Pad - (H - 2 * Pad) * Math.Clamp(v / Math.Max(1, max), 0, 1);
+    string Line(Func<StressThermalSample, double?> pick, double max) => string.Join(" ",
+        pts.Where(p => pick(p).HasValue)
+           .Select(p => $"{X(p.ElapsedSeconds).ToString("0.#", CultureInfo.InvariantCulture)},{Y(pick(p)!.Value, max).ToString("0.#", CultureInfo.InvariantCulture)}"));
+
+    var midY = Y(top / 2.0, top);
+    var latestPrimary = pts.LastOrDefault(p => p.PrimaryTempC is not null);
+    var latestSecondary = hasSecondary ? pts.LastOrDefault(p => p.SecondaryTempC is not null) : null;
+
+    <div class="stress-thermal-chart" style="margin-top:var(--space-4)">
+        <svg data-testid="@TestId" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img"
+             aria-label="@Describe(s, pts)" data-points="@pts.Count" data-live="@(Running ? "true" : "false")">
+            <line x1="@Pad" y1="@midY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@midY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-grid)" />
+            <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((midY - 3).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-label)">@((top / 2.0).ToString("0", CultureInfo.InvariantCulture)) °C</text>
+            @if (limit is { } lim)
+            {
+                var limY = Y(lim, top);
+                <g>
+                    <line x1="@Pad" y1="@limY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@limY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-lost)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" />
+                    <text x="@((W - Pad - 2).ToString("0.#", CultureInfo.InvariantCulture))" y="@((limY + 11).ToString("0.#", CultureInfo.InvariantCulture))" text-anchor="end" font-size="9" style="fill:var(--chart-lost)">@(s.LimitLabel ?? $"Limit ({lim:0} °C)")</text>
+                </g>
+            }
+            @if (pts.Count > 1)
+            {
+                @if (hasFan)
+                {
+                    <polyline points="@Line(p => p.FanRpm, fanTop)" fill="none" style="stroke:var(--chart-label)" stroke-width="1" stroke-dasharray="3 2" />
+                }
+                @if (hasSecondary)
+                {
+                    <polyline points="@Line(p => p.SecondaryTempC, top)" fill="none" style="stroke:var(--chart-router)" stroke-width="1.5" />
+                }
+                @if (hasPrimary)
+                {
+                    <polyline points="@Line(p => p.PrimaryTempC, top)" fill="none" style="stroke:var(--chart-lost)" stroke-width="1.8" />
+                }
+            }
+            @if (Running && latestSecondary is { SecondaryTempC: { } curSec })
+            {
+                <circle cx="@X(latestSecondary.ElapsedSeconds).ToString("0.#", CultureInfo.InvariantCulture)" cy="@Y(curSec, top).ToString("0.#", CultureInfo.InvariantCulture)" r="3" style="fill:var(--chart-router)" />
+            }
+            @if (Running && latestPrimary is { PrimaryTempC: { } curPrim })
+            {
+                <circle cx="@X(latestPrimary.ElapsedSeconds).ToString("0.#", CultureInfo.InvariantCulture)" cy="@Y(curPrim, top).ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-lost)" />
+            }
+        </svg>
+        <div class="meta">
+            @if (hasPrimary)
+            {
+                <span><span style="color:var(--chart-lost)">■</span> @s.PrimaryLabel (0 to @top.ToString("0", CultureInfo.InvariantCulture))</span>
+            }
+            @if (hasSecondary)
+            {
+                <span>@(hasPrimary ? " · " : "")<span style="color:var(--chart-router)">■</span> @s.SecondaryLabel</span>
+            }
+            @if (hasFan)
+            {
+                <span> · <span style="color:var(--chart-label)">┅</span> Fan (max @fanTop.ToString("N0", CultureInfo.InvariantCulture) RPM)</span>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public StressThermalSeries? Series { get; set; }
+    [Parameter] public bool Running { get; set; }
+    [Parameter] public string TestId { get; set; } = "stress-thermal-chart";
+
+    private static string Describe(StressThermalSeries s, IReadOnlyList<StressThermalSample> pts)
+    {
+        var prim = pts.Select(p => p.PrimaryTempC).OfType<double>().ToList();
+        var sec = pts.Select(p => p.SecondaryTempC).OfType<double>().ToList();
+        var parts = new List<string>();
+        if (prim.Count > 0) parts.Add($"{s.PrimaryLabel} {prim.Min():0} to {prim.Max():0}");
+        if (sec.Count > 0 && !string.IsNullOrWhiteSpace(s.SecondaryLabel)) parts.Add($"{s.SecondaryLabel} {sec.Min():0} to {sec.Max():0}");
+        return parts.Count > 0 ? string.Join(", ", parts) : "Temperature chart";
+    }
+}

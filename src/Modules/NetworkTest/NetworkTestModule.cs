@@ -17,6 +17,12 @@ public sealed class NetworkTestModule(IPinger pinger, IGatewayResolver gateway, 
 
     public NetworkTestOptions? Options { get; set; }
 
+    protected override StressThermalSample? ExtractThermalSample(NetworkTestProgress p) =>
+        new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, FanRpm: p.FanRpm);
+
+    protected override StressThermalSeries? DescribeThermalSeries(NetworkTestProgress? p) =>
+        new("CPU °C", 98, "Limit (98 °C)", PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
+
     protected override Task<NetworkTestReport> RunTestAsync(StressCleanup cleanup, IProgress<NetworkTestProgress> progress, CancellationToken cancellationToken)
     {
         var opts = (Options ?? new NetworkTestOptions()) with { Duration = Duration };

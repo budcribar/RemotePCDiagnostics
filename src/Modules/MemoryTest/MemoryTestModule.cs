@@ -44,6 +44,12 @@ public sealed class MemoryTestModule(IMemoryInfo memory, IMemTestHelperLauncher 
     /// <summary>Opens Windows Memory Diagnostic. Call only after the user confirmed (it offers to restart the PC).</summary>
     public bool LaunchWindowsMemoryDiagnostic() => windowsDiagnostic?.Launch() ?? false;
 
+    protected override StressThermalSample? ExtractThermalSample(MemoryTestProgress p) =>
+        new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, FanRpm: p.FanRpm);
+
+    protected override StressThermalSeries? DescribeThermalSeries(MemoryTestProgress? p) =>
+        new("CPU °C", 98, "Limit (98 °C)", PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
+
     protected override Task<MemoryTestReport> RunTestAsync(StressCleanup cleanup, IProgress<MemoryTestProgress> progress, CancellationToken cancellationToken)
     {
         var opts = (Options ?? new MemoryTestOptions()) with { Mode = Mode, Duration = Duration };

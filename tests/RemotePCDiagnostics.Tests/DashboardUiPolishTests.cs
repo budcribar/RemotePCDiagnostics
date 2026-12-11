@@ -494,6 +494,38 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Single(progCut.FindAll("[data-testid='programs-find-row']"));
     }
 
+    [Fact]
+    public void StressThermalChart_RendersGpuAndCpuCurves_LimitLine_AndLiveDots()
+    {
+        var series = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            PrimaryLabel: "GPU °C",
+            LimitC: 95,
+            LimitLabel: "GPU limit (95 °C)",
+            SecondaryLabel: "CPU °C",
+            PlannedDurationSeconds: 60,
+            Samples:
+            [
+                new(0, 48, 42, 1800),
+                new(5, 62, 51, 2400),
+                new(10, 71, 56, 3000),
+            ]);
+
+        var cut = Render<StressThermalChart>(p => p
+            .Add(c => c.Series, series)
+            .Add(c => c.Running, true)
+            .Add(c => c.TestId, "gpustress-thermal-chart"));
+
+        var svg = cut.Find("[data-testid='gpustress-thermal-chart']");
+        Assert.Equal("3", svg.GetAttribute("data-points"));
+        Assert.Equal("true", svg.GetAttribute("data-live"));
+        Assert.Equal(3, svg.QuerySelectorAll("polyline").Length); // GPU + CPU + Fan
+        Assert.Equal(2, svg.QuerySelectorAll("circle").Length);   // Live GPU + CPU dots
+        Assert.Contains("GPU limit (95 °C)", cut.Markup);
+        Assert.Contains("GPU °C", cut.Markup);
+        Assert.Contains("CPU °C", cut.Markup);
+        Assert.Contains("3,000 RPM", cut.Markup);
+    }
+
     private sealed class FakeLauncher : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
     {
         public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>

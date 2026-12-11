@@ -24,6 +24,12 @@ public sealed class DiskSpeedModule(IDiskTestFileSystem fs, ISensorProvider sens
         catch (Exception ex) { Logger.Warn($"Disk speed: listing drives failed: {ex.Message}"); return []; }
     }
 
+    protected override StressThermalSample? ExtractThermalSample(DiskSpeedProgress p) =>
+        new(p.Elapsed.TotalSeconds, p.DriveTemperatureC, FanRpm: p.FanRpm);
+
+    protected override StressThermalSeries? DescribeThermalSeries(DiskSpeedProgress? p) =>
+        new("Drive °C", 70, "Drive limit (70 °C)", PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
+
     protected override Task<DiskSpeedReport> RunTestAsync(StressCleanup cleanup, IProgress<DiskSpeedProgress> progress, CancellationToken cancellationToken)
     {
         var opts = (Options ?? new DiskSpeedOptions()) with { Duration = Duration, RequestedSizeBytes = SizeBytes, DriveRoot = DriveRoot };

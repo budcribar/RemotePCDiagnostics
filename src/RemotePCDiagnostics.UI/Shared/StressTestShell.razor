@@ -78,6 +78,7 @@
         </div>
         @LiveCards
     </div>
+    <StressThermalChart Series="Page.ThermalSeries" Running="true" TestId="@Id("thermal-chart")" />
     @LiveFooter
 }
 else if (report is not null)
@@ -93,6 +94,7 @@ else if (report is not null)
             @ReportCards(report)
         }
     </div>
+    <StressThermalChart Series="Page.ThermalSeries" Running="false" TestId="@Id("thermal-chart")" />
     @if (ReportFooter is not null)
     {
         @ReportFooter(report)

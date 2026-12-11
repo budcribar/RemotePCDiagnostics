@@ -40,6 +40,8 @@ public interface IStressTestPage
     TimeSpan Duration { get; }
     /// <summary>The Progress card while the test runs (null before its first report).</summary>
     LiveProgress? Progress { get; }
+    /// <summary>Live and post-run temperature/fan series for charting, or null when unsupported.</summary>
+    StressThermalSeries? ThermalSeries => null;
     void SetDuration(TimeSpan duration);
     void Start();
     void Stop();
@@ -78,6 +80,7 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
     bool IStressTestPage.CanStart => CanStart;
     TimeSpan IStressTestPage.Duration => _duration;
     LiveProgress? IStressTestPage.Progress => Runner?.LiveProgress;
+    StressThermalSeries? IStressTestPage.ThermalSeries => Module?.ThermalSeries;
     void IStressTestPage.SetDuration(TimeSpan duration) => _duration = duration;
     void IStressTestPage.Start() => Start();
     void IStressTestPage.Stop() => Stop();

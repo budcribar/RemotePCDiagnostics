@@ -140,18 +140,38 @@ public interface ILiveProgressSource
     event EventHandler? LiveProgressChanged;
 }
 
+/// <summary>One timestamped thermal reading captured during a stress test run.</summary>
+public sealed record StressThermalSample(double ElapsedSeconds, double? PrimaryTempC, double? SecondaryTempC = null, double? FanRpm = null);
+
+/// <summary>Thermal series metadata and samples for live and post-run SVG charting in <c>StressTestShell</c>.</summary>
+public sealed record StressThermalSeries(
+    string PrimaryLabel,
+    double? LimitC,
+    string? LimitLabel = null,
+    string? SecondaryLabel = null,
+    double PlannedDurationSeconds = 60,
+    IReadOnlyList<StressThermalSample>? Samples = null);
+
+/// <summary>A stress module that records live temperature/fan samples during a run.</summary>
+public interface IStressThermalSource
+{
+    StressThermalSeries? ThermalSeries { get; }
+}
+
 /// <summary>
 /// What every on-demand stress test module shares: the Stop token, progress forwarding, the <see cref="StressCleanup"/> registry that
 /// <see cref="CleanupAsync"/> drains, and the module plumbing (never in Run All, default 1 minute). A concrete module only says how to run
 /// its test (<see cref="RunTestAsync"/>) and how to describe a finished report (<see cref="Describe"/>).
 /// </summary>
-public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStressSuiteModule, ILiveProgressSource
+public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStressSuiteModule, ILiveProgressSource, IStressThermalSource
     where TProgress : class
 {
+    private const int MaxThermalSamples = 600;
     private CancellationTokenSource? _stop;
     private StressCleanup? _cleanup;
     private TimeSpan? _duration;
     private readonly object _gate = new();
+    private readonly List<StressThermalSample> _thermalSamples = [];
 
     /// <summary>The module's logger (null: nothing is logged).</summary>
     protected ILogger? Logger => log;
@@ -171,6 +191,22 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
     public LiveProgress? LiveProgress => LastProgress is { } p ? DescribeProgress(p) : null;
     /// <summary>The header card's progress for a report. Default: "0:12 of 1:00" and the share of the time done.</summary>
     protected virtual LiveProgress? DescribeProgress(TProgress p) => p is IStressProgress s ? new(LiveProgress.OfTotal(s), s.Fraction) : null;
+
+    /// <summary>Extracts a thermal sample from a progress tick for live charting. Null disables charting for this module.</summary>
+    protected virtual StressThermalSample? ExtractThermalSample(TProgress p) => null;
+    /// <summary>Describes the thermal series labels and limit line for this module.</summary>
+    protected virtual StressThermalSeries? DescribeThermalSeries(TProgress? p) => null;
+
+    public StressThermalSeries? ThermalSeries
+    {
+        get
+        {
+            if (DescribeThermalSeries(LastProgress) is not { } desc) return null;
+            List<StressThermalSample> copy;
+            lock (_gate) copy = [.. _thermalSamples];
+            return desc with { Samples = copy };
+        }
+    }
 
     protected virtual TimeSpan DefaultDuration => TimeSpan.FromMinutes(1);
     public TimeSpan Duration { get => _duration ?? DefaultDuration; set => _duration = value; }
@@ -196,13 +232,34 @@ public abstract class StressModuleBase<TProgress, TReport>(ILogger? log) : IStre
     public async Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken cancellationToken = default)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        lock (_gate) _stop = stop;
+        lock (_gate)
+        {
+            _stop = stop;
+            _thermalSamples.Clear();
+        }
         try
         {
             LastProgress = null;
             LiveProgressChanged?.Invoke(this, EventArgs.Empty);
             var cleanup = _cleanup = new StressCleanup(log);
-            var p = new InlineProgress(x => { LastProgress = x; ProgressChanged?.Invoke(this, x); LiveProgressChanged?.Invoke(this, EventArgs.Empty); });
+            var p = new InlineProgress(x =>
+            {
+                LastProgress = x;
+                if (ExtractThermalSample(x) is { } sample && (sample.PrimaryTempC is not null || sample.SecondaryTempC is not null || sample.FanRpm is not null))
+                {
+                    lock (_gate)
+                    {
+                        if (_thermalSamples.Count == 0 || sample.ElapsedSeconds - _thermalSamples[^1].ElapsedSeconds >= 0.45)
+                        {
+                            if (_thermalSamples.Count >= MaxThermalSamples)
+                                _thermalSamples.RemoveAt(0);
+                            _thermalSamples.Add(sample);
+                        }
+                    }
+                }
+                ProgressChanged?.Invoke(this, x);
+                LiveProgressChanged?.Invoke(this, EventArgs.Empty);
+            });
             var report = await RunTestAsync(cleanup, p, stop.Token).ConfigureAwait(false);
             var (status, headline) = Describe(report);
             return new DiagnosticResult<TReport>(Name, status, headline, DateTimeOffset.Now, report);
