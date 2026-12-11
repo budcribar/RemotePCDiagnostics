@@ -296,6 +296,14 @@ public sealed class InstallerConfigTests
         var ensure = wxs.IndexOf("After=\"InstallAgentService\"", StringComparison.Ordinal);
         Assert.True(install > 0 && ensure > install);
         Assert.Contains("NOT REMOVE~=&quot;ALL&quot;", wxs);
+
+        // MSI CustomAction.Target column is S255 (ICE03 flags strings > 255 characters).
+        var doc = System.Xml.Linq.XDocument.Parse(wxs);
+        foreach (var setProp in doc.Descendants().Where(e => e.Name.LocalName == "SetProperty"))
+        {
+            var value = setProp.Attribute("Value")?.Value ?? "";
+            Assert.True(value.Length <= 255, $"SetProperty '{setProp.Attribute("Id")?.Value}' Value length {value.Length} exceeds MSI S255 limit (ICE03).");
+        }
     }
 
     [Fact]

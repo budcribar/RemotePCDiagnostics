@@ -59,7 +59,7 @@
          exit /b 0 so an already-running service (sc start returns 1056) does not fail the package. -->
     <SetProperty
         Id="EnsureAgentServiceRunning"
-        Value="&quot;[SystemFolder]cmd.exe&quot; /c &quot;sc.exe config RemotePCDiagnosticsAgent start= auto &amp; sc.exe failureflag RemotePCDiagnosticsAgent 0 &amp; sc.exe failure RemotePCDiagnosticsAgent reset= 86400 actions= restart/5000/restart/15000/restart/60000 &amp; sc.exe start RemotePCDiagnosticsAgent &amp; exit /b 0&quot;"
+        Value="&quot;[SystemFolder]cmd.exe&quot; /v:on /c &quot;set s=RemotePCDiagnosticsAgent&amp;sc config !s! start= auto&amp;sc failureflag !s! 0&amp;sc failure !s! reset= 86400 actions= restart/5000/restart/15000/restart/60000&amp;sc start !s!&amp;exit /b 0&quot;"
         Before="EnsureAgentServiceRunning"
         Sequence="execute" />
     <CustomAction

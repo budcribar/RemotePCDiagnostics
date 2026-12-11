@@ -9,6 +9,8 @@
     <IconPath Condition="'$(IconPath)' == ''">$(MSBuildThisFileDirectory)..\src\RemotePCDiagnostics.Host\Assets\diagnostics.ico</IconPath>
     <!-- ICE validation requires Windows msi.dll; run full ICE validation on Windows and skip only on non-Windows hosts. -->
     <SuppressValidation Condition="'$(OS)' != 'Windows_NT'">true</SuppressValidation>
+    <!-- AllowSameVersionUpgrades="yes" intentionally triggers ICE61 so CI builds sharing the same numeric version upgrade in place. -->
+    <SuppressIces>ICE61</SuppressIces>
     <DefineConstants>$(DefineConstants);AppNumericVersion=$(AppNumericVersion);AgentExePath=$(AgentExePath);IconPath=$(IconPath)</DefineConstants>
   </PropertyGroup>
 
