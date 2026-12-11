@@ -1466,7 +1466,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet build tests/RemotePCDiagnostics.Tests -c Release
-          for cls in RemotePCDiagnostics.Tests.Composition.UnixPlatformTests RemotePCDiagnostics.Tests.Composition.RpcdCompositionTests; do
+          for cls in RemotePCDiagnostics.Tests.Composition.UnixPlatformTests RemotePCDiagnostics.Tests.Composition.RpcdCompositionTests RemotePCDiagnostics.Tests.Composition.LinuxParityTests; do
             tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests -class "$cls"
           done
           # The Agent's tests all run on Linux (the simulated Agent's systemd unit, lock, resume after a restart).

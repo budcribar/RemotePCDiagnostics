@@ -47,6 +47,12 @@ public interface IEthernetPortIo
     int SendBroadcasts(IPAddress from, IPAddress mask, int count);
     /// <summary>Whether this adapter carries the PC's only route out (unplugging it drops a remote session).</summary>
     bool IsOnlyRoute(string adapter);
+    /// <summary>How long loopback mode waits for an address; null waits <see cref="EthernetPort.AddressWindow"/> for the 169.254 one
+    /// Windows picks on a plug. Linux picks none, so it waits only long enough to tell a network's DHCP reply apart from a plug.</summary>
+    TimeSpan? LoopbackAddressWait => null;
+    /// <summary>Sends <paramref name="count"/> small frames out of the port when it has no IPv4 address (Linux on a loopback plug); returns
+    /// how many were sent, 0 when this PC can't.</summary>
+    int SendLinkLocal(string adapter, int count) => 0;
 }
 
 /// <summary>A ping series in the report.</summary>

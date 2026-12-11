@@ -60,10 +60,11 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
         progress?.Report($"Link up on {port.Name} at {NetworkAdapter.FormatSpeed(link.SpeedBps)}. Waiting for an address…");
 
         // 2. An address: a DHCP lease from the network, or the 169.254 one Windows picks on a plug when no DHCP server answers.
-        for (var waited = TimeSpan.Zero; waited < AddressWindow; waited += Poll)
+        var addressWindow = mode == EthernetPortMode.Loopback && io.LoopbackAddressWait is { } wait ? wait : AddressWindow;
+        for (var waited = TimeSpan.Zero; waited < addressWindow; waited += Poll)
         {
             if (link is not { Up: true }) break;
-            if (link is { Up: true, Ipv4: not null } && (mode == EthernetPortMode.Loopback || !link.Autoconfig || waited >= AddressWindow / 2)) break;
+            if (link is { Up: true, Ipv4: not null } && (mode == EthernetPortMode.Loopback || !link.Autoconfig || waited >= addressWindow / 2)) break;
             await _delay(Poll, ct).ConfigureAwait(false);
             link = io.Read(port.Name) ?? link;
         }
@@ -80,11 +81,15 @@ public sealed class EthernetPortModule(INicHardwareSource hardware, IEthernetPor
         {
             if (link.HasGateway || link.HasDhcpServer || link.Ipv4 is not null && !link.Autoconfig)
                 return ToResult(report with { Outcome = EthernetPortOutcome.NotLoopback });
-            if (link.Ipv4 is null || link.Mask is null)
+            var withAddress = link.Ipv4 is not null && link.Mask is not null;
+            if (!withAddress && link.Ipv4 is not null)
                 return ToResult(report with { Outcome = EthernetPortOutcome.Failed, FramesSent = 0, FramesCountedOut = 0, FramesCountedIn = 0 });
             progress?.Report($"Sending {LoopbackFrames} test frames through the loopback plug…");
             var before = io.Read(port.Name) ?? link;
-            var sent = io.SendBroadcasts(link.Ipv4, link.Mask, LoopbackFrames);
+            // No address (Linux on a plug): the frames go out from the port's IPv6 link-local address instead.
+            var sent = withAddress ? io.SendBroadcasts(link.Ipv4!, link.Mask!, LoopbackFrames) : io.SendLinkLocal(port.Name, LoopbackFrames);
+            if (sent == 0 && !withAddress)
+                return ToResult(report with { Outcome = EthernetPortOutcome.Failed, FramesSent = 0, FramesCountedOut = 0, FramesCountedIn = 0 });
             await _delay(SettleTime, ct).ConfigureAwait(false);
             var after = io.Read(port.Name) ?? before;
             var outCount = Math.Max(0, after.NonUnicastOut - before.NonUnicastOut);

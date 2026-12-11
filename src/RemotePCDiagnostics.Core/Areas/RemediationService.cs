@@ -781,8 +781,7 @@ public sealed class RemediationService(
         RemediationKind.DeleteLargeFile => await RunDeleteLargeFileAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.ApplySecuritySetting => Security.SecurityFixes.Find(action.Target) is { } sf
-            ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityApply, sf.Key), sf.Done,
-                $"Couldn't change {sf.Label.ToLowerInvariant()} (Windows refused the change; Tamper Protection or an organization policy may be blocking it).", ct).ConfigureAwait(false)
+            ? await RunSecurityFixAsync(sf, ct).ConfigureAwait(false)
             : new(false, "This setting isn't one this app changes."),
 
         RemediationKind.RepairComponentStore or RemediationKind.RepairSystemFiles or RemediationKind.AnalyzeComponentStore
@@ -1320,6 +1319,13 @@ public sealed class RemediationService(
             ? WindowsRepair.RunCombinedRepairAsync(commands, progress, ct)
             : WindowsRepair.RunStepAsync(commands, StepOf(action.Kind) ?? RepairStep.SfcScanNow,
                 action.Kind == RemediationKind.RepairComponentStoreFromImage ? action.Target : null, progress, ct);
+
+    private async Task<RemediationResult> RunSecurityFixAsync(Security.SecurityFix sf, CancellationToken ct)
+    {
+        var res = await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityApply, sf.Key), sf.Done,
+            $"Couldn't change {sf.Label.ToLowerInvariant()} (Windows refused the change; Tamper Protection or an organization policy may be blocking it).", ct).ConfigureAwait(false);
+        return res.Success && sf.RestartNeeded ? res with { RestartNeeded = true } : res;
+    }
 
     private async Task<RemediationResult> RunRestartLinuxServiceAsync(string unit, CancellationToken ct)
     {

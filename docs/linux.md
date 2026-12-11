@@ -74,6 +74,33 @@ the user's own entries); `udisksctl` gives SMART through polkit. Tools run throu
 Simulation and replay (`--simulate`, `RPCD_REPLAY`) keep the Windows readers and checks, because the recordings are of Windows
 (`RpcdPlatformContext.ReadsRecording`).
 
+## Windows and Linux side by side (Dec 10 2026)
+
+Every built-in check, stress test, interactive test and benchmark, and how it runs on a real Linux PC. "Shared" means the Windows module
+runs unchanged over a Linux reader; "Linux version" means a `Linux*Check` with the same id, card ids and OK/Check/Problem wording.
+
+| Check | Windows | Linux | Linux reads |
+|---|---|---|---|
+| Hardware inventory, Sensors, Battery & power, Drive health, Resource hogs | WMI, LibreHardwareMonitor | Shared | `/sys`, `/proc`, `udisksctl` (see above) |
+| Network (incl. Wi-Fi config) | WMI, `netsh` | Shared | `/sys/class/net`, `ip -j`; adapter hardware card from `LinuxNicHardwareSource` (new) |
+| Error log, Crashes (incl. blue screens), Services, Programs, Device drivers, Security basics, Sleep & wake | Event log, WER, SCM, WMI | Linux version | journal, coredumpctl, systemd, apt/dnf, sysfs |
+| Sound, USB ports, BIOS & firmware, Video playback, GPU memory, Surface scan, Drive self-test | WMI, Media Foundation, vendor tools | Linux version | PipeWire/PulseAudio or ALSA, the USB tree in sysfs, DMI and `fwupdmgr`, VA-API and `ffmpeg`, `/sys/class/drm`, sampled block-device reads, `smartctl` |
+| Displays & video outputs | DisplayConfig, EDID, System log 4101 | Linux version (new) | drm connectors and EDID; GPU hangs/resets from `journalctl --dmesg` as Display 4101 events |
+| CPU, memory, GPU stress; cooling; network speed | | Shared | |
+| Disk speed | Unbuffered + write-through | Shared (improved) | `O_DIRECT` so the page cache doesn't inflate results; a test folder the user can write on every mount |
+| Disk space, Duplicate files, NPU test | | Shared | |
+| Speaker → mic, Sound check, Webcam, Wi-Fi connect, USB port test, Display output test | | Shared over Linux I/O | |
+| Mic → speaker | WASAPI, live | Shared (new) | Recorded then played back (PipeWire/ALSA can't loop live reliably through the tools) |
+| Audio devices | WASAPI | Shared (new) | `LinuxAudioStateSource` |
+| Charger replug | `GetSystemPowerStatus` | Shared (new) | `/sys/class/power_supply` through `LinuxPowerLineSource` |
+| Ethernet port | Interface table, broadcasts | Shared (new) | sysfs link, counters and DHCP leases (`LinuxEthernetPortIo`); on a loopback plug Linux picks no address, so frames go out from the port's IPv6 link-local address |
+| Benchmarks: idle CPU and paging, memory in use, background processes, disk response, start-up time, CPU speed cap, free space, startup apps, scheduled tasks | PDH, WMI, Diagnostics-Performance log | Linux (new) | `/proc/stat`, `/proc/vmstat`, `/proc/meminfo`, `/proc/<pid>/stat`, systemd "Startup finished" journal entries, cpufreq, XDG autostart, `systemctl list-timers` (`LinuxBenchmarkProbes`) |
+| Benchmarks: program start, Speedometer, C# build | Windows programs, Edge, .NET SDK | Not on Linux yet | They time Windows programs and tools |
+| Device sensors (accelerometer, light, lid) | Windows Sensor API | Not on Linux yet | Needs an IIO reader and a lid/switch reader in place of WMI |
+| Battery drain | Agent's sleep study | Not on Linux yet | Needs Agent verbs to measure drain asleep |
+| Developer setup | Dev Drive, Defender, toolchains | Not on Linux yet | Windows-specific |
+| DISM, SFC, Windows maintenance | | Never | Windows only (`WindowsOnlyModuleIds`) |
+
 ## Running it
 
 Needs the .NET 11 runtime, `libwebkit2gtk-4.1-0` and `libnotify4`. On a server with no display, run it under Xvfb.
@@ -291,7 +318,7 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
   `SimulatedLargeFiles`: a delete only takes the file off the list (kept in `deleted-large-files.json` in the simulated PC's folder),
   frees its size on the recorded drive and survives a restart. A recording without a scan, and Duplicate files, say "Not simulated"
   (`NotSimulatedModule`), so they never read the server's disk.
-- The remaining checks on real Linux PCs (stress tests, benchmarks, interactive tests, BIOS, Wi-Fi, sound), more fixes through the
+- The remaining checks on real Linux PCs (see Windows and Linux side by side), more fixes through the
   Agent (apt upgrades), scheduled metrics and journal alerts on the Linux Agent, unattended sessions at the login screen, the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)

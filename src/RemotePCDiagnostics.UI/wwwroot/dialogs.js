@@ -395,13 +395,15 @@
         }
     }
 
-    // Short restart wording so the bar fits on a phone: "Restart", then "Confirm" / "Cancel" (app.css hides the "Restart the app?" question).
+    // Keep "Restart app" explicit so it is never mistaken for a PC reboot; "Confirm" / "Cancel" on confirm step.
     function relabelRestart(bar) {
-        const label = (sel, text) => {
+        const label = (sel, text, title) => {
             const el = bar.querySelector(sel);
-            if (el && el.textContent !== text) el.textContent = text;
+            if (!el) return;
+            if (el.textContent !== text) el.textContent = text;
+            if (title && el.title !== title) el.title = title;
         };
-        label(':scope > .rbwv-control-restart', 'Restart');
+        label(':scope > .rbwv-control-restart', 'Restart app', 'Restart the Remote PC Diagnostics app (does not reboot the PC)');
         label(':scope > .rbwv-control-confirm', 'Confirm');
     }
 

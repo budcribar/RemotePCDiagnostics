@@ -161,7 +161,8 @@ public sealed unsafe class LinuxGpuMemorySource(LinuxSystemFiles? files = null) 
         const uint EGL_OPENGL_ES_API = 0x30A0;
         const int EGL_SURFACE_TYPE = 0x3033, EGL_PBUFFER_BIT = 0x0001, EGL_RENDERABLE_TYPE = 0x3040, EGL_OPENGL_ES3_BIT = 0x0040;
         const int EGL_WIDTH = 0x3057, EGL_HEIGHT = 0x3056, EGL_NONE = 0x3038;
-        const int EGL_CONTEXT_MAJOR_VERSION = 0x3098, EGL_CONTEXT_MINOR_VERSION = 0x3099;
+        const int EGL_CONTEXT_MAJOR_VERSION = LinuxGpuDeviceFactory.EglContextMajorVersion;
+        const int EGL_CONTEXT_MINOR_VERSION = LinuxGpuDeviceFactory.EglContextMinorVersion;
 
         int major = 0, minor = 0;
         if (egl.Initialize(dpy, &major, &minor) == 0)

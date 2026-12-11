@@ -4,6 +4,7 @@
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Plugins
 @using RemotePCDiagnostics.Core.Session
+@implements IDisposable
 @inject IServiceProvider Services
 @* Above the generic report: the next run's choices, then the temperature-and-load chart (live while it runs, else the last run's).
    After a run the chart draws the "samples" card's rows, so Admin's report data carries the same numbers this draws. *@
@@ -22,11 +23,13 @@
         }
     </div>
     <p class="meta">@L("Mod1.Cooling.Description")</p>
-    @if (Points.Count > 1)
+    @if (Points.Count >= 1)
     {
         const double W = 600, H = 150, Pad = 4;
         var pts = Points;
-        var total = Math.Max(1, pts[^1].At);
+        var total = Running && Module is { } mod
+            ? Math.Max(1, Math.Max(mod.Estimated.TotalSeconds, pts[^1].At))
+            : Math.Max(1, pts[^1].At);
         var top = Math.Max(100, pts.Where(p => p.CpuC is not null).Select(p => p.CpuC!.Value).DefaultIfEmpty(0).Max() + 5);
         var hasFan = pts.Any(p => p.FanRpm is not null);
         var fanTop = Math.Max(1, pts.Where(p => p.FanRpm is not null).Select(p => p.FanRpm!.Value).DefaultIfEmpty(0).Max() * 1.1);
@@ -35,19 +38,27 @@
         string Line(Func<CoolingSample, double?> f, double max) => string.Join(" ", pts.Where(p => f(p).HasValue).Select(p => $"{X(p.At).ToString("0.#", CultureInfo.InvariantCulture)},{Y(f(p)!.Value, max).ToString("0.#", CultureInfo.InvariantCulture)}"));
         var loadStart = pts.FirstOrDefault(p => p.Phase == CoolingRules.Load)?.At;
         var coolStart = pts.FirstOrDefault(p => p.Phase == CoolingRules.Cool)?.At;
+        var latestTemp = pts.LastOrDefault(p => p.CpuC.HasValue);
         <svg data-testid="cooling-chart" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img"
-             aria-label="@Describe(pts)" data-points="@pts.Count">
+             aria-label="@Describe(pts)" data-points="@pts.Count" data-live="@(Running ? "true" : "false")">
             @if (loadStart is { } ls)
             {
-                <rect x="@X(ls).ToString("0.#", CultureInfo.InvariantCulture)" y="@Pad" width="@((X(coolStart ?? total) - X(ls)).ToString("0.#", CultureInfo.InvariantCulture))" height="@(H - 2 * Pad)" style="fill:var(--chart-grid)" opacity="0.6" />
+                <rect x="@X(ls).ToString("0.#", CultureInfo.InvariantCulture)" y="@Pad" width="@((X(coolStart ?? pts[^1].At) - X(ls)).ToString("0.#", CultureInfo.InvariantCulture))" height="@(H - 2 * Pad)" style="fill:var(--chart-grid)" opacity="0.6" />
             }
             <line x1="@Pad" y1="@Y(50, 100)" x2="@(W - Pad)" y2="@Y(50, 100)" style="stroke:var(--chart-grid)" />
-            <polyline points="@Line(p => p.LoadPercent, 100)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" />
-            @if (hasFan)
+            @if (pts.Count > 1)
             {
-                <polyline points="@Line(p => p.FanRpm, fanTop)" fill="none" style="stroke:var(--chart-label)" stroke-width="1" stroke-dasharray="3 2" />
+                <polyline points="@Line(p => p.LoadPercent, 100)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" />
+                @if (hasFan)
+                {
+                    <polyline points="@Line(p => p.FanRpm, fanTop)" fill="none" style="stroke:var(--chart-label)" stroke-width="1" stroke-dasharray="3 2" />
+                }
+                <polyline points="@Line(p => p.CpuC, top)" fill="none" style="stroke:var(--chart-lost)" stroke-width="1.8" />
             }
-            <polyline points="@Line(p => p.CpuC, top)" fill="none" style="stroke:var(--chart-lost)" stroke-width="1.8" />
+            @if (Running && latestTemp is { CpuC: { } curTemp })
+            {
+                <circle cx="@X(latestTemp.At).ToString("0.#", CultureInfo.InvariantCulture)" cy="@Y(curTemp, top).ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-lost)" />
+            }
         </svg>
         <div class="meta"><span style="color:var(--chart-lost)">■</span> @L("Mod1.Cooling.LegendCpuTemp", top.ToString("0", CultureInfo.InvariantCulture)) · <span style="color:var(--chart-router)">■</span> @L("Mod1.Cooling.LegendCpuLoad") ·
             @if (hasFan) { <span><span style="color:var(--chart-label)">┅</span> @L("Mod1.Cooling.LegendFastestFan", fanTop.ToString("N0", CultureInfo.InvariantCulture)) · </span> } else { <span>@L("Mod1.Cooling.LegendNoFan") · </span> }@L("Mod1.Cooling.LegendShadedFullLoad")</div>
@@ -58,6 +69,9 @@
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
 
+    private CoolingTestModule? _subscribed;
+    private bool _disposed;
+
     private static string L(string key, params object?[] args) => args.Length == 0 ? CoreText.L(key) : CoreText.L(key, args);
 
     private CoolingTestModule? Module => DiagnosticModule as CoolingTestModule;
@@ -67,6 +81,28 @@
     protected override void OnParametersSet()
     {
         if (NoAgent && Module is not null && !Running) Module.SwitchModes = false;
+        if (!ReferenceEquals(_subscribed, Module))
+        {
+            if (_subscribed is not null) _subscribed.Updated -= OnModuleUpdated;
+            _subscribed = Module;
+            if (_subscribed is not null) _subscribed.Updated += OnModuleUpdated;
+        }
+    }
+
+    private void OnModuleUpdated(object? sender, DiagnosticResult e)
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(() => { if (!_disposed) StateHasChanged(); });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_subscribed is not null)
+        {
+            _subscribed.Updated -= OnModuleUpdated;
+            _subscribed = null;
+        }
     }
 
     /// <summary>While running, the live samples; after a run, the samples card's rows.</summary>

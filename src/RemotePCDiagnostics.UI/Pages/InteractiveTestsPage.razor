@@ -1863,10 +1863,31 @@
 
     private void SelectTest(string id)
     {
+        if (!_isBatchRunning && !string.Equals(_selectedTestId, id, StringComparison.OrdinalIgnoreCase))
+            CancelInteractiveTest(_selectedTestId);
         _selectedTestId = id;
         if (id == "wifi" && !_wifiScanned) _ = ScanWifiAsync();
         if (id == "ethernet" && !_ethLoaded) _ = LoadEthernetPortsAsync();
         if (id == "audiodevices") _ = ReadAudioDevicesIfNeededAsync();
+    }
+
+    private void CancelInteractiveTest(string? id)
+    {
+        switch (id?.ToLowerInvariant())
+        {
+            case "pointer": ActivePointerTest.Cancel(); break;
+            case "webcam": CancelWebcam(); break;
+            case "speakertomic": CancelSpeakerToMic(); break;
+            case "mictospeaker": CancelMicToSpeaker(); break;
+            case "soundcheck": CancelSoundCheck(); break;
+            case "charger": CancelCharger(); break;
+            case "devicesensors": ActiveSensorTest.Cancel(); break;
+            case "wifi": CancelWifi(); break;
+            case "ethernet": CancelEthernet(); break;
+            case "usbports": CancelUsbPortCheck(); break;
+            case "audiodevices": CancelAudioDevices(); break;
+            case "displayoutputs": CancelDisplayOutputCheck(); break;
+        }
     }
 
     private IWifiConnectModule? GetWifiModule() =>

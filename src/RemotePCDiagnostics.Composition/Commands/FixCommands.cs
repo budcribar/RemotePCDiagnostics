@@ -218,6 +218,28 @@ public sealed class FixCommands(
         return new(request.Reviewed ? FixOutcomes.Reviewed : FixOutcomes.Unreviewed, AreaReportExport.ToJson(updated));
     }
 
+    public async Task<RebootReply> RebootAsync(RebootRequest request, CancellationToken cancellationToken)
+    {
+        if (remediation is null)
+            return new(FixOutcomes.NotAllowed, "Fixes can't run in this app.");
+
+        var action = request.Cancel
+            ? new AreaAction(RemediationKind.CancelScheduledRestart, "Cancel scheduled restart")
+            : new AreaAction(RemediationKind.ScheduleCleanRestart, "Reboot PC", "",
+                string.IsNullOrWhiteSpace(request.Reason) ? "PC reboot" : request.Reason.Trim());
+
+        var plan = remediation.Plan(action);
+        if (!plan.Allowed)
+            return new(FixOutcomes.NotAllowed, plan.Warning ?? plan.WhatWillHappen);
+        if (remediation.Running is { } other)
+            return new(FixOutcomes.FixRunning, $"{other.Title} is still running.");
+
+        var res = await remediation.RunTrackedAsync(action, "Mcp").ConfigureAwait(false);
+        if (!res.Success)
+            return new(FixOutcomes.FixFailed, res.Message);
+        return new(request.Cancel ? FixOutcomes.Cancelled : FixOutcomes.RestartRequested, res.Message);
+    }
+
     private static string? PanelOf(string? checkId) =>
         Is(checkId?.Trim(), ModuleSlugs.ResourceHogs) ? ModuleSlugs.ResourceHogs : Is(checkId?.Trim(), ModuleSlugs.DriveHealth) ? ModuleSlugs.DriveHealth : null;
 

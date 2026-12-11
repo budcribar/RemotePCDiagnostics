@@ -44,7 +44,7 @@
             <DynamicComponent Type="details" Parameters="@(new Dictionary<string, object> { ["DiagnosticModule"] = m })" />
         </CascadingValue>
     }
-    @if (layout.ShowReport)
+    @if (layout.ShowReport && !(m.Id == ModuleIds.Cooling && Store.Get(m.Name).Status == DiagnosticStatus.Running))
     {
         <AreaPage Slug="@m.Name.ToLowerInvariant()" />
     }
