@@ -102,7 +102,7 @@ public static class Displays
     public static IReadOnlyList<string> Problems(DisplayOutput o, bool anotherActive = false)
     {
         var list = new List<string>();
-        if (IsInactiveWarning(o, anotherActive)) list.Add("Connected, but Windows isn't showing anything on it");
+        if (IsInactiveWarning(o, anotherActive)) list.Add("Connected, but the system isn't showing anything on it");
         if (EdidProblem(o) is { } edid) list.Add(edid);
         if (BelowNative(o))
         {
@@ -186,7 +186,7 @@ public static class DisplayAnalysis
             if (o.Rotation != 0) detail.Add($"Rotated {o.Rotation}°");
             if (o.BitsPerColor is > 0) detail.Add($"Colour depth: {o.BitsPerColor} bits per channel");
             if (o.Active && o.X is not null) detail.Add($"Position: {o.X}, {o.Y}" + (o.Primary ? " (primary)" : ""));
-            if (o.GdiName is { } gdi) detail.Add("Windows name: " + gdi);
+            if (o.GdiName is { } gdi) detail.Add("Display name: " + gdi);
             foreach (var p in problems) detail.Add("Look at: " + p);
             rows.Add(new AreaRow(problems.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
                 [Displays.Name(o) + (o.Primary ? " (primary)" : ""), Displays.Where(o, s), resolution, refresh, Displays.Scale(o), Displays.Hdr(o),
@@ -202,10 +202,10 @@ public static class DisplayAnalysis
         var meta = primary is not null
             ? $"Primary: {Displays.Name(primary)} at {Displays.Mode(primary.Width, primary.Height)} {Displays.Hz(primary.RefreshHz)}"
               + (primary.ScalePercent is > 0 ? $", {Displays.Scale(primary)} scaling" : "")
-            : "Every monitor Windows sees, its connector, mode, scaling and HDR";
+            : "Every monitor the system sees, its connector, mode, scaling and HDR";
         cards.Add(new("displays", "Displays", warn > 0 ? AreaLevel.Warning : AreaLevel.Ok, headline, meta,
             ["Display", "Connected by", "Resolution", "Refresh rate", "Scaling", "HDR", "Graphics", "Status"], rows,
-            EmptyText: "Windows sees no display. On a PC with no monitor, the checks still run; plug one in to test its outputs.", PreserveRowOrder: true));
+            EmptyText: "No display detected. On a PC with no monitor, the checks still run; plug one in to test its outputs.", PreserveRowOrder: true));
         parts.Add(monitors.Count == 0 ? "No display" : active == monitors.Count ? Plural(monitors.Count, "display") : $"{active} of {Plural(monitors.Count, "display")} in use");
         if (warn > 0) parts.Add(Plural(warn, "display issue"));
     }
@@ -225,7 +225,7 @@ public static class DisplayAnalysis
         var bad = rows.Count(r => r.Level == AreaLevel.Warning);
         cards.Add(new("edid", "Monitor identity (EDID)", bad > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             bad > 0 ? $"{Plural(bad, "monitor")} with a missing or damaged EDID" : "Every monitor identifies itself correctly",
-            bad > 0 ? "A missing or damaged EDID usually means a bad cable, adapter or KVM switch: Windows may pick the wrong resolution"
+            bad > 0 ? "A missing or damaged EDID usually means a bad cable, adapter or KVM switch: the system may pick the wrong resolution"
                 : "The identity block each monitor sends over the cable: its name, native mode and checksum",
             ["Display", "Connected by", "Version", "Size", "EDID"], rows));
         if (bad > 0) parts.Add(Plural(bad, "EDID problem"));
@@ -246,7 +246,7 @@ public static class DisplayAnalysis
         cards.Add(new("outputs", "Video outputs", inactive > 0 ? AreaLevel.Warning : AreaLevel.Ok,
             inactive > 0 ? $"{Plural(inactive, "monitor")} connected but not in use"
                 : $"{Plural(outputs.Count, "video output")} on {Plural(adapters, "graphics adapter")}, {inUse} in use",
-            inactive > 0 ? "Windows sees the monitor but shows nothing on it: check Settings > Display (Extend or Duplicate), or the monitor's input"
+            inactive > 0 ? "The system sees the monitor but shows nothing on it: check display settings (Extend or Duplicate), or the monitor's input"
                 : "Each connector the graphics drivers report, and what's plugged into it. Use the Video output check to try each port",
             ["Graphics", "Connector", "Monitor", "State"], rows, PreserveRowOrder: true)
             { OpenPage = new AreaPageLink("interactive?test=displayoutputs", "Video output check") });
@@ -278,7 +278,7 @@ public static class DisplayAnalysis
             incidents.Count == 0 ? "The screen going black for a moment and coming back is a driver reset; none were logged"
                 : "Each reset with the graphics adapter and the displays on it. Crashes & unexpected restarts ties them to the driver version",
             ["When", "What", "Graphics", "Displays on it"], rows,
-            EmptyText: "Windows logged no display driver resets.") { EventCount = incidents.Count, WindowDays = GraphicsDriverCrashes.Days });
+            EmptyText: "No display driver resets were logged.") { EventCount = incidents.Count, WindowDays = GraphicsDriverCrashes.Days });
         if (incidents.Count > 0) parts.Add(Plural(incidents.Count, "driver reset"));
     }
 

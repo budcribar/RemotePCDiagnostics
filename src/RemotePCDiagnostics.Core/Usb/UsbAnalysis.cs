@@ -229,7 +229,7 @@ public static class UsbAnalysis
             {
                 DiagnosticStatus.Error => AreaLevel.Error, DiagnosticStatus.Warning => AreaLevel.Warning, _ => AreaLevel.Ok,
             },
-            headline, meta.Count > 0 ? string.Join(" · ", meta) : "Every USB device Windows sees, the port it's on and its speed",
+            headline, meta.Count > 0 ? string.Join(" · ", meta) : "Every USB device the system sees, the port it's on and its speed",
             ["Device", "Connected to", "Speed", "ID", "Status"], rows,
             EmptyText: "No USB devices are connected.")
             {
