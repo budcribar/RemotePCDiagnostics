@@ -17,10 +17,12 @@ public sealed class VideoPlaybackModule(
     ILogger? log = null,
     Func<IStressClock>? clockFactory = null,
     Func<int, IStressClock>? streamClock = null,
-    VideoPlaybackOptions? options = null) : CancellableAreaModuleBase(log), IDiagnosticModule // relisted so IncludeInRunAll below reimplements it
+    VideoPlaybackOptions? options = null) : CancellableAreaModuleBase(log), IDiagnosticModule, IStressThermalSource // relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.VideoPlayback;
     private int _streams = VideoPlaybackOptions.DefaultStreams;
+    private readonly object _thermalGate = new();
+    private readonly List<StressThermalSample> _thermalSamples = [];
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.VideoPlayback;
@@ -50,6 +52,7 @@ public sealed class VideoPlaybackModule(
     public VideoPlaybackProgress? LastProgress { get; private set; }
     public VideoPlaybackResult? LastStress { get; private set; }
     public MediaAppsResult? LastMediaApps { get; private set; }
+    public StressThermalSeries? ThermalSeries { get; private set; }
 
     protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
@@ -70,10 +73,27 @@ public sealed class VideoPlaybackModule(
             }
 
             LastStress = null;
+            lock (_thermalGate) { _thermalSamples.Clear(); ThermalSeries = null; }
             progress.ReportStep(0, 100, "Starting the video streams…");
             var p = new InlineProgress(x =>
             {
                 LastProgress = x;
+                if (x.GpuTemperatureC is not null || x.CpuTemperatureC is not null || x.DecodeEnginePercent is not null)
+                {
+                    var hasGpu = x.GpuTemperatureC is not null;
+                    var sample = hasGpu
+                        ? new StressThermalSample(x.Elapsed.TotalSeconds, x.GpuTemperatureC, x.CpuTemperatureC, null, x.DecodeEnginePercent)
+                        : new StressThermalSample(x.Elapsed.TotalSeconds, x.CpuTemperatureC, null, null, x.DecodeEnginePercent);
+                    lock (_thermalGate)
+                    {
+                        _thermalSamples.Add(sample);
+                        ThermalSeries = hasGpu
+                            ? new StressThermalSeries("GPU °C", 95, "GPU limit (95 °C)", SecondaryLabel: "CPU °C",
+                                PlannedDurationSeconds: Math.Max(1, x.Duration.TotalSeconds), Samples: [.. _thermalSamples], UtilizationLabel: "Video decode %")
+                            : new StressThermalSeries("CPU / package °C", 100, "CPU / package limit (100 °C)",
+                                PlannedDurationSeconds: Math.Max(1, x.Duration.TotalSeconds), Samples: [.. _thermalSamples], UtilizationLabel: "Video decode %");
+                    }
+                }
                 var text = $"Video playback: {Plural(x.Running, "stream")}, {Clock(x.Elapsed)} of {Clock(x.Duration)}, "
                     + $"{Percent(x.Streams.Sum(s => s.DroppedFrames), x.Streams.Sum(s => s.Frames))} dropped"
                     + (x.DecodeEnginePercent is { } d ? $", video decode engine {d:0}%" : "");

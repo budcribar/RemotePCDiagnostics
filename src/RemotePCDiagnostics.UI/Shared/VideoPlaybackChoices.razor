@@ -40,6 +40,10 @@
         {
             <p class="meta">@L("Panel.VideoPlayback.MediaAppsNote")</p>
         }
+        @if (Module.Mode == VideoPlaybackMode.Stress && Module.ThermalSeries is { Samples.Count: > 0 })
+        {
+            <StressThermalChart Series="Module.ThermalSeries" Running="false" TestId="videoplayback-thermal-chart" />
+        }
     }
     else if (Module.RunningMode == VideoPlaybackMode.Stress)
     {
@@ -52,26 +56,59 @@
         </div>
         @if (p is { Streams.Count: > 0 })
         {
-            <table class="vplay-streams" data-testid="videoplayback-live">
-                <thead><tr><th>@L("Panel.VideoPlayback.ColStream")</th><th>@L("Panel.VideoPlayback.ColFrames")</th><th>@L("Panel.VideoPlayback.ColLate")</th><th>@L("Panel.VideoPlayback.ColDropped")</th><th>@L("Panel.VideoPlayback.ColDecodedOn")</th><th>@L("Panel.VideoPlayback.ColAudioGlitches")</th></tr></thead>
-                <tbody>
-                    @foreach (var s in p.Streams)
-                    {
-                        <tr data-testid="videoplayback-live-stream" data-stream="@s.Index" data-state="@s.End">
-                            <td>@(s.End == VideoStreamEnd.Removed ? L("Panel.VideoPlayback.StreamRemoved", s.Index) : s.Index.ToString())</td>
-                            <td>@s.Frames.ToString("N0")</td>
-                            <td>@s.LateFrames.ToString("N0")</td>
-                            <td>@s.DroppedFrames.ToString("N0") (@s.DroppedPercent.ToString("0.#")%)</td>
-                            <td>@(s.Frames == 0 ? "—" : s.SoftwareDecode ? L("Panel.VideoPlayback.DecodedProcessor") : L("Panel.VideoPlayback.DecodedGraphicsChip"))</td>
-                            <td>@s.AudioGlitches.ToString("N0")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <div class="vplay-stream-grid" data-testid="videoplayback-live">
+                @foreach (var s in p.Streams)
+                {
+                    var removed = s.End == VideoStreamEnd.Removed;
+                    var failed = s.End is VideoStreamEnd.Crashed or VideoStreamEnd.DriverReset or VideoStreamEnd.Hung;
+                    var warn = !removed && !failed && (s.DroppedPercent >= 1 || s.LateFrames > 0 || s.SoftwareDecode || s.AudioGlitches > 0);
+                    var tone = failed ? "err" : removed ? "muted" : s.DroppedPercent >= 5 ? "err" : warn ? "warn" : "ok";
+                    var fps = s.Ran.TotalSeconds >= 0.25 && s.Frames > 0 ? $"{(s.Frames / s.Ran.TotalSeconds):0.0} fps" : "—";
+                    var decoderLabel = s.Frames == 0 ? "—" : s.SoftwareDecode ? L("Panel.VideoPlayback.DecodedProcessor") : L("Panel.VideoPlayback.DecodedGraphicsChip");
+                    <div class="vplay-stream-card vplay-tone-@tone" data-testid="videoplayback-live-stream" data-stream="@s.Index" data-state="@s.End">
+                        <div class="vplay-stream-head">
+                            <span class="vplay-dot vplay-dot-@tone"></span>
+                            <strong>@(removed ? L("Panel.VideoPlayback.StreamRemoved", s.Index) : $"Stream #{s.Index}")</strong>
+                            <span class="vplay-decoder-badge @(s.Frames > 0 && s.SoftwareDecode ? "is-cpu" : "")">@decoderLabel</span>
+                        </div>
+                        <div class="vplay-stream-fps">@fps</div>
+                        <div class="vplay-stream-drops @(s.DroppedFrames > 0 ? "has-drops" : "")">
+                            @s.DroppedFrames.ToString("N0") dropped (@s.DroppedPercent.ToString("0.#")%) · @s.LateFrames.ToString("N0") late
+                        </div>
+                        <div class="vplay-stream-foot meta">
+                            <span>@s.Frames.ToString("N0") frames</span>
+                            @if (s.AudioGlitches > 0)
+                            {
+                                <span class="vplay-glitch-warn">@s.AudioGlitches.ToString("N0") glitches</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
         }
+        <StressThermalChart Series="Module.ThermalSeries" Running="true" TestId="videoplayback-thermal-chart" />
     }
     <AgentData TestId="videoplayback-data" CheckId="@Module.Name" Json="@DataJson()" />
 </div>
+<style>
+    .vplay-stream-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
+    .vplay-stream-card { border: 1px solid var(--border, #2a3444); border-radius: 8px; padding: 10px 12px; background: var(--surface-2, rgba(255,255,255,0.02)); display: flex; flex-direction: column; gap: 4px; }
+    .vplay-stream-card.vplay-tone-warn { border-color: color-mix(in srgb, var(--warn, #d9a400) 55%, var(--border, #2a3444)); }
+    .vplay-stream-card.vplay-tone-err { border-color: color-mix(in srgb, var(--err, #d23b3b) 60%, var(--border, #2a3444)); }
+    .vplay-stream-card.vplay-tone-muted { opacity: 0.55; }
+    .vplay-stream-head { display: flex; align-items: center; gap: 7px; font-size: 0.9rem; }
+    .vplay-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok, #2e9d5b); }
+    .vplay-dot-warn { background: var(--warn, #d9a400); }
+    .vplay-dot-err { background: var(--err, #d23b3b); }
+    .vplay-dot-muted { background: var(--muted, #7f8ca3); }
+    .vplay-decoder-badge { margin-left: auto; font-size: 0.72rem; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border, #2a3444); color: var(--muted, #9fb0c8); }
+    .vplay-decoder-badge.is-cpu { border-color: var(--warn, #d9a400); color: var(--warn, #d9a400); }
+    .vplay-stream-fps { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .vplay-stream-drops { font-size: 0.82rem; font-variant-numeric: tabular-nums; color: var(--muted, #9fb0c8); }
+    .vplay-stream-drops.has-drops { color: var(--warn, #d9a400); font-weight: 600; }
+    .vplay-stream-foot { display: flex; justify-content: space-between; font-size: 0.76rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .vplay-glitch-warn { color: var(--warn, #d9a400); }
+</style>
 
 @code {
     [Parameter, EditorRequired] public VideoPlaybackModule Module { get; set; } = default!;

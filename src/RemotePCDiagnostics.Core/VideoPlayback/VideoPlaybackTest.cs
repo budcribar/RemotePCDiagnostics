@@ -35,7 +35,7 @@ public sealed class VideoPlaybackTest(
         bool hot = false, stopped = false;
         VideoPlaybackOutcome? fatal = null;
         string? reason = null;
-        if (sensorsOk) { var (t, _) = ReadSensors(); startTemp = maxTemp = lastTemp = t; }
+        if (sensorsOk) { var (t, _, _) = ReadSensors(); startTemp = maxTemp = lastTemp = t; }
         log.Info($"Video playback: start clip={clip.Label} streams={o.Streams} duration={duration}");
 
         try
@@ -105,15 +105,17 @@ public sealed class VideoPlaybackTest(
                     }
                     catch (Exception ex) { log.Info($"Video playback: engine sample failed: {ex.Message}"); }
                 }
+                double? lastCpuTemp = null;
                 if (sensorsOk)
                 {
-                    var (t, critical) = ReadSensors();
+                    var (t, cpu, critical) = ReadSensors();
                     lastTemp = t;
+                    lastCpuTemp = cpu;
                     if (t is { } tv) maxTemp = Math.Max(maxTemp ?? tv, tv);
                     if (critical) { hot = true; log.Warn("Video playback: stopping, critical temperature"); break; }
                 }
 
-                progress?.Report(new VideoPlaybackProgress(elapsed, duration, want, [.. finished, .. streams.Select(s => s.Result())], lastDecode, lastTemp));
+                progress?.Report(new VideoPlaybackProgress(elapsed, duration, want, [.. finished, .. streams.Select(s => s.Result())], lastDecode, lastTemp, lastCpuTemp));
                 try { await clk.DelayAsync(o.Tick, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { stopped = true; break; }
             }
@@ -152,16 +154,19 @@ public sealed class VideoPlaybackTest(
         catch (Exception ex) { log.Info($"Video playback: sensors unavailable: {ex.Message}"); return false; }
     }
 
-    /// <summary>The GPU temperature (null when the PC reports none) and whether anything is at a critical temperature.</summary>
-    private (double? Temp, bool Critical) ReadSensors()
+    /// <summary>The GPU temperature, CPU temperature (fallback for integrated GPUs), and whether anything is at a critical temperature.</summary>
+    private (double? Gpu, double? Cpu, bool Critical) ReadSensors()
     {
         try
         {
             var temps = sensors!.Read().Readings.Where(r => r.SensorType == SensorKind.Temperature && r.IsLive).ToList();
             var gpu = temps.Where(r => r.HardwareType == HardwareKind.Gpu).ToList();
-            return (gpu.Count == 0 ? null : gpu.Max(r => r.Value), temps.Any(r => SensorThresholds.Evaluate(r) == SensorLevel.Critical));
+            var cpu = temps.Where(r => r.HardwareType == HardwareKind.Cpu).ToList();
+            return (gpu.Count == 0 ? null : gpu.Max(r => r.Value),
+                cpu.Count == 0 ? null : cpu.Max(r => r.Value),
+                temps.Any(r => SensorThresholds.Evaluate(r) == SensorLevel.Critical));
         }
-        catch (Exception ex) { log.Info($"Video playback: sensor read failed: {ex.Message}"); return (null, false); }
+        catch (Exception ex) { log.Info($"Video playback: sensor read failed: {ex.Message}"); return (null, null, false); }
     }
 
     /// <summary>
