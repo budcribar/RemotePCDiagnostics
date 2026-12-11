@@ -389,6 +389,40 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
+    public void AreaPage_ExpandedRowDetail_ReviewWithGeminiOpensGeminiUrl()
+    {
+        var store = new ResultStore();
+        var crashMod = new FakeModule(ModuleSlugs.Crashes, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.Crashes)));
+        RegisterDashboardServices(store, crashMod);
+        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore());
+        prefs.Update(p => p with { AiAssistant = AiAssistants.GeminiId });
+        Services.AddSingleton(new AppServices { Preferences = prefs });
+        var report = new AreaReport(
+        [
+            new AreaCard("apps", "Most affected apps", AreaLevel.Neutral, "Host.exe", "1 problem",
+                ["App", "Crashes"], [
+                    new AreaRow(AreaLevel.Neutral, ["Host.exe", "1"],
+                        Detail: "Unhandled error",
+                        EventCopyText: "Event ID 1026",
+                        ReviewKeys: ["k1"])
+                ]),
+        ], "1 problem", DiagnosticStatus.Ok);
+        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.Crashes, DiagnosticStatus.Ok, report.Summary, DateTimeOffset.Now, report));
+
+        var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.Crashes));
+        cut.Find("[data-testid='osquery-card-apps'] .card-summary-toggle").Click();
+        cut.Find("tr.row-expandable").Click();
+
+        var btn = cut.Find("[data-testid='area-row-detail'] button.btn-small[data-action='review-copilot-row']");
+        Assert.Equal("Review with Gemini", btn.TextContent.Trim());
+
+        btn.Click();
+
+        var open = JSInterop.Invocations.Single(i => i.Identifier == "window.open");
+        Assert.Equal("https://gemini.google.com/app", open.Arguments[0]);
+    }
+
+    [Fact]
     public void AreaPage_MarkAsReviewed_MovesRowAtOnceWhileTheCheckRefreshes()
     {
         var store = new ResultStore();

@@ -670,6 +670,8 @@ else
                 var context = BuildReportContext(module.Name, report, card);
                 prompt = string.Join("\n\n", new[] { prompt, context, timeline }.Where(section => !string.IsNullOrWhiteSpace(section)));
             }
+            var target = ActiveAiProvider;
+            var (url, _) = AiAssistants.BuildLaunchUrl(target.Id, prompt, App.Preferences?.Current.AiAssistantCustomUrl);
             try
             {
                 await ClipboardJs.InvokeVoidAsync("navigator.clipboard.writeText", prompt);
@@ -679,11 +681,14 @@ else
             {
                 _copilotRowStatus = L("Area.DetailsCopyFailed");
             }
-            try
+            if (!string.IsNullOrWhiteSpace(url))
             {
-                await ClipboardJs.InvokeVoidAsync("window.open", "https://copilot.microsoft.com/", "_blank", "noopener,noreferrer");
+                try
+                {
+                    await ClipboardJs.InvokeVoidAsync("window.open", url, "_blank", "noopener,noreferrer");
+                }
+                catch (JSException) { }
             }
-            catch (JSException) { }
         }
         finally { _collectingCopilotRow = false; }
     }
