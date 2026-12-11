@@ -390,10 +390,11 @@
     private string? OwnerRunName() =>
         App.BenchQa is { IsRunning: true } ? L("Checks.OwnerQaCheck") : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? L("Checks.OwnerWorkflow") : null;
 
-    /// <summary>The only thing running is a long scan started on its own (no group run, no stress suite): its card's Cancel scan stops it.</summary>
+    /// <summary>The only thing running is a long scan started on its own on the Checks page (no group run, no stress suite): its card's Cancel scan stops it.
+    /// On the Stress tests page every test (including Graphics memory) uses the banner Cancel button in the same place.</summary>
     private bool SoloScanRunning(IReadOnlyList<IDiagnosticModule> mods)
     {
-        if (Screen.RunningGroup is not null || Diagnostics.IsStressSuiteRunning) return false;
+        if (_group == CheckGroup.Stress || Screen.RunningGroup is not null || Diagnostics.IsStressSuiteRunning) return false;
         var running = mods.Where(m => Store.Get(m.Name).Status == DiagnosticStatus.Running).ToList();
         return running.Count > 0 && running.All(m => m is ICancellableScan);
     }

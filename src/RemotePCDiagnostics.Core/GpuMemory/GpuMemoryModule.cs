@@ -81,7 +81,10 @@ public sealed class GpuMemoryModule(
 
     public void Cancel()
     {
-        lock (_scanGate) _scan?.Cancel();
+        lock (_scanGate)
+        {
+            try { _scan?.Cancel(); } catch (ObjectDisposedException) { }
+        }
     }
 
     /// <summary>Lists the graphics chips without testing them.</summary>
@@ -102,7 +105,12 @@ public sealed class GpuMemoryModule(
         {
             progress.ReportStep(0, 100, "Finding the graphics chips…");
             IReadOnlyList<GpuMemoryAdapter> adapters;
-            try { adapters = LastAdapters = source.ListAdapters(); }
+            try { adapters = LastAdapters = await StressTaskScheduler.Run(source.ListAdapters, scan.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (scan.IsCancellationRequested)
+            {
+                if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+                return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
+            }
             catch (Exception ex)
             {
                 var why = "The graphics chips couldn't be listed: " + ex.Message;
@@ -124,6 +132,8 @@ public sealed class GpuMemoryModule(
             if (_suiteTime is not null) opts = opts with { Duration = PerChip(adapters.Count) };
 
             var started = DateTimeOffset.Now;
+            var lastUiReportTicks = 0L;
+            var minUiIntervalTicks = TimeSpan.FromMilliseconds(500).Ticks;
             for (var i = 0; i < adapters.Count; i++)
             {
                 if (scan.IsCancellationRequested) break;
@@ -133,6 +143,10 @@ public sealed class GpuMemoryModule(
                 var p = new InlineProgress(x =>
                 {
                     LastProgress = x;
+                    if (scan.IsCancellationRequested) return;
+                    var nowTicks = Environment.TickCount64 * TimeSpan.TicksPerMillisecond;
+                    if (lastUiReportTicks != 0 && nowTicks - lastUiReportTicks < minUiIntervalTicks) return;
+                    lastUiReportTicks = nowTicks;
                     var overall = (index + x.Fraction) / adapters.Count * 100;
                     var text = $"{Kind(mode, true)} graphics memory test{(adapters.Count > 1 ? $" {index + 1} of {adapters.Count}" : "")}: {x.Adapter}, pass {x.Pass}, "
                         + $"{x.TestedBytes / GpuMemoryPlan.MB:N0} MB, {(x.Errors == 0 ? "no errors" : Plural((int)Math.Min(x.Errors, int.MaxValue), "error"))}";

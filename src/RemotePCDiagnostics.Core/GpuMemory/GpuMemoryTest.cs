@@ -59,7 +59,8 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
         if (ct.IsCancellationRequested) return Result(GpuMemoryOutcome.Cancelled);
 
         IGpuMemoryDevice device;
-        try { device = source.Open(adapter.Id); }
+        try { device = await StressTaskScheduler.Run(() => source.Open(adapter.Id), CancellationToken.None).WaitAsync(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return Result(GpuMemoryOutcome.Cancelled); }
         catch (Exception ex)
         {
             log.Warn($"GPU memory: {adapter.Name}: open failed: {ex.Message}");
@@ -72,12 +73,13 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
         {
             ReadSensors(run, sensorsOk, clk.Elapsed - start, o.SensorInterval, force: true);
             run.StartTemp = run.Temp;
-            // Allocate the blocks. The chip saying "no more" before the target is fine: the verdict says how much was covered.
+            // Allocate the blocks on a background worker so the UI thread stays responsive to Cancel.
             while (tested < planned && !ct.IsCancellationRequested)
             {
                 var size = Math.Min(o.BlockBytes, planned - tested);
                 bool ok;
-                try { ok = device.TryAllocateBlock(size); }
+                try { ok = await StressTaskScheduler.Run(() => device.TryAllocateBlock(size), CancellationToken.None).WaitAsync(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { return Result(GpuMemoryOutcome.Cancelled); }
                 catch (Exception ex) when (ex is not GpuDeviceLostException) { log.Warn($"GPU memory: {adapter.Name}: allocation failed after {Mb(tested)}: {ex.Message}"); ok = false; }
                 if (!ok) break;
                 tested += size;
