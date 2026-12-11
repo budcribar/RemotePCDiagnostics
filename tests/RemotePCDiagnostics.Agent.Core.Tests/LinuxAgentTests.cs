@@ -288,6 +288,68 @@ public class LinuxAlertReadingsTests
     }
 
     [Fact]
+    public async Task Journal_reading_reports_new_events_once_and_the_previous_boot_first()
+    {
+        var now = DateTimeOffset.FromUnixTimeSeconds(1_765_400_000);
+        long Usec(TimeSpan ago) => (now - ago).ToUnixTimeMilliseconds() * 1000;
+        string Line(long usec, string message, string id = "kernel", string transport = "kernel") =>
+            $"{{\"__REALTIME_TIMESTAMP\":\"{usec}\",\"MESSAGE\":\"{message}\",\"SYSLOG_IDENTIFIER\":\"{id}\",\"_TRANSPORT\":\"{transport}\"}}";
+        var calls = new List<IReadOnlyList<string>>();
+        var previousBoot = Line(Usec(TimeSpan.FromHours(3)), "Started cron job.", "systemd", "journal");
+        var current = string.Join('\n',
+            Line(Usec(TimeSpan.FromHours(2)), "I/O error, dev sda, sector 1"),
+            Line(Usec(TimeSpan.FromHours(1)), "usb 1-1: new device"),
+            Line(Usec(TimeSpan.FromMinutes(5)), "Process 7 (gedit) of user 1000 dumped core.", "systemd-coredump", "journal"));
+        var readings = new LinuxAlertReadings(args =>
+        {
+            calls.Add(args);
+            return args.Contains("--boot=-1") ? previousBoot : current;
+        }, () => now);
+        var channel = RemotePCDiagnostics.Core.Alerts.AlertReadings.Events(RemotePCDiagnostics.Core.Alerts.LinuxJournalAlerts.Channel);
+
+        var first = RemotePCDiagnostics.Core.Alerts.AlertReadings.ToEvents("journal",
+            await readings.ReadAsync(channel, 0, TimeSpan.FromDays(1), default));
+        Assert.Equal([RemotePCDiagnostics.Core.Alerts.LinuxJournalAlerts.UncleanShutdown, RemotePCDiagnostics.Core.Alerts.LinuxJournalAlerts.DiskIoError,
+            RemotePCDiagnostics.Core.Alerts.LinuxJournalAlerts.AppCrash], first.Select(e => e.EventId));
+        Assert.Contains("--since=@" + (now - TimeSpan.FromDays(1)).ToUnixTimeSeconds(), calls[^1]);
+
+        // The next read starts after the last one seen, and the previous boot is looked at once per run.
+        var again = RemotePCDiagnostics.Core.Alerts.AlertReadings.ToEvents("journal",
+            await readings.ReadAsync(channel, first[^1].RecordId, TimeSpan.FromDays(1), default));
+        Assert.Empty(again);
+        Assert.Single(calls, c => c.Contains("--boot=-1"));
+
+        var failing = new LinuxAlertReadings(_ => null, () => now);
+        Assert.NotNull((await failing.ReadAsync(channel, 0, TimeSpan.FromDays(1), default)).Error);
+    }
+
+    /// <summary>
+    /// The Agent's alerts on this PC's real journal (RPD_LIVE_LINUX_JOURNAL=1, as root, with journald running): write the lines first, e.g.
+    /// <c>echo "&lt;3&gt;I/O error, dev sdz, sector 1" &gt; /dev/kmsg</c> and
+    /// <c>echo "Process 4242 (gedit) of user 1000 dumped core." | systemd-cat -t systemd-coredump -p crit</c>.
+    /// </summary>
+    [Fact]
+    public async Task Live_journal_raises_alerts()
+    {
+        if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("RPD_LIVE_LINUX_JOURNAL") != "1") return;
+        var state = Path.Combine(Path.GetTempPath(), "rpcd-journal-alerts-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(state);
+        try
+        {
+            var log = new List<string>();
+            using var alerts = new AgentAlerts(state, () => "1.0.0", log: m => { lock (log) log.Add(m); }, readings: new LinuxAlertReadings());
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await alerts.RunAsync(cts.Token);
+            foreach (var a in alerts.Book.Alerts) Console.WriteLine($"{a.Kind} {a.Level} {a.InstanceLabel}: {a.Summary}");
+            lock (log) foreach (var m in log) Console.WriteLine(m);
+            Assert.Contains(alerts.Book.Alerts, a => a.Kind == RemotePCDiagnostics.Core.Alerts.AlertKinds.DiskErrors);
+            Assert.Contains(alerts.Book.Alerts, a => a.Kind == RemotePCDiagnostics.Core.Alerts.AlertKinds.AppCrash);
+            Assert.True(File.Exists(Path.Combine(state, "alert-positions.txt")));
+        }
+        finally { Directory.Delete(state, recursive: true); }
+    }
+
+    [Fact]
     public async Task LinuxMetricsProbes_reads_battery_sensors_and_memory_key_metrics()
     {
         var root = Path.Combine(Path.GetTempPath(), "rpcd-linux-metrics-" + Guid.NewGuid().ToString("N"));
