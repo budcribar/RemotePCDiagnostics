@@ -45,7 +45,13 @@ public static class RpcdComposition
         platform.AddPlatformServices(services, new RpcdPlatformContext(session, loggerFactory, logEvent) { ReadsRecording = readsRecording });
 
         services.AddSingleton<RemoteUsers>(); // the top bar's "N Remote Users" badge
-        services.AddSingleton<ResultStore>();
+        services.AddSingleton(sp =>
+        {
+            var store = new ResultStore();
+            if (!readsRecording)
+                new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).Attach(store);
+            return store;
+        });
         services.AddSingleton(sp => new SystemCommandRunner(
             launcher: sp.GetRequiredService<IProcessLauncher>(),
             log: L<SystemCommandRunner>(),
