@@ -17,11 +17,9 @@ public sealed class VideoPlaybackModule(
     ILogger? log = null,
     Func<IStressClock>? clockFactory = null,
     Func<int, IStressClock>? streamClock = null,
-    VideoPlaybackOptions? options = null) : AreaModuleBase(log), IDiagnosticModule, ICancellableScan // relisted so IncludeInRunAll below reimplements it
+    VideoPlaybackOptions? options = null) : CancellableAreaModuleBase(log), IDiagnosticModule // relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.VideoPlayback;
-    private readonly object _gate = new();
-    private CancellationTokenSource? _scan;
     private int _streams = VideoPlaybackOptions.DefaultStreams;
 
     public override string Name => ModuleName;
@@ -47,23 +45,16 @@ public sealed class VideoPlaybackModule(
         get { try { return source.Clip; } catch (Exception) { return null; } }
     }
 
-    public bool IsRunning { get { lock (_gate) return _scan is not null; } }
+    public bool IsRunning => IsScanRunning;
     public VideoPlaybackMode? RunningMode { get; private set; }
     public VideoPlaybackProgress? LastProgress { get; private set; }
     public VideoPlaybackResult? LastStress { get; private set; }
     public MediaAppsResult? LastMediaApps { get; private set; }
 
-    public void Cancel()
-    {
-        lock (_gate) _scan?.Cancel();
-    }
-
-    protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
+    protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
         var mode = Mode;
         var o = (options ?? new VideoPlaybackOptions()) with { Streams = Streams, Duration = Duration };
-        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_gate) _scan = scan;
         RunningMode = mode;
         var started = DateTimeOffset.Now;
         try
@@ -73,7 +64,7 @@ public sealed class VideoPlaybackModule(
                 LastMediaApps = null;
                 progress.ReportStep(0, 100, $"Watching the apps that play media for {o.MediaAppsWindow.TotalSeconds:0} seconds…");
                 RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, "Watching the apps that play media…", started, 0));
-                var apps = await new MediaAppsCheck(source, clockFactory?.Invoke(), Logger).RunAsync(o.MediaAppsWindow, scan.Token).ConfigureAwait(false);
+                var apps = await new MediaAppsCheck(source, clockFactory?.Invoke(), Logger).RunAsync(o.MediaAppsWindow, scanCt).ConfigureAwait(false);
                 LastMediaApps = apps;
                 return MediaAppsReport(apps);
             }
@@ -90,18 +81,17 @@ public sealed class VideoPlaybackModule(
                 RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, text, started, x.Fraction * 100));
             });
             var result = await new VideoPlaybackTest(source, sensors, clockFactory?.Invoke(), streamClock, Logger)
-                .RunAsync(o, () => Streams, p, scan.Token).ConfigureAwait(false);
+                .RunAsync(o, () => Streams, p, scanCt).ConfigureAwait(false);
             LastStress = result;
-            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+            if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);
             return StressReport(result, o);
         }
-        catch (OperationCanceledException) when (scan.IsCancellationRequested && !ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (scanCt.IsCancellationRequested && !callerCt.IsCancellationRequested)
         {
             return AreaReport.ScanCancelled() with { Summary = "Video playback test cancelled" };
         }
         finally
         {
-            lock (_gate) { if (ReferenceEquals(_scan, scan)) _scan = null; }
             LastProgress = null;
             RunningMode = null;
         }

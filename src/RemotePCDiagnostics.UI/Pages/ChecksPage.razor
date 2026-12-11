@@ -746,7 +746,7 @@
                         {
                             <button type="button" class="btn btn-stop ct-run-one" data-testid="checks-cancel-scan" data-action="cancel-check" data-check-id="@m.Name" @onclick="scan.Cancel">@L("Checks.CancelScan")</button>
                         }
-                        else if (!HasOwnStart(m))
+                        else if (!HasOwnStart(m) && !(kind == RowKind.Running && _bannerCancel))
                         {
                             var runText = kind == RowKind.NotRun ? L("Checks.RunThisCheck") : L("Checks.RefreshThisCheck");
                             <button type="button" class="icon-refresh-btn ct-run-one" data-testid="checks-run-one" data-check-id="@m.Name" data-action="run-check" data-blocked-by="@Screen.BlockingIntegrityScan(m)?.Name" disabled="@(!canRun)"
