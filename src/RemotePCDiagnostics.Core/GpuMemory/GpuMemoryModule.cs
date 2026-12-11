@@ -95,34 +95,38 @@ public sealed class GpuMemoryModule(
     {
         var mode = Mode;
         var opts = (options ?? new GpuMemoryOptions()) with { Mode = mode };
-        progress.ReportStep(0, 100, "Finding the graphics chips…");
-        IReadOnlyList<GpuMemoryAdapter> adapters;
-        try { adapters = LastAdapters = source.ListAdapters(); }
-        catch (Exception ex)
-        {
-            var why = "The graphics chips couldn't be listed: " + ex.Message;
-            LogWarn("GPU memory: " + why);
-            return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
-        }
-        LastResults = null;
-        if (adapters.Count == 0)
-        {
-            // Windows names the Basic Render Driver; Linux has no such adapter, so the reason is the missing driver instead.
-            var why = Localization.OsTerminology.IsNonWindows
-                ? "Not supported: no graphics chip with a usable driver was found. Install or update the graphics driver and try again."
-                : "Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)";
-            return new AreaReport([], why, DiagnosticStatus.Warning) { NotOnThisPc = true };
-        }
-        if (_suiteTime is not null) opts = opts with { Duration = PerChip(adapters.Count) };
-
         using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
         lock (_scanGate) _scan = scan;
-        var started = DateTimeOffset.Now;
         var results = new List<GpuMemoryAdapterResult>();
         try
         {
+            progress.ReportStep(0, 100, "Finding the graphics chips…");
+            IReadOnlyList<GpuMemoryAdapter> adapters;
+            try { adapters = LastAdapters = source.ListAdapters(); }
+            catch (Exception ex)
+            {
+                var why = "The graphics chips couldn't be listed: " + ex.Message;
+                LogWarn("GPU memory: " + why);
+                return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
+            }
+            LastResults = null;
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+            if (scan.IsCancellationRequested)
+                return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
+            if (adapters.Count == 0)
+            {
+                // Windows names the Basic Render Driver; Linux has no such adapter, so the reason is the missing driver instead.
+                var why = Localization.OsTerminology.IsNonWindows
+                    ? "Not supported: no graphics chip with a usable driver was found. Install or update the graphics driver and try again."
+                    : "Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)";
+                return new AreaReport([], why, DiagnosticStatus.Warning) { NotOnThisPc = true };
+            }
+            if (_suiteTime is not null) opts = opts with { Duration = PerChip(adapters.Count) };
+
+            var started = DateTimeOffset.Now;
             for (var i = 0; i < adapters.Count; i++)
             {
+                if (scan.IsCancellationRequested) break;
                 var a = adapters[i];
                 var test = new GpuMemoryTest(source, sensors, clockFactory?.Invoke(), Logger);
                 var index = i;
@@ -147,7 +151,7 @@ public sealed class GpuMemoryModule(
         }
         LastResults = results;
         if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
-        if (results.Any(r => r.Outcome == GpuMemoryOutcome.Cancelled))
+        if (scan.IsCancellationRequested || results.Any(r => r.Outcome == GpuMemoryOutcome.Cancelled))
             return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
         return Report(results, mode);
     }

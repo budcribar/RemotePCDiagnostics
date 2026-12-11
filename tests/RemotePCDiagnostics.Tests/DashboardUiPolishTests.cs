@@ -524,6 +524,8 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Contains("GPU °C", cut.Markup);
         Assert.Contains("CPU °C", cut.Markup);
         Assert.Contains("3,000 RPM", cut.Markup);
+        Assert.Equal("71°C", cut.Find("[data-testid='gpustress-thermal-chart-primary-label']").TextContent);
+        Assert.Equal("56°C", cut.Find("[data-testid='gpustress-thermal-chart-secondary-label']").TextContent);
     }
 
     private sealed class FakeLauncher : RemotePCDiagnostics.Core.Osquery.IProcessLauncher

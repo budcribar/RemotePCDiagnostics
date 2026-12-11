@@ -56,6 +56,8 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
             return Result(GpuMemoryOutcome.CouldNotRun, why);
         }
 
+        if (ct.IsCancellationRequested) return Result(GpuMemoryOutcome.Cancelled);
+
         IGpuMemoryDevice device;
         try { device = source.Open(adapter.Id); }
         catch (Exception ex)
@@ -95,8 +97,18 @@ public sealed class GpuMemoryTest(IGpuMemorySource source, ISensorProvider? sens
                 ct.ThrowIfCancellationRequested();
                 var baseWord = unchecked((uint)(startByte[block] / 4));
                 var task = StressTaskScheduler.Run(() => device.Run(block, op, step.Pattern, step.Seed, inverted, baseWord), CancellationToken.None);
-                try { return await task.WaitAsync(o.OpWatchdog, CancellationToken.None).ConfigureAwait(false); }
+                try { return await task.WaitAsync(o.OpWatchdog, ct).ConfigureAwait(false); }
                 catch (TimeoutException) { hungOp = task; throw; }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    if (!task.IsCompleted)
+                    {
+                        try { await task.WaitAsync(TimeSpan.FromMilliseconds(200), CancellationToken.None).ConfigureAwait(false); }
+                        catch { }
+                    }
+                    if (!task.IsCompleted) hungOp = task;
+                    throw;
+                }
             }
 
             void Tick(int pass)

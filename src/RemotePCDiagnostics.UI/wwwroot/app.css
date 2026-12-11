@@ -2240,3 +2240,17 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .usb-state-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
 .usb-state-pill.is-plugged .usb-state-dot { background: var(--dot-ok); }
 .usb-state-pill.is-unplugged .usb-state-dot { background: var(--dot-warning); }
+
+@keyframes stress-point-fade {
+    0%   { opacity: 0; }
+    12%  { opacity: 1; }
+    65%  { opacity: 1; }
+    100% { opacity: 0.1; }
+}
+.stress-point-label {
+    font-size: 10px;
+    font-weight: 600;
+    animation: stress-point-fade 1.1s ease-out forwards;
+    pointer-events: none;
+}
+

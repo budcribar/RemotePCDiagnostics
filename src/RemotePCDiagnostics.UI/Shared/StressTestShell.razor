@@ -63,6 +63,8 @@
     {
         <div class="progress run-progress" data-testid="@Id(ProgressId)"><div style="width:@Percent(progress?.Fraction ?? 0)%"></div></div>
     }
+    var thermalSeries = Page.ThermalSeries;
+    var hasThermalChart = thermalSeries is { Samples: { Count: > 0 } pts } && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null);
     <div class="cards">
         <div class="card is-running card-with-visual" data-testid="@Id(ProgressCardId)">
             <div class="card-main">
@@ -76,9 +78,11 @@
             </div>
             <TestRunningVisual Slug="@r.ModuleName" TestId="@Id("visual")" />
         </div>
-        @LiveCards
+        <CascadingValue Name="@StressSensorCards.ChartActiveName" Value="@hasThermalChart">
+            @LiveCards
+        </CascadingValue>
     </div>
-    <StressThermalChart Series="Page.ThermalSeries" Running="true" TestId="@Id("thermal-chart")" />
+    <StressThermalChart Series="thermalSeries" Running="true" TestId="@Id("thermal-chart")" />
     @LiveFooter
 }
 else if (report is not null)

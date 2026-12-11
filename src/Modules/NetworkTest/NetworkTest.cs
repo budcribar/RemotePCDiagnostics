@@ -95,7 +95,7 @@ public sealed class NetworkTest(
                 var pInternet = pinger.PingAsync(host, o.PingTimeout, runCts.Token);
                 var pGateway = gw is null ? Task.FromResult(new PingReply(false, null)) : pinger.PingAsync(gw, o.PingTimeout, runCts.Token);
                 PingReply ri, rg;
-                try { ri = await pInternet.ConfigureAwait(false); rg = await pGateway.ConfigureAwait(false); }
+                try { ri = await pInternet.WaitAsync(runCts.Token).ConfigureAwait(false); rg = await pGateway.WaitAsync(runCts.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (runCts.IsCancellationRequested) { stopped = true; break; }
                 samples.Add(new NetworkSample(elapsed, rg.Success ? rg.RoundTripMs : null, ri.Success ? ri.RoundTripMs : null, gw is not null));
 
@@ -169,15 +169,24 @@ public sealed class NetworkTest(
         {
             if (speedTask is not null)
             {
-                if (stopped || hot || failed) await speedCts.CancelAsync().ConfigureAwait(false);
-                try { await speedTask.ConfigureAwait(false); }
-                catch (OperationCanceledException) { }
-                catch (Exception ex) { log.Warn($"Network test: speed test error: {ex.Message}"); }
+                if (stopped || hot || failed)
+                {
+                    await speedCts.CancelAsync().ConfigureAwait(false);
+                    try { await speedTask.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); }
+                    catch (Exception ex) when (ex is OperationCanceledException or TimeoutException) { }
+                    catch (Exception ex) { log.Warn($"Network test: speed test error: {ex.Message}"); }
+                }
+                else
+                {
+                    try { await speedTask.ConfigureAwait(false); }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex) { log.Warn($"Network test: speed test error: {ex.Message}"); }
+                }
             }
             if (idleTask is not null)
             {
                 if (idleCts is not null) await idleCts.CancelAsync().ConfigureAwait(false);
-                try { await idleTask.ConfigureAwait(false); } catch { }
+                try { await idleTask.WaitAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false); } catch { }
             }
             idleCts?.Dispose();
             lock (ctsGate) { speedCtsRef = null; runCtsRef = null; }

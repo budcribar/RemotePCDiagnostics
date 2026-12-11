@@ -56,11 +56,32 @@
             }
             @if (Running && latestSecondary is { SecondaryTempC: { } curSec })
             {
-                <circle cx="@X(latestSecondary.ElapsedSeconds).ToString("0.#", CultureInfo.InvariantCulture)" cy="@Y(curSec, top).ToString("0.#", CultureInfo.InvariantCulture)" r="3" style="fill:var(--chart-router)" />
+                var sx = X(latestSecondary.ElapsedSeconds);
+                var sy = Y(curSec, top);
+                var sRight = sx < W - 60;
+                var sBelow = latestPrimary is { PrimaryTempC: { } pVal } && Math.Abs(Y(pVal, top) - sy) < 16;
+                var sLabelX = sRight ? sx + 6 : sx - 6;
+                var sLabelY = sBelow ? Math.Min(H - Pad - 2, sy + 13) : Math.Max(Pad + 10, sy - 6);
+                <g @key="@($"sec-{latestSecondary.ElapsedSeconds:0.##}")">
+                    <circle cx="@sx.ToString("0.#", CultureInfo.InvariantCulture)" cy="@sy.ToString("0.#", CultureInfo.InvariantCulture)" r="3" style="fill:var(--chart-router)" />
+                    <text x="@sLabelX.ToString("0.#", CultureInfo.InvariantCulture)" y="@sLabelY.ToString("0.#", CultureInfo.InvariantCulture)"
+                          text-anchor="@(sRight ? "start" : "end")" class="stress-point-label" style="fill:var(--chart-router)"
+                          data-testid="@($"{TestId}-secondary-label")">@curSec.ToString("0", CultureInfo.InvariantCulture)°C</text>
+                </g>
             }
             @if (Running && latestPrimary is { PrimaryTempC: { } curPrim })
             {
-                <circle cx="@X(latestPrimary.ElapsedSeconds).ToString("0.#", CultureInfo.InvariantCulture)" cy="@Y(curPrim, top).ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-lost)" />
+                var px = X(latestPrimary.ElapsedSeconds);
+                var py = Y(curPrim, top);
+                var pRight = px < W - 60;
+                var pLabelX = pRight ? px + 7 : px - 7;
+                var pLabelY = py < Pad + 14 ? py + 13 : py - 6;
+                <g @key="@($"pri-{latestPrimary.ElapsedSeconds:0.##}")">
+                    <circle cx="@px.ToString("0.#", CultureInfo.InvariantCulture)" cy="@py.ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-lost)" />
+                    <text x="@pLabelX.ToString("0.#", CultureInfo.InvariantCulture)" y="@pLabelY.ToString("0.#", CultureInfo.InvariantCulture)"
+                          text-anchor="@(pRight ? "start" : "end")" class="stress-point-label" style="fill:var(--chart-lost)"
+                          data-testid="@($"{TestId}-primary-label")">@curPrim.ToString("0", CultureInfo.InvariantCulture)°C</text>
+                </g>
             }
         </svg>
         <div class="meta">

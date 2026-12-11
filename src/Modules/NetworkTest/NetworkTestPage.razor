@@ -4,20 +4,11 @@
 <StressTestShell TReport="NetworkTestReport" Page="this" Prefix="nettest" Icon="net" Title="@L("Mod2.NetworkTest.Title")"
                  Description="@L("Mod2.NetworkTest.Description")"
                  DurationChoices="NetworkTestOptions.DurationChoices" Report="Report" Explanation="r => r.Explanation" Facts="Facts">
-    <LiveCards>
-        @{
-            var p = Progress;
-            var live = p is null ? null : PingStats.From(p.Samples.Select(s => s.InternetMs));
-        }
-        <StressCard Id="live-latency" Title="@L("Mod2.NetworkTest.DelayRightNow")" Headline="@NetworkTestReport.Ms(p?.Samples.LastOrDefault()?.InternetMs)"
-                    Facts="@([L("Mod2.NetworkTest.Average", NetworkTestReport.Ms(live?.AverageMs)), LostText(live?.LossPercent)])" />
-        <StressSensorCards Title="@L("Mod2.NetworkTest.CpuTemperature")" TemperatureC="p?.CpuTemperatureC" SensorsAvailable="p?.SensorsAvailable" FanRpm="p?.FanRpm" />
-    </LiveCards>
     <LiveFooter>
         @if (Progress is { Samples.Count: > 0 } p)
         {
             <h3>@L("Mod2.NetworkTest.ConnectionOverTime")</h3>
-            <LatencyChart Samples="p.Samples" Duration="p.Duration" TestId="nettest-live-chart" />
+            <LatencyChart Samples="p.Samples" Duration="p.Duration" Running="true" TestId="nettest-live-chart" />
         }
     </LiveFooter>
     <ReportCards Context="report">

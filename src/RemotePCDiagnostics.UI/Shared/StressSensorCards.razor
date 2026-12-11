@@ -1,13 +1,20 @@
 @* The temperature card every stress test shows while it runs, and the fan card when the PC reports a fan. The same wording on every
    page: the reading, "—" until the first reading, "Not available on this PC" without sensors, "Not reported on this PC" when the sensors
    don't cover this part. The dot is green with a reading and turns to a warning within 8 °C of a known limit. *@
-<StressCard Id="@Id" Title="@Title" Tone="@Tone" Headline="@Reading" Note="@LimitNote" />
-@if (FanRpm is { } rpm)
+@if (!ChartActive)
 {
-    <StressCard Id="live-fan" Title="@L("StressShell.FanSpeed")" Headline="@($"{rpm:0} RPM")" />
+    <StressCard Id="@Id" Title="@Title" Tone="@Tone" Headline="@Reading" Note="@LimitNote" />
+    @if (FanRpm is { } rpm)
+    {
+        <StressCard Id="live-fan" Title="@L("StressShell.FanSpeed")" Headline="@($"{rpm:0} RPM")" />
+    }
 }
 
 @code {
+    public const string ChartActiveName = "StressSensorCards.ChartActive";
+
+    /// <summary>True while <see cref="StressThermalChart"/> is actively plotting live temperature readings.</summary>
+    [CascadingParameter(Name = ChartActiveName)] public bool ChartActive { get; set; }
     /// <summary>"CPU temperature", "Drive temperature".</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     /// <summary>The card's data-testid suffix. The graphics page shows a second card for the CPU package.</summary>

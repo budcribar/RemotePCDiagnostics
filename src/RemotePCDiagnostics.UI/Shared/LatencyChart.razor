@@ -1,26 +1,50 @@
+@using System.Globalization
 @using RemotePCDiagnostics.Core.Stress
 @* Latency over time: blue = internet, grey = router; red marks = no reply (lost). *@
 @{
-    const double W = 600, H = 120, Pad = 4;
+    const double W = 600, H = 120, Pad = 8;
     var total = Duration > TimeSpan.Zero ? Duration.TotalSeconds : 1;
     var max = Math.Max(50, Samples.SelectMany(s => new[] { s.InternetMs, s.GatewayMs }).Where(v => v.HasValue).Select(v => v!.Value).DefaultIfEmpty(0).Max() * 1.1);
     double X(NetworkSample s) => Pad + (W - 2 * Pad) * Math.Clamp(s.At.TotalSeconds / total, 0, 1);
     double Y(double ms) => H - Pad - (H - 2 * Pad) * Math.Min(ms, max) / max;
-    string Line(Func<NetworkSample, double?> f) => string.Join(" ", Samples.Where(s => f(s).HasValue).Select(s => $"{X(s):0.#},{Y(f(s)!.Value):0.#}"));
+    string Line(Func<NetworkSample, double?> f) => string.Join(" ", Samples.Where(s => f(s).HasValue).Select(s => $"{X(s).ToString("0.#", CultureInfo.InvariantCulture)},{Y(f(s)!.Value).ToString("0.#", CultureInfo.InvariantCulture)}"));
+    var latestInternet = Running ? Samples.LastOrDefault(s => s.InternetMs.HasValue) : null;
+    var liveStats = Running && Samples.Count > 0 ? PingStats.From(Samples.Select(s => s.InternetMs)) : null;
 }
-<svg data-testid="@TestId" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img" aria-label="@L("Chart.ConnectionDelayOverTime")">
-    <line x1="@Pad" y1="@Y(max / 2)" x2="@(W - Pad)" y2="@Y(max / 2)" style="stroke:var(--chart-grid)" />
-    <text x="@(W - Pad)" y="@(Y(max / 2) - 2)" font-size="9" style="fill:var(--chart-label)" text-anchor="end">@($"{max / 2:0} ms")</text>
+<svg data-testid="@TestId" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img" aria-label="@L("Chart.ConnectionDelayOverTime")" data-live="@(Running ? "true" : "false")">
+    <line x1="@Pad" y1="@Y(max / 2).ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@Y(max / 2).ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-grid)" />
+    <text x="@(W - Pad)" y="@((Y(max / 2) - 2).ToString("0.#", CultureInfo.InvariantCulture))" font-size="9" style="fill:var(--chart-label)" text-anchor="end">@($"{max / 2:0} ms")</text>
     @foreach (var s in Samples.Where(s => s.InternetLost))
     {
-        <line x1="@X(s).ToString("0.#")" y1="@Pad" x2="@X(s).ToString("0.#")" y2="@(H - Pad)" style="stroke:var(--chart-lost)" stroke-width="2" opacity="0.7" />
+        <line x1="@X(s).ToString("0.#", CultureInfo.InvariantCulture)" y1="@Pad" x2="@X(s).ToString("0.#", CultureInfo.InvariantCulture)" y2="@(H - Pad)" style="stroke:var(--chart-lost)" stroke-width="2" opacity="0.7" />
     }
     <polyline points="@Line(s => s.GatewayMs)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" />
     <polyline points="@Line(s => s.InternetMs)" fill="none" style="stroke:var(--chart-internet)" stroke-width="1.5" />
+    @if (latestInternet is { InternetMs: { } curMs })
+    {
+        var lx = X(latestInternet);
+        var ly = Y(curMs);
+        var right = lx < W - 64;
+        var labelX = right ? lx + 7 : lx - 7;
+        var labelY = ly < Pad + 14 ? ly + 13 : ly - 6;
+        <g @key="@($"net-{latestInternet.At.TotalMilliseconds:0}")">
+            <circle cx="@lx.ToString("0.#", CultureInfo.InvariantCulture)" cy="@ly.ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-internet)" />
+            <text x="@labelX.ToString("0.#", CultureInfo.InvariantCulture)" y="@labelY.ToString("0.#", CultureInfo.InvariantCulture)"
+                  text-anchor="@(right ? "start" : "end")" class="stress-point-label" style="fill:var(--chart-internet)"
+                  data-testid="@($"{TestId}-latest-label")">@NetworkTestReport.Ms(curMs)</text>
+        </g>
+    }
 </svg>
-<div class="meta"><span style="color:var(--chart-internet)">■</span> @L("Chart.InternetDelay") · <span style="color:var(--chart-router)">■</span> @L("Chart.RouterDelay") · <span style="color:var(--chart-lost)">■</span> @L("Chart.NoReply")</div>
+<div class="meta">
+    <span style="color:var(--chart-internet)">■</span> @L("Chart.InternetDelay") · <span style="color:var(--chart-router)">■</span> @L("Chart.RouterDelay") · <span style="color:var(--chart-lost)">■</span> @L("Chart.NoReply")
+    @if (liveStats is { AverageMs: { } avg })
+    {
+        <span> · avg @NetworkTestReport.Ms(avg)@if (liveStats.LossPercent is > 0) { <span> (@NetworkTestReport.Pct(liveStats.LossPercent) lost)</span> }</span>
+    }
+</div>
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<NetworkSample> Samples { get; set; } = [];
     [Parameter, EditorRequired] public TimeSpan Duration { get; set; }
+    [Parameter] public bool Running { get; set; }
     [Parameter] public string TestId { get; set; } = "latency-chart";
 }
