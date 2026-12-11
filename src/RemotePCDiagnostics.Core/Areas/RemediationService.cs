@@ -314,6 +314,10 @@ public sealed class RemediationService(
             "Starts a service that failed again. If it fails at once, the journal says why (journalctl -u " + action.Target + " -b).",
             $"The Agent runs 'systemctl restart -- {action.Target}'. Nothing to undo.", AdminNote(),
             OperatingSystem.IsLinux() && AdminCommandAllowlist.IsServiceUnitName(action.Target)),
+        RemediationKind.ResetFailedLinuxService => new(action, $"Clear failed state of {action.Target}?",
+            "Clears systemd's failed status for this service without restarting it. Useful for oneshot or crash-report services whose previous run failed.",
+            $"The Agent runs 'systemctl reset-failed -- {action.Target}'. Nothing to undo.", AdminNote(),
+            OperatingSystem.IsLinux() && AdminCommandAllowlist.IsServiceUnitName(action.Target)),
         RemediationKind.EnableLinuxFirewall => new(action, "Turn on the firewall (ufw)?",
             "Blocks connections from other computers that nothing on this PC asked for. Programs on this PC can still reach the internet.",
             "The Agent runs 'ufw --force enable'. A remote session over ssh to this PC would need 'sudo ufw allow ssh'. Not undoable here: 'sudo ufw disable' turns it off.",
@@ -793,6 +797,12 @@ public sealed class RemediationService(
 
         RemediationKind.RestartLinuxService => AdminCommandAllowlist.IsServiceUnitName(action.Target)
             ? await RunRestartLinuxServiceAsync(action.Target!, ct).ConfigureAwait(false)
+            : new(false, "That isn't a service name."),
+
+        RemediationKind.ResetFailedLinuxService => AdminCommandAllowlist.IsServiceUnitName(action.Target)
+            ? await RunAdminSimpleAsync("systemctl", ["reset-failed", "--", action.Target!],
+                $"Cleared failed state for {action.Target}.",
+                $"Could not clear failed state for {action.Target}.", ct).ConfigureAwait(false)
             : new(false, "That isn't a service name."),
 
         RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], "Turned on the firewall.",

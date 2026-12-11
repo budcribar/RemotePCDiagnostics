@@ -81,7 +81,10 @@ public sealed class LinuxServicesCheck(LinuxSystemFiles files, SystemCommandRunn
                 : fallback;
             return new(AreaLevel.Warning, [u.Name, u.Description, scope, $"{u.Active} ({u.Sub})"], Key: u.Name,
                 Actions: scope == "System" && AdminCommandAllowlist.IsServiceUnitName(u.Name)
-                    ? [new AreaAction(RemediationKind.RestartLinuxService, "Restart", u.Name, u.Name)]
+                    ? [
+                        new AreaAction(RemediationKind.RestartLinuxService, "Restart", u.Name, u.Name),
+                        new AreaAction(RemediationKind.ResetFailedLinuxService, "Clear failed state", u.Name, u.Name),
+                      ]
                     : null,
                 Detail: detail);
         }

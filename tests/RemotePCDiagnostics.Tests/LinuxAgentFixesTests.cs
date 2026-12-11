@@ -30,6 +30,7 @@ public class LinuxAgentFixesTests
         Assert.False(AdminCommandAllowlist.TryResolveSystemTool("bash", out _));
 
         Assert.True(AdminCommandAllowlist.TryValidateArguments("systemctl", ["restart", "--", "cups.service"], out _));
+        Assert.True(AdminCommandAllowlist.TryValidateArguments("systemctl", ["reset-failed", "--", "apport-autoreport.service"], out _));
         Assert.True(AdminCommandAllowlist.TryValidateArguments("ufw", ["--force", "enable"], out _));
         Assert.True(AdminCommandAllowlist.TryValidateArguments("shutdown", ["-r", "+1", "Restarting"], out _));
         Assert.True(AdminCommandAllowlist.TryValidateArguments("shutdown", ["-c"], out _));
@@ -39,12 +40,14 @@ public class LinuxAgentFixesTests
         Assert.False(AdminCommandAllowlist.TryValidateArguments("shutdown", ["-h", "now"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("apt-get", ["install", "-y", "curl"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("systemctl", ["restart", "cups.service"], out _));
+        Assert.False(AdminCommandAllowlist.TryValidateArguments("systemctl", ["reset-failed", "cups.service"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("systemctl", ["stop", "--", "cups.service"], out _));
         Assert.False(AdminCommandAllowlist.TryValidateArguments("ufw", ["disable"], out _));
 
         // The Services and Security checks read with the same tools; those runs never go to the Agent.
         Assert.True(AdminCommandAllowlist.RunsWithoutAdmin("systemctl", ["list-units", "--state=failed", "--all", "--no-legend", "--plain", "--no-pager"]));
         Assert.False(AdminCommandAllowlist.RunsWithoutAdmin("systemctl", ["restart", "--", "cups.service"]));
+        Assert.False(AdminCommandAllowlist.RunsWithoutAdmin("systemctl", ["reset-failed", "--", "cups.service"]));
         // Windows tools (a simulated PC on Linux still sends them) keep their own rules.
         Assert.True(AdminCommandAllowlist.TryValidateArguments("sfc.exe", ["/scannow"], out _));
     }
@@ -55,9 +58,12 @@ public class LinuxAgentFixesTests
         var unit = new LinuxServicesCheck.Unit("cups.service", "loaded", "failed", "failed", "CUPS Scheduler");
         var report = LinuxServicesCheck.Build([unit], [unit with { Name = "pipewire.service" }], 30);
         var rows = report.Cards[0].Rows;
-        var restart = Assert.Single(rows[0].Actions!);
-        Assert.Equal(RemediationKind.RestartLinuxService, restart.Kind);
-        Assert.Equal("cups.service", restart.Target);
+        Assert.Equal(2, rows[0].Actions!.Count);
+        Assert.Equal(RemediationKind.RestartLinuxService, rows[0].Actions![0].Kind);
+        Assert.Equal("cups.service", rows[0].Actions![0].Target);
+        Assert.Equal(RemediationKind.ResetFailedLinuxService, rows[0].Actions![1].Kind);
+        Assert.Equal("Clear failed state", rows[0].Actions![1].ButtonText);
+        Assert.Equal("cups.service", rows[0].Actions![1].Target);
         Assert.Null(rows[1].Actions);
     }
 

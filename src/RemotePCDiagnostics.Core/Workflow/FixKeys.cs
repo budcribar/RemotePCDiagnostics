@@ -64,6 +64,7 @@ public static class FixKeys
         [RemediationKind.InstallAllVendorDrivers] = "installallvendordrivers",
         [RemediationKind.RepairWindowsSystemFiles] = "repairwindowssystemfiles",
         [RemediationKind.RestartLinuxService] = "restartlinuxservice",
+        [RemediationKind.ResetFailedLinuxService] = "resetfailedlinuxservice",
         [RemediationKind.EnableLinuxFirewall] = "enablelinuxfirewall",
         [RemediationKind.InstallLinuxDrivers] = "installlinuxdrivers",
         [RemediationKind.InstallLinuxTool] = "installlinuxtool",

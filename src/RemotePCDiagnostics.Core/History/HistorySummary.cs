@@ -443,6 +443,7 @@ public static class HistorySummary
         RemediationKind.ApplySecuritySetting or RemediationKind.ApplyLinuxSysctl => "Security setting",
         RemediationKind.EnableLinuxFirewall => "Firewall",
         RemediationKind.RestartLinuxService => "Service restart",
+        RemediationKind.ResetFailedLinuxService => "Service failed state cleared",
         RemediationKind.InstallLinuxDrivers => "Driver updates",
         RemediationKind.InstallLinuxTool => "Diagnostic tool install",
         RemediationKind.InstallLinuxFirmware => "Firmware update",

@@ -116,6 +116,8 @@ public enum RemediationKind
     RepairWindowsSystemFiles,
     /// <summary>Linux: restarts one failed systemd service through the root Agent (<c>systemctl restart -- &lt;unit&gt;</c>). Target = the unit's name. Nothing to undo.</summary>
     RestartLinuxService,
+    /// <summary>Linux: clears the failed state of a systemd service through the root Agent (<c>systemctl reset-failed -- &lt;unit&gt;</c>). Target = the unit's name. Nothing to undo.</summary>
+    ResetFailedLinuxService,
     /// <summary>Linux: turns the firewall on through the root Agent (<c>ufw --force enable</c>). Not undoable here (<c>sudo ufw disable</c> turns it off).</summary>
     EnableLinuxFirewall,
     /// <summary>Linux: installs recommended hardware drivers (<c>ubuntu-drivers install</c>) and updates <c>linux-firmware</c> through the root Agent. Not undoable.</summary>
