@@ -26,7 +26,7 @@
         PublishActivity(Snapshot());
     }
 
-    private int _renderQueued;
+    private UiRenderThrottle? _throttle;
     private bool _disposed;
     private string _lastKind = "";
     private string _lastSummary = "";
@@ -62,16 +62,19 @@
             }
             if (Environment.IsPrivilegedProcess)
             {
-                var path = ProtectedState.PathFor(ProtectedState.ActivityFile);
-                if (json is null)
+                await Task.Run(() =>
                 {
-                    if (File.Exists(path)) File.Delete(path);
-                }
-                else
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                    File.WriteAllText(path, json);
-                }
+                    var path = ProtectedState.PathFor(ProtectedState.ActivityFile);
+                    if (json is null)
+                    {
+                        if (File.Exists(path)) File.Delete(path);
+                    }
+                    else
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                        File.WriteAllText(path, json);
+                    }
+                }).ConfigureAwait(false);
             }
         }
         catch { }
@@ -79,18 +82,13 @@
 
     private void OnChanged()
     {
-        if (_disposed || Interlocked.Exchange(ref _renderQueued, 1) != 0) return;
-        try
+        if (_disposed) return;
+        (_throttle ??= new UiRenderThrottle(InvokeAsync, () =>
         {
-            _ = InvokeAsync(() =>
-            {
-                Interlocked.Exchange(ref _renderQueued, 0);
-                if (_disposed) return;
-                PublishActivity(Snapshot());
-                StateHasChanged();
-            });
-        }
-        catch { Interlocked.Exchange(ref _renderQueued, 0); }
+            if (_disposed) return;
+            PublishActivity(Snapshot());
+            StateHasChanged();
+        }, TimeSpan.FromMilliseconds(250))).Trigger();
     }
     private void OnProgress(object? sender, (string ModuleName, CheckProgress? Progress) e) => OnChanged();
     private void OnStress(object? sender, StressSuiteProgress e) => OnChanged();
@@ -98,6 +96,8 @@
     public void Dispose()
     {
         _disposed = true;
+        _throttle?.Dispose();
+        _throttle = null;
         Diagnostics.ProgressChanged -= OnProgress;
         Diagnostics.StressSuiteProgressChanged -= OnStress;
         Screen.Changed -= OnChanged;

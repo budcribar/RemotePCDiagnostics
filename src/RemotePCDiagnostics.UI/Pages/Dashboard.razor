@@ -557,6 +557,8 @@
     public new void Dispose()
     {
         _disposed = true;
+        _externalThrottle?.Dispose();
+        _externalThrottle = null;
         _wfRestartTimer?.Dispose();
         _wfRestartTimer = null;
         Screen.Changed -= OnExternalChanged;
@@ -606,13 +608,18 @@
         return $"{stepLabel} · {L("Workflow.CaptionMeasuring")}";
     }
 
+    private UiRenderThrottle? _externalThrottle;
     private void OnRunEnded(object? sender, string moduleName) => OnExternalChanged();
-    private void OnExternalChanged() => _ = InvokeAsync(() =>
+    private void OnExternalChanged()
     {
         if (_disposed) return;
-        EnsureWorkflowRestartTimer();
-        StateHasChanged();
-    });
+        (_externalThrottle ??= new UiRenderThrottle(InvokeAsync, () =>
+        {
+            if (_disposed) return;
+            EnsureWorkflowRestartTimer();
+            StateHasChanged();
+        }, TimeSpan.FromMilliseconds(200))).Trigger();
+    }
 
     private CardUiState GetCardState(string id)
     {

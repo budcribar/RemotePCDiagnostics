@@ -338,19 +338,10 @@
 
     private void OnRunEnded(object? sender, string moduleName) => OnScreenChanged();
 
-    private int _renderQueued;
+    private UiRenderThrottle? _screenThrottle;
     private void OnScreenChanged()
     {
-        if (Interlocked.Exchange(ref _renderQueued, 1) != 0) return;
-        try
-        {
-            _ = InvokeAsync(() =>
-            {
-                Interlocked.Exchange(ref _renderQueued, 0);
-                StateHasChanged();
-            });
-        }
-        catch { Interlocked.Exchange(ref _renderQueued, 0); }
+        (_screenThrottle ??= new UiRenderThrottle(InvokeAsync, StateHasChanged, TimeSpan.FromMilliseconds(200))).Trigger();
     }
 
     private string? _dragCheckId;
@@ -367,6 +358,8 @@
 
     public override void Dispose()
     {
+        _screenThrottle?.Dispose();
+        _screenThrottle = null;
         Screen.Changed -= OnScreenChanged;
         Nav.LocationChanged -= OnLocationChanged;
         if (App.CheckSettings is { } checks) checks.Changed -= OnScreenChanged;

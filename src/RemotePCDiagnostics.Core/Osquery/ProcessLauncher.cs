@@ -69,6 +69,7 @@ public sealed class SystemProcessLauncher : IProcessLauncher
 
         using var p = new Process { StartInfo = psi };
         p.Start();
+        try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { /* child exited or OS denied */ }
         try { p.StandardInput.Close(); } catch { /* child exited or pipe already closed */ }
         var stdout = outputLine is null ? p.StandardOutput.ReadToEndAsync(CancellationToken.None)
             : ReadOutputAsync(p.StandardOutput, outputLine);
