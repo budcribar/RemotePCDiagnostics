@@ -337,7 +337,7 @@
     <value>5 分（フル、合計約 7 分）</value>
   </data>
   <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>サーマルモードを切り替え（対応している場合はファンを最大にし）、終了後に元に戻す（エージェント）</value>
+    <value>サーマルモードを切り替え（対応している場合はファンを最大にし）、終了後に元に戻す</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
     <value>CPU の温度と負荷を監視した後、90 秒間のフル CPU 負荷をかけてファンが加速し温度が安定することを確認し、30 秒間冷却します。ソフトウェアによるファン制御に対応したシステムでは、続いてファンを 20 秒間最大速度で回転させます。CPU 使用率が 30% 未満の状態で 1 分間 Tj max から 10 °C 以内に留まった場合や、加熱時にファンが加速しない場合は不合格になります。Tj max に近づくと負荷は早めに停止します。先に他のアプリを閉じてください。</value>

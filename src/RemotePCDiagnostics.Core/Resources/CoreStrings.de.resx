@@ -337,7 +337,7 @@
     <value>5 Minuten (Vollständig, insgesamt etwa 7 Minuten)</value>
   </data>
   <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Wärmemodi umschalten (und Lüfter auf Maximum, falls unterstützt) und dann zurücksetzen (Agent)</value>
+    <value>Wärmemodi umschalten (und Lüfter auf Maximum, falls unterstützt) und dann zurücksetzen</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
     <value>Beobachtet Temperatur und Auslastung der CPU, führt dann 90 Sekunden volle CPU-Last aus und prüft, ob die Lüfter hochdrehen und sich die Temperatur stabilisiert, und lässt sie danach 30 Sekunden abkühlen. Auf Systemen mit Software-Lüftersteuerung laufen die Lüfter anschließend 20 Sekunden auf Maximum. Der Test schlägt fehl, wenn die CPU bei unter 30 % Auslastung eine Minute lang innerhalb von 10 °C ihrer Tj max bleibt oder die Lüfter beim Erwärmen nicht schneller werden. Nahe Tj max stoppt die Last vorzeitig. Schließen Sie zuerst andere Apps.</value>
