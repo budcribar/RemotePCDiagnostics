@@ -74,6 +74,7 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
         catch (Exception ex) { LogWarn($"NpuTest: NPU utilization counter unavailable: {ex.Message}"); return null; }
     }
 
+    [RemotePCDiagnostics.Core.Simulation.HardwareAccess]
     private sealed class PdhNpuUtilizationSampler : INpuUtilizationSampler
     {
         private IntPtr _query;
