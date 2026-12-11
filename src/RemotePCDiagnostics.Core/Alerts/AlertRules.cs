@@ -53,6 +53,8 @@ public static class AlertRules
     public static IReadOnlyList<AlertSignal> FromEvent(AlertEvent e, AlertSettings settings, PowerReading? lastPower, out bool readLevelsNow)
     {
         readLevelsNow = false;
+        if (string.Equals(e.Channel, LinuxJournalAlerts.Channel, StringComparison.Ordinal))
+            return LinuxJournalAlerts.FromEvent(e, settings, lastPower, out readLevelsNow);
         var provider = ShortProvider(e.Provider);
         var source = new AlertEventRef(e.Channel, e.Provider, e.EventId, e.RecordId);
         string Prop(int i) => i < e.Properties.Count ? (e.Properties[i] ?? "").Trim() : "";
