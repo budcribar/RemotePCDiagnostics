@@ -468,4 +468,39 @@ public sealed class LinuxReadersTests : IDisposable
         Assert.True(approx.IsApproximate);
         Assert.Equal((HardwareKind.Cpu, 55.0), (approx.HardwareType, approx.Value));
     }
+
+    [Fact]
+    public void Nvidia_smi_fallback_reports_gpu_temperature_and_latches_off_when_absent()
+    {
+        var calls = 0;
+        var okRunner = new SystemCommandRunner(new FakeLauncher((_, _) =>
+        {
+            calls++;
+            return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "NVIDIA GeForce RTX 4070, 67\n", "");
+        }));
+        var readings = new LinuxHwmonSensorProvider(Files, okRunner).Read().Readings;
+        var gpu = Assert.Single(readings, x => x.HardwareType == HardwareKind.Gpu && x.SensorType == SensorKind.Temperature);
+        Assert.Equal("NVIDIA GeForce RTX 4070", gpu.HardwareName);
+        Assert.Equal("GPU Core", gpu.SensorName);
+        Assert.Equal(67.0, gpu.Value);
+        Assert.Equal(1, calls);
+
+        // When nvidia-smi isn't installed / fails, it latches off after the first probe.
+        var failCalls = 0;
+        var failRunner = new SystemCommandRunner(new FakeLauncher((_, _) =>
+        {
+            failCalls++;
+            return new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "not found");
+        }));
+        var provider = new LinuxHwmonSensorProvider(Files, failRunner);
+        Assert.Empty(provider.Read().Readings);
+        Assert.Empty(provider.Read().Readings);
+        Assert.Equal(1, failCalls);
+    }
+
+    private sealed class FakeLauncher(Func<string, IReadOnlyList<string>, RemotePCDiagnostics.Core.Osquery.ProcessResult> run) : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
+    {
+        public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(run(fileName, arguments));
+    }
 }

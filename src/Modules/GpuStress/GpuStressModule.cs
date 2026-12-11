@@ -56,11 +56,16 @@ public sealed class GpuStressModule(IGpuDeviceFactory factory, ISensorProvider s
     public GpuStressOptions? Options { get; set; }
 
     protected override StressThermalSample? ExtractThermalSample(GpuStressProgress p) =>
-        new(p.Elapsed.TotalSeconds, p.GpuTemperatureC, p.CpuTemperatureC, p.FanRpm);
+        p.GpuTemperatureC is not null
+            ? new(p.Elapsed.TotalSeconds, p.GpuTemperatureC, p.CpuTemperatureC, p.FanRpm)
+            : new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, null, p.FanRpm);
 
     protected override StressThermalSeries? DescribeThermalSeries(GpuStressProgress? p) =>
-        new("GPU °C", 95, "GPU limit (95 °C)", SecondaryLabel: "CPU °C",
-            PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
+        p is { GpuTemperatureC: null, CpuTemperatureC: not null }
+            ? new("CPU / package °C", 100, "CPU / package limit (100 °C)",
+                PlannedDurationSeconds: Math.Max(1, (p.Duration).TotalSeconds))
+            : new("GPU °C", 95, "GPU limit (95 °C)", SecondaryLabel: "CPU °C",
+                PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
 
     protected override Task<GpuStressReport> RunTestAsync(StressCleanup cleanup, IProgress<GpuStressProgress> progress, CancellationToken cancellationToken)
     {

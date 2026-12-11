@@ -21,7 +21,7 @@ public static class LinuxReaders
         RecordReplaySwitches.Replace<IResourceHogsSource>(services, _ => new LinuxResourceHogsSource(f));
         RecordReplaySwitches.Replace<INetworkSource>(services, sp => new LinuxNetworkSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<IWifiRadioSource>(services, sp => new LinuxWifiRadioSource(f, sp.GetService<SystemCommandRunner>()));
-        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(services, _ => new LinuxHwmonSensorProvider(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(services, sp => new LinuxHwmonSensorProvider(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Cooling.ICpuLoadSource>(services, _ => new LinuxCpuLoadSource(f));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Cooling.ICoolingSource>(services, sp => new LinuxCoolingSource(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Sensors.ISensorProvider>(), f, sp.GetService<RemotePCDiagnostics.Core.Cooling.ICpuLoadSource>()));
