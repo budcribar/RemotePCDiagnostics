@@ -332,6 +332,13 @@ public sealed class UndoService(IChangeJournal journal, SystemCommandRunner comm
                 return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.SystemProtection, "disable", drive), c,
                     $"System Protection turned back off on {drive}:.", ct).ConfigureAwait(false);
 
+            case ChangeKind.ShadowStorage:
+                var ssDrive = RemediationService.DriveLetters(c.Target);
+                if (ssDrive.Length != 1 || !ulong.TryParse(c.Previous, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var oldMax))
+                    return Fail("The old restore point storage limit wasn't recorded, so it was left as is.");
+                return await AgentScript(Session.AgentScripts.Of(Session.AgentScripts.ShadowStorage, "set", ssDrive, c.Previous!), c,
+                    $"Restore point storage on {ssDrive}: set back to {Session.ShadowStorageSize.Describe(oldMax, 0)}.", ct).ConfigureAwait(false);
+
             case ChangeKind.AdapterDns:
                 if (!SystemSettingsRules.IsAdapterName(c.Target)) return Fail("Invalid network adapter name.");
                 var servers = SystemSettingsRules.Ipv4Servers(c.Previous); // anything that isn't an address counts as automatic

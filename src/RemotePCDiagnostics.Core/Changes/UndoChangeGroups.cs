@@ -69,7 +69,8 @@ public static class UndoChangeGroups
         ChangeKind.AdapterDns or ChangeKind.SystemProxy => Network,
         ChangeKind.SecuritySetting or ChangeKind.CapturePrivacy => SecurityAndPrivacy,
         ChangeKind.AudioEndpoint or ChangeKind.AudioSession or ChangeKind.DefaultPrinter => AudioAndDevices,
-        ChangeKind.RegistryValue or ChangeKind.Transparency or ChangeKind.PageFile or ChangeKind.SystemProtection => SystemSettings,
+        ChangeKind.RegistryValue or ChangeKind.Transparency or ChangeKind.PageFile or ChangeKind.SystemProtection
+            or ChangeKind.ShadowStorage => SystemSettings,
         ChangeKind.TempFiles or ChangeKind.NotUndoable => Permanent,
         _ => SystemSettings,
     };
