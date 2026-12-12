@@ -40,6 +40,9 @@ public sealed partial class WindowsAgentNativeOps
             case Battery.BatteryDrainPowerAction drain:
                 result = Battery.AgentBatteryDrainPower.Windows().Run(drain);
                 break;
+            case Areas.SleepStudyAction:
+                result = Areas.AgentSleepStudy.Run(Areas.AgentSleepStudy.RunPowerCfg, ProtectedState.Folder());
+                break;
         }
     }
 }

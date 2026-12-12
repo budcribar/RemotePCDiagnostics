@@ -79,6 +79,9 @@ public static class AgentScripts
     /// (<see cref="Battery.AgentBatteryDrainPower"/>); prints <see cref="Battery.BatteryDrainPowerAnswer"/> JSON.
     /// </summary>
     public const string BatteryDrainPower = "battery_drain_power";
+    /// <summary>No args. Runs <c>powercfg /sleepstudy</c> (administrator only) and prints <see cref="Areas.SleepStudyAnswer"/> JSON: what
+    /// was most active while a Modern Standby PC slept on battery (<see cref="Areas.AgentSleepStudy"/>).</summary>
+    public const string SleepStudy = "sleep_study";
 
     /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated <c>Get-AppxPackage -AllUsers</c> JSON for <c>packages.list@1</c>.</summary>
     public const string ListAllUsersPackages = "list_all_users_packages";
@@ -222,6 +225,9 @@ public static class AgentScripts
             case BatteryDrainPower:
                 return a.Count == 1 && Battery.BatteryDrainPowerAction.IsVerb(Arg(0))
                     ? Native(new Battery.BatteryDrainPowerAction(Arg(0)!)) : Refuse("That isn't a battery drain test request.");
+
+            case SleepStudy:
+                return a.Count == 0 ? Native(new Areas.SleepStudyAction()) : Refuse("Sleep Study takes no arguments.");
 
             case ListAllUsersPackages:
                 if (a.Count != 1 || Arg(0) is not ("true" or "false"))

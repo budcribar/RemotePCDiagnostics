@@ -34,7 +34,8 @@ public sealed record SleepWakeFacts(
     IReadOnlyList<string>? WakeArmed,
     IReadOnlyList<LastWakeSource>? LastWake,
     IReadOnlyList<WinEvent>? Events,
-    IReadOnlyList<StandbySession>? Standby);
+    IReadOnlyList<StandbySession>? Standby,
+    IReadOnlyList<SleepStudyOffender>? ActiveWhileAsleep = null);
 
 /// <summary>
 /// Sleep, wake and standby battery drain: the sleep states the PC has (Modern Standby or S3), what keeps it awake now, wake timers,
@@ -90,12 +91,21 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         progress.ReportStep(7, total, "Measuring battery drain while asleep…");
         var standby = await ReadStandbyAsync(ct).ConfigureAwait(false);
 
+        // Modern Standby with a high drain: the Agent runs Sleep Study (administrator only) to name what was active while asleep.
+        IReadOnlyList<SleepStudyOffender>? active = null;
+        if (states?.ModernStandby == true && StandbyDrain.AveragePercentPerHour(RealSleeps(standby, events) ?? []) is { } avg
+            && StandbyDrain.LevelOf(avg) != AreaLevel.Ok)
+        {
+            progress.ReportStep(7, total, "Asking the Agent what was active while asleep…");
+            active = await ReadSleepStudyAsync(ct).ConfigureAwait(false);
+        }
+
         var facts = new SleepWakeFacts(states,
             SleepWakeParsers.ParseRequests(requestsOut),
             timersOut is null ? null : SleepWakeParsers.ParseWakeTimers(timersOut),
             armedOut is null ? null : DeviceWake.ParseArmed(armedOut),
             lastOut is null ? null : SleepWakeParsers.ParseLastWake(lastOut),
-            events, standby);
+            events, standby, active);
         if (states is null && facts.WakeArmed is null && events is null && standby is null) return AreaReport.Failed(FailedMessage);
         return Build(facts, ReportClock.Now);
     }
@@ -105,6 +115,14 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
     {
         try { return StandbyDrain.Parse(await _batteryReport.ReadXmlAsync(ct).ConfigureAwait(false)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LogWarn($"{Name}: battery report unreadable: {ex.Message}"); return null; }
+    }
+
+    /// <summary>The Agent's Sleep Study offenders; null without the Agent or when Sleep Study failed.</summary>
+    private async Task<IReadOnlyList<SleepStudyOffender>?> ReadSleepStudyAsync(CancellationToken ct)
+    {
+        var pr = await commands.RunAgentScriptAsync(Session.AgentScripts.Of(Session.AgentScripts.SleepStudy), AgentSleepStudy.Timeout, ct).ConfigureAwait(false);
+        if (pr is not { ExitCode: 0 }) { Log($"{Name}: Sleep Study not read: {pr?.StdErr.Trim()}"); return null; }
+        return SleepStudyAnswer.FromJson(pr.StdOut)?.Offenders;
     }
 
     private static readonly string[] NetworkWords = ["ethernet", "wi-fi", "wifi", "wireless", "wlan", "network", "gbe", "lan "];
@@ -120,20 +138,9 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         !string.IsNullOrWhiteSpace(name) && name.Contains("USB", StringComparison.OrdinalIgnoreCase)
         && UsbControllerWords.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>How far a battery-report sleep's start may be from the Kernel-Power 42 ("entering sleep") event that matches it.</summary>
-    public static readonly TimeSpan SleepEventTolerance = TimeSpan.FromMinutes(2);
-
-    /// <summary>
-    /// The battery report also lists restarts and shutdowns as "Suspend". When the System log was read, a Suspend counts as sleep only
-    /// if Windows logged entering sleep (Kernel-Power 42) at about the same time; Modern Standby entries are kept as they are.
-    /// </summary>
-    public static IReadOnlyList<StandbySession>? RealSleeps(IReadOnlyList<StandbySession>? standby, IReadOnlyList<WinEvent>? events)
-    {
-        if (standby is null || events is null) return standby;
-        var entering = events.Where(e => e.EventId == 42 && e.Provider.EndsWith("Kernel-Power", StringComparison.OrdinalIgnoreCase)).Select(e => e.Time).ToList();
-        return standby.Where(s => !s.EntryType.Equals("Suspend", StringComparison.OrdinalIgnoreCase)
-            || entering.Any(t => (t - s.Start).Duration() <= SleepEventTolerance)).ToList();
-    }
+    /// <summary>The battery report's sleeps less the restarts and shutdowns it also calls "Suspend" (<see cref="StandbyDrain.RealSleeps"/>).</summary>
+    public static IReadOnlyList<StandbySession>? RealSleeps(IReadOnlyList<StandbySession>? standby, IReadOnlyList<WinEvent>? events) =>
+        StandbyDrain.RealSleeps(standby, events);
 
     public static AreaReport Build(SleepWakeFacts f, DateTimeOffset now)
     {
@@ -145,6 +152,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
 
         cards.Add(StatesCard(f.States, parts));
         cards.Add(DrainCard(f, parts));
+        if (f.ActiveWhileAsleep is { } active) cards.Add(ActiveWhileAsleepCard(active));
         cards.Add(WakesCard(f, wakes, now, parts));
         cards.Add(DevicesCard(f, wakes, parts));
         cards.Add(TimersCard(f.Timers, wakes));
@@ -201,8 +209,24 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         return new("drain", Title, level, $"{Pct(avg.Value)} of the battery per hour asleep",
             $"About {Pct(overnight)} over an 8-hour night · {AreaModuleBase.Plural(StandbyDrain.Rated(f.Standby).Count, "sleep")} on battery, last {StandbyDrain.ReportDays} days", cols, rows,
             Note: level == AreaLevel.Ok ? null
-                : $"A sleeping PC should lose well under {Pct(StandbyDrain.WarnPercentPerHour)} an hour. Look at the devices and wake timers below, and at what keeps the PC awake; "
-                  + "on Modern Standby PCs, 'powercfg /sleepstudy' (as administrator) names the apps and devices that were active.");
+                : $"A sleeping PC should lose well under {Pct(StandbyDrain.WarnPercentPerHour)} an hour. Look at the devices and wake timers below, and at what keeps the PC awake"
+                  + (f.ActiveWhileAsleep is { Count: > 0 } ? "; \"Active while asleep\" names what Sleep Study saw running." : "."));
+    }
+
+    /// <summary>What Sleep Study (run by the Agent) saw active while the Modern Standby PC slept on battery.</summary>
+    private static AreaCard ActiveWhileAsleepCard(IReadOnlyList<SleepStudyOffender> active)
+    {
+        const string Title = "Active while asleep";
+        string[] cols = ["App or device", "Kind", "Active", "Sleeps"];
+        var rows = active.Select(o => new AreaRow(o.HighActivity ? AreaLevel.Warning : AreaLevel.Neutral,
+            [o.Name, o.Type.Length > 0 ? o.Type : "—", $"{o.ActiveMinutes.ToString("0", CultureInfo.InvariantCulture)} min", o.Sleeps.ToString(CultureInfo.InvariantCulture)])).ToList();
+        var high = active.Count(o => o.HighActivity);
+        return new("asleep", Title, high > 0 ? AreaLevel.Warning : AreaLevel.Ok,
+            active.Count == 0 ? "Nothing stood out" : high > 0 ? $"{AreaModuleBase.Plural(high, "app or device", "apps or devices")} very active" : $"{AreaModuleBase.Plural(active.Count, "app or device", "apps or devices")} active",
+            $"Sleep Study, sleeps on battery in the last {SleepStudy.ReportDays} days", cols, rows,
+            Note: active.Count == 0 ? null
+                : "These kept part of the PC awake during Modern Standby. Update or remove the app, update the device's driver, or stop the device from waking the PC.",
+            EmptyText: "Sleep Study saw nothing keeping the PC awake while it slept on battery.");
     }
 
     private static AreaCard WakesCard(SleepWakeFacts f, IReadOnlyList<WakeEvent> wakes, DateTimeOffset now, List<string> parts)
