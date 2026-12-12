@@ -57,15 +57,18 @@ public sealed class GpuStressModule(IGpuDeviceFactory factory, ISensorProvider s
 
     protected override StressThermalSample? ExtractThermalSample(GpuStressProgress p) =>
         p.GpuTemperatureC is not null
-            ? new(p.Elapsed.TotalSeconds, p.GpuTemperatureC, p.CpuTemperatureC, p.FanRpm)
-            : new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, null, p.FanRpm);
+            ? new(p.Elapsed.TotalSeconds, p.GpuTemperatureC, p.CpuTemperatureC, p.FanRpm, p.GpuLoadPercent)
+            : new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, null, p.FanRpm, p.GpuLoadPercent);
+
+    /// <summary>The chart's load line; it is drawn only when the PC reported GPU utilization.</summary>
+    public const string LoadLabel = "GPU load %";
 
     protected override StressThermalSeries? DescribeThermalSeries(GpuStressProgress? p) =>
         p is { GpuTemperatureC: null, CpuTemperatureC: not null }
             ? new("CPU / package °C", 100, "CPU / package limit (100 °C)",
-                PlannedDurationSeconds: Math.Max(1, (p.Duration).TotalSeconds))
+                PlannedDurationSeconds: Math.Max(1, (p.Duration).TotalSeconds), UtilizationLabel: LoadLabel)
             : new("GPU °C", 95, "GPU limit (95 °C)", SecondaryLabel: "CPU °C",
-                PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
+                PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds), UtilizationLabel: LoadLabel);
 
     protected override GpuStressReport AttachThermalSeries(GpuStressReport report, StressThermalSeries series) =>
         report with { ThermalSeries = series };

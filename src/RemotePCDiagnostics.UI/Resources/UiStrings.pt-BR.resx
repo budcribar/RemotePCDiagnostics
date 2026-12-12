@@ -5124,4 +5124,10 @@
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
     <value>Curto executa o teste rápido; Estendido adiciona inversões móveis e repetições.</value>
   </data>
+  <data name="Checks.ModeShortMinutes" xml:space="preserve">
+    <value>Curto (~{0} min)</value>
+  </data>
+  <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
+    <value>Estendido (~{0} min)</value>
+  </data>
 </root>

@@ -12,6 +12,9 @@ internal sealed class FakeGpuDevice(GpuAdapterInfo? adapter = null, int threads 
     public TimeSpan Took { get; set; } = TimeSpan.FromMilliseconds(150);
     public int? CorruptAtBatch, LoseAtBatch, ThrowAtBatch;
     public int Batches; public bool Disposed; public readonly List<uint> Iterations = [];
+    /// <summary>GPU load readings in order (null: the PC has no counter).</summary>
+    public Queue<double?>? Loads;
+    public bool LoadDisposed;
 
     public GpuBatchResult RunBatch(uint seed, uint iterations)
     {
@@ -24,7 +27,15 @@ internal sealed class FakeGpuDevice(GpuAdapterInfo? adapter = null, int threads 
         return new GpuBatchResult(o, Took);
     }
 
+    public IGpuLoadSampler? StartLoadSampler() => Loads is null ? null : new LoadSampler(this);
+
     public void Dispose() => Disposed = true;
+
+    private sealed class LoadSampler(FakeGpuDevice d) : IGpuLoadSampler
+    {
+        public double? Sample() => d.Loads!.Count > 0 ? d.Loads.Dequeue() : 99;
+        public void Dispose() => d.LoadDisposed = true;
+    }
 }
 
 /// <summary>Two hardware GPUs (and WARP, which is never listed) that open by id.</summary>
@@ -320,6 +331,64 @@ public class GpuStressTests
         var r = await new DiagnosticsService(new ResultStore(), [gpu]).RunAsync(GpuStressModule.ModuleName);
         Assert.Equal(1, f.Opens);
         Assert.Equal(DiagnosticStatus.Ok, r.Status);
+    }
+
+    [Fact]
+    public async Task Gpu_load_is_reported_and_drawn_as_the_charts_load_line()
+    {
+        var dev = new FakeGpuDevice { Loads = new([12, 97.5, 100]) };
+        var gpu = new GpuStressModule(FakeGpuFactory.With(dev), SequenceSensorProvider.Unavail(), clockFactory: () => new FakeStressClock()) { Options = Opts() };
+        var progress = new List<GpuStressProgress>();
+        gpu.ProgressChanged += (_, p) => progress.Add(p);
+        var r = await new DiagnosticsService(new ResultStore(), [gpu]).RunAsync(GpuStressModule.ModuleName);
+
+        Assert.Equal(DiagnosticStatus.Ok, r.Status);
+        Assert.Equal([12, 97.5, 100], progress.Select(p => p.GpuLoadPercent).OfType<double>().Distinct().Take(3));
+        var series = Assert.IsType<GpuStressReport>(r.Report()).ThermalSeries;
+        Assert.NotNull(series);
+        Assert.Equal("GPU load %", series.UtilizationLabel);
+        Assert.Contains(series.Samples, s => s.UtilizationPercent == 97.5);
+        Assert.True(dev.LoadDisposed);
+    }
+
+    [Fact]
+    public async Task Without_a_load_counter_the_test_still_passes_with_no_load_line()
+    {
+        var dev = new FakeGpuDevice();
+        var progress = new List<GpuStressProgress>();
+        var r = await Make(FakeGpuFactory.With(dev)).RunAsync(Opts(), new SyncProgress<GpuStressProgress>(progress.Add));
+        Assert.Equal(GpuStressOutcome.Passed, r.Outcome);
+        Assert.All(progress, p => Assert.Null(p.GpuLoadPercent));
+    }
+
+    [Fact]
+    public void Gpu_load_is_the_busiest_engine_of_this_adapter_like_task_manager()
+    {
+        const string me = "luid_0x00000000_0x0000D1B5";
+        var counters = new (string, double)[]
+        {
+            ($"pid_100_{me}_phys_0_eng_0_engtype_3D", 30),
+            ($"pid_200_{me}_phys_0_eng_0_engtype_3D", 25),       // same engine, other process: adds up to 55
+            ($"pid_100_{me}_phys_0_eng_3_engtype_Compute", 81),  // the busiest engine
+            ($"pid_100_{me}_phys_0_eng_5_engtype_Copy", 4),
+            ("pid_100_luid_0x00000000_0x0000AAAA_phys_0_eng_0_engtype_3D", 100), // another GPU
+            ($"pid_300_{me}_phys_0_eng_3_engtype_Compute", double.NaN),
+        };
+        Assert.Equal(81, GpuUtilization.Busiest(counters, me));
+        Assert.Equal(100, GpuUtilization.Busiest(counters, null));
+        Assert.Null(GpuUtilization.Busiest(counters, "luid_0x00000000_0x0000BBBB"));
+        Assert.Equal(100, GpuUtilization.Busiest([($"pid_1_{me}_phys_0_eng_0_engtype_3D", 70), ($"pid_2_{me}_phys_0_eng_0_engtype_3D", 60)], me));
+        Assert.Equal($"{me}_phys_0_eng_3", GpuUtilization.EngineOf($"pid_100_{me}_phys_0_eng_3_engtype_Compute"));
+        Assert.Null(GpuUtilization.EngineOf("_Total"));
+        Assert.Equal("luid_0xFFFFFFFF_0x0000D1B5", GpuUtilization.LuidToken(0xD1B5, -1));
+    }
+
+    [Fact]
+    public void Simulated_gpu_reports_a_busy_gpu()
+    {
+        using var d = new RemotePCDiagnostics.Core.Simulation.SimulatedGpuDeviceFactory(TimeSpan.Zero).Open().Device!;
+        using var load = d.StartLoadSampler();
+        Assert.InRange(load!.Sample()!.Value, 90, 100);
     }
 
     [Fact]

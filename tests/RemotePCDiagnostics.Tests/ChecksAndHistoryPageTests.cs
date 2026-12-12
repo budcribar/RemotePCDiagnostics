@@ -613,6 +613,44 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
     }
 
+    private sealed class QuietCooling : RemotePCDiagnostics.Core.Cooling.ICoolingSource
+    {
+        public Task<RemotePCDiagnostics.Core.Cooling.CoolingReading> SampleAsync(CancellationToken ct) => Task.FromResult(new RemotePCDiagnostics.Core.Cooling.CoolingReading(null, null, null, null));
+        public Task<RemotePCDiagnostics.Core.Cooling.CoolingModesReply> ModesAsync(IReadOnlyList<string> args, CancellationToken ct) =>
+            Task.FromResult(RemotePCDiagnostics.Core.Cooling.CoolingModesReply.Failed("none"));
+    }
+
+    private sealed class NoCoolingLoad : RemotePCDiagnostics.Core.Cooling.ICoolingLoad
+    {
+        public IAsyncDisposable Start() => throw new InvalidOperationException();
+    }
+
+    [Fact]
+    public async Task ChecksPage_StressSwitch_ShowsTheOpenTestsLength_WhenItHasOne()
+    {
+        var cpu = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", (_, _) => Task.FromResult(FakeModule.Ok(ModuleSlugs.CpuStress)));
+        var cooling = new RemotePCDiagnostics.Core.Cooling.CoolingTestModule(new QuietCooling(), new NoCoolingLoad());
+        RegisterChecksServices([cpu, cooling]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+
+        // No test open: the page's general lengths.
+        cut.WaitForAssertion(() => Assert.Equal("Short (~1 min each)", cut.Find("[data-testid='checks-mode-quick']").TextContent.Trim()));
+
+        // Cooling open: its own lengths, on the buttons.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cooling']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Short (~4 min)", cut.Find("[data-testid='checks-mode-quick']").TextContent.Trim());
+            Assert.Equal("Extended (~7 min)", cut.Find("[data-testid='checks-mode-extended']").TextContent.Trim());
+        });
+
+        // A test without a known length keeps the general text.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cpustress']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("Extended (~5 min each)", cut.Find("[data-testid='checks-mode-extended']").TextContent.Trim()));
+    }
+
     // ==================== HistoryPage.razor ====================
 
     [Fact]

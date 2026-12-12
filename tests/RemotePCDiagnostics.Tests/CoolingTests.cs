@@ -700,7 +700,8 @@ public sealed class CoolingDetailsTests : BunitContext
             .AddCascadingValue(RemotePCDiagnostics.UI.Shared.ModuleDetailsBase.HostManagesRunActionsName, true));
 
         Assert.Empty(cut.FindAll("[data-testid='cooling-mode']"));
-        Assert.Contains("Extended watches it for 5 minutes", cut.Find("[data-testid='cooling-length']").TextContent);
+        // The length is on the page's Short/Extended buttons ("Short (~4 min)"), not in a sentence here.
+        Assert.Empty(cut.FindAll("[data-testid='cooling-length']"));
         Assert.Single(cut.FindAll("[data-testid='cooling-switch-modes']"));
     }
 

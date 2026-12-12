@@ -5124,4 +5124,10 @@
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
     <value>Kurz führt den Schnelltest aus; Erweitert fügt Moving Inversions und Wiederholungen hinzu.</value>
   </data>
+  <data name="Checks.ModeShortMinutes" xml:space="preserve">
+    <value>Kurz (~{0} Min.)</value>
+  </data>
+  <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
+    <value>Erweitert (~{0} Min.)</value>
+  </data>
 </root>

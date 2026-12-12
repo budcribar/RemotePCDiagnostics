@@ -5120,4 +5120,10 @@
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
     <value>简短模式运行快速测试；扩展模式增加移动反转和重复。</value>
   </data>
+  <data name="Checks.ModeShortMinutes" xml:space="preserve">
+    <value>短时（约 {0} 分钟）</value>
+  </data>
+  <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
+    <value>延长（约 {0} 分钟）</value>
+  </data>
 </root>

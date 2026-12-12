@@ -118,6 +118,7 @@ internal sealed class D3D11GpuDevice : IGpuComputeDevice
     private readonly ID3D11UnorderedAccessView _uav;
     private readonly int[] _raw;
     private readonly ILogger? _log;
+    private readonly string _luidToken;
 
     public GpuAdapterInfo Adapter { get; }
     public int ThreadCount { get; }
@@ -125,6 +126,8 @@ internal sealed class D3D11GpuDevice : IGpuComputeDevice
     public D3D11GpuDevice(IDXGIAdapter1 adapter, GpuAdapterInfo info, int threadCount, ILogger? log)
     {
         Adapter = info; _log = log;
+        var luid = adapter.Description1.Luid;
+        _luidToken = GpuUtilization.LuidToken(luid.LowPart, luid.HighPart);
         ThreadCount = Math.Max(GpuStressKernel.GroupSize, threadCount / GpuStressKernel.GroupSize * GpuStressKernel.GroupSize);
         _raw = new int[ThreadCount];
         // Adapter given => driver type must be Unknown.
@@ -180,6 +183,9 @@ internal sealed class D3D11GpuDevice : IGpuComputeDevice
             throw new GpuDeviceLostException($"HRESULT 0x{ex.ResultCode.Code:X8}, removed reason 0x{_device.DeviceRemovedReason.Code:X8}", ex);
         }
     }
+
+    /// <summary>This adapter's GPU Engine counters (Task Manager's GPU %).</summary>
+    public IGpuLoadSampler? StartLoadSampler() => new PdhGpuLoadSampler(_luidToken);
 
     private void ThrowIfRemoved()
     {

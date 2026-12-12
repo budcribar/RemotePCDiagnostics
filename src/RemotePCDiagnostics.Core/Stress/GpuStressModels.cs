@@ -30,7 +30,7 @@ public sealed record GpuStressOptions
 public sealed record GpuStressProgress(
     TimeSpan Elapsed, TimeSpan Duration, string? AdapterName, long Batches, long ValuesChecked, long Mismatches,
     double? GpuTemperatureC, double? FanRpm, bool SensorsAvailable, double? BillionOpsPerSecond,
-    double? CpuTemperatureC = null) : StressProgressBase(Elapsed, Duration);
+    double? CpuTemperatureC = null, double? GpuLoadPercent = null) : StressProgressBase(Elapsed, Duration);
 
 public sealed record GpuStressReport(
     GpuStressOutcome Outcome, TimeSpan Ran, string? AdapterName, long Batches, long ValuesChecked, long Mismatches,
