@@ -190,7 +190,8 @@ public sealed class HpFanMaxSetting(IHpBiosCalls bios) : IThermalModeSetting
     public CoolingModeGroup? Read()
     {
         var (code, data) = bios.Call(GamingCommand, GetQuery, [0, 0, 0, 0]);
-        if (code != 0 || data is not { Length: > 0 }) return null;
+        // Like Linux's hp-wmi: 0 is automatic, 1 is max, anything else means the PC has no such switch.
+        if (code != 0 || data is not { Length: > 0 } || data[0] > 1) return null;
         return new(Kind, "HP fans at max", data[0] == 0 ? Auto : Max, Options);
     }
 

@@ -558,6 +558,34 @@ public sealed class CoolingTests
     }
 
     [Fact]
+    public async Task Fans_at_max_that_reads_back_automatic_is_not_switchable_here_not_a_warning()
+    {
+        // OmniBook X (Dec 11): the BIOS answers HP's gaming query and takes the set, but the switch stays on automatic.
+        var (m, pc) = Omen(null);
+        pc.Sticky.Add(HpFanMaxSetting.Max);
+        var r = await Run(m);
+        var fan = Card(r, CoolingJudge.FanControlCard);
+        Assert.Equal(AreaLevel.Neutral, fan.Level);
+        Assert.Equal("Not switchable here", fan.Headline);
+        Assert.DoesNotContain(fan.Rows, row => row.Level == AreaLevel.Warning);
+        Assert.DoesNotContain(m.LiveSamples, s => s.Phase == CoolingRules.FanMax);
+        Assert.Contains(CoolingModesAction.Restore, pc.Requests);
+        Assert.Equal(DiagnosticStatus.Ok, r.Status);
+    }
+
+    [Fact]
+    public void A_refused_fans_at_max_is_not_available_here()
+    {
+        var card = CoolingJudge.Compact(CoolingJudge.FanMaxVerdict("Fans at max", "HP's BIOS refused the fan setting (not supported).", false, [], [], null, Fast));
+        Assert.Equal(AreaLevel.Neutral, card.Level);
+        Assert.Equal("Not available here", card.Headline);
+    }
+
+    [Fact]
+    public void Hp_fans_at_max_that_reads_neither_auto_nor_max_is_not_offered() =>
+        Assert.Null(new HpFanMaxSetting(new FakeHpBios(0, 7)).Read());
+
+    [Fact]
     public async Task Without_fans_at_max_the_fan_control_card_says_not_supported()
     {
         var (m, pc, _) = Make(Healthy);

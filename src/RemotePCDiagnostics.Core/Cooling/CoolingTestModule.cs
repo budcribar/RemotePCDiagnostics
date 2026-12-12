@@ -337,7 +337,8 @@ public sealed class CoolingTestModule(
         var atMax = new List<CoolingSample>();
         try
         {
-            if (setError is null)
+            // Only watch the fans when the switch really took: firmware that answers "done" but stays automatic has no such switch.
+            if (readBack)
             {
                 var start = clk.Elapsed;
                 while (clk.Elapsed - start < _r.FanMaxFor)
