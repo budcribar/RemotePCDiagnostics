@@ -114,5 +114,62 @@ public sealed class ResultStorePersistenceTests : IDisposable
         Assert.NotNull(thermalRep.ThermalSeries);
         Assert.Equal(2, thermalRep.ThermalSeries!.Samples!.Count);
         Assert.Equal(81, thermalRep.ThermalSeries.Samples[^1].PrimaryTempC);
+        // The whole report comes back (the CPU test's pane reads its outcome, threads and clocks), not only the temperature chart.
+        var cpu = Assert.IsType<RemotePCDiagnostics.Core.Stress.CpuStressReport>(cpuRestored.Report());
+        Assert.Equal(RemotePCDiagnostics.Core.Stress.CpuStressOutcome.Passed, cpu.Outcome);
+        Assert.Equal(8, cpu.Threads);
+    }
+
+    [Fact]
+    public void Restored_results_survive_the_app_registering_its_modules()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var store1 = new ResultStore();
+        new ResultStorePersistence(FilePath).Attach(store1);
+        store1.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.Services, DiagnosticStatus.Warning, "1 warning found", now,
+            new AreaReport([], "1 warning found", DiagnosticStatus.Warning)));
+        store1.Set(new DiagnosticResult<SecurityAuditReport>(ModuleSlugs.SecurityAudit, DiagnosticStatus.Error, "1 failed", now,
+            new SecurityAuditReport([new AuditFinding("1620", "Device Guard", "HVCI", "Medium", "Not available", "2", AuditOutcome.Failed, false)])));
+        store1.Set(new DiagnosticResult<RemotePCDiagnostics.Core.Stress.MemoryTestReport>(ModuleSlugs.MemoryTest, DiagnosticStatus.Ok, "No errors", now,
+            new RemotePCDiagnostics.Core.Stress.MemoryTestReport(RemotePCDiagnostics.Core.Stress.MemoryTestOutcome.Passed,
+                RemotePCDiagnostics.Core.Stress.MemoryTestMode.Quick, 1L << 30, 2, 0, TimeSpan.FromMinutes(1), 70)));
+
+        // Restart: the store loads the file, then the app registers every module (which used to reset each one to "Not run").
+        var store2 = new ResultStore();
+        new ResultStorePersistence(FilePath).Attach(store2);
+        Task<DiagnosticResult> Never(CancellationToken _) => Task.FromResult(FakeModule.Ok(""));
+        _ = new DiagnosticsService(store2,
+        [
+            new FakeModule(ModuleSlugs.Services, Never), new FakeModule(ModuleSlugs.SecurityAudit, Never),
+            new FakeModule(ModuleSlugs.MemoryTest, Never), new FakeModule(ModuleSlugs.Network, Never),
+        ]);
+
+        Assert.Equal(DiagnosticStatus.Warning, store2.Get(ModuleSlugs.Services).Status);
+        Assert.IsType<SecurityAuditReport>(store2.Get(ModuleSlugs.SecurityAudit).Payload);
+        var mem = Assert.IsType<RemotePCDiagnostics.Core.Stress.MemoryTestReport>(store2.Get(ModuleSlugs.MemoryTest).Report());
+        Assert.Equal(2, mem.Passes);
+        Assert.True(store2.IsRestored(ModuleSlugs.MemoryTest));
+        Assert.Equal(DiagnosticStatus.NotRun, store2.Get(ModuleSlugs.Network).Status);
+        Assert.Contains(ModuleSlugs.Network, store2.Snapshot.Keys);
+
+        // A new result in this session is no longer "restored".
+        store2.Set(new DiagnosticResult(ModuleSlugs.MemoryTest, DiagnosticStatus.Running, "Running…", now));
+        Assert.False(store2.IsRestored(ModuleSlugs.MemoryTest));
+    }
+
+    [Fact]
+    public void Only_the_apps_own_report_types_are_loaded()
+    {
+        Directory.CreateDirectory(_dir);
+        var ts = DateTimeOffset.UtcNow.ToString("O");
+        File.WriteAllText(FilePath, $$$"""
+            {"Schema":1,"Entries":[
+              {"ModuleName":"Services","Status":2,"Message":"m","Timestamp":"{{{ts}}}","Cancelled":false,"PayloadType":"type:System.IO.FileInfo, System.Private.CoreLib","Payload":{"x":1}},
+              {"ModuleName":"Crashes","Status":2,"Message":"m","Timestamp":"{{{ts}}}","Cancelled":false,"PayloadType":"type:RemotePCDiagnostics.Nope, RemotePCDiagnostics.Core","Payload":{"x":1}}
+            ]}
+            """);
+        var store = new ResultStore();
+        Assert.Equal(0, new ResultStorePersistence(FilePath).Attach(store));
+        Assert.Equal(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.Services).Status);
     }
 }

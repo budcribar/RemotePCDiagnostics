@@ -9,6 +9,7 @@ public sealed class ResultStore
     private readonly ConcurrentDictionary<string, DiagnosticResult> _results = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DiagnosticResult> _instances = new(StringComparer.OrdinalIgnoreCase);
     private ImmutableDictionary<string, DiagnosticResult> _snapshot = ImmutableDictionary.Create<string, DiagnosticResult>(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, byte> _restored = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A module's result changed (never an instance result: pages keyed on the module name stay as they are).</summary>
     public event EventHandler<DiagnosticResult>? Changed;
@@ -33,6 +34,24 @@ public sealed class ResultStore
     /// here could put back a result older than one a run stored meanwhile).</summary>
     public void Touch(string moduleName) => Changed?.Invoke(this, Get(moduleName));
 
+    /// <summary>True while a module's result is one loaded from an earlier app session (<see cref="ResultStorePersistence"/>) and
+    /// nothing in this session has stored a newer one. Reads that refresh what the app shows at start (the hardware inventory) still run.</summary>
+    public bool IsRestored(string moduleName) => _restored.ContainsKey(moduleName);
+
+    /// <summary>Stores a result saved by an earlier app session (see <see cref="IsRestored"/>).</summary>
+    public void Restore(DiagnosticResult result)
+    {
+        Set(result);
+        if (result.InstanceKey is null) _restored[result.ModuleName] = 0;
+    }
+
+    /// <summary>Stores <paramref name="result"/> unless the module already has one (a result restored from an earlier session).</summary>
+    public void SetIfMissing(DiagnosticResult result)
+    {
+        if (result.InstanceKey is null && _results.ContainsKey(result.ModuleName)) return;
+        Set(result);
+    }
+
     public void Set(DiagnosticResult result)
     {
         if (result.InstanceKey is { } instance)
@@ -42,6 +61,7 @@ public sealed class ResultStore
             return;
         }
         _results[result.ModuleName] = result;
+        _restored.TryRemove(result.ModuleName, out _);
         ImmutableInterlocked.Update(ref _snapshot, static (d, r) => d.SetItem(r.ModuleName, r), result);
         Changed?.Invoke(this, result);
     }

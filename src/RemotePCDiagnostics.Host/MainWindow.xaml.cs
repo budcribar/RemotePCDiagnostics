@@ -147,7 +147,10 @@ public partial class MainWindow : Window
                                 App.Loggers.CreateLogger(typeof(AutoRun).FullName!), rereadFailed: true).ConfigureAwait(false);
                             // Temperatures wait until someone runs the checks (Bud, Nov 28): only a reading someone already asked for is
                             // read again, now with the Agent's rights.
-                            if (provider.GetRequiredService<ResultStore>().Get(LibreHardwareMonitorModule.ModuleName).Status == DiagnosticStatus.NotRun
+                            // A reading restored from the last app session wasn't asked for in this one.
+                            var sensorsStore = provider.GetRequiredService<ResultStore>();
+                            if ((sensorsStore.Get(LibreHardwareMonitorModule.ModuleName).Status == DiagnosticStatus.NotRun
+                                    || sensorsStore.IsRestored(LibreHardwareMonitorModule.ModuleName))
                                 && !diag.IsRunning(LibreHardwareMonitorModule.ModuleName)) return;
                             while (diag.IsRunning(LibreHardwareMonitorModule.ModuleName))
                             {

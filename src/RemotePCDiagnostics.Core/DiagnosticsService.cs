@@ -300,7 +300,7 @@ public sealed class DiagnosticsService
                 Volatile.Write(ref _visible, null);
                 Catalog.RaiseChanged();
                 try { ModulesChanged?.Invoke(this, EventArgs.Empty); } catch { }
-                _store.Set(DiagnosticResult.NotRun(g.Name)); // nudges store-aware pages to re-render
+                _store.Touch(g.Name); // nudges store-aware pages to re-render (keeps a result restored from the last session)
                 if (found) try { Log.Info($"{g.Name}: hardware found, shown"); } catch { }
             }, CancellationToken.None);
         }
@@ -318,7 +318,8 @@ public sealed class DiagnosticsService
         _modules.Add(module);
         Volatile.Write(ref _visible, null);
         module.Updated += (_, r) => _store.Set(MarkStopped(module, WithRunId(module, r)));
-        _store.Set(DiagnosticResult.NotRun(module.Name));
+        // A result restored from the last app session (last-results.json) stays: Checks, Stress tests and Security audit show it.
+        _store.SetIfMissing(DiagnosticResult.NotRun(module.Name));
     }
 
     /// <summary>A module's own live updates during a run (a scan's percent, a stress test's readings) carry no run ID. Give them the

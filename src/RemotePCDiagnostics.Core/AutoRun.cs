@@ -67,7 +67,9 @@ public static class AutoRun
                 if (!agentConnected()) log.Info("Hardware inventory: the Agent hasn't connected, reading without it");
             }
             var status = store.Get(name).Status;
-            var needed = status == DiagnosticStatus.NotRun || (rereadFailed && status is DiagnosticStatus.Error or DiagnosticStatus.Warning);
+            // A result loaded from the last app session (last-results.json) is shown meanwhile, but this session still reads the hardware.
+            var needed = status == DiagnosticStatus.NotRun || store.IsRestored(name)
+                || (rereadFailed && status is DiagnosticStatus.Error or DiagnosticStatus.Warning);
             if (!needed && !service.IsRunning(name)) return null;
             if (!service.IsRunning(name)) log.Info("Reading the hardware inventory for the Dashboard header");
             // Joins the run in flight, if any; marked background so an update doesn't wait on it.
