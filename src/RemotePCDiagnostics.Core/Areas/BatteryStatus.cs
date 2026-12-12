@@ -34,6 +34,8 @@ public sealed record BatteryStatus(
     public string ManufactureDate { get; init; } = "";
     /// <summary>Maker detail read through the Agent (label, value), such as Lenovo's battery information.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> VendorDetail { get; init; } = [];
+    /// <summary>Firmware / kernel battery charge stop threshold in percent (e.g. Linux <c>charge_control_end_threshold</c>), or null when unset or 100%.</summary>
+    public int? ChargeLimitPercent { get; init; }
 
     /// <summary>Below this health a battery needs attention.</summary>
     public const int LowHealthPercent = 70;

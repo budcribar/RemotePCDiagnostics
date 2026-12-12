@@ -31,7 +31,8 @@ public sealed record ChargerReading(
     IReadOnlyList<PowerSourceChange>? SourceChanges,
     IReadOnlyList<WinEvent>? FirmwareLimits,
     IReadOnlyList<WinEvent>? SlowCharger,
-    bool NeedsAgent = false);
+    bool NeedsAgent = false,
+    string? RatedWattage = null);
 
 /// <summary>The charger card's verdict, worst first in <see cref="ChargerCheck.Level"/>.</summary>
 public enum ChargerState
@@ -215,7 +216,7 @@ public static class ChargerCheck
         if (heldBackOnAc && perf?.PerformanceLimitPercent is { } limit)
             Add("perf-limit", "Processor speed on this charger", $"Held back to {limit}% while plugged in", AreaLevel.Warning);
         // Windows has no API that reports a charger's rated wattage, and the PC makers' tools don't publish it to other apps.
-        Add("rated", "Rated wattage", "Not reported by Windows");
+        Add("rated", "Rated wattage", reading?.RatedWattage ?? "Not reported by Windows");
 
         if (reading is not null)
         {

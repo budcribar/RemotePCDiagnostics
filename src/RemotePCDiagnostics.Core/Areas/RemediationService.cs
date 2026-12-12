@@ -747,12 +747,19 @@ public sealed class RemediationService(
         RemediationKind.EnableDevice => await RunPnpUtilAsync(["/enable-device", action.Target], $"Enabled {Display(action)}", $"Couldn't enable {Display(action)} (administrator rights required).", ct).ConfigureAwait(false),
         RemediationKind.ScanHardwareChanges => await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false),
 
-        RemediationKind.SetBalancedPowerPlan => await RunSimpleAsync(
-            SystemCommandRunner.SystemTool("powercfg.exe"),
-            ["/setactive", BalancedPlanGuid],
-            "Switched active power plan to Balanced.",
-            "Couldn't switch the power plan.",
-            ct).ConfigureAwait(false),
+        RemediationKind.SetBalancedPowerPlan => OperatingSystem.IsWindows()
+            ? await RunSimpleAsync(
+                SystemCommandRunner.SystemTool("powercfg.exe"),
+                ["/setactive", BalancedPlanGuid],
+                "Switched active power plan to Balanced.",
+                "Couldn't switch the power plan.",
+                ct).ConfigureAwait(false)
+            : await RunSimpleAsync(
+                "powerprofilesctl",
+                ["set", "balanced"],
+                "Switched active power profile to Balanced.",
+                "Couldn't switch the power profile (power-profiles-daemon may not be installed).",
+                ct).ConfigureAwait(false),
 
         RemediationKind.DisableFastStartup => Apply(s => s.SetFastStartup(0),
             "Turned off Fast Startup (future shutdowns will perform a full reset).",

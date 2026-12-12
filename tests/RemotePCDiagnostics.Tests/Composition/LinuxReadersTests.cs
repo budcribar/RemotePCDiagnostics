@@ -248,6 +248,96 @@ public sealed class LinuxReadersTests : IDisposable
         Assert.Equal("Low power", await source.ReadActivePlanAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task Battery_recognizes_usbc_pd_adapter_charge_limit_and_charger_wattage()
+    {
+        Battery("ucsi-source-psy-USBC000:001", new Dictionary<string, string>
+        {
+            ["type"] = "USB_PD", ["online"] = "1", ["voltage_max"] = "20000000", ["current_max"] = "3250000",
+        });
+        Battery("BAT0", new Dictionary<string, string>
+        {
+            ["type"] = "Battery", ["status"] = "Not charging", ["model_name"] = "RH03045XL", ["manufacturer"] = "Hewlett-Packard",
+            ["energy_full_design"] = "45000000", ["energy_full"] = "41400000", ["energy_now"] = "33120000",
+            ["capacity"] = "80", ["cycle_count"] = "42", ["charge_control_end_threshold"] = "80",
+        });
+
+        var source = new LinuxBatteryPowerSource(Files);
+        var b = Assert.Single((await source.ReadBatteriesAsync(CancellationToken.None))!);
+        Assert.True(b.IsOnAc);
+        Assert.Equal("AC Power", b.State);
+        Assert.Equal(80, b.ChargeLimitPercent);
+        Assert.Equal(92, b.HealthPercent);
+
+        var charger = await source.ReadChargerAsync(CancellationToken.None);
+        Assert.NotNull(charger);
+        Assert.Equal("65 W", charger!.RatedWattage);
+        var usbc = Assert.Single(charger.UsbC!);
+        Assert.Equal("OK", usbc.Status);
+        Assert.False(usbc.HasProblem);
+    }
+
+    [Fact]
+    public async Task Battery_falls_back_to_upower_when_sysfs_is_empty_and_enriches_missing_fields()
+    {
+        const string upowerDump = """
+            Device: /org/freedesktop/UPower/devices/line_power_AC
+              native-path:          AC
+              power supply:         yes
+              line-power
+                online:             yes
+
+            Device: /org/freedesktop/UPower/devices/battery_BAT0
+              native-path:          BAT0
+              vendor:               Hewlett-Packard
+              model:                Primary
+              serial:               12345
+              power supply:         yes
+              battery
+                present:             yes
+                state:               charging
+                energy:              30.0 Wh
+                energy-full:         45.0 Wh
+                energy-full-design:  50.0 Wh
+                energy-rate:         18.5 W
+                voltage:             12.4 V
+                charge-cycles:       88
+                percentage:          67%
+                temperature:         32.4 degrees C
+                capacity:            90%
+                technology:          lithium-ion
+
+            Device: /org/freedesktop/UPower/devices/battery_hidpp_battery_0
+              native-path:          hidpp_battery_0
+              power supply:         no
+              battery
+                percentage:          40%
+
+            Device: /org/freedesktop/UPower/devices/DisplayDevice
+              power supply:         yes
+              battery
+                percentage:          67%
+            """;
+
+        var runner = new SystemCommandRunner(new FakeLauncher((cmd, _) =>
+            cmd == "upower"
+                ? new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, upowerDump, "")
+                : new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "")));
+
+        // 1) Pure upower fallback when /sys/class/power_supply has no entries at all.
+        var fallback = Assert.Single((await new LinuxBatteryPowerSource(Files, runner).ReadBatteriesAsync(CancellationToken.None))!);
+        Assert.Equal(("Primary", "Hewlett-Packard", "Li-ion", "AC Power"), (fallback.Model, fallback.Manufacturer, fallback.Chemistry, fallback.State));
+        Assert.Equal((50000, 45000, 30000, 88, 67), (fallback.DesignCapacity, fallback.MaxCapacity, fallback.RemainingMwh, fallback.CycleCount, fallback.PercentRemaining));
+        Assert.Equal((true, true, false, 18500, 12400, 32.4), (fallback.PowerOnline, fallback.IsCharging, fallback.IsDischarging, fallback.ChargeRateMw, fallback.VoltageMv, fallback.TemperatureC));
+
+        // 2) Enrichment when sysfs has BAT0 but omits cycle_count and energy_full_design.
+        Battery("AC", new Dictionary<string, string> { ["type"] = "Mains", ["online"] = "1" });
+        Battery("BAT0", new Dictionary<string, string> { ["type"] = "Battery", ["status"] = "Charging", ["capacity"] = "67" });
+        var enriched = Assert.Single((await new LinuxBatteryPowerSource(Files, runner).ReadBatteriesAsync(CancellationToken.None))!);
+        Assert.Equal((50000, 45000, 88), (enriched.DesignCapacity, enriched.MaxCapacity, enriched.CycleCount));
+        Assert.Equal(90, enriched.HealthPercent);
+    }
+
     private const string UdisksDump = """
         /org/freedesktop/UDisks2/block_devices/nvme0n1:
           org.freedesktop.UDisks2.Block:

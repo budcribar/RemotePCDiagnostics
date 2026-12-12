@@ -95,7 +95,8 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
     private async Task<(BatteryConditionInput Input, IReadOnlyList<BatteryStatus>? Latest)> CheckConditionAsync(
         IReadOnlyList<BatteryStatus> first, IReadOnlyList<Battery.HpBatterySetting> hp, IProgress<string>? progress, CancellationToken ct)
     {
-        var limit = BatteryCondition.ChargeLimitPercent(hp);
+        var limit = BatteryCondition.ChargeLimitPercent(hp)
+            ?? first.Select(b => b.ChargeLimitPercent).FirstOrDefault(v => v is > 0 and < 100);
         var last = first;
         var watched = TimeSpan.Zero;
         var watchedBatteries = first.Select((b, i) => (b, i)).Where(x => BatteryCondition.NeedsChargeWatch(x.b, limit)).ToList();
@@ -209,7 +210,9 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         }
 
         var planName = string.IsNullOrWhiteSpace(powerPlan) ? "Not reported" : powerPlan.Trim();
-        var isSaver = planName.Contains("Power saver", StringComparison.OrdinalIgnoreCase) || planName.Contains("Energy Saver", StringComparison.OrdinalIgnoreCase);
+        var isSaver = planName.Contains("Power saver", StringComparison.OrdinalIgnoreCase)
+            || planName.Contains("Energy Saver", StringComparison.OrdinalIgnoreCase)
+            || planName.Contains("Low power", StringComparison.OrdinalIgnoreCase);
         var acCap = policy?.AcMaxProcessorStatePercent is >= 0 and <= 100 and var capVal ? capVal : (int?)null;
         var hasAcCapWarning = acCap is < 100;
         var planRows = new List<AreaRow>
@@ -255,7 +258,16 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
             planRows,
             Note: planNotes.Count > 0 ? string.Join(" ", planNotes) : null,
             Actions: planActions.Count > 0 ? planActions : null));
-        if (ChargeLimitCard(hpCharge) is { } chargeCard) cards.Add(chargeCard);
+        if (ChargeLimitCard(hpCharge) is { } chargeCard)
+            cards.Add(chargeCard);
+        else if (batteries?.Select(b => b.ChargeLimitPercent).FirstOrDefault(v => v is > 0 and < 100) is { } limitPct)
+        {
+            cards.Add(new("charge-limit", "Battery charge limit", AreaLevel.Ok,
+                $"Charging stops at {limitPct}%",
+                "Set by firmware / kernel battery charge threshold",
+                ["Detail", "Value"],
+                [new(AreaLevel.Neutral, ["Charge stop threshold", $"{limitPct}%"])]));
+        }
         var chargerCard = ChargerCheck.Card(batteries, charger, dischargingOnAc, heldBackOnAc, processorPerf);
         cards.Add(chargerCard);
         if (chargerCard.Level >= AreaLevel.Warning) parts.Add("charger " + chargerCard.Headline.ToLowerInvariant());

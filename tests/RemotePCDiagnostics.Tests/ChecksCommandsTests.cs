@@ -510,6 +510,30 @@ public class ChecksCommandsTests
         Assert.Null(request.Profile);
     }
 
+    [Fact]
+    public async Task Result_while_running_includes_started_at_timestamp()
+    {
+        var rig = await BuildAsync();
+        var before = DateTimeOffset.Now.AddSeconds(-2);
+        var started = await rig.Commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Network, 50), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.CheckStarted, started.Outcome);
+
+        var running = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Running, running.Outcome);
+        Assert.Equal(started.RunId, running.RunId);
+        Assert.NotNull(running.StartedAt);
+        Assert.True(running.StartedAt >= before);
+        Assert.Null(running.CompletedAt);
+
+        rig.Network.Release();
+        for (var i = 0; i < 500 && rig.Diag.IsRunning(ModuleSlugs.Network); i++) await Task.Delay(10);
+        Assert.False(rig.Diag.IsRunning(ModuleSlugs.Network));
+
+        var done = await rig.Commands.ResultAsync(new CheckResultRequest(ModuleSlugs.Network), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.Ok, done.Outcome);
+        Assert.Null(done.StartedAt);
+        Assert.NotNull(done.CompletedAt);
+    }
 
     /// <summary>A check whose result carries an area report, as most built-in checks do.</summary>
     private sealed class ReportCheck(string name, Guid id, string title) : IDiagnosticModule

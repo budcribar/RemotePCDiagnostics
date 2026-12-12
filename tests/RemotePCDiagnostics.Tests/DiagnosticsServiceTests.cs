@@ -111,4 +111,53 @@ public class DiagnosticsServiceTests
         Assert.Equal(DiagnosticStatus.Error, r.Status);
         Assert.Equal(OsqueryModule.ToolMissingMessage, r.Message);
     }
+
+    [Fact]
+    public async Task Run_TimesOutHungCooperativeCheck_InsteadOfStayingRunning()
+    {
+        var store = new ResultStore();
+        var hung = new FakeModule("Hung", async ct =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            return FakeModule.Ok("Hung");
+        });
+        var svc = new DiagnosticsService(store, [hung])
+        {
+            CheckTimeout = TimeSpan.FromMilliseconds(100),
+            CheckStopGrace = TimeSpan.FromMilliseconds(100),
+        };
+
+        var result = await svc.RunAsync("Hung");
+
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
+        Assert.False(result.Cancelled);
+        Assert.Contains("Timed out", result.Message);
+        Assert.False(svc.IsRunning("Hung"));
+        Assert.Equal(DiagnosticStatus.Error, store.Get("Hung").Status);
+    }
+
+    [Fact]
+    public async Task Run_AbandonsHungUncooperativeCheck_AfterStopGrace()
+    {
+        var store = new ResultStore();
+        var never = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stuck = new FakeModule("Stuck", _ => never.Task);
+        var svc = new DiagnosticsService(store, [stuck])
+        {
+            CheckTimeout = TimeSpan.FromMilliseconds(80),
+            CheckStopGrace = TimeSpan.FromMilliseconds(80),
+        };
+
+        var result = await svc.RunAsync("Stuck");
+
+        Assert.Equal(DiagnosticStatus.Error, result.Status);
+        Assert.Contains("Timed out", result.Message);
+        Assert.False(svc.IsRunning("Stuck"));
+        Assert.Equal(DiagnosticStatus.Error, store.Get("Stuck").Status);
+
+        // Even if the abandoned check eventually unblocks later, it must not overwrite the timeout result.
+        never.TrySetResult(FakeModule.Ok("Stuck"));
+        await Task.Delay(50);
+        Assert.Equal(DiagnosticStatus.Error, store.Get("Stuck").Status);
+    }
 }

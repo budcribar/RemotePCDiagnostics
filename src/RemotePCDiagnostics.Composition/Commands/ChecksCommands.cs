@@ -175,9 +175,10 @@ public sealed class ChecksCommands(
             : payload is HardwareInventory inventory ? HardwareInventoryReport.Build(inventory, r.Status, r.Message)
             : null;
         var fields = finished ? CheckResultFields.For(module.Name, payload, shown) : null;
+        var startedAt = !finished && r.Status == DiagnosticStatus.Running ? r.Timestamp : (DateTimeOffset?)null;
         return new CheckResultReply(outcome, module.Name, module.DisplayName, finished ? Lower(kind.ToString()) : "running",
             r.Status.ToString(), r.Message, r.RunId, finished ? r.Timestamp : null, r.Cancelled, r.InstanceLabel,
-            shown is null ? null : AreaReportExport.ToJson(shown), fields, AppBuildInfo.Version);
+            shown is null ? null : AreaReportExport.ToJson(shown), fields, AppBuildInfo.Version, startedAt);
     }
 
     public async Task<RunCheckReply> RunOneAsync(RunCheckRequest request, CancellationToken cancellationToken)

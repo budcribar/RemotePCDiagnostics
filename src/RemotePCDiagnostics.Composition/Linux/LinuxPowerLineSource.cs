@@ -16,7 +16,7 @@ public sealed class LinuxPowerLineSource(LinuxSystemFiles files) : IPowerLineSou
         var names = files.Names(PowerSupply);
         if (names.Count == 0) return files.Exists(PowerSupply) ? new PowerLineState(null, null, null, HasBattery: false) : null;
         string? Type(string n) => files.Text(PowerSupply + n + "/type");
-        var lines = names.Where(n => Type(n) is "Mains" or "USB" or "USB_C").ToList();
+        var lines = names.Where(n => LinuxBatteryPowerSource.IsExternalPowerType(Type(n)) && files.Text(PowerSupply + n + "/scope") is null or "System").ToList();
         var batteries = names.Where(n => Type(n) == "Battery" && files.Text(PowerSupply + n + "/scope") is null or "System").ToList();
         if (batteries.Count == 0) return new PowerLineState(lines.Count == 0 ? null : AnyOnline(lines), null, null, HasBattery: false);
 

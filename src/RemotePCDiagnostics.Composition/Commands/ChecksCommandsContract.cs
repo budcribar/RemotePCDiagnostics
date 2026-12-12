@@ -148,7 +148,7 @@ public sealed record CheckResultRequest(string CheckId);
 /// </summary>
 public sealed record CheckResultReply(string Outcome, string CheckId, string? Title = null, string? State = null, string? Status = null,
     string? Message = null, Guid? RunId = null, DateTimeOffset? CompletedAt = null, bool Cancelled = false, string? Instance = null,
-    string? Report = null, IReadOnlyDictionary<string, string?>? Fields = null, string? Build = null);
+    string? Report = null, IReadOnlyDictionary<string, string?>? Fields = null, string? Build = null, DateTimeOffset? StartedAt = null);
 
 /// <summary>Exactly one of the five is set. Only: those stay on, every other available check goes off. Profiles: the complete set of profiles.</summary>
 public sealed record SetEnabledChecksRequest(IReadOnlyList<string>? Enable = null, IReadOnlyList<string>? Disable = null,

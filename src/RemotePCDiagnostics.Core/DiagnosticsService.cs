@@ -46,6 +46,16 @@ public sealed class DiagnosticsService
     /// <summary>How long a stress test's cleanup gets before the runner logs a warning and moves on.</summary>
     public TimeSpan StressCleanupGrace { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Watchdog: how long a standard diagnostic check (not a stress test or long cancellable scan) may run before being cancelled and
+    /// failed with a timeout instead of staying stuck in <see cref="DiagnosticStatus.Running"/> forever. Set to
+    /// <see cref="Timeout.InfiniteTimeSpan"/> or <see cref="TimeSpan.Zero"/> to disable.
+    /// </summary>
+    public TimeSpan CheckTimeout { get; set; } = TimeSpan.FromMinutes(3);
+
+    /// <summary>Watchdog: how long a timed-out check gets to unwind after cancellation before being abandoned.</summary>
+    public TimeSpan CheckStopGrace { get; set; } = TimeSpan.FromSeconds(5);
+
     /// <summary>Calls the test's cleanup on its own thread, so a cleanup that blocks can't stall the runner. Always called after a stress test
     /// ends, however it ended (finished, stopped, failed, timed out and abandoned). Never throws.</summary>
     private async Task CleanupStressAsync(IStressSuiteModule m)
@@ -625,11 +635,56 @@ public sealed class DiagnosticsService
                     _inFlightCleanups[module.Name] = cleanup;
                 }
                 cleanupOnce = cleanup;
+                var applyTimeout = ShouldApplyCheckTimeout(module);
+                var checkTimeout = CheckTimeout;
+                var stopGrace = CheckStopGrace;
                 _ = Task.Run(async () =>
                 {
                     DiagnosticResult? res = null;
                     Exception? err = null;
-                    try { res = await RunCoreAsync(module, runId, progress, ct, onlyInstance, gateInstances, silent).ConfigureAwait(false); }
+                    var abandoned = 0;
+                    using var timeoutCts = applyTimeout ? new CancellationTokenSource(checkTimeout) : null;
+                    using var linkedCts = timeoutCts is not null ? CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token) : null;
+                    var runCt = linkedCts?.Token ?? ct;
+                    bool IsTimedOut() => timeoutCts is { IsCancellationRequested: true } && !ct.IsCancellationRequested;
+                    bool IsAbandoned() => Volatile.Read(ref abandoned) == 1;
+                    try
+                    {
+                        var coreTask = RunCoreAsync(module, runId, progress, runCt, onlyInstance, gateInstances, silent,
+                            IsTimedOut, checkTimeout, IsAbandoned);
+                        if (applyTimeout)
+                        {
+                            using var graceCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                            var hardLimit = checkTimeout + (stopGrace > TimeSpan.Zero ? stopGrace : TimeSpan.Zero);
+                            var delayTask = Task.Delay(hardLimit, graceCts.Token);
+                            var winner = await Task.WhenAny(coreTask, delayTask).ConfigureAwait(false);
+                            if (winner == coreTask)
+                            {
+                                await graceCts.CancelAsync().ConfigureAwait(false);
+                                res = await coreTask.ConfigureAwait(false);
+                            }
+                            else if (ct.IsCancellationRequested)
+                            {
+                                // Caller cancelled — let RunCoreAsync unwind normally.
+                                res = await coreTask.ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                Volatile.Write(ref abandoned, 1);
+                                _ = coreTask.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                                var msg = $"Timed out after {FormatCheckTimeout(checkTimeout)}";
+                                Log.Warn($"{module.Name}: {msg} and did not respond to cancellation; abandoning hung run");
+                                _progress.TryRemove(module.Name, out _);
+                                try { ProgressChanged?.Invoke(this, (module.Name, null)); } catch { }
+                                res = MarkStopped(module, new DiagnosticResult(module.Name, DiagnosticStatus.Error, msg, DateTimeOffset.Now)) with { RunId = runId };
+                                _store.Set(res);
+                            }
+                        }
+                        else
+                        {
+                            res = await coreTask.ConfigureAwait(false);
+                        }
+                    }
                     catch (Exception ex) { err = ex; }
                     finally
                     {
@@ -669,6 +724,16 @@ public sealed class DiagnosticsService
         return ct.CanBeCanceled ? task.WaitAsync(ct) : task;
     }
 
+    private bool ShouldApplyCheckTimeout(IDiagnosticModule module) =>
+        CheckTimeout > TimeSpan.Zero && CheckTimeout != Timeout.InfiniteTimeSpan
+        && module is not (IStressSuiteModule or Areas.ICancellableScan)
+        && Catalog.Get(module.Id)?.Kind is null or ModuleKind.Check;
+
+    private static string FormatCheckTimeout(TimeSpan timeout) =>
+        timeout.TotalSeconds >= 60 && timeout.Seconds == 0
+            ? $"{(int)timeout.TotalMinutes} min"
+            : $"{Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds))}s";
+
     /// <summary>A turned-off diagnostic check is recorded as skipped and not run. Other modules (stress tests, on-demand scans) are unchanged.</summary>
     private DiagnosticResult? TurnedOffResult(IDiagnosticModule module)
     {
@@ -679,12 +744,13 @@ public sealed class DiagnosticsService
         return result;
     }
 
-    private async Task<DiagnosticResult> RunCoreAsync(IDiagnosticModule module, Guid runId, IProgress<string>? progress, CancellationToken ct, string? onlyInstance, bool gateInstances, bool silent = false)
+    private async Task<DiagnosticResult> RunCoreAsync(IDiagnosticModule module, Guid runId, IProgress<string>? progress, CancellationToken ct, string? onlyInstance, bool gateInstances, bool silent = false,
+        Func<bool>? isTimedOut = null, TimeSpan checkTimeout = default, Func<bool>? isAbandoned = null)
     {
         var startedAt = _store.Get(module.Name) is { Status: DiagnosticStatus.Running } cur ? cur.Timestamp : DateTimeOffset.Now;
         var trackedProgress = CheckProgressExtensions.Create(cp =>
         {
-            if (silent) return;
+            if (silent || isAbandoned?.Invoke() == true) return;
             _progress[module.Name] = cp;
             if (!string.IsNullOrWhiteSpace(cp.Message))
                 _store.Set(new DiagnosticResult(module.Name, DiagnosticStatus.Running, cp.Message, startedAt) { RunId = runId });
@@ -700,6 +766,8 @@ public sealed class DiagnosticsService
                 var detection = await EnsureDetectedAsync(detectable, ct).ConfigureAwait(false);
                 if (!detection.Applies && onlyInstance is null)
                 {
+                    if (isAbandoned?.Invoke() == true)
+                        return DiagnosticResult.NotRun(module.Name) with { RunId = runId };
                     _progress.TryRemove(module.Name, out _);
                     try { ProgressChanged?.Invoke(this, (module.Name, null)); } catch { }
                     var notRun = DiagnosticResult.NotRun(module.Name) with
@@ -720,6 +788,12 @@ public sealed class DiagnosticsService
                 result = DataSources.NotOnThisPc.Apply(await module.RefreshAsync(trackedProgress, ct).ConfigureAwait(false), answers);
             }
         }
+        catch (OperationCanceledException) when (isTimedOut?.Invoke() == true)
+        {
+            var msg = $"Timed out after {FormatCheckTimeout(checkTimeout)}";
+            Log.Warn($"{module.Name}: {msg}");
+            result = new DiagnosticResult(module.Name, DiagnosticStatus.Error, msg, DateTimeOffset.Now);
+        }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             result = new DiagnosticResult(module.Name, DiagnosticStatus.Warning, "Cancelled", DateTimeOffset.Now) { Cancelled = true };
@@ -728,6 +802,8 @@ public sealed class DiagnosticsService
         {
             result = new DiagnosticResult(module.Name, DiagnosticStatus.Error, ex.Message, DateTimeOffset.Now, ex);
         }
+        if (isAbandoned?.Invoke() == true)
+            return result with { RunId = runId };
         _progress.TryRemove(module.Name, out _);
         try { ProgressChanged?.Invoke(this, (module.Name, null)); } catch { }
         result = MarkStopped(module, result) with { RunId = runId };
