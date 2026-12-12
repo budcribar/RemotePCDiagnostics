@@ -21,7 +21,7 @@
     <DescriptionExtra>
         @if (HostManagesRunActions)
         {
-            <span data-testid="memtest-length">@L("Mod1.MemoryTest.LengthFollowsPage")</span>
+            <span data-testid="memtest-length">@(L("Mod1.MemoryTest.LengthFollowsPage") + " ")</span>
         }
         @if (!Running)
         {
