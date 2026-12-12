@@ -33,7 +33,7 @@ public sealed record AppServices(
     IFullscreenService? Fullscreen = null,
     IAppUpdateService? AppUpdate = null,
     SystemCommandRunner? Commands = null,
-    CheckSettingsService? CheckSettings = null,
+    TestSettingsService? TestSettings = null,
     IBiosUpdateService? Bios = null,
     RemotePCDiagnostics.Agent.Core.AgentModeMonitor? AgentLink = null,
     RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor? PhysicalInput = null,

@@ -172,7 +172,7 @@ public sealed class WorkflowCommands(
         if (!qa.IsRunning)
         {
             var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
-            var stage = draft?.Stage ?? app.Preferences?.Current.QaDefaults?.DefaultStage ?? HardwareQaStage.Final;
+            var stage = draft?.Stage ?? ShopQaDefaults.From(app.TestSettings?.Settings).DefaultStage;
             certificate = HardwareQaCertificate.ToSnapshotJson(HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
                 app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: stage, draft: draft,
                 beforeBenchmark: bench?.Before, afterBenchmark: bench?.After));
@@ -219,11 +219,11 @@ public sealed class WorkflowCommands(
         else
         {
             var draft = app.Workflow is not null ? QaDraftStore.Default.Load() : null;
-            var effectiveStage = requestedStage ?? draft?.Stage ?? app.Preferences?.Current.QaDefaults?.DefaultStage ?? HardwareQaStage.Final;
+            var effectiveStage = requestedStage ?? draft?.Stage ?? ShopQaDefaults.From(app.TestSettings?.Settings).DefaultStage;
             var snap = HardwareQaCertificate.Capture(store, session.MachineName, DateTimeOffset.Now,
                 app.Preferences?.Current.Branding, physicalQa: app.PhysicalQa?.Current, simulated: app.SimulatedPc, stage: effectiveStage, draft: draft,
                 beforeBenchmark: bench?.Before, afterBenchmark: bench?.After);
-            var resolved = ShopQaDefaults.ResolveSelection(app.Preferences?.Current.QaDefaults, hasBattery: null, ShopQaDefaults.StatusMapFrom(snap));
+            var resolved = ShopQaDefaults.ResolveSelection(ShopQaDefaults.From(app.TestSettings?.Settings), hasBattery: null, ShopQaDefaults.StatusMapFrom(snap));
             items = resolved
                 .Where(i => !BenchQaRunner.GuidedItemIds.Contains(i, StringComparer.OrdinalIgnoreCase))
                 .ToList();

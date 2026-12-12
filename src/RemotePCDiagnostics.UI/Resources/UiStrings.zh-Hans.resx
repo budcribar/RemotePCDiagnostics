@@ -5108,6 +5108,21 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>由 Admin 启动：运行检查，并将检查读取的内容（已移除名称和序列号）发送到您店铺的 Admin。此电脑上不会有任何更改。</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>上传链接</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>录制</value></data>
+  <data name="Checks.TestNotOnThisPc" xml:space="preserve">
+    <value>此电脑上没有</value>
+  </data>
+  <data name="TestPlan.BuiltIn" xml:space="preserve">
+    <value>内置预设（此电脑不属于任何店铺）</value>
+  </data>
+  <data name="TestPlan.ShopVersion" xml:space="preserve">
+    <value>店铺测试列表，版本 {0}</value>
+  </data>
+  <data name="TestPlan.ShopVersionFrom" xml:space="preserve">
+    <value>{0} 的测试列表，版本 {1}</value>
+  </data>
+  <data name="TestPlan.Updated" xml:space="preserve">
+    <value>更新于 {0}</value>
+  </data>
   <data name="Checks.ApproxMinutes" xml:space="preserve">
     <value>〜{0}分钟</value>
   </data>

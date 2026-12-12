@@ -486,7 +486,8 @@
                 _remoteBrandingNetworkError = null;
                 if (found.BenignEventRules is not null)
                     RemotePCDiagnostics.Core.Areas.BenignEventCatalog.SetShopSyncedRules(found.BenignEventRules);
-                ApplyBrandingFallbackToPreferences(serverUri, found.GroupSlug, found.Branding, found.QaDefaults);
+                ApplyBrandingFallbackToPreferences(serverUri, found.GroupSlug, found.Branding);
+                App.TestSettings?.ApplyShopPlan(found.TestPlan);
                 break;
 
             case ShopRelayBrandingResult.NotFoundOrInactive:
@@ -501,15 +502,13 @@
         }
     }
 
-    private void ApplyBrandingFallbackToPreferences(Uri serverUri, string groupSlug, ShopBranding branding, ShopQaDefaults? qaDefaults)
+    private void ApplyBrandingFallbackToPreferences(Uri serverUri, string groupSlug, ShopBranding branding)
     {
         if (App.Preferences is not { } prefs) return;
         var current = prefs.Current;
         var cleanServer = ShopRelayClient.BaseUrl(serverUri);
         var shouldImportBranding = current.Branding is null || !current.Branding.HasAny;
-        var qaChanged = qaDefaults is not null && !Equals(current.QaDefaults, qaDefaults);
         if (shouldImportBranding
-            || qaChanged
             || !string.Equals(current.RelayServerUrl, cleanServer, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(current.ShopGroupSlug, groupSlug, StringComparison.Ordinal))
         {
@@ -518,7 +517,6 @@
                 RelayServerUrl = string.IsNullOrWhiteSpace(p.RelayServerUrl) ? cleanServer : p.RelayServerUrl,
                 ShopGroupSlug = string.IsNullOrWhiteSpace(p.ShopGroupSlug) ? groupSlug : p.ShopGroupSlug,
                 Branding = (p.Branding is null || !p.Branding.HasAny) && branding.HasAny ? branding : p.Branding,
-                QaDefaults = qaDefaults ?? p.QaDefaults,
             });
         }
     }

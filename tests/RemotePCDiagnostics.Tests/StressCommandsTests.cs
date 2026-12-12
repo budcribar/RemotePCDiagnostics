@@ -16,7 +16,7 @@ public class StressCommandsTests
     }
 
     [Fact]
-    public async Task Run_ticks_exactly_the_tests_sets_the_length_and_starts_the_suite()
+    public async Task Run_starts_exactly_the_named_tests_at_the_asked_length_without_changing_the_PC_choices()
     {
         var gate = new TaskCompletionSource();
         var (commands, screen, _) = Build(async (m, ct) => { await gate.Task.WaitAsync(ct); return new DiagnosticResult(m.Name, DiagnosticStatus.Ok, "ok", DateTimeOffset.Now); });
@@ -26,8 +26,10 @@ public class StressCommandsTests
 
         Assert.Equal(StressOutcomes.StressStarted, reply.Outcome);
         Assert.Equal(["CpuStress"], reply.Started);
-        Assert.Equal(StressSuiteMode.Extended, screen.Mode);
-        Assert.False(screen.IsSelected("MemoryTest"));
+        // The PC keeps its own ticks and length; the state reports the length this run uses.
+        Assert.Equal(StressSuiteMode.Short, screen.Mode);
+        Assert.Equal(StressSuiteMode.Extended, screen.RunningStressMode);
+        Assert.True(screen.IsSelected("MemoryTest"));
         Assert.Contains("\"running\":true", reply.Json);
         Assert.Contains("\"mode\":\"extended\"", (await commands.StateAsync(new StressStateRequest(), CancellationToken.None)).Json);
 

@@ -21,14 +21,15 @@ public sealed record ShopBrandingDto(
     string? TechnicianName = null,
     string? WarrantyFooter = null,
     string? VerificationBaseUrl = null,
-    ShopQaDefaultsDto? QaDefaults = null,
+    /// <summary>The shop's test list and presets (the portal's Test defaults page); null when the shop never saved one.</summary>
+    TestPlan.ShopTestPlan? TestPlan = null,
     IReadOnlyList<Areas.BenignEventRule>? BenignEventRules = null);
 
 public abstract record ShopRelayBrandingResult
 {
     private ShopRelayBrandingResult() { }
 
-    public sealed record Found(ShopBranding Branding, string GroupSlug, ShopQaDefaults? QaDefaults = null, IReadOnlyList<Areas.BenignEventRule>? BenignEventRules = null) : ShopRelayBrandingResult;
+    public sealed record Found(ShopBranding Branding, string GroupSlug, TestPlan.ShopTestPlan? TestPlan = null, IReadOnlyList<Areas.BenignEventRule>? BenignEventRules = null) : ShopRelayBrandingResult;
     public sealed record NotFoundOrInactive(string GroupSlug) : ShopRelayBrandingResult;
     public sealed record NetworkError(string Message) : ShopRelayBrandingResult;
 }
@@ -215,9 +216,9 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
             }.Normalized();
 
             var resolvedGroup = SessionLaunchOptions.NormalizeGroup(dto.Group) ?? normalizedGroup;
-            var qaDefaults = ShopQaDefaults.FromDto(dto.QaDefaults);
+            var testPlan = dto.TestPlan?.Normalized();
             LogInfo($"Verified active shop '{branding.ShopName ?? resolvedGroup}' (group={resolvedGroup}) on {relayBase}");
-            return new ShopRelayBrandingResult.Found(branding, resolvedGroup, qaDefaults, dto.BenignEventRules);
+            return new ShopRelayBrandingResult.Found(branding, resolvedGroup, testPlan, dto.BenignEventRules);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

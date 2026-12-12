@@ -97,7 +97,7 @@ public class WorkflowTests
     private static (WorkflowService Flow, Sys Sys, IWorkflowStore Store, List<TimeSpan> Delays, ScriptedLauncher Launcher, Probes Probes) Make(
         Func<string, IReadOnlyList<string>, ProcessResult>? run, IChangeJournal? journal, IMemorySystem? memorySystem, IDiagnosticModule[] modules,
         IWorkflowStore? flowStore = null, IBenchmarkStore? benchmarkStore = null, Sys? system = null, Probes? benchmarkProbes = null,
-        Func<TimeSpan, CancellationToken, Task>? delay = null, ISystemSettings? settings = null, CheckSettingsService? checks = null)
+        Func<TimeSpan, CancellationToken, Task>? delay = null, ISystemSettings? settings = null, TestSettingsService? checks = null)
     {
         var results = new ResultStore();
         var diag = new DiagnosticsService(results, modules, checks: checks);
@@ -792,13 +792,9 @@ public class WorkflowTests
         var results = new ResultStore();
         var diag = new DiagnosticsService(results, []);
         var qa = new BenchQaRunner(diag, results, flow);
-        var prefs = new RemotePCDiagnostics.Core.Preferences.PreferencesService(new RemotePCDiagnostics.Core.Preferences.MemoryPreferencesStore());
-        prefs.Update(p => p with
-        {
-            QaDefaults = new ShopQaDefaults { SelectedItems = ["hardware", "smart", "keyboard", "pointer"] },
-        });
+        var tests = TestPlanFixtures.QaTests(["hardware", "smart", "keyboard", "pointer"]);
         var commands = new RemotePCDiagnostics.Commands.WorkflowCommands(flow, new ChecksScreenState(diag, results), diag, results, null,
-            new RemotePCDiagnostics.UI.AppServices(BenchQa: qa, Preferences: prefs), new SessionContext(SessionMode.Remote));
+            new RemotePCDiagnostics.UI.AppServices(BenchQa: qa, TestSettings: tests), new SessionContext(SessionMode.Remote));
 
         var started = await commands.QaRunAsync(new(), CancellationToken.None);
         Assert.Equal("qa_started", started.Outcome);
@@ -806,10 +802,10 @@ public class WorkflowTests
 
         for (var i = 0; i < 100 && qa.IsRunning; i++) await Task.Delay(20);
 
-        prefs.Update(p => p with
+        tests.Replace(tests.Settings.WithTests(new Dictionary<string, bool>
         {
-            QaDefaults = new ShopQaDefaults { SelectedItems = ["keyboard", "pointer"] },
-        });
+            ["Osquery"] = false, ["DriveHealth"] = false, ["KeyboardTest"] = true, ["PointerTest"] = true,
+        }));
         var guidedOnly = await commands.QaRunAsync(new(), CancellationToken.None);
         Assert.Equal("needs_person", guidedOnly.Outcome);
         Assert.Equal(["keyboard", "pointer"], guidedOnly.Refused!);
@@ -1371,14 +1367,14 @@ public class WorkflowTests
     {
         var drive = new CountingAreaModule(ModuleSlugs.DriveHealth, Report(Clean));
         var hogs = new CountingAreaModule(ModuleSlugs.ResourceHogs, Report(PowerPlan));
-        var settings = new CheckSettingsService(new MemoryCheckSettingsStore());
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
         var (flow, _, _, _, _, _) = Make(null, null, null, [hogs, drive], checks: settings);
 
         await flow.RunChecksAsync();
         Assert.Equal(1, drive.Runs);
         Assert.Equal(1, hogs.Runs);
 
-        settings.SetEnabled(drive.Name, on: false, available: true);
+        settings.SetEnabled(drive.Name, on: false);
         await flow.RunChecksAsync();
 
         Assert.Equal(1, drive.Runs);
@@ -1390,12 +1386,6 @@ public class WorkflowTests
         Assert.Equal(RowKind.Skipped, CheckRows.KindOf(CheckEnableRules.SkippedResult(drive.Name, drive.Id)));
     }
 
-    private sealed class MemoryCheckSettingsStore : ICheckSettingsStore
-    {
-        public CheckSettings? State;
-        public CheckSettings? Load() => State;
-        public void Save(CheckSettings settings) => State = settings;
-    }
 
     private static string E(string s) => System.Net.WebUtility.HtmlEncode(s);
     private static int CountOf(string text, string part) { var n = 0; for (var i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + part.Length, StringComparison.Ordinal)) n++; return n; }

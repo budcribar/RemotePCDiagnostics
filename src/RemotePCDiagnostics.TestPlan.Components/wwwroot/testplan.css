@@ -1,0 +1,51 @@
+/* Test picker (RemotePCDiagnostics.TestPlan.Components). Uses the design tokens the app and the Admin portal both define
+   (--surface, --border, --text, --accent, --ok-*, --warn-*, --error-*), with fallbacks so it still reads on a bare page. */
+.tp-picker, .tp-editor { display: flex; flex-direction: column; gap: 10px; color: var(--text, #1f2937); }
+.tp-head, .tp-presets, .tp-preset-edit, .tp-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tp-preset-label, .tp-name, .tp-field { display: inline-flex; align-items: center; gap: 6px; }
+.tp-preset-label > span, .tp-name > span, .tp-field > span { color: var(--text-muted, #6b7280); font-size: .9em; }
+.tp-field { display: flex; flex-wrap: wrap; margin: 4px 0; }
+.tp-picker select, .tp-editor select, .tp-editor input[type=text] {
+  background: var(--surface, #fff); color: var(--text, #1f2937); border: 1px solid var(--border, #d1d5db);
+  border-radius: 6px; padding: 4px 8px; font: inherit; min-height: 30px; }
+.tp-editor input[type=text] { min-width: 14em; }
+.tp-btn { background: var(--surface-2, var(--surface, #f3f4f6)); color: var(--text, #1f2937); border: 1px solid var(--border, #d1d5db);
+  border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; min-height: 30px; }
+.tp-btn:hover:not(:disabled) { background: var(--surface-hover, #e5e7eb); }
+.tp-btn:disabled, .tp-link:disabled { opacity: .5; cursor: default; }
+.tp-btn-primary { background: var(--accent, #2563eb); color: var(--accent-fg, #fff); border-color: var(--accent, #2563eb); font-weight: 600; }
+.tp-btn-primary:hover:not(:disabled) { background: var(--accent, #2563eb); filter: brightness(1.08); }
+.tp-btn-danger { color: var(--error-fg, #b91c1c); border-color: var(--error-border, #fca5a5); }
+.tp-link { background: none; border: 0; padding: 2px 4px; color: var(--accent, #2563eb); cursor: pointer; font: inherit; text-decoration: underline; }
+.tp-seg { display: inline-flex; border: 1px solid var(--border, #d1d5db); border-radius: 6px; overflow: hidden; }
+.tp-seg button { background: var(--surface, #fff); color: var(--text, #1f2937); border: 0; padding: 4px 10px; font: inherit; cursor: pointer; min-height: 30px; }
+.tp-seg button + button { border-left: 1px solid var(--border, #d1d5db); }
+.tp-seg button.on { background: var(--accent, #2563eb); color: var(--accent-fg, #fff); }
+.tp-status { margin: 0; color: var(--text-muted, #6b7280); font-size: .9em; min-height: 1.3em; }
+.tp-saved { color: var(--ok-fg, #15803d); font-weight: 600; }
+.tp-error { color: var(--error-fg, #b91c1c); font-weight: 600; }
+.tp-savebar { padding: 8px 12px; border: 1px solid var(--border, #d1d5db); border-radius: var(--radius, 8px); background: var(--surface, #fff); position: sticky; top: 0; z-index: 2; }
+.tp-savebar.is-dirty { border-color: var(--warn-border, #f59e0b); background: var(--warn-bg, #fffbeb); }
+.tp-dirty { color: var(--warn-text, var(--warn-fg, #92400e)); font-weight: 600; }
+.tp-version, .tp-rollout { color: var(--text-muted, #6b7280); font-size: .9em; }
+.tp-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.tp-group { border: 1px solid var(--border, #d1d5db); border-radius: var(--radius, 8px); background: var(--surface, #fff); padding: 8px 12px; }
+.tp-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tp-group-title { font-weight: 600; }
+.tp-group-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--text-strong, var(--text, #111827)); cursor: pointer; }
+.tp-group-actions { margin-left: auto; display: inline-flex; gap: 2px; }
+.tp-count { color: var(--text-muted, #6b7280); font-size: .85em; }
+.tp-note { margin: 2px 0 6px; color: var(--text-faint, var(--text-muted, #9ca3af)); font-size: .85em; }
+.tp-rows { display: flex; flex-direction: column; }
+/* Box, title, then up to two chips; a long title wraps in its own column, so the box and chips stay on its first line. */
+.tp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.tp-row:hover { background: var(--surface-hover, #f3f4f6); }
+.tp-row input { width: auto; margin: 0; flex: none; }
+.tp-row-changed { background: var(--warn-bg, #fffbeb); }
+.tp-row-unavailable .tp-title { color: var(--text-faint, #9ca3af); }
+.tp-title { min-width: 0; overflow-wrap: anywhere; }
+.tp-chip { font-size: .72em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border, #d1d5db); color: var(--text-muted, #6b7280); white-space: nowrap; }
+.tp-chip-changed { border-color: var(--warn-border, #f59e0b); color: var(--warn-text, var(--warn-fg, #92400e)); background: var(--warn-bg, #fffbeb); }
+.tp-reason { grid-column: 2 / -1; font-size: .8em; color: var(--text-faint, #9ca3af); }
+.tp-qa .tp-row { cursor: pointer; }
+@media (max-width: 640px) { .tp-groups { grid-template-columns: 1fr; } .tp-editor input[type=text] { min-width: 0; width: 100%; } }

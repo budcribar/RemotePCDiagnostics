@@ -16,16 +16,9 @@ public enum QaSkipPassingMode
     None,
 }
 
-public sealed record ShopQaDefaultsDto(
-    string? DefaultStage = null,
-    string? SkipPassing = null,
-    bool AutoPointerOnBattery = true,
-    IReadOnlyList<string>? SelectedItems = null,
-    bool CleanBootBeforeBenchmark = true);
-
 /// <summary>
-/// Shop-level QA report defaults configured on the Portal's <c>/shop#qa-defaults</c> tab and synced down via
-/// <c>GET /api/shops/{group}/branding</c> into <see cref="Preferences.UserPreferences.QaDefaults"/>.
+/// The QA page's view of this PC's tests (<see cref="Checks.TestSettingsService"/>): the certificate rows the ticked tests fill, and the
+/// shop's QA report settings from its test list on the portal (<see cref="TestPlan.ShopTestPlan"/>). Made with <see cref="From"/>.
 /// </summary>
 public sealed record ShopQaDefaults
 {
@@ -40,6 +33,9 @@ public sealed record ShopQaDefaults
     /// <see cref="QaSkipPassingMode.InteractiveAndLong"/> when they already passed for the active stage, while fast ~5s hardware/SMART/battery/driver/sensor
     /// checks still re-run to verify post-repair state.
     /// </summary>
+    /// <summary>The NPU row: on the certificate when the NPU test is ticked, though the QA page has no box of its own for it.</summary>
+    public const string NpuItemId = "npu";
+
     public static readonly IReadOnlySet<string> LongAutomatedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "benchmark",
@@ -62,21 +58,23 @@ public sealed record ShopQaDefaults
         CleanBootBeforeBenchmark = CleanBootBeforeBenchmark,
         SelectedItems = SelectedItems is null
             ? null
-            : HardwareQaCertificate.AllSelectableItemIds
+            : HardwareQaCertificate.AllSelectableItemIds.Append(NpuItemId)
                 .Where(id => SelectedItems.Contains(id, StringComparer.OrdinalIgnoreCase))
                 .ToList(),
     };
 
-    public static ShopQaDefaults? FromDto(ShopQaDefaultsDto? dto)
+    /// <summary>The QA defaults for a PC's test settings: the certificate rows of its ticked tests and its shop's QA settings.</summary>
+    public static ShopQaDefaults From(TestPlan.PcTestSettings? settings)
     {
-        if (dto is null) return null;
+        var pc = settings ?? new TestPlan.PcTestSettings();
+        var plan = pc.Plan;
         return new ShopQaDefaults
         {
-            DefaultStage = ParseStage(dto.DefaultStage),
-            SkipPassing = ParseSkipPassing(dto.SkipPassing),
-            AutoPointerOnBattery = dto.AutoPointerOnBattery,
-            CleanBootBeforeBenchmark = dto.CleanBootBeforeBenchmark,
-            SelectedItems = dto.SelectedItems,
+            DefaultStage = ParseStage(plan.DefaultStage),
+            SkipPassing = ParseSkipPassing(plan.SkipPassing),
+            AutoPointerOnBattery = plan.AutoPointerOnBattery,
+            CleanBootBeforeBenchmark = plan.CleanBootBeforeBenchmark,
+            SelectedItems = TestPlan.TestCatalog.CertItemsFor(pc.Tests),
         }.Normalized();
     }
 

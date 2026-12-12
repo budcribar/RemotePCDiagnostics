@@ -14,6 +14,8 @@
     <ProjectReference Include="..\RemotePCDiagnostics.Agent.Core\RemotePCDiagnostics.Agent.Core.csproj" />
     <!-- The IModuleUi contract and its generated ModuleUiFrame (unsigned modules' own UIs). -->
     <ProjectReference Include="..\RemotePCDiagnostics.ModuleUi\RemotePCDiagnostics.ModuleUi.csproj" />
+    <!-- The shared test picker (also on the Admin portal's Test defaults page). -->
+    <ProjectReference Include="..\RemotePCDiagnostics.TestPlan.Components\RemotePCDiagnostics.TestPlan.Components.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Logging: ILogger plus the plain-line helpers (LoggerLines), without importing Microsoft.Extensions.Logging. -->

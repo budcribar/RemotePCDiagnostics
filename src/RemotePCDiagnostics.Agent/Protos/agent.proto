@@ -62,6 +62,7 @@ message AgentHello {
   // Older relays ignore it.
   AgentLastUpdate last_update = 18;
   string simulated_recording = 19;           // a simulated PC: the name of the recording it plays ("HP-8CBE-20261206-1408"); empty otherwise
+  int64 test_plan_revision = 20;             // the version of the shop's test list saved on the PC (RPCD's test-settings.json); 0 = none, built-in presets
 }
 
 message Heartbeat {
@@ -77,6 +78,7 @@ message Heartbeat {
   string activity_kind = 10;            // machine-readable kind: "", "check", "sequence", "stress_suite", "benchmark", "fix", "service_workflow", "scheduled_metrics"
   string agent_version = 11;            // this service's own assembly version; empty on older agents. Not the installed app.
   AgentLastUpdate last_update = 12;     // as in AgentHello; unset on older agents
+  int64 test_plan_revision = 13;        // as in AgentHello
 }
 
 // One finished update_rpcd, kept on the PC and sent again after the service restarts.
@@ -568,6 +570,7 @@ message AgentInfo {
   // From the last hello or heartbeat. Unset when the agent did not report one. Older admin builds ignore it.
   AgentLastUpdate last_update = 24;
   string simulated_recording = 25;           // from AgentHello: the recording a simulated PC plays; empty otherwise
+  int64 test_plan_revision = 26;             // from the last hello or heartbeat: the shop test list version saved on the PC (0 = none)
 }
 
 message AgentList {

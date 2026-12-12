@@ -1,0 +1,263 @@
+@* The portal's Test defaults editor: the shop's presets, their ticks and the QA settings. Changes stay a draft, clearly marked, until
+   Save; Discard drops them. After a save it shows when, by whom, the version, and how many PCs have it (RolloutText from the host). *@
+<div class="tp-editor" data-testid="tp-editor" data-dirty="@(IsDirty ? "true" : "false")" data-revision="@Plan.Revision">
+    <div class="tp-savebar @(IsDirty ? "is-dirty" : "")" data-testid="tp-savebar" role="status">
+        @if (IsDirty)
+        {
+            <span class="tp-dirty" data-testid="tp-dirty">● Unsaved changes</span>
+            <button type="button" class="tp-btn tp-btn-primary" data-testid="tp-save" disabled="@(_saving || ReadOnly)" @onclick="SaveAsync">@(_saving ? "Saving…" : "Save")</button>
+            <button type="button" class="tp-btn" data-testid="tp-discard" disabled="@_saving" @onclick="Discard">Discard</button>
+        }
+        else if (_justSaved)
+        {
+            <span class="tp-saved" data-testid="tp-saved">✓ Saved</span>
+        }
+        <span class="tp-version" data-testid="tp-version">
+            @if (Plan.Revision > 0)
+            {
+                <span>Version @Plan.Revision</span>
+                @if (Plan.UpdatedAt is { } at)
+                {
+                    <span> · saved @(FormatTime?.Invoke(at) ?? at.ToString("g"))@(string.IsNullOrEmpty(Plan.UpdatedBy) ? "" : $" by {Plan.UpdatedBy}")</span>
+                }
+            }
+            else
+            {
+                <span>Built-in defaults (not saved yet)</span>
+            }
+        </span>
+        @if (!string.IsNullOrEmpty(RolloutText))
+        {
+            <span class="tp-rollout" data-testid="tp-rollout"> · @RolloutText</span>
+        }
+        @if (_error is not null)
+        {
+            <span class="tp-error" role="alert" data-testid="tp-error">@_error</span>
+        }
+    </div>
+
+    <div class="tp-presets" data-testid="tp-presets">
+        <label class="tp-preset-label">
+            <span>Preset</span>
+            <select data-testid="tp-preset" value="@_selectedId" @onchange="e => Select(e.Value?.ToString())">
+                @foreach (var p in _draft.Presets)
+                {
+                    <option value="@p.Id">@p.Name@(IsDefault(p) ? " (default)" : "")@(PresetDirty(p) ? " •" : "")</option>
+                }
+            </select>
+        </label>
+        @if (!ReadOnly)
+        {
+            <button type="button" class="tp-btn" data-testid="tp-new" disabled="@(_draft.Presets.Count >= TestPlanRules.MaxPresets)" @onclick="NewPreset">New preset</button>
+            <button type="button" class="tp-btn" data-testid="tp-duplicate" disabled="@(Selected is null || _draft.Presets.Count >= TestPlanRules.MaxPresets)" @onclick="Duplicate">Duplicate</button>
+            <button type="button" class="tp-btn" data-testid="tp-make-default" disabled="@(Selected is null || IsDefault(Selected))" @onclick="MakeDefault">Make default</button>
+            <button type="button" class="tp-btn tp-btn-danger" data-testid="tp-delete" disabled="@(Selected is null || _draft.Presets.Count <= 1)" @onclick="Delete">Delete</button>
+            <button type="button" class="tp-link" data-testid="tp-restore" @onclick="RestoreBuiltIns">Restore built-in presets</button>
+        }
+    </div>
+
+    @if (Selected is { } sel)
+    {
+        <div class="tp-preset-edit">
+            <label class="tp-name">
+                <span>Name</span>
+                <input type="text" data-testid="tp-name" maxlength="@TestPlanRules.MaxNameLength" value="@sel.Name" disabled="@ReadOnly"
+                       @onchange="e => Rename(e.Value?.ToString())" />
+            </label>
+            <span class="tp-seg" role="group" aria-label="Stress test length">
+                <button type="button" class="@(sel.StressLength == StressLength.Short ? "on" : "")" data-testid="tp-stress-short" disabled="@ReadOnly"
+                        aria-pressed="@(sel.StressLength == StressLength.Short ? "true" : "false")" @onclick="() => SetLength(StressLength.Short)">Short stress tests</button>
+                <button type="button" class="@(sel.StressLength == StressLength.Extended ? "on" : "")" data-testid="tp-stress-extended" disabled="@ReadOnly"
+                        aria-pressed="@(sel.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">Extended</button>
+            </span>
+            <span class="tp-count" data-testid="tp-total">@sel.Tests.Count of @TestCatalog.All.Count tests</span>
+        </div>
+        <TestChecklist Ticked="sel.Tests" Baseline="@SavedPreset(sel.Id)?.Tests" Disabled="ReadOnly" OnChange="TicksChanged" />
+    }
+
+    <section class="tp-group tp-qa" data-testid="tp-qa-settings">
+        <header class="tp-group-head"><strong class="tp-group-title">QA report settings</strong></header>
+        <label class="tp-field">
+            <span>Report the QA page starts on</span>
+            <select data-testid="tp-stage" disabled="@ReadOnly" value="@_draft.DefaultStage" @onchange="e => Change(p => p with { DefaultStage = QaStages.Normalize(e.Value?.ToString()) })">
+                <option value="@QaStages.Final">Final QA report</option>
+                <option value="@QaStages.Intake">Intake report</option>
+            </select>
+        </label>
+        <label class="tp-field">
+            <span>When a report continues, skip tests that already passed</span>
+            <select data-testid="tp-skip" disabled="@ReadOnly" value="@_draft.SkipPassing" @onchange="e => Change(p => p with { SkipPassing = SkipPassingModes.Normalize(e.Value?.ToString()) })">
+                <option value="@SkipPassingModes.Interactive">Hands-on tests</option>
+                <option value="@SkipPassingModes.InteractiveAndLong">Hands-on and long tests (stress, self-test, cooling, DISM/SFC)</option>
+                <option value="@SkipPassingModes.All">All passing tests</option>
+                <option value="@SkipPassingModes.None">Nothing (re-run everything ticked)</option>
+            </select>
+        </label>
+        <label class="tp-row">
+            <input type="checkbox" data-testid="tp-auto-pointer" disabled="@ReadOnly" checked="@_draft.AutoPointerOnBattery"
+                   @onchange="e => Change(p => p with { AutoPointerOnBattery = e.Value is true })" />
+            <span class="tp-title">Add the mouse & touchpad test on laptops</span>
+        </label>
+        <label class="tp-row">
+            <input type="checkbox" data-testid="tp-clean-boot" disabled="@ReadOnly" checked="@_draft.CleanBootBeforeBenchmark"
+                   @onchange="e => Change(p => p with { CleanBootBeforeBenchmark = e.Value is true })" />
+            <span class="tp-title">Restart before the benchmark, for steady numbers</span>
+        </label>
+    </section>
+</div>
+
+@code {
+    /// <summary>The shop's saved plan. A new value (after a save, or a reload) replaces the draft when it has no unsaved changes.</summary>
+    [Parameter, EditorRequired] public ShopTestPlan Plan { get; set; } = ShopTestPlan.BuiltIn;
+
+    /// <summary>Saves the draft. Returns the saved plan (with its new revision and stamp), or an error to show.</summary>
+    [Parameter] public Func<ShopTestPlan, Task<(ShopTestPlan? Saved, string? Error)>>? OnSave { get; set; }
+
+    /// <summary>Raised when the draft gains or loses unsaved changes, so the host can guard navigation.</summary>
+    [Parameter] public EventCallback<bool> OnDirtyChanged { get; set; }
+
+    /// <summary>"12 of 14 PCs have version 4 · 2 waiting": the host counts the PCs.</summary>
+    [Parameter] public string? RolloutText { get; set; }
+
+    [Parameter] public Func<DateTimeOffset, string>? FormatTime { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+
+    private ShopTestPlan _draft = ShopTestPlan.BuiltIn;
+    private ShopTestPlan? _lastPlan;
+    private string? _selectedId;
+    private bool _saving, _justSaved, _wasDirty;
+    private string? _error;
+
+    public bool IsDirty => !_draft.SameContent(Plan.Normalized());
+
+    private TestPreset? Selected => _draft.Find(_selectedId) ?? _draft.Presets.FirstOrDefault();
+    private TestPreset? SavedPreset(string id) => Plan.Normalized().Find(id);
+    private bool IsDefault(TestPreset p) => string.Equals(p.Id, _draft.DefaultPresetId, StringComparison.OrdinalIgnoreCase);
+    private bool PresetDirty(TestPreset p) => SavedPreset(p.Id) is not { } s || s.Name != p.Name || !s.SameTests(p);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_lastPlan, Plan)) return;
+        var dirty = _lastPlan is not null && IsDirtyAgainst(_lastPlan);
+        _lastPlan = Plan;
+        if (!dirty) _draft = Plan.Normalized();
+        if (_draft.Find(_selectedId) is null) _selectedId = _draft.DefaultPresetId;
+    }
+
+    private bool IsDirtyAgainst(ShopTestPlan plan) => !_draft.SameContent(plan.Normalized());
+
+    private void Select(string? id) => _selectedId = _draft.Find(id)?.Id ?? _selectedId;
+
+    private Task Change(Func<ShopTestPlan, ShopTestPlan> change)
+    {
+        if (ReadOnly) return Task.CompletedTask;
+        _draft = change(_draft).Normalized();
+        _justSaved = false;
+        _error = null;
+        return NotifyDirty();
+    }
+
+    private Task ChangeSelected(Func<TestPreset, TestPreset> change) =>
+        Selected is { } sel ? Change(p => p with { Presets = p.Presets.Select(x => x.Id == sel.Id ? change(x) : x).ToList() }) : Task.CompletedTask;
+
+    private Task TicksChanged(IReadOnlyDictionary<string, bool> changes) => ChangeSelected(p =>
+    {
+        var set = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, on) in changes) { if (on) set.Add(id); else set.Remove(id); }
+        return p with { Tests = TestCatalog.Normalize(set) };
+    });
+
+    private Task Rename(string? name)
+    {
+        var clean = TestPlanRules.CleanName(name);
+        return clean.Length == 0 ? Task.CompletedTask : ChangeSelected(p => p with { Name = clean });
+    }
+
+    private Task SetLength(StressLength length) => ChangeSelected(p => p with { StressLength = length });
+
+    private Task MakeDefault() => Selected is { } sel ? Change(p => p with { DefaultPresetId = sel.Id }) : Task.CompletedTask;
+
+    private Task NewPreset() => AddPreset(new TestPreset { Name = UniqueName("New preset"), Tests = BuiltInPresets.Standard.Tests });
+
+    private Task Duplicate() => Selected is { } sel ? AddPreset(sel with { Id = "", Name = UniqueName(sel.Name + " copy") }) : Task.CompletedTask;
+
+    private async Task AddPreset(TestPreset preset)
+    {
+        var id = TestPlanRules.IdFromName(preset.Name);
+        var unique = id;
+        for (var n = 2; _draft.Find(unique) is not null; n++) unique = $"{id}-{n}";
+        await Change(p => p with { Presets = [.. p.Presets, preset with { Id = unique }] });
+        _selectedId = unique;
+    }
+
+    private string UniqueName(string name)
+    {
+        name = TestPlanRules.CleanName(name);
+        var candidate = name;
+        for (var n = 2; _draft.Presets.Any(p => string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase)); n++)
+            candidate = TestPlanRules.CleanName($"{name} {n}");
+        return candidate;
+    }
+
+    private async Task Delete()
+    {
+        if (Selected is not { } sel || _draft.Presets.Count <= 1) return;
+        await Change(p => p with
+        {
+            Presets = p.Presets.Where(x => x.Id != sel.Id).ToList(),
+            DefaultPresetId = IsDefault(sel) ? p.Presets.First(x => x.Id != sel.Id).Id : p.DefaultPresetId,
+        });
+        _selectedId = _draft.DefaultPresetId;
+    }
+
+    /// <summary>Adds back any built-in preset that was deleted, and resets the ones that are still there to their built-in ticks.</summary>
+    private Task RestoreBuiltIns() => Change(p =>
+    {
+        var list = p.Presets.Where(x => BuiltInPresets.All.All(b => b.Id != x.Id)).ToList();
+        return p with { Presets = [.. BuiltInPresets.All, .. list] };
+    });
+
+    private Task Discard()
+    {
+        _draft = Plan.Normalized();
+        if (_draft.Find(_selectedId) is null) _selectedId = _draft.DefaultPresetId;
+        _error = null;
+        return NotifyDirty();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (OnSave is null || _saving || ReadOnly) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            var (saved, error) = await OnSave(_draft with { Revision = Plan.Revision });
+            if (saved is null)
+            {
+                _error = error ?? "Couldn't save. Your changes are still here; try Save again.";
+                return;
+            }
+            _lastPlan = Plan = saved;
+            _draft = saved.Normalized();
+            _justSaved = true;
+        }
+        catch (Exception ex)
+        {
+            _error = "Couldn't save: " + ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+            await NotifyDirty();
+        }
+    }
+
+    private async Task NotifyDirty()
+    {
+        var dirty = IsDirty;
+        if (dirty == _wasDirty) return;
+        _wasDirty = dirty;
+        await OnDirtyChanged.InvokeAsync(dirty);
+    }
+}

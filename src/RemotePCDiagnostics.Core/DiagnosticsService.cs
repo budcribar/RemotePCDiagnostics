@@ -109,7 +109,7 @@ public sealed class DiagnosticsService
 
     private readonly List<IDiagnosticModule> _modules = new();
     private readonly ResultStore _store;
-    private readonly CheckSettingsService? _checks;
+    private readonly TestSettingsService? _checks;
     private readonly ConcurrentDictionary<string, Task<DiagnosticResult>> _inFlight = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Func<Task>> _inFlightCleanups = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, CheckProgress> _progress = new(StringComparer.OrdinalIgnoreCase);
@@ -127,7 +127,7 @@ public sealed class DiagnosticsService
     /// results through it; <see cref="Modules"/> stays the list of runnable modules.</summary>
     public ModuleCatalog Catalog { get; }
 
-    public DiagnosticsService(ResultStore store, IEnumerable<IDiagnosticModule>? modules = null, ModuleCatalog? catalog = null, CheckSettingsService? checks = null)
+    public DiagnosticsService(ResultStore store, IEnumerable<IDiagnosticModule>? modules = null, ModuleCatalog? catalog = null, TestSettingsService? checks = null)
     {
         _store = store;
         _checks = checks;
@@ -332,7 +332,7 @@ public sealed class DiagnosticsService
         !r.Cancelled && module is IStressSuiteModule stress && stress.IsStoppedByUserResult(r) ? r with { Cancelled = true } : r;
 
     /// <summary>Every diagnostic check, including ones hidden because the hardware is missing, and whether each one is turned on.</summary>
-    public IReadOnlyList<CheckChoice> CheckChoices() => CheckEnableRules.Choices(this, _checks?.Settings ?? new CheckSettings());
+    public IReadOnlyList<CheckChoice> CheckChoices() => CheckEnableRules.Choices(this, _checks);
 
     /// <summary>True when <paramref name="moduleName"/> is a diagnostic check that has been turned off on this PC.</summary>
     public bool IsTurnedOff(string moduleName)

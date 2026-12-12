@@ -10,25 +10,32 @@ namespace RemotePCDiagnostics.Commands;
 
 /// <summary>
 /// The app's side of <see cref="IChecksCommands"/>: the same services the Checks page uses (ChecksScreenState for group runs, the result
-/// store, CheckSettingsService for on/off), so a run started here shows on the page exactly as if the person had pressed the button, and
+/// store, TestSettingsService for on/off), so a run started here shows on the page exactly as if the person had pressed the button, and
 /// the reverse. Every method is safe to call from any thread.
 /// </summary>
 public sealed class ChecksCommands(
     DiagnosticsService diagnostics,
     ResultStore store,
     ChecksScreenState screen,
-    CheckSettingsService? checkSettings,
+    TestSettingsService? checkSettings,
     ISessionContext? session = null,
     Func<AreaReport?, AreaReport?>? offerableFixes = null,
     Func<string>? activityJson = null,
     RecordChecksRun? recorder = null) : IChecksCommands
 {
-    /// <summary>Remote sessions change only the session's preferences, as the Checks page does there (the PC's saved file stays as it is).</summary>
-    private bool PersistToHost => session?.Mode != SessionMode.Remote;
-
     public Task<ChecksList> ListAsync(ListChecksRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), CheckProfiles.All.Select(p => new CheckProfileInfo(p.Id, p.DisplayName, p.CheckIds)).ToList(),
-            Rows()));
+        Task.FromResult(new ChecksList(Choices(), ActiveProfiles(), Presets(), Rows()));
+
+    /// <summary>The shop's presets on this PC, as "profiles": each with the checks it ticks (Admin's run_checks profile= and set_enabled_checks profiles=).</summary>
+    private List<CheckProfileInfo> Presets() => (checkSettings?.Settings.Plan.Presets ?? TestPlan.BuiltInPresets.All)
+        .Select(p => new CheckProfileInfo(p.Id, p.Name, PresetChecks(p))).ToList();
+
+    private static List<string> PresetChecks(TestPlan.TestPreset preset) => preset.Tests
+        .Select(TestPlan.TestCatalog.Find).OfType<TestPlan.TestInfo>()
+        .Where(t => t.Place == TestPlan.TestPlace.Checks).SelectMany(t => t.Modules).ToList();
+
+    private TestPlan.TestPreset? FindPreset(string id) =>
+        (checkSettings?.Settings.Plan ?? TestPlan.ShopTestPlan.BuiltIn).Find(id?.Trim());
 
     /// <summary>The Checks page's rows, as its checks-list-data gives them (ChecksPage.CheckList).</summary>
     private List<CheckRowInfo> Rows() => screen.Modules(CheckGroup.Checks).Select(m =>
@@ -71,10 +78,10 @@ public sealed class ChecksCommands(
         }
         else if (request.Profile is { } profileId)
         {
-            if (CheckProfiles.Find(profileId) is not { } profile)
-                return Done(new RunChecksReply(ChecksOutcomes.UnknownProfile, false, [], [profileId], "No check profile has that id."));
+            if (FindPreset(profileId) is not { } preset)
+                return Done(new RunChecksReply(ChecksOutcomes.UnknownProfile, false, [], [profileId], "No preset of this shop has that id."));
             var available = Choices().Where(c => c.Available).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            wanted = profile.CheckIds.Where(available.Contains).ToList();
+            wanted = PresetChecks(preset).Where(available.Contains).ToList();
             var off = wanted.Where(id => checkSettings?.IsEnabled(id) == false).ToList();
             if (off.Count > 0) message = "Turned off, so they come back Skipped: " + string.Join(", ", off);
         }
@@ -90,11 +97,9 @@ public sealed class ChecksCommands(
         if (wanted.Count == 0)
             return Done(new RunChecksReply(ChecksOutcomes.NothingToRun, false, [], Message: "No check to run."));
 
-        // Tick exactly those checks, as the person would (the ticks are saved with their preferences), then Run selected.
-        screen.SelectAll(CheckGroup.Checks, false);
-        foreach (var id in wanted) screen.SetSelected(id, true);
+        // Run exactly those checks this time; the PC's ticks (its shop preset) stay as they are.
         var steps = modules.Where(m => wanted.Contains(m.Name, StringComparer.OrdinalIgnoreCase)).Select(m => m.Name).ToList();
-        return Start(() => screen.RunGroupAsync(CheckGroup.Checks), runAll: false, steps, message);
+        return Start(() => screen.RunGroupAsync(CheckGroup.Checks, only: steps), runAll: false, steps, message);
     }
 
     /// <summary>Starts the run and answers once it has started: RunGroupAsync marks the group running before its first await.</summary>
@@ -296,15 +301,17 @@ public sealed class ChecksCommands(
         var availableIds = choices.Where(c => c.Available).Select(c => c.Id).ToList();
         if (request.Profiles is { } profiles)
         {
-            var unknownProfiles = profiles.Where(p => CheckProfiles.Find(p) is null).ToList();
-            if (unknownProfiles.Count > 0)
-                return Reply(ChecksOutcomes.UnknownProfile, unknownProfiles, message: "No check profile has that id; nothing was changed.");
-            checkSettings.SetProfiles(profiles, availableIds, PersistToHost);
+            // One preset at a time: the PC follows it (its own changes are dropped). An empty list goes back to the shop's default preset.
+            var unknownProfiles = profiles.Where(p => FindPreset(p) is null).ToList();
+            if (unknownProfiles.Count > 0 || profiles.Count > 1)
+                return Reply(ChecksOutcomes.UnknownProfile, unknownProfiles.Count > 0 ? unknownProfiles : profiles.Skip(1).ToList(),
+                    message: unknownProfiles.Count > 0 ? "No preset of this shop has that id; nothing was changed." : "Pick one preset; nothing was changed.");
+            checkSettings.Update(s => s.WithPreset(profiles.Count == 0 ? null : FindPreset(profiles[0])!.Id));
             return Reply(ChecksOutcomes.ProfilesSet);
         }
         if (request.All is { } all)
         {
-            checkSettings.SetAll(availableIds, all, PersistToHost);
+            checkSettings.SetAll(availableIds, all);
             return Reply(ChecksOutcomes.ChecksSet);
         }
 
@@ -324,7 +331,7 @@ public sealed class ChecksCommands(
             foreach (var id in named.Where(id => byId.TryGetValue(id, out var c) && c.Available)) changes[byId[id].Id] = on;
         }
         // A list that names nothing this page can change changes nothing (an empty Only still turns every check off, as asked).
-        if (changes.Count > 0) checkSettings.SetMany(changes, availableIds, PersistToHost);
+        if (changes.Count > 0) checkSettings.SetMany(changes, availableIds);
         return Reply(ChecksOutcomes.ChecksSet, unknown.Count > 0 ? unknown : null, unavailable.Count > 0 ? unavailable : null);
     }
 
@@ -336,7 +343,9 @@ public sealed class ChecksCommands(
 
     private static CheckChoiceInfo Info(CheckChoice c) => new(c.Id, c.Title, c.Category, c.Available, c.Enabled, c.Reason, c.Quick);
 
-    private IReadOnlyList<string> ActiveProfiles() => checkSettings?.Settings.Profiles ?? [];
+    /// <summary>The preset this PC follows (empty when it differs from it, or its preset was deleted).</summary>
+    private IReadOnlyList<string> ActiveProfiles() =>
+        checkSettings?.Settings is { IsChanged: false, Preset: { } p } ? [p.Id] : [];
 
     private static string Lower(string s) => s.ToLowerInvariant();
 

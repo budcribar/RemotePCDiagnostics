@@ -840,19 +840,22 @@ public class BenchQaAndWheaTests
     }
 
     [Fact]
-    public async Task ShopRelayClient_FetchBrandingAsync_ParsesQaDefaultsFromPortalPayload()
+    public async Task ShopRelayClient_FetchBrandingAsync_ParsesTheShopTestListFromPortalPayload()
     {
         const string payload = """
             {
               "group": "acme-shop",
               "active": true,
               "shopName": "Acme PC Repair",
-              "qaDefaults": {
+              "testPlan": {
+                "revision": 7,
+                "updatedBy": "Bud",
+                "defaultPresetId": "bench",
+                "presets": [ { "id": "bench", "name": "Bench", "tests": ["Osquery", "BatteryPower", "Benchmark", "KeyboardTest", "DeviceDrivers", "bogus-ignored"], "stressLength": "Extended" } ],
                 "defaultStage": "intake",
                 "skipPassing": "interactive_and_long",
                 "autoPointerOnBattery": false,
-                "cleanBootBeforeBenchmark": false,
-                "selectedItems": ["hardware", "battery", "benchmark", "keyboard", "drivers", "bogus-ignored"]
+                "cleanBootBeforeBenchmark": false
               }
             }
             """;
@@ -862,12 +865,17 @@ public class BenchQaAndWheaTests
 
         var found = Assert.IsType<ShopRelayBrandingResult.Found>(res);
         Assert.Equal("Acme PC Repair", found.Branding.ShopName);
-        Assert.NotNull(found.QaDefaults);
-        Assert.Equal(HardwareQaStage.Intake, found.QaDefaults!.DefaultStage);
-        Assert.Equal(QaSkipPassingMode.InteractiveAndLong, found.QaDefaults.SkipPassing);
-        Assert.False(found.QaDefaults.AutoPointerOnBattery);
-        Assert.False(found.QaDefaults.CleanBootBeforeBenchmark);
-        Assert.Equal(["hardware", "battery", "benchmark", "keyboard", "drivers"], found.QaDefaults.SelectedItems);
+        Assert.NotNull(found.TestPlan);
+        Assert.Equal(7, found.TestPlan!.Revision);
+        Assert.Equal(RemotePCDiagnostics.TestPlan.StressLength.Extended, found.TestPlan.Presets.Single().StressLength);
+
+        // The PC's QA defaults come from the preset it follows: its tests that have a certificate row.
+        var qa = ShopQaDefaults.From(new RemotePCDiagnostics.TestPlan.PcTestSettings().WithShop(found.TestPlan));
+        Assert.Equal(HardwareQaStage.Intake, qa.DefaultStage);
+        Assert.Equal(QaSkipPassingMode.InteractiveAndLong, qa.SkipPassing);
+        Assert.False(qa.AutoPointerOnBattery);
+        Assert.False(qa.CleanBootBeforeBenchmark);
+        Assert.Equal(new[] { "hardware", "battery", "benchmark", "keyboard", "drivers" }.Order(), qa.SelectedItems.Order());
     }
 
     [Fact]

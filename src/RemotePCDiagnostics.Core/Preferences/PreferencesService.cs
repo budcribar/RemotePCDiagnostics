@@ -24,12 +24,9 @@ public sealed record UserPreferences
     /// <summary>Service workflow review: fix areas left open.</summary>
     public List<string> WorkflowOpenAreas { get; init; } = [];
 
-    /// <summary>Checks &amp; tests: group collapsed states, stress test length and the ticked checks/tests.</summary>
+    /// <summary>Checks &amp; tests: group collapsed states. (Which tests are ticked and the stress length are the PC's test settings.)</summary>
     public bool? ChecksCollapsed { get; init; }
     public bool? StressCollapsed { get; init; }
-    public string? StressMode { get; init; }
-    /// <summary>The ticked checks and tests, by module id.</summary>
-    public List<Guid>? SelectedModuleIds { get; init; }
 
     /// <summary>The Dashboard's "more with the Agent" note was closed (shown only on a PC with no Agent, such as the Store app on its own).</summary>
     public bool? AgentNoticeDismissed { get; init; }
@@ -37,8 +34,6 @@ public sealed record UserPreferences
     /// <summary>White-label shop or refurbisher branding applied to client service reports and 1-page buyer Hardware QA certificates.</summary>
     public Workflow.ShopBranding? Branding { get; init; }
 
-    /// <summary>Shop-wide default QA report settings and checklist synced from <c>GET /api/shops/{group}/branding</c>.</summary>
-    public Workflow.ShopQaDefaults? QaDefaults { get; init; }
 
     /// <summary>Preferred shop relay server URL (e.g. <c>https://relay.example.com</c>) for remote sessions and hosted QR certificate publishing.</summary>
     public string? RelayServerUrl { get; init; }
