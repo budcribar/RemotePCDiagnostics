@@ -38,6 +38,8 @@ public sealed class AgentAlerts : IDisposable
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
     private readonly Dictionary<string, long> _lastRecord = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<EventLogWatcher> _watchers = [];
+    private readonly StandbyDrainWatch? _standbyDrain;
+    private DateTimeOffset? _standbyDrainDue;
 
     private AlertSettings _settings;
     private PowerReading? _lastPower;
@@ -55,7 +57,7 @@ public sealed class AgentAlerts : IDisposable
     /// when <paramref name="readings"/> is the real Windows reader. Replay passes its own readings and gets no registry look, so a
     /// recording that predates the alert is not a miss.</param>
     public AgentAlerts(string stateFolder, Func<string> appVersion, Func<DateTimeOffset>? now = null, Action<string>? log = null,
-        IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null)
+        IAlertReadings? readings = null, Func<IReadOnlyList<string>?>? pendingRestart = null, StandbyDrainWatch? standbyDrain = null)
     {
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _readings = readings ?? (OperatingSystem.IsLinux() ? new LinuxAlertReadings() : new WindowsAlertReadings());
@@ -66,6 +68,12 @@ public sealed class AgentAlerts : IDisposable
         _powerPath = Path.Combine(stateFolder, "alert-last-power.json");
         _book = new AgentAlertBook(Path.Combine(stateFolder, "alerts.json"), _now, appVersion);
         _settings = AlertSettingsFile.Load(_settingsPath);
+        // Standby drain: Windows on the real PC only (a recording given as readings brings no battery report).
+        _standbyDrain = standbyDrain ?? (readings is null && OperatingSystem.IsWindows()
+            ? new StandbyDrainWatch(Path.Combine(stateFolder, StandbyDrainWatch.FileName), new WindowsStandbyDrainReader(stateFolder), _now, log)
+            : null);
+        // The first look catches up on the sleeps since the Agent last ran.
+        if (_standbyDrain is not null) _standbyDrainDue = _now() + StandbyDrainAlert.ResumeDelay;
         LoadPositions();
         // The last reading before a shutdown is read back at the next start, when Windows logs the unexpected shutdown.
         try { if (File.Exists(_powerPath)) _lastPower = System.Text.Json.JsonSerializer.Deserialize<PowerReading>(File.ReadAllText(_powerPath)); } catch { }
@@ -107,6 +115,7 @@ public sealed class AgentAlerts : IDisposable
                     if (_book.ExpireQuiet() is > 0 and var n) Log($"Alerts: {n} quiet alert(s) cleared after 7 days.");
                     nextLevels = _now() + LevelInterval;
                 }
+                await CheckStandbyDrainIfDueAsync(ct).ConfigureAwait(false);
                 await UploadAsync(ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
@@ -128,6 +137,40 @@ public sealed class AgentAlerts : IDisposable
     {
         foreach (var channel in AlertRules.EventIds.Keys) await CatchUpAsync(channel, ct).ConfigureAwait(false);
         await ReadLevelsAsync(ct).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------ standby drain
+
+    /// <summary>
+    /// The PC woke from sleep: look at that sleep's battery drain in <see cref="StandbyDrainAlert.ResumeDelay"/>, once Windows has written
+    /// the battery report entry and the wake event. Nothing is read while the PC sleeps.
+    /// </summary>
+    public void NotifyResume()
+    {
+        if (_standbyDrain is null) return;
+        lock (_gate) _standbyDrainDue = _now() + StandbyDrainAlert.ResumeDelay;
+    }
+
+    /// <summary>One look at the sleeps when one is due; tests call it directly.</summary>
+    public async Task CheckStandbyDrainIfDueAsync(CancellationToken ct)
+    {
+        if (_standbyDrain is null) return;
+        AlertSettings settings;
+        lock (_gate)
+        {
+            if (_standbyDrainDue is not { } due || _now() < due) return;
+            _standbyDrainDue = null;
+            settings = _settings;
+            if (_lastPower is { HasBattery: false }) return; // a desktop: no battery, nothing to rate
+        }
+        if (!settings.Allows(AlertKinds.StandbyDrain)) return;
+        try
+        {
+            var signal = await _standbyDrain.CheckAsync(() => _book.Open.Any(a => a.SameKey(AlertKinds.StandbyDrain, "")), ct).ConfigureAwait(false);
+            if (signal is not null) Record(_book.Raise(signal, settings), raised: true);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { Log($"Standby drain: {ex.GetType().Name}: {ex.Message}"); }
     }
 
     // ------------------------------------------------------------------ events

@@ -45,7 +45,7 @@ public static class StandbyDrain
             var e = entries[i];
             var type = (string?)e.Attribute("EntryType") ?? "";
             if (!IsSleep(type) || (string?)e.Attribute("Ac") != "0") continue;
-            if (SleepWakeParsers.Time((string?)e.Attribute("Timestamp")) is not { } start) continue;
+            if (Time((string?)e.Attribute("Timestamp")) is not { } start) continue;
             var ticks = Long(e, "Duration");
             if (ticks is not > 0) continue;
             var full = Long(e, "FullChargeCapacity") ?? 0;
@@ -99,6 +99,25 @@ public static class StandbyDrain
 
     public static AreaLevel LevelOf(double percentPerHour) =>
         percentPerHour >= ErrorPercentPerHour ? AreaLevel.Error : percentPerHour >= WarnPercentPerHour ? AreaLevel.Warning : AreaLevel.Ok;
+
+    /// <summary>How far a battery-report sleep's start may be from the Kernel-Power 42 ("entering sleep") event that matches it.</summary>
+    public static readonly TimeSpan SleepEventTolerance = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// The battery report also lists restarts and shutdowns as "Suspend". When the System log was read, a Suspend counts as sleep only
+    /// if Windows logged entering sleep (Kernel-Power 42) at about the same time; Modern Standby entries are kept as they are.
+    /// </summary>
+    public static IReadOnlyList<StandbySession>? RealSleeps(IReadOnlyList<StandbySession>? standby, IReadOnlyList<WinEvent>? events)
+    {
+        if (standby is null || events is null) return standby;
+        var entering = events.Where(e => e.EventId == 42 && e.Provider.EndsWith("Kernel-Power", StringComparison.OrdinalIgnoreCase)).Select(e => e.Time).ToList();
+        return standby.Where(s => !s.EntryType.Equals("Suspend", StringComparison.OrdinalIgnoreCase)
+            || entering.Any(t => (t - s.Start).Duration() <= SleepEventTolerance)).ToList();
+    }
+
+    /// <summary>A time the battery report or an event wrote (UTC when it names no zone); null for an empty or zero time.</summary>
+    public static DateTimeOffset? Time(string? s) =>
+        DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) && t.Year > 1601 ? t : null;
 
     private static long? Long(XElement e, string name) =>
         long.TryParse((string?)e.Attribute(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
