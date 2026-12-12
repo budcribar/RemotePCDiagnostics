@@ -2809,7 +2809,7 @@
     <value>このマシンでは NPU が検出されませんでした。</value>
   </data>
   <data name="Mod1.NpuTest.Description" xml:space="preserve">
-    <value>NPU（AI アクセラレーター）とドライバーを確認し、短いワークロードを実行します。NPU を搭載しない PC は不合格ではなくスキップされます。</value>
+    <value>NPU（AI アクセラレーター）とドライバーを確認し、選択した時間だけ全負荷をかけます。NPU を搭載しない PC は不合格ではなくスキップされます。</value>
   </data>
   <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
     <value>デバイスを更新</value>

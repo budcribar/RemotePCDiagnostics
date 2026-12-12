@@ -13,7 +13,8 @@ public sealed record NpuTestReport(IReadOnlyList<NpuDeviceReport> Devices, int M
 /// <summary>The NPU test's limits that the app's NPU adapter (WindowsNpuIo) also applies.</summary>
 public static class NpuTestLimits
 {
-    public static readonly TimeSpan DefaultDuration = TimeSpan.FromSeconds(10);
+    /// <summary>The Stress tests page's Short length; the page sets Short (1 min) or Extended (5 min) before each run.</summary>
+    public static readonly TimeSpan DefaultDuration = TimeSpan.FromMinutes(1);
     /// <summary>Extra time on top of the budget for device creation, first run and readback before the watchdog gives up.</summary>
     public static readonly TimeSpan WatchdogGrace = TimeSpan.FromSeconds(15);
     public const int MaxMatrixSize = 512;
@@ -25,8 +26,9 @@ public sealed class NpuTestSettings
     public TimeSpan Duration { get; set; } = NpuTestLimits.DefaultDuration;
 }
 
-/// <summary>NPU test: on-demand, own page, not in Run All and not part of the stress run (like the security audit and the audio tests).</summary>
-public interface INpuTestModule : IPerDeviceModule
+/// <summary>NPU test: on-demand, not in Run All and not part of the stress suite (it runs after it), but it follows the Stress tests
+/// page's Short/Extended length.</summary>
+public interface INpuTestModule : IPerDeviceModule, IStressLengthFollower
 {
     NpuTestSettings Settings { get; }
     IReadOnlyList<NpuDevice> Devices();

@@ -15,7 +15,7 @@ else
     <StressTestShell TReport="NpuTestReport" Page="this" Prefix="npu" Icon="chip" Title="@m.DisplayName" CheckId="@m.Name"
                      StopId="cancel" ProgressId="run-progress"
                      Description="@L("Mod1.NpuTest.Description")"
-                     DurationChoices="NpuTestModule.DurationChoices" Report="@(Report is { Devices.Count: > 0 } shown ? shown : null)">
+                     Report="@(Report is { Devices.Count: > 0 } shown ? shown : null)">
         <Options>
             <button class="btn-small" data-testid="npu-refresh-devices" disabled="@Running" @onclick="() => LoadDevices(m)">@L("Mod1.NpuTest.RefreshDevices")</button>
         </Options>

@@ -252,9 +252,21 @@ public class NpuTests
     {
         Assert.Equal(NpuTestModule.MaxDuration, NpuTestModule.ClampDuration(TimeSpan.FromHours(1)));
         Assert.Equal(NpuTestModule.DefaultDuration, NpuTestModule.ClampDuration(TimeSpan.Zero));
-        Assert.Equal(TimeSpan.FromSeconds(60), NpuTestModule.MaxDuration);
-        Assert.Equal(TimeSpan.FromSeconds(10), NpuTestModule.DefaultDuration);
+        Assert.Equal(TimeSpan.FromMinutes(10), NpuTestModule.MaxDuration);
+        Assert.Equal(TimeSpan.FromMinutes(1), NpuTestModule.DefaultDuration);
         Assert.True(NpuTestModule.MatrixSize <= NpuTestModule.MaxMatrixSize);
+    }
+
+    [Fact]
+    public void Follows_the_stress_pages_short_and_extended_length()
+    {
+        var m = new NpuTestModule(new NullNpuIo());
+        Assert.IsAssignableFrom<IStressLengthFollower>(m);
+        m.ApplyStressMode(StressSuiteMode.Extended);
+        Assert.Equal(TimeSpan.FromMinutes(5), m.Settings.Duration);
+        Assert.Equal(m.Settings.Duration, NpuTestModule.ClampDuration(m.Settings.Duration));
+        m.ApplyStressMode(StressSuiteMode.Short);
+        Assert.Equal(TimeSpan.FromMinutes(1), m.Settings.Duration);
     }
 
     [Fact]

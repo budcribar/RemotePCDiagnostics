@@ -2809,7 +2809,7 @@
     <value>本机上未检测到 NPU。</value>
   </data>
   <data name="Mod1.NpuTest.Description" xml:space="preserve">
-    <value>检查NPU（AI加速器）及其驱动程序，并在其上运行短工作负载。没有一台的电脑会被跳过，而不是失败。</value>
+    <value>检查NPU（AI加速器）及其驱动程序，并在所选时长内让其满负载运行。没有一台的电脑会被跳过，而不是失败。</value>
   </data>
   <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
     <value>刷新设备</value>
