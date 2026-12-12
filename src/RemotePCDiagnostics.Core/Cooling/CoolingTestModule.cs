@@ -52,7 +52,7 @@ public sealed class CoolingTestModule(
     Func<string?>? maker = null,
     ILogger? log = null,
     CoolingRules? rules = null,
-    IStressClock? clock = null) : CancellableAreaModuleBase(log), IDiagnosticModule // relisted so IncludeInRunAll below reimplements it
+    IStressClock? clock = null) : CancellableAreaModuleBase(log), IDiagnosticModule, IStressLengthFollower // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.Cooling;
     public const string NeedsAgentText = "Needs the Agent: switching thermal modes needs administrator rights, which only the Agent has.";
@@ -67,8 +67,16 @@ public sealed class CoolingTestModule(
     public bool IncludeInRunAll => false;
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.CoolingTest");
 
-    /// <summary>Quick watches low load for 2 minutes, Full for 5. Set before the run starts.</summary>
+    /// <summary>Quick watches low load for 2 minutes, Full for 5. Set before the run starts: the Stress tests page sets it from its
+    /// Short/Extended switch (<see cref="ApplyStressMode"/>); the QA runner sets Quick.</summary>
     public CoolingTestMode Mode { get; set; } = CoolingTestMode.Quick;
+
+    /// <summary>Short watches low load for 2 minutes (Quick), Extended for 5 (Full).</summary>
+    public void ApplyStressMode(StressSuiteMode mode) => Mode = ModeFor(mode);
+
+    public TimeSpan? ApproxLength(StressSuiteMode mode) => EstimatedFor(ModeFor(mode));
+
+    private static CoolingTestMode ModeFor(StressSuiteMode mode) => mode == StressSuiteMode.Extended ? CoolingTestMode.Full : CoolingTestMode.Quick;
 
     /// <summary>Switch and read back the thermal modes at the end (through the Agent). Set before the run starts.</summary>
     public bool SwitchModes { get; set; } = true;
@@ -79,7 +87,10 @@ public sealed class CoolingTestModule(
 
     public TimeSpan IdleFor => Mode == CoolingTestMode.Full ? _r.IdleFull : _r.IdleQuick;
     /// <summary>About how long the run takes, without the mode switching.</summary>
-    public TimeSpan Estimated => IdleFor + _r.LoadFor + _r.CoolFor;
+    public TimeSpan Estimated => EstimatedFor(Mode);
+
+    /// <summary>About how long a run in the given mode takes, without the mode switching.</summary>
+    public TimeSpan EstimatedFor(CoolingTestMode mode) => (mode == CoolingTestMode.Full ? _r.IdleFull : _r.IdleQuick) + _r.LoadFor + _r.CoolFor;
 
     protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {

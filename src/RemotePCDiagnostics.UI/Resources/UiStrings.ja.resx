@@ -5112,4 +5112,16 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin が開始します。チェックを実行し、読み取った内容を名前とシリアル番号を除いてショップの Admin に送信します。この PC は何も変更されません。</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>アップロード リンク</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>記録</value></data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>約 {0} 分</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>テストの長さ</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>短時間はメモリの一部を 1 分間テストし、拡張は安全な範囲でできるだけ多くのメモリを 5 分間テストします。</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>短時間はクイックテストを実行し、拡張はムービングインバージョンと繰り返しを追加します。</value>
+  </data>
 </root>

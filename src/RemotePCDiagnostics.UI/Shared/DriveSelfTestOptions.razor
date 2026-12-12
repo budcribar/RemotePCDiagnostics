@@ -3,6 +3,9 @@
 @* The drive self-test's choices before it starts: Short or Extended, which drives, and each drive's own estimate. The run itself starts
    from the card's Run button like any on-demand scan. Browser agents read the same state from selftest-data. *@
 <div class="card selftest-options" data-testid="selftest-options" data-mode="@ModeArg(Module.Mode)">
+    @* On the Stress tests page Short or Extended sits in the page's top spot (where every test's length is), so not here too. *@
+    @if (ShowMode)
+    {
     <fieldset class="selftest-mode" disabled="@Disabled">
         <legend>@L("Panel.WhichTest")</legend>
         <label>
@@ -16,6 +19,7 @@
             @L("Panel.DriveSelfTest.Extended") <span class="meta">@L("Panel.DriveSelfTest.ExtendedMeta", ExtendedEstimate)</span>
         </label>
     </fieldset>
+    }
     @if (_loading && _drives is null)
     {
         <p class="meta" role="status" data-testid="selftest-loading">@L("Panel.DriveSelfTest.Loading")</p>
@@ -59,6 +63,8 @@
     [Parameter, EditorRequired] public DriveSelfTestModule Module { get; set; } = default!;
     /// <summary>True while a run is going: the choices are fixed until it ends.</summary>
     [Parameter] public bool Disabled { get; set; }
+    /// <summary>False on the Stress tests page, which shows Short or Extended in its top spot instead.</summary>
+    [Parameter] public bool ShowMode { get; set; } = true;
 
     private IReadOnlyList<SelfTestDriveState>? _drives;
     private bool _loading;
@@ -89,13 +95,18 @@
         Module.Disks = chosen.Count == _drives.Count(d => d.Supported) ? null : chosen;
     }
 
-    private string ShortEstimate => Estimate(SelfTestKind.Short) ?? L("Panel.DriveSelfTest.DefaultShortEstimate");
-    private string ExtendedEstimate => Estimate(SelfTestKind.Extended) is { } e ? L("Panel.DriveSelfTest.AboutDuration", e) : L("Panel.DriveSelfTest.DefaultExtendedEstimate");
+    private string ShortEstimate => EstimateText(Module, SelfTestKind.Short, _drives);
+    private string ExtendedEstimate => EstimateText(Module, SelfTestKind.Extended, _drives);
 
-    private string? Estimate(SelfTestKind kind)
+    /// <summary>"2 min", "about 1 h 30 min" or the default wording: the longest chosen drive's own estimate. Also the Stress page's top spot.</summary>
+    public static string EstimateText(DriveSelfTestModule module, SelfTestKind kind, IReadOnlyList<SelfTestDriveState>? drives = null)
     {
-        var minutes = (_drives ?? []).Where(d => d.Supported && IsChosen(d.Disk)).Select(d => d.MinutesFor(kind)).Where(m => m is not null).Select(m => m!.Value).ToList();
-        return minutes.Count == 0 ? null : DriveSelfTestModule.FormatMinutes(minutes.Max());
+        var minutes = (drives ?? module.LastDrives ?? []).Where(d => d.Supported && (module.Disks is null || module.Disks.Contains(d.Disk)))
+            .Select(d => d.MinutesFor(kind)).Where(m => m is not null).Select(m => m!.Value).ToList();
+        var e = minutes.Count == 0 ? null : DriveSelfTestModule.FormatMinutes(minutes.Max());
+        return kind == SelfTestKind.Short
+            ? e ?? L("Panel.DriveSelfTest.DefaultShortEstimate")
+            : e is not null ? L("Panel.DriveSelfTest.AboutDuration", e) : L("Panel.DriveSelfTest.DefaultExtendedEstimate");
     }
 
     private static string ModeArg(SelfTestKind kind) => AgentDriveSelfTest.KindArg(kind);

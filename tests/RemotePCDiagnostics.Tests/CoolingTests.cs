@@ -691,4 +691,30 @@ public sealed class CoolingDetailsTests : BunitContext
         Assert.False(module.SwitchModes);
         Assert.Equal("false", cut.Find("[data-testid='cooling-options']").GetAttribute("data-switch-modes"));
     }
+
+    [Fact]
+    public void On_the_stress_page_the_pages_switch_sets_the_length_and_the_thermal_modes_box_stays()
+    {
+        var module = new CoolingTestModule(new Idle(), new NoLoad());
+        var cut = Render<RemotePCDiagnostics.Modules.Cooling.CoolingDetails>(p => p.Add(x => x.DiagnosticModule, module)
+            .AddCascadingValue(RemotePCDiagnostics.UI.Shared.ModuleDetailsBase.HostManagesRunActionsName, true));
+
+        Assert.Empty(cut.FindAll("[data-testid='cooling-mode']"));
+        Assert.Contains("Extended watches it for 5 minutes", cut.Find("[data-testid='cooling-length']").TextContent);
+        Assert.Single(cut.FindAll("[data-testid='cooling-switch-modes']"));
+    }
+
+    [Fact]
+    public void Follows_the_stress_pages_short_and_extended_length()
+    {
+        var m = new CoolingTestModule(new Idle(), new NoLoad());
+        Assert.IsAssignableFrom<IStressLengthFollower>(m);
+        m.ApplyStressMode(StressSuiteMode.Extended);
+        Assert.Equal(CoolingTestMode.Full, m.Mode);
+        Assert.Equal(TimeSpan.FromMinutes(5), m.IdleFor);
+        m.ApplyStressMode(StressSuiteMode.Short);
+        Assert.Equal(CoolingTestMode.Quick, m.Mode);
+        Assert.Equal(TimeSpan.FromMinutes(4), ((IStressLengthFollower)m).ApproxLength(StressSuiteMode.Short));
+        Assert.Equal(TimeSpan.FromMinutes(7), ((IStressLengthFollower)m).ApproxLength(StressSuiteMode.Extended));
+    }
 }

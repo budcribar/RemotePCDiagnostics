@@ -5112,4 +5112,16 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin lance cette action : les vérifications s&apos;exécutent et ce qu&apos;elles ont lu est envoyé, sans noms ni numéros de série, à l&apos;Admin de votre boutique. Rien ne change sur ce PC.</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>Lien de téléversement</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>~{0} min</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>Durée du test</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>Court teste une petite partie de la mémoire pendant 1 minute ; Étendu teste autant de mémoire que possible sans risque pendant 5 minutes.</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>Court lance le test rapide ; Étendu ajoute les inversions mobiles et des répétitions.</value>
+  </data>
 </root>

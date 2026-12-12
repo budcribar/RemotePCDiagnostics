@@ -5108,4 +5108,16 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>由 Admin 启动：运行检查，并将检查读取的内容（已移除名称和序列号）发送到您店铺的 Admin。此电脑上不会有任何更改。</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>上传链接</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>录制</value></data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>〜{0}分钟</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>测试时长</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>简短模式测试一小部分内存 1 分钟；扩展模式在安全范围内测试尽可能多的内存 5 分钟。</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>简短模式运行快速测试；扩展模式增加移动反转和重复。</value>
+  </data>
 </root>

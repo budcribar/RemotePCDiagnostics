@@ -771,10 +771,18 @@ public sealed class ChecksScreenState
     /// <summary>Tooltip on a disabled "Run just this", whatever the reason (a group run, a stress test, the other integrity scan).</summary>
     public static string UnavailableTooltip => CoreText.L("Checks.UnavailableTooltip");
 
-    public async Task RunSingleAsync(IDiagnosticModule m)
+    /// <summary>Runs one check or test on its own. A stress test runs for the Stress tests page's Short/Extended length, as it would in
+    /// Run selected (the page has no per-test length), unless <paramref name="followPageLength"/> is false because the caller already
+    /// set the test's own mode (the AI's graphics memory request names quick or extended).</summary>
+    public async Task RunSingleAsync(IDiagnosticModule m, bool followPageLength = true)
     {
         if (!CanRunSingle(m)) return;
-        if (m is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
+        if (followPageLength && m is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
+        // A suite test's own length (and mode) is put back after the run, as the suite does, so a run started elsewhere (benchmark,
+        // QA) still starts from the test's own settings.
+        var suite = followPageLength ? m as IStressSuiteModule : null;
+        var saved = suite?.SaveSuiteSettings();
+        suite?.ApplySuiteMode(Mode);
         // The last group run's note ("Stress tests finished (short run).") is about that run, not this one: drop it so the banner
         // doesn't show it under this test while it runs or after.
         var hadNote = false;
@@ -783,7 +791,14 @@ public sealed class ChecksScreenState
         using var cts = new CancellationTokenSource();
         lock (_gate) _singleRuns.Add(cts);
         try { await _diag.RunAsync(m.Name, null, cts.Token).ConfigureAwait(false); }
-        finally { lock (_gate) _singleRuns.Remove(cts); }
+        finally
+        {
+            lock (_gate) _singleRuns.Remove(cts);
+            if (suite is not null && saved is not null)
+            {
+                try { suite.RestoreSuiteSettings(saved); } catch (Exception) { /* the next run applies its own length anyway */ }
+            }
+        }
     }
 
     /// <summary>Run all and Run selected start this many checks at once (the launch run used the same limit), so an older PC stays
