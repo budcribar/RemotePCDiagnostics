@@ -50,6 +50,9 @@ public sealed record InstallDotNetSdkAction(int MajorVersion) : AgentNativeActio
 public sealed record InstallVendorDriverAction(string Phase, string Vendor, string PackageId, string UrlOrSha256, string? DeviceInstanceId = null) : AgentNativeAction;
 /// <summary><see cref="AgentScripts.SystemProtection"/>: enables/disables System Protection or creates a restore point on one drive.</summary>
 public sealed record SystemProtectionAction(string Verb, string DriveLetter) : AgentNativeAction;
+/// <summary><see cref="AgentScripts.ShadowStorage"/>: reads, grows (<see cref="ShadowStorageSize.TargetPercent"/>) or sets back (undo, <see cref="Bytes"/>)
+/// the most room restore points may use on one drive.</summary>
+public sealed record ShadowStorageAction(string Verb, string DriveLetter, ulong? Bytes = null) : AgentNativeAction;
 
 /// <summary>What the Agent does for an <see cref="AdminPipeScript"/>: PowerShell it built (<see cref="Script"/>) or a change it makes itself (<see cref="Native"/>).</summary>
 public sealed record AgentPlan(string? Script, AgentNativeAction? Native);
@@ -267,6 +270,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                     ? Drivers.VendorDriverInstaller.StageAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct)
                     : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId),
                 SystemProtectionAction sp => RunSystemProtectionAsync(sp, ct),
+                ShadowStorageAction shadow => Task.Run(() => AgentShadowStorage.Run(shadow, new AgentShadowStorage.WindowsHost()), ct),
                 Storage.DriveSelfTestAction selfTest => Task.FromResult(Storage.AgentDriveSelfTestHost.Run(selfTest)),
                 _ => RunOtherAsync(action, ct),
             };

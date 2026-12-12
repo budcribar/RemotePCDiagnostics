@@ -86,6 +86,9 @@ public static class AgentScripts
     public const string InstallVendorDriver = "install_vendor_driver";
     /// <summary>Args: ("enable" | "disable" | "checkpoint", driveLetter). Turns Windows System Protection on/off or creates a restore point via WMI root\default:SystemRestore.</summary>
     public const string SystemProtection = "system_protection";
+    /// <summary>Args: ("read" | "grow", driveLetter) or ("set", driveLetter, bytes). Restore point storage limit (<see cref="AgentShadowStorage"/>);
+    /// prints <see cref="ShadowStorageAnswer"/> JSON.</summary>
+    public const string ShadowStorage = "shadow_storage";
 
     public const string RebootTask = "reboot";
     public const string WorkflowTask = "workflow";
@@ -283,6 +286,23 @@ public static class AgentScripts
                 if (spDrive.Length != 1)
                     return Refuse("System Protection expects a single drive letter (e.g. C).");
                 return Native(new SystemProtectionAction(spVerb, spDrive));
+
+            case ShadowStorage:
+                var ssVerb = Arg(0)?.Trim().ToLowerInvariant();
+                if (!(ssVerb is "read" or "grow" ? a.Count == 2 : ssVerb == "set" && a.Count == 3))
+                    return Refuse("Shadow storage expects 'read' or 'grow' and a drive letter, or 'set', a drive letter and a size in bytes.");
+                var ssDrive = RemediationService.DriveLetters(Arg(1));
+                if (ssDrive.Length != 1)
+                    return Refuse("Shadow storage expects a single drive letter (e.g. C).");
+                ulong? ssBytes = null;
+                if (ssVerb == "set")
+                {
+                    if (!ulong.TryParse(Arg(2), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                        || parsed < ShadowStorageSize.MinimumBytes)
+                        return Refuse("Shadow storage size must be a whole number of bytes, at least 320 MB.");
+                    ssBytes = parsed;
+                }
+                return Native(new ShadowStorageAction(ssVerb!, ssDrive, ssBytes));
 
             default:
                 return Refuse($"Unknown script '{request.Name}'.");

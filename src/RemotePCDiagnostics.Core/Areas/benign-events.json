@@ -52,6 +52,14 @@
       "reason": "Known Windows issue where the unused offline-maps background service (MapsBroker) exits on idle. Normal PC operation is unaffected."
     },
     {
+      "id": "win.bitlocker.restart-key-24641",
+      "os": "windows",
+      "source": "BitLocker-Driver",
+      "eventIds": [24641],
+      "messageContainsAll": ["volume master key during restart"],
+      "reason": "At startup Windows couldn't use the key it saves for a quick restart, so it unlocked the drive the normal way (usually the TPM chip). If the PC didn't ask for the BitLocker recovery key, the drive is fine."
+    },
+    {
       "id": "win.dsm.metadata-131",
       "os": "windows",
       "source": "DeviceSetupManager",
