@@ -18,6 +18,12 @@ else
     var r = Store.Get(m.Name);
     var rep = r.Payload as SecurityAuditReport;
     var running = r.Status == DiagnosticStatus.Running;
+    // Opened from a Dashboard finding (security-audit?finding=<id>): that setting's details open once its report is here.
+    if (_openFinding is { } want && !running && rep is not null)
+    {
+        _openFinding = null;
+        _open = rep.Findings.FirstOrDefault(f => string.Equals(f.Id, want, StringComparison.OrdinalIgnoreCase)) ?? _open;
+    }
     var suiteBusy = Diagnostics.IsStressSuiteRunning;
     <CheckToolbar IconName="sec" Title="@CoreText.ModuleName(m.Name, m.DisplayName)" TitleTestId="audit-title" Class="toolbar-grouped">
         @if (running) { <button data-testid="audit-cancel" @onclick="() => Cancel(m)">@L("Common.Cancel")</button> }
@@ -247,9 +253,14 @@ else
         catch { /* no history source: keep "Not run" */ }
     }
 
+    /// <summary>finding=&lt;id&gt; (the Dashboard's Review &amp; fix): opens that setting's details.</summary>
+    [SupplyParameterFromQuery(Name = "finding")] public string? FindingQuery { get; set; }
+    private string? _openFinding;
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        _openFinding = string.IsNullOrWhiteSpace(FindingQuery) ? null : FindingQuery;
         if (Module is { } m)
         {
             _ = LoadLastRunAsync(m.Name);

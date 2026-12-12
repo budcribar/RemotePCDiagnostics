@@ -368,6 +368,24 @@ public sealed class ChecksScreenState
         Raise();
     }
 
+    private CheckGroup? _openFocused;
+
+    /// <summary>Opens <paramref name="module"/> focused, as a Dashboard link does: selects it, and the next time its page draws the list is
+    /// tucked to the left so the test's details get the width. Opening the page any other way keeps the list open.</summary>
+    public void OpenFocused(string module)
+    {
+        SelectedModule = module;
+        _openFocused = GroupOf(module);
+    }
+
+    /// <summary>True once after <see cref="OpenFocused"/> for a test on page <paramref name="g"/>: the page tucks its list.</summary>
+    public bool TakeOpenFocused(CheckGroup g)
+    {
+        if (_openFocused != g) return false;
+        _openFocused = null;
+        return true;
+    }
+
     public bool IsSelected(string module) { lock (_gate) return _selected.Contains(module); }
     public void SetSelected(string module, bool on)
     {

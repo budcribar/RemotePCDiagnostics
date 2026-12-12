@@ -49,6 +49,8 @@
     var heldByOwner = _group == CheckGroup.Stress && _heldByOwner && !stressRunning;
     var listRunning = _listRunning = stressRunning || heldByOwner || (_group == CheckGroup.Checks && Screen.RunningGroup == CheckGroup.Checks);
     if (!listRunning) _listPeek = false;
+    // Opened from a Dashboard link (Review & fix, the card's arrow): the list starts tucked so the flagged test gets the width.
+    if (Screen.TakeOpenFocused(_group) && selected is not null) _tuckedBySelectGroup = _group;
     if (_tuckedBySelectGroup != _group || selected is null) _tuckedBySelectGroup = null;
     var tuckedBySelect = _tuckedBySelectGroup == _group;
     var listTucked = listRunning ? !_listPeek : tuckedBySelect;

@@ -187,6 +187,22 @@ public class ChecksScreenTests
     }
 
     [Fact]
+    public void OpenFocused_TucksOnlyTheTestsPage_Once()
+    {
+        var (_, _, s, _) = Build();
+        s.OpenFocused("CpuStress");
+        Assert.Equal("CpuStress", s.SelectedIn(CheckGroup.Stress)!.Name);
+        Assert.False(s.TakeOpenFocused(CheckGroup.Checks));   // the Checks page opened instead: no tuck there
+        Assert.True(s.TakeOpenFocused(CheckGroup.Stress));
+        Assert.False(s.TakeOpenFocused(CheckGroup.Stress));   // once: opening the page again keeps the list open
+        s.FocusModule("B");                                    // a plain selection never tucks
+        Assert.False(s.TakeOpenFocused(CheckGroup.Checks));
+        s.OpenFocused("SecurityAudit");                        // on neither page: nothing to tuck
+        Assert.False(s.TakeOpenFocused(CheckGroup.Checks));
+        Assert.False(s.TakeOpenFocused(CheckGroup.Stress));
+    }
+
+    [Fact]
     public void Selection_TriState_AndDefaults()
     {
         var (_, _, s, _) = Build();

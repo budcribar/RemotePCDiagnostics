@@ -77,8 +77,10 @@
     var senSnap = ActiveSensorTest.Current;
     var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || usbRunning || adRunning || dvRunning;
     if (anyRunning && !_wasRunning) { _wasRunning = true; _listTucked = true; }
-    else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; }
-    var tucked = anyRunning && _listTucked;
+    else if (!anyRunning && _wasRunning) { _wasRunning = false; _listTucked = false; _openedFocused = false; }
+    // Opened from a Dashboard link (focus=1): the list starts tucked so the flagged test's pane gets the width, until it's shown again.
+    var showListToggle = anyRunning || _openedFocused;
+    var tucked = showListToggle && _listTucked;
 
     var visibleIds = VisibleTestIds;
     var allSelected = _selected.Count == visibleIds.Count;
@@ -130,7 +132,7 @@
 
     <div class="ct-workspace @(anyRunning ? "is-running" : "") @(tucked ? "is-tucked" : "")" data-testid="interactive-workspace" data-list-state="@(tucked ? "tucked" : "open")">
         <section class="ct-list" aria-label="@L("Interactive.List.AriaLabel")">
-            @if (anyRunning)
+            @if (showListToggle)
             {
                 <button type="button" class="ct-list-toggle" data-testid="interactive-list-toggle"
                         aria-expanded="@(!tucked ? "true" : "false")"
@@ -1579,6 +1581,21 @@
     /// <summary>Opens a test's pane from a link ("interactive?test=soundcheck"); help=cant-hear also opens the Can't hear sound list.</summary>
     [SupplyParameterFromQuery(Name = "test")] public string? TestQuery { get; set; }
     [SupplyParameterFromQuery(Name = "help")] public string? HelpQuery { get; set; }
+    /// <summary>focus=1 (the Dashboard's links): open the test with the list tucked to the left.</summary>
+    [SupplyParameterFromQuery(Name = "focus")] public string? FocusQuery { get; set; }
+
+    /// <summary>The test pane for a link's test=: a pane id ("soundcheck"), or a test's module name ("EthernetPort"), as the Dashboard sends.</summary>
+    private static string? TestIdForQuery(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return null;
+        if (AllTestIds.Contains(query, StringComparer.OrdinalIgnoreCase) || PaneOnlyTestIds.Contains(query, StringComparer.OrdinalIgnoreCase)) return query.ToLowerInvariant();
+        if (string.Equals(query, ModuleSlugs.ChargerReplug, StringComparison.OrdinalIgnoreCase)) return "charger";
+        if (string.Equals(query, ModuleSlugs.WifiConnect, StringComparison.OrdinalIgnoreCase)) return "wifi";
+        if (string.Equals(query, ModuleSlugs.EthernetPort, StringComparison.OrdinalIgnoreCase)) return "ethernet";
+        if (string.Equals(query, ModuleSlugs.UsbPortCheck, StringComparison.OrdinalIgnoreCase)) return "usbports";
+        if (string.Equals(query, ModuleSlugs.DisplayOutputCheck, StringComparison.OrdinalIgnoreCase)) return "displayoutputs";
+        return null;
+    }
 
     // The Sound check pane's list: "cant-hear", "one-side" or null.
     private string? _soundHelp;
@@ -1596,6 +1613,7 @@
     private string? _selectedTestId = "keyboard";
     private bool _listTucked;
     private bool _wasRunning;
+    private bool _openedFocused;
 
     private static readonly TimeSpan[] CamDurationChoices = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
     private IReadOnlyList<WebcamDevice> _camDevices = [];
@@ -1661,7 +1679,11 @@
             HideDeviceSensors();
         else
             _ = ProbeDeviceSensorsAsync();
-        if (TestQuery is { Length: > 0 } t && (AllTestIds.Contains(t, StringComparer.OrdinalIgnoreCase) || PaneOnlyTestIds.Contains(t, StringComparer.OrdinalIgnoreCase))) _selectedTestId = t.ToLowerInvariant();
+        if (TestIdForQuery(TestQuery) is { } t)
+        {
+            _selectedTestId = t;
+            if (FocusQuery == "1") _openedFocused = _listTucked = true;
+        }
         if (_selectedTestId == "ethernet") _ = LoadEthernetPortsAsync();
         if (_selectedTestId == "soundcheck" && HelpQuery == "cant-hear") _ = OpenCantHearAsync();
         if (_selectedTestId == "wifi") _ = ScanWifiAsync();
