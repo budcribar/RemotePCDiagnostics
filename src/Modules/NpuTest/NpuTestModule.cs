@@ -5,20 +5,21 @@ using RemotePCDiagnostics.Core.Stress;
 namespace RemotePCDiagnostics.Core.Npu;
 
 /// <summary>
-/// Detects NPUs, checks driver health, and runs a short matrix-multiply (or queue round-trip) on each one with a watchdog. Fully automatic.
+/// Detects NPUs, checks driver health, and runs a matrix-multiply load (or queue round-trip) on each one with a watchdog for the Stress
+/// tests page's Short (1 min) or Extended (5 min) length. Fully automatic.
 /// One instance per NPU (keyed on its PnP hardware id); a PC without an NPU doesn't show the test. Each NPU gets the whole time budget.
 /// </summary>
 public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvider? sensors = null) : OnDemandModuleBase(log), INpuTestModule, IInstanceSummary, IStressThermalSource
 {
     public const string ModuleName = ModuleSlugs.NpuTest;
     public static readonly TimeSpan DefaultDuration = NpuTestLimits.DefaultDuration;
-    public static readonly TimeSpan MaxDuration = TimeSpan.FromSeconds(60);
-    public static readonly TimeSpan[] DurationChoices = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60)];
+    public static readonly TimeSpan MaxDuration = TimeSpan.FromMinutes(10);
     public static readonly TimeSpan WatchdogGrace = NpuTestLimits.WatchdogGrace;
     /// <summary>Square matrix size (256×256 floats = 256 KB per matrix).</summary>
     public const int MatrixSize = 256;
     public const int MaxMatrixSize = NpuTestLimits.MaxMatrixSize;
-    public const int MaxIterations = 100_000;
+    /// <summary>No practical cap: the time budget ends the run (a fixed count ended a 5-minute run early on a fast NPU).</summary>
+    public const int MaxIterations = int.MaxValue;
     /// <summary>Largest allowed |device − CPU| per element (K=256, inputs in [-1,1]; allows native FP16/BF16 NPU accumulation while still catching corrupted/zero/NaN outputs).</summary>
     public const double MaxAbsError = 0.25;
     /// <summary>Device slower than the single-thread CPU reference by more than this = Warning.</summary>
@@ -29,6 +30,9 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
     public override string DisplayName => "NPU (AI accelerator) test";
     protected override string CancelledMessage => "The NPU test was cancelled.";
     public NpuTestSettings Settings { get; } = new();
+
+    /// <summary>Short = 1 minute, Extended = 5 minutes, like every stress test.</summary>
+    public void ApplyStressMode(StressSuiteMode mode) => Settings.Duration = StressSuiteDurations.PerTest(mode);
 
     /// <summary>Longest the one-time presence check may take before the NPU test is treated as absent (hidden).</summary>
     public static readonly TimeSpan DetectionTimeout = TimeSpan.FromSeconds(20);

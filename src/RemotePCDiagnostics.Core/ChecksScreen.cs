@@ -606,6 +606,7 @@ public sealed class ChecksScreenState
                     SetProgress(g, stress.Count + i + 1, total, separate[i]);
                     try
                     {
+                        if (separate[i] is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
                         var r = await _diag.RunAsync(separate[i].Name, null, cts.Token).ConfigureAwait(false);
                         if (CheckRows.KindOf(r) == RowKind.Cancelled) await cts.CancelAsync().ConfigureAwait(false); // stopped from its own page: the rest are not started
                     }
@@ -735,6 +736,12 @@ public sealed class ChecksScreenState
     public async Task RunSingleAsync(IDiagnosticModule m)
     {
         if (!CanRunSingle(m)) return;
+        if (m is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
+        // The last group run's note ("Stress tests finished (short run).") is about that run, not this one: drop it so the banner
+        // doesn't show it under this test while it runs or after.
+        var hadNote = false;
+        lock (_gate) { hadNote = LastRunNote is not null; LastRunNote = null; }
+        if (hadNote) Raise();
         using var cts = new CancellationTokenSource();
         lock (_gate) _singleRuns.Add(cts);
         try { await _diag.RunAsync(m.Name, null, cts.Token).ConfigureAwait(false); }

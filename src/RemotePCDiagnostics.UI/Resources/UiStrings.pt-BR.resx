@@ -2809,7 +2809,7 @@
     <value>Nenhuma NPU detectada nesta máquina.</value>
   </data>
   <data name="Mod1.NpuTest.Description" xml:space="preserve">
-    <value>Verifica a NPU (acelerador de IA) e seu driver, e executa uma carga de trabalho curta nela. PCs sem NPU são ignorados, não reprovados.</value>
+    <value>Verifica a NPU (acelerador de IA) e seu driver, e a coloca em carga total pelo tempo escolhido. PCs sem NPU são ignorados, não reprovados.</value>
   </data>
   <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
     <value>Atualizar dispositivos</value>

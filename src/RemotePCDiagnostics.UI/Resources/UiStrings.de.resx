@@ -2809,7 +2809,7 @@
     <value>Auf diesem Gerät wurde keine NPU erkannt.</value>
   </data>
   <data name="Mod1.NpuTest.Description" xml:space="preserve">
-    <value>Prüft die NPU (KI-Beschleuniger) und ihren Treiber und führt eine kurze Arbeitslast darauf aus. PCs ohne NPU werden übersprungen, nicht als Fehler gewertet.</value>
+    <value>Prüft die NPU (KI-Beschleuniger) und ihren Treiber und lastet sie für die gewählte Dauer voll aus. PCs ohne NPU werden übersprungen, nicht als Fehler gewertet.</value>
   </data>
   <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
     <value>Geräte aktualisieren</value>

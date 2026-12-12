@@ -51,6 +51,13 @@ public interface IStressSuiteModule : IDiagnosticModule
     bool IsStoppedByUserResult(DiagnosticResult result) => result.Cancelled || result.Report() is Stress.IStressReport { IsStoppedByUser: true };
 }
 
+/// <summary>An on-demand test that is not part of the stress suite but still runs for the Stress tests page's Short/Extended length
+/// (the NPU test): the page applies the chosen length before each run, whether the test runs on its own or after the suite.</summary>
+public interface IStressLengthFollower
+{
+    void ApplyStressMode(StressSuiteMode mode);
+}
+
 /// <summary>How long each stress test runs in a suite of the given mode.</summary>
 public static class StressSuiteDurations
 {

@@ -711,7 +711,7 @@
             return Diagnostics.GetProgress(m.Name) is { HasProgress: true } cp && cp.Total != 100 && !r.Message.Contains('%')
                 ? $"{cp.Step}/{cp.Total}" : "";
         if (kind is RowKind.NotRun)
-            return m is IStressSuiteModule ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
+            return m is IStressSuiteModule or IStressLengthFollower ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
         return "";
     }
 
