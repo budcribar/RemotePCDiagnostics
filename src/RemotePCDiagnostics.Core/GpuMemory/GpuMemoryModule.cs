@@ -18,11 +18,9 @@ public sealed class GpuMemoryModule(
     ISensorProvider? sensors = null,
     ILogger? log = null,
     Func<IStressClock>? clockFactory = null,
-    GpuMemoryOptions? options = null) : AreaModuleBase(log), IDiagnosticModule, ICancellableScan, IStressSuiteModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
+    GpuMemoryOptions? options = null) : CancellableAreaModuleBase(log), IDiagnosticModule, IStressSuiteModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.GpuMemory;
-    private readonly object _scanGate = new();
-    private CancellationTokenSource? _scan;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.GpuMemory;
@@ -79,11 +77,6 @@ public sealed class GpuMemoryModule(
     /// <summary>Live progress while a run is going.</summary>
     public GpuMemoryProgress? LastProgress { get; private set; }
 
-    public void Cancel()
-    {
-        lock (_scanGate) _scan?.Cancel();
-    }
-
     /// <summary>Lists the graphics chips without testing them.</summary>
     public IReadOnlyList<GpuMemoryAdapter> Preview()
     {
@@ -91,18 +84,21 @@ public sealed class GpuMemoryModule(
         catch (Exception ex) { LogWarn($"GPU memory: adapter list failed: {ex.Message}"); return LastAdapters ?? []; }
     }
 
-    protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
+    protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
         var mode = Mode;
         var opts = (options ?? new GpuMemoryOptions()) with { Mode = mode };
-        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_scanGate) _scan = scan;
         var results = new List<GpuMemoryAdapterResult>();
         try
         {
             progress.ReportStep(0, 100, "Finding the graphics chips…");
             IReadOnlyList<GpuMemoryAdapter> adapters;
-            try { adapters = LastAdapters = source.ListAdapters(); }
+            try { adapters = LastAdapters = await StressTaskScheduler.Run(source.ListAdapters, scanCt).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (scanCt.IsCancellationRequested)
+            {
+                if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);
+                return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
+            }
             catch (Exception ex)
             {
                 var why = "The graphics chips couldn't be listed: " + ex.Message;
@@ -110,8 +106,8 @@ public sealed class GpuMemoryModule(
                 return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
             }
             LastResults = null;
-            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
-            if (scan.IsCancellationRequested)
+            if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);
+            if (scanCt.IsCancellationRequested)
                 return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
             if (adapters.Count == 0)
             {
@@ -124,34 +120,39 @@ public sealed class GpuMemoryModule(
             if (_suiteTime is not null) opts = opts with { Duration = PerChip(adapters.Count) };
 
             var started = DateTimeOffset.Now;
+            var lastUiReportTicks = 0L;
+            var minUiIntervalTicks = TimeSpan.FromMilliseconds(500).Ticks;
             for (var i = 0; i < adapters.Count; i++)
             {
-                if (scan.IsCancellationRequested) break;
+                if (scanCt.IsCancellationRequested) break;
                 var a = adapters[i];
                 var test = new GpuMemoryTest(source, sensors, clockFactory?.Invoke(), Logger);
                 var index = i;
                 var p = new InlineProgress(x =>
                 {
                     LastProgress = x;
+                    if (scanCt.IsCancellationRequested) return;
+                    var nowTicks = Environment.TickCount64 * TimeSpan.TicksPerMillisecond;
+                    if (lastUiReportTicks != 0 && nowTicks - lastUiReportTicks < minUiIntervalTicks) return;
+                    lastUiReportTicks = nowTicks;
                     var overall = (index + x.Fraction) / adapters.Count * 100;
                     var text = $"{Kind(mode, true)} graphics memory test{(adapters.Count > 1 ? $" {index + 1} of {adapters.Count}" : "")}: {x.Adapter}, pass {x.Pass}, "
                         + $"{x.TestedBytes / GpuMemoryPlan.MB:N0} MB, {(x.Errors == 0 ? "no errors" : Plural((int)Math.Min(x.Errors, int.MaxValue), "error"))}";
                     progress.ReportStep((int)Math.Round(overall), 100, text);
                     RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, text, started, overall));
                 });
-                var r = await test.RunAsync(a, opts, i, adapters.Count, p, scan.Token).ConfigureAwait(false);
+                var r = await test.RunAsync(a, opts, i, adapters.Count, p, scanCt).ConfigureAwait(false);
                 results.Add(r);
                 if (r.Outcome == GpuMemoryOutcome.Cancelled) break;
             }
         }
         finally
         {
-            lock (_scanGate) { if (ReferenceEquals(_scan, scan)) _scan = null; }
             LastProgress = null;
         }
         LastResults = results;
-        if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
-        if (scan.IsCancellationRequested || results.Any(r => r.Outcome == GpuMemoryOutcome.Cancelled))
+        if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);
+        if (scanCt.IsCancellationRequested || results.Any(r => r.Outcome == GpuMemoryOutcome.Cancelled))
             return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
         return Report(results, mode);
     }

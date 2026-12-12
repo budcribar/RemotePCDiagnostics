@@ -358,7 +358,7 @@ else if (waitingFor is { Length: > 0 })
                         data-testid="qa-save-html"
                         disabled="@benchRunning"
                         @onclick="SaveCertificate">
-                    <Icon Name="cert" Size="14" /> @(_isRemoteDisplay ? L("Qa.DownloadHtml") : L("Qa.SaveHtml"))
+                    <Icon Name="cert" Size="14" /> @(_isRemoteDisplay ? L("Qa.DownloadHtml") : L("Qa.SaveHtml") + (App.SaveDialog is null ? "" : "…"))
                 </button>
             }
         </div>
@@ -660,6 +660,8 @@ else if (waitingFor is { Length: > 0 })
                 if (result is ShopRelayBrandingResult.Found found)
                 {
                     _sessionBranding = found.Branding.Normalized();
+                    if (found.BenignEventRules is not null)
+                        RemotePCDiagnostics.Core.Areas.BenignEventCatalog.SetShopSyncedRules(found.BenignEventRules);
                     if (found.QaDefaults is not null)
                     {
                         _qaDefaults = found.QaDefaults;
@@ -886,30 +888,43 @@ else if (waitingFor is { Length: > 0 })
         }
     }
 
+    /// <summary>
+    /// At the PC: the Windows Save As dialog, so the person picks the folder and name (cancel saves nothing). For a remote technician the
+    /// dialog would open on the customer's screen where they can't see it, so their browser saves it instead (its own Save As where it
+    /// has one, else a download), and a copy goes to the usual folder on the PC as before. Hosts without a dialog (Linux) save to that
+    /// folder too.
+    /// </summary>
     private async Task SaveCertificate()
     {
         _savedCertPath = null;
         _saveError = null;
         if (App.Workflow is null) return;
+        // When the page can't tell, treat it as remote: a dialog nobody can see would leave the PC waiting on it.
+        var isRemote = true;
+        try { isRemote = await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay"); } catch { }
         _certGeneratedAt = DateTimeOffset.Now;
-        var path = App.Workflow.SaveHardwareQaCertificate(out var certSnap, out var html, _sessionBranding, ActivePhysicalQa.Current, _reportStage, _qaDraft);
-        if (path is not null)
+        var html = App.Workflow.BuildHardwareQaCertificate(out var certSnap, out var defaultPath, _sessionBranding, ActivePhysicalQa.Current, _reportStage, _qaDraft);
+        EnsureCertificateSnapshot(force: true);
+        var filename = defaultPath is { Length: > 0 } ? Path.GetFileName(defaultPath) : $"Hardware QA Certificate {certSnap.CertificateId}.html";
+
+        if (!isRemote && App.SaveDialog is { } dialog)
         {
-            _savedCertPath = path;
-            EnsureCertificateSnapshot(force: true);
+            string? picked;
+            try { picked = await dialog.PickSavePathAsync(filename, defaultPath is { Length: > 0 } ? Path.GetDirectoryName(defaultPath) : null, "HTML", "html"); }
+            catch (Exception) { picked = null; _saveError = L("Qa.SaveErrorFailed"); }
+            if (picked is null) return;
+            if (App.Workflow.WriteHardwareQaCertificate(picked, html)) _savedCertPath = picked;
+            else _saveError = L("Qa.SaveErrorFailed");
+            return;
         }
+
+        if (defaultPath is not null && App.Workflow.WriteHardwareQaCertificate(defaultPath, html)) _savedCertPath = defaultPath;
         else _saveError = L("Qa.SaveErrorFailed");
 
+        if (!isRemote || string.IsNullOrWhiteSpace(html)) return;
         try
         {
-            var isRemote = await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay");
-            if (isRemote && !string.IsNullOrWhiteSpace(html))
-            {
-                var filename = !string.IsNullOrWhiteSpace(path)
-                    ? Path.GetFileName(path)
-                    : $"qa-certificate-{certSnap.CertificateId}.html";
-                await JS.InvokeVoidAsync("rpdSession.saveAsFile", filename, html, "text/html;charset=utf-8");
-            }
+            await JS.InvokeVoidAsync("rpdSession.saveAsFile", filename, html, "text/html;charset=utf-8");
         }
         catch
         {

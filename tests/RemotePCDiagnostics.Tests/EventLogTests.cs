@@ -222,4 +222,86 @@ public class EventLogTests
             EventLogModule.GroupMessageKey("USB device VID_045E&PID_07A5 failed"),
             EventLogModule.GroupMessageKey("USB device VID_045E&PID_07A6 failed"));
     }
+
+    [Fact]
+    public void BenignEvents_ClassifiesDcomTimeout_StoreInUse_FirewallConfigRead_AndMapsBroker()
+    {
+        var sysXml =
+            Ev("Microsoft-Windows-DistributedCOM", 10010, 2, "2026-12-11T06:00:00Z", "The server {383EDD52-69B2-473D-8EB6-2C0B4C81FD73} did not register with DCOM within the required timeout.") +
+            Ev("Microsoft-Windows-WindowsUpdateClient", 20, 2, "2026-12-11T06:01:00Z", "Installation Failure: Windows failed to install the following update with error 0x80073D02: 9P6H58TH5811-AnthropicPBC.Claude.") +
+            Ev("Microsoft-Windows-WindowsUpdateClient", 20, 2, "2026-12-11T06:02:00Z", "Installation Failure: Windows failed to install the following update with error 0x80240016: 9NR2T3Q9R1DL-Microsoft.WindowsAppRuntime.2.") +
+            Ev("Microsoft-Windows-Windows Firewall With Advanced Security", 2082, 2, "2026-12-11T06:03:00Z", "Config Read Failed") +
+            Ev("Service Control Manager", 7023, 2, "2026-12-11T06:04:00Z", "The Downloaded Maps Manager service terminated with the following error:");
+
+        var rep = EventLogModule.Build(WindowsEventLog.Parse(sysXml, "System").ToList(), []);
+        Assert.Equal(DiagnosticStatus.Ok, rep.Status);
+        Assert.Empty(rep.Cards.Single(c => c.Id == "system").Rows);
+        var benign = rep.Cards.Single(c => c.Id == "benign");
+        Assert.Equal("5 events", benign.Headline);
+        Assert.Equal(5, benign.Rows.Count);
+    }
+
+    [Fact]
+    public void BenignEventCatalog_LoadsBuiltInJson_AndAppliesLiveShopCustomRulesSafely()
+    {
+        // Embedded JSON baseline covers both Windows and Linux rules.
+        Assert.Contains(BenignEventCatalog.BuiltInRules, r => r.Os == "windows" && r.Id == "win.dcom.10010");
+        Assert.Contains(BenignEventCatalog.BuiltInRules, r => r.Os == "linux" && r.Id == "linux.polkit.cancelled");
+        Assert.All(BenignEventCatalog.BuiltInRules, r => Assert.True(r.IsValid));
+
+        var tmpFile = Path.Combine(Path.GetTempPath(), $"rpcd-benign-{Guid.NewGuid():N}.json");
+        var prevEnv = Environment.GetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar);
+        try
+        {
+            Environment.SetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar, tmpFile);
+            Assert.Empty(BenignEventCatalog.ReadCustomRules());
+
+            // Save custom Windows & Linux shop rules, including one attempting AllowCritical=true.
+            var saved = BenignEventCatalog.SaveCustomRules([
+                new BenignEventRule
+                {
+                    Os = "windows",
+                    Source = "Service Control Manager",
+                    EventIds = [7000],
+                    MessageContainsAll = ["HPIEPerformanceAssist"],
+                    AllowCritical = true, // must be stripped for safety
+                    Reason = "Known noisy HP OEM service on this shop's fleet.",
+                },
+                new BenignEventRule
+                {
+                    Os = "linux",
+                    Source = "my-shop-daemon",
+                    MessageContainsAny = ["harmless startup probe"],
+                    Reason = "Expected first-boot probe.",
+                },
+                // Invalid rule (no match predicate) should be ignored.
+                new BenignEventRule { Os = "any", Reason = "Empty matcher should never match everything" },
+            ]);
+            Assert.Equal(2, saved.Count);
+            Assert.All(saved, r => Assert.False(r.AllowCritical));
+
+            // Matches normal Windows error live without rebuild/restart.
+            Assert.Equal("Known noisy HP OEM service on this shop's fleet.",
+                BenignEventCatalog.MatchWindows("Service Control Manager", 7000, level: 2, "The HPIEPerformanceAssist service failed to start."));
+            // Never suppresses Level 1 (Critical).
+            Assert.Null(BenignEventCatalog.MatchWindows("Service Control Manager", 7000, level: 1, "The HPIEPerformanceAssist service failed to start."));
+
+            // Matches Linux non-critical entry, never suppresses Priority <= 2 (Critical).
+            Assert.Equal("Expected first-boot probe.",
+                BenignEventCatalog.MatchLinux("my-shop-daemon", priority: 3, kernel: false, "harmless startup probe timed out"));
+            Assert.Null(BenignEventCatalog.MatchLinux("my-shop-daemon", priority: 2, kernel: false, "harmless startup probe timed out"));
+
+            // Shop-synced overlay also applies immediately.
+            BenignEventCatalog.SetShopSyncedRules([
+                new BenignEventRule { Os = "windows", Source = "CustomApp", MessageContainsAll = ["BenignSync"], Reason = "Synced from shop." },
+            ]);
+            Assert.Equal("Synced from shop.", BenignEventCatalog.MatchWindows("CustomApp", 1, 2, "BenignSync ok"));
+        }
+        finally
+        {
+            BenignEventCatalog.SetShopSyncedRules(null);
+            Environment.SetEnvironmentVariable(BenignEventCatalog.CustomFileEnvVar, prevEnv);
+            try { if (File.Exists(tmpFile)) File.Delete(tmpFile); } catch { }
+        }
+    }
 }

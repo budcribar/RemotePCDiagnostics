@@ -213,6 +213,8 @@ public static class CoolingJudge
             Localization.OsTerminology.Adapt($"Not supported: {(maker is { Length: > 0 } ? maker + " doesn't" : "this PC's maker doesn't")} let Windows apps set the fan speed, so the 20% to 100% steps weren't run"),
             "Fan steps need the maker's fan control", ["Measure", "Value"], [], EmptyText: "Fan response under load shows how the fans follow the heat on their own.");
 
+    private const string NoSwitchNote = "This PC has no fans-at-max switch that Windows apps can use. That says nothing about the fans themselves: Fan response under load shows how they follow the heat.";
+
     /// <summary>
     /// The maker's "fans at max" switch (HP Omen and Victus), run with the CPU idle after the cool-down: the fans should speed up well past
     /// where they were. <paramref name="before"/> is the cool-down's end, <paramref name="atMax"/> the samples while at max.
@@ -223,21 +225,24 @@ public static class CoolingJudge
         const string title = "Fan speed control";
         var columns = new[] { "Measure", "Value" };
         var meta = $"{setting} for {Secs(r.FanMaxFor.TotalSeconds)}, then back to automatic · fans must rise {Pct((r.FanRiseRatio - 1) * 100)}";
+        // The switch has to prove it's there before the fans are judged by it: a refused or stuck setting means this PC has no fans-at-max
+        // control (other HPs answer HP's gaming query too, then ignore the change), which says nothing about the fans themselves.
         if (setError is not null)
-            return new(FanControlCard, title, AreaLevel.Warning, $"Couldn't set the fans to max: {setError}", meta, columns, [Row(AreaLevel.Warning, setting, setError)],
-                Note: "Update the BIOS and OMEN Gaming Hub, then run the test again.");
+            return new(FanControlCard, title, AreaLevel.Neutral, $"Not available here: {setError}", meta, columns, [Row(AreaLevel.Neutral, setting, setError)],
+                Note: NoSwitchNote);
         var baseline = Median(before.TakeLast(5).Where(s => s.FanRpm is not null).Select(s => s.FanRpm!.Value));
         var maxFans = atMax.Where(s => s.FanRpm is not null).Select(s => s.FanRpm!.Value).ToList();
         double? peak = maxFans.Count == 0 ? null : maxFans.Max();
         var rows = new List<AreaRow>
         {
-            Row(readBack ? AreaLevel.Ok : AreaLevel.Warning, setting, readBack ? "Set and read back" : "Didn't read back as set"),
+            Row(readBack ? AreaLevel.Ok : AreaLevel.Neutral, setting, readBack ? "Set and read back" : "Didn't read back as set: stays automatic"),
             Row(AreaLevel.Neutral, "Fan speed before", baseline is { } b ? Rpm(b) : "Not reported"),
             Row(AreaLevel.Neutral, "Fastest fan speed at max", peak is { } p ? Rpm(p) : "Not reported"),
         };
         if (loadPeakFan is { } lp) rows.Add(Row(AreaLevel.Neutral, "Fastest under full CPU load", Rpm(lp)));
         if (!readBack)
-            return new(FanControlCard, title, AreaLevel.Warning, "Fans at max didn't stay set: HP's BIOS took the request but reads automatic", meta, columns, rows);
+            return new(FanControlCard, title, AreaLevel.Neutral, "Not switchable here: HP's BIOS takes the fans-at-max request but stays on automatic", meta, columns, rows,
+                Note: NoSwitchNote);
         if (peak is not { } top)
             return new(FanControlCard, title, AreaLevel.Ok, "Passed: the fans were set to max and back (this PC reports no fan speed, so listen for them getting louder)", meta, columns, rows);
         if (baseline is { } b0 && b0 > 0 ? top >= b0 * r.FanRiseRatio : top > 0)

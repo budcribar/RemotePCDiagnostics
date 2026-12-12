@@ -2,6 +2,7 @@
 @inject ISessionContext Session
 @inject AppServices App
 @inject IServiceProvider Services
+@using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Plugins
 
@@ -181,6 +182,106 @@
     </details>
 }
 
+@{
+    var customBenignRules = BenignEventCatalog.ReadCustomRules();
+    var syncedBenignCount = BenignEventCatalog.ShopSyncedRules.Count;
+}
+<details class="card about-card bench-customize" data-testid="settings-benign-rules" open="@_benignOpen">
+    <summary class="bench-customize-summary" data-testid="settings-benign-rules-toggle" aria-expanded="@(_benignOpen ? "true" : "false")"
+             @onclick="ToggleBenignPanel" @onclick:preventDefault="true">
+        <span class="bench-customize-title">
+            <span>Event log: custom benign rules</span>
+            <span class="meta">@BenignEventCatalog.BuiltInRules.Count built-in · @customBenignRules.Count custom@(syncedBenignCount > 0 ? $" · {syncedBenignCount} shop-synced" : "")</span>
+        </span>
+        <span class="chevron-icon @(_benignOpen ? "is-open" : "")" aria-hidden="true">▾</span>
+    </summary>
+    <div class="bench-customize-body">
+        <p class="meta">
+            Add custom noise rules to test live without rebuilding RPCD. Changes take effect immediately on the next Windows/System error log check.
+            Critical events are never hidden by custom rules.
+        </p>
+        <p class="meta" style="overflow-wrap:anywhere">File: <code>@BenignEventCatalog.DefaultCustomFilePath</code></p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-3);margin:var(--space-3) 0">
+            <label class="ai-picker-label">
+                <span>OS</span>
+                <select data-testid="benign-new-os" @bind="_newBenignOs">
+                    <option value="windows">Windows</option>
+                    <option value="linux">Linux</option>
+                    <option value="any">Any</option>
+                </select>
+            </label>
+            <label class="ai-picker-label">
+                <span>Source (optional)</span>
+                <input type="text" data-testid="benign-new-source" placeholder="e.g. Service Control Manager" @bind="_newBenignSource" />
+            </label>
+            <label class="ai-picker-label">
+                <span>Event IDs (optional)</span>
+                <input type="text" data-testid="benign-new-eventids" placeholder="e.g. 10010, 10016" @bind="_newBenignEventIds" />
+            </label>
+            <label class="ai-picker-label">
+                <span>Message contains</span>
+                <input type="text" data-testid="benign-new-contains" placeholder="e.g. Config Read Failed" @bind="_newBenignContains" />
+            </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:flex-end;margin-bottom:var(--space-4)">
+            <label class="ai-picker-label" style="flex:1;min-width:240px">
+                <span>Reason (shown in Likely benign)</span>
+                <input type="text" data-testid="benign-new-reason" placeholder="Why this event is harmless noise" @bind="_newBenignReason" />
+            </label>
+            <button type="button" class="btn-small" data-testid="benign-add-btn" @onclick="AddCustomBenignRule">Add rule</button>
+            <button type="button" class="btn-small" data-testid="benign-json-toggle" @onclick="ToggleBenignJson">@(_benignJsonOpen ? "Hide JSON" : "Edit as JSON")</button>
+        </div>
+
+        @if (_benignNotice is not null)
+        {
+            <div class="notice @(_benignError ? "notice-error" : "")" role="status" data-testid="benign-notice" style="margin-bottom:var(--space-3)">@_benignNotice</div>
+        }
+
+        @if (_benignJsonOpen)
+        {
+            <div style="margin-bottom:var(--space-4)">
+                <textarea data-testid="benign-json-editor" rows="10" style="width:100%;font-family:monospace;font-size:12px" @bind="_benignJsonText"></textarea>
+                <div style="display:flex;gap:var(--space-3);margin-top:var(--space-2)">
+                    <button type="button" class="btn-small" data-testid="benign-json-save" @onclick="SaveBenignJson">Save JSON</button>
+                    <button type="button" class="btn-small" @onclick="ReloadBenignJson">Reload from disk</button>
+                </div>
+            </div>
+        }
+
+        @if (customBenignRules.Count > 0)
+        {
+            <table class="about-plugins" data-testid="benign-custom-table">
+                <thead>
+                    <tr>
+                        <th scope="col">OS</th>
+                        <th scope="col">Match</th>
+                        <th scope="col">Reason</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < customBenignRules.Count; i++)
+                {
+                    var idx = i;
+                    var rule = customBenignRules[i];
+                    <tr data-testid="benign-custom-row">
+                        <td>@rule.Os</td>
+                        <td class="meta" style="overflow-wrap:anywhere">@DescribeBenignMatch(rule)</td>
+                        <td>@rule.Reason</td>
+                        <td><button type="button" class="btn-small" data-testid="benign-remove-@idx" @onclick="() => RemoveCustomBenignRule(idx)">Remove</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="meta">No custom shop rules configured yet.</p>
+        }
+    </div>
+</details>
+
 @if (Session.Mode == SessionMode.Local)
 {
     <section class="card about-card" data-testid="about-unsigned">
@@ -198,7 +299,138 @@
     private string? _unsignedError;
     private bool _pluginsOpen;
     private bool _builtInOpen;
+    private bool _benignOpen;
+    private bool _benignJsonOpen;
+    private string _benignJsonText = "";
+    private string _newBenignOs = "windows";
+    private string _newBenignSource = "";
+    private string _newBenignEventIds = "";
+    private string _newBenignContains = "";
+    private string _newBenignReason = "";
+    private string? _benignNotice;
+    private bool _benignError;
     private bool _restartNotice;
+
+    private void ToggleBenignPanel()
+    {
+        _benignOpen = !_benignOpen;
+        if (_benignOpen && _benignJsonOpen) ReloadBenignJson();
+    }
+
+    private void ToggleBenignJson()
+    {
+        _benignJsonOpen = !_benignJsonOpen;
+        if (_benignJsonOpen) ReloadBenignJson();
+    }
+
+    private void ReloadBenignJson()
+    {
+        _benignJsonText = BenignEventCatalog.ToJson(BenignEventCatalog.ReadCustomRules());
+        _benignNotice = null;
+        _benignError = false;
+    }
+
+    private void AddCustomBenignRule()
+    {
+        int[]? ids = null;
+        if (!string.IsNullOrWhiteSpace(_newBenignEventIds))
+        {
+            var parsedIds = new List<int>();
+            foreach (var part in _newBenignEventIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!int.TryParse(part, out var id))
+                {
+                    _benignNotice = $"Invalid Event ID '{part}'. Use comma-separated integers (e.g. 10010, 10016).";
+                    _benignError = true;
+                    return;
+                }
+                parsedIds.Add(id);
+            }
+            if (parsedIds.Count > 0) ids = [.. parsedIds];
+        }
+
+        var rule = new BenignEventRule
+        {
+            Os = _newBenignOs,
+            Source = _newBenignSource,
+            EventIds = ids,
+            MessageContainsAll = string.IsNullOrWhiteSpace(_newBenignContains) ? null : [_newBenignContains],
+            Reason = _newBenignReason,
+        }.Normalized(forCustom: true);
+
+        if (!rule.IsValid)
+        {
+            _benignNotice = "Enter a reason and at least one match field (Source, Event ID, or Message contains).";
+            _benignError = true;
+            return;
+        }
+
+        try
+        {
+            var list = BenignEventCatalog.ReadCustomRules().ToList();
+            list.Add(rule);
+            BenignEventCatalog.SaveCustomRules(list);
+            _newBenignSource = "";
+            _newBenignEventIds = "";
+            _newBenignContains = "";
+            _newBenignReason = "";
+            _benignNotice = "Custom rule saved. Re-run the error log check to test it live.";
+            _benignError = false;
+            if (_benignJsonOpen) _benignJsonText = BenignEventCatalog.ToJson(list);
+        }
+        catch (Exception ex)
+        {
+            _benignNotice = $"Couldn't save custom rules: {ex.Message}";
+            _benignError = true;
+        }
+    }
+
+    private void RemoveCustomBenignRule(int index)
+    {
+        try
+        {
+            var list = BenignEventCatalog.ReadCustomRules().ToList();
+            if (index < 0 || index >= list.Count) return;
+            list.RemoveAt(index);
+            BenignEventCatalog.SaveCustomRules(list);
+            _benignNotice = "Custom rule removed.";
+            _benignError = false;
+            if (_benignJsonOpen) _benignJsonText = BenignEventCatalog.ToJson(list);
+        }
+        catch (Exception ex)
+        {
+            _benignNotice = $"Couldn't update custom rules: {ex.Message}";
+            _benignError = true;
+        }
+    }
+
+    private void SaveBenignJson()
+    {
+        try
+        {
+            var parsed = BenignEventCatalog.ParseJson(_benignJsonText, forCustom: true);
+            var saved = BenignEventCatalog.SaveCustomRules(parsed);
+            _benignJsonText = BenignEventCatalog.ToJson(saved);
+            _benignNotice = $"Saved {saved.Count} custom rule(s). Re-run the error log check to test them live.";
+            _benignError = false;
+        }
+        catch (Exception ex)
+        {
+            _benignNotice = $"Invalid JSON: {ex.Message}";
+            _benignError = true;
+        }
+    }
+
+    private static string DescribeBenignMatch(BenignEventRule r)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(r.Source)) parts.Add($"Source={r.Source}");
+        if (r.EventIds is { Length: > 0 }) parts.Add($"ID={string.Join(",", r.EventIds)}");
+        if (r.Kernel is { } k) parts.Add(k ? "Kernel" : "Non-kernel");
+        if (r.MessageContainsAll is { Length: > 0 }) parts.Add("Contains=" + string.Join(" & ", r.MessageContainsAll.Select(s => $"\"{s}\"")));
+        if (r.MessageContainsAny is { Length: > 0 }) parts.Add("Any=" + string.Join(" | ", r.MessageContainsAny.Select(s => $"\"{s}\"")));
+        return string.Join(" · ", parts);
+    }
 
     private string CurrentLanguage =>
         SupportedLanguages.Normalize(App.Preferences?.Current.Language ?? System.Globalization.CultureInfo.CurrentUICulture.Name)

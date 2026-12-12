@@ -610,6 +610,7 @@ public sealed class ChecksScreenState
                         npuMod.Settings.Duration = StressSuite.PerTestDuration(Mode);
                     try
                     {
+                        if (separate[i] is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
                         var r = await _diag.RunAsync(separate[i].Name, null, cts.Token).ConfigureAwait(false);
                         var kind = CheckRows.KindOf(r);
                         if (npuMod is not null)
@@ -685,11 +686,19 @@ public sealed class ChecksScreenState
         }
     }
 
+    private readonly List<CancellationTokenSource> _singleRuns = [];
+
     public void Stop()
     {
         CancellationTokenSource? c;
-        lock (_gate) c = _cts;
+        List<CancellationTokenSource> singles;
+        lock (_gate)
+        {
+            c = _cts;
+            singles = [.. _singleRuns];
+        }
         try { c?.Cancel(); } catch (ObjectDisposedException) { }
+        foreach (var s in singles) { try { s.Cancel(); } catch (ObjectDisposedException) { } }
         try { _diag.CancelStressSuite(); } catch { }
         foreach (var m in _diag.Modules.OfType<IStressSuiteModule>()) { try { m.Stop(); } catch { } }
         foreach (var s in _diag.Modules.OfType<Areas.ICancellableScan>()) { try { s.Cancel(); } catch { } }
@@ -744,7 +753,20 @@ public sealed class ChecksScreenState
     /// <summary>Tooltip on a disabled "Run just this", whatever the reason (a group run, a stress test, the other integrity scan).</summary>
     public static string UnavailableTooltip => CoreText.L("Checks.UnavailableTooltip");
 
-    public Task RunSingleAsync(IDiagnosticModule m) => CanRunSingle(m) ? _diag.RunAsync(m.Name, null, CancellationToken.None) : Task.CompletedTask;
+    public async Task RunSingleAsync(IDiagnosticModule m)
+    {
+        if (!CanRunSingle(m)) return;
+        if (m is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
+        // The last group run's note ("Stress tests finished (short run).") is about that run, not this one: drop it so the banner
+        // doesn't show it under this test while it runs or after.
+        var hadNote = false;
+        lock (_gate) { hadNote = LastRunNote is not null; LastRunNote = null; }
+        if (hadNote) Raise();
+        using var cts = new CancellationTokenSource();
+        lock (_gate) _singleRuns.Add(cts);
+        try { await _diag.RunAsync(m.Name, null, cts.Token).ConfigureAwait(false); }
+        finally { lock (_gate) _singleRuns.Remove(cts); }
+    }
 
     /// <summary>Run all and Run selected start this many checks at once (the launch run used the same limit), so an older PC stays
     /// responsive while the run still finishes in a fraction of the one-at-a-time time.</summary>

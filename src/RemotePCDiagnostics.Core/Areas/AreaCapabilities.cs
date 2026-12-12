@@ -44,6 +44,44 @@ public interface ICancellableScan
 }
 
 /// <summary>
+/// Common base for long-running cancellable scans and area-based stress tests (GPU memory, cooling, drive self-test, video playback, etc.).
+/// Owns the linked <see cref="CancellationTokenSource"/> lifecycle so <see cref="Cancel"/> works from the start of a run and never races with disposal.
+/// </summary>
+public abstract class CancellableAreaModuleBase(ILogger? log) : AreaModuleBase(log), ICancellableScan
+{
+    private readonly object _scanGate = new();
+    private CancellationTokenSource? _scan;
+
+    /// <summary>True while a scan run is currently active.</summary>
+    protected bool IsScanRunning { get { lock (_scanGate) return _scan is not null; } }
+
+    public void Cancel()
+    {
+        lock (_scanGate)
+        {
+            try { _scan?.Cancel(); } catch (ObjectDisposedException) { }
+        }
+    }
+
+    protected sealed override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
+    {
+        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        lock (_scanGate) _scan = scan;
+        try
+        {
+            return await CollectCancellableAsync(progress, scan.Token, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_scanGate) { if (ReferenceEquals(_scan, scan)) _scan = null; }
+        }
+    }
+
+    /// <summary>Runs the scan with <paramref name="scanCt"/> (cancelled by either <see cref="Cancel"/> or <paramref name="callerCt"/>).</summary>
+    protected abstract Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt);
+}
+
+/// <summary>
 /// A module that offers some of the interfaces above through another object: the app's stand-in for a module that runs out of process
 /// (UserModeModuleProxy), which can't implement them itself because what it offers depends on the module and its last run.
 /// </summary>

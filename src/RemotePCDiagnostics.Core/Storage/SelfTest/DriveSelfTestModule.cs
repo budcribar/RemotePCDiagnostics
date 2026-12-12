@@ -16,7 +16,7 @@ public sealed class DriveSelfTestModule(
     ILogger? log = null,
     TimeSpan? pollEvery = null,
     Func<TimeSpan, CancellationToken, Task>? delay = null,
-    Func<DateTimeOffset>? now = null) : AreaModuleBase(log), IDiagnosticModule, ICancellableScan // relisted so IncludeInRunAll below reimplements it
+    Func<DateTimeOffset>? now = null) : CancellableAreaModuleBase(log), IDiagnosticModule // relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.DriveSelfTest;
     public static readonly TimeSpan DefaultPollEvery = TimeSpan.FromSeconds(5);
@@ -27,8 +27,6 @@ public sealed class DriveSelfTestModule(
     private readonly TimeSpan _pollEvery = pollEvery ?? DefaultPollEvery;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? ((t, c) => Task.Delay(t, c));
     private readonly Func<DateTimeOffset> _now = now ?? (() => DateTimeOffset.Now);
-    private readonly object _scanGate = new();
-    private CancellationTokenSource? _scan;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DriveSelfTest;
@@ -47,11 +45,6 @@ public sealed class DriveSelfTestModule(
 
     /// <summary>Why the last preview had no drives (no Agent, the Agent's error), or null.</summary>
     public string? LastPreviewError { get; private set; }
-
-    public void Cancel()
-    {
-        lock (_scanGate) _scan?.Cancel();
-    }
 
     /// <summary>Reads the drives without testing them: support, the drive's estimated times, a test already running, the log.</summary>
     public async Task<IReadOnlyList<SelfTestDriveState>> PreviewAsync(CancellationToken ct)
@@ -77,38 +70,50 @@ public sealed class DriveSelfTestModule(
         public bool Active => StartError is null && !Done && !Lost;
     }
 
-    protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
+    protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
         var kind = Mode;
         progress.ReportStep(0, 100, "Reading the drives…");
         if (noAgent?.Invoke() == true) return NeedsAgent();
-        var listed = await source.ListAsync(ct).ConfigureAwait(false);
-        if (listed.NoAgent) return NeedsAgent();
-        if (!listed.Ok)
+        try
         {
-            var why = "The drives couldn't be read: " + listed.Error;
-            return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
-        }
-        var drives = listed.Answer!.Drives.Select(SelfTestDecoder.Decode).OrderBy(d => d.Disk).ToList();
-        LastDrives = drives;
-        if (drives.Count == 0)
-        {
-            var none = "Windows reported no drives to test.";
-            return new AreaReport([], none, DiagnosticStatus.Warning) { CouldNotRunReason = none };
-        }
-        if (!drives.Any(d => d.Supported))
-            return new AreaReport(drives.Select(d => Card(d, null, kind)).ToList(),
-                "Not supported: " + string.Join(" · ", drives.Select(d => $"{d.Label}: {d.Unsupported}")), DiagnosticStatus.Warning) { NotOnThisPc = true };
+            var listed = await source.ListAsync(scanCt).ConfigureAwait(false);
+            if (listed.NoAgent) return NeedsAgent();
+            if (!listed.Ok)
+            {
+                var why = "The drives couldn't be read: " + listed.Error;
+                return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
+            }
+            var drives = listed.Answer!.Drives.Select(SelfTestDecoder.Decode).OrderBy(d => d.Disk).ToList();
+            LastDrives = drives;
+            if (drives.Count == 0)
+            {
+                var none = "Windows reported no drives to test.";
+                return new AreaReport([], none, DiagnosticStatus.Warning) { CouldNotRunReason = none };
+            }
+            if (!drives.Any(d => d.Supported))
+                return new AreaReport(drives.Select(d => Card(d, null, kind)).ToList(),
+                    "Not supported: " + string.Join(" · ", drives.Select(d => $"{d.Label}: {d.Unsupported}")), DiagnosticStatus.Warning) { NotOnThisPc = true };
 
-        var targets = drives.Where(d => d.Supported && (Disks is null || Disks.Contains(d.Disk))).ToList();
-        if (targets.Count == 0)
-        {
-            var none = "None of the chosen drives can run a self-test.";
-            return new AreaReport(drives.Select(d => Card(d, null, kind)).ToList(), none, DiagnosticStatus.Warning) { CouldNotRunReason = none };
-        }
+            var targets = drives.Where(d => d.Supported && (Disks is null || Disks.Contains(d.Disk))).ToList();
+            if (targets.Count == 0)
+            {
+                var none = "None of the chosen drives can run a self-test.";
+                return new AreaReport(drives.Select(d => Card(d, null, kind)).ToList(), none, DiagnosticStatus.Warning) { CouldNotRunReason = none };
+            }
 
-        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_scanGate) _scan = scan;
+            return await RunTargetsAsync(drives, targets, kind, progress, scanCt, callerCt).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (scanCt.IsCancellationRequested)
+        {
+            if (callerCt.IsCancellationRequested) throw;
+            return AreaReport.ScanCancelled() with { Summary = $"{Kind(kind, capital: true)} self-test cancelled" };
+        }
+    }
+
+    private async Task<AreaReport> RunTargetsAsync(List<SelfTestDriveState> drives, List<SelfTestDriveState> targets, SelfTestKind kind, IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
+    {
+
         var runs = new Dictionary<int, DriveRun>();
         var started = _now();
         try
@@ -124,7 +129,7 @@ public sealed class DriveSelfTestModule(
                 }
                 var run = new DriveRun(d);
                 runs[d.Disk] = run;
-                var s = await source.StartAsync(d.Disk, kind, scan.Token).ConfigureAwait(false);
+                var s = await source.StartAsync(d.Disk, kind, scanCt).ConfigureAwait(false);
                 if (!s.Ok) { run.StartError = s.Error; LogWarn($"[selftest] {d.Label}: couldn't start: {s.Error}"); continue; }
                 if (s.Answer!.Drives.FirstOrDefault(x => x.Disk == d.Disk) is { } a)
                 {
@@ -133,17 +138,13 @@ public sealed class DriveSelfTestModule(
                 }
                 Log($"[selftest] {d.Label}: {Kind(kind)} self-test started.");
             }
-            await FollowAsync(runs, kind, started, progress, scan.Token).ConfigureAwait(false);
+            await FollowAsync(runs, kind, started, progress, scanCt).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (scan.IsCancellationRequested)
+        catch (OperationCanceledException) when (scanCt.IsCancellationRequested)
         {
             await AbortAllAsync(runs).ConfigureAwait(false);
-            if (ct.IsCancellationRequested) throw;
+            if (callerCt.IsCancellationRequested) throw;
             return AreaReport.ScanCancelled() with { Summary = $"{Kind(kind, capital: true)} self-test cancelled: the drives were asked to stop" };
-        }
-        finally
-        {
-            lock (_scanGate) { if (ReferenceEquals(_scan, scan)) _scan = null; }
         }
         LastDrives = drives.Select(d => runs.TryGetValue(d.Disk, out var r) ? r.Now : d).ToList();
         return Report(drives, runs, kind);

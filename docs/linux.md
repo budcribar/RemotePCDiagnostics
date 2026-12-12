@@ -200,8 +200,7 @@ sudo apt install ./RemotePCDiagnostics-1.4.0-linux-x64.deb
 remotepcdiagnostics          # or Remote PC Diagnostics in the applications menu
 ```
 
-Not yet: in-app updates (install a newer .deb the same way, or update from Admin through the Agent), and the checks listed as not on
-Linux yet.
+Not yet: the checks listed as not on Linux yet.
 
 ## The Agent on a Linux PC
 
@@ -216,7 +215,8 @@ Like Windows, the Agent is a root service and the app never runs as root. Bud ch
   not the login screen's greeter, not ssh), reads their desktop's variables (DISPLAY/WAYLAND_DISPLAY, XAUTHORITY, DBUS_SESSION_BUS_ADDRESS,
   XDG_RUNTIME_DIR…) from one of their processes in `/proc`, and starts the app as them with `runuser -u <user> -- env … RemotePCDiagnostics.Host`.
   Consent asks with zenity (or kdialog) on their desktop; lock and idle come from logind's LockedHint/IdleSinceHint; power from
-  `/sys/class/power_supply`. With nobody signed in at the screen, a session is refused (no unattended launch at the login screen yet).
+  `/sys/class/power_supply`. With nobody signed in at the screen, a session is refused, as on Windows ("Nobody is signed in at this
+  computer"): the app is never started on the login screen's greeter.
 - **Updates and uninstall from Admin:** `LinuxRpcdUpdater` installs the release's `RemotePCDiagnostics-<version>-linux-<arch>.deb` (never the
   Simulator's) after the same release, approval, version and SHA-256 checks as Windows. apt runs in its own unit (`systemd-run --unit=remotepcdiagnostics-update`)
   because the package restarts the Agent; the next Agent finishes the update from apt's exit code. `uninstall_rpcd` runs `apt-get remove`
@@ -229,9 +229,26 @@ Like Windows, the Agent is a root service and the app never runs as root. Bud ch
 - **Fixes through the Agent:** `systemctl restart -- <unit>.service` (Services: Restart on a failed system service) and `ufw --force enable`
   (Security: Turn on). Nothing else is on the Linux allowlist.
 - **Alerts:** free space per local disk, RAM and swap in use, battery and power, and a pending restart (`/var/run/reboot-required`), in
-  `/var/lib/remotepcdiagnostics/state`. There are no Windows event logs, so no event alerts. Scheduled metrics are still Windows-only.
+  `/var/lib/remotepcdiagnostics/state`. Events come from the systemd journal instead of Windows' logs (`LinuxJournalAlerts`): every
+  minute the Agent reads `journalctl -o json --priority=0..4` since the last entry it saw (at most a day back) and raises the same alert
+  kinds as Windows:
+
+  | Journal line | Alert |
+  |---|---|
+  | kernel `I/O error, dev sda, …` (not loop/sr/fd/zram/ram), smartd `Currently unreadable` / `Offline uncorrectable` | disk_errors (critical after 3 in a day) |
+  | smartd `FAILED SMART self-check` | smart_failure |
+  | kernel `EXT4-fs error (device …)`, `BTRFS error/critical (device …)`, `XFS (…): … corruption` | fs_corruption |
+  | kernel `Out of memory: Killed process N (name)` | low_memory (and the levels are read at once) |
+  | kernel `temperature above threshold`, `critical temperature reached` | overheating |
+  | systemd-coredump `Process N (name) of user U dumped core.` | app_crash (warning after repeats) |
+  | systemd `apt-daily-upgrade/apt-daily/unattended-upgrades/dnf-automatic/packagekit.service: Failed with result …` | update_failed |
+  | the previous boot's last lines have no `Journal stopped` / `Reached target … Power-Off/Reboot/Shutdown` | unexpected_shutdown (+ battery_failing when it was on battery over 10% and not suspended) |
+
+  The previous boot is only known with a persistent journal (`/var/log/journal`, Ubuntu's default). Scheduled metrics use
+  `LinuxMetricsProbes`.
 - **Tested in a container** (no systemd): the install wrote agent.json and the unit; the app launched in an Xvfb desktop as the user;
-  the socket served it and rejected another program; the pending-restart alert opened. Not yet on a real systemd PC.
+  the socket served it and rejected another program; the pending-restart alert opened. Journal alerts were checked against a real
+  journald (`Live_journal_raises_alerts`, `RPD_LIVE_LINUX_JOURNAL=1`). Not yet on a real systemd PC.
 
 ## The Simulator package (.deb)
 
@@ -318,8 +335,7 @@ Not yet run on a real systemd machine or Azure VM: lingering, a real reboot, pol
   `SimulatedLargeFiles`: a delete only takes the file off the list (kept in `deleted-large-files.json` in the simulated PC's folder),
   frees its size on the recorded drive and survives a restart. A recording without a scan, and Duplicate files, say "Not simulated"
   (`NotSimulatedModule`), so they never read the server's disk.
-- The remaining checks on real Linux PCs (see Windows and Linux side by side), more fixes through the
-  Agent (apt upgrades), scheduled metrics and journal alerts on the Linux Agent, unattended sessions at the login screen, the Mac port.
+- The remaining checks on real Linux PCs (see Windows and Linux side by side), the Mac port.
 
 ### Azure B2ats_v2 (Ubuntu 24.04, Dec 5)
 

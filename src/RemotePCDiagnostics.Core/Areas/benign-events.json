@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "win.dotnet.profiler-attach",
+      "os": "windows",
+      "source": ".NET Runtime",
+      "eventIds": [1022],
+      "messageContainsAll": ["profiling API attach infrastructure"],
+      "reason": "A sandboxed or restricted .NET Framework process couldn't open a profiler attach channel. The app still runs normally."
+    },
+    {
+      "id": "win.dcom.10016",
+      "os": "windows",
+      "source": "DistributedCOM",
+      "eventIds": [10016],
+      "reason": "Expected by design in Windows (Microsoft KB4022522): a component checked a restricted COM permission and fell back normally."
+    },
+    {
+      "id": "win.dcom.10010",
+      "os": "windows",
+      "source": "DistributedCOM",
+      "eventIds": [10010],
+      "reason": "A background Windows or Store COM server didn't respond before its startup timeout (common during boot, shutdown, or app activation). Normal PC operation is unaffected."
+    },
+    {
+      "id": "win.wu.store-app-in-use",
+      "os": "windows",
+      "source": "WindowsUpdateClient",
+      "messageContainsAll": ["0x80073D02"],
+      "reason": "Microsoft Store tried to update an app while it was open (0x80073D02). Windows retries automatically once the app closes."
+    },
+    {
+      "id": "win.wu.concurrent-install",
+      "os": "windows",
+      "source": "WindowsUpdateClient",
+      "messageContainsAll": ["0x80240016"],
+      "reason": "Windows skipped an update install because another update was already running (0x80240016). It retries automatically."
+    },
+    {
+      "id": "win.firewall.config-read-failed",
+      "os": "windows",
+      "source": "Windows Firewall With Advanced Security",
+      "messageContainsAll": ["Config Read Failed"],
+      "reason": "Known Windows 11 firewall log bug on boot or network profile reload (Config Read Failed). The firewall remains active and unaffected."
+    },
+    {
+      "id": "win.scm.maps-broker",
+      "os": "windows",
+      "source": "Service Control Manager",
+      "messageContainsAll": ["Downloaded Maps Manager"],
+      "reason": "Known Windows issue where the unused offline-maps background service (MapsBroker) exits on idle. Normal PC operation is unaffected."
+    },
+    {
+      "id": "win.dsm.metadata-131",
+      "os": "windows",
+      "source": "DeviceSetupManager",
+      "eventIds": [131],
+      "reason": "Windows couldn't fetch optional device icon or description metadata from Microsoft's servers. Hardware and drivers are unaffected."
+    },
+    {
+      "id": "win.kernel-etw.session-exists",
+      "os": "windows",
+      "source": "Kernel-EventTracing",
+      "eventIds": [2],
+      "messageContainsAny": ["0xC0000035", "Cloud Files Diagnostic Event Listener"],
+      "reason": "A built-in Windows diagnostic trace session was already running or skipped. Normal PC operation is unaffected."
+    },
+    {
+      "id": "win.perflib.counter-load",
+      "os": "windows",
+      "source": "Perflib",
+      "eventIds": [1008, 1023],
+      "reason": "An optional Windows performance counter couldn't be loaded. Normal apps and system stability are unaffected."
+    },
+    {
+      "id": "linux.polkit.cancelled",
+      "os": "linux",
+      "source": "polkit-agent-helper-1",
+      "kernel": false,
+      "allowCritical": true,
+      "messageContainsAll": ["pam_unix(polkit-1:auth):"],
+      "messageContainsAny": ["auth could not identify password", "conversation failed"],
+      "reason": "An administrator password prompt (polkit) was cancelled or closed without entering a password."
+    },
+    {
+      "id": "linux.kernel.acpi-bios",
+      "os": "linux",
+      "kernel": true,
+      "messageContainsAny": [
+        "ACPI BIOS Error (bug):",
+        "ACPI Error: Aborting method ",
+        "ACPI Error: AE_AML_",
+        "ACPI Error: Method parse/execution failed"
+      ],
+      "reason": "A firmware (ACPI/BIOS) table quirk logged by the Linux kernel at boot. Common on OEM laptops and usually harmless."
+    },
+    {
+      "id": "linux.kernel.vmx-disabled",
+      "os": "linux",
+      "kernel": true,
+      "messageContainsAll": ["x86/cpu: VMX", "disabled by BIOS"],
+      "reason": "Hardware virtualization (Intel VT-x/VMX) is turned off in BIOS. Only needed if you run virtual machines; normal desktop use is unaffected."
+    },
+    {
+      "id": "linux.kernel.sgx-disabled",
+      "os": "linux",
+      "kernel": true,
+      "messageContainsAll": ["x86/cpu: SGX disabled"],
+      "reason": "Intel SGX is disabled or unsupported by this PC's BIOS. Normal desktop and app operation is unaffected."
+    },
+    {
+      "id": "linux.kernel.kho-lowmem",
+      "os": "linux",
+      "kernel": true,
+      "messageContainsAll": ["KHO: Failed to reserve lowmem scratch buffer"],
+      "reason": "Optional Linux kexec handover (KHO) boot memory reservation wasn't used on this system. Normal operation is unaffected."
+    },
+    {
+      "id": "linux.colord-sane.usb-open",
+      "os": "linux",
+      "source": "colord-sane",
+      "kernel": false,
+      "messageContainsAll": ["Invalid usb_open: Permission denied"],
+      "reason": "Ubuntu's color-profile service (colord-sane) probed non-scanner USB devices without scanner permissions. Harmless unless an HP USB scanner isn't detected."
+    },
+    {
+      "id": "linux.gkr-pam.control-file",
+      "os": "linux",
+      "kernel": false,
+      "messageContainsAll": ["gkr-pam: unable to locate daemon control file"],
+      "reason": "GNOME Keyring checked for its session socket before the desktop daemon started at login. Normal desktop operation is unaffected."
+    },
+    {
+      "id": "linux.gkr-pam.autologin",
+      "os": "linux",
+      "kernel": false,
+      "messageContainsAll": ["gkr-pam: couldn't unlock the login keyring"],
+      "reason": "Automatic login signs in without a password, so GNOME Keyring couldn't unlock automatically at boot."
+    }
+  ]
+}

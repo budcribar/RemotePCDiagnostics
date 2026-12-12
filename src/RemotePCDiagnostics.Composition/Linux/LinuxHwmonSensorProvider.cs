@@ -1,21 +1,25 @@
+using System.Globalization;
 using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Sensors;
 
 namespace RemotePCDiagnostics.Composition.Linux;
 
 /// <summary>
 /// Temperatures and fans on Linux (the Windows app's is <see cref="LhmSensorProvider"/>): the kernel's hardware monitoring class
-/// (<c>/sys/class/hwmon</c>), which every user can read, plus thermal zones (<c>/sys/class/thermal</c>) and a graphics card's own hwmon
-/// under <c>/sys/class/drm/cardN/device/hwmon</c> when it is not already in the class. Each hwmon driver is one piece of hardware:
+/// (<c>/sys/class/hwmon</c>), which every user can read, plus thermal zones (<c>/sys/class/thermal</c>), a graphics card's own hwmon
+/// under <c>/sys/class/drm/cardN/device/hwmon</c> when it is not already in the class, and <c>nvidia-smi</c> for proprietary NVIDIA
+/// drivers (which do not expose hwmon entries). Each hwmon driver is one piece of hardware:
 /// coretemp/k10temp the processor, amdgpu/nouveau/i915 the graphics, nvme/drivetemp a drive, acpitz and the laptop makers' drivers the
 /// motherboard and fans. An Intel iGPU often has no temperature of its own; <c>x86_pkg_temp</c> (or coretemp's package) is the die it
 /// shares with the processor. Sensor names follow LibreHardwareMonitor's where they mean the same ("CPU Package"), so the thresholds
 /// and labels apply as on Windows.
 /// </summary>
-public sealed class LinuxHwmonSensorProvider(LinuxSystemFiles files) : ISensorProvider
+public sealed class LinuxHwmonSensorProvider(LinuxSystemFiles files, SystemCommandRunner? commands = null) : ISensorProvider
 {
     public const string Hwmon = "/sys/class/hwmon/";
     public const string NoSensors = "This computer's kernel reports no temperature sensors (/sys/class/hwmon is empty).";
+    private volatile bool _nvidiaSmiUnavailable;
 
     public ModuleAvailability CheckAvailability() =>
         HasSensorRoot() ? ModuleAvailability.Available : ModuleAvailability.Unavailable(NoSensors);
@@ -37,7 +41,39 @@ public sealed class LinuxHwmonSensorProvider(LinuxSystemFiles files) : ISensorPr
             ReadHwmonDirectory(readings, Hwmon + hwmon + "/", cpuName, seen);
         ReadThermalZones(readings, cpuName);
         ReadDrmTemperatures(readings, cpuName, seen);
+        ReadNvidiaSmiTemperatures(readings);
         return new SensorSnapshot(readings, IsElevated: false, Note: readings.Count == 0 ? NoSensors : null);
+    }
+
+    /// <summary>Proprietary NVIDIA drivers on Linux do not expose /sys/class/hwmon; query nvidia-smi once and latch off if absent.</summary>
+    private void ReadNvidiaSmiTemperatures(List<SensorReading> readings)
+    {
+        if (commands is null || _nvidiaSmiUnavailable) return;
+        if (readings.Any(r => r.HardwareType == HardwareKind.Gpu && r.SensorType == SensorKind.Temperature && r.IsLive)) return;
+        try
+        {
+            var res = commands.RunAsync("nvidia-smi", ["--query-gpu=name,temperature.gpu", "--format=csv,noheader,nounits"],
+                TimeSpan.FromSeconds(2), CancellationToken.None).GetAwaiter().GetResult();
+            if (res is not { ExitCode: 0 } || string.IsNullOrWhiteSpace(res.StdOut))
+            {
+                _nvidiaSmiUnavailable = true;
+                return;
+            }
+            var added = 0;
+            foreach (var raw in res.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var comma = raw.LastIndexOf(',');
+                if (comma < 0) continue;
+                var name = raw[..comma].Trim();
+                var tempText = raw[(comma + 1)..].Trim();
+                if (!double.TryParse(tempText, NumberStyles.Float, CultureInfo.InvariantCulture, out var c) || c is <= 0 or >= 150) continue;
+                var hw = string.IsNullOrWhiteSpace(name) ? "NVIDIA graphics" : name;
+                readings.Add(new SensorReading(hw, HardwareKind.Gpu, "GPU Core", SensorKind.Temperature, c, null, null, "°C"));
+                added++;
+            }
+            if (added == 0) _nvidiaSmiUnavailable = true;
+        }
+        catch { _nvidiaSmiUnavailable = true; }
     }
 
     private void ReadHwmonDirectory(List<SensorReading> readings, string dir, string cpuName, HashSet<string> seen)

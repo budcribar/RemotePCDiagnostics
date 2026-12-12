@@ -46,11 +46,7 @@ internal static class WindowsMlNpuRunner
             var selected = SelectDeviceForVendor(npuDevices, device.Vendor);
             var modelBytes = OnnxMatMulBuilder.BuildFloat32MatMul(n);
 
-            using var sessionOptions = new SessionOptions();
-            sessionOptions.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
-            sessionOptions.AppendExecutionProvider(env, [selected], new Dictionary<string, string>());
-
-            using var session = new InferenceSession(modelBytes, sessionOptions);
+            using var session = CreateSession(env, selected, modelBytes, logWarn);
             long[] shape = [n, n];
             using var ortA = OrtValue.CreateTensorValueFromMemory(req.A, shape);
             using var ortB = OrtValue.CreateTensorValueFromMemory(req.B, shape);
@@ -77,20 +73,19 @@ internal static class WindowsMlNpuRunner
             long equivalentIterations = 1;
             double totalComputeMs = firstMs;
 
-            // Step 2: Sustained high-load stress loop using a chained 4x 1024x1024 MatMul graph (256x more FLOPs per
-            // dispatch than 256x256, ~4 MB per tensor) with a pre-allocated output buffer to keep NPU utilization near 90%+.
+            // Step 2: Sustained full-load stress loop: a chain of StressChain 1024x1024 MatMuls per call (~4 MB per tensor) with a
+            // pre-allocated output buffer. A long chain keeps the NPU computing while the host converts and copies the inputs and
+            // output, so the gaps between calls barely show. Measured on a Snapdragon X Elite (Hexagon, Dec 2026): chain 4 with the
+            // default power mode held 67% load (3.8 TFLOPS); chain 32 in burst mode held 99-100% (9.1 TFLOPS).
             const int stressN = 1024;
-            const int stressChain = 4;
+            const int stressChain = StressChain;
             if (deadline.Elapsed < req.Budget && !ct.IsCancellationRequested)
             {
                 bool ranHeavyStress = false;
                 try
                 {
                     var stressModel = OnnxMatMulBuilder.BuildFloat32MatMul(stressN, stressChain);
-                    using var stressOpts = new SessionOptions();
-                    stressOpts.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
-                    stressOpts.AppendExecutionProvider(env, [selected], new Dictionary<string, string>());
-                    using var stressSession = new InferenceSession(stressModel, stressOpts);
+                    using var stressSession = CreateSession(env, selected, stressModel, logWarn);
 
                     var stressA = new float[stressN * stressN];
                     var stressB = new float[stressN * stressN];
@@ -116,7 +111,7 @@ internal static class WindowsMlNpuRunner
                     var loopSw = Stopwatch.StartNew();
                     var nextReportMs = 400.0;
                     long heavyCalls = 0;
-                    while (heavyCalls < req.MaxIterations && deadline.Elapsed < req.Budget)
+                    while (deadline.Elapsed < req.Budget)
                     {
                         ct.ThrowIfCancellationRequested();
                         stressSession.Run(runOptions, inNames, inVals, outNames, outVals);
@@ -146,7 +141,7 @@ internal static class WindowsMlNpuRunner
                 {
                     var loopSw = Stopwatch.StartNew();
                     var nextReportMs = 400.0;
-                    while (equivalentIterations < req.MaxIterations && deadline.Elapsed < req.Budget)
+                    while (deadline.Elapsed < req.Budget)
                     {
                         ct.ThrowIfCancellationRequested();
                         using var results = session.Run(runOptions, inputs, session.OutputNames);
@@ -188,6 +183,40 @@ internal static class WindowsMlNpuRunner
             logWarn($"NpuTest/WinML: unavailable or failed ({ex.GetType().Name}: {ex.Message})");
             return null;
         }
+    }
+
+    /// <summary>MatMuls chained in one stress call (see the stress loop).</summary>
+    internal const int StressChain = 32;
+
+    /// <summary>Provider options that keep the NPU at full clocks for the test. Qualcomm's QNN provider otherwise runs the Hexagon NPU
+    /// in its default power mode, which left it about a third idle between calls. Other providers keep their defaults.</summary>
+    internal static Dictionary<string, string> StressProviderOptions(string epName) =>
+        string.Equals(epName, "QNNExecutionProvider", StringComparison.OrdinalIgnoreCase)
+            ? new() { ["htp_performance_mode"] = "burst" }
+            : [];
+
+    /// <summary>A session pinned to the NPU (no CPU fallback), with <see cref="StressProviderOptions"/>; if the provider refuses those
+    /// options, the session is made again with the provider's defaults.</summary>
+    private static InferenceSession CreateSession(OrtEnv env, OrtEpDevice selected, byte[] model, Action<string> logWarn)
+    {
+        var options = StressProviderOptions(selected.EpName);
+        if (options.Count > 0)
+        {
+            try { return NewSession(env, selected, model, options); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logWarn($"NpuTest/WinML: {selected.EpName} refused {string.Join(", ", options.Select(o => $"{o.Key}={o.Value}"))} ({ex.Message}); using its defaults.");
+            }
+        }
+        return NewSession(env, selected, model, []);
+    }
+
+    private static InferenceSession NewSession(OrtEnv env, OrtEpDevice selected, byte[] model, Dictionary<string, string> providerOptions)
+    {
+        using var options = new SessionOptions();
+        options.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
+        options.AppendExecutionProvider(env, [selected], providerOptions);
+        return new InferenceSession(model, options);
     }
 
     private static OrtEpDevice SelectDeviceForVendor(List<OrtEpDevice> npuDevices, string vendor)

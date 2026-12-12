@@ -519,13 +519,44 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Equal("3", svg.GetAttribute("data-points"));
         Assert.Equal("true", svg.GetAttribute("data-live"));
         Assert.Equal(3, svg.QuerySelectorAll("polyline").Length); // GPU + CPU + Fan
-        Assert.Equal(2, svg.QuerySelectorAll("circle").Length);   // Live GPU + CPU dots
+        Assert.Equal(2, svg.QuerySelectorAll(".chart-dot").Length);   // Live GPU + CPU dots
         Assert.Contains("GPU limit (95 °C)", cut.Markup);
         Assert.Contains("GPU °C", cut.Markup);
         Assert.Contains("CPU °C", cut.Markup);
         Assert.Contains("3,000 RPM", cut.Markup);
         Assert.Equal("71°C", cut.Find("[data-testid='gpustress-thermal-chart-primary-label']").TextContent);
         Assert.Equal("56°C", cut.Find("[data-testid='gpustress-thermal-chart-secondary-label']").TextContent);
+    }
+
+    [Fact]
+    public void StressThermalChart_RendersUtilizationCurve_AndLivePercentLabel()
+    {
+        var series = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            PrimaryLabel: "CPU °C",
+            LimitC: 100,
+            LimitLabel: "Tjmax (100 °C)",
+            PlannedDurationSeconds: 30,
+            Samples:
+            [
+                new(0, 52, null, null, 20),
+                new(5, 64, null, null, 88),
+                new(10, 68, null, null, 94),
+            ],
+            UtilizationLabel: "NPU load %");
+
+        var cut = Render<StressThermalChart>(p => p
+            .Add(c => c.Series, series)
+            .Add(c => c.Running, true)
+            .Add(c => c.TestId, "npu-thermal-chart"));
+
+        var svg = cut.Find("[data-testid='npu-thermal-chart']");
+        Assert.Equal("3", svg.GetAttribute("data-points"));
+        Assert.Equal(2, svg.QuerySelectorAll("polyline").Length); // CPU temp + NPU load %
+        Assert.Equal(2, svg.QuerySelectorAll(".chart-dot").Length);   // Live CPU temp + NPU load dots
+        Assert.Contains("NPU load %", cut.Markup);
+        Assert.Contains("Tjmax (100 °C)", cut.Markup);
+        Assert.Equal("68°C", cut.Find("[data-testid='npu-thermal-chart-primary-label']").TextContent);
+        Assert.Equal("94%", cut.Find("[data-testid='npu-thermal-chart-util-label']").TextContent);
     }
 
     private sealed class FakeLauncher : RemotePCDiagnostics.Core.Osquery.IProcessLauncher

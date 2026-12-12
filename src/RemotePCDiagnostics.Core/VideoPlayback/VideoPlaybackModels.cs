@@ -119,7 +119,8 @@ public sealed record VideoPlaybackResult(
 
 /// <summary>Live numbers while a stress run goes: the clock, the streams running now, and each stream's counts so far.</summary>
 public sealed record VideoPlaybackProgress(
-    TimeSpan Elapsed, TimeSpan Duration, int TargetStreams, IReadOnlyList<VideoStreamResult> Streams, double? DecodeEnginePercent, double? GpuTemperatureC)
+    TimeSpan Elapsed, TimeSpan Duration, int TargetStreams, IReadOnlyList<VideoStreamResult> Streams, double? DecodeEnginePercent, double? GpuTemperatureC,
+    double? CpuTemperatureC = null)
 {
     [JsonIgnore] public double Fraction => Duration <= TimeSpan.Zero ? 0 : Math.Clamp(Elapsed / Duration, 0, 1);
     [JsonIgnore] public int Running => Streams.Count(s => s.End == VideoStreamEnd.Finished);

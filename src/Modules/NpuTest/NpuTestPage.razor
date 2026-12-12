@@ -16,7 +16,7 @@ else
     <StressTestShell TReport="NpuTestReport" Page="this" Prefix="npu" Icon="chip" Title="@m.DisplayName" CheckId="@m.Name"
                      StopId="cancel" ProgressId="run-progress"
                      Description="@L("Mod1.NpuTest.Description")"
-                     DurationChoices="NpuTestModule.DurationChoices" Report="@(Report is { Devices.Count: > 0 } shown ? shown : null)">
+                     Report="@(Report is { Devices.Count: > 0 } shown ? shown : null)">
         <Options>
             <button class="btn-small" data-testid="npu-refresh-devices" disabled="@Running" @onclick="() => LoadDevices(m)">@L("Mod1.NpuTest.RefreshDevices")</button>
         </Options>
@@ -66,6 +66,7 @@ else
     bool IStressTestPage.IsBlocked => Diagnostics.IsStressSuiteRunning;
     bool IStressTestPage.ShowStop => Running;
     bool IStressTestPage.CanStart => Npu is not null;
+    bool IStressTestPage.HostManagesRunActions => HostManagesRunActions;
     TimeSpan IStressTestPage.Duration => Npu?.Settings.Duration ?? TimeSpan.Zero;
     RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress =>
         Npu?.LiveProgress ?? (Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null);

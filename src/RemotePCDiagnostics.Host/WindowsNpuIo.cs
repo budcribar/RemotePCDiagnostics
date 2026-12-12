@@ -68,6 +68,98 @@ public sealed class WindowsNpuIo(ILogger? log = null) : INpuIo
         return tcs.Task;
     }
 
+    public INpuUtilizationSampler? StartUtilizationSampler(NpuDevice device)
+    {
+        try { return new PdhNpuUtilizationSampler(device.AdapterLuid); }
+        catch (Exception ex) { LogWarn($"NpuTest: NPU utilization counter unavailable: {ex.Message}"); return null; }
+    }
+
+    [RemotePCDiagnostics.Core.Simulation.HardwareAccess]
+    private sealed class PdhNpuUtilizationSampler : INpuUtilizationSampler
+    {
+        private IntPtr _query;
+        private readonly IntPtr _counter;
+        private readonly string? _luidToken;
+        private readonly string _pidPrefix = $"pid_{Environment.ProcessId}_";
+
+        public PdhNpuUtilizationSampler(long? adapterLuid)
+        {
+            if (adapterLuid is { } luid)
+            {
+                var low = (uint)(luid & 0xFFFF_FFFF);
+                var high = (uint)((ulong)luid >> 32);
+                _luidToken = $"luid_0x{high:X8}_0x{low:X8}";
+            }
+            if (PdhOpenQuery(null, IntPtr.Zero, out _query) != 0) throw new InvalidOperationException("PdhOpenQuery failed");
+            if (PdhAddEnglishCounter(_query, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out _counter) != 0)
+            {
+                PdhCloseQuery(_query);
+                _query = IntPtr.Zero;
+                throw new InvalidOperationException("No GPU Engine utilization counters.");
+            }
+            // Prime the rate counter so the first real sample has a baseline delta.
+            _ = PdhCollectQueryData(_query);
+        }
+
+        public double? Sample()
+        {
+            var query = Volatile.Read(ref _query);
+            if (query == IntPtr.Zero || PdhCollectQueryData(query) != 0) return null;
+            uint size = 0;
+            var status = PdhGetFormattedCounterArray(_counter, PdhFmtDouble | PdhFmtNoCap100, ref size, out var count, IntPtr.Zero);
+            if (status != PdhMoreData || size == 0) return null;
+            var buffer = Marshal.AllocHGlobal((int)size);
+            try
+            {
+                if (PdhGetFormattedCounterArray(_counter, PdhFmtDouble | PdhFmtNoCap100, ref size, out count, buffer) != 0) return null;
+                double sum = 0;
+                var matched = 0;
+                var itemSize = Marshal.SizeOf<PdhFmtCounterValueItem>();
+                for (var i = 0; i < count; i++)
+                {
+                    var item = Marshal.PtrToStructure<PdhFmtCounterValueItem>(buffer + i * itemSize);
+                    if (item.Status is not (0 or 1)) continue;
+                    var name = Marshal.PtrToStringUni(item.Name);
+                    if (string.IsNullOrEmpty(name)) continue;
+                    if (!Matches(name)) continue;
+                    matched++;
+                    if (item.Value > 0 && !double.IsNaN(item.Value) && !double.IsInfinity(item.Value))
+                        sum += item.Value;
+                }
+                return matched > 0 ? Math.Clamp(sum, 0, 100) : null;
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        private bool Matches(string instanceName)
+        {
+            if (_luidToken is not null)
+                return instanceName.Contains(_luidToken, StringComparison.OrdinalIgnoreCase);
+            return instanceName.StartsWith(_pidPrefix, StringComparison.OrdinalIgnoreCase)
+                && (instanceName.Contains("engtype_NPU", StringComparison.OrdinalIgnoreCase)
+                    || instanceName.Contains("engtype_Neural", StringComparison.OrdinalIgnoreCase)
+                    || instanceName.Contains("engtype_Compute", StringComparison.OrdinalIgnoreCase));
+        }
+
+        public void Dispose()
+        {
+            var query = Interlocked.Exchange(ref _query, IntPtr.Zero);
+            if (query != IntPtr.Zero) PdhCloseQuery(query);
+        }
+
+        private const uint PdhFmtDouble = 0x00000200, PdhFmtNoCap100 = 0x00008000, PdhMoreData = 0x800007D2;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PdhFmtCounterValueItem { public IntPtr Name; public uint Status; public uint Pad; public double Value; }
+
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode)] private static extern uint PdhOpenQuery(string? source, IntPtr user, out IntPtr query);
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhAddEnglishCounterW")] private static extern uint PdhAddEnglishCounter(IntPtr query, string path, IntPtr user, out IntPtr counter);
+        [DllImport("pdh.dll")] private static extern uint PdhCollectQueryData(IntPtr query);
+        [DllImport("pdh.dll", CharSet = CharSet.Unicode, EntryPoint = "PdhGetFormattedCounterArrayW")]
+        private static extern uint PdhGetFormattedCounterArray(IntPtr counter, uint format, ref uint bufferSize, out uint itemCount, IntPtr items);
+        [DllImport("pdh.dll")] private static extern uint PdhCloseQuery(IntPtr query);
+    }
+
     private const int DxgiErrorUnsupported = unchecked((int)0x887A0004);
 
     private NpuWorkloadResult Run(NpuDevice device, NpuWorkloadRequest req, CancellationToken ct)

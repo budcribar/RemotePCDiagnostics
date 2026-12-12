@@ -52,7 +52,7 @@ public sealed class CoolingTestModule(
     Func<string?>? maker = null,
     ILogger? log = null,
     CoolingRules? rules = null,
-    IStressClock? clock = null) : AreaModuleBase(log), IDiagnosticModule, ICancellableScan // relisted so IncludeInRunAll below reimplements it
+    IStressClock? clock = null) : CancellableAreaModuleBase(log), IDiagnosticModule // relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.Cooling;
     public const string NeedsAgentText = "Needs the Agent: switching thermal modes needs administrator rights, which only the Agent has.";
@@ -60,8 +60,6 @@ public sealed class CoolingTestModule(
     public const int ProbeSamples = 3;
 
     private readonly CoolingRules _r = rules ?? CoolingRules.Default;
-    private readonly object _scanGate = new();
-    private CancellationTokenSource? _scan;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Cooling;
@@ -83,15 +81,8 @@ public sealed class CoolingTestModule(
     /// <summary>About how long the run takes, without the mode switching.</summary>
     public TimeSpan Estimated => IdleFor + _r.LoadFor + _r.CoolFor;
 
-    public void Cancel()
+    protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
-        lock (_scanGate) _scan?.Cancel();
-    }
-
-    protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
-    {
-        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_scanGate) _scan = scan;
         lock (_samples) _samples.Clear();
         var clk = clock ?? new StopwatchStressClock();
         var started = DateTimeOffset.Now;
@@ -99,17 +90,16 @@ public sealed class CoolingTestModule(
         var modesRestored = false;
         try
         {
-            return await RunAsync(clk, started, progress, () => modesTouched = true, () => modesRestored = true, scan.Token).ConfigureAwait(false);
+            return await RunAsync(clk, started, progress, () => modesTouched = true, () => modesRestored = true, scanCt).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (scan.IsCancellationRequested)
+        catch (OperationCanceledException) when (scanCt.IsCancellationRequested)
         {
-            if (ct.IsCancellationRequested) throw;
+            if (callerCt.IsCancellationRequested) throw;
             return AreaReport.ScanCancelled() with { Summary = "Cooling test cancelled" + (modesTouched ? "; thermal modes put back" : "") };
         }
         finally
         {
             if (modesTouched && !modesRestored) await RestoreAsync().ConfigureAwait(false);
-            lock (_scanGate) { if (ReferenceEquals(_scan, scan)) _scan = null; }
         }
     }
 
@@ -347,7 +337,8 @@ public sealed class CoolingTestModule(
         var atMax = new List<CoolingSample>();
         try
         {
-            if (setError is null)
+            // Only watch the fans when the switch really took: firmware that answers "done" but stays automatic has no such switch.
+            if (readBack)
             {
                 var start = clk.Elapsed;
                 while (clk.Elapsed - start < _r.FanMaxFor)

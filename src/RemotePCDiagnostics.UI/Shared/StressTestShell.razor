@@ -32,13 +32,16 @@
             </select>
         </label>
     }
-    @if (Page.ShowStop)
+    @if (!Page.HostManagesRunActions)
     {
-        <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">@L("Common.Stop")</button>
-    }
-    else
-    {
-        <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
+        @if (Page.ShowStop)
+        {
+            <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">@L("Common.Stop")</button>
+        }
+        else
+        {
+            <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
+        }
     }
 </div>
 <p class="meta stress-intro" data-testid="@Id("intro")">@Description@if (DescriptionExtra is not null) { <span class="stress-intro-extra">@DescriptionExtra</span> }</p>
@@ -64,7 +67,7 @@
         <div class="progress run-progress" data-testid="@Id(ProgressId)"><div style="width:@Percent(progress?.Fraction ?? 0)%"></div></div>
     }
     var thermalSeries = Page.ThermalSeries;
-    var hasThermalChart = thermalSeries is { Samples: { Count: > 0 } pts } && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null);
+    var hasThermalChart = thermalSeries is { Samples: { Count: > 0 } pts } && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null || p.UtilizationPercent is not null);
     <div class="cards">
         <div class="card is-running card-with-visual" data-testid="@Id(ProgressCardId)">
             <div class="card-main">

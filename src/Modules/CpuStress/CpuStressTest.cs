@@ -9,10 +9,11 @@ namespace RemotePCDiagnostics.Core.Stress;
 /// When there is one worker per logical processor, each worker is pinned to its own processor (<see cref="ICpuPinning"/>), so a wrong
 /// checksum names the core it came from, and the per-processor work is kept in the report and the log.
 /// </summary>
-public sealed class CpuStressTest(ISensorProvider sensors, IStressClock? clock = null, ICpuWorkload? workload = null, ILogger? log = null, StressCleanup? cleanup = null, ICpuPinning? pinning = null)
+public sealed class CpuStressTest(ISensorProvider sensors, IStressClock? clock = null, ICpuWorkload? workload = null, ILogger? log = null, StressCleanup? cleanup = null, ICpuPinning? pinning = null, Cooling.ICpuLoadSource? cpuLoad = null)
 {
     private readonly ICpuWorkload _workload = workload ?? DeterministicCpuWorkload.Instance;
     private readonly ICpuPinning _pinning = pinning ?? WindowsCpuPinning.Instance;
+    private readonly Cooling.ICpuLoadSource? _cpuLoad = cpuLoad ?? (OperatingSystem.IsWindows() ? new Cooling.WindowsCpuLoadSource() : null);
     private const int Stride = 16; // longs per worker counter: 128 bytes, so workers never share a cache line
 
     public static ulong SeedFor(int index) => 0x9E3779B97F4A7C15UL * (ulong)(index + 1);
@@ -66,18 +67,20 @@ public sealed class CpuStressTest(ISensorProvider sensors, IStressClock? clock =
         var samples = new List<double>();
         double? maxTemp = null;
         long lastChunks = 0; var lastT = start;
+        _ = _cpuLoad?.Sample(); // prime baseline
         try
         {
             while (true)
             {
                 var (temp, fan, crit, level) = sensorsOk ? ReadCpu() : (null, null, null, SensorLevel.Neutral);
+                var cpuLoad = _cpuLoad?.Sample();
                 if (temp is { } tv) maxTemp = Math.Max(maxTemp ?? tv, tv);
                 var now = clk.Elapsed;
                 var c = Interlocked.Read(ref chunks);
                 var dt = (now - lastT).TotalSeconds;
                 if (dt > 0 && now > start) samples.Add((c - lastChunks) / dt);
                 lastChunks = c; lastT = now;
-                progress?.Report(new CpuStressProgress(now - start, duration, c, Interlocked.Read(ref errors), temp, fan, crit, sensorsOk));
+                progress?.Report(new CpuStressProgress(now - start, duration, c, Interlocked.Read(ref errors), temp, fan, crit, sensorsOk, cpuLoad));
 
                 if (level == SensorLevel.Critical) { outcome = CpuStressOutcome.Overheated; log.Warn($"CPU stress: abort, CPU temperature {temp:0.0}°C reached critical {crit:0}°C"); break; }
                 if (cancellationToken.IsCancellationRequested) { outcome = CpuStressOutcome.StoppedByUser; break; }

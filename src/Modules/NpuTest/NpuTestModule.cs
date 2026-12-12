@@ -6,9 +6,10 @@ using RemotePCDiagnostics.Core.Stress;
 namespace RemotePCDiagnostics.Core.Npu;
 
 /// <summary>
-/// Detects NPUs, checks driver health, and runs a sustained matrix-multiply (or queue round-trip) stress loop on each one with a watchdog.
-/// Re-runs the workload until the selected duration (1 minute default, 5 minutes extended) has elapsed while sampling temperature, fan RPM,
-/// and throughput for live and QA report charting.
+/// Detects NPUs, checks driver health, and runs a sustained matrix-multiply (or queue round-trip) stress loop on each one with a watchdog
+/// for the Stress tests page's Short (1 min) or Extended (5 min) length. Re-runs the workload until that time has elapsed while sampling
+/// temperature, fan RPM, NPU load % and throughput for live and QA report charting. Fully automatic.
+/// One instance per NPU (keyed on its PnP hardware id); a PC without an NPU doesn't show the test. Each NPU gets the whole time budget.
 /// </summary>
 public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvider? sensors = null, Func<IStressClock>? clockFactory = null)
     : OnDemandModuleBase(log), INpuTestModule, IInstanceSummary, ILiveProgressSource, IStressThermalSource
@@ -16,11 +17,11 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
     public const string ModuleName = ModuleSlugs.NpuTest;
     public static readonly TimeSpan DefaultDuration = NpuTestLimits.DefaultDuration;
     public static readonly TimeSpan MaxDuration = TimeSpan.FromMinutes(10);
-    public static readonly TimeSpan[] DurationChoices = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(10)];
     public static readonly TimeSpan WatchdogGrace = NpuTestLimits.WatchdogGrace;
     /// <summary>Square matrix size (256×256 floats = 256 KB per matrix).</summary>
     public const int MatrixSize = 256;
     public const int MaxMatrixSize = NpuTestLimits.MaxMatrixSize;
+    /// <summary>No practical cap: the time budget ends the run (a fixed count ended a 5-minute run early on a fast NPU).</summary>
     public const int MaxIterations = int.MaxValue;
     private const int MaxThermalSamples = 600;
     /// <summary>Largest allowed |device − CPU| per element (K=256, inputs in [-1,1]; allows native FP16/BF16 NPU accumulation while still catching corrupted/zero/NaN outputs).</summary>
@@ -38,6 +39,9 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
     public override string DisplayName => "NPU (AI accelerator) test";
     protected override string CancelledMessage => "The NPU test was cancelled.";
     public NpuTestSettings Settings { get; } = new();
+
+    /// <summary>Short = 1 minute, Extended = 5 minutes, like every stress test.</summary>
+    public void ApplyStressMode(StressSuiteMode mode) => Settings.Duration = StressSuiteDurations.PerTest(mode);
 
     public event EventHandler? LiveProgressChanged;
     public LiveProgress? LiveProgress { get { lock (_seriesGate) return _liveProgress; } }
@@ -270,6 +274,13 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
         var n = (int)Math.Sqrt(a.Length);
         var flopsPerOp = 2.0 * n * n * n;
         var sensorsOk = SafeSensorsAvailable(sensors, log);
+        // NPU load % (Windows: PDH "NPU engine" counters). Only for real runs (onLive set), not the static test entry point.
+        INpuUtilizationSampler? utilSampler = null;
+        if (onLive is not null)
+        {
+            try { utilSampler = io.StartUtilizationSampler(d); }
+            catch (Exception ex) { log.Warn($"NpuTest: {d.Name} utilization sampler failed: {ex.Message}"); }
+        }
 
         var sampleGate = new object();
         var thermalSamples = new List<StressThermalSample>();
@@ -287,13 +298,14 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
         {
             lock (sampleGate)
             {
-                if (thermalSamples.Any(s => s.PrimaryTempC is not null))
+                if (thermalSamples.Any(s => s.PrimaryTempC is not null || s.UtilizationPercent is not null))
                 {
                     var lim = criticalC ?? 100;
                     var limLabel = criticalC is { } c ? $"Limit ({c:0} °C)" : "Tj max (100 °C)";
                     return new StressThermalSeries("CPU °C", lim, limLabel,
                         PlannedDurationSeconds: Math.Max(1, budget.TotalSeconds),
-                        Samples: [.. thermalSamples]);
+                        Samples: [.. thermalSamples],
+                        UtilizationLabel: thermalSamples.Any(s => s.UtilizationPercent is not null) ? "NPU load %" : null);
                 }
                 if (gflopsSamples.Count > 0)
                 {
@@ -312,6 +324,11 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
             if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
             var sec = Math.Min(budget.TotalSeconds, elapsed.TotalSeconds);
             var (tempC, fanRpm, critC) = sensorsOk ? ReadSocSensors(sensors, log) : (null, null, null);
+            double? util = null;
+            if (Volatile.Read(ref utilSampler) is { } us)
+            {
+                try { util = us.Sample(); } catch { }
+            }
             var totalIters = Volatile.Read(ref completedIterations) + Volatile.Read(ref currentSliceIterations);
             var totalMs = completedComputeMs + Volatile.Read(ref currentSliceMs);
             double? liveGflops = totalIters > 0 && totalMs > 0 && activeKind is NpuWorkloadKind.MatMulComputeShader or NpuWorkloadKind.None
@@ -323,12 +340,12 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
                 if (critC is { } c) criticalC = c;
                 if (tempC is { } t) maxTempC = maxTempC is { } prev ? Math.Max(prev, t) : t;
 
-                if (tempC is not null || fanRpm is not null)
+                if (tempC is not null || fanRpm is not null || util is not null)
                 {
                     if (force || thermalSamples.Count == 0 || sec - thermalSamples[^1].ElapsedSeconds >= 0.45)
                     {
                         if (thermalSamples.Count >= MaxThermalSamples) thermalSamples.RemoveAt(0);
-                        thermalSamples.Add(new StressThermalSample(sec, tempC, FanRpm: fanRpm));
+                        thermalSamples.Add(new StressThermalSample(sec, tempC, FanRpm: fanRpm, UtilizationPercent: util));
                     }
                 }
                 if (liveGflops is > 0)
@@ -345,9 +362,10 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
             {
                 var shownElapsed = elapsed > budget ? budget : elapsed;
                 var frac = budget <= TimeSpan.Zero ? 1.0 : Math.Clamp(shownElapsed / budget, 0, 1);
-                var facts = new List<string>(3) { d.Name };
+                var facts = new List<string>(4) { d.Name };
                 if (liveGflops is { } gf) facts.Add($"{gf.ToString("0.0", CultureInfo.InvariantCulture)} GFLOPS");
                 if (tempC is { } tc) facts.Add($"CPU {tc.ToString("0", CultureInfo.InvariantCulture)} °C");
+                if (util is { } u) facts.Add($"NPU load {u.ToString("0", CultureInfo.InvariantCulture)}%");
                 onLive(new LiveProgress($"{LiveProgress.Clock(shownElapsed)} of {LiveProgress.Clock(budget)}", frac, facts), BuildCurrentSeries());
             }
         }
@@ -455,6 +473,7 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
         {
             try { samplerCts.Cancel(); } catch { }
             try { await samplerTask.ConfigureAwait(false); } catch { }
+            try { Interlocked.Exchange(ref utilSampler, null)?.Dispose(); } catch { }
         }
 
         RecordTick(force: true);

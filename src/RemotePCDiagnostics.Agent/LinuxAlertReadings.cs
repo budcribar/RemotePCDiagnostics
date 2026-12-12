@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using RemotePCDiagnostics.Core.Alerts;
 using RemotePCDiagnostics.Core.DataSources;
@@ -7,11 +8,25 @@ namespace RemotePCDiagnostics.Agent;
 /// <summary>
 /// The real Linux Agent's alert readings (docs/linux.md): free space on each local disk filesystem, memory in use (RAM and swap, from
 /// /proc/meminfo, standing in for Windows' commit charge), power from /sys/class/power_supply, and a pending restart from
-/// /var/run/reboot-required. Linux has no Windows event logs, so every event reading answers no events.
+/// /var/run/reboot-required. Its events come from the systemd journal (<see cref="LinuxJournalAlerts"/>): disk and file system errors,
+/// SMART failures, programs that crashed, the kernel stopping a program for memory, overheating, failed automatic updates, and a previous
+/// boot that didn't shut down cleanly. Any other event channel (Windows' logs) answers no events.
 /// </summary>
 public sealed class LinuxAlertReadings : IAlertReadings
 {
     private static readonly HashSet<string> DiskFormats = new(StringComparer.OrdinalIgnoreCase) { "ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs", "zfs", "jfs", "reiserfs" };
+    private static readonly TimeSpan JournalTimeout = TimeSpan.FromSeconds(30);
+
+    private readonly Func<IReadOnlyList<string>, string?> _journalctl;
+    private readonly Func<DateTimeOffset> _now;
+    private bool _previousBootRead;
+
+    /// <param name="journalctl">Runs journalctl with these arguments: its output, or null when it failed. The tests pass their own.</param>
+    public LinuxAlertReadings(Func<IReadOnlyList<string>, string?>? journalctl = null, Func<DateTimeOffset>? now = null)
+    {
+        _journalctl = journalctl ?? RunJournalctl;
+        _now = now ?? (() => DateTimeOffset.UtcNow);
+    }
 
     public Task<WmiQueryResult> ReadAsync(string reading, long afterRecordId, TimeSpan lookBack, CancellationToken ct)
     {
@@ -23,6 +38,7 @@ public sealed class LinuxAlertReadings : IAlertReadings
                 AlertReadings.Memory => MemoryPercent(Read("/proc/meminfo")) is { } m ? AlertReadings.Result(reading, [AlertReadings.MemoryRow(m)])
                     : AlertReadings.Failed(reading, "/proc/meminfo couldn't be read."),
                 AlertReadings.Power => AlertReadings.Result(reading, [AlertReadings.Row(Power(Supplies(), DateTimeOffset.UtcNow))]),
+                _ when reading == AlertReadings.Events(LinuxJournalAlerts.Channel) => Journal(reading, afterRecordId, lookBack),
                 _ => AlertReadings.Result(reading, []),
             };
             return Task.FromResult(result);
@@ -31,6 +47,61 @@ public sealed class LinuxAlertReadings : IAlertReadings
         {
             return Task.FromResult(AlertReadings.Failed(reading, $"{ex.GetType().Name}: {ex.Message}"));
         }
+    }
+
+    /// <summary>
+    /// The journal's events newer than <paramref name="afterUsec"/> (an entry's time in microseconds) and at most <paramref name="lookBack"/>
+    /// old, oldest first, at most <see cref="AlertReadings.MaxEvents"/>. The first read of the Agent's run also looks at how the previous
+    /// boot ended. Fails when journalctl can't be run (the last position stays, so nothing is missed).
+    /// </summary>
+    private WmiQueryResult Journal(string reading, long afterUsec, TimeSpan lookBack)
+    {
+        var now = _now();
+        var oldest = now - lookBack;
+        var after = afterUsec > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(afterUsec / 1000) : oldest;
+        if (after < oldest) after = oldest;
+        var oldestUsec = oldest.ToUnixTimeMilliseconds() * 1000;
+
+        var events = new List<AlertEvent>();
+        if (!_previousBootRead)
+        {
+            _previousBootRead = true;
+            // No persistent journal (or a first boot): journalctl fails, and there is nothing to say about the previous boot.
+            if (LinuxJournalAlerts.PreviousBootEnd(LinuxJournalAlerts.Parse(_journalctl(LinuxJournalAlerts.PreviousBootArguments))) is { } shutdown
+                && shutdown.RecordId > afterUsec && shutdown.RecordId >= oldestUsec)
+                events.Add(shutdown);
+        }
+
+        if (_journalctl(LinuxJournalAlerts.ReadArguments(after)) is not { } output)
+            return events.Count > 0 ? AlertReadings.Result(reading, events.Select(AlertReadings.Row))
+                : AlertReadings.Failed(reading, "journalctl couldn't be run.");
+        foreach (var entry in LinuxJournalAlerts.Parse(output))
+        {
+            if (entry.RealtimeUsec <= afterUsec || entry.RealtimeUsec < oldestUsec) continue;
+            if (LinuxJournalAlerts.Classify(entry) is { } e) events.Add(e);
+        }
+        return AlertReadings.Result(reading, events.OrderBy(e => e.RecordId).Take(AlertReadings.MaxEvents).Select(AlertReadings.Row));
+    }
+
+    private static string? RunJournalctl(IReadOnlyList<string> args)
+    {
+        try
+        {
+            var start = new ProcessStartInfo("journalctl") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            foreach (var a in args) start.ArgumentList.Add(a);
+            start.Environment["LC_ALL"] = "C";
+            using var process = Process.Start(start);
+            if (process is null) return null;
+            var output = process.StandardOutput.ReadToEndAsync();
+            _ = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(JournalTimeout))
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+                return null;
+            }
+            return process.ExitCode == 0 ? output.GetAwaiter().GetResult() : null;
+        }
+        catch { return null; }
     }
 
     /// <summary>Local disk filesystems by mount point (/, /home), not snaps, tmpfs or network shares, each mount once.</summary>

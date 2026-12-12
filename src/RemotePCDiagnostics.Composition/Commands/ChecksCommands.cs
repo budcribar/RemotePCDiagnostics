@@ -218,6 +218,24 @@ public sealed class ChecksCommands(
         return new RunCheckReply(ChecksOutcomes.CheckStarted, module.Name, runId, DurationMs: elapsedMs);
     }
 
+    public Task<CancelCheckReply> CancelOneAsync(CancelCheckRequest request, CancellationToken cancellationToken)
+    {
+        var id = request.CheckId?.Trim() ?? "";
+        var module = diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, id, StringComparison.OrdinalIgnoreCase));
+        if (module is null)
+            return Done(new CancelCheckReply(ChecksOutcomes.UnknownCheck, id, Message: HiddenChecks.Why(diagnostics, id)));
+        if (!diagnostics.IsRunning(module.Name))
+            return Done(new CancelCheckReply(ChecksOutcomes.NotRunning, module.Name, Message: "This check is not running."));
+        var running = RunIdOf(module.Name);
+        if (request.RunId is { } wanted && running is { } now && wanted != now)
+            return Done(new CancelCheckReply(ChecksOutcomes.RunNotFound, module.Name, now, "Another run of this check is going; nothing was cancelled."));
+        // The same Cancel the check's own button calls: a long scan or an on-demand test (Cooling, drive self-test, graphics memory…).
+        if (module.Feature<ICancellableScan>() is not { } cancellable)
+            return Done(new CancelCheckReply(ChecksOutcomes.CancelUnavailable, module.Name, running, "This check can't be cancelled while it runs."));
+        cancellable.Cancel();
+        return Done(new CancelCheckReply(ChecksOutcomes.CancelRequested, module.Name, running));
+    }
+
     private Guid? RunIdOf(string name) =>
         diagnostics.RunningModules.FirstOrDefault(run => string.Equals(run.ModuleName, name, StringComparison.OrdinalIgnoreCase)).RunId;
 

@@ -390,10 +390,11 @@
     private string? OwnerRunName() =>
         App.BenchQa is { IsRunning: true } ? L("Checks.OwnerQaCheck") : App.Workflow is { } wf && (wf.Busy || wf.State.IsRunning) ? L("Checks.OwnerWorkflow") : null;
 
-    /// <summary>The only thing running is a long scan started on its own (no group run, no stress suite): its card's Cancel scan stops it.</summary>
+    /// <summary>The only thing running is a long scan started on its own on the Checks page (no group run, no stress suite): its card's Cancel scan stops it.
+    /// On the Stress tests page every test (including Graphics memory) uses the banner Cancel button in the same place.</summary>
     private bool SoloScanRunning(IReadOnlyList<IDiagnosticModule> mods)
     {
-        if (Screen.RunningGroup is not null || Diagnostics.IsStressSuiteRunning) return false;
+        if (_group == CheckGroup.Stress || Screen.RunningGroup is not null || Diagnostics.IsStressSuiteRunning) return false;
         var running = mods.Where(m => Store.Get(m.Name).Status == DiagnosticStatus.Running).ToList();
         return running.Count > 0 && running.All(m => m is ICancellableScan);
     }
@@ -710,7 +711,7 @@
             return Diagnostics.GetProgress(m.Name) is { HasProgress: true } cp && cp.Total != 100 && !r.Message.Contains('%')
                 ? $"{cp.Step}/{cp.Total}" : "";
         if (kind is RowKind.NotRun)
-            return m is IStressSuiteModule ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
+            return m is IStressSuiteModule or IStressLengthFollower ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
         return "";
     }
 
@@ -745,7 +746,7 @@
                         {
                             <button type="button" class="btn btn-stop ct-run-one" data-testid="checks-cancel-scan" data-action="cancel-check" data-check-id="@m.Name" @onclick="scan.Cancel">@L("Checks.CancelScan")</button>
                         }
-                        else if (!HasOwnStart(m))
+                        else if (_group != CheckGroup.Stress && !HasOwnStart(m) && !(kind == RowKind.Running && _bannerCancel))
                         {
                             var runText = kind == RowKind.NotRun ? L("Checks.RunThisCheck") : L("Checks.RefreshThisCheck");
                             <button type="button" class="icon-refresh-btn ct-run-one" data-testid="checks-run-one" data-check-id="@m.Name" data-action="run-check" data-blocked-by="@Screen.BlockingIntegrityScan(m)?.Name" disabled="@(!canRun)"
@@ -832,8 +833,8 @@
             {
                 <RemediationActions @ref="_scanFixUi" Actions="scanFixes" ShowRecent="false" Origin="@m.Name" OnCompleted="() => { _ = Screen.RunSingleAsync(m); }" />
             }
-            @* A running scan's progress is in its card above (ct-live), like every other test's; CoolingTest keeps its live chart mounted. *@
-            @if (m is ICancellableScan && m.Id != ModuleIds.Cooling && kind == RowKind.Running) { }
+            @* A running scan's progress is in its card above (ct-live), like every other test's; CoolingTest and DiskSurfaceScan keep their live visual mounted. *@
+            @if (m is ICancellableScan && m.Id != ModuleIds.Cooling && m.Id != ModuleIds.DiskSurfaceScan && kind == RowKind.Running) { }
             else if (m is WindowsIntegrityModule && r.Payload is AreaReport integrity && kind != RowKind.Cancelled)
             {
                 <AreaReportData Report="integrity" CheckId="@m.Name" RunId="r.RunId" />
@@ -868,7 +869,9 @@
             }
             else
             {
-                <ModuleDetailsView DiagnosticModule="m" Embedded="true" />
+                <CascadingValue Name="@ModuleDetailsBase.HostManagesRunActionsName" Value="@(_group == CheckGroup.Stress)">
+                    <ModuleDetailsView DiagnosticModule="m" Embedded="true" />
+                </CascadingValue>
             }
         </div>
     };

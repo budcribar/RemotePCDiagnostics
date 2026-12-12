@@ -11,8 +11,15 @@ namespace RemotePCDiagnostics.UI.Shared;
 /// </summary>
 public abstract class ModuleDetailsBase : StoreAwareComponent
 {
+    /// <summary>Cascading parameter name indicating the host page (Stress tests) owns the Run &amp; Cancel buttons.</summary>
+    public const string HostManagesRunActionsName = "HostManagesRunActions";
+
     /// <summary>The module this UI shows.</summary>
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
+
+    /// <summary>True when hosted inside the Stress tests page, where the top toolbar owns "Run this test" and the banner owns "Cancel".
+    /// Derived test pages and <see cref="StressTestShell{TReport}"/> automatically hide their own duplicate Start/Stop buttons.</summary>
+    [CascadingParameter(Name = HostManagesRunActionsName)] public bool HostManagesRunActions { get; set; }
 
     /// <summary>The app's services, for one a page may use when the app has it (<c>GetService</c>), such as the history store. A page
     /// that renders in the app from results only (resultOnlyUi) uses these instead of injecting its own.</summary>
@@ -36,6 +43,8 @@ public interface IStressTestPage
     bool ShowStop { get; }
     /// <summary>Start can be pressed once nothing else runs (false: the test has nothing to test, such as no drive).</summary>
     bool CanStart { get; }
+    /// <summary>True when the hosting Stress tests page owns Run/Cancel, so the shell hides its own Start/Stop button.</summary>
+    bool HostManagesRunActions => false;
     /// <summary>How long the next run takes.</summary>
     TimeSpan Duration { get; }
     /// <summary>The Progress card while the test runs (null before its first report).</summary>
@@ -78,10 +87,15 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
     bool IStressTestPage.IsBlocked => OtherBusy;
     bool IStressTestPage.ShowStop => Runner?.CanStop ?? (Running || Diagnostics.IsStressSuiteRunning);
     bool IStressTestPage.CanStart => CanStart;
+    bool IStressTestPage.HostManagesRunActions => HostManagesRunActions;
     TimeSpan IStressTestPage.Duration => _duration;
     LiveProgress? IStressTestPage.Progress => Runner?.LiveProgress;
     StressThermalSeries? IStressTestPage.ThermalSeries => Module?.ThermalSeries ?? (Report as IThermalSeriesReport)?.ThermalSeries;
-    void IStressTestPage.SetDuration(TimeSpan duration) => _duration = duration;
+    void IStressTestPage.SetDuration(TimeSpan duration)
+    {
+        _duration = duration;
+        if (Module is { } m) ApplyToModule(m);
+    }
     void IStressTestPage.Start() => Start();
     void IStressTestPage.Stop() => Stop();
 

@@ -2809,7 +2809,7 @@
     <value>No NPU detected on this machine.</value>
   </data>
   <data name="Mod1.NpuTest.Description" xml:space="preserve">
-    <value>Checks the NPU (AI accelerator) and its driver, and runs a short workload on it. PCs without one are skipped, not failed.</value>
+    <value>Checks the NPU (AI accelerator) and its driver, and runs it at full load for the chosen length. PCs without one are skipped, not failed.</value>
   </data>
   <data name="Mod1.NpuTest.RefreshDevices" xml:space="preserve">
     <value>Refresh devices</value>

@@ -337,7 +337,7 @@
     <value>5 minutos (Completo, cerca de 7 minutos no total)</value>
   </data>
   <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Alternar modos térmicos (e ventoinhas no máximo quando suportado) e restaurar depois (Agente)</value>
+    <value>Alternar modos térmicos (e ventoinhas no máximo quando suportado) e restaurar depois</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
     <value>Observa a temperatura e a carga da CPU, executa 90 segundos de carga total na CPU e verifica se as ventoinhas aceleram e a temperatura se estabiliza, depois deixa esfriar por 30 segundos. Em sistemas com suporte a controle de ventoinhas por software, as ventoinhas rodam no máximo por 20 segundos em seguida. Falha quando a CPU permanece a até 10 °C do seu Tj max por um minuto com menos de 30 % de uso, ou quando as ventoinhas não aceleram ao aquecer. A carga para cedo perto de Tj max. Feche outros aplicativos primeiro.</value>

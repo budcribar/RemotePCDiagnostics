@@ -3,7 +3,7 @@ using RemotePCDiagnostics.Core.Sensors;
 namespace RemotePCDiagnostics.Core.Stress;
 
 /// <summary>On-demand CPU stress test module. Never auto-runs and is excluded from Run All; runs only when the user presses Start.</summary>
-public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null, Func<IStressClock>? clockFactory = null, ICpuWorkload? workload = null, IEcFanSource? ecFan = null, ICpuPinning? pinning = null) : StressModuleBase<CpuStressProgress, CpuStressReport>(log), IStressSuiteModule
+public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null, Func<IStressClock>? clockFactory = null, ICpuWorkload? workload = null, IEcFanSource? ecFan = null, ICpuPinning? pinning = null, Cooling.ICpuLoadSource? cpuLoad = null) : StressModuleBase<CpuStressProgress, CpuStressReport>(log), IStressSuiteModule
 {
     public const string ModuleName = ModuleSlugs.CpuStress;
     public override string Name => ModuleName;
@@ -15,13 +15,13 @@ public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null
     public CpuStressOptions? Options { get; set; }
 
     protected override StressThermalSample? ExtractThermalSample(CpuStressProgress p) =>
-        new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, FanRpm: p.FanRpm);
+        new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, FanRpm: p.FanRpm, UtilizationPercent: p.CpuLoadPercent);
 
     protected override StressThermalSeries? DescribeThermalSeries(CpuStressProgress? p)
     {
         var limit = p?.CpuCriticalC ?? 100;
         var label = p?.CpuCriticalC is { } c ? $"Limit ({c:0} °C)" : "Tj max (100 °C)";
-        return new("CPU °C", limit, label, PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
+        return new("CPU °C", limit, label, PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds), UtilizationLabel: "CPU load %");
     }
 
     protected override CpuStressReport AttachThermalSeries(CpuStressReport report, StressThermalSeries series) =>
@@ -33,7 +33,7 @@ public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null
         try
         {
             var opts = (Options ?? new CpuStressOptions()) with { Duration = Duration };
-            var test = new CpuStressTest(sensors, clockFactory?.Invoke(), workload, Logger, cleanup, pinning);
+            var test = new CpuStressTest(sensors, clockFactory?.Invoke(), workload, Logger, cleanup, pinning, cpuLoad);
             return await test.RunAsync(opts, progress, cancellationToken).ConfigureAwait(false);
         }
         finally { try { ecFan?.SetStressLogging(false); } catch { /* log-only diagnostic */ } }
