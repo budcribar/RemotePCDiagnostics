@@ -27,8 +27,9 @@ public sealed record MemoryTestProgress(
 
 public sealed record MemoryTestReport(
     MemoryTestOutcome Outcome, MemoryTestMode Mode, long TestBytes, int Passes, long Errors, TimeSpan Ran, double? MaxCpuTemperatureC,
-    long AvailableBytes = 0, long TotalBytes = 0, long PlannedBytes = 0, int? HelperExitCode = null, bool LowMemory = false, string? Notice = null) : IStressReport
+    long AvailableBytes = 0, long TotalBytes = 0, long PlannedBytes = 0, int? HelperExitCode = null, bool LowMemory = false, string? Notice = null) : IStressReport, IThermalSeriesReport
 {
+    public StressThermalSeries? ThermalSeries { get; init; }
     [JsonIgnore] public RunEnd RunEnd => Outcome == MemoryTestOutcome.StoppedByUser ? RunEnd.Cancelled : RunEnd.Finished;
     [JsonIgnore] public DiagnosticStatus Status => MemoryTestModule.ToStatus(Outcome);
     [JsonIgnore] public bool IsOverheated => Outcome == MemoryTestOutcome.Overheated;

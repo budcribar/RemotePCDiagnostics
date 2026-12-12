@@ -109,6 +109,7 @@ internal static class WindowsMlNpuRunner
 
                     long opsPerCall = stressChain * (long)(stressN / n) * (stressN / n) * (stressN / n);
                     var loopSw = Stopwatch.StartNew();
+                    var nextReportMs = 400.0;
                     long heavyCalls = 0;
                     while (deadline.Elapsed < req.Budget)
                     {
@@ -116,6 +117,11 @@ internal static class WindowsMlNpuRunner
                         stressSession.Run(runOptions, inNames, inVals, outNames, outVals);
                         heavyCalls++;
                         equivalentIterations += opsPerCall;
+                        if (loopSw.Elapsed.TotalMilliseconds >= nextReportMs)
+                        {
+                            nextReportMs = loopSw.Elapsed.TotalMilliseconds + 400.0;
+                            req.OnProgress?.Invoke(equivalentIterations, TimeSpan.FromMilliseconds(firstMs + loopSw.Elapsed.TotalMilliseconds));
+                        }
                     }
                     loopSw.Stop();
                     if (heavyCalls > 0)
@@ -134,11 +140,17 @@ internal static class WindowsMlNpuRunner
                 if (!ranHeavyStress)
                 {
                     var loopSw = Stopwatch.StartNew();
+                    var nextReportMs = 400.0;
                     while (deadline.Elapsed < req.Budget)
                     {
                         ct.ThrowIfCancellationRequested();
                         using var results = session.Run(runOptions, inputs, session.OutputNames);
                         equivalentIterations++;
+                        if (loopSw.Elapsed.TotalMilliseconds >= nextReportMs)
+                        {
+                            nextReportMs = loopSw.Elapsed.TotalMilliseconds + 400.0;
+                            req.OnProgress?.Invoke(equivalentIterations, TimeSpan.FromMilliseconds(firstMs + loopSw.Elapsed.TotalMilliseconds));
+                        }
                     }
                     loopSw.Stop();
                     totalComputeMs += loopSw.Elapsed.TotalMilliseconds;

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using RemotePCDiagnostics.Core.Stress;
 
 namespace RemotePCDiagnostics.Core.Npu;
 
@@ -6,9 +7,16 @@ public enum NpuVerdict { NoNpu, DriverProblem, NoAdapter, WorkloadFailed, TimedO
 
 /// <summary>Per-device outcome. <paramref name="MaxAbsError"/> is vs the CPU reference (null = no numeric check).</summary>
 public sealed record NpuDeviceReport(NpuDevice Device, NpuVerdict Verdict, string Message, NpuWorkloadKind Kind, double? FirstRunMs, double? AverageMs,
-    int Iterations, double? Gflops, double? CpuAverageMs, double? SlowdownVsCpu, double? MaxAbsError, string? Adapter, string? Note);
+    int Iterations, double? Gflops, double? CpuAverageMs, double? SlowdownVsCpu, double? MaxAbsError, string? Adapter, string? Note,
+    double? MaxTemperatureC = null)
+{
+    public StressThermalSeries? ThermalSeries { get; init; }
+}
 
-public sealed record NpuTestReport(IReadOnlyList<NpuDeviceReport> Devices, int MatrixSize, TimeSpan Budget, NpuVerdict Overall, string? Notice);
+public sealed record NpuTestReport(IReadOnlyList<NpuDeviceReport> Devices, int MatrixSize, TimeSpan Budget, NpuVerdict Overall, string? Notice) : IThermalSeriesReport
+{
+    public StressThermalSeries? ThermalSeries { get; init; }
+}
 
 /// <summary>The NPU test's limits that the app's NPU adapter (WindowsNpuIo) also applies.</summary>
 public static class NpuTestLimits

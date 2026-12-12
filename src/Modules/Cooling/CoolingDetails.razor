@@ -122,13 +122,10 @@
     /// <summary>While running, the live samples; after a run, the samples card's rows.</summary>
     private IReadOnlyList<CoolingSample> Points =>
         Running && Module is { } m ? m.LiveSamples
-        : LastResult is { Status: not DiagnosticStatus.NotRun } r && r.Report() is AreaReport report && report.Cards.FirstOrDefault(c => c.Id == CoolingJudge.SamplesCard) is { } card
-            ? FromRows(card.Rows) : [];
+        : LastResult is { Status: not DiagnosticStatus.NotRun } r && r.Report() is AreaReport report
+            ? CoolingJudge.SamplesFromReport(report) : [];
 
-    public static IReadOnlyList<CoolingSample> FromRows(IReadOnlyList<AreaRow> rows) =>
-        rows.Select(r => new CoolingSample(Num(r.Values.ElementAtOrDefault(0)) ?? 0, r.Key ?? "", Num(r.Values.ElementAtOrDefault(2)), Num(r.Values.ElementAtOrDefault(3)), Num(r.Values.ElementAtOrDefault(4)))).ToList();
-
-    private static double? Num(string? s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+    public static IReadOnlyList<CoolingSample> FromRows(IReadOnlyList<AreaRow> rows) => CoolingJudge.SamplesFromRows(rows);
 
     private void SetMode(ChangeEventArgs e)
     {

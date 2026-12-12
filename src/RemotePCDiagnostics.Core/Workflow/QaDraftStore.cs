@@ -23,7 +23,8 @@ public sealed record QaDraft(
     QaBenchmarkSummary? Benchmark = null,
     IReadOnlyList<string>? PendingRunItems = null,
     Benchmarks.BenchmarkPhase? PendingBenchmarkPhase = null,
-    DateTimeOffset? PendingRequestedUtc = null)
+    DateTimeOffset? PendingRequestedUtc = null,
+    IReadOnlyList<QaStressChart>? StressCharts = null)
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(14);
 }
@@ -77,6 +78,28 @@ public sealed class QaDraftStore(string? path = null, ILogger? log = null)
             foreach (var item in snapshot.Items.Where(HardwareQaSnapshot.ShouldShowOnReport))
                 merged[item.Id] = item;
 
+            var mergedCharts = new List<QaStressChart>();
+            var seenChartIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (snapshot.StressCharts is { Count: > 0 } liveCharts)
+            {
+                foreach (var c in liveCharts)
+                    if (seenChartIds.Add(c.Id))
+                        mergedCharts.Add(c);
+            }
+            if (existing?.StressCharts is { Count: > 0 } savedCharts)
+            {
+                foreach (var c in savedCharts)
+                {
+                    if (!seenChartIds.Contains(c.Id)
+                        && merged.TryGetValue(c.ItemId, out var ownerItem)
+                        && HardwareQaSnapshot.IsTested(ownerItem)
+                        && seenChartIds.Add(c.Id))
+                    {
+                        mergedCharts.Add(c);
+                    }
+                }
+            }
+
             var benchSummary = snapshot.Benchmark ?? (existing?.Stage == snapshot.Stage ? existing.Benchmark : null);
             if (merged.Count == 0 && benchSummary is null && existing?.PendingBenchmarkPhase is null)
                 return existing;
@@ -104,7 +127,8 @@ public sealed class QaDraftStore(string? path = null, ILogger? log = null)
                 Benchmark: benchSummary,
                 PendingRunItems: existing?.PendingRunItems,
                 PendingBenchmarkPhase: existing?.PendingBenchmarkPhase,
-                PendingRequestedUtc: existing?.PendingRequestedUtc);
+                PendingRequestedUtc: existing?.PendingRequestedUtc,
+                StressCharts: mergedCharts.Count > 0 ? mergedCharts : null);
 
             WriteNoLock(draft);
             return draft;

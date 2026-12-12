@@ -604,13 +604,33 @@ public sealed class ChecksScreenState
                 for (var i = 0; i < separate.Count && !cts.IsCancellationRequested; i++)
                 {
                     SetProgress(g, stress.Count + i + 1, total, separate[i]);
+                    var npuMod = g == CheckGroup.Stress ? separate[i] as Npu.INpuTestModule : null;
+                    var prevNpuDuration = npuMod?.Settings.Duration ?? TimeSpan.Zero;
+                    if (npuMod is not null)
+                        npuMod.Settings.Duration = StressSuite.PerTestDuration(Mode);
                     try
                     {
                         if (separate[i] is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
                         var r = await _diag.RunAsync(separate[i].Name, null, cts.Token).ConfigureAwait(false);
-                        if (CheckRows.KindOf(r) == RowKind.Cancelled) await cts.CancelAsync().ConfigureAwait(false); // stopped from its own page: the rest are not started
+                        var kind = CheckRows.KindOf(r);
+                        if (npuMod is not null)
+                        {
+                            var suiteLabel = StressSuite.RunLabel(Mode);
+                            lock (_gate)
+                            {
+                                _runLabels[separate[i].Name] = suiteLabel;
+                                if (kind != RowKind.Cancelled) _lastCompleted[separate[i].Name] = (r, suiteLabel);
+                            }
+                            Raise();
+                        }
+                        if (kind == RowKind.Cancelled) await cts.CancelAsync().ConfigureAwait(false); // stopped from its own page: the rest are not started
                     }
                     catch (Exception ex) { Failed(separate[i], ex); }
+                    finally
+                    {
+                        if (npuMod is not null)
+                            npuMod.Settings.Duration = prevNpuDuration;
+                    }
                 }
             }
         }

@@ -30,6 +30,9 @@ public sealed class DiskSpeedModule(IDiskTestFileSystem fs, ISensorProvider sens
     protected override StressThermalSeries? DescribeThermalSeries(DiskSpeedProgress? p) =>
         new("Drive °C", 70, "Drive limit (70 °C)", PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
 
+    protected override DiskSpeedReport AttachThermalSeries(DiskSpeedReport report, StressThermalSeries series) =>
+        report with { ThermalSeries = series };
+
     protected override Task<DiskSpeedReport> RunTestAsync(StressCleanup cleanup, IProgress<DiskSpeedProgress> progress, CancellationToken cancellationToken)
     {
         var opts = (Options ?? new DiskSpeedOptions()) with { Duration = Duration, RequestedSizeBytes = SizeBytes, DriveRoot = DriveRoot };

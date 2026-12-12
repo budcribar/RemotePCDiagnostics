@@ -1042,6 +1042,136 @@ public class BenchQaAndWheaTests
         public Task<IReadOnlyList<WinEvent>> ReadBootEventsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<WinEvent>>([]);
     }
 
+    [Fact]
+    public void HardwareQaCertificate_OmitsPage2WithoutStressSeries_AndAutomaticallyIncludesPage2WithInlineSvgChartsWhenPresent()
+    {
+        var now = new DateTimeOffset(2026, 12, 11, 17, 0, 0, TimeSpan.Zero);
+        var store = new ResultStore();
+        foreach (var slug in new[] { ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.DeviceDrivers })
+            store.Set(FakeModule.Ok(slug));
+
+        // 1) No stress tests with time-series data -> 1-page certificate (no Page 2 appendix)
+        var onePageSnap = HardwareQaCertificate.Capture(store, "BENCH-STRESS-P2", now);
+        Assert.Null(onePageSnap.StressCharts);
+        var onePageHtml = HardwareQaCertificate.BuildHtml(onePageSnap);
+        Assert.Contains("data-testid=\"qa-certificate\"", onePageHtml);
+        Assert.DoesNotContain("data-testid=\"qa-stress-appendix\"", onePageHtml);
+
+        // 2) Populate CPU stress, GPU stress, NPU stress (GFLOPS fallback), Disk speed, and Cooling time-series data
+        var cpuSeries = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            PrimaryLabel: "CPU °C",
+            LimitC: 100,
+            LimitLabel: "Tj max (100 °C)",
+            PlannedDurationSeconds: 60,
+            Samples:
+            [
+                new(0, 48, null, 1800),
+                new(20, 74, null, 3100),
+                new(40, 82, null, 3800),
+                new(60, 81, null, 3850),
+            ]);
+        var cpuReport = new RemotePCDiagnostics.Core.Stress.CpuStressReport(
+            RemotePCDiagnostics.Core.Stress.CpuStressOutcome.Passed, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60), 8, 120_000, 0, 82, 2000, 1990, true)
+        {
+            ThermalSeries = cpuSeries,
+        };
+        store.Set(new DiagnosticResult<RemotePCDiagnostics.Core.Stress.CpuStressReport>(
+            ModuleSlugs.CpuStress, DiagnosticStatus.Ok, "8 threads · 0 math errors · max 82°C", now, cpuReport));
+
+        var gpuSeries = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            PrimaryLabel: "GPU °C",
+            LimitC: 95,
+            LimitLabel: "Limit (95 °C)",
+            SecondaryLabel: "CPU °C",
+            PlannedDurationSeconds: 60,
+            Samples:
+            [
+                new(0, 44, 49, 1400),
+                new(30, 71, 66, 2600),
+                new(60, 73, 68, 2750),
+            ]);
+        var gpuReport = new RemotePCDiagnostics.Core.Stress.GpuStressReport(
+            RemotePCDiagnostics.Core.Stress.GpuStressOutcome.Passed, TimeSpan.FromSeconds(60), "NVIDIA RTX 4060", 120, 7680, 0, 73, 412.5, null, 68)
+        {
+            ThermalSeries = gpuSeries,
+        };
+        store.Set(new DiagnosticResult<RemotePCDiagnostics.Core.Stress.GpuStressReport>(
+            ModuleSlugs.GpuStress, DiagnosticStatus.Ok, "NVIDIA RTX 4060 · 120 batches · 0 mismatches", now, gpuReport));
+
+        var npuSeries = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            PrimaryLabel: "NPU GFLOPS",
+            LimitC: null,
+            PlannedDurationSeconds: 60,
+            Samples:
+            [
+                new(0, 410.5),
+                new(30, 428.2),
+                new(60, 425.0),
+            ],
+            PrimaryUnit: "GFLOPS");
+        var npuDev = new RemotePCDiagnostics.Core.Npu.NpuDevice(
+            "npu-0", "Intel(R) AI Boost", "Intel", "32.0.100.3104", "OK", 0,
+            RemotePCDiagnostics.Core.Npu.NpuSource.Both, null, 1, RemotePCDiagnostics.Core.Npu.NpuComputeLevel.CoreCompute);
+        var npuDevRep = new RemotePCDiagnostics.Core.Npu.NpuDeviceReport(
+            npuDev, RemotePCDiagnostics.Core.Npu.NpuVerdict.Pass,
+            "Passed: 2,400 matrix multiplies, 428.2 GFLOPS", RemotePCDiagnostics.Core.Npu.NpuWorkloadKind.MatMulComputeShader,
+            1.2, 0.5, 2400, 428.2, 5.0, 0.1, 0, "Intel(R) AI Boost", null)
+        {
+            ThermalSeries = npuSeries,
+        };
+        var npuReport = new RemotePCDiagnostics.Core.Npu.NpuTestReport(
+            [npuDevRep], 256, TimeSpan.FromMinutes(1), RemotePCDiagnostics.Core.Npu.NpuVerdict.Pass, null)
+        {
+            ThermalSeries = npuSeries,
+        };
+        store.Set(new DiagnosticResult<RemotePCDiagnostics.Core.Npu.NpuTestReport>(
+            ModuleSlugs.NpuTest, DiagnosticStatus.Ok, npuDevRep.Message, now, npuReport));
+
+        var coolingSamples = new RemotePCDiagnostics.Core.Cooling.CoolingSample[]
+        {
+            new(0, RemotePCDiagnostics.Core.Cooling.CoolingRules.Idle, 45, 5, 1600),
+            new(30, RemotePCDiagnostics.Core.Cooling.CoolingRules.Load, 78, 98, 3400),
+            new(90, RemotePCDiagnostics.Core.Cooling.CoolingRules.Load, 81, 99, 3900),
+            new(120, RemotePCDiagnostics.Core.Cooling.CoolingRules.Cool, 52, 8, 2200),
+        };
+        var coolingArea = new AreaReport(
+            [RemotePCDiagnostics.Core.Cooling.CoolingJudge.Samples(coolingSamples, RemotePCDiagnostics.Core.Cooling.CoolingRules.Default)],
+            "Passed: fans rose from 1,600 RPM to 3,900 RPM and CPU leveled off at 81°C",
+            DiagnosticStatus.Ok);
+        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.Cooling, DiagnosticStatus.Ok, coolingArea.Summary, now, coolingArea));
+
+        var twoPageSnap = HardwareQaCertificate.Capture(store, "BENCH-STRESS-P2", now);
+        Assert.NotNull(twoPageSnap.StressCharts);
+        Assert.Equal(["cpu-stress", "gpu-stress", "npu", "cooling"], twoPageSnap.StressCharts!.Select(c => c.Id).ToArray());
+
+        var twoPageHtml = HardwareQaCertificate.BuildHtml(twoPageSnap);
+        Assert.Contains("data-testid=\"qa-stress-appendix\"", twoPageHtml);
+        Assert.Contains("Detailed Stress &amp; Thermal Telemetry", twoPageHtml);
+        Assert.Contains("Page 2 of 2", twoPageHtml);
+        Assert.Contains("break-before:page", twoPageHtml);
+        Assert.Contains("data-testid=\"qa-stress-chart-cpu-stress\"", twoPageHtml);
+        Assert.Contains("data-testid=\"qa-stress-chart-gpu-stress\"", twoPageHtml);
+        Assert.Contains("NVIDIA RTX 4060", twoPageHtml);
+        Assert.Contains("data-testid=\"qa-stress-chart-npu\"", twoPageHtml);
+        Assert.Contains("428.2 GFLOPS", twoPageHtml);
+        Assert.Contains("data-testid=\"qa-stress-chart-cooling\"", twoPageHtml);
+        Assert.Contains("Full load", twoPageHtml);
+
+        var json = HardwareQaCertificate.ToSnapshotJson(twoPageSnap);
+        Assert.Contains("\"stressCharts\":", json);
+
+        // 3) Draft persistence preserves Page 2 charts across a clean-boot reboot when a fresh ResultStore hasn't re-run stress tests
+        var drafts = new QaDraftStore();
+        var savedDraft = drafts.SaveFromSnapshot(twoPageSnap, now);
+        Assert.NotNull(savedDraft?.StressCharts);
+        Assert.Equal(4, savedDraft!.StressCharts!.Count);
+
+        var freshStore = new ResultStore();
+        var restoredSnap = HardwareQaCertificate.Capture(freshStore, "BENCH-STRESS-P2", now.AddMinutes(10), draft: drafts.Load(now.AddMinutes(10)));
+        Assert.NotNull(restoredSnap.StressCharts);
+        Assert.Equal(["cpu-stress", "gpu-stress", "npu", "cooling"], restoredSnap.StressCharts!.Select(c => c.Id).ToArray());
+    }
+
     private sealed class StubJsonHandler(string json) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

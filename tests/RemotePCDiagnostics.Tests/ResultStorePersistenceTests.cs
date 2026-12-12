@@ -85,4 +85,34 @@ public sealed class ResultStorePersistenceTests : IDisposable
 
         Assert.Equal(0, restored);
     }
+
+    [Fact]
+    public void Persists_and_restores_stress_thermal_series_across_restarts()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var store1 = new ResultStore();
+        new ResultStorePersistence(FilePath).Attach(store1);
+
+        var cpuSeries = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            "CPU °C", 100, "Tj max (100 °C)", null, 60,
+            [new(0, 48, null, 1800), new(60, 81, null, 3700)]);
+        var cpuReport = new RemotePCDiagnostics.Core.Stress.CpuStressReport(
+            RemotePCDiagnostics.Core.Stress.CpuStressOutcome.Passed, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60), 8, 90_000, 0, 81, 2000, 1980, true)
+        {
+            ThermalSeries = cpuSeries,
+        };
+        store1.Set(new DiagnosticResult<RemotePCDiagnostics.Core.Stress.CpuStressReport>(
+            ModuleSlugs.CpuStress, DiagnosticStatus.Ok, "Healthy", now, cpuReport));
+
+        var store2 = new ResultStore();
+        var restored = new ResultStorePersistence(FilePath).Attach(store2);
+
+        Assert.Equal(1, restored);
+        var cpuRestored = store2.Get(ModuleSlugs.CpuStress);
+        Assert.Equal(DiagnosticStatus.Ok, cpuRestored.Status);
+        var thermalRep = Assert.IsAssignableFrom<RemotePCDiagnostics.Core.Stress.IThermalSeriesReport>(cpuRestored.Report());
+        Assert.NotNull(thermalRep.ThermalSeries);
+        Assert.Equal(2, thermalRep.ThermalSeries!.Samples!.Count);
+        Assert.Equal(81, thermalRep.ThermalSeries.Samples[^1].PrimaryTempC);
+    }
 }

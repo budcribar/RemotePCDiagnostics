@@ -120,7 +120,8 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
         if (r.Payload is null)
             return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, null, null);
 
-        var (kind, payload) = r.Payload switch
+        var unwrapped = r.Report();
+        var (kind, payload) = unwrapped switch
         {
             AreaReport a => ("AreaReport", JsonSerializer.SerializeToElement(a, Json)),
             HardwareInventory h => ("HardwareInventory", JsonSerializer.SerializeToElement(h, Json)),
@@ -130,9 +131,13 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
             GpuStressReport gs => ("GpuStressReport", JsonSerializer.SerializeToElement(gs, Json)),
             NetworkTestReport nt => ("NetworkTestReport", JsonSerializer.SerializeToElement(nt, Json)),
             NpuTestReport npu => ("NpuTestReport", JsonSerializer.SerializeToElement(npu, Json)),
+            IThermalSeriesReport { ThermalSeries: { } ts } => ("ThermalSeriesPayload", JsonSerializer.SerializeToElement(new ThermalSeriesPayload(ts), Json)),
+            IThermalSeriesReport => ("None", default),
             _ => (null, default),
         };
         if (kind is null) return null;
+        if (kind == "None")
+            return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, null, null);
         return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, kind, payload);
     }
 
@@ -165,6 +170,7 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
                 "GpuStressReport" => Wrap(el.Deserialize<GpuStressReport>(Json)),
                 "NetworkTestReport" => Wrap(el.Deserialize<NetworkTestReport>(Json)),
                 "NpuTestReport" => Wrap(el.Deserialize<NpuTestReport>(Json)),
+                "ThermalSeriesPayload" => Wrap(el.Deserialize<ThermalSeriesPayload>(Json)),
                 _ => null,
             };
         }
@@ -174,6 +180,8 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
             return null;
         }
     }
+
+    private sealed record ThermalSeriesPayload(StressThermalSeries? ThermalSeries) : IThermalSeriesReport;
 
     private sealed record SavedResultsFile(int Schema, List<SavedDiagnosticEntry> Entries);
 

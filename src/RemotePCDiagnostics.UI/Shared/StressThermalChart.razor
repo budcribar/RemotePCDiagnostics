@@ -6,13 +6,19 @@
 @if (Series is { Samples: { Count: > 0 } pts } s && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null || p.UtilizationPercent is not null))
 {
     const double W = 560, H = 150, Pad = 14;
+    var unit = string.IsNullOrWhiteSpace(s.PrimaryUnit) ? "°C" : s.PrimaryUnit;
+    var isCelsius = string.Equals(unit, "°C", StringComparison.Ordinal);
+    var unitSuffix = isCelsius ? "°C" : $" {unit}";
     var hasPrimary = pts.Any(p => p.PrimaryTempC is not null);
     var hasSecondary = !string.IsNullOrWhiteSpace(s.SecondaryLabel) && pts.Any(p => p.SecondaryTempC is not null);
     var hasUtil = !string.IsNullOrWhiteSpace(s.UtilizationLabel) && pts.Any(p => p.UtilizationPercent is not null);
     var hasFan = pts.Any(p => p.FanRpm is > 0);
-    var maxTemp = pts.SelectMany(p => new[] { p.PrimaryTempC, p.SecondaryTempC }).OfType<double>().DefaultIfEmpty(60).Max();
+    var maxTemp = pts.SelectMany(p => new[] { p.PrimaryTempC, p.SecondaryTempC }).OfType<double>().DefaultIfEmpty(isCelsius ? 60 : 10).Max();
     var limit = hasPrimary || hasSecondary ? s.LimitC : null;
-    var top = Math.Max(limit is { } l ? l + 5 : 100, Math.Ceiling((maxTemp + 5) / 10.0) * 10);
+    var top = isCelsius
+        ? Math.Max(limit is { } l ? l + 5 : 100, Math.Ceiling((maxTemp + 5) / 10.0) * 10)
+        : StressThermalSeries.NiceCeiling(Math.Max(limit ?? 0, maxTemp) * 1.2);
+    var midText = (top / 2.0).ToString(top < 20 ? "0.#" : "0", CultureInfo.InvariantCulture) + " " + unit;
     var fanTop = hasFan ? Math.Max(1000, pts.Select(p => p.FanRpm).OfType<double>().Max()) : 1000;
     var lastAt = pts[^1].ElapsedSeconds;
     var xMax = Math.Max(1.0, Running ? Math.Max(s.PlannedDurationSeconds, lastAt) : Math.Max(1.0, lastAt));
@@ -55,7 +61,7 @@
         var py = Y(curPrim, top);
         var pRight = px < W - 60;
         live.Add(($"pri-{latestPrimary.ElapsedSeconds:0.##}", "primary", "var(--chart-lost)", px, py, 7, pRight ? px + 7 : px - 7,
-            py < Pad + 14 ? py + 13 : py - 6, pRight, curPrim.ToString("0", CultureInfo.InvariantCulture) + "°C"));
+            py < Pad + 14 ? py + 13 : py - 6, pRight, curPrim.ToString(isCelsius ? "0" : "0.#", CultureInfo.InvariantCulture) + unitSuffix));
     }
     string N(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
     string Pct(double v, double of) => (100 * v / of).ToString("0.##", CultureInfo.InvariantCulture);
@@ -95,10 +101,10 @@
                     <line @key="d.Key" class="chart-dot" x1="@N(d.X)" y1="@N(d.Y)" x2="@N(d.X)" y2="@N(d.Y)" style="stroke:@d.Color" stroke-width="@N(d.Width)" stroke-linecap="round" vector-effect="non-scaling-stroke" />
                 }
             </svg>
-            <span class="wide-chart-label" style="top:calc(@Pct(midY, H)% - 1.35em);color:var(--chart-label)">@(hasUtil && !(hasPrimary || hasSecondary) ? "50%" : hasUtil ? $"50% · {top / 2.0:0} °C" : $"{top / 2.0:0} °C")</span>
+            <span class="wide-chart-label" style="top:calc(@Pct(midY, H)% - 1.35em);color:var(--chart-label)">@(hasUtil && !(hasPrimary || hasSecondary) ? "50%" : hasUtil ? $"50% · {midText}" : midText)</span>
             @if (limit is { } limit2)
             {
-                <span class="wide-chart-label" style="top:calc(@Pct(Y(limit2, top), H)% + 2px);color:var(--chart-lost)">@(s.LimitLabel ?? $"Limit ({limit2:0} °C)")</span>
+                <span class="wide-chart-label" style="top:calc(@Pct(Y(limit2, top), H)% + 2px);color:var(--chart-lost)">@(s.LimitLabel ?? $"Limit ({limit2:0} {unit})")</span>
             }
             @foreach (var d in live)
             {

@@ -67,6 +67,9 @@ public sealed class GpuStressModule(IGpuDeviceFactory factory, ISensorProvider s
             : new("GPU °C", 95, "GPU limit (95 °C)", SecondaryLabel: "CPU °C",
                 PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds));
 
+    protected override GpuStressReport AttachThermalSeries(GpuStressReport report, StressThermalSeries series) =>
+        report with { ThermalSeries = series };
+
     protected override Task<GpuStressReport> RunTestAsync(StressCleanup cleanup, IProgress<GpuStressProgress> progress, CancellationToken cancellationToken)
     {
         var opts = (Options ?? new GpuStressOptions()) with { Duration = Duration };

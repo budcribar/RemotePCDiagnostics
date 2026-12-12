@@ -52,8 +52,9 @@ public sealed record DiskSpeedProgress(
 public sealed record DiskSpeedReport(
     DiskSpeedOutcome Outcome, string Drive, long TestBytes, TimeSpan Ran,
     double? SequentialWriteMBps, double? SequentialReadMBps, double? RandomWriteIops, double? RandomReadIops,
-    long BlocksVerified, long DataErrors, double? MaxDriveTemperatureC, bool CleanedUp) : IStressReport
+    long BlocksVerified, long DataErrors, double? MaxDriveTemperatureC, bool CleanedUp) : IStressReport, IThermalSeriesReport
 {
+    public StressThermalSeries? ThermalSeries { get; init; }
     [JsonIgnore] public RunEnd RunEnd => Outcome == DiskSpeedOutcome.StoppedByUser ? RunEnd.Cancelled : RunEnd.Finished;
     [JsonIgnore] public DiagnosticStatus Status => Outcome switch
     {

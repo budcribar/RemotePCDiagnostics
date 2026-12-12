@@ -178,7 +178,7 @@ public class NpuTests
     [Fact]
     public async Task Correct_fast_result_passes_with_throughput()
     {
-        var m = new NpuTestModule(new FakeIo(Correct(), Dev())) { Settings = { Duration = TimeSpan.FromSeconds(1) } };
+        var m = new NpuTestModule(new FakeIo(Correct(), Dev())) { Settings = { Duration = TimeSpan.FromMilliseconds(60) } };
         var r = await m.RefreshAsync(null);
         Assert.Equal(DiagnosticStatus.Ok, r.Status);
         var d = Assert.Single(((NpuTestReport)r.Payload!).Devices);
@@ -197,7 +197,7 @@ public class NpuTests
             c[123] += 1;
             return Task.FromResult(new NpuWorkloadResult(NpuWorkloadKind.MatMulComputeShader, c, 1, 0.01, 10, "Fake"));
         }, Dev());
-        var r = await new NpuTestModule(io).RefreshAsync(null);
+        var r = await new NpuTestModule(io) { Settings = { Duration = TimeSpan.FromMilliseconds(50) } }.RefreshAsync(null);
         Assert.Equal(DiagnosticStatus.Error, r.Status);
         Assert.Equal(NpuVerdict.Mismatch, ((NpuTestReport)r.Payload!).Overall);
     }
@@ -311,7 +311,7 @@ public class NpuTests
     public async Task Each_npu_is_an_instance_and_the_page_report_lists_them_all()
     {
         var second = Dev() with { Id = "npu2", Name = "Second NPU", HardwareId = "PCI\\VEN_2" };
-        var m = new NpuTestModule(new FakeIo(Correct(), Dev(), second)) { Settings = { Duration = TimeSpan.FromSeconds(1) } };
+        var m = new NpuTestModule(new FakeIo(Correct(), Dev(), second)) { Settings = { Duration = TimeSpan.FromMilliseconds(60) } };
         var store = new ResultStore();
         var svc = new DiagnosticsService(store, [m]);
         await svc.RedetectAsync();
@@ -329,6 +329,141 @@ public class NpuTests
     {
         var detection = await new NpuTestModule(new FakeIo(Correct())).DetectAsync();
         Assert.False(detection.Applies);
+    }
+
+    [Fact]
+    public async Task Sustained_loop_reruns_workload_until_budget_elapses_and_records_thermal_series()
+    {
+        var clock = new SteppingStressClock();
+        var sensors = new FakeSocSensors();
+        var io = new FakeIo((req, _) =>
+        {
+            // Simulate each backend batch finishing in 15 seconds so NpuTestModule loops 4 times to fill the 1-minute budget.
+            clock.Advance(TimeSpan.FromSeconds(15));
+            sensors.TempC += 6;
+            sensors.FanRpm += 350;
+            return Task.FromResult(new NpuWorkloadResult(
+                NpuWorkloadKind.MatMulComputeShader,
+                NpuTestModule.CpuMatMul(req.A, req.B, req.MatrixSize),
+                1.2,
+                0.02,
+                25,
+                "Fake NPU"));
+        }, Dev());
+
+        var m = new NpuTestModule(io, sensors: sensors, clockFactory: () => clock); // default = 1 minute
+        var r = await m.RefreshAsync(null);
+
+        Assert.Equal(DiagnosticStatus.Ok, r.Status);
+        Assert.Equal(4, io.Calls);
+        var rep = Assert.IsType<NpuTestReport>(r.Payload);
+        var dev = Assert.Single(rep.Devices);
+        Assert.Equal(100, dev.Iterations); // 4 slices * 25 iterations
+        Assert.Equal(70, dev.MaxTemperatureC);
+        Assert.NotNull(rep.ThermalSeries);
+        Assert.Equal("CPU °C", rep.ThermalSeries!.PrimaryLabel);
+        Assert.Equal("°C", rep.ThermalSeries.PrimaryUnit);
+        Assert.True(rep.ThermalSeries.Samples!.Count >= 5);
+        Assert.Equal(70, rep.ThermalSeries.Samples.Max(s => s.PrimaryTempC));
+        Assert.True(rep.ThermalSeries.Samples.Max(s => s.FanRpm) >= 3200);
+    }
+
+    [Fact]
+    public async Task Sustained_loop_without_temperature_sensors_charts_gflops_over_time()
+    {
+        var clock = new SteppingStressClock();
+        var io = new FakeIo((req, _) =>
+        {
+            clock.Advance(TimeSpan.FromSeconds(20));
+            return Task.FromResult(new NpuWorkloadResult(
+                NpuWorkloadKind.MatMulComputeShader,
+                NpuTestModule.CpuMatMul(req.A, req.B, req.MatrixSize),
+                1.0,
+                0.02,
+                30,
+                "Fake NPU"));
+        }, Dev());
+
+        var m = new NpuTestModule(io, sensors: null, clockFactory: () => clock);
+        var r = await m.RefreshAsync(null);
+
+        Assert.Equal(DiagnosticStatus.Ok, r.Status);
+        Assert.Equal(3, io.Calls);
+        var rep = Assert.IsType<NpuTestReport>(r.Payload);
+        Assert.NotNull(rep.ThermalSeries);
+        Assert.Equal("NPU GFLOPS", rep.ThermalSeries!.PrimaryLabel);
+        Assert.Equal("GFLOPS", rep.ThermalSeries.PrimaryUnit);
+        Assert.True(rep.ThermalSeries.Samples!.Count >= 3);
+        Assert.All(rep.ThermalSeries.Samples.Skip(1), s => Assert.True(s.PrimaryTempC > 0));
+    }
+
+    [Fact]
+    public async Task Checks_screen_runs_npu_for_1_min_in_short_mode_and_5_min_in_extended_mode()
+    {
+        var requestedBudgets = new List<TimeSpan>();
+        var clock = new SteppingStressClock();
+        var io = new FakeIo((req, _) =>
+        {
+            requestedBudgets.Add(req.Budget);
+            clock.Advance(req.Budget);
+            return Task.FromResult(new NpuWorkloadResult(
+                NpuWorkloadKind.MatMulComputeShader,
+                NpuTestModule.CpuMatMul(req.A, req.B, req.MatrixSize),
+                1.0,
+                0.02,
+                20,
+                "Fake NPU"));
+        }, Dev());
+
+        var store = new ResultStore();
+        var m = new NpuTestModule(io, clockFactory: () => clock) { Settings = { Duration = TimeSpan.FromMinutes(2) } };
+        var svc = new DiagnosticsService(store, [m]);
+        await svc.RedetectAsync();
+
+        var screen = new ChecksScreenState(svc, store);
+        screen.SelectAll(CheckGroup.Stress, false);
+        screen.SetSelected(NpuTestModule.ModuleName, true);
+
+        // 1) Short mode -> 1 minute
+        screen.Mode = StressSuiteMode.Short;
+        await screen.RunGroupAsync(CheckGroup.Stress);
+        Assert.Equal(TimeSpan.FromMinutes(1), Assert.Single(requestedBudgets));
+        Assert.Equal(TimeSpan.FromMinutes(2), m.Settings.Duration); // restored!
+
+        // 2) Extended mode -> 5 minutes
+        requestedBudgets.Clear();
+        screen.Mode = StressSuiteMode.Extended;
+        await screen.RunGroupAsync(CheckGroup.Stress);
+        Assert.Equal(TimeSpan.FromMinutes(5), Assert.Single(requestedBudgets));
+        Assert.Equal(StressSuite.RunLabel(StressSuiteMode.Extended), screen.RunLabel(NpuTestModule.ModuleName));
+        Assert.Equal(TimeSpan.FromMinutes(2), m.Settings.Duration); // restored!
+    }
+
+    private sealed class SteppingStressClock : RemotePCDiagnostics.Core.Stress.IStressClock
+    {
+        private long _elapsedMs;
+        public TimeSpan Elapsed => TimeSpan.FromMilliseconds(Interlocked.Read(ref _elapsedMs));
+        public void Advance(TimeSpan delta) => Interlocked.Add(ref _elapsedMs, (long)Math.Max(1, delta.TotalMilliseconds));
+        public async Task DelayAsync(TimeSpan duration, CancellationToken ct)
+        {
+            await Task.Yield();
+            ct.ThrowIfCancellationRequested();
+            // Do not auto-advance the background 1 Hz sampler while the main loop is driving fake time; wait briefly so main loop finishes cleanly.
+            await Task.Delay(5, ct);
+        }
+    }
+
+    private sealed class FakeSocSensors : RemotePCDiagnostics.Core.Sensors.ISensorProvider
+    {
+        public double TempC { get; set; } = 46;
+        public double FanRpm { get; set; } = 1900;
+        public ModuleAvailability CheckAvailability() => ModuleAvailability.Available;
+        public RemotePCDiagnostics.Core.Sensors.SensorSnapshot Read() => new(
+            [
+                new("CPU", RemotePCDiagnostics.Core.Sensors.HardwareKind.Cpu, "Package", RemotePCDiagnostics.Core.Sensors.SensorKind.Temperature, TempC, 40, TempC, "°C"),
+                new("Board", RemotePCDiagnostics.Core.Sensors.HardwareKind.Motherboard, "Fan #1", RemotePCDiagnostics.Core.Sensors.SensorKind.Fan, FanRpm, 1500, FanRpm, "RPM"),
+            ],
+            IsElevated: true);
     }
 }
 
@@ -357,7 +492,7 @@ public class NpuVisibilityTests
     private static async Task<(DiagnosticsService Svc, NpuTestModule M, ResultStore Store)> Start(INpuIo io)
     {
         var store = new ResultStore();
-        var m = new NpuTestModule(io);
+        var m = new NpuTestModule(io) { Settings = { Duration = TimeSpan.FromMilliseconds(50) } };
         var svc = new DiagnosticsService(store, [new Other(), m]);
         await m.DetectPresenceAsync().WaitAsync(TimeSpan.FromSeconds(10));
         for (var i = 0; i < 200 && svc.IsDetectingHardware; i++) await Task.Delay(10);

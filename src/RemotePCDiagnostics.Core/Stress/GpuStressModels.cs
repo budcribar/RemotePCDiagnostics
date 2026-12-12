@@ -34,8 +34,9 @@ public sealed record GpuStressProgress(
 
 public sealed record GpuStressReport(
     GpuStressOutcome Outcome, TimeSpan Ran, string? AdapterName, long Batches, long ValuesChecked, long Mismatches,
-    double? MaxGpuTemperatureC, double? BillionOpsPerSecond, string? FailureDetail = null, double? MaxCpuTemperatureC = null) : IStressReport
+    double? MaxGpuTemperatureC, double? BillionOpsPerSecond, string? FailureDetail = null, double? MaxCpuTemperatureC = null) : IStressReport, IThermalSeriesReport
 {
+    public StressThermalSeries? ThermalSeries { get; init; }
     [JsonIgnore] public RunEnd RunEnd => Outcome == GpuStressOutcome.StoppedByUser ? RunEnd.Cancelled : Outcome == GpuStressOutcome.NoGpu ? RunEnd.CouldNotRun : RunEnd.Finished;
     [JsonIgnore] public DiagnosticStatus Status => Outcome switch
     {

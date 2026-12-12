@@ -1,5 +1,6 @@
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Npu
+@using RemotePCDiagnostics.Core.Stress
 @using RemotePCDiagnostics.UI.Localization
 @inherits ModuleDetailsBase
 @implements IStressTestPage
@@ -67,8 +68,9 @@ else
     bool IStressTestPage.CanStart => Npu is not null;
     bool IStressTestPage.HostManagesRunActions => HostManagesRunActions;
     TimeSpan IStressTestPage.Duration => Npu?.Settings.Duration ?? TimeSpan.Zero;
-    RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress => Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null;
-    RemotePCDiagnostics.Core.Stress.StressThermalSeries? IStressTestPage.ThermalSeries => Npu?.ThermalSeries;
+    RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress =>
+        Npu?.LiveProgress ?? (Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null);
+    StressThermalSeries? IStressTestPage.ThermalSeries => Running ? Npu?.ThermalSeries : Report?.ThermalSeries ?? Npu?.ThermalSeries;
     void IStressTestPage.SetDuration(TimeSpan duration) { if (Npu is { } m) m.Settings.Duration = duration; }
     void IStressTestPage.Start() { if (Npu is { } m && !Diagnostics.IsStressSuiteRunning) _ = Diagnostics.RunAsync(m.Name); }
     void IStressTestPage.Stop() => Npu?.Cancel();
@@ -76,19 +78,29 @@ else
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        if (Npu is { } m)
+        if (Npu is { } m) _ = Task.Run(() => LoadDevices(m));
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (!ReferenceEquals(_subscribed, Npu))
         {
-            _subscribed = m;
-            m.ThermalUpdated += OnThermalUpdated;
-            _ = Task.Run(() => LoadDevices(m));
+            if (_subscribed is not null) _subscribed.LiveProgressChanged -= OnLiveProgress;
+            _subscribed = Npu;
+            if (_subscribed is not null) _subscribed.LiveProgressChanged += OnLiveProgress;
         }
     }
 
-    private void OnThermalUpdated(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+    private void OnLiveProgress(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
 
     public override void Dispose()
     {
-        if (_subscribed is not null) _subscribed.ThermalUpdated -= OnThermalUpdated;
+        if (_subscribed is not null)
+        {
+            _subscribed.LiveProgressChanged -= OnLiveProgress;
+            _subscribed = null;
+        }
         base.Dispose();
     }
 

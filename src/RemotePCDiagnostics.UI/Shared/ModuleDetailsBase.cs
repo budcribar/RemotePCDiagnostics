@@ -90,7 +90,7 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
     bool IStressTestPage.HostManagesRunActions => HostManagesRunActions;
     TimeSpan IStressTestPage.Duration => _duration;
     LiveProgress? IStressTestPage.Progress => Runner?.LiveProgress;
-    StressThermalSeries? IStressTestPage.ThermalSeries => Module?.ThermalSeries;
+    StressThermalSeries? IStressTestPage.ThermalSeries => Module?.ThermalSeries ?? (Report as IThermalSeriesReport)?.ThermalSeries;
     void IStressTestPage.SetDuration(TimeSpan duration)
     {
         _duration = duration;
