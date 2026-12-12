@@ -337,7 +337,7 @@
     <value>5分钟（全程，总共约7分钟）</value>
   </data>
   <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>切换散热模式（在支持时将风扇调至最大），然后恢复原状（代理）</value>
+    <value>切换散热模式（在支持时将风扇调至最大），然后恢复原状</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
     <value>观察 CPU 的温度和负载，然后在 CPU 满负载的情况下运行 90 秒，检查风扇是否加速以及温度是否稳定，然后让它冷却 30 秒。在支持软件控制风扇转速的系统上，风扇会以最大速度运行 20 秒。当 CPU 在低于 30% 的繁忙状态下保持在其 Tj 最大值 10 °C 以内一分钟时，或者当风扇在加热时不加速时，它就会失败。负载在接近 Tj max 时提前停止。先关闭其他应用程序。</value>

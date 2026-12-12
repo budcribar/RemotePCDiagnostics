@@ -519,7 +519,7 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Equal("3", svg.GetAttribute("data-points"));
         Assert.Equal("true", svg.GetAttribute("data-live"));
         Assert.Equal(3, svg.QuerySelectorAll("polyline").Length); // GPU + CPU + Fan
-        Assert.Equal(2, svg.QuerySelectorAll("circle").Length);   // Live GPU + CPU dots
+        Assert.Equal(2, svg.QuerySelectorAll(".chart-dot").Length);   // Live GPU + CPU dots
         Assert.Contains("GPU limit (95 °C)", cut.Markup);
         Assert.Contains("GPU °C", cut.Markup);
         Assert.Contains("CPU °C", cut.Markup);
@@ -552,7 +552,7 @@ public class DashboardUiPolishTests : BunitContext
         var svg = cut.Find("[data-testid='npu-thermal-chart']");
         Assert.Equal("3", svg.GetAttribute("data-points"));
         Assert.Equal(2, svg.QuerySelectorAll("polyline").Length); // CPU temp + NPU load %
-        Assert.Equal(2, svg.QuerySelectorAll("circle").Length);   // Live CPU temp + NPU load dots
+        Assert.Equal(2, svg.QuerySelectorAll(".chart-dot").Length);   // Live CPU temp + NPU load dots
         Assert.Contains("NPU load %", cut.Markup);
         Assert.Contains("Tjmax (100 °C)", cut.Markup);
         Assert.Equal("68°C", cut.Find("[data-testid='npu-thermal-chart-primary-label']").TextContent);

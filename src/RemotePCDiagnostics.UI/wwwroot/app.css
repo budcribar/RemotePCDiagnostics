@@ -2254,3 +2254,21 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
     pointer-events: none;
 }
 
+
+/* Charts that fill their card's width (Cooling, stress thermal, connection delay). The SVG stretches at a fixed height
+   (preserveAspectRatio="none" + non-scaling strokes), so text sits on top as HTML and stays its normal size. */
+.wide-chart { position: relative; width: 100%; }
+.wide-chart > svg.chart { display: block; width: 100%; height: 180px; }
+.wide-chart.latency > svg.chart { height: 150px; }
+@media (max-width: 600px) {
+    .wide-chart > svg.chart { height: 150px; }
+    .wide-chart.latency > svg.chart { height: 120px; }
+}
+.wide-chart-label { position: absolute; right: 8px; font-size: var(--fs-2xs); line-height: 1.2; pointer-events: none; white-space: nowrap; }
+.wide-chart > .stress-point-label { position: absolute; transform: translateY(-85%); line-height: 1; white-space: nowrap; }
+.wide-chart > .stress-point-label.end { transform: translate(-100%, -85%); }
+/* The Cooling test's description runs as wide as its card and chart. */
+.cooling p.meta { max-width: none; }
+/* On a phone the "Watch low load for" label wraps above its picker instead of pushing the picker off the screen. */
+.cooling .toolbar label.cooling-mode-label { flex-wrap: wrap; max-width: 100%; }
+.cooling .toolbar select { max-width: 100%; }

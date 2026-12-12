@@ -9,32 +9,38 @@
     double Y(double ms) => H - Pad - (H - 2 * Pad) * Math.Min(ms, max) / max;
     string Line(Func<NetworkSample, double?> f) => string.Join(" ", Samples.Where(s => f(s).HasValue).Select(s => $"{X(s).ToString("0.#", CultureInfo.InvariantCulture)},{Y(f(s)!.Value).ToString("0.#", CultureInfo.InvariantCulture)}"));
     var latestInternet = Running ? Samples.LastOrDefault(s => s.InternetMs.HasValue) : null;
+    string N(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    string Pct(double v, double of) => (100 * v / of).ToString("0.##", CultureInfo.InvariantCulture);
     var liveStats = Running && Samples.Count > 0 ? PingStats.From(Samples.Select(s => s.InternetMs)) : null;
 }
-<svg data-testid="@TestId" viewBox="0 0 @W @H" class="chart" style="width:100%;max-width:600px;height:auto" role="img" aria-label="@L("Chart.ConnectionDelayOverTime")" data-live="@(Running ? "true" : "false")">
-    <line x1="@Pad" y1="@Y(max / 2).ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@Y(max / 2).ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-grid)" />
-    <text x="@(W - Pad)" y="@((Y(max / 2) - 2).ToString("0.#", CultureInfo.InvariantCulture))" font-size="9" style="fill:var(--chart-label)" text-anchor="end">@($"{max / 2:0} ms")</text>
-    @foreach (var s in Samples.Where(s => s.InternetLost))
-    {
-        <line x1="@X(s).ToString("0.#", CultureInfo.InvariantCulture)" y1="@Pad" x2="@X(s).ToString("0.#", CultureInfo.InvariantCulture)" y2="@(H - Pad)" style="stroke:var(--chart-lost)" stroke-width="2" opacity="0.7" />
-    }
-    <polyline points="@Line(s => s.GatewayMs)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" />
-    <polyline points="@Line(s => s.InternetMs)" fill="none" style="stroke:var(--chart-internet)" stroke-width="1.5" />
-    @if (latestInternet is { InternetMs: { } curMs })
+@* Stretched to the card's full width at a fixed height (preserveAspectRatio="none"): strokes keep their pixel width
+   (non-scaling-stroke), the live dot is a round-capped zero-length line so it stays round, and text is HTML on top. *@
+<div class="wide-chart latency">
+    <svg data-testid="@TestId" viewBox="0 0 @W @H" preserveAspectRatio="none" class="chart" role="img" aria-label="@L("Chart.ConnectionDelayOverTime")" data-live="@(Running ? "true" : "false")">
+        <line x1="@Pad" y1="@N(Y(max / 2))" x2="@(W - Pad)" y2="@N(Y(max / 2))" style="stroke:var(--chart-grid)" vector-effect="non-scaling-stroke" />
+        @foreach (var s in Samples.Where(s => s.InternetLost))
+        {
+            <line x1="@N(X(s))" y1="@Pad" x2="@N(X(s))" y2="@(H - Pad)" style="stroke:var(--chart-lost)" stroke-width="2" opacity="0.7" vector-effect="non-scaling-stroke" />
+        }
+        <polyline points="@Line(s => s.GatewayMs)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" vector-effect="non-scaling-stroke" />
+        <polyline points="@Line(s => s.InternetMs)" fill="none" style="stroke:var(--chart-internet)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        @if (latestInternet is { InternetMs: { } curMs })
+        {
+            <line @key="@($"net-{latestInternet.At.TotalMilliseconds:0}")" class="chart-dot" x1="@N(X(latestInternet))" y1="@N(Y(curMs))" x2="@N(X(latestInternet))" y2="@N(Y(curMs))" style="stroke:var(--chart-internet)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        }
+    </svg>
+    <span class="wide-chart-label" style="top:calc(@Pct(Y(max / 2), H)% - 1.35em);color:var(--chart-label)">@($"{max / 2:0} ms")</span>
+    @if (latestInternet is { InternetMs: { } labelMs })
     {
         var lx = X(latestInternet);
-        var ly = Y(curMs);
+        var ly = Y(labelMs);
         var right = lx < W - 64;
-        var labelX = right ? lx + 7 : lx - 7;
-        var labelY = ly < Pad + 14 ? ly + 13 : ly - 6;
-        <g @key="@($"net-{latestInternet.At.TotalMilliseconds:0}")">
-            <circle cx="@lx.ToString("0.#", CultureInfo.InvariantCulture)" cy="@ly.ToString("0.#", CultureInfo.InvariantCulture)" r="3.5" style="fill:var(--chart-internet)" />
-            <text x="@labelX.ToString("0.#", CultureInfo.InvariantCulture)" y="@labelY.ToString("0.#", CultureInfo.InvariantCulture)"
-                  text-anchor="@(right ? "start" : "end")" class="stress-point-label" style="fill:var(--chart-internet)"
-                  data-testid="@($"{TestId}-latest-label")">@NetworkTestReport.Ms(curMs)</text>
-        </g>
+        @* labelY is the old SVG text baseline, so the span's bottom sits there. *@
+        <span @key="@($"net-label-{latestInternet.At.TotalMilliseconds:0}")" class="stress-point-label@(right ? "" : " end")"
+              style="left:@Pct(right ? lx + 7 : lx - 7, W)%;top:@Pct(ly < Pad + 14 ? ly + 13 : ly - 6, H)%;color:var(--chart-internet)"
+              data-testid="@($"{TestId}-latest-label")">@NetworkTestReport.Ms(labelMs)</span>
     }
-</svg>
+</div>
 <div class="meta">
     <span style="color:var(--chart-internet)">■</span> @L("Chart.InternetDelay") · <span style="color:var(--chart-router)">■</span> @L("Chart.RouterDelay") · <span style="color:var(--chart-lost)">■</span> @L("Chart.NoReply")
     @if (liveStats is { AverageMs: { } avg })
