@@ -1084,6 +1084,23 @@ public sealed class WorkflowService(
         HardwareQaStage? stage = null,
         QaDraft? draft = null)
     {
+        html = BuildHardwareQaCertificate(out snapshot, out var path, overrideBranding, physicalQa, stage, draft);
+        return path is not null && WriteHardwareQaCertificate(path, html) ? path : null;
+    }
+
+    /// <summary>
+    /// Builds the certificate without saving it, so the page can ask where it goes first. <paramref name="defaultPath"/> is where
+    /// <see cref="SaveHardwareQaCertificate(ShopBranding?, PhysicalBenchQaSnapshot?, HardwareQaStage?)"/> would put it (null when this
+    /// PC has no such folder).
+    /// </summary>
+    public string BuildHardwareQaCertificate(
+        out HardwareQaSnapshot snapshot,
+        out string? defaultPath,
+        ShopBranding? overrideBranding = null,
+        PhysicalBenchQaSnapshot? physicalQa = null,
+        HardwareQaStage? stage = null,
+        QaDraft? draft = null)
+    {
         var when = DateTimeOffset.Now;
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
@@ -1101,19 +1118,28 @@ public sealed class WorkflowService(
             beforeBenchmark: bench.Before,
             afterBenchmark: bench.After);
         _qaDrafts?.SaveFromSnapshot(snapshot);
-        html = HardwareQaCertificate.BuildHtml(snapshot);
-        string? path = null;
+        try { defaultPath = sys.CertificateFile(when, snapshot.CertificateId); }
+        catch (Exception ex)
+        {
+            LogWarn("qa certificate path failed: " + ex.Message);
+            defaultPath = null;
+        }
+        return HardwareQaCertificate.BuildHtml(snapshot);
+    }
+
+    /// <summary>Writes a built certificate to <paramref name="path"/> (the default one or one the person picked); false when it can't.</summary>
+    public bool WriteHardwareQaCertificate(string path, string html)
+    {
         try
         {
-            path = sys.CertificateFile(when, snapshot.CertificateId);
             sys.SaveReport(path, html);
+            return true;
         }
         catch (Exception ex)
         {
             LogWarn("qa certificate save failed: " + ex.Message);
-            path = null;
+            return false;
         }
-        return path;
     }
 
     private ShopBranding? ResolveBranding(ShopBranding? reportSpecific)

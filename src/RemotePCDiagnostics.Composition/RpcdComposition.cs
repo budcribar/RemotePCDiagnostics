@@ -313,7 +313,8 @@ public static class RpcdComposition
             SensorTest: sp.GetService<RemotePCDiagnostics.Core.DeviceSensors.DeviceSensorTestService>(),
             Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(),
             Benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
-            KeepAwake: sp.GetService<AppKeepAwakeService>()));
+            KeepAwake: sp.GetService<AppKeepAwakeService>(),
+            SaveDialog: sp.GetService<IFileSaveDialog>()));
         // --simulate: every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
         if (simulate is not null)

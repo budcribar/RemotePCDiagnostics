@@ -119,6 +119,8 @@ public sealed class WindowsPlatform : IRpcdPlatform
         services.AddSingleton<IMachineTweaks>(sp => new AgentMachineTweaks(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentMachineTweaks>()));
         services.AddSingleton(_ => AgentModeHost.CreateMonitor()); // Local only / agent link, separate from the session badge
         if (session.Mode == SessionMode.Local) services.AddSingleton<ICopilotHandoff, CopilotHandoff>();
+        // Save As on this PC's screen (the QA certificate). A remote technician's browser downloads instead.
+        services.AddSingleton<IFileSaveDialog, WpfFileSaveDialog>();
 #if RPCD_STORE
         // The Store edition may have no Agent: WMI goes to the Agent when it is connected, else the app reads it as the signed-in user, so
         // checks without a legacy reader (Sound, Sleep & wake, Windows maintenance) still read what a standard user can.
