@@ -362,11 +362,9 @@ public sealed class NpuTestModule(INpuIo io, ILogger? log = null, ISensorProvide
             {
                 var shownElapsed = elapsed > budget ? budget : elapsed;
                 var frac = budget <= TimeSpan.Zero ? 1.0 : Math.Clamp(shownElapsed / budget, 0, 1);
-                var facts = new List<string>(4) { d.Name };
-                if (liveGflops is { } gf) facts.Add($"{gf.ToString("0.0", CultureInfo.InvariantCulture)} GFLOPS");
-                if (tempC is { } tc) facts.Add($"CPU {tc.ToString("0", CultureInfo.InvariantCulture)} °C");
-                if (util is { } u) facts.Add($"NPU load {u.ToString("0", CultureInfo.InvariantCulture)}%");
-                onLive(new LiveProgress($"{LiveProgress.Clock(shownElapsed)} of {LiveProgress.Clock(budget)}", frac, facts), BuildCurrentSeries());
+                // CPU temperature and NPU load are on the live chart, so the header shows only the NPU's name and, on its own line, GFLOPS.
+                var reading = liveGflops is { } gf ? $"{gf.ToString("0.0", CultureInfo.InvariantCulture)} GFLOPS" : null;
+                onLive(new LiveProgress($"{LiveProgress.Clock(shownElapsed)} of {LiveProgress.Clock(budget)}", frac, [d.Name], Reading: reading), BuildCurrentSeries());
             }
         }
 

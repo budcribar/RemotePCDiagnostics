@@ -1,7 +1,8 @@
-@* The temperature card every stress test shows while it runs, and the fan card when the PC reports a fan. The same wording on every
-   page: the reading, "—" until the first reading, "Not available on this PC" without sensors, "Not reported on this PC" when the sensors
-   don't cover this part. The dot is green with a reading and turns to a warning within 8 °C of a known limit. *@
-@if (!ChartActive)
+@* The temperature card a stress test shows while it runs only when the live chart has no temperature to plot: "Not available on this
+   PC" without sensors, "Not reported on this PC" when the sensors don't cover this part, plus the fan card when the PC reports a fan.
+   With a reading the chart shows it (and the fan), so the card is left out, also before the first reading, when it only flashed "—"
+   for a second (Bud, Dec 12). *@
+@if (!ChartActive && TemperatureC is null && SensorsAvailable is not null)
 {
     <StressCard Id="@Id" Title="@Title" Tone="@Tone" Headline="@Reading" Note="@LimitNote" />
     @if (FanRpm is { } rpm)
@@ -26,10 +27,9 @@
     [Parameter] public double? LimitC { get; set; }
     [Parameter] public double? FanRpm { get; set; }
 
-    private string Reading => TemperatureC is { } t ? $"{t:0}°C"
-        : SensorsAvailable switch { null => "—", false => L("StressShell.NotAvailable"), true => L("StressShell.NotReported") };
+    private string Reading => SensorsAvailable == false ? L("StressShell.NotAvailable") : L("StressShell.NotReported");
 
-    private string Tone => TemperatureC is not { } t ? "neutral" : LimitC is { } c && t >= c - 8 ? "warning" : "ok";
+    private const string Tone = "neutral";
 
     private string LimitNote => LimitC is { } c ? L("StressShell.AutoStopAt", $"{c:0}") : L("StressShell.AutoStopHot");
 }

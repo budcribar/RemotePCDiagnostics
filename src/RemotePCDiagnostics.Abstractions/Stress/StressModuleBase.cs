@@ -123,9 +123,10 @@ public interface IStressReport : IRunEnd
 
 /// <summary>
 /// A running test's progress in one shape, so the Stress tests page shows every test's progress in the same place (the test's header
-/// card): a headline ("0:12 of 1:00"), a bar when the share done is known, a few short facts and a problem found so far.
+/// card): a headline ("0:12 of 1:00"), a bar when the share done is known, a few short facts, a live reading on its own line
+/// (the NPU test's GFLOPS) and a problem found so far.
 /// </summary>
-public sealed record LiveProgress(string Headline, double? Fraction = null, IReadOnlyList<string>? Facts = null, string? Problem = null)
+public sealed record LiveProgress(string Headline, double? Fraction = null, IReadOnlyList<string>? Facts = null, string? Problem = null, string? Reading = null)
 {
     /// <summary>m:ss, as the stress pages show times ("0:12", "12:05").</summary>
     public static string Clock(TimeSpan t) => $"{(int)t.TotalMinutes}:{t.Seconds:00}";
