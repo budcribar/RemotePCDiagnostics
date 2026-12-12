@@ -441,7 +441,7 @@
 </div>
 
 @code {
-    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null);
+    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null, string? Anchor = null);
     private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings, bool Running = false);
     private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
@@ -812,7 +812,8 @@
                     f.Name,
                     f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed,
                     string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}",
-                    ModuleSlugs.SecurityAudit))
+                    ModuleSlugs.SecurityAudit,
+                    f.Id))
                 .ToList();
             return new SummaryCardData(
                 Id: "security",
@@ -897,11 +898,19 @@
         _ => null,
     };
 
+    // Every way out of the Dashboard to a test (a finding's Review & fix, a card's arrow) goes to the focus point: the flagged test opens
+    // with the page's list tucked to the left, so its details get the width. The arrow on a card with findings opens the first (worst) one.
+    private void OpenCard(SummaryCardData card)
+    {
+        if (card.Findings.FirstOrDefault() is { } first) OpenFinding(card.Id, first);
+        else if (CardRoute(card.Id) is { } route) Nav.NavigateTo(route);
+    }
+
     private void OpenFinding(string cardId, FindingRow finding)
     {
         if (cardId is "checks" or "monitor" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
-            Screen.SelectedModule = finding.ModuleSlug;
+            Screen.OpenFocused(finding.ModuleSlug);
             if (Store.Get(finding.ModuleSlug).Status == DiagnosticStatus.NotRun
                 && Diagnostics.Modules.Any(m => string.Equals(m.Name, finding.ModuleSlug, StringComparison.OrdinalIgnoreCase)))
             {
@@ -912,13 +921,18 @@
         }
         if (cardId == "stress" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
-            Screen.SelectedModule = finding.ModuleSlug;
+            Screen.OpenFocused(finding.ModuleSlug);
             Nav.NavigateTo("stress");
             return;
         }
         if (cardId == "interactive" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
-            Nav.NavigateTo($"interactive?test={Uri.EscapeDataString(finding.ModuleSlug)}");
+            Nav.NavigateTo($"interactive?test={Uri.EscapeDataString(finding.ModuleSlug)}&focus=1");
+            return;
+        }
+        if (cardId == "security" && !string.IsNullOrWhiteSpace(finding.Anchor))
+        {
+            Nav.NavigateTo($"security-audit?finding={Uri.EscapeDataString(finding.Anchor)}");
             return;
         }
         if (CardRoute(cardId) is { } route)
@@ -990,7 +1004,8 @@
                         </div>
                         @if (cardRoute is not null)
                         {
-                            <a class="qa-open-link" href="@cardRoute" title="@card.Title" aria-label="@card.Title" data-testid="dashboard-open-@card.Id" @onclick:stopPropagation="true">→</a>
+                            <a class="qa-open-link" href="@cardRoute" title="@card.Title" aria-label="@card.Title" data-testid="dashboard-open-@card.Id"
+                               @onclick:stopPropagation="true" @onclick:preventDefault="true" @onclick="() => OpenCard(card)">→</a>
                         }
                     </div>
                     <p class="dash-sum-sub">@card.Subtitle</p>
