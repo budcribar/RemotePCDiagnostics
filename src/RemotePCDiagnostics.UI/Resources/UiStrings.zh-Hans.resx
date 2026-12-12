@@ -280,10 +280,10 @@
     <value>压力测试时长</value>
   </data>
   <data name="Checks.ModeShort" xml:space="preserve">
-    <value>短时（每项约 1 分钟）</value>
+    <value>短时（约 1 分钟）</value>
   </data>
   <data name="Checks.ModeExtended" xml:space="preserve">
-    <value>延长（每项约 5 分钟）</value>
+    <value>延长（约 5 分钟）</value>
   </data>
   <data name="Checks.NoTestsRun" xml:space="preserve">
     <value>本会话中尚未运行测试</value>
