@@ -524,14 +524,39 @@
         return false;
     }
 
-    function saveAsFile(filename, content, mimeType) {
+    // Saves a file the app built in the browser that shows the app (a remote technician's). Where the browser has a Save As picker
+    // (Chrome, Edge) the person picks the folder and name; cancelling saves nothing. Where it doesn't (Firefox, Safari), or the picker
+    // is refused (no click left to answer it after the round trip, or a cross-origin frame), it downloads instead.
+    async function saveAsFile(filename, content, mimeType) {
+        const type = mimeType || 'text/html;charset=utf-8';
+        const name = filename || 'qa-certificate.html';
+        if (typeof window.showSaveFilePicker === 'function') {
+            try {
+                const dot = name.lastIndexOf('.');
+                const ext = dot > 0 ? name.slice(dot) : '.html';
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: name,
+                    types: [{ description: ext.slice(1).toUpperCase(), accept: { [type.split(';')[0]]: [ext] } }],
+                });
+                const writable = await handle.createWritable();
+                await writable.write(new Blob([content], { type: type }));
+                await writable.close();
+                return true;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return false;
+                console.warn('saveAsFile picker unavailable, downloading instead:', e);
+            }
+        }
+        return download(name, content, type);
+    }
+
+    function download(filename, content, type) {
         try {
-            const type = mimeType || 'text/html;charset=utf-8';
             const blob = new Blob([content], { type: type });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = filename || 'qa-certificate.html';
+            a.download = filename;
             document.body.appendChild(a);
             a.click();
             setTimeout(() => {
