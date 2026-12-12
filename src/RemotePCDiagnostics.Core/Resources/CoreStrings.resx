@@ -846,4 +846,7 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin refused the upload link (used or expired). Start Record the checks again from Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>the upload timed out</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Couldn&apos;t reach Admin ({0}). Trying again…</value></data>
+  <data name="Mod1.Cooling.LengthFollowsPage" xml:space="preserve">
+    <value>Short watches low load for 2 minutes (about 4 minutes in all); Extended watches it for 5 minutes (about 7 minutes in all).</value>
+  </data>
 </root>

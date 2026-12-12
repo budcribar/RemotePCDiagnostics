@@ -7,17 +7,25 @@
                  Description="@L("Mod1.MemoryTest.Description")"
                  DurationChoices="MemoryTestOptions.DurationChoices" Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <Options>
+        @* On the Stress tests page its Short/Extended switch picks the test too (Short: quick for 1 minute, Extended: full for 5). *@
+        @if (!HostManagesRunActions)
+        {
         <label class="meta">@L("Mod1.MemoryTest.TestLabel")
             <select data-testid="memtest-mode" disabled="@Locked" @onchange="SetMode">
                 <option value="Quick" selected="@(_mode == MemoryTestMode.Quick)">@L("Mod1.MemoryTest.ModeQuick")</option>
                 <option value="Full" selected="@(_mode == MemoryTestMode.Full)">@L("Mod1.MemoryTest.ModeFull")</option>
             </select>
         </label>
+        }
     </Options>
     <DescriptionExtra>
+        @if (HostManagesRunActions)
+        {
+            <span data-testid="memtest-length">@L("Mod1.MemoryTest.LengthFollowsPage")</span>
+        }
         @if (!Running)
         {
-            <span data-testid="memtest-plan">@(Module?.PlannedBytes(_mode) is { } pb ? L("Mod1.MemoryTest.PlanWillCheck", HardwareInventory.FormatBytes(pb)) : L("Mod1.MemoryTest.PlanNotEnoughMemory"))</span>
+            <span data-testid="memtest-plan">@(Module?.PlannedBytes(NextMode) is { } pb ? L("Mod1.MemoryTest.PlanWillCheck", HardwareInventory.FormatBytes(pb)) : L("Mod1.MemoryTest.PlanNotEnoughMemory"))</span>
         }
     </DescriptionExtra>
     <LiveCards>
@@ -147,6 +155,10 @@
     ];
 
     private MemoryTestMode _mode = MemoryTestMode.Quick;
+    /// <summary>The mode the next run uses: on the Stress tests page the page's Short/Extended switch picks it, elsewhere the select.</summary>
+    private MemoryTestMode NextMode => HostManagesRunActions
+        ? (Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState)?.Mode == StressSuiteMode.Extended ? MemoryTestMode.Full : MemoryTestMode.Quick
+        : _mode;
     private bool _confirm;
     private string? _launchMessage;
     private OfflineMemoryMix _mix = OfflineMemoryMix.Standard;

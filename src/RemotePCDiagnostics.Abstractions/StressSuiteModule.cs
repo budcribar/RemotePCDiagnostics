@@ -52,10 +52,13 @@ public interface IStressSuiteModule : IDiagnosticModule
 }
 
 /// <summary>An on-demand test that is not part of the stress suite but still runs for the Stress tests page's Short/Extended length
-/// (the NPU test): the page applies the chosen length before each run, whether the test runs on its own or after the suite.</summary>
+/// (the NPU and cooling tests): the page applies the chosen length before each run, whether the test runs on its own or after the suite.</summary>
 public interface IStressLengthFollower
 {
     void ApplyStressMode(StressSuiteMode mode);
+    /// <summary>About how long a run of the given length takes, when that differs from the suite's ~1 / ~5 minutes (the cooling test's
+    /// fixed load and cool-down come on top of its low-load watch). Null: the suite's per-test length.</summary>
+    TimeSpan? ApproxLength(StressSuiteMode mode) => null;
 }
 
 /// <summary>How long each stress test runs in a suite of the given mode.</summary>

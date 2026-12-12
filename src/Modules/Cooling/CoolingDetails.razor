@@ -8,21 +8,25 @@
 @inject IServiceProvider Services
 @* Above the generic report: the next run's choices, then the temperature-and-load chart (live while it runs, else the last run's).
    After a run the chart draws the "samples" card's rows, so Admin's report data carries the same numbers this draws. *@
-<div class="cooling" data-testid="cooling-options" data-mode="@(Module?.Mode == CoolingTestMode.Full ? "full" : "quick")" data-switch-modes="@(!NoAgent && Module?.SwitchModes != false ? "true" : "false")">
+<div class="cooling" data-testid="cooling-options" data-mode="@(NextMode == CoolingTestMode.Full ? "full" : "quick")" data-switch-modes="@(!NoAgent && Module?.SwitchModes != false ? "true" : "false")">
     <div class="toolbar">
+        @* On the Stress tests page its Short/Extended switch sets the low-load watch (Short 2 minutes, Extended 5), so no select here. *@
+        @if (!HostManagesRunActions)
+        {
         <label class="meta cooling-mode-label">@L("Mod1.Cooling.WatchLowLoadFor")
             <select data-testid="cooling-mode" disabled="@Running" @onchange="SetMode">
                 <option value="quick" selected="@(Module?.Mode != CoolingTestMode.Full)">@L("Mod1.Cooling.ModeQuick")</option>
                 <option value="full" selected="@(Module?.Mode == CoolingTestMode.Full)">@L("Mod1.Cooling.ModeFull")</option>
             </select>
         </label>
+        }
         @if (!NoAgent)
         {
             <label class="meta"><input type="checkbox" data-testid="cooling-switch-modes" disabled="@Running" checked="@(Module?.SwitchModes != false)" @onchange="SetSwitch" />
                 @L("Mod1.Cooling.SwitchThermalModes")</label>
         }
     </div>
-    <p class="meta">@L("Mod1.Cooling.Description")</p>
+    <p class="meta">@L("Mod1.Cooling.Description")@if (HostManagesRunActions) { <span data-testid="cooling-length"> @L("Mod1.Cooling.LengthFollowsPage")</span> }</p>
     @if (Points.Count >= 1)
     {
         const double W = 600, H = 150, Pad = 4;
@@ -82,6 +86,13 @@
 @code {
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
+    /// <summary>True on the Stress tests page, whose Short/Extended switch sets the run's length.</summary>
+    [CascadingParameter(Name = RemotePCDiagnostics.UI.Shared.ModuleDetailsBase.HostManagesRunActionsName)] public bool HostManagesRunActions { get; set; }
+
+    /// <summary>The mode the next run uses: on the Stress tests page the page's switch picks it, elsewhere the select.</summary>
+    private CoolingTestMode NextMode => HostManagesRunActions
+        ? (Services.GetService(typeof(RemotePCDiagnostics.Core.ChecksScreenState)) as RemotePCDiagnostics.Core.ChecksScreenState)?.Mode == RemotePCDiagnostics.Core.StressSuiteMode.Extended ? CoolingTestMode.Full : CoolingTestMode.Quick
+        : Module?.Mode ?? CoolingTestMode.Quick;
 
     private CoolingTestModule? _subscribed;
     private bool _disposed;

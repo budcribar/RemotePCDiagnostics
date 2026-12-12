@@ -6,6 +6,9 @@
 @* Above the generic report: the next run's mode (and, for Full, its time limit), then each disk's surface map (live while running,
    or from the last run once finished). The map is the "Surface map" row of each disk's card, so Admin's report-data carries the same characters this draws. *@
 <div class="surface-scan" data-testid="surface-scan">
+    @* On the Stress tests page the mode and time limit are in the page's top spot, where every test's length is. *@
+    @if (!HostManagesRunActions)
+    {
     <div class="toolbar">
         <label class="meta">@L("Mod2.Common.Mode")
             <select data-testid="surface-scan-mode" disabled="@Running" @onchange="SetMode">
@@ -25,6 +28,7 @@
             </label>
         }
     </div>
+    }
     <p class="meta">@L("Mod2.DiskSurface.Description")</p>
     @if (Running && Module?.LiveMaps is { Count: > 0 } liveMaps)
     {
@@ -95,6 +99,8 @@
 
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     [CascadingParameter(Name = ModuleDetails.LastResult)] public DiagnosticResult? LastResult { get; set; }
+    /// <summary>True on the Stress tests page, which shows the mode and time limit in its top spot.</summary>
+    [CascadingParameter(Name = RemotePCDiagnostics.UI.Shared.ModuleDetailsBase.HostManagesRunActionsName)] public bool HostManagesRunActions { get; set; }
 
     private DiskSurfaceScanModule? _subscribed;
     private DiskSurfaceScanModule? Module => DiagnosticModule as DiskSurfaceScanModule;

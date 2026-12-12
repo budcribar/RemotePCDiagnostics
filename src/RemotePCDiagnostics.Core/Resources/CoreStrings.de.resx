@@ -846,4 +846,7 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin hat den Upload-Link abgelehnt (bereits benutzt oder abgelaufen). Starten Sie „Prüfungen aufzeichnen“ erneut in Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>Zeitüberschreitung beim Hochladen</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Admin nicht erreichbar ({0}). Neuer Versuch…</value></data>
+  <data name="Mod1.Cooling.LengthFollowsPage" xml:space="preserve">
+    <value>Kurz beobachtet die geringe Last 2 Minuten lang (insgesamt etwa 4 Minuten); Erweitert 5 Minuten lang (insgesamt etwa 7 Minuten).</value>
+  </data>
 </root>

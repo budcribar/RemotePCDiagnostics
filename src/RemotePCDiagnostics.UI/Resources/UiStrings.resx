@@ -5112,4 +5112,16 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin starts this: it runs the checks and sends what they read, with names and serial numbers removed, to your shop&apos;s Admin. Nothing on this PC changes.</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>Upload link</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>Record</value></data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>~{0} min</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>Test length</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>Short tests a small part of memory for 1 minute; Extended tests as much memory as is safe for 5 minutes.</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>Short runs the quick test; Extended adds moving inversions and repeats.</value>
+  </data>
 </root>

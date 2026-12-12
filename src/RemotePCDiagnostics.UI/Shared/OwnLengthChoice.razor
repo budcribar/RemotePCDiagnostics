@@ -1,0 +1,72 @@
+@using RemotePCDiagnostics.Core.Storage
+@using RemotePCDiagnostics.Core.VideoPlayback
+@* The Stress tests page's top spot for a test that keeps its own length (drive self-test, disk surface scan, video playback): it takes the
+   place of the page's Short/Extended switch, so a test's time is always chosen in the same place and never in two. *@
+@if (Module is DriveSelfTestModule selfTest)
+{
+    <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.TestLength")" data-testid="own-length" data-check-id="@selfTest.Name">
+        <button class="@(selfTest.Mode == SelfTestKind.Short ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Short)" disabled="@Disabled"
+                data-testid="own-length-selftest-short" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Short)">@L("Panel.DriveSelfTest.Short") (@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Short))</button>
+        <button class="@(selfTest.Mode == SelfTestKind.Extended ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Extended)" disabled="@Disabled"
+                data-testid="own-length-selftest-extended" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Extended)">@L("Panel.DriveSelfTest.Extended") (@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Extended))</button>
+    </div>
+}
+else if (Module is DiskSurfaceScanModule scan)
+{
+    @if (scan.Mode == DiskScanMode.Full)
+    {
+        <label class="meta" data-testid="own-length-limit-label">@CoreText.L("Mod2.DiskSurface.StopAfter")
+            <select data-testid="surface-scan-limit" disabled="@Disabled" @onchange="e => SetLimit(scan, e)">
+                @foreach (var m in DiskSurfaceScanModule.TimeLimitChoices)
+                {
+                    <option value="@m" selected="@(m == scan.TimeLimitMinutes)">@LimitText(m)</option>
+                }
+            </select>
+        </label>
+    }
+    <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.TestLength")" data-testid="own-length" data-check-id="@scan.Name">
+        <button class="@(scan.Mode != DiskScanMode.Full ? "on" : "")" aria-pressed="@Pressed(scan.Mode != DiskScanMode.Full)" disabled="@Disabled"
+                data-testid="surface-scan-mode-quick" @onclick="() => Set(() => scan.Mode = DiskScanMode.Quick)">@CoreText.L("Mod2.DiskSurface.ModeQuick")</button>
+        <button class="@(scan.Mode == DiskScanMode.Full ? "on" : "")" aria-pressed="@Pressed(scan.Mode == DiskScanMode.Full)" disabled="@Disabled"
+                data-testid="surface-scan-mode-full" @onclick="() => Set(() => scan.Mode = DiskScanMode.Full)">@CoreText.L("Mod2.DiskSurface.ModeFull")</button>
+    </div>
+}
+else if (Module is VideoPlaybackModule video && video.Mode == VideoPlaybackMode.Stress)
+{
+    <label class="meta" data-testid="own-length" data-check-id="@video.Name">@L("Panel.VideoPlayback.RunFor")
+        <select data-testid="videoplayback-minutes" disabled="@Disabled" @onchange="e => SetMinutes(video, e)">
+            @foreach (var m in VideoPlaybackOptions.MinuteChoices)
+            {
+                <option value="@m" selected="@(video.Duration == TimeSpan.FromMinutes(m))">@L("Panel.MinutesShort", m)</option>
+            }
+        </select>
+    </label>
+}
+
+@code {
+    [Parameter, EditorRequired] public IDiagnosticModule? Module { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Called after a choice changes, so the page redraws the test's details (estimates, the surface scan's time limit).</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>True for a test whose length is its own (drawn here) rather than the page's Short/Extended switch.</summary>
+    public static bool HasOwnLength(IDiagnosticModule? m) => m is DriveSelfTestModule or DiskSurfaceScanModule or VideoPlaybackModule;
+
+    private static string Pressed(bool on) => on ? "true" : "false";
+
+    private async Task Set(Action apply)
+    {
+        if (Disabled) return;
+        apply();
+        await Changed.InvokeAsync();
+    }
+
+    private Task SetLimit(DiskSurfaceScanModule scan, ChangeEventArgs e) =>
+        int.TryParse(e.Value as string, out var m) ? Set(() => scan.TimeLimitMinutes = m) : Task.CompletedTask;
+
+    private Task SetMinutes(VideoPlaybackModule video, ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var m) && VideoPlaybackOptions.MinuteChoices.Contains(m) ? Set(() => video.Duration = TimeSpan.FromMinutes(m)) : Task.CompletedTask;
+
+    private static string LimitText(int m) => m == 0 ? CoreText.L("Mod2.DiskSurface.NoLimit") : m < 60 ? CoreText.L("Mod2.DiskSurface.Minutes", m)
+        : m == 60 ? CoreText.L("Mod2.DiskSurface.OneHour") : CoreText.L("Mod2.DiskSurface.Hours", m / 60);
+}

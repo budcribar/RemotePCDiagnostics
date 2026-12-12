@@ -846,4 +846,7 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>O Admin recusou o link de envio (usado ou expirado). Inicie Gravar as verificações novamente no Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>o envio expirou</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Não foi possível contatar o Admin ({0}). Tentando novamente…</value></data>
+  <data name="Mod1.Cooling.LengthFollowsPage" xml:space="preserve">
+    <value>Curto observa a carga baixa por 2 minutos (cerca de 4 minutos no total); Estendido observa por 5 minutos (cerca de 7 minutos no total).</value>
+  </data>
 </root>

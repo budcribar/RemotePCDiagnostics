@@ -90,7 +90,13 @@
             </button>
         }
         <div class="ct-toolbar-actions">
-            @if (_group == CheckGroup.Stress)
+            @* The test's time is always chosen here: the page's Short/Extended switch, or for a test with its own length (drive self-test,
+               disk surface scan, video playback) that test's own choice in its place, never both. *@
+            @if (_group == CheckGroup.Stress && OwnLengthChoice.HasOwnLength(selected))
+            {
+                <OwnLengthChoice Module="selected" Disabled="@curRunning" Changed="StateHasChanged" />
+            }
+            else if (_group == CheckGroup.Stress)
             {
                 <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.StressLength")" data-testid="checks-mode">
                     <button class="@(Screen.Mode == StressSuiteMode.Short ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Short ? "true" : "false")" disabled="@curRunning"
@@ -713,7 +719,8 @@
             return Diagnostics.GetProgress(m.Name) is { HasProgress: true } cp && cp.Total != 100 && !r.Message.Contains('%')
                 ? $"{cp.Step}/{cp.Total}" : "";
         if (kind is RowKind.NotRun)
-            return m is IStressSuiteModule or IStressLengthFollower ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
+            return m is IStressLengthFollower f && f.ApproxLength(Screen.Mode) is { } approx ? L("Checks.ApproxMinutes", Math.Round(approx.TotalMinutes))
+                : m is IStressSuiteModule or IStressLengthFollower ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
         return "";
     }
 
@@ -813,17 +820,18 @@
         @* The drive self-test's choices (Short or Extended, which drives, the drives' own estimates), shown until a run starts. *@
         @if (m is RemotePCDiagnostics.Core.Storage.DriveSelfTestModule selfTest && kind != RowKind.Running)
         {
-            <DriveSelfTestOptions Module="selfTest" Disabled="@(!canRun)" />
+            <DriveSelfTestOptions Module="selfTest" Disabled="@(!canRun)" ShowMode="@(_group != CheckGroup.Stress)" />
         }
         @* The graphics memory test's choices (Quick or Extended, the chips it will test), shown until a run starts. *@
         @if (m is RemotePCDiagnostics.Core.GpuMemory.GpuMemoryModule gpuMemory && kind != RowKind.Running)
         {
-            <GpuMemoryChoices Module="gpuMemory" Disabled="@(!canRun)" />
+            <GpuMemoryChoices Module="gpuMemory" Disabled="@(!canRun)" FollowsPageLength="@(_group == CheckGroup.Stress)" NextMode="@(Screen.Mode == StressSuiteMode.Extended ? RemotePCDiagnostics.Core.GpuMemory.GpuMemoryMode.Extended : RemotePCDiagnostics.Core.GpuMemory.GpuMemoryMode.Quick)" />
         }
         @* The video playback test's choices (stress or media apps, streams, minutes), and while it runs its + / − and live streams. *@
         @if (m is RemotePCDiagnostics.Core.VideoPlayback.VideoPlaybackModule videoPlayback)
         {
-            <VideoPlaybackChoices Module="videoPlayback" Running="@(kind == RowKind.Running)" Disabled="@(!canRun && kind != RowKind.Running)" />
+            <VideoPlaybackChoices Module="videoPlayback" Running="@(kind == RowKind.Running)" Disabled="@(!canRun && kind != RowKind.Running)"
+                                  ShowMinutes="@(_group != CheckGroup.Stress)" Changed="StateHasChanged" />
         }
         @* Collapsed details stay in the page (hidden), so the result data is still there for the shop's tools; they expand it to click. *@
         <div class="ct-detail-body @(kind == RowKind.Running ? "is-running" : "") @(_stressRunning ? "is-stress-run" : "")" id="ct-detail-body-@m.Name" @key="m.Name" hidden="@(Collapsible(kind) && !DetailsOpen(m.Name, kind))" data-testid="checks-detail-body">
