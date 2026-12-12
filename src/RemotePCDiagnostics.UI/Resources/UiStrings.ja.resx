@@ -280,10 +280,10 @@
     <value>負荷テストの長さ</value>
   </data>
   <data name="Checks.ModeShort" xml:space="preserve">
-    <value>短時間 (各約1分)</value>
+    <value>短時間 (約1分)</value>
   </data>
   <data name="Checks.ModeExtended" xml:space="preserve">
-    <value>長時間 (各約5分)</value>
+    <value>長時間 (約5分)</value>
   </data>
   <data name="Checks.NoTestsRun" xml:space="preserve">
     <value>このセッションではまだテストを実行していません</value>

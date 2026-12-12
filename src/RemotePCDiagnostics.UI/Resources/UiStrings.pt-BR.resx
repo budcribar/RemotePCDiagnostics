@@ -280,10 +280,10 @@
     <value>Duração do teste de estresse</value>
   </data>
   <data name="Checks.ModeShort" xml:space="preserve">
-    <value>Curto (~1 min cada)</value>
+    <value>Curto (~1 min)</value>
   </data>
   <data name="Checks.ModeExtended" xml:space="preserve">
-    <value>Estendido (~5 min cada)</value>
+    <value>Estendido (~5 min)</value>
   </data>
   <data name="Checks.NoTestsRun" xml:space="preserve">
     <value>Nenhum teste executado nesta sessão</value>

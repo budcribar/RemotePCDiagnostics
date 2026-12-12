@@ -280,10 +280,10 @@
     <value>Durée du test de charge</value>
   </data>
   <data name="Checks.ModeShort" xml:space="preserve">
-    <value>Court (~1 min chacun)</value>
+    <value>Court (~1 min)</value>
   </data>
   <data name="Checks.ModeExtended" xml:space="preserve">
-    <value>Étendu (~5 min chacun)</value>
+    <value>Étendu (~5 min)</value>
   </data>
   <data name="Checks.NoTestsRun" xml:space="preserve">
     <value>Aucun test exécuté dans cette session</value>
