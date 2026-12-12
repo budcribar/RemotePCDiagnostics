@@ -137,6 +137,8 @@ public sealed class RpcdUpdateRun
     public Func<int?>? ReadSetupExitCode { get; init; }
     /// <summary>Which Setup of the release to install: the real one, or the Simulator's (<see cref="RpcdGitHubRelease.SimulatorSetupPrefix"/>).</summary>
     public string SetupPrefix { get; init; } = RpcdGitHubRelease.SetupPrefix;
+    /// <summary>Wait before looking at a release again while it is being republished. Null: <see cref="RpcdUpdateSession.RepublishRetryDelay"/>.</summary>
+    public TimeSpan? RepublishRetryDelay { get; init; }
     /// <summary>
     /// Setup's command line, given the <c>/LOG</c> path. Null builds the real Setup's (<see cref="AppUpdateInstaller.BuildSetupArguments"/>);
     /// a simulated PC passes the Simulator Setup's own switches.
@@ -443,11 +445,59 @@ public sealed class RpcdUpdateSession
     private static bool IsWaiting(RpcdUpdateStatus? status, string requestId) =>
         status is { Stage: RpcdUpdateStages.Waiting, Terminal: false } && string.Equals(status.RequestId, requestId, StringComparison.Ordinal);
 
+    /// <summary>
+    /// How many times an update looks at the release again when a file it needs is missing or vanishes mid-download. CI replaces the
+    /// rolling prerelease's files one by one (gh release upload --clobber), so for a minute or two a file can be gone or answer 404.
+    /// </summary>
+    public const int RepublishAttempts = 4;
+
+    /// <summary>How long to wait before looking at the release again while it is being republished.</summary>
+    public static readonly TimeSpan RepublishRetryDelay = TimeSpan.FromSeconds(30);
+
     public async Task ExecuteAsync(RpcdUpdateRequest request, RpcdUpdateRun run, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var retry = await ExecuteAttemptAsync(request, run, ct, lastAttempt: attempt >= RepublishAttempts).ConfigureAwait(false);
+            if (retry is null)
+                return;
+            var current = Current(null, null, DateTimeOffset.UtcNow);
+            if (current is null || current.Terminal)
+                return;
+            var delay = run.RepublishRetryDelay ?? RepublishRetryDelay;
+            Touch(current with
+            {
+                Stage = RpcdUpdateStages.Checking,
+                Percent = null,
+                Detail = $"{retry} The release may be in the middle of being republished; looking again in {delay.TotalSeconds:0} s "
+                    + $"(try {attempt + 1} of {RepublishAttempts}).",
+                UpdatedUtc = DateTimeOffset.UtcNow,
+            });
+            try
+            {
+                await Task.Delay(delay, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                Fail(current, current.OldVersion, "The update was cancelled before the installer changed Remote PC Diagnostics. The previous version is still in place.");
+                return;
+            }
+        }
+    }
+
+    /// <summary>True for a download that failed because the release file is gone (404), which happens while CI replaces it.</summary>
+    internal static bool IsRepublishGap(Exception ex) =>
+        ex is HttpRequestException { StatusCode: HttpStatusCode.NotFound };
+
+    /// <summary>
+    /// One go at the update. Returns null when it ended (installed, refused or failed), or the reason to look at the release again when a
+    /// file it needs was missing or vanished and this is not the last attempt.
+    /// </summary>
+    private async Task<string?> ExecuteAttemptAsync(RpcdUpdateRequest request, RpcdUpdateRun run, CancellationToken ct, bool lastAttempt)
     {
         var current = Current(null, null, run.UtcNow);
         if (current is null || current.Terminal)
-            return;
+            return null;
 
         var channel = current.Channel ?? "stable";
         var oldVersion = string.IsNullOrWhiteSpace(run.InstalledVersion) ? null : run.InstalledVersion.Trim();
@@ -458,8 +508,10 @@ public sealed class RpcdUpdateSession
             var release = await RpcdGitHubRelease.FetchAsync(run.Http, channel, request.Version, ct, run.SetupPrefix).ConfigureAwait(false);
             if (release.Error is not null || release.Choice is null)
             {
+                if (release.MissingFile && !lastAttempt)
+                    return release.Error;
                 Fail(current, oldVersion, release.Error ?? "No RPCD installer was published.");
-                return;
+                return null;
             }
 
             var target = release.Choice.Version;
@@ -473,7 +525,7 @@ public sealed class RpcdUpdateSession
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Fail(current, oldVersion, "Could not tell whether the agent service is installed. The update was not installed. " + ex.Message);
-                return;
+                return null;
             }
 
             // Later `current with` copies keep this, including the status another process seals after Setup stops this one.
@@ -500,7 +552,7 @@ public sealed class RpcdUpdateSession
                         Detail = error,
                         UpdatedUtc = DateTimeOffset.UtcNow,
                     });
-                    return;
+                    return null;
                 }
                 // A newer app on the PC is not replaced with an older release, even when its agent is behind.
                 if (newer == false && !same)
@@ -516,7 +568,7 @@ public sealed class RpcdUpdateSession
                         Detail = error,
                         UpdatedUtc = DateTimeOffset.UtcNow,
                     });
-                    return;
+                    return null;
                 }
                 var agentBehind = updateAgent && !RpcdGitHubRelease.SameBuild(oldAgent, target);
                 if (newer != true && !agentBehind)
@@ -532,15 +584,17 @@ public sealed class RpcdUpdateSession
                         Detail = error,
                         UpdatedUtc = DateTimeOffset.UtcNow,
                     });
-                    return;
+                    return null;
                 }
             }
 
             if (updateAgent && string.IsNullOrWhiteSpace(release.Choice.AgentMsiUrl))
             {
+                if (!lastAttempt)
+                    return release.Choice.AgentMsiError ?? "The release has no verified Agent MSI.";
                 Fail(current, oldVersion, release.Choice.AgentMsiError
                     ?? "The release has no verified Agent MSI. The update was not installed.");
-                return;
+                return null;
             }
 
             Touch(current with
@@ -579,7 +633,7 @@ public sealed class RpcdUpdateSession
                 if (string.IsNullOrWhiteSpace(agentMsiPath))
                 {
                     Fail(current, oldVersion, "The Agent MSI could not be verified. The update was not installed.");
-                    return;
+                    return null;
                 }
             }
 
@@ -683,7 +737,7 @@ public sealed class RpcdUpdateSession
                     InstallerLog = logTail,
                     UpdatedUtc = timeoutUtc,
                 });
-                return;
+                return null;
             }
 
             var now = run.ReadInstalledVersion() ?? oldVersion;
@@ -723,7 +777,7 @@ public sealed class RpcdUpdateSession
                     AgentMsiExitCode = updateAgent ? msiExit : null,
                     UpdatedUtc = DateTimeOffset.UtcNow,
                 });
-                return;
+                return null;
             }
 
             if (exit == 0 && appOk && updateAgent && !msiOk)
@@ -746,14 +800,14 @@ public sealed class RpcdUpdateSession
                     Percent = 100,
                     UpdatedUtc = DateTimeOffset.UtcNow,
                 });
-                return;
+                return null;
             }
 
             var still = now ?? oldVersion ?? "the previous version";
             if (exit != 0)
             {
                 Fail(current, oldVersion, InstallerFailed(exit, still), exit, installerLog);
-                return;
+                return null;
             }
 
             if (appOk && updateAgent)
@@ -773,7 +827,7 @@ public sealed class RpcdUpdateSession
                     Percent = 100,
                     UpdatedUtc = DateTimeOffset.UtcNow,
                 });
-                return;
+                return null;
             }
 
             Fail(current, oldVersion, $"The installer finished but Remote PC Diagnostics is still {still}. The previous version is still in place.", exit, installerLog);
@@ -782,10 +836,15 @@ public sealed class RpcdUpdateSession
         {
             Fail(current, oldVersion, "The update was cancelled before the installer changed Remote PC Diagnostics. The previous version is still in place.");
         }
+        catch (Exception ex) when (!lastAttempt && IsRepublishGap(ex))
+        {
+            return "A release file answered 404 while downloading.";
+        }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             Fail(current, oldVersion, ex.Message);
         }
+        return null;
     }
 
     private void ReportDownload(RpcdUpdateStatus current, string? oldVersion, string target, AppUpdateProgress progress)
@@ -858,7 +917,9 @@ public sealed record RpcdReleaseChoice(
     string? AgentMsiSha256Url = null,
     string? AgentMsiError = null);
 
-public sealed record RpcdReleaseFetch(RpcdReleaseChoice? Choice, string? Error);
+/// <param name="MissingFile">The release lacked a file the update needs (installer, package or checksum): worth looking again, since CI
+/// replaces the rolling prerelease's files one by one.</param>
+public sealed record RpcdReleaseFetch(RpcdReleaseChoice? Choice, string? Error, bool MissingFile = false);
 
 /// <summary>Reads one official GitHub release and picks the production Setup exe plus its <c>.sha256</c> asset.</summary>
 public static class RpcdGitHubRelease
@@ -933,7 +994,7 @@ public static class RpcdGitHubRelease
     {
         var catalog = await GetReleaseAsync(http, CatalogUrl(channel), setupPrefix, ct).ConfigureAwait(false);
         if (catalog.Error is not null)
-            return new RpcdReleaseFetch(null, catalog.Error);
+            return catalog with { Choice = null };
         var current = catalog.Choice!;
         var requested = AppVersionComparer.Normalize(explicitVersion);
         if (requested is null)
@@ -1216,14 +1277,18 @@ public static class RpcdGitHubRelease
 
             if (exeUrl is null || exeName is null)
                 return new RpcdReleaseFetch(null, setupPrefix == SetupPrefix
-                    ? "The release has no production installer. TestShop bundles are not installed by an update."
+                    ? "The release has no production installer (RemotePCDiagnostics-Setup-<version>). An update installs that Setup on every PC, "
+                        + "TestShop PCs too; the TestShop bundle is only for a first install."
                     : setupPrefix == AppDebPrefix
                         ? $"The release has no {AppDebPrefix}<version>{x64Suffix} (the Linux app package), so this Linux PC can't be updated from it. Nothing was installed."
-                        : $"The release has no {setupPrefix}<version>{x64Suffix}, so this simulated PC can't be updated from it. Nothing was installed.");
+                        : $"The release has no {setupPrefix}<version>{x64Suffix}, so this simulated PC can't be updated from it. Nothing was installed.",
+                    MissingFile: true);
             if (!AppVersionComparer.IsTrustedDownloadUrl(exeUrl))
                 return new RpcdReleaseFetch(null, "Refusing to download the installer from a URL that is not the official GitHub release.");
             var shaName = exeName + ".sha256";
-            if (!shaByName.TryGetValue(shaName, out var shaUrl) || !AppVersionComparer.IsTrustedDownloadUrl(shaUrl))
+            if (!shaByName.TryGetValue(shaName, out var shaUrl))
+                return new RpcdReleaseFetch(null, AppUpdateInstaller.MissingChecksumMessage, MissingFile: true);
+            if (!AppVersionComparer.IsTrustedDownloadUrl(shaUrl))
                 return new RpcdReleaseFetch(null, AppUpdateInstaller.MissingChecksumMessage);
 
             var filenameVersion = FilenameVersion(exeName, setupPrefix);

@@ -205,6 +205,39 @@ public class RpcdRemoteUpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task A_release_that_is_being_republished_is_looked_at_again_instead_of_failing()
+    {
+        var installer = new Installer { ExitCode = 0 };
+        var session = await RunAsync(OldVersion, NewVersion, null, installer, NewVersion, republishingFetches: 2);
+
+        Assert.Equal(1, installer.Calls);
+        Assert.Equal(RpcdUpdateStages.Succeeded, session.Current(null, NewVersion, DateTimeOffset.UtcNow)!.Stage);
+    }
+
+    [Fact]
+    public async Task A_release_file_that_answers_404_mid_update_is_downloaded_again_from_a_fresh_look_at_the_release()
+    {
+        var installer = new Installer { ExitCode = 0 };
+        // DownloadAndVerifyAsync does not retry a 404 itself; each update attempt downloads once.
+        var session = await RunAsync(OldVersion, NewVersion, null, installer, NewVersion, vanishedDownloads: 1);
+
+        Assert.Equal(1, installer.Calls);
+        Assert.Equal(RpcdUpdateStages.Succeeded, session.Current(null, NewVersion, DateTimeOffset.UtcNow)!.Stage);
+    }
+
+    [Fact]
+    public async Task A_release_still_missing_its_setup_after_every_look_fails_with_the_reason()
+    {
+        var installer = new Installer();
+        var session = await RunAsync(OldVersion, NewVersion, null, installer, OldVersion, republishingFetches: RpcdUpdateSession.RepublishAttempts);
+
+        Assert.Equal(0, installer.Calls);
+        var status = session.Current(null, OldVersion, DateTimeOffset.UtcNow)!;
+        Assert.Equal(RpcdUpdateStages.Failed, status.Stage);
+        Assert.Contains("TestShop PCs too", status.Error);
+    }
+
+    [Fact]
     public async Task Successful_update_verifies_the_hash_preserves_agent_settings_and_returns_both_versions()
     {
         var installer = new Installer { ExitCode = 0 };
@@ -877,7 +910,9 @@ public class RpcdRemoteUpdateTests : IDisposable
         bool includeAgentMsi = false,
         bool badAgentHash = false,
         string channel = "prerelease",
-        bool nameBuild = true)
+        bool nameBuild = true,
+        int republishingFetches = 0,
+        int vanishedDownloads = 0)
     {
         var payload = Encoding.UTF8.GetBytes("official-installer");
         var hash = badHash ? new string('a', 64) : Convert.ToHexStringLower(SHA256.HashData(payload));
@@ -885,6 +920,10 @@ public class RpcdRemoteUpdateTests : IDisposable
         var msiHash = badAgentHash ? new string('b', 64) : Convert.ToHexStringLower(SHA256.HashData(msiPayload));
         var msiName = "RemotePCDiagnostics.Agent-" + releaseVersion + "-win-x64.msi";
         var body = ReleaseJson(releaseVersion, includeSha, testShopOnly, exeUrl, hash, includeAgentMsi, msiName, nameBuild);
+        // While CI replaces the rolling prerelease's files, the release lists only the TestShop bundle, and a download can answer 404.
+        var republishing = ReleaseJson(releaseVersion, includeSha, testShopOnly: true, exeUrl, hash, includeAgentMsi, msiName, nameBuild);
+        var fetches = 0;
+        var downloads = 0;
         using var http = new HttpClient(new Stub(req =>
         {
             var url = req.RequestUri!.AbsoluteUri;
@@ -894,7 +933,7 @@ public class RpcdRemoteUpdateTests : IDisposable
                 && !url.EndsWith(".msi", StringComparison.Ordinal))
             {
                 if (url.Contains("/releases/tags/prerelease", StringComparison.Ordinal) || url.EndsWith("/releases/latest", StringComparison.Ordinal))
-                    return Json(body);
+                    return Json(++fetches <= republishingFetches ? republishing : body);
                 return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{\"message\":\"Not Found\"}") };
             }
             if (url.EndsWith(".msi.sha256", StringComparison.Ordinal))
@@ -904,7 +943,9 @@ public class RpcdRemoteUpdateTests : IDisposable
             if (url.EndsWith(".msi", StringComparison.Ordinal))
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(msiPayload) };
             if (url == (exeUrl ?? ExeUrl))
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) };
+                return ++downloads <= vanishedDownloads
+                    ? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("The specified blob does not exist.") }
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) };
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         }));
 
@@ -934,6 +975,7 @@ public class RpcdRemoteUpdateTests : IDisposable
                 return Task.FromResult(installer.ExitCode);
             },
             UtcNow = now,
+            RepublishRetryDelay = TimeSpan.Zero,
         }, CancellationToken.None);
         return session;
     }

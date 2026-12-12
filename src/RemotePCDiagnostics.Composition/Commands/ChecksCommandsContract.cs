@@ -74,6 +74,15 @@ public interface IChecksCommands
     /// <summary>Where "Record the checks" is: idle, recording, uploading, uploaded or failed, with Seq, RecordingId and Message.</summary>
     [AppMessage("checks.record_state", 1)]
     Task<RecordStateReply> RecordStateAsync(RecordStateRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancels one running check or on-demand test (a long scan, the Cooling test, a drive self-test…), as its Cancel button does, without
+    /// stopping anything else. RunId, when given, must be the run going now. Outcome: cancel_requested (follow with checks.result),
+    /// not_running, run_not_found (another run of the check is going: RunId names it), cancel_unavailable (this check can't be cancelled
+    /// while it runs), unknown_check.
+    /// </summary>
+    [AppMessage("checks.cancel_one", 1)]
+    Task<CancelCheckReply> CancelOneAsync(CancelCheckRequest request, CancellationToken cancellationToken);
 }
 
 public static class ChecksOutcomes
@@ -82,7 +91,8 @@ public static class ChecksOutcomes
         NotRun = "not_run", UnknownCheck = "unknown_check", UnknownProfile = "unknown_profile", InvalidArgument = "invalid_argument",
         NothingToRun = "nothing_to_run", ChecksSet = "checks_set", ProfilesSet = "profiles_set", Busy = "busy",
         CheckStarted = "check_started", Unavailable = "unavailable",
-        RecordingStarted = "recording_started", RecordUnavailable = "record_unavailable", RecordRefused = "record_refused";
+        RecordingStarted = "recording_started", RecordUnavailable = "record_unavailable", RecordRefused = "record_refused",
+        CancelRequested = "cancel_requested", RunNotFound = "run_not_found", CancelUnavailable = "cancel_unavailable";
 }
 
 public sealed record ListChecksRequest;
@@ -162,6 +172,11 @@ public sealed record RunCheckRequest(string CheckId, int WaitMs)
 public sealed record RunCheckReply(string Outcome, string CheckId, Guid? RunId = null, string? BlockedBy = null, string? Message = null,
     CheckResultReply? Result = null, int? DurationMs = null);
 
+/// <summary>RunId: the run to cancel (activeRunId); null cancels whatever run of the check is going.</summary>
+public sealed record CancelCheckRequest(string CheckId, Guid? RunId = null);
+
+public sealed record CancelCheckReply(string Outcome, string CheckId, Guid? RunId = null, string? Message = null);
+
 public sealed record ActivityRequest;
 
 /// <summary>Json: the activity-data JSON (checks, sequence, stressSuite, fix, workflow, benchmark).</summary>
@@ -197,5 +212,7 @@ public sealed record RecordStateReply(string Outcome, string? State = null, int 
 [JsonSerializable(typeof(RecordStartReply))]
 [JsonSerializable(typeof(RecordStateRequest))]
 [JsonSerializable(typeof(RecordStateReply))]
+[JsonSerializable(typeof(CancelCheckRequest))]
+[JsonSerializable(typeof(CancelCheckReply))]
 [JsonSerializable(typeof(CheckRowInfo))]
 public sealed partial class ChecksCommandsJson : JsonSerializerContext;
