@@ -61,7 +61,7 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
 
                     var restored = TryRestore(entry);
                     if (restored is null) continue;
-                    store.Set(restored);
+                    store.Restore(restored);
                     count++;
                 }
             }
@@ -82,6 +82,7 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
     {
         if (_restoring) return;
         if (changed.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running) return;
+        if (store.IsRestored(changed.ModuleName)) return; // a page refresh (Touch) of what was just loaded: nothing new to save
         SaveSnapshot(store);
     }
 
@@ -131,6 +132,7 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
             GpuStressReport gs => ("GpuStressReport", JsonSerializer.SerializeToElement(gs, Json)),
             NetworkTestReport nt => ("NetworkTestReport", JsonSerializer.SerializeToElement(nt, Json)),
             NpuTestReport npu => ("NpuTestReport", JsonSerializer.SerializeToElement(npu, Json)),
+            _ when TrySerializeOwnType(r.ModuleName, unwrapped) is { } own => own,
             IThermalSeriesReport { ThermalSeries: { } ts } => ("ThermalSeriesPayload", JsonSerializer.SerializeToElement(new ThermalSeriesPayload(ts), Json)),
             IThermalSeriesReport => ("None", default),
             _ => (null, default),
@@ -171,6 +173,11 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
                 "NetworkTestReport" => Wrap(el.Deserialize<NetworkTestReport>(Json)),
                 "NpuTestReport" => Wrap(el.Deserialize<NpuTestReport>(Json)),
                 "ThermalSeriesPayload" => Wrap(el.Deserialize<ThermalSeriesPayload>(Json)),
+                _ when RestoreOwnType(e.PayloadType, el) is { } data => new DiagnosticResult(e.ModuleName, e.Status, e.Message, e.Timestamp, data)
+                {
+                    RunId = e.RunId,
+                    Cancelled = e.Cancelled,
+                },
                 _ => null,
             };
         }
@@ -180,6 +187,39 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
             return null;
         }
     }
+
+    private const string OwnTypePrefix = "type:";
+
+    /// <summary>The app's own report types (every stress test's report, the on-demand tests' reports) that have no case above, saved
+    /// under their type name ("type:Namespace.Type, Assembly") so the page shows the whole report again after a restart, not only a status.
+    /// Only types from the app's own RemotePCDiagnostics assemblies are saved or loaded.</summary>
+    private (string Kind, JsonElement Payload)? TrySerializeOwnType(string module, object? payload)
+    {
+        if (payload?.GetType() is not { } type || !IsOwnAssembly(type.Assembly.GetName().Name) || type.FullName is null) return null;
+        try
+        {
+            return (OwnTypePrefix + type.FullName + ", " + type.Assembly.GetName().Name, JsonSerializer.SerializeToElement(payload, type, Json));
+        }
+        catch (Exception ex)
+        {
+            log?.Warn($"last-results: {module} report ({type.Name}) not saved: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static object? RestoreOwnType(string payloadType, JsonElement el)
+    {
+        if (!payloadType.StartsWith(OwnTypePrefix, StringComparison.Ordinal)) return null;
+        var name = payloadType[OwnTypePrefix.Length..];
+        var comma = name.LastIndexOf(',');
+        if (comma < 0 || !IsOwnAssembly(name[(comma + 1)..].Trim())) return null;
+        var type = Type.GetType(name, throwOnError: false);
+        if (type is null || type.IsAbstract || type.IsInterface || !IsOwnAssembly(type.Assembly.GetName().Name)) return null;
+        return el.Deserialize(type, Json);
+    }
+
+    private static bool IsOwnAssembly(string? assemblyName) =>
+        assemblyName is not null && assemblyName.StartsWith("RemotePCDiagnostics", StringComparison.Ordinal);
 
     private sealed record ThermalSeriesPayload(StressThermalSeries? ThermalSeries) : IThermalSeriesReport;
 
