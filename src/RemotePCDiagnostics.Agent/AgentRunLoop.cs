@@ -45,8 +45,10 @@ internal static class AgentRunLoop
         using var awake = simulation is null && OperatingSystem.IsWindows()
             ? new RemotePCDiagnostics.Core.Session.AwakeCoordinator(log: log)
             : null;
+        // Alerts are made further down; a resume also starts their look at that sleep's battery drain.
+        AgentAlerts? alerts = null;
         using var powerEvents = awake is not null
-            ? new AgentPowerEvents(slept => awake.NotifyPowerResume(slept), log)
+            ? new AgentPowerEvents(slept => { awake.NotifyPowerResume(slept); alerts?.NotifyResume(); }, log)
             : null;
         registerPowerHandler?.Invoke(powerEvents is null ? null : isResume =>
         {
@@ -133,7 +135,6 @@ internal static class AgentRunLoop
         }
         // Alerts (persistent agents): Windows watches its event logs and reads levels; the real Linux Agent reads the levels (disks, memory,
         // power) and /var/run/reboot-required (LinuxAlertReadings). An outbox in the protected state folder.
-        AgentAlerts? alerts = null;
         if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null)
         {
             try

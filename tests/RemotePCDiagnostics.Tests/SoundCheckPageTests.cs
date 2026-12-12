@@ -45,15 +45,13 @@ public class SoundCheckPageTests : BunitContext
     }
 
     [Fact]
-    public void Play_then_answer_nothing_lists_the_fixes_in_order()
+    public async Task Play_then_answer_nothing_lists_the_fixes_in_order()
     {
         var (store, page) = Render(SoundReport(muted: true, volume: 0.04));
         Assert.NotNull(page.Find("[data-testid='interactive-soundcheck-pane']"));
 
-        page.Find("[data-testid='soundcheck-play-btn']").Click();
-        page.WaitForAssertion(() => Assert.Equal("Waiting for answer", page.Find("[data-testid='interactive-status-soundcheck']").TextContent.Trim()));
-
-        page.Find("[data-testid='soundcheck-answer-nothing']").Click();
+        await PlayUntilWaitingAsync(page);
+        await ClickWhenRenderedAsync(page, "[data-testid='soundcheck-answer-nothing']");
         page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("[data-testid='soundcheck-step']").Count));
         Assert.Equal("cant-hear", page.Find("[data-testid='soundcheck-help']").GetAttribute("data-mode"));
         Assert.Equal(DiagnosticStatus.Error, store.Get(ModuleSlugs.SoundCheck).Status);
@@ -65,12 +63,12 @@ public class SoundCheckPageTests : BunitContext
     }
 
     [Fact]
-    public void Only_left_lists_the_balance_with_its_fix_and_the_hardware_hint()
+    public async Task Only_left_lists_the_balance_with_its_fix_and_the_hardware_hint()
     {
         var (_, page) = Render(SoundReport(channels: [1.0, 0.12]));
-        page.Find("[data-testid='soundcheck-play-btn']").Click();
+        await PlayUntilWaitingAsync(page);
         page.WaitForAssertion(() => page.Find("[data-testid='soundcheck-answer-only-left']"));
-        page.Find("[data-testid='soundcheck-answer-only-left']").Click();
+        await ClickWhenRenderedAsync(page, "[data-testid='soundcheck-answer-only-left']");
 
         page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='soundcheck-step']")));
         Assert.Equal("one-side", page.Find("[data-testid='soundcheck-help']").GetAttribute("data-mode"));
@@ -86,6 +84,21 @@ public class SoundCheckPageTests : BunitContext
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='soundcheck-step-app']")));
         Assert.Empty(page.FindAll("[data-testid='soundcheck-step']"));
     }
+
+    /// <summary>
+    /// Plays the chime and waits until the row says it is waiting for an answer.
+    /// The play handler renders again when it returns, after that row is already showing, and that render
+    /// drops the answer buttons' previous handler ids.
+    /// </summary>
+    private static async Task PlayUntilWaitingAsync(IRenderedComponent<InteractiveTestsPage> page)
+    {
+        await page.Find("[data-testid='soundcheck-play-btn']").ClickAsync();
+        page.WaitForAssertion(() => Assert.Equal("Waiting for answer", page.Find("[data-testid='interactive-status-soundcheck']").TextContent.Trim()));
+    }
+
+    /// <summary>Finds and clicks on the renderer, so a render cannot retire the handler between the two.</summary>
+    private static Task ClickWhenRenderedAsync(IRenderedComponent<InteractiveTestsPage> page, string selector) =>
+        page.InvokeAsync(() => page.Find(selector).Click());
 
     private sealed class PlayIo : IAudioIo
     {

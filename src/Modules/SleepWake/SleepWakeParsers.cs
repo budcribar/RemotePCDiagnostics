@@ -170,6 +170,5 @@ public static class SleepWakeParsers
         return $"{(int)d.TotalMinutes} min";
     }
 
-    internal static DateTimeOffset? Time(string? s) =>
-        DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) && t.Year > 1601 ? t : null;
+    internal static DateTimeOffset? Time(string? s) => StandbyDrain.Time(s);
 }

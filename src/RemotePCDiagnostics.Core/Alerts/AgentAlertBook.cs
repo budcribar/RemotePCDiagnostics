@@ -26,11 +26,13 @@ public static class AlertKinds
     public const string UpdateFailed = "update_failed";
     /// <summary>Windows is waiting to restart. One open alert per PC; it clears when a restart is no longer pending.</summary>
     public const string PendingRestart = "pending_restart";
+    /// <summary>The battery drains too fast while the PC sleeps (<see cref="StandbyDrainAlert"/>). One alert per PC.</summary>
+    public const string StandbyDrain = "standby_drain";
     /// <summary>Raised instead of a new alert once a PC has raised <see cref="AgentAlertBook.MaxNewPerDay"/> in a day.</summary>
     public const string TooMany = "too_many_alerts";
 
     public static readonly IReadOnlyList<string> All =
-        [LowDisk, LowMemory, DiskErrors, SmartFailure, FsCorruption, UnexpectedShutdown, Bluescreen, AppCrash, Overheating, BatteryFailing, UpdateFailed, PendingRestart, TooMany];
+        [LowDisk, LowMemory, DiskErrors, SmartFailure, FsCorruption, UnexpectedShutdown, Bluescreen, AppCrash, Overheating, BatteryFailing, UpdateFailed, PendingRestart, StandbyDrain, TooMany];
 
     /// <summary>
     /// Reading alerts come from a measurement and clear themselves once it recovers. The others wait for a person, or 7 days
@@ -50,6 +52,7 @@ public static class AlertKinds
         BatteryFailing => [ModuleSlugs.BatteryPower],
         UpdateFailed => [ModuleSlugs.EventLog],
         PendingRestart => [ModuleSlugs.WindowsMaintenance],
+        StandbyDrain => [ModuleSlugs.SleepWake, ModuleSlugs.BatteryPower],
         _ => [],
     };
 }
