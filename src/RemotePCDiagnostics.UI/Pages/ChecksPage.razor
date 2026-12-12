@@ -98,11 +98,15 @@
             }
             else if (_group == CheckGroup.Stress)
             {
+                @* With one test open whose length is known (Cooling), the buttons say how long that test takes. *@
+                var openLength = tuckedBySelect && selected is IStressLengthFollower openFollower ? openFollower : null;
+                var shortLabel = openLength?.ApproxLength(StressSuiteMode.Short) is { } sl ? L("Checks.ModeShortMinutes", Math.Round(sl.TotalMinutes)) : L("Checks.ModeShort");
+                var extendedLabel = openLength?.ApproxLength(StressSuiteMode.Extended) is { } el ? L("Checks.ModeExtendedMinutes", Math.Round(el.TotalMinutes)) : L("Checks.ModeExtended");
                 <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.StressLength")" data-testid="checks-mode">
                     <button class="@(Screen.Mode == StressSuiteMode.Short ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Short ? "true" : "false")" disabled="@curRunning"
-                            data-testid="checks-mode-quick" @onclick="() => Screen.Mode = StressSuiteMode.Short">@L("Checks.ModeShort")</button>
+                            data-testid="checks-mode-quick" @onclick="() => Screen.Mode = StressSuiteMode.Short">@shortLabel</button>
                     <button class="@(Screen.Mode == StressSuiteMode.Extended ? "on" : "")" aria-pressed="@(Screen.Mode == StressSuiteMode.Extended ? "true" : "false")" disabled="@curRunning"
-                            data-testid="checks-mode-extended" @onclick="() => Screen.Mode = StressSuiteMode.Extended">@L("Checks.ModeExtended")</button>
+                            data-testid="checks-mode-extended" @onclick="() => Screen.Mode = StressSuiteMode.Extended">@extendedLabel</button>
                 </div>
             }
             @* While a run goes, Cancel is in the Running banner (with this button's test id), so nothing is drawn here. *@

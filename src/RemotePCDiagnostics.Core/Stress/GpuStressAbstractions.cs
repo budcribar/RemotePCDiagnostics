@@ -37,6 +37,50 @@ public interface IGpuComputeDevice : IDisposable
     int ThreadCount { get; }
     /// <summary>Runs one dispatch and waits for its result. Throws <see cref="GpuDeviceLostException"/> if the driver reset or the device was removed.</summary>
     GpuBatchResult RunBatch(uint seed, uint iterations);
+    /// <summary>Opens a live reader of how busy this GPU is (0 to 100 %, as Task Manager shows it), or null when the PC can't say.</summary>
+    IGpuLoadSampler? StartLoadSampler() => null;
+}
+
+/// <summary>Live GPU utilization (0 to 100 %). Disposed when the GPU stress test ends.</summary>
+public interface IGpuLoadSampler : IDisposable
+{
+    /// <summary>How busy the GPU was since the previous sample; null when there is no reading this time.</summary>
+    double? Sample();
+}
+
+/// <summary>
+/// Turns Windows' "\GPU Engine(*)\Utilization Percentage" counters into one GPU number the way Task Manager does: add up every
+/// process on each engine, then take the busiest engine. Instance names look like
+/// "pid_1234_luid_0x00000000_0x0000D1B5_phys_0_eng_3_engtype_Compute".
+/// </summary>
+public static class GpuUtilization
+{
+    /// <summary>The "luid_0x{high}_0x{low}" part of the counter instance names for the adapter with this LUID.</summary>
+    public static string LuidToken(uint lowPart, int highPart) => $"luid_0x{(uint)highPart:X8}_0x{lowPart:X8}";
+
+    /// <summary>The engine an instance belongs to ("luid_…_phys_0_eng_3"), or null when the name has no LUID.</summary>
+    public static string? EngineOf(string instance)
+    {
+        var start = instance.IndexOf("luid_", StringComparison.OrdinalIgnoreCase);
+        if (start < 0) return null;
+        var end = instance.IndexOf("_engtype_", start, StringComparison.OrdinalIgnoreCase);
+        return end < 0 ? instance[start..] : instance[start..end];
+    }
+
+    /// <summary>The busiest engine's total on the adapter <paramref name="luidToken"/> names (every adapter when null), 0 to 100;
+    /// null when no counter belongs to it.</summary>
+    public static double? Busiest(IEnumerable<(string Instance, double Value)> counters, string? luidToken)
+    {
+        var engines = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (instance, value) in counters)
+        {
+            if (luidToken is not null && !instance.Contains(luidToken, StringComparison.OrdinalIgnoreCase)) continue;
+            if (EngineOf(instance) is not { } engine) continue;
+            var v = double.IsFinite(value) && value > 0 ? value : 0;
+            engines[engine] = engines.GetValueOrDefault(engine) + v;
+        }
+        return engines.Count == 0 ? null : Math.Clamp(engines.Values.Max(), 0, 100);
+    }
 }
 
 public enum GpuOpenStatus { Opened, NoGpu, SoftwareOnly, Failed }

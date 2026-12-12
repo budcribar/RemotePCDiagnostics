@@ -26,7 +26,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         var start = clk.Elapsed;
         var duration = o.Duration <= TimeSpan.Zero ? TimeSpan.FromMinutes(1) : o.Duration > GpuStressOptions.MaxDuration ? GpuStressOptions.MaxDuration : o.Duration;
         long batches = 0, checkedValues = 0, mismatches = 0;
-        double? temp = null, cpuTemp = null, fan = null, maxT = null, maxCpu = null, rate = null;
+        double? temp = null, cpuTemp = null, fan = null, maxT = null, maxCpu = null, rate = null, load = null;
         bool stopped = false, hot = false;
         GpuStressOutcome? fatal = null;
         string? adapterName = null;
@@ -56,6 +56,9 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
 
         var sensorsOk = SafeAvailability();
         var nextSensor = TimeSpan.Zero;
+        var loadSampler = StartLoadSampler(device);
+        if (loadSampler is not null) scope.Register("GPU load counter", loadSampler.Dispose);
+        var nextLoad = o.SensorInterval;
         uint iterations = Math.Max(1, o.StartIterations);
         uint seed = 0x12345u;
         int threads = Math.Max(1, device.ThreadCount);
@@ -80,6 +83,12 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
                     if (critical) { hot = true; log.Warn($"GPU stress: abort, critical temperature: {what}"); break; }
                 }
 
+                if (loadSampler is not null && elapsed >= nextLoad)
+                {
+                    nextLoad = elapsed + o.SensorInterval;
+                    load = SampleLoad(loadSampler);
+                }
+
                 seed = unchecked(seed * 1664525u + 1013904223u);
                 var result = device.RunBatch(seed, iterations);
                 batches++;
@@ -96,7 +105,7 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
                 if (result.GpuTime >= o.SlowDispatch) log.Info($"GPU stress: slow dispatch {result.GpuTime.TotalMilliseconds:0} ms at {iterations} iterations, cutting to {next}");
                 iterations = next;
 
-                progress?.Report(new GpuStressProgress(clk.Elapsed - start, duration, adapterName, batches, checkedValues, mismatches, temp, fan, sensorsOk, rate, cpuTemp));
+                progress?.Report(new GpuStressProgress(clk.Elapsed - start, duration, adapterName, batches, checkedValues, mismatches, temp, fan, sensorsOk, rate, cpuTemp, load));
                 if (o.Gap > TimeSpan.Zero)
                 {
                     try { await clk.DelayAsync(o.Gap, ct); } // stay on StressTaskScheduler.Default (BelowNormal priority)
@@ -154,6 +163,24 @@ public sealed class GpuStressTest(IGpuDeviceFactory factory, ISensorProvider sen
         double factor = took <= TimeSpan.Zero ? 2 : Math.Clamp(o.TargetDispatch / took, 0.5, 2);
         var next = (uint)Math.Clamp(current * factor, 1, o.MaxIterations);
         return next;
+    }
+
+    /// <summary>The GPU's utilization counter, or null when the PC has none (the chart then shows no load line).</summary>
+    private IGpuLoadSampler? StartLoadSampler(IGpuComputeDevice device)
+    {
+        try
+        {
+            var sampler = device.StartLoadSampler();
+            if (sampler is null) log.Info("GPU stress: no GPU utilization counter on this PC");
+            return sampler;
+        }
+        catch (Exception ex) { log.Warn($"GPU stress: GPU utilization counter unavailable: {ex.Message}"); return null; }
+    }
+
+    private double? SampleLoad(IGpuLoadSampler sampler)
+    {
+        try { return sampler.Sample(); }
+        catch (Exception ex) { log.Warn($"GPU stress: GPU utilization read failed: {ex.Message}"); return null; }
     }
 
     private bool SafeAvailability()

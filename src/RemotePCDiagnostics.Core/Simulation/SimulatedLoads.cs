@@ -49,6 +49,16 @@ public sealed class SimulatedGpuDeviceFactory(TimeSpan? pause = null) : IGpuDevi
             return new GpuBatchResult(output, pause);
         }
 
+        /// <summary>A busy-looking GPU (96 to 99 %), so the chart's load line shows on a simulated PC.</summary>
+        public IGpuLoadSampler? StartLoadSampler() => new Load();
+
+        public void Dispose() { }
+    }
+
+    private sealed class Load : IGpuLoadSampler
+    {
+        private int _n;
+        public double? Sample() => 96 + _n++ % 4;
         public void Dispose() { }
     }
 }
