@@ -5123,4 +5123,16 @@
   <data name="TestPlan.Updated" xml:space="preserve">
     <value>更新于 {0}</value>
   </data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>〜{0}分钟</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>测试时长</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>简短模式测试一小部分内存 1 分钟；扩展模式在安全范围内测试尽可能多的内存 5 分钟。</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>简短模式运行快速测试；扩展模式增加移动反转和重复。</value>
+  </data>
 </root>

@@ -112,7 +112,7 @@ public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore s
             return Task.FromResult(new GpuMemoryReply(StressOutcomes.Busy, Message: "A run or a stress test is going; nothing was started."));
 
         mod.Mode = string.Equals(mode, "extended", StringComparison.OrdinalIgnoreCase) ? GpuMemoryMode.Extended : GpuMemoryMode.Quick;
-        var task = screen.RunSingleAsync(mod);
+        var task = screen.RunSingleAsync(mod, followPageLength: false); // the request named the mode: don't let the page's length replace it
         _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         return Task.FromResult(new GpuMemoryReply(StressOutcomes.Started, RunIdOf(mod.Name) ?? store.Get(mod.Name).RunId));
     }

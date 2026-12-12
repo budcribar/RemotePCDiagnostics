@@ -5127,4 +5127,16 @@
   <data name="TestPlan.Updated" xml:space="preserve">
     <value>actualizada {0}</value>
   </data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>~{0} min</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>Duración de la prueba</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>Corta prueba una pequeña parte de la memoria durante 1 minuto; Extendida prueba toda la memoria que sea seguro durante 5 minutos.</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>Corta ejecuta la prueba rápida; Extendida añade inversiones móviles y repeticiones.</value>
+  </data>
 </root>

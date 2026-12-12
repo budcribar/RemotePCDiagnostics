@@ -846,4 +846,7 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin a refusé le lien de téléversement (déjà utilisé ou expiré). Relancez « Enregistrer les vérifications » depuis Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>le téléversement a expiré</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Impossible de joindre Admin ({0}). Nouvelle tentative…</value></data>
+  <data name="Mod1.Cooling.LengthFollowsPage" xml:space="preserve">
+    <value>Court observe la faible charge pendant 2 minutes (environ 4 minutes au total) ; Étendu l’observe pendant 5 minutes (environ 7 minutes au total).</value>
+  </data>
 </root>

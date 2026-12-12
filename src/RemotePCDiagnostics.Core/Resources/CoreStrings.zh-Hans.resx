@@ -846,4 +846,7 @@
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin 拒绝了上传链接（已使用或已过期）。请从 Admin 重新开始“录制检查”。</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>上传超时</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>无法连接 Admin（{0}）。正在重试…</value></data>
+  <data name="Mod1.Cooling.LengthFollowsPage" xml:space="preserve">
+    <value>简短模式观察低负载 2 分钟（总共约 4 分钟）；扩展模式观察 5 分钟（总共约 7 分钟）。</value>
+  </data>
 </root>

@@ -21,7 +21,8 @@
 <div class="toolbar">
     <span class="icon-badge page-icon"><Icon Name="@Icon" Size="20" /></span><h1 data-testid="@Id("title")">@Title</h1>
     @Options
-    @if (DurationChoices is { Count: > 0 } choices)
+    @* On the Stress tests page its Short/Extended switch sets every test's length, so the test has no run length of its own there. *@
+    @if (!Page.HostManagesRunActions && DurationChoices is { Count: > 0 } choices)
     {
         <label class="meta">@(DurationLabel ?? L("StressShell.RunFor"))
             <select data-testid="@Id("duration")" disabled="@locked" @onchange="SetDuration">
@@ -124,7 +125,7 @@ else if (report is not null)
 
     /// <summary>The test's own choices in the toolbar, before the run length (drive, test size, mode).</summary>
     [Parameter] public RenderFragment? Options { get; set; }
-    /// <summary>The run length choices. None: no run length select.</summary>
+    /// <summary>The run length choices. None: no run length select. Not shown on the Stress tests page, whose Short/Extended switch sets the length.</summary>
     [Parameter] public IReadOnlyList<TimeSpan>? DurationChoices { get; set; }
     [Parameter] public string? DurationLabel { get; set; }
 

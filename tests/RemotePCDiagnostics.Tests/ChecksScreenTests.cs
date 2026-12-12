@@ -706,4 +706,25 @@ public class ChecksScreenTests
         }
         public void Cancel() => release.TrySetResult();
     }
+
+    [Theory]
+    [InlineData(StressSuiteMode.Short, 1)]
+    [InlineData(StressSuiteMode.Extended, 5)]
+    public async Task Run_this_test_runs_a_stress_test_for_the_pages_length_and_puts_its_own_back(StressSuiteMode mode, int minutes)
+    {
+        var (_, _, s, stress) = Build();
+        s.Mode = mode;
+        await s.RunSingleAsync(stress[0]);
+        Assert.Equal([TimeSpan.FromMinutes(minutes)], stress[0].DurationsSeen);
+        Assert.Equal(TimeSpan.FromMinutes(3), stress[0].Duration); // its own length again for runs started elsewhere
+    }
+
+    [Fact]
+    public async Task Run_this_test_keeps_the_tests_own_length_when_the_caller_set_it()
+    {
+        var (_, _, s, stress) = Build();
+        s.Mode = StressSuiteMode.Extended;
+        await s.RunSingleAsync(stress[0], followPageLength: false);
+        Assert.Equal([TimeSpan.FromMinutes(3)], stress[0].DurationsSeen);
+    }
 }

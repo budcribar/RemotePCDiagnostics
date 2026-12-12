@@ -25,6 +25,9 @@
             <div class="vplay-row">
                 <span>@L("Panel.VideoPlayback.Streams")</span>
                 <StreamStepper Module="Module" Disabled="Disabled" Changed="StateHasChanged" />
+                @* On the Stress tests page the minutes are in the page's top spot, where every test's length is. *@
+                @if (ShowMinutes)
+                {
                 <label>@L("Panel.VideoPlayback.RunFor")
                     <select data-testid="videoplayback-minutes" disabled="@Disabled" @onchange="SetMinutes">
                         @foreach (var m in VideoPlaybackOptions.MinuteChoices)
@@ -33,6 +36,7 @@
                         }
                     </select>
                 </label>
+                }
             </div>
             <p class="meta">@(Module.Clip is { } c ? (c.HasAudio ? L("Panel.VideoPlayback.TestVideoWithAudio", c.Label) : L("Panel.VideoPlayback.TestVideo", c.Label)) : L("Panel.VideoPlayback.TestVideoMissing")) @L("Panel.VideoPlayback.OffscreenNote")</p>
         }
@@ -111,13 +115,22 @@
 </style>
 
 @code {
+    /// <summary>False on the Stress tests page, which shows the minutes in its top spot instead.</summary>
+    [Parameter] public bool ShowMinutes { get; set; } = true;
+    /// <summary>Called after Playback stress or Media apps is picked, so the page's top spot follows.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
     [Parameter, EditorRequired] public VideoPlaybackModule Module { get; set; } = default!;
     /// <summary>A run is going: the live view (and + / −) instead of the choices.</summary>
     [Parameter] public bool Running { get; set; }
     /// <summary>The choices can't change now (another test runs).</summary>
     [Parameter] public bool Disabled { get; set; }
 
-    private void SetMode(VideoPlaybackMode mode) { if (!Disabled) Module.Mode = mode; }
+    private async Task SetMode(VideoPlaybackMode mode)
+    {
+        if (Disabled) return;
+        Module.Mode = mode;
+        await Changed.InvokeAsync(); // the page's top spot shows the minutes only for playback stress
+    }
 
     private void SetMinutes(ChangeEventArgs e)
     {

@@ -846,4 +846,7 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin rechazó el enlace de carga (usado o caducado). Vuelva a iniciar Grabar las comprobaciones desde Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>se agotó el tiempo de la carga</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>No se pudo contactar con Admin ({0}). Reintentando…</value></data>
+  <data name="Mod1.Cooling.LengthFollowsPage" xml:space="preserve">
+    <value>Corta observa la carga baja durante 2 minutos (unos 4 minutos en total); Extendida la observa durante 5 minutos (unos 7 minutos en total).</value>
+  </data>
 </root>

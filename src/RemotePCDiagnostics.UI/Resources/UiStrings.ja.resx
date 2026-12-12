@@ -5127,4 +5127,16 @@
   <data name="TestPlan.Updated" xml:space="preserve">
     <value>{0} に更新</value>
   </data>
+  <data name="Checks.ApproxMinutes" xml:space="preserve">
+    <value>約 {0} 分</value>
+  </data>
+  <data name="Checks.TestLength" xml:space="preserve">
+    <value>テストの長さ</value>
+  </data>
+  <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
+    <value>短時間はメモリの一部を 1 分間テストし、拡張は安全な範囲でできるだけ多くのメモリを 5 分間テストします。</value>
+  </data>
+  <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
+    <value>短時間はクイックテストを実行し、拡張はムービングインバージョンと繰り返しを追加します。</value>
+  </data>
 </root>
