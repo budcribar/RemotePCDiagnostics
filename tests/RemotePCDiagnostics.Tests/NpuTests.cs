@@ -189,6 +189,22 @@ public class NpuTests
     }
 
     [Fact]
+    public async Task Live_header_shows_the_npu_name_and_gflops_on_its_own_line_without_chart_values()
+    {
+        var m = new NpuTestModule(new FakeIo(Correct(), Dev())) { Settings = { Duration = TimeSpan.FromMilliseconds(60) } };
+        var seen = new List<RemotePCDiagnostics.Core.Stress.LiveProgress>();
+        m.LiveProgressChanged += (_, _) => { if (m.LiveProgress is { } p) lock (seen) seen.Add(p); };
+        await m.RefreshAsync(null);
+        var withReading = seen.Where(p => p.Reading is not null).ToList();
+        Assert.NotEmpty(withReading);
+        foreach (var p in withReading)
+        {
+            Assert.Equal(["Test NPU"], p.Facts!);   // CPU temp and NPU load are on the chart, not in the header
+            Assert.EndsWith(" GFLOPS", p.Reading);
+        }
+    }
+
+    [Fact]
     public async Task Wrong_numbers_fail()
     {
         var io = new FakeIo((r, _) =>

@@ -791,6 +791,7 @@
                             <div class="ct-live-text">
                                 <div class="ct-live-headline @(liveHeadline.Length > 0 && char.IsDigit(liveHeadline[0]) ? "is-number" : "")" data-testid="checks-detail-progress-headline" title="@liveHeadline">@liveHeadline</div>
                                 @if (live.Facts is { Count: > 0 } facts) { <div class="meta ct-live-facts" data-testid="checks-detail-progress-facts">@string.Join(" · ", facts)</div> }
+                                @if (!string.IsNullOrEmpty(live.Reading)) { <div class="meta ct-live-facts" data-testid="checks-detail-progress-reading">@live.Reading</div> }
                                 @if (live.Problem is { } problem) { <div class="meta error-text" data-testid="checks-detail-progress-problem">@problem</div> }
                                 @if (live.Fraction is { } share)
                                 {
