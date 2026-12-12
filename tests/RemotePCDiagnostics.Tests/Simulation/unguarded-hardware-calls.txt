@@ -221,6 +221,7 @@ process Process.Start in RemotePCDiagnostics.Agent.AgentServiceInstaller
 process Process.Start in RemotePCDiagnostics.Agent.AgentTrayHost
 process Process.Start in RemotePCDiagnostics.Agent.LinuxAgentPlatform
 process Process.Start in RemotePCDiagnostics.Agent.LinuxAgentService
+process Process.Start in RemotePCDiagnostics.Agent.LinuxAlertReadings
 process Process.Start in RemotePCDiagnostics.Agent.LinuxRpcdUpdater
 process Process.Start in RemotePCDiagnostics.Agent.RpcdRemoteUninstaller
 process Process.Start in RemotePCDiagnostics.Agent.ScheduledSetupLaunch

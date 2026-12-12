@@ -316,6 +316,34 @@ public class ChecksCommandsTests
     }
 
     [Fact]
+    public async Task Cancel_one_cancels_only_that_running_test_and_checks_the_run_id()
+    {
+        var store = new ResultStore();
+        var cooling = new CancellableTest(ModuleSlugs.Cooling, ModuleIds.Cooling);
+        var diag = new DiagnosticsService(store, [new ReportCheck(ModuleSlugs.Sound, ModuleIds.Sound, "Sound"), cooling]);
+        await diag.RedetectAsync();
+        var screen = new ChecksScreenState(diag, store);
+        var commands = new ChecksCommands(diag, store, screen, new CheckSettingsService(new MemoryStore()));
+
+        Assert.Equal(ChecksOutcomes.NotRunning, (await commands.CancelOneAsync(new CancelCheckRequest(ModuleSlugs.Cooling), CancellationToken.None)).Outcome);
+        Assert.Equal(ChecksOutcomes.UnknownCheck, (await commands.CancelOneAsync(new CancelCheckRequest("Nope"), CancellationToken.None)).Outcome);
+
+        var started = await commands.RunOneAsync(new RunCheckRequest(ModuleSlugs.Cooling, 50), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.CheckStarted, started.Outcome);
+
+        var wrong = await commands.CancelOneAsync(new CancelCheckRequest(ModuleSlugs.Cooling, Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.RunNotFound, wrong.Outcome);
+        Assert.Equal(started.RunId, wrong.RunId);
+        Assert.Equal(0, cooling.Cancels);
+
+        var cancelled = await commands.CancelOneAsync(new CancelCheckRequest(ModuleSlugs.Cooling, started.RunId), CancellationToken.None);
+        Assert.Equal(ChecksOutcomes.CancelRequested, cancelled.Outcome);
+        for (var i = 0; i < 500 && diag.IsRunning(ModuleSlugs.Cooling); i++) await Task.Delay(10);
+        Assert.False(diag.IsRunning(ModuleSlugs.Cooling));
+        Assert.Equal(1, cooling.Cancels);
+    }
+
+    [Fact]
     public async Task Run_one_validates_wait_ms_and_wait_cancellation_leaves_check_running()
     {
         var rig = await BuildAsync();
@@ -425,7 +453,7 @@ public class ChecksCommandsTests
 
         handlers.MapRpcdCommands(services);
 
-        Assert.Equal(["about.info@1", "audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.list@1", "checks.record_start@1", "checks.record_state@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
+        Assert.Equal(["about.info@1", "audit.run@1", "audit.state@1", "audit.stop@1", "benchmark.act@1", "benchmark.state@1", "changes.state@1", "changes.undo@1", "checks.activity@1", "checks.cancel_one@1", "checks.list@1", "checks.record_start@1", "checks.record_state@1", "checks.result@1", "checks.run@1", "checks.run_one@1", "checks.set_enabled@1",
                 "checks.status@1", "checks.stop@1", "fixes.apply@1", "fixes.reboot@1", "fixes.review@1", "fixes.service@1", "fixes.state@1", "fixes.suggestion@1", "fixes.suggestions@1",
                 "history.read@1", "memory.cancel@1", "memory.schedule@1", "memory.state@1", "qa.run@1", "qa.state@1", "qa.stop@1", "stress.drive_selftest@1", "stress.gpu_memory@1", "stress.run@1", "stress.state@1", "stress.stop@1", "video.set@1", "video.state@1", "workflow.act@1", "workflow.state@1"],
             handlers.Names.Order(StringComparer.Ordinal));
@@ -491,6 +519,26 @@ public class ChecksCommandsTests
     }
 
     /// <summary>A check that keeps running until the test releases it (or the run is stopped).</summary>
+    /// <summary>A long on-demand test (like Cooling) that runs until its Cancel button is pressed.</summary>
+    private sealed class CancellableTest(string name, Guid id) : IDiagnosticModule, RemotePCDiagnostics.Core.Areas.ICancellableScan
+    {
+        private CancellationTokenSource _run = new();
+        public int Cancels;
+        public Guid Id => id;
+        public string Name => name;
+        public string DisplayName => name;
+        public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
+        public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default) => Task.FromResult(ModuleAvailability.Available);
+        public void Cancel() { Interlocked.Increment(ref Cancels); _run.Cancel(); }
+        public async Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken ct = default)
+        {
+            _run = new CancellationTokenSource();
+            try { await Task.Delay(Timeout.Infinite, CancellationTokenSource.CreateLinkedTokenSource(ct, _run.Token).Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            return new DiagnosticResult(name, DiagnosticStatus.Warning, "Cancelled", DateTimeOffset.Now) { Cancelled = true };
+        }
+    }
+
     private sealed class GatedCheck(string name, Guid id, string title) : IDiagnosticModule
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -531,6 +579,7 @@ public class ChecksCommandsTests
         public Task<ActivityReply> ActivityAsync(ActivityRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<RecordStartReply> RecordStartAsync(RecordStartRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<RecordStateReply> RecordStateAsync(RecordStateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CancelCheckReply> CancelOneAsync(CancelCheckRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }
 

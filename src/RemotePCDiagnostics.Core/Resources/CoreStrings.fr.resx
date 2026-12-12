@@ -337,7 +337,7 @@
     <value>5 minutes (Complète, environ 7 minutes au total)</value>
   </data>
   <data name="Mod1.Cooling.SwitchThermalModes" xml:space="preserve">
-    <value>Changer les modes thermiques (et mettre les ventilateurs au maximum si pris en charge), puis les rétablir (Agent)</value>
+    <value>Changer les modes thermiques (et mettre les ventilateurs au maximum si pris en charge), puis les rétablir</value>
   </data>
   <data name="Mod1.Cooling.Description" xml:space="preserve">
     <value>Observe la température et la charge du processeur, puis exécute 90 secondes de pleine charge CPU et vérifie que les ventilateurs accélèrent et que la température se stabilise, avant de laisser refroidir 30 secondes. Sur les systèmes prenant en charge le contrôle logiciel des ventilateurs, ceux-ci tournent ensuite au maximum pendant 20 secondes. Le test échoue si le processeur reste à moins de 10 °C de sa Tj max pendant une minute sous 30 % de charge, ou si les ventilateurs n'accélèrent pas en chauffant. La charge s'arrête tôt près de la Tj max. Fermez d'abord les autres applications.</value>

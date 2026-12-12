@@ -371,7 +371,10 @@ internal static class AgentAdminHost
             _lazy = new Lazy<LhmSensorProvider>(() =>
             {
                 var sw = Stopwatch.StartNew();
-                var ecFan = LenovoEcFanSource.Create(_log);
+                // Fans: the Lenovo IdeaPad EC reader, then HP's BIOS gaming fan speeds (Omen and Victus; silent on other PCs).
+                IEcFanSource ecFan = OperatingSystem.IsWindows() && RemotePCDiagnostics.Core.Cooling.PcMaker.Read() == RemotePCDiagnostics.Core.Cooling.PcMaker.Hp
+                    ? new FirstFanSource(LenovoEcFanSource.Create(_log), new HpGamingFanSource(new RemotePCDiagnostics.Core.Cooling.WindowsHpBiosCalls(), _log))
+                    : LenovoEcFanSource.Create(_log);
                 // The Agent is elevated, so it reads drive temperatures (reliability counters) from WMI itself.
                 var drives = new WmiDriveTemperatureSource(new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(_log));
                 var provider = new LhmSensorProvider(ecFan, logger: _log, driveTemperatures: drives,

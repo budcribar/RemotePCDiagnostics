@@ -13,7 +13,7 @@ namespace RemotePCDiagnostics.Agent;
 /// free disk space, memory, power and whether Windows is waiting to restart every 15 minutes, and keeps the alerts it raises in
 /// <see cref="AgentAlertBook"/> until Admin acknowledges them. It runs no checks: an AI agent or a technician reads the alerts in Admin
 /// and decides. Each new, escalated or cleared alert is also written to the app's own Windows log (event 2000), which the app can read
-/// without admin. The loop runs on Windows only; a Linux pending restart (<c>/var/run/reboot-required</c>) is not polled.
+/// without admin. On Linux the real Agent reads the systemd journal every minute instead of watching event logs (LinuxAlertReadings).
 /// Uploads work like scheduled metrics: one batch at a time, each after the last was acknowledged, backing off when nobody answers.
 /// </summary>
 public sealed class AgentAlerts : IDisposable
@@ -91,13 +91,16 @@ public sealed class AgentAlerts : IDisposable
     public async Task RunAsync(CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows() && _readings is not LinuxAlertReadings) return;
-        // Linux has no Windows event logs to watch: only the levels (disks, memory, power) and the pending restart are read.
-        if (OperatingSystem.IsWindows()) await StartWatchersAsync(ct).ConfigureAwait(false);
+        // Linux has no Windows event logs to watch: the journal is read every minute instead (LinuxJournalAlerts), with the levels
+        // (disks, memory, power) and the pending restart every 15 minutes.
+        var journal = _readings is LinuxAlertReadings;
+        if (OperatingSystem.IsWindows() && !journal) await StartWatchersAsync(ct).ConfigureAwait(false);
         var nextLevels = DateTimeOffset.MinValue;
         while (!ct.IsCancellationRequested)
         {
             try
             {
+                if (journal) await CatchUpAsync(LinuxJournalAlerts.Channel, ct).ConfigureAwait(false);
                 if (_now() >= nextLevels)
                 {
                     await ReadLevelsAsync(ct).ConfigureAwait(false);
@@ -167,7 +170,7 @@ public sealed class AgentAlerts : IDisposable
         var events = AlertReadings.ToEvents(channel, answer);
         var readLevels = false;
         foreach (var e in events.Take(AlertReadings.MaxEvents)) readLevels |= OnEvent(e);
-        if (events.Count > 0) Log($"Alerts: read {events.Count} missed {channel} event(s).");
+        if (events.Count > 0) Log(channel == LinuxJournalAlerts.Channel ? $"Alerts: read {events.Count} journal event(s)." : $"Alerts: read {events.Count} missed {channel} event(s).");
         if (readLevels) await ReadLevelsAsync(ct).ConfigureAwait(false);
     }
 
