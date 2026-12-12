@@ -14,14 +14,12 @@ public sealed class PreferencesTests : IDisposable
         var store = new FilePreferencesStore(PathOf);
         Assert.Null(store.Load().Theme);
         var svc = new PreferencesService(store);
-        svc.Update(p => p with { Theme = "dark", StressMode = "Extended", ChecksCollapsed = false, SelectedModuleIds = [ModuleIds.Osquery], WorkflowOpenAreas = ["Startup apps"] });
+        svc.Update(p => p with { Theme = "dark", ChecksCollapsed = false, WorkflowOpenAreas = ["Startup apps"] });
         svc.RememberFixChoices([("mem:startup-spotify:disablestartup:spotify", false), ("rem:cleantempfiles:", true)]);
 
         var again = new FilePreferencesStore(PathOf).Load();
         Assert.Equal("dark", again.Theme);
-        Assert.Equal("Extended", again.StressMode);
         Assert.False(again.ChecksCollapsed);
-        Assert.Equal([ModuleIds.Osquery], again.SelectedModuleIds);
         Assert.Equal(["Startup apps"], again.WorkflowOpenAreas);
         Assert.False(again.WorkflowFixChoices["mem:startup-spotify:disablestartup:spotify"]);
 
@@ -55,23 +53,26 @@ public sealed class PreferencesTests : IDisposable
     }
 
     [Fact]
-    public void ChecksScreen_RemembersSelectionCollapseAndMode()
+    public void ChecksScreen_RemembersTicksInThePcSettingsAndCollapseInPrefs()
     {
         var prefs = new PreferencesService(new MemoryPreferencesStore());
         var store = new ResultStore();
         static Task<DiagnosticResult> Ok(string n) => Task.FromResult(new DiagnosticResult(n, DiagnosticStatus.Ok, "ok", DateTimeOffset.Now));
-        var diag = new DiagnosticsService(store, [new FakeModule("A", _ => Ok("A")), new FakeModule("B", _ => Ok("B"))]);
-        var screen = new ChecksScreenState(diag, store, prefs);
-        Assert.True(screen.IsSelected("A"));
-        screen.SetSelected("A", false);
+        var diag = new DiagnosticsService(store, [new FakeModule(ModuleSlugs.Osquery, _ => Ok(ModuleSlugs.Osquery)), new FakeModule(ModuleSlugs.Sound, _ => Ok(ModuleSlugs.Sound))]);
+        var saved = new RemotePCDiagnostics.Core.Checks.MemoryTestSettingsStore();
+        var screen = new ChecksScreenState(diag, store, prefs) { Tests = new RemotePCDiagnostics.Core.Checks.TestSettingsService(saved) };
+        Assert.True(screen.IsSelected(ModuleSlugs.Osquery));
+        screen.SetSelected(ModuleSlugs.Osquery, false);
         screen.CollapsedChecks = false;
         screen.Mode = StressSuiteMode.Extended;
 
-        var next = new ChecksScreenState(diag, store, prefs);   // e.g. after the app restarts
-        Assert.False(next.IsSelected("A"));
-        Assert.True(next.IsSelected("B"));
+        // The ticks and stress length are the PC's test settings; collapse is this user's preference.
+        var next = new ChecksScreenState(diag, store, prefs) { Tests = new RemotePCDiagnostics.Core.Checks.TestSettingsService(saved) };   // e.g. after the app restarts
+        Assert.False(next.IsSelected(ModuleSlugs.Osquery));
+        Assert.True(next.IsSelected(ModuleSlugs.Sound));
         Assert.False(next.CollapsedChecks);
         Assert.Equal(StressSuiteMode.Extended, next.Mode);
+        Assert.True(saved.Saved!.IsChanged);
     }
 
     public void Dispose() { try { Directory.Delete(dir, true); } catch { } }

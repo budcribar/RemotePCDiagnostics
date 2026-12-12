@@ -44,12 +44,6 @@ public class ChecksAndHistoryPageTests : BunitContext
         }
     }
 
-    private sealed class InMemoryCheckSettingsStore : ICheckSettingsStore
-    {
-        public CheckSettings? Saved { get; private set; }
-        public CheckSettings? Load() => Saved;
-        public void Save(CheckSettings settings) => Saved = settings;
-    }
 
     private sealed class FakeSelfTestSource : IDriveSelfTestSource
     {
@@ -71,7 +65,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         IReadOnlyList<IDiagnosticModule> modules,
         Func<bool>? hasAgent = null,
         IHistoryStore? history = null,
-        CheckSettingsService? checkSettings = null,
+        TestSettingsService? checkSettings = null,
         RemediationService? remediation = null,
         SessionMode sessionMode = SessionMode.Local)
     {
@@ -84,7 +78,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         Services.AddSingleton(screen);
         Services.AddSingleton<IHistoryStore>(history ?? new NullHistoryStore());
         Services.AddSingleton<ISessionContext>(new SessionContext(sessionMode));
-        Services.AddSingleton(new AppServices(Remediation: remediation, CheckSettings: checkSettings));
+        Services.AddSingleton(new AppServices(Remediation: remediation, TestSettings: checkSettings));
         return (store, diagnostics, screen);
     }
 
@@ -399,9 +393,9 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
-    public async Task ChecksPage_CheckSettingsPanel_TogglesProfilesAndIndividualChecks()
+    public async Task ChecksPage_CheckSettingsPanel_PicksPresetsAndTogglesIndividualChecks()
     {
-        var settings = new CheckSettingsService(new InMemoryCheckSettingsStore());
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
         RegisterChecksServices(
         [
             new FakeModule(ModuleSlugs.DriveHealth, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth))),
@@ -426,11 +420,20 @@ public class ChecksAndHistoryPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click());
         cut.WaitLong(() => Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
-        // Toggle first profile on and verify additive profile summary appears.
-        var profile = CheckProfiles.All[0];
-        await cut.InvokeAsync(() => cut.Find($"[data-testid='checks-profile-{profile.Id}']").Click());
-        Assert.Equal("true", cut.Find($"[data-testid='checks-profile-{profile.Id}']").GetAttribute("aria-pressed"));
-        Assert.Contains(profile.DisplayName, cut.Find("[data-testid='checks-profile-links']").TextContent);
+        // The PC now differs from its preset: the toggle says so, and Reset goes back to the preset's ticks.
+        cut.WaitLong(() => Assert.Contains("(changed)", cut.Find("[data-testid='checks-preset-name']").TextContent));
+        Assert.Equal("true", cut.Find("[data-testid='tp-picker']").GetAttribute("data-changed"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-reset']").Click());
+        cut.WaitLong(() => Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
+        Assert.False(settings.Settings.IsChanged);
+
+        // Picking another preset saves it on the PC and says so.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-preset']").Change(RemotePCDiagnostics.TestPlan.BuiltInPresets.DesktopId));
+        cut.WaitLong(() => Assert.Equal(RemotePCDiagnostics.TestPlan.BuiltInPresets.DesktopId, settings.Settings.Preset!.Id));
+        cut.WaitLong(() => Assert.NotNull(cut.Find("[data-testid='tp-saved']")));
+        // Desktop / gaming leaves the battery check out.
+        cut.WaitLong(() => Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
+        Assert.Contains("Desktop / gaming", cut.Find("[data-testid='checks-preset-name']").TextContent);
     }
 
     [Fact]

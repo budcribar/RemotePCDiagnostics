@@ -439,15 +439,18 @@ public static class AgentExports
     // ---- Which checks are turned on -------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The Checks page's enablement for browser agents (checks-report-data): every diagnostic check, hidden hardware included,
-    /// the profiles each check belongs to, and the profile catalog with which profiles are picked (Settings.Profiles).
+    /// The Checks page's enablement for browser agents (checks-report-data): every diagnostic check, hidden hardware included, the
+    /// shop's presets each check is ticked in, and the presets with the one this PC follows ("active"; none while the PC differs).
     /// </summary>
-    public static string CheckEnablement(IReadOnlyList<CheckChoice> checks, IReadOnlyCollection<string>? activeProfiles = null) =>
-        JsonSerializer.Serialize(BuildCheckEnablement(checks, activeProfiles), Json);
+    public static string CheckEnablement(IReadOnlyList<CheckChoice> checks, TestPlan.PcTestSettings? settings = null) =>
+        JsonSerializer.Serialize(BuildCheckEnablement(checks, settings), Json);
 
-    public static object BuildCheckEnablement(IEnumerable<CheckChoice> checks, IReadOnlyCollection<string>? activeProfiles = null)
+    public static object BuildCheckEnablement(IEnumerable<CheckChoice> checks, TestPlan.PcTestSettings? settings = null)
     {
-        var active = new HashSet<string>(activeProfiles ?? [], StringComparer.OrdinalIgnoreCase);
+        var pc = settings ?? new TestPlan.PcTestSettings();
+        var presets = pc.Plan.Presets;
+        var activeId = pc is { IsChanged: false, Preset: { } active } ? active.Id : null;
+        bool InPreset(TestPlan.TestPreset p, string checkId) => TestPlan.TestCatalog.ForModule(checkId) is { } t && p.Has(t.Id);
         return new
         {
             schema = SchemaVersion,
@@ -459,18 +462,17 @@ public static class AgentExports
                 available = c.Available,
                 enabled = c.Enabled,
                 reason = T(c.Reason),
-                profiles = CheckProfiles.All
-                    .Where(p => p.CheckIds.Contains(c.Id, StringComparer.OrdinalIgnoreCase))
-                    .Select(p => p.Id).ToList(),
+                profiles = presets.Where(p => InPreset(p, c.Id)).Select(p => p.Id).ToList(),
             }).ToList(),
-            profiles = CheckProfiles.All.Select(p => new
+            profiles = presets.Select(p => new
             {
                 id = p.Id,
-                name = p.DisplayName,
-                summary = p.Summary,
-                checks = p.CheckIds,
-                active = active.Contains(p.Id),
+                name = V(p.Name),
+                checks = checks.Where(c => InPreset(p, c.Id)).Select(c => c.Id).ToList(),
+                active = string.Equals(p.Id, activeId, StringComparison.OrdinalIgnoreCase),
             }).ToList(),
+            changed = pc.IsChanged,
+            shopRevision = pc.Plan.Revision,
         };
     }
 

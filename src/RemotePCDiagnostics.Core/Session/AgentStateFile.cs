@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.TestPlan;
 using RemotePCDiagnostics.Core.Benchmarks;
 using RemotePCDiagnostics.Core.Checks;
 using RemotePCDiagnostics.Core.Logging;
@@ -94,12 +95,12 @@ public sealed class AgentBenchmarkStore(AgentStateFile file) : IBenchmarkStore
     public void Save(BenchmarkState state) => file.Write(state.ToJson());
 }
 
-/// <summary>Which diagnostic checks are turned on, kept by the Agent (see <see cref="AgentStateFile"/>).</summary>
-public sealed class AgentCheckSettingsStore(AgentStateFile file) : ICheckSettingsStore
+/// <summary>Which tests this PC runs (the shop's test list and this PC's preset), kept by the Agent (see <see cref="AgentStateFile"/>).</summary>
+public sealed class AgentTestSettingsStore(AgentStateFile file) : ITestSettingsStore
 {
-    public AgentCheckSettingsStore(IElevatedCommandBridge agent, ILogger? log = null)
-        : this(new AgentStateFile(agent, ProtectedState.CheckSettingsFile, FileCheckSettingsStore.DefaultPath(), log)) { }
+    public AgentTestSettingsStore(IElevatedCommandBridge agent, ILogger? log = null)
+        : this(new AgentStateFile(agent, ProtectedState.TestSettingsFile, FileTestSettingsStore.DefaultPath(), log)) { }
 
-    public CheckSettings? Load() => CheckSettings.FromJson(file.Read());
-    public void Save(CheckSettings settings) => file.Write(settings.ToJson());
+    public PcTestSettings? Load() => PcTestSettingsJson.FromJson(file.Read());
+    public void Save(PcTestSettings settings) => file.Write(PcTestSettingsJson.ToJson(settings));
 }

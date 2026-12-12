@@ -17,15 +17,24 @@ public class ChecksCommandsTests
         public required DiagnosticsService Diag { get; init; }
         public required ChecksScreenState Screen { get; init; }
         public required ResultStore Store { get; init; }
-        public required CheckSettingsService Settings { get; init; }
-        public required MemoryStore Saved { get; init; }
+        public required TestSettingsService Settings { get; init; }
+        public required MemoryTestSettingsStore Saved { get; init; }
+        /// <summary>Saves made while building the rig (the shop's list).</summary>
+        public int SavesBefore { get; init; }
+        public int Saves => Saved.SaveCount - SavesBefore;
         public required GatedCheck Network { get; init; }
     }
 
     private static async Task<Rig> BuildAsync()
     {
-        var saved = new MemoryStore();
-        var settings = new CheckSettingsService(saved);
+        var saved = new MemoryTestSettingsStore();
+        var settings = new TestSettingsService(saved);
+        // The shop's own "Office" preset next to the built-in ones.
+        settings.ApplyShopPlan(new TestPlan.ShopTestPlan
+        {
+            Revision = 3,
+            Presets = [.. TestPlan.BuiltInPresets.All, new TestPlan.TestPreset { Id = Office, Name = "Office", Tests = ["Network", "Sound", "Services", "UsbPorts"] }],
+        });
         var store = new ResultStore();
         var network = new GatedCheck(ModuleSlugs.Network, ModuleIds.Network, "Network");
         var diag = new DiagnosticsService(store, [
@@ -37,10 +46,12 @@ public class ChecksCommandsTests
         var screen = new ChecksScreenState(diag, store);
         return new Rig
         {
-            Commands = new ChecksCommands(diag, store, screen, settings), Diag = diag, Screen = screen, Store = store, Settings = settings, Saved = saved,
+            Commands = new ChecksCommands(diag, store, screen, settings), Diag = diag, Screen = screen, Store = store, Settings = settings, Saved = saved, SavesBefore = saved.SaveCount,
             Network = network,
         };
     }
+
+    private const string Office = "office";
 
     private static async Task WaitIdleAsync(ChecksScreenState screen)
     {
@@ -78,7 +89,7 @@ public class ChecksCommandsTests
     }
 
     [Fact]
-    public async Task Run_ticks_exactly_the_named_checks_and_runs_only_those()
+    public async Task Run_runs_only_the_named_checks_and_leaves_the_PC_ticks_alone()
     {
         var rig = await BuildAsync();
         rig.Screen.SelectAll(CheckGroup.Checks, true);
@@ -88,7 +99,9 @@ public class ChecksCommandsTests
         Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
         Assert.False(started.RunAll);
         Assert.Equal([ModuleSlugs.Osquery, ModuleSlugs.Sound], started.Started);
-        Assert.False(rig.Screen.IsSelected(ModuleSlugs.Network));
+        // A run asked for by name doesn't change which tests this PC runs.
+        Assert.True(rig.Screen.IsSelected(ModuleSlugs.Network));
+        Assert.Equal(0, rig.Saves);
         await WaitIdleAsync(rig.Screen);
         Assert.Equal(DiagnosticStatus.NotRun, rig.Store.Get(ModuleSlugs.Network).Status);
         Assert.Equal(DiagnosticStatus.Ok, rig.Store.Get(ModuleSlugs.Sound).Status);
@@ -106,7 +119,7 @@ public class ChecksCommandsTests
         var profile = await rig.Commands.RunAsync(new RunChecksRequest(Profile: "astronaut"), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.UnknownProfile, profile.Outcome);
 
-        var both = await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Sound], CheckProfiles.Office), CancellationToken.None);
+        var both = await rig.Commands.RunAsync(new RunChecksRequest([ModuleSlugs.Sound], Office), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.InvalidArgument, both.Outcome);
         Assert.False(rig.Screen.IsBusy);
     }
@@ -115,10 +128,10 @@ public class ChecksCommandsTests
     public async Task A_profile_runs_its_checks_that_this_PC_has_and_names_the_turned_off_ones()
     {
         var rig = await BuildAsync();
-        rig.Settings.SetEnabled(ModuleSlugs.Sound, false, true);
+        rig.Settings.SetEnabled(ModuleSlugs.Sound, false);
 
-        // Office: Network, Sound, WindowsMaintenance, Services, SleepWake, UsbPorts; only Network and Sound exist here.
-        var started = await rig.Commands.RunAsync(new RunChecksRequest(Profile: CheckProfiles.Office), CancellationToken.None);
+        // The shop's Office preset: Network, Sound, Services, UsbPorts; only Network and Sound exist here.
+        var started = await rig.Commands.RunAsync(new RunChecksRequest(Profile: Office), CancellationToken.None);
 
         Assert.Equal(ChecksOutcomes.ChecksStarted, started.Outcome);
         Assert.Equal([ModuleSlugs.Network, ModuleSlugs.Sound], started.Started);
@@ -176,7 +189,7 @@ public class ChecksCommandsTests
         Assert.Equal(ChecksOutcomes.ChecksSet, off.Outcome);
         Assert.Equal(["Nope"], off.Unknown);
         Assert.Equal([ModuleSlugs.DriveHealth], off.Unavailable!.Select(c => c.Id));
-        Assert.Equal(1, rig.Saved.Saves);
+        Assert.Equal(1, rig.Saves);
         Assert.False(off.Checks.Single(c => c.Id == ModuleSlugs.Sound).Enabled);
         Assert.False(off.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Enabled);
         Assert.True(off.Checks.Single(c => c.Id == ModuleSlugs.Network).Enabled);
@@ -187,9 +200,9 @@ public class ChecksCommandsTests
         var all = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(All: true), CancellationToken.None);
         Assert.All(all.Checks.Where(c => c.Available), c => Assert.True(c.Enabled));
 
-        var profiles = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Profiles: [CheckProfiles.Office]), CancellationToken.None);
+        var profiles = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(Profiles: [Office]), CancellationToken.None);
         Assert.Equal(ChecksOutcomes.ProfilesSet, profiles.Outcome);
-        Assert.Equal([CheckProfiles.Office], profiles.ActiveProfiles);
+        Assert.Equal([Office], profiles.ActiveProfiles);
         Assert.False(profiles.Checks.Single(c => c.Id == ModuleSlugs.Osquery).Enabled);
 
         Assert.Equal(ChecksOutcomes.UnknownProfile,
@@ -209,7 +222,7 @@ public class ChecksCommandsTests
         var busy = await rig.Commands.SetEnabledAsync(new SetEnabledChecksRequest(All: false), CancellationToken.None);
 
         Assert.Equal(ChecksOutcomes.Busy, busy.Outcome);
-        Assert.Equal(0, rig.Saved.Saves);
+        Assert.Equal(0, rig.Saves);
         rig.Network.Release();
         await WaitIdleAsync(rig.Screen);
     }
@@ -225,14 +238,14 @@ public class ChecksCommandsTests
             list.Checks.Select(c => c.Id).Order(StringComparer.Ordinal));
         Assert.False(list.Checks.Single(c => c.Id == ModuleSlugs.DriveHealth).Available);
         Assert.Equal("No drive found", list.Checks.Single(c => c.Id == ModuleSlugs.DriveHealth).Reason);
-        Assert.Equal(CheckProfiles.All.Select(p => p.Id), list.Profiles.Select(p => p.Id));
+        Assert.Equal([.. TestPlan.BuiltInPresets.All.Select(p => p.Id), Office], list.Profiles.Select(p => p.Id));
     }
 
     [Fact]
     public async Task Quick_runs_only_the_quick_checks_set_and_list_marks_them()
     {
         var store = new ResultStore();
-        var settings = new CheckSettingsService(new MemoryStore());
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
         var diag = new DiagnosticsService(store, [
             new ReportCheck(ModuleSlugs.Osquery, ModuleIds.Osquery, "Hardware inventory"),
             new ReportCheck(ModuleSlugs.Programs, ModuleIds.Programs, "Programs & updates")], checks: settings);
@@ -323,7 +336,7 @@ public class ChecksCommandsTests
         var diag = new DiagnosticsService(store, [new ReportCheck(ModuleSlugs.Sound, ModuleIds.Sound, "Sound"), cooling]);
         await diag.RedetectAsync();
         var screen = new ChecksScreenState(diag, store);
-        var commands = new ChecksCommands(diag, store, screen, new CheckSettingsService(new MemoryStore()));
+        var commands = new ChecksCommands(diag, store, screen, new TestSettingsService(new MemoryTestSettingsStore()));
 
         Assert.Equal(ChecksOutcomes.NotRunning, (await commands.CancelOneAsync(new CancelCheckRequest(ModuleSlugs.Cooling), CancellationToken.None)).Outcome);
         Assert.Equal(ChecksOutcomes.UnknownCheck, (await commands.CancelOneAsync(new CancelCheckRequest("Nope"), CancellationToken.None)).Outcome);
@@ -497,13 +510,6 @@ public class ChecksCommandsTests
         Assert.Null(request.Profile);
     }
 
-    private sealed class MemoryStore : ICheckSettingsStore
-    {
-        public CheckSettings? State;
-        public int Saves;
-        public CheckSettings? Load() => State;
-        public void Save(CheckSettings settings) { State = settings; Saves++; }
-    }
 
     /// <summary>A check whose result carries an area report, as most built-in checks do.</summary>
     private sealed class ReportCheck(string name, Guid id, string title) : IDiagnosticModule

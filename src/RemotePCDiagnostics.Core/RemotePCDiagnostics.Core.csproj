@@ -31,6 +31,8 @@
     <ProjectReference Include="..\RemotePCDiagnostics.Abstractions\RemotePCDiagnostics.Abstractions.csproj" />
     <!-- Module signatures use the agent's manifest signature scheme. -->
     <ProjectReference Include="..\RemotePCDiagnostics.Agent.Core\RemotePCDiagnostics.Agent.Core.csproj" />
+    <!-- The shop's test list, presets and how this PC follows them (shared with the Admin portal as a package). -->
+    <ProjectReference Include="..\RemotePCDiagnostics.TestPlan\RemotePCDiagnostics.TestPlan.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Logging: ILogger plus the plain-line helpers (LoggerLines), without importing Microsoft.Extensions.Logging, whose LogLevel

@@ -1,0 +1,305 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace RemotePCDiagnostics.TestPlan;
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum StressLength { Short, Extended }
+
+/// <summary>A named set of ticked tests. A shop can edit, rename, add and delete them; the built-in ones are starting templates.</summary>
+public sealed record TestPreset
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    /// <summary>Ticked test ids (<see cref="TestCatalog"/>).</summary>
+    public IReadOnlyList<string> Tests { get; init; } = [];
+    public StressLength StressLength { get; init; } = StressLength.Short;
+
+    public bool Has(string testId) => Tests.Contains(testId, StringComparer.OrdinalIgnoreCase);
+
+    public TestPreset Normalized() => this with
+    {
+        Id = string.IsNullOrWhiteSpace(Id) ? "" : Id.Trim().ToLowerInvariant(),
+        Name = TestPlanRules.CleanName(Name),
+        Tests = TestCatalog.Normalize(Tests),
+        StressLength = Enum.IsDefined(StressLength) ? StressLength : StressLength.Short,
+    };
+
+    /// <summary>True when the two presets tick the same tests with the same stress length (names aside).</summary>
+    public bool SameTests(TestPreset other) =>
+        StressLength == other.StressLength && TestCatalog.Normalize(Tests).SequenceEqual(TestCatalog.Normalize(other.Tests), StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>QA report stage the QA page starts on.</summary>
+public static class QaStages
+{
+    public const string Final = "final", Intake = "intake";
+    public static string Normalize(string? v) => string.Equals(v?.Trim(), Intake, StringComparison.OrdinalIgnoreCase) ? Intake : Final;
+}
+
+/// <summary>Which already-passing QA rows are unticked when a QA report continues (Intake to Final QA). Failed rows always re-run.</summary>
+public static class SkipPassingModes
+{
+    public const string Interactive = "interactive", InteractiveAndLong = "interactive_and_long", All = "all", None = "none";
+    public static string Normalize(string? v) => (v?.Trim().ToLowerInvariant()) switch
+    {
+        InteractiveAndLong or "interactiveandlong" => InteractiveAndLong,
+        All => All,
+        None => None,
+        _ => Interactive,
+    };
+}
+
+/// <summary>
+/// The shop's test list, owned by the shop on the Admin portal and downloaded by every PC of the shop. <see cref="Revision"/> goes up by
+/// one with every save; each PC reports the revision it has, so the portal can show how many PCs got it.
+/// </summary>
+public sealed record ShopTestPlan
+{
+    public int SchemaVersion { get; init; } = 1;
+    public long Revision { get; init; }
+    public DateTimeOffset? UpdatedAt { get; init; }
+    public string? UpdatedBy { get; init; }
+    /// <summary>The preset every PC follows until a technician picks another one or changes a tick on that PC.</summary>
+    public string DefaultPresetId { get; init; } = BuiltInPresets.StandardId;
+    public IReadOnlyList<TestPreset> Presets { get; init; } = BuiltInPresets.All;
+
+    // QA report settings (the portal's old QA Defaults tab).
+    public string DefaultStage { get; init; } = QaStages.Final;
+    public string SkipPassing { get; init; } = SkipPassingModes.Interactive;
+    /// <summary>Adds the mouse/touchpad test on a PC with a battery even when the preset doesn't tick it.</summary>
+    public bool AutoPointerOnBattery { get; init; } = true;
+    public bool CleanBootBeforeBenchmark { get; init; } = true;
+
+    /// <summary>The plan a PC uses when it belongs to no shop (Store edition on its own), and a new shop's starting plan.</summary>
+    public static ShopTestPlan BuiltIn { get; } = new();
+
+    public TestPreset? Find(string? presetId) =>
+        presetId is null ? null : Presets.FirstOrDefault(p => string.Equals(p.Id, presetId, StringComparison.OrdinalIgnoreCase));
+
+    public TestPreset DefaultPreset => Find(DefaultPresetId) ?? Presets.FirstOrDefault() ?? BuiltInPresets.Standard;
+
+    /// <summary>
+    /// Cleans up what a client sent: known tests only, trimmed unique names and ids, at least one preset, a default that exists.
+    /// Revision and the updated stamp are left as they are (the server sets them).
+    /// </summary>
+    public ShopTestPlan Normalized()
+    {
+        var presets = new List<TestPreset>();
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in Presets ?? [])
+        {
+            if (raw is null || presets.Count >= TestPlanRules.MaxPresets) continue;
+            var p = raw.Normalized();
+            if (p.Name.Length == 0) continue;
+            var id = p.Id.Length > 0 && TestPlanRules.IsValidId(p.Id) ? p.Id : TestPlanRules.IdFromName(p.Name);
+            var unique = id;
+            for (var n = 2; !ids.Add(unique); n++) unique = $"{id}-{n}";
+            presets.Add(p with { Id = unique });
+        }
+        if (presets.Count == 0) presets.AddRange(BuiltInPresets.All);
+        var def = presets.FirstOrDefault(p => string.Equals(p.Id, DefaultPresetId, StringComparison.OrdinalIgnoreCase)) ?? presets[0];
+        return this with
+        {
+            SchemaVersion = 1,
+            Presets = presets,
+            DefaultPresetId = def.Id,
+            DefaultStage = QaStages.Normalize(DefaultStage),
+            SkipPassing = SkipPassingModes.Normalize(SkipPassing),
+            UpdatedBy = string.IsNullOrWhiteSpace(UpdatedBy) ? null : UpdatedBy.Trim(),
+        };
+    }
+
+    /// <summary>True when the two plans have the same presets, default and QA settings (revision and stamp aside).</summary>
+    public bool SameContent(ShopTestPlan other) =>
+        TestPlanJson.Serialize(this with { Revision = 0, UpdatedAt = null, UpdatedBy = null })
+        == TestPlanJson.Serialize(other with { Revision = 0, UpdatedAt = null, UpdatedBy = null });
+}
+
+/// <summary>
+/// What one PC runs. It follows a preset of the shop's plan (<see cref="PresetId"/>, the shop's default when null) until a technician
+/// changes a tick on this PC: then <see cref="ChangedTests"/> holds this PC's own ticks and the PC shows "(changed)" with Reset.
+/// </summary>
+public sealed record PcTestSettings
+{
+    public int SchemaVersion { get; init; } = 1;
+    /// <summary>The shop's plan as this PC last downloaded it; null on a PC with no shop (it uses <see cref="ShopTestPlan.BuiltIn"/>).</summary>
+    public ShopTestPlan? Shop { get; init; }
+    /// <summary>The preset this PC follows; null follows the shop's default preset.</summary>
+    public string? PresetId { get; init; }
+    /// <summary>This PC's own ticks after a technician changed one, or null while it follows the preset.</summary>
+    public IReadOnlyList<string>? ChangedTests { get; init; }
+    public StressLength? ChangedStressLength { get; init; }
+    /// <summary>Preferred display order of check ids (Dashboard cards and Checks list). Empty uses the catalog order.</summary>
+    public IReadOnlyList<string> Order { get; init; } = [];
+
+    public ShopTestPlan Plan => Shop ?? ShopTestPlan.BuiltIn;
+
+    /// <summary>The preset this PC follows, or null when it was deleted from the shop's plan after this PC changed a tick.</summary>
+    public TestPreset? Preset => PresetId is null ? Plan.DefaultPreset : Plan.Find(PresetId);
+
+    public bool IsChanged => ChangedTests is not null || ChangedStressLength is not null;
+
+    public IReadOnlyList<string> Tests => ChangedTests ?? Preset?.Tests ?? Plan.DefaultPreset.Tests;
+
+    public StressLength StressLength => ChangedStressLength ?? Preset?.StressLength ?? Plan.DefaultPreset.StressLength;
+
+    public bool IsOn(string testId) => Tests.Contains(testId, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The preset's name as the PC shows it: "Quick intake", or "Custom" when the preset is gone.</summary>
+    public string DisplayName => Preset?.Name ?? "Custom";
+
+    /// <summary>
+    /// Takes a newly downloaded shop plan. A PC that follows its preset picks up the preset's new ticks. A PC whose preset was deleted
+    /// falls back to the shop default, unless a technician changed it: then it keeps its own ticks and shows as Custom.
+    /// </summary>
+    public PcTestSettings WithShop(ShopTestPlan? shop)
+    {
+        var next = this with { Shop = shop?.Normalized() };
+        if (PresetId is not null && next.Plan.Find(PresetId) is null && !IsChanged)
+            next = next with { PresetId = null };
+        if (next.ChangedTests is null && next.IsChanged is false) return next;
+        // Still the preset's own ticks after the shop changed it: follow the preset again.
+        if (next.Preset is { } p && next.ChangedTests is { } own && TestCatalog.Normalize(own).SequenceEqual(p.Tests, StringComparer.OrdinalIgnoreCase)
+            && (next.ChangedStressLength ?? p.StressLength) == p.StressLength)
+            next = next with { ChangedTests = null, ChangedStressLength = null };
+        return next;
+    }
+
+    /// <summary>Follows <paramref name="presetId"/> (null: the shop default) and drops this PC's own changes.</summary>
+    public PcTestSettings WithPreset(string? presetId)
+    {
+        var id = presetId is not null && Plan.Find(presetId) is { } p
+            ? (string.Equals(p.Id, Plan.DefaultPresetId, StringComparison.OrdinalIgnoreCase) ? null : p.Id)
+            : null;
+        return this with { PresetId = id, ChangedTests = null, ChangedStressLength = null };
+    }
+
+    /// <summary>Back to the preset's own ticks (the shop default when the preset was deleted).</summary>
+    public PcTestSettings Reset() => this with { PresetId = Preset is null ? null : PresetId, ChangedTests = null, ChangedStressLength = null };
+
+    public PcTestSettings WithTest(string testId, bool on) => WithTests(new Dictionary<string, bool> { [testId] = on });
+
+    /// <summary>Turns several tests on or off for this PC. Matching the preset again clears the change.</summary>
+    public PcTestSettings WithTests(IReadOnlyDictionary<string, bool> changes)
+    {
+        var set = new HashSet<string>(Tests, StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, on) in changes)
+        {
+            if (TestCatalog.Find(id) is not { } t) continue;
+            if (on) set.Add(t.Id); else set.Remove(t.Id);
+        }
+        return WithChangedTests(TestCatalog.Normalize(set));
+    }
+
+    public PcTestSettings WithStressLength(StressLength length)
+    {
+        var presetLength = Preset?.StressLength ?? Plan.DefaultPreset.StressLength;
+        return this with { ChangedStressLength = length == presetLength ? null : length };
+    }
+
+    private PcTestSettings WithChangedTests(List<string> tests)
+    {
+        var same = Preset is { } p && TestCatalog.Normalize(p.Tests).SequenceEqual(tests, StringComparer.OrdinalIgnoreCase);
+        return this with { ChangedTests = same ? null : tests };
+    }
+
+    public PcTestSettings Normalized() => this with
+    {
+        SchemaVersion = 1,
+        Shop = Shop?.Normalized(),
+        PresetId = string.IsNullOrWhiteSpace(PresetId) ? null : PresetId.Trim(),
+        ChangedTests = ChangedTests is null ? null : TestCatalog.Normalize(ChangedTests),
+        Order = TestPlanRules.NormalizeOrder(Order),
+    };
+}
+
+/// <summary>The built-in presets: the starting templates a new shop gets, and what "Restore built-in presets" adds back.</summary>
+public static class BuiltInPresets
+{
+    public const string StandardId = "standard", LaptopId = "laptop", DesktopId = "desktop", QuickId = "quick";
+
+    private static readonly string[] AllChecks = TestCatalog.Group("checks")!.Tests.Select(t => t.Id).ToArray();
+
+    private static readonly string[] StandardTests =
+    [
+        .. AllChecks,
+        TestCatalog.WindowsIntegrity, "DriveSelfTest",
+        "CpuStress", "MemoryTest", "DiskSpeed", "GpuStress", "GpuMemory", "NetworkTest",
+        "SpeakerToMic", "Webcam",
+    ];
+
+    public static TestPreset Standard { get; } = new() { Id = StandardId, Name = "RPCD standard", Tests = TestCatalog.Normalize(StandardTests) };
+
+    public static IReadOnlyList<TestPreset> All { get; } =
+    [
+        Standard,
+        new() { Id = LaptopId, Name = "Laptop refurbisher",
+            Tests = TestCatalog.Normalize([.. StandardTests, TestCatalog.KeyboardTest, TestCatalog.DisplayTest, TestCatalog.PointerTest, "ChargerReplug"]) },
+        new() { Id = DesktopId, Name = "Desktop / gaming",
+            Tests = TestCatalog.Normalize([.. StandardTests.Where(id => id is not ("BatteryPower" or "Webcam" or "SleepWake")), "Cooling"]) },
+        new() { Id = QuickId, Name = "Quick intake",
+            Tests = TestCatalog.Normalize([.. AllChecks, TestCatalog.WindowsIntegrity]) },
+    ];
+}
+
+public static class TestPlanRules
+{
+    public const int MaxPresets = 20, MaxNameLength = 40;
+
+    public static string CleanName(string? name)
+    {
+        var s = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        s = new string(s.Where(c => !char.IsControl(c)).ToArray());
+        return s.Length > MaxNameLength ? s[..MaxNameLength].TrimEnd() : s;
+    }
+
+    /// <summary>Lower-case letters, digits and '-' only, 1 to 40 characters.</summary>
+    public static bool IsValidId(string? id) =>
+        !string.IsNullOrEmpty(id) && id.Length <= MaxNameLength && id.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
+
+    public static string IdFromName(string name)
+    {
+        var chars = new List<char>();
+        foreach (var c in name.ToLowerInvariant())
+        {
+            if (c is (>= 'a' and <= 'z') or (>= '0' and <= '9')) chars.Add(c);
+            else if (chars.Count > 0 && chars[^1] != '-') chars.Add('-');
+        }
+        var id = new string(chars.ToArray()).Trim('-');
+        if (id.Length > MaxNameLength) id = id[..MaxNameLength].TrimEnd('-');
+        return id.Length == 0 ? "preset" : id;
+    }
+
+    /// <summary>Deduplicates and trims ids while keeping their order.</summary>
+    public static List<string> NormalizeOrder(IEnumerable<string>? ids)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<string>();
+        foreach (var id in ids ?? [])
+        {
+            var t = id?.Trim();
+            if (!string.IsNullOrEmpty(t) && seen.Add(t)) list.Add(t);
+        }
+        return list;
+    }
+}
+
+public static class TestPlanJson
+{
+    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = false,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
+
+    public static T? Deserialize<T>(string? json) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<T>(json, Options); }
+        catch (JsonException) { return null; }
+    }
+}

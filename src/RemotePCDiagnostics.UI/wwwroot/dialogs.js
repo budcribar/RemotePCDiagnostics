@@ -902,16 +902,6 @@
         hookControl();
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
-    window.rpdCheckPrefs = {
-        load() {
-            try { return window.localStorage ? window.localStorage.getItem('rpcd.checkPrefs.v1') : null; }
-            catch (_) { return null; }
-        },
-        save(json) {
-            try { if (window.localStorage) window.localStorage.setItem('rpcd.checkPrefs.v1', json || ''); }
-            catch (_) { }
-        }
-    };
 
     window.rpdScrollTo = function (selector) {
         try {

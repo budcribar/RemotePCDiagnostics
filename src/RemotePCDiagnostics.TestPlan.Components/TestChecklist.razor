@@ -1,0 +1,119 @@
+@* The shop's test list as ticks, one group per card. Both the portal's Test defaults page and the app's picker show it. *@
+<div class="tp-groups" data-testid="tp-groups">
+    @foreach (var group in TestCatalog.Groups)
+    {
+        var g = group;
+        var shown = g.Tests.Where(IsShown).ToList();
+        if (shown.Count == 0) continue;
+        var on = shown.Count(t => IsTicked(t.Id));
+        var open = !Collapsible || _open.Contains(g.Id);
+        <section class="tp-group" data-testid="@($"tp-group-{g.Id}")" data-group-id="@g.Id">
+            <header class="tp-group-head">
+                @if (Collapsible)
+                {
+                    <button type="button" class="tp-group-toggle" aria-expanded="@(open ? "true" : "false")" data-testid="@($"tp-group-toggle-{g.Id}")"
+                            @onclick="() => ToggleOpen(g.Id)">
+                        <span aria-hidden="true">@(open ? "▾" : "▸")</span> @g.Title
+                    </button>
+                }
+                else
+                {
+                    <strong class="tp-group-title">@g.Title</strong>
+                }
+                <span class="tp-count" data-testid="@($"tp-count-{g.Id}")">@on of @shown.Count</span>
+                @if (!Disabled && open)
+                {
+                    <span class="tp-group-actions">
+                        <button type="button" class="tp-link" data-testid="@($"tp-all-{g.Id}")" disabled="@(on == shown.Count)" @onclick="() => SetGroup(shown, true)">All</button>
+                        <button type="button" class="tp-link" data-testid="@($"tp-none-{g.Id}")" disabled="@(on == 0)" @onclick="() => SetGroup(shown, false)">None</button>
+                    </span>
+                }
+            </header>
+            @if (open)
+            {
+                <p class="tp-note">@g.Note</p>
+                <div class="tp-rows">
+                    @foreach (var test in shown)
+                    {
+                        var t = test;
+                        var ticked = IsTicked(t.Id);
+                        var reason = Availability?.Invoke(t);
+                        var changed = Baseline is not null && Baseline.Contains(t.Id, StringComparer.OrdinalIgnoreCase) != ticked;
+                        <label class="@RowClass(changed, reason)" title="@reason" data-testid="@($"tp-row-{t.Id}")">
+                            @* Click reports the change; preventDefault keeps the box on the saved value until the host redraws. *@
+                            <input type="checkbox" data-testid="@(TestIdFor?.Invoke(t) ?? $"tp-tick-{t.Id}")" data-test-id="@t.Id" data-check-id="@t.Id"
+                                   data-enabled="@(ticked ? "true" : "false")" data-available="@(reason is null ? "true" : "false")"
+                                   checked="@ticked" disabled="@Disabled"
+                                   @onclick="() => Toggle(t, !ticked)" @onclick:preventDefault="true" />
+                            <span class="tp-title">@(TitleFor?.Invoke(t) ?? t.Title)</span>
+                            @if (changed)
+                            {
+                                <span class="tp-chip tp-chip-changed" data-testid="@($"tp-changed-{t.Id}")">@(ticked ? "Added" : "Removed")</span>
+                            }
+                            @if (t.CertItem is not null && ShowCertificateChip)
+                            {
+                                <span class="tp-chip" title="Prints on the QA certificate when it runs">Certificate</span>
+                            }
+                            @if (reason is not null)
+                            {
+                                <span class="tp-reason">@reason</span>
+                            }
+                        </label>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    /// <summary>The ticked test ids.</summary>
+    [Parameter, EditorRequired] public IReadOnlyCollection<string> Ticked { get; set; } = [];
+
+    /// <summary>The ticks to compare with (the saved preset): a row that differs is marked Added or Removed. Null marks nothing.</summary>
+    [Parameter] public IReadOnlyCollection<string>? Baseline { get; set; }
+
+    /// <summary>The test's name as this app shows it (the app's translated module name). Null uses the English title.</summary>
+    [Parameter] public Func<TestInfo, string>? TitleFor { get; set; }
+
+    /// <summary>Why the test can't run here (no hardware, no Agent), shown greyed beside it; null when it can.</summary>
+    [Parameter] public Func<TestInfo, string?>? Availability { get; set; }
+
+    /// <summary>Hides a test entirely (for example the Agent-only scans on a PC with no Agent). Null shows every test.</summary>
+    [Parameter] public Func<TestInfo, bool>? Visible { get; set; }
+
+    /// <summary>The checkbox's data-testid; the app keeps check-enable-{id} so Admin's set_enabled_checks finds it. Default tp-tick-{id}.</summary>
+    [Parameter] public Func<TestInfo, string>? TestIdFor { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Collapsible { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? InitiallyOpen { get; set; }
+    [Parameter] public bool ShowCertificateChip { get; set; } = true;
+
+    /// <summary>One or more ticks changed: test id to on/off.</summary>
+    [Parameter] public EventCallback<IReadOnlyDictionary<string, bool>> OnChange { get; set; }
+
+    private readonly HashSet<string> _open = new(StringComparer.OrdinalIgnoreCase);
+    private bool _openSet;
+
+    protected override void OnParametersSet()
+    {
+        if (_openSet) return;
+        _openSet = true;
+        foreach (var id in InitiallyOpen ?? TestCatalog.Groups.Select(g => g.Id)) _open.Add(id);
+    }
+
+    private bool IsShown(TestInfo t) => Visible?.Invoke(t) ?? true;
+    private bool IsTicked(string id) => Ticked.Contains(id, StringComparer.OrdinalIgnoreCase);
+
+    private void ToggleOpen(string id) { if (!_open.Remove(id)) _open.Add(id); }
+
+    private Task Toggle(TestInfo t, bool on) =>
+        Disabled ? Task.CompletedTask : OnChange.InvokeAsync(new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) { [t.Id] = on });
+
+    private Task SetGroup(IEnumerable<TestInfo> tests, bool on) =>
+        Disabled ? Task.CompletedTask : OnChange.InvokeAsync(tests.ToDictionary(t => t.Id, _ => on, StringComparer.OrdinalIgnoreCase));
+
+    private static string RowClass(bool changed, string? reason) =>
+        "tp-row" + (changed ? " tp-row-changed" : "") + (reason is not null ? " tp-row-unavailable" : "");
+}

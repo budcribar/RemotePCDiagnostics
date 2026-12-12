@@ -5112,4 +5112,19 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin が開始します。チェックを実行し、読み取った内容を名前とシリアル番号を除いてショップの Admin に送信します。この PC は何も変更されません。</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>アップロード リンク</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>記録</value></data>
+  <data name="Checks.TestNotOnThisPc" xml:space="preserve">
+    <value>この PC にはありません</value>
+  </data>
+  <data name="TestPlan.BuiltIn" xml:space="preserve">
+    <value>組み込みのプリセット (この PC はショップに属していません)</value>
+  </data>
+  <data name="TestPlan.ShopVersion" xml:space="preserve">
+    <value>ショップのテスト一覧、バージョン {0}</value>
+  </data>
+  <data name="TestPlan.ShopVersionFrom" xml:space="preserve">
+    <value>{0} のテスト一覧、バージョン {1}</value>
+  </data>
+  <data name="TestPlan.Updated" xml:space="preserve">
+    <value>{0} に更新</value>
+  </data>
 </root>

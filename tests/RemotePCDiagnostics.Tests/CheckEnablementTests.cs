@@ -17,7 +17,8 @@ public class CheckEnablementTests
         var diag = new DiagnosticsService(new ResultStore(), [os, hidden, stress]);
         await diag.RedetectAsync();
 
-        var settings = new CheckSettings { Disabled = [ModuleSlugs.Osquery] };
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
+        settings.SetEnabled(ModuleSlugs.Osquery, on: false);
         var choices = CheckEnableRules.Choices(diag, settings);
 
         Assert.Equal([ModuleSlugs.Osquery, ModuleSlugs.DriveHealth], choices.Select(c => c.Id));
@@ -66,38 +67,41 @@ public class CheckEnablementTests
     }
 
     [Fact]
-    public void Enabling_and_disabling_saves_the_set_the_checkbox_and_the_bulk_buttons_use()
+    public void Enabling_and_disabling_saves_the_PC_ticks_the_checkbox_and_the_bulk_buttons_use()
     {
         Assert.Equal("check-enable-Osquery", CheckEnableRules.Control(ModuleSlugs.Osquery));
         Assert.Equal("check-enable-DriveHealth", CheckEnableRules.Control(ModuleSlugs.DriveHealth));
 
-        var store = new MemoryCheckSettingsStore();
-        var settings = new CheckSettingsService(store);
+        var store = new MemoryTestSettingsStore();
+        var settings = new TestSettingsService(store);
         Assert.True(settings.IsEnabled(ModuleSlugs.Osquery));
+        Assert.False(settings.Settings.IsChanged);
 
-        settings.SetEnabled(ModuleSlugs.Osquery, on: false, available: true);
-        Assert.Equal([ModuleSlugs.Osquery], store.State!.Disabled);
+        settings.SetEnabled(ModuleSlugs.Osquery, on: false);
+        Assert.DoesNotContain("Osquery", store.Saved!.Tests);
+        Assert.True(store.Saved.IsChanged);
         Assert.False(settings.IsEnabled(ModuleSlugs.Osquery));
         Assert.True(settings.IsEnabled(ModuleSlugs.DriveHealth));
 
-        settings.SetEnabled(ModuleSlugs.DriveHealth, on: true, available: false);
-        Assert.Equal([ModuleSlugs.Osquery], settings.Settings.Disabled);
-
+        // A check that can't run here can't be turned on in bulk.
         settings.SetAll([ModuleSlugs.Osquery, ModuleSlugs.DriveHealth], on: false);
-        Assert.Equal([ModuleSlugs.DriveHealth, ModuleSlugs.Osquery], settings.Settings.Disabled);
-        settings.SetEnabled(ModuleSlugs.DriveHealth, on: false, available: false);
-        Assert.Contains(ModuleSlugs.DriveHealth, settings.Settings.Disabled);
-        settings.SetAll([ModuleSlugs.Osquery], on: true);
-        Assert.Equal([ModuleSlugs.DriveHealth], settings.Settings.Disabled);
+        Assert.False(settings.IsEnabled(ModuleSlugs.DriveHealth));
+        settings.SetMany(new Dictionary<string, bool> { [ModuleSlugs.DriveHealth] = true, [ModuleSlugs.Osquery] = true }, [ModuleSlugs.Osquery]);
+        Assert.True(settings.IsEnabled(ModuleSlugs.Osquery));
+        Assert.False(settings.IsEnabled(ModuleSlugs.DriveHealth));
 
-        var path = Path.Combine(Path.GetTempPath(), "rpd-checks-" + Guid.NewGuid().ToString("N"), ProtectedState.CheckSettingsFile);
-        var file = new FileCheckSettingsStore(path);
+        // A plugin's check isn't in the shop's list: always on.
+        settings.SetEnabled("SomePluginCheck", on: false);
+        Assert.True(settings.IsEnabled("SomePluginCheck"));
+
+        var path = Path.Combine(Path.GetTempPath(), "rpd-checks-" + Guid.NewGuid().ToString("N"), ProtectedState.TestSettingsFile);
+        var file = new FileTestSettingsStore(path);
         file.Save(settings.Settings);
         var loaded = file.Load();
         Assert.NotNull(loaded);
-        Assert.Equal(settings.Settings.Disabled, loaded.Disabled);
-        Assert.Null(ProtectedStateFiles.InvalidState(ProtectedState.CheckSettingsFile, loaded.ToJson()));
-        Assert.NotNull(ProtectedStateFiles.InvalidState(ProtectedState.CheckSettingsFile, "{"));
+        Assert.Equal(settings.Settings.Tests, loaded.Tests);
+        Assert.Null(ProtectedStateFiles.InvalidState(ProtectedState.TestSettingsFile, PcTestSettingsJson.ToJson(loaded)));
+        Assert.NotNull(ProtectedStateFiles.InvalidState(ProtectedState.TestSettingsFile, "{"));
         try { Directory.Delete(Path.GetDirectoryName(path)!, recursive: true); } catch { }
     }
 
@@ -107,9 +111,8 @@ public class CheckEnablementTests
         var os = new PlainCheck(ModuleSlugs.Osquery, ModuleIds.Osquery, "Hardware inventory");
         var battery = new PlainCheck(ModuleSlugs.BatteryPower, ModuleIds.BatteryPower, "Battery & power plan");
         var audit = new PlainCheck(ModuleSlugs.SecurityAudit, ModuleIds.SecurityAudit, "Security audit") { InRunAll = false };
-        var store = new MemoryCheckSettingsStore();
-        var settings = new CheckSettingsService(store);
-        settings.SetEnabled(os.Name, on: false, available: true);
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
+        settings.SetEnabled(os.Name, on: false);
         var diag = new DiagnosticsService(new ResultStore(), [os, battery, audit], checks: settings);
 
         var all = await diag.RunAllAsync();
@@ -153,76 +156,33 @@ public class CheckEnablementTests
         Assert.Contains("data-testid=\"checks-enable-all\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"checks-disable-all\"", page, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"checks-run-@curId\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-testid=\"@CheckEnableRules.Control(check.Id)\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-check-id=\"@check.Id\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-enabled=\"@(check.Enabled ? \"true\" : \"false\")\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-available=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("@onclick=\"() => ToggleCheck(check)\" @onclick:preventDefault=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("App.CheckSettings.SetEnabled(check.Id, !check.Enabled, check.Available, persistToHost: PersistToHost)", page, StringComparison.Ordinal);
-        Assert.Contains("App.CheckSettings.SetAll(Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id), on, persistToHost: PersistToHost)", page, StringComparison.Ordinal);
+        Assert.Contains("App.TestSettings.SetAll(Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id), on)", page, StringComparison.Ordinal);
+        Assert.Contains("<PcTestPicker", page, StringComparison.Ordinal);
+        var list = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.TestPlan.Components", "TestChecklist.razor"));
+        Assert.Contains("data-check-id=\"@t.Id\"", list, StringComparison.Ordinal);
+        Assert.Contains("data-enabled=\"@(ticked ? \"true\" : \"false\")\"", list, StringComparison.Ordinal);
+        Assert.Contains("data-available=\"@(reason is null ? \"true\" : \"false\")\"", list, StringComparison.Ordinal);
         Assert.Contains("BrowserContract.Checks", page, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Order_persists_backwards_compatibly_and_ApplyRemotePrefs_does_not_overwrite_host_store()
+    public void Order_is_saved_with_the_PC_settings()
     {
-        // Legacy JSON without Order deserializes cleanly to empty Order.
-        var legacy = CheckSettings.FromJson("""{"SchemaVersion":1,"Disabled":["Osquery"]}""");
-        Assert.NotNull(legacy);
-        Assert.Empty(legacy.Order);
-
-        var store = new MemoryCheckSettingsStore();
-        var svc = new CheckSettingsService(store);
+        var store = new MemoryTestSettingsStore();
+        var svc = new TestSettingsService(store);
         var all = new[] { ModuleSlugs.Osquery, ModuleSlugs.DriveHealth, ModuleSlugs.BatteryPower };
 
         svc.Reorder(ModuleSlugs.BatteryPower, ModuleSlugs.Osquery, all);
         Assert.Equal([ModuleSlugs.BatteryPower, ModuleSlugs.Osquery, ModuleSlugs.DriveHealth], svc.Settings.Order);
-        Assert.Equal(svc.Settings.Order, store.State!.Order);
+        Assert.Equal(svc.Settings.Order, store.Saved!.Order);
+        Assert.False(svc.Settings.IsChanged);
 
         var applied = CheckEnableRules.ApplyOrder(all, id => id, svc.Settings.Order);
         Assert.Equal([ModuleSlugs.BatteryPower, ModuleSlugs.Osquery, ModuleSlugs.DriveHealth], applied);
 
-        var roundTripped = CheckSettings.FromJson(svc.Settings.ToJson());
+        var roundTripped = PcTestSettingsJson.FromJson(PcTestSettingsJson.ToJson(svc.Settings));
         Assert.NotNull(roundTripped);
         Assert.Equal(svc.Settings.Order, roundTripped.Order);
-
-        // Remote prefs update in-memory session without overwriting host store.
-        var hostSnapshot = store.State;
-        svc.ApplyRemotePrefs(new CheckSettings { Disabled = [ModuleSlugs.DriveHealth], Order = [ModuleSlugs.Osquery, ModuleSlugs.BatteryPower] });
-        Assert.False(svc.IsEnabled(ModuleSlugs.DriveHealth));
-        Assert.Equal([ModuleSlugs.Osquery, ModuleSlugs.BatteryPower], svc.Settings.Order);
-        Assert.Same(hostSnapshot, store.State);
-    }
-
-    [Fact]
-    public void Session_prefs_stay_in_the_session_survive_Reload_and_never_reach_the_saved_file()
-    {
-        var store = new MemoryCheckSettingsStore();
-        var svc = new CheckSettingsService(store);
-        svc.SetEnabled(ModuleSlugs.Osquery, on: false, available: true);
-
-        svc.ApplyRemotePrefs(new CheckSettings { Disabled = [ModuleSlugs.DriveHealth] });
-        Assert.True(svc.HasSessionPrefs);
-        Assert.True(svc.IsEnabled(ModuleSlugs.Osquery));
-        Assert.False(svc.IsEnabled(ModuleSlugs.DriveHealth));
-
-        // A session-only change edits the technician's list, not the PC's.
-        svc.SetEnabled(ModuleSlugs.BatteryPower, on: false, available: true, persistToHost: false);
-        Assert.Equal([ModuleSlugs.Osquery], store.State!.Disabled);
-        Assert.False(svc.IsEnabled(ModuleSlugs.BatteryPower));
-
-        // Reading the saved file again (the Agent connected) keeps the session preferences.
-        Assert.True(svc.Reload());
-        Assert.False(svc.IsEnabled(ModuleSlugs.DriveHealth));
-
-        // A saved change applies to the PC's own list only: the technician's list is not written to the file.
-        svc.SetEnabled(ModuleSlugs.Crashes, on: false, available: true);
-        Assert.Equal([ModuleSlugs.Crashes, ModuleSlugs.Osquery], store.State!.Disabled);
-        Assert.False(svc.IsEnabled(ModuleSlugs.Crashes));
-
-        svc.ClearSessionPrefs();
-        Assert.False(svc.HasSessionPrefs);
-        Assert.Equal(store.State!.Disabled, svc.Settings.Disabled);
     }
 
     [Fact]
@@ -231,9 +191,8 @@ public class CheckEnablementTests
         var os = new PlainCheck(ModuleSlugs.Osquery, ModuleIds.Osquery, "Hardware inventory");
         var battery = new PlainCheck(ModuleSlugs.BatteryPower, ModuleIds.BatteryPower, "Battery & power plan");
         var drivers = new PlainCheck(ModuleSlugs.DeviceDrivers, ModuleIds.DeviceDrivers, "Device Manager & drivers");
-        var store = new MemoryCheckSettingsStore();
-        var settings = new CheckSettingsService(store);
-        settings.SetEnabled(drivers.Name, on: false, available: true);
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
+        settings.SetEnabled(drivers.Name, on: false);
         var diag = new DiagnosticsService(new ResultStore(), [os, battery, drivers], checks: settings);
 
         await AutoRun.StartEnabledChecksAsync(diag, settings, k => k == AutoRun.EnvironmentVariable ? "1" : null, log: null, maxConcurrency: 2);
@@ -264,13 +223,6 @@ public class CheckEnablementTests
             dir = dir.Parent;
         }
         throw new DirectoryNotFoundException("Could not locate repository root containing RemotePCDiagnostics.sln.");
-    }
-
-    private sealed class MemoryCheckSettingsStore : ICheckSettingsStore
-    {
-        public CheckSettings? State;
-        public CheckSettings? Load() => State;
-        public void Save(CheckSettings settings) => State = settings;
     }
 
     private sealed class PlainCheck(string name, Guid id, string title) : IDiagnosticModule

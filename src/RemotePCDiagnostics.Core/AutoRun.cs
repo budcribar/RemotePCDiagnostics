@@ -90,11 +90,11 @@ public static class AutoRun
     /// <see cref="ModuleSlugs.Osquery"/> and <see cref="Sensors.LibreHardwareMonitorModule.ModuleName"/> first and throttling
     /// concurrency so older PCs stay responsive. When <paramref name="slowChecksDelay"/> is set, the remaining (longer) system
     /// checks wait for that grace window after launch so immediate RPCD updates are not competing with WUA/WMI/BIOS scans.
-    /// Respects <see cref="EnvironmentVariable"/> and <see cref="Checks.CheckSettings"/>.
+    /// Respects <see cref="EnvironmentVariable"/> and the PC's ticked tests (<see cref="Checks.TestSettingsService"/>).
     /// </summary>
     public static Task StartEnabledChecksAsync(
         DiagnosticsService service,
-        Checks.CheckSettingsService? settings,
+        Checks.TestSettingsService? settings,
         Func<string, string?> getEnv,
         ILogger? log,
         int maxConcurrency = 3,
@@ -107,18 +107,19 @@ public static class AutoRun
             return Task.CompletedTask;
         }
 
-        var checkSettings = settings?.Settings ?? new Checks.CheckSettings();
+        bool IsOn(string name) => settings?.IsEnabled(name) ?? true;
+        var order = settings?.Settings.Order ?? [];
         var priorityNames = new[] { ModuleSlugs.Osquery, Sensors.LibreHardwareMonitorModule.ModuleName };
         var enabledOrdered = Checks.CheckEnableRules.ApplyOrder(
-            service.Modules.Where(m => m.IncludeInRunAll && checkSettings.IsEnabled(m.Name)).Select(m => m.Name),
+            service.Modules.Where(m => m.IncludeInRunAll && IsOn(m.Name)).Select(m => m.Name),
             id => id,
-            checkSettings.Order);
+            order);
 
         var fastQueue = new List<string>();
         var restQueue = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in priorityNames)
-            if (checkSettings.IsEnabled(p) && service.CanRun(p) && seen.Add(p))
+            if (IsOn(p) && service.CanRun(p) && seen.Add(p))
                 fastQueue.Add(p);
         foreach (var name in enabledOrdered)
             if (service.CanRun(name) && seen.Add(name))

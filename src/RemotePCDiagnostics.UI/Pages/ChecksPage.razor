@@ -80,12 +80,17 @@
     <div class="toolbar ct-toolbar">
         <span class="icon-badge page-icon"><Icon Name="dash" Size="20" /></span>
         <h1 data-rpcd-page="@(_group == CheckGroup.Stress ? "stress" : "checks")" data-rpcd-contract="@(_group == CheckGroup.Stress ? BrowserContract.Stress : BrowserContract.Checks)" data-testid="checks-title">@(_group == CheckGroup.Stress ? L("Nav.Stress") : L("Nav.Checks"))</h1>
-        @if (_group == CheckGroup.Checks)
+        @if (_group == CheckGroup.Checks || App.TestSettings is not null)
         {
+            @* Opens the test picker: the shop preset this PC follows, and its ticks (the same picker as the portal's Test defaults page). *@
             <button type="button" class="btn-small ct-checks-config-btn" data-testid="checks-settings-toggle"
                     aria-expanded="@(_checksOpen ? "true" : "false")" title="@L("Checks.ChooseChecks")"
                     @onclick="ToggleChecksPanel">
-                <span>@enabledChecks/@availableChecks.Count</span>
+                @if (App.TestSettings is { } ts)
+                {
+                    <span class="ct-preset-name" data-testid="checks-preset-name">@ts.Settings.DisplayName@(ts.Settings.IsChanged ? " (changed)" : "")</span>
+                }
+                <span>@(_group == CheckGroup.Checks ? $"{enabledChecks}/{availableChecks.Count}" : $"{curCount}/{pageModules.Count}")</span>
                 <span class="chevron-icon @(_checksOpen ? "is-open" : "")" aria-hidden="true">▾</span>
             </button>
         }
@@ -157,55 +162,30 @@
     }
     else
     {
-        <AgentData TestId="checks-report-data" Json="@AgentExports.CheckEnablement(checkChoices, ActiveProfiles)" />
-        @if (_checksOpen)
-        {
+        <AgentData TestId="checks-report-data" Json="@AgentExports.CheckEnablement(checkChoices, App.TestSettings?.Settings)" />
+    }
+    @if (_checksOpen)
+    {
             <div class="card bench-customize ct-checks-drawer" data-testid="checks-settings">
                 <div class="bench-customize-body">
+                    @if (_group == CheckGroup.Checks)
+                    {
                     <div class="bench-preset-group" data-testid="checks-profiles">
                         <strong class="ct-drawer-label">@L("Checks.WhichChecksRun")</strong>
                         @* checks-enable-all and checks-disable-all are what Admin's set_enabled_checks clicks (Checks contract 4). *@
                         <button type="button" class="btn-small" data-testid="checks-enable-all" disabled="@ChecksLocked" @onclick="() => SetAllChecks(true)">@L("Checks.EnableAll")</button>
                         <button type="button" class="btn-small" data-testid="checks-disable-all" disabled="@ChecksLocked" @onclick="() => SetAllChecks(false)">@L("Checks.DisableAll")</button>
-                        @foreach (var profile in CheckProfiles.All)
-                        {
-                            var p = profile;
-                            var active = ActiveProfiles.Contains(p.Id, StringComparer.OrdinalIgnoreCase);
-                            <button type="button"
-                                    class="@(active ? "btn-small btn-primary" : "btn-small")"
-                                    data-testid="@($"checks-profile-{p.Id}")"
-                                    aria-pressed="@(active ? "true" : "false")"
-                                    title="@p.Summary"
-                                    disabled="@ChecksLocked"
-                                    @onclick="() => ToggleProfile(p)">
-                                @p.DisplayName
-                            </button>
-                        }
                     </div>
-                    @if (ActiveProfiles.Count > 0)
-                    {
-                        var activeList = CheckProfiles.All.Where(p => ActiveProfiles.Contains(p.Id, StringComparer.OrdinalIgnoreCase)).ToList();
-                        <p class="meta" data-testid="checks-profile-links" style="margin:6px 0 8px">
-                            Profiles are additive (@string.Join(" + ", activeList.Select(p => p.DisplayName))).
-                            @foreach (var p in activeList.Where(x => !string.IsNullOrEmpty(x.RelatedLinkHref) && (!x.RelatedLinkRequiresDevEnvironment || HasDevEnvironment)))
-                            {
-                                <span> · <a href="@p.RelatedLinkHref">@p.RelatedLinkLabel</a></span>
-                            }
-                        </p>
                     }
-                    <div class="bench-kinds">
-                        @foreach (var choice in availableChecks)
-                        {
-                            var check = choice;
-                            <label class="bench-kind">
-                                @* Click saves the enabled set. preventDefault keeps the box on that saved value until the redraw. *@
-                                <input type="checkbox" data-testid="@CheckEnableRules.Control(check.Id)" data-check-id="@check.Id"
-                                       data-enabled="@(check.Enabled ? "true" : "false")" data-available="true" checked="@check.Enabled" disabled="@ChecksLocked"
-                                       @onclick="() => ToggleCheck(check)" @onclick:preventDefault="true" /> @check.Title
-                            </label>
-                        }
-                    </div>
-                    @if (Recorder is { } recorder)
+                    @if (App.TestSettings is { } tests)
+                    {
+                        @* The PC's tests: the shop preset it follows and its ticks. The checks keep check-enable-{id} (Admin's set_enabled_checks). *@
+                        <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" StatusText="@TestPlanStatus(tests)" Disabled="ChecksLocked"
+                                      TitleFor="TestTitle" Availability="TestAvailability" TestIdFor="TestCheckboxId"
+                                      ShowStressLength="false"
+                                      InitiallyOpen="@(_group == CheckGroup.Checks ? CheckPickerGroups : StressPickerGroups)" />
+                    }
+                    @if (_group == CheckGroup.Checks && Recorder is { } recorder)
                     {
                         @* Record the checks: what Admin's Record the checks button and record_checks tool fill in and click (Checks contract 8). *@
                         <div class="ct-record" data-testid="checks-record-section">
@@ -222,7 +202,6 @@
                     }
                 </div>
             </div>
-        }
     }
     <div class="ct-workspace @(listRunning ? "is-running" : "") @(listTucked ? "is-tucked" : "")" data-testid="checks-workspace" data-list-state="@(listTucked ? "tucked" : "open")">
         <section class="ct-list" aria-label="@(_group == CheckGroup.Stress ? L("Nav.Stress") : L("Nav.Checks"))">
@@ -274,7 +253,7 @@
         base.OnInitialized();
         Screen.Changed += OnScreenChanged;
         Nav.LocationChanged += OnLocationChanged;
-        if (App.CheckSettings is { } checks) checks.Changed += OnScreenChanged;
+        if (App.TestSettings is { } checks) checks.Changed += OnScreenChanged;
         foreach (var source in Diagnostics.Modules.OfType<ILiveProgressSource>()) { source.LiveProgressChanged += OnLiveProgress; _liveSources.Add(source); }
         if (App.BenchQa is { } qa) qa.Changed += OnScreenChanged;
         if (App.Workflow is { } flow) flow.Changed += OnScreenChanged;
@@ -348,7 +327,6 @@
 
     private string? _dragCheckId;
     private string? _dropCheckId;
-    private bool PersistToHost => Session.Mode != SessionMode.Remote;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -364,7 +342,7 @@
         _screenThrottle = null;
         Screen.Changed -= OnScreenChanged;
         Nav.LocationChanged -= OnLocationChanged;
-        if (App.CheckSettings is { } checks) checks.Changed -= OnScreenChanged;
+        if (App.TestSettings is { } checks) checks.Changed -= OnScreenChanged;
         foreach (var source in _liveSources) source.LiveProgressChanged -= OnLiveProgress;
         if (App.BenchQa is { } qa) qa.Changed -= OnScreenChanged;
         if (App.Workflow is { } flow) flow.Changed -= OnScreenChanged;
@@ -457,43 +435,39 @@
     private void ToggleChecksPanel() => _checksOpen = !_checksOpen;
 
 
-    private async Task SaveRemotePrefsIfNeededAsync()
+    private static readonly string[] CheckPickerGroups = ["checks", "long-scans"];
+    private static readonly string[] StressPickerGroups = ["stress", "long-scans"];
+
+    private Task SaveTests(RemotePCDiagnostics.TestPlan.PcTestSettings next)
     {
-        if (Session.Mode != SessionMode.Remote || App.CheckSettings is null) return;
-        try { await JS.InvokeVoidAsync("rpdCheckPrefs.save", App.CheckSettings.Settings.ToJson()); } catch { }
+        if (!ChecksLocked) App.TestSettings?.Replace(next);
+        return Task.CompletedTask;
     }
 
-    /// <summary>The profiles saved with the check settings (this session's preferences in a remote session).</summary>
-    private IReadOnlyList<string> ActiveProfiles => App.CheckSettings?.Settings.Profiles ?? [];
+    /// <summary>"Shop version 4 · from Acme PC Repair" or "Built-in presets (no shop)": where the presets came from.</summary>
+    private string TestPlanStatus(TestSettingsService tests) => TestPlanText.Status(tests.Settings, App.Preferences?.Current.Branding?.ShopName);
 
-    private bool HasDevEnvironment =>
-        (Services.GetService(typeof(RemotePCDiagnostics.Core.Benchmarks.BenchmarkService)) as RemotePCDiagnostics.Core.Benchmarks.BenchmarkService)
-            ?.IsKindAvailable(RemotePCDiagnostics.Core.Benchmarks.BenchmarkKind.DeveloperCSharp) == true;
+    /// <summary>The app's translated name for a test that is one module; the test list's English name otherwise.</summary>
+    private static string TestTitle(RemotePCDiagnostics.TestPlan.TestInfo t) =>
+        t.Modules.Count == 1 ? CoreText.ModuleName(t.Modules[0], t.Title) : t.Title;
 
-    private void ToggleProfile(CheckProfile profile)
+    /// <summary>Why a test can't run on this PC (the check's own reason, or the module isn't here), or null.</summary>
+    private string? TestAvailability(RemotePCDiagnostics.TestPlan.TestInfo t)
     {
-        if (ChecksLocked || App.CheckSettings is null) return;
-        var active = ActiveProfiles.ToList();
-        if (active.RemoveAll(id => string.Equals(id, profile.Id, StringComparison.OrdinalIgnoreCase)) == 0)
-            active.Add(profile.Id);
-        // One change and one save: the profiles and the full on/off list together (dropping the last profile turns every check back on).
-        var avail = Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id).ToList();
-        App.CheckSettings.SetProfiles(active, avail, persistToHost: PersistToHost);
-        _ = SaveRemotePrefsIfNeededAsync();
+        if (t.Place == RemotePCDiagnostics.TestPlan.TestPlace.Checks)
+            return Diagnostics.CheckChoices().FirstOrDefault(c => string.Equals(c.Id, t.Id, StringComparison.OrdinalIgnoreCase)) is { Available: false } c
+                ? c.Reason ?? CheckEnableRules.UnavailableReason : null;
+        return t.Modules.Count == 0 || t.Modules.Any(Diagnostics.CanRun) ? null : L("Checks.TestNotOnThisPc");
     }
 
-    private void ToggleCheck(CheckChoice check)
-    {
-        if (ChecksLocked || App.CheckSettings is null) return;
-        App.CheckSettings.SetEnabled(check.Id, !check.Enabled, check.Available, persistToHost: PersistToHost);
-        _ = SaveRemotePrefsIfNeededAsync();
-    }
+    /// <summary>A check's box keeps check-enable-{id}, which Admin's set_enabled_checks clicks (Checks contract 4).</summary>
+    private static string TestCheckboxId(RemotePCDiagnostics.TestPlan.TestInfo t) =>
+        t.Place == RemotePCDiagnostics.TestPlan.TestPlace.Checks ? CheckEnableRules.Control(t.Id) : "tp-tick-" + t.Id;
 
     private void SetAllChecks(bool on)
     {
-        if (ChecksLocked || App.CheckSettings is null) return;
-        App.CheckSettings.SetAll(Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id), on, persistToHost: PersistToHost);
-        _ = SaveRemotePrefsIfNeededAsync();
+        if (ChecksLocked || App.TestSettings is null) return;
+        App.TestSettings.SetAll(Diagnostics.CheckChoices().Where(c => c.Available).Select(c => c.Id), on);
     }
 
     private void OnCheckDragStart(string id) { _dragCheckId = id; _dropCheckId = null; }
@@ -506,9 +480,8 @@
         var fromId = _dragCheckId;
         _dragCheckId = null;
         _dropCheckId = null;
-        if (App.CheckSettings is null || string.IsNullOrWhiteSpace(fromId) || string.Equals(fromId, targetId, StringComparison.OrdinalIgnoreCase)) return;
-        App.CheckSettings.Reorder(fromId, targetId, allIds, persistToHost: PersistToHost);
-        _ = SaveRemotePrefsIfNeededAsync();
+        if (App.TestSettings is null || string.IsNullOrWhiteSpace(fromId) || string.Equals(fromId, targetId, StringComparison.OrdinalIgnoreCase)) return;
+        App.TestSettings.Reorder(fromId, targetId, allIds);
     }
 
     /// <summary>The Stress tests page's state for browser agents (stress-data).</summary>
@@ -588,7 +561,7 @@
         var checkModules = mods;
         if (g == CheckGroup.Checks)
         {
-            var orderedMods = CheckEnableRules.ApplyOrder(mods, m => m.Name, App.CheckSettings?.Settings.Order);
+            var orderedMods = CheckEnableRules.ApplyOrder(mods, m => m.Name, App.TestSettings?.Settings.Order);
             var results = orderedMods.Select(m => (Module: m, Kind: CheckRows.KindOf(Store.Get(m.Name)))).ToList();
             if (!running && results.All(r => r.Kind != RowKind.Running))
             {

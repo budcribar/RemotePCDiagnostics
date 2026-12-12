@@ -5112,4 +5112,19 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin starts this: it runs the checks and sends what they read, with names and serial numbers removed, to your shop&apos;s Admin. Nothing on this PC changes.</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>Upload link</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>Record</value></data>
+  <data name="Checks.TestNotOnThisPc" xml:space="preserve">
+    <value>Not on this PC</value>
+  </data>
+  <data name="TestPlan.BuiltIn" xml:space="preserve">
+    <value>Built-in presets (this PC isn't in a shop)</value>
+  </data>
+  <data name="TestPlan.ShopVersion" xml:space="preserve">
+    <value>Shop test list, version {0}</value>
+  </data>
+  <data name="TestPlan.ShopVersionFrom" xml:space="preserve">
+    <value>{0} test list, version {1}</value>
+  </data>
+  <data name="TestPlan.Updated" xml:space="preserve">
+    <value>updated {0}</value>
+  </data>
 </root>

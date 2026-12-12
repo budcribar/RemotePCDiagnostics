@@ -32,6 +32,9 @@ public sealed class BenchQaRunner
 
     public const string BenchmarkItemId = "benchmark";
 
+    /// <summary>This PC's tests: the QA report stage and the certificate rows the shop's test list ticks.</summary>
+    public Checks.TestSettingsService? Tests { get; init; }
+
     public BenchQaRunner(
         DiagnosticsService diag,
         ResultStore store,
@@ -297,7 +300,7 @@ public sealed class BenchQaRunner
         var activeDrafts = ActiveDraftStore;
         var effectiveStage = stage
             ?? activeDrafts?.Load()?.Stage
-            ?? prefs?.Current.QaDefaults?.DefaultStage
+            ?? (Tests is { } tests ? ShopQaDefaults.From(tests.Settings).DefaultStage : (HardwareQaStage?)null)
             ?? HardwareQaStage.Final;
 
         var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;

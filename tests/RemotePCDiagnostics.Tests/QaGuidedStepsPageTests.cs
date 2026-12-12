@@ -70,23 +70,15 @@ public class QaGuidedStepsPageTests : BunitContext
             DisplayOutcome = PhysicalCheckOutcome.Failed,
         });
         var prefs = new Core.Preferences.PreferencesService(new Core.Preferences.MemoryPreferencesStore());
-        prefs.Update(p => p with
-        {
-            QaDefaults = new ShopQaDefaults
-            {
-                DefaultStage = HardwareQaStage.Intake,
-                SkipPassing = QaSkipPassingMode.Interactive,
-                AutoPointerOnBattery = false,
-                SelectedItems = ["hardware", "battery", "keyboard", "display"],
-            },
-        });
-        var runner = new BenchQaRunner(diag, store, null, prefs, physical);
+        var tests = TestPlanFixtures.QaTests(["hardware", "battery", "keyboard", "display"], stage: RemotePCDiagnostics.TestPlan.QaStages.Intake,
+            autoPointerOnBattery: false);
+        var runner = new BenchQaRunner(diag, store, null, prefs, physical) { Tests = tests };
 
         Services.AddSingleton(store);
         Services.AddSingleton(diag);
         Services.AddSingleton(new ChecksScreenState(diag, store));
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
-        Services.AddSingleton(new AppServices(BenchQa: runner, PhysicalQa: physical, Preferences: prefs));
+        Services.AddSingleton(new AppServices(BenchQa: runner, PhysicalQa: physical, Preferences: prefs, TestSettings: tests));
 
         var cut = Render<BrandingCertificatePage>();
 
@@ -117,22 +109,14 @@ public class QaGuidedStepsPageTests : BunitContext
         var store = new ResultStore();
         var diag = new DiagnosticsService(store, []);
         var prefs = new Core.Preferences.PreferencesService(new Core.Preferences.MemoryPreferencesStore());
-        prefs.Update(p => p with
-        {
-            QaDefaults = new ShopQaDefaults
-            {
-                DefaultStage = HardwareQaStage.Intake,
-                CleanBootBeforeBenchmark = true,
-                SelectedItems = ["hardware", "benchmark"],
-            },
-        });
-        var runner = new BenchQaRunner(diag, store, null, prefs);
+        var tests = TestPlanFixtures.QaTests(["hardware", "benchmark"], stage: RemotePCDiagnostics.TestPlan.QaStages.Intake);
+        var runner = new BenchQaRunner(diag, store, null, prefs) { Tests = tests };
 
         Services.AddSingleton(store);
         Services.AddSingleton(diag);
         Services.AddSingleton(new ChecksScreenState(diag, store));
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
-        Services.AddSingleton(new AppServices(BenchQa: runner, Preferences: prefs));
+        Services.AddSingleton(new AppServices(BenchQa: runner, Preferences: prefs, TestSettings: tests));
 
         var cut = Render<BrandingCertificatePage>();
 

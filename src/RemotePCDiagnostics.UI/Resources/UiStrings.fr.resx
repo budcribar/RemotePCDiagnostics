@@ -5112,4 +5112,19 @@
   <data name="Checks.RecordHelp" xml:space="preserve"><value>Admin lance cette action : les vérifications s&apos;exécutent et ce qu&apos;elles ont lu est envoyé, sans noms ni numéros de série, à l&apos;Admin de votre boutique. Rien ne change sur ce PC.</value></data>
   <data name="Checks.RecordLink" xml:space="preserve"><value>Lien de téléversement</value></data>
   <data name="Checks.RecordButton" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Checks.TestNotOnThisPc" xml:space="preserve">
+    <value>Absent de ce PC</value>
+  </data>
+  <data name="TestPlan.BuiltIn" xml:space="preserve">
+    <value>Préréglages intégrés (ce PC n'appartient à aucun atelier)</value>
+  </data>
+  <data name="TestPlan.ShopVersion" xml:space="preserve">
+    <value>Liste de tests de l'atelier, version {0}</value>
+  </data>
+  <data name="TestPlan.ShopVersionFrom" xml:space="preserve">
+    <value>Liste de tests de {0}, version {1}</value>
+  </data>
+  <data name="TestPlan.Updated" xml:space="preserve">
+    <value>mise à jour {0}</value>
+  </data>
 </root>

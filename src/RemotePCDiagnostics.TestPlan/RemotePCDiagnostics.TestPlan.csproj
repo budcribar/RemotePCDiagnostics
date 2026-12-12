@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shop's test list: which tests exist, the presets, and how a PC follows them. Shared with the Admin portal through
+       GitHub Packages (RemotePCDiagnostics.TestPlan), so the portal and the app never keep separate copies of the list. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>true</IsPackable>
+    <PackageId>RemotePCDiagnostics.TestPlan</PackageId>
+    <Version>$(TestPlanVersion)</Version>
+    <Description>Remote PC Diagnostics test list, presets and shop test plan model.</Description>
+    <RepositoryUrl>https://github.com/budcribar/RemotePCDiagnostics</RepositoryUrl>
+  </PropertyGroup>
+</Project>

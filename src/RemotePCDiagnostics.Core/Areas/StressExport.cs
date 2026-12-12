@@ -28,7 +28,7 @@ public static class StressExport
             .Select(m => new Test(m.Name, m.DisplayName, screen.IsSelected(m.Name), store.Get(m.Name), screen.RunLabel(m.Name)))
             .ToList();
         var running = screen.RunningGroup == CheckGroup.Stress || diagnostics.IsAnyStressRunning;
-        return ToJson(screen.Mode, running, diagnostics.LastStressSuiteProgress, screen.LastSuiteResult, screen.LastRunNote, tests);
+        return ToJson(screen.RunningStressMode ?? screen.Mode, running, diagnostics.LastStressSuiteProgress, screen.LastSuiteResult, screen.LastRunNote, tests);
     }
 
     public static string ToJson(StressSuiteMode mode, bool running, StressSuiteProgress? progress, StressSuiteResult? last,

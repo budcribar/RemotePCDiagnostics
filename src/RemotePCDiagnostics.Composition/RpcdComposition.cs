@@ -138,13 +138,19 @@ public static class RpcdComposition
             DisabledModules = disabledModules,
             SkipBundledModuleIds = platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux && !readsRecording ? Linux.Checks.LinuxChecks.WindowsOnlyModuleIds : null,
         }, options.LoadJsonChecks));
-        services.AddSingleton(sp => new CheckSettingsService(
-            new AgentCheckSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentCheckSettingsStore>())));
+        services.AddSingleton(sp =>
+        {
+            var tests = new TestSettingsService(
+                new AgentTestSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentTestSettingsStore>()));
+            // The Agent saves the shop's new test list every 15 minutes with the app closed or open: show it without a restart.
+            tests.StartWatching(TimeSpan.FromMinutes(1));
+            return tests;
+        });
         services.AddSingleton(sp =>
         {
             sp.GetService<HostQueryBackendSlot>()?.Bind(sp);
             var diag = new DiagnosticsService(sp.GetRequiredService<ResultStore>(), sp.GetServices<IDiagnosticModule>(),
-                checks: sp.GetRequiredService<CheckSettingsService>());
+                checks: sp.GetRequiredService<TestSettingsService>());
             diag.Log = L<DiagnosticsService>();
             sp.GetRequiredService<PluginRegistrar>().ApplyTo(diag.Catalog); // where each module came from, its details UI
             diag.RejectDependencyCycles(); // now that plugin DependsOn / RunAfter are known
@@ -156,6 +162,7 @@ public static class RpcdComposition
         {
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
             NoAgentInstalled = AgentShopPillState.NoAgent(sp),
+            Tests = sp.GetService<TestSettingsService>(),
         });
         services.AddSingleton(sp => new MemorySuggestionService(
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<ServicesModule>(), sp.GetRequiredService<ServiceActionService>(),
@@ -202,7 +209,10 @@ public static class RpcdComposition
             L<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>(),
             sp.GetService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
             benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
-            draftStore: RemotePCDiagnostics.Core.Workflow.QaDraftStore.Default));
+            draftStore: RemotePCDiagnostics.Core.Workflow.QaDraftStore.Default)
+        {
+            Tests = sp.GetService<TestSettingsService>(),
+        });
         services.AddSingleton(_ => new RemotePCDiagnostics.Core.Workflow.ShopRelayClient(log: L<RemotePCDiagnostics.Core.Workflow.ShopRelayClient>()));
         services.AddSingleton<RemoteSessionHealth>();
         services.AddSingleton(sp => new DesktopSessionRelauncher(sp.GetRequiredService<ISessionContext>(), L<DesktopSessionRelauncher>()));
@@ -237,7 +247,7 @@ public static class RpcdComposition
         // (webView.AppMessages.MapChecksCommands), so Admin runs and reads checks without driving the Checks page.
         services.AddSingleton<RemotePCDiagnostics.Commands.IChecksCommands>(sp => new RemotePCDiagnostics.Commands.ChecksCommands(
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>(),
-            sp.GetService<CheckSettingsService>(), sp.GetRequiredService<ISessionContext>(),
+            sp.GetService<TestSettingsService>(), sp.GetRequiredService<ISessionContext>(),
             report =>
             {
                 var app = sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>();
@@ -304,7 +314,7 @@ public static class RpcdComposition
             sp.GetService<IFullscreenService>(),
             sp.GetService<IAppUpdateService>(),
             sp.GetService<SystemCommandRunner>(),
-            sp.GetService<CheckSettingsService>(),
+            sp.GetService<TestSettingsService>(),
             sp.GetService<IBiosUpdateService>(),
             sp.GetService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>(),
             sp.GetService<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor>(),

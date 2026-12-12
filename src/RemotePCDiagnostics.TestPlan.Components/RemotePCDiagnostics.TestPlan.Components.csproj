@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- The test picker the Admin portal (shop test defaults) and the app (Checks, Stress tests, QA) both show. Packaged to GitHub
+       Packages with RemotePCDiagnostics.TestPlan. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>true</IsPackable>
+    <PackageId>RemotePCDiagnostics.TestPlan.Components</PackageId>
+    <Version>$(TestPlanVersion)</Version>
+    <Description>Remote PC Diagnostics test picker (Blazor) for the shop test list.</Description>
+    <RepositoryUrl>https://github.com/budcribar/RemotePCDiagnostics</RepositoryUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RemotePCDiagnostics.TestPlan\RemotePCDiagnostics.TestPlan.csproj" />
+  </ItemGroup>
+</Project>

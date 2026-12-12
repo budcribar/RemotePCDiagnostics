@@ -1,0 +1,53 @@
+name: Test list packages
+
+# Packs RemotePCDiagnostics.TestPlan and RemotePCDiagnostics.TestPlan.Components and pushes them to this owner's GitHub Packages
+# feed, where the Admin portal restores them. The version is TestPlanVersion in Directory.Build.props: bump it when the test list,
+# the presets or the picker change. A version that is already published is skipped.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/RemotePCDiagnostics.TestPlan/**'
+      - 'src/RemotePCDiagnostics.TestPlan.Components/**'
+      - 'Directory.Build.props'
+      - '.github/workflows/testplan-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  pack:
+    name: Pack and push the test list packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet pack src/RemotePCDiagnostics.TestPlan -c Release -o out/packages
+          dotnet pack src/RemotePCDiagnostics.TestPlan.Components -c Release -o out/packages
+          ls -l out/packages
+
+      - name: Push to GitHub Packages
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for pkg in out/packages/*.nupkg; do
+            dotnet nuget push "$pkg" \
+              --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+              --api-key "$GITHUB_TOKEN" --skip-duplicate
+          done

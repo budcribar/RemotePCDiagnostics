@@ -1,0 +1,153 @@
+namespace RemotePCDiagnostics.TestPlan;
+
+/// <summary>Where a test runs in the app. One tick in the shop's test list decides all of them.</summary>
+public enum TestPlace
+{
+    /// <summary>Run all on the Checks page, the Dashboard and the Service workflow.</summary>
+    Checks,
+    /// <summary>A longer scan started from the Checks or Stress tests page (DISM/SFC, drive self-test, cooling): never part of Run all.</summary>
+    LongScan,
+    /// <summary>Ticked on the Stress tests page.</summary>
+    Stress,
+    /// <summary>A test someone at the PC takes part in (keyboard, ports, charger, speakers, camera).</summary>
+    HandsOn,
+    /// <summary>Only on the QA certificate (the benchmark, the security audit).</summary>
+    CertificateOnly,
+}
+
+/// <summary>
+/// One test a shop can turn on or off.
+/// </summary>
+/// <param name="Id">The test id: the check id <c>list_checks</c> returns (the module slug) where there is one module, otherwise a name of its own.</param>
+/// <param name="Title">English name, as the portal shows it. The app shows its own translated module name when it has one.</param>
+/// <param name="GroupId">The <see cref="TestGroup"/> it is listed under.</param>
+/// <param name="Place">Where it runs.</param>
+/// <param name="CertItem">The QA certificate row it fills, or null when it has none (it still runs, it just doesn't print).</param>
+/// <param name="Modules">The app's modules (slugs) the test runs. Usually just <paramref name="Id"/>.</param>
+public sealed record TestInfo(string Id, string Title, string GroupId, TestPlace Place, string? CertItem, IReadOnlyList<string> Modules)
+{
+    public TestInfo(string id, string title, string groupId, TestPlace place, string? certItem = null)
+        : this(id, title, groupId, place, certItem, [id]) { }
+}
+
+public sealed record TestGroup(string Id, string Title, string Note, IReadOnlyList<TestInfo> Tests);
+
+/// <summary>
+/// Every test the shop's test list can turn on or off, in the order the picker lists them. The app and the Admin portal both read this
+/// list from the RemotePCDiagnostics.TestPlan package, so they can't drift apart.
+/// </summary>
+public static class TestCatalog
+{
+    public const string Benchmark = "Benchmark";
+    public const string WindowsIntegrity = "WindowsIntegrity";
+    public const string KeyboardTest = "KeyboardTest";
+    public const string DisplayTest = "DisplayTest";
+    public const string PointerTest = "PointerTest";
+
+    public static IReadOnlyList<TestGroup> Groups { get; } =
+    [
+        new("checks", "Checks", "Run all on the Checks page, the Dashboard and the Service workflow.",
+        [
+            new("Osquery", "Hardware inventory", "checks", TestPlace.Checks, "hardware"),
+            new("Sensors", "Temperatures & fans", "checks", TestPlace.Checks, "sensors"),
+            new("DeviceSensors", "Motion, light & presence sensors", "checks", TestPlace.Checks, "device-sensors"),
+            new("DeviceDrivers", "Device Manager & drivers", "checks", TestPlace.Checks, "drivers"),
+            new("UsbPorts", "USB ports & devices", "checks", TestPlace.Checks, "usb"),
+            new("Displays", "Displays & video outputs", "checks", TestPlace.Checks, "displays"),
+            new("BiosFirmware", "BIOS & firmware", "checks", TestPlace.Checks),
+            new("DriveHealth", "Drive health & free space", "checks", TestPlace.Checks, "smart"),
+            new("BatteryPower", "Battery & power plan", "checks", TestPlace.Checks, "battery"),
+            new("SleepWake", "Sleep, wake & standby drain", "checks", TestPlace.Checks),
+            new("ResourceHogs", "Resource hogs & uptime", "checks", TestPlace.Checks),
+            new("Network", "Network & Wi-Fi", "checks", TestPlace.Checks),
+            new("Sound", "Sound", "checks", TestPlace.Checks),
+            new("Services", "Services", "checks", TestPlace.Checks),
+            new("EventLog", "Windows error log", "checks", TestPlace.Checks),
+            new("Crashes", "Crashes & unexpected restarts", "checks", TestPlace.Checks, "stability"),
+            new("WindowsMaintenance", "Windows maintenance", "checks", TestPlace.Checks),
+            new("Programs", "Programs & updates", "checks", TestPlace.Checks),
+            new("DeveloperSetup", "Developer setup", "checks", TestPlace.Checks),
+            new("SecurityEssentials", "Security essentials", "checks", TestPlace.Checks),
+        ]),
+        new("long-scans", "Longer scans", "Started on their own, not by Run all. A few minutes each.",
+        [
+            new(WindowsIntegrity, "Windows image & system files (DISM, SFC)", "long-scans", TestPlace.LongScan, "integrity", ["DismScanHealth", "SfcVerifyOnly"]),
+            new("DriveSelfTest", "Drive self-test (short)", "long-scans", TestPlace.LongScan, "drive-self-test"),
+            new("Cooling", "Cooling test (quick)", "long-scans", TestPlace.LongScan, "cooling"),
+            new("DiskSurfaceScan", "Disk surface scan", "long-scans", TestPlace.LongScan),
+        ]),
+        new("stress", "Stress tests", "Load the PC for several minutes each: hot, loud and slow while they run.",
+        [
+            new("CpuStress", "CPU stress test", "stress", TestPlace.Stress, "cpu-stress"),
+            new("MemoryTest", "Memory test", "stress", TestPlace.Stress, "ram-test"),
+            new("DiskSpeed", "Disk speed test", "stress", TestPlace.Stress, "disk-speed"),
+            new("GpuStress", "Graphics (GPU) stress test", "stress", TestPlace.Stress, "gpu-stress"),
+            new("GpuMemory", "Graphics memory (VRAM) test", "stress", TestPlace.Stress, "gpu-memory"),
+            new("NetworkTest", "Network stability test", "stress", TestPlace.Stress),
+            new("NpuTest", "NPU (AI accelerator) test", "stress", TestPlace.Stress, "npu"),
+            new("VideoPlayback", "Video playback test", "stress", TestPlace.Stress),
+        ]),
+        new("audio-camera", "Audio & camera", "Plays a sound through the speakers and records it; takes camera frames.",
+        [
+            new("SpeakerToMic", "Speaker to microphone test", "audio-camera", TestPlace.HandsOn, "audio"),
+            new("Webcam", "Webcam test", "audio-camera", TestPlace.HandsOn, "webcam"),
+        ]),
+        new("hands-on", "Hands-on tests", "Need someone at the PC: the run waits for each one.",
+        [
+            new(KeyboardTest, "Keyboard test (every key)", "hands-on", TestPlace.HandsOn, "keyboard", []),
+            new(DisplayTest, "Display test (dead pixels & touch)", "hands-on", TestPlace.HandsOn, "display", []),
+            new(PointerTest, "Mouse, touchpad & touchscreen test", "hands-on", TestPlace.HandsOn, "pointer", []),
+            new("ChargerReplug", "Charger replug test", "hands-on", TestPlace.HandsOn, "charger"),
+            new("UsbPortCheck", "USB port check (a stick in each port)", "hands-on", TestPlace.HandsOn, "usb-port"),
+            new("DisplayOutputCheck", "Video output check (a monitor on each port)", "hands-on", TestPlace.HandsOn, "video-output"),
+            new("EthernetPort", "Ethernet port test", "hands-on", TestPlace.HandsOn, "ethernet"),
+        ]),
+        new("certificate", "Benchmark & security audit", "Run for the QA certificate.",
+        [
+            new(Benchmark, "Performance & responsiveness benchmark", "certificate", TestPlace.CertificateOnly, "benchmark", []),
+            new("SecurityAudit", "Windows security & baseline audit", "certificate", TestPlace.CertificateOnly, "security"),
+        ]),
+    ];
+
+    public static IReadOnlyList<TestInfo> All { get; } = Groups.SelectMany(g => g.Tests).ToList();
+
+    private static readonly Dictionary<string, TestInfo> ById = All.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly Dictionary<string, TestInfo> ByModule = All
+        .SelectMany(t => t.Modules.Select(m => (m, t)))
+        .ToDictionary(x => x.m, x => x.t, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly Dictionary<string, TestInfo> ByCertItem = All
+        .Where(t => t.CertItem is not null)
+        .ToDictionary(t => t.CertItem!, StringComparer.OrdinalIgnoreCase);
+
+    public static TestInfo? Find(string? id) =>
+        id is not null && ById.TryGetValue(id.Trim(), out var t) ? t : null;
+
+    /// <summary>The test that runs <paramref name="moduleSlug"/>, or null when the module isn't in the list (a plugin, a cleanup tool).</summary>
+    public static TestInfo? ForModule(string? moduleSlug) =>
+        moduleSlug is not null && ByModule.TryGetValue(moduleSlug.Trim(), out var t) ? t : null;
+
+    /// <summary>The test that fills the QA certificate row <paramref name="certItem"/> ("smart", "cpu-stress").</summary>
+    public static TestInfo? ForCertItem(string? certItem) =>
+        certItem is not null && ByCertItem.TryGetValue(certItem.Trim(), out var t) ? t : null;
+
+    public static TestGroup? Group(string? id) => Groups.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Known test ids only, without duplicates, in list order.</summary>
+    public static List<string> Normalize(IEnumerable<string>? ids)
+    {
+        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (ids is not null)
+            foreach (var id in ids)
+                if (Find(id) is { } t) wanted.Add(t.Id);
+        return All.Where(t => wanted.Contains(t.Id)).Select(t => t.Id).ToList();
+    }
+
+    /// <summary>The QA certificate rows the ticked tests fill, in list order.</summary>
+    public static List<string> CertItemsFor(IEnumerable<string> testIds)
+    {
+        var ticked = new HashSet<string>(testIds, StringComparer.OrdinalIgnoreCase);
+        return All.Where(t => t.CertItem is not null && ticked.Contains(t.Id)).Select(t => t.CertItem!).ToList();
+    }
+}

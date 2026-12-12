@@ -31,13 +31,10 @@ public sealed class StressCommands(DiagnosticsService diagnostics, ResultStore s
         if (wanted.Count == 0)
             return Done(StressOutcomes.NothingToRun, [], message: "No stress test to run.");
 
-        // Tick exactly those tests and pick the length, as the person would (both are saved with their preferences), then Run selected.
-        screen.Mode = request.Extended ? StressSuiteMode.Extended : StressSuiteMode.Short;
-        screen.SelectAll(CheckGroup.Stress, false);
-        foreach (var name in wanted) screen.SetSelected(name, true);
+        // Run exactly those tests at that length, this time only: the PC's ticks and stress length (its shop preset) stay as they are.
         var order = modules.Where(m => wanted.Contains(m.Name)).ToList();
         var steps = order.Where(m => !ChecksScreenState.IsSeparateStep(m)).Concat(order.Where(ChecksScreenState.IsSeparateStep)).Select(m => m.Name).ToList();
-        var run = screen.RunGroupAsync(CheckGroup.Stress);
+        var run = screen.RunGroupAsync(CheckGroup.Stress, only: wanted, mode: request.Extended ? StressSuiteMode.Extended : StressSuiteMode.Short);
         _ = run.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         // RunGroupAsync marks the group running before its first await.
         if (screen.RunningGroup == CheckGroup.Stress || run.IsCompletedSuccessfully)

@@ -130,8 +130,8 @@ public partial class MainWindow : Window
                             catch (Exception ex) { Logger.Warn($"Benchmark state reload through the Agent failed: {ex.Message}"); }
                         }), Task.Run(() =>
                         {
-                            try { provider.GetRequiredService<RemotePCDiagnostics.Core.Checks.CheckSettingsService>().Reload(); }
-                            catch (Exception ex) { Logger.Warn($"Check settings reload through the Agent failed: {ex.Message}"); }
+                            try { provider.GetRequiredService<RemotePCDiagnostics.Core.Checks.TestSettingsService>().Reload(); }
+                            catch (Exception ex) { Logger.Warn($"Test settings reload through the Agent failed: {ex.Message}"); }
                         })).ConfigureAwait(false);
                     });
                     if (provider.GetService<ISensorProvider>() is LhmSensorProvider lhm)
@@ -221,7 +221,7 @@ public partial class MainWindow : Window
                 await Task.Delay(2000).ConfigureAwait(false);
                 await AutoRun.StartEnabledChecksAsync(
                     provider.GetRequiredService<DiagnosticsService>(),
-                    provider.GetService<RemotePCDiagnostics.Core.Checks.CheckSettingsService>(),
+                    provider.GetService<RemotePCDiagnostics.Core.Checks.TestSettingsService>(),
                     Environment.GetEnvironmentVariable,
                     App.Loggers.CreateLogger(typeof(AutoRun).FullName!),
                     slowChecksDelay: TimeSpan.FromSeconds(15)).ConfigureAwait(false);
@@ -231,7 +231,7 @@ public partial class MainWindow : Window
         {
             _ = AutoRun.StartEnabledChecksAsync(
                 provider.GetRequiredService<DiagnosticsService>(),
-                provider.GetService<RemotePCDiagnostics.Core.Checks.CheckSettingsService>(),
+                provider.GetService<RemotePCDiagnostics.Core.Checks.TestSettingsService>(),
                 Environment.GetEnvironmentVariable,
                 App.Loggers.CreateLogger(typeof(AutoRun).FullName!),
                 slowChecksDelay: TimeSpan.FromSeconds(15));

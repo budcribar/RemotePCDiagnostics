@@ -47,6 +47,12 @@
     </div>
     @if (!benchRunning && !ActiveBenchQa.IsRecheckRunning)
     {
+        @if (App.TestSettings is { } tests)
+        {
+            @* The shop preset this PC follows: its ticked tests that have a certificate row are this list's defaults. *@
+            <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" ShowList="false" ShowStressLength="false"
+                          StatusText="@TestPlanText.Status(tests.Settings, App.Preferences?.Current.Branding?.ShopName)" />
+        }
         <div class="bench-qa-options">
             <div class="bench-qa-select-all">
                 <label class="bench-kind">
@@ -624,7 +630,8 @@ else if (waitingFor is { Length: > 0 })
     {
         base.OnInitialized();
         _sessionBranding = App.Preferences?.Current?.Branding;
-        _qaDefaults = App.Preferences?.Current?.QaDefaults;
+        _qaDefaults = ShopQaDefaults.From(App.TestSettings?.Settings);
+        if (App.TestSettings is { } tests) tests.Changed += OnTestsChanged;
         _certGeneratedAt = DateTimeOffset.Now;
         if (App.Workflow is not null)
         {
@@ -662,13 +669,10 @@ else if (waitingFor is { Length: > 0 })
                     _sessionBranding = found.Branding.Normalized();
                     if (found.BenignEventRules is not null)
                         RemotePCDiagnostics.Core.Areas.BenignEventCatalog.SetShopSyncedRules(found.BenignEventRules);
-                    if (found.QaDefaults is not null)
-                    {
-                        _qaDefaults = found.QaDefaults;
-                        App.Preferences?.Update(p => p with { QaDefaults = found.QaDefaults });
-                        if (_qaDraft is null)
-                            _reportStage = _qaDefaults.DefaultStage;
-                    }
+                    App.TestSettings?.ApplyShopPlan(found.TestPlan);
+                    _qaDefaults = ShopQaDefaults.From(App.TestSettings?.Settings);
+                    if (_qaDraft is null)
+                        _reportStage = _qaDefaults.DefaultStage;
                     if (App.Workflow is { State.Stage: WorkflowStage.Done } wf)
                         wf.RefreshReportBranding(_sessionBranding.HasAny ? _sessionBranding : null);
                     EnsureCertificateSnapshot(force: true);
@@ -706,6 +710,28 @@ else if (waitingFor is { Length: > 0 })
             _selectedItems.Clear();
             foreach (var id in ActiveBenchQa.SelectedItemIds) _selectedItems.Add(id);
         }
+    }
+
+    private Task SaveTests(RemotePCDiagnostics.TestPlan.PcTestSettings next)
+    {
+        // Picking a preset here is a choice of the list: start again from its tests.
+        _userEditedSelection = false;
+        App.TestSettings?.Replace(next);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The PC's tests changed (a preset picked here or on the Checks page, or a new shop list): the defaults follow.</summary>
+    private void OnTestsChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (_pageDisposed) return;
+            _qaDefaults = ShopQaDefaults.From(App.TestSettings?.Settings);
+            if (_qaDraft is null) _reportStage = _qaDefaults.DefaultStage;
+            if (!_userEditedSelection && !ActiveBenchQa.IsRunning) ApplyDefaultSelection();
+            EnsureCertificateSnapshot(force: true);
+            StateHasChanged();
+        });
     }
 
     /// <summary>Checks or the service workflow started or ended: Start is greyed out (or back) with the reason.</summary>
@@ -822,6 +848,7 @@ else if (waitingFor is { Length: > 0 })
         if (App.Benchmarks is { } bm) bm.Changed -= OnBenchStateChanged;
         Screen.Changed -= OnOtherRunChanged;
         if (App.Workflow is { } flow) flow.Changed -= OnOtherRunChanged;
+        if (App.TestSettings is { } tests) tests.Changed -= OnTestsChanged;
         // The run keeps going after the page closes (it waits on the keyboard and display checks itself).
         base.Dispose();
     }

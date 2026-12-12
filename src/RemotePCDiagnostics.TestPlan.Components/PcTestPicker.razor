@@ -1,0 +1,97 @@
+@implements IDisposable
+@* The app's picker: which of the shop's presets this PC follows, this PC's own changes, and Reset. Every change is saved on the PC
+   right away and says so. *@
+<div class="tp-picker" data-testid="tp-picker" data-preset-id="@(Settings.Preset?.Id ?? "")" data-changed="@(Settings.IsChanged ? "true" : "false")"
+     data-shop-revision="@Settings.Plan.Revision">
+    <div class="tp-head">
+        <label class="tp-preset-label">
+            <span>Preset</span>
+            <select data-testid="tp-preset" disabled="@Disabled" value="@(Settings.Preset?.Id ?? "")" @onchange="PresetChanged">
+                @if (Settings.Preset is null)
+                {
+                    <option value="">Custom</option>
+                }
+                @foreach (var p in Settings.Plan.Presets)
+                {
+                    <option value="@p.Id">@p.Name@(string.Equals(p.Id, Settings.Plan.DefaultPresetId, StringComparison.OrdinalIgnoreCase) ? " (shop default)" : "")</option>
+                }
+            </select>
+        </label>
+        @if (Settings.IsChanged)
+        {
+            <span class="tp-chip tp-chip-changed" data-testid="tp-changed">Differs from @(Settings.Preset?.Name ?? "the shop's presets")</span>
+            <button type="button" class="tp-btn" data-testid="tp-reset" disabled="@Disabled" @onclick="Reset">Reset</button>
+        }
+        @if (ShowStressLength)
+        {
+            <span class="tp-seg" role="group" aria-label="Stress test length">
+                <button type="button" class="@(Settings.StressLength == StressLength.Short ? "on" : "")" data-testid="tp-stress-short" disabled="@Disabled"
+                        aria-pressed="@(Settings.StressLength == StressLength.Short ? "true" : "false")" @onclick="() => SetLength(StressLength.Short)">Short</button>
+                <button type="button" class="@(Settings.StressLength == StressLength.Extended ? "on" : "")" data-testid="tp-stress-extended" disabled="@Disabled"
+                        aria-pressed="@(Settings.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">Extended</button>
+            </span>
+        }
+    </div>
+    <p class="tp-status" role="status" data-testid="tp-status">
+        @if (_savedFlash)
+        {
+            <span class="tp-saved" data-testid="tp-saved">✓ Saved on this PC</span>
+            <span> · </span>
+        }
+        @StatusText
+    </p>
+    @if (ShowList)
+    {
+        <TestChecklist Ticked="Settings.Tests" Baseline="@(Settings.IsChanged ? (Settings.Preset?.Tests ?? Settings.Plan.DefaultPreset.Tests) : null)"
+                       TitleFor="TitleFor" Availability="Availability" Visible="Visible" TestIdFor="TestIdFor" Disabled="Disabled"
+                       Collapsible="Collapsible" InitiallyOpen="InitiallyOpen" ShowCertificateChip="ShowCertificateChip" OnChange="TicksChanged" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PcTestSettings Settings { get; set; } = new();
+
+    /// <summary>The new settings after any change. The host saves them (through the Agent) and redraws with them.</summary>
+    [Parameter] public EventCallback<PcTestSettings> OnChange { get; set; }
+
+    /// <summary>"Shop version 4 · updated 10:43 AM" or "Built-in defaults (no shop)": the host knows the times and the shop.</summary>
+    [Parameter] public string? StatusText { get; set; }
+
+    [Parameter] public Func<TestInfo, string>? TitleFor { get; set; }
+    [Parameter] public Func<TestInfo, string?>? Availability { get; set; }
+    [Parameter] public Func<TestInfo, bool>? Visible { get; set; }
+    [Parameter] public Func<TestInfo, string>? TestIdFor { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool ShowList { get; set; } = true;
+    [Parameter] public bool ShowStressLength { get; set; } = true;
+    [Parameter] public bool Collapsible { get; set; } = true;
+    [Parameter] public bool ShowCertificateChip { get; set; } = true;
+    [Parameter] public IReadOnlyCollection<string>? InitiallyOpen { get; set; }
+
+    private bool _savedFlash;
+    private CancellationTokenSource? _flashCts;
+
+    private Task PresetChanged(ChangeEventArgs e) => Apply(Settings.WithPreset(e.Value?.ToString()));
+    private Task Reset() => Apply(Settings.Reset());
+    private Task SetLength(StressLength length) => Apply(Settings.WithStressLength(length));
+    private Task TicksChanged(IReadOnlyDictionary<string, bool> changes) => Apply(Settings.WithTests(changes));
+
+    private async Task Apply(PcTestSettings next)
+    {
+        if (Disabled) return;
+        await OnChange.InvokeAsync(next);
+        _flashCts?.Cancel();
+        var cts = _flashCts = new CancellationTokenSource();
+        _savedFlash = true;
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4), cts.Token);
+            _savedFlash = false;
+            StateHasChanged();
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    public void Dispose() => _flashCts?.Cancel();
+}

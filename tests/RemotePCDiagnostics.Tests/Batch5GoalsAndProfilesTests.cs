@@ -23,41 +23,6 @@ public class Batch5GoalsAndProfilesTests
     ];
 
     [Fact]
-    public void CheckProfiles_are_additive_union_across_multiple_selected_profiles()
-    {
-        var gamerOnly = CheckProfiles.ResolveEnabledCheckIds([CheckProfiles.Gamer], AllCheckIds);
-        var devOnly = CheckProfiles.ResolveEnabledCheckIds([CheckProfiles.Developer], AllCheckIds);
-        var gamerAndDev = CheckProfiles.ResolveEnabledCheckIds([CheckProfiles.Gamer, CheckProfiles.Developer], AllCheckIds);
-
-        Assert.Contains(ModuleSlugs.BatteryPower, gamerOnly);
-        Assert.Contains(ModuleSlugs.DeviceDrivers, gamerOnly);
-        Assert.Contains(ModuleSlugs.Crashes, gamerOnly);
-        Assert.Contains(ModuleSlugs.Network, gamerOnly);
-        Assert.DoesNotContain(ModuleSlugs.DeveloperSetup, gamerOnly);
-
-        Assert.Contains(ModuleSlugs.DeveloperSetup, devOnly);
-        Assert.Contains(ModuleSlugs.Osquery, devOnly);
-        Assert.Contains(ModuleSlugs.DriveHealth, devOnly);
-
-        // Union contains every check from both Gamer and Developer.
-        foreach (var id in gamerOnly) Assert.Contains(id, gamerAndDev);
-        foreach (var id in devOnly) Assert.Contains(id, gamerAndDev);
-        Assert.Equal(gamerOnly.Union(devOnly, StringComparer.OrdinalIgnoreCase).Count(), gamerAndDev.Count);
-    }
-
-    [Fact]
-    public void CheckProfiles_intersects_with_available_checks_and_ignores_unknown_profiles()
-    {
-        var limitedAvailable = new[] { ModuleSlugs.Network, ModuleSlugs.WindowsMaintenance };
-        var resolved = CheckProfiles.ResolveEnabledCheckIds([CheckProfiles.Office, "nonexistent-profile"], limitedAvailable);
-
-        Assert.Equal(2, resolved.Count);
-        Assert.Contains(ModuleSlugs.Network, resolved);
-        Assert.Contains(ModuleSlugs.WindowsMaintenance, resolved);
-        Assert.DoesNotContain(ModuleSlugs.Services, resolved);
-    }
-
-    [Fact]
     public void BenchmarkGoals_hides_build_goal_when_no_dev_environment_is_available()
     {
         var noDevAvailable = Benchmarks.DefaultEnabled;

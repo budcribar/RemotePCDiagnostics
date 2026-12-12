@@ -206,16 +206,11 @@ public sealed class ChecksScreenState
         _memory = memory;
         _prefs = prefs;
         var saved = prefs?.Current;
-        if (saved?.SelectedModuleIds is { } sel)
-            foreach (var m in ChecksModules.Concat(StressModules).Where(m => sel.Contains(m.Id))) _selected.Add(m.Name);
-        else
-        {
-            foreach (var m in ChecksModules.Where(m => m.IncludeInRunAll)) _selected.Add(m.Name);
-            foreach (var m in StressModules.Where(m => !IsSeparateStep(m))) _selected.Add(m.Name);
-        }
+        // Modules that aren't in the shop's test list (a plugin's check or stress test) keep a selection of their own, for this run only.
+        foreach (var m in ChecksModules.Where(m => m.IncludeInRunAll)) _selected.Add(m.Name);
+        foreach (var m in StressModules.Where(m => !IsSeparateStep(m))) _selected.Add(m.Name);
         if (saved?.ChecksCollapsed is { } cc) _collapsedChecks = cc;
         if (saved?.StressCollapsed is { } sc) _collapsedStress = sc;
-        if (Enum.TryParse<StressSuiteMode>(saved?.StressMode, out var mode)) _mode = mode;
         store.Changed += (_, r) => OnResult(r);
         foreach (var r in store.Snapshot.Values) OnResult(r);
     }
@@ -338,7 +333,54 @@ public sealed class ChecksScreenState
     public void SetAllCollapsed(bool collapsed) { CollapsedChecks = CollapsedStress = collapsed; Raise(); }
 
     private StressSuiteMode _mode = StressSuiteMode.Short;
-    public StressSuiteMode Mode { get => _mode; set { _mode = value; _prefs?.Update(p => p with { StressMode = value.ToString() }); } }
+
+    /// <summary>Short or Extended stress tests: the length the PC's preset sets (<see cref="Tests"/>), changed here for this PC.</summary>
+    public StressSuiteMode Mode
+    {
+        get => _tests is { } t ? (t.Settings.StressLength == TestPlan.StressLength.Extended ? StressSuiteMode.Extended : StressSuiteMode.Short) : _mode;
+        set
+        {
+            _mode = value;
+            _tests?.SetStressLength(value == StressSuiteMode.Extended ? TestPlan.StressLength.Extended : TestPlan.StressLength.Short);
+        }
+    }
+
+    private Checks.TestSettingsService? _tests;
+
+    /// <summary>
+    /// The PC's ticked tests. A row's tick on Checks and Stress tests is the test's tick in the shop's test list for this PC: ticking it
+    /// here changes this PC's tests (the picker then shows the PC differs from its preset). Null (tests): a selection of the page's own.
+    /// </summary>
+    public Checks.TestSettingsService? Tests
+    {
+        get => _tests;
+        init
+        {
+            _tests = value;
+            if (value is not null) value.Changed += Raise;
+        }
+    }
+
+    private bool InPlan(string module) => _tests is not null && TestPlan.TestCatalog.ForModule(module) is not null;
+
+    private bool Selected(string module) =>
+        _tests?.IsTicked(module) is { } ticked ? ticked : _selected.Contains(module);
+
+    /// <summary>Changes the ticks: tests in the shop's list change this PC's tests (one save), others change the page's own selection.</summary>
+    private void ApplySelection(IReadOnlyDictionary<string, bool> byModule)
+    {
+        var tests = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        lock (_gate)
+        {
+            foreach (var (module, on) in byModule)
+            {
+                if (InPlan(module)) tests[TestPlan.TestCatalog.ForModule(module)!.Id] = on;
+                else if (on) _selected.Add(module);
+                else _selected.Remove(module);
+            }
+        }
+        if (tests.Count > 0) _tests!.Update(s => s.WithTests(tests));
+    }
     private string? _selectedModule;
     public string? SelectedModule
     {
@@ -386,21 +428,20 @@ public sealed class ChecksScreenState
         return true;
     }
 
-    public bool IsSelected(string module) { lock (_gate) return _selected.Contains(module); }
+    public bool IsSelected(string module) { lock (_gate) return Selected(module); }
     public void SetSelected(string module, bool on)
     {
         var group = GroupOf(module);
         var currentShown = !on && group is { } g ? SelectedIn(g)?.Name : null;
+        ApplySelection(new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) { [module] = on });
         lock (_gate)
         {
             if (on)
             {
-                _selected.Add(module);
                 if (group is { } gOn) _clearedGroups.Remove(gOn);
             }
             else
             {
-                _selected.Remove(module);
                 if (group is { } gOff && string.Equals(currentShown, module, StringComparison.OrdinalIgnoreCase))
                 {
                     _selectedByGroup.Remove(gOff);
@@ -409,18 +450,10 @@ public sealed class ChecksScreenState
                 }
             }
         }
-        SaveSelection();
         Raise();
     }
 
-    private void SaveSelection()
-    {
-        if (_prefs is null) return;
-        List<string> sel; lock (_gate) sel = _selected.ToList();
-        var ids = sel.Select(n => _diag.Catalog.Find(n)?.Id).OfType<Guid>().ToList();
-        _prefs.Update(p => p with { SelectedModuleIds = ids });
-    }
-    public int SelectedCount(CheckGroup g) { lock (_gate) return Modules(g).Count(m => _selected.Contains(m.Name)); }
+    public int SelectedCount(CheckGroup g) { var mods = Modules(g); lock (_gate) return mods.Count(m => Selected(m.Name)); }
 
     /// <summary>True = all, false = none, null = some (tri-state select-all).</summary>
     public bool? AllSelected(CheckGroup g)
@@ -432,13 +465,9 @@ public sealed class ChecksScreenState
     public void SelectAll(CheckGroup g, bool on)
     {
         var mods = Modules(g);
+        ApplySelection(mods.ToDictionary(m => m.Name, _ => on, StringComparer.OrdinalIgnoreCase));
         lock (_gate)
         {
-            foreach (var m in mods)
-            {
-                if (on) _selected.Add(m.Name);
-                else _selected.Remove(m.Name);
-            }
             if (on)
             {
                 _clearedGroups.Remove(g);
@@ -451,11 +480,13 @@ public sealed class ChecksScreenState
                     _selectedModule = null;
             }
         }
-        SaveSelection();
         Raise();
     }
 
     public CheckGroup? RunningGroup { get; private set; }
+
+    /// <summary>The length the running stress tests use (a run asked for by Admin may differ from the PC's <see cref="Mode"/>); null when none run.</summary>
+    public StressSuiteMode? RunningStressMode { get; private set; }
     public GroupRunProgress? Progress { get; private set; }
     public bool IsBusy => RunningGroup is not null;
     /// <summary>True while the running group run is Run all (every check), false for a run of the ticked checks or tests.</summary>
@@ -510,14 +541,19 @@ public sealed class ChecksScreenState
     /// the audio, webcam and NPU tests run on their own afterwards when ticked. No-op when anything is already running.</summary>
     public Task RunAllChecksAsync() => RunGroupAsync(CheckGroup.Checks, allModules: true);
 
-    public async Task RunGroupAsync(CheckGroup g, bool allModules = false)
+    /// <param name="only">Run exactly these modules this time (Admin's run_checks / start_stress_tests), without changing the PC's ticks.</param>
+    /// <param name="mode">The stress length for this run only; null uses the PC's (<see cref="Mode"/>).</param>
+    public async Task RunGroupAsync(CheckGroup g, bool allModules = false, IReadOnlyCollection<string>? only = null, StressSuiteMode? mode = null)
     {
+        var runMode = mode ?? Mode;
         CancellationTokenSource cts;
         List<IDiagnosticModule> selected;
         lock (_gate)
         {
             if (RunningGroup is not null || _diag.IsStressSuiteRunning || (g == CheckGroup.Stress && _diag.IsAnyStressRunning)) return;
-            selected = (allModules ? Modules(g).Where(m => g != CheckGroup.Checks || m.IncludeInRunAll) : Modules(g).Where(m => _selected.Contains(m.Name))).ToList();
+            selected = (allModules ? Modules(g).Where(m => g != CheckGroup.Checks || m.IncludeInRunAll)
+                : only is not null ? Modules(g).Where(m => only.Contains(m.Name, StringComparer.OrdinalIgnoreCase))
+                : Modules(g).Where(m => Selected(m.Name))).ToList();
             if (selected.Count == 0) return;
             if (g == CheckGroup.Checks)
             {
@@ -533,6 +569,7 @@ public sealed class ChecksScreenState
             }
             if (selected.Count == 0) return;
             RunningGroup = g;
+            RunningStressMode = g == CheckGroup.Stress ? runMode : null;
             IsRunAll = allModules;
             // Stress runs the suite's tests first and then the separate steps (audio, webcam, NPU), so the steps follow that order.
             _runSteps = g == CheckGroup.Checks ? selected.Select(m => m.Name).ToList()
@@ -607,7 +644,7 @@ public sealed class ChecksScreenState
                     });
                     try
                     {
-                        var res = await _diag.RunStressSuiteAsync(Mode, p, cts.Token, stress, runQuickChecks: false).ConfigureAwait(false);
+                        var res = await _diag.RunStressSuiteAsync(runMode, p, cts.Token, stress, runQuickChecks: false).ConfigureAwait(false);
                         lock (_gate) { LastSuiteResult = res; errors.Insert(0, res.Message); }
                         // Cancelled from anywhere (this page's Stop, the Dashboard's Cancel, the test's own Stop button): the
                         // whole run stops, so the separate steps ticked after the stress tests are not started.
@@ -625,15 +662,15 @@ public sealed class ChecksScreenState
                     var npuMod = g == CheckGroup.Stress ? separate[i] as Npu.INpuTestModule : null;
                     var prevNpuDuration = npuMod?.Settings.Duration ?? TimeSpan.Zero;
                     if (npuMod is not null)
-                        npuMod.Settings.Duration = StressSuite.PerTestDuration(Mode);
+                        npuMod.Settings.Duration = StressSuite.PerTestDuration(runMode);
                     try
                     {
-                        if (separate[i] is IStressLengthFollower follower) follower.ApplyStressMode(Mode);
+                        if (separate[i] is IStressLengthFollower follower) follower.ApplyStressMode(runMode);
                         var r = await _diag.RunAsync(separate[i].Name, null, cts.Token).ConfigureAwait(false);
                         var kind = CheckRows.KindOf(r);
                         if (npuMod is not null)
                         {
-                            var suiteLabel = StressSuite.RunLabel(Mode);
+                            var suiteLabel = StressSuite.RunLabel(runMode);
                             lock (_gate)
                             {
                                 _runLabels[separate[i].Name] = suiteLabel;
@@ -654,7 +691,7 @@ public sealed class ChecksScreenState
         }
         finally
         {
-            lock (_gate) { RunningGroup = null; Progress = null; IsRunAll = false; _runSteps = []; _cts = null; if (g == CheckGroup.Checks) { _checkItems.Clear(); _checkItemsSnapshot = []; } LastRunNote = errors.Count == 0 ? null : string.Join(" ", errors); }
+            lock (_gate) { RunningGroup = null; RunningStressMode = null; Progress = null; IsRunAll = false; _runSteps = []; _cts = null; if (g == CheckGroup.Checks) { _checkItems.Clear(); _checkItemsSnapshot = []; } LastRunNote = errors.Count == 0 ? null : string.Join(" ", errors); }
             cts.Dispose();
             Raise();
         }

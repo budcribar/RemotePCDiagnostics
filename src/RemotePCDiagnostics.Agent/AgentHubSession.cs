@@ -75,6 +75,12 @@ public static class BootTime
 public sealed class AgentSessionOptions
 {
     public TimeSpan HeartbeatInterval { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How often the shop's test list is fetched while connected.</summary>
+    public TimeSpan TestPlanSyncInterval { get; init; } = RemotePCDiagnostics.Core.Checks.ShopTestPlanSync.Interval;
+
+    /// <summary>Where the PC's test settings live (tests use a memory store). Default: the protected state file.</summary>
+    public RemotePCDiagnostics.Core.Checks.ITestSettingsStore? TestSettingsStore { get; init; }
     /// <summary>Maximum time to wait for a single gRPC stream write before treating the connection as stalled and reconnecting.</summary>
     public TimeSpan WriteTimeout { get; init; } = TimeSpan.FromSeconds(15);
     /// <summary>A fixed time between status polls (tests). Unset: <see cref="LaunchRules.PollInterval"/>, often at first and then less so.</summary>
@@ -830,6 +836,7 @@ public sealed class AgentHubWorker(
                 : Lifetime.Persistent,
             MetricsScheduleRevision = _options.Metrics?.ScheduleRevision ?? 0,
             AlertSettingsRevision = _options.Alerts?.SettingsRevision ?? 0,
+            TestPlanRevision = CurrentTestPlanRevision(),
             UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
             PowerSource = ToProto(platform.GetPowerSource()),
             OsArchitecture = OsArchitectureText(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture),
@@ -845,6 +852,7 @@ public sealed class AgentHubWorker(
         Log($"Sent AgentHello (machine={hello.MachineName}, user='{hello.SignedInUser}', version={hello.AgentVersion}).");
         AnnounceLink(true);
         TriggerHardwareSyncOnConnect(hello.MachineName, token);
+        StartTestPlanSync(token);
 
         LaunchProgress? undelivered;
         lock (_stateGate)
@@ -1071,6 +1079,7 @@ public sealed class AgentHubWorker(
                     CachedAppVersion = platform.GetCachedOrInstalledAppVersion(),
                     MetricsScheduleRevision = _options.Metrics?.ScheduleRevision ?? 0,
                     AlertSettingsRevision = _options.Alerts?.SettingsRevision ?? 0,
+                    TestPlanRevision = CurrentTestPlanRevision(),
                     UtcOffsetMinutes = UtcOffsetMinutes(platform.GetLocalNow()),
                     PowerSource = ToProto(platform.GetPowerSource()),
                     ActivityKind = activityKind,
@@ -1913,6 +1922,54 @@ public sealed class AgentHubWorker(
         }
         try { _options.LinkChanged?.Invoke(connected, group); }
         catch { /* The badge file must not take down the stream. */ }
+    }
+
+    private RemotePCDiagnostics.Core.Checks.ITestSettingsStore TestSettingsStore =>
+        _options.TestSettingsStore ?? new RemotePCDiagnostics.Core.Checks.FileTestSettingsStore(
+            RemotePCDiagnostics.Core.Checks.FileTestSettingsStore.DefaultPath());
+
+    /// <summary>The shop test list version saved on this PC, reported in the hello and every heartbeat so the portal can count rollout.</summary>
+    /// <remarks>Read from the file each time: the app also saves the shop's list (through this Agent) when it fetches branding.</remarks>
+    private long CurrentTestPlanRevision()
+    {
+        try { return RemotePCDiagnostics.Core.Checks.ShopTestPlanSync.SavedRevision(TestSettingsStore); }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// Downloads the shop's test list now and every 15 minutes while this stream is up, so every PC gets the shop's presets without
+    /// the app being open. The next heartbeat carries the saved version.
+    /// </summary>
+    private void StartTestPlanSync(CancellationToken ct)
+    {
+        if (!RemotePCDiagnostics.Core.Workflow.ShopRelayClient.TryParseRelayUri(config.Server, out var relayUri) || relayUri is null)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            var client = new RemotePCDiagnostics.Core.Workflow.ShopRelayClient(http);
+            while (!ct.IsCancellationRequested)
+            {
+                string? group;
+                lock (_stateGate) group = _shopGroup;
+                if (group is not null)
+                {
+                    try
+                    {
+                        var before = CurrentTestPlanRevision();
+                        var saved = await RemotePCDiagnostics.Core.Checks.ShopTestPlanSync.SyncAsync(
+                            client, relayUri, group, TestSettingsStore, ct: ct).ConfigureAwait(false);
+                        if (saved is { } revision && revision != before)
+                            Log($"Shop test list version {revision} saved (was {before}).");
+                    }
+                    catch (OperationCanceledException) { return; }
+                    catch (Exception ex) { Log($"Shop test list sync skipped: {ex.Message}"); }
+                }
+                try { await Task.Delay(_options.TestPlanSyncInterval, ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+            }
+        }, CancellationToken.None);
     }
 
     private void TriggerHardwareSyncOnConnect(string machineName, CancellationToken ct)
