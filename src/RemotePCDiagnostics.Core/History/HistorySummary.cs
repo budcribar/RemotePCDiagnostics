@@ -440,6 +440,7 @@ public static class HistorySummary
         RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic => "Sound / Windows Audio",
         RemediationKind.EnableSystemProtection => "System Protection",
         RemediationKind.CreateRestorePoint => "System Restore point",
+        RemediationKind.EnlargeRestorePointStorage => "Restore point storage",
         RemediationKind.ApplySecuritySetting or RemediationKind.ApplyLinuxSysctl => "Security setting",
         RemediationKind.EnableLinuxFirewall => "Firewall",
         RemediationKind.RestartLinuxService => "Service restart",

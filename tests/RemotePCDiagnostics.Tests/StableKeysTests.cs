@@ -46,7 +46,7 @@ public class StableKeysTests
             "AdapterDns", "PageFile", "TempFiles", "DefenderExclusion", "HiberFileType", "RegistryValue", "DefaultPrinter", "NotUndoable",
             "ExtensionBlock", "BrowserLocalStateValue", "ScheduledTask", "StoreReinstall", "SecuritySetting", "DeviceWake", "WakeTimer",
             "PowerSetting", "UserEnvironmentVariable", "PersistentDevDrive", "AudioEndpoint", "AudioSession", "CapturePrivacy",
-            "HpBiosSetting", "SystemProtection",
+            "HpBiosSetting", "SystemProtection", "ShadowStorage",
         ];
         var json = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
         Assert.Equal(pinned.Length, pinned.Distinct().Count());

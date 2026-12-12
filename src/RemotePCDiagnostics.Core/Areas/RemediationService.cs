@@ -421,6 +421,12 @@ public sealed class RemediationService(
                 $"Enables System Protection on {spDrive}: through the elevated Agent using Windows' default storage cap. Undo turns System Protection back off on {spDrive}:.",
                 AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
+        RemediationKind.EnlargeRestorePointStorage => DriveLetters(action.Target) is { Length: 1 } ssDrive
+            ? new(action, $"Give restore points more room on {ssDrive}:?",
+                $"Windows deleted or skipped restore points on {ssDrive}: because the space set aside for them was full. More room keeps them from being thrown away.",
+                $"Raises the most space restore points may use on {ssDrive}: to {ShadowStorageSize.TargetPercent}% of the drive through the elevated Agent (vssadmin resize shadowstorage). It never lowers a larger limit, and the space is only used as restore points need it. Undo sets the old limit back.",
+                AdminNote("Files and apps are untouched."), true)
+            : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
         RemediationKind.CreateRestorePoint => DriveLetters(action.Target) is { Length: 1 } rpDrive
             ? new(action, $"Create a System Restore point on {rpDrive}:?",
                 "Creates a Windows System Restore snapshot (\"Remote PC Diagnostics\") of system files and settings before making changes.",
@@ -852,6 +858,8 @@ public sealed class RemediationService(
 
         RemediationKind.CreateRestorePoint => await RunCreateRestorePointAsync(action, ct).ConfigureAwait(false),
 
+        RemediationKind.EnlargeRestorePointStorage => await RunEnlargeRestorePointStorageAsync(action, ct).ConfigureAwait(false),
+
         RemediationKind.ResetMaxProcessorState => await RunResetMaxProcessorStateAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.MovePackageCacheToDevDrive => RunMovePackageCacheToDevDrive(action),
@@ -900,6 +908,29 @@ public sealed class RemediationService(
             catch { /* plain success */ }
         }
         return new(true, $"Created a System Restore point on {drive}: (\"Remote PC Diagnostics\").");
+    }
+
+    private async Task<RemediationResult> RunEnlargeRestorePointStorageAsync(AreaAction action, CancellationToken ct)
+    {
+        var drive = DriveLetters(action.Target);
+        if (drive.Length != 1)
+            return new(false, "That isn't a valid drive letter.");
+        var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.ShadowStorage, "grow", drive), null, ct).ConfigureAwait(false);
+        if (pr is not { ExitCode: 0 })
+            return new(false, Failure(pr, $"Couldn't give restore points more room on {drive}: (administrator rights required)."));
+        return ReadShadowStorageAnswer(pr.StdOut) is { } a
+            ? a.Changed
+                ? new(true, $"Restore points on {drive}: can now use up to {ShadowStorageSize.Describe(a.AfterBytes, a.CapacityBytes)} (was {ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)}).")
+                : new(true, $"Restore points on {drive}: can already use {ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)}, so nothing changed. If Windows still deletes them, the drive was too busy for the storage to grow in time, or it is nearly full.")
+            : new(true, $"Gave restore points more room on {drive}:.");
+    }
+
+    /// <summary>The Agent's <see cref="AgentScripts.ShadowStorage"/> answer, or null when it isn't one.</summary>
+    internal static ShadowStorageAnswer? ReadShadowStorageAnswer(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<ShadowStorageAnswer>(json); }
+        catch (JsonException) { return null; }
     }
 
     /// <summary>Device busy: closes the chosen app, only while it still has a session on that device, through the End task path.</summary>
@@ -2848,6 +2879,7 @@ public sealed class RemediationService(
                 RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
                     ? NewChangeRecord(Changes.ChangeKind.SystemProtection, spDrive, "off", $"System Protection turned on for {spDrive}:")
                     : null,
+                RemediationKind.EnlargeRestorePointStorage => await CaptureShadowStorageBeforeAsync(action.Target, ct).ConfigureAwait(false),
                 _ => null,
             };
         }
@@ -2875,6 +2907,18 @@ public sealed class RemediationService(
         var prev = cur is { ExitCode: 0 } ? cur.StdOut.Trim() : null;
         return prev is not null && Security.SecurityFixes.ParsePrevious(sf.Key, prev) is not null
             ? NewChangeRecord(Changes.ChangeKind.SecuritySetting, sf.Key, prev, sf.Done.TrimEnd('.')) : null;
+    }
+
+    /// <summary>The drive's restore point storage limit before it grows, journaled only when the fix will raise it.</summary>
+    private async Task<Changes.ChangeRecord?> CaptureShadowStorageBeforeAsync(string target, CancellationToken ct)
+    {
+        var drive = DriveLetters(target);
+        if (drive.Length != 1) return null;
+        var pr = await commands.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.ShadowStorage, "read", drive), null, ct).ConfigureAwait(false);
+        if (pr is not { ExitCode: 0 } || ReadShadowStorageAnswer(pr.StdOut) is not { Found: true } a) return null;
+        if (ShadowStorageSize.AlreadyLargeEnough(new(a.BeforeBytes, a.UsedBytes, a.CapacityBytes))) return null;
+        return NewChangeRecord(Changes.ChangeKind.ShadowStorage, drive, a.BeforeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            $"Restore points on {drive}: can use up to {ShadowStorageSize.TargetPercent}% of the drive (was {ShadowStorageSize.Describe(a.BeforeBytes, a.CapacityBytes)})");
     }
 
     private async Task<Changes.ChangeRecord?> CaptureHpBatteryBeforeAsync(string target, CancellationToken ct)

@@ -134,6 +134,10 @@ public enum RemediationKind
     EnableSystemProtection,
     /// <summary>Creates a Windows System Restore point through the elevated Agent. Target = drive letter (e.g. "C:"). Nothing to undo.</summary>
     CreateRestorePoint,
+    /// <summary>Gives restore points more room on one drive (raises the shadow copy storage limit to 10% of the drive, never lowers it) through
+    /// the elevated Agent, after Volsnap logged that it deleted or aborted restore points because the storage couldn't grow. Target = drive
+    /// letter (e.g. "C:"). Undo sets the old limit back.</summary>
+    EnlargeRestorePointStorage,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>

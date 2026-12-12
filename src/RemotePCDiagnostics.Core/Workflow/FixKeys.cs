@@ -73,6 +73,7 @@ public static class FixKeys
         [RemediationKind.ApplyLinuxSysctl] = "applylinuxsysctl",
         [RemediationKind.EnableSystemProtection] = "enablesystemprotection",
         [RemediationKind.CreateRestorePoint] = "createrestorepoint",
+        [RemediationKind.EnlargeRestorePointStorage] = "enlargerestorepointstorage",
     };
 
     public static readonly IReadOnlyDictionary<MemoryActionType, string> Memory = new Dictionary<MemoryActionType, string>

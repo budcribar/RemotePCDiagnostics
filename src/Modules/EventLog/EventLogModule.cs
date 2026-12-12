@@ -104,13 +104,15 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
                 var list = g.OrderByDescending(e => e.Time).ToList();
                 var e = list[0];
                 var reason = benign && BenignReason(e) is { } r ? "Why it's likely benign: " + r : null;
+                var advice = benign ? null : KnownEventAdvice.For(e);
                 var times = list.Count > 1
                     ? "Happened " + list.Count + " times: " + string.Join(", ", list.Take(MaxListedTimes).Select(x => WindowsEventLog.FormatTime(x.Time))) + (list.Count > MaxListedTimes ? ", …" : "")
                     : null;
-                var detail = string.Join("\n\n", new[] { reason, times, FullMessage(e) }.Where(x => x is not null));
+                var detail = string.Join("\n\n", new[] { reason, advice?.Text, times, FullMessage(e) }.Where(x => x is not null));
                 return new AreaRow(benign ? AreaLevel.Neutral : e.Level == 1 ? AreaLevel.Error : AreaLevel.Warning,
                     [WindowsEventLog.FormatTime(e.Time), SourceOf(e), benign ? "Benign" : e.Level == 1 ? "Critical" : "Error", list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), e.ShortMessage],
                     [AreaSort.TimeKey(e.Time), null, benign ? "0" : e.Level == 1 ? "2" : "1", list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), null],
+                    Actions: advice?.Fix is { } fix ? [fix] : null,
                     Detail: detail.Length > 0 ? detail : null, GetHelpUri: GetHelpFor(e), EventCopyText: CopyText(e), ReviewKeys: list.Select(EventReviews.Key).ToList());
             })
             .OrderByDescending(r => r.SortKeys![0], StringComparer.Ordinal).ToList();
@@ -172,10 +174,15 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
         };
         AreaCard LogCard(string id, string title, IReadOnlyList<WinEvent>? events, string what) => events is null
             ? AreaCard.Failed(id, title, $"Couldn't read {what}.")
-            : new(id, title, events.Any(e => e.Level == 1 || (e.Level == 2 && repeated.Contains(Key(e)))) ? AreaLevel.Warning : AreaLevel.Ok,
+            : new AreaCard(id, title, events.Any(e => e.Level == 1 || (e.Level == 2 && repeated.Contains(Key(e)))) ? AreaLevel.Warning : AreaLevel.Ok,
                 events.Count == 0 ? "No errors" : AreaModuleBase.Plural(events.Count, "error") + (events.Count >= MaxPerLog ? " or more" : ""),
                 $"In the last {Days} days", GroupedCols, GroupedRows(events),
-                Note: "Most PCs log some errors; they only matter if they repeat or match a problem you're seeing. Identical errors are grouped; click a row for the full message.");
+                Note: "Most PCs log some errors; they only matter if they repeat or match a problem you're seeing. Identical errors are grouped; click a row for the full message.")
+            {
+                // A BIOS update is the fix for Secure Boot certificate errors: the BIOS check finds and installs it.
+                RunCheck = events.Any(e => KnownEventAdvice.For(e) is { NeedsBiosCheck: true })
+                    ? new AreaCheckLink(ModuleSlugs.BiosFirmware, KnownEventAdvice.BiosCheckButton) : null,
+            };
         cards.Add(LogCard("system", "Windows errors", systemReal, "Windows' own error list"));
         cards.Add(LogCard("apps", "App errors", appReal, "the app error list"));
         cards.Add(new("benign", "Likely benign", AreaLevel.Ok,

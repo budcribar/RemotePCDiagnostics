@@ -39,6 +39,7 @@ public enum ChangeKind
     CapturePrivacy,      // Target = "HKCU|microphone", "HKCU|microphone|NonPackaged", "HKLM|microphone" (or webcam; CapturePrivacy.TryParseJournalTarget); Previous = "Allow" | "Deny" | null (absent: undo deletes it); HKLM through the Agent
     HpBiosSetting,       // Target = an HP battery charging BIOS setting (HpBatteryCharge.IsSetting); Previous = its value before; undo sets it back through the Agent (which checks the setting lists it)
     SystemProtection,    // Target = single drive letter ("C"); Previous = "off"; undo turns System Protection back off through the Agent
+    ShadowStorage,       // Target = single drive letter ("C"); Previous = the old restore point storage limit in bytes (18446744073709551615 = no limit); undo sets it back through the Agent
 }
 
 /// <param name="Label">Friendly, e.g. "Spotify won't start with Windows".</param>

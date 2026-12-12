@@ -80,7 +80,7 @@ public static class FixCatalog
     {
         RemediationKind.SetBalancedPowerPlan or RemediationKind.ResetMaxProcessorState or RemediationKind.DisableFastStartup or RemediationKind.DisableSystemProxy
             or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.SetHpBatteryChargeLimit
-            or RemediationKind.EnableSystemProtection => 10,
+            or RemediationKind.EnableSystemProtection or RemediationKind.EnlargeRestorePointStorage => 10,
         // Sound, in the order that makes a silent device play: Windows Audio, turn the device on, unmute, volume, format, enhancements.
         RemediationKind.SetAudioServicesAutomatic => 23,
         RemediationKind.EnableAudioEndpoint => 24,
@@ -119,7 +119,8 @@ public static class FixCatalog
         or RemediationKind.OptimizeSsd or RemediationKind.RestartDevice or RemediationKind.EnableDevice
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
-        or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint;
+        or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint
+        or RemediationKind.EnlargeRestorePointStorage;
 
     /// <summary>Stable fix ids (remembered ticks use them): fixed type keys from <see cref="FixKeys"/>, never display text.</summary>
     public static string RemediationId(AreaAction a) => $"rem:{FixKeys.Of(a.Kind)}:{a.Target}".ToLowerInvariant();
@@ -227,6 +228,7 @@ public static class FixCatalog
                 RemediationKind.ResetMaxProcessorState => HasKind(Changes.ChangeKind.PowerSetting),
                 RemediationKind.SetHpBatteryChargeLimit => HasKind(Changes.ChangeKind.HpBiosSetting),
                 RemediationKind.EnableSystemProtection => Has(Changes.ChangeKind.SystemProtection, RemediationService.DriveLetters(a.Target)),
+                RemediationKind.EnlargeRestorePointStorage => Has(Changes.ChangeKind.ShadowStorage, RemediationService.DriveLetters(a.Target)),
                 RemediationKind.MovePackageCacheToDevDrive => Has(Changes.ChangeKind.UserEnvironmentVariable, DevDrivePackageCaches.TargetEnvVar(a.Target)),
                 RemediationKind.CreatePersistentDevDrive => HasKind(Changes.ChangeKind.PersistentDevDrive),
                 RemediationKind.UnmuteAudioEndpoint => Has(Changes.ChangeKind.AudioEndpoint, $"{a.Target}|{Audio.AudioTargets.Mute}"),
