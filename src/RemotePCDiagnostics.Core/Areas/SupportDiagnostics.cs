@@ -13,7 +13,7 @@ public sealed record SupportObservation(string Name, string Result);
 public sealed record DockDevice(string Id, string Kind, string Name, string? Status, string? Container, bool? Active, string? Connection = null);
 
 /// <summary>On-demand observations for support calls. Outputs are held for the current view only.</summary>
-public sealed class SupportDiagnostics(IProcessLauncher launcher)
+public sealed class SupportDiagnostics(IProcessLauncher launcher, SystemCommandRunner? commands = null)
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
     private static readonly HttpClient Http = new(new HttpClientHandler
@@ -112,11 +112,13 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher)
         _ => $"HTTP {(int)status}. The server responded with an error."
     };
 
+    public const string ClockNotSyncedText = "Windows reports that the clock is not synchronized";
+
     public async Task<IReadOnlyList<SupportObservation>> ReadWindowsSignInAsync(CancellationToken ct)
     {
         var join = ReadAsync(SystemCommandRunner.SystemTool("dsregcmd.exe"), ["/status"], ct);
         var clock = ReadAsync(SystemCommandRunner.SystemTool("w32tm.exe"), ["/query", "/status", "/verbose"], ct);
-        var events = ReadAsync(WindowsEventLog.Wevtutil, WindowsEventLog.Arguments("Security",
+        var events = ReadAdminOrLocalAsync(WindowsEventLog.Wevtutil, WindowsEventLog.Arguments("Security",
             "*[System[EventID=4625 and TimeCreated[timediff(@SystemTime) <= 86400000]]]", 20), ct);
         await Task.WhenAll(join, clock, events).ConfigureAwait(false);
         var observations = ParseJoin(await join.ConfigureAwait(false)).ToList();
@@ -133,6 +135,52 @@ public sealed class SupportDiagnostics(IProcessLauncher launcher)
         }
         catch (System.Xml.XmlException) { observations.Add(new("Recent Windows logon failures", "Security log unreadable")); }
         return observations;
+    }
+
+    /// <summary>Forces an immediate Windows clock resync (<c>w32tm /resync /force</c>) through the Agent.</summary>
+    public async Task<(bool Ok, string Message)> SyncWindowsClockAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (commands is not null)
+            {
+                if (!commands.HasAdminRights)
+                    return (false, "Administrator rights (Agent) are required to synchronize the Windows clock.");
+                var res = await commands.RunAdminToolAsync(SystemCommandRunner.SystemTool("w32tm.exe"), ["/resync", "/force"], ct).ConfigureAwait(false);
+                if (res is null)
+                    return (false, "Couldn't run Windows time sync.");
+                if (SystemCommandRunner.AgentFailure(res) is { } agentErr)
+                    return (false, agentErr);
+                if (res.ExitCode == 0)
+                    return (true, "Windows clock synchronized.");
+                var detail = !string.IsNullOrWhiteSpace(res.StdErr) ? res.StdErr.Trim() : res.StdOut.Trim();
+                return (false, detail.Length > 0 ? detail : $"w32tm exited with code {res.ExitCode}.");
+            }
+
+            var local = await launcher.RunAsync(SystemCommandRunner.SystemTool("w32tm.exe"), ["/resync", "/force"], TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+            if (local is { ExitCode: 0, TimedOut: false })
+                return (true, "Windows clock synchronized.");
+            var localDetail = !string.IsNullOrWhiteSpace(local.StdErr) ? local.StdErr.Trim() : local.StdOut.Trim();
+            return (false, localDetail.Length > 0 ? localDetail : "Couldn't synchronize the Windows clock.");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return (false, ex.Message); }
+    }
+
+    private async Task<string?> ReadAdminOrLocalAsync(string file, IReadOnlyList<string> args, CancellationToken ct)
+    {
+        if (commands is { HasAdminRights: true })
+        {
+            try
+            {
+                var r = await commands.RunAdminToolAsync(file, args, ct).ConfigureAwait(false);
+                if (r is { ExitCode: 0, TimedOut: false } && SystemCommandRunner.AgentFailure(r) is null)
+                    return r.StdOut;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { }
+        }
+        return await ReadAsync(file, args, ct).ConfigureAwait(false);
     }
 
     private static string Code(WinEvent e, string name) => e.NamedData.TryGetValue(name, out var code) &&

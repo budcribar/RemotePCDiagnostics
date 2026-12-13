@@ -48,4 +48,23 @@ public class SupportDiagnosticsTests
         DockDevice hub = new("Hub-1", "USB hub", "Hub", "OK", null, null);
         Assert.Equal(hub, Assert.Single(SupportDiagnostics.MissingDevices([monitor, hub], [monitor with { Id = "display-1", Name = "New name" }])));
     }
+
+    [Fact]
+    public async Task SyncWindowsClock_ForcesResyncWithW32tm()
+    {
+        var calls = new List<(string File, string Args)>();
+        var launcher = new ScriptedLauncher((file, args) =>
+        {
+            calls.Add((Path.GetFileName(file), string.Join(' ', args)));
+            return ScriptedLauncher.Ok("The command completed successfully.");
+        });
+        var diag = new SupportDiagnostics(launcher);
+
+        var (ok, msg) = await diag.SyncWindowsClockAsync(CancellationToken.None);
+        Assert.True(ok);
+        Assert.Contains("synchronized", msg, StringComparison.OrdinalIgnoreCase);
+        var call = Assert.Single(calls);
+        Assert.Equal("w32tm.exe", call.File, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("/resync /force", call.Args);
+    }
 }

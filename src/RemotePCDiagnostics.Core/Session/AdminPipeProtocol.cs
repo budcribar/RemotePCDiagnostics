@@ -361,7 +361,7 @@ public static class AdminCommandAllowlist
             "shutdown.exe" => IsShutdownCommand(args),
             "tpmtool.exe" => IsOneOf(args, ["getdeviceinformation"]),
             "dsregcmd.exe" => IsOneOf(args, ["/status"]),
-            "w32tm.exe" => IsOneOf(args, ["/query", "/status", "/verbose"]),
+            "w32tm.exe" => IsOneOf(args, ["/query", "/status", "/verbose"], ["/resync", "/force"]),
             // Only this app's own Disk Cleanup set, which has just the Previous Installations handler ticked (Storage.PreviousWindowsCleanup).
             "cleanmgr.exe" => IsOneOf(args, Storage.PreviousWindowsCleanup.CleanmgrArgs),
             _ => false,

@@ -54,10 +54,13 @@
         @if (IsSignIn && IsWindowsOrSimulated)
         {
             <label>@L("Shared.SupportChecks.SignInWhereLabel")
-                <select @bind="_webSignIn" disabled="@_busy"><option value="false">@L("Shared.SupportChecks.WindowsSignIn")</option><option value="true">@L("Shared.SupportChecks.WebSignIn")</option></select>
+                <select @bind="_signInMode" disabled="@_busy" data-testid="support-check-signin-where">
+                    <option value="windows">@L("Shared.SupportChecks.WindowsSignIn")</option>
+                    <option value="web">@L("Shared.SupportChecks.WebSignIn")</option>
+                </select>
             </label>
         }
-        @if (!IsSignIn || _webSignIn || !IsWindowsOrSimulated)
+        @if (!IsSignIn || IsWebSignIn || !IsWindowsOrSimulated)
         {
             <label>@(IsSignIn ? L("Shared.SupportChecks.SignInUrlLabel") : L("Shared.SupportChecks.ResourceUrlLabel"))
                 <input type="text" maxlength="2048" placeholder="@(IsSignIn ? "https://sign-in.example.com" : L("Shared.SupportChecks.ResourceUrlPlaceholder"))"
@@ -72,6 +75,18 @@
         @if (_observations is { } observations)
         {
             <dl>@foreach (var item in observations) { <dt>@item.Name</dt><dd>@item.Result</dd> }</dl>
+            @if (IsSignIn && IsWindowsOrSimulated && HasClockSyncIssue(observations))
+            {
+                <div class="toolbar" style="margin-top:var(--space-2)">
+                    <button type="button" class="btn btn-primary" disabled="@_busy" data-testid="support-check-sync-clock" @onclick="SyncClockAsync">
+                        Sync clock now
+                    </button>
+                </div>
+            }
+            @if (_fixMessage is not null)
+            {
+                <p role="status" class="meta" data-testid="support-check-fix-result">@_fixMessage</p>
+            }
             <p class="meta">@L("Shared.SupportChecks.VerifyLogsNote")</p>
         }
     }
@@ -87,17 +102,38 @@
     private bool IsDock => ModuleId == ModuleIds.DeviceDrivers;
     private string Kind => IsSignIn ? "sign-in" : IsDock ? "dock" : "access";
     private readonly CancellationTokenSource _lifetime = new();
-    private bool _busy, _webSignIn;
+    private bool _busy;
+    private string _signInMode = "windows";
+    private bool IsWebSignIn => string.Equals(_signInMode, "web", StringComparison.Ordinal);
     private string _target = "", _reportedError = "";
-    private string? _error;
+    private string? _error, _fixMessage;
     private IReadOnlyList<SupportObservation>? _observations;
     private IReadOnlyList<DockDevice>? _devices, _baseline;
+
+    private static bool HasClockSyncIssue(IReadOnlyList<SupportObservation> observations) =>
+        observations.Any(o => string.Equals(o.Name, "Windows time service", StringComparison.OrdinalIgnoreCase)
+            && (o.Result.Contains("not synchronized", StringComparison.OrdinalIgnoreCase)
+                || o.Result.Contains("unavailable", StringComparison.OrdinalIgnoreCase)));
+
+    private async Task SyncClockAsync()
+    {
+        _fixMessage = null;
+        var synced = false;
+        await RunAsync(async ct =>
+        {
+            var (ok, msg) = await App.SupportDiagnostics!.SyncWindowsClockAsync(ct);
+            _fixMessage = msg;
+            synced = ok;
+        });
+        if (synced)
+            await RunAccessAsync();
+    }
 
     private async Task RunAccessAsync()
     {
         _observations = null;
         SupportEndpoint? endpoint = null;
-        if (!IsSignIn || _webSignIn || !IsWindowsOrSimulated)
+        if (!IsSignIn || IsWebSignIn || !IsWindowsOrSimulated)
         {
             if (!SupportDiagnostics.TryEndpoint(_target, out endpoint) || (IsSignIn && endpoint.Web is null))
             {

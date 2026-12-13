@@ -304,7 +304,7 @@ public static class RpcdComposition
             sp.GetService<MemorySuggestionService>(), sp.GetService<ICopilotHandoff>(),
             sp.GetService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(), sp.GetService<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
             sp.GetService<PluginRegistrar>(), sp.GetService<IModuleUiFrames>(),
-            new SupportDiagnostics(sp.GetRequiredService<IProcessLauncher>()),
+            new SupportDiagnostics(sp.GetRequiredService<IProcessLauncher>(), sp.GetService<SystemCommandRunner>()),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>(),
             sp.GetService<RemotePCDiagnostics.Core.Workflow.ShopRelayClient>(),
