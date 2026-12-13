@@ -28,6 +28,7 @@ public static class SelfTestDecoder
     /// <summary>The drive's answer decoded. Unsupported drives (wrong bus, no self-test, unreadable) say why.</summary>
     public static SelfTestDriveState Decode(SelfTestDriveAnswer a)
     {
+        if (a.Decoded is { } preDecoded) return preDecoded;
         var protocol = a.Protocol?.Trim().ToLowerInvariant() switch { "ata" => SelfTestProtocol.Ata, "nvme" => SelfTestProtocol.Nvme, _ => SelfTestProtocol.None };
         var model = (a.Model ?? "").Trim();
         var bus = (a.Bus ?? "").Trim();

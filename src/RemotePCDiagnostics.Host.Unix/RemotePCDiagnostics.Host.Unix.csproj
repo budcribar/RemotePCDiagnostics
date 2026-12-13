@@ -27,6 +27,8 @@
   <ItemGroup>
     <!-- The same host page as the Windows app, so the two never drift. -->
     <Content Include="..\RemotePCDiagnostics.Host\wwwroot\**" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The same 1080p30 H.264 + AAC video playback test clip as the Windows app. -->
+    <None Include="..\RemotePCDiagnostics.Host\Media\playback-test-1080p30.mp4" Link="media\playback-test-1080p30.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Microsoft.Extensions.Logging.ILogger" Alias="ILogger" />

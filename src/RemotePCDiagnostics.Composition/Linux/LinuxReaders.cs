@@ -35,6 +35,9 @@ public static class LinuxReaders
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Npu.INpuIo>(services, _ => new LinuxNpuIo(f));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Stress.IGpuDeviceFactory>(services, sp => new LinuxGpuDeviceFactory(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.GpuMemory.IGpuMemorySource>(services, _ => new LinuxGpuMemorySource(f));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Storage.IDiskScanSource>(services, sp => new LinuxDiskScanSource(f, sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.Storage.IDriveSelfTestSource>(services, sp => new LinuxDriveSelfTestSource(f, sp.GetService<SystemCommandRunner>()));
+        RecordReplaySwitches.Replace<RemotePCDiagnostics.Core.VideoPlayback.IVideoPlaybackSource>(services, sp => new LinuxVideoPlaybackSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<IPowerLineSource>(services, _ => new LinuxPowerLineSource(f));
         RecordReplaySwitches.Replace<INicHardwareSource>(services, sp => new LinuxNicHardwareSource(f, sp.GetService<SystemCommandRunner>()));
         RecordReplaySwitches.Replace<IEthernetPortIo>(services, _ => new LinuxEthernetPortIo(f));

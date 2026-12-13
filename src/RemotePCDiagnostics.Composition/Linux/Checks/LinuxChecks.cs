@@ -21,7 +21,8 @@ public static class LinuxChecks
     {
         ModuleSlugs.Osquery, ModuleSlugs.BatteryPower, ModuleSlugs.DriveHealth, ModuleSlugs.ResourceHogs, ModuleSlugs.Network, ModuleSlugs.Sensors,
         ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest, ModuleSlugs.GpuStress, ModuleSlugs.GpuMemory,
-        ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
+        ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.DiskSurfaceScan, ModuleSlugs.DriveSelfTest, ModuleSlugs.VideoPlayback,
+        ModuleSlugs.Cooling, ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
         ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect, ModuleSlugs.NpuTest,
         ModuleSlugs.MicToSpeaker, ModuleSlugs.AudioDevices, ModuleSlugs.ChargerReplug, ModuleSlugs.EthernetPort,
     };
@@ -48,9 +49,6 @@ public static class LinuxChecks
             [ModuleIds.BiosFirmware] = (f, c, l) => new LinuxBiosFirmwareCheck(f, c, l),
             [ModuleIds.UsbPorts] = (f, c, l) => new LinuxUsbPortsCheck(f, c, l),
             [ModuleIds.Sound] = (f, c, l) => new LinuxSoundCheck(f, c, l),
-            [ModuleIds.DriveSelfTest] = (f, c, l) => new LinuxDriveSelfTestCheck(f, c, l),
-            [ModuleIds.DiskSurfaceScan] = (f, c, l) => new LinuxDiskSurfaceScanCheck(f, c, l),
-            [ModuleIds.VideoPlayback] = (f, c, l) => new LinuxVideoPlaybackCheck(f, c, l),
             [ModuleIds.Displays] = (f, c, l) => new LinuxDisplaysCheck(f, c, l),
         };
 

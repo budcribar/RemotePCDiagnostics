@@ -43,6 +43,8 @@ public sealed record SelfTestDriveAnswer
     [JsonPropertyName("nvmeExtendedMinutes")] public int? NvmeExtendedMinutes { get; init; }
     /// <summary>Why the drive couldn't be read (opened, identified or asked for its pages), or null.</summary>
     [JsonPropertyName("error")] public string? Error { get; init; }
+    /// <summary>Pre-decoded state supplied by non-Windows sources (e.g. Linux <c>smartctl -j</c>); null on Windows.</summary>
+    [JsonPropertyName("decoded")] public SelfTestDriveState? Decoded { get; init; }
 }
 
 /// <summary>The Agent's answer to <c>list</c> or <c>status</c>: the drives it read, and whether it is holding the PC awake for a test.</summary>

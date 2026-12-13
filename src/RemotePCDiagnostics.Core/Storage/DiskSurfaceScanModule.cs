@@ -26,6 +26,10 @@ public sealed record DiskScanAnswer(DiskScanStatus? Status, string? Error = null
 public interface IDiskScanSource
 {
     Task<DiskScanAnswer> SendAsync(DiskScanRequest request, CancellationToken ct);
+
+    /// <summary>Optional platform-specific disk list (e.g. Linux <c>/sys/block</c>). Null falls back to Storage WMI.</summary>
+    Task<IReadOnlyList<DiskSurfaceScanModule.ScanDisk>?> ReadDisksAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<DiskSurfaceScanModule.ScanDisk>?>(null);
 }
 
 /// <summary>The Agent's <see cref="AgentScripts.DiskReadScan"/> over the admin pipe. The app itself never opens a raw disk.</summary>
@@ -135,6 +139,8 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
 
     public async Task<IReadOnlyList<ScanDisk>?> ReadDisksAsync(CancellationToken ct)
     {
+        if (await scans.ReadDisksAsync(ct).ConfigureAwait(false) is { } custom)
+            return custom;
         var q = await wmi.QueryAsync(DriveReader.StorageNamespace, DriveReader.DiskSql, ct).ConfigureAwait(false);
         if (q.Rows is null) return null;
         var drives = q.Rows.Select(r => (Number: int.TryParse(r.Str("DeviceId"), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= DiskReadScanAction.MaxDisk ? n : (int?)null,

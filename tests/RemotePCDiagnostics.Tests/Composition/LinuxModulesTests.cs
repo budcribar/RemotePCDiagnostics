@@ -421,6 +421,103 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dnf", ["-y", "upgrade"]));
     }
 
+    [Fact]
+    public async Task LinuxDiskScanSource_reads_disks_and_runs_surface_scan()
+    {
+        Write("/sys/block/nvme0n1/size", "1048576");
+        Write("/sys/block/nvme0n1/queue/rotational", "0");
+        Write("/sys/block/nvme0n1/queue/logical_block_size", "512");
+        Write("/sys/block/nvme0n1/device/model", "Test NVMe SSD");
+        Write("/sys/block/nvme0n1/nvme0n1p1/start", "2048");
+        Write("/sys/block/nvme0n1/nvme0n1p1/size", "524288");
+
+        var source = new LinuxDiskScanSource(Files, openOverride: _ => new FakeBlockDevice(4 * 1024 * 1024));
+        var disks = await source.ReadDisksAsync(CancellationToken.None);
+        Assert.NotNull(disks);
+        var disk = Assert.Single(disks!);
+        Assert.Equal(0, disk.Number);
+        Assert.Equal("Test NVMe SSD", disk.Drive.Name);
+        Assert.Contains("/dev/nvme0n1", disk.Instance.Details);
+
+        var start = await source.SendAsync(new RemotePCDiagnostics.Core.Storage.DiskScanRequest(
+            RemotePCDiagnostics.Core.Storage.DiskReadScanAction.Start, 0, RemotePCDiagnostics.Core.Storage.DiskScanMode.Quick), CancellationToken.None);
+        Assert.NotNull(start.Status);
+        var status = start.Status!;
+        for (var i = 0; i < 100 && status.IsRunning; i++)
+        {
+            await Task.Delay(20);
+            status = (await source.SendAsync(new RemotePCDiagnostics.Core.Storage.DiskScanRequest(
+                RemotePCDiagnostics.Core.Storage.DiskReadScanAction.Status, 0), CancellationToken.None)).Status!;
+        }
+        Assert.Equal(RemotePCDiagnostics.Core.Storage.DiskScanStatus.Finished, status.State);
+        Assert.Equal(0, status.Unreadable);
+        Assert.True(status.Read > 0);
+    }
+
+    [Fact]
+    public void LinuxDriveSelfTestSource_parses_ata_and_nvme_smartctl_states()
+    {
+        const string nvmeJson = """
+            {
+              "device": { "protocol": "NVMe" },
+              "nvme_extended_self_test_time": 12,
+              "nvme_self_test_log": {
+                "current_self_test_operation": { "value": 1, "string": "Short device self-test in progress" },
+                "current_self_test_completion_percent": 40,
+                "table": [
+                  {
+                    "self_test_code": { "value": 1, "string": "Short" },
+                    "self_test_result": { "value": 0, "string": "Completed without error" },
+                    "power_on_hours": 150
+                  }
+                ]
+              }
+            }
+            """;
+        var nvme = LinuxDriveSelfTestSource.ParseSmartctlState(0, "Samsung 990 PRO", "NVMe", nvmeJson);
+        Assert.Equal(RemotePCDiagnostics.Core.Storage.SelfTestProtocol.Nvme, nvme.Protocol);
+        Assert.True(nvme.Supported);
+        Assert.True(nvme.IsRunning);
+        Assert.Equal(RemotePCDiagnostics.Core.Storage.SelfTestKind.Short, nvme.Running);
+        Assert.Equal(40, nvme.PercentDone);
+        Assert.Equal(12, nvme.ExtendedMinutes);
+        var entry = Assert.Single(nvme.Log);
+        Assert.Equal(RemotePCDiagnostics.Core.Storage.SelfTestOutcome.Passed, entry.Outcome);
+
+        // Pre-decoded SelfTestDriveAnswer flows straight through SelfTestDecoder.Decode.
+        var answer = new RemotePCDiagnostics.Core.Storage.SelfTestDriveAnswer { Disk = 0, Model = "Samsung 990 PRO", Bus = "NVMe", Protocol = "nvme", Decoded = nvme };
+        Assert.Equal(nvme, RemotePCDiagnostics.Core.Storage.SelfTestDecoder.Decode(answer));
+    }
+
+    [Fact]
+    public void LinuxVideoPlaybackSource_parses_vaapi_playerctl_and_proc_stat()
+    {
+        var formats = LinuxVideoPlaybackSource.ParseVaapiFormats("VAProfileH264High\nVAProfileHEVCMain\nVAProfileVP9Profile0\n");
+        Assert.Equal(["H.264", "HEVC", "VP9"], formats);
+
+        var sessions = LinuxVideoPlaybackSource.ParsePlayerctlSessions("firefox|Playing\nspotify|Paused\n");
+        Assert.Equal(2, sessions.Count);
+        Assert.True(sessions[0].Playing);
+        Assert.Equal("firefox", sessions[0].AppId);
+        Assert.False(sessions[1].Playing);
+
+        Write("/proc/4321/comm", "firefox");
+        Write("/proc/4321/stat", "4321 (firefox) S 1 4321 4321 0 -1 4194304 100 0 0 0 250 50 0 0 20 0 1 0 1000 0 0");
+        var src = new LinuxVideoPlaybackSource(Files);
+        var proc = Assert.Single(src.ReadProcesses());
+        Assert.Equal((4321, "firefox", TimeSpan.FromSeconds(3.0)), (proc.ProcessId, proc.Name, proc.CpuTime));
+    }
+
+    private sealed class FakeBlockDevice(long sizeBytes) : RemotePCDiagnostics.Core.Storage.IDiskBlockDevice
+    {
+        public long SizeBytes => sizeBytes;
+        public int SectorBytes => 512;
+        public bool? IncursSeekPenalty => false;
+        public IReadOnlyList<RemotePCDiagnostics.Core.Storage.DiskPartitionInfo> Partitions => [];
+        public int Read(long offset, int length) => 0;
+        public void Dispose() { }
+    }
+
     private sealed class EmptyServiceProvider : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;

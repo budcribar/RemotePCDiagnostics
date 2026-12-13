@@ -146,6 +146,9 @@ public class UnixPlatformTests
             var diagnostics = provider.GetRequiredService<DiagnosticsService>();
             var all = provider.GetServices<IDiagnosticModule>().ToList(); // Modules leaves out drives until they are detected
             Assert.IsType<RemotePCDiagnostics.Core.GpuMemory.GpuMemoryModule>(Assert.Single(all, m => m.Name == ModuleSlugs.GpuMemory));
+            Assert.IsType<RemotePCDiagnostics.Core.Storage.DiskSurfaceScanModule>(Assert.Single(all, m => m.Name == ModuleSlugs.DiskSurfaceScan));
+            Assert.IsType<RemotePCDiagnostics.Core.Storage.DriveSelfTestModule>(Assert.Single(all, m => m.Name == ModuleSlugs.DriveSelfTest));
+            Assert.IsType<RemotePCDiagnostics.Core.VideoPlayback.VideoPlaybackModule>(Assert.Single(all, m => m.Name == ModuleSlugs.VideoPlayback));
             var notYet = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.BatteryDrain));
             // Not shown anywhere (page, list_checks, profiles); an MCP call that names it is told why.
             Assert.DoesNotContain(diagnostics.Modules, m => m.Name == ModuleSlugs.BatteryDrain);
@@ -162,7 +165,9 @@ public class UnixPlatformTests
             if (!OperatingSystem.IsLinux()) return;
             var slowOrInteractive = new HashSet<string>(StringComparer.Ordinal)
             {
-                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.Cooling, ModuleSlugs.GpuStress, ModuleSlugs.GpuMemory,
+                ModuleSlugs.DiskSpace, ModuleSlugs.DuplicateFiles, ModuleSlugs.DiskSurfaceScan, ModuleSlugs.DriveSelfTest, ModuleSlugs.VideoPlayback,
+                ModuleSlugs.CpuStress, ModuleSlugs.MemoryTest, ModuleSlugs.DiskSpeed, ModuleSlugs.NetworkTest, ModuleSlugs.NpuTest,
+                ModuleSlugs.Cooling, ModuleSlugs.GpuStress, ModuleSlugs.GpuMemory,
                 ModuleSlugs.UsbPortCheck, ModuleSlugs.DisplayOutputCheck,
                 ModuleSlugs.SoundCheck, ModuleSlugs.SpeakerToMic, ModuleSlugs.Webcam, ModuleSlugs.WifiConnect,
                 ModuleSlugs.MicToSpeaker, ModuleSlugs.AudioDevices, ModuleSlugs.ChargerReplug, ModuleSlugs.EthernetPort,
