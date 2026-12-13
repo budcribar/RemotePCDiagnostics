@@ -323,6 +323,14 @@ public sealed class BenchQaRunner
         var includeDisplay = selected.Contains("display");
         var includeIntegrity = selected.Contains("integrity");
         var addedSlugs = AddedCheckItems.Where(a => selected.Contains(a.ItemId) && diag.CanRun(a.Slug)).Select(a => a.Slug).ToList();
+        foreach (var extra in TestPlan.TestCatalog.All.Where(t => t.CertItem is null && selected.Contains(TestPlan.TestCatalog.EffectiveCertItemId(t))))
+        {
+            foreach (var slug in extra.Modules)
+            {
+                if (diag.CanRun(slug) && !addedSlugs.Contains(slug, StringComparer.OrdinalIgnoreCase))
+                    addedSlugs.Add(slug);
+            }
+        }
         var gpuMemory = selected.Contains(GpuMemoryItemId) && diag.CanRun(ModuleSlugs.GpuMemory);
         // Keyboard and display keep their own steps below; the rest of the guided steps follow them in GuidedItemIds order.
         var guidedItems = GuidedItemIds.Where(id => id is not ("keyboard" or "display") && selected.Contains(id) && GuidedCanRun(id)).ToList();

@@ -58,7 +58,10 @@ public sealed record ShopQaDefaults
         CleanBootBeforeBenchmark = CleanBootBeforeBenchmark,
         SelectedItems = SelectedItems is null
             ? null
-            : HardwareQaCertificate.AllSelectableItemIds.Append(NpuItemId)
+            : HardwareQaCertificate.AllSelectableItemIds
+                .Append(NpuItemId)
+                .Concat(TestPlan.TestCatalog.All.Where(t => t.CertItem is null).Select(TestPlan.TestCatalog.EffectiveCertItemId))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(id => SelectedItems.Contains(id, StringComparer.OrdinalIgnoreCase))
                 .ToList(),
     };
@@ -74,7 +77,7 @@ public sealed record ShopQaDefaults
             SkipPassing = ParseSkipPassing(plan.SkipPassing),
             AutoPointerOnBattery = plan.AutoPointerOnBattery,
             CleanBootBeforeBenchmark = plan.CleanBootBeforeBenchmark,
-            SelectedItems = TestPlan.TestCatalog.CertItemsFor(pc.Tests),
+            SelectedItems = TestPlan.TestCatalog.CertItemsFor(pc.Tests, pc.CertificateTests),
         }.Normalized();
     }
 

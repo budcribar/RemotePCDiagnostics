@@ -609,6 +609,12 @@ else if (waitingFor is { Length: > 0 })
         // made it (and its ID and hash) change all through the run. It is built again when they finish and once more when the run ends.
         if (!force && _cachedSnap is not null && ((ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor is null) || ActiveBenchQa.IsRecheckRunning))
             return _cachedSnap;
+        IReadOnlyCollection<string>? certItems = App.TestSettings is { } ts
+            ? TestPlan.TestCatalog.CertItemsFor(ts.Settings.Tests, ts.Settings.CertificateTests)
+                .Concat(_selectedItems)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList()
+            : null;
         _cachedSnap = HardwareQaCertificate.Capture(
             Store,
             Session.MachineName,
@@ -619,7 +625,8 @@ else if (waitingFor is { Length: > 0 })
             stage: _reportStage,
             draft: _qaDraft,
             beforeBenchmark: App.Benchmarks?.Before,
-            afterBenchmark: App.Benchmarks?.After);
+            afterBenchmark: App.Benchmarks?.After,
+            certificateItems: certItems);
         if (App.Workflow is not null && (_cachedSnap.TestedCount > 0 || _cachedSnap.Benchmark is not null))
             _qaDraft = QaDraftStore.Default.SaveFromSnapshot(_cachedSnap) ?? _qaDraft;
         _cachedCertHtml = HardwareQaCertificate.BuildHtml(_cachedSnap);

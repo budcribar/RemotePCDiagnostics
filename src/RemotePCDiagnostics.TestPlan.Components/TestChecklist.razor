@@ -2,7 +2,15 @@
 @if (ShowCertificateChip)
 {
     <p class="tp-legend" data-testid="tp-cert-legend"><span class="tp-chip tp-chip-cert is-on">✓ On certificate</span>
-        A ticked test with this tag prints on the QA certificate. Tests without it still run, but the certificate has no row for them.</p>
+        @if (OnCertificateChange.HasDelegate && !Disabled)
+        {
+            <span>Click any ticked test's tag to choose whether it prints on the QA certificate.</span>
+        }
+        else
+        {
+            <span>A ticked test with this tag prints on the QA certificate.</span>
+        }
+    </p>
 }
 <div class="tp-groups" data-testid="tp-groups">
     @foreach (var group in TestCatalog.Groups)
@@ -42,10 +50,11 @@
                     {
                         var t = test;
                         var ticked = IsTicked(t.Id);
+                        var onCert = ticked && IsOnCertificate(t.Id);
                         var reason = Availability?.Invoke(t);
                         var changed = Baseline is not null && Baseline.Contains(t.Id, StringComparer.OrdinalIgnoreCase) != ticked;
                         <div class="@RowClass(changed, reason)" title="@reason" data-testid="@($"tp-row-{t.Id}")">
-                            @* Only the box and the name toggle the test; the chips beside them are labels, so clicking one changes nothing. *@
+                            @* Only the box and the name toggle the test; the certificate badge beside them toggles whether it prints on the QA certificate. *@
                             <label class="tp-hit">
                             @* onchange, not onclick + preventDefault: the browser undoes a prevented checkbox click after Blazor has already
                                drawn the new value, which left the box unticked while the list said Added (Bud, Dec 12). *@
@@ -55,10 +64,22 @@
                                    @onchange="e => Toggle(t, e.Value is true)" />
                             <span class="tp-title">@(TitleFor?.Invoke(t) ?? t.Title)</span>
                             </label>
-                            @if (t.CertItem is not null && ShowCertificateChip)
+                            @if (ShowCertificateChip)
                             {
-                                <span class="@(ticked ? "tp-chip tp-chip-cert is-on" : "tp-chip tp-chip-cert")" data-testid="@($"tp-cert-{t.Id}")"
-                                      title="@(ticked ? "Prints on the QA certificate" : "Would print on the QA certificate if ticked")">@(ticked ? "✓ On certificate" : "Certificate")</span>
+                                @if (OnCertificateChange.HasDelegate && !Disabled && ticked)
+                                {
+                                    <button type="button" class="@(onCert ? "tp-chip tp-chip-cert is-on is-toggle" : "tp-chip tp-chip-cert is-toggle")"
+                                            data-testid="@($"tp-cert-{t.Id}")" data-on-certificate="@(onCert ? "true" : "false")"
+                                            aria-pressed="@(onCert ? "true" : "false")"
+                                            title="@(onCert ? "Click to remove from the QA certificate" : "Click to include on the QA certificate")"
+                                            @onclick="() => ToggleCertificate(t, !onCert)">@(onCert ? "✓ On certificate" : "Certificate")</button>
+                                }
+                                else
+                                {
+                                    <span class="@(onCert ? "tp-chip tp-chip-cert is-on" : "tp-chip tp-chip-cert")"
+                                          data-testid="@($"tp-cert-{t.Id}")" data-on-certificate="@(onCert ? "true" : "false")"
+                                          title="@(ticked ? (onCert ? "Prints on the QA certificate" : "Does not print on the QA certificate") : "Tick this test first to put it on the QA certificate")">@(onCert ? "✓ On certificate" : "Certificate")</span>
+                                }
                             }
                             @if (reason is not null)
                             {
@@ -76,7 +97,10 @@
     /// <summary>The ticked test ids.</summary>
     [Parameter, EditorRequired] public IReadOnlyCollection<string> Ticked { get; set; } = [];
 
-    /// <summary>The ticks to compare with (the saved preset): a row that differs is marked Added or Removed. Null marks nothing.</summary>
+    /// <summary>The ticked test ids that print on the QA certificate. Null uses the curated defaults.</summary>
+    [Parameter] public IReadOnlyCollection<string>? CertificateTicked { get; set; }
+
+    /// <summary>The ticks to compare with (the saved preset): a row that differs is highlighted. Null marks nothing.</summary>
     [Parameter] public IReadOnlyCollection<string>? Baseline { get; set; }
 
     /// <summary>The test's name as this app shows it (the app's translated module name). Null uses the English title.</summary>
@@ -99,6 +123,9 @@
     /// <summary>One or more ticks changed: test id to on/off.</summary>
     [Parameter] public EventCallback<IReadOnlyDictionary<string, bool>> OnChange { get; set; }
 
+    /// <summary>One or more QA certificate toggles changed: test id to on/off.</summary>
+    [Parameter] public EventCallback<IReadOnlyDictionary<string, bool>> OnCertificateChange { get; set; }
+
     private readonly HashSet<string> _open = new(StringComparer.OrdinalIgnoreCase);
     private bool _openSet;
 
@@ -111,11 +138,19 @@
 
     private bool IsShown(TestInfo t) => Visible?.Invoke(t) ?? true;
     private bool IsTicked(string id) => Ticked.Contains(id, StringComparer.OrdinalIgnoreCase);
+    private bool IsOnCertificate(string id) => CertificateTicked is not null
+        ? CertificateTicked.Contains(id, StringComparer.OrdinalIgnoreCase)
+        : TestCatalog.Find(id)?.CertItem is not null;
 
     private void ToggleOpen(string id) { if (!_open.Remove(id)) _open.Add(id); }
 
     private Task Toggle(TestInfo t, bool on) =>
         Disabled ? Task.CompletedTask : OnChange.InvokeAsync(new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) { [t.Id] = on });
+
+    private Task ToggleCertificate(TestInfo t, bool on) =>
+        Disabled || !OnCertificateChange.HasDelegate
+            ? Task.CompletedTask
+            : OnCertificateChange.InvokeAsync(new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) { [t.Id] = on });
 
     private Task SetGroup(IEnumerable<TestInfo> tests, bool on) =>
         Disabled ? Task.CompletedTask : OnChange.InvokeAsync(tests.ToDictionary(t => t.Id, _ => on, StringComparer.OrdinalIgnoreCase));

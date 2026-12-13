@@ -72,7 +72,8 @@
             </span>
             <span class="tp-count" data-testid="tp-total">@sel.Tests.Count of @TestCatalog.All.Count tests</span>
         </div>
-        <TestChecklist Ticked="sel.Tests" Baseline="@SavedPreset(sel.Id)?.Tests" Disabled="ReadOnly" OnChange="TicksChanged" />
+        <TestChecklist Ticked="sel.Tests" CertificateTicked="sel.EffectiveCertificateTests" Baseline="@SavedPreset(sel.Id)?.Tests"
+                       Disabled="ReadOnly" OnChange="TicksChanged" OnCertificateChange="CertificateTicksChanged" />
     }
 
     <section class="tp-group tp-qa" data-testid="tp-qa-settings">
@@ -163,8 +164,36 @@
     private Task TicksChanged(IReadOnlyDictionary<string, bool> changes) => ChangeSelected(p =>
     {
         var set = new HashSet<string>(p.Tests, StringComparer.OrdinalIgnoreCase);
-        foreach (var (id, on) in changes) { if (on) set.Add(id); else set.Remove(id); }
-        return p with { Tests = TestCatalog.Normalize(set) };
+        var certSet = p.CertificateTests is not null ? new HashSet<string>(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase) : null;
+        foreach (var (id, on) in changes)
+        {
+            if (on)
+            {
+                if (set.Add(id) && certSet is not null && TestCatalog.Find(id)?.CertItem is not null)
+                    certSet.Add(id);
+            }
+            else
+            {
+                set.Remove(id);
+                certSet?.Remove(id);
+            }
+        }
+        return p with
+        {
+            Tests = TestCatalog.Normalize(set),
+            CertificateTests = certSet is null ? null : TestCatalog.Normalize(certSet),
+        };
+    });
+
+    private Task CertificateTicksChanged(IReadOnlyDictionary<string, bool> changes) => ChangeSelected(p =>
+    {
+        var certSet = new HashSet<string>(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, on) in changes)
+        {
+            if (on && p.Has(id)) certSet.Add(id);
+            else certSet.Remove(id);
+        }
+        return p with { CertificateTests = TestCatalog.Normalize(certSet) };
     });
 
     private Task Rename(string? name)

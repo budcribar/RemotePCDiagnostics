@@ -42,9 +42,11 @@
     </p>
     @if (ShowList)
     {
-        <TestChecklist Ticked="Settings.Tests" Baseline="@(Settings.IsChanged ? (Settings.Preset?.Tests ?? Settings.Plan.DefaultPreset.Tests) : null)"
+        <TestChecklist Ticked="Settings.Tests" CertificateTicked="Settings.CertificateTests"
+                       Baseline="@(Settings.IsChanged ? (Settings.Preset?.Tests ?? Settings.Plan.DefaultPreset.Tests) : null)"
                        TitleFor="TitleFor" Availability="Availability" Visible="Visible" TestIdFor="TestIdFor" Disabled="Disabled"
-                       Collapsible="Collapsible" InitiallyOpen="InitiallyOpen" ShowCertificateChip="ShowCertificateChip" OnChange="TicksChanged" />
+                       Collapsible="Collapsible" InitiallyOpen="InitiallyOpen" ShowCertificateChip="ShowCertificateChip"
+                       OnChange="TicksChanged" OnCertificateChange="CertificateTicksChanged" />
     }
 </div>
 
@@ -75,6 +77,7 @@
     private Task Reset() => Apply(Settings.Reset());
     private Task SetLength(StressLength length) => Apply(Settings.WithStressLength(length));
     private Task TicksChanged(IReadOnlyDictionary<string, bool> changes) => Apply(Settings.WithTests(changes));
+    private Task CertificateTicksChanged(IReadOnlyDictionary<string, bool> changes) => Apply(Settings.WithCertificateTests(changes));
 
     private async Task Apply(PcTestSettings next)
     {

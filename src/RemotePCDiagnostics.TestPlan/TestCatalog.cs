@@ -128,9 +128,16 @@ public static class TestCatalog
     public static TestInfo? ForModule(string? moduleSlug) =>
         moduleSlug is not null && ByModule.TryGetValue(moduleSlug.Trim(), out var t) ? t : null;
 
-    /// <summary>The test that fills the QA certificate row <paramref name="certItem"/> ("smart", "cpu-stress").</summary>
+    /// <summary>The test that fills the QA certificate row <paramref name="certItem"/> ("smart", "cpu-stress", or a test id for generic rows).</summary>
     public static TestInfo? ForCertItem(string? certItem) =>
         certItem is not null && ByCertItem.TryGetValue(certItem.Trim(), out var t) ? t : null;
+
+    /// <summary>The test that fills a QA certificate row, matching either a curated <see cref="TestInfo.CertItem"/> or a test id.</summary>
+    public static TestInfo? FindByEffectiveCertItem(string? certItem) =>
+        ForCertItem(certItem) ?? Find(certItem);
+
+    /// <summary>The QA certificate row id for <paramref name="test"/>: its curated <see cref="TestInfo.CertItem"/> or its <see cref="TestInfo.Id"/>.</summary>
+    public static string EffectiveCertItemId(TestInfo test) => test.CertItem ?? test.Id;
 
     public static TestGroup? Group(string? id) => Groups.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
 
@@ -144,10 +151,26 @@ public static class TestCatalog
         return All.Where(t => wanted.Contains(t.Id)).Select(t => t.Id).ToList();
     }
 
-    /// <summary>The QA certificate rows the ticked tests fill, in list order.</summary>
-    public static List<string> CertItemsFor(IEnumerable<string> testIds)
+    /// <summary>The default subset of <paramref name="testIds"/> that prints on the QA certificate (curated hardware QA rows).</summary>
+    public static List<string> DefaultCertificateTestsFor(IEnumerable<string> testIds)
     {
         var ticked = new HashSet<string>(testIds, StringComparer.OrdinalIgnoreCase);
-        return All.Where(t => t.CertItem is not null && ticked.Contains(t.Id)).Select(t => t.CertItem!).ToList();
+        return All.Where(t => t.CertItem is not null && ticked.Contains(t.Id)).Select(t => t.Id).ToList();
+    }
+
+    /// <summary>The QA certificate rows the ticked tests fill, in list order (using curated defaults).</summary>
+    public static List<string> CertItemsFor(IEnumerable<string> testIds) => CertItemsFor(testIds, null);
+
+    /// <summary>
+    /// The QA certificate rows for <paramref name="testIds"/>. When <paramref name="certificateTestIds"/> is null, uses the curated
+    /// default certificate rows (<see cref="TestInfo.CertItem"/>); otherwise prints every ticked test present in <paramref name="certificateTestIds"/>.
+    /// </summary>
+    public static List<string> CertItemsFor(IEnumerable<string> testIds, IEnumerable<string>? certificateTestIds)
+    {
+        var ticked = new HashSet<string>(testIds, StringComparer.OrdinalIgnoreCase);
+        if (certificateTestIds is null)
+            return All.Where(t => t.CertItem is not null && ticked.Contains(t.Id)).Select(t => t.CertItem!).ToList();
+        var onCert = new HashSet<string>(certificateTestIds, StringComparer.OrdinalIgnoreCase);
+        return All.Where(t => ticked.Contains(t.Id) && onCert.Contains(t.Id)).Select(EffectiveCertItemId).ToList();
     }
 }

@@ -13,21 +13,51 @@ public sealed record TestPreset
     public string Name { get; init; } = "";
     /// <summary>Ticked test ids (<see cref="TestCatalog"/>).</summary>
     public IReadOnlyList<string> Tests { get; init; } = [];
+    /// <summary>
+    /// Subset of <see cref="Tests"/> that prints on the QA certificate. Null uses the curated hardware QA defaults
+    /// (<see cref="TestCatalog.DefaultCertificateTestsFor"/>).
+    /// </summary>
+    public IReadOnlyList<string>? CertificateTests { get; init; }
     public StressLength StressLength { get; init; } = StressLength.Short;
 
     public bool Has(string testId) => Tests.Contains(testId, StringComparer.OrdinalIgnoreCase);
 
-    public TestPreset Normalized() => this with
-    {
-        Id = string.IsNullOrWhiteSpace(Id) ? "" : Id.Trim().ToLowerInvariant(),
-        Name = TestPlanRules.CleanName(Name),
-        Tests = TestCatalog.Normalize(Tests),
-        StressLength = Enum.IsDefined(StressLength) ? StressLength : StressLength.Short,
-    };
+    /// <summary>The ticked test ids that print on the QA certificate for this preset.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> EffectiveCertificateTests =>
+        CertificateTests is null
+            ? TestCatalog.DefaultCertificateTestsFor(Tests)
+            : TestCatalog.Normalize(CertificateTests.Where(Has));
 
-    /// <summary>True when the two presets tick the same tests with the same stress length (names aside).</summary>
+    public bool IsOnCertificate(string testId) =>
+        Has(testId) && EffectiveCertificateTests.Contains(testId, StringComparer.OrdinalIgnoreCase);
+
+    public TestPreset Normalized()
+    {
+        var tests = TestCatalog.Normalize(Tests);
+        IReadOnlyList<string>? cert = null;
+        if (CertificateTests is not null)
+        {
+            var ticked = new HashSet<string>(tests, StringComparer.OrdinalIgnoreCase);
+            var normCert = TestCatalog.Normalize(CertificateTests.Where(ticked.Contains));
+            var defaults = TestCatalog.DefaultCertificateTestsFor(tests);
+            cert = normCert.SequenceEqual(defaults, StringComparer.OrdinalIgnoreCase) ? null : normCert;
+        }
+        return this with
+        {
+            Id = string.IsNullOrWhiteSpace(Id) ? "" : Id.Trim().ToLowerInvariant(),
+            Name = TestPlanRules.CleanName(Name),
+            Tests = tests,
+            CertificateTests = cert,
+            StressLength = Enum.IsDefined(StressLength) ? StressLength : StressLength.Short,
+        };
+    }
+
+    /// <summary>True when the two presets tick the same tests, certificate selections, and stress length (names aside).</summary>
     public bool SameTests(TestPreset other) =>
-        StressLength == other.StressLength && TestCatalog.Normalize(Tests).SequenceEqual(TestCatalog.Normalize(other.Tests), StringComparer.OrdinalIgnoreCase);
+        StressLength == other.StressLength
+        && TestCatalog.Normalize(Tests).SequenceEqual(TestCatalog.Normalize(other.Tests), StringComparer.OrdinalIgnoreCase)
+        && EffectiveCertificateTests.SequenceEqual(other.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>QA report stage the QA page starts on.</summary>
@@ -129,6 +159,8 @@ public sealed record PcTestSettings
     public string? PresetId { get; init; }
     /// <summary>This PC's own ticks after a technician changed one, or null while it follows the preset.</summary>
     public IReadOnlyList<string>? ChangedTests { get; init; }
+    /// <summary>This PC's own certificate selections after a technician changed one, or null while it follows the preset.</summary>
+    public IReadOnlyList<string>? ChangedCertificateTests { get; init; }
     public StressLength? ChangedStressLength { get; init; }
     /// <summary>Preferred display order of check ids (Dashboard cards and Checks list). Empty uses the catalog order.</summary>
     public IReadOnlyList<string> Order { get; init; } = [];
@@ -138,13 +170,19 @@ public sealed record PcTestSettings
     /// <summary>The preset this PC follows, or null when it was deleted from the shop's plan after this PC changed a tick.</summary>
     public TestPreset? Preset => PresetId is null ? Plan.DefaultPreset : Plan.Find(PresetId);
 
-    public bool IsChanged => ChangedTests is not null || ChangedStressLength is not null;
+    public bool IsChanged => ChangedTests is not null || ChangedCertificateTests is not null || ChangedStressLength is not null;
 
     public IReadOnlyList<string> Tests => ChangedTests ?? Preset?.Tests ?? Plan.DefaultPreset.Tests;
+
+    /// <summary>The ticked test ids that print on the QA certificate for this PC.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> CertificateTests => ResolveCertificateTests();
 
     public StressLength StressLength => ChangedStressLength ?? Preset?.StressLength ?? Plan.DefaultPreset.StressLength;
 
     public bool IsOn(string testId) => Tests.Contains(testId, StringComparer.OrdinalIgnoreCase);
+
+    public bool IsOnCertificate(string testId) => IsOn(testId) && CertificateTests.Contains(testId, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The preset's name as the PC shows it: "Quick intake", or "Custom" when the preset is gone.</summary>
     public string DisplayName => Preset?.Name ?? "Custom";
@@ -158,11 +196,13 @@ public sealed record PcTestSettings
         var next = this with { Shop = shop?.Normalized() };
         if (PresetId is not null && next.Plan.Find(PresetId) is null && !IsChanged)
             next = next with { PresetId = null };
-        if (next.ChangedTests is null && next.IsChanged is false) return next;
+        if (!next.IsChanged) return next;
         // Still the preset's own ticks after the shop changed it: follow the preset again.
-        if (next.Preset is { } p && next.ChangedTests is { } own && TestCatalog.Normalize(own).SequenceEqual(p.Tests, StringComparer.OrdinalIgnoreCase)
+        if (next.Preset is { } p
+            && TestCatalog.Normalize(next.Tests).SequenceEqual(p.Tests, StringComparer.OrdinalIgnoreCase)
+            && next.CertificateTests.SequenceEqual(p.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase)
             && (next.ChangedStressLength ?? p.StressLength) == p.StressLength)
-            next = next with { ChangedTests = null, ChangedStressLength = null };
+            next = next with { ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
         return next;
     }
 
@@ -172,11 +212,11 @@ public sealed record PcTestSettings
         var id = presetId is not null && Plan.Find(presetId) is { } p
             ? (string.Equals(p.Id, Plan.DefaultPresetId, StringComparison.OrdinalIgnoreCase) ? null : p.Id)
             : null;
-        return this with { PresetId = id, ChangedTests = null, ChangedStressLength = null };
+        return this with { PresetId = id, ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
     }
 
     /// <summary>Back to the preset's own ticks (the shop default when the preset was deleted).</summary>
-    public PcTestSettings Reset() => this with { PresetId = Preset is null ? null : PresetId, ChangedTests = null, ChangedStressLength = null };
+    public PcTestSettings Reset() => this with { PresetId = Preset is null ? null : PresetId, ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
 
     public PcTestSettings WithTest(string testId, bool on) => WithTests(new Dictionary<string, bool> { [testId] = on });
 
@@ -184,12 +224,39 @@ public sealed record PcTestSettings
     public PcTestSettings WithTests(IReadOnlyDictionary<string, bool> changes)
     {
         var set = new HashSet<string>(Tests, StringComparer.OrdinalIgnoreCase);
+        var certSet = ChangedCertificateTests is not null ? new HashSet<string>(CertificateTests, StringComparer.OrdinalIgnoreCase) : null;
         foreach (var (id, on) in changes)
         {
             if (TestCatalog.Find(id) is not { } t) continue;
-            if (on) set.Add(t.Id); else set.Remove(t.Id);
+            if (on)
+            {
+                if (set.Add(t.Id) && certSet is not null && t.CertItem is not null)
+                    certSet.Add(t.Id);
+            }
+            else
+            {
+                set.Remove(t.Id);
+                certSet?.Remove(t.Id);
+            }
         }
-        return WithChangedTests(TestCatalog.Normalize(set));
+        var next = WithChangedTests(TestCatalog.Normalize(set));
+        return certSet is null ? next : next.WithChangedCertificateTests(TestCatalog.Normalize(certSet.Where(next.IsOn)));
+    }
+
+    public PcTestSettings WithCertificateTest(string testId, bool on) =>
+        WithCertificateTests(new Dictionary<string, bool> { [testId] = on });
+
+    /// <summary>Turns several tests' QA certificate badges on or off for this PC. Matching the preset again clears the change.</summary>
+    public PcTestSettings WithCertificateTests(IReadOnlyDictionary<string, bool> changes)
+    {
+        var certSet = new HashSet<string>(CertificateTests, StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, on) in changes)
+        {
+            if (TestCatalog.Find(id) is not { } t) continue;
+            if (on && IsOn(t.Id)) certSet.Add(t.Id);
+            else certSet.Remove(t.Id);
+        }
+        return WithChangedCertificateTests(TestCatalog.Normalize(certSet.Where(IsOn)));
     }
 
     public PcTestSettings WithStressLength(StressLength length)
@@ -204,12 +271,43 @@ public sealed record PcTestSettings
         return this with { ChangedTests = same ? null : tests };
     }
 
+    private PcTestSettings WithChangedCertificateTests(List<string> certTests)
+    {
+        var baseline = BaselineCertificateTestsFor(Tests);
+        var same = baseline.SequenceEqual(certTests, StringComparer.OrdinalIgnoreCase);
+        return this with { ChangedCertificateTests = same ? null : certTests };
+    }
+
+    private IReadOnlyList<string> ResolveCertificateTests()
+    {
+        if (ChangedCertificateTests is not null)
+            return TestCatalog.Normalize(ChangedCertificateTests.Where(IsOn));
+        return BaselineCertificateTestsFor(Tests);
+    }
+
+    private IReadOnlyList<string> BaselineCertificateTestsFor(IReadOnlyList<string> tests)
+    {
+        var preset = Preset ?? Plan.DefaultPreset;
+        if (ChangedTests is null)
+            return preset.EffectiveCertificateTests;
+        var presetTests = new HashSet<string>(preset.Tests, StringComparer.OrdinalIgnoreCase);
+        var presetCert = new HashSet<string>(preset.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
+        var result = new List<string>();
+        foreach (var id in tests)
+        {
+            if (presetCert.Contains(id) || (!presetTests.Contains(id) && TestCatalog.Find(id)?.CertItem is not null))
+                result.Add(id);
+        }
+        return TestCatalog.Normalize(result);
+    }
+
     public PcTestSettings Normalized() => this with
     {
         SchemaVersion = 1,
         Shop = Shop?.Normalized(),
         PresetId = string.IsNullOrWhiteSpace(PresetId) ? null : PresetId.Trim(),
         ChangedTests = ChangedTests is null ? null : TestCatalog.Normalize(ChangedTests),
+        ChangedCertificateTests = ChangedCertificateTests is null ? null : TestCatalog.Normalize(ChangedCertificateTests),
         Order = TestPlanRules.NormalizeOrder(Order),
     };
 }

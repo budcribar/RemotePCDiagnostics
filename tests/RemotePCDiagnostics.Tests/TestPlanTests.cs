@@ -1,4 +1,5 @@
 using Bunit;
+using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Checks;
 using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.TestPlan;
@@ -272,6 +273,42 @@ public class TestPlanTests : BunitContext
         cut.Render(p => p.Add(x => x.Settings, settings.Settings));
         Assert.False(settings.Settings.IsChanged);
         Assert.Empty(cut.FindAll("[data-testid='tp-reset']"));
+    }
+
+    [Fact]
+    public async Task Editor_toggles_per_test_certificate_selection_and_Capture_renders_generic_rows()
+    {
+        ShopTestPlan? sent = null;
+        var cut = Render<ShopTestPlanEditor>(p => p
+            .Add(x => x.Plan, ShopTestPlan.BuiltIn)
+            .Add(x => x.OnSave, plan =>
+            {
+                sent = plan;
+                return Task.FromResult<(ShopTestPlan?, string?)>((plan with { Revision = 1 }, null));
+            }));
+
+        // BiosFirmware is ticked in Standard but not on the certificate by default; Sensors is on by default.
+        Assert.Equal("false", cut.Find("[data-testid='tp-cert-BiosFirmware']").GetAttribute("data-on-certificate"));
+        Assert.Equal("true", cut.Find("[data-testid='tp-cert-Sensors']").GetAttribute("data-on-certificate"));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-cert-BiosFirmware']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-cert-Sensors']").Click());
+        Assert.Equal("true", cut.Find("[data-testid='tp-editor']").GetAttribute("data-dirty"));
+        Assert.Equal("true", cut.Find("[data-testid='tp-cert-BiosFirmware']").GetAttribute("data-on-certificate"));
+        Assert.Equal("false", cut.Find("[data-testid='tp-cert-Sensors']").GetAttribute("data-on-certificate"));
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
+        Assert.NotNull(sent);
+        var certItems = TestCatalog.CertItemsFor(sent!.DefaultPreset.Tests, sent.DefaultPreset.EffectiveCertificateTests);
+        Assert.Contains("BiosFirmware", certItems);
+        Assert.DoesNotContain("sensors", certItems);
+
+        var store = new ResultStore();
+        store.Set(new DiagnosticResult(ModuleSlugs.BiosFirmware, DiagnosticStatus.Ok, "BIOS 1.12 up to date", DateTimeOffset.UtcNow));
+        store.Set(new DiagnosticResult(ModuleSlugs.Sensors, DiagnosticStatus.Ok, "42°C", DateTimeOffset.UtcNow));
+        var snap = HardwareQaCertificate.Capture(store, "TEST-PC", certificateItems: certItems);
+        Assert.Contains(snap.Items, i => i.Id == "BiosFirmware" && i.Label == "BIOS & firmware" && i.Status == DiagnosticStatus.Ok);
+        Assert.DoesNotContain(snap.Items, i => i.Id == "sensors");
     }
 
     private static ShopTestPlan Plan(long revision, params TestPreset[] presets) => new ShopTestPlan

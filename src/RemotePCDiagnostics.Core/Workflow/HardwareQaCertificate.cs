@@ -350,8 +350,21 @@ public static class HardwareQaCertificate
         "audio" or "webcam" => Localization.CoreText.L("Cert.GroupPeripherals"),
         "keyboard" or "display" or "pointer" or "charger" or "usb-port" or "video-output" or "ethernet" => Localization.CoreText.L("Cert.GroupInteractive"),
         "drivers" or "integrity" or "security" => Localization.CoreText.L("Cert.GroupWindowsSecurity"),
-        _ => "",
+        _ => GenericGroupLabelFor(itemId),
     };
+
+    private static string GenericGroupLabelFor(string itemId)
+    {
+        if (TestPlan.TestCatalog.Find(itemId) is not { } test) return "";
+        if (test.Id is "Services" or "EventLog" or "WindowsMaintenance" or "Programs" or "DeveloperSetup" or "SecurityEssentials")
+            return Localization.CoreText.L("Cert.GroupWindowsSecurity");
+        return test.Place switch
+        {
+            TestPlan.TestPlace.Stress => Localization.CoreText.L("Cert.GroupStress"),
+            TestPlan.TestPlace.HandsOn => Localization.CoreText.L("Cert.GroupInteractive"),
+            _ => Localization.CoreText.L("Cert.GroupHardwareHealth"),
+        };
+    }
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
@@ -368,7 +381,8 @@ public static class HardwareQaCertificate
         QaDraft? draft = null,
         BenchmarkRun? beforeBenchmark = null,
         BenchmarkRun? afterBenchmark = null,
-        bool? cleanBootBenchmark = null)
+        bool? cleanBootBenchmark = null,
+        IReadOnlyCollection<string>? certificateItems = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         var when = generated ?? DateTimeOffset.Now;
@@ -499,6 +513,27 @@ public static class HardwareQaCertificate
             && stage == HardwareQaStage.Final
             && (draft?.IntakeBaselineRecorded == true || string.Equals(draft?.Benchmark?.Mode, "baseline", StringComparison.OrdinalIgnoreCase));
 
+        var allowedCertItems = certificateItems is null
+            ? null
+            : new HashSet<string>(certificateItems, StringComparer.OrdinalIgnoreCase);
+
+        if (allowedCertItems is not null)
+        {
+            foreach (var test in TestPlan.TestCatalog.All)
+            {
+                if (test.CertItem is not null) continue;
+                var certIdKey = TestPlan.TestCatalog.EffectiveCertItemId(test);
+                if (!allowedCertItems.Contains(certIdKey)) continue;
+                var res = store.Get(test.Id);
+                if (res.Status == DiagnosticStatus.NotRun) continue;
+                var row = BuildAddedItem(certIdKey, test.Title, res);
+                var grp = GroupLabelFor(certIdKey);
+                var insertAt = items.FindLastIndex(x => GroupLabelFor(x.Id) == grp);
+                if (insertAt >= 0) items.Insert(insertAt + 1, row);
+                else items.Add(row);
+            }
+        }
+
         if (draft is { Items.Count: > 0 })
         {
             var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -525,6 +560,9 @@ public static class HardwareQaCertificate
                 else items.Add(saved);
             }
         }
+
+        if (allowedCertItems is not null)
+            items.RemoveAll(i => !allowedCertItems.Contains(i.Id));
 
         for (var i = 0; i < items.Count; i++)
             items[i] = items[i] with { Group = GroupLabelFor(items[i].Id) };
