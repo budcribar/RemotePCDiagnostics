@@ -15,6 +15,8 @@ namespace RemotePCDiagnostics.Composition.Linux;
 public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemCommandRunner? commands = null) : IDriveSelfTestSource
 {
     private readonly object _gate = new();
+    private readonly SemaphoreSlim _installGate = new(1, 1);
+    private bool _smartmontoolsInstallAttempted;
     private List<LinuxBlockDevice> _cachedDrives = [];
 
     public async Task<SelfTestReply> RunAsync(IReadOnlyList<string> args, CancellationToken ct)
@@ -109,8 +111,62 @@ public sealed class LinuxDriveSelfTestSource(LinuxSystemFiles files, SystemComma
         }
     }
 
-    private Task<ProcessResult?> RunSmartctlAsync(IReadOnlyList<string> args, CancellationToken ct) =>
-        commands!.RunAdminToolAsync("smartctl", args, ct);
+    private async Task<ProcessResult?> RunSmartctlAsync(IReadOnlyList<string> args, CancellationToken ct)
+    {
+        var res = await commands!.RunAdminToolAsync("smartctl", args, ct).ConfigureAwait(false);
+        if (IsSmartctlMissing(res) && await TryInstallSmartmontoolsAsync(ct).ConfigureAwait(false))
+            res = await commands!.RunAdminToolAsync("smartctl", args, ct).ConfigureAwait(false);
+        return res;
+    }
+
+    private async Task<bool> TryInstallSmartmontoolsAsync(CancellationToken ct)
+    {
+        if (commands is null || !commands.HasAdminRights)
+            return false;
+
+        await _installGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (_smartmontoolsInstallAttempted)
+                return false;
+            _smartmontoolsInstallAttempted = true;
+
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromMinutes(5));
+            var updateTimeout = TimeSpan.FromMinutes(2);
+            var installTimeout = TimeSpan.FromMinutes(3);
+            if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
+            {
+                _ = await commands.RunAdminToolAsync("apt-get", ["update"], updateTimeout, cts.Token).ConfigureAwait(false);
+                var res = await commands.RunAdminToolAsync("apt-get", ["install", "-y", "smartmontools"], installTimeout, cts.Token).ConfigureAwait(false);
+                return res is { ExitCode: 0 };
+            }
+            if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
+            {
+                var res = await commands.RunAdminToolAsync("dnf", ["install", "-y", "smartmontools"], installTimeout, cts.Token).ConfigureAwait(false);
+                return res is { ExitCode: 0 };
+            }
+            if (File.Exists("/usr/bin/pacman") || File.Exists("/bin/pacman"))
+            {
+                var res = await commands.RunAdminToolAsync("pacman", ["-S", "--noconfirm", "smartmontools"], installTimeout, cts.Token).ConfigureAwait(false);
+                return res is { ExitCode: 0 };
+            }
+            if (File.Exists("/usr/bin/zypper") || File.Exists("/bin/zypper"))
+            {
+                var res = await commands.RunAdminToolAsync("zypper", ["--non-interactive", "install", "smartmontools"], installTimeout, cts.Token).ConfigureAwait(false);
+                return res is { ExitCode: 0 };
+            }
+        }
+        catch
+        {
+            // Fall through and surface the missing-smartmontools message.
+        }
+        finally
+        {
+            _installGate.Release();
+        }
+        return false;
+    }
 
     private SelfTestReply? CheckSmartctlError(ProcessResult? res)
     {

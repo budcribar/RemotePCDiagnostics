@@ -84,26 +84,28 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
 
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+                using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+                var updateTimeout = TimeSpan.FromMinutes(2);
+                var installTimeout = TimeSpan.FromMinutes(3);
                 if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
                 {
-                    _ = _commands.RunAdminToolAsync("apt-get", ["update"], cts.Token).GetAwaiter().GetResult();
-                    var res = _commands.RunAdminToolAsync("apt-get", ["install", "-y", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    _ = _commands.RunAdminToolAsync("apt-get", ["update"], updateTimeout, cts.Token).GetAwaiter().GetResult();
+                    var res = _commands.RunAdminToolAsync("apt-get", ["install", "-y", "ffmpeg"], installTimeout, cts.Token).GetAwaiter().GetResult();
                     return res is { ExitCode: 0 };
                 }
                 if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
                 {
-                    var res = _commands.RunAdminToolAsync("dnf", ["install", "-y", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    var res = _commands.RunAdminToolAsync("dnf", ["install", "-y", "ffmpeg"], installTimeout, cts.Token).GetAwaiter().GetResult();
                     return res is { ExitCode: 0 };
                 }
                 if (File.Exists("/usr/bin/pacman") || File.Exists("/bin/pacman"))
                 {
-                    var res = _commands.RunAdminToolAsync("pacman", ["-S", "--noconfirm", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    var res = _commands.RunAdminToolAsync("pacman", ["-S", "--noconfirm", "ffmpeg"], installTimeout, cts.Token).GetAwaiter().GetResult();
                     return res is { ExitCode: 0 };
                 }
                 if (File.Exists("/usr/bin/zypper") || File.Exists("/bin/zypper"))
                 {
-                    var res = _commands.RunAdminToolAsync("zypper", ["--non-interactive", "install", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    var res = _commands.RunAdminToolAsync("zypper", ["--non-interactive", "install", "ffmpeg"], installTimeout, cts.Token).GetAwaiter().GetResult();
                     return res is { ExitCode: 0 };
                 }
             }

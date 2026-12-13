@@ -53,7 +53,18 @@ function Get-Dlib {
     New-Item -ItemType Directory -Force $root | Out-Null
     $package = Join-Path $root 'client.nupkg'
     $url = "https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/$DlibVersion/microsoft.artifactsigning.client.$DlibVersion.nupkg"
-    Invoke-WebRequest -Uri $url -OutFile $package -UseBasicParsing
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $package -UseBasicParsing
+            break
+        }
+        catch {
+            if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Force -ErrorAction SilentlyContinue }
+            if ($attempt -eq 3) { throw }
+            Write-Warning "Download of Artifact Signing client failed (attempt $attempt/3): $($_.Exception.Message). Retrying..."
+            Start-Sleep -Seconds (5 * $attempt)
+        }
+    }
     $actual = (Get-FileHash -LiteralPath $package -Algorithm SHA512).Hash
     if (-not [string]::Equals($actual, $DlibSha512, [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $package -Force

@@ -64,6 +64,13 @@ public sealed class SystemCommandRunner(
         return RunAsync(fileName, arguments, ct);
     }
 
+    public Task<ProcessResult?> RunAdminToolAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct)
+    {
+        if (!HasAdminRights && !IsScripted)
+            return Task.FromResult<ProcessResult?>(AgentFailed("The Agent isn't connected. " + ElevationService.AdminRepairHint));
+        return RunAsync(fileName, arguments, timeout, ct);
+    }
+
 
     /// <summary>Same, with a longer limit for slow work (cleanup, updates); null = <see cref="Timeout"/>.</summary>
     public async Task<ProcessResult?> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan? timeout, CancellationToken ct, Action<string>? outputLine = null)
