@@ -186,6 +186,9 @@
   <data name="Module.MemoryTest" xml:space="preserve">
     <value>记忆力测试</value>
   </data>
+  <data name="Module.WindowsMemoryTest" xml:space="preserve">
+    <value>Windows 内存测试</value>
+  </data>
   <data name="Module.DiskSpeed" xml:space="preserve">
     <value>磁盘速度测试</value>
   </data>

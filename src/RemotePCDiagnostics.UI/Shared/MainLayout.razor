@@ -396,14 +396,40 @@
             updater.Changed += AppUpdateChanged;
         if (App.Preferences is { } prefs)
             prefs.Changed += PreferencesChanged;
+        if (App.Benchmarks is { } benchmarks)
+            benchmarks.Changed += BenchmarksChanged;
 
+        TryOpenResumedPage();
+    }
+
+    private bool _autoOpenedResumedPage;
+
+    private void TryOpenResumedPage()
+    {
+        if (_autoOpenedResumedPage) return;
         try
         {
-            if (App.Workflow is { ShouldOpenWorkflowPage: true }
-                && Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Length == 0)
+            if (Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Length != 0)
+                return;
+            if (App.Workflow is { ShouldOpenWorkflowPage: true })
+            {
+                _autoOpenedResumedPage = true;
                 Nav.NavigateTo("workflow", replace: true);
+            }
+            else if (App.Benchmarks is { ShouldOpenBenchmarkPage: true })
+            {
+                _autoOpenedResumedPage = true;
+                Nav.NavigateTo("benchmark", replace: true);
+            }
         }
         catch { }
+    }
+
+    private void BenchmarksChanged()
+    {
+        if (_autoOpenedResumedPage || App.Benchmarks is not { ShouldOpenBenchmarkPage: true })
+            return;
+        _ = InvokeAsync(TryOpenResumedPage);
     }
 
     protected override async Task OnInitializedAsync()
@@ -682,5 +708,7 @@
             updater.Changed -= AppUpdateChanged;
         if (App.Preferences is { } prefs)
             prefs.Changed -= PreferencesChanged;
+        if (App.Benchmarks is { } benchmarks)
+            benchmarks.Changed -= BenchmarksChanged;
     }
 }

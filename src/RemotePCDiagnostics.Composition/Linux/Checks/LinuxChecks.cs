@@ -33,6 +33,7 @@ public static class LinuxChecks
         ModuleIds.DismScanHealth,
         ModuleIds.SfcVerifyOnly,
         ModuleIds.WindowsMaintenance,
+        ModuleIds.WindowsMemoryTest,
     };
 
     /// <summary>The checks Linux has its own version of, by module id.</summary>

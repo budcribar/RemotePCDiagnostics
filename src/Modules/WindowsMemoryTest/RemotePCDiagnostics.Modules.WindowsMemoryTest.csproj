@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Windows Memory Diagnostic: pre-boot full-RAM test (Windows-only Interactive test). -->
+</Project>

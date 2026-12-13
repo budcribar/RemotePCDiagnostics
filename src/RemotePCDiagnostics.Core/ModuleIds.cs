@@ -105,6 +105,8 @@ public static class ModuleIds
     public static readonly Guid DisplayOutputCheck = new("a3e7c912-4f6b-4d58-b0a1-7e2d9c5f8b64");
     /// <summary>Slug <c>DeviceSensors</c>.</summary>
     public static readonly Guid DeviceSensors = new("07dc23a6-391f-4404-8151-a59781088800");
+    /// <summary>Slug <c>WindowsMemoryTest</c>.</summary>
+    public static readonly Guid WindowsMemoryTest = new("b8a7d6c5-4e3f-4120-9a8b-7c6d5e4f3a21");
 
     /// <summary>Every built-in id with its slug (the module's Name). Includes modules that are not registered on every build.</summary>
     public static IReadOnlyDictionary<Guid, string> BuiltIn { get; } = new Dictionary<Guid, string>
@@ -158,6 +160,7 @@ public static class ModuleIds
         [AudioDevices] = ModuleSlugs.AudioDevices,
         [Displays] = ModuleSlugs.Displays,
         [DisplayOutputCheck] = ModuleSlugs.DisplayOutputCheck,
+        [WindowsMemoryTest] = ModuleSlugs.WindowsMemoryTest,
     };
 
     /// <summary>The built-in id for a slug (case-insensitive), or null for an unknown name.</summary>
@@ -177,6 +180,8 @@ public static class ModuleSlugs
     public const string Sensors = "Sensors";
     public const string CpuStress = "CpuStress";
     public const string MemoryTest = "MemoryTest";
+    /// <summary>Windows Memory Diagnostic (pre-boot full-RAM test scheduled via BCD and read from Event Log).</summary>
+    public const string WindowsMemoryTest = "WindowsMemoryTest";
     public const string DiskSpeed = "DiskSpeed";
     public const string GpuStress = "GpuStress";
     public const string NetworkTest = "NetworkTest";

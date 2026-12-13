@@ -157,6 +157,16 @@ public sealed class BenchmarkService(BenchmarkRunner runner, IBenchmarkStore sto
             : null;
 
     public int? RestartRemainingSeconds => PendingRestart?.RemainingSeconds(Clock.GetUtcNow());
+
+    /// <summary>
+    /// True after a benchmark-triggered restart while the resumed pass is pending, settling, or running,
+    /// so the app navigates straight to the Benchmark page instead of staying on the Dashboard.
+    /// </summary>
+    public bool ShouldOpenBenchmarkPage =>
+        ((BeforePendingRestart || AfterPendingRestart) && RestartedSince(_state.RestartRequestedUtc))
+        || Settling is not null
+        || Running is not null;
+
     public BenchmarkComparison Comparison => BenchmarkComparison.Build(Before, After);
 
     // ---- Developer benchmarks (Phase 1 & 2) ----

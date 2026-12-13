@@ -5,16 +5,14 @@ using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Stress;
-using RemotePCDiagnostics.Modules.MemoryTest;
+using RemotePCDiagnostics.Modules.WindowsMemoryTest;
 using RemotePCDiagnostics.UI;
 
 namespace RemotePCDiagnostics.Tests;
 
-/// <summary>The Windows boot memory test on the Memory test page (RPCD #290): the agent copy, the confirm step and its warnings.</summary>
+/// <summary>The Windows boot memory test on its own Windows memory test page (RPCD #290): the agent copy, the confirm step and its warnings.</summary>
 public class OfflineMemoryPageTests : BunitContext
 {
-    private const long GB = MemorySizing.GB;
-
     private sealed class Source : IMemoryDiagnosticSource
     {
         public MemoryDiagnosticReply Status { get; set; } = new(new MemoryDiagnosticAnswer { BitLockerOn = true, RecoveryPassword = false, FastStartup = true }, null);
@@ -31,22 +29,21 @@ public class OfflineMemoryPageTests : BunitContext
         }
     }
 
-    private (IRenderedComponent<MemoryTestPage> Page, Source Source) RenderPage(Source? source = null, Func<string>? events = null, Func<DateTimeOffset>? clock = null)
+    private (IRenderedComponent<WindowsMemoryTestPage> Page, Source Source) RenderPage(Source? source = null, Func<string>? events = null, Func<DateTimeOffset>? clock = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         source ??= new Source();
         var getEvents = events ?? (() => "");
         var commands = new SystemCommandRunner(new ScriptedLauncher((file, _) => file == "wevtutil.exe" ? ScriptedLauncher.Ok(getEvents()) : ScriptedLauncher.Fail()));
         var offline = new OfflineMemoryDiagnostic(source, new WindowsEventLog(commands), clock: clock);
-        var module = new MemoryTestModule(new FakeMemoryInfo(16 * GB), new FakeHelperLauncher(), new SequenceSensorProvider(_ => throw new PlatformNotSupportedException(), available: false),
-            new FakeMdsched(), offline: offline);
+        var module = new WindowsMemoryTestModule(offline: offline, windowsDiagnostic: new FakeMdsched());
         var store = new ResultStore();
         var diagnostics = new DiagnosticsService(store, [module]);
         Services.AddSingleton(store);
         Services.AddSingleton(diagnostics);
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
         Services.AddSingleton(new AppServices());
-        var page = Render<MemoryTestPage>(p => p.Add(c => c.DiagnosticModule, module));
+        var page = Render<WindowsMemoryTestPage>(p => p.Add(c => c.DiagnosticModule, module));
         return (page, source);
     }
 
