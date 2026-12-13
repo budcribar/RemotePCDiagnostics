@@ -638,7 +638,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         var cut = Render<ChecksPage>();
 
         // No test open: the page's general lengths.
-        cut.WaitForAssertion(() => Assert.Equal("Short (~1 min each)", cut.Find("[data-testid='checks-mode-quick']").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Short (~1 min)", cut.Find("[data-testid='checks-mode-quick']").TextContent.Trim()));
 
         // Cooling open: its own lengths, on the buttons.
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cooling']").Click());
@@ -651,7 +651,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         // A test without a known length keeps the general text.
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-list-toggle']").Click());
         await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-cpustress']").Click());
-        cut.WaitForAssertion(() => Assert.Equal("Extended (~5 min each)", cut.Find("[data-testid='checks-mode-extended']").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Extended (~5 min)", cut.Find("[data-testid='checks-mode-extended']").TextContent.Trim()));
     }
 
     // ==================== HistoryPage.razor ====================
