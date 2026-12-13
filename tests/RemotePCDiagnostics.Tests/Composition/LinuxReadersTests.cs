@@ -588,6 +588,97 @@ public sealed class LinuxReadersTests : IDisposable
         Assert.Equal(1, failCalls);
     }
 
+    [Fact]
+    public void Linux_gpu_load_sampler_reads_amdgpu_busy_percent()
+    {
+        Write("/sys/class/drm/card0/device/gpu_busy_percent", "87");
+        using var sampler = new LinuxGpuLoadSampler(Files, cardName: "card0", driverName: "amdgpu", vendorId: 0x1002);
+        Assert.Equal(87.0, sampler.Sample());
+    }
+
+    [Fact]
+    public void Linux_gpu_load_sampler_reads_intel_i915_fdinfo_engine_delta_and_deduplicates_clients()
+    {
+        long clockNs = 1_000_000_000L;
+        Write("/proc/self/fdinfo/12", """
+            drm-driver:	i915
+            drm-client-id:	42
+            drm-engine-render:	1000000000 ns
+            drm-engine-video:	500000000 ns
+            """);
+        // Duplicate fd for the same DRM client must not double-count utilization.
+        Write("/proc/self/fdinfo/13", """
+            drm-driver:	i915
+            drm-client-id:	42
+            drm-engine-render:	1000000000 ns
+            drm-engine-video:	500000000 ns
+            """);
+
+        using var sampler = new LinuxGpuLoadSampler(Files, driverName: "i915", vendorId: 0x8086, nowNs: () => clockNs);
+
+        // Advance 1 second: render engine ran for 850 ms -> 85.0 %, video ran for 100 ms -> 10.0 %. Busiest wins.
+        clockNs += 1_000_000_000L;
+        Write("/proc/self/fdinfo/12", """
+            drm-driver:	i915
+            drm-client-id:	42
+            drm-engine-render:	1850000000 ns
+            drm-engine-video:	600000000 ns
+            """);
+        Write("/proc/self/fdinfo/13", """
+            drm-driver:	i915
+            drm-client-id:	42
+            drm-engine-render:	1850000000 ns
+            drm-engine-video:	600000000 ns
+            """);
+
+        Assert.Equal(85.0, sampler.Sample());
+    }
+
+    [Fact]
+    public void Linux_gpu_load_sampler_reads_intel_xe_fdinfo_cycles_ratio()
+    {
+        long clockNs = 1_000_000_000L;
+        Write("/proc/self/fdinfo/20", """
+            drm-driver:	xe
+            drm-client-id:	7
+            drm-cycles-rcs:	1000
+            drm-total-cycles-rcs:	2000
+            """);
+
+        using var sampler = new LinuxGpuLoadSampler(Files, driverName: "xe", vendorId: 0x8086, nowNs: () => clockNs);
+
+        clockNs += 1_000_000_000L;
+        Write("/proc/self/fdinfo/20", """
+            drm-driver:	xe
+            drm-client-id:	7
+            drm-cycles-rcs:	1920
+            drm-total-cycles-rcs:	3000
+            """);
+
+        // (1920 - 1000) / (3000 - 2000) * 100 = 92.0 %
+        Assert.Equal(92.0, sampler.Sample());
+    }
+
+    [Fact]
+    public void Linux_gpu_load_sampler_falls_back_to_nvidia_smi_and_latches_off_when_absent()
+    {
+        var okRunner = new SystemCommandRunner(new FakeLauncher((_, _) =>
+            new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "94\n", "")));
+        using (var ok = new LinuxGpuLoadSampler(Files, okRunner, driverName: "nvidia", vendorId: 0x10DE))
+            Assert.Equal(94.0, ok.Sample());
+
+        var failCalls = 0;
+        var failRunner = new SystemCommandRunner(new FakeLauncher((_, _) =>
+        {
+            failCalls++;
+            return new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "not found");
+        }));
+        using var fail = new LinuxGpuLoadSampler(Files, failRunner, driverName: "nvidia", vendorId: 0x10DE);
+        Assert.Null(fail.Sample());
+        Assert.Null(fail.Sample());
+        Assert.Equal(1, failCalls);
+    }
+
     private sealed class FakeLauncher(Func<string, IReadOnlyList<string>, RemotePCDiagnostics.Core.Osquery.ProcessResult> run) : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
     {
         public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>

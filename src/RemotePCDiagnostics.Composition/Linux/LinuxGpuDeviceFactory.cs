@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Simulation;
 using RemotePCDiagnostics.Core.Stress;
 
@@ -13,9 +14,10 @@ namespace RemotePCDiagnostics.Composition.Linux;
 /// (Intel <c>i915</c>/<c>xe</c>, AMD <c>amdgpu</c>, NVIDIA) and refuses software renderers (<c>llvmpipe</c>/<c>softpipe</c>/<c>swrast</c>).
 /// </summary>
 [HardwareAccess]
-public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null) : IGpuDeviceFactory
+public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null, SystemCommandRunner? commands = null) : IGpuDeviceFactory
 {
     private readonly LinuxSystemFiles _files = files ?? LinuxSystemFiles.Live;
+    private readonly SystemCommandRunner? _commands = commands;
 
     public const int DefaultThreads = 256 * 256; // 65,536 threads = 256 workgroups of 256
     public const int EglContextMajorVersion = 0x3098;
@@ -45,9 +47,14 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
 
     public IReadOnlyList<GpuAdapterInfo> ListAdapters() => DiscoverAdapters(_files);
 
-    public static IReadOnlyList<GpuAdapterInfo> DiscoverAdapters(LinuxSystemFiles files)
+    public static IReadOnlyList<GpuAdapterInfo> DiscoverAdapters(LinuxSystemFiles files) =>
+        DiscoverAdapterEntries(files).Select(e => e.Info).ToList();
+
+    private sealed record AdapterEntry(GpuAdapterInfo Info, string CardName, string DriverName);
+
+    private static IReadOnlyList<AdapterEntry> DiscoverAdapterEntries(LinuxSystemFiles files)
     {
-        var raw = new List<(GpuAdapterInfo Info, string PciId)>();
+        var raw = new List<(GpuAdapterInfo Info, string PciId, string CardName, string DriverName)>();
         foreach (var entry in files.Names("/sys/class/drm"))
         {
             if (!entry.StartsWith("card", StringComparison.Ordinal) || entry.Contains('-')) continue;
@@ -74,10 +81,14 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
             };
             var name = $"{vendorName} Graphics ({driver})";
             var pciId = GpuAdapterInfo.PciId(vendor, device, (subDevice << 16) | (subVendor & 0xFFFF), rev);
-            raw.Add((new GpuAdapterInfo(name, GpuAdapterKind.Hardware, vram, vendor), pciId));
+            raw.Add((new GpuAdapterInfo(name, GpuAdapterKind.Hardware, vram, vendor), pciId, entry, driver));
         }
 
-        return GpuAdapterInfo.WithIds(raw);
+        var withIds = GpuAdapterInfo.WithIds(raw.Select(r => (r.Info, r.PciId)));
+        var entries = new List<AdapterEntry>(withIds.Count);
+        for (var i = 0; i < withIds.Count; i++)
+            entries.Add(new AdapterEntry(withIds[i], raw[i].CardName, raw[i].DriverName));
+        return entries;
     }
 
     public GpuOpenResult Open() => Open(null!);
@@ -87,10 +98,11 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         if (!OperatingSystem.IsLinux())
             return new GpuOpenResult(GpuOpenStatus.NoGpu, Detail: "EGL compute is only available on Linux.");
 
-        var adapters = ListAdapters();
-        var selected = !string.IsNullOrWhiteSpace(adapterId)
-            ? adapters.FirstOrDefault(a => string.Equals(a.Id, adapterId, StringComparison.OrdinalIgnoreCase))
-            : adapters.FirstOrDefault();
+        var entries = DiscoverAdapterEntries(_files);
+        AdapterEntry? selectedEntry = !string.IsNullOrWhiteSpace(adapterId)
+            ? entries.FirstOrDefault(a => string.Equals(a.Info.Id, adapterId, StringComparison.OrdinalIgnoreCase))
+            : entries.FirstOrDefault();
+        var selected = selectedEntry?.Info;
 
         if (!NativeLibrary.TryLoad("libEGL.so.1", out var eglLib) || !NativeLibrary.TryLoad("libGLESv2.so.2", out var glesLib))
         {
@@ -119,7 +131,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
 
             foreach (var (dpy, label) in candidates)
             {
-                var attempt = TryOpenOnDisplay(egl, gl, eglLib, glesLib, dpy, label, selected);
+                var attempt = TryOpenOnDisplay(egl, gl, eglLib, glesLib, dpy, label, selected, selectedEntry?.CardName, selectedEntry?.DriverName);
                 if (attempt.Device is not null)
                     return GpuOpenResult.Ok(attempt.Device);
 
@@ -189,8 +201,8 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
 
     private readonly record struct DisplayAttempt(IGpuComputeDevice? Device, bool Initialized, string? SoftwareRenderer, string? Error);
 
-    private static DisplayAttempt TryOpenOnDisplay(
-        EglApi egl, GlesApi gl, nint eglLib, nint glesLib, nint dpy, string label, GpuAdapterInfo? selected)
+    private DisplayAttempt TryOpenOnDisplay(
+        EglApi egl, GlesApi gl, nint eglLib, nint glesLib, nint dpy, string label, GpuAdapterInfo? selected, string? cardName, string? driverName)
     {
         const uint EGL_OPENGL_ES_API = 0x30A0;
         const int EGL_SURFACE_TYPE = 0x3033;
@@ -271,7 +283,8 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
                 ? selected with { Name = string.IsNullOrWhiteSpace(renderer) ? selected.Name : renderer }
                 : new GpuAdapterInfo(string.IsNullOrWhiteSpace(renderer) ? "Linux GPU" : renderer, GpuAdapterKind.Hardware);
 
-            var device = new EglGpuComputeDevice(adapterInfo, eglLib, glesLib, egl, gl, dpy, surface, ctx, program, ssbo, seedLoc, iterLoc, DefaultThreads);
+            var device = new EglGpuComputeDevice(adapterInfo, eglLib, glesLib, egl, gl, dpy, surface, ctx, program, ssbo, seedLoc, iterLoc, DefaultThreads,
+                _files, _commands, cardName, driverName);
             ctx = 0; surface = 0; dpy = 0; // ownership transferred to device
             return new DisplayAttempt(device, true, null, null);
         }
@@ -532,13 +545,20 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null)
         uint ssbo,
         int seedLoc,
         int iterLoc,
-        int threadCount) : IGpuComputeDevice
+        int threadCount,
+        LinuxSystemFiles files,
+        SystemCommandRunner? commands,
+        string? cardName,
+        string? driverName) : IGpuComputeDevice
     {
         private readonly object _gate = new();
         private bool _disposed;
 
         public GpuAdapterInfo Adapter { get; } = adapter;
         public int ThreadCount { get; } = threadCount;
+
+        public IGpuLoadSampler? StartLoadSampler() =>
+            new LinuxGpuLoadSampler(files, commands, cardName, driverName, Adapter.VendorId);
 
         public GpuBatchResult RunBatch(uint seed, uint iterations)
         {
