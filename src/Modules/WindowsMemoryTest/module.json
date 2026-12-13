@@ -7,6 +7,5 @@
   "needsAdmin": false,
   "hasUi": true,
   "portableUi": false,
-  "detailsReplaceReport": true,
-  "inProcessOnly": "schedules and tracks the Windows boot memory diagnostic and triggers clean restarts through app remediation"
+  "detailsReplaceReport": true
 }

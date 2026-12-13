@@ -61,6 +61,7 @@ public class ModuleIdsTests
         ["AudioDevices"] = "0541d464-e4d7-4efe-8d0a-3b8357e4110e",
         ["Displays"] = "5d0f3b6e-8a41-4c2e-9f7d-2b6a1e9c4d83",
         ["DisplayOutputCheck"] = "a3e7c912-4f6b-4d58-b0a1-7e2d9c5f8b64",
+        ["WindowsMemoryTest"] = "b8a7d6c5-4e3f-4120-9a8b-7c6d5e4f3a21",
     };
 
     [Fact]
