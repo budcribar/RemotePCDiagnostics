@@ -471,6 +471,8 @@ public sealed class LinuxModulesTests : IDisposable
             ["-t", "short", "-j", "/dev/nvme0n1"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl",
             ["-X", "-j", "/dev/nvme0n1"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsAllowedLinuxToolPackage("ffmpeg"));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "ffmpeg"]));
     }
 
     [Fact]

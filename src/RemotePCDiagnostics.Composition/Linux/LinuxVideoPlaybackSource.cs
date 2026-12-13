@@ -24,7 +24,9 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
     private readonly string? _clipPathOverride;
     private readonly ConcurrentDictionary<int, byte> _activeChildPids = new();
     private readonly object _probeGate = new();
+    private readonly object _installGate = new();
     private bool _vaapiProbed;
+    private bool _ffmpegInstallAttempted;
     private IReadOnlyList<string>? _hwFormats;
     private string? _vaapiDevice;
 
@@ -59,7 +61,58 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
         var clip = Clip ?? throw new VideoPlaybackUnavailableException("The test video is missing from this install. Reinstall the app.", notSupported: false);
         EnsureVaapiProbed();
         var useVaapi = _vaapiDevice is not null && _hwFormats?.Contains(VideoFormats.H264) == true;
-        return new FfmpegVideoStreamDecoder(clip, useVaapi ? _vaapiDevice : null, _activeChildPids);
+        try
+        {
+            return new FfmpegVideoStreamDecoder(clip, useVaapi ? _vaapiDevice : null, _activeChildPids);
+        }
+        catch (VideoPlaybackUnavailableException) when (TryInstallFfmpeg())
+        {
+            return new FfmpegVideoStreamDecoder(clip, useVaapi ? _vaapiDevice : null, _activeChildPids);
+        }
+    }
+
+    private bool TryInstallFfmpeg()
+    {
+        if (_commands is null || !_commands.HasAdminRights)
+            return false;
+
+        lock (_installGate)
+        {
+            if (_ffmpegInstallAttempted)
+                return false;
+            _ffmpegInstallAttempted = true;
+
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+                if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
+                {
+                    _ = _commands.RunAdminToolAsync("apt-get", ["update"], cts.Token).GetAwaiter().GetResult();
+                    var res = _commands.RunAdminToolAsync("apt-get", ["install", "-y", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    return res is { ExitCode: 0 };
+                }
+                if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
+                {
+                    var res = _commands.RunAdminToolAsync("dnf", ["install", "-y", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    return res is { ExitCode: 0 };
+                }
+                if (File.Exists("/usr/bin/pacman") || File.Exists("/bin/pacman"))
+                {
+                    var res = _commands.RunAdminToolAsync("pacman", ["-S", "--noconfirm", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    return res is { ExitCode: 0 };
+                }
+                if (File.Exists("/usr/bin/zypper") || File.Exists("/bin/zypper"))
+                {
+                    var res = _commands.RunAdminToolAsync("zypper", ["--non-interactive", "install", "ffmpeg"], cts.Token).GetAwaiter().GetResult();
+                    return res is { ExitCode: 0 };
+                }
+            }
+            catch
+            {
+                // Fall through and surface the missing-ffmpeg message.
+            }
+            return false;
+        }
     }
 
     public IGpuEngineMeter OpenEngineMeter() => new LinuxVideoEngineMeter(_files, _commands, SelfProcessId, _activeChildPids);
@@ -215,6 +268,7 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
                 psi.ArgumentList.Add("-hwaccel_device");
                 psi.ArgumentList.Add(vaapiDevice!);
             }
+            psi.ArgumentList.Add("-re");
             psi.ArgumentList.Add("-stream_loop");
             psi.ArgumentList.Add("-1");
             psi.ArgumentList.Add("-i");

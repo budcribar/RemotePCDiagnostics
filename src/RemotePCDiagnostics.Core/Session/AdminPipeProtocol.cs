@@ -402,6 +402,7 @@ public static class AdminCommandAllowlist
     private static readonly FrozenSet<string> AllowedLinuxToolPackages = new[]
     {
         "smartmontools",
+        "ffmpeg",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     public static bool IsAllowedLinuxToolPackage(string? package) =>
