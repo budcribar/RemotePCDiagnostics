@@ -21,7 +21,7 @@ public sealed class PromoVideoModalTests
         {
             Assert.StartsWith("https://", v.VideoUrl, StringComparison.OrdinalIgnoreCase);
             Assert.EndsWith(".mp4", v.VideoUrl, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("https://mcp.peakswc.com/upgrade", v.LearnMoreUrl);
+            Assert.Equal(RemotePCDiagnostics.Agent.Core.RpcdDomains.DefaultUpgradeUrl, v.LearnMoreUrl);
             Assert.True(v.Highlights.Count >= 3, $"Expected >= 3 highlights for {v.Id}");
         }
     }

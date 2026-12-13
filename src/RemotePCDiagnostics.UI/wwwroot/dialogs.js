@@ -723,6 +723,9 @@
 
     function resolveShopApiTarget(path) {
         const host = (window.location && window.location.hostname || '').toLowerCase();
+        if (host.endsWith('.remotepcdiagnostics.com')) {
+            return { url: 'https://remotepcdiagnostics.com' + path, credentials: 'include' };
+        }
         if (host === 'peakswc.com' || (host.endsWith('.peakswc.com') && host !== 'mcp.peakswc.com')) {
             return { url: 'https://mcp.peakswc.com' + path, credentials: 'include' };
         }

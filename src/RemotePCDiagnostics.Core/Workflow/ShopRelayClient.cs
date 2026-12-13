@@ -90,7 +90,7 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
     public const string ApiKeyPrefix = "rpd_live_";
     public const string KindQaCertificate = "qa_certificate";
     public const string KindServiceReport = "service_report";
-    public const string DefaultShopPortalUrl = "https://mcp.peakswc.com";
+    public const string DefaultShopPortalUrl = RemotePCDiagnostics.Agent.Core.RpcdDomains.DefaultPortalOrigin;
     public const string ShopPortalUrlEnvVar = "REMOTEPC_SHOP_PORTAL_URL";
 
     private static readonly HttpClient SharedHttpClient = new(new SocketsHttpHandler
@@ -143,8 +143,9 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
 
     /// <summary>
     /// Resolves the HTTP base URL for shop branding, report uploads, and <c>/r/{id}</c> verification links:
-    /// maps <c>peakswc.com</c> and <c>*.peakswc.com</c> (including the relay on <c>:34544</c>) to
-    /// <c>https://mcp.peakswc.com</c> on port 443, while keeping loopback and custom hosts all-in-one.
+    /// maps <c>remotepcdiagnostics.com</c> / <c>*.remotepcdiagnostics.com</c> to <c>https://remotepcdiagnostics.com</c>
+    /// and legacy <c>peakswc.com</c> / <c>*.peakswc.com</c> to <c>https://mcp.peakswc.com</c> on port 443,
+    /// while keeping loopback and custom hosts all-in-one.
     /// </summary>
     public static string ShopApiBaseUrl(Uri relayServerUri, string? envOverride = null)
     {
@@ -153,12 +154,8 @@ public sealed partial class ShopRelayClient(HttpClient? httpClient = null, ILogg
         if (!string.IsNullOrWhiteSpace(overrideRaw) && TryParseRelayUri(overrideRaw, out var overrideUri) && overrideUri is not null)
             return BaseUrl(overrideUri);
 
-        var host = relayServerUri.Host;
-        if (string.Equals(host, "peakswc.com", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".peakswc.com", StringComparison.OrdinalIgnoreCase))
-        {
-            return DefaultShopPortalUrl;
-        }
+        if (RemotePCDiagnostics.Agent.Core.RpcdDomains.ResolveKnownPortalOrigin(relayServerUri.Host) is { } portalOrigin)
+            return portalOrigin;
 
         return BaseUrl(relayServerUri);
     }

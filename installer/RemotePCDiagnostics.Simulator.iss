@@ -32,7 +32,7 @@
   #define OutputBaseName "RemotePCDiagnostics-Simulator-Setup-" + AppVersion + "-" + Rid
 #endif
 #ifndef RemoteServerUrl
-  #define RemoteServerUrl "https://relay.peakswc.com:34544"
+  #define RemoteServerUrl "https://relay.remotepcdiagnostics.com:34544"
 #endif
 #ifndef ShopGroup
   #define ShopGroup ""
@@ -41,7 +41,7 @@
   #define AgentExePath ""
 #endif
 #ifndef AgentServerUrl
-  #define AgentServerUrl "https://relay.peakswc.com:34544"
+  #define AgentServerUrl "https://relay.remotepcdiagnostics.com:34544"
 #endif
 #ifndef AgentEnrollmentKey
   #define AgentEnrollmentKey ""

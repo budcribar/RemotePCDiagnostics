@@ -34,7 +34,7 @@ cat > "$ROOT/DEBIAN/control" <<CONTROL
 Package: $NAME
 Version: $DEB_VERSION
 Architecture: $ARCH
-Maintainer: PeakSWC <support@peakswc.com>
+Maintainer: PeakSWC <support@remotepcdiagnostics.com>
 Section: utils
 Priority: optional
 Depends: libwebkit2gtk-4.1-0, libnotify4, xvfb, xauth, policykit-1 | polkitd, systemd, sudo, apt
