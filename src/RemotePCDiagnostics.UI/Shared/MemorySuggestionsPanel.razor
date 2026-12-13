@@ -72,8 +72,8 @@
                         @if (_confirm is { } c && c.Id == s.Id)
                         {
                             <span class="svc-warn" data-testid="mem-confirm">@c.Action.Confirm</span>
-                            <button class="btn-small btn-primary" data-testid="mem-confirm-yes" @onclick="() => Run(s, c.Action)">@L("Panel.Yes")</button>
-                            <button class="btn-small" data-testid="mem-confirm-no" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
+                            <button class="btn-small btn-primary" data-testid="mem-confirm-yes" disabled="@(Svc.Busy is not null || Svc.Scanning)" @onclick="() => Run(s, c.Action)">@L("Panel.Yes")</button>
+                            <button class="btn-small" data-testid="mem-confirm-no" disabled="@(Svc.Busy is not null)" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
                         }
                         else
                         {
@@ -119,12 +119,14 @@
 
     private Task Click(MemorySuggestion s, MemoryAction a)
     {
+        if (Svc.Busy is not null || Svc.Scanning) return Task.CompletedTask;
         if (a.Confirm is not null) { _confirm = (s.Id, a); return Task.CompletedTask; }
         return Run(s, a);
     }
 
     private async Task Run(MemorySuggestion s, MemoryAction a)
     {
+        if (Svc.Busy is not null || Svc.Scanning) return;
         _confirm = null;
         await Svc.ApplyAsync(s, a);
     }

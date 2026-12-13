@@ -172,6 +172,10 @@
         if (Actions is not null) Actions.RunChanged += OnRunChanged;
     }
 
+    private string? _lastOpenSettingsTarget;
+    private long _lastOpenSettingsTick;
+    private const long OpenSettingsCooldownMs = 1500;
+
     public void Ask(AreaAction action, string? cardId = null)
     {
         if (Actions is null) return;
@@ -184,6 +188,15 @@
         }
         else if (action.Kind == RemediationKind.OpenSettings && !IsRemote && Actions.Plan(action).Allowed)
         {
+            var nowTick = Environment.TickCount64;
+            if (_lastOpenSettingsTick != 0
+                && string.Equals(_lastOpenSettingsTarget, action.Target, StringComparison.OrdinalIgnoreCase)
+                && (nowTick - _lastOpenSettingsTick) < OpenSettingsCooldownMs)
+            {
+                return;
+            }
+            _lastOpenSettingsTarget = action.Target;
+            _lastOpenSettingsTick = nowTick;
             ActiveCardId = cardId;
             _plan = null;
             _pendingCardId = null;
@@ -204,7 +217,7 @@
 
     private void Run()
     {
-        if (Actions is null || _plan is null || !CanConfirm) return;
+        if (Actions is null || Actions.Running is not null || _plan is null || !CanConfirm) return;
         var act = _plan.Action;
         // The picked choice becomes the fix's Target (and its name the label the result and History show).
         if (act.Choices is not null && Chosen is { } chosen)
