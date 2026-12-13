@@ -215,7 +215,7 @@ public class TestPlanTests : BunitContext
 
         // Rename the default preset and untick a test: unsaved, with Save and Discard.
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-name']").Change("Our standard"));
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-tick-Sound']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-tick-Sound']").Change(false));
         Assert.Equal("true", cut.Find("[data-testid='tp-editor']").GetAttribute("data-dirty"));
         Assert.NotNull(cut.Find("[data-testid='tp-dirty']"));
 
@@ -262,7 +262,7 @@ public class TestPlanTests : BunitContext
             .Add(x => x.OnChange, (PcTestSettings next) => settings.Replace(next)));
 
         Assert.Empty(cut.FindAll("[data-testid='tp-reset']"));
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-tick-Sound']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-tick-Sound']").Change(false));
         cut.Render(p => p.Add(x => x.Settings, settings.Settings));
         Assert.Equal("true", cut.Find("[data-testid='tp-picker']").GetAttribute("data-changed"));
         Assert.Contains("Differs from RPCD standard", cut.Find("[data-testid='tp-changed']").TextContent);

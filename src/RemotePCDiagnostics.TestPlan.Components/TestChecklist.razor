@@ -1,4 +1,9 @@
 @* The shop's test list as ticks, one group per card. Both the portal's Test defaults page and the app's picker show it. *@
+@if (ShowCertificateChip)
+{
+    <p class="tp-legend" data-testid="tp-cert-legend"><span class="tp-chip tp-chip-cert is-on">✓ On certificate</span>
+        A ticked test with this tag prints on the QA certificate. Tests without it still run, but the certificate has no row for them.</p>
+}
 <div class="tp-groups" data-testid="tp-groups">
     @foreach (var group in TestCatalog.Groups)
     {
@@ -39,26 +44,31 @@
                         var ticked = IsTicked(t.Id);
                         var reason = Availability?.Invoke(t);
                         var changed = Baseline is not null && Baseline.Contains(t.Id, StringComparer.OrdinalIgnoreCase) != ticked;
-                        <label class="@RowClass(changed, reason)" title="@reason" data-testid="@($"tp-row-{t.Id}")">
-                            @* Click reports the change; preventDefault keeps the box on the saved value until the host redraws. *@
+                        <div class="@RowClass(changed, reason)" title="@reason" data-testid="@($"tp-row-{t.Id}")">
+                            @* Only the box and the name toggle the test; the chips beside them are labels, so clicking one changes nothing. *@
+                            <label class="tp-hit">
+                            @* onchange, not onclick + preventDefault: the browser undoes a prevented checkbox click after Blazor has already
+                               drawn the new value, which left the box unticked while the list said Added (Bud, Dec 12). *@
                             <input type="checkbox" data-testid="@(TestIdFor?.Invoke(t) ?? $"tp-tick-{t.Id}")" data-test-id="@t.Id" data-check-id="@t.Id"
                                    data-enabled="@(ticked ? "true" : "false")" data-available="@(reason is null ? "true" : "false")"
                                    checked="@ticked" disabled="@Disabled"
-                                   @onclick="() => Toggle(t, !ticked)" @onclick:preventDefault="true" />
+                                   @onchange="e => Toggle(t, e.Value is true)" />
                             <span class="tp-title">@(TitleFor?.Invoke(t) ?? t.Title)</span>
+                            </label>
                             @if (changed)
                             {
                                 <span class="tp-chip tp-chip-changed" data-testid="@($"tp-changed-{t.Id}")">@(ticked ? "Added" : "Removed")</span>
                             }
                             @if (t.CertItem is not null && ShowCertificateChip)
                             {
-                                <span class="tp-chip" title="Prints on the QA certificate when it runs">Certificate</span>
+                                <span class="@(ticked ? "tp-chip tp-chip-cert is-on" : "tp-chip tp-chip-cert")" data-testid="@($"tp-cert-{t.Id}")"
+                                      title="@(ticked ? "Prints on the QA certificate" : "Would print on the QA certificate if ticked")">@(ticked ? "✓ On certificate" : "Certificate")</span>
                             }
                             @if (reason is not null)
                             {
                                 <span class="tp-reason">@reason</span>
                             }
-                        </label>
+                        </div>
                     }
                 </div>
             }

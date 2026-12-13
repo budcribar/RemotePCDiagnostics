@@ -40,12 +40,18 @@
 /* Box, title, then up to two chips; a long title wraps in its own column, so the box and chips stay on its first line. */
 .tp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
 .tp-row:hover { background: var(--surface-hover, #f3f4f6); }
-.tp-row input { width: auto; margin: 0; flex: none; }
+.tp-row { cursor: default; }
+.tp-hit { display: contents; cursor: pointer; }
+.tp-hit .tp-title { cursor: pointer; }
+.tp-row input { width: auto; margin: 0; flex: none; cursor: pointer; }
 .tp-row-changed { background: var(--warn-bg, #fffbeb); }
 .tp-row-unavailable .tp-title { color: var(--text-faint, #9ca3af); }
 .tp-title { min-width: 0; overflow-wrap: anywhere; }
 .tp-chip { font-size: .72em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border, #d1d5db); color: var(--text-muted, #6b7280); white-space: nowrap; }
 .tp-chip-changed { border-color: var(--warn-border, #f59e0b); color: var(--warn-text, var(--warn-fg, #92400e)); background: var(--warn-bg, #fffbeb); }
+.tp-chip-cert { border-style: dashed; opacity: .75; cursor: default; }
+.tp-chip-cert.is-on { border-style: solid; opacity: 1; border-color: var(--ok-border, #86efac); color: var(--ok-fg, #15803d); background: var(--ok-bg, #f0fdf4); font-weight: 600; }
+.tp-legend { margin: 0 0 4px; font-size: .85em; color: var(--text-muted, #6b7280); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tp-reason { grid-column: 2 / -1; font-size: .8em; color: var(--text-faint, #9ca3af); }
 .tp-qa .tp-row { cursor: pointer; }
 @media (max-width: 640px) { .tp-groups { grid-template-columns: 1fr; } .tp-editor input[type=text] { min-width: 0; width: 100%; } }
