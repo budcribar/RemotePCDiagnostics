@@ -19,7 +19,7 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
     private readonly LinuxSystemFiles _files = files ?? LinuxSystemFiles.Live;
     private readonly SystemCommandRunner? _commands = commands;
 
-    public const int DefaultThreads = 256 * 256; // 65,536 threads = 256 workgroups of 256
+    public const int DefaultThreads = 1 << 18; // 262,144 threads = 1,024 workgroups of 256 (matches Windows D3D11GpuDeviceFactory)
     public const int EglContextMajorVersion = 0x3098;
     public const int EglContextMinorVersion = 0x30FB;
 
@@ -532,106 +532,206 @@ public sealed unsafe class LinuxGpuDeviceFactory(LinuxSystemFiles? files = null,
         }
     }
 
-    private sealed class EglGpuComputeDevice(
-        GpuAdapterInfo adapter,
-        nint eglLib,
-        nint glesLib,
-        EglApi egl,
-        GlesApi gl,
-        nint dpy,
-        nint surface,
-        nint ctx,
-        uint program,
-        uint ssbo,
-        int seedLoc,
-        int iterLoc,
-        int threadCount,
-        LinuxSystemFiles files,
-        SystemCommandRunner? commands,
-        string? cardName,
-        string? driverName) : IGpuComputeDevice
+    private sealed class EglGpuComputeDevice : IGpuComputeDevice
     {
-        private readonly object _gate = new();
+        private const uint GL_SHADER_STORAGE_BUFFER = 0x90D2;
+        private const uint GL_BUFFER_UPDATE_BARRIER_BIT = 0x00000200;
+        private const uint GL_MAP_READ_BIT = 0x0001;
+        private const uint GL_CONTEXT_LOST = 0x0507;
+
+        private readonly nint _eglLib;
+        private readonly nint _glesLib;
+        private readonly EglApi _egl;
+        private readonly GlesApi _gl;
+        private readonly nint _dpy;
+        private readonly nint _surface;
+        private readonly nint _ctx;
+        private readonly uint _program;
+        private readonly uint _ssbo;
+        private readonly int _seedLoc;
+        private readonly int _iterLoc;
+        private readonly LinuxSystemFiles _files;
+        private readonly SystemCommandRunner? _commands;
+        private readonly string? _cardName;
+        private readonly string? _driverName;
+
+        private readonly object _callGate = new();
+        private readonly AutoResetEvent _workReady = new(false);
+        private readonly AutoResetEvent _workDone = new(false);
+        private readonly Thread _worker;
+
+        private uint _pendingSeed;
+        private uint _pendingIterations;
+        private GpuBatchResult? _batchResult;
+        private Exception? _batchError;
+        private volatile bool _stopRequested;
         private bool _disposed;
 
-        public GpuAdapterInfo Adapter { get; } = adapter;
-        public int ThreadCount { get; } = threadCount;
+        public GpuAdapterInfo Adapter { get; }
+        public int ThreadCount { get; }
+
+        public EglGpuComputeDevice(
+            GpuAdapterInfo adapter,
+            nint eglLib,
+            nint glesLib,
+            EglApi egl,
+            GlesApi gl,
+            nint dpy,
+            nint surface,
+            nint ctx,
+            uint program,
+            uint ssbo,
+            int seedLoc,
+            int iterLoc,
+            int threadCount,
+            LinuxSystemFiles files,
+            SystemCommandRunner? commands,
+            string? cardName,
+            string? driverName)
+        {
+            Adapter = adapter;
+            ThreadCount = threadCount;
+            _eglLib = eglLib;
+            _glesLib = glesLib;
+            _egl = egl;
+            _gl = gl;
+            _dpy = dpy;
+            _surface = surface;
+            _ctx = ctx;
+            _program = program;
+            _ssbo = ssbo;
+            _seedLoc = seedLoc;
+            _iterLoc = iterLoc;
+            _files = files;
+            _commands = commands;
+            _cardName = cardName;
+            _driverName = driverName;
+
+            // Keep the EGL context persistently bound on one dedicated thread so RunBatch never pays
+            // per-dispatch eglMakeCurrent(ctx) / eglMakeCurrent(0) flushes and Dispose always tears down safely.
+            _worker = new Thread(WorkerLoop)
+            {
+                Name = "RPCD-LinuxGpuStress",
+                IsBackground = true,
+            };
+            try { _worker.Priority = ThreadPriority.BelowNormal; } catch { }
+            _worker.Start();
+        }
 
         public IGpuLoadSampler? StartLoadSampler() =>
-            new LinuxGpuLoadSampler(files, commands, cardName, driverName, Adapter.VendorId);
+            new LinuxGpuLoadSampler(_files, _commands, _cardName, _driverName, Adapter.VendorId);
 
         public GpuBatchResult RunBatch(uint seed, uint iterations)
         {
-            const uint GL_SHADER_STORAGE_BUFFER = 0x90D2;
-            const uint GL_BUFFER_UPDATE_BARRIER_BIT = 0x00000200;
-            const uint GL_MAP_READ_BIT = 0x0001;
-            const uint GL_CONTEXT_LOST = 0x0507;
-
-            lock (_gate)
+            lock (_callGate)
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (egl.MakeCurrent(dpy, surface, surface, ctx) == 0)
-                    throw new GpuDeviceLostException("Lost EGL context on GPU.");
+                _pendingSeed = seed;
+                _pendingIterations = iterations;
+                _batchResult = null;
+                _batchError = null;
+                _workReady.Set();
+                _workDone.WaitOne();
+                if (_batchError is not null)
+                    throw _batchError;
+                return _batchResult!;
+            }
+        }
 
-                try
+        private void WorkerLoop()
+        {
+            bool bound = false;
+            try
+            {
+                if (_egl.MakeCurrent(_dpy, _surface, _surface, _ctx) != 0)
                 {
-                    var sw = Stopwatch.StartNew();
-                    gl.UseProgram(program);
-                    gl.Uniform1ui(seedLoc, seed);
-                    gl.Uniform1ui(iterLoc, iterations);
-                    gl.BindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, ssbo);
-                    gl.DispatchCompute((uint)(ThreadCount / GpuStressKernel.GroupSize), 1, 1);
-                    gl.MemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
-                    gl.Finish();
+                    bound = true;
+                    _gl.UseProgram(_program);
+                    _gl.BindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, _ssbo);
+                    _gl.BindBuffer(GL_SHADER_STORAGE_BUFFER, _ssbo);
+                }
 
-                    var err = gl.GetError();
-                    if (err == GL_CONTEXT_LOST)
-                        throw new GpuDeviceLostException("The Linux graphics driver reset the GPU context (GL_CONTEXT_LOST).");
-
-                    var output = new uint[ThreadCount];
-                    gl.BindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
-                    var mapped = gl.MapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, (nint)(ThreadCount * sizeof(uint)), GL_MAP_READ_BIT);
-                    if (mapped == null)
-                        throw new GpuDeviceLostException("Failed to map GPU output buffer.");
+                while (true)
+                {
+                    _workReady.WaitOne();
+                    if (_stopRequested)
+                        break;
 
                     try
                     {
-                        new ReadOnlySpan<uint>(mapped, ThreadCount).CopyTo(output);
+                        if (!bound)
+                            throw new GpuDeviceLostException("Lost EGL context on GPU.");
+
+                        var sw = Stopwatch.StartNew();
+                        _gl.Uniform1ui(_seedLoc, _pendingSeed);
+                        _gl.Uniform1ui(_iterLoc, _pendingIterations);
+                        _gl.DispatchCompute((uint)(ThreadCount / GpuStressKernel.GroupSize), 1, 1);
+                        _gl.MemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+
+                        var output = new uint[ThreadCount];
+                        var mapped = _gl.MapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, (nint)(ThreadCount * sizeof(uint)), GL_MAP_READ_BIT);
+                        if (mapped == null)
+                        {
+                            var err = _gl.GetError();
+                            throw new GpuDeviceLostException(err == GL_CONTEXT_LOST
+                                ? "The Linux graphics driver reset the GPU context (GL_CONTEXT_LOST)."
+                                : $"Failed to map GPU output buffer (GL 0x{err:X4}).");
+                        }
+
+                        try
+                        {
+                            new ReadOnlySpan<uint>(mapped, ThreadCount).CopyTo(output);
+                        }
+                        finally
+                        {
+                            _gl.UnmapBuffer(GL_SHADER_STORAGE_BUFFER);
+                        }
+
+                        sw.Stop();
+                        if (_gl.GetError() == GL_CONTEXT_LOST)
+                            throw new GpuDeviceLostException("The Linux graphics driver reset the GPU context (GL_CONTEXT_LOST).");
+
+                        _batchResult = new GpuBatchResult(output, sw.Elapsed);
+                    }
+                    catch (Exception ex)
+                    {
+                        _batchError = ex;
                     }
                     finally
                     {
-                        gl.UnmapBuffer(GL_SHADER_STORAGE_BUFFER);
+                        _workDone.Set();
                     }
-
-                    sw.Stop();
-                    return new GpuBatchResult(output, sw.Elapsed);
                 }
-                finally
+            }
+            finally
+            {
+                if (bound)
                 {
-                    egl.MakeCurrent(dpy, 0, 0, 0);
+                    var buf = _ssbo;
+                    _gl.DeleteBuffers(1, &buf);
+                    _gl.DeleteProgram(_program);
+                    _egl.MakeCurrent(_dpy, 0, 0, 0);
                 }
+                if (_surface != 0 && _egl.DestroySurface != null) _egl.DestroySurface(_dpy, _surface);
+                _egl.DestroyContext(_dpy, _ctx);
+                _egl.Terminate(_dpy);
+                if (_glesLib != 0) NativeLibrary.Free(_glesLib);
+                if (_eglLib != 0) NativeLibrary.Free(_eglLib);
             }
         }
 
         public void Dispose()
         {
-            lock (_gate)
+            lock (_callGate)
             {
                 if (_disposed) return;
                 _disposed = true;
-                if (egl.MakeCurrent(dpy, surface, surface, ctx) != 0)
-                {
-                    var buf = ssbo;
-                    gl.DeleteBuffers(1, &buf);
-                    gl.DeleteProgram(program);
-                    egl.MakeCurrent(dpy, 0, 0, 0);
-                }
-                if (surface != 0 && egl.DestroySurface != null) egl.DestroySurface(dpy, surface);
-                egl.DestroyContext(dpy, ctx);
-                egl.Terminate(dpy);
-                if (glesLib != 0) NativeLibrary.Free(glesLib);
-                if (eglLib != 0) NativeLibrary.Free(eglLib);
+                _stopRequested = true;
+                _workReady.Set();
             }
+            try { _worker.Join(TimeSpan.FromSeconds(5)); } catch { }
+            _workReady.Dispose();
+            _workDone.Dispose();
         }
     }
 }

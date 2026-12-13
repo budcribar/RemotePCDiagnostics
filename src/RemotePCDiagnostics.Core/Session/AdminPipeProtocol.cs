@@ -414,12 +414,27 @@ public static class AdminCommandAllowlist
         return name.Length is >= 2 and <= 32 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
     }
 
-    private static bool IsReadOnlySurfaceSampleDd(IReadOnlyList<string> args) =>
-        args is [var ifArg, "of=/dev/null", "bs=1048576", "count=1", var skipArg]
-        && ifArg.StartsWith("if=", StringComparison.Ordinal) && IsSafeBlockDevicePath(ifArg[3..])
-        && skipArg.StartsWith("skip=", StringComparison.Ordinal)
-        && long.TryParse(skipArg[5..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var skip)
-        && skip >= 0;
+    private static bool IsReadOnlySurfaceSampleDd(IReadOnlyList<string> args)
+    {
+        if (args is [var ifArg, "of=/dev/null", "bs=1048576", "count=1", var skipArg])
+        {
+            return ifArg.StartsWith("if=", StringComparison.Ordinal) && IsSafeBlockDevicePath(ifArg[3..])
+                && skipArg.StartsWith("skip=", StringComparison.Ordinal)
+                && long.TryParse(skipArg[5..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var skip)
+                && skip >= 0;
+        }
+        if (args is [var ifArg2, "of=/dev/null", var bsArg, "count=1", var skipArg2, "iflag=skip_bytes"])
+        {
+            return ifArg2.StartsWith("if=", StringComparison.Ordinal) && IsSafeBlockDevicePath(ifArg2[3..])
+                && bsArg.StartsWith("bs=", StringComparison.Ordinal)
+                && int.TryParse(bsArg[3..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var bs)
+                && bs is >= 512 and <= 4 * 1024 * 1024
+                && skipArg2.StartsWith("skip=", StringComparison.Ordinal)
+                && long.TryParse(skipArg2[5..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var skip2)
+                && skip2 >= 0;
+        }
+        return false;
+    }
 
     private static bool TryResolveLinuxTool(string requested, out string resolvedPath)
     {
@@ -438,7 +453,8 @@ public static class AdminCommandAllowlist
     /// The Linux repairs: <c>systemctl restart -- &lt;unit&gt;.service</c> (a failed service), <c>ufw --force enable</c> (the
     /// firewall), <c>shutdown -r/+N|-c</c> (service workflow restarts), <c>ubuntu-drivers install|autoinstall</c>,
     /// <c>apt-get</c>/<c>dnf</c>/<c>pacman</c>/<c>zypper</c> for <c>linux-firmware</c> or allowlisted diagnostic tools,
-    /// and read-only <c>smartctl -i -H -l selftest -j /dev/&lt;disk&gt;</c>. Anything else from the app is refused.
+    /// <c>smartctl</c> health/self-test query, start, and abort on a block device, and read-only <c>dd</c> surface reads.
+    /// Anything else from the app is refused.
     /// </summary>
     public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
     {
@@ -454,7 +470,10 @@ public static class AdminCommandAllowlist
             || (args is ["install", "-y", var pkg] && IsAllowedLinuxToolPackage(pkg)),
         "pacman" => args is ["-S", "--noconfirm", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "zypper" => args is ["--non-interactive", "install", var pkg] && IsAllowedLinuxToolPackage(pkg),
-        "smartctl" => args is ["-i", "-H", "-l", "selftest", "-j", var dev] && IsSafeBlockDevicePath(dev),
+        "smartctl" => (args is ["-i", "-H", "-l", "selftest", "-j", var d1] && IsSafeBlockDevicePath(d1))
+            || (args is ["-i", "-H", "-c", "-l", "selftest", "-j", var d2] && IsSafeBlockDevicePath(d2))
+            || (args is ["-t", "short" or "long", "-j", var d3] && IsSafeBlockDevicePath(d3))
+            || (args is ["-X", "-j", var d4] && IsSafeBlockDevicePath(d4)),
         "dd" => IsReadOnlySurfaceSampleDd(args),
         "fwupdmgr" => args is ["refresh"] or ["update", "--assume-yes", "--no-reboot-check"],
         _ => false,

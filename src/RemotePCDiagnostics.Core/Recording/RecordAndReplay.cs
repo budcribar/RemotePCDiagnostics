@@ -103,6 +103,9 @@ public sealed class RecordingAlertReadings(Alerts.IAlertReadings inner, CallReco
 /// <summary>Passes each disk surface scan request to the Agent and records the answer.</summary>
 public sealed class RecordingDiskScanSource(Storage.IDiskScanSource inner, CallRecorder recorder) : Storage.IDiskScanSource
 {
+    public Task<IReadOnlyList<Storage.DiskSurfaceScanModule.ScanDisk>?> ReadDisksAsync(CancellationToken ct) =>
+        inner.ReadDisksAsync(ct);
+
     public async Task<Storage.DiskScanAnswer> SendAsync(Storage.DiskScanRequest request, CancellationToken ct)
     {
         var a = await inner.SendAsync(request, ct).ConfigureAwait(false);

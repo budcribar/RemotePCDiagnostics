@@ -44,20 +44,41 @@
         var loadStart = pts.FirstOrDefault(p => p.Phase == CoolingRules.Load)?.At;
         var coolStart = pts.FirstOrDefault(p => p.Phase == CoolingRules.Cool)?.At;
         var latestTemp = pts.LastOrDefault(p => p.CpuC.HasValue);
+        var latestLoad = pts.LastOrDefault(p => p.LoadPercent.HasValue);
         var tjY = Y(tjMax, top);
         var midY = Y(50, 100);
+        var midTempText = (top / 2.0).ToString("0", CultureInfo.InvariantCulture) + " °C";
         @* Stretched to the card's full width at a fixed height (preserveAspectRatio="none"), so lines keep their pixel width
            (non-scaling-stroke) and the labels are HTML on top, which keeps them readable at any width. *@
-        string Pct(double y) => (100 * y / H).ToString("0.##", CultureInfo.InvariantCulture);
+        string N(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+        string Pct(double v, double of) => (100 * v / of).ToString("0.##", CultureInfo.InvariantCulture);
+        var live = new List<(string Key, string Kind, string? DotTestId, string Color, double X, double Y, double Width, double LabelX, double LabelY, bool Right, string Text)>();
+        if (Running && latestLoad is { LoadPercent: { } curLoad })
+        {
+            var lx = X(latestLoad.At);
+            var ly = Y(curLoad, 100);
+            var lRight = lx < W - 60;
+            var lBelow = (latestTemp is { CpuC: { } tVal } && Math.Abs(Y(tVal, top) - ly) < 16) || ly < Pad + 14;
+            live.Add(($"load-{latestLoad.At:0.##}", "load", null, "var(--chart-router)", lx, ly, 6, lRight ? lx + 6 : lx - 6,
+                lBelow ? Math.Min(H - Pad - 2, ly + 13) : Math.Max(Pad + 10, ly - 6), lRight, curLoad.ToString("0", CultureInfo.InvariantCulture) + "%"));
+        }
+        if (Running && latestTemp is { CpuC: { } curTemp })
+        {
+            var tx = X(latestTemp.At);
+            var ty = Y(curTemp, top);
+            var tRight = tx < W - 60;
+            live.Add(($"temp-{latestTemp.At:0.##}", "temp", "cooling-chart-now", "var(--chart-lost)", tx, ty, 7, tRight ? tx + 7 : tx - 7,
+                ty < Pad + 14 ? ty + 13 : ty - 6, tRight, curTemp.ToString("0", CultureInfo.InvariantCulture) + "°C"));
+        }
         <div class="wide-chart">
             <svg data-testid="cooling-chart" viewBox="0 0 @W @H" preserveAspectRatio="none" class="chart" role="img"
                  aria-label="@Describe(pts)" data-points="@pts.Count" data-live="@(Running ? "true" : "false")">
                 @if (loadStart is { } ls)
                 {
-                    <rect x="@X(ls).ToString("0.#", CultureInfo.InvariantCulture)" y="@Pad" width="@((X(coolStart ?? pts[^1].At) - X(ls)).ToString("0.#", CultureInfo.InvariantCulture))" height="@(H - 2 * Pad)" style="fill:var(--chart-grid)" opacity="0.6" />
+                    <rect x="@N(X(ls))" y="@Pad" width="@N(X(coolStart ?? pts[^1].At) - X(ls))" height="@(H - 2 * Pad)" style="fill:var(--chart-grid)" opacity="0.6" />
                 }
-                <line x1="@Pad" y1="@midY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@midY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-grid)" vector-effect="non-scaling-stroke" />
-                <line x1="@Pad" y1="@tjY.ToString("0.#", CultureInfo.InvariantCulture)" x2="@(W - Pad)" y2="@tjY.ToString("0.#", CultureInfo.InvariantCulture)" style="stroke:var(--chart-lost)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" vector-effect="non-scaling-stroke" />
+                <line x1="@Pad" y1="@N(midY)" x2="@(W - Pad)" y2="@N(midY)" style="stroke:var(--chart-grid)" vector-effect="non-scaling-stroke" />
+                <line x1="@Pad" y1="@N(tjY)" x2="@(W - Pad)" y2="@N(tjY)" style="stroke:var(--chart-lost)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" vector-effect="non-scaling-stroke" />
                 @if (pts.Count > 1)
                 {
                     <polyline points="@Line(p => p.LoadPercent, 100)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" vector-effect="non-scaling-stroke" />
@@ -67,16 +88,19 @@
                     }
                     <polyline points="@Line(p => p.CpuC, top)" fill="none" style="stroke:var(--chart-lost)" stroke-width="1.8" vector-effect="non-scaling-stroke" />
                 }
-                @if (Running && latestTemp is { CpuC: { } curTemp })
+                @foreach (var d in live)
                 {
                     @* A zero-length round-capped line stays a round dot when the chart is stretched (a circle would turn into an oval). *@
-                    var cx = X(latestTemp.At).ToString("0.#", CultureInfo.InvariantCulture);
-                    var cy = Y(curTemp, top).ToString("0.#", CultureInfo.InvariantCulture);
-                    <line data-testid="cooling-chart-now" class="chart-dot" x1="@cx" y1="@cy" x2="@cx" y2="@cy" style="stroke:var(--chart-lost)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                    <line @key="d.Key" data-testid="@d.DotTestId" class="chart-dot" x1="@N(d.X)" y1="@N(d.Y)" x2="@N(d.X)" y2="@N(d.Y)" style="stroke:@d.Color" stroke-width="@N(d.Width)" stroke-linecap="round" vector-effect="non-scaling-stroke" />
                 }
             </svg>
-            <span class="wide-chart-label" style="top:calc(@Pct(midY)% - 1.35em);color:var(--chart-label)">50%</span>
-            <span class="wide-chart-label" style="top:calc(@Pct(tjY)% + 2px);color:var(--chart-lost)">Tj max (@tjMax.ToString("0", CultureInfo.InvariantCulture) °C)</span>
+            <span class="wide-chart-label" style="top:calc(@Pct(midY, H)% - 1.35em);color:var(--chart-label)">50% · @midTempText</span>
+            <span class="wide-chart-label" style="top:calc(@Pct(tjY, H)% + 2px);color:var(--chart-lost)">Tj max (@tjMax.ToString("0", CultureInfo.InvariantCulture) °C)</span>
+            @foreach (var d in live)
+            {
+                <span @key="@("label-" + d.Key)" class="stress-point-label@(d.Right ? "" : " end")" style="left:@Pct(d.LabelX, W)%;top:@Pct(d.LabelY, H)%;color:@d.Color"
+                      data-testid="@($"cooling-chart-{d.Kind}-label")">@d.Text</span>
+            }
         </div>
         <div class="meta"><span style="color:var(--chart-lost)">■</span> @L("Mod1.Cooling.LegendCpuTemp", top.ToString("0", CultureInfo.InvariantCulture)) · <span style="color:var(--chart-router)">■</span> @L("Mod1.Cooling.LegendCpuLoad") ·
             @if (hasFan) { <span><span style="color:var(--chart-label)">┅</span> @L("Mod1.Cooling.LegendFastestFan", fanTop.ToString("N0", CultureInfo.InvariantCulture)) · </span> } else { <span>@L("Mod1.Cooling.LegendNoFan") · </span> }@L("Mod1.Cooling.LegendShadedFullLoad")</div>

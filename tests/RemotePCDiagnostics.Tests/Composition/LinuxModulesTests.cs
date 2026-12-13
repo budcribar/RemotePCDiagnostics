@@ -369,6 +369,7 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.False(LinuxGpuDeviceFactory.IsSoftwareRenderer("Mesa Intel(R) HD Graphics 520 (SKL GT2)"));
         Assert.Equal(0x3098, LinuxGpuDeviceFactory.EglContextMajorVersion);
         Assert.Equal(0x30FB, LinuxGpuDeviceFactory.EglContextMinorVersion);
+        Assert.Equal(1 << 18, LinuxGpuDeviceFactory.DefaultThreads);
     }
 
     [Fact]
@@ -452,6 +453,24 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Equal(RemotePCDiagnostics.Core.Storage.DiskScanStatus.Finished, status.State);
         Assert.Equal(0, status.Unreadable);
         Assert.True(status.Read > 0);
+
+        // RecordingDiskScanSource wraps LinuxDiskScanSource in production DI — verify ReadDisksAsync forwards through it.
+        var wrapped = new RemotePCDiagnostics.Core.Recording.RecordingDiskScanSource(source, new RemotePCDiagnostics.Core.Recording.CallRecorder());
+        var wrappedDisks = await wrapped.ReadDisksAsync(CancellationToken.None);
+        Assert.NotNull(wrappedDisks);
+        Assert.Single(wrappedDisks!);
+
+        // Verify Linux root-Agent allowlist accepts the read-only dd & smartctl self-test commands.
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dd",
+            ["if=/dev/nvme0n1", "of=/dev/null", "bs=1048576", "count=1", "skip=2097152", "iflag=skip_bytes"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dd",
+            ["if=/dev/zero", "of=/dev/nvme0n1", "bs=1048576", "count=1", "skip=0", "iflag=skip_bytes"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl",
+            ["-i", "-H", "-c", "-l", "selftest", "-j", "/dev/nvme0n1"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl",
+            ["-t", "short", "-j", "/dev/nvme0n1"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("smartctl",
+            ["-X", "-j", "/dev/nvme0n1"]));
     }
 
     [Fact]
