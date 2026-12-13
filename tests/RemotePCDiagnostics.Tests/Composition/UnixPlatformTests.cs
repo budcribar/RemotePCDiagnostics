@@ -146,7 +146,9 @@ public class UnixPlatformTests
             var diagnostics = provider.GetRequiredService<DiagnosticsService>();
             var all = provider.GetServices<IDiagnosticModule>().ToList(); // Modules leaves out drives until they are detected
             Assert.IsType<RemotePCDiagnostics.Core.GpuMemory.GpuMemoryModule>(Assert.Single(all, m => m.Name == ModuleSlugs.GpuMemory));
-            Assert.IsType<RemotePCDiagnostics.Core.Storage.DiskSurfaceScanModule>(Assert.Single(all, m => m.Name == ModuleSlugs.DiskSurfaceScan));
+            var diskScan = Assert.IsType<RemotePCDiagnostics.Core.Storage.DiskSurfaceScanModule>(Assert.Single(all, m => m.Name == ModuleSlugs.DiskSurfaceScan));
+            if (OperatingSystem.IsLinux())
+                Assert.NotNull(await diskScan.ReadDisksAsync(TestContext.Current.CancellationToken));
             Assert.IsType<RemotePCDiagnostics.Core.Storage.DriveSelfTestModule>(Assert.Single(all, m => m.Name == ModuleSlugs.DriveSelfTest));
             Assert.IsType<RemotePCDiagnostics.Core.VideoPlayback.VideoPlaybackModule>(Assert.Single(all, m => m.Name == ModuleSlugs.VideoPlayback));
             var notYet = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.BatteryDrain));
