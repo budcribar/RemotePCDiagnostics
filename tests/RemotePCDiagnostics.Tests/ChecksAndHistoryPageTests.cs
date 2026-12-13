@@ -417,7 +417,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.WaitLong(() => Assert.Contains("2/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // Toggle one individual check checkbox off.
-        await cut.InvokeAsync(() => cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Click());
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='{CheckEnableRules.Control(ModuleSlugs.DriveHealth)}']").Change(false));
         cut.WaitLong(() => Assert.Contains("1/2", cut.Find("[data-testid='checks-settings-toggle']").TextContent));
 
         // The PC now differs from its preset: the toggle says so, and Reset goes back to the preset's ticks.
