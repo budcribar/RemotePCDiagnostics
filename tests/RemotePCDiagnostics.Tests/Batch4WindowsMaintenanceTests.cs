@@ -238,6 +238,25 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Equal("Create restore point", checkpointAction.ButtonText);
         Assert.True(FixAccess.NeedsAgent(RemediationKind.CreateRestorePoint));
 
+        // System Protection on with tight shadow storage (< 10%) -> warns and offers EnlargeRestorePointStorage + CreateRestorePoint
+        const ulong gb = 1024UL * 1024 * 1024;
+        var tightReport = WindowsMaintenanceModule.Build(
+            healthyClock, hosts, new(true, [], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(5 * gb, 4 * gb, 500 * gb)), dopt);
+        var tightCard = Assert.Single(tightReport.Cards, c => c.Id == "restore-points");
+        Assert.Equal(AreaLevel.Warning, tightCard.Level);
+        Assert.Contains("storage limit is small", tightCard.Headline);
+        Assert.Contains(tightCard.Rows, r => r.Values[0] == "Restore point storage" && r.Values[1].Contains("1% of the drive"));
+        Assert.Equal(
+            [RemediationKind.EnlargeRestorePointStorage, RemediationKind.CreateRestorePoint],
+            tightCard.Actions!.Select(a => a.Kind).ToArray());
+
+        // System Protection on with ample shadow storage (>= 10%) -> offers CreateRestorePoint only
+        var ampleReport = WindowsMaintenanceModule.Build(
+            healthyClock, hosts, new(true, [new(1, "Auto", Now)], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(50 * gb, 8 * gb, 500 * gb)), dopt);
+        var ampleCard = Assert.Single(ampleReport.Cards, c => c.Id == "restore-points");
+        Assert.Equal(AreaLevel.Ok, ampleCard.Level);
+        Assert.Equal([RemediationKind.CreateRestorePoint], ampleCard.Actions!.Select(a => a.Kind).ToArray());
+
         // Without Agent -> no actions offered
         var noAgentReport = WindowsMaintenanceModule.Build(healthyClock, hosts, new(false, null, AgentRequired: true), dopt);
         var noAgentCard = Assert.Single(noAgentReport.Cards, c => c.Id == "restore-points");

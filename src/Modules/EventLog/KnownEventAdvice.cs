@@ -44,7 +44,9 @@ public static class KnownEventAdvice
             return what is null ? null : new($"What it means: {SecureBootBackground} {what}", NeedsBiosCheck: true);
         }
 
-        if (e.Source.Equals("Volsnap", StringComparison.OrdinalIgnoreCase) && e.EventId is 25 or 36)
+        if ((e.Source.Equals("Volsnap", StringComparison.OrdinalIgnoreCase)
+             || e.Provider.Contains("Volsnap", StringComparison.OrdinalIgnoreCase))
+            && e.EventId is 25 or 35 or 36)
         {
             var drive = DriveIn(e.Message);
             var what = e.EventId == 36

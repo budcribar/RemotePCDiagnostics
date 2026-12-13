@@ -108,7 +108,12 @@ public sealed record HostsEntry(string Ip, string Hostname);
 public sealed record HostsFileStatus(bool Readable, int NonCommentLineCount, IReadOnlyList<HostsEntry> NonLocalhostEntries, string? Error = null);
 
 public sealed record RestorePointInfo(int SequenceNumber, string Description, DateTimeOffset? CreatedUtc);
-public sealed record RestorePointsStatus(bool? SystemProtectionEnabled, IReadOnlyList<RestorePointInfo>? RestorePoints, bool AgentRequired, string? Note = null);
+public sealed record RestorePointsStatus(
+    bool? SystemProtectionEnabled,
+    IReadOnlyList<RestorePointInfo>? RestorePoints,
+    bool AgentRequired,
+    string? Note = null,
+    ShadowStorageInfo? ShadowStorage = null);
 
 public sealed record DeliveryOptimizationStatus(int? EffectiveMode, string Source, string Description);
 
@@ -368,7 +373,11 @@ public sealed class WindowsMaintenanceModule(
             null => "Unknown",
         };
         var latest = restore.RestorePoints?.OrderByDescending(p => p.CreatedUtc).FirstOrDefault();
-        var level = restore.SystemProtectionEnabled == false ? AreaLevel.Warning
+        var storageTight = restore.SystemProtectionEnabled == true
+            && restore.ShadowStorage is { } ss0
+            && !ShadowStorageSize.AlreadyLargeEnough(ss0);
+
+        var level = restore.SystemProtectionEnabled == false || storageTight ? AreaLevel.Warning
             : restore.SystemProtectionEnabled == true && latest is not null ? AreaLevel.Ok
             : AreaLevel.Neutral;
 
@@ -376,32 +385,53 @@ public sealed class WindowsMaintenanceModule(
             ? "Needs the Agent to read restore points"
             : restore.SystemProtectionEnabled == false
                 ? "System Protection is off"
-                : latest is not null
-                    ? $"Last restore point: {latest.Description}"
-                    : "No restore points found";
+                : storageTight && latest is null
+                    ? "No restore points found · storage limit is small"
+                    : latest is not null
+                        ? $"Last restore point: {latest.Description}"
+                        : "No restore points found";
 
         var rows = new List<AreaRow>
         {
             new(restore.SystemProtectionEnabled == false ? AreaLevel.Warning : AreaLevel.Neutral, ["System Protection", protText]),
             new(AreaLevel.Neutral, ["Restore points found", restore.RestorePoints is null ? "Unavailable" : restore.RestorePoints.Count.ToString(CultureInfo.InvariantCulture)]),
         };
+        if (restore.ShadowStorage is { } ss)
+        {
+            var maxDesc = ShadowStorageSize.Describe(ss.MaxBytes, ss.CapacityBytes);
+            var usedDesc = global::RemotePCDiagnostics.Core.Osquery.HardwareInventory.FormatBytes((long)Math.Min(ss.UsedBytes, long.MaxValue));
+            rows.Add(new(storageTight ? AreaLevel.Warning : AreaLevel.Neutral, ["Restore point storage", $"{maxDesc} ({usedDesc} used)"]));
+        }
         if (latest is not null)
         {
             rows.Add(new(AreaLevel.Neutral, ["Most recent", latest.CreatedUtc is { } dt ? $"{latest.Description} ({dt:yyyy-MM-dd HH:mm} UTC)" : latest.Description]));
         }
 
         var drive = SystemDriveTarget();
-        var actions = restore.AgentRequired
-            ? null
-            : restore.SystemProtectionEnabled == false
-                ? new List<AreaAction> { new(RemediationKind.EnableSystemProtection, "Turn on System Protection", drive, $"System Protection on {drive}") }
-                : restore.SystemProtectionEnabled == true
-                    ? new List<AreaAction> { new(RemediationKind.CreateRestorePoint, "Create restore point", drive, $"Restore point on {drive}") }
-                    : null;
+        List<AreaAction>? actions = null;
+        if (!restore.AgentRequired)
+        {
+            if (restore.SystemProtectionEnabled == false)
+            {
+                actions = [new(RemediationKind.EnableSystemProtection, "Turn on System Protection", drive, $"System Protection on {drive}")];
+            }
+            else if (restore.SystemProtectionEnabled == true)
+            {
+                actions = [];
+                if (storageTight)
+                    actions.Add(new(RemediationKind.EnlargeRestorePointStorage, "Give restore points more room", drive, $"Restore point storage on {drive}"));
+                actions.Add(new(RemediationKind.CreateRestorePoint, "Create restore point", drive, $"Restore point on {drive}"));
+            }
+        }
+
+        var meta = restore.AgentRequired
+            ? ElevationService.AdminRepairHint
+            : restore.ShadowStorage is { } metaSs
+                ? $"System Protection: {protText} · Max storage: {ShadowStorageSize.Describe(metaSs.MaxBytes, metaSs.CapacityBytes)}"
+                : $"System Protection: {protText}";
 
         return new("restore-points", "System Restore points", level, headline,
-            restore.AgentRequired ? ElevationService.AdminRepairHint : $"System Protection: {protText}",
-            ["Detail", "Value"], rows, Actions: actions, Note: restore.Note);
+            meta, ["Detail", "Value"], rows, Actions: actions, Note: restore.Note);
     }
 
     private static string SystemDriveTarget()
@@ -594,7 +624,32 @@ public sealed class WindowsMaintenanceModule(
             var created = ParseWmiDateTime(r.Str("CreationTime"));
             points.Add(new RestorePointInfo(seq, string.IsNullOrWhiteSpace(desc) ? $"Restore point #{seq}" : desc, created));
         }
-        return new RestorePointsStatus(enabled ?? (points.Count > 0 ? true : null), points, AgentRequired: false);
+
+        var shadow = enabled == false ? null : await ReadShadowStorageAsync(ct).ConfigureAwait(false);
+        var effectiveEnabled = enabled ?? (points.Count > 0 || shadow is not null ? true : null);
+        return new RestorePointsStatus(effectiveEnabled, points, AgentRequired: false, ShadowStorage: shadow);
+    }
+
+    private async Task<ShadowStorageInfo?> ReadShadowStorageAsync(CancellationToken ct)
+    {
+        if (bridge is not { IsConnected: true }) return null;
+        try
+        {
+            var drive = SystemDriveTarget();
+            var letter = drive.TrimEnd(':');
+            if (letter.Length != 1) return null;
+            var pr = await bridge.RunAgentScriptAsync(
+                AgentScripts.Of(AgentScripts.ShadowStorage, "read", letter),
+                TimeSpan.FromSeconds(15),
+                ct).ConfigureAwait(false);
+            if (pr is { ExitCode: 0 } && RemediationService.ReadShadowStorageAnswer(pr.StdOut) is { Found: true } ans)
+                return new ShadowStorageInfo(ans.BeforeBytes, ans.UsedBytes, ans.CapacityBytes);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log($"{Name}: shadow storage read failed: {ex.Message}");
+        }
+        return null;
     }
 
     public static DateTimeOffset? ParseWmiDateTime(string? dmtf)

@@ -423,6 +423,37 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
+    public void AreaPage_ExpandedRowDetail_ShowsRowRemediationButtonBelowExplanation()
+    {
+        var store = new ResultStore();
+        var eventLogMod = new FakeModule(ModuleSlugs.EventLog, _ => Task.FromResult(FakeModule.Ok(ModuleSlugs.EventLog)));
+        RegisterDashboardServices(store, eventLogMod);
+        var rem = new RemediationService(new SystemCommandRunner(new FakeLauncher()));
+        Services.AddSingleton(new AppServices(rem));
+
+        var volsnapEvent = new WinEvent(
+            DateTimeOffset.UtcNow,
+            "System",
+            "Volsnap",
+            25,
+            2,
+            "The shadow copies of volume C: were deleted because the shadow copy storage could not grow in time.",
+            [],
+            new Dictionary<string, string>());
+        var report = EventLogModule.Build([volsnapEvent], []);
+        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.EventLog, DiagnosticStatus.Ok, report.Summary, DateTimeOffset.Now, report));
+
+        var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.EventLog));
+        cut.Find("[data-testid='osquery-card-system'] .card-summary-toggle").Click();
+        cut.Find("tr.row-expandable").Click();
+
+        var detailFix = cut.Find("[data-testid='area-row-detail'] [data-testid='remediation-detail-EnlargeRestorePointStorage']");
+        Assert.Equal("Give restore points more room", detailFix.TextContent.Trim());
+        // Still keeps a single data-action='remediate' marker per row for automation/MCP DOM queries
+        Assert.Single(cut.FindAll("[data-action='remediate']"));
+    }
+
+    [Fact]
     public void RemediationService_ClearsStaleCleanRestartAfterReboot()
     {
         var tempPath = Path.Combine(Path.GetTempPath(), $"rpcd-last-fix-{Guid.NewGuid():N}.json");

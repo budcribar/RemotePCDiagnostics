@@ -321,7 +321,9 @@ else
                                         @if (expanded)
                                         {
                                             var hasHangActions = m.Feature<IHangEvidenceSource>() is not null && row.HangOccurrences is { Count: > 0 };
-                                            var hasRowDetailActions = hasHangActions
+                                            var hasDetailRemActions = remActions is not null && row.Actions is { Count: > 0 };
+                                            var hasRowDetailActions = hasDetailRemActions
+                                                || hasHangActions
                                                 || row.ReviewKeys is { Count: > 0 }
                                                 || row.EventCopyText is not null
                                                 || row.GetHelpUri is not null
@@ -340,6 +342,14 @@ else
                                                 @if (hasRowDetailActions)
                                                 {
                                                     <div class="row-detail-actions" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                                                        @if (hasDetailRemActions)
+                                                        {
+                                                            @foreach (var act in row.Actions!)
+                                                            {
+                                                                var a = act;
+                                                                <button type="button" class="btn-small" data-testid="remediation-detail-@a.Kind" @onclick="() => _remUi?.Ask(a, cardId)">@AreaDisplayText.ActionLabel(a.ButtonText)</button>
+                                                            }
+                                                        }
                                                         @if (m.Feature<IHangEvidenceSource>() is { } crashes && row.HangOccurrences is { Count: > 0 } occurrences)
                                                         {
                                                             <label class="row-detail-check"><input type="checkbox" checked="@_selectedHangGroups.Contains(row)"

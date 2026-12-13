@@ -933,7 +933,7 @@ public sealed class RemediationService(
     }
 
     /// <summary>The Agent's <see cref="AgentScripts.ShadowStorage"/> answer, or null when it isn't one.</summary>
-    internal static ShadowStorageAnswer? ReadShadowStorageAnswer(string? json)
+    public static ShadowStorageAnswer? ReadShadowStorageAnswer(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try { return JsonSerializer.Deserialize<ShadowStorageAnswer>(json); }

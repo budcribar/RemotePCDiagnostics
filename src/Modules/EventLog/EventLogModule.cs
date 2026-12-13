@@ -46,8 +46,18 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
     private static string SourceOf(WinEvent e) => e.Source.Trim().Length > 0 ? e.Source : "Unknown source";
     private static readonly string[] GroupedCols = ["When", "Source", "Level", "Times", "What happened"];
     public const int MaxDetailChars = 2000, MaxListedTimes = 20;
-    private static AreaRow Row(WinEvent e) => new(e.Level == 1 ? AreaLevel.Error : AreaLevel.Warning, [WindowsEventLog.FormatTime(e.Time), SourceOf(e), e.Level == 1 ? "Critical" : "Error", e.ShortMessage],
-        [AreaSort.TimeKey(e.Time), null, e.Level == 1 ? "2" : "1", null], Detail: FullMessage(e), GetHelpUri: GetHelpFor(e), EventCopyText: CopyText(e), ReviewKeys: [EventReviews.Key(e)]);
+
+    private static AreaRow Row(WinEvent e)
+    {
+        var advice = KnownEventAdvice.For(e);
+        var detail = string.Join("\n\n", new[] { advice?.Text, FullMessage(e) }.Where(x => x is not null));
+        return new(e.Level == 1 ? AreaLevel.Error : AreaLevel.Warning,
+            [WindowsEventLog.FormatTime(e.Time), SourceOf(e), e.Level == 1 ? "Critical" : "Error", e.ShortMessage],
+            [AreaSort.TimeKey(e.Time), null, e.Level == 1 ? "2" : "1", null],
+            Actions: advice?.Fix is { } fix ? [fix] : null,
+            Detail: detail.Length > 0 ? detail : null,
+            GetHelpUri: GetHelpFor(e), EventCopyText: CopyText(e), ReviewKeys: [EventReviews.Key(e)]);
+    }
 
     private static string CopyText(WinEvent e) =>
         $"Source: {e.Provider}\nEvent ID: {e.EventId}\nLog: {e.Channel}\nTime: {e.Time:O}\n\n{e.Message}";
@@ -195,10 +205,20 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
         cards.Add(new("sources", "Most frequent", top is null ? AreaLevel.Ok : AreaLevel.Neutral,
             top is null ? "Nothing repeated" : SourceOf(top.First()), top is null ? "" : $"{AreaModuleBase.Plural(top.Count(), "time")} in the last {Days} days",
             ["Source", "Where", "Times", "Last seen"],
-            groups.Select(g => new AreaRow(g.Any(e => e.Level == 1) ? AreaLevel.Error : AreaLevel.Warning,
-                [SourceOf(g.First()), string.Equals(g.First().Channel, "System", StringComparison.OrdinalIgnoreCase) ? "Windows" : "Apps", g.Count().ToString(), WindowsEventLog.FormatTime(g.Max(e => e.Time))],
-                [null, null, null, AreaSort.TimeKey(g.Max(e => e.Time))],
-                Detail: SourceDetail(g), EventCopyText: SourceCopyText(g), ReviewKeys: g.Select(EventReviews.Key).ToList())).ToList(),
+            groups.Select(g =>
+            {
+                var advices = g.Select(KnownEventAdvice.For).OfType<EventAdvice>().ToList();
+                var fixes = advices.Select(a => a.Fix).OfType<AreaAction>()
+                    .DistinctBy(f => (f.Kind, f.Target.ToUpperInvariant()))
+                    .ToList();
+                var adviceText = advices.FirstOrDefault()?.Text;
+                var detail = string.Join("\n\n", new[] { adviceText, SourceDetail(g) }.Where(x => !string.IsNullOrEmpty(x)));
+                return new AreaRow(g.Any(e => e.Level == 1) ? AreaLevel.Error : AreaLevel.Warning,
+                    [SourceOf(g.First()), string.Equals(g.First().Channel, "System", StringComparison.OrdinalIgnoreCase) ? "Windows" : "Apps", g.Count().ToString(), WindowsEventLog.FormatTime(g.Max(e => e.Time))],
+                    [null, null, null, AreaSort.TimeKey(g.Max(e => e.Time))],
+                    Actions: fixes.Count > 0 ? fixes : null,
+                    Detail: detail, EventCopyText: SourceCopyText(g), ReviewKeys: g.Select(EventReviews.Key).ToList());
+            }).ToList(),
             Note: "Click a source to see what it reported."));
 
         var summary = system is not null && app is not null && all.Count == 0 && benign.Count == 0
