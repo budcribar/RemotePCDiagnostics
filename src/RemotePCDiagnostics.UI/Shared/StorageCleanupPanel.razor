@@ -42,8 +42,8 @@
                     @if (_confirm == s.Id)
                     {
                         <span class="svc-warn" data-testid="storage-confirm">@s.Actions[0].Confirm</span>
-                        <button class="btn-small btn-primary" data-testid="storage-confirm-yes" @onclick="() => Run(s)">@L("Panel.StorageCleanup.YesDelete")</button>
-                        <button class="btn-small" data-testid="storage-confirm-no" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
+                        <button class="btn-small btn-primary" data-testid="storage-confirm-yes" disabled="@(Svc.Busy is not null || Svc.ScanningStorage)" @onclick="() => Run(s)">@L("Panel.StorageCleanup.YesDelete")</button>
+                        <button class="btn-small" data-testid="storage-confirm-no" disabled="@(Svc.Busy is not null)" @onclick="() => _confirm = null">@L("Panel.Cancel")</button>
                     }
                     else
                     {
@@ -74,6 +74,7 @@
 
     private async Task Run(MemorySuggestion s)
     {
+        if (Svc.Busy is not null || Svc.ScanningStorage) return;
         _confirm = null;
         await Svc.ApplyAsync(s, s.Actions[0]);
     }

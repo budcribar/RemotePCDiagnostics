@@ -362,7 +362,7 @@ else if (waitingFor is { Length: > 0 })
                 <button type="button"
                         class="btn @(_isRemoteDisplay ? "btn-outline" : "btn-primary")"
                         data-testid="qa-save-html"
-                        disabled="@benchRunning"
+                        disabled="@(_savingCert || benchRunning)"
                         @onclick="SaveCertificate">
                     <Icon Name="cert" Size="14" /> @(_isRemoteDisplay ? L("Qa.DownloadHtml") : L("Qa.SaveHtml") + (App.SaveDialog is null ? "" : "…"))
                 </button>
@@ -855,6 +855,7 @@ else if (waitingFor is { Length: > 0 })
 
     private Task StartBenchQa()
     {
+        if (ActiveBenchQa.IsRunning || ActiveBenchQa.IsRecheckRunning || ActiveBenchQa.PendingCleanBootRestart) return Task.CompletedTask;
         _savedCertPath = null;
         _saveError = null;
         _publishError = null;
@@ -873,12 +874,15 @@ else if (waitingFor is { Length: > 0 })
 
     private sealed record PublishQaResult(bool Ok, int Status, string? Id, string? Url, string? ShortHash, string? Error);
 
+    private bool _savingCert;
+
     private async Task PublishToAdminAsync()
     {
+        if (_publishingCert) return;
+        _publishingCert = true;
         _publishError = null;
         _publishedCertUrl = null;
         _publishedCertShortHash = null;
-        _publishingCert = true;
 
         try
         {
@@ -923,39 +927,48 @@ else if (waitingFor is { Length: > 0 })
     /// </summary>
     private async Task SaveCertificate()
     {
+        if (_savingCert) return;
+        _savingCert = true;
         _savedCertPath = null;
         _saveError = null;
-        if (App.Workflow is null) return;
-        // When the page can't tell, treat it as remote: a dialog nobody can see would leave the PC waiting on it.
-        var isRemote = true;
-        try { isRemote = await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay"); } catch { }
-        _certGeneratedAt = DateTimeOffset.Now;
-        var html = App.Workflow.BuildHardwareQaCertificate(out var certSnap, out var defaultPath, _sessionBranding, ActivePhysicalQa.Current, _reportStage, _qaDraft);
-        EnsureCertificateSnapshot(force: true);
-        var filename = defaultPath is { Length: > 0 } ? Path.GetFileName(defaultPath) : $"Hardware QA Certificate {certSnap.CertificateId}.html";
-
-        if (!isRemote && App.SaveDialog is { } dialog)
-        {
-            string? picked;
-            try { picked = await dialog.PickSavePathAsync(filename, defaultPath is { Length: > 0 } ? Path.GetDirectoryName(defaultPath) : null, "HTML", "html"); }
-            catch (Exception) { picked = null; _saveError = L("Qa.SaveErrorFailed"); }
-            if (picked is null) return;
-            if (App.Workflow.WriteHardwareQaCertificate(picked, html)) _savedCertPath = picked;
-            else _saveError = L("Qa.SaveErrorFailed");
-            return;
-        }
-
-        if (defaultPath is not null && App.Workflow.WriteHardwareQaCertificate(defaultPath, html)) _savedCertPath = defaultPath;
-        else _saveError = L("Qa.SaveErrorFailed");
-
-        if (!isRemote || string.IsNullOrWhiteSpace(html)) return;
         try
         {
-            await JS.InvokeVoidAsync("rpdSession.saveAsFile", filename, html, "text/html;charset=utf-8");
+            if (App.Workflow is null) return;
+            // When the page can't tell, treat it as remote: a dialog nobody can see would leave the PC waiting on it.
+            var isRemote = true;
+            try { isRemote = await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay"); } catch { }
+            _certGeneratedAt = DateTimeOffset.Now;
+            var html = App.Workflow.BuildHardwareQaCertificate(out var certSnap, out var defaultPath, _sessionBranding, ActivePhysicalQa.Current, _reportStage, _qaDraft);
+            EnsureCertificateSnapshot(force: true);
+            var filename = defaultPath is { Length: > 0 } ? Path.GetFileName(defaultPath) : $"Hardware QA Certificate {certSnap.CertificateId}.html";
+
+            if (!isRemote && App.SaveDialog is { } dialog)
+            {
+                string? picked;
+                try { picked = await dialog.PickSavePathAsync(filename, defaultPath is { Length: > 0 } ? Path.GetDirectoryName(defaultPath) : null, "HTML", "html"); }
+                catch (Exception) { picked = null; _saveError = L("Qa.SaveErrorFailed"); }
+                if (picked is null) return;
+                if (App.Workflow.WriteHardwareQaCertificate(picked, html)) _savedCertPath = picked;
+                else _saveError = L("Qa.SaveErrorFailed");
+                return;
+            }
+
+            if (defaultPath is not null && App.Workflow.WriteHardwareQaCertificate(defaultPath, html)) _savedCertPath = defaultPath;
+            else _saveError = L("Qa.SaveErrorFailed");
+
+            if (!isRemote || string.IsNullOrWhiteSpace(html)) return;
+            try
+            {
+                await JS.InvokeVoidAsync("rpdSession.saveAsFile", filename, html, "text/html;charset=utf-8");
+            }
+            catch
+            {
+                // Non-fatal if browser download / JS interop fails
+            }
         }
-        catch
+        finally
         {
-            // Non-fatal if browser download / JS interop fails
+            _savingCert = false;
         }
     }
 }

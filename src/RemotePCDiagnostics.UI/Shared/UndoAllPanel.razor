@@ -230,7 +230,7 @@
 
     private async Task UndoSelected(IReadOnlyList<Guid> ids)
     {
-        if (ids.Count == 0) return;
+        if (_busy || _busyId is not null || ids.Count == 0) return;
         _busy = true;
         _busySelected = true;
         _confirm = false;
@@ -246,6 +246,7 @@
 
     private async Task UndoAll()
     {
+        if (_busy || _busyId is not null) return;
         _busy = true;
         _busySelected = false;
         try
@@ -259,6 +260,7 @@
 
     private async Task UndoOne(ChangeRecord change)
     {
+        if (_busy || _busyId is not null) return;
         _busyId = change.Id;
         try
         {

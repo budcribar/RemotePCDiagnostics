@@ -28,7 +28,7 @@
         {
             <div class="buttons">
                 <button data-testid="svc-cancel" @onclick="CloseDialog">@L("Common.Cancel")</button>
-                @if (_plan.Allowed) { <button data-testid="svc-confirm-go" @onclick="Run">@ServiceActionService.Verb(_plan.Action)</button> }
+                @if (_plan.Allowed) { <button data-testid="svc-confirm-go" disabled="@_busy" @onclick="Run">@ServiceActionService.Verb(_plan.Action)</button> }
             </div>
         }
     </div>
@@ -86,7 +86,7 @@
 
     private async Task Run()
     {
-        if (Actions is null || _plan is null || _target is null) return;
+        if (_busy || Actions is null || _plan is null || _target is null) return;
         _busy = true;
         _startedUtc = Clock.GetUtcNow();
         _cts = new CancellationTokenSource();
