@@ -44,6 +44,8 @@
     <None Include="Bios\Fixtures\*.cab" CopyToOutputDirectory="PreserveNewest" />
     <!-- Direct Windows calls not yet guarded for simulation (the build test fails on any call missing from it). -->
     <None Include="Simulation\unguarded-hardware-calls.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Give Coverlet's ProcessExit hit-file flush headroom past xUnit v3's default 10 s foreground-thread watchdog on busy runners. -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
