@@ -253,8 +253,14 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
         // Reboot required without RebootReasons
         var rebootNoReasons = PendingUpdates.Card(new PendingUpdateList([], RebootRequired: true, RebootReasons: []), drivers: false);
         Assert.Equal(AreaLevel.Neutral, rebootNoReasons.Level);
+        Assert.Equal("Restart required", rebootNoReasons.Headline);
         Assert.Equal("Windows is waiting for a restart to finish installing updates", rebootNoReasons.Meta);
         Assert.Equal([RemediationKind.ScheduleCleanRestart], rebootNoReasons.Actions!.Select(a => a.Kind));
+
+        // Reboot required solely from PendingFileRenameOperations
+        var rebootPendingRename = PendingUpdates.Card(new PendingUpdateList([], RebootRequired: true, RebootReasons: [PendingUpdates.PendingFileRenameReason]), drivers: false);
+        Assert.Equal("Restart required", rebootPendingRename.Headline);
+        Assert.Contains("pending file operations", rebootPendingRename.Meta, StringComparison.OrdinalIgnoreCase);
 
         // 55 updates: severity sorted first, then title; capped at MaxRows (50); adds CheckAndInstallWindowsUpdates action
         var updates = Enumerable.Range(1, 55).Select(i => new PendingUpdate(

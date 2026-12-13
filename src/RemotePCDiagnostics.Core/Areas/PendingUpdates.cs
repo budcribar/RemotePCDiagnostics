@@ -591,7 +591,7 @@ public static class PendingUpdates
             .ToList();
         var rows = mine.Take(MaxRows).Select(u => BuildUpdateRow(u, drivers)).ToList();
         var actions = BuildCardActions(mine.Count, drivers, list.RebootRequired);
-        var headline = BuildCardHeadline(mine.Count, drivers, word);
+        var headline = BuildCardHeadline(mine.Count, drivers, word, list.RebootRequired);
         var meta = BuildCardMeta(mine.Count, list);
 
         return new(id, title, mine.Count == 0 && !list.RebootRequired ? AreaLevel.Ok : AreaLevel.Neutral, headline, meta, columns, rows,
@@ -911,9 +911,13 @@ public static class PendingUpdates
         return actions;
     }
 
-    private static string BuildCardHeadline(int count, bool drivers, string word)
+    private static string BuildCardHeadline(int count, bool drivers, string word, bool rebootRequired = false)
     {
-        if (count == 0) return drivers ? "No driver updates waiting" : "No updates waiting";
+        if (count == 0)
+        {
+            if (rebootRequired) return "Restart required";
+            return drivers ? "No driver updates waiting" : "No updates waiting";
+        }
         return AreaModuleBase.Plural(count, word) + " waiting";
     }
 
@@ -921,6 +925,14 @@ public static class PendingUpdates
     {
         if (list.RebootRequired)
         {
+            var onlyPendingRename = list.RebootReasons is { Count: 1 }
+                && string.Equals(list.RebootReasons[0], PendingFileRenameReason, StringComparison.OrdinalIgnoreCase);
+            if (onlyPendingRename)
+            {
+                return count == 0
+                    ? "No new updates to download · restart to finish pending file operations"
+                    : "Windows has pending file operations waiting for a restart";
+            }
             var rebootSuffix = list.RebootReasons is { Count: > 0 } ? $" ({string.Join(", ", list.RebootReasons)})" : "";
             return $"Windows is waiting for a restart to finish installing updates{rebootSuffix}";
         }
