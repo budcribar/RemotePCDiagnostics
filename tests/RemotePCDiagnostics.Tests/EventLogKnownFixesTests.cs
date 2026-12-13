@@ -55,9 +55,12 @@ public sealed class EventLogKnownFixesTests
     [Fact]
     public void VolsnapErrors_OfferMoreRoomForRestorePoints_OnTheirDrive()
     {
-        var system = AreaCard(EventLogModule.Build([Deleted, Aborted], []), "system");
+        var failedToGrow = E("Microsoft-Windows-Volsnap", 35,
+            "The shadow copies of volume C: were aborted because the shadow copy storage failed to grow.");
+        var built = EventLogModule.Build([Deleted, Aborted, failedToGrow], []);
+        var system = AreaCard(built, "system");
         Assert.Null(system.RunCheck);
-        Assert.Equal(2, system.Rows.Count);
+        Assert.Equal(3, system.Rows.Count);
         foreach (var row in system.Rows)
         {
             var fix = Assert.Single(row.Actions!);
@@ -65,9 +68,19 @@ public sealed class EventLogKnownFixesTests
             Assert.Equal("C:", fix.Target);
             Assert.True(FixAccess.NeedsAgent(fix.Kind));
         }
+
+        // The "Most frequent" (sources) card also offers the deduplicated fix directly on the Volsnap source row.
+        var sources = AreaCard(built, "sources");
+        var volsnapSourceRow = Assert.Single(sources.Rows, r => r.Values[0].Contains("Volsnap", StringComparison.OrdinalIgnoreCase) && r.Values[0] == "Volsnap");
+        var sourceFix = Assert.Single(volsnapSourceRow.Actions!);
+        Assert.Equal(RemediationKind.EnlargeRestorePointStorage, sourceFix.Kind);
+        Assert.Equal("C:", sourceFix.Target);
+        Assert.Contains("What it means:", volsnapSourceRow.Detail);
+
         // Without the Agent the fix isn't offered (the app never runs as admin).
         var noAgent = FixAccess.Offerable(EventLogModule.Build([Aborted], []), agent: false);
         Assert.Null(AreaCard(noAgent!, "system").Rows[0].Actions);
+        Assert.Null(AreaCard(noAgent!, "sources").Rows[0].Actions);
     }
 
     [Theory]
