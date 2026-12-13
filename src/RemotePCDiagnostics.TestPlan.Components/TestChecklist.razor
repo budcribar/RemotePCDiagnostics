@@ -55,10 +55,6 @@
                                    @onchange="e => Toggle(t, e.Value is true)" />
                             <span class="tp-title">@(TitleFor?.Invoke(t) ?? t.Title)</span>
                             </label>
-                            @if (changed)
-                            {
-                                <span class="tp-chip tp-chip-changed" data-testid="@($"tp-changed-{t.Id}")">@(ticked ? "Added" : "Removed")</span>
-                            }
                             @if (t.CertItem is not null && ShowCertificateChip)
                             {
                                 <span class="@(ticked ? "tp-chip tp-chip-cert is-on" : "tp-chip tp-chip-cert")" data-testid="@($"tp-cert-{t.Id}")"
