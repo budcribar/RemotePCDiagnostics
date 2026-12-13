@@ -310,6 +310,7 @@ public static class HardwareQaCertificate
             new("disk-speed", Localization.CoreText.L("Cert.Item.disk-speed"), DefaultSelected: true),
             new("gpu-stress", Localization.CoreText.L("Cert.Item.gpu-stress"), DefaultSelected: true),
             new("gpu-memory", Localization.CoreText.L("Cert.Item.gpu-memory"), DefaultSelected: true),
+            new("npu", Localization.CoreText.L("Cert.Item.npu"), DefaultSelected: false),
         ]),
         new("peripherals", Localization.CoreText.L("Cert.GroupPeripherals"),
         [
@@ -335,6 +336,48 @@ public static class HardwareQaCertificate
             new("security", Localization.CoreText.L("Cert.Item.security"), DefaultSelected: false),
         ]),
     ];
+
+    /// <summary>
+    /// Returns <see cref="Groups"/> plus any custom non-curated <see cref="TestPlan.TestCatalog"/> items in
+    /// <paramref name="includeExtraItemIds"/> (tests toggled "On certificate" in Test defaults) placed in their matching group.
+    /// </summary>
+    public static IReadOnlyList<HardwareQaGroup> SelectableGroups(IReadOnlyCollection<string>? includeExtraItemIds = null)
+    {
+        if (includeExtraItemIds is not { Count: > 0 })
+            return Groups;
+
+        var known = new HashSet<string>(AllSelectableItemIds, StringComparer.OrdinalIgnoreCase);
+        var extrasByGroup = new Dictionary<string, List<HardwareQaCatalogItem>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var test in TestPlan.TestCatalog.All)
+        {
+            if (test.CertItem is not null) continue;
+            var id = TestPlan.TestCatalog.EffectiveCertItemId(test);
+            if (known.Contains(id) || !includeExtraItemIds.Contains(id, StringComparer.OrdinalIgnoreCase)) continue;
+            var groupId = GroupIdForGenericTest(test);
+            if (!extrasByGroup.TryGetValue(groupId, out var list))
+                extrasByGroup[groupId] = list = [];
+            list.Add(new HardwareQaCatalogItem(id, test.Title, DefaultSelected: false));
+        }
+
+        if (extrasByGroup.Count == 0)
+            return Groups;
+
+        return Groups.Select(g => extrasByGroup.TryGetValue(g.Id, out var extra)
+            ? g with { Items = [.. g.Items, .. extra] }
+            : g).ToList();
+    }
+
+    private static string GroupIdForGenericTest(TestPlan.TestInfo test)
+    {
+        if (test.Id is "Services" or "EventLog" or "WindowsMaintenance" or "Programs" or "DeveloperSetup" or "SecurityEssentials")
+            return "windows-security";
+        return test.Place switch
+        {
+            TestPlan.TestPlace.Stress => "stress",
+            TestPlan.TestPlace.HandsOn => "interactive",
+            _ => "hardware-health",
+        };
+    }
 
     public static IReadOnlyList<string> AllSelectableItemIds { get; } =
         Groups.SelectMany(g => g.Items).Select(i => i.Id).ToList();

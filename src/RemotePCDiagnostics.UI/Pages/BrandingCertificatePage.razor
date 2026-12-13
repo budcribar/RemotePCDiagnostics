@@ -53,16 +53,19 @@
             <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" ShowList="false" ShowStressLength="false"
                           StatusText="@TestPlanText.Status(tests.Settings, App.Preferences?.Current.Branding?.ShopName)" />
         }
+        var qaGroups = SelectableGroups;
+        var qaIds = qaGroups.SelectMany(g => g.Items).Select(i => i.Id).ToList();
+        var qaSelectedCount = qaIds.Count(id => _selectedItems.Contains(id));
         <div class="bench-qa-options">
             <div class="bench-qa-select-all">
                 <label class="bench-kind">
                     <input type="checkbox" data-testid="bench-qa-select-all" checked="@AllQaOptionsSelected" @onchange="ToggleAllQaOptions" disabled="@benchRunning" />
                     <span>@L("Qa.SelectAllNone")</span>
                 </label>
-                <span class="meta">@L("Qa.SelectedCount", _selectedItems.Count, HardwareQaCertificate.AllSelectableItemIds.Count)</span>
+                <span class="meta">@L("Qa.SelectedCount", qaSelectedCount, qaIds.Count)</span>
             </div>
             <div class="bench-qa-tree" data-testid="bench-qa-tree">
-                @foreach (var group in HardwareQaCertificate.Groups)
+                @foreach (var group in qaGroups)
                 {
                     var g = group;
                     var isExpanded = _expandedGroups.Contains(g.Id);
@@ -452,15 +455,26 @@ else if (waitingFor is { Length: > 0 })
         _cleanBootBeforeBenchmark = _qaDefaults?.CleanBootBeforeBenchmark ?? true;
     }
 
+    private IReadOnlyList<HardwareQaGroup> SelectableGroups
+    {
+        get
+        {
+            var extras = new HashSet<string>(_selectedItems, StringComparer.OrdinalIgnoreCase);
+            if (_qaDefaults?.SelectedItems is { Count: > 0 } def)
+                foreach (var id in def) extras.Add(id);
+            return HardwareQaCertificate.SelectableGroups(extras);
+        }
+    }
+
     private bool AllQaOptionsSelected =>
-        HardwareQaCertificate.AllSelectableItemIds.All(_selectedItems.Contains);
+        SelectableGroups.SelectMany(g => g.Items).All(i => _selectedItems.Contains(i.Id));
 
     private void ToggleAllQaOptions(ChangeEventArgs e)
     {
         _userEditedSelection = true;
         if (e.Value is true)
         {
-            foreach (var id in HardwareQaCertificate.AllSelectableItemIds) _selectedItems.Add(id);
+            foreach (var item in SelectableGroups.SelectMany(g => g.Items)) _selectedItems.Add(item.Id);
         }
         else
         {
@@ -536,7 +550,9 @@ else if (waitingFor is { Length: > 0 })
     };
 
     private static string ItemLabel(string itemId) =>
-        HardwareQaCertificate.Groups.SelectMany(g => g.Items).FirstOrDefault(i => string.Equals(i.Id, itemId, StringComparison.OrdinalIgnoreCase))?.Label ?? itemId;
+        HardwareQaCertificate.Groups.SelectMany(g => g.Items).FirstOrDefault(i => string.Equals(i.Id, itemId, StringComparison.OrdinalIgnoreCase))?.Label
+        ?? RemotePCDiagnostics.TestPlan.TestCatalog.FindByEffectiveCertItem(itemId)?.Title
+        ?? itemId;
 
     // The certificate preview starts collapsed; the header above it already shows the live ID and verdict.
     private bool _previewOpen;

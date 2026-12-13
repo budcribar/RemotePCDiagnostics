@@ -1110,7 +1110,10 @@ public sealed class BenchQaRunner
             if (string.Equals(stressSlug, slug, StringComparison.OrdinalIgnoreCase)) return item;
         if (string.Equals(slug, ModuleSlugs.SpeakerToMic, StringComparison.OrdinalIgnoreCase)) return "audio";
         if (string.Equals(slug, ModuleSlugs.Webcam, StringComparison.OrdinalIgnoreCase)) return "webcam";
-        return AddedCheckItems.FirstOrDefault(a => string.Equals(a.Slug, slug, StringComparison.OrdinalIgnoreCase)).ItemId;
+        if (string.Equals(slug, ModuleSlugs.NpuTest, StringComparison.OrdinalIgnoreCase)) return "npu";
+        if (AddedCheckItems.FirstOrDefault(a => string.Equals(a.Slug, slug, StringComparison.OrdinalIgnoreCase)).ItemId is { } added)
+            return added;
+        return TestPlan.TestCatalog.ForModule(slug) is { CertItem: null } extra ? TestPlan.TestCatalog.EffectiveCertItemId(extra) : null;
     }
 
     /// <summary>Counts an item as finished, once, and only if this run checks it.</summary>
