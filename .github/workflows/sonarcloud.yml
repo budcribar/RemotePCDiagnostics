@@ -108,8 +108,10 @@ jobs:
           $suites = @(
             @{ Name = 'agent-core'; Dll = 'tests/RemotePCDiagnostics.Agent.Core.Tests/bin/Release/net11.0/RemotePCDiagnostics.Agent.Core.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Agent.Core.Tests/RemotePCDiagnostics.Agent.Core.Tests.csproj'; Args = '' },
             @{ Name = 'host';       Dll = 'tests/RemotePCDiagnostics.Host.Tests/bin/Release/net11.0-windows10.0.19041.0/RemotePCDiagnostics.Host.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Host.Tests/RemotePCDiagnostics.Host.Tests.csproj'; Args = '' },
-            # Skip CPU-throughput scaling microbenchmark under Coverlet IL hit-counter contention (ci.yml runs it uninstrumented).
-            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Tests/RemotePCDiagnostics.Tests.csproj'; Args = ' --filter-not-method *CpuScore_MoreThreadsMoreWork' }
+            # Skip CPU-throughput scaling microbenchmark under Coverlet IL hit-counter contention, and the out-of-process Agent
+            # helper smoke test whose child process crashes in Coverlet's ProcessExit UnloadModule tracker with AbandonedMutexException
+            # (ci.yml runs both uninstrumented).
+            @{ Name = 'main';       Dll = 'tests/RemotePCDiagnostics.Tests/bin/Release/net11.0/RemotePCDiagnostics.Tests.dll'; Csproj = 'tests/RemotePCDiagnostics.Tests/RemotePCDiagnostics.Tests.csproj'; Args = ' --filter-not-method *CpuScore_MoreThreadsMoreWork --filter-not-method *RealAdminHelperProcess_AnswersOnlyItsHostAndExitsCleanlyWhenPipeCloses' }
           )
           foreach ($s in $suites) {
             $outFile = Join-Path $outDir "$($s.Name).opencover.xml"
