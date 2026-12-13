@@ -239,7 +239,15 @@ else if (!running && Bench.Message is { } msg)
                 {
                     <span></span>
                 }
-                @StartButton(BenchmarkPhase.Before, includesBoot, true, includesBoot ? L("Bench.RestartAndRunBaseline") : L("Bench.RunBaseline"))
+                <div style="display:flex;gap:var(--space-2);align-items:center">
+                    @if ((Bench.BeforePendingRestart || Bench.AfterPendingRestart) && Bench.PendingRestart is null && Bench.Running is null && Bench.Settling is null)
+                    {
+                        <button type="button" class="btn btn-outline" data-testid="bench-clear-pending-restart" @onclick="() => Bench.CancelPendingRestartAsync()">
+                            Cancel pending restart
+                        </button>
+                    }
+                    @StartButton(BenchmarkPhase.Before, includesBoot, true, includesBoot ? L("Bench.RestartAndRunBaseline") : L("Bench.RunBaseline"))
+                </div>
             </div>
         </section>
     }
@@ -497,7 +505,15 @@ else if (stage == "modify" && before is not null)
             </span>
             @if (_manualChangesMode)
             {
-                @StartButton(BenchmarkPhase.After, s.IsEnabled(BenchmarkKind.BootTime), true, s.IsEnabled(BenchmarkKind.BootTime) ? L("Bench.RestartAndRunComparison") : L("Bench.RunComparison"))
+                <div style="display:flex;gap:var(--space-2);align-items:center">
+                    @if ((Bench.BeforePendingRestart || Bench.AfterPendingRestart) && Bench.PendingRestart is null && Bench.Running is null && Bench.Settling is null)
+                    {
+                        <button type="button" class="btn btn-outline" data-testid="bench-clear-pending-restart" @onclick="() => Bench.CancelPendingRestartAsync()">
+                            Cancel pending restart
+                        </button>
+                    }
+                    @StartButton(BenchmarkPhase.After, s.IsEnabled(BenchmarkKind.BootTime), true, s.IsEnabled(BenchmarkKind.BootTime) ? L("Bench.RestartAndRunComparison") : L("Bench.RunComparison"))
+                </div>
             }
             else
             {

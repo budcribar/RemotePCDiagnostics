@@ -110,6 +110,66 @@ if (historySink is not null)
     };
 }
 
+// Match Windows MainWindow: reload Agent-owned state when the root Agent connects, and resume any pending
+// post-reboot check, service workflow, or benchmark pass after a Linux restart.
+var elevation = services.GetService<ElevationService>();
+if (elevation is not null)
+{
+    var reloadedOnConnect = 0;
+    void OnElevationChanged()
+    {
+        if (!elevation.IsAdminHelperConnected || Interlocked.Exchange(ref reloadedOnConnect, 1) != 0)
+            return;
+        _ = Task.Run(async () =>
+        {
+            await Task.WhenAll(
+                Task.Run(async () =>
+                {
+                    try
+                    {
+                        var workflow = services.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>();
+                        if (workflow.Reload()) await workflow.ResumeAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception ex) { Log($"[Warning] Workflow resume after Agent connected failed: {ex.Message}"); }
+                }),
+                Task.Run(async () =>
+                {
+                    try
+                    {
+                        var benchmarks = services.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>();
+                        if (benchmarks.Reload()) await benchmarks.ResumeAfterRestartAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception ex) { Log($"[Warning] Benchmark resume after Agent connected failed: {ex.Message}"); }
+                }),
+                Task.Run(() =>
+                {
+                    try { services.GetRequiredService<RemotePCDiagnostics.Core.Checks.TestSettingsService>().Reload(); }
+                    catch (Exception ex) { Log($"[Warning] Test settings reload after Agent connected failed: {ex.Message}"); }
+                })).ConfigureAwait(false);
+        });
+    }
+    elevation.Changed += OnElevationChanged;
+    if (elevation.IsAdminHelperConnected)
+        OnElevationChanged();
+}
+
+_ = Task.Run(async () =>
+{
+    await Task.Delay(2500).ConfigureAwait(false);
+    try
+    {
+        await services.GetRequiredService<RemotePCDiagnostics.Core.Areas.RebootResumeCoordinator>()
+            .CompletePostRebootIfPendingAsync(
+                services.GetRequiredService<RemotePCDiagnostics.Core.Areas.RemediationService>(),
+                diag).ConfigureAwait(false);
+    }
+    catch (Exception ex) { Log($"[Warning] Post-reboot check failed: {ex.Message}"); }
+    try { await services.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>().ResumeAsync().ConfigureAwait(false); }
+    catch (Exception ex) { Log($"[Warning] Workflow resume failed: {ex.Message}"); }
+    try { await services.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>().ResumeAfterRestartAsync().ConfigureAwait(false); }
+    catch (Exception ex) { Log($"[Warning] Benchmark resume failed: {ex.Message}"); }
+});
+
 var window = app.MainWindow!;
 // The relay lets only the shop whose group the session carries open it; RBW's default group ("test") is nobody's shop.
 // Like the Windows app, set it before the window connects (it creates the session when it starts).
