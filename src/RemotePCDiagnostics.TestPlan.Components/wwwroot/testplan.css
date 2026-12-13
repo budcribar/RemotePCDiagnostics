@@ -54,6 +54,9 @@
 .tp-chip-cert.is-toggle:hover { opacity: 1; border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); }
 .tp-chip-cert.is-on { border-style: solid; opacity: 1; border-color: var(--ok-border, #86efac); color: var(--ok-fg, #15803d); background: var(--ok-bg, #f0fdf4); font-weight: 600; }
 .tp-chip-cert.is-on.is-toggle:hover { filter: brightness(0.96); border-color: var(--ok-border, #86efac); color: var(--ok-fg, #15803d); }
+.tp-chip-status-ok { border-color: var(--ok-border, #86efac); color: var(--ok-fg, #15803d); background: var(--ok-bg, #f0fdf4); font-weight: 600; }
+.tp-chip-status-warn { border-color: var(--warn-border, #f59e0b); color: var(--warn-text, var(--warn-fg, #92400e)); background: var(--warn-bg, #fffbeb); font-weight: 600; }
+.tp-chip-status-err { border-color: var(--error-border, #fca5a5); color: var(--error-fg, #b91c1c); background: var(--error-bg, #fef2f2); font-weight: 600; }
 .tp-legend { margin: 0 0 4px; font-size: .85em; color: var(--text-muted, #6b7280); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tp-reason { grid-column: 2 / -1; font-size: .8em; color: var(--text-faint, #9ca3af); }
 .tp-qa .tp-row { cursor: pointer; }

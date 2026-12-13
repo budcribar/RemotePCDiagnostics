@@ -64,6 +64,10 @@
                                    @onchange="e => Toggle(t, e.Value is true)" />
                             <span class="tp-title">@(TitleFor?.Invoke(t) ?? t.Title)</span>
                             </label>
+                            @if (StatusBadgeFor?.Invoke(t) is { } badge)
+                            {
+                                <span class="tp-chip tp-chip-status-@badge.Tone" data-testid="@badge.TestId">@badge.Label</span>
+                            }
                             @if (ShowCertificateChip)
                             {
                                 @if (OnCertificateChange.HasDelegate && !Disabled && ticked)
@@ -114,6 +118,9 @@
 
     /// <summary>The checkbox's data-testid; the app keeps check-enable-{id} so Admin's set_enabled_checks finds it. Default tp-tick-{id}.</summary>
     [Parameter] public Func<TestInfo, string>? TestIdFor { get; set; }
+
+    /// <summary>Optional live status badge beside a test (e.g. Passed/Note/FAIL on the QA Certificate page).</summary>
+    [Parameter] public Func<TestInfo, (string Label, string Tone, string TestId)?>? StatusBadgeFor { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Collapsible { get; set; }

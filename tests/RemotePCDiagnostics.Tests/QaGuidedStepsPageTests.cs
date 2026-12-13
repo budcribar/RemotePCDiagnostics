@@ -85,9 +85,9 @@ public class QaGuidedStepsPageTests : BunitContext
         // Starts on shop's configured Intake stage
         Assert.Equal("Intake", cut.Find("[data-testid='qa-report-stage']").GetAttribute("value"));
 
-        // Expand interactive & hardware-health groups to inspect checkboxes and status chips
-        await cut.Find("[data-testid='bench-qa-toggle-interactive']").ClickAsync(new());
-        await cut.Find("[data-testid='bench-qa-toggle-hardware-health']").ClickAsync(new());
+        // Expand hands-on & checks groups to inspect checkboxes and status chips
+        await cut.Find("[data-testid='tp-group-toggle-hands-on']").ClickAsync(new());
+        await cut.Find("[data-testid='tp-group-toggle-checks']").ClickAsync(new());
 
         // Keyboard already passed -> unticked automatically, with a "Passed" chip shown
         Assert.False(cut.Find("[data-testid='bench-qa-include-keyboard']").HasAttribute("checked"));
@@ -124,8 +124,8 @@ public class QaGuidedStepsPageTests : BunitContext
         var cleanBootBox = cut.Find("[data-testid='bench-qa-clean-boot']");
         Assert.True(cleanBootBox.HasAttribute("checked"));
 
-        // Expand Performance group and untick benchmark -> clean-boot checkbox disappears
-        await cut.Find("[data-testid='bench-qa-toggle-performance']").ClickAsync(new());
+        // Expand Benchmark & security audit group and untick benchmark -> clean-boot checkbox disappears
+        await cut.Find("[data-testid='tp-group-toggle-certificate']").ClickAsync(new());
         await cut.Find("[data-testid='bench-qa-include-benchmark']").ChangeAsync(false);
         Assert.Empty(cut.FindAll("[data-testid='bench-qa-clean-boot']"));
     }

@@ -172,8 +172,8 @@ public class InteractiveTestsTests
 
         Assert.Contains("data-testid=\"bench-qa-select-all\"", content);
         Assert.Contains("data-testid=\"bench-qa-tree\"", content);
-        Assert.Contains("data-testid=\"bench-qa-group-@g.Id\"", content);
-        Assert.Contains("data-testid=\"bench-qa-include-@it.Id\"", content);
+        Assert.Contains("<TestChecklist", content);
+        Assert.Contains("bench-qa-include-", content);
         Assert.Contains(HardwareQaCertificate.Groups.SelectMany(g => g.Items), i => i.Id == "keyboard" && i.Label.Contains("keyboard", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(HardwareQaCertificate.Groups.SelectMany(g => g.Items), i => i.Id == "display" && i.Label.Contains("display", StringComparison.OrdinalIgnoreCase));
 

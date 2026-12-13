@@ -53,82 +53,27 @@
             <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" ShowList="false" ShowStressLength="false"
                           StatusText="@TestPlanText.Status(tests.Settings, App.Preferences?.Current.Branding?.ShopName)" />
         }
-        var qaGroups = SelectableGroups;
-        var qaIds = qaGroups.SelectMany(g => g.Items).Select(i => i.Id).ToList();
-        var qaSelectedCount = qaIds.Count(id => _selectedItems.Contains(id));
+        var visibleQaTests = VisibleQaTests;
+        var qaSelectedCount = visibleQaTests.Count(t => _selectedItems.Contains(RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t)));
         <div class="bench-qa-options">
             <div class="bench-qa-select-all">
                 <label class="bench-kind">
                     <input type="checkbox" data-testid="bench-qa-select-all" checked="@AllQaOptionsSelected" @onchange="ToggleAllQaOptions" disabled="@benchRunning" />
                     <span>@L("Qa.SelectAllNone")</span>
                 </label>
-                <span class="meta">@L("Qa.SelectedCount", qaSelectedCount, qaIds.Count)</span>
+                <span class="meta">@L("Qa.SelectedCount", qaSelectedCount, visibleQaTests.Count)</span>
             </div>
             <div class="bench-qa-tree" data-testid="bench-qa-tree">
-                @foreach (var group in qaGroups)
-                {
-                    var g = group;
-                    var isExpanded = _expandedGroups.Contains(g.Id);
-                    var selectedCount = g.Items.Count(i => _selectedItems.Contains(i.Id));
-                    var allInGroup = selectedCount == g.Items.Count;
-                    var partialInGroup = selectedCount > 0 && !allInGroup;
-                    <div @key="g.Id" class="bench-qa-group @(isExpanded ? "is-open" : "")" data-testid="bench-qa-node-@g.Id">
-                        <div class="bench-qa-group-head">
-                            <button type="button"
-                                    class="bench-qa-toggle"
-                                    aria-expanded="@(isExpanded ? "true" : "false")"
-                                    aria-label="@(isExpanded ? L("Qa.CollapseGroup", g.Label) : L("Qa.ExpandGroup", g.Label))"
-                                    data-testid="bench-qa-toggle-@g.Id"
-                                    @onclick="() => ToggleGroupExpanded(g.Id)">
-                                @(isExpanded ? "▾" : "▸")
-                            </button>
-                            <label class="bench-kind bench-qa-group-label">
-                                <input type="checkbox"
-                                       data-testid="bench-qa-group-@g.Id"
-                                       data-partial="@(partialInGroup ? "true" : "false")"
-                                       checked="@allInGroup"
-                                       @onchange="e => ToggleGroupSelection(g, e.Value is true)"
-                                       disabled="@benchRunning" />
-                                <span>@g.Label</span>
-                            </label>
-                            <span class="bench-qa-count @(partialInGroup ? "is-partial" : selectedCount > 0 ? "is-full" : "")">@selectedCount/@g.Items.Count</span>
-                        </div>
-                        @if (isExpanded)
-                        {
-                            <div class="bench-qa-children">
-                                @foreach (var item in g.Items)
-                                {
-                                    var it = item;
-                                    var testedItem = snap.Items.FirstOrDefault(x => string.Equals(x.Id, it.Id, StringComparison.OrdinalIgnoreCase) && HardwareQaSnapshot.IsTested(x));
-                                    <label @key="it.Id" class="bench-kind meta bench-qa-child">
-                                        <input type="checkbox"
-                                               data-testid="bench-qa-include-@it.Id"
-                                               checked="@_selectedItems.Contains(it.Id)"
-                                               @onchange="e => ToggleItemSelection(it.Id, e.Value is true)"
-                                               disabled="@benchRunning" />
-                                        <span>@it.Label</span>
-                                        @if (testedItem is not null)
-                                        {
-                                            var chipClass = testedItem.Status switch
-                                            {
-                                                DiagnosticStatus.Ok => "ok",
-                                                DiagnosticStatus.Warning => "warn",
-                                                _ => "err",
-                                            };
-                                            var chipLabel = testedItem.Status switch
-                                            {
-                                                DiagnosticStatus.Ok => L("Dashboard.Passed"),
-                                                DiagnosticStatus.Warning => L("Qa.ChipNote"),
-                                                _ => L("Qa.ChipFail"),
-                                            };
-                                            <span class="chip chip-@chipClass" data-testid="bench-qa-item-status-@it.Id">@chipLabel</span>
-                                        }
-                                    </label>
-                                }
-                            </div>
-                        }
-                    </div>
-                }
+                <TestChecklist Ticked="SelectedTestIds"
+                               Visible="IsQaVisible"
+                               TitleFor="QaTestTitle"
+                               TestIdFor="@(t => $"bench-qa-include-{RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t)}")"
+                               StatusBadgeFor="t => QaStatusBadge(t, snap)"
+                               Collapsible="true"
+                               InitiallyOpen="Array.Empty<string>()"
+                               ShowCertificateChip="false"
+                               Disabled="@benchRunning"
+                               OnChange="QaChecklistChanged" />
             </div>
             @if (_selectedItems.Contains(BenchQaRunner.BenchmarkItemId))
             {
@@ -425,7 +370,6 @@ else if (waitingFor is { Length: > 0 })
 
     private readonly bool? _hasBattery = new RemotePCDiagnostics.Core.Areas.WindowsPowerLineSource().Read()?.HasBattery;
     private readonly HashSet<string> _selectedItems = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _expandedGroups = new(StringComparer.OrdinalIgnoreCase);
     private ShopQaDefaults? _qaDefaults;
     private bool _userEditedSelection;
     private bool _cleanBootBeforeBenchmark = true;
@@ -455,53 +399,72 @@ else if (waitingFor is { Length: > 0 })
         _cleanBootBeforeBenchmark = _qaDefaults?.CleanBootBeforeBenchmark ?? true;
     }
 
-    private IReadOnlyList<HardwareQaGroup> SelectableGroups
+    private bool IsQaVisible(RemotePCDiagnostics.TestPlan.TestInfo t)
     {
-        get
+        if (t.CertItem is not null) return true;
+        var certId = RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t);
+        return _selectedItems.Contains(certId)
+            || (_qaDefaults?.SelectedItems?.Contains(certId, StringComparer.OrdinalIgnoreCase) ?? false);
+    }
+
+    private IReadOnlyList<RemotePCDiagnostics.TestPlan.TestInfo> VisibleQaTests =>
+        RemotePCDiagnostics.TestPlan.TestCatalog.All.Where(IsQaVisible).ToList();
+
+    private IReadOnlyList<string> SelectedTestIds =>
+        VisibleQaTests
+            .Where(t => _selectedItems.Contains(RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t)))
+            .Select(t => t.Id)
+            .ToList();
+
+    private static string QaTestTitle(RemotePCDiagnostics.TestPlan.TestInfo t) =>
+        ItemLabel(RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t));
+
+    private (string Label, string Tone, string TestId)? QaStatusBadge(RemotePCDiagnostics.TestPlan.TestInfo t, HardwareQaSnapshot snap)
+    {
+        var certId = RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t);
+        var testedItem = snap.Items.FirstOrDefault(x => string.Equals(x.Id, certId, StringComparison.OrdinalIgnoreCase) && HardwareQaSnapshot.IsTested(x));
+        if (testedItem is null) return null;
+        var tone = testedItem.Status switch
         {
-            var extras = new HashSet<string>(_selectedItems, StringComparer.OrdinalIgnoreCase);
-            if (_qaDefaults?.SelectedItems is { Count: > 0 } def)
-                foreach (var id in def) extras.Add(id);
-            return HardwareQaCertificate.SelectableGroups(extras);
+            DiagnosticStatus.Ok => "ok",
+            DiagnosticStatus.Warning => "warn",
+            _ => "err",
+        };
+        var label = testedItem.Status switch
+        {
+            DiagnosticStatus.Ok => L("Dashboard.Passed"),
+            DiagnosticStatus.Warning => L("Qa.ChipNote"),
+            _ => L("Qa.ChipFail"),
+        };
+        return (label, tone, $"bench-qa-item-status-{certId}");
+    }
+
+    private void QaChecklistChanged(IReadOnlyDictionary<string, bool> changes)
+    {
+        _userEditedSelection = true;
+        foreach (var (testId, selected) in changes)
+        {
+            if (RemotePCDiagnostics.TestPlan.TestCatalog.Find(testId) is not { } t) continue;
+            var certId = RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t);
+            if (selected) _selectedItems.Add(certId);
+            else _selectedItems.Remove(certId);
         }
     }
 
     private bool AllQaOptionsSelected =>
-        SelectableGroups.SelectMany(g => g.Items).All(i => _selectedItems.Contains(i.Id));
+        VisibleQaTests.All(t => _selectedItems.Contains(RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t)));
 
     private void ToggleAllQaOptions(ChangeEventArgs e)
     {
         _userEditedSelection = true;
         if (e.Value is true)
         {
-            foreach (var item in SelectableGroups.SelectMany(g => g.Items)) _selectedItems.Add(item.Id);
+            foreach (var t in VisibleQaTests) _selectedItems.Add(RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t));
         }
         else
         {
             _selectedItems.Clear();
         }
-    }
-
-    private void ToggleGroupExpanded(string groupId)
-    {
-        if (!_expandedGroups.Remove(groupId)) _expandedGroups.Add(groupId);
-    }
-
-    private void ToggleGroupSelection(HardwareQaGroup group, bool selected)
-    {
-        _userEditedSelection = true;
-        foreach (var item in group.Items)
-        {
-            if (selected) _selectedItems.Add(item.Id);
-            else _selectedItems.Remove(item.Id);
-        }
-    }
-
-    private void ToggleItemSelection(string itemId, bool selected)
-    {
-        _userEditedSelection = true;
-        if (selected) _selectedItems.Add(itemId);
-        else _selectedItems.Remove(itemId);
     }
 
     private void ApplyDefaultSelection()

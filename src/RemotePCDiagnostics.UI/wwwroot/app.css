@@ -1337,7 +1337,7 @@ table.detail tr.row-detail td { white-space: normal; padding: var(--space-5) var
 a.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); text-decoration: none; border: 1px solid var(--border-strong); border-radius: var(--radius-md); font-size: var(--fs-sm); box-sizing: border-box; cursor: pointer; transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s; }
 .bench-qa-options { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); margin: var(--space-5) 0 var(--space-6); width: 100%; }
 .bench-qa-select-all { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); font-weight: 600; color: var(--text); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); width: 100%; }
-.bench-qa-tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); width: 100%; }
+.bench-qa-tree { display: block; width: 100%; }
 .bench-qa-group { border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-2) 60%, transparent); padding: var(--space-3) var(--space-5); }
 .bench-qa-group-head { display: flex; align-items: center; gap: var(--space-3); }
 .bench-qa-toggle { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: var(--space-1) var(--space-2); font-size: var(--fs-xs); line-height: 1; border-radius: var(--radius-xs); }
