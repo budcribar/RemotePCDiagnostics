@@ -24,7 +24,7 @@
 </div>
 
 @code {
-    private const string DefaultPlansApiUrl = "https://mcp.peakswc.com/api/plans";
+    private const string DefaultPlansApiUrl = RpcdDomains.DefaultPlansApiUrl;
 
     private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(4) };
 

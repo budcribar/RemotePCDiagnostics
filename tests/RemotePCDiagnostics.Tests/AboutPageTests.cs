@@ -52,10 +52,10 @@ public class AboutPageTests : BunitContext
         Assert.Equal(AppBuildInfo.Version, version.GetAttribute("data-rpcd-version"));
         Assert.Equal("Peak Software Consulting, LLC", cut.Find("[data-testid='about-publisher']").TextContent);
         var support = cut.Find("[data-testid='about-support-email']");
-        Assert.Equal("support@peakswc.com", support.TextContent);
-        Assert.Equal("mailto:support@peakswc.com", support.GetAttribute("href"));
+        Assert.Equal(RpcdDomains.DefaultSupportEmail, support.TextContent);
+        Assert.Equal("mailto:" + RpcdDomains.DefaultSupportEmail, support.GetAttribute("href"));
         var privacy = cut.Find("[data-testid='about-privacy']");
-        Assert.Equal("https://mcp.peakswc.com/privacy#desktop-app", privacy.GetAttribute("href"));
+        Assert.Equal(RpcdDomains.DefaultPrivacyPolicyUrl, privacy.GetAttribute("href"));
         Assert.Equal("_blank", privacy.GetAttribute("target"));
 
         var data = cut.Find("[data-testid='about-report-data']");

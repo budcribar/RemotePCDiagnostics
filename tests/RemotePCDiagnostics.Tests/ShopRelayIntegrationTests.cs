@@ -365,6 +365,9 @@ public class ShopRelayIntegrationTests
     [Fact]
     public async Task ShopRelayClient_ShopApiBaseUrl_RoutesProductionRelayToAdminPortal_AndKeepsLoopbackAllInOne()
     {
+        Assert.Equal("https://remotepcdiagnostics.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.remotepcdiagnostics.com:34544")));
+        Assert.Equal("https://remotepcdiagnostics.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.remotepcdiagnostics.com:34544/")));
+        Assert.Equal("https://remotepcdiagnostics.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://remotepcdiagnostics.com/")));
         Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com:34544")));
         Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://relay.peakswc.com:34544/")));
         Assert.Equal("https://mcp.peakswc.com", ShopRelayClient.ShopApiBaseUrl(new Uri("https://mcp.peakswc.com/")));

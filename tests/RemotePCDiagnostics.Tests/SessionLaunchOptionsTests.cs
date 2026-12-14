@@ -23,7 +23,7 @@ public class SessionLaunchOptionsTests
     {
         var o = SessionLaunchOptions.Resolve([], Env(("REMOTEPC_MODE", "remote")));
         Assert.Equal(SessionMode.Remote, o.Mode);
-        Assert.Equal(new Uri("https://relay.peakswc.com:34544"), o.ServerUri);
+        Assert.Equal(new Uri(RemotePCDiagnostics.Agent.Core.RpcdDomains.DefaultRelayOrigin), o.ServerUri);
     }
 
     [Fact]
