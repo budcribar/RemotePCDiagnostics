@@ -89,12 +89,46 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
             EncryptionCard(f), SecureBootCard(f), TpmCard(f), AntivirusCard(f), FirewallCard(f),
             PuaCard(f), NetworkProtectionCard(f), CloudProtectionCard(f), AsrCard(f), LlmnrCard(f), AutoRunCard(f), GuestCard(f),
         };
+        if (f.ClockSync is { } clock)
+            cards.Add(ClockCard(clock));
         var issues = cards.Count(c => c.Level is AreaLevel.Warning or AreaLevel.Error);
         var fixable = cards.Count(c => c.Level is AreaLevel.Warning or AreaLevel.Error && c.Actions is { Count: > 0 } acts && acts.Any(a => a.Kind != RemediationKind.OpenSettings));
         var summary = issues == 0 ? "All key security settings look good"
             : $"{Plural(issues, "setting")} worth changing" + (fixable > 0 && canFix ? $" ({fixable} can be fixed here)" : "")
               + " · " + string.Join(" · ", cards.Where(c => c.Level is AreaLevel.Warning or AreaLevel.Error).Take(3).Select(c => c.Headline));
         return new(cards, summary, AreaReport.Worst(cards.Select(c => c.Level)));
+    }
+
+    private static AreaCard ClockCard(ClockSyncFacts clock)
+    {
+        var level = clock.Synchronized switch
+        {
+            true => AreaLevel.Ok,
+            false => AreaLevel.Warning,
+            _ => AreaLevel.Neutral,
+        };
+        var headline = clock.Synchronized switch
+        {
+            true => "PC clock is synchronized",
+            false when clock.PhaseOffsetSeconds is { } off && Math.Abs(off) >= 60 => $"PC clock is off by {Math.Abs(off):0.#} s",
+            false => "PC clock is not synchronized",
+            _ => "PC clock sync status unknown",
+        };
+        var meta = clock.Synchronized == true && clock.PhaseOffsetSeconds is { } okOff
+            ? $"Offset {okOff:+0.000;-0.000;0.000} s"
+            : clock.Source ?? "";
+        var rows = new List<AreaRow>
+        {
+            Row(level, "Time sync", clock.Detail),
+            Row(AreaLevel.Neutral, "PC clock (UTC)", DateTimeOffset.UtcNow.ToString("u")),
+        };
+        if (!string.IsNullOrWhiteSpace(clock.Source))
+            rows.Add(Row(AreaLevel.Neutral, "Time source", clock.Source));
+        rows.Add(Means("An inaccurate clock breaks HTTPS certificates, Windows Update, 2FA codes, and sign-in."));
+        var actions = clock.Synchronized == false
+            ? new List<AreaAction> { new(RemediationKind.SyncSystemClock, "Sync clock now") }
+            : null;
+        return new("clock", "PC clock & time sync", level, headline, meta, Cols, rows, Actions: actions);
     }
 
     private static AreaAction OpenSettings(string buttonText, string uri, string label) =>

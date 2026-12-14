@@ -322,6 +322,12 @@ public sealed class RemediationService(
             "Blocks connections from other computers that nothing on this PC asked for. Programs on this PC can still reach the internet.",
             "The Agent runs 'ufw --force enable'. A remote session over ssh to this PC would need 'sudo ufw allow ssh'. Not undoable here: 'sudo ufw disable' turns it off.",
             AdminNote(), OperatingSystem.IsLinux()),
+        RemediationKind.SyncSystemClock => new(action, "Sync the PC clock now?",
+            "Resyncs the system clock with the OS time server so HTTPS sites, 2FA codes, Windows Update, and sign-in work reliably.",
+            OperatingSystem.IsLinux()
+                ? "The Agent runs 'timedatectl set-ntp true'. Nothing to undo."
+                : "The Agent runs 'w32tm.exe /resync /force'. Nothing to undo.",
+            AdminNote(), Allowed: true),
         RemediationKind.InstallLinuxDrivers => new(action, "Install recommended Linux drivers & firmware?",
             "Installs recommended hardware drivers via ubuntu-drivers (when available) and updates the linux-firmware package so missing device drivers and firmware can load.",
             "The Agent runs 'ubuntu-drivers install' (if installed) and 'apt-get update' + 'apt-get install -y linux-firmware'. Not undoable. A restart is usually needed for newly installed kernel drivers to load.",
@@ -820,6 +826,12 @@ public sealed class RemediationService(
 
         RemediationKind.EnableLinuxFirewall => await RunAdminSimpleAsync("ufw", ["--force", "enable"], "Turned on the firewall.",
             "The firewall (ufw) didn't turn on.", ct).ConfigureAwait(false),
+
+        RemediationKind.SyncSystemClock => OperatingSystem.IsLinux()
+            ? await RunAdminSimpleAsync("timedatectl", ["set-ntp", "true"], "Enabled NTP clock sync.",
+                "Couldn't enable NTP clock sync.", ct).ConfigureAwait(false)
+            : await RunAdminSimpleAsync("w32tm.exe", ["/resync", "/force"], "Synced the Windows clock.",
+                "Couldn't sync the Windows clock.", ct).ConfigureAwait(false),
 
         RemediationKind.InstallLinuxDrivers => await RunInstallLinuxDriversAsync(ct).ConfigureAwait(false),
 

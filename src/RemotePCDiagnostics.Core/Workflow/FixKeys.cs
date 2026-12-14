@@ -74,6 +74,7 @@ public static class FixKeys
         [RemediationKind.EnableSystemProtection] = "enablesystemprotection",
         [RemediationKind.CreateRestorePoint] = "createrestorepoint",
         [RemediationKind.EnlargeRestorePointStorage] = "enlargerestorepointstorage",
+        [RemediationKind.SyncSystemClock] = "syncsystemclock",
     };
 
     public static readonly IReadOnlyDictionary<MemoryActionType, string> Memory = new Dictionary<MemoryActionType, string>

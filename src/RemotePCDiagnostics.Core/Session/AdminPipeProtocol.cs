@@ -397,6 +397,7 @@ public static class AdminCommandAllowlist
         ["smartctl"] = ["/usr/sbin/smartctl", "/sbin/smartctl", "/usr/bin/smartctl", "/bin/smartctl"],
         ["dd"] = ["/usr/bin/dd", "/bin/dd"],
         ["fwupdmgr"] = ["/usr/bin/fwupdmgr", "/bin/fwupdmgr"],
+        ["timedatectl"] = ["/usr/bin/timedatectl", "/bin/timedatectl"],
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly FrozenSet<string> AllowedLinuxToolPackages = new[]
@@ -477,6 +478,7 @@ public static class AdminCommandAllowlist
             || (args is ["-X", "-j", var d4] && IsSafeBlockDevicePath(d4)),
         "dd" => IsReadOnlySurfaceSampleDd(args),
         "fwupdmgr" => args is ["refresh"] or ["update", "--assume-yes", "--no-reboot-check"],
+        "timedatectl" => args is ["set-ntp", "true"],
         _ => false,
     };
 

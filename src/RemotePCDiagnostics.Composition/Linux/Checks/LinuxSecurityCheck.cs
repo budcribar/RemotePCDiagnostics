@@ -20,7 +20,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
     public enum Firewall { Unknown, Off, Ufw, Firewalld, Nftables }
 
     /// <param name="UfwInstalled">ufw is there to turn on (the Turn on fix, through the Agent).</param>
-    public sealed record Facts(Firewall Firewall, bool? AutoUpdates, bool? DiskEncrypted, bool? SecureBoot, string? Confinement, bool IsLaptop, bool UfwInstalled = false);
+    public sealed record Facts(Firewall Firewall, bool? AutoUpdates, bool? DiskEncrypted, bool? SecureBoot, string? Confinement, bool IsLaptop, bool UfwInstalled = false, bool? ClockSynchronized = null, bool? NtpEnabled = null);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -33,11 +33,27 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
     {
         var firewall = await ReadFirewallAsync(ct).ConfigureAwait(false);
         var autoUpdates = await ReadAutoUpdatesAsync(ct).ConfigureAwait(false);
+        var (clockSynced, ntpEnabled) = await ReadClockSyncAsync(ct).ConfigureAwait(false);
         progress?.ReportStep(2, 2, "Reading disk encryption and Secure Boot…");
         var isLaptop = Files.Names(LinuxBatteryPowerSource.PowerSupply).Any(n => Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/type") == "Battery"
             && Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/scope") is null or "System");
         return new Facts(firewall, autoUpdates, RootEncrypted(), SecureBoot(), Confinement(), isLaptop,
-            Files.Exists("/usr/sbin/ufw") || Files.Exists("/sbin/ufw"));
+            Files.Exists("/usr/sbin/ufw") || Files.Exists("/sbin/ufw"), clockSynced, ntpEnabled);
+    }
+
+    private async Task<(bool? Synchronized, bool? NtpEnabled)> ReadClockSyncAsync(CancellationToken ct)
+    {
+        var output = await RunAsync("timedatectl", ["show", "--property=NTPSynchronized", "--property=NTP"], ct).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(output)) return (null, null);
+        bool? synced = null, ntp = null;
+        foreach (var raw in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (raw.StartsWith("NTPSynchronized=", StringComparison.OrdinalIgnoreCase))
+                synced = raw.EndsWith("=yes", StringComparison.OrdinalIgnoreCase);
+            else if (raw.StartsWith("NTP=", StringComparison.OrdinalIgnoreCase))
+                ntp = raw.EndsWith("=yes", StringComparison.OrdinalIgnoreCase);
+        }
+        return (synced, ntp);
     }
 
     private async Task<bool> ActiveAsync(string unit, CancellationToken ct) =>
@@ -138,6 +154,14 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
             },
             new AreaRow(f.Confinement is null ? AreaLevel.Neutral : AreaLevel.Ok, ["App confinement", f.Confinement ?? "None"]),
         };
+        if (f.ClockSynchronized is { } synced)
+        {
+            rows.Add(synced
+                ? new AreaRow(AreaLevel.Ok, ["PC clock", "Synchronized (NTP)"])
+                : new AreaRow(AreaLevel.Warning, ["PC clock", f.NtpEnabled == false ? "Not synchronized (NTP off)" : "Not synchronized"], Key: "clock",
+                    Actions: [new AreaAction(RemediationKind.SyncSystemClock, "Sync clock now")],
+                    Detail: "An inaccurate clock breaks HTTPS sites, 2FA codes, and sign-in."));
+        }
         var card = new AreaCard("security", "Security basics", rows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok,
             rows.Count(r => r.Level == AreaLevel.Warning) is var n and > 0 ? AreaModuleBase.Plural(n, "setting") + " to fix" : "All set", "",
             ["Setting", "State"], rows, PreserveRowOrder: true);

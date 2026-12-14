@@ -20,7 +20,7 @@
     {
         <AppDiagnosis />
     }
-    @if (App.SupportDiagnostics is not null && (m.Id == ModuleIds.SecurityEssentials || m.Id == ModuleIds.Network || m.Id == ModuleIds.DeviceDrivers))
+    @if (App.SupportDiagnostics is not null && (m.Id == ModuleIds.Network || m.Id == ModuleIds.DeviceDrivers))
     {
         <SupportChecks @key="m.Id" ModuleId="m.Id" />
     }

@@ -67,4 +67,26 @@ public class SupportDiagnosticsTests
         Assert.Equal("w32tm.exe", call.File, StringComparer.OrdinalIgnoreCase);
         Assert.Equal("/resync /force", call.Args);
     }
+
+    [Fact]
+    public void SecurityEssentials_ClockCard_And_LinuxClockRow_OfferSyncFixWhenUnsynced()
+    {
+        var synced = Core.Security.WmiSecurityEssentialsSource.ParseW32tmStatus("Leap Indicator: 0(no warning)\nSource: time.windows.com\nPhase Offset: +0.0012345s");
+        Assert.NotNull(synced);
+        Assert.True(synced!.Synchronized);
+
+        var unsynced = Core.Security.WmiSecurityEssentialsSource.ParseW32tmStatus("Leap Indicator: 3(not synchronized)\nSource: Local CMOS Clock");
+        Assert.NotNull(unsynced);
+        Assert.False(unsynced!.Synchronized);
+
+        var winReport = Core.Security.SecurityEssentialsModule.Build(new Core.Security.SecurityFacts(true, "UEFI", "Professional", 1, new(true, "2.0", true, "MSFT", "Bound")) { ClockSync = unsynced });
+        var clockCard = Assert.Single(winReport.Cards, c => c.Id == "clock");
+        Assert.Equal(AreaLevel.Warning, clockCard.Level);
+        Assert.Contains(clockCard.Actions!, a => a.Kind == RemediationKind.SyncSystemClock);
+
+        var linuxReport = global::RemotePCDiagnostics.Composition.Linux.Checks.LinuxSecurityCheck.Build(new(global::RemotePCDiagnostics.Composition.Linux.Checks.LinuxSecurityCheck.Firewall.Ufw, true, true, true, "AppArmor", false, ClockSynchronized: false, NtpEnabled: false));
+        var clockRow = Assert.Single(linuxReport.Cards[0].Rows, r => r.Key == "clock");
+        Assert.Equal(AreaLevel.Warning, clockRow.Level);
+        Assert.Contains(clockRow.Actions!, a => a.Kind == RemediationKind.SyncSystemClock);
+    }
 }

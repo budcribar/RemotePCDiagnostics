@@ -51,6 +51,8 @@ public sealed record SecurityFacts(bool? SecureBoot, string? Firmware, string? E
     public DeviceEncryptionSupport? AutoEncryption { get; init; }
     /// <summary>PreventDeviceEncryption under <c>HKLM\SYSTEM\CurrentControlSet\Control\BitLocker</c> (1 = Windows mustn't encrypt on its own), null when not set.</summary>
     public long? PreventDeviceEncryptionPolicy { get; init; }
+    /// <summary>Windows time service (w32tm) synchronization state, or null when unavailable.</summary>
+    public ClockSyncFacts? ClockSync { get; init; }
 
     /// <summary>System Information's reasons automatic Device encryption won't happen; null when the Agent couldn't say, empty when none.</summary>
     public IReadOnlyList<AutoEncryptionReason>? AutoEncryptionReasons =>
@@ -62,6 +64,9 @@ public sealed record SecurityFacts(bool? SecureBoot, string? Firmware, string? E
     /// <summary>Defender is the active antivirus, so its settings apply (another antivirus puts it in passive mode).</summary>
     public bool DefenderActive => string.Equals(DefenderMode, "Normal", StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>System clock synchronization state read from <c>w32tm /query /status /verbose</c>.</summary>
+public sealed record ClockSyncFacts(bool? Synchronized, double? PhaseOffsetSeconds, string? Source, string Detail);
 
 /// <summary>
 /// Read-only Secure Boot 2023 certificate servicing state under <c>HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot</c>.
@@ -254,6 +259,8 @@ public sealed class WmiSecurityEssentialsSource(
             UefiCa2023Error: secureBootServicing?.Long("UEFICA2023Error"),
             UefiCa2023ErrorEvent: secureBootServicing?.Long("UEFICA2023ErrorEvent"),
             AvailableUpdates: secureBootRoot?.Long("AvailableUpdates"));
+        var clockRes = await commands.RunAsync("w32tm.exe", ["/query", "/status", "/verbose"], ct).ConfigureAwait(false);
+        var clockSync = clockRes is { ExitCode: 0 } ? ParseW32tmStatus(clockRes.StdOut) : null;
         return new SecurityFacts(
             secureBootValue is { } sb ? sb != 0 : null,
             secureBootValue is not null ? "UEFI" : null,
@@ -281,7 +288,44 @@ public sealed class WmiSecurityEssentialsSource(
             SecureBootServicing = servicingFacts.HasAnyData ? servicingFacts : null,
             AutoEncryption = autoSupport,
             PreventDeviceEncryptionPolicy = bitLockerControl?.Long(PreventDeviceEncryptionValue),
+            ClockSync = clockSync,
         };
+    }
+
+    public static ClockSyncFacts? ParseW32tmStatus(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output)) return null;
+        var kv = TpmReader.KeyValues(output, ':');
+        if (kv.Count == 0) return null;
+
+        kv.TryGetValue("Leap Indicator", out var leap);
+        kv.TryGetValue("Source", out var source);
+        kv.TryGetValue("Phase Offset", out var offsetRaw);
+
+        double? offsetSeconds = null;
+        if (!string.IsNullOrWhiteSpace(offsetRaw))
+        {
+            var token = offsetRaw.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimEnd('s', 'S');
+            if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+                offsetSeconds = parsed;
+        }
+
+        var notSynced = (leap is not null && (leap.Contains("not synchronized", StringComparison.OrdinalIgnoreCase) || leap.TrimStart().StartsWith("3(", StringComparison.Ordinal) || leap.TrimStart().StartsWith("3 ", StringComparison.Ordinal)))
+            || (source is not null && (source.Contains("Local CMOS Clock", StringComparison.OrdinalIgnoreCase) || source.Contains("Free-running System Clock", StringComparison.OrdinalIgnoreCase)));
+
+        if (notSynced)
+            return new ClockSyncFacts(false, offsetSeconds, source, "Windows reports that the clock is not synchronized.");
+
+        if (offsetSeconds is { } off)
+        {
+            var inSync = Math.Abs(off) < 60.0;
+            var detail = inSync
+                ? $"Last reported phase offset: {off:+0.000;-0.000;0.000} s"
+                : $"Clock offset is {Math.Abs(off):0.#} seconds (more than 60 s can break HTTPS, 2FA, and sign-in).";
+            return new ClockSyncFacts(inSync, off, source, detail);
+        }
+
+        return new ClockSyncFacts(null, null, source, SupportDiagnostics.DescribeClock(output));
     }
 
     internal static IReadOnlyList<AntivirusProductInfo> MergeAntivirusProducts(

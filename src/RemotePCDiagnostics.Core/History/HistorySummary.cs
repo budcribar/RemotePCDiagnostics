@@ -449,6 +449,7 @@ public static class HistorySummary
         RemediationKind.InstallLinuxTool => "Diagnostic tool install",
         RemediationKind.InstallLinuxFirmware => "Firmware update",
         RemediationKind.InstallLinuxUpdates => "System updates",
+        RemediationKind.SyncSystemClock => "PC clock",
         _ => "Automated fix",
     };
 
