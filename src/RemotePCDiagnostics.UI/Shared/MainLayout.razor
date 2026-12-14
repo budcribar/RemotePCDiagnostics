@@ -12,6 +12,7 @@
 @inject IJSRuntime JS
 @inject RemoteUsers Remote
 @inject AgentModeMonitor AgentLink
+@inject IServiceProvider Services
 <div class="app @(_navigationOpen ? "nav-open" : "")" data-rpcd-version="@AppBuildInfo.Version"
      data-rpcd-machine="@Session.MachineName"
      data-rpcd-control="unknown" data-rpcd-connection="unknown">
@@ -421,6 +422,40 @@
                 _autoOpenedResumedPage = true;
                 Nav.NavigateTo("benchmark", replace: true);
             }
+            else if (ResumedOfflineMemory() is { ShouldOpenMemoryTestPage: true })
+            {
+                OpenResumedMemoryTestPage();
+            }
+        }
+        catch { }
+    }
+
+    private RemotePCDiagnostics.Core.Stress.OfflineMemoryDiagnostic? ResumedOfflineMemory() =>
+        Services.GetService(typeof(DiagnosticsService)) is DiagnosticsService diag
+            ? diag.Modules.OfType<RemotePCDiagnostics.Core.Stress.IOfflineMemoryHost>().Select(m => m.Offline).FirstOrDefault(o => o is not null)
+            : null;
+
+    private void OpenResumedMemoryTestPage()
+    {
+        if (Services.GetService(typeof(ChecksScreenState)) is ChecksScreenState screen)
+            screen.SelectedModule = ModuleSlugs.WindowsMemoryTest;
+        _autoOpenedResumedPage = true;
+        Nav.NavigateTo("stress", replace: true);
+    }
+
+    private async Task CheckResumedMemoryTestAsync()
+    {
+        try
+        {
+            if (_autoOpenedResumedPage || ResumedOfflineMemory() is not { } offline)
+                return;
+            if (offline.State.Phase == RemotePCDiagnostics.Core.Stress.OfflineMemoryPhase.Loading)
+                await offline.RefreshAsync().ConfigureAwait(false);
+            if (!offline.ShouldOpenMemoryTestPage)
+                return;
+            if (Services.GetService(typeof(DiagnosticsService)) is DiagnosticsService diag)
+                await diag.RunAsync(ModuleSlugs.WindowsMemoryTest).ConfigureAwait(false);
+            await InvokeAsync(TryOpenResumedPage);
         }
         catch { }
     }
@@ -434,6 +469,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _ = CheckResumedMemoryTestAsync();
+
         if (Session.Mode == SessionMode.Remote
             && Session.ServerUri is { } serverUri
             && !string.IsNullOrWhiteSpace(Session.Group))

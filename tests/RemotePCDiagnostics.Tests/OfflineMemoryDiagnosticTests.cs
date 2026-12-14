@@ -413,4 +413,19 @@ public sealed class OfflineMemoryDiagnosticTests : IDisposable
         Assert.True(noAgent.NoAgent);
         Assert.Null(noAgent.Answer);
     }
+
+    [Fact]
+    public async Task ShouldOpenMemoryTestPage_triggers_only_after_scheduled_boot_test()
+    {
+        var (idleDiag, _) = Make("", Requested.AddMinutes(1));
+        await idleDiag.RefreshAsync();
+        Assert.False(idleDiag.ShouldOpenMemoryTestPage);
+
+        var events = ResultEvent(1201, 4, "2026-11-27T10:20:00.0000000Z", "The Windows Memory Diagnostic tested the computer's memory");
+        var (resumedDiag, resumedSource) = Make(events, Requested.AddMinutes(25));
+        resumedSource.Status = new(new MemoryDiagnosticAnswer { RequestedAtUtc = Requested, Mix = OfflineMemoryMix.Standard, BootTimeUtc = Requested.AddMinutes(18) }, null);
+        var state = await resumedDiag.RefreshAsync();
+        Assert.Equal(OfflineMemoryPhase.Done, state.Phase);
+        Assert.True(resumedDiag.ShouldOpenMemoryTestPage);
+    }
 }

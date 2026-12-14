@@ -129,6 +129,8 @@ public class ModuleCatalogTests
         Assert.True(new ModuleDescriptor(Guid.NewGuid(), "a", "A", ModuleKind.StressTest).OnStressPage);
         Assert.True(new ModuleDescriptor(Guid.NewGuid(), "b", "B", ModuleKind.OnDemand).OnStressPage);
         Assert.False(new ModuleDescriptor(Guid.NewGuid(), "c", "C", ModuleKind.Check).OnStressPage);
+        Assert.True(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.WindowsMemoryTest).OnStressPage);
+        Assert.Equal(ModuleKind.OnDemand, BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.WindowsMemoryTest).Kind);
         Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SecurityAudit).OnStressPage);
         Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.Webcam).OnStressPage);
         Assert.False(BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SpeakerToMic).OnStressPage);

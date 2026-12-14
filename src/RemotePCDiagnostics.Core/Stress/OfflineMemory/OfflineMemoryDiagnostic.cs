@@ -139,6 +139,8 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
     private DateTimeOffset? _firstSeenRequestUtc;
 
     public OfflineMemoryState State => _state;
+    /// <summary>True when a scheduled boot memory test ran before this boot (showing or waiting for its result), so startup opens Stress tests with Windows memory test selected.</summary>
+    public bool ShouldOpenMemoryTestPage { get; private set; }
     public event EventHandler? Changed;
 
     private DateTimeOffset Now => clock?.Invoke() ?? DateTimeOffset.UtcNow;
@@ -157,6 +159,11 @@ public sealed class OfflineMemoryDiagnostic(IMemoryDiagnosticSource source, Wind
             var reply = await source.RunAsync(["status"], ct).ConfigureAwait(false);
             var result = await ReadResultAsync(ct).ConfigureAwait(false);
             var state = Evaluate(reply, result, _state.Message);
+            if (reply.Answer is { Scheduled: false, RequestedAtUtc: not null }
+                && state.Phase is OfflineMemoryPhase.Done or OfflineMemoryPhase.WaitingForResult or OfflineMemoryPhase.NotRun)
+            {
+                ShouldOpenMemoryTestPage = true;
+            }
             if (state.Phase == OfflineMemoryPhase.Done && reply.Answer?.RequestedAtUtc is { } requested)
             {
                 // Matched: the request is finished. The Agent drops it (its test mix is already back).

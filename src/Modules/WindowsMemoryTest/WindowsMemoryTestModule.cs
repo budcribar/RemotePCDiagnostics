@@ -3,7 +3,7 @@ using RemotePCDiagnostics.Core.Stress;
 namespace RemotePCDiagnostics.Modules.WindowsMemoryTest;
 
 /// <summary>
-/// Standalone Windows-only Interactive module for Windows Memory Diagnostic (pre-boot full-RAM test).
+/// Standalone Windows-only on-demand module on the Stress tests page for Windows Memory Diagnostic (pre-boot full-RAM test).
 /// Schedules the boot test through the Agent (with optional clean restart + automatic RPCD resume),
 /// reads <c>Microsoft-Windows-MemoryDiagnostics-Results</c> from the Event Log after sign-in,
 /// and surfaces pass/fail results as its own diagnostic module.
