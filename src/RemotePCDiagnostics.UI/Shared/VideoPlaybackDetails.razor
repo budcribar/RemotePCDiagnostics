@@ -1,0 +1,43 @@
+@using RemotePCDiagnostics.Core.VideoPlayback
+@inherits ModuleDetailsBase
+@implements IDisposable
+@if (DiagnosticModule is VideoPlaybackModule videoPlayback)
+{
+    var running = LatestResult?.Status == DiagnosticStatus.Running;
+    var canRun = Screen is { } sc ? sc.CanRunSingle(videoPlayback) : !Diagnostics.IsAnyStressRunning;
+    <VideoPlaybackChoices Module="videoPlayback"
+                          Running="@running"
+                          Disabled="@(!canRun && !running)"
+                          ShowMinutes="@(!HostManagesRunActions)"
+                          Changed="NotifyChanged" />
+}
+
+@code {
+    private VideoPlaybackModule? _subscribed;
+    private ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        var mod = DiagnosticModule as VideoPlaybackModule;
+        if (!ReferenceEquals(_subscribed, mod))
+        {
+            if (_subscribed is not null) _subscribed.Updated -= OnModuleUpdated;
+            _subscribed = mod;
+            if (_subscribed is not null) _subscribed.Updated += OnModuleUpdated;
+        }
+    }
+
+    private void NotifyChanged()
+    {
+        Screen?.NotifyOptionsChanged();
+    }
+
+    private void OnModuleUpdated(object? sender, DiagnosticResult e) => _ = InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        if (_subscribed is not null) { _subscribed.Updated -= OnModuleUpdated; _subscribed = null; }
+        base.Dispose();
+    }
+}

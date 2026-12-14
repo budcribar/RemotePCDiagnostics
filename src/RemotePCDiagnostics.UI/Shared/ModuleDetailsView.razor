@@ -13,8 +13,10 @@
 @if (DiagnosticModule is { } m)
 {
     var um = m as IUserModeModule;
-    var details = Diagnostics.Catalog.Get(m.Id)?.DetailsComponent;
-    var layout = ModulePageLayout.For(Diagnostics.Catalog.Hosting(m.Id), outOfProcess: um is not null, bundled: um?.Source.Bundled ?? true,
+    var builtInDetails = BuiltInModuleUi.Components.GetValueOrDefault(m.Id);
+    var details = Diagnostics.Catalog.Get(m.Id)?.DetailsComponent ?? (um is null ? builtInDetails : null);
+    var hosting = Diagnostics.Catalog.Hosting(m.Id) ?? (builtInDetails is not null ? BuiltInModuleUi.AboveReportHosting : null);
+    var layout = ModulePageLayout.For(hosting, outOfProcess: um is not null, bundled: um?.Source.Bundled ?? true,
         hasDetails: um is not null ? um.Source.Manifest.HasUi : details is not null, frameHost: um is not null && UnsignedModuleFrame.IsAvailable(App, um));
     @if (m.Id == ModuleIds.Programs)
     {
@@ -39,8 +41,17 @@
     }
     else if (layout.OwnUi == ModuleOwnUi.InApp && details is not null)
     {
+        var storeResult = Store.Get(m.Name);
+        var perDeviceItems = HostManagesRunActions && m is IPerDeviceModule && !typeof(IStressTestPage).IsAssignableFrom(details)
+            ? PerDeviceOptions(m)
+            : [];
+        var selectedKey = perDeviceItems.Count > 1 ? SelectedKeyFor(m, perDeviceItems) : null;
+        var effectiveResult = selectedKey is not null && storeResult.Status != DiagnosticStatus.Running
+            ? FindInstanceResult(m.Name, selectedKey)
+            : storeResult;
+        <HardwareInstancePicker Items="perDeviceItems" SelectedKey="@selectedKey" Disabled="@(storeResult.Status == DiagnosticStatus.Running || Diagnostics.IsAnyStressRunning)" OnSelect="key => SelectInstance(m.Name, key)" />
         @* The module's latest result too (ModuleDetails.LastResult), as its UI gets it in the module UI host. *@
-        <CascadingValue Value="@Store.Get(m.Name)" Name="@ModuleDetails.LastResult">
+        <CascadingValue Value="@effectiveResult" Name="@ModuleDetails.LastResult">
             <DynamicComponent Type="details" Parameters="@(new Dictionary<string, object> { ["DiagnosticModule"] = m })" />
         </CascadingValue>
     }
@@ -58,4 +69,60 @@
     [Parameter] public IDiagnosticModule? DiagnosticModule { get; set; }
     /// <summary>True inside the Checks pane and Dashboard cards, whose row or card already shows the check's name and status.</summary>
     [Parameter] public bool Embedded { get; set; }
+    [CascadingParameter(Name = ModuleDetailsBase.HostManagesRunActionsName)] public bool HostManagesRunActions { get; set; }
+
+    private ChecksScreenState? Screen => App is not null ? Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState : null;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Store.InstanceChanged += OnInstanceChanged;
+    }
+
+    private void OnInstanceChanged(object? sender, DiagnosticResult e)
+    {
+        if (DiagnosticModule is { } m && string.Equals(e.ModuleName, m.Name, StringComparison.OrdinalIgnoreCase))
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private IReadOnlyList<HardwareInstanceOption> PerDeviceOptions(IDiagnosticModule m)
+    {
+        var list = Diagnostics.InstancesOf(m);
+        if (list.Count <= 1) return [];
+        return list.Select(i => new HardwareInstanceOption(
+            i.Key,
+            i.Label,
+            FindInstanceResult(m.Name, i.Key).Status,
+            i.IncludeInBatch ? null : "External")).ToList();
+    }
+
+    private string SelectedKeyFor(IDiagnosticModule m, IReadOnlyList<HardwareInstanceOption> items)
+    {
+        var cur = Screen?.SelectedInstance(m.Name);
+        return cur is not null && items.Any(i => string.Equals(i.Key, cur, StringComparison.OrdinalIgnoreCase))
+            ? cur
+            : items[0].Key;
+    }
+
+    private void SelectInstance(string moduleName, string key)
+    {
+        Screen?.SetSelectedInstance(moduleName, key);
+        StateHasChanged();
+    }
+
+    private DiagnosticResult FindInstanceResult(string moduleName, string key)
+    {
+        if (Store.GetInstance(moduleName, key) is { } stored) return stored;
+        if (Store.Get(moduleName).Payload is InstanceResults ir
+            && ir.Results.FirstOrDefault(r => string.Equals(r.InstanceKey, key, StringComparison.OrdinalIgnoreCase)) is { } fromPayload)
+            return fromPayload;
+        return DiagnosticResult.NotRun(moduleName);
+    }
+
+    public override void Dispose()
+    {
+        Store.InstanceChanged -= OnInstanceChanged;
+        base.Dispose();
+    }
 }

@@ -19,9 +19,9 @@ public sealed record NetworkTestSettings
     public string SpeedServer { get; init; } = DefaultSpeedServer;
     public long DownloadBytes { get; init; } = 25_000_000;
     public long UploadBytes { get; init; } = 10_000_000;
-    /// <summary>Byte budget per direction on ordinary (unrestricted) connections.</summary>
-    public long OrdinaryDownloadBytes { get; init; } = 250_000_000;
-    public long OrdinaryUploadBytes { get; init; } = 100_000_000;
+    /// <summary>Byte budget per direction on ordinary (unrestricted) connections (still bounded by DirectionTimeCeiling).</summary>
+    public long OrdinaryDownloadBytes { get; init; } = 400_000_000;
+    public long OrdinaryUploadBytes { get; init; } = 200_000_000;
     /// <summary>Maximum per-request chunk size (Cloudflare per-request caps).</summary>
     public long MaxDownloadChunkBytes { get; init; } = 50_000_000;
     public long MaxUploadChunkBytes { get; init; } = 25_000_000;
@@ -46,47 +46,120 @@ public interface IConnectionCostProvider
     ConnectionCostKind GetConnectionCost();
 }
 
-/// <summary>Reads Windows connection cost via COM <c>INetworkCostManager</c> when available; falls back to <see cref="ConnectionCostKind.Unknown"/> (conservative 25/10 MB caps).</summary>
+/// <summary>Reads OS connection cost (Windows <c>INetworkCostManager</c> via direct COM vtable so it works without built-in COM interop;
+/// Linux NetworkManager metered hint when present, otherwise Unrestricted on active Ethernet/Wi-Fi).</summary>
 public sealed class WindowsConnectionCostProvider : IConnectionCostProvider
 {
     public ConnectionCostKind GetConnectionCost()
     {
-        if (!OperatingSystem.IsWindows()) return ConnectionCostKind.Unknown;
+        if (OperatingSystem.IsWindows())
+            return ReadWindowsCost();
+        if (OperatingSystem.IsLinux())
+            return ReadLinuxCost();
+        return ConnectionCostKind.Unknown;
+    }
+
+    [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.StdCall)]
+    private delegate int GetCostDelegate(IntPtr self, out uint cost, IntPtr destAddr);
+
+    private static ConnectionCostKind ReadWindowsCost()
+    {
+        const uint ClsctxAll = 23;
+        var clsid = new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"); // NetworkListManager
+        var iid = new Guid("DCB00008-570F-4A9B-8D69-199FDBA5723B");   // INetworkCostManager
+        IntPtr ptr = IntPtr.Zero;
+        var hrInit = CoInitializeEx(IntPtr.Zero, 0); // COINIT_MULTITHREADED
+        var uninit = hrInit is 0 or 1; // S_OK or S_FALSE
         try
         {
-            var t = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"));
-            if (t is null) return ConnectionCostKind.Unknown;
-            var obj = Activator.CreateInstance(t);
-            if (obj is null) return ConnectionCostKind.Unknown;
-            try
+            if (CoCreateInstance(in clsid, IntPtr.Zero, ClsctxAll, in iid, out ptr) != 0 || ptr == IntPtr.Zero)
+                return FallbackInterfaceCost();
+            // INetworkCostManager : IUnknown -> slot 3 is GetCost(DWORD* pCost, NLM_SOCKADDR* pDestIPAddr)
+            var vtbl = System.Runtime.InteropServices.Marshal.ReadIntPtr(ptr);
+            var fnPtr = System.Runtime.InteropServices.Marshal.ReadIntPtr(vtbl, 3 * IntPtr.Size);
+            var getCost = System.Runtime.InteropServices.Marshal.GetDelegateForFunctionPointer<GetCostDelegate>(fnPtr);
+            if (getCost(ptr, out var cost, IntPtr.Zero) != 0)
+                return FallbackInterfaceCost();
+            // NLM_CONNECTION_COST_UNRESTRICTED = 0x1; FIXED = 0x2; VARIABLE = 0x4; OVERDATALIMIT = 0x10000; ROAMING = 0x40000
+            if ((cost & 0x00000006u) != 0 || (cost & 0x00050000u) != 0)
+                return ConnectionCostKind.Metered;
+            if ((cost & 0x00000001u) != 0)
+                return ConnectionCostKind.Unrestricted;
+            return FallbackInterfaceCost();
+        }
+        catch
+        {
+            return FallbackInterfaceCost();
+        }
+        finally
+        {
+            if (ptr != IntPtr.Zero)
+                System.Runtime.InteropServices.Marshal.Release(ptr);
+            if (uninit) CoUninitialize();
+        }
+    }
+
+    private static ConnectionCostKind ReadLinuxCost()
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("nmcli", ["-t", "-f", "GENERAL.STATE,GENERAL.METERED", "dev", "show"])
             {
-                if (obj is INetworkCostManager mgr)
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            if (p is not null && p.WaitForExit(1500))
+            {
+                var text = p.StandardOutput.ReadToEnd();
+                var inConnected = false;
+                foreach (var raw in text.Split('\n'))
                 {
-                    mgr.GetCost(out var cost, IntPtr.Zero);
-                    // NLM_CONNECTION_COST_UNRESTRICTED = 0x1; FIXED = 0x2; VARIABLE = 0x4; OVERDATALIMIT = 0x10000; ROAMING = 0x40000
-                    if ((cost & 0x00000006u) != 0 || (cost & 0x00050000u) != 0)
-                        return ConnectionCostKind.Metered;
-                    if ((cost & 0x00000001u) != 0)
-                        return ConnectionCostKind.Unrestricted;
+                    var line = raw.Trim();
+                    if (line.Length == 0) { inConnected = false; continue; }
+                    if (line.StartsWith("GENERAL.STATE:", StringComparison.OrdinalIgnoreCase))
+                        inConnected = line.Contains("connected", StringComparison.OrdinalIgnoreCase) && !line.Contains("disconnected", StringComparison.OrdinalIgnoreCase);
+                    else if (inConnected && line.StartsWith("GENERAL.METERED:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (line.Contains("yes", StringComparison.OrdinalIgnoreCase))
+                            return ConnectionCostKind.Metered;
+                    }
                 }
             }
-            finally
-            {
-                if (System.Runtime.InteropServices.Marshal.IsComObject(obj))
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(obj);
-            }
+        }
+        catch { }
+        return FallbackInterfaceCost();
+    }
+
+    /// <summary>When the OS reports no metered flag, active Ethernet/Wi-Fi (non-WWAN) is treated as ordinary broadband.</summary>
+    private static ConnectionCostKind FallbackInterfaceCost()
+    {
+        try
+        {
+            var active = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up
+                    && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+                    && n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily is AddressFamily.InterNetwork or AddressFamily.InterNetworkV6))
+                .ToList();
+            if (active.Count == 0) return ConnectionCostKind.Unknown;
+            if (active.Any(n => n.NetworkInterfaceType is NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2))
+                return ConnectionCostKind.Metered;
+            if (active.Any(n => n.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT))
+                return ConnectionCostKind.Unrestricted;
         }
         catch { }
         return ConnectionCostKind.Unknown;
     }
 
-    [System.Runtime.InteropServices.ComImport]
-    [System.Runtime.InteropServices.Guid("DCB00008-570F-4A9B-8D69-199FDBA5723B")]
-    [System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
-    private interface INetworkCostManager
-    {
-        void GetCost(out uint pCost, IntPtr pDestIPAddr);
-    }
+    [System.Runtime.InteropServices.DllImport("ole32.dll")]
+    private static extern int CoInitializeEx(IntPtr pvReserved, uint dwCoInit);
+
+    [System.Runtime.InteropServices.DllImport("ole32.dll")]
+    private static extern void CoUninitialize();
+
+    [System.Runtime.InteropServices.DllImport("ole32.dll")]
+    private static extern int CoCreateInstance(in Guid rclsid, IntPtr pUnkOuter, uint dwClsContext, in Guid riid, out IntPtr ppv);
 }
 
 public interface IWifiLinkRateReader
@@ -250,7 +323,8 @@ public sealed class HttpSpeedTester(NetworkTestSettings settings, HttpClient? cl
             sw.Restart();
             using var resp = await _http.PostAsync(settings.UploadUrl, content, cts.Token).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
-            return new TransferResult(bytes, sw.Elapsed, FirstPayloadByteAt: content.FirstByteAt, LastPayloadByteAt: content.LastByteAt, ClientObservedBytes: content.BytesWritten);
+            var doneAt = content.FirstByteAt is not null ? _clock.Elapsed : content.LastByteAt;
+            return new TransferResult(bytes, sw.Elapsed, FirstPayloadByteAt: content.FirstByteAt, LastPayloadByteAt: doneAt, ClientObservedBytes: content.BytesWritten);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (OperationCanceledException) when (content.BytesWritten > 0)
@@ -259,7 +333,8 @@ public sealed class HttpSpeedTester(NetworkTestSettings settings, HttpClient? cl
             // the bytes sent so far are the measurement. They are the bytes handed to the connection, so the socket's send buffer makes
             // this a slight overestimate; the server's own receipt isn't known for a cut-off request.
             log.Info($"Network test: upload reached its time limit after {content.BytesWritten} B in {sw.Elapsed}; using the partial upload");
-            return new TransferResult(content.BytesWritten, sw.Elapsed, FirstPayloadByteAt: content.FirstByteAt, LastPayloadByteAt: content.LastByteAt,
+            var cutoffAt = content.FirstByteAt is not null ? _clock.Elapsed : content.LastByteAt;
+            return new TransferResult(content.BytesWritten, sw.Elapsed, FirstPayloadByteAt: content.FirstByteAt, LastPayloadByteAt: cutoffAt,
                 ClientObservedBytes: content.BytesWritten);
         }
         catch (Exception ex)

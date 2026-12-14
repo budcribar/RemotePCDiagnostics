@@ -319,12 +319,14 @@ public sealed class NetworkTest(
             catch { }
         }
 
-        // Count a probe toward the loaded median ONLY when it starts and completes within the same active chunk's payload window.
+        // Merge back-to-back keep-alive chunk payload windows (<= 50 ms seam) so probes straddling fast 50 MB chunk
+        // boundaries on gigabit links still qualify, while genuine setup or inter-chunk gaps remain excluded.
+        var mergedWindows = MergeAdjacentWindows(windows, TimeSpan.FromMilliseconds(50));
         var qualified = new List<double>();
         foreach (var p in probes)
         {
             if (p.RttMs is not { } ms) continue;
-            if (windows.Any(w => p.StartedAt >= w.Start && p.CompletedAt <= w.End))
+            if (mergedWindows.Any(w => p.StartedAt >= w.Start && p.CompletedAt <= w.End))
                 qualified.Add(ms);
         }
 
@@ -333,6 +335,23 @@ public sealed class NetworkTest(
             : new TransferResult(0, clk.Elapsed - phaseStart, Error: lastError ?? "Transfer did not complete.", ClientObservedBytes: byteBudget - remainingBudget);
 
         return (result, qualified, remainingBudget == 0);
+    }
+
+    private static List<TransferChunkWindow> MergeAdjacentWindows(List<TransferChunkWindow> windows, TimeSpan maxSeam)
+    {
+        if (windows.Count <= 1) return windows;
+        var ordered = windows.OrderBy(w => w.Start).ToList();
+        var merged = new List<TransferChunkWindow>(ordered.Count) { ordered[0] };
+        for (var i = 1; i < ordered.Count; i++)
+        {
+            var cur = ordered[i];
+            var prev = merged[^1];
+            if (cur.Start - prev.End <= maxSeam)
+                merged[^1] = new TransferChunkWindow(prev.Start, cur.End > prev.End ? cur.End : prev.End);
+            else
+                merged.Add(cur);
+        }
+        return merged;
     }
 
     private async Task RunDenseProbesAsync(

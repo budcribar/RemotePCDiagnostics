@@ -3,8 +3,11 @@
 @* The video playback test's choices and live state. Before a run: Playback stress or Media apps, how many streams and for how long. During a
    stress run: + and − change the number of streams, and each stream's frames, late and dropped frames so far. The run starts from the
    card's Run button like any on-demand scan. Browser agents read the same state, and the last run's numbers, from videoplayback-data. *@
+@{
+    var hideGhostCard = Running && Module.RunningMode != VideoPlaybackMode.Stress;
+}
 <div class="card vplay-options" data-testid="videoplayback-options" data-mode="@VideoPlaybackModule.ModeArg(Module.Mode)" data-streams="@Module.Streams"
-     data-minutes="@Module.Duration.TotalMinutes" data-running="@(Running ? "true" : "false")">
+     data-minutes="@Module.Duration.TotalMinutes" data-running="@(Running ? "true" : "false")" hidden="@hideGhostCard">
     @if (!Running)
     {
         <fieldset class="vplay-mode" disabled="@Disabled">

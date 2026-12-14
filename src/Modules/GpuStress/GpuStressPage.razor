@@ -22,7 +22,7 @@
                         Note="@(report.BillionOpsPerSecond is { } g ? L("Mod1.GpuStress.LastSpeed", g.ToString("0.0", SupportedLanguages.ActiveCulture)) : null)" />
             <StressCard Id="card-temp" Title="@L("Mod1.GpuStress.HottestGraphicsTemp")"
                         Headline="@(report.MaxGpuTemperatureC is { } t ? $"{t.ToString("0", SupportedLanguages.ActiveCulture)}°C" : L("Mod1.GpuStress.NotReportedOnThisPc"))"
-                        Note="@L("Mod1.GpuStress.BuiltInGraphicsNote")" />
+                        Note="@(report.MaxGpuTemperatureC is null ? L("Mod1.GpuStress.BuiltInGraphicsNote") : null)" />
             @if (report.MaxCpuTemperatureC is { } cpu)
             {
                 <StressCard Id="card-cpu-temp" Title="@L("Mod1.Common.CpuTemperature")"

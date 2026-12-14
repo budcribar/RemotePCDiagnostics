@@ -59,7 +59,7 @@
             var ly = Y(curLoad, 100);
             var lRight = lx < W - 60;
             var lBelow = (latestTemp is { CpuC: { } tVal } && Math.Abs(Y(tVal, top) - ly) < 16) || ly < Pad + 14;
-            live.Add(($"load-{latestLoad.At:0.##}", "load", null, "var(--chart-router)", lx, ly, 6, lRight ? lx + 6 : lx - 6,
+            live.Add(($"load-{latestLoad.At:0.##}", "load", null, "var(--chart-internet)", lx, ly, 6, lRight ? lx + 6 : lx - 6,
                 lBelow ? Math.Min(H - Pad - 2, ly + 13) : Math.Max(Pad + 10, ly - 6), lRight, curLoad.ToString("0", CultureInfo.InvariantCulture) + "%"));
         }
         if (Running && latestTemp is { CpuC: { } curTemp })
@@ -81,7 +81,7 @@
                 <line x1="@Pad" y1="@N(tjY)" x2="@(W - Pad)" y2="@N(tjY)" style="stroke:var(--chart-lost)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" vector-effect="non-scaling-stroke" />
                 @if (pts.Count > 1)
                 {
-                    <polyline points="@Line(p => p.LoadPercent, 100)" fill="none" style="stroke:var(--chart-router)" stroke-width="1" vector-effect="non-scaling-stroke" />
+                    <polyline points="@Line(p => p.LoadPercent, 100)" fill="none" style="stroke:var(--chart-internet)" stroke-width="1.3" vector-effect="non-scaling-stroke" />
                     @if (hasFan)
                     {
                         <polyline points="@Line(p => p.FanRpm, fanTop)" fill="none" style="stroke:var(--chart-label)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" />
@@ -102,7 +102,7 @@
                       data-testid="@($"cooling-chart-{d.Kind}-label")">@d.Text</span>
             }
         </div>
-        <div class="meta"><span style="color:var(--chart-lost)">■</span> @L("Mod1.Cooling.LegendCpuTemp", top.ToString("0", CultureInfo.InvariantCulture)) · <span style="color:var(--chart-router)">■</span> @L("Mod1.Cooling.LegendCpuLoad") ·
+        <div class="meta"><span style="color:var(--chart-lost)">■</span> @L("Mod1.Cooling.LegendCpuTemp", top.ToString("0", CultureInfo.InvariantCulture)) · <span style="color:var(--chart-internet)">■</span> @L("Mod1.Cooling.LegendCpuLoad") ·
             @if (hasFan) { <span><span style="color:var(--chart-label)">┅</span> @L("Mod1.Cooling.LegendFastestFan", fanTop.ToString("N0", CultureInfo.InvariantCulture)) · </span> } else { <span>@L("Mod1.Cooling.LegendNoFan") · </span> }@L("Mod1.Cooling.LegendShadedFullLoad")</div>
     }
 </div>

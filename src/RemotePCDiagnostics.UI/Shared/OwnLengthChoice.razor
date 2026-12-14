@@ -1,14 +1,17 @@
 @using RemotePCDiagnostics.Core.Storage
+@using RemotePCDiagnostics.Core.Stress
 @using RemotePCDiagnostics.Core.VideoPlayback
-@* The Stress tests page's top spot for a test that keeps its own length (drive self-test, disk surface scan, video playback): it takes the
-   place of the page's Short/Extended switch, so a test's time is always chosen in the same place and never in two. *@
+@* The Stress tests page's top spot for a test that keeps its own length (drive self-test, disk surface scan, video playback, Windows boot memory test):
+   it takes the place of the page's Short/Extended switch when a single test is focused, so a test's time is always chosen in the same place and never in two. *@
 @if (Module is DriveSelfTestModule selfTest)
 {
     <div class="theme-switch ct-mode-switch" role="group" aria-label="@L("Checks.TestLength")" data-testid="own-length" data-check-id="@selfTest.Name">
         <button class="@(selfTest.Mode == SelfTestKind.Short ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Short)" disabled="@Disabled"
-                data-testid="own-length-selftest-short" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Short)">@L("Panel.DriveSelfTest.Short") (@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Short))</button>
+                title="@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Short)"
+                data-testid="own-length-selftest-short" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Short)">@L("Panel.DriveSelfTest.Short") (@DriveSelfTestOptions.CompactEstimateText(selfTest, SelfTestKind.Short))</button>
         <button class="@(selfTest.Mode == SelfTestKind.Extended ? "on" : "")" aria-pressed="@Pressed(selfTest.Mode == SelfTestKind.Extended)" disabled="@Disabled"
-                data-testid="own-length-selftest-extended" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Extended)">@L("Panel.DriveSelfTest.Extended") (@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Extended))</button>
+                title="@DriveSelfTestOptions.EstimateText(selfTest, SelfTestKind.Extended)"
+                data-testid="own-length-selftest-extended" @onclick="() => Set(() => selfTest.Mode = SelfTestKind.Extended)">@L("Panel.DriveSelfTest.Extended") (@DriveSelfTestOptions.CompactEstimateText(selfTest, SelfTestKind.Extended))</button>
     </div>
 }
 else if (Module is DiskSurfaceScanModule scan)
@@ -31,16 +34,27 @@ else if (Module is DiskSurfaceScanModule scan)
                 data-testid="surface-scan-mode-full" @onclick="() => Set(() => scan.Mode = DiskScanMode.Full)">@CoreText.L("Mod2.DiskSurface.ModeFull")</button>
     </div>
 }
-else if (Module is VideoPlaybackModule video && video.Mode == VideoPlaybackMode.Stress)
+else if (Module is VideoPlaybackModule video)
 {
-    <label class="meta" data-testid="own-length" data-check-id="@video.Name">@L("Panel.VideoPlayback.RunFor")
-        <select data-testid="videoplayback-minutes" disabled="@Disabled" @onchange="e => SetMinutes(video, e)">
-            @foreach (var m in VideoPlaybackOptions.MinuteChoices)
-            {
-                <option value="@m" selected="@(video.Duration == TimeSpan.FromMinutes(m))">@L("Panel.MinutesShort", m)</option>
-            }
-        </select>
-    </label>
+    @if (video.Mode == VideoPlaybackMode.Stress)
+    {
+        <label class="meta" data-testid="own-length" data-check-id="@video.Name">@L("Panel.VideoPlayback.RunFor")
+            <select data-testid="videoplayback-minutes" disabled="@Disabled" @onchange="e => SetMinutes(video, e)">
+                @foreach (var m in VideoPlaybackOptions.MinuteChoices)
+                {
+                    <option value="@m" selected="@(video.Duration == TimeSpan.FromMinutes(m))">@L("Panel.MinutesShort", m)</option>
+                }
+            </select>
+        </label>
+    }
+    else
+    {
+        <span class="meta" data-testid="own-length" data-check-id="@video.Name">~5 s</span>
+    }
+}
+else if (Module is IOfflineMemoryHost and not IStressSuiteModule)
+{
+    <span class="meta" data-testid="own-length" data-check-id="@Module.Name"></span>
 }
 
 @code {
@@ -50,7 +64,7 @@ else if (Module is VideoPlaybackModule video && video.Mode == VideoPlaybackMode.
     [Parameter] public EventCallback Changed { get; set; }
 
     /// <summary>True for a test whose length is its own (drawn here) rather than the page's Short/Extended switch.</summary>
-    public static bool HasOwnLength(IDiagnosticModule? m) => m is DriveSelfTestModule or DiskSurfaceScanModule or VideoPlaybackModule;
+    public static bool HasOwnLength(IDiagnosticModule? m) => m is DriveSelfTestModule or DiskSurfaceScanModule or VideoPlaybackModule or (IOfflineMemoryHost and not IStressSuiteModule);
 
     private static string Pressed(bool on) => on ? "true" : "false";
 

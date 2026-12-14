@@ -9,8 +9,10 @@ namespace RemotePCDiagnostics.Core;
 /// </summary>
 public sealed record ModuleInstance(string Key, string Label, string? Details = null)
 {
-    /// <summary>Set when this instance exists but the test doesn't apply to it (a surface scan on a USB stick).</summary>
+    /// <summary>Set when this instance exists but the test doesn't apply to it (a surface scan on a drive with no disk number).</summary>
     public string? NotApplicableReason { get; init; }
+    /// <summary>False for external/removable hardware (e.g. USB/SD drives) that batch runs skip by default while individual test runs can still select.</summary>
+    public bool IncludeInBatch { get; init; } = true;
     public bool Applies => NotApplicableReason is null;
 }
 
@@ -89,5 +91,16 @@ public static class InstanceResultExtensions
 {
     /// <summary>The payload to show for a module result: a per-device module's combined report, otherwise the payload itself.</summary>
     public static object? Report(this DiagnosticResult r) => r.Payload is InstanceResults ir ? ir.Summary : r.Payload;
+}
+
+/// <summary>
+/// Implemented by modules that manage multiple selectable hardware instances internally (such as <c>GpuMemoryModule</c> or <c>DiskSpeedModule</c>)
+/// without using <see cref="IPerDeviceModule"/> batch fan-out.
+/// </summary>
+public interface ISelectableInstanceModule
+{
+    int SelectableInstanceCount { get; }
+    int BatchDeviceCount => 1;
+    DiagnosticResult ResultForSelectedInstance(string? selectedKey, DiagnosticResult storeResult);
 }
 

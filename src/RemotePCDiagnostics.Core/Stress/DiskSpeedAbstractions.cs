@@ -1,9 +1,13 @@
+using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+using RemotePCDiagnostics.Core.Storage;
 
 namespace RemotePCDiagnostics.Core.Stress;
 
-/// <summary>A local fixed drive that can be tested.</summary>
-public sealed record TestDrive(string Root, string Label, long FreeBytes, long TotalBytes, bool IsSystem)
+/// <summary>A local drive that can be tested. Batch runs restrict to internal drives (<see cref="IsExternal"/> false);
+/// individual runs on the Stress tests page can select external drives too.</summary>
+public sealed record TestDrive(string Root, string Label, long FreeBytes, long TotalBytes, bool IsSystem, bool IsExternal = false)
 {
     public string DisplayName
     {
@@ -11,7 +15,8 @@ public sealed record TestDrive(string Root, string Label, long FreeBytes, long T
         {
             var trimmed = Root.TrimEnd('\\', '/');
             var rootText = trimmed.Length > 0 ? trimmed : Root;
-            return string.IsNullOrWhiteSpace(Label) ? rootText : $"{Label} ({rootText})";
+            var baseName = string.IsNullOrWhiteSpace(Label) ? rootText : $"{Label} ({rootText})";
+            return IsExternal ? $"{baseName} [External]" : baseName;
         }
     }
 }
@@ -23,6 +28,7 @@ public sealed record TestDrive(string Root, string Label, long FreeBytes, long T
 public interface IDiskTestFileSystem
 {
     IReadOnlyList<TestDrive> GetFixedDrives();
+    IReadOnlyList<TestDrive> GetTestableDrives(bool includeExternal = false) => GetFixedDrives();
     /// <summary>The dedicated folder (used only by this test) that holds the temporary test file on <paramref name="drive"/>.</summary>
     string GetTestFolder(TestDrive drive);
     long GetFreeBytes(string driveRoot);
@@ -51,32 +57,109 @@ public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestF
     {
         if (NonLocalLinuxFormats.Contains(format)) return false;
         if (root == "/") return true;
+        if (root.StartsWith("/run/media/", StringComparison.Ordinal)) return true;
         foreach (var skip in new[] { "/snap", "/boot", "/proc", "/sys", "/dev", "/run", "/var/snap", "/var/lib/docker", "/var/lib/containers", "/etc", "/usr" })
             if (root.Equals(skip, StringComparison.Ordinal) || root.StartsWith(skip + "/", StringComparison.Ordinal))
                 return false;
         return true;
     }
 
-    public IReadOnlyList<TestDrive> GetFixedDrives()
+    public IReadOnlyList<TestDrive> GetFixedDrives() => GetTestableDrives(includeExternal: false);
+
+    public IReadOnlyList<TestDrive> GetTestableDrives(bool includeExternal = false)
     {
         var sys = OperatingSystem.IsWindows() ? (Path.GetPathRoot(Environment.SystemDirectory) ?? "") : "/";
+        var linuxExternalMounts = OperatingSystem.IsLinux() ? ReadLinuxExternalMounts() : null;
         var list = new List<TestDrive>();
         foreach (var d in DriveInfo.GetDrives())
         {
             try
             {
-                if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+                if (!d.IsReady) continue;
+                if (d.DriveType != DriveType.Fixed && !(includeExternal && d.DriveType == DriveType.Removable)) continue;
                 var root = d.RootDirectory.FullName;
                 if (!OperatingSystem.IsWindows() && !IsTestableLinuxMount(root, d.DriveFormat)) continue;
                 if (d.TotalSize <= 0) continue;
+                var isSystem = string.Equals(root, sys, StringComparison.OrdinalIgnoreCase);
+                var isExternal = !isSystem && (d.DriveType == DriveType.Removable
+                    || (OperatingSystem.IsWindows() && IsWindowsVolumeExternal(root))
+                    || (linuxExternalMounts is not null && linuxExternalMounts.Contains(root)));
+                if (isExternal && !includeExternal) continue;
                 var label = OperatingSystem.IsWindows() ? d.VolumeLabel : (root == "/" ? "System" : Path.GetFileName(root.TrimEnd('/')));
-                list.Add(new TestDrive(root, label, d.AvailableFreeSpace, d.TotalSize,
-                    string.Equals(root, sys, StringComparison.OrdinalIgnoreCase)));
+                list.Add(new TestDrive(root, label, d.AvailableFreeSpace, d.TotalSize, isSystem, isExternal));
             }
             catch (Exception ex) { log.Info($"Disk speed: skipping drive {d.Name}: {ex.Message}"); }
         }
-        return list.OrderByDescending(d => d.IsSystem).ThenBy(d => d.Root).ToList();
+        return list.OrderByDescending(d => d.IsSystem).ThenBy(d => d.IsExternal).ThenBy(d => d.Root).ToList();
     }
+
+    private static readonly string[] WinBusNames =
+    [
+        "Unknown", "Scsi", "Atapi", "Ata", "1394", "Ssa", "Fibre", "Usb", "Raid", "iScsi", "Sas", "Sata", "Sd", "Mmc", "Virtual",
+        "FileBackedVirtual", "Spaces", "Nvme", "Scm", "Ufs",
+    ];
+
+    private static bool IsWindowsVolumeExternal(string root)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        try
+        {
+            var vol = @"\\.\" + root.TrimEnd('\\');
+            using var h = CreateFileW(vol, 0 /* metadata query needs no read/write access */, 3 /* FILE_SHARE_READ|WRITE */, IntPtr.Zero, 3 /* OPEN_EXISTING */, 0, IntPtr.Zero);
+            if (h.IsInvalid) return false;
+            var buf = new byte[512];
+            if (!DeviceIoControl(h, 0x002D1400 /* IOCTL_STORAGE_QUERY_PROPERTY */, buf, 12, buf, buf.Length, out var got, IntPtr.Zero) || got < 32)
+                return false;
+            var busCode = BinaryPrimitives.ReadInt32LittleEndian(buf.AsSpan(28));
+            var bus = busCode >= 0 && busCode < WinBusNames.Length ? WinBusNames[busCode] : null;
+            return StorageBus.IsExternal(bus);
+        }
+        catch { return false; }
+    }
+
+    private static HashSet<string> ReadLinuxExternalMounts()
+    {
+        var ext = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            if (!File.Exists("/proc/mounts")) return ext;
+            foreach (var line in File.ReadLines("/proc/mounts"))
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 2 || !parts[0].StartsWith("/dev/", StringComparison.Ordinal)) continue;
+                var devName = Path.GetFileName(parts[0]);
+                var mount = parts[1].Replace("\\040", " ", StringComparison.Ordinal);
+                var baseDev = TrimLinuxPartitionSuffix(devName);
+                var sysBlock = Path.Combine("/sys/block", baseDev);
+                if (!Directory.Exists(sysBlock)) continue;
+                var remPath = Path.Combine(sysBlock, "removable");
+                var isRem = File.Exists(remPath) && File.ReadAllText(remPath).Trim() == "1";
+                var linkTarget = Directory.ResolveLinkTarget(sysBlock, returnFinalTarget: true)?.FullName ?? "";
+                var isUsbOrMmc = linkTarget.Contains("/usb", StringComparison.OrdinalIgnoreCase)
+                    || linkTarget.Contains("/mmc", StringComparison.OrdinalIgnoreCase)
+                    || baseDev.StartsWith("mmcblk", StringComparison.Ordinal);
+                if (isRem || isUsbOrMmc) ext.Add(mount);
+            }
+        }
+        catch { }
+        return ext;
+    }
+
+    private static string TrimLinuxPartitionSuffix(string dev)
+    {
+        if ((dev.StartsWith("nvme", StringComparison.Ordinal) || dev.StartsWith("mmcblk", StringComparison.Ordinal))
+            && dev.LastIndexOf('p') is var p and > 4 && dev[(p + 1)..].All(char.IsAsciiDigit))
+            return dev[..p];
+        var end = dev.Length;
+        while (end > 1 && char.IsAsciiDigit(dev[end - 1])) end--;
+        return dev[..end];
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string lpFileName, uint dwDesiredAccess, uint dwShareMode, IntPtr lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool DeviceIoControl(SafeFileHandle hDevice, uint dwIoControlCode, byte[] lpInBuffer, int nInBufferSize, byte[] lpOutBuffer, int nOutBufferSize, out int lpBytesReturned, IntPtr lpOverlapped);
 
     public const string FolderName = "RemotePCDiagnostics.SpeedTest";
 

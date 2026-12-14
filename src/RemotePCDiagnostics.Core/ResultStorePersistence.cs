@@ -1,3 +1,4 @@
+using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RemotePCDiagnostics.Core.Areas;
@@ -61,6 +62,11 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
 
                     var restored = TryRestore(entry);
                     if (restored is null) continue;
+                    if (restored.Payload is InstanceResults ir)
+                    {
+                        foreach (var inst in ir.Results)
+                            store.Restore(inst);
+                    }
                     store.Restore(restored);
                     count++;
                 }
@@ -118,13 +124,39 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
 
     private SavedDiagnosticEntry? TrySerialize(DiagnosticResult r)
     {
-        if (r.Payload is null)
-            return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, null, null);
-
-        var unwrapped = r.Report();
-        var (kind, payload) = unwrapped switch
+        if (r.Payload is InstanceResults ir)
         {
-            AreaReport a => ("AreaReport", JsonSerializer.SerializeToElement(a, Json)),
+            var instEntries = new List<SavedInstanceEntry>(ir.Results.Count);
+            foreach (var inst in ir.Results)
+            {
+                if (!TrySerializePayload(r.ModuleName, inst.Payload, out var instKind, out var instPayload))
+                    continue;
+                instEntries.Add(new SavedInstanceEntry(
+                    inst.InstanceKey, inst.InstanceLabel, inst.Status, inst.Message, inst.Timestamp,
+                    inst.RunId, inst.Cancelled, instKind, instPayload));
+            }
+            _ = TrySerializePayload(r.ModuleName, ir.Summary, out var sumKind, out var sumPayload);
+            var irPayload = JsonSerializer.SerializeToElement(new SavedInstanceResults(instEntries, sumKind, sumPayload), Json);
+            return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, "InstanceResults", irPayload);
+        }
+
+        if (!TrySerializePayload(r.ModuleName, r.Report(), out var kind, out var payload))
+            return null;
+        return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, kind, payload);
+    }
+
+    private bool TrySerializePayload(string moduleName, object? unwrapped, out string? kind, out JsonElement? payload)
+    {
+        if (unwrapped is null)
+        {
+            kind = null;
+            payload = null;
+            return true;
+        }
+
+        var (k, p) = unwrapped switch
+        {
+            AreaReport a => ("AreaReport", (JsonElement?)JsonSerializer.SerializeToElement(a, Json)),
             HardwareInventory h => ("HardwareInventory", JsonSerializer.SerializeToElement(h, Json)),
             SensorReport s => ("SensorReport", JsonSerializer.SerializeToElement(s, Json)),
             SecurityAuditReport sa => ("SecurityAuditReport", JsonSerializer.SerializeToElement(sa, Json)),
@@ -132,54 +164,56 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
             GpuStressReport gs => ("GpuStressReport", JsonSerializer.SerializeToElement(gs, Json)),
             NetworkTestReport nt => ("NetworkTestReport", JsonSerializer.SerializeToElement(nt, Json)),
             NpuTestReport npu => ("NpuTestReport", JsonSerializer.SerializeToElement(npu, Json)),
-            _ when TrySerializeOwnType(r.ModuleName, unwrapped) is { } own => own,
+            CouldNotRun cnr => ("CouldNotRun", JsonSerializer.SerializeToElement(cnr, Json)),
+            _ when TrySerializeOwnType(moduleName, unwrapped) is { } own => (own.Kind, (JsonElement?)own.Payload),
             IThermalSeriesReport { ThermalSeries: { } ts } => ("ThermalSeriesPayload", JsonSerializer.SerializeToElement(new ThermalSeriesPayload(ts), Json)),
-            IThermalSeriesReport => ("None", default),
-            _ => (null, default),
+            IThermalSeriesReport => ("None", null),
+            _ => (null, null),
         };
-        if (kind is null) return null;
-        if (kind == "None")
-            return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, null, null);
-        return new SavedDiagnosticEntry(r.ModuleName, r.Status, r.Message, r.Timestamp, r.RunId, r.Cancelled, kind, payload);
+        if (k is null)
+        {
+            kind = null;
+            payload = null;
+            return false;
+        }
+        if (k == "None")
+        {
+            kind = null;
+            payload = null;
+            return true;
+        }
+        kind = k;
+        payload = p;
+        return true;
     }
 
     private DiagnosticResult? TryRestore(SavedDiagnosticEntry e)
     {
         try
         {
-            if (e.PayloadType is null || e.Payload is not { ValueKind: JsonValueKind.Object } el)
+            if (e.PayloadType == "InstanceResults" && e.Payload is { ValueKind: JsonValueKind.Object } irEl)
             {
-                return new DiagnosticResult(e.ModuleName, e.Status, e.Message, e.Timestamp)
+                var savedIr = irEl.Deserialize<SavedInstanceResults>(Json);
+                if (savedIr is null) return null;
+                var results = new List<DiagnosticResult>(savedIr.Results.Count);
+                foreach (var ie in savedIr.Results)
+                {
+                    var instRes = RestoreResult(e.ModuleName, ie.Status, ie.Message, ie.Timestamp, ie.RunId, ie.Cancelled,
+                        ie.InstanceKey, ie.InstanceLabel, ie.PayloadType, ie.Payload);
+                    if (instRes is not null)
+                        results.Add(instRes);
+                }
+                object? summary = null;
+                if (savedIr.SummaryType is not null && savedIr.Summary is { ValueKind: JsonValueKind.Object } sumEl)
+                    summary = RestorePayloadObject(savedIr.SummaryType, sumEl);
+                return new DiagnosticResult(e.ModuleName, e.Status, e.Message, e.Timestamp, new InstanceResults(results) { Summary = summary })
                 {
                     RunId = e.RunId,
                     Cancelled = e.Cancelled,
                 };
             }
 
-            DiagnosticResult? Wrap<T>(T? data) => data is null ? null : new DiagnosticResult<T>(e.ModuleName, e.Status, e.Message, e.Timestamp, data)
-            {
-                RunId = e.RunId,
-                Cancelled = e.Cancelled,
-            };
-
-            return e.PayloadType switch
-            {
-                "AreaReport" => Wrap(el.Deserialize<AreaReport>(Json)),
-                "HardwareInventory" => Wrap(el.Deserialize<HardwareInventory>(Json)),
-                "SensorReport" => Wrap(el.Deserialize<SensorReport>(Json)),
-                "SecurityAuditReport" => Wrap(el.Deserialize<SecurityAuditReport>(Json)),
-                "DiskSpeedReport" => Wrap(el.Deserialize<DiskSpeedReport>(Json)),
-                "GpuStressReport" => Wrap(el.Deserialize<GpuStressReport>(Json)),
-                "NetworkTestReport" => Wrap(el.Deserialize<NetworkTestReport>(Json)),
-                "NpuTestReport" => Wrap(el.Deserialize<NpuTestReport>(Json)),
-                "ThermalSeriesPayload" => Wrap(el.Deserialize<ThermalSeriesPayload>(Json)),
-                _ when RestoreOwnType(e.PayloadType, el) is { } data => new DiagnosticResult(e.ModuleName, e.Status, e.Message, e.Timestamp, data)
-                {
-                    RunId = e.RunId,
-                    Cancelled = e.Cancelled,
-                },
-                _ => null,
-            };
+            return RestoreResult(e.ModuleName, e.Status, e.Message, e.Timestamp, e.RunId, e.Cancelled, null, null, e.PayloadType, e.Payload);
         }
         catch (Exception ex)
         {
@@ -187,6 +221,75 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
             return null;
         }
     }
+
+    private static DiagnosticResult? RestoreResult(
+        string moduleName,
+        DiagnosticStatus status,
+        string message,
+        DateTimeOffset timestamp,
+        Guid? runId,
+        bool cancelled,
+        string? instanceKey,
+        string? instanceLabel,
+        string? payloadType,
+        JsonElement? payload)
+    {
+        if (payloadType is null || payload is not { ValueKind: JsonValueKind.Object } el)
+        {
+            return new DiagnosticResult(moduleName, status, message, timestamp)
+            {
+                RunId = runId,
+                Cancelled = cancelled,
+                InstanceKey = instanceKey,
+                InstanceLabel = instanceLabel,
+            };
+        }
+
+        DiagnosticResult? Wrap<T>(T? data) => data is null ? null : new DiagnosticResult<T>(moduleName, status, message, timestamp, data)
+        {
+            RunId = runId,
+            Cancelled = cancelled,
+            InstanceKey = instanceKey,
+            InstanceLabel = instanceLabel,
+        };
+
+        return payloadType switch
+        {
+            "AreaReport" => Wrap(el.Deserialize<AreaReport>(Json)),
+            "HardwareInventory" => Wrap(el.Deserialize<HardwareInventory>(Json)),
+            "SensorReport" => Wrap(el.Deserialize<SensorReport>(Json)),
+            "SecurityAuditReport" => Wrap(el.Deserialize<SecurityAuditReport>(Json)),
+            "DiskSpeedReport" => Wrap(el.Deserialize<DiskSpeedReport>(Json)),
+            "GpuStressReport" => Wrap(el.Deserialize<GpuStressReport>(Json)),
+            "NetworkTestReport" => Wrap(el.Deserialize<NetworkTestReport>(Json)),
+            "NpuTestReport" => Wrap(el.Deserialize<NpuTestReport>(Json)),
+            "CouldNotRun" => Wrap(el.Deserialize<CouldNotRun>(Json)),
+            "ThermalSeriesPayload" => Wrap(el.Deserialize<ThermalSeriesPayload>(Json)),
+            _ when RestoreOwnType(payloadType, el) is { } data => new DiagnosticResult(moduleName, status, message, timestamp, data)
+            {
+                RunId = runId,
+                Cancelled = cancelled,
+                InstanceKey = instanceKey,
+                InstanceLabel = instanceLabel,
+            },
+            _ => null,
+        };
+    }
+
+    private static object? RestorePayloadObject(string payloadType, JsonElement el) => payloadType switch
+    {
+        "AreaReport" => el.Deserialize<AreaReport>(Json),
+        "HardwareInventory" => el.Deserialize<HardwareInventory>(Json),
+        "SensorReport" => el.Deserialize<SensorReport>(Json),
+        "SecurityAuditReport" => el.Deserialize<SecurityAuditReport>(Json),
+        "DiskSpeedReport" => el.Deserialize<DiskSpeedReport>(Json),
+        "GpuStressReport" => el.Deserialize<GpuStressReport>(Json),
+        "NetworkTestReport" => el.Deserialize<NetworkTestReport>(Json),
+        "NpuTestReport" => el.Deserialize<NpuTestReport>(Json),
+        "CouldNotRun" => el.Deserialize<CouldNotRun>(Json),
+        "ThermalSeriesPayload" => el.Deserialize<ThermalSeriesPayload>(Json),
+        _ => RestoreOwnType(payloadType, el),
+    };
 
     private const string OwnTypePrefix = "type:";
 
@@ -212,10 +315,37 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
         if (!payloadType.StartsWith(OwnTypePrefix, StringComparison.Ordinal)) return null;
         var name = payloadType[OwnTypePrefix.Length..];
         var comma = name.LastIndexOf(',');
-        if (comma < 0 || !IsOwnAssembly(name[(comma + 1)..].Trim())) return null;
-        var type = Type.GetType(name, throwOnError: false);
+        if (comma <= 0) return null;
+        var typeName = name[..comma].Trim();
+        var assemblyName = name[(comma + 1)..].Trim();
+        if (!IsOwnAssembly(assemblyName)) return null;
+        var type = ResolveOwnType(name, typeName, assemblyName);
         if (type is null || type.IsAbstract || type.IsInterface || !IsOwnAssembly(type.Assembly.GetName().Name)) return null;
         return el.Deserialize(type, Json);
+    }
+
+    private static Type? ResolveOwnType(string qualifiedName, string typeName, string assemblyName)
+    {
+        if (Type.GetType(qualifiedName, throwOnError: false) is { } direct)
+            return direct;
+        // Bundled and external plugin modules (CpuStress, MemoryTest, etc.) load into dedicated AssemblyLoadContexts,
+        // which Type.GetType from RemotePCDiagnostics.Core (Default ALC) does not probe.
+        foreach (var alc in AssemblyLoadContext.All)
+        {
+            foreach (var asm in alc.Assemblies)
+            {
+                if (string.Equals(asm.GetName().Name, assemblyName, StringComparison.Ordinal)
+                    && asm.GetType(typeName, throwOnError: false) is { } found)
+                    return found;
+            }
+        }
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (string.Equals(asm.GetName().Name, assemblyName, StringComparison.Ordinal)
+                && asm.GetType(typeName, throwOnError: false) is { } found)
+                return found;
+        }
+        return null;
     }
 
     private static bool IsOwnAssembly(string? assemblyName) =>
@@ -224,6 +354,19 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
     private sealed record ThermalSeriesPayload(StressThermalSeries? ThermalSeries) : IThermalSeriesReport;
 
     private sealed record SavedResultsFile(int Schema, List<SavedDiagnosticEntry> Entries);
+
+    private sealed record SavedInstanceResults(List<SavedInstanceEntry> Results, string? SummaryType, JsonElement? Summary);
+
+    private sealed record SavedInstanceEntry(
+        string? InstanceKey,
+        string? InstanceLabel,
+        DiagnosticStatus Status,
+        string Message,
+        DateTimeOffset Timestamp,
+        Guid? RunId,
+        bool Cancelled,
+        string? PayloadType,
+        JsonElement? Payload);
 
     private sealed record SavedDiagnosticEntry(
         string ModuleName,

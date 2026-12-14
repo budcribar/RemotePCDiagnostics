@@ -44,7 +44,7 @@
         {
             <button class="btn" data-testid="memdiag-cancel" @onclick="CancelOfflineAsync" disabled="@_offlineBusy">@L("Mod1.MemoryTest.DontRunIt")</button>
         }
-        @if (os.Phase != OfflineMemoryPhase.Loading)
+        @if (os.Phase != OfflineMemoryPhase.Loading && (!HostManagesRunActions || os.Phase is OfflineMemoryPhase.Scheduled or OfflineMemoryPhase.Restarting or OfflineMemoryPhase.WaitingForResult))
         {
             <button class="btn" data-testid="memdiag-refresh" @onclick="RefreshOfflineAsync" disabled="@_offlineBusy">@L("Mod1.MemoryTest.CheckNow")</button>
         }

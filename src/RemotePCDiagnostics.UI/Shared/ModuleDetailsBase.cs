@@ -32,6 +32,13 @@ public abstract class ModuleDetailsBase : StoreAwareComponent
     protected Task RunModuleAsync() => DiagnosticModule is { } m ? Diagnostics.RunAsync(m.Name) : Task.CompletedTask;
 }
 
+/// <summary>One selectable hardware instance (GPU, NPU, or Drive) shown in <see cref="HardwareInstancePicker"/> when 2+ devices exist.</summary>
+public sealed record HardwareInstanceOption(
+    string Key,
+    string Label,
+    DiagnosticStatus Status = DiagnosticStatus.NotRun,
+    string? Badge = null);
+
 /// <summary>What <see cref="StressTestShell{TReport}"/> reads from its page: the test's result and state, its run length, and Start/Stop.</summary>
 public interface IStressTestPage
 {
@@ -51,6 +58,11 @@ public interface IStressTestPage
     LiveProgress? Progress { get; }
     /// <summary>Live and post-run temperature/fan series for charting, or null when unsupported.</summary>
     StressThermalSeries? ThermalSeries => null;
+    /// <summary>Hardware instances when this test targets 2+ devices (empty or 1 hides the picker).</summary>
+    IReadOnlyList<HardwareInstanceOption> Instances => [];
+    /// <summary>Currently selected hardware instance key when <see cref="Instances"/> has 2+ items.</summary>
+    string? SelectedInstanceKey => null;
+    void SelectInstance(string key) { }
     void SetDuration(TimeSpan duration);
     void Start();
     void Stop();
@@ -64,24 +76,89 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
     where TProgress : class
     where TReport : class
 {
+    private string? _localInstanceKey;
+    private ChecksScreenState? _subscribedScreen;
+
     protected TModule? Module => DiagnosticModule as TModule;
+    protected ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
     /// <summary>Starts, stops and times this page's test; null when no module was passed.</summary>
     protected StressTestRunner<TProgress, TReport>? Runner { get; private set; }
     protected TimeSpan _duration = TimeSpan.FromMinutes(1);
 
-    /// <summary>The test's latest result.</summary>
-    protected DiagnosticResult Result => Runner?.Result ?? Store.Get(DiagnosticModule?.Name ?? "");
-    protected bool Running => Runner?.IsRunning ?? Result.Status == DiagnosticStatus.Running;
+    /// <summary>The module's overall (non-instance-filtered) result.</summary>
+    protected DiagnosticResult RawResult => Runner?.Result ?? Store.Get(DiagnosticModule?.Name ?? "");
+
+    /// <summary>The test's latest result (or the selected hardware instance's result when 2+ instances exist and the test is idle).</summary>
+    protected virtual DiagnosticResult Result
+    {
+        get
+        {
+            var raw = RawResult;
+            if (raw.Status == DiagnosticStatus.Running || Runner?.IsRunning == true) return raw;
+            if (Module is { } m && m is IPerDeviceModule && Instances is { Count: > 1 } && SelectedInstanceKey is { } key)
+                return FindInstanceResult(m.Name, key);
+            return raw;
+        }
+    }
+
+    protected bool Running => Runner?.IsRunning ?? RawResult.Status == DiagnosticStatus.Running;
     /// <summary>Another stress test or the stress run is going.</summary>
     protected bool OtherBusy => Runner?.IsOtherBusy ?? (Diagnostics.IsAnyStressRunning && !Running);
     /// <summary>The page's choices can't change now: this test or another one runs.</summary>
     protected bool Locked => Running || OtherBusy;
-    /// <summary>The last run's report (for a test that runs once per device, the one the result names).</summary>
-    protected TReport? Report => Result.Report() as TReport;
+    /// <summary>The last run's report (for a test that runs once per device, the selected device's report).</summary>
+    protected virtual TReport? Report => Result.Payload is TReport direct ? direct : Result.Report() as TReport;
     /// <summary>The current run's live readings (null when it isn't running or before its first report).</summary>
     protected TProgress? Progress => Runner?.Progress;
     /// <summary>Whether Start can be pressed once nothing else runs.</summary>
     protected virtual bool CanStart => Module is not null;
+
+    /// <summary>Hardware instances for this test (automatically populated for <see cref="IPerDeviceModule"/>; derived pages may override).</summary>
+    protected virtual IReadOnlyList<HardwareInstanceOption> Instances
+    {
+        get
+        {
+            if (Module is not { } m || m is not IPerDeviceModule) return [];
+            var list = Diagnostics.InstancesOf(m);
+            if (list.Count <= 1) return [];
+            return list.Select(i => new HardwareInstanceOption(
+                i.Key,
+                i.Label,
+                FindInstanceResult(m.Name, i.Key).Status,
+                i.IncludeInBatch ? null : "External")).ToList();
+        }
+    }
+
+    protected virtual string? SelectedInstanceKey
+    {
+        get
+        {
+            var items = Instances;
+            if (items.Count <= 1) return null;
+            var screenKey = Module is { } m ? Screen?.SelectedInstance(m.Name) : null;
+            if (screenKey is not null && items.Any(i => string.Equals(i.Key, screenKey, StringComparison.OrdinalIgnoreCase)))
+                return screenKey;
+            if (_localInstanceKey is not null && items.Any(i => string.Equals(i.Key, _localInstanceKey, StringComparison.OrdinalIgnoreCase)))
+                return _localInstanceKey;
+            return items[0].Key;
+        }
+    }
+
+    protected virtual void SelectInstance(string key)
+    {
+        _localInstanceKey = key;
+        if (Module is { } m) Screen?.SetSelectedInstance(m.Name, key);
+        StateHasChanged();
+    }
+
+    protected DiagnosticResult FindInstanceResult(string moduleName, string instanceKey)
+    {
+        if (Store.GetInstance(moduleName, instanceKey) is { } stored) return stored;
+        if (Store.Get(moduleName).Payload is InstanceResults ir
+            && ir.Results.FirstOrDefault(r => string.Equals(r.InstanceKey, instanceKey, StringComparison.OrdinalIgnoreCase)) is { } fromPayload)
+            return fromPayload;
+        return DiagnosticResult.NotRun(moduleName);
+    }
 
     DiagnosticResult IStressTestPage.Result => Result;
     bool IStressTestPage.IsBlocked => OtherBusy;
@@ -90,7 +167,12 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
     bool IStressTestPage.HostManagesRunActions => HostManagesRunActions;
     TimeSpan IStressTestPage.Duration => _duration;
     LiveProgress? IStressTestPage.Progress => Runner?.LiveProgress;
-    StressThermalSeries? IStressTestPage.ThermalSeries => Module?.ThermalSeries ?? (Report as IThermalSeriesReport)?.ThermalSeries;
+    StressThermalSeries? IStressTestPage.ThermalSeries => Running
+        ? Module?.ThermalSeries
+        : (Report as IThermalSeriesReport)?.ThermalSeries ?? (Instances.Count <= 1 && Result.Status != DiagnosticStatus.NotRun ? Module?.ThermalSeries : null);
+    IReadOnlyList<HardwareInstanceOption> IStressTestPage.Instances => Instances;
+    string? IStressTestPage.SelectedInstanceKey => SelectedInstanceKey;
+    void IStressTestPage.SelectInstance(string key) => SelectInstance(key);
     void IStressTestPage.SetDuration(TimeSpan duration)
     {
         _duration = duration;
@@ -102,6 +184,12 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        Store.InstanceChanged += OnInstanceChanged;
+        if (Screen is { } sc)
+        {
+            _subscribedScreen = sc;
+            sc.Changed += OnScreenChanged;
+        }
         if (Module is { } m)
         {
             SyncFromModule(m);
@@ -120,12 +208,26 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
         if (Module is { } m) SyncFromModule(m);
     }
 
+    private void OnInstanceChanged(object? s, DiagnosticResult e)
+    {
+        if (DiagnosticModule is { } m && string.Equals(e.ModuleName, m.Name, StringComparison.OrdinalIgnoreCase))
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnScreenChanged() => _ = InvokeAsync(StateHasChanged);
     private void OnRunnerChanged(object? s, EventArgs e) => _ = InvokeAsync(StateHasChanged);
     private void OnSuiteWithoutModule(object? s, StressSuiteProgress p) => _ = InvokeAsync(StateHasChanged);
 
     protected void Start()
     {
-        if (Module is { } m && CanStart) Runner?.Start(() => ApplyToModule(m));
+        if (Module is not { } m || !CanStart) return;
+        if (m is IPerDeviceModule && Instances.Count > 1 && SelectedInstanceKey is { } key)
+        {
+            ApplyToModule(m);
+            _ = Diagnostics.RunInstanceAsync(m.Name, key);
+            return;
+        }
+        Runner?.Start(() => ApplyToModule(m));
     }
 
     protected void Stop()
@@ -138,6 +240,12 @@ public abstract class StressPageBase<TModule, TProgress, TReport> : ModuleDetail
 
     public override void Dispose()
     {
+        Store.InstanceChanged -= OnInstanceChanged;
+        if (_subscribedScreen is { } sc)
+        {
+            sc.Changed -= OnScreenChanged;
+            _subscribedScreen = null;
+        }
         if (Runner is { } r)
         {
             r.SuiteFinished -= OnSuiteFinished;

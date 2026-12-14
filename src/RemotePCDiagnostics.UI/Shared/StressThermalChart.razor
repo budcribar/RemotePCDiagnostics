@@ -63,6 +63,30 @@
         live.Add(($"pri-{latestPrimary.ElapsedSeconds:0.##}", "primary", "var(--chart-lost)", px, py, 7, pRight ? px + 7 : px - 7,
             py < Pad + 14 ? py + 13 : py - 6, pRight, curPrim.ToString(isCelsius ? "0" : "0.#", CultureInfo.InvariantCulture) + unitSuffix));
     }
+    if (live.Count > 1)
+    {
+        const double MinGap = 14.0;
+        var ordered = live.Select((item, idx) => (item, idx)).OrderBy(x => x.item.LabelY).ToArray();
+        for (var i = 1; i < ordered.Length; i++)
+        {
+            var prevY = ordered[i - 1].item.LabelY;
+            if (ordered[i].item.LabelY - prevY < MinGap)
+            {
+                var nextY = Math.Min(H - 2, prevY + MinGap);
+                ordered[i] = (ordered[i].item with { LabelY = nextY }, ordered[i].idx);
+            }
+        }
+        for (var i = ordered.Length - 2; i >= 0; i--)
+        {
+            var nextY = ordered[i + 1].item.LabelY;
+            if (nextY - ordered[i].item.LabelY < MinGap)
+            {
+                var prevY = Math.Max(Pad + 8, nextY - MinGap);
+                ordered[i] = (ordered[i].item with { LabelY = prevY }, ordered[i].idx);
+            }
+        }
+        foreach (var entry in ordered) live[entry.idx] = entry.item;
+    }
     string N(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
     string Pct(double v, double of) => (100 * v / of).ToString("0.##", CultureInfo.InvariantCulture);
 

@@ -37,6 +37,7 @@ public sealed class CpuStressTest(ISensorProvider sensors, IStressClock? clock =
         var perChunks = new long[threads * Stride];
         var perErrors = new long[threads * Stride];
         var pinned = new bool[threads];
+        _ = _cpuLoad?.Sample(); // prime baseline before workers spin up
         var start = clk.Elapsed;
         using var cancelReg = cancellationToken.Register(() => Volatile.Write(ref stop, 1));
 
@@ -67,12 +68,24 @@ public sealed class CpuStressTest(ISensorProvider sensors, IStressClock? clock =
         var samples = new List<double>();
         double? maxTemp = null;
         long lastChunks = 0; var lastT = start;
-        _ = _cpuLoad?.Sample(); // prime baseline
+        var firstTick = true;
         try
         {
             while (true)
             {
                 var (temp, fan, crit, level) = sensorsOk ? ReadCpu() : (null, null, null, SensorLevel.Neutral);
+                if (firstTick)
+                {
+                    firstTick = false;
+                    // On real wall-clock runs, the very first sensor read can spend several seconds opening hardware drivers
+                    // (LibreHardwareMonitor cold start). Re-anchor t=0 after that open so the chart starts at 0s with no gap.
+                    if (clock is null && clk.Elapsed - start > TimeSpan.FromMilliseconds(250))
+                    {
+                        start = clk.Elapsed;
+                        lastT = start;
+                        lastChunks = Interlocked.Read(ref chunks);
+                    }
+                }
                 var cpuLoad = _cpuLoad?.Sample();
                 if (temp is { } tv) maxTemp = Math.Max(maxTemp ?? tv, tv);
                 var now = clk.Elapsed;

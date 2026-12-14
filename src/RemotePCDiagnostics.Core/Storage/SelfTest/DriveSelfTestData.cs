@@ -19,6 +19,13 @@ public enum SelfTestProtocol
     Nvme,
 }
 
+/// <summary>Canonical external/removable storage bus predicate shared across DiskSpeed, DriveSelfTest, and DiskSurfaceScan.</summary>
+public static class StorageBus
+{
+    public static bool IsExternal(string? bus) =>
+        bus?.Trim().ToLowerInvariant() is "usb" or "sd" or "mmc" or "1394" or "firewire";
+}
+
 /// <summary>
 /// What the Agent read from one physical drive for <see cref="AgentScripts.DriveSelfTest"/> (<c>list</c> and <c>status</c>). The raw
 /// pages are kept as the drive sent them (hex), so the app decodes them (<see cref="SelfTestDecoder"/>) and a recording replays the

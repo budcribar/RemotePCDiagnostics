@@ -8,14 +8,17 @@
                  DurationChoices="DiskSpeedOptions.DurationChoices" DurationLabel="@L("Mod2.DiskSpeed.RunForAtMost")" ProgressCardId="live-step"
                  Report="Report" Explanation="r => r.Explanation" Facts="Facts">
     <Options>
-        <label class="meta">@L("Mod2.DiskSpeed.Drive")
-            <select data-testid="diskspeed-drive" disabled="@Locked" @onchange="SetDrive">
-                @foreach (var d in _drives)
-                {
-                    <option value="@d.Root" selected="@(d.Root == _drive)">@L("Mod2.DiskSpeed.DriveOption", d.DisplayName, HardwareInventory.FormatBytes(d.FreeBytes))</option>
-                }
-            </select>
-        </label>
+        @if (!HostManagesRunActions || _drives.Count <= 1)
+        {
+            <label class="meta">@L("Mod2.DiskSpeed.Drive")
+                <select data-testid="diskspeed-drive" disabled="@Locked" @onchange="SetDrive">
+                    @foreach (var d in _drives)
+                    {
+                        <option value="@d.Root" selected="@(d.Root == _drive)">@L("Mod2.DiskSpeed.DriveOption", d.DisplayName, HardwareInventory.FormatBytes(d.FreeBytes))</option>
+                    }
+                </select>
+            </label>
+        }
         <label class="meta">@L("Mod2.DiskSpeed.TestSize")
             <select data-testid="diskspeed-size" disabled="@Locked" @onchange="SetSize">
                 @foreach (var s in DiskSpeedOptions.SizeChoices)
@@ -63,6 +66,42 @@
 
     protected override bool CanStart => Module is not null && _drives.Count > 0;
 
+    protected override DiagnosticResult Result
+    {
+        get
+        {
+            var raw = RawResult;
+            if (raw.Status == DiagnosticStatus.Running || Runner?.IsRunning == true) return raw;
+            if (Module is { } m && _drives.Count > 1 && _drive is { } sel
+                && _drives.FirstOrDefault(d => string.Equals(d.Root, sel, StringComparison.OrdinalIgnoreCase)) is { } drive)
+            {
+                return m.ResultForDrive(drive, raw);
+            }
+            return raw;
+        }
+    }
+
+    protected override IReadOnlyList<HardwareInstanceOption> Instances => _drives.Count <= 1 || Module is not { } m
+        ? []
+        : _drives.Select(d => new HardwareInstanceOption(
+            d.Root,
+            L("Mod2.DiskSpeed.DriveOption", d.DisplayName, HardwareInventory.FormatBytes(d.FreeBytes)),
+            m.ResultForDrive(d, RawResult).Status,
+            d.IsExternal ? "External" : null)).ToList();
+
+    protected override string? SelectedInstanceKey => _drives.Count <= 1 ? null : _drive;
+
+    protected override void SelectInstance(string key)
+    {
+        _drive = key;
+        if (Module is { } m)
+        {
+            m.DriveRoot = key;
+            Screen?.SetSelectedInstance(m.Name, key);
+        }
+        StateHasChanged();
+    }
+
     private static IEnumerable<string?> Facts(DiskSpeedReport r) =>
         [r.Drive, r.TestBytes > 0 ? L("Mod2.DiskSpeed.TestedWith", HardwareInventory.FormatBytes(r.TestBytes)) : null, r.MaxDriveTemperatureC is { } mt ? L("Mod2.DiskSpeed.HottestTemp", $"{mt:0}") : null];
 
@@ -70,14 +109,32 @@
     {
         if (_drives.Count == 0)
         {
-            _drives = m.ListDrives();
-            _drive = m.DriveRoot is { } d && _drives.Any(x => x.Root == d) ? d : _drives.FirstOrDefault(x => x.IsSystem)?.Root ?? _drives.FirstOrDefault()?.Root;
+            _drives = m.ListDrives(includeExternal: true);
+            _drive = m.DriveRoot is { } d && _drives.Any(x => string.Equals(x.Root, d, StringComparison.OrdinalIgnoreCase))
+                ? d
+                : _drives.FirstOrDefault(x => x.IsSystem)?.Root ?? _drives.FirstOrDefault(x => !x.IsExternal)?.Root ?? _drives.FirstOrDefault()?.Root;
             _size = m.SizeBytes;
+            if (HostManagesRunActions) m.DriveRoot = _drive;
         }
         _duration = m.Duration;
     }
 
     protected override void ApplyToModule(DiskSpeedModule m) { m.DriveRoot = _drive; m.SizeBytes = _size; m.Duration = _duration; }
-    private void SetDrive(ChangeEventArgs e) => _drive = e.Value?.ToString();
-    private void SetSize(ChangeEventArgs e) { if (long.TryParse(e.Value?.ToString(), out var v)) _size = v; }
+    private void SetDrive(ChangeEventArgs e)
+    {
+        _drive = e.Value?.ToString();
+        if (HostManagesRunActions && Module is { } m)
+        {
+            m.DriveRoot = _drive;
+            Screen?.SetSelectedInstance(m.Name, _drive);
+        }
+    }
+    private void SetSize(ChangeEventArgs e)
+    {
+        if (long.TryParse(e.Value?.ToString(), out var v))
+        {
+            _size = v;
+            if (HostManagesRunActions && Module is { } m) m.SizeBytes = v;
+        }
+    }
 }

@@ -663,6 +663,10 @@ public sealed class ChecksScreenState
                     var prevNpuDuration = npuMod?.Settings.Duration ?? TimeSpan.Zero;
                     if (npuMod is not null)
                         npuMod.Settings.Duration = StressSuite.PerTestDuration(runMode);
+                    var selfTestMod = g == CheckGroup.Stress ? separate[i] as Storage.DriveSelfTestModule : null;
+                    var prevSelfTestDisks = selfTestMod?.Disks;
+                    if (selfTestMod is not null)
+                        selfTestMod.Disks = null; // batch runs always stick to internal drives
                     try
                     {
                         if (separate[i] is IStressLengthFollower follower) follower.ApplyStressMode(runMode);
@@ -685,6 +689,8 @@ public sealed class ChecksScreenState
                     {
                         if (npuMod is not null)
                             npuMod.Settings.Duration = prevNpuDuration;
+                        if (selfTestMod is not null)
+                            selfTestMod.Disks = prevSelfTestDisks;
                     }
                 }
             }
@@ -808,9 +814,63 @@ public sealed class ChecksScreenState
     /// <summary>Tooltip on a disabled "Run just this", whatever the reason (a group run, a stress test, the other integrity scan).</summary>
     public static string UnavailableTooltip => CoreText.L("Checks.UnavailableTooltip");
 
+    private readonly Dictionary<string, string?> _selectedInstances = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The hardware instance key currently selected on the Stress tests page for <paramref name="moduleName"/>, or null for the default first device.</summary>
+    public string? SelectedInstance(string moduleName)
+    {
+        lock (_gate) return _selectedInstances.GetValueOrDefault(moduleName);
+    }
+
+    /// <summary>Selects a specific hardware instance (GPU, NPU, Drive) to view and run when pressing "Run this test".</summary>
+    public void SetSelectedInstance(string moduleName, string? instanceKey)
+    {
+        lock (_gate)
+        {
+            if (string.IsNullOrWhiteSpace(instanceKey)) _selectedInstances.Remove(moduleName);
+            else _selectedInstances[moduleName] = instanceKey;
+        }
+        Raise();
+    }
+
+    /// <summary>Number of hardware devices this module runs against during a batch stress run (internal drives / all GPUs / all NPUs).</summary>
+    public int BatchInstanceCount(IDiagnosticModule m)
+    {
+        if (m is IPerDeviceModule)
+            return Math.Max(1, _diag.InstancesOf(m).Count(i => i.IncludeInBatch));
+        if (m is ISelectableInstanceModule sel)
+            return Math.Max(1, sel.BatchDeviceCount);
+        return 1;
+    }
+
+    /// <summary>The result shown in the Stress detail header: when 2+ hardware instances exist and the test is idle, the selected instance's own result.</summary>
+    public DiagnosticResult DetailResult(IDiagnosticModule m, CheckGroup group)
+    {
+        var raw = _store.Get(m.Name);
+        if (group != CheckGroup.Stress || raw.Status == DiagnosticStatus.Running) return raw;
+        if (m is IPerDeviceModule)
+        {
+            var instances = _diag.InstancesOf(m);
+            if (instances.Count <= 1) return raw;
+            var selKey = SelectedInstance(m.Name);
+            var targetKey = selKey is not null && instances.Any(i => string.Equals(i.Key, selKey, StringComparison.OrdinalIgnoreCase))
+                ? selKey
+                : instances[0].Key;
+            if (_store.GetInstance(m.Name, targetKey) is { } stored) return stored;
+            if (raw.Payload is InstanceResults ir
+                && ir.Results.FirstOrDefault(r => string.Equals(r.InstanceKey, targetKey, StringComparison.OrdinalIgnoreCase)) is { } fromPayload)
+                return fromPayload;
+            return DiagnosticResult.NotRun(m.Name);
+        }
+        if (m is ISelectableInstanceModule sel && sel.SelectableInstanceCount > 1)
+            return sel.ResultForSelectedInstance(SelectedInstance(m.Name), raw);
+        return raw;
+    }
+
     /// <summary>Runs one check or test on its own. A stress test runs for the Stress tests page's Short/Extended length, as it would in
     /// Run selected (the page has no per-test length), unless <paramref name="followPageLength"/> is false because the caller already
-    /// set the test's own mode (the AI's graphics memory request names quick or extended).</summary>
+    /// set the test's own mode (the AI's graphics memory request names quick or extended). When the module has multiple hardware instances
+    /// and an instance is selected, runs only that selected instance.</summary>
     public async Task RunSingleAsync(IDiagnosticModule m, bool followPageLength = true)
     {
         if (!CanRunSingle(m)) return;
@@ -820,6 +880,18 @@ public sealed class ChecksScreenState
         var suite = followPageLength ? m as IStressSuiteModule : null;
         var saved = suite?.SaveSuiteSettings();
         suite?.ApplySuiteMode(Mode);
+        var chosenInstance = SelectedInstance(m.Name);
+        if (m is GpuMemory.GpuMemoryModule gpuMem && followPageLength)
+        {
+            var adapters = gpuMem.LastAdapters ?? gpuMem.Preview();
+            if (adapters.Count > 1)
+            {
+                var targetAdapter = chosenInstance is not null && adapters.Any(a => string.Equals(a.Id, chosenInstance, StringComparison.OrdinalIgnoreCase))
+                    ? chosenInstance
+                    : adapters[0].Id;
+                gpuMem.SelectedAdapterId = targetAdapter;
+            }
+        }
         // The last group run's note ("Stress tests finished (short run).") is about that run, not this one: drop it so the banner
         // doesn't show it under this test while it runs or after.
         var hadNote = false;
@@ -827,7 +899,20 @@ public sealed class ChecksScreenState
         if (hadNote) Raise();
         using var cts = new CancellationTokenSource();
         lock (_gate) _singleRuns.Add(cts);
-        try { await _diag.RunAsync(m.Name, null, cts.Token).ConfigureAwait(false); }
+        try
+        {
+            if (m is IPerDeviceModule && _diag.InstancesOf(m) is { Count: > 1 } instances)
+            {
+                var targetKey = chosenInstance is not null && instances.Any(i => string.Equals(i.Key, chosenInstance, StringComparison.OrdinalIgnoreCase))
+                    ? chosenInstance
+                    : instances.FirstOrDefault(i => i.IncludeInBatch)?.Key ?? instances[0].Key;
+                await _diag.RunInstanceAsync(m.Name, targetKey, null, cts.Token).ConfigureAwait(false);
+            }
+            else
+            {
+                await _diag.RunAsync(m.Name, null, cts.Token).ConfigureAwait(false);
+            }
+        }
         finally
         {
             lock (_gate) _singleRuns.Remove(cts);
@@ -863,6 +948,9 @@ public sealed class ChecksScreenState
         SelectedModule = m.Name;
         Raise();
     }
+
+    /// <summary>Notifies listeners (such as the Stress page's top toolbar) that a module's own option/mode changed.</summary>
+    public void NotifyOptionsChanged() => Raise();
 
     private void Raise() { try { Changed?.Invoke(); } catch { } }
 

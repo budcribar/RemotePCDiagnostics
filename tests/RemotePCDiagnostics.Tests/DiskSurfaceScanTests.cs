@@ -317,7 +317,7 @@ public sealed class DiskSurfaceScanTests
         public Task<DiskScanAnswer> SendAsync(DiskScanRequest request, CancellationToken ct) => Task.FromResult(answer);
     }
 
-    private static IWmiSource Disks(params (string Id, string Name, string Serial, long MediaType, long Bus, long Size)[] disks)
+    internal static IWmiSource Disks(params (string Id, string Name, string Serial, long MediaType, long Bus, long Size)[] disks)
     {
         var rows = disks.Select(d => new Dictionary<string, object?>
         {
