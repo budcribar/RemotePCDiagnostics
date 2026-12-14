@@ -23,7 +23,7 @@ public sealed class DeveloperSetupModule(
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeveloperSetup;
-    public override string DisplayName => "Developer setup";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Developer setup");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeveloperSetup");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
@@ -31,24 +31,24 @@ public sealed class DeveloperSetupModule(
         if (probe is null)
             return Build([], null, null, new(false, false, false, null, "Developer environment probe unavailable."), new(null, null, null));
 
-        progress.ReportStep(1, 5, "Detecting installed developer toolchains…");
+        progress.ReportStep(1, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Tools"));
         var toolchains = await probe.DetectToolchainsAsync(ct).ConfigureAwait(false);
 
-        progress.ReportStep(2, 5, "Checking temp volume free space and Dev Drive status…");
+        progress.ReportStep(2, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Temp"));
         var freeGb = probe.ReadTempVolumeFreeGb();
         var (devDrive, devDriveRoot) = await DetectDevDriveAsync(probe, ct).ConfigureAwait(false);
 
-        progress.ReportStep(3, 5, "Checking Microsoft Defender status and exclusions…");
+        progress.ReportStep(3, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Defender"));
         var defender = await probe.ReadDefenderAsync(ct).ConfigureAwait(false);
 
-        progress.ReportStep(4, 5, "Checking package caches and developer system settings…");
+        progress.ReportStep(4, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Cache"));
         var caches = await Task.Run(
             () => DevDrivePackageCaches.CollectCaches(toolchains, devDriveRoot, envStore),
             ct).ConfigureAwait(false);
         var longPaths = registry is null ? null : await DevDrivePackageCaches.ReadLongPathsEnabledAsync(registry, ct).ConfigureAwait(false);
         var (wslInstalled, wslMemory) = ReadWslConfig();
 
-        progress.ReportStep(5, 5, "Checking power plan and AC power…");
+        progress.ReportStep(5, 5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Dev.Power"));
         var conditions = probe.ReadConditions();
 
         return Build(toolchains, freeGb, defender, devDrive, conditions, caches, devDriveRoot, longPaths, wslInstalled, wslMemory);

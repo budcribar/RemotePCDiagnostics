@@ -18,12 +18,12 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BatteryPower;
-    public override string DisplayName => "Battery & power plan";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Battery & power plan");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BatteryPower");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 3, "Checking battery health…");
+        progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Battery.Health"));
         var batteries = await source.ReadBatteriesAsync(ct).ConfigureAwait(false);
         var perf = await source.ReadProcessorPerformanceAsync(ct).ConfigureAwait(false);
         IReadOnlyList<Battery.HpBatterySetting> hp = [];
@@ -46,7 +46,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         // Fast path: only wait 5 s for a second confirmation sample when the first sample looks suspicious.
         if (discharging1 || heldBack1 || faulty1)
         {
-            progress.ReportStep(1, 3, "Confirming power and processor limit…");
+            progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Battery.Limit"));
             await _delay(ConfirmationDelay, ct).ConfigureAwait(false);
 
             if (discharging1 || faulty1)
@@ -73,7 +73,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
             if (latest is not null) batteries = latest;
         }
 
-        progress.ReportStep(3, 3, "Checking active power plan…");
+        progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Battery.Plan"));
         var plan = await source.ReadActivePlanAsync(ct).ConfigureAwait(false);
         var policy = await source.ReadPowerPolicyAsync(ct).ConfigureAwait(false);
         if (batteries is null && plan is null) return AreaReport.Failed(FailedMessage);
@@ -104,7 +104,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         {
             while (watched < BatteryCondition.ChargeWatch)
             {
-                progress.ReportStep(2, 3, $"Checking that the battery charges ({(int)watched.TotalSeconds} of {(int)BatteryCondition.ChargeWatch.TotalSeconds} s)…");
+                progress.ReportStep(2, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Battery.Charge", (int)watched.TotalSeconds, (int)BatteryCondition.ChargeWatch.TotalSeconds));
                 await _delay(BatteryCondition.ChargeSampleEvery, ct).ConfigureAwait(false);
                 watched += BatteryCondition.ChargeSampleEvery;
                 if (await source.ReadBatteriesAsync(ct).ConfigureAwait(false) is not { Count: > 0 } next) break;

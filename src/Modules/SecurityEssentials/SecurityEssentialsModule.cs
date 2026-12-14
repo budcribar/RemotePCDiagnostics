@@ -17,7 +17,7 @@ public sealed class SecurityEssentialsModule(ISecurityEssentialsSource source, I
     public const string ModuleName = ModuleSlugs.SecurityEssentials;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.SecurityEssentials;
-    public override string DisplayName => "Security essentials";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Security essentials");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.SecurityEssentials");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)

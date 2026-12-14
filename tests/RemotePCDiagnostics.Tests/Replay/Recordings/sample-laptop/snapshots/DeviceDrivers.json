@@ -88,6 +88,15 @@
     ],
     "summary": "All devices working · 2 drivers",
     "status": "Ok",
-    "cancelled": false
+    "cancelled": false,
+    "keyMetrics": [
+      {
+        "id": "drivers.problems",
+        "label": "Devices with a problem",
+        "value": 0,
+        "unit": "",
+        "better": "LowerIsBetter"
+      }
+    ]
   }
 }

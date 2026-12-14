@@ -231,6 +231,29 @@
     ],
     "summary": "Active: Wi-Fi (192.168.1.23) · 1 of 2 adapters connected · no errors",
     "status": "Ok",
-    "cancelled": false
+    "cancelled": false,
+    "keyMetrics": [
+      {
+        "id": "net.connected",
+        "label": "Adapters connected",
+        "value": 1,
+        "unit": "",
+        "better": "HigherIsBetter"
+      },
+      {
+        "id": "net.527f39705586b5c0.errors",
+        "label": "Wi-Fi errors",
+        "value": 0,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "net.46a68e3eb0505384.errors",
+        "label": "Ethernet errors",
+        "value": 0,
+        "unit": "",
+        "better": "LowerIsBetter"
+      }
+    ]
   }
 }

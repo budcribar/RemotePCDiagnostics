@@ -98,7 +98,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     public const string ModuleName = ModuleSlugs.DriveHealth;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DriveHealth;
-    public override string DisplayName => "Drive health & free space";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Drive health & free space");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DriveHealth");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
@@ -218,7 +218,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
     private async Task<DriveRead> ReadDrivesCoreAsync(IProgress<string>? progress, CancellationToken ct)
     {
         var now = Now();
-        progress.ReportStep(1, 2, "Checking drive health and SMART status…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.DriveHealth.Smart"));
         var list = await drives.ReadDrivesAsync(ct).ConfigureAwait(false);
         if (list is not { Drives.Count: > 0 })
         {
@@ -228,7 +228,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         var found = list.Drives.ToList();
         // A list without health (the legacy osquery list, with its notice) isn't a health reading.
         if (list.Notice is null) _history.Record(found, now);
-        progress.ReportStep(2, 2, "Checking SSD optimization history…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.DriveHealth.Retrim"));
         return new(found, await ReadRetrimsAsync(ct).ConfigureAwait(false), now, list.Notice, now);
     }
 
@@ -255,9 +255,10 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
             LogWarn($"{Name}: drive list failed: {ex.Message}");
             read = new(null, null, DateTimeOffset.Now, null, DateTimeOffset.Now);
         }
-        // Still listed when the drives can't be read, so the run reports why instead of the test vanishing.
-        if (read.Drives is null) return ModuleDetection.For([new ModuleInstance(AllDrivesKey, "All drives")]);
-        return read.Drives.Count == 0 ? ModuleDetection.NotApplicable("No drives found") : ModuleDetection.For(Instances(read.Drives).Select(x => x.Instance));
+        // Still listed when the drives can't be read, or when none are found. A PC should have storage, so "no drives" is a
+        // warning on the check (MissingHardware), not a hidden NotApplicable result.
+        if (read.Drives is null || read.Drives.Count == 0) return ModuleDetection.For([new ModuleInstance(AllDrivesKey, "All drives")]);
+        return ModuleDetection.For(Instances(read.Drives).Select(x => x.Instance));
     }
 
     public async Task<DiagnosticResult> RefreshAsync(ModuleInstance instance, IProgress<string>? progress, CancellationToken ct = default)
@@ -372,7 +373,7 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         StorageSenseStatus? storageSense = null)
     {
         if (drives.Count == 0)
-            return new([], "No drives were found to check.", DiagnosticStatus.Warning);
+            return AreaReport.MissingHardware("No drives were found to check.");
 
         var sysLetter = char.ToUpperInvariant(systemDriveLetter ?? ReadSystemDriveLetter());
         var cards = drives.Select((d, i) => BuildDriveCard(d, i, retrims, timestamp, historyStore, volumes, sysLetter)).ToList();

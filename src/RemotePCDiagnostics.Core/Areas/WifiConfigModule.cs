@@ -15,7 +15,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
 
     public override string Name => ModuleName;
     public override Guid Id => new("952f327a-daad-40b2-a177-ffab335d7246");
-    public override string DisplayName => "Wi-Fi & network config";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Wi-Fi & network config");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.WifiConfig");
 
     public static string Netsh => SystemCommandRunner.SystemTool("netsh.exe");
@@ -23,7 +23,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.Report("Checking Wi-Fi signal and IP configuration…");
+        progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Wifi"));
         var wlanRes = await commands.RunAsync(Netsh, ["wlan", "show", "interfaces"], ct).ConfigureAwait(false);
         var wlanOk = wlanRes is { ExitCode: 0 };
         var wifi = wlanOk ? ParseNetshWlan(wlanRes!.StdOut) : null;

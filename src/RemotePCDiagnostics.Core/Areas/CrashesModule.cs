@@ -19,7 +19,9 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
     public const int Days = 30, Max = 500, RecentDays = 7, RepeatCrashes = 3;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Crashes;
-    public override string DisplayName => includeSystemCrashes ? "Crashes & unexpected restarts" : "App crashes";
+    public override string DisplayName => includeSystemCrashes
+        ? global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Crashes & unexpected restarts")
+        : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Module.CrashesApps");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Crashes");
     private readonly WindowsEventLog _log = new(commands, host, ModuleName);
 
@@ -41,7 +43,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
     {
         using var _ = ReportClock.Use(clock);
         var total = includeSystemCrashes ? 4 : 2;
-        progress.ReportStep(1, total, "Looking for app crashes and hangs…");
+        progress.ReportStep(1, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Crashes.Apps"));
         var eventsTask = _log.QueryAsync("Application", Query, Max, ct);
         var werTask = includeSystemCrashes
             ? _log.QueryAsync("Application", GraphicsDriverCrashes.ReportQuery, GraphicsDriverCrashes.MaxEvents, ct)
@@ -50,7 +52,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         var events = await eventsTask;
         var werReports = await werTask;
         Log($"{Name}: source=wevtutil Application log (Application Error 1000 / Application Hang 1002) events={events?.Count.ToString() ?? "failed"} wer={werReports?.Count.ToString() ?? "n/a"}");
-        progress.ReportStep(2, total, "Checking .NET runtime crash details…");
+        progress.ReportStep(2, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Crashes.Runtime"));
         var runtime = events?.Any(e => e.EventId == 1000) == true
             ? await _log.QueryAsync("Application",
                 $"*[System[Provider[@Name='.NET Runtime'] and EventID=1026 and TimeCreated[timediff(@SystemTime) <= {(long)Days * 86_400_000 + 2000}]]]",
@@ -68,7 +70,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         if (!includeSystemCrashes)
             return appReport;
 
-        progress.ReportStep(3, total, "Checking for blue screens and unexpected restarts…");
+        progress.ReportStep(3, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Crashes.Bsod"));
         var sysEvents = await _log.QueryAsync("System", BsodHistoryModule.Query, BsodHistoryModule.MaxEvents, ct).ConfigureAwait(false);
         var dumpFiles = await DumpsAsync(ct).ConfigureAwait(false);
 
@@ -105,7 +107,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                 DiagnosticStatus.Warning)
             : appReport;
 
-        progress.ReportStep(4, total, "Checking for graphics driver crashes and resets…");
+        progress.ReportStep(4, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Crashes.Gpu"));
         var (graphics, reviewedGraphics) = await GraphicsAsync(sysEvents, werReports, reviewed, ct).ConfigureAwait(false);
 
         var combinedCards = bsodReport.Cards.Append(graphics).Concat(appSection.Cards).ToList();
@@ -116,8 +118,12 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
             (graphicsStatus, graphics.Headline, graphics.EventCount == 0),
             (appSection.Status, appSection.Summary, appSection.Summary == NoAppCrashesSummary),
         ]);
+        var metrics = new List<KeyMetric>();
+        if (appSection.KeyMetrics is { } appMetrics) metrics.AddRange(appMetrics);
+        if (bsodReport.KeyMetrics is { } bsodMetrics) metrics.AddRange(bsodMetrics);
         return new(combinedCards, combinedSummary, combinedStatus,
-            ReviewedCards: (bsodReport.ReviewedCards ?? []).Append(reviewedGraphics).Concat(appSection.ReviewedCards ?? []).ToList());
+            ReviewedCards: (bsodReport.ReviewedCards ?? []).Append(reviewedGraphics).Concat(appSection.ReviewedCards ?? []).ToList())
+        { KeyMetrics = metrics.Count > 0 ? metrics : null };
     }
 
     /// <summary>The graphics driver crashes &amp; resets card, and the same card for the events marked reviewed.</summary>
@@ -373,7 +379,14 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         };
         var summary = BuildReportSummary(all.Count, recent.Count, older, crashes.Count, hangs.Count, repeatApp, top);
         var status = repeatApp is not null ? DiagnosticStatus.Error : recent.Count > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
-        return new(cards, summary, status);
+        var metrics = new List<KeyMetric>
+        {
+            new("crashes.count", "App crashes", crashes.Count, "", MetricTrend.LowerIsBetter),
+            new("crashes.hangs", "App hangs", hangs.Count, "", MetricTrend.LowerIsBetter),
+        };
+        foreach (var app in crashes.GroupBy(i => i.App, StringComparer.OrdinalIgnoreCase).Where(g => !string.IsNullOrWhiteSpace(g.Key)))
+            metrics.Add(new("crashes." + InstanceKeys.From(app.Key), app.Key + " crashes", app.Count(), "", MetricTrend.LowerIsBetter));
+        return new(cards, summary, status) { KeyMetrics = metrics };
     }
 
     private static List<Incident> CollectIncidents(IReadOnlyList<WinEvent> events)

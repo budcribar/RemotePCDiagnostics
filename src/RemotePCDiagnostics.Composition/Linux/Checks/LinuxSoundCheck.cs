@@ -14,12 +14,12 @@ public sealed class LinuxSoundCheck(LinuxSystemFiles files, SystemCommandRunner?
 {
     public override string Name => ModuleSlugs.Sound;
     public override Guid Id => ModuleIds.Sound;
-    public override string DisplayName => "Sound check";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Sound check");
     protected override string FailedMessage => "Audio devices couldn't be read.";
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.ReportStep(1, 1, "Reading Linux audio devices and volume state…");
+        progress?.ReportStep(1, 1, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Audio"));
         var source = new LinuxAudioStateSource(Files, Commands);
         var state = await source.ReadAsync(ct).ConfigureAwait(false);
 

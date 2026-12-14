@@ -8,7 +8,10 @@ using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Plugins;
 using RemotePCDiagnostics.Core.Sensors;
 using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Display;
+using RemotePCDiagnostics.Core.Logging;
 using RemotePCDiagnostics.Core.Stress;
+using RemotePCDiagnostics.Modules.BiosFirmware;
 using RemotePCDiagnostics.UI;
 using RemotePCDiagnostics.UI.Shared;
 
@@ -196,6 +199,120 @@ public sealed class CheckConsistencyTests
         {
             try { Directory.Delete(tempRoot, recursive: true); } catch { }
         }
+    }
+
+    [Fact]
+    public async Task Missing_expected_hardware_warns_and_optional_or_unreadable_does_not_look_like_a_pass()
+    {
+        var drives = DriveHealthModule.Build([]);
+        Assert.Equal(DiagnosticStatus.Warning, drives.Status);
+        Assert.False(drives.NotOnThisPc);
+        Assert.Null(drives.CouldNotRunReason);
+
+        var nics = NetworkModule.Build([]);
+        Assert.Equal(DiagnosticStatus.Warning, nics.Status);
+        Assert.False(nics.NotOnThisPc);
+
+        var bios = await new BiosFirmwareModule().RefreshAsync(null);
+        var biosReport = Assert.IsType<AreaReport>(bios.Report());
+        Assert.NotNull(biosReport.CouldNotRunReason);
+        Assert.Equal(CouldNotRun.OutcomeText, ResultEventLogger.Outcome(bios));
+
+        var sensors = LibreHardwareMonitorModule.BuildReport(new SensorSnapshot([], IsElevated: false));
+        Assert.Contains(ElevationService.AdminRepairHint, LibreHardwareMonitorModule.Summarize(sensors));
+        var unavailable = sensors with { Unavailable = true };
+        Assert.Equal(CouldNotRun.OutcomeText, ResultEventLogger.Outcome(
+            new DiagnosticResult<SensorReport>(ModuleSlugs.Sensors, DiagnosticStatus.Warning, "x", DateTimeOffset.Now, unavailable)));
+
+        var none = AreaReport.NoSuchHardware("No motion sensors on this PC");
+        Assert.True(none.NotOnThisPc);
+        Assert.Equal("Skipped", ResultEventLogger.Outcome(new DiagnosticResult<AreaReport>("DeviceSensors", DiagnosticStatus.Ok, none.Summary, DateTimeOffset.Now, none)));
+    }
+
+    [Fact]
+    public void Checks_modules_do_not_hardcode_progress_step_strings()
+    {
+        var root = FindRepoRoot();
+        var files = new[]
+        {
+            "src/Modules/Displays/DisplaysModule.cs",
+            "src/Modules/UsbPorts/UsbPortsModule.cs",
+            "src/Modules/DeviceSensors/DeviceSensorsModule.cs",
+            "src/Modules/BatteryPower/BatteryPowerModule.cs",
+            "src/Modules/SleepWake/SleepWakeModule.cs",
+            "src/Modules/Sound/SoundModule.cs",
+            "src/Modules/Network/NetworkModule.cs",
+            "src/Modules/Programs/ProgramsModule.cs",
+            "src/Modules/ResourceHogs/ResourceHogsModule.cs",
+            "src/Modules/EventLog/EventLogModule.cs",
+            "src/Modules/BiosFirmware/BiosFirmwareModule.cs",
+            "src/Modules/DeveloperSetup/DeveloperSetupModule.cs",
+            "src/Modules/DeviceDrivers/DeviceDriversModule.cs",
+            "src/RemotePCDiagnostics.Core/Areas/DriveHealthModule.cs",
+            "src/RemotePCDiagnostics.Core/Areas/DiskSpaceModule.cs",
+            "src/RemotePCDiagnostics.Core/Areas/DuplicateFilesModule.cs",
+            "src/RemotePCDiagnostics.Core/Areas/CrashesModule.cs",
+            "src/RemotePCDiagnostics.Core/Security/SecurityEssentialsSource.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxDisplaysCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxBiosFirmwareCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxCrashesCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxDriversCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxEventLogCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxProgramsCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxSecurityCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxServicesCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxSleepWakeCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxSoundCheck.cs",
+            "src/RemotePCDiagnostics.Composition/Linux/Checks/LinuxUsbPortsCheck.cs",
+        };
+        // A quoted argument that is not passed through CoreText.L is still hardcoded English.
+        var literal = new Regex(@"ReportStep\s*\(\s*(?!.*CoreText\.L\s*\()[^;\n]*""", RegexOptions.CultureInvariant);
+        var offenders = new List<string>();
+        foreach (var rel in files)
+        {
+            var lines = File.ReadAllLines(Path.Combine(root, rel));
+            for (var i = 0; i < lines.Length; i++)
+                if (literal.IsMatch(lines[i]))
+                    offenders.Add($"{rel}:{i + 1}");
+        }
+        Assert.True(offenders.Count == 0, "Hardcoded progress.ReportStep string:\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void History_metrics_use_stable_ids_for_the_added_checks()
+    {
+        var nic = NetworkModule.Build([
+            new NetworkAdapter("Ethernet", "eth", "Intel", "AA-BB-CC-DD-EE-FF", "2", true, true, 1_000_000_000, 1, 1, 3, 0, 0, 0),
+            new NetworkAdapter("Wi-Fi", "wlan", "Intel", "11-22-33-44-55-66", "0", true, true, 0, 1, 1, 0, 1, 0, 0),
+        ]);
+        Assert.Contains(nic.KeyMetrics!, m => m.Id == "net.connected");
+        Assert.Equal(2, nic.KeyMetrics!.Count(m => m.Id.EndsWith(".errors") && m.Id.StartsWith("net.")));
+        Assert.Equal(nic.KeyMetrics.Count, nic.KeyMetrics.Select(m => m.Id).Distinct().Count());
+
+        var space = DiskSpaceModule.BuildReport(@"C:\", 1, [], [],
+        [
+            new DriveCapacityInfo(@"C:\", "", "NTFS", 1000, 400),
+            new DriveCapacityInfo(@"D:\", "", "NTFS", 2000, 500),
+        ]);
+        Assert.Equal(2, space.KeyMetrics!.Count(m => m.Id.EndsWith(".disk.free") && m.Unit == "%"));
+        Assert.DoesNotContain(space.KeyMetrics, m => m.Id == "disk.free");
+        Assert.Equal(space.KeyMetrics.Count, space.KeyMetrics.Select(m => m.Id).Distinct().Count());
+
+        var displays = DisplayAnalysis.Build(new DisplaySnapshot(
+        [
+            new DisplayOutput("PCI\\VEN", 1, 0, Available: true, Active: true),
+            new DisplayOutput("PCI\\VEN", 2, 0, Available: true, Active: false),
+        ]), [], null);
+        Assert.Contains(displays.KeyMetrics!, m => m.Id == "displays.count" && m.Value == 2);
+        Assert.Contains(displays.KeyMetrics, m => m.Id == "displays.resets" && m.Value == 0);
+        Assert.Equal(2, displays.KeyMetrics.Count(m => m.Id.StartsWith("display.") && m.Id.EndsWith(".active")));
+
+        var crashes = CrashesModule.Build([]);
+        Assert.Contains(crashes.KeyMetrics!, m => m.Id == "crashes.count" && m.Value == 0);
+        var bsod = BsodHistoryModule.Build([]);
+        Assert.Contains(bsod.KeyMetrics!, m => m.Id == "bsod.count");
+        var drivers = DeviceDriversModule.Build([], []);
+        Assert.Contains(drivers.KeyMetrics!, m => m.Id == "drivers.problems" && m.Value == 0);
     }
 
     private static T Stub<T>() where T : class =>

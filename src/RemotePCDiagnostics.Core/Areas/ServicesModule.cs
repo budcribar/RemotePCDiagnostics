@@ -41,7 +41,7 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
     public const string ModuleName = ModuleSlugs.Services;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Services;
-    public override string DisplayName => "Services";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Services");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Services");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
@@ -68,7 +68,7 @@ public sealed class ServicesModule(IServiceSource source, ILogger? log = null) :
 
     public static AreaReport Build(IReadOnlyList<ServiceInfo> all)
     {
-        if (all.Count == 0) return new([], "No services were found on this PC.", DiagnosticStatus.Warning);
+        if (all.Count == 0) return AreaReport.MissingHardware("No services were found on this PC.");
         string[] cols = ["Service", "Status", "Starts", "Runs as"];
         AreaRow Row(ServiceInfo s, AreaLevel l) => new(l, [s.Label, s.FriendlyStatus, s.FriendlyStartType, s.FriendlyAccount], Key: s.Name);
         var byName = all.OrderBy(s => s.Label, StringComparer.CurrentCultureIgnoreCase).ToList();

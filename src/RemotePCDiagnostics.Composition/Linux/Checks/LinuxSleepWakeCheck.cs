@@ -13,17 +13,17 @@ public sealed class LinuxSleepWakeCheck(LinuxSystemFiles files, SystemCommandRun
     public const int Days = 7;
     public override string Name => ModuleSlugs.SleepWake;
     public override Guid Id => ModuleIds.SleepWake;
-    public override string DisplayName => "Sleep & wake";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Sleep & wake");
     protected override string FailedMessage => "The sleep settings couldn't be read.";
 
     public sealed record Sleep(DateTimeOffset Start, DateTimeOffset? End, string Kind, bool Failed);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading the sleep states…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.SleepStates"));
         var memSleep = Files.Text("/sys/power/mem_sleep");
         var states = Files.Text("/sys/power/state");
-        progress.ReportStep(2, 2, "Reading the last week's sleeps…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.SleepWeek"));
         var journal = await RunAsync("journalctl", ["--since", $"-{Days}d", "--identifier", "systemd-sleep", "--output", "json", "--no-pager"], ct).ConfigureAwait(false);
         var sleeps = journal is null ? null : Sleeps(LinuxJournal.Parse(journal));
         return Build(memSleep, states, sleeps, WakeDevices(Files.Lines("/proc/acpi/wakeup")));

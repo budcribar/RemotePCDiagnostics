@@ -849,4 +849,92 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin refused the upload link (used or expired). Start Record the checks again from Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>the upload timed out</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Couldn&apos;t reach Admin ({0}). Trying again…</value></data>
+  <data name="Progress.Displays.Monitors" xml:space="preserve"><value>Reading monitors and video outputs…</value></data>
+  <data name="Progress.Displays.Resets" xml:space="preserve"><value>Reading display driver resets in the System log…</value></data>
+  <data name="Progress.Displays.Bios" xml:space="preserve"><value>Checking for video outputs turned off in the BIOS…</value></data>
+  <data name="Progress.Usb.Tree" xml:space="preserve"><value>Reading USB controllers, hubs and devices…</value></data>
+  <data name="Progress.Usb.Events" xml:space="preserve"><value>Reading USB errors in the System log…</value></data>
+  <data name="Progress.Usb.Bios" xml:space="preserve"><value>Checking for USB ports turned off in the BIOS…</value></data>
+  <data name="Progress.Usb.Drops" xml:space="preserve"><value>Watching for devices dropping…</value></data>
+  <data name="Progress.DeviceSensors.Read" xml:space="preserve"><value>Reading the sensors…</value></data>
+  <data name="Progress.DeviceSensors.Drivers" xml:space="preserve"><value>Reading the sensor drivers in Device Manager…</value></data>
+  <data name="Progress.DriveHealth.Smart" xml:space="preserve"><value>Checking drive health and SMART status…</value></data>
+  <data name="Progress.DriveHealth.Retrim" xml:space="preserve"><value>Checking SSD optimization history…</value></data>
+  <data name="Progress.Battery.Health" xml:space="preserve"><value>Checking battery health…</value></data>
+  <data name="Progress.Battery.Limit" xml:space="preserve"><value>Confirming power and processor limit…</value></data>
+  <data name="Progress.Battery.Plan" xml:space="preserve"><value>Checking active power plan…</value></data>
+  <data name="Progress.Battery.Charge" xml:space="preserve"><value>Checking that the battery charges ({0} of {1} s)…</value></data>
+  <data name="Progress.Duplicate.Gather" xml:space="preserve"><value>Gathering candidate files…</value></data>
+  <data name="Progress.Duplicate.Headers" xml:space="preserve"><value>Checking headers for {0} potential duplicates…</value></data>
+  <data name="Progress.Duplicate.Hashes" xml:space="preserve"><value>Calculating confirmation hashes on {0} files…</value></data>
+  <data name="Progress.Duplicate.Finish" xml:space="preserve"><value>Finalizing duplicate analysis…</value></data>
+  <data name="Progress.Disk.Compile" xml:space="preserve"><value>Compiling disk space breakdown…</value></data>
+  <data name="Progress.Disk.Folders" xml:space="preserve"><value>Scanning folders on {0}…</value></data>
+  <data name="Progress.Disk.Files" xml:space="preserve"><value>Scanning {0} ({1} large files found)…</value></data>
+  <data name="Progress.Sleep.States" xml:space="preserve"><value>Checking sleep states…</value></data>
+  <data name="Progress.Sleep.Awake" xml:space="preserve"><value>Checking what keeps the PC awake…</value></data>
+  <data name="Progress.Sleep.Timers" xml:space="preserve"><value>Checking wake timers…</value></data>
+  <data name="Progress.Sleep.Devices" xml:space="preserve"><value>Checking devices that can wake the PC…</value></data>
+  <data name="Progress.Sleep.Last" xml:space="preserve"><value>Checking what woke the PC last…</value></data>
+  <data name="Progress.Sleep.Events" xml:space="preserve"><value>Reading sleep and wake events…</value></data>
+  <data name="Progress.Sleep.Drain" xml:space="preserve"><value>Measuring battery drain while asleep…</value></data>
+  <data name="Progress.Sleep.Study" xml:space="preserve"><value>Asking the Agent what was active while asleep…</value></data>
+  <data name="Progress.Sound.Devices" xml:space="preserve"><value>Reading sound devices…</value></data>
+  <data name="Progress.Sound.Services" xml:space="preserve"><value>Checking the Windows Audio services…</value></data>
+  <data name="Progress.Sound.Drivers" xml:space="preserve"><value>Checking sound drivers and settings…</value></data>
+  <data name="Progress.Network.Adapters" xml:space="preserve"><value>Checking network adapters…</value></data>
+  <data name="Progress.Network.Wifi" xml:space="preserve"><value>Checking Wi-Fi signal and IP configuration…</value></data>
+  <data name="Progress.Network.Dns" xml:space="preserve"><value>Comparing DNS speed…</value></data>
+  <data name="Progress.Network.Events" xml:space="preserve"><value>Checking recent network events and reachability.</value></data>
+  <data name="Progress.Network.WifiEvents" xml:space="preserve"><value>Scanning Wi-Fi and checking recent network events and reachability.</value></data>
+  <data name="Progress.Programs.Version" xml:space="preserve"><value>Checking Windows version…</value></data>
+  <data name="Progress.Programs.Updates" xml:space="preserve"><value>Checking installed Windows updates…</value></data>
+  <data name="Progress.Programs.List" xml:space="preserve"><value>Reading installed programs…</value></data>
+  <data name="Progress.Hogs.Uptime" xml:space="preserve"><value>Checking system uptime…</value></data>
+  <data name="Progress.Hogs.Processes" xml:space="preserve"><value>Checking running processes…</value></data>
+  <data name="Progress.Hogs.Activity" xml:space="preserve"><value>Measuring CPU and disk activity…</value></data>
+  <data name="Progress.Hogs.Memory" xml:space="preserve"><value>Checking memory use and Fast Startup…</value></data>
+  <data name="Progress.EventLog.System" xml:space="preserve"><value>Reading the Windows System error log…</value></data>
+  <data name="Progress.EventLog.Application" xml:space="preserve"><value>Reading the Windows Application error log…</value></data>
+  <data name="Progress.Bios.Current" xml:space="preserve"><value>Reading current BIOS / UEFI firmware details…</value></data>
+  <data name="Progress.Bios.Catalog" xml:space="preserve"><value>Checking vendor catalog for BIOS updates…</value></data>
+  <data name="Progress.Dev.Tools" xml:space="preserve"><value>Detecting installed developer toolchains…</value></data>
+  <data name="Progress.Dev.Temp" xml:space="preserve"><value>Checking temp volume free space and Dev Drive status…</value></data>
+  <data name="Progress.Dev.Defender" xml:space="preserve"><value>Checking Microsoft Defender status and exclusions…</value></data>
+  <data name="Progress.Dev.Cache" xml:space="preserve"><value>Checking package caches and developer system settings…</value></data>
+  <data name="Progress.Dev.Power" xml:space="preserve"><value>Checking power plan and AC power…</value></data>
+  <data name="Progress.Drivers.Problems" xml:space="preserve"><value>Checking Device Manager for problem devices…</value></data>
+  <data name="Progress.Drivers.List" xml:space="preserve"><value>Reading hardware drivers…</value></data>
+  <data name="Progress.Drivers.Updates" xml:space="preserve"><value>Checking Windows Update and the PC maker for newer drivers…</value></data>
+  <data name="Progress.Crashes.Apps" xml:space="preserve"><value>Looking for app crashes and hangs…</value></data>
+  <data name="Progress.Crashes.Runtime" xml:space="preserve"><value>Checking .NET runtime crash details…</value></data>
+  <data name="Progress.Crashes.Bsod" xml:space="preserve"><value>Checking for blue screens and unexpected restarts…</value></data>
+  <data name="Progress.Crashes.Gpu" xml:space="preserve"><value>Checking for graphics driver crashes and resets…</value></data>
+  <data name="Sensors.None" xml:space="preserve"><value>No temperature or fan sensors found</value></data>
+  <data name="Sensors.NoneQuiet" xml:space="preserve"><value>No temperature or fan sensors readable on this PC</value></data>
+  <data name="Sensors.NeedsAdmin" xml:space="preserve"><value>No sensors found. {0}</value></data>
+  <data name="Module.CrashesApps" xml:space="preserve"><value>App crashes</value></data>
+  <data name="Progress.Linux.DisplayResets" xml:space="preserve"><value>Reading display driver resets in the kernel log…</value></data>
+  <data name="Progress.Linux.BiosRead" xml:space="preserve"><value>Reading BIOS, UEFI, and TPM firmware information…</value></data>
+  <data name="Progress.Linux.Fwupd" xml:space="preserve"><value>Checking fwupd for firmware updates…</value></data>
+  <data name="Progress.Linux.AppCrashes" xml:space="preserve"><value>Reading app crashes…</value></data>
+  <data name="Progress.Linux.KernelLog" xml:space="preserve"><value>Reading the kernel log…</value></data>
+  <data name="Progress.Linux.Devices" xml:space="preserve"><value>Reading the devices…</value></data>
+  <data name="Progress.Linux.FirmwareLog" xml:space="preserve"><value>Reading the kernel log for firmware problems…</value></data>
+  <data name="Progress.Linux.SystemLog" xml:space="preserve"><value>Reading the system log…</value></data>
+  <data name="Progress.Linux.OsVersion" xml:space="preserve"><value>Reading the system version…</value></data>
+  <data name="Progress.Linux.Updates" xml:space="preserve"><value>Looking for waiting updates…</value></data>
+  <data name="Progress.Linux.Programs" xml:space="preserve"><value>Counting installed programs…</value></data>
+  <data name="Progress.Linux.Firewall" xml:space="preserve"><value>Reading the firewall and updates…</value></data>
+  <data name="Progress.Linux.Encryption" xml:space="preserve"><value>Reading disk encryption and Secure Boot…</value></data>
+  <data name="Progress.Linux.Services" xml:space="preserve"><value>Reading the system's services…</value></data>
+  <data name="Progress.Linux.UserServices" xml:space="preserve"><value>Reading your own services…</value></data>
+  <data name="Progress.Linux.SleepStates" xml:space="preserve"><value>Reading the sleep states…</value></data>
+  <data name="Progress.Linux.SleepWeek" xml:space="preserve"><value>Reading the last week's sleeps…</value></data>
+  <data name="Progress.Linux.Audio" xml:space="preserve"><value>Reading Linux audio devices and volume state…</value></data>
+  <data name="Progress.Linux.Usb" xml:space="preserve"><value>Reading USB controllers and connected devices…</value></data>
+  <data name="Progress.Security.Settings" xml:space="preserve"><value>Checking security settings…</value></data>
+  <data name="Progress.Security.Tpm" xml:space="preserve"><value>Checking the security chip (TPM)…</value></data>
+  <data name="Module.NetworkAdapters" xml:space="preserve"><value>Network adapters</value></data>
+  <data name="Module.WifiConfig" xml:space="preserve"><value>Wi-Fi &amp; network config</value></data>
 </root>

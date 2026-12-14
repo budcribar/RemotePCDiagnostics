@@ -10,7 +10,7 @@ public sealed class LibreHardwareMonitorModule(ISensorProvider provider, Func<bo
     public const string ModuleName = ModuleSlugs.Sensors;
     public string Name => ModuleName;
     public Guid Id => ModuleIds.Sensors;
-    public string DisplayName => "Temperatures & fans";
+    public string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Temperatures & fans");
     public event EventHandler<DiagnosticResult>? Updated;
 
     public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
@@ -23,6 +23,8 @@ public sealed class LibreHardwareMonitorModule(ISensorProvider provider, Func<bo
         var quiet = noAgent?.Invoke() == true && !snap.IsElevated;
         if (quiet) snap = snap with { Note = null }; // no "needs administrator rights" note when there is no Agent to give them
         var report = BuildReport(snap);
+        var unavailable = !quiet && !snap.IsElevated && report.Snapshot.Readings.Count == 0;
+        if (unavailable) report = report with { Unavailable = true };
         return new DiagnosticResult<SensorReport>(Name, ToStatus(report, quiet), Summarize(report, quiet), DateTimeOffset.Now, report);
     }
 
@@ -57,9 +59,9 @@ public sealed class LibreHardwareMonitorModule(ISensorProvider provider, Func<bo
     {
         var s = report.Snapshot; // already filtered to readings with data by BuildReport
         if (s.Readings.Count == 0)
-            return s.IsElevated ? "No temperature or fan sensors found"
-                : noAgent ? "No temperature or fan sensors readable on this PC"
-                : "No sensors found. " + ElevationService.AdminRepairHint;
+            return s.IsElevated ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sensors.None")
+                : noAgent ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sensors.NoneQuiet")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sensors.NeedsAdmin", ElevationService.AdminRepairHint);
         var parts = new List<string>(4);
         if (report.Groups.FirstOrDefault(g => g.Id == "cpu")?.Hottest is { } cpu) parts.Add($"CPU {cpu:0}°C");
         if (report.Groups.FirstOrDefault(g => g.Id == "gpu")?.Hottest is { } gpu) parts.Add($"GPU {gpu:0}°C");
@@ -69,9 +71,9 @@ public sealed class LibreHardwareMonitorModule(ISensorProvider provider, Func<bo
         var fansText = FansText(fans.Count, fans.Count(r => r.Value == 0));
         if (!string.IsNullOrEmpty(fansText)) parts.Add(fansText);
         if (parts.Count == 0)
-            return s.IsElevated ? "No temperature or fan sensors found"
-                : noAgent ? "No temperature or fan sensors readable on this PC"
-                : "No sensors found. " + ElevationService.AdminRepairHint;
+            return s.IsElevated ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sensors.None")
+                : noAgent ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sensors.NoneQuiet")
+                : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Sensors.NeedsAdmin", ElevationService.AdminRepairHint);
         var text = string.Join(" · ", parts);
         return s.IsElevated || noAgent ? text : text + " (some sensors need administrator rights)";
     }

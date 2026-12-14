@@ -17,22 +17,20 @@ public sealed class BiosFirmwareModule(IBiosUpdateService? bios = null, SystemCo
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.BiosFirmware;
-    public override string DisplayName => "BIOS & firmware";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "BIOS & firmware");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BiosFirmware");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
         if (bios is null)
         {
-            return new AreaReport(
+            return AreaReport.Unreadable("BIOS update service unavailable",
                 [new AreaCard("bios-update", "BIOS update status", AreaLevel.Neutral, "BIOS service unavailable",
-                    "BIOS update service is not available in this session.", ["Property", "Value"], [])],
-                "BIOS update service unavailable",
-                DiagnosticStatus.Ok);
+                    "BIOS update service is not available in this session.", ["Property", "Value"], [])]);
         }
 
-        progress.ReportStep(1, 2, "Reading current BIOS / UEFI firmware details…");
-        progress.ReportStep(2, 2, "Checking vendor catalog for BIOS updates…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Bios.Current"));
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Bios.Catalog"));
         var outcome = await bios.CheckForUpdateAsync(ct).ConfigureAwait(false);
         var provider = ResolveMatchedProvider(bios, outcome);
         return Build(outcome, provider);

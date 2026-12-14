@@ -849,4 +849,92 @@
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin 拒绝了上传链接（已使用或已过期）。请从 Admin 重新开始“录制检查”。</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>上传超时</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>无法连接 Admin（{0}）。正在重试…</value></data>
+  <data name="Progress.Displays.Monitors" xml:space="preserve"><value>正在读取显示器和视频输出…</value></data>
+  <data name="Progress.Displays.Resets" xml:space="preserve"><value>正在读取系统日志中的显示驱动程序重置…</value></data>
+  <data name="Progress.Displays.Bios" xml:space="preserve"><value>正在检查 BIOS 中已关闭的视频输出…</value></data>
+  <data name="Progress.Usb.Tree" xml:space="preserve"><value>正在读取 USB 控制器、集线器和设备…</value></data>
+  <data name="Progress.Usb.Events" xml:space="preserve"><value>正在读取系统日志中的 USB 错误…</value></data>
+  <data name="Progress.Usb.Bios" xml:space="preserve"><value>正在检查 BIOS 中已关闭的 USB 端口…</value></data>
+  <data name="Progress.Usb.Drops" xml:space="preserve"><value>正在观察设备是否掉线…</value></data>
+  <data name="Progress.DeviceSensors.Read" xml:space="preserve"><value>正在读取传感器…</value></data>
+  <data name="Progress.DeviceSensors.Drivers" xml:space="preserve"><value>正在读取设备管理器中的传感器驱动程序…</value></data>
+  <data name="Progress.DriveHealth.Smart" xml:space="preserve"><value>正在检查驱动器运行状况和 SMART 状态…</value></data>
+  <data name="Progress.DriveHealth.Retrim" xml:space="preserve"><value>正在检查 SSD 优化历史记录…</value></data>
+  <data name="Progress.Battery.Health" xml:space="preserve"><value>正在检查电池运行状况…</value></data>
+  <data name="Progress.Battery.Limit" xml:space="preserve"><value>正在确认电源和处理器限制…</value></data>
+  <data name="Progress.Battery.Plan" xml:space="preserve"><value>正在检查当前电源计划…</value></data>
+  <data name="Progress.Battery.Charge" xml:space="preserve"><value>正在确认电池是否在充电（{0}/{1} 秒）…</value></data>
+  <data name="Progress.Duplicate.Gather" xml:space="preserve"><value>正在收集候选文件…</value></data>
+  <data name="Progress.Duplicate.Headers" xml:space="preserve"><value>正在检查 {0} 个可能重复项的文件头…</value></data>
+  <data name="Progress.Duplicate.Hashes" xml:space="preserve"><value>正在计算 {0} 个文件的确认哈希…</value></data>
+  <data name="Progress.Duplicate.Finish" xml:space="preserve"><value>正在完成重复文件分析…</value></data>
+  <data name="Progress.Disk.Compile" xml:space="preserve"><value>正在汇总磁盘空间明细…</value></data>
+  <data name="Progress.Disk.Folders" xml:space="preserve"><value>正在扫描 {0} 上的文件夹…</value></data>
+  <data name="Progress.Disk.Files" xml:space="preserve"><value>正在扫描 {0}（已找到 {1} 个大文件）…</value></data>
+  <data name="Progress.Sleep.States" xml:space="preserve"><value>正在检查睡眠状态…</value></data>
+  <data name="Progress.Sleep.Awake" xml:space="preserve"><value>正在检查是什么让电脑保持唤醒…</value></data>
+  <data name="Progress.Sleep.Timers" xml:space="preserve"><value>正在检查唤醒计时器…</value></data>
+  <data name="Progress.Sleep.Devices" xml:space="preserve"><value>正在检查可以唤醒电脑的设备…</value></data>
+  <data name="Progress.Sleep.Last" xml:space="preserve"><value>正在检查上次是什么唤醒了电脑…</value></data>
+  <data name="Progress.Sleep.Events" xml:space="preserve"><value>正在读取睡眠和唤醒事件…</value></data>
+  <data name="Progress.Sleep.Drain" xml:space="preserve"><value>正在测量睡眠时的电池消耗…</value></data>
+  <data name="Progress.Sleep.Study" xml:space="preserve"><value>正在向代理询问睡眠期间有哪些活动…</value></data>
+  <data name="Progress.Sound.Devices" xml:space="preserve"><value>正在读取声音设备…</value></data>
+  <data name="Progress.Sound.Services" xml:space="preserve"><value>正在检查 Windows 音频服务…</value></data>
+  <data name="Progress.Sound.Drivers" xml:space="preserve"><value>正在检查声音驱动程序和设置…</value></data>
+  <data name="Progress.Network.Adapters" xml:space="preserve"><value>正在检查网络适配器…</value></data>
+  <data name="Progress.Network.Wifi" xml:space="preserve"><value>正在检查 Wi-Fi 信号和 IP 配置…</value></data>
+  <data name="Progress.Network.Dns" xml:space="preserve"><value>正在比较 DNS 速度…</value></data>
+  <data name="Progress.Network.Events" xml:space="preserve"><value>正在检查最近的网络事件和连通性。</value></data>
+  <data name="Progress.Network.WifiEvents" xml:space="preserve"><value>正在扫描 Wi-Fi，并检查最近的网络事件和连通性。</value></data>
+  <data name="Progress.Programs.Version" xml:space="preserve"><value>正在检查 Windows 版本…</value></data>
+  <data name="Progress.Programs.Updates" xml:space="preserve"><value>正在检查已安装的 Windows 更新…</value></data>
+  <data name="Progress.Programs.List" xml:space="preserve"><value>正在读取已安装的程序…</value></data>
+  <data name="Progress.Hogs.Uptime" xml:space="preserve"><value>正在检查系统运行时间…</value></data>
+  <data name="Progress.Hogs.Processes" xml:space="preserve"><value>正在检查正在运行的进程…</value></data>
+  <data name="Progress.Hogs.Activity" xml:space="preserve"><value>正在测量 CPU 和磁盘活动…</value></data>
+  <data name="Progress.Hogs.Memory" xml:space="preserve"><value>正在检查内存使用和快速启动…</value></data>
+  <data name="Progress.EventLog.System" xml:space="preserve"><value>正在读取 Windows 系统错误日志…</value></data>
+  <data name="Progress.EventLog.Application" xml:space="preserve"><value>正在读取 Windows 应用程序错误日志…</value></data>
+  <data name="Progress.Bios.Current" xml:space="preserve"><value>正在读取当前 BIOS / UEFI 固件详细信息…</value></data>
+  <data name="Progress.Bios.Catalog" xml:space="preserve"><value>正在检查厂商目录中的 BIOS 更新…</value></data>
+  <data name="Progress.Dev.Tools" xml:space="preserve"><value>正在检测已安装的开发工具链…</value></data>
+  <data name="Progress.Dev.Temp" xml:space="preserve"><value>正在检查临时卷的可用空间和开发驱动器状态…</value></data>
+  <data name="Progress.Dev.Defender" xml:space="preserve"><value>正在检查 Microsoft Defender 状态和排除项…</value></data>
+  <data name="Progress.Dev.Cache" xml:space="preserve"><value>正在检查包缓存和开发系统设置…</value></data>
+  <data name="Progress.Dev.Power" xml:space="preserve"><value>正在检查电源计划和交流电源…</value></data>
+  <data name="Progress.Drivers.Problems" xml:space="preserve"><value>正在检查设备管理器中的问题设备…</value></data>
+  <data name="Progress.Drivers.List" xml:space="preserve"><value>正在读取硬件驱动程序…</value></data>
+  <data name="Progress.Drivers.Updates" xml:space="preserve"><value>正在检查 Windows 更新和计算机制造商是否有较新的驱动程序…</value></data>
+  <data name="Progress.Crashes.Apps" xml:space="preserve"><value>正在查找应用崩溃和无响应…</value></data>
+  <data name="Progress.Crashes.Runtime" xml:space="preserve"><value>正在检查 .NET 运行时崩溃详细信息…</value></data>
+  <data name="Progress.Crashes.Bsod" xml:space="preserve"><value>正在检查蓝屏和意外重启…</value></data>
+  <data name="Progress.Crashes.Gpu" xml:space="preserve"><value>正在检查图形驱动程序崩溃和重置…</value></data>
+  <data name="Sensors.None" xml:space="preserve"><value>未找到温度或风扇传感器</value></data>
+  <data name="Sensors.NoneQuiet" xml:space="preserve"><value>此电脑上无法读取温度或风扇传感器</value></data>
+  <data name="Sensors.NeedsAdmin" xml:space="preserve"><value>未找到传感器。{0}</value></data>
+  <data name="Module.CrashesApps" xml:space="preserve"><value>应用崩溃</value></data>
+  <data name="Progress.Linux.DisplayResets" xml:space="preserve"><value>正在读取内核日志中的显示驱动程序重置…</value></data>
+  <data name="Progress.Linux.BiosRead" xml:space="preserve"><value>正在读取 BIOS、UEFI 和 TPM 固件信息…</value></data>
+  <data name="Progress.Linux.Fwupd" xml:space="preserve"><value>正在通过 fwupd 检查固件更新…</value></data>
+  <data name="Progress.Linux.AppCrashes" xml:space="preserve"><value>正在读取应用崩溃…</value></data>
+  <data name="Progress.Linux.KernelLog" xml:space="preserve"><value>正在读取内核日志…</value></data>
+  <data name="Progress.Linux.Devices" xml:space="preserve"><value>正在读取设备…</value></data>
+  <data name="Progress.Linux.FirmwareLog" xml:space="preserve"><value>正在读取内核日志中的固件问题…</value></data>
+  <data name="Progress.Linux.SystemLog" xml:space="preserve"><value>正在读取系统日志…</value></data>
+  <data name="Progress.Linux.OsVersion" xml:space="preserve"><value>正在读取系统版本…</value></data>
+  <data name="Progress.Linux.Updates" xml:space="preserve"><value>正在查找等待中的更新…</value></data>
+  <data name="Progress.Linux.Programs" xml:space="preserve"><value>正在统计已安装的程序…</value></data>
+  <data name="Progress.Linux.Firewall" xml:space="preserve"><value>正在读取防火墙和更新…</value></data>
+  <data name="Progress.Linux.Encryption" xml:space="preserve"><value>正在读取磁盘加密和安全启动…</value></data>
+  <data name="Progress.Linux.Services" xml:space="preserve"><value>正在读取系统服务…</value></data>
+  <data name="Progress.Linux.UserServices" xml:space="preserve"><value>正在读取你自己的服务…</value></data>
+  <data name="Progress.Linux.SleepStates" xml:space="preserve"><value>正在读取睡眠状态…</value></data>
+  <data name="Progress.Linux.SleepWeek" xml:space="preserve"><value>正在读取过去一周的睡眠…</value></data>
+  <data name="Progress.Linux.Audio" xml:space="preserve"><value>正在读取 Linux 音频设备和音量…</value></data>
+  <data name="Progress.Linux.Usb" xml:space="preserve"><value>正在读取 USB 控制器和已连接的设备…</value></data>
+  <data name="Progress.Security.Settings" xml:space="preserve"><value>正在检查安全设置…</value></data>
+  <data name="Progress.Security.Tpm" xml:space="preserve"><value>正在检查安全芯片 (TPM)…</value></data>
+  <data name="Module.NetworkAdapters" xml:space="preserve"><value>网络适配器</value></data>
+  <data name="Module.WifiConfig" xml:space="preserve"><value>Wi-Fi 和网络配置</value></data>
 </root>

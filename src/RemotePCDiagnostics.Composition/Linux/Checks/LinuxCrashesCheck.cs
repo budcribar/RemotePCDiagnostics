@@ -15,7 +15,7 @@ public sealed class LinuxCrashesCheck(LinuxSystemFiles files, SystemCommandRunne
     public const int Days = 7;
     public override string Name => ModuleSlugs.Crashes;
     public override Guid Id => ModuleIds.Crashes;
-    public override string DisplayName => "Crashes";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Crashes");
     protected override string FailedMessage => "The crash history couldn't be read.";
 
     /// <summary>Kernel log text that means the kernel itself failed, and what to call it.</summary>
@@ -30,12 +30,12 @@ public sealed class LinuxCrashesCheck(LinuxSystemFiles files, SystemCommandRunne
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading app crashes…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.AppCrashes"));
         var since = $"-{Days}d";
         var dumps = await RunAsync("coredumpctl", ["list", "--since", since, "--json=short", "--no-pager"], ct, 1).ConfigureAwait(false);
         var apps = dumps is null ? null : ParseCoredumps(dumps).ToList();
         var reports = Files.Names("/var/crash").Where(n => n.EndsWith(".crash", StringComparison.Ordinal)).ToList();
-        progress.ReportStep(2, 2, "Reading the kernel log…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.KernelLog"));
         var kernelOut = await RunAsync("journalctl", ["--dmesg", "--since", since, "--priority", "0..4", "--output", "json", "--no-pager"], ct).ConfigureAwait(false);
         var kernel = kernelOut is null ? null : KernelProblems(LinuxJournal.Parse(kernelOut)).ToList();
         Log($"{Name}: coredumps={apps?.Count.ToString(CultureInfo.InvariantCulture) ?? "n/a"} crashReports={reports.Count} kernel={kernel?.Count.ToString(CultureInfo.InvariantCulture) ?? "n/a"}");

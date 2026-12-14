@@ -31,7 +31,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
     public const string ModuleName = ModuleSlugs.Sound;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Sound;
-    public override string DisplayName => "Sound";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Sound");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Sound");
 
     public const string AudioSrv = "Audiosrv", EndpointBuilder = "AudioEndpointBuilder";
@@ -58,9 +58,9 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 3, "Reading sound devices…");
+        progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sound.Devices"));
         var state = await audio.ReadAsync(ct).ConfigureAwait(false);
-        progress.ReportStep(2, 3, "Checking the Windows Audio services…");
+        progress.ReportStep(2, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sound.Services"));
         IReadOnlyList<ServiceInfo>? svc = null, again = null;
         try
         {
@@ -74,7 +74,7 @@ public sealed class SoundModule(IAudioStateSource audio, IServiceSource services
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { LogWarn($"{Name}: services unreadable: {ex.Message}"); }
-        progress.ReportStep(3, 3, "Checking sound drivers and settings…");
+        progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sound.Drivers"));
         var problems = await Try(() => devices.ReadProblemDevicesAsync(ct), "problem devices").ConfigureAwait(false);
         var drivers = await ReadDriversAsync(ct).ConfigureAwait(false);
         var battery = await HasBatteryAsync(ct).ConfigureAwait(false);

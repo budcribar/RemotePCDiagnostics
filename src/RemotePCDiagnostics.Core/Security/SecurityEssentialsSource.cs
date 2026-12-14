@@ -183,7 +183,7 @@ public sealed class WmiSecurityEssentialsSource(
 
     public async Task<SecurityFacts?> ReadAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Checking security settings…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Security.Settings"));
         var anyRead = false;
         async Task<WmiRow?> One(RegistryRoot root, string path, params string[] values)
         {
@@ -238,7 +238,7 @@ public sealed class WmiSecurityEssentialsSource(
         var mergedNames = mergedProducts.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var firewall = await Wmi(FirewallNamespace, FirewallSql).ConfigureAwait(false);
 
-        progress.ReportStep(2, 2, "Checking the security chip (TPM)…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Security.Tpm"));
         var tpm = await TpmReader.ReadAsync(commands, ct).ConfigureAwait(false);
         if (!anyRead && tpm is null) return null;
 

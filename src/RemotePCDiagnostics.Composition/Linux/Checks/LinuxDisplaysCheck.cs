@@ -15,7 +15,7 @@ public sealed class LinuxDisplaysCheck(LinuxSystemFiles files, SystemCommandRunn
 {
     public override string Name => ModuleSlugs.Displays;
     public override Guid Id => ModuleIds.Displays;
-    public override string DisplayName => "Displays & video outputs";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Displays & video outputs");
     protected override string FailedMessage => "The displays couldn't be read.";
 
     /// <summary>Kernel log text a graphics driver writes when the GPU hung or it reset it (i915, xe, amdgpu, nouveau, nvidia), and what to call it.</summary>
@@ -39,12 +39,12 @@ public sealed class LinuxDisplaysCheck(LinuxSystemFiles files, SystemCommandRunn
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading monitors and video outputs…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Displays.Monitors"));
         var snapshot = await new LinuxDisplaySource(Files).ReadAsync(ct).ConfigureAwait(false);
         if (snapshot.Error is { } err) LogWarn($"{Name}: display configuration unreadable: {err}");
         else Log($"{Name}: {snapshot.Outputs.Count} outputs, {snapshot.Monitors.Count} monitors");
 
-        progress.ReportStep(2, 2, "Reading display driver resets in the kernel log…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.DisplayResets"));
         var since = $"-{GraphicsDriverCrashes.Days}d";
         var kernel = await RunAsync("journalctl", ["--dmesg", "--since", since, "--priority", "0..4", "--output", "json", "--no-pager"], ct).ConfigureAwait(false);
         var resets = kernel is null ? null : Resets(LinuxJournal.Parse(kernel));

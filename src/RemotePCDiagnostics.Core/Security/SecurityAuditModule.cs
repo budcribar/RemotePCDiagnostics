@@ -66,7 +66,7 @@ public sealed class SecurityAuditModule : OnDemandModuleBase
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.SecurityAudit;
-    public override string DisplayName => "Security audit";
+    public override string DisplayName => Localization.CoreText.ModuleName(Name, "Security audit");
     public TimeSpan Timeout => _o.Timeout;
     public string ModuleFolder { get; }
     public string ManifestPath => Path.Combine(ModuleFolder, ManifestFile);

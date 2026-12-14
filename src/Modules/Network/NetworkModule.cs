@@ -19,7 +19,9 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
     public const string ModuleName = ModuleSlugs.Network;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Network;
-    public override string DisplayName => includeWifiAndIpConfig ? "Network & Wi-Fi" : "Network adapters";
+    public override string DisplayName => includeWifiAndIpConfig
+        ? global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Network & Wi-Fi")
+        : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Module.NetworkAdapters");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Network");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
@@ -27,14 +29,14 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
         var total = includeWifiAndIpConfig ? 4 : 1;
-        progress.ReportStep(1, total, "Checking network adapters…");
+        progress.ReportStep(1, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Adapters"));
         if (await source.ReadAdaptersAsync(ct).ConfigureAwait(false) is not { } adapters) return AreaReport.Failed(FailedMessage);
         var hardwareCard = ReadHardwareCardAsync(ct);
         var baseReport = Build(adapters);
         if (!includeWifiAndIpConfig)
             return WithHardware(baseReport, await hardwareCard.ConfigureAwait(false));
 
-        progress.ReportStep(2, total, "Checking Wi-Fi signal and IP configuration…");
+        progress.ReportStep(2, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Wifi"));
         var connectedAdapters = ConnectedCount(adapters);
         var (wlanRes, ipSnap) = await ReadWifiAndIpAsync(ct).ConfigureAwait(false);
         if (connectedAdapters > 0 && ipSnap is not { Adapters.Count: > 0 })
@@ -53,11 +55,11 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         DnsComparison? dns = null;
         if (!offline && ipSnap is not null && WifiConfigModule.PrimaryAdapter(ipSnap) is { } primary && !DnsSpeedTest.IsPublicAlready(primary.Dns))
         {
-            progress.ReportStep(3, total, "Comparing DNS speed…");
+            progress.ReportStep(3, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Dns"));
             try { dns = await (dnsTest ?? new DnsSpeedTest(log: Logger)).CompareAsync(primary.Dns, ct).ConfigureAwait(false); }
             catch (Exception ex) when (ex is not OperationCanceledException) { LogWarn($"DNS speed test failed: {ex.Message}"); }
         }
-        progress.ReportStep(4, total, radio is null ? "Checking recent network events and reachability." : "Scanning Wi-Fi and checking recent network events and reachability.");
+        progress.ReportStep(4, total, radio is null ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.Events") : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Network.WifiEvents"));
         var history = commands is null ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ReadHistoryAsync(commands, ct));
         var probes = offline ? Task.FromResult<AreaCard?>(null) : Nullable(NetworkDiagnostics.ProbeAsync(gateway, ct));
         var hasWifiHardware = adapters.Any(a => WmiNetworkSource.IsWifiName(a.Name) || WmiNetworkSource.IsWifiName(a.Description));
@@ -86,7 +88,7 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
         // A radio or scan problem leads the summary: it is the Wi-Fi card itself, not the network.
         if (radioList.Where(c => c.Level is AreaLevel.Warning or AreaLevel.Error).OrderByDescending(c => c.Level).FirstOrDefault() is { Headline.Length: > 0 } radioProblem)
             combinedSummary = $"{radioProblem.Headline} · {combinedSummary}";
-        return WithHardware(new(combinedCards, combinedSummary, combinedStatus), await hardwareCard.ConfigureAwait(false));
+        return WithHardware(new(combinedCards, combinedSummary, combinedStatus) { KeyMetrics = baseReport.KeyMetrics }, await hardwareCard.ConfigureAwait(false));
     }
 
     /// <summary>The report with the adapter hardware card after the adapters' own cards; a hardware problem leads the summary.</summary>
@@ -187,7 +189,8 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
     {
         // Prefer real network cards; hide virtual/loopback adapters when Windows tells us which are physical.
         var list = Shown(all);
-        if (list.Count == 0) return new([], "No network adapters were found.", DiagnosticStatus.Warning);
+        // Every PC should have a network adapter. None at all is a warning, not Skipped and not hidden.
+        if (list.Count == 0) return AreaReport.MissingHardware("No network adapters were found.");
         list = list.OrderByDescending(a => a.IsConnected).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         var cards = list.Select((a, i) =>
@@ -226,6 +229,17 @@ public sealed class NetworkModule(INetworkSource source, SystemCommandRunner? co
                : list.Any(a => a.Errors > 0) ? " · errors within normal range"
                : list.Any(a => a.HasCounters) ? " · no errors" : "");
         var status = errored > 0 || connected == 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
-        return new(cards, summary, status);
+        var metrics = new List<KeyMetric> { new("net.connected", "Adapters connected", connected, "", MetricTrend.HigherIsBetter) };
+        foreach (var a in list)
+        {
+            // A damaged counter (negative) is not a trend point. The card still shows the reading.
+            if ((a.ErrorsIn ?? 0) < 0 || (a.ErrorsOut ?? 0) < 0) continue;
+            var raw = a.Mac.Length > 0 ? a.Mac : a.Name;
+            if (raw.Length == 0) continue;
+            var id = list.Count == 1 ? "net.errors" : "net." + InstanceKeys.From(raw) + ".errors";
+            var label = list.Count == 1 ? "Adapter errors" : (a.Name.Length > 0 ? a.Name : "Adapter") + " errors";
+            metrics.Add(new(id, label, a.Errors, "", MetricTrend.LowerIsBetter));
+        }
+        return new(cards, summary, status) { KeyMetrics = metrics };
     }
 }

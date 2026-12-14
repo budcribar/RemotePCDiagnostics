@@ -109,6 +109,8 @@ public sealed record SensorGroup(string Id, string Title, IReadOnlyList<Evaluate
 
 public sealed record SensorReport(SensorSnapshot Snapshot, IReadOnlyList<SensorGroup> Groups) : IKeyMetrics
 {
+    /// <summary>The sensor driver could not be read (not elevated, and an Agent could give those rights). The Checks row says Couldn't run.</summary>
+    public bool Unavailable { get; init; }
     /// <summary>When set by a scheduled pass, overrides the point-in-time snapshot metrics with interval peak temperatures.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<KeyMetric>? OverrideKeyMetrics { get; init; }
