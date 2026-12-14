@@ -48,6 +48,7 @@ public interface IConnectionCostProvider
 
 /// <summary>Reads OS connection cost (Windows <c>INetworkCostManager</c> via direct COM vtable so it works without built-in COM interop;
 /// Linux NetworkManager metered hint when present, otherwise Unrestricted on active Ethernet/Wi-Fi).</summary>
+[Simulation.SimulationAllowed("read-only OS metered-connection query via INetworkCostManager COM vtable / nmcli; cannot change the PC")]
 public sealed class WindowsConnectionCostProvider : IConnectionCostProvider
 {
     public ConnectionCostKind GetConnectionCost()

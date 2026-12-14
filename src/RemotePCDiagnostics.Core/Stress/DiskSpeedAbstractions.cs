@@ -42,6 +42,7 @@ public interface IDiskTestFileSystem
 }
 
 /// <summary>Real file system: <see cref="FileOptions.WriteThrough"/> plus Windows FILE_FLAG_NO_BUFFERING with sector-aligned buffers.</summary>
+[Simulation.SimulationAllowed("read-only storage bus type query (IOCTL_STORAGE_QUERY_PROPERTY) to detect external drives; a simulated PC replaces IDiskTestFileSystem")]
 public sealed class PhysicalDiskTestFileSystem(ILogger? log = null) : IDiskTestFileSystem
 {
     private const FileOptions NoBuffering = (FileOptions)0x20000000;

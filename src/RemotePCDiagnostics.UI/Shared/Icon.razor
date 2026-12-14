@@ -41,6 +41,8 @@
         ["lock"] = "M5 11h14v10H5zM7 11V7a5 5 0 0 1 10 0v4",
         ["plans"] = "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
         ["settings"] = "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
+        ["usb"] = "M12 2v16M9 5l3-3 3 3M12 15l-5-4V8M12 12l5-3V7M6 7h2v2H6zM17 6a1 1 0 1 0 0 2a1 1 0 1 0 0-2M12 18a2 2 0 1 0 0 4a2 2 0 1 0 0-4",
+        ["battery"] = "M2 8h16v8H2zM20 10v4M10 10l-2 2h4l-2 2",
     };
 
     /// <summary>Icon key for a diagnostic module name (falls back to the pulse icon).</summary>
@@ -48,9 +50,20 @@
     {
         ModuleSlugs.Osquery => "hw", ModuleSlugs.Sensors => "temp", ModuleSlugs.CpuStress => "cpu", ModuleSlugs.DiskSpeed => "disk", ModuleSlugs.MemoryTest or ModuleSlugs.WindowsMemoryTest => "mem",
         ModuleSlugs.NetworkTest => "net", ModuleSlugs.GpuStress => "gpu", ModuleSlugs.GpuMemory => "gpu", ModuleSlugs.DriveHealth => "health", ModuleSlugs.Services => "svc", ModuleSlugs.Programs => "prog",
-        ModuleSlugs.Network => "adp", ModuleSlugs.EventLog => "log", ModuleSlugs.Crashes => "crash", ModuleSlugs.SecurityAudit => "sec", ModuleSlugs.SecurityEssentials => "sec", ModuleSlugs.SpeakerToMic => "audio", ModuleSlugs.MicToSpeaker => "audio", ModuleSlugs.Sound => "audio", ModuleSlugs.Webcam => "camera",
-        ModuleSlugs.NpuTest => "chip", ModuleSlugs.BiosFirmware => "chip",
-        ModuleSlugs.ResourceHogs => "cpu", ModuleSlugs.DeviceDrivers => "hw", ModuleSlugs.BsodHistory => "crash", ModuleSlugs.BatteryPower => "health", ModuleSlugs.BatteryDrain => "health", ModuleSlugs.SleepWake => "health", ModuleSlugs.WifiConfig => "net",
+        ModuleSlugs.Network => "adp", ModuleSlugs.EventLog => "log", ModuleSlugs.Crashes => "crash", ModuleSlugs.SecurityAudit => "sec", ModuleSlugs.SecurityEssentials => "sec",
+        ModuleSlugs.SpeakerToMic or ModuleSlugs.MicToSpeaker or ModuleSlugs.Sound or ModuleSlugs.SoundCheck or ModuleSlugs.AudioDevices => "audio",
+        ModuleSlugs.Webcam => "camera",
+        ModuleSlugs.NpuTest or ModuleSlugs.BiosFirmware or ModuleSlugs.DeviceSensors => "chip",
+        ModuleSlugs.ResourceHogs => "cpu", ModuleSlugs.DeviceDrivers => "hw", ModuleSlugs.BsodHistory => "crash",
+        ModuleSlugs.BatteryPower => "health", ModuleSlugs.BatteryDrain => "health", ModuleSlugs.SleepWake => "health",
+        ModuleSlugs.ChargerReplug => "battery",
+        ModuleSlugs.WifiConfig or ModuleSlugs.WifiConnect => "net",
+        ModuleSlugs.EthernetPort => "adp",
+        ModuleSlugs.UsbPorts or ModuleSlugs.UsbPortCheck => "usb",
+        ModuleSlugs.Displays or ModuleSlugs.DisplayOutputCheck => "pc",
+        ModuleSlugs.DismScanHealth or ModuleSlugs.SfcVerifyOnly => "cert",
+        ModuleSlugs.WindowsMaintenance => "refresh",
+        ModuleSlugs.DeveloperSetup => "settings",
         ModuleSlugs.DiskSpace => "disk", ModuleSlugs.DuplicateFiles => "disk", ModuleSlugs.DriveSelfTest => "disk", ModuleSlugs.DiskSurfaceScan => "disk",
         ModuleSlugs.Cooling => "fan", ModuleSlugs.VideoPlayback => "play",
         _ => "health",
