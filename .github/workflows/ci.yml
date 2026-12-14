@@ -1168,23 +1168,46 @@ jobs:
           $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
           [System.IO.File]::WriteAllText("$agentDest.sha256", "$hash  $agentFileName", $utf8NoBom)
 
-          $checkOut = & $agentDest --self-check
-          $checkOut
-          if ($LASTEXITCODE -ne 0) { throw "Agent --self-check failed ($LASTEXITCODE)" }
+          # RemotePCDiagnostics.Agent.exe is a WinExe (GUI subsystem), so PowerShell `& exe` does not wait for exit
+          # or capture stdout reliably. Run CLI smoke checks via ProcessStartInfo with redirected streams.
+          function Invoke-AgentCli([string]$ExePath, [string[]]$CliArgs) {
+            $psi = [System.Diagnostics.ProcessStartInfo]::new($ExePath)
+            foreach ($a in $CliArgs) { [void]$psi.ArgumentList.Add($a) }
+            $psi.UseShellExecute = $false
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $psi.CreateNoWindow = $true
+            $proc = [System.Diagnostics.Process]::Start($psi)
+            $stdoutTask = $proc.StandardOutput.ReadToEndAsync()
+            $stderrTask = $proc.StandardError.ReadToEndAsync()
+            if (-not $proc.WaitForExit(30000)) {
+              try { $proc.Kill($true) } catch {}
+              throw "Agent CLI timed out: $($CliArgs -join ' ')"
+            }
+            [PSCustomObject]@{
+              ExitCode = $proc.ExitCode
+              StdOut   = $stdoutTask.GetAwaiter().GetResult()
+              StdErr   = $stderrTask.GetAwaiter().GetResult()
+            }
+          }
 
-          $helpOut = & $agentDest help
-          if ($LASTEXITCODE -ne 0 -or ($helpOut -join "`n") -notmatch 'RemotePCDiagnostics\.Agent\.exe install') {
-            throw "Agent help output unexpected ($LASTEXITCODE)"
+          $checkRes = Invoke-AgentCli $agentDest @('--self-check')
+          $checkRes.StdOut
+          if ($checkRes.ExitCode -ne 0) { throw "Agent --self-check failed ($($checkRes.ExitCode)): $($checkRes.StdErr)" }
+
+          $helpRes = Invoke-AgentCli $agentDest @('help')
+          if ($helpRes.ExitCode -ne 0 -or $helpRes.StdOut -notmatch 'RemotePCDiagnostics\.Agent\.exe install') {
+            throw "Agent help output unexpected ($($helpRes.ExitCode)). StdOut: [$($helpRes.StdOut)] StdErr: [$($helpRes.StdErr)]"
           }
 
           & pwsh scripts/benchmark-agent-startup.ps1 -AgentExePath $agentDest -RunsPerTest 3
 
           $env:RPD_AGENT_CONFIG_PATH = Join-Path $env:RUNNER_TEMP 'rpd-agent-ci/agent.json'
           try {
-            $statusOut = & $agentDest status
-            $statusOut
-            if ($LASTEXITCODE -ne 0 -or ($statusOut -join "`n") -notmatch 'RemotePCDiagnosticsAgent') {
-              throw "Agent status failed ($LASTEXITCODE)"
+            $statusRes = Invoke-AgentCli $agentDest @('status')
+            $statusRes.StdOut
+            if ($statusRes.ExitCode -ne 0 -or $statusRes.StdOut -notmatch 'RemotePCDiagnosticsAgent') {
+              throw "Agent status failed ($($statusRes.ExitCode)). StdOut: [$($statusRes.StdOut)] StdErr: [$($statusRes.StdErr)]"
             }
           } finally {
             Remove-Item Env:RPD_AGENT_CONFIG_PATH -ErrorAction SilentlyContinue
