@@ -1,0 +1,8 @@
+@using RemotePCDiagnostics.Core.Storage
+@inherits ModuleDetailsBase
+@if (DiagnosticModule is DriveSelfTestModule selfTest && LatestResult?.Status != DiagnosticStatus.Running)
+{
+    var screen = Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+    var disabled = screen is not null ? !screen.CanRunSingle(selfTest) : Diagnostics.IsAnyStressRunning;
+    <DriveSelfTestOptions Module="selfTest" Disabled="@disabled" ShowMode="@(!HostManagesRunActions)" />
+}

@@ -1,0 +1,64 @@
+@using RemotePCDiagnostics.Core.GpuMemory
+@inherits ModuleDetailsBase
+@implements IDisposable
+@if (DiagnosticModule is GpuMemoryModule gpuMemory)
+{
+    var running = LatestResult?.Status == DiagnosticStatus.Running;
+    var disabled = Screen is { } sc ? !sc.CanRunSingle(gpuMemory) : Diagnostics.IsAnyStressRunning;
+    var nextMode = Screen?.Mode == StressSuiteMode.Extended ? GpuMemoryMode.Extended : GpuMemoryMode.Quick;
+    var selectedId = running && gpuMemory.ActiveAdapterId is { } active
+        ? active
+        : Screen?.SelectedInstance(gpuMemory.Name) ?? gpuMemory.SelectedAdapterId ?? gpuMemory.LastAdapters?.FirstOrDefault()?.Id;
+    @if (!running)
+    {
+        <GpuMemoryChoices Module="gpuMemory"
+                          Disabled="@disabled"
+                          FollowsPageLength="@HostManagesRunActions"
+                          NextMode="@nextMode"
+                          SelectedAdapterId="@selectedId"
+                          SelectedAdapterIdChanged="id => SelectAdapter(gpuMemory, id)" />
+    }
+    <StressThermalChart Series="gpuMemory.ThermalSeriesFor(selectedId)" Running="@running" TestId="gpumemory-thermal-chart" />
+}
+
+@code {
+    private GpuMemoryModule? _subscribed;
+    private ChecksScreenState? _subscribedScreen;
+    private ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        var mod = DiagnosticModule as GpuMemoryModule;
+        if (!ReferenceEquals(_subscribed, mod))
+        {
+            if (_subscribed is not null) _subscribed.Updated -= OnModuleUpdated;
+            _subscribed = mod;
+            if (_subscribed is not null) _subscribed.Updated += OnModuleUpdated;
+        }
+        var sc = Screen;
+        if (!ReferenceEquals(_subscribedScreen, sc))
+        {
+            if (_subscribedScreen is not null) _subscribedScreen.Changed -= OnScreenChanged;
+            _subscribedScreen = sc;
+            if (_subscribedScreen is not null) _subscribedScreen.Changed += OnScreenChanged;
+        }
+    }
+
+    private void SelectAdapter(GpuMemoryModule m, string id)
+    {
+        m.SelectedAdapterId = id;
+        Screen?.SetSelectedInstance(m.Name, id);
+        StateHasChanged();
+    }
+
+    private void OnModuleUpdated(object? sender, DiagnosticResult e) => _ = InvokeAsync(StateHasChanged);
+    private void OnScreenChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        if (_subscribed is not null) { _subscribed.Updated -= OnModuleUpdated; _subscribed = null; }
+        if (_subscribedScreen is not null) { _subscribedScreen.Changed -= OnScreenChanged; _subscribedScreen = null; }
+        base.Dispose();
+    }
+}

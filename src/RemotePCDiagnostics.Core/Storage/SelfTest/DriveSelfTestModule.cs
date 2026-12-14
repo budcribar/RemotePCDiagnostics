@@ -95,7 +95,11 @@ public sealed class DriveSelfTestModule(
                 return new AreaReport(drives.Select(d => Card(d, null, kind)).ToList(),
                     "Not supported: " + string.Join(" · ", drives.Select(d => $"{d.Label}: {d.Unsupported}")), DiagnosticStatus.Warning) { NotOnThisPc = true };
 
-            var targets = drives.Where(d => d.Supported && (Disks is null || Disks.Contains(d.Disk))).ToList();
+            var targets = Disks is not null
+                ? drives.Where(d => d.Supported && Disks.Contains(d.Disk)).ToList()
+                : drives.Where(d => d.Supported && !StorageBus.IsExternal(d.Bus)).ToList();
+            if (targets.Count == 0 && Disks is null)
+                targets = drives.Where(d => d.Supported).ToList();
             if (targets.Count == 0)
             {
                 var none = "None of the chosen drives can run a self-test.";

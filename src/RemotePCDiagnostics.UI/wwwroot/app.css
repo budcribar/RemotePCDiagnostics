@@ -615,8 +615,19 @@ tr.history-day.clickable:hover td { background: var(--surface-hover); }
 .selftest-mode { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-9); }
 .selftest-mode legend { font-weight: 600; color: var(--text-strong); margin-bottom: var(--space-2); }
 .selftest-mode label { display: inline-flex; align-items: center; gap: var(--space-3); cursor: pointer; }
-.selftest-drives { width: 100%; border-collapse: collapse; font-size: 0.92em; display: block; overflow-x: auto; }
+.selftest-drives { width: 100%; border-collapse: collapse; font-size: 0.92em; }
 .selftest-drives th, .selftest-drives td { text-align: left; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); vertical-align: top; }
+
+/* Shared hardware instance selector (multiple GPUs, NPUs, or Drives on Stress tests) */
+.hw-instance-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-3) 0 var(--space-5); }
+.hw-instance-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.hw-instance-pill:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-hover); }
+.hw-instance-pill.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--text-strong); box-shadow: var(--glow-soft); }
+.hw-instance-pill:disabled { opacity: .6; cursor: not-allowed; }
+.hw-instance-badge { font-size: var(--fs-xs); font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); background: var(--surface); }
+.stress-embedded-options { margin: var(--space-2) 0 var(--space-5); }
+.stress-embedded-summary { margin: var(--space-3) 0 var(--space-4); line-height: 1.45; }
+tr.is-selected-instance td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .bench-customize { margin-bottom: var(--space-6); padding: 0; overflow: hidden; }
 .bench-upload { margin-top: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
 .bench-customize-summary { list-style: none; cursor: pointer; padding: var(--space-6) var(--space-8); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); font-weight: 600; color: var(--text-strong); user-select: none; }

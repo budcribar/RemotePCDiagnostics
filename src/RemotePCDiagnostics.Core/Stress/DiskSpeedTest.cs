@@ -56,9 +56,17 @@ public sealed class DiskSpeedTest(IDiskTestFileSystem fs, ISensorProvider sensor
         TestDrive? drive;
         try
         {
-            var drives = fs.GetFixedDrives();
-            drive = o.DriveRoot is null ? drives.FirstOrDefault(d => d.IsSystem) ?? drives.FirstOrDefault()
-                : drives.FirstOrDefault(d => string.Equals(d.Root, o.DriveRoot, StringComparison.OrdinalIgnoreCase));
+            if (o.DriveRoot is null)
+            {
+                var drives = fs.GetFixedDrives();
+                drive = drives.FirstOrDefault(d => d.IsSystem) ?? drives.FirstOrDefault();
+            }
+            else
+            {
+                var drives = fs.GetTestableDrives(includeExternal: true);
+                drive = drives.FirstOrDefault(d => string.Equals(d.Root, o.DriveRoot, StringComparison.OrdinalIgnoreCase))
+                    ?? fs.GetFixedDrives().FirstOrDefault(d => string.Equals(d.Root, o.DriveRoot, StringComparison.OrdinalIgnoreCase));
+            }
         }
         catch (Exception ex) { log.Error($"Disk speed: listing drives failed: {ex}"); drive = null; }
         if (drive is null)

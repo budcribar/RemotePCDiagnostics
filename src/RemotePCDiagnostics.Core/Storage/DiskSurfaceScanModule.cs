@@ -147,10 +147,15 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
             Drive: new DriveHealth(r.Str("FriendlyName"), r.Str("SerialNumber"), DriveReader.MediaType(r.Long("MediaType")), DriveReader.BusType(r.Long("BusType")),
                 "", "", r.Long("Size") is > 0 and var size ? size : null, null, null, null, null, null, UniqueId: r.Str("UniqueId"),
                 SpindleSpeedRpm: r.Long("SpindleSpeed") is > 0 and <= int.MaxValue and var rpm ? (int)rpm : null))).ToList();
+        var hasInternal = drives.Any(d => d.Number is not null && !StorageBus.IsExternal(d.Drive.BusType));
         var instances = DriveHealthModule.Instances(drives.Select(d => d.Drive).ToList());
         return drives.Select((d, i) => new ScanDisk(d.Number, d.Drive, d.Number is null
             ? instances[i].Instance with { NotApplicableReason = "Windows gives this drive no disk number to read." }
-            : instances[i].Instance with { Details = $"Disk {d.Number}" })).OrderBy(d => d.Number ?? int.MaxValue).ToList();
+            : instances[i].Instance with
+            {
+                Details = $"Disk {d.Number}",
+                IncludeInBatch = !hasInternal || !StorageBus.IsExternal(d.Drive.BusType),
+            })).OrderBy(d => d.Number ?? int.MaxValue).ToList();
     }
 
     public async Task<ModuleDetection> DetectAsync(CancellationToken ct = default)
@@ -192,7 +197,9 @@ public sealed class DiskSurfaceScanModule(IWmiSource wmi, IDiskScanSource scans,
         var disks = await ReadDisksAsync(ct).ConfigureAwait(false);
         if (disks is null) return AreaReport.Failed("Couldn't list this PC's disks.");
         var reports = new List<AreaReport>();
-        foreach (var disk in disks.Where(d => d.Instance.Applies))
+        var targets = disks.Where(d => d.Instance.Applies && d.Instance.IncludeInBatch).ToList();
+        if (targets.Count == 0) targets = disks.Where(d => d.Instance.Applies).ToList();
+        foreach (var disk in targets)
         {
             var r = await ScanAsync(disk, progress, ct).ConfigureAwait(false);
             reports.Add(r);

@@ -3,6 +3,7 @@
 @using RemotePCDiagnostics.Core.Osquery
 @inherits StoreAwareComponent
 @inject AppServices App
+@inject IServiceProvider Services
 @inject Microsoft.JSInterop.IJSRuntime ClipboardJs
 @inject NavigationManager Nav
 @using Microsoft.JSInterop
@@ -17,14 +18,25 @@
 else
 {
     var r = Store.Get(m.Name);
+    var busy = r.Status == DiagnosticStatus.Running;
     // A per-device module (drive health) combines its devices into one report. Fixes that need the Agent are left out while it isn't connected.
     var rep = FixAccess.WithoutAgentHints(FixAccess.Offerable(r.Report() as AreaReport, App.AgentFixes), App.NoAgent);
     if (rep is not null) _lastReport = (m.Name, rep);
     var cachedRep = string.Equals(_lastReport.Module, m.Name, StringComparison.OrdinalIgnoreCase) ? _lastReport.Report : null;
-    // Large files & folders before its first scan: how full the drive is, read live. It is not a result, so it stays out of
-    // area-report-data and everything else that describes a finished run.
-    var shown = rep ?? cachedRep ?? (m.Name == ModuleSlugs.DiskSpace ? CapacityPreview(m) : null);
-    var busy = r.Status == DiagnosticStatus.Running;
+    AreaReport? shown;
+    if (HostManagesRunActions && !busy && Screen is { } stressScreen && (m is IPerDeviceModule || m is ISelectableInstanceModule))
+    {
+        var instRes = stressScreen.DetailResult(m, CheckGroup.Stress);
+        shown = instRes.Status == DiagnosticStatus.NotRun
+            ? null
+            : FixAccess.WithoutAgentHints(FixAccess.Offerable(instRes.Report() as AreaReport, App.AgentFixes), App.NoAgent);
+    }
+    else
+    {
+        // Large files & folders before its first scan: how full the drive is, read live. It is not a result, so it stays out of
+        // area-report-data and everything else that describes a finished run.
+        shown = rep ?? cachedRep ?? (m.Name == ModuleSlugs.DiskSpace ? CapacityPreview(m) : null);
+    }
     var svcModule = m.Feature<IServiceRows>(); // also from a stand-in for a module that runs out of process
     var svcActions = svcModule is null ? null : App.ServiceActions;
     var panels = m.Feature<IHasAreaPanels>()?.Panels ?? AreaPanels.None;
@@ -428,9 +440,45 @@ else
 
 @code {
     [Parameter] public string Slug { get; set; } = "";
+    [CascadingParameter(Name = ModuleDetailsBase.HostManagesRunActionsName)] public bool HostManagesRunActions { get; set; }
+    private ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+    private ChecksScreenState? _subscribedScreen;
     private readonly HashSet<string> _expandedCards = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastSlug;
     private (string? Module, AreaReport? Report) _lastReport;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Store.InstanceChanged += OnInstanceChanged;
+        if (Screen is { } sc)
+        {
+            _subscribedScreen = sc;
+            sc.Changed += OnScreenChanged;
+        }
+    }
+
+    private void OnInstanceChanged(object? sender, DiagnosticResult e)
+    {
+        if (string.Equals(e.ModuleName, Slug, StringComparison.OrdinalIgnoreCase))
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnScreenChanged()
+    {
+        if (HostManagesRunActions) _ = InvokeAsync(StateHasChanged);
+    }
+
+    public override void Dispose()
+    {
+        Store.InstanceChanged -= OnInstanceChanged;
+        if (_subscribedScreen is { } sc)
+        {
+            sc.Changed -= OnScreenChanged;
+            _subscribedScreen = null;
+        }
+        base.Dispose();
+    }
 
     protected override bool ShouldReactTo(DiagnosticResult r) =>
         string.Equals(r.ModuleName, Slug, StringComparison.OrdinalIgnoreCase)

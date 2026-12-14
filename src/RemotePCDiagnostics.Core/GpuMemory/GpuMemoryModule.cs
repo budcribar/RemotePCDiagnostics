@@ -18,9 +18,10 @@ public sealed class GpuMemoryModule(
     ISensorProvider? sensors = null,
     ILogger? log = null,
     Func<IStressClock>? clockFactory = null,
-    GpuMemoryOptions? options = null) : CancellableAreaModuleBase(log), IDiagnosticModule, IStressSuiteModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
+    GpuMemoryOptions? options = null) : CancellableAreaModuleBase(log), IDiagnosticModule, IStressSuiteModule, IStressThermalSource, ISelectableInstanceModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
 {
     public const string ModuleName = ModuleSlugs.GpuMemory;
+    private const int MaxThermalSamples = 600;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.GpuMemory;
@@ -31,36 +32,68 @@ public sealed class GpuMemoryModule(
     /// <summary>Quick or Extended. Set before the run starts.</summary>
     public GpuMemoryMode Mode { get; set; } = GpuMemoryMode.Quick;
 
-    private TimeSpan? _suiteTime;
+    /// <summary>When set (individual test run on a multi-GPU PC), only this adapter id is tested and merged with prior adapter results.</summary>
+    public string? SelectedAdapterId { get; set; }
 
-    /// <summary>How long the whole run takes. Started on its own, each chip gets the mode's full time (Quick 1.5 min, Extended 10 min);
-    /// the stress suite sets it to its time per test, and the chips share it (never under <see cref="MinPerChip"/> each).</summary>
+    private TimeSpan? _suiteTime;
+    private readonly object _thermalGate = new();
+    private readonly Dictionary<string, GpuMemoryAdapterResult> _resultsByAdapter = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, StressThermalSeries> _seriesByAdapter = new(StringComparer.OrdinalIgnoreCase);
+    private string? _activeAdapterId;
+    private StressThermalSeries? _liveSeries;
+
+    /// <summary>How long the whole run takes. Under Option A, each targeted graphics chip gets the full per-test time
+    /// (Short 1 min / Extended 5 min in the suite; Quick 1.5 min / Extended 10 min standalone).</summary>
     public TimeSpan Duration
     {
-        get => _suiteTime ?? PerChip(null) * Math.Max(1, LastAdapters?.Count ?? 1);
+        get => PerChip() * Math.Max(1, PlannedAdapterCount());
         set => _suiteTime = value;
     }
 
-    /// <summary>The shortest time a chip gets when the suite's time is shared: enough for at least one pass of every quick pattern.</summary>
+    /// <summary>The shortest time a chip gets: enough for at least one pass of every quick pattern.</summary>
     public static readonly TimeSpan MinPerChip = TimeSpan.FromSeconds(30);
 
-    private TimeSpan PerChip(int? chips) =>
-        _suiteTime is { } total && chips is > 0 ? TimeSpan.FromTicks(Math.Max(MinPerChip.Ticks, total.Ticks / chips.Value))
+    private TimeSpan PerChip() =>
+        _suiteTime is { } perDevice ? TimeSpan.FromTicks(Math.Max(MinPerChip.Ticks, perDevice.Ticks))
         : options?.Duration ?? GpuMemoryOptions.DefaultDuration(Mode);
+
+    private int PlannedAdapterCount()
+    {
+        if (LastAdapters is not { Count: > 0 } list) return 1;
+        if (!string.IsNullOrWhiteSpace(SelectedAdapterId) && list.Any(a => string.Equals(a.Id, SelectedAdapterId, StringComparison.OrdinalIgnoreCase)))
+            return 1;
+        return list.Count;
+    }
 
     // ---- The stress suite ----------------------------------------------------------------------------------------------
 
     public string SuiteName => "Graphics memory";
     public void Stop() => Cancel();
-    public object SaveSuiteSettings() => (Mode, _suiteTime);
-    public void RestoreSuiteSettings(object saved) { if (saved is ValueTuple<GpuMemoryMode, TimeSpan?> s) { Mode = s.Item1; _suiteTime = s.Item2; } }
+    public object SaveSuiteSettings() => (Mode, _suiteTime, SelectedAdapterId);
+    public void RestoreSuiteSettings(object saved)
+    {
+        if (saved is ValueTuple<GpuMemoryMode, TimeSpan?, string?> s3)
+        {
+            Mode = s3.Item1;
+            _suiteTime = s3.Item2;
+            SelectedAdapterId = s3.Item3;
+        }
+        else if (saved is ValueTuple<GpuMemoryMode, TimeSpan?> s2)
+        {
+            Mode = s2.Item1;
+            _suiteTime = s2.Item2;
+        }
+    }
 
-    /// <summary>Quick in the short run, Extended in the long run, for the suite's time per test.</summary>
+    /// <summary>Quick in the short run, Extended in the long run, giving each chip the suite's full per-test duration.</summary>
     public void ApplySuiteMode(StressSuiteMode mode)
     {
         Mode = mode == StressSuiteMode.Extended ? GpuMemoryMode.Extended : GpuMemoryMode.Quick;
         _suiteTime = StressSuiteDurations.PerTest(mode);
     }
+
+    /// <summary>Batch suite runs always test every graphics chip on the PC.</summary>
+    public void PrepareBatchSuiteRun() => SelectedAdapterId = null;
 
     public bool IsUnavailableResult(DiagnosticResult result) => result.Report() is AreaReport { NotOnThisPc: true };
     public bool IsOverheatedResult(DiagnosticResult result) =>
@@ -77,6 +110,24 @@ public sealed class GpuMemoryModule(
     /// <summary>Live progress while a run is going.</summary>
     public GpuMemoryProgress? LastProgress { get; private set; }
 
+    /// <summary>The currently running chip's adapter id, or null when idle.</summary>
+    public string? ActiveAdapterId { get { lock (_thermalGate) return _activeAdapterId; } }
+
+    public StressThermalSeries? ThermalSeries => ThermalSeriesFor(SelectedAdapterId);
+
+    /// <summary>Thermal series for a specific adapter (or the currently active / first adapter when null).</summary>
+    public StressThermalSeries? ThermalSeriesFor(string? adapterId)
+    {
+        lock (_thermalGate)
+        {
+            if (_liveSeries is not null && (adapterId is null || string.Equals(_activeAdapterId, adapterId, StringComparison.OrdinalIgnoreCase)))
+                return _liveSeries;
+            if (adapterId is not null && _seriesByAdapter.TryGetValue(adapterId, out var byId))
+                return byId;
+            return _seriesByAdapter.Values.FirstOrDefault();
+        }
+    }
+
     /// <summary>Lists the graphics chips without testing them.</summary>
     public IReadOnlyList<GpuMemoryAdapter> Preview()
     {
@@ -84,16 +135,31 @@ public sealed class GpuMemoryModule(
         catch (Exception ex) { LogWarn($"GPU memory: adapter list failed: {ex.Message}"); return LastAdapters ?? []; }
     }
 
+    int ISelectableInstanceModule.SelectableInstanceCount => (LastAdapters ?? Preview()).Count;
+    int ISelectableInstanceModule.BatchDeviceCount => Math.Max(1, (LastAdapters ?? Preview()).Count);
+
+    DiagnosticResult ISelectableInstanceModule.ResultForSelectedInstance(string? selectedKey, DiagnosticResult storeResult)
+    {
+        var adapters = LastAdapters ?? Preview();
+        if (adapters.Count <= 1) return storeResult;
+        var targetId = selectedKey ?? SelectedAdapterId ?? adapters[0].Id;
+        var r = LastResults?.FirstOrDefault(x => string.Equals(x.Adapter.Id, targetId, StringComparison.OrdinalIgnoreCase));
+        if (r is null) return DiagnosticResult.NotRun(ModuleName);
+        var single = Report([r], r.Mode);
+        return new DiagnosticResult<AreaReport>(ModuleName, single.Status, single.Summary, storeResult.Timestamp, single) { RunId = storeResult.RunId };
+    }
+
     protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
         var mode = Mode;
+        var selectedId = SelectedAdapterId;
         var opts = (options ?? new GpuMemoryOptions()) with { Mode = mode };
         var results = new List<GpuMemoryAdapterResult>();
         try
         {
             progress.ReportStep(0, 100, "Finding the graphics chips…");
-            IReadOnlyList<GpuMemoryAdapter> adapters;
-            try { adapters = LastAdapters = await StressTaskScheduler.Run(source.ListAdapters, scanCt).ConfigureAwait(false); }
+            IReadOnlyList<GpuMemoryAdapter> allAdapters;
+            try { allAdapters = LastAdapters = await StressTaskScheduler.Run(source.ListAdapters, scanCt).ConfigureAwait(false); }
             catch (OperationCanceledException) when (scanCt.IsCancellationRequested)
             {
                 if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);
@@ -105,11 +171,10 @@ public sealed class GpuMemoryModule(
                 LogWarn("GPU memory: " + why);
                 return new AreaReport([], why, DiagnosticStatus.Error) { CouldNotRunReason = why };
             }
-            LastResults = null;
             if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);
             if (scanCt.IsCancellationRequested)
                 return AreaReport.ScanCancelled() with { Summary = $"{Kind(mode, true)} graphics memory test cancelled: the graphics memory was freed" };
-            if (adapters.Count == 0)
+            if (allAdapters.Count == 0)
             {
                 // Windows names the Basic Render Driver; Linux has no such adapter, so the reason is the missing driver instead.
                 var why = Localization.OsTerminology.IsNonWindows
@@ -117,7 +182,13 @@ public sealed class GpuMemoryModule(
                     : "Not supported: Windows made no graphics chip available to this app (Basic Render Driver or Remote Desktop only)";
                 return new AreaReport([], why, DiagnosticStatus.Warning) { NotOnThisPc = true };
             }
-            if (_suiteTime is not null) opts = opts with { Duration = PerChip(adapters.Count) };
+
+            var adapters = !string.IsNullOrWhiteSpace(selectedId)
+                ? allAdapters.Where(a => string.Equals(a.Id, selectedId, StringComparison.OrdinalIgnoreCase)).ToList()
+                : [.. allAdapters];
+            if (adapters.Count == 0) adapters = [.. allAdapters];
+            if (adapters.Count == allAdapters.Count) LastResults = null;
+            if (_suiteTime is not null) opts = opts with { Duration = PerChip() };
 
             var started = DateTimeOffset.Now;
             var lastUiReportTicks = 0L;
@@ -126,11 +197,36 @@ public sealed class GpuMemoryModule(
             {
                 if (scanCt.IsCancellationRequested) break;
                 var a = adapters[i];
+                var samples = new List<StressThermalSample>();
+                lock (_thermalGate)
+                {
+                    _activeAdapterId = a.Id;
+                    _liveSeries = null;
+                }
                 var test = new GpuMemoryTest(source, sensors, clockFactory?.Invoke(), Logger);
                 var index = i;
                 var p = new InlineProgress(x =>
                 {
                     LastProgress = x;
+                    if (x.TemperatureC is { } tempC)
+                    {
+                        var sec = x.Elapsed.TotalSeconds;
+                        lock (_thermalGate)
+                        {
+                            if (samples.Count == 0 || sec - samples[^1].ElapsedSeconds >= 0.45)
+                            {
+                                if (samples.Count >= MaxThermalSamples) samples.RemoveAt(0);
+                                samples.Add(new StressThermalSample(sec, tempC));
+                                var isIntegrated = a.Integrated;
+                                _liveSeries = new StressThermalSeries(
+                                    isIntegrated ? "CPU / package °C" : "GPU °C",
+                                    isIntegrated ? 100 : 95,
+                                    isIntegrated ? "CPU / package limit (100 °C)" : "GPU limit (95 °C)",
+                                    PlannedDurationSeconds: Math.Max(1, x.Duration.TotalSeconds),
+                                    Samples: [.. samples]);
+                            }
+                        }
+                    }
                     if (scanCt.IsCancellationRequested) return;
                     var nowTicks = Environment.TickCount64 * TimeSpan.TicksPerMillisecond;
                     if (lastUiReportTicks != 0 && nowTicks - lastUiReportTicks < minUiIntervalTicks) return;
@@ -143,12 +239,38 @@ public sealed class GpuMemoryModule(
                 });
                 var r = await test.RunAsync(a, opts, i, adapters.Count, p, scanCt).ConfigureAwait(false);
                 results.Add(r);
+                lock (_thermalGate)
+                {
+                    if (r.Outcome != GpuMemoryOutcome.Cancelled)
+                        _resultsByAdapter[a.Id] = r;
+                    if (_liveSeries is { Samples.Count: > 0 } doneSeries)
+                        _seriesByAdapter[a.Id] = doneSeries;
+                    _liveSeries = null;
+                    _activeAdapterId = null;
+                }
                 if (r.Outcome == GpuMemoryOutcome.Cancelled) break;
+            }
+
+            if (!scanCt.IsCancellationRequested && results.All(r => r.Outcome != GpuMemoryOutcome.Cancelled))
+            {
+                // Combine this run's results with any other adapter's latest result in hardware order.
+                lock (_thermalGate)
+                {
+                    var merged = new List<GpuMemoryAdapterResult>(allAdapters.Count);
+                    foreach (var a in allAdapters)
+                    {
+                        var current = results.FirstOrDefault(r => string.Equals(r.Adapter.Id, a.Id, StringComparison.OrdinalIgnoreCase));
+                        if (current is not null) merged.Add(current);
+                        else if (_resultsByAdapter.TryGetValue(a.Id, out var prior)) merged.Add(prior);
+                    }
+                    if (merged.Count > 0) results = merged;
+                }
             }
         }
         finally
         {
             LastProgress = null;
+            lock (_thermalGate) { _liveSeries = null; _activeAdapterId = null; }
         }
         LastResults = results;
         if (callerCt.IsCancellationRequested) throw new OperationCanceledException(callerCt);

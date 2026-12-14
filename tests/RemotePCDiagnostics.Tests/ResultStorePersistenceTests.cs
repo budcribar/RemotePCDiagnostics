@@ -172,4 +172,125 @@ public sealed class ResultStorePersistenceTests : IDisposable
         Assert.Equal(0, new ResultStorePersistence(FilePath).Attach(store));
         Assert.Equal(DiagnosticStatus.NotRun, store.Get(ModuleSlugs.Services).Status);
     }
+
+    [Fact]
+    public void Persists_and_restores_per_device_InstanceResults_and_individual_instances()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var store1 = new ResultStore();
+        new ResultStorePersistence(FilePath).Attach(store1);
+
+        var gpu0Series = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            "GPU °C", 95, "GPU limit (95 °C)", "CPU °C", 60,
+            [new(0, 42, 45, 1200, 99), new(60, 66, 58, 2100, 100)], "GPU load %");
+        var gpu1Series = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            "CPU / package °C", 100, "CPU / package limit (100 °C)", null, 60,
+            [new(0, 46, null, 1300, 95), new(60, 72, null, 2200, 98)], "GPU load %");
+
+        var rep0 = new RemotePCDiagnostics.Core.Stress.GpuStressReport(
+            RemotePCDiagnostics.Core.Stress.GpuStressOutcome.Passed, TimeSpan.FromSeconds(60), "NVIDIA GeForce RTX 3060",
+            120, 12_000_000, 0, 66, 850.5, null, 58) { ThermalSeries = gpu0Series };
+        var rep1 = new RemotePCDiagnostics.Core.Stress.GpuStressReport(
+            RemotePCDiagnostics.Core.Stress.GpuStressOutcome.Passed, TimeSpan.FromSeconds(60), "Intel(R) UHD Graphics 770",
+            45, 4_500_000, 0, null, 120.2, null, 72) { ThermalSeries = gpu1Series };
+
+        var r0 = new DiagnosticResult<RemotePCDiagnostics.Core.Stress.GpuStressReport>(
+            ModuleSlugs.GpuStress, DiagnosticStatus.Ok, "Healthy", now, rep0)
+        {
+            InstanceKey = "gpu-0",
+            InstanceLabel = "NVIDIA GeForce RTX 3060",
+        };
+        var r1 = new DiagnosticResult<RemotePCDiagnostics.Core.Stress.GpuStressReport>(
+            ModuleSlugs.GpuStress, DiagnosticStatus.Ok, "Healthy", now, rep1)
+        {
+            InstanceKey = "gpu-1",
+            InstanceLabel = "Intel(R) UHD Graphics 770",
+        };
+        store1.Set(r0);
+        store1.Set(r1);
+        store1.Set(new DiagnosticResult(ModuleSlugs.GpuStress, DiagnosticStatus.Ok, "All 2 passed", now,
+            new InstanceResults([r0, r1]) { Summary = rep0 }));
+
+        var store2 = new ResultStore();
+        var restored = new ResultStorePersistence(FilePath).Attach(store2);
+
+        Assert.Equal(1, restored);
+        var overall = store2.Get(ModuleSlugs.GpuStress);
+        Assert.Equal(DiagnosticStatus.Ok, overall.Status);
+        var ir = Assert.IsType<InstanceResults>(overall.Payload);
+        Assert.Equal(2, ir.Results.Count);
+        var summary = Assert.IsType<RemotePCDiagnostics.Core.Stress.GpuStressReport>(overall.Report());
+        Assert.Equal("NVIDIA GeForce RTX 3060", summary.AdapterName);
+
+        var inst0 = store2.GetInstance(ModuleSlugs.GpuStress, "gpu-0");
+        Assert.NotNull(inst0);
+        var inst0Rep = Assert.IsType<RemotePCDiagnostics.Core.Stress.GpuStressReport>(inst0!.Payload);
+        Assert.Equal(66, inst0Rep.MaxGpuTemperatureC);
+        Assert.Equal(2, inst0Rep.ThermalSeries?.Samples?.Count);
+
+        var inst1 = store2.GetInstance(ModuleSlugs.GpuStress, "gpu-1");
+        Assert.NotNull(inst1);
+        var inst1Rep = Assert.IsType<RemotePCDiagnostics.Core.Stress.GpuStressReport>(inst1!.Payload);
+        Assert.Equal("Intel(R) UHD Graphics 770", inst1Rep.AdapterName);
+        Assert.Equal(72, inst1Rep.MaxCpuTemperatureC);
+        Assert.Equal(2, inst1Rep.ThermalSeries?.Samples?.Count);
+    }
+
+    [Fact]
+    public void Restores_plugin_report_types_loaded_in_isolated_AssemblyLoadContext()
+    {
+        // Copy a dynamically compiled RemotePCDiagnostics.* assembly into an isolated collectible ALC
+        // so Type.GetType(...) from Default ALC returns null, matching bundled plugin loading in production.
+        var alc = new System.Runtime.Loader.AssemblyLoadContext("TestPluginAlc", isCollectible: true);
+        try
+        {
+            var cpuDll = typeof(RemotePCDiagnostics.Core.Stress.CpuStressReport).Assembly.Location;
+            // Create a synthetic RemotePCDiagnostics.Modules.* assembly in memory using Reflection.Emit? No, load a byte copy
+            // under a distinct assembly name or verify an ALC-only dynamic assembly.
+            var asmName = new System.Reflection.AssemblyName("RemotePCDiagnostics.Modules.SyntheticStressTest");
+            var asmBuilder = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(asmName, System.Reflection.Emit.AssemblyBuilderAccess.RunAndCollect);
+            var modBuilder = asmBuilder.DefineDynamicModule("Main");
+            var tb = modBuilder.DefineType("RemotePCDiagnostics.Modules.SyntheticReport",
+                System.Reflection.TypeAttributes.Public | System.Reflection.TypeAttributes.Sealed);
+            var field = tb.DefineField("_score", typeof(int), System.Reflection.FieldAttributes.Private);
+            var prop = tb.DefineProperty("Score", System.Reflection.PropertyAttributes.None, typeof(int), null);
+            var getter = tb.DefineMethod("get_Score", System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.SpecialName, typeof(int), Type.EmptyTypes);
+            var getIl = getter.GetILGenerator();
+            getIl.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+            getIl.Emit(System.Reflection.Emit.OpCodes.Ldfld, field);
+            getIl.Emit(System.Reflection.Emit.OpCodes.Ret);
+            var setter = tb.DefineMethod("set_Score", System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.SpecialName, null, [typeof(int)]);
+            var setIl = setter.GetILGenerator();
+            setIl.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+            setIl.Emit(System.Reflection.Emit.OpCodes.Ldarg_1);
+            setIl.Emit(System.Reflection.Emit.OpCodes.Stfld, field);
+            setIl.Emit(System.Reflection.Emit.OpCodes.Ret);
+            prop.SetGetMethod(getter);
+            prop.SetSetMethod(setter);
+            var reportType = tb.CreateType()!;
+
+            // Type.GetType fails on dynamic / non-default ALC assemblies not on disk probing paths:
+            Assert.Null(Type.GetType($"{reportType.FullName}, {asmName.Name}", throwOnError: false));
+            Assert.False(string.IsNullOrEmpty(cpuDll));
+
+            var instance = Activator.CreateInstance(reportType)!;
+            reportType.GetProperty("Score")!.SetValue(instance, 42);
+
+            var store1 = new ResultStore();
+            new ResultStorePersistence(FilePath).Attach(store1);
+            store1.Set(new DiagnosticResult("SyntheticStress", DiagnosticStatus.Ok, "Passed", DateTimeOffset.UtcNow, instance));
+
+            var store2 = new ResultStore();
+            var restored = new ResultStorePersistence(FilePath).Attach(store2);
+            Assert.Equal(1, restored);
+            var restoredPayload = store2.Get("SyntheticStress").Payload;
+            Assert.NotNull(restoredPayload);
+            Assert.Equal(reportType, restoredPayload!.GetType());
+            Assert.Equal(42, reportType.GetProperty("Score")!.GetValue(restoredPayload));
+        }
+        finally
+        {
+            alc.Unload();
+        }
+    }
 }

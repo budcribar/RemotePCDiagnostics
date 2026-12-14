@@ -88,7 +88,10 @@ public sealed class DiagnosticsService
 
     private async Task<(DiagnosticResult? Result, string Message)> RunWatchedAsync(IStressSuiteModule m, Task<DiagnosticResult> run, CancellationToken suiteCt)
     {
-        var limit = StressHangLimitOverride ?? (m.Duration + StressHangGrace);
+        var batchInstances = m is IPerDeviceModule perDev
+            ? Math.Max(1, InstancesOf(perDev).Count(i => i.IncludeInBatch))
+            : 1;
+        var limit = StressHangLimitOverride ?? TimeSpan.FromTicks((m.Duration + StressHangGrace).Ticks * batchInstances);
         using (var d1 = CancellationTokenSource.CreateLinkedTokenSource(suiteCt))
         {
             var first = await Task.WhenAny(run, Task.Delay(limit, d1.Token)).ConfigureAwait(false);
@@ -818,7 +821,9 @@ public sealed class DiagnosticsService
     {
         await EnsureDetectedAsync(module, ct).ConfigureAwait(false);
         var all = InstancesOf(module);
-        var instances = onlyInstance is null ? all : all.Where(i => string.Equals(i.Key, onlyInstance, StringComparison.OrdinalIgnoreCase)).ToList();
+        var batchTargets = all.Where(i => i.IncludeInBatch).ToList();
+        if (batchTargets.Count == 0) batchTargets = [.. all];
+        var instances = onlyInstance is null ? batchTargets : all.Where(i => string.Equals(i.Key, onlyInstance, StringComparison.OrdinalIgnoreCase)).ToList();
         if (instances.Count == 0)
             return CouldNotRun.Result(module.Name, onlyInstance is not null && all.Count > 0 ? "That device is no longer connected"
                 : DetectionOf(module.Id)?.NotApplicableReason ?? "No hardware to test");
@@ -950,6 +955,7 @@ public sealed class DiagnosticsService
                 try
                 {
                     m.ApplySuiteMode(mode);
+                    m.PrepareBatchSuiteRun();
                     using (cts.Token.Register(() => { try { m.Stop(); } catch { } }))
                     {
                         var hung = await RunWithWatchdogAsync(m, cts.Token).ConfigureAwait(false);

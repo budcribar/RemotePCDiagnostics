@@ -13,14 +13,19 @@ public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null
 
     /// <summary>Optional overrides (tests).</summary>
     public CpuStressOptions? Options { get; set; }
+    private double? _knownCriticalC;
 
-    protected override StressThermalSample? ExtractThermalSample(CpuStressProgress p) =>
-        new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, FanRpm: p.FanRpm, UtilizationPercent: p.CpuLoadPercent);
+    protected override StressThermalSample? ExtractThermalSample(CpuStressProgress p)
+    {
+        if (p.CpuCriticalC is { } c) _knownCriticalC = c;
+        return new(p.Elapsed.TotalSeconds, p.CpuTemperatureC, FanRpm: p.FanRpm, UtilizationPercent: p.CpuLoadPercent);
+    }
 
     protected override StressThermalSeries? DescribeThermalSeries(CpuStressProgress? p)
     {
-        var limit = p?.CpuCriticalC ?? 100;
-        var label = p?.CpuCriticalC is { } c ? $"Limit ({c:0} °C)" : "Tj max (100 °C)";
+        var crit = p?.CpuCriticalC ?? _knownCriticalC;
+        var limit = crit ?? 100;
+        var label = crit is { } c ? $"Limit ({c:0} °C)" : "Tj max (100 °C)";
         return new("CPU °C", limit, label, PlannedDurationSeconds: Math.Max(1, (p?.Duration ?? Duration).TotalSeconds), UtilizationLabel: "CPU load %");
     }
 
@@ -29,6 +34,7 @@ public sealed class CpuStressModule(ISensorProvider sensors, ILogger? log = null
 
     protected override async Task<CpuStressReport> RunTestAsync(StressCleanup cleanup, IProgress<CpuStressProgress> progress, CancellationToken cancellationToken)
     {
+        _knownCriticalC = null;
         try { ecFan?.SetStressLogging(true); } catch { /* log-only diagnostic */ }
         try
         {

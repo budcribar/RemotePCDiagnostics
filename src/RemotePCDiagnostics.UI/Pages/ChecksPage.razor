@@ -95,9 +95,9 @@
             </button>
         }
         <div class="ct-toolbar-actions">
-            @* The test's time is always chosen here: the page's Short/Extended switch, or for a test with its own length (drive self-test,
-               disk surface scan, video playback) that test's own choice in its place, never both. *@
-            @if (_group == CheckGroup.Stress && OwnLengthChoice.HasOwnLength(selected))
+            @* The test's time is always chosen here: the page's Short/Extended switch when the list is open (Run selected), or for a
+               focused test with its own length (drive self-test, disk surface scan, video playback, boot memory test) that test's choice. *@
+            @if (_group == CheckGroup.Stress && tuckedBySelect && OwnLengthChoice.HasOwnLength(selected))
             {
                 <OwnLengthChoice Module="selected" Disabled="@curRunning" Changed="StateHasChanged" />
             }
@@ -250,7 +250,7 @@
     private bool DetailsOpen(string module, RowKind k)
     {
         if (_detailsOpen.TryGetValue(module, out var open)) return open;
-        if (k == RowKind.Passed) return false;
+        if (k == RowKind.Passed && _group != CheckGroup.Stress) return false;
         return _detailsOpen[module] = true;
     }
     private void ToggleDetails(string module, RowKind k) => _detailsOpen[module] = !DetailsOpen(module, k);
@@ -696,14 +696,25 @@
             return Diagnostics.GetProgress(m.Name) is { HasProgress: true } cp && cp.Total != 100 && !r.Message.Contains('%')
                 ? $"{cp.Step}/{cp.Total}" : "";
         if (kind is RowKind.NotRun)
-            return m is IStressLengthFollower f && f.ApproxLength(Screen.Mode) is { } approx ? L("Checks.ApproxMinutes", Math.Round(approx.TotalMinutes))
-                : m is IStressSuiteModule or IStressLengthFollower ? (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min")) : "";
+        {
+            if (m is IStressLengthFollower f && f.ApproxLength(Screen.Mode) is { } approx)
+                return L("Checks.ApproxMinutes", Math.Round(approx.TotalMinutes) * Screen.BatchInstanceCount(m));
+            if (m is IStressSuiteModule or IStressLengthFollower)
+            {
+                var batchDevices = Screen.BatchInstanceCount(m);
+                var perDeviceMin = Screen.Mode == StressSuiteMode.Extended ? 5 : 1;
+                return batchDevices > 1
+                    ? L("Checks.ApproxMinutes", perDeviceMin * batchDevices)
+                    : (Screen.Mode == StressSuiteMode.Extended ? L("Checks.Approx5Min") : L("Checks.Approx1Min"));
+            }
+            return "";
+        }
         return "";
     }
 
     private RenderFragment Detail(IDiagnosticModule m) => __builder =>
     {
-        var r = Store.Get(m.Name);
+        var r = Screen.DetailResult(m, _group);
         var kind = CheckRows.KindOf(r);
         var last = kind == RowKind.Cancelled ? Screen.LastCompleted(m.Name) : null;
         var canRun = Screen.CanRunSingle(m);
@@ -795,22 +806,6 @@
                 <div id="ct-trend-@m.Name"><CheckTrendPanel Module="@m.Name" Entries="@_trendEntries" Days="TrendDays" HistoryHref="@history" /></div>
             }
         </div>
-        @* The drive self-test's choices (Short or Extended, which drives, the drives' own estimates), shown until a run starts. *@
-        @if (m is RemotePCDiagnostics.Core.Storage.DriveSelfTestModule selfTest && kind != RowKind.Running)
-        {
-            <DriveSelfTestOptions Module="selfTest" Disabled="@(!canRun)" ShowMode="@(_group != CheckGroup.Stress)" />
-        }
-        @* The graphics memory test's choices (Quick or Extended, the chips it will test), shown until a run starts. *@
-        @if (m is RemotePCDiagnostics.Core.GpuMemory.GpuMemoryModule gpuMemory && kind != RowKind.Running)
-        {
-            <GpuMemoryChoices Module="gpuMemory" Disabled="@(!canRun)" FollowsPageLength="@(_group == CheckGroup.Stress)" NextMode="@(Screen.Mode == StressSuiteMode.Extended ? RemotePCDiagnostics.Core.GpuMemory.GpuMemoryMode.Extended : RemotePCDiagnostics.Core.GpuMemory.GpuMemoryMode.Quick)" />
-        }
-        @* The video playback test's choices (stress or media apps, streams, minutes), and while it runs its + / − and live streams. *@
-        @if (m is RemotePCDiagnostics.Core.VideoPlayback.VideoPlaybackModule videoPlayback)
-        {
-            <VideoPlaybackChoices Module="videoPlayback" Running="@(kind == RowKind.Running)" Disabled="@(!canRun && kind != RowKind.Running)"
-                                  ShowMinutes="@(_group != CheckGroup.Stress)" Changed="StateHasChanged" />
-        }
         @* Collapsed details stay in the page (hidden), so the result data is still there for the shop's tools; they expand it to click. *@
         <div class="ct-detail-body @(kind == RowKind.Running ? "is-running" : "") @(_stressRunning ? "is-stress-run" : "")" id="ct-detail-body-@m.Name" @key="m.Name" hidden="@(Collapsible(kind) && !DetailsOpen(m.Name, kind))" data-testid="checks-detail-body">
             @* The Windows integrity scans (DISM, SFC) show their result here, not on an area page: their single repair steps and the fix
@@ -821,8 +816,8 @@
             {
                 <RemediationActions @ref="_scanFixUi" Actions="scanFixes" ShowRecent="false" Origin="@m.Name" OnCompleted="() => { _ = Screen.RunSingleAsync(m); }" />
             }
-            @* A running scan's progress is in its card above (ct-live), like every other test's; CoolingTest and DiskSurfaceScan keep their live visual mounted. *@
-            @if (m is ICancellableScan && m.Id != ModuleIds.Cooling && m.Id != ModuleIds.DiskSurfaceScan && kind == RowKind.Running) { }
+            @* On Checks, a running scan's progress is in its card above (ct-live); on Stress, every test keeps ModuleDetailsView mounted for live visuals/charts. *@
+            @if (_group != CheckGroup.Stress && m is ICancellableScan && kind == RowKind.Running) { }
             else if (m is WindowsIntegrityModule && r.Payload is AreaReport integrity && kind != RowKind.Cancelled)
             {
                 <AreaReportData Report="integrity" CheckId="@m.Name" RunId="r.RunId" />
@@ -851,9 +846,9 @@
                     }
                 }
             }
-            else if (kind == RowKind.NotRun && !HasOwnStart(m))
+            else if (_group != CheckGroup.Stress && kind == RowKind.NotRun && !HasOwnStart(m))
             {
-                @* Not run: the head's Play button is the only call to action, so no "run the check" hint here too. *@
+                @* Not run on Checks: the head's Play button is the only call to action, so no "run the check" hint here too. *@
             }
             else
             {

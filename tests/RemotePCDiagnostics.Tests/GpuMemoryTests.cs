@@ -472,21 +472,45 @@ public sealed class GpuMemoryTests
     }
 
     [Fact]
-    public async Task In_the_suite_the_chips_share_the_time_per_test()
+    public async Task In_the_suite_each_chip_gets_the_full_time_per_test()
     {
         var sim = new SimulatedGpuMemory(Discrete(dedicated: 1 * GB, free: 1 * GB), Integrated());
         var m = Module(sim);
-        m.ApplySuiteMode(StressSuiteMode.Short); // 1 minute for both chips
-        var (report, result) = await RunAsync(m);
+        m.ApplySuiteMode(StressSuiteMode.Short); // Option A: 1 minute per chip
+        var (_, result) = await RunAsync(m);
         Assert.Equal(2, m.LastResults!.Count);
         Assert.All(m.LastResults!, r =>
         {
             Assert.Equal(GpuMemoryOutcome.Passed, r.Outcome);
-            Assert.InRange(r.Ran, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(59));
+            Assert.True(r.Ran >= TimeSpan.FromMinutes(1), $"expected >= 1m per chip, ran {r.Ran}");
         });
         Assert.False(m.IsCouldNotRunResult(result));
         Assert.False(m.IsUnavailableResult(result));
         Assert.False(m.IsStoppedByUserResult(result));
+    }
+
+    [Fact]
+    public async Task SelectedAdapterId_tests_only_that_chip_and_PrepareBatchSuiteRun_clears_it()
+    {
+        var igpu = Integrated();
+        var dgpu = Discrete(dedicated: 1 * GB, free: 1 * GB);
+        var sim = new SimulatedGpuMemory(igpu, dgpu);
+        var m = Module(sim);
+        m.SelectedAdapterId = dgpu.Id;
+        var (singleReport, _) = await RunAsync(m);
+        Assert.Single(singleReport.Cards);
+        Assert.Equal(dgpu.Name, singleReport.Cards[0].Title);
+        Assert.Equal(1, sim.Opened);
+
+        // Batch suite clears SelectedAdapterId and tests both chips.
+        var saved = m.SaveSuiteSettings();
+        m.ApplySuiteMode(StressSuiteMode.Short);
+        m.PrepareBatchSuiteRun();
+        Assert.Null(m.SelectedAdapterId);
+        var (batchReport, _) = await RunAsync(m);
+        Assert.Equal(2, batchReport.Cards.Count);
+        m.RestoreSuiteSettings(saved);
+        Assert.Equal(dgpu.Id, m.SelectedAdapterId);
     }
 
     [Fact]

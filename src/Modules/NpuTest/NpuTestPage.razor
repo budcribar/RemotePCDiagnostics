@@ -55,12 +55,55 @@ else
 
     private IReadOnlyList<NpuDevice> _devices = [];
     private NpuTestModule? _subscribed;
+    private ChecksScreenState? _subscribedScreen;
+    private string? _localInstanceKey;
 
     private NpuTestModule? Npu => DiagnosticModule as NpuTestModule;
-    private DiagnosticResult Result => Store.Get(Npu?.Name ?? "");
-    private bool Running => Result.Status == DiagnosticStatus.Running;
-    /// <summary>The last run's report: one result per NPU, combined into one report.</summary>
-    private NpuTestReport? Report => Result.Report() as NpuTestReport;
+    private ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;
+    private DiagnosticResult RawResult => Store.Get(Npu?.Name ?? "");
+    private bool Running => RawResult.Status == DiagnosticStatus.Running;
+
+    private IReadOnlyList<HardwareInstanceOption> InstanceItems
+    {
+        get
+        {
+            if (Npu is not { } m) return [];
+            var list = Diagnostics.InstancesOf(m);
+            if (list.Count <= 1) return [];
+            return list.Select(i => new HardwareInstanceOption(i.Key, i.Label, FindInstanceResult(m.Name, i.Key).Status)).ToList();
+        }
+    }
+
+    private string? ActiveInstanceKey
+    {
+        get
+        {
+            var items = InstanceItems;
+            if (items.Count <= 1) return null;
+            var screenKey = Npu is { } m ? Screen?.SelectedInstance(m.Name) : null;
+            if (screenKey is not null && items.Any(i => string.Equals(i.Key, screenKey, StringComparison.OrdinalIgnoreCase)))
+                return screenKey;
+            if (_localInstanceKey is not null && items.Any(i => string.Equals(i.Key, _localInstanceKey, StringComparison.OrdinalIgnoreCase)))
+                return _localInstanceKey;
+            return items[0].Key;
+        }
+    }
+
+    private DiagnosticResult FindInstanceResult(string moduleName, string key)
+    {
+        if (Store.GetInstance(moduleName, key) is { } stored) return stored;
+        if (Store.Get(moduleName).Payload is InstanceResults ir
+            && ir.Results.FirstOrDefault(r => string.Equals(r.InstanceKey, key, StringComparison.OrdinalIgnoreCase)) is { } fromPayload)
+            return fromPayload;
+        return DiagnosticResult.NotRun(moduleName);
+    }
+
+    private DiagnosticResult Result => !Running && Npu is { } m && ActiveInstanceKey is { } key
+        ? FindInstanceResult(m.Name, key)
+        : RawResult;
+
+    /// <summary>The last run's report (for the selected NPU when 2+ NPUs exist, else combined).</summary>
+    private NpuTestReport? Report => Result.Payload is NpuTestReport direct ? direct : Result.Report() as NpuTestReport;
 
     DiagnosticResult IStressTestPage.Result => Result;
     bool IStressTestPage.IsBlocked => Diagnostics.IsStressSuiteRunning;
@@ -70,14 +113,37 @@ else
     TimeSpan IStressTestPage.Duration => Npu?.Settings.Duration ?? TimeSpan.Zero;
     RemotePCDiagnostics.Core.Stress.LiveProgress? IStressTestPage.Progress =>
         Npu?.LiveProgress ?? (Npu is { } m ? new(L("Mod1.NpuTest.ProgressTesting"), null, [L("Mod1.NpuTest.ProgressWorkload", (int)m.Settings.Duration.TotalSeconds)]) : null);
-    StressThermalSeries? IStressTestPage.ThermalSeries => Running ? Npu?.ThermalSeries : Report?.ThermalSeries ?? Npu?.ThermalSeries;
+    StressThermalSeries? IStressTestPage.ThermalSeries => Running
+        ? Npu?.ThermalSeries
+        : Report?.ThermalSeries ?? (InstanceItems.Count <= 1 && Result.Status != DiagnosticStatus.NotRun ? Npu?.ThermalSeries : null);
+    IReadOnlyList<HardwareInstanceOption> IStressTestPage.Instances => InstanceItems;
+    string? IStressTestPage.SelectedInstanceKey => ActiveInstanceKey;
+    void IStressTestPage.SelectInstance(string key)
+    {
+        _localInstanceKey = key;
+        if (Npu is { } m) Screen?.SetSelectedInstance(m.Name, key);
+        StateHasChanged();
+    }
     void IStressTestPage.SetDuration(TimeSpan duration) { if (Npu is { } m) m.Settings.Duration = duration; }
-    void IStressTestPage.Start() { if (Npu is { } m && !Diagnostics.IsStressSuiteRunning) _ = Diagnostics.RunAsync(m.Name); }
+    void IStressTestPage.Start()
+    {
+        if (Npu is not { } m || Diagnostics.IsStressSuiteRunning) return;
+        if (ActiveInstanceKey is { } key && InstanceItems.Count > 1)
+            _ = Diagnostics.RunInstanceAsync(m.Name, key);
+        else
+            _ = Diagnostics.RunAsync(m.Name);
+    }
     void IStressTestPage.Stop() => Npu?.Cancel();
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        Store.InstanceChanged += OnInstanceChanged;
+        if (Screen is { } sc)
+        {
+            _subscribedScreen = sc;
+            sc.Changed += OnScreenChanged;
+        }
         if (Npu is { } m) _ = Task.Run(() => LoadDevices(m));
     }
 
@@ -92,10 +158,23 @@ else
         }
     }
 
+    private void OnInstanceChanged(object? sender, DiagnosticResult e)
+    {
+        if (Npu is { } m && string.Equals(e.ModuleName, m.Name, StringComparison.OrdinalIgnoreCase))
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnScreenChanged() => _ = InvokeAsync(StateHasChanged);
     private void OnLiveProgress(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
 
     public override void Dispose()
     {
+        Store.InstanceChanged -= OnInstanceChanged;
+        if (_subscribedScreen is { } sc)
+        {
+            sc.Changed -= OnScreenChanged;
+            _subscribedScreen = null;
+        }
         if (_subscribed is not null)
         {
             _subscribed.LiveProgressChanged -= OnLiveProgress;

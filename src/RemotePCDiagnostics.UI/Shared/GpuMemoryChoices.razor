@@ -8,6 +8,12 @@
     {
         @* On the Stress tests page its Short/Extended switch picks Quick or Extended, as for every stress test. *@
         <p class="meta" data-testid="gpumemory-length">@L("Panel.GpuMemory.LengthFollowsPage")</p>
+        @if (_adapters is { Count: > 1 } multiAdapters)
+        {
+            var items = multiAdapters.Select(a => new HardwareInstanceOption(a.Id, a.Name, AdapterStatus(a.Id))).ToList();
+            var activeId = SelectedAdapterId ?? Module.SelectedAdapterId ?? multiAdapters[0].Id;
+            <HardwareInstancePicker Items="items" SelectedKey="@activeId" Disabled="@Disabled" OnSelect="SelectAdapterAsync" />
+        }
     }
     else
     {
@@ -27,13 +33,15 @@
     }
     @if (_adapters is { Count: > 0 } adapters)
     {
+        var activeRowId = FollowsPageLength && adapters.Count > 1 ? (SelectedAdapterId ?? Module.SelectedAdapterId ?? adapters[0].Id) : null;
         <table class="gpumem-adapters" data-testid="gpumemory-adapters">
             <thead><tr><th>@L("Panel.GpuMemory.ColGraphicsChip")</th><th>@L("Panel.GpuMemory.ColMemory")</th><th>@L("Panel.GpuMemory.ColFreeNow")</th><th>@L("Panel.GpuMemory.ColWillTest")</th></tr></thead>
             <tbody>
                 @foreach (var a in adapters)
                 {
                     var target = GpuMemoryPlan.Target(a, BlockBytes);
-                    <tr data-testid="gpumemory-adapter" data-adapter-id="@a.Id">
+                    var isSelected = activeRowId is not null && string.Equals(a.Id, activeRowId, StringComparison.OrdinalIgnoreCase);
+                    <tr data-testid="gpumemory-adapter" data-adapter-id="@a.Id" class="@(isSelected ? "is-selected-instance" : null)">
                         <td>@a.Name</td>
                         <td>@(a.Integrated ? L("Panel.GpuMemory.BuiltInMemory", GpuMemoryModule.Mb(GpuMemoryPlan.MemoryBytes(a))) : GpuMemoryModule.Mb(a.DedicatedBytes))</td>
                         <td>@(GpuMemoryPlan.FreeOfMemory(a) is { } f ? GpuMemoryModule.Mb(f) : L("Panel.NotReported"))</td>
@@ -59,6 +67,8 @@
     [Parameter] public bool FollowsPageLength { get; set; }
     /// <summary>The mode the page's switch gives the next run.</summary>
     [Parameter] public GpuMemoryMode NextMode { get; set; }
+    [Parameter] public string? SelectedAdapterId { get; set; }
+    [Parameter] public EventCallback<string> SelectedAdapterIdChanged { get; set; }
 
     private static readonly long BlockBytes = new GpuMemoryOptions().BlockBytes;
     private IReadOnlyList<GpuMemoryAdapter>? _adapters;
@@ -73,6 +83,25 @@
     protected override void OnParametersSet()
     {
         if (Module.LastAdapters is { } latest) _adapters = latest;
+    }
+
+    private DiagnosticStatus AdapterStatus(string adapterId)
+    {
+        var r = Module.LastResults?.FirstOrDefault(x => string.Equals(x.Adapter.Id, adapterId, StringComparison.OrdinalIgnoreCase));
+        if (r is null) return DiagnosticStatus.NotRun;
+        return GpuMemoryModule.Level(r) switch
+        {
+            RemotePCDiagnostics.Core.Areas.AreaLevel.Ok => DiagnosticStatus.Ok,
+            RemotePCDiagnostics.Core.Areas.AreaLevel.Error => DiagnosticStatus.Error,
+            _ => DiagnosticStatus.Warning,
+        };
+    }
+
+    private async Task SelectAdapterAsync(string id)
+    {
+        if (Disabled) return;
+        Module.SelectedAdapterId = id;
+        await SelectedAdapterIdChanged.InvokeAsync(id);
     }
 
     private void SetMode(GpuMemoryMode mode) { if (!Disabled) Module.Mode = mode; }

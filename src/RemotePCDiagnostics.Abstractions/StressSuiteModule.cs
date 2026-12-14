@@ -40,6 +40,8 @@ public interface IStressSuiteModule : IDiagnosticModule
     void RestoreSuiteSettings(object saved) => Duration = (TimeSpan)saved;
     /// <summary>Applies the suite's per-test length (and mode) for a run.</summary>
     void ApplySuiteMode(StressSuiteMode mode) => Duration = StressSuiteDurations.PerTest(mode);
+    /// <summary>Called only by batch suite runs (never by "Run this test"): resets single-device / external-drive overrides to batch defaults.</summary>
+    void PrepareBatchSuiteRun() { }
     /// <summary>True when a finished result means "this PC doesn't have that hardware" (skip, not a failure).</summary>
     bool IsUnavailableResult(DiagnosticResult result) => result.Report() is Stress.IStressReport { IsUnavailable: true };
     /// <summary>True when a result means the test stopped because the PC got too hot.</summary>

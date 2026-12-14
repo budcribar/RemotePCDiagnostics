@@ -30,6 +30,7 @@
     }
     else if (_drives is { Count: > 0 } drives)
     {
+        <div class="table-scroll">
         <table class="selftest-drives" data-testid="selftest-drives">
             <thead><tr><th>@L("Panel.DriveSelfTest.ColTest")</th><th>@L("Panel.DriveSelfTest.ColDrive")</th><th>@L("Panel.DriveSelfTest.ColBus")</th><th>@L("Panel.DriveSelfTest.ColEstimatedTime")</th><th>@L("Panel.DriveSelfTest.ColLastSelfTest")</th></tr></thead>
             <tbody>
@@ -39,7 +40,7 @@
                     <tr data-testid="selftest-drive" data-disk="@drive.Disk" data-supported="@(drive.Supported ? "true" : "false")">
                         <td>
                             <input type="checkbox" data-testid="selftest-disk-@drive.Disk" aria-label="@L("Panel.DriveSelfTest.TestDriveAria", drive.Label)"
-                                   checked="@(drive.Supported && IsChosen(drive.Disk))" disabled="@(Disabled || !drive.Supported)"
+                                   checked="@(drive.Supported && IsChosen(drive))" disabled="@(Disabled || !drive.Supported)"
                                    @onchange="e => Choose(drive.Disk, e.Value is true)" />
                         </td>
                         <td>@drive.Label</td>
@@ -54,6 +55,7 @@
                 }
             </tbody>
         </table>
+        </div>
         <p class="meta">@L("Panel.DriveSelfTest.KeepAwakeNote")</p>
     }
     <AgentData TestId="selftest-data" CheckId="@Module.Name" Json="@DataJson()" />
@@ -83,30 +85,52 @@
         if (Module.LastDrives is { } latest) _drives = latest;
     }
 
-    private bool IsChosen(int disk) => Module.Disks is null || Module.Disks.Contains(disk);
+    private bool IsDefaultChosen(SelfTestDriveState drive) =>
+        !StorageBus.IsExternal(drive.Bus) || (_drives?.Any(d => d.Supported && !StorageBus.IsExternal(d.Bus)) != true);
+
+    private bool IsChosen(SelfTestDriveState drive) =>
+        Module.Disks is null ? IsDefaultChosen(drive) : Module.Disks.Contains(drive.Disk);
 
     private void SetMode(SelfTestKind kind) { if (!Disabled) Module.Mode = kind; }
 
     private void Choose(int disk, bool on)
     {
         if (Disabled || _drives is null) return;
-        var chosen = _drives.Where(d => d.Supported && (d.Disk == disk ? on : IsChosen(d.Disk))).Select(d => d.Disk).ToHashSet();
-        // Every supported drive chosen is the default (null): drives added later are tested too.
-        Module.Disks = chosen.Count == _drives.Count(d => d.Supported) ? null : chosen;
+        var chosen = _drives.Where(d => d.Supported && (d.Disk == disk ? on : IsChosen(d))).Select(d => d.Disk).ToHashSet();
+        var defaults = _drives.Where(d => d.Supported && IsDefaultChosen(d)).Select(d => d.Disk).ToHashSet();
+        // Default internal supported drives chosen -> null (matches batch run defaults); explicit external or subset -> saved set.
+        Module.Disks = chosen.SetEquals(defaults) ? null : chosen;
     }
 
     private string ShortEstimate => EstimateText(Module, SelfTestKind.Short, _drives);
     private string ExtendedEstimate => EstimateText(Module, SelfTestKind.Extended, _drives);
 
-    /// <summary>"2 min", "about 1 h 30 min" or the default wording: the longest chosen drive's own estimate. Also the Stress page's top spot.</summary>
+    private static string? LongestMinutesText(DriveSelfTestModule module, SelfTestKind kind, IReadOnlyList<SelfTestDriveState>? drives)
+    {
+        var list = drives ?? module.LastDrives ?? [];
+        var hasInternal = list.Any(d => d.Supported && !StorageBus.IsExternal(d.Bus));
+        var minutes = list
+            .Where(d => d.Supported && (module.Disks is null ? (!StorageBus.IsExternal(d.Bus) || !hasInternal) : module.Disks.Contains(d.Disk)))
+            .Select(d => d.MinutesFor(kind)).Where(m => m is not null).Select(m => m!.Value).ToList();
+        return minutes.Count == 0 ? null : DriveSelfTestModule.FormatMinutes(minutes.Max());
+    }
+
+    /// <summary>"2 min", "about 1 h 30 min" or the default wording: the longest chosen drive's own estimate.</summary>
     public static string EstimateText(DriveSelfTestModule module, SelfTestKind kind, IReadOnlyList<SelfTestDriveState>? drives = null)
     {
-        var minutes = (drives ?? module.LastDrives ?? []).Where(d => d.Supported && (module.Disks is null || module.Disks.Contains(d.Disk)))
-            .Select(d => d.MinutesFor(kind)).Where(m => m is not null).Select(m => m!.Value).ToList();
-        var e = minutes.Count == 0 ? null : DriveSelfTestModule.FormatMinutes(minutes.Max());
+        var e = LongestMinutesText(module, kind, drives);
         return kind == SelfTestKind.Short
             ? e ?? L("Panel.DriveSelfTest.DefaultShortEstimate")
             : e is not null ? L("Panel.DriveSelfTest.AboutDuration", e) : L("Panel.DriveSelfTest.DefaultExtendedEstimate");
+    }
+
+    /// <summary>Compact estimate for the top toolbar mode button so a missing drive estimate never wraps the toolbar onto two lines.</summary>
+    public static string CompactEstimateText(DriveSelfTestModule module, SelfTestKind kind, IReadOnlyList<SelfTestDriveState>? drives = null)
+    {
+        var e = LongestMinutesText(module, kind, drives);
+        return kind == SelfTestKind.Short
+            ? e ?? L("Panel.DriveSelfTest.DefaultShortEstimate")
+            : e is not null ? $"~{e}" : "~1 hr+";
     }
 
     private static string ModeArg(SelfTestKind kind) => AgentDriveSelfTest.KindArg(kind);
@@ -124,7 +148,7 @@
             bus = d.Bus,
             supported = d.Supported,
             unsupported = d.Unsupported,
-            chosen = d.Supported && IsChosen(d.Disk),
+            chosen = d.Supported && IsChosen(d),
             shortMinutes = d.ShortMinutes,
             extendedMinutes = d.ExtendedMinutes,
             running = d.IsRunning,

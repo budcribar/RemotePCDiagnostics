@@ -18,23 +18,22 @@
     var report = running ? null : Report;
 }
 <CascadingValue Name="@StressCard.PrefixName" Value="Prefix" IsFixed="true">
-<div class="toolbar">
-    <span class="icon-badge page-icon"><Icon Name="@Icon" Size="20" /></span><h1 data-testid="@Id("title")">@Title</h1>
-    @Options
-    @* On the Stress tests page its Short/Extended switch sets every test's length, so the test has no run length of its own there. *@
-    @if (!Page.HostManagesRunActions && DurationChoices is { Count: > 0 } choices)
-    {
-        <label class="meta">@(DurationLabel ?? L("StressShell.RunFor"))
-            <select data-testid="@Id("duration")" disabled="@locked" @onchange="SetDuration">
-                @foreach (var d in choices)
-                {
-                    <option value="@Seconds(d)" selected="@(d == Page.Duration)">@DurationText(d)</option>
-                }
-            </select>
-        </label>
-    }
-    @if (!Page.HostManagesRunActions)
-    {
+@if (!Page.HostManagesRunActions)
+{
+    <div class="toolbar">
+        <span class="icon-badge page-icon"><Icon Name="@Icon" Size="20" /></span><h1 data-testid="@Id("title")">@Title</h1>
+        @Options
+        @if (DurationChoices is { Count: > 0 } choices)
+        {
+            <label class="meta">@(DurationLabel ?? L("StressShell.RunFor"))
+                <select data-testid="@Id("duration")" disabled="@locked" @onchange="SetDuration">
+                    @foreach (var d in choices)
+                    {
+                        <option value="@Seconds(d)" selected="@(d == Page.Duration)">@DurationText(d)</option>
+                    }
+                </select>
+            </label>
+        }
         @if (Page.ShowStop)
         {
             <button data-testid="@Id(StopId)" @attributes="CancelMarker" @onclick="Page.Stop">@L("Common.Stop")</button>
@@ -43,65 +42,105 @@
         {
             <button data-testid="@Id("start")" @attributes="RunMarker" @onclick="Page.Start" disabled="@(locked || !Page.CanStart)">@L("Common.Start")</button>
         }
-    }
-</div>
-<p class="meta stress-intro" data-testid="@Id("intro")">@Description@if (DescriptionExtra is not null) { <span class="stress-intro-extra">@DescriptionExtra</span> }</p>
-
-<p data-testid="@Id("status")" class="status-line @(running ? "is-running" : "")">
-    <span class="@StoreAwareComponent.DotClass(r.Status)"></span>
-    <span>@(r.Status switch { DiagnosticStatus.NotRun => NotRunText ?? L("StressShell.NotRunDefault"), DiagnosticStatus.Running => RunningText, _ => r.Message })</span>
-    @if (running)
+    </div>
+    <p class="meta stress-intro" data-testid="@Id("intro")">@Description@if (DescriptionExtra is not null) { <span class="stress-intro-extra">@DescriptionExtra</span> }</p>
+    <HardwareInstancePicker Items="Page.Instances" SelectedKey="@Page.SelectedInstanceKey" Disabled="locked" OnSelect="Page.SelectInstance" />
+    <p data-testid="@Id("status")" class="status-line @(running ? "is-running" : "")">
+        <span class="@StoreAwareComponent.DotClass(r.Status)"></span>
+        <span>@(r.Status switch { DiagnosticStatus.NotRun => NotRunText ?? L("StressShell.NotRunDefault"), DiagnosticStatus.Running => RunningText, _ => r.Message })</span>
+        @if (running)
+        {
+            <span class="running-badge" data-testid="running-badge"><span class="running-badge-dot"></span>@L("CheckStatus.Running")</span>
+        }
+    </p>
+    @Notices
+}
+else
+{
+    @* Hosted inside /stress: .ct-detail-head above already shows the title, verdict chip, running progress card, and headline facts.
+       Zone A here stays cleanly focused on the description, hardware instance picker (when 2+ devices exist), and test options. *@
+    <p class="meta stress-intro" data-testid="@Id("intro")">@Description@if (DescriptionExtra is not null) { <span class="stress-intro-extra">@DescriptionExtra</span> }</p>
+    <HardwareInstancePicker Items="Page.Instances" SelectedKey="@Page.SelectedInstanceKey" Disabled="locked" OnSelect="Page.SelectInstance" />
+    @if (!running && Options is not null)
     {
-        <span class="running-badge" data-testid="running-badge"><span class="running-badge-dot"></span>@L("CheckStatus.Running")</span>
+        <div class="toolbar stress-embedded-options" data-testid="@Id("options")">@Options</div>
     }
-</p>
-@Notices
+    @Notices
+}
 
 @if (running)
 {
-    @if (progress is { Fraction: null })
-    {
-        <div class="run-progress run-progress-indeterminate" data-testid="@Id(ProgressId)" aria-hidden="true"><div></div></div>
-    }
-    else
-    {
-        <div class="progress run-progress" data-testid="@Id(ProgressId)"><div style="width:@Percent(progress?.Fraction ?? 0)%"></div></div>
-    }
     var thermalSeries = Page.ThermalSeries;
     var hasThermalChart = thermalSeries is { Samples: { Count: > 0 } pts } && pts.Any(p => p.PrimaryTempC is not null || p.SecondaryTempC is not null || p.UtilizationPercent is not null);
-    <div class="cards">
-        <div class="card is-running card-with-visual" data-testid="@Id(ProgressCardId)">
-            <div class="card-main">
-                <div class="card-head"><span class="dot dot-running"></span><strong>@L("SecurityAudit.ProgressHeading")</strong></div>
-                <div class="headline">@(progress?.Headline ?? L("Checks.GettingReady"))</div>
-                <CardList Items="progress?.Facts" />
-                @if (progress?.Problem is { Length: > 0 } problem)
-                {
-                    <div class="meta error-text">@problem</div>
-                }
+    @if (!Page.HostManagesRunActions)
+    {
+        @if (progress is { Fraction: null })
+        {
+            <div class="run-progress run-progress-indeterminate" data-testid="@Id(ProgressId)" aria-hidden="true"><div></div></div>
+        }
+        else
+        {
+            <div class="progress run-progress" data-testid="@Id(ProgressId)"><div style="width:@Percent(progress?.Fraction ?? 0)%"></div></div>
+        }
+        <div class="cards">
+            <div class="card is-running card-with-visual" data-testid="@Id(ProgressCardId)">
+                <div class="card-main">
+                    <div class="card-head"><span class="dot dot-running"></span><strong>@L("SecurityAudit.ProgressHeading")</strong></div>
+                    <div class="headline">@(progress?.Headline ?? L("Checks.GettingReady"))</div>
+                    <CardList Items="progress?.Facts" />
+                    @if (progress?.Problem is { Length: > 0 } problem)
+                    {
+                        <div class="meta error-text">@problem</div>
+                    }
+                </div>
+                <TestRunningVisual Slug="@r.ModuleName" TestId="@Id("visual")" />
             </div>
-            <TestRunningVisual Slug="@r.ModuleName" TestId="@Id("visual")" />
+            <CascadingValue Name="@StressSensorCards.ChartActiveName" Value="@hasThermalChart">
+                @LiveCards
+            </CascadingValue>
         </div>
-        <CascadingValue Name="@StressSensorCards.ChartActiveName" Value="@hasThermalChart">
-            @LiveCards
-        </CascadingValue>
-    </div>
+    }
+    else if (LiveCards is not null)
+    {
+        <div class="cards">
+            <CascadingValue Name="@StressSensorCards.ChartActiveName" Value="@hasThermalChart">
+                @LiveCards
+            </CascadingValue>
+        </div>
+    }
     <StressThermalChart Series="thermalSeries" Running="true" TestId="@Id("thermal-chart")" />
     @LiveFooter
 }
 else if (report is not null)
 {
-    <div class="cards">
+    @if (Page.HostManagesRunActions)
+    {
         @if (Explanation is not null)
         {
-            <StressCard Id="result" Title="@((report as IStressReport)?.Headline ?? r.Message)" Tone="@StressCard.ToneOf(r.Status)"
-                        Headline="@Explanation(report)" Prose="true" Facts="ResultFacts(report, r)" />
+            var extraFacts = (Facts?.Invoke(report) ?? []).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
+            <div class="stress-embedded-summary meta" data-testid="@Id("result")">
+                <span>@Explanation(report)</span>@if (extraFacts.Count > 0) { <span> · @string.Join(" · ", extraFacts)</span> }
+            </div>
         }
         @if (ReportCards is not null)
         {
-            @ReportCards(report)
+            <div class="cards">@ReportCards(report)</div>
         }
-    </div>
+    }
+    else
+    {
+        <div class="cards">
+            @if (Explanation is not null)
+            {
+                <StressCard Id="result" Title="@((report as IStressReport)?.Headline ?? r.Message)" Tone="@StressCard.ToneOf(r.Status)"
+                            Headline="@Explanation(report)" Prose="true" Facts="ResultFacts(report, r)" />
+            }
+            @if (ReportCards is not null)
+            {
+                @ReportCards(report)
+            }
+        </div>
+    }
     <StressThermalChart Series="Page.ThermalSeries" Running="false" TestId="@Id("thermal-chart")" />
     @if (ReportFooter is not null)
     {
