@@ -123,7 +123,8 @@ public sealed class DiskSpaceModule(
     string? targetRoot = null,
     long minFileSizeBytes = 100L * 1024 * 1024,
     LargeFileIgnoreStore? ignoreStore = null,
-    ILargeFileScanSource? source = null)
+    ILargeFileScanSource? source = null,
+    Func<IReadOnlyList<DriveCapacityInfo>>? volumes = null)
     : CancellableAreaModuleBase(log)
 {
     public const string ModuleName = ModuleSlugs.DiskSpace;
@@ -132,6 +133,7 @@ public sealed class DiskSpaceModule(
 
     private readonly LargeFileIgnoreStore _ignoreStore = ignoreStore ?? LargeFileIgnoreStore.Default;
     private readonly ILargeFileScanSource _source = source ?? new LocalLargeFileScanSource(log);
+    private string? _selectedRoot;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSpace;
@@ -139,7 +141,18 @@ public sealed class DiskSpaceModule(
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DiskSpace");
 
     public long MinFileSizeBytes => minFileSizeBytes;
-    public string RootPath => targetRoot ?? SystemRoot;
+    /// <summary>The volume the next scan walks. The system drive, unless a test or the drive picker chose another.</summary>
+    public string RootPath => _selectedRoot ?? targetRoot ?? SystemRoot;
+
+    /// <summary>Chooses the volume the next large-files scan walks. Null or blank returns to the default (the system drive, or the root a test set).</summary>
+    public void SelectRoot(string? root) => _selectedRoot = string.IsNullOrWhiteSpace(root) ? null : root;
+
+    /// <summary>Fixed volumes the picker can offer. Removable volumes are left out: a full USB stick is not what this scan is for.</summary>
+    public IReadOnlyList<DriveCapacityInfo> VolumeChoices() => (volumes ?? (() => FixedVolumes(Logger)))();
+
+    /// <summary>Every fixed volume that is ready, in drive-letter order.</summary>
+    public static IReadOnlyList<DriveCapacityInfo> FixedVolumes(ILogger? log = null) =>
+        DriveVolumes.ReadLocal(log).Where(v => !v.Removable).OrderBy(v => v.DriveName, StringComparer.OrdinalIgnoreCase).ToList();
 
     protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {

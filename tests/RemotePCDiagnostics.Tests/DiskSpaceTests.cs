@@ -28,6 +28,24 @@ public sealed class DiskSpaceTests : IDisposable
         Assert.Equal("Large files & folders", m.DisplayName);
     }
 
+    [Fact]
+    public void SelectRoot_UsesTheChosenVolume_AndReturnsToTheDefault()
+    {
+        var m = new DiskSpaceModule();
+        Assert.Equal(DiskSpaceModule.SystemRoot, m.RootPath);
+        m.SelectRoot(@"D:\");
+        Assert.Equal(@"D:\", m.RootPath);
+        m.SelectRoot("  ");
+        Assert.Equal(DiskSpaceModule.SystemRoot, m.RootPath);
+
+        var pinned = new DiskSpaceModule(targetRoot: _tmp);
+        Assert.Equal(_tmp, pinned.RootPath);
+        pinned.SelectRoot(Path.Combine(_tmp, "other"));
+        Assert.Equal(Path.Combine(_tmp, "other"), pinned.RootPath);
+        pinned.SelectRoot(null);
+        Assert.Equal(_tmp, pinned.RootPath);
+    }
+
     [Theory]
     [InlineData(".mp4", "Video")]
     [InlineData(".mkv", "Video")]

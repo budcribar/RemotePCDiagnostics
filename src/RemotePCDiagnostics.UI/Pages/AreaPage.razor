@@ -48,6 +48,12 @@ else
     <CheckStatusLine TestId="area-status" Status="r.Status" Message="@r.Message" NotRunText="Not run. Press Run selected or Run just this to check."
                      ActionTestId="area-requery" OnAction="() => Diagnostics.RunAsync(m.Name)" />
     <RunProgress TestId="area-progress" Progress="@(busy ? Diagnostics.GetProgress(m.Name) : null)" />
+    @if (m is DiskSpaceModule diskSpace)
+    {
+        var volumes = VolumeChoices(diskSpace);
+        var selected = volumes.FirstOrDefault(v => string.Equals(v.DriveName, diskSpace.RootPath, StringComparison.OrdinalIgnoreCase))?.DriveName ?? diskSpace.RootPath;
+        <HardwareInstancePicker Items="@VolumeOptions(volumes)" SelectedKey="@selected" Disabled="@busy" AriaLabel="Drive to scan" OnSelect="diskSpace.SelectRoot" />
+    }
     @if (!busy && rep?.Notice is { } notice) { <p class="meta" data-testid="area-notice">@notice</p> }
     @* Always mounted (even while the check re-runs after a fix), so the fix's result message stays visible near the top. *@
     var remBannerCardId = _remUi?.ActiveCardId is { } activeRemCard && _expandedCards.Contains(activeRemCard) ? activeRemCard : null;
@@ -483,6 +489,24 @@ else
     protected override bool ShouldReactTo(DiagnosticResult r) =>
         string.Equals(r.ModuleName, Slug, StringComparison.OrdinalIgnoreCase)
         || _lastReport.Report?.Cards.Any(c => c.RunCheck is { } link && string.Equals(link.CheckId, r.ModuleName, StringComparison.OrdinalIgnoreCase)) == true;
+
+    private (DateTimeOffset ReadAt, IReadOnlyList<DriveCapacityInfo> Volumes) _volumeChoices;
+
+    /// <summary>The volumes the large-files picker lists. Cached like the capacity preview: a render must not ask the disk each time.</summary>
+    private IReadOnlyList<DriveCapacityInfo> VolumeChoices(DiskSpaceModule disk)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (_volumeChoices.Volumes is null || now - _volumeChoices.ReadAt > CapacityPreviewFor)
+            _volumeChoices = (now, disk.VolumeChoices());
+        return _volumeChoices.Volumes;
+    }
+
+    private static List<HardwareInstanceOption> VolumeOptions(IReadOnlyList<DriveCapacityInfo> volumes) =>
+        volumes.Select(v => new HardwareInstanceOption(v.DriveName, VolumeCaption(v))).ToList();
+
+    private static string VolumeCaption(DriveCapacityInfo v) =>
+        string.IsNullOrWhiteSpace(v.VolumeLabel) || string.Equals(v.VolumeLabel, v.DriveName, StringComparison.OrdinalIgnoreCase)
+            ? v.Letter : $"{v.Letter} {v.VolumeLabel}";
 
     private (string Root, DateTimeOffset ReadAt, AreaReport? Report) _capacityPreview;
     private static readonly TimeSpan CapacityPreviewFor = TimeSpan.FromSeconds(30);

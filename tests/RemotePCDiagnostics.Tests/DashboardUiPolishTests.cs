@@ -278,6 +278,41 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
+    public void AreaPage_DiskSpace_OffersEachFixedVolume_AndKeepsTheSystemDriveUntilOneIsPicked()
+    {
+        var disk = new DiskSpaceModule(volumes: () =>
+        [
+            new DriveCapacityInfo(@"C:\", "Windows", "NTFS", 200L << 30, 80L << 30),
+            new DriveCapacityInfo(@"D:\", "Data", "NTFS", 400L << 30, 100L << 30),
+        ]);
+        var store = new ResultStore();
+        RegisterDashboardServices(store, disk);
+        var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.DiskSpace));
+
+        var pills = cut.FindAll("[data-testid='stress-instance-pill']");
+        Assert.Equal(2, pills.Count);
+        Assert.Equal("C: Windows", pills[0].QuerySelector(".hw-instance-label")!.TextContent);
+        Assert.Equal("D: Data", pills[1].QuerySelector(".hw-instance-label")!.TextContent);
+        Assert.Equal(DiskSpaceModule.SystemRoot, disk.RootPath);
+
+        pills[1].Click();
+        Assert.Equal(@"D:\", disk.RootPath);
+        Assert.Contains("is-active", cut.FindAll("[data-testid='stress-instance-pill']")[1].ClassName);
+    }
+
+    [Fact]
+    public void AreaPage_DiskSpace_HidesThePickerWhenThereIsOneVolume()
+    {
+        var disk = new DiskSpaceModule(volumes: () =>
+            [new DriveCapacityInfo(@"C:\", "Windows", "NTFS", 200L << 30, 80L << 30)]);
+        var store = new ResultStore();
+        RegisterDashboardServices(store, disk);
+        var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.DiskSpace));
+        Assert.Empty(cut.FindAll("[data-testid='stress-instance-picker']"));
+        Assert.Equal(DiskSpaceModule.SystemRoot, disk.RootPath);
+    }
+
+    [Fact]
     public void AreaPage_Cards_ExpandAndCollapseInline_WithoutClickForDetails()
     {
         var store = new ResultStore();
