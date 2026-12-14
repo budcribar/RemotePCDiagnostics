@@ -16,6 +16,7 @@ public static class BuiltInModuleUi
         [ModuleIds.DriveSelfTest] = typeof(DriveSelfTestDetails),
         [ModuleIds.GpuMemory] = typeof(GpuMemoryDetails),
         [ModuleIds.VideoPlayback] = typeof(VideoPlaybackDetails),
+        [ModuleIds.DiskSpace] = typeof(DiskSpaceDetails),
         [ModuleIds.DismScanHealth] = typeof(WindowsIntegrityDetails),
         [ModuleIds.SfcVerifyOnly] = typeof(WindowsIntegrityDetails),
     };

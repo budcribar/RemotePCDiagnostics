@@ -28,6 +28,52 @@ public sealed class DiskSpaceTests : IDisposable
         Assert.Equal("Large files & folders", m.DisplayName);
     }
 
+    [Fact]
+    public void SelectRoot_UsesTheChosenVolume_AndReturnsToTheDefault()
+    {
+        var m = new DiskSpaceModule();
+        Assert.Equal(DiskSpaceModule.SystemRoot, m.RootPath);
+        m.SelectRoot(@"D:\");
+        Assert.Equal(@"D:\", m.RootPath);
+        m.SelectRoot("  ");
+        Assert.Equal(DiskSpaceModule.SystemRoot, m.RootPath);
+
+        var pinned = new DiskSpaceModule(targetRoot: _tmp);
+        Assert.Equal(_tmp, pinned.RootPath);
+        pinned.SelectRoot(Path.Combine(_tmp, "other"));
+        Assert.Equal(Path.Combine(_tmp, "other"), pinned.RootPath);
+        pinned.SelectRoot(null);
+        Assert.Equal(_tmp, pinned.RootPath);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_CachesResultPerVolume_ForSelectableInstanceSwitching()
+    {
+        var volA = Path.Combine(_tmp, "volA");
+        var volB = Path.Combine(_tmp, "volB");
+        Directory.CreateDirectory(volA);
+        Directory.CreateDirectory(volB);
+        var m = new DiskSpaceModule(
+            targetRoot: volA,
+            minFileSizeBytes: 1024,
+            volumes: () =>
+            [
+                new DriveCapacityInfo(volA, "A", "NTFS", 100L << 30, 50L << 30),
+                new DriveCapacityInfo(volB, "B", "NTFS", 100L << 30, 50L << 30),
+            ]);
+
+        var resA = await m.RefreshAsync(null, TestContext.Current.CancellationToken);
+        var sel = (ISelectableInstanceModule)m;
+        Assert.Equal(2, sel.SelectableInstanceCount);
+        Assert.Equal(resA.Status, sel.ResultForSelectedInstance(volA, resA).Status);
+        Assert.Equal(DiagnosticStatus.NotRun, sel.ResultForSelectedInstance(volB, resA).Status);
+
+        m.SelectRoot(volB);
+        var resB = await m.RefreshAsync(null, TestContext.Current.CancellationToken);
+        Assert.Equal(resA.Status, sel.ResultForSelectedInstance(volA, resB).Status);
+        Assert.Equal(resB.Status, sel.ResultForSelectedInstance(volB, resB).Status);
+    }
+
     [Theory]
     [InlineData(".mp4", "Video")]
     [InlineData(".mkv", "Video")]

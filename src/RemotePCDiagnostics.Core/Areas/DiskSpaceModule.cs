@@ -123,8 +123,9 @@ public sealed class DiskSpaceModule(
     string? targetRoot = null,
     long minFileSizeBytes = 100L * 1024 * 1024,
     LargeFileIgnoreStore? ignoreStore = null,
-    ILargeFileScanSource? source = null)
-    : CancellableAreaModuleBase(log)
+    ILargeFileScanSource? source = null,
+    Func<IReadOnlyList<DriveCapacityInfo>>? volumes = null)
+    : CancellableAreaModuleBase(log), ISelectableInstanceModule
 {
     public const string ModuleName = ModuleSlugs.DiskSpace;
     public const int MaxLargeFiles = 50;
@@ -132,6 +133,10 @@ public sealed class DiskSpaceModule(
 
     private readonly LargeFileIgnoreStore _ignoreStore = ignoreStore ?? LargeFileIgnoreStore.Default;
     private readonly ILargeFileScanSource _source = source ?? new LocalLargeFileScanSource(log);
+    private readonly object _resultsGate = new();
+    private readonly Dictionary<string, DiagnosticResult> _resultsByRoot = new(StringComparer.OrdinalIgnoreCase);
+    private string? _selectedRoot;
+    private string? _lastScannedRoot;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSpace;
@@ -139,13 +144,58 @@ public sealed class DiskSpaceModule(
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DiskSpace");
 
     public long MinFileSizeBytes => minFileSizeBytes;
-    public string RootPath => targetRoot ?? SystemRoot;
+    /// <summary>The volume the next scan walks. The system drive, unless a test or the drive picker chose another.</summary>
+    public string RootPath => _selectedRoot ?? targetRoot ?? SystemRoot;
+
+    /// <summary>Chooses the volume the next large-files scan walks. Null or blank returns to the default (the system drive, or the root a test set).</summary>
+    public void SelectRoot(string? root) => _selectedRoot = string.IsNullOrWhiteSpace(root) ? null : root;
+
+    /// <summary>Fixed volumes the picker can offer. Removable volumes are left out: a full USB stick is not what this scan is for.</summary>
+    public IReadOnlyList<DriveCapacityInfo> VolumeChoices() => (volumes ?? (() => FixedVolumes(Logger)))();
+
+    /// <summary>Every fixed volume that is ready, in drive-letter order.</summary>
+    public static IReadOnlyList<DriveCapacityInfo> FixedVolumes(ILogger? log = null) =>
+        DriveVolumes.ReadLocal(log).Where(v => !v.Removable).OrderBy(v => v.DriveName, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>The latest cached scan result for <paramref name="root"/>, or null if that volume hasn't been scanned in this session.</summary>
+    public DiagnosticResult? ResultForRoot(string root)
+    {
+        var key = NormalizeRoot(root);
+        lock (_resultsGate) return _resultsByRoot.GetValueOrDefault(key);
+    }
+
+    int ISelectableInstanceModule.SelectableInstanceCount => VolumeChoices().Count;
+
+    DiagnosticResult ISelectableInstanceModule.ResultForSelectedInstance(string? selectedKey, DiagnosticResult storeResult)
+    {
+        var root = string.IsNullOrWhiteSpace(selectedKey) ? RootPath : selectedKey;
+        if (ResultForRoot(root) is { } cached) return cached;
+        if (storeResult.Status != DiagnosticStatus.NotRun
+            && _lastScannedRoot is not null
+            && string.Equals(NormalizeRoot(root), NormalizeRoot(_lastScannedRoot), StringComparison.OrdinalIgnoreCase))
+            return storeResult;
+        return DiagnosticResult.NotRun(Name);
+    }
+
+    private static string NormalizeRoot(string root)
+    {
+        var trimmed = root.Trim();
+        return trimmed.Length > 1 ? trimmed.TrimEnd('\\', '/') : trimmed;
+    }
 
     protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
+        var root = RootPath;
         try
         {
-            return await Task.Run(() => Scan(RootPath, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
+            var report = await Task.Run(() => Scan(root, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
+            var result = new DiagnosticResult<AreaReport>(Name, report.Status, report.Summary, DateTimeOffset.Now, report) { Cancelled = report.Cancelled };
+            lock (_resultsGate)
+            {
+                _lastScannedRoot = root;
+                _resultsByRoot[NormalizeRoot(root)] = result;
+            }
+            return report;
         }
         // Cancel() stops only this scan's token, so the base class would log the exception as a failed collection (Critical).
         catch (OperationCanceledException) when (scanCt.IsCancellationRequested && !callerCt.IsCancellationRequested)

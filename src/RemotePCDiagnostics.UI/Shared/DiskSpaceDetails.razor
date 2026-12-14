@@ -1,0 +1,48 @@
+@using RemotePCDiagnostics.Core
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.UI.Shared
+@inherits ModuleDetailsBase
+@inject IServiceProvider Services
+@* Volume picker for Large files & folders, shown above AreaPage when 2+ fixed volumes exist. *@
+@if (DiagnosticModule is DiskSpaceModule diskSpace)
+{
+    var busy = Store.Get(diskSpace.Name).Status == DiagnosticStatus.Running;
+    var volumes = VolumeChoices(diskSpace);
+    var selected = volumes.FirstOrDefault(v => string.Equals(v.DriveName, diskSpace.RootPath, StringComparison.OrdinalIgnoreCase))?.DriveName
+        ?? volumes.FirstOrDefault()?.DriveName;
+    <HardwareInstancePicker Items="@VolumeOptions(volumes)" SelectedKey="@selected" Disabled="@busy" AriaLabel="Drive to scan" OnSelect="key => SelectVolume(diskSpace, key)" />
+}
+
+@code {
+    private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(30);
+    private (DateTimeOffset ReadAt, IReadOnlyList<DriveCapacityInfo>? Volumes) _volumeChoices;
+
+    private IReadOnlyList<DriveCapacityInfo> VolumeChoices(DiskSpaceModule disk)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (_volumeChoices.Volumes is null || now - _volumeChoices.ReadAt > CacheFor)
+            _volumeChoices = (now, disk.VolumeChoices());
+        return _volumeChoices.Volumes;
+    }
+
+    private void SelectVolume(DiskSpaceModule disk, string root)
+    {
+        disk.SelectRoot(root);
+        if (Services.GetService(typeof(ChecksScreenState)) is ChecksScreenState screen)
+            screen.SetSelectedInstance(disk.Name, root);
+        StateHasChanged();
+    }
+
+    private List<HardwareInstanceOption> VolumeOptions(IReadOnlyList<DriveCapacityInfo> volumes)
+    {
+        var disk = DiagnosticModule as DiskSpaceModule;
+        return volumes.Select(v => new HardwareInstanceOption(
+            v.DriveName,
+            VolumeCaption(v),
+            disk?.ResultForRoot(v.DriveName)?.Status ?? DiagnosticStatus.NotRun)).ToList();
+    }
+
+    private static string VolumeCaption(DriveCapacityInfo v) =>
+        string.IsNullOrWhiteSpace(v.VolumeLabel) || string.Equals(v.VolumeLabel, v.DriveName, StringComparison.OrdinalIgnoreCase)
+            ? v.Letter : $"{v.Letter} {v.VolumeLabel}";
+}

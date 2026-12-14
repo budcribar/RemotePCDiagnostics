@@ -24,7 +24,14 @@ else
     if (rep is not null) _lastReport = (m.Name, rep);
     var cachedRep = string.Equals(_lastReport.Module, m.Name, StringComparison.OrdinalIgnoreCase) ? _lastReport.Report : null;
     AreaReport? shown;
-    if (HostManagesRunActions && !busy && Screen is { } stressScreen && (m is IPerDeviceModule || m is ISelectableInstanceModule))
+    if (!busy && m is ISelectableInstanceModule sel && sel.SelectableInstanceCount > 1)
+    {
+        var instRes = sel.ResultForSelectedInstance(Screen?.SelectedInstance(m.Name), r);
+        shown = instRes.Status == DiagnosticStatus.NotRun
+            ? (m.Name == ModuleSlugs.DiskSpace ? CapacityPreview(m) : null)
+            : FixAccess.WithoutAgentHints(FixAccess.Offerable(instRes.Report() as AreaReport, App.AgentFixes), App.NoAgent);
+    }
+    else if (HostManagesRunActions && !busy && Screen is { } stressScreen && m is IPerDeviceModule)
     {
         var instRes = stressScreen.DetailResult(m, CheckGroup.Stress);
         shown = instRes.Status == DiagnosticStatus.NotRun
