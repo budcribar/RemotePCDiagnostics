@@ -329,7 +329,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         [
             new FakeModule(ModuleSlugs.DriveHealth, (progress, _) =>
             {
-                started.TrySetResult(progress);
+                started.TrySetResult(progress ?? throw new InvalidOperationException("The module did not supply a progress reporter."));
                 return gate.Task;
             }),
         ]);

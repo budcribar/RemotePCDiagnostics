@@ -189,7 +189,7 @@ public class TestPlanTests : BunitContext
         var pc = new PcTestSettings().WithShop(Plan(1, new TestPreset { Id = "a", Name = "A", Tests = ["Osquery", "Sound", "CpuStress", "Benchmark"] })
             with { DefaultStage = QaStages.Intake, CleanBootBeforeBenchmark = false });
         var qa = ShopQaDefaults.From(pc);
-        Assert.Equal(["benchmark", "cpu-stress", "hardware"], qa.SelectedItems.Order());
+        Assert.Equal(["benchmark", "cpu-stress", "hardware"], (qa.SelectedItems ?? []).Order());
         Assert.Equal(HardwareQaStage.Intake, qa.DefaultStage);
         Assert.False(qa.CleanBootBeforeBenchmark);
     }

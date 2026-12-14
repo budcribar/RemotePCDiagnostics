@@ -875,7 +875,7 @@ public class BenchQaAndWheaTests
         Assert.Equal(QaSkipPassingMode.InteractiveAndLong, qa.SkipPassing);
         Assert.False(qa.AutoPointerOnBattery);
         Assert.False(qa.CleanBootBeforeBenchmark);
-        Assert.Equal(new[] { "hardware", "battery", "benchmark", "keyboard", "drivers" }.Order(), qa.SelectedItems.Order());
+        Assert.Equal(new[] { "hardware", "battery", "benchmark", "keyboard", "drivers" }.Order(), (qa.SelectedItems ?? []).Order());
     }
 
     [Fact]

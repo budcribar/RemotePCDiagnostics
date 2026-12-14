@@ -1,4 +1,5 @@
 using System.Text;
+using System.Runtime.Versioning;
 using RemotePCDiagnostics.Agent;
 
 namespace RemotePCDiagnostics.Agent.Core.Tests;
@@ -163,13 +164,14 @@ public class LinuxAgentLiveLaunchTests
         const string exe = "/opt/remotepcdiagnostics/RemotePCDiagnostics.Host";
         var (process, error) = platform.StartHostProcess(exe, "\"" + exe + "\" -g live-test");
         Assert.Null(error);
-        using (process!)
+        var startedProcess = process ?? throw new InvalidOperationException(error ?? "The host process did not start.");
+        using (startedProcess)
         {
             await Task.Delay(TimeSpan.FromSeconds(15));
-            Assert.False(process.HasExited, "the app exited with " + process.ExitCode);
+            Assert.False(startedProcess.HasExited, "the app exited with " + startedProcess.ExitCode);
             var owner = File.ReadAllLines("/proc/" + FindHost() + "/status").First(l => l.StartsWith("Uid:", StringComparison.Ordinal));
             Assert.Contains(desktop!.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture), owner);
-            process.Kill();
+            startedProcess.Kill();
         }
     }
 
@@ -191,6 +193,7 @@ public class LinuxAgentLiveLaunchTests
 }
 
 /// <summary>The Linux Agent's service socket: who may connect, and who gets repairs (docs/linux.md).</summary>
+[SupportedOSPlatform("linux")]
 public class LinuxServiceSocketTests
 {
     private const string Host = "/opt/remotepcdiagnostics/RemotePCDiagnostics.Host";

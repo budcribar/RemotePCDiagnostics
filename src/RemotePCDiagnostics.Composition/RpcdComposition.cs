@@ -247,7 +247,7 @@ public static class RpcdComposition
         // (webView.AppMessages.MapChecksCommands), so Admin runs and reads checks without driving the Checks page.
         services.AddSingleton<RemotePCDiagnostics.Commands.IChecksCommands>(sp => new RemotePCDiagnostics.Commands.ChecksCommands(
             sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(), sp.GetRequiredService<ChecksScreenState>(),
-            sp.GetService<TestSettingsService>(), sp.GetRequiredService<ISessionContext>(),
+            sp.GetService<TestSettingsService>(),
             report =>
             {
                 var app = sp.GetRequiredService<RemotePCDiagnostics.UI.AppServices>();

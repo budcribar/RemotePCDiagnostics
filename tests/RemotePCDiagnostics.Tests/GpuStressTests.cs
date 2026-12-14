@@ -347,7 +347,7 @@ public class GpuStressTests
         var series = Assert.IsType<GpuStressReport>(r.Report()).ThermalSeries;
         Assert.NotNull(series);
         Assert.Equal("GPU load %", series.UtilizationLabel);
-        Assert.Contains(series.Samples, s => s.UtilizationPercent == 97.5);
+        Assert.Contains(series.Samples ?? throw new InvalidOperationException("Thermal samples were not produced."), s => s.UtilizationPercent == 97.5);
         Assert.True(dev.LoadDisposed);
     }
 

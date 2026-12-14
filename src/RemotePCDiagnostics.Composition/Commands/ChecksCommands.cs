@@ -18,7 +18,6 @@ public sealed class ChecksCommands(
     ResultStore store,
     ChecksScreenState screen,
     TestSettingsService? checkSettings,
-    ISessionContext? session = null,
     Func<AreaReport?, AreaReport?>? offerableFixes = null,
     Func<string>? activityJson = null,
     RecordChecksRun? recorder = null) : IChecksCommands

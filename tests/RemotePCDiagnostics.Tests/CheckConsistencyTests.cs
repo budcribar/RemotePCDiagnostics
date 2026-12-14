@@ -269,27 +269,30 @@ public sealed class CheckConsistencyTests
             new NetworkAdapter("Ethernet", "eth", "Intel", "AA-BB-CC-DD-EE-FF", "2", true, true, 1_000_000_000, 1, 1, 3, 0, 0, 0),
             new NetworkAdapter("Wi-Fi", "wlan", "Intel", "11-22-33-44-55-66", "0", true, true, 0, 1, 1, 0, 1, 0, 0),
         ]);
-        Assert.Contains(nic.KeyMetrics!, m => m.Id == "net.connected");
-        Assert.Equal(2, nic.KeyMetrics!.Count(m => m.Id.EndsWith(".errors") && m.Id.StartsWith("net.")));
-        Assert.Equal(nic.KeyMetrics.Count, nic.KeyMetrics.Select(m => m.Id).Distinct().Count());
+        var nicMetrics = nic.KeyMetrics ?? throw new InvalidOperationException("Network metrics were not produced.");
+        Assert.Contains(nicMetrics, m => m.Id == "net.connected");
+        Assert.Equal(2, nicMetrics.Count(m => m.Id.EndsWith(".errors") && m.Id.StartsWith("net.")));
+        Assert.Equal(nicMetrics.Count, nicMetrics.Select(m => m.Id).Distinct().Count());
 
         var space = DiskSpaceModule.BuildReport(@"C:\", 1, [], [],
         [
             new DriveCapacityInfo(@"C:\", "", "NTFS", 1000, 400),
             new DriveCapacityInfo(@"D:\", "", "NTFS", 2000, 500),
         ]);
-        Assert.Equal(2, space.KeyMetrics!.Count(m => m.Id.EndsWith(".disk.free") && m.Unit == "%"));
-        Assert.DoesNotContain(space.KeyMetrics, m => m.Id == "disk.free");
-        Assert.Equal(space.KeyMetrics.Count, space.KeyMetrics.Select(m => m.Id).Distinct().Count());
+        var spaceMetrics = space.KeyMetrics ?? throw new InvalidOperationException("Disk metrics were not produced.");
+        Assert.Equal(2, spaceMetrics.Count(m => m.Id.EndsWith(".disk.free") && m.Unit == "%"));
+        Assert.DoesNotContain(spaceMetrics, m => m.Id == "disk.free");
+        Assert.Equal(spaceMetrics.Count, spaceMetrics.Select(m => m.Id).Distinct().Count());
 
         var displays = DisplayAnalysis.Build(new DisplaySnapshot(
         [
             new DisplayOutput("PCI\\VEN", 1, 0, Available: true, Active: true),
             new DisplayOutput("PCI\\VEN", 2, 0, Available: true, Active: false),
         ]), [], null);
-        Assert.Contains(displays.KeyMetrics!, m => m.Id == "displays.count" && m.Value == 2);
-        Assert.Contains(displays.KeyMetrics, m => m.Id == "displays.resets" && m.Value == 0);
-        Assert.Equal(2, displays.KeyMetrics.Count(m => m.Id.StartsWith("display.") && m.Id.EndsWith(".active")));
+        var displayMetrics = displays.KeyMetrics ?? throw new InvalidOperationException("Display metrics were not produced.");
+        Assert.Contains(displayMetrics, m => m.Id == "displays.count" && m.Value == 2);
+        Assert.Contains(displayMetrics, m => m.Id == "displays.resets" && m.Value == 0);
+        Assert.Equal(2, displayMetrics.Count(m => m.Id.StartsWith("display.") && m.Id.EndsWith(".active")));
 
         var crashes = CrashesModule.Build([]);
         Assert.Contains(crashes.KeyMetrics!, m => m.Id == "crashes.count" && m.Value == 0);

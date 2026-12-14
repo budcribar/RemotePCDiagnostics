@@ -270,7 +270,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                     ? Drivers.VendorDriverInstaller.StageAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct)
                     : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId),
                 SystemProtectionAction sp => RunSystemProtectionAsync(sp, ct),
-                ShadowStorageAction shadow => Task.Run(() => AgentShadowStorage.Run(shadow, new AgentShadowStorage.WindowsHost()), ct),
+                ShadowStorageAction shadow => RunShadowStorageAsync(shadow, ct),
                 Storage.DriveSelfTestAction selfTest => Task.FromResult(Storage.AgentDriveSelfTestHost.Run(selfTest)),
                 _ => RunOtherAsync(action, ct),
             };
@@ -289,6 +289,10 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
     [SupportedOSPlatform("windows")]
     private static Task<ProcessResult> RunSystemProtectionAsync(SystemProtectionAction action, CancellationToken ct) =>
         Task.Run(() => AgentSystemProtection.Run(action, new AgentSystemProtection.WindowsHost()), ct);
+
+    [SupportedOSPlatform("windows")]
+    private static Task<ProcessResult> RunShadowStorageAsync(ShadowStorageAction action, CancellationToken ct) =>
+        Task.Run(() => AgentShadowStorage.Run(action, new AgentShadowStorage.WindowsHost()), ct);
 
     /// <summary>Actions added in other files of this partial class; this one knows none.</summary>
     private Task<ProcessResult> RunOtherAsync(AgentNativeAction action, CancellationToken ct)

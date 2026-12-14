@@ -5,7 +5,6 @@
 @inherits ModuleDetailsBase
 @implements IMountedWhileScanRuns
 @inject AppServices App
-@inject IServiceProvider Services
 @* DISM and SFC show their result here, not as a generic area page: the repair steps and the fix dialog live here too.
    Mounted while the scan re-runs after a fix, so the fix's result stays visible. *@
 @if (DiagnosticModule is { } m)
