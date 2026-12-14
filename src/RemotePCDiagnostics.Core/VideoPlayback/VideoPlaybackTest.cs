@@ -207,12 +207,20 @@ public sealed class VideoPlaybackTest(
         {
             var ct = _stop.Token;
             var start = _clock.Elapsed;
+            var anchored = false;
             var framePeriod = TimeSpan.FromSeconds(1 / Math.Max(1, _decoder.Info.FramesPerSecond));
             try
             {
                 while (!ct.IsCancellationRequested)
                 {
                     var s = _decoder.Next();
+                    if (!anchored)
+                    {
+                        // Real players start the presentation clock once the first frame is decoded, so one-time
+                        // demuxer / hardware-decoder initialization doesn't mark the opening frames as dropped.
+                        start = _clock.Elapsed - s.Timestamp;
+                        anchored = true;
+                    }
                     var now = _clock.Elapsed - start;
                     var lag = now - s.Timestamp;
                     if (s.Kind == DecodedSampleKind.Video)

@@ -238,6 +238,7 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
         private readonly int _pid;
         private long _emittedFrames;
         private long _decodedFrames;
+        private long _initialFrameOffset = -1;
         private volatile bool _disposed;
 
         public VideoStreamInfo Info { get; }
@@ -260,7 +261,7 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
             psi.ArgumentList.Add("-loglevel");
             psi.ArgumentList.Add("error");
             psi.ArgumentList.Add("-stats_period");
-            psi.ArgumentList.Add("0.1");
+            psi.ArgumentList.Add("0.03");
             psi.ArgumentList.Add("-progress");
             psi.ArgumentList.Add("pipe:1");
             if (_hwDecode)
@@ -320,11 +321,18 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
                     && long.TryParse(line["frame=".Length..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var frame)
                     && frame > _decodedFrames)
                 {
+                    if (_initialFrameOffset < 0)
+                    {
+                        // Start timestamps at the live edge of the first progress report so pre-roll frames decoded
+                        // during ffmpeg startup aren't emitted in a burst with stale timestamps.
+                        _initialFrameOffset = frame - 1;
+                        _emittedFrames = _initialFrameOffset;
+                    }
                     _decodedFrames = frame;
                 }
             }
 
-            var index = _emittedFrames++;
+            var index = _emittedFrames++ - Math.Max(0, _initialFrameOffset);
             var ts = TimeSpan.FromSeconds(index / _clip.FramesPerSecond);
             return new DecodedSample(DecodedSampleKind.Video, ts, _hwDecode);
         }
