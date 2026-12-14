@@ -46,7 +46,7 @@
     /// <summary>Icon key for a diagnostic module name (falls back to the pulse icon).</summary>
     public static string ForModule(string module) => module switch
     {
-        ModuleSlugs.Osquery => "hw", ModuleSlugs.Sensors => "temp", ModuleSlugs.CpuStress => "cpu", ModuleSlugs.DiskSpeed => "disk", ModuleSlugs.MemoryTest => "mem",
+        ModuleSlugs.Osquery => "hw", ModuleSlugs.Sensors => "temp", ModuleSlugs.CpuStress => "cpu", ModuleSlugs.DiskSpeed => "disk", ModuleSlugs.MemoryTest or ModuleSlugs.WindowsMemoryTest => "mem",
         ModuleSlugs.NetworkTest => "net", ModuleSlugs.GpuStress => "gpu", ModuleSlugs.GpuMemory => "gpu", ModuleSlugs.DriveHealth => "health", ModuleSlugs.Services => "svc", ModuleSlugs.Programs => "prog",
         ModuleSlugs.Network => "adp", ModuleSlugs.EventLog => "log", ModuleSlugs.Crashes => "crash", ModuleSlugs.SecurityAudit => "sec", ModuleSlugs.SecurityEssentials => "sec", ModuleSlugs.SpeakerToMic => "audio", ModuleSlugs.MicToSpeaker => "audio", ModuleSlugs.Sound => "audio", ModuleSlugs.Webcam => "camera",
         ModuleSlugs.NpuTest => "chip", ModuleSlugs.BiosFirmware => "chip",

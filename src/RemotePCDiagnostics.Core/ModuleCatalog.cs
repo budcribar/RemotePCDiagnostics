@@ -35,7 +35,7 @@ public static class BuiltInModules
         new(ModuleIds.CpuStress, ModuleSlugs.CpuStress, "CPU stress test", ModuleKind.StressTest, ModuleGroups.Cpu, 200),
         // The stress suite runs CPU, Memory, Disk, GPU, graphics memory, Network: an order only (RunAfter), so one failing test never skips the next.
         new(ModuleIds.MemoryTest, ModuleSlugs.MemoryTest, "Memory test", ModuleKind.StressTest, ModuleGroups.Memory, 100) { RunAfter = [ModuleIds.CpuStress] },
-        new(ModuleIds.WindowsMemoryTest, ModuleSlugs.WindowsMemoryTest, "Windows memory test", ModuleKind.OnDemand, ModuleGroups.Memory, 200) { Page = "interactive" },
+        new(ModuleIds.WindowsMemoryTest, ModuleSlugs.WindowsMemoryTest, "Windows memory test", ModuleKind.OnDemand, ModuleGroups.Memory, 200),
         new(ModuleIds.DiskSpeed, ModuleSlugs.DiskSpeed, "Disk speed test", ModuleKind.StressTest, ModuleGroups.Storage, 200) { RunAfter = [ModuleIds.MemoryTest] },
         new(ModuleIds.GpuStress, ModuleSlugs.GpuStress, "Graphics (GPU) stress test", ModuleKind.StressTest, ModuleGroups.Graphics, 100) { RunAfter = [ModuleIds.DiskSpeed] },
         new(ModuleIds.GpuMemory, ModuleSlugs.GpuMemory, "Graphics memory (VRAM) test", ModuleKind.StressTest, ModuleGroups.Graphics, 150) { RunAfter = [ModuleIds.GpuStress] },

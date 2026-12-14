@@ -3,7 +3,7 @@ using RemotePCDiagnostics.Core.Stress;
 
 namespace RemotePCDiagnostics.Modules.WindowsMemoryTest;
 
-/// <summary>Windows Memory Diagnostic (pre-boot full-RAM test) as its own Windows-only Interactive test.</summary>
+/// <summary>Windows Memory Diagnostic (pre-boot full-RAM test) as its own Windows-only on-demand test on the Stress tests page.</summary>
 public sealed class WindowsMemoryTestPlugin : IModulePlugin
 {
     public void Register(IServiceCollection services, IPluginContext context) =>
