@@ -43,10 +43,6 @@ public static class ModuleIds
     public static readonly Guid SfcVerifyOnly = new("aed77d8b-a41d-426c-9b0e-07ee8b9af2e1");
     /// <summary>Slug <c>BatteryPower</c>.</summary>
     public static readonly Guid BatteryPower = new("f9635901-3c6c-4c69-bdc7-b4f10d0c53a0");
-    /// <summary>Slug <c>BsodHistory</c>.</summary>
-    public static readonly Guid BsodHistory = new("79f39506-a342-4820-a4eb-5a77155e1aa4");
-    /// <summary>Slug <c>WifiConfig</c>.</summary>
-    public static readonly Guid WifiConfig = new("952f327a-daad-40b2-a177-ffab335d7246");
     /// <summary>Slug <c>SecurityAudit</c>.</summary>
     public static readonly Guid SecurityAudit = new("2a538099-302e-41ca-9e31-93a425bf76b3");
     /// <summary>Slug <c>SpeakerToMic</c>.</summary>
@@ -129,8 +125,6 @@ public static class ModuleIds
         [DismScanHealth] = ModuleSlugs.DismScanHealth,
         [SfcVerifyOnly] = ModuleSlugs.SfcVerifyOnly,
         [BatteryPower] = ModuleSlugs.BatteryPower,
-        [BsodHistory] = ModuleSlugs.BsodHistory,
-        [WifiConfig] = ModuleSlugs.WifiConfig,
         [SecurityAudit] = ModuleSlugs.SecurityAudit,
         [SpeakerToMic] = ModuleSlugs.SpeakerToMic,
         [MicToSpeaker] = ModuleSlugs.MicToSpeaker,

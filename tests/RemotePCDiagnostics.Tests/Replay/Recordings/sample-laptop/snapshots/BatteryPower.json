@@ -182,21 +182,21 @@
     "cancelled": false,
     "keyMetrics": [
       {
-        "id": "battery.health",
+        "id": "battery.1samplecosample-bat.health",
         "label": "Battery health",
         "value": 91,
         "unit": "%",
         "better": "HigherIsBetter"
       },
       {
-        "id": "battery.capacity",
+        "id": "battery.1samplecosample-bat.capacity",
         "label": "Full charge capacity",
         "value": 47800,
         "unit": "mWh",
         "better": "HigherIsBetter"
       },
       {
-        "id": "battery.cycles",
+        "id": "battery.1samplecosample-bat.cycles",
         "label": "Charge cycles",
         "value": 212,
         "unit": "",

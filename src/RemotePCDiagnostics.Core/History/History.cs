@@ -266,28 +266,19 @@ public static class HistoryNames
     /// <inheritdoc cref="DisplayName(string, ModuleCatalog)"/>
     public static string DisplayName(string module, IEnumerable<IDiagnosticModule> modules) => DisplayName(module, ModuleCatalog.For(modules));
 
-    /// <summary>Modules that were merged into another one: their old results count as the new module's (from the catalog's MergedInto).</summary>
-    public static IReadOnlyDictionary<string, string> ModuleAliases { get; } = BuiltInModules.Descriptors
-        .Where(d => d.MergedInto is not null)
-        .ToDictionary(d => d.Slug, d => BuiltInModules.Descriptors.First(t => t.Id == d.MergedInto).Slug, StringComparer.OrdinalIgnoreCase);
-
     /// <summary>
-    /// Maps merged modules to their current ID, and gives every known module its current display name (so a renamed
-    /// test isn't listed twice). Unknown modules keep the name they were logged with.
+    /// Gives every known module its current display name (so a renamed test isn't listed twice).
+    /// Unknown modules keep the name they were logged with.
     /// </summary>
     public static IReadOnlyList<HistoryEntry> Normalize(IEnumerable<HistoryEntry> entries, ModuleCatalog catalog) =>
         entries.Select(e =>
         {
             if (e.ModuleId != Guid.Empty && catalog.Get(e.ModuleId) is { } byId)
-            {
-                var current = byId.MergedInto is { } into && catalog.Get(into) is { } target ? target : byId;
-                return e with { Module = current.Slug, ModuleId = current.Id, Test = current.DisplayName };
-            }
-            var module = catalog.CurrentSlug(e.Module);
-            var known = catalog.Find(module) is not null;
-            var test = known ? catalog.DisplayName(module)
-                : string.IsNullOrWhiteSpace(e.Test) || string.Equals(e.Test, e.Module, StringComparison.OrdinalIgnoreCase) ? module : e.Test;
-            return e with { Module = module, Test = test };
+                return e with { Module = byId.Slug, ModuleId = byId.Id, Test = byId.DisplayName };
+            var known = catalog.Find(e.Module) is not null;
+            var test = known ? catalog.DisplayName(e.Module)
+                : string.IsNullOrWhiteSpace(e.Test) || string.Equals(e.Test, e.Module, StringComparison.OrdinalIgnoreCase) ? e.Module : e.Test;
+            return e with { Test = test };
         }).ToList();
 
     /// <inheritdoc cref="Normalize(IEnumerable{HistoryEntry}, ModuleCatalog)"/>

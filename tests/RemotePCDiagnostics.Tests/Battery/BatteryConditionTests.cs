@@ -266,12 +266,14 @@ public sealed class BatteryConditionTests
     [Fact]
     public void PreviousCapacities_ReadsTheCheckAndTheScheduledPass()
     {
+        var b1 = Bat(percent: 100) with { DeviceId = "BAT-ONE" };
+        var b2 = Bat(percent: 100) with { SerialNumber = "SN-TWO" };
         HistoryEntry E(int daysAgo, string? instance, string id, double v) =>
             new(DateTimeOffset.UtcNow.AddDays(-daysAgo), "BatteryPower", "BatteryPower", "Ok", "", null, null, [], "PC", "1")
             { ModuleId = ModuleIds.BatteryPower, InstanceId = instance, KeyMetrics = [new(id, id, v, "mWh")] };
         var prev = BatteryCondition.PreviousCapacities(
-            [E(1, "battery-1", "battery.capacity", 30000), E(2, null, "battery.capacity", 41000), E(3, null, "battery2.capacity", 29000)],
-            2, DateTimeOffset.UtcNow);
+            [E(1, "sn-two", "battery.sn-two.capacity", 30000), E(2, null, "battery.bat-one.capacity", 41000), E(3, null, "battery.sn-two.capacity", 29000)],
+            [b1, b2], DateTimeOffset.UtcNow);
         Assert.Equal(41000, prev[0]!.Mwh);
         Assert.Equal(30000, prev[1]!.Mwh);
     }
@@ -295,6 +297,20 @@ public sealed class BatteryConditionTests
         Assert.Contains(report.KeyMetrics!, m => m.Id == "battery.health" && m.Value == 90);
         Assert.Contains(report.KeyMetrics!, m => m.Id == "battery2.health" && m.Value == 60);
         Assert.Equal(DiagnosticStatus.Warning, report.Status); // the second one is worn
+    }
+
+    [Fact]
+    public void KeyMetrics_StayOnTheSameBattery_WhenAnotherIsRemoved()
+    {
+        var first = new BatteryStatus("A", "Acme", "LiOn", "Charging", 80, 50000, 45000, 100) { DeviceId = @"ACPI\PNP0C0A\1_0" };
+        var second = new BatteryStatus("B", "Acme", "LiOn", "Charging", 70, 40000, 24000, 200) { SerialNumber = "SN-SECOND" };
+        var both = BatteryPowerModule.Build([first, second], "Balanced");
+        var onlySecond = BatteryPowerModule.Build([second], "Balanced");
+        var secondHealth = Assert.Single(both.KeyMetrics!, m => m.Id.EndsWith("health") && m.Label.StartsWith("Battery 2"));
+        Assert.Equal("battery.sn-second.health", secondHealth.Id);
+        Assert.Contains(onlySecond.KeyMetrics!, m => m.Id == secondHealth.Id);
+        Assert.DoesNotContain(onlySecond.KeyMetrics!, m => m.Id == "battery.health");
+        Assert.Contains(both.KeyMetrics!, m => m.Id == "battery.acpi-pnp0c0a-1-0.health");
     }
 
     [Fact]
@@ -439,6 +455,7 @@ public sealed class BatteryConditionTests
         var results = await probes.MeasureAsync(ModuleSlugs.BatteryPower, TestContext.Current.CancellationToken);
         var r = Assert.Single(results);
         Assert.Equal(DiagnosticStatus.Error, r.Status);
-        Assert.Contains(((AreaReport)r.Payload!).KeyMetrics!, m => m.Id == "battery.health");
+        // The sample battery's Win32 DeviceID keys the series, so removing another battery cannot reuse this id.
+        Assert.Contains(((AreaReport)r.Payload!).KeyMetrics!, m => m.Id == "battery.1samplecosample-bat.health");
     }
 }

@@ -81,7 +81,7 @@ public sealed class BundledModulesTests : IDisposable
     public void Every_built_in_module_ships_as_its_own_dll()
     {
         var shipped = ModuleDlls().Select(f => ModuleManifest.ReadFromAssembly(File.ReadAllBytes(Dll((string)f[0]))).Manifest.Id).ToHashSet();
-        var missing = BuiltInModules.Descriptors.Where(d => d.MergedInto is null && !shipped.Contains(d.Id)).Select(d => d.Slug).ToList();
+        var missing = BuiltInModules.Descriptors.Where(d => !shipped.Contains(d.Id)).Select(d => d.Slug).ToList();
         Assert.True(missing.Count == 0, "no DLL for: " + string.Join(", ", missing));
     }
 

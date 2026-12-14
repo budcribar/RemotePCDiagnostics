@@ -165,7 +165,10 @@ public sealed class LinuxMetricsProbes(string? sysRoot = null, SensorPeakTracker
                 CycleCount: cycles,
                 PowerOnline: onAc,
                 IsCharging: charging,
-                IsDischarging: discharging));
+                IsDischarging: discharging)
+            {
+                SerialNumber = ReadText(Path.Combine(dir, "serial_number"))?.Trim() ?? "",
+            });
         }
         if (batteries.Count == 0) return [];
 

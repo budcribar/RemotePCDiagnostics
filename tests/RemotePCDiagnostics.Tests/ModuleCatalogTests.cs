@@ -93,17 +93,6 @@ public class ModuleCatalogTests
     }
 
     [Fact]
-    public void Merged_modules_map_to_their_current_slug()
-    {
-        var c = new ModuleCatalog();
-        Assert.Equal(ModuleSlugs.Crashes, c.CurrentSlug(ModuleSlugs.BsodHistory));
-        Assert.Equal(ModuleSlugs.Network, c.CurrentSlug("wificonfig"));
-        Assert.Equal(ModuleSlugs.DriveHealth, c.CurrentSlug(ModuleSlugs.DriveHealth));
-        Assert.Equal("Mystery", c.CurrentSlug("Mystery"));
-        Assert.Equal(ModuleSlugs.Crashes, HistoryNames.ModuleAliases[ModuleSlugs.BsodHistory]);
-    }
-
-    [Fact]
     public void History_names_a_module_that_is_not_registered_from_the_catalog()
     {
         var entry = new HistoryEntry(DateTimeOffset.UtcNow, ModuleSlugs.NpuTest, ModuleSlugs.NpuTest, "OK", "fine", null, null, [], "PC", "1.0");

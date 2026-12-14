@@ -48,10 +48,17 @@ public sealed record ModuleDescriptor(Guid Id, string Slug, string DisplayName, 
     public IReadOnlyList<Guid> DependsOn { get; init; } = [];
     /// <summary>Modules that should run first when both are selected (order only, no pass requirement).</summary>
     public IReadOnlyList<Guid> RunAfter { get; init; } = [];
-    /// <summary>A retired module whose results now count as this module's (it was merged into it).</summary>
-    public Guid? MergedInto { get; init; }
     /// <summary>The route of the module's own top-level page (the security audit), when it isn't listed on Checks or Stress tests.</summary>
     public string? Page { get; init; }
+
+    /// <summary>Icon name in the shared icon set. Empty uses the pulse icon. The same value <c>Icon.ForModule</c> renders.</summary>
+    public string? IconKey { get; init; }
+
+    /// <summary>
+    /// Running-visual asset (the file under img/tests, without an extension). Empty means the module has no picture of its own.
+    /// The same value <c>TestRunningVisual</c> renders.
+    /// </summary>
+    public string? VisualSlug { get; init; }
 
     /// <summary>True when the module cannot do useful work without the elevated Agent (omitted when no Agent is installed, e.g. Store edition).</summary>
     public bool RequiresAgent { get; init; }

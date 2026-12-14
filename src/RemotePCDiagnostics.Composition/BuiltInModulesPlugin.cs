@@ -31,7 +31,7 @@ public sealed class BuiltInModulesPlugin : IModulePlugin
         if (Directory.Exists(folder))
             foreach (var dll in Directory.EnumerateFiles(folder, "*.dll"))
                 try { found.Add(ModuleManifest.ReadFromAssembly(File.ReadAllBytes(dll)).Manifest.Id); } catch { }
-        return BuiltInModules.Descriptors.Where(d => d.MergedInto is null && !CompiledIn.Contains(d.Id) && !found.Contains(d.Id)).Select(d => d.Slug).ToList();
+        return BuiltInModules.Descriptors.Where(d => !CompiledIn.Contains(d.Id) && !found.Contains(d.Id)).Select(d => d.Slug).ToList();
     }
 
     public void Register(IServiceCollection services, IPluginContext context)

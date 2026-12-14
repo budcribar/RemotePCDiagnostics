@@ -76,6 +76,7 @@ public static class BatteryReader
                 ChargeRateMw: RateMw(st?.Long("ChargeRate")))
             {
                 InstanceName = name,
+                DeviceId = w?.Str("DeviceID").Trim() ?? "",
                 RemainingMwh = ToInt(remaining),
                 ReportedFullChargeMwh = f?.Long("FullChargedCapacity"),
                 VoltageMv = Millivolts(d?.Long("Voltage")),

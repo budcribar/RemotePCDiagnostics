@@ -126,7 +126,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
             try
             {
                 var read = await Task.Run(() => history.Read(HistoryWindow), ct).ConfigureAwait(false);
-                previous = BatteryCondition.PreviousCapacities(read.Entries, last.Count, DateTimeOffset.UtcNow.AddMinutes(-1));
+                previous = BatteryCondition.PreviousCapacities(read.Entries, last, DateTimeOffset.UtcNow.AddMinutes(-1));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { LogWarn($"{Name}: History unreadable: {ex.Message}"); }

@@ -16,7 +16,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
     public const string ModuleName = ModuleSlugs.BsodHistory;
     public const int Days = 30, RecentDays = 7, MaxEvents = 250;
     public override string Name => ModuleName;
-    public override Guid Id => ModuleIds.BsodHistory;
+    public override Guid Id => new("79f39506-a342-4820-a4eb-5a77155e1aa4");
     public override string DisplayName => "Blue screens & unexpected restarts";
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BsodHistory");
     private readonly WindowsEventLog _log = new(commands);

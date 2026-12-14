@@ -45,29 +45,9 @@
         ["battery"] = "M2 8h16v8H2zM20 10v4M10 10l-2 2h4l-2 2",
     };
 
-    /// <summary>Icon key for a diagnostic module name (falls back to the pulse icon).</summary>
-    public static string ForModule(string module) => module switch
-    {
-        ModuleSlugs.Osquery => "hw", ModuleSlugs.Sensors => "temp", ModuleSlugs.CpuStress => "cpu", ModuleSlugs.DiskSpeed => "disk", ModuleSlugs.MemoryTest or ModuleSlugs.WindowsMemoryTest => "mem",
-        ModuleSlugs.NetworkTest => "net", ModuleSlugs.GpuStress => "gpu", ModuleSlugs.GpuMemory => "gpu", ModuleSlugs.DriveHealth => "health", ModuleSlugs.Services => "svc", ModuleSlugs.Programs => "prog",
-        ModuleSlugs.Network => "adp", ModuleSlugs.EventLog => "log", ModuleSlugs.Crashes => "crash", ModuleSlugs.SecurityAudit => "sec", ModuleSlugs.SecurityEssentials => "sec",
-        ModuleSlugs.SpeakerToMic or ModuleSlugs.MicToSpeaker or ModuleSlugs.Sound or ModuleSlugs.SoundCheck or ModuleSlugs.AudioDevices => "audio",
-        ModuleSlugs.Webcam => "camera",
-        ModuleSlugs.NpuTest or ModuleSlugs.BiosFirmware or ModuleSlugs.DeviceSensors => "chip",
-        ModuleSlugs.ResourceHogs => "cpu", ModuleSlugs.DeviceDrivers => "hw", ModuleSlugs.BsodHistory => "crash",
-        ModuleSlugs.BatteryPower => "health", ModuleSlugs.BatteryDrain => "health", ModuleSlugs.SleepWake => "health",
-        ModuleSlugs.ChargerReplug => "battery",
-        ModuleSlugs.WifiConfig or ModuleSlugs.WifiConnect => "net",
-        ModuleSlugs.EthernetPort => "adp",
-        ModuleSlugs.UsbPorts or ModuleSlugs.UsbPortCheck => "usb",
-        ModuleSlugs.Displays or ModuleSlugs.DisplayOutputCheck => "pc",
-        ModuleSlugs.DismScanHealth or ModuleSlugs.SfcVerifyOnly => "cert",
-        ModuleSlugs.WindowsMaintenance => "refresh",
-        ModuleSlugs.DeveloperSetup => "settings",
-        ModuleSlugs.DiskSpace => "disk", ModuleSlugs.DuplicateFiles => "disk", ModuleSlugs.DriveSelfTest => "disk", ModuleSlugs.DiskSurfaceScan => "disk",
-        ModuleSlugs.Cooling => "fan", ModuleSlugs.VideoPlayback => "play",
-        _ => "health",
-    };
+    /// <summary>Icon key for a diagnostic module name, from its <see cref="ModuleDescriptor.IconKey"/> (the pulse icon when it has none).</summary>
+    public static string ForModule(string module) =>
+        BuiltInModules.Find(module)?.IconKey is { Length: > 0 } key ? key : "health";
 
     static string PathFor(string n) => Paths.TryGetValue(n, out var p) ? p : Paths[ForModule(n)];
 }

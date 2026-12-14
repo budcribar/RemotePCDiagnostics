@@ -14,7 +14,7 @@ public sealed class WifiConfigModule(SystemCommandRunner commands) : AreaModuleB
     public static string IpConfigScript => Scripts.PowerShellScripts.Get("IpConfig");
 
     public override string Name => ModuleName;
-    public override Guid Id => ModuleIds.WifiConfig;
+    public override Guid Id => new("952f327a-daad-40b2-a177-ffab335d7246");
     public override string DisplayName => "Wi-Fi & network config";
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.WifiConfig");
 

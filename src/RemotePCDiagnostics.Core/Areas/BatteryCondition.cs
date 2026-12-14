@@ -260,21 +260,47 @@ public static class BatteryCondition
             Note: notes.Count > 0 ? string.Join(" ", notes) : null);
     }
 
-    /// <summary>The key metric ids for battery <paramref name="index"/>: "battery.*" for the first (as History always had), "battery2.*" ...</summary>
-    public static string MetricPrefix(int index) => index == 0 ? "battery." : $"battery{index + 1}.";
+    /// <summary>Stable key for one battery: Win32 DeviceID, else serial number, else slot index ("battery-0", "battery-1").</summary>
+    public static string InstanceKey(BatteryStatus b, int index) =>
+        IdentityToken(b.DeviceId) ?? IdentityToken(b.SerialNumber) ?? $"battery-{index}";
+
+    /// <summary>
+    /// The key metric ids for one battery. A DeviceID (else a serial) keeps the series on that battery when another is removed;
+    /// without either, falls back to "battery." / "battery2.".
+    /// </summary>
+    public static string MetricPrefix(BatteryStatus b, int index)
+    {
+        var identity = IdentityToken(b.DeviceId) ?? IdentityToken(b.SerialNumber);
+        return identity is not null ? "battery." + identity + "." : index == 0 ? "battery." : $"battery{index + 1}.";
+    }
+
+    /// <summary>A stable metric-id token, or null when <paramref name="raw"/> has nothing to key on.</summary>
+    public static string? IdentityToken(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var sb = new System.Text.StringBuilder(raw.Length);
+        foreach (var c in raw.Trim())
+        {
+            if (char.IsAsciiLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+            else if (sb.Length > 0 && sb[^1] != '-') sb.Append('-');
+        }
+        var token = sb.ToString().Trim('-');
+        if (token.Length == 0) return null;
+        return token.Length <= 48 ? token : token[..48].Trim('-');
+    }
 
     /// <summary>Each battery's full charge capacity in the newest earlier BatteryPower result in History (older than <paramref name="notAfter"/>),
-    /// from the check or the Agent's scheduled pass.</summary>
-    public static IReadOnlyList<PreviousCapacity?> PreviousCapacities(IEnumerable<History.HistoryEntry> entries, int count, DateTimeOffset notAfter)
+    /// from either the check or the Agent's scheduled pass.</summary>
+    public static IReadOnlyList<PreviousCapacity?> PreviousCapacities(IEnumerable<History.HistoryEntry> entries, IReadOnlyList<BatteryStatus> batteries, DateTimeOffset notAfter)
     {
-        var result = new PreviousCapacity?[count];
+        var result = new PreviousCapacity?[batteries.Count];
         foreach (var e in entries.Where(e => e.ModuleId == ModuleIds.BatteryPower && e.TimeUtc < notAfter).OrderByDescending(e => e.TimeUtc))
         {
-            for (var i = 0; i < count; i++)
+            for (var i = 0; i < batteries.Count; i++)
             {
-                // The check names a second battery "battery2.*"; the Agent's scheduled pass keeps "battery.*" with instance "battery-1".
-                var id = e.InstanceId is null ? MetricPrefix(i) + "capacity" : e.InstanceId == $"battery-{i}" ? "battery.capacity" : null;
-                if (result[i] is null && id is not null && e.KeyMetrics.FirstOrDefault(m => m.Id == id) is { Value: > 0 } m)
+                if (result[i] is not null) continue;
+                var id = MetricPrefix(batteries[i], i) + "capacity";
+                if (e.KeyMetrics.FirstOrDefault(m => m.Id == id) is { Value: > 0 } m)
                     result[i] = new(m.Value, e.TimeUtc);
             }
             if (result.All(r => r is not null)) break;

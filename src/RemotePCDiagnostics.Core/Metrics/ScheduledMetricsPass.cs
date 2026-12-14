@@ -111,9 +111,9 @@ public sealed class CoreMetricsProbes(string? appFolder, Func<CancellationToken,
             var fault = BatteryCondition.Faults(b).FirstOrDefault(f => f.Level == AreaLevel.Error);
             var summary = fault?.Text ?? (b.HealthPercent is { } h ? $"Battery health {h}%" : "Battery present");
             var status = fault is not null ? DiagnosticStatus.Error : worn ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
-            var report = new AreaReport([], summary, status) { KeyMetrics = CheckKeyMetrics.Battery(b) };
+            var report = new AreaReport([], summary, status) { KeyMetrics = CheckKeyMetrics.Battery(b, i) };
             var result = new DiagnosticResult(ModuleSlugs.BatteryPower, status, summary, DateTimeOffset.Now, report);
-            list.Add(batteries.Count == 1 ? result : result with { InstanceKey = "battery-" + i, InstanceLabel = BatteryLabel(b, i) });
+            list.Add(batteries.Count == 1 ? result : result with { InstanceKey = BatteryCondition.InstanceKey(b, i), InstanceLabel = BatteryLabel(b, i) });
         }
         return list;
     }

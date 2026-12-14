@@ -132,7 +132,7 @@ public class HostServicesTests
             var diag = provider.GetRequiredService<DiagnosticsService>();
             var registered = provider.GetServices<IDiagnosticModule>().ToDictionary(m => m.Id);
             Assert.Empty(BuiltInModulesPlugin.MissingModuleDlls(System.IO.Path.Combine(AppContext.BaseDirectory, RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.BundledFolderName)));
-            foreach (var d in BuiltInModules.Descriptors.Where(d => d.MergedInto is null))
+            foreach (var d in BuiltInModules.Descriptors)
             {
                 Assert.True(registered.TryGetValue(d.Id, out var m), $"{d.Slug} is not registered");
                 if (m is RemotePCDiagnostics.Core.Plugins.IUserModeModule proxy)

@@ -76,70 +76,24 @@ public sealed class StressUiConsistencyTests : BunitContext
     [Fact]
     public void Every_bundled_stress_page_module_has_dedicated_icon_visual_and_details_component()
     {
-        var tempRoot = Path.Combine(Path.GetTempPath(), "rpcd-stress-consistency-" + Guid.NewGuid().ToString("N"));
-        var bundledDir = Path.Combine(tempRoot, ModuleLoaderOptions.BundledFolderName);
-        Directory.CreateDirectory(bundledDir);
-        try
+        var (modules, catalog) = CheckConsistencyTests.LoadBundled();
+        // Mark detectable stress modules (such as NpuTest, GpuStress, DiskSurfaceScan) applicable so all stress descriptors are checked.
+        foreach (var m in modules.OfType<IDetectableModule>()) catalog.SetApplies(m.Id, true);
+
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, modules, catalog: catalog);
+        var screen = new ChecksScreenState(diag, store);
+        var stressModules = screen.StressModules;
+
+        Assert.NotEmpty(stressModules);
+
+        foreach (var m in stressModules)
         {
-            foreach (var dll in Directory.EnumerateFiles(AppContext.BaseDirectory, "RemotePCDiagnostics.Modules.*.dll"))
-                File.Copy(dll, Path.Combine(bundledDir, Path.GetFileName(dll)));
-
-            var registrar = new PluginRegistrar(new SessionContext(SessionMode.Local), new Version(1, 2, 0));
-            var loader = new ModuleLoader(new ModuleLoaderOptions
-            {
-                ModulesFolder = Path.Combine(tempRoot, "modules"),
-                CatalogFolder = Path.Combine(tempRoot, "catalog"),
-                BundledFolder = bundledDir,
-                HostVersion = new Version(1, 2, 0),
-            }, registrar);
-
-            var services = new ServiceCollection();
-            services.AddSingleton(new OsqueryRunner(baseDirectory: tempRoot));
-            services.AddSingleton(new SystemCommandRunner());
-            services.AddSingleton<IWmiSource>(new SystemWmiSource());
-            services.AddSingleton<IRegistrySource>(new SystemRegistrySource());
-            services.AddReaders();
-            services.AddSingleton(Stub<ISensorProvider>());
-            services.AddSingleton(Stub<IEcFanSource>());
-            services.AddSingleton(Stub<IGpuDeviceFactory>());
-            services.AddSingleton(Stub<RemotePCDiagnostics.Core.Audio.IAudioIo>());
-            services.AddSingleton<RemotePCDiagnostics.Core.Usb.IUsbTreeSource>(new RemotePCDiagnostics.Core.Usb.NullUsbTreeSource());
-            services.AddSingleton<RemotePCDiagnostics.Core.Display.IDisplaySource>(new RemotePCDiagnostics.Core.Display.NullDisplaySource());
-            services.AddSingleton<RemotePCDiagnostics.Core.DeviceSensors.IDeviceSensorSource>(new RemotePCDiagnostics.Core.DeviceSensors.NullDeviceSensorSource());
-            services.AddSingleton(Stub<RemotePCDiagnostics.Core.Webcam.IWebcamIo>());
-            services.AddSingleton(Stub<INpuIo>());
-            services.AddSingleton(Stub<IWifiConnector>());
-            services.AddSingleton(Stub<IEthernetPortIo>());
-
-            loader.LoadBundled(services);
-            using var sp = services.BuildServiceProvider();
-            var catalog = new ModuleCatalog();
-            var modules = sp.GetServices<IDiagnosticModule>().ToList();
-            foreach (var m in modules) catalog.Add(m);
-            registrar.ApplyTo(catalog);
-            BuiltInModuleUi.Register(catalog);
-            // Mark detectable stress modules (such as NpuTest, GpuStress, DiskSurfaceScan) applicable so all stress descriptors are checked.
-            foreach (var m in modules.OfType<IDetectableModule>()) catalog.SetApplies(m.Id, true);
-
-            var store = new ResultStore();
-            var diag = new DiagnosticsService(store, modules, catalog: catalog);
-            var screen = new ChecksScreenState(diag, store);
-            var stressModules = screen.StressModules;
-
-            Assert.NotEmpty(stressModules);
-
-            foreach (var m in stressModules)
-            {
-                var desc = catalog.Get(m.Id);
-                Assert.NotNull(desc);
-                Assert.True(desc!.DetailsComponent is not null, $"{m.Name} on /stress must register a DetailsComponent (via its plugin or BuiltInModuleUi).");
-                Assert.NotEqual("health", Icon.ForModule(m.Name));
-                Assert.True(TestRunningVisual.OwnAssetSlugFor(m.Name) is not null, $"{m.Name} on /stress must have a dedicated TestRunningVisual asset mapping.");
-            }
-        }
-        finally
-        {
-            try { Directory.Delete(tempRoot, recursive: true); } catch { }
+            var desc = catalog.Get(m.Id);
+            Assert.NotNull(desc);
+            Assert.True(desc!.DetailsComponent is not null, $"{m.Name} on /stress must register a DetailsComponent (via its plugin or BuiltInModuleUi).");
+            Assert.NotEqual("health", Icon.ForModule(m.Name));
+            Assert.True(TestRunningVisual.OwnAssetSlugFor(m.Name) is not null, $"{m.Name} on /stress must have a dedicated TestRunningVisual asset mapping.");
         }
     }
 

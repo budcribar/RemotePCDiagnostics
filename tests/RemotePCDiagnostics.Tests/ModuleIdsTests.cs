@@ -30,8 +30,6 @@ public class ModuleIdsTests
         ["DismScanHealth"] = "350cb8c3-5dd6-431c-833c-702370d9d8da",
         ["SfcVerifyOnly"] = "aed77d8b-a41d-426c-9b0e-07ee8b9af2e1",
         ["BatteryPower"] = "f9635901-3c6c-4c69-bdc7-b4f10d0c53a0",
-        ["BsodHistory"] = "79f39506-a342-4820-a4eb-5a77155e1aa4",
-        ["WifiConfig"] = "952f327a-daad-40b2-a177-ffab335d7246",
         ["SecurityAudit"] = "2a538099-302e-41ca-9e31-93a425bf76b3",
         ["SpeakerToMic"] = "8b37f40f-7a2e-428e-a71e-057e895e920d",
         ["MicToSpeaker"] = "670ba9f7-bd2c-4207-b13b-9a9f7262489d",

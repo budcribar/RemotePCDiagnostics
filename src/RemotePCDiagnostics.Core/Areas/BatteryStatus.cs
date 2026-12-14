@@ -12,6 +12,8 @@ public sealed record BatteryStatus(
 
     /// <summary>The battery's WMI instance name (ACPI\PNP0C0A\1_0), so samples taken a few seconds apart are matched to the same battery.</summary>
     public string InstanceName { get; init; } = "";
+    /// <summary>Win32_Battery.DeviceID when Windows reported one. History keys a battery by this, then by <see cref="SerialNumber"/>.</summary>
+    public string DeviceId { get; init; } = "";
     /// <summary>Charge left in mWh (BatteryStatus.RemainingCapacity), or null when unknown.</summary>
     public int? RemainingMwh { get; init; }
     /// <summary>What the driver reported as full charge capacity, before unknown values were dropped: 0 here (with a design capacity) is
