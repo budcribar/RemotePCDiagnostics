@@ -83,16 +83,37 @@ internal static class Win32Session
         private const int STD_OUTPUT_HANDLE = -11;
         private const int STD_ERROR_HANDLE = -12;
         private const uint FILE_TYPE_UNKNOWN = 0x0000;
+        private const uint FILE_TYPE_DISK = 0x0001;
         private const uint FILE_TYPE_CHAR = 0x0002;
+        private const uint FILE_TYPE_PIPE = 0x0003;
         private const uint ATTACH_PARENT_PROCESS = 0xFFFFFFFF;
         private static readonly IntPtr InvalidHandleValue = new(-1);
 
         public static void AttachOrAllocate(bool allocateIfNeeded)
         {
-            if (AttachConsole(ATTACH_PARENT_PROCESS))
+            // AttachConsole / AllocConsole overwrites the process's STD_*_HANDLE slots with the console handles,
+            // which would silently swallow piped stdout/stderr (e.g. PowerShell `$out = & agent.exe help`, which
+            // redirects stdout without redirecting stderr). Preserve any already-redirected pipe/file handle.
+            var savedIn = GetRedirectedHandle(STD_INPUT_HANDLE);
+            var savedOut = GetRedirectedHandle(STD_OUTPUT_HANDLE);
+            var savedErr = GetRedirectedHandle(STD_ERROR_HANDLE);
+
+            var attached = AttachConsole(ATTACH_PARENT_PROCESS) || (allocateIfNeeded && AllocConsole());
+            if (!attached)
                 return;
-            if (allocateIfNeeded)
-                AllocConsole();
+
+            if (savedIn != IntPtr.Zero) SetStdHandle(STD_INPUT_HANDLE, savedIn);
+            if (savedOut != IntPtr.Zero) SetStdHandle(STD_OUTPUT_HANDLE, savedOut);
+            if (savedErr != IntPtr.Zero) SetStdHandle(STD_ERROR_HANDLE, savedErr);
+        }
+
+        private static IntPtr GetRedirectedHandle(int stdHandle)
+        {
+            var h = GetStdHandle(stdHandle);
+            if (h == IntPtr.Zero || h == InvalidHandleValue)
+                return IntPtr.Zero;
+            var type = GetFileType(h);
+            return type is FILE_TYPE_DISK or FILE_TYPE_PIPE ? h : IntPtr.Zero;
         }
 
         public static (bool In, bool Out, bool Err) CaptureHandlesToClear() =>

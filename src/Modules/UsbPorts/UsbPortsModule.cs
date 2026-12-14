@@ -18,7 +18,7 @@ public sealed class UsbPortsModule(IUsbTreeSource usb, SystemCommandRunner comma
     public const string ModuleName = ModuleSlugs.UsbPorts;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.UsbPorts;
-    public override string DisplayName => "USB ports & devices";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "USB ports & devices");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.UsbPorts");
 
     /// <summary>How long the check waits before reading the tree again, to catch devices dropping together while it runs.</summary>
@@ -26,20 +26,20 @@ public sealed class UsbPortsModule(IUsbTreeSource usb, SystemCommandRunner comma
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 4, "Reading USB controllers, hubs and devices…");
+        progress.ReportStep(1, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Usb.Tree"));
         var first = await usb.ReadAsync(ct).ConfigureAwait(false);
         if (first.Error is { } err) LogWarn($"{Name}: USB tree unreadable: {err}");
 
-        progress.ReportStep(2, 4, "Reading USB errors in the System log…");
+        progress.ReportStep(2, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Usb.Events"));
         var events = await new WindowsEventLog(commands, host, ModuleName).QueryAsync("System", UsbAnalysis.EventQuery(), 300, ct).ConfigureAwait(false);
 
-        progress.ReportStep(3, 4, "Checking for USB ports turned off in the BIOS…");
+        progress.ReportStep(3, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Usb.Bios"));
         var firmware = await FirmwarePortQuery.ReadAsync(
             t => UsbFirmwarePorts.ReadAsync(wmi, registry, t),
             reason => new UsbFirmwareReading(null, [], reason),
             LogWarn, Name, ct).ConfigureAwait(false);
 
-        progress.ReportStep(4, 4, "Watching for devices dropping…");
+        progress.ReportStep(4, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Usb.Drops"));
         var tree = first;
         IReadOnlyList<UsbDrop> drops = [];
         if (first.Error is null && !commands.IsScripted && _dropWatch > TimeSpan.Zero)

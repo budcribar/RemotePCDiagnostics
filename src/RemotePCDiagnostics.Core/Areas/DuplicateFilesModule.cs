@@ -110,7 +110,7 @@ public sealed class DuplicateFilesModule(
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DuplicateFiles;
-    public override string DisplayName => "Duplicate files";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Duplicate files");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DuplicateFiles");
 
     public long MinFileSizeBytes => minFileSizeBytes;
@@ -147,16 +147,16 @@ public sealed class DuplicateFilesModule(
 
     public AreaReport Scan(IReadOnlyList<string> roots, long minSizeBytes, IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 4, "Gathering candidate files…");
+        progress.ReportStep(1, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Duplicate.Gather"));
         var sizeCandidates = GroupFilesBySize(roots, minSizeBytes, ct);
 
-        progress.ReportStep(2, 4, $"Checking headers for {sizeCandidates.Sum(kv => kv.Value.Count)} potential duplicates…");
+        progress.ReportStep(2, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Duplicate.Headers", sizeCandidates.Sum(kv => kv.Value.Count)));
         var prefixCandidates = GroupByPrefixHash(sizeCandidates, ct);
 
-        progress.ReportStep(3, 4, $"Calculating confirmation hashes on {prefixCandidates.Sum(kv => kv.Value.Count)} files…");
+        progress.ReportStep(3, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Duplicate.Hashes", prefixCandidates.Sum(kv => kv.Value.Count)));
         var confirmedDuplicates = ConfirmFullHashDuplicates(prefixCandidates, ct);
 
-        progress.ReportStep(4, 4, "Finalizing duplicate analysis…");
+        progress.ReportStep(4, 4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Duplicate.Finish"));
         return BuildReport(confirmedDuplicates.OrderByDescending(g => g.WastedBytes).ToList(), minSizeBytes);
     }
 

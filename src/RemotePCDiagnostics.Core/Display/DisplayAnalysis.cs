@@ -158,7 +158,16 @@ public static class DisplayAnalysis
         AddResets(cards, parts, snapshot, events);
         AddFirmware(cards, parts, firmware);
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
-        return new(cards, string.Join(" · ", parts), status);
+        var metrics = new List<KeyMetric>();
+        if (snapshot.Error is null)
+        {
+            metrics.Add(new("displays.count", "Displays connected", snapshot.Monitors.Count, "", MetricTrend.HigherIsBetter));
+            foreach (var o in snapshot.Monitors.Where(o => !string.IsNullOrWhiteSpace(o.Key)))
+                metrics.Add(new("display." + InstanceKeys.From(o.Key) + ".active", Displays.Name(o), o.Active ? 1 : 0, "", MetricTrend.HigherIsBetter));
+        }
+        if (events is not null)
+            metrics.Add(new("displays.resets", "Display driver resets", events.Count, "", MetricTrend.LowerIsBetter));
+        return new(cards, string.Join(" · ", parts), status) { KeyMetrics = metrics.Count > 0 ? metrics : null };
     }
 
     private static void AddDisplays(List<AreaCard> cards, List<string> parts, DisplaySnapshot s)

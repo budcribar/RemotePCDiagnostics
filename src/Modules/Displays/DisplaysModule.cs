@@ -20,21 +20,21 @@ public sealed class DisplaysModule(IDisplaySource displays, SystemCommandRunner 
     public const string ModuleName = ModuleSlugs.Displays;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Displays;
-    public override string DisplayName => "Displays & video outputs";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Displays & video outputs");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Displays");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 3, "Reading monitors and video outputs…");
+        progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Displays.Monitors"));
         var snapshot = await displays.ReadAsync(ct).ConfigureAwait(false);
         if (snapshot.Error is { } err) LogWarn($"{Name}: display configuration unreadable: {err}");
         else Log($"{Name}: {snapshot.Outputs.Count} outputs, {snapshot.Monitors.Count} monitors");
 
-        progress.ReportStep(2, 3, "Reading display driver resets in the System log…");
+        progress.ReportStep(2, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Displays.Resets"));
         var events = await new WindowsEventLog(commands, host, ModuleName)
             .QueryAsync("System", GraphicsDriverCrashes.SystemQuery, GraphicsDriverCrashes.MaxEvents, ct).ConfigureAwait(false);
 
-        progress.ReportStep(3, 3, "Checking for video outputs turned off in the BIOS…");
+        progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Displays.Bios"));
         var firmware = await FirmwarePortQuery.ReadAsync(
             t => DisplayFirmwarePorts.ReadAsync(wmi, registry, t),
             reason => new DisplayFirmwareReading(null, [], reason),

@@ -17,7 +17,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
     public const int Days = 30, RecentDays = 7, MaxEvents = 250;
     public override string Name => ModuleName;
     public override Guid Id => new("79f39506-a342-4820-a4eb-5a77155e1aa4");
-    public override string DisplayName => "Blue screens & unexpected restarts";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Blue screens & unexpected restarts");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.BsodHistory");
     private readonly WindowsEventLog _log = new(commands);
     private readonly Func<IReadOnlyList<MinidumpFile>> _readDumps = minidumpReader ?? ReadSystemMinidumps;
@@ -27,7 +27,7 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.Report("Checking for blue screens and unexpected restarts…");
+        progress?.Report(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Crashes.Bsod"));
         var events = await _log.QueryAsync("System", Query, MaxEvents, ct).ConfigureAwait(false);
         IReadOnlyList<MinidumpFile> dumps = [];
         try { dumps = _readDumps(); }
@@ -251,7 +251,15 @@ public sealed class BsodHistoryModule(SystemCommandRunner commands, Func<IReadOn
 
         var summary = BuildSummary(bsods.Count, powerLosses.Count, incidents.Count, wheaEvents.Count, uncorrectedWhea, recentBsods, recentPower, recentWhea);
         var status = DetermineOverallStatus(bsodLevel, powerLevel, wheaLevel);
-        return new(cards, summary, status);
+        return new(cards, summary, status)
+        {
+            KeyMetrics =
+            [
+                new("bsod.count", "Blue screens", bsods.Count, "", MetricTrend.LowerIsBetter),
+                new("bsod.restarts", "Unexpected restarts", incidents.Count, "", MetricTrend.LowerIsBetter),
+                new("bsod.whea", "Hardware errors", wheaEvents.Count, "", MetricTrend.LowerIsBetter),
+            ],
+        };
     }
 
     private static AreaLevel EvaluateBsodLevel(int total, int recent)

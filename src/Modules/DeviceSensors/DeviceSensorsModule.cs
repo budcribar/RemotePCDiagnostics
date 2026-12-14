@@ -17,17 +17,17 @@ public sealed class DeviceSensorsModule(IDeviceSensorSource sensors, IWmiSource 
     public const string ModuleName = ModuleSlugs.DeviceSensors;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeviceSensors;
-    public override string DisplayName => "Motion, light & presence sensors";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Motion, light & presence sensors");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeviceSensors");
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading the sensors…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.DeviceSensors.Read"));
         var snapshot = await sensors.ReadAsync(ct).ConfigureAwait(false);
         if (snapshot.Error is { } err) LogWarn($"{Name}: sensors unreadable: {err}");
         else Log($"{Name}: {snapshot.Sensors.Count} sensors: {string.Join(", ", snapshot.Sensors.Select(s => $"{s.Kind} {s.State}"))}");
 
-        progress.ReportStep(2, 2, "Reading the sensor drivers in Device Manager…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.DeviceSensors.Drivers"));
         var devices = await SensorDevices.ReadAsync(wmi, ct).ConfigureAwait(false);
         if (devices.Error is { } derr) LogWarn($"{Name}: {derr}");
         return DeviceSensorAnalysis.Build(snapshot, devices);

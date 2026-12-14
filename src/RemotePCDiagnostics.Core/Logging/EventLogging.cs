@@ -127,6 +127,7 @@ public sealed class ResultEventLogger
         : r.Payload is ModuleAvailability or IRunEnd { RunEnd: RunEnd.CouldNotRun } ? CouldNotRun.OutcomeText
         : IsCancelled(r) ? "Cancelled"
         : r.Payload is Areas.AreaReport { NotOnThisPc: true } ? "Skipped"
+        : r.Payload is Sensors.SensorReport { Unavailable: true } ? CouldNotRun.OutcomeText
         : r.Status switch { DiagnosticStatus.Ok => "OK", DiagnosticStatus.Warning => "Warning", DiagnosticStatus.Error => "Critical", _ => r.Status.ToString() };
 
     public static LogLevel LevelFor(DiagnosticResult r) => Outcome(r) switch

@@ -13,17 +13,17 @@ public sealed partial class EventLogModule(SystemCommandRunner commands, bool ex
     public const int Days = 7, MaxPerLog = 300, RepeatErrors = 5;
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.EventLog;
-    public override string DisplayName => "Windows error log";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Windows error log");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.EventLog");
     private readonly WindowsEventLog _log = new(commands, host, ModuleName);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
         using var _ = ReportClock.Use(clock);
-        progress.ReportStep(1, 2, "Reading the Windows System error log…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.EventLog.System"));
         var q = WindowsEventLog.LevelQuery(Days, 1, 2);
         var system = await _log.QueryAsync("System", q, MaxPerLog, ct).ConfigureAwait(false);
-        progress.ReportStep(2, 2, "Reading the Windows Application error log…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.EventLog.Application"));
         var app = await _log.QueryAsync("Application", q, MaxPerLog, ct).ConfigureAwait(false);
         Log($"{Name}: source=wevtutil (windows_events needs the osquery event subscriber) system={system?.Count.ToString() ?? "failed"} application={app?.Count.ToString() ?? "failed"}");
         if (excludeCrashEvents)

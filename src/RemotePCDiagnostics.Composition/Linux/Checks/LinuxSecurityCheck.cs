@@ -14,7 +14,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
     public const string SecureBootVariable = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-e39b5e5f2a8c";
     public override string Name => ModuleSlugs.SecurityEssentials;
     public override Guid Id => ModuleIds.SecurityEssentials;
-    public override string DisplayName => "Security basics";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Security basics");
     protected override string FailedMessage => "The security settings couldn't be read.";
 
     public enum Firewall { Unknown, Off, Ufw, Firewalld, Nftables }
@@ -24,7 +24,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading the firewall and updates…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Firewall"));
         var facts = await ReadFactsAsync(ct, progress).ConfigureAwait(false);
         return Build(facts);
     }
@@ -34,7 +34,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
         var firewall = await ReadFirewallAsync(ct).ConfigureAwait(false);
         var autoUpdates = await ReadAutoUpdatesAsync(ct).ConfigureAwait(false);
         var (clockSynced, ntpEnabled) = await ReadClockSyncAsync(ct).ConfigureAwait(false);
-        progress?.ReportStep(2, 2, "Reading disk encryption and Secure Boot…");
+        progress?.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Encryption"));
         var isLaptop = Files.Names(LinuxBatteryPowerSource.PowerSupply).Any(n => Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/type") == "Battery"
             && Files.Text(LinuxBatteryPowerSource.PowerSupply + n + "/scope") is null or "System");
         return new Facts(firewall, autoUpdates, RootEncrypted(), SecureBoot(), Confinement(), isLaptop,

@@ -15,7 +15,7 @@ public sealed class LinuxSecurityAuditModule(LinuxSystemFiles files, SystemComma
 {
     public override string Name => SecurityAuditModule.ModuleName;
     public override Guid Id => ModuleIds.SecurityAudit;
-    public override string DisplayName => "Security audit";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Security audit");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(ModuleAvailability.Available);

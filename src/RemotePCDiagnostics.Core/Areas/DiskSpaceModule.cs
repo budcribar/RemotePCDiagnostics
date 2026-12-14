@@ -140,7 +140,7 @@ public sealed class DiskSpaceModule(
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DiskSpace;
-    public override string DisplayName => "Large files & folders";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Large files & folders");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DiskSpace");
 
     public long MinFileSizeBytes => minFileSizeBytes;
@@ -209,7 +209,7 @@ public sealed class DiskSpaceModule(
         var scan = _source.Scan(root, minSizeBytes, _ignoreStore.GetIgnoredPaths(), progress, ct);
         if (scan.Error is not null)
             return AreaReport.Failed(scan.Error);
-        progress.ReportStep(3, 3, "Compiling disk space breakdown…");
+        progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Disk.Compile"));
         return BuildReport(scan.Root, minSizeBytes, scan.Files, scan.Folders, scan.Drives);
     }
 
@@ -223,7 +223,7 @@ public sealed class DiskSpaceModule(
         if (!Directory.Exists(root))
             return LargeFileScan.Failed(root, $"Target drive or folder '{root}' does not exist.");
 
-        progress.ReportStep(1, 3, $"Scanning folders on {root}…");
+        progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Disk.Folders", root));
 
         var largeFiles = new List<LargeFileInfo>();
         var folderSizes = new Dictionary<string, (long DiskBytes, int Files, long LogicalBytes)>(StringComparer.OrdinalIgnoreCase);
@@ -337,7 +337,7 @@ public sealed class DiskSpaceModule(
         if (now - lastReportTicks >= 500)
         {
             lastReportTicks = now;
-            progress?.ReportStep(2, 3, $"Scanning {Path.GetFileName(currentDir)} ({largeFileCount} large files found)…");
+            progress?.ReportStep(2, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Disk.Files", Path.GetFileName(currentDir), largeFileCount));
         }
     }
 
@@ -764,6 +764,13 @@ public sealed class DiskSpaceModule(
             ? $"{drivePart}Found {localFiles.Count} large files on {root} totaling {HardwareInventory.FormatBytes(totalLargeFilesDiskBytes)}"
             : $"{drivePart}Scan complete on {root} · No files >= {HardwareInventory.FormatBytes(minSizeBytes)}";
 
-        return new AreaReport(cards, summary, DiagnosticStatus.Ok);
+        var metrics = new List<KeyMetric>();
+        foreach (var d in drives.Where(d => d.TotalBytes > 0 && double.IsFinite(d.FreePercent) && d.FreePercent >= 0))
+        {
+            var id = drives.Count == 1 ? "disk.free" : InstanceKeys.From(d.DriveName) + ".disk.free";
+            var label = drives.Count == 1 ? "Free space" : $"{d.Letter} free space";
+            metrics.Add(new(id, label, Math.Round(d.FreePercent, 1), "%", MetricTrend.HigherIsBetter));
+        }
+        return new AreaReport(cards, summary, DiagnosticStatus.Ok) { KeyMetrics = metrics.Count > 0 ? metrics : null };
     }
 }

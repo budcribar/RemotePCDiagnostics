@@ -14,7 +14,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.Programs;
-    public override string DisplayName => "Programs & updates";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Programs & updates");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.Programs");
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
 
@@ -24,11 +24,11 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
     {
         // Asked alongside the other reads; scripted test runners aren't asked.
         var pendingRead = commands is { IsScripted: false } ? PendingUpdates.ReadAsync(commands, ct) : null;
-        progress.ReportStep(1, 3, "Checking Windows version…");
+        progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Programs.Version"));
         var os = await source.ReadWindowsVersionAsync(ct).ConfigureAwait(false);
-        progress.ReportStep(2, 3, "Checking installed Windows updates…");
+        progress.ReportStep(2, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Programs.Updates"));
         var updates = await source.ReadUpdatesAsync(ct).ConfigureAwait(false);
-        progress.ReportStep(3, 3, "Reading installed programs…");
+        progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Programs.List"));
         var programs = await source.ReadProgramsAsync(ct).ConfigureAwait(false);
         var report = Build(os.Values, os.Ok, updates, programs, _today());
         return pendingRead is null ? report : WithPendingUpdates(report, await PendingOrNullAsync(pendingRead, ct).ConfigureAwait(false));

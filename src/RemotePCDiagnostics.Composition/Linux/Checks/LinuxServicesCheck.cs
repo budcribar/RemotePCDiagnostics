@@ -12,17 +12,17 @@ public sealed class LinuxServicesCheck(LinuxSystemFiles files, SystemCommandRunn
 {
     public override string Name => ModuleSlugs.Services;
     public override Guid Id => ModuleIds.Services;
-    public override string DisplayName => "Services";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Services");
     protected override string FailedMessage => "The services (systemctl) couldn't be read.";
 
     private static readonly string[] ListArgs = ["list-units", "--state=failed", "--all", "--no-legend", "--plain", "--no-pager"];
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading the system's services…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Services"));
         var system = await RunAsync("systemctl", ListArgs, ct).ConfigureAwait(false);
         if (system is null) return AreaReport.Failed(FailedMessage);
-        progress.ReportStep(2, 2, "Reading your own services…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.UserServices"));
         var user = await RunAsync("systemctl", ["--user", .. ListArgs], ct).ConfigureAwait(false);
         var running = await RunAsync("systemctl", ["list-units", "--type=service", "--state=running", "--no-legend", "--plain", "--no-pager"], ct).ConfigureAwait(false);
         var systemUnits = ParseUnits(system);

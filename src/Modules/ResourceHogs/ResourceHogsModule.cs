@@ -39,7 +39,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.ResourceHogs;
-    public override string DisplayName => "Resource hogs & uptime";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Resource hogs & uptime");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.ResourceHogs");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
@@ -47,9 +47,9 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
         const int totalSteps = 3;
-        progress.ReportStep(1, totalSteps, "Checking system uptime…");
+        progress.ReportStep(1, totalSteps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Hogs.Uptime"));
         var uptime = await source.ReadUptimeAsync(ct).ConfigureAwait(false);
-        progress.ReportStep(2, totalSteps, "Checking running processes…");
+        progress.ReportStep(2, totalSteps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Hogs.Processes"));
         var procs = await source.ReadProcessesAsync(ct).ConfigureAwait(false);
         if (uptime is null && procs is null) return AreaReport.Failed(FailedMessage);
 
@@ -57,7 +57,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
         Dictionary<int, ProcessRate>? rates = null;
         if (procs is not null && _sampleWindow > TimeSpan.Zero)
         {
-            progress.ReportStep(2, totalSteps, "Measuring CPU and disk activity…");
+            progress.ReportStep(2, totalSteps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Hogs.Activity"));
             var started = _timer.Now;
             await _timer.DelayAsync(_sampleWindow, ct).ConfigureAwait(false);
             var again = await source.ReadProcessesAsync(ct).ConfigureAwait(false);
@@ -70,7 +70,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             }
         }
 
-        progress.ReportStep(3, totalSteps, "Checking memory use and Fast Startup…");
+        progress.ReportStep(3, totalSteps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Hogs.Memory"));
         var (memory, fastStartup) = await source.ReadMemoryAsync(ct).ConfigureAwait(false);
         if (uptime is not null) uptime = uptime with { FastStartupEnabled = fastStartup };
         return Build(uptime, procs, memory, _restartPending(), rates);

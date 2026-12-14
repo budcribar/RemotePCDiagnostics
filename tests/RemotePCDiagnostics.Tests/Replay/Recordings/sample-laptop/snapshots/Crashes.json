@@ -572,6 +572,57 @@
         "preserveRowOrder": true
       }
     ],
-    "cancelled": false
+    "cancelled": false,
+    "keyMetrics": [
+      {
+        "id": "crashes.count",
+        "label": "App crashes",
+        "value": 3,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "crashes.hangs",
+        "label": "App hangs",
+        "value": 1,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "crashes.5508166763ae52d1",
+        "label": "notes.exe crashes",
+        "value": 2,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "crashes.8093f2d006b4ab59",
+        "label": "game.exe crashes",
+        "value": 1,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "bsod.count",
+        "label": "Blue screens",
+        "value": 1,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "bsod.restarts",
+        "label": "Unexpected restarts",
+        "value": 1,
+        "unit": "",
+        "better": "LowerIsBetter"
+      },
+      {
+        "id": "bsod.whea",
+        "label": "Hardware errors",
+        "value": 0,
+        "unit": "",
+        "better": "LowerIsBetter"
+      }
+    ]
   }
 }

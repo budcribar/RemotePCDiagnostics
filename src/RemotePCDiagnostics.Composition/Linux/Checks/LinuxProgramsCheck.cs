@@ -16,16 +16,16 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
     public const int StaleUpdateDays = 30;
     public override string Name => ModuleSlugs.Programs;
     public override Guid Id => ModuleIds.Programs;
-    public override string DisplayName => "Programs & updates";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Programs & updates");
     protected override string FailedMessage => "The installed programs couldn't be read.";
 
     public sealed record Update(string Package, string Version, bool Security);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 3, "Reading the system version…");
+        progress.ReportStep(1, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.OsVersion"));
         var os = Files.KeyValues("/etc/os-release");
-        progress.ReportStep(2, 3, "Looking for waiting updates…");
+        progress.ReportStep(2, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Updates"));
         IReadOnlyList<Update>? updates = null;
         string manager = "";
         if (Files.Exists("/usr/bin/apt"))
@@ -39,7 +39,7 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
             // check-update exits 100 when updates are waiting.
             if (await RunAsync("dnf", ["-q", "check-update"], ct, 100).ConfigureAwait(false) is { } dnf) updates = ParseDnf(dnf);
         }
-        progress.ReportStep(3, 3, "Counting installed programs…");
+        progress.ReportStep(3, 3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Programs"));
         int? packages = manager == "apt" ? Lines(await RunAsync("dpkg-query", ["-W", "-f=${Package}\\n"], ct).ConfigureAwait(false))
             : Lines(await RunAsync("rpm", ["-qa"], ct).ConfigureAwait(false));
         var snaps = Lines(await RunAsync("snap", ["list"], ct).ConfigureAwait(false)) is > 0 and var s ? s - 1 : (int?)null; // header line

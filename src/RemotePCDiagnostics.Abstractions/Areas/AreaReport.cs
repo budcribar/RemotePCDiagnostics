@@ -251,6 +251,27 @@ public sealed record AreaReport(IReadOnlyList<AreaCard> Cards, string Summary, D
 
     public static AreaReport Failed(string message) => new([], message, DiagnosticStatus.Error);
 
+    /// <summary>
+    /// This PC has no such hardware, and that is normal (no battery on a desktop, no motion sensors). The Checks row says
+    /// Skipped, not Pass and not Warning.
+    /// </summary>
+    public static AreaReport NoSuchHardware(string summary, IReadOnlyList<AreaCard>? cards = null) =>
+        new(cards ?? [], summary, DiagnosticStatus.Ok) { NotOnThisPc = true };
+
+    /// <summary>
+    /// The check could not be read because it needs the Agent or administrator rights. The Checks row says Couldn't run,
+    /// so a missing permission is not shown as a hardware failure or as a pass.
+    /// </summary>
+    public static AreaReport Unreadable(string reason, IReadOnlyList<AreaCard>? cards = null) =>
+        new(cards ?? [], reason, DiagnosticStatus.Error) { CouldNotRunReason = reason };
+
+    /// <summary>
+    /// Hardware a working PC should have is missing (no network adapter, no drive). The Checks row says Warning. This is not
+    /// hidden and not Skipped: the absence itself is the finding.
+    /// </summary>
+    public static AreaReport MissingHardware(string summary) =>
+        new([], summary, DiagnosticStatus.Warning);
+
     /// <summary>A scan stopped with <c>ICancellableScan.Cancel</c> before it finished: Cancelled, so History and the Checks screen don't
     /// count it as a failure.</summary>
     public static AreaReport ScanCancelled() => new([], "Scan cancelled before it finished", DiagnosticStatus.Warning, Cancelled: true);

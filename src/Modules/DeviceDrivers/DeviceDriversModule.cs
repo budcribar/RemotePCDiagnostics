@@ -16,7 +16,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DeviceDrivers;
-    public override string DisplayName => "Device Manager & drivers";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Device Manager & drivers");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.DeviceDrivers");
 
     public override Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default) => source.CheckAvailabilityAsync(cancellationToken);
@@ -27,13 +27,13 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         var pendingRead = commands is { IsScripted: false } ? ReadDriverUpdatesAsync(commands, ct) : null;
         var vendorRead = commands is { IsScripted: false } && vendor is not null ? vendor.ScanAsync(ct) : null;
         var steps = pendingRead is null ? 2 : 3;
-        progress.ReportStep(1, steps, "Checking Device Manager for problem devices…");
+        progress.ReportStep(1, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Problems"));
         var problems = await source.ReadProblemDevicesAsync(ct).ConfigureAwait(false);
-        progress.ReportStep(2, steps, "Reading hardware drivers…");
+        progress.ReportStep(2, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.List"));
         var drivers = await source.ReadDriversAsync(ct).ConfigureAwait(false);
         var report = Build(problems, drivers);
         if (pendingRead is null) return report;
-        progress.ReportStep(3, steps, "Checking Windows Update and the PC maker for newer drivers…");
+        progress.ReportStep(3, steps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Drivers.Updates"));
         PendingUpdateList? pending = null;
         try { pending = await pendingRead.ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -185,6 +185,8 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         }
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
-        return new(cards, string.Join(" · ", parts), status);
+        IReadOnlyList<KeyMetric>? metrics = problems is null ? null
+            : [new("drivers.problems", "Devices with a problem", problems.Count(p => !p.IsDisabledOnly), "", MetricTrend.LowerIsBetter)];
+        return new(cards, string.Join(" · ", parts), status) { KeyMetrics = metrics };
     }
 }

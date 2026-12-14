@@ -13,12 +13,12 @@ public sealed class LinuxUsbPortsCheck(LinuxSystemFiles files, SystemCommandRunn
 {
     public override string Name => ModuleSlugs.UsbPorts;
     public override Guid Id => ModuleIds.UsbPorts;
-    public override string DisplayName => "USB ports & devices";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "USB ports & devices");
     protected override string FailedMessage => "USB ports & devices couldn't be read.";
 
     protected override Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.ReportStep(1, 1, "Reading USB controllers and connected devices…");
+        progress?.ReportStep(1, 1, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Usb"));
         var snap = LinuxUsbTreeSource.Read(Files, ct);
         if (snap.Error is not null)
         {

@@ -849,4 +849,92 @@
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin がアップロード リンクを拒否しました（使用済みまたは期限切れ）。Admin から「チェックを記録」をもう一度開始してください。</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>アップロードがタイムアウトしました</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Admin に接続できませんでした（{0}）。再試行しています…</value></data>
+  <data name="Progress.Displays.Monitors" xml:space="preserve"><value>モニターと映像出力を読み取っています…</value></data>
+  <data name="Progress.Displays.Resets" xml:space="preserve"><value>システム ログのディスプレイ ドライバーのリセットを読み取っています…</value></data>
+  <data name="Progress.Displays.Bios" xml:space="preserve"><value>BIOS でオフになっている映像出力を確認しています…</value></data>
+  <data name="Progress.Usb.Tree" xml:space="preserve"><value>USB コントローラー、ハブ、デバイスを読み取っています…</value></data>
+  <data name="Progress.Usb.Events" xml:space="preserve"><value>システム ログの USB エラーを読み取っています…</value></data>
+  <data name="Progress.Usb.Bios" xml:space="preserve"><value>BIOS でオフになっている USB ポートを確認しています…</value></data>
+  <data name="Progress.Usb.Drops" xml:space="preserve"><value>デバイスが切断されないか監視しています…</value></data>
+  <data name="Progress.DeviceSensors.Read" xml:space="preserve"><value>センサーを読み取っています…</value></data>
+  <data name="Progress.DeviceSensors.Drivers" xml:space="preserve"><value>デバイス マネージャーのセンサー ドライバーを読み取っています…</value></data>
+  <data name="Progress.DriveHealth.Smart" xml:space="preserve"><value>ドライブの正常性と SMART 状態を確認しています…</value></data>
+  <data name="Progress.DriveHealth.Retrim" xml:space="preserve"><value>SSD の最適化履歴を確認しています…</value></data>
+  <data name="Progress.Battery.Health" xml:space="preserve"><value>バッテリーの正常性を確認しています…</value></data>
+  <data name="Progress.Battery.Limit" xml:space="preserve"><value>電源とプロセッサの上限を確認しています…</value></data>
+  <data name="Progress.Battery.Plan" xml:space="preserve"><value>使用中の電源プランを確認しています…</value></data>
+  <data name="Progress.Battery.Charge" xml:space="preserve"><value>バッテリーが充電されているか確認しています（{0} / {1} 秒）…</value></data>
+  <data name="Progress.Duplicate.Gather" xml:space="preserve"><value>候補ファイルを集めています…</value></data>
+  <data name="Progress.Duplicate.Headers" xml:space="preserve"><value>{0} 件の重複候補のヘッダーを確認しています…</value></data>
+  <data name="Progress.Duplicate.Hashes" xml:space="preserve"><value>{0} 個のファイルの確認ハッシュを計算しています…</value></data>
+  <data name="Progress.Duplicate.Finish" xml:space="preserve"><value>重複分析をまとめています…</value></data>
+  <data name="Progress.Disk.Compile" xml:space="preserve"><value>ディスク使用量の内訳をまとめています…</value></data>
+  <data name="Progress.Disk.Folders" xml:space="preserve"><value>{0} のフォルダーをスキャンしています…</value></data>
+  <data name="Progress.Disk.Files" xml:space="preserve"><value>{0} をスキャンしています（大きいファイル {1} 件）…</value></data>
+  <data name="Progress.Sleep.States" xml:space="preserve"><value>スリープ状態を確認しています…</value></data>
+  <data name="Progress.Sleep.Awake" xml:space="preserve"><value>PC を起動したままにするものを確認しています…</value></data>
+  <data name="Progress.Sleep.Timers" xml:space="preserve"><value>ウェイク タイマーを確認しています…</value></data>
+  <data name="Progress.Sleep.Devices" xml:space="preserve"><value>PC を復帰できるデバイスを確認しています…</value></data>
+  <data name="Progress.Sleep.Last" xml:space="preserve"><value>最後に PC を復帰させたものを確認しています…</value></data>
+  <data name="Progress.Sleep.Events" xml:space="preserve"><value>スリープと復帰のイベントを読み取っています…</value></data>
+  <data name="Progress.Sleep.Drain" xml:space="preserve"><value>スリープ中のバッテリー消費を測定しています…</value></data>
+  <data name="Progress.Sleep.Study" xml:space="preserve"><value>スリープ中に動作していたものをエージェントに確認しています…</value></data>
+  <data name="Progress.Sound.Devices" xml:space="preserve"><value>サウンド デバイスを読み取っています…</value></data>
+  <data name="Progress.Sound.Services" xml:space="preserve"><value>Windows オーディオ サービスを確認しています…</value></data>
+  <data name="Progress.Sound.Drivers" xml:space="preserve"><value>サウンド ドライバーと設定を確認しています…</value></data>
+  <data name="Progress.Network.Adapters" xml:space="preserve"><value>ネットワーク アダプターを確認しています…</value></data>
+  <data name="Progress.Network.Wifi" xml:space="preserve"><value>Wi-Fi の信号と IP 構成を確認しています…</value></data>
+  <data name="Progress.Network.Dns" xml:space="preserve"><value>DNS の速度を比較しています…</value></data>
+  <data name="Progress.Network.Events" xml:space="preserve"><value>最近のネットワーク イベントと到達性を確認しています。</value></data>
+  <data name="Progress.Network.WifiEvents" xml:space="preserve"><value>Wi-Fi をスキャンし、最近のネットワーク イベントと到達性を確認しています。</value></data>
+  <data name="Progress.Programs.Version" xml:space="preserve"><value>Windows のバージョンを確認しています…</value></data>
+  <data name="Progress.Programs.Updates" xml:space="preserve"><value>インストール済みの Windows 更新プログラムを確認しています…</value></data>
+  <data name="Progress.Programs.List" xml:space="preserve"><value>インストール済みのプログラムを読み取っています…</value></data>
+  <data name="Progress.Hogs.Uptime" xml:space="preserve"><value>システムの稼働時間を確認しています…</value></data>
+  <data name="Progress.Hogs.Processes" xml:space="preserve"><value>実行中のプロセスを確認しています…</value></data>
+  <data name="Progress.Hogs.Activity" xml:space="preserve"><value>CPU とディスクの動作を測定しています…</value></data>
+  <data name="Progress.Hogs.Memory" xml:space="preserve"><value>メモリ使用量と高速スタートアップを確認しています…</value></data>
+  <data name="Progress.EventLog.System" xml:space="preserve"><value>Windows のシステム エラー ログを読み取っています…</value></data>
+  <data name="Progress.EventLog.Application" xml:space="preserve"><value>Windows のアプリケーション エラー ログを読み取っています…</value></data>
+  <data name="Progress.Bios.Current" xml:space="preserve"><value>現在の BIOS / UEFI ファームウェアの詳細を読み取っています…</value></data>
+  <data name="Progress.Bios.Catalog" xml:space="preserve"><value>メーカーのカタログで BIOS 更新を確認しています…</value></data>
+  <data name="Progress.Dev.Tools" xml:space="preserve"><value>インストール済みの開発ツールチェーンを検出しています…</value></data>
+  <data name="Progress.Dev.Temp" xml:space="preserve"><value>一時ボリュームの空き容量と Dev Drive の状態を確認しています…</value></data>
+  <data name="Progress.Dev.Defender" xml:space="preserve"><value>Microsoft Defender の状態と除外を確認しています…</value></data>
+  <data name="Progress.Dev.Cache" xml:space="preserve"><value>パッケージ キャッシュと開発用のシステム設定を確認しています…</value></data>
+  <data name="Progress.Dev.Power" xml:space="preserve"><value>電源プランと AC 電源を確認しています…</value></data>
+  <data name="Progress.Drivers.Problems" xml:space="preserve"><value>デバイス マネージャーで問題のあるデバイスを確認しています…</value></data>
+  <data name="Progress.Drivers.List" xml:space="preserve"><value>ハードウェア ドライバーを読み取っています…</value></data>
+  <data name="Progress.Drivers.Updates" xml:space="preserve"><value>Windows Update と PC メーカーで新しいドライバーを確認しています…</value></data>
+  <data name="Progress.Crashes.Apps" xml:space="preserve"><value>アプリのクラッシュとハングを探しています…</value></data>
+  <data name="Progress.Crashes.Runtime" xml:space="preserve"><value>.NET ランタイムのクラッシュ詳細を確認しています…</value></data>
+  <data name="Progress.Crashes.Bsod" xml:space="preserve"><value>ブルースクリーンと予期しない再起動を確認しています…</value></data>
+  <data name="Progress.Crashes.Gpu" xml:space="preserve"><value>グラフィックス ドライバーのクラッシュとリセットを確認しています…</value></data>
+  <data name="Sensors.None" xml:space="preserve"><value>温度センサーもファン センサーも見つかりません</value></data>
+  <data name="Sensors.NoneQuiet" xml:space="preserve"><value>この PC では温度センサーもファン センサーも読み取れません</value></data>
+  <data name="Sensors.NeedsAdmin" xml:space="preserve"><value>センサーが見つかりません。{0}</value></data>
+  <data name="Module.CrashesApps" xml:space="preserve"><value>アプリのクラッシュ</value></data>
+  <data name="Progress.Linux.DisplayResets" xml:space="preserve"><value>カーネルログでディスプレイドライバーのリセットを確認しています…</value></data>
+  <data name="Progress.Linux.BiosRead" xml:space="preserve"><value>BIOS、UEFI、TPM のファームウェア情報を読み取っています…</value></data>
+  <data name="Progress.Linux.Fwupd" xml:space="preserve"><value>fwupd でファームウェアの更新を確認しています…</value></data>
+  <data name="Progress.Linux.AppCrashes" xml:space="preserve"><value>アプリのクラッシュを読み取っています…</value></data>
+  <data name="Progress.Linux.KernelLog" xml:space="preserve"><value>カーネルログを読み取っています…</value></data>
+  <data name="Progress.Linux.Devices" xml:space="preserve"><value>デバイスを読み取っています…</value></data>
+  <data name="Progress.Linux.FirmwareLog" xml:space="preserve"><value>カーネルログでファームウェアの問題を確認しています…</value></data>
+  <data name="Progress.Linux.SystemLog" xml:space="preserve"><value>システムログを読み取っています…</value></data>
+  <data name="Progress.Linux.OsVersion" xml:space="preserve"><value>システムのバージョンを読み取っています…</value></data>
+  <data name="Progress.Linux.Updates" xml:space="preserve"><value>保留中の更新を探しています…</value></data>
+  <data name="Progress.Linux.Programs" xml:space="preserve"><value>インストール済みのプログラムを数えています…</value></data>
+  <data name="Progress.Linux.Firewall" xml:space="preserve"><value>ファイアウォールと更新を読み取っています…</value></data>
+  <data name="Progress.Linux.Encryption" xml:space="preserve"><value>ディスクの暗号化とセキュアブートを読み取っています…</value></data>
+  <data name="Progress.Linux.Services" xml:space="preserve"><value>システムのサービスを読み取っています…</value></data>
+  <data name="Progress.Linux.UserServices" xml:space="preserve"><value>自分のサービスを読み取っています…</value></data>
+  <data name="Progress.Linux.SleepStates" xml:space="preserve"><value>スリープ状態を読み取っています…</value></data>
+  <data name="Progress.Linux.SleepWeek" xml:space="preserve"><value>先週のスリープを読み取っています…</value></data>
+  <data name="Progress.Linux.Audio" xml:space="preserve"><value>Linux のオーディオデバイスと音量を読み取っています…</value></data>
+  <data name="Progress.Linux.Usb" xml:space="preserve"><value>USB コントローラーと接続中のデバイスを読み取っています…</value></data>
+  <data name="Progress.Security.Settings" xml:space="preserve"><value>セキュリティ設定を確認しています…</value></data>
+  <data name="Progress.Security.Tpm" xml:space="preserve"><value>セキュリティチップ (TPM) を確認しています…</value></data>
+  <data name="Module.NetworkAdapters" xml:space="preserve"><value>ネットワークアダプター</value></data>
+  <data name="Module.WifiConfig" xml:space="preserve"><value>Wi-Fi とネットワークの設定</value></data>
 </root>

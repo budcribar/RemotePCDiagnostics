@@ -56,7 +56,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.SleepWake;
-    public override string DisplayName => "Sleep, wake & standby drain";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Sleep, wake & standby drain");
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.SleepWake");
 
     public static string PowerCfg => DeviceWake.PowerCfg;
@@ -79,16 +79,16 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
             return pr is { ExitCode: 0 } ? pr.StdOut : null;
         }
 
-        var states = SleepWakeParsers.ParseSleepStates(await Run(1, "Checking sleep states…", "/a").ConfigureAwait(false));
-        var requestsOut = await Run(2, "Checking what keeps the PC awake…", "/requests").ConfigureAwait(false);
-        var timersOut = await Run(3, "Checking wake timers…", "/waketimers").ConfigureAwait(false);
-        var armedOut = await Run(4, "Checking devices that can wake the PC…", "/devicequery", "wake_armed").ConfigureAwait(false);
-        var lastOut = await Run(5, "Checking what woke the PC last…", "/lastwake").ConfigureAwait(false);
+        var states = SleepWakeParsers.ParseSleepStates(await Run(1, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.States"), "/a").ConfigureAwait(false));
+        var requestsOut = await Run(2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Awake"), "/requests").ConfigureAwait(false);
+        var timersOut = await Run(3, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Timers"), "/waketimers").ConfigureAwait(false);
+        var armedOut = await Run(4, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Devices"), "/devicequery", "wake_armed").ConfigureAwait(false);
+        var lastOut = await Run(5, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Last"), "/lastwake").ConfigureAwait(false);
 
-        progress.ReportStep(6, total, "Reading sleep and wake events…");
+        progress.ReportStep(6, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Events"));
         var events = await new WindowsEventLog(commands, host, ModuleName).QueryAsync("System", EventQuery(EventDays), 500, ct).ConfigureAwait(false);
 
-        progress.ReportStep(7, total, "Measuring battery drain while asleep…");
+        progress.ReportStep(7, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Drain"));
         var standby = await ReadStandbyAsync(ct).ConfigureAwait(false);
 
         // Modern Standby with a high drain: the Agent runs Sleep Study (administrator only) to name what was active while asleep.
@@ -96,7 +96,7 @@ public sealed class SleepWakeModule(SystemCommandRunner commands, Plugins.IHostQ
         if (states?.ModernStandby == true && StandbyDrain.AveragePercentPerHour(RealSleeps(standby, events) ?? []) is { } avg
             && StandbyDrain.LevelOf(avg) != AreaLevel.Ok)
         {
-            progress.ReportStep(7, total, "Asking the Agent what was active while asleep…");
+            progress.ReportStep(7, total, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Sleep.Study"));
             active = await ReadSleepStudyAsync(ct).ConfigureAwait(false);
         }
 

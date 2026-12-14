@@ -12,14 +12,14 @@ public sealed class LinuxDriversCheck(LinuxSystemFiles files, SystemCommandRunne
 {
     public override string Name => ModuleSlugs.DeviceDrivers;
     public override Guid Id => ModuleIds.DeviceDrivers;
-    public override string DisplayName => "Devices & drivers";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Devices & drivers");
     protected override string FailedMessage => "The devices couldn't be read.";
 
     public sealed record PciDevice(string Slot, string Class, string Name, string Vendor, string? Driver);
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 2, "Reading the devices…");
+        progress.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Devices"));
         var names = new Dictionary<string, (string Class, string Vendor, string Device)>(StringComparer.OrdinalIgnoreCase);
         if (await RunAsync("lspci", ["-mm"], ct).ConfigureAwait(false) is { } lspci)
             foreach (var line in lspci.Split('\n'))
@@ -34,7 +34,7 @@ public sealed class LinuxDriversCheck(LinuxSystemFiles files, SystemCommandRunne
                 named.Vendor ?? "", Files.LinkName(dir + "/driver")));
         }
         if (devices.Count == 0) return AreaReport.Failed(FailedMessage);
-        progress.ReportStep(2, 2, "Reading the kernel log for firmware problems…");
+        progress.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.FirmwareLog"));
         var kernel = await RunAsync("journalctl", ["--dmesg", "--boot", "--output", "json", "--no-pager"], ct).ConfigureAwait(false);
         var firmware = kernel is null ? null : FirmwareFailures(LinuxJournal.Parse(kernel)).ToList();
         var nomodeset = Files.Text("/proc/cmdline")?.Contains("nomodeset", StringComparison.Ordinal) == true;

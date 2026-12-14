@@ -13,12 +13,12 @@ public sealed class LinuxBiosFirmwareCheck(LinuxSystemFiles files, SystemCommand
 {
     public override string Name => ModuleSlugs.BiosFirmware;
     public override Guid Id => ModuleIds.BiosFirmware;
-    public override string DisplayName => "BIOS & firmware";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "BIOS & firmware");
     protected override string FailedMessage => "BIOS & firmware details couldn't be read.";
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress?.ReportStep(1, 2, "Reading BIOS, UEFI, and TPM firmware information…");
+        progress?.ReportStep(1, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.BiosRead"));
 
         var biosVendor = Files.Text("/sys/class/dmi/id/bios_vendor");
         var biosVersion = Files.Text("/sys/class/dmi/id/bios_version");
@@ -65,7 +65,7 @@ public sealed class LinuxBiosFirmwareCheck(LinuxSystemFiles files, SystemCommand
             infoRows,
             PreserveRowOrder: true));
 
-        progress?.ReportStep(2, 2, "Checking fwupd for firmware updates…");
+        progress?.ReportStep(2, 2, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.Fwupd"));
         var fwupdJson = await RunAsync("fwupdmgr", ["get-updates", "--json"], ct, 0, 2).ConfigureAwait(false);
         var updates = ParseFwupdUpdates(fwupdJson);
         if (updates.Count > 0)

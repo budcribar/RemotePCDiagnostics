@@ -13,7 +13,7 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
     public const int Days = 7, MaxEntries = 2000, RepeatErrors = 5;
     public override string Name => ModuleSlugs.EventLog;
     public override Guid Id => ModuleIds.EventLog;
-    public override string DisplayName => "System error log";
+    public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "System error log");
     protected override string FailedMessage => "The system log (journalctl) couldn't be read.";
 
     public const string NoJournal = "No journal files were found";
@@ -23,7 +23,7 @@ public sealed class LinuxEventLogCheck(LinuxSystemFiles files, SystemCommandRunn
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
-        progress.ReportStep(1, 1, "Reading the system log…");
+        progress.ReportStep(1, 1, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Linux.SystemLog"));
         var res = await RunRawAsync("journalctl", ["--since", $"-{Days}d", "--priority", "0..3", "--output", "json", "--no-pager", "--lines", MaxEntries.ToString(System.Globalization.CultureInfo.InvariantCulture)], ct).ConfigureAwait(false);
         if (res is null || (res.ExitCode != 0 && res.StdOut.Length == 0)) return AreaReport.Failed(FailedMessage);
         // journald not running (a container, or a system that logs only to files): an empty log here isn't "no errors".
