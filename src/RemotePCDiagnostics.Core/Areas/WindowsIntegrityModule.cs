@@ -7,11 +7,9 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <see cref="SfcVerifyOnlyModule"/> supply the tool, its arguments and how to read its output. The log helpers here are shared
 /// with <see cref="WindowsRepair"/>.
 /// </summary>
-public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : AreaModuleBase(commands.Log), IDiagnosticModule, ICancellableScan // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
+public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : CancellableAreaModuleBase(commands.Log), IDiagnosticModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
 {
     public bool IncludeInRunAll => false;
-    private readonly object _scanGate = new();
-    private CancellationTokenSource? _scan;
     /// <summary>
     /// One integrity scan at a time across DISM and SFC: both use the Windows servicing stack (TrustedInstaller), and run together one of
     /// them stops without a result. A second scan waits for the first to finish.
@@ -43,32 +41,25 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
     /// </summary>
     protected virtual string? CouldNotRunReason(string output, RemotePCDiagnostics.Core.Osquery.ProcessResult? result) => null;
 
-    public void Cancel()
-    {
-        lock (_scanGate) _scan?.Cancel();
-    }
-
     protected override string FailedMessage => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Failure.WindowsIntegrity", ElevationService.AdminRepairHint);
 
-    protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
+    protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
         progress.ReportStep(0, 100, Localization.CoreText.L("Integrity.CheckingProgress"));
         var exe = SystemCommandRunner.SystemTool(ToolExe);
         var args = Arguments;
-        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_scanGate) _scan = scan;
         var gateTaken = false;
         RemotePCDiagnostics.Core.Osquery.ProcessResult? result;
         try
         {
-            await WaitForServicingGateAsync(progress, scan.Token, ct).ConfigureAwait(false);
+            await WaitForServicingGateAsync(progress, scanCt, callerCt).ConfigureAwait(false);
             gateTaken = true;
             Volatile.Write(ref _runningScan, DisplayName);
             OnScanStarting();
-            result = await RunToolWithProgressAsync(exe, args, progress, scan).ConfigureAwait(false);
-            scan.Token.ThrowIfCancellationRequested();
+            result = await RunToolWithProgressAsync(exe, args, progress, scanCt).ConfigureAwait(false);
+            scanCt.ThrowIfCancellationRequested();
         }
-        catch (OperationCanceledException) when (scan.IsCancellationRequested && !ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (scanCt.IsCancellationRequested && !callerCt.IsCancellationRequested)
         {
             return new([], Localization.CoreText.L("Integrity.Cancelled"), DiagnosticStatus.Warning, Cancelled: true);
         }
@@ -91,14 +82,14 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
     }
 
     private Task<RemotePCDiagnostics.Core.Osquery.ProcessResult?> RunToolWithProgressAsync(
-        string exe, string[] args, IProgress<string>? progress, CancellationTokenSource scan)
+        string exe, string[] args, IProgress<string>? progress, CancellationToken scanCt)
     {
         double lastPercent = -1;
         long lastEmitTickMs = 0;
         var started = DateTimeOffset.Now;
-        return commands.RunAsync(exe, args, TimeSpan.FromMinutes(30), scan.Token, line =>
+        return commands.RunAsync(exe, args, TimeSpan.FromMinutes(30), scanCt, line =>
         {
-            if (scan.IsCancellationRequested) return;
+            if (scanCt.IsCancellationRequested) return;
             if (!TryAcceptProgressPercent(line, ref lastPercent, ref lastEmitTickMs, out var percent)) return;
             progress.ReportStep((int)Math.Round(percent), 100, Localization.CoreText.L("Integrity.Scanning"));
             RaiseUpdated(new DiagnosticResult<double>(Name, DiagnosticStatus.Running, Localization.CoreText.L("Integrity.ScanPercentComplete", Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", System.Globalization.CultureInfo.InvariantCulture)), started, percent));
@@ -112,7 +103,6 @@ public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : Are
             Volatile.Write(ref _runningScan, null);
             ServicingGate.Release();
         }
-        lock (_scanGate) _scan = null;
     }
 
     private AreaReport BuildIntegrityReport(string exe, string[] args, RemotePCDiagnostics.Core.Osquery.ProcessResult? result)

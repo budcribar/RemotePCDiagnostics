@@ -101,14 +101,12 @@ public sealed class DuplicateFilesModule(
     IRecycleBinDeleter? recycleBin = null,
     IReadOnlyList<string>? searchRoots = null,
     long minFileSizeBytes = 1024L * 1024)
-    : AreaModuleBase(log), ICancellableScan
+    : CancellableAreaModuleBase(log)
 {
     public const string ModuleName = ModuleSlugs.DuplicateFiles;
     public const int PrefixBytesToRead = 4096;
 
     private readonly IRecycleBinDeleter _recycleBin = recycleBin ?? new WindowsRecycleBinDeleter();
-    private readonly object _scanGate = new();
-    private CancellationTokenSource? _scanCts;
 
     public override string Name => ModuleName;
     public override Guid Id => ModuleIds.DuplicateFiles;
@@ -118,11 +116,6 @@ public sealed class DuplicateFilesModule(
     public long MinFileSizeBytes => minFileSizeBytes;
 
     public IReadOnlyList<string> SearchRoots => searchRoots ?? DefaultRoots();
-
-    public void Cancel()
-    {
-        lock (_scanGate) _scanCts?.Cancel();
-    }
 
     public static IReadOnlyList<string> DefaultRoots()
     {
@@ -139,22 +132,16 @@ public sealed class DuplicateFilesModule(
         return list.Count > 0 ? list : [userProfile];
     }
 
-    protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
+    protected override async Task<AreaReport> CollectCancellableAsync(IProgress<string>? progress, CancellationToken scanCt, CancellationToken callerCt)
     {
-        using var scan = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_scanGate) _scanCts = scan;
         try
         {
-            return await Task.Run(() => Scan(SearchRoots, minFileSizeBytes, progress, scan.Token), scan.Token).ConfigureAwait(false);
+            return await Task.Run(() => Scan(SearchRoots, minFileSizeBytes, progress, scanCt), scanCt).ConfigureAwait(false);
         }
         // Cancel() stops only this scan's token, so the base class would log the exception as a failed collection (Critical).
-        catch (OperationCanceledException) when (scan.IsCancellationRequested && !ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (scanCt.IsCancellationRequested && !callerCt.IsCancellationRequested)
         {
             return AreaReport.ScanCancelled();
-        }
-        finally
-        {
-            lock (_scanGate) { if (ReferenceEquals(_scanCts, scan)) _scanCts = null; }
         }
     }
 

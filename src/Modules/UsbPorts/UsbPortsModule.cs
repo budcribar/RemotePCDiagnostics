@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.DataSources;
 using RemotePCDiagnostics.Core.Usb;
@@ -33,13 +34,10 @@ public sealed class UsbPortsModule(IUsbTreeSource usb, SystemCommandRunner comma
         var events = await new WindowsEventLog(commands, host, ModuleName).QueryAsync("System", UsbAnalysis.EventQuery(), 300, ct).ConfigureAwait(false);
 
         progress.ReportStep(3, 4, "Checking for USB ports turned off in the BIOS…");
-        UsbFirmwareReading? firmware;
-        try { firmware = await UsbFirmwarePorts.ReadAsync(wmi, registry, ct).ConfigureAwait(false); }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogWarn($"{Name}: BIOS settings unreadable: {ex.Message}");
-            firmware = new(null, [], "The BIOS settings couldn't be read: " + ex.Message);
-        }
+        var firmware = await FirmwarePortQuery.ReadAsync(
+            t => UsbFirmwarePorts.ReadAsync(wmi, registry, t),
+            reason => new UsbFirmwareReading(null, [], reason),
+            LogWarn, Name, ct).ConfigureAwait(false);
 
         progress.ReportStep(4, 4, "Watching for devices dropping…");
         var tree = first;

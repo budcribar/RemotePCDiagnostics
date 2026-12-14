@@ -298,6 +298,20 @@ public sealed class BatteryConditionTests
     }
 
     [Fact]
+    public void KeyMetrics_StayOnTheSameBattery_WhenAnotherIsRemoved()
+    {
+        var first = new BatteryStatus("A", "Acme", "LiOn", "Charging", 80, 50000, 45000, 100) { DeviceId = @"ACPI\PNP0C0A\1_0" };
+        var second = new BatteryStatus("B", "Acme", "LiOn", "Charging", 70, 40000, 24000, 200) { SerialNumber = "SN-SECOND" };
+        var both = BatteryPowerModule.Build([first, second], "Balanced");
+        var onlySecond = BatteryPowerModule.Build([second], "Balanced");
+        var secondHealth = Assert.Single(both.KeyMetrics!, m => m.Id.EndsWith("health") && m.Label.StartsWith("Battery 2"));
+        Assert.Equal("battery.sn-second.health", secondHealth.Id);
+        Assert.Contains(onlySecond.KeyMetrics!, m => m.Id == secondHealth.Id);
+        Assert.DoesNotContain(onlySecond.KeyMetrics!, m => m.Id == "battery.health");
+        Assert.Contains(both.KeyMetrics!, m => m.Id == "battery.acpi-pnp0c0a-1-0.health");
+    }
+
+    [Fact]
     public async Task FaultRetry_SingleUnconfirmedDischargingOnAc_DoesNotConfirmDrain()
     {
         var src = new Source([Bat(percent: 70) with { Critical = true }], [Bat(percent: 70, discharging: true)]);
@@ -439,6 +453,7 @@ public sealed class BatteryConditionTests
         var results = await probes.MeasureAsync(ModuleSlugs.BatteryPower, TestContext.Current.CancellationToken);
         var r = Assert.Single(results);
         Assert.Equal(DiagnosticStatus.Error, r.Status);
-        Assert.Contains(((AreaReport)r.Payload!).KeyMetrics!, m => m.Id == "battery.health");
+        // The sample battery's Win32 DeviceID keys the series, so removing another battery cannot reuse this id.
+        Assert.Contains(((AreaReport)r.Payload!).KeyMetrics!, m => m.Id == "battery.1samplecosample-bat.health");
     }
 }

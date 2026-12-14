@@ -8,11 +8,11 @@ namespace RemotePCDiagnostics.Core.Areas;
 public static class CheckKeyMetrics
 {
     /// <summary>Health falling (or capacity dropping) faster than normal is the early sign of a battery to replace.</summary>
-    /// <param name="index">Which battery: the first keeps the "battery.*" ids, a second one is "battery2.*" and so on.</param>
+    /// <param name="index">Used only when the battery has no DeviceID and no serial: the first keeps the "battery.*" ids, a second one is "battery2.*".</param>
     public static IReadOnlyList<KeyMetric> Battery(BatteryStatus b, int index = 0)
     {
         var list = new List<KeyMetric>();
-        var id = BatteryCondition.MetricPrefix(index);
+        var id = BatteryCondition.MetricPrefix(b, index);
         var n = index == 0 ? "" : $"Battery {index + 1}: ";
         if (b.HealthPercent is { } h) list.Add(new(id + "health", n + "Battery health", h, "%", MetricTrend.HigherIsBetter));
         if (b.MaxCapacity is > 0) list.Add(new(id + "capacity", n + "Full charge capacity", b.MaxCapacity.Value, "mWh", MetricTrend.HigherIsBetter));

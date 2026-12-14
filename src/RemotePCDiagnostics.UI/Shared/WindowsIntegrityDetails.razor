@@ -1,0 +1,58 @@
+@using RemotePCDiagnostics.Core
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.UI
+@using RemotePCDiagnostics.UI.Pages
+@inherits ModuleDetailsBase
+@implements IMountedWhileScanRuns
+@inject AppServices App
+@inject ChecksScreenState Screen
+@* DISM and SFC show their result here, not as a generic area page: the repair steps and the fix dialog live here too.
+   Mounted while the scan re-runs after a fix, so the fix's result stays visible. *@
+@if (DiagnosticModule is { } m)
+{
+    var r = Store.Get(m.Name);
+    var kind = CheckRows.KindOf(r);
+    var report = r.Payload as AreaReport;
+    var showFixes = App.Remediation is not null && (kind == RowKind.Running || (report is not null && kind != RowKind.Cancelled));
+    var showReport = report is not null && kind != RowKind.Running && kind != RowKind.Cancelled;
+    @if (showFixes && App.Remediation is { } scanFixes)
+    {
+        <RemediationActions @ref="_scanFixUi" Actions="scanFixes" ShowRecent="false" Origin="@m.Name" OnCompleted="() => { _ = Screen.RunSingleAsync(m); }" />
+    }
+    @if (showReport && report is { } integrity)
+    {
+        <AreaReportData Report="integrity" CheckId="@m.Name" RunId="r.RunId" />
+        @foreach (var card in integrity.Cards)
+        {
+            <p class="meta">@card.Meta</p>
+            @if (App.Remediation is not null && FixAccess.Offerable(card.Actions, App.AgentFixes) is { Count: > 0 } scanActs)
+            {
+                <div class="svc-actions" data-testid="checks-scan-fixes">
+                    @foreach (var act in scanActs)
+                    {
+                        var a = act;
+                        <button class="btn-small" data-testid="remediation-card-@card.Id-@a.Kind" data-action="remediate" data-card-id="@card.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _scanFixUi?.Ask(a)">@a.ButtonText</button>
+                    }
+                </div>
+            }
+            @foreach (var summary in card.Rows.Where(row => row.Values.Count > 0 && row.Values[0] == "CBS summary"))
+            {
+                <strong>CBS summary</strong>
+                <div class="row-detail-text">@(summary.Values.Count > 1 ? summary.Values[1] : "")</div>
+            }
+            @foreach (var row in card.Rows.Where(row => row.Values.Count > 0 && row.Values[0] != "CBS summary"))
+            {
+                <strong>@row.Values[0]</strong>
+                <div class="row-detail-text">@(row.Values.Count > 1 ? row.Values[1] : "")</div>
+            }
+        }
+    }
+    else if (!showFixes && kind != RowKind.Running)
+    {
+        <AreaPage Slug="@m.Name.ToLowerInvariant()" />
+    }
+}
+
+@code {
+    private RemediationActions? _scanFixUi;
+}

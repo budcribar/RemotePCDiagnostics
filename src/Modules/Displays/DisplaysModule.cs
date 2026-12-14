@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.DataSources;
 using RemotePCDiagnostics.Core.Display;
@@ -34,13 +35,10 @@ public sealed class DisplaysModule(IDisplaySource displays, SystemCommandRunner 
             .QueryAsync("System", GraphicsDriverCrashes.SystemQuery, GraphicsDriverCrashes.MaxEvents, ct).ConfigureAwait(false);
 
         progress.ReportStep(3, 3, "Checking for video outputs turned off in the BIOS…");
-        DisplayFirmwareReading? firmware;
-        try { firmware = await DisplayFirmwarePorts.ReadAsync(wmi, registry, ct).ConfigureAwait(false); }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogWarn($"{Name}: BIOS settings unreadable: {ex.Message}");
-            firmware = new(null, [], "The BIOS settings couldn't be read: " + ex.Message);
-        }
+        var firmware = await FirmwarePortQuery.ReadAsync(
+            t => DisplayFirmwarePorts.ReadAsync(wmi, registry, t),
+            reason => new DisplayFirmwareReading(null, [], reason),
+            LogWarn, Name, ct).ConfigureAwait(false);
         return DisplayAnalysis.Build(snapshot, events, firmware);
     }
 }

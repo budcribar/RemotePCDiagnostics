@@ -260,27 +260,60 @@ public static class BatteryCondition
             Note: notes.Count > 0 ? string.Join(" ", notes) : null);
     }
 
-    /// <summary>The key metric ids for battery <paramref name="index"/>: "battery.*" for the first (as History always had), "battery2.*" ...</summary>
+    /// <summary>The key metric ids for battery <paramref name="index"/> when it has no DeviceID and no serial: "battery.*" for the first, "battery2.*" ...</summary>
     public static string MetricPrefix(int index) => index == 0 ? "battery." : $"battery{index + 1}.";
 
-    /// <summary>Each battery's full charge capacity in the newest earlier BatteryPower result in History (older than <paramref name="notAfter"/>),
-    /// from the check or the Agent's scheduled pass.</summary>
-    public static IReadOnlyList<PreviousCapacity?> PreviousCapacities(IEnumerable<History.HistoryEntry> entries, int count, DateTimeOffset notAfter)
+    /// <summary>
+    /// The key metric ids for one battery. A DeviceID (else a serial) keeps the series on that battery when another is removed;
+    /// without either, <see cref="MetricPrefix(int)"/> is used so a battery History already charted stays on the same ids.
+    /// </summary>
+    public static string MetricPrefix(BatteryStatus b, int index)
     {
-        var result = new PreviousCapacity?[count];
+        var identity = IdentityToken(b.DeviceId) ?? IdentityToken(b.SerialNumber);
+        return identity is null ? MetricPrefix(index) : "battery." + identity + ".";
+    }
+
+    /// <summary>A stable metric-id token, or null when <paramref name="raw"/> has nothing to key on.</summary>
+    public static string? IdentityToken(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var sb = new System.Text.StringBuilder(raw.Length);
+        foreach (var c in raw.Trim())
+        {
+            if (char.IsAsciiLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+            else if (sb.Length > 0 && sb[^1] != '-') sb.Append('-');
+        }
+        var token = sb.ToString().Trim('-');
+        if (token.Length == 0) return null;
+        return token.Length <= 48 ? token : token[..48].Trim('-');
+    }
+
+    /// <summary>Each battery's full charge capacity in the newest earlier BatteryPower result in History (older than <paramref name="notAfter"/>),
+    /// from the check or the Agent's scheduled pass. Batteries without a DeviceID or serial keep the index ids History already used.</summary>
+    public static IReadOnlyList<PreviousCapacity?> PreviousCapacities(IEnumerable<History.HistoryEntry> entries, IReadOnlyList<BatteryStatus> batteries, DateTimeOffset notAfter)
+    {
+        var result = new PreviousCapacity?[batteries.Count];
         foreach (var e in entries.Where(e => e.ModuleId == ModuleIds.BatteryPower && e.TimeUtc < notAfter).OrderByDescending(e => e.TimeUtc))
         {
-            for (var i = 0; i < count; i++)
+            for (var i = 0; i < batteries.Count; i++)
             {
-                // The check names a second battery "battery2.*"; the Agent's scheduled pass keeps "battery.*" with instance "battery-1".
-                var id = e.InstanceId is null ? MetricPrefix(i) + "capacity" : e.InstanceId == $"battery-{i}" ? "battery.capacity" : null;
-                if (result[i] is null && id is not null && e.KeyMetrics.FirstOrDefault(m => m.Id == id) is { Value: > 0 } m)
+                if (result[i] is not null) continue;
+                // A named battery is only matched on its own id, so removing another battery cannot hand it that battery's series.
+                // The Agent's scheduled pass keeps "battery.*" with instance "battery-1" for a battery that has no identity of its own.
+                var named = IdentityToken(batteries[i].DeviceId) ?? IdentityToken(batteries[i].SerialNumber);
+                var id = e.InstanceId is null ? MetricPrefix(batteries[i], i) + "capacity"
+                    : named is null && e.InstanceId == $"battery-{i}" ? "battery.capacity" : null;
+                if (id is not null && e.KeyMetrics.FirstOrDefault(m => m.Id == id) is { Value: > 0 } m)
                     result[i] = new(m.Value, e.TimeUtc);
             }
             if (result.All(r => r is not null)) break;
         }
         return result;
     }
+
+    /// <summary>Index-based lookup for a History that predates battery identity (no DeviceID or serial on the batteries).</summary>
+    public static IReadOnlyList<PreviousCapacity?> PreviousCapacities(IEnumerable<History.HistoryEntry> entries, int count, DateTimeOffset notAfter) =>
+        PreviousCapacities(entries, Enumerable.Range(0, count).Select(_ => new BatteryStatus("", "", "", "", null, null, null, null)).ToList(), notAfter);
 
     /// <summary>True when the SMBIOS manufacturer (in the registry, readable by any user) is Lenovo.</summary>
     public static bool IsLenovoPc()

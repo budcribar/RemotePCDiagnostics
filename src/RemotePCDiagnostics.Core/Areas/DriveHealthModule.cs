@@ -383,10 +383,11 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         var unknown = cards.All(c => c.Level == AreaLevel.Neutral);
         var freePart = AddOptionalCards(cards, volumes, capacityCard, storageSense);
         var summary = BuildDriveSummary(drives.Count, bad, unknown, degrading, freePart);
-        // One drive's own result (each drive is its own History series): free space, life used and media errors over time.
+        // One drive keeps the "drive.*" ids History already charts. Several drives each keep their own series, keyed by the
+        // same instance key History stores, so a second drive is not dropped and the series do not swap when one is removed.
         return new(cards, summary, AreaReport.Worst(cards.Select(c => c.Level)))
         {
-            KeyMetrics = drives.Count == 1 ? KeyMetrics(drives[0], volumes.Of(drives[0])) : null
+            KeyMetrics = MetricsFor(drives, volumes)
         };
     }
 
@@ -611,6 +612,23 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
                 ? "Storage Sense is controlled by Group Policy and cannot be changed here."
                 : ss.Enabled ? null : ss.DescribeEffectiveBehavior(),
             Actions: actions);
+    }
+
+    /// <summary>Key metrics for every drive. A single drive keeps the unprefixed "drive.*" ids; each further drive is prefixed with its instance key.</summary>
+    public static IReadOnlyList<KeyMetric>? MetricsFor(IReadOnlyList<DriveHealth> drives, DriveVolumeMap volumes)
+    {
+        if (drives.Count == 0) return null;
+        if (drives.Count == 1) return KeyMetrics(drives[0], volumes.Of(drives[0]));
+        var all = new List<KeyMetric>();
+        foreach (var (drive, instance) in Instances(drives))
+        {
+            var own = KeyMetrics(drive, volumes.Of(drive));
+            if (own is null) continue;
+            var name = drive.Name.Length > 0 ? drive.Name : "Drive";
+            foreach (var m in own)
+                all.Add(new KeyMetric(instance.Key + "." + m.Id, name + ": " + m.Label, m.Value, m.Unit, m.Better));
+        }
+        return all.Count > 0 ? all : null;
     }
 
     /// <summary>What a drive's History charts: free space shrinking toward full, SMART life used and uncorrected errors climbing.</summary>
