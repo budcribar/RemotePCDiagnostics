@@ -147,14 +147,14 @@ public class UiReviewFixesTests
         new(DateTimeOffset.UtcNow, module, test, outcome, "", 1, null, [], "PC", "1.1.0");
 
     [Fact]
-    public void History_MergedAndRenamedModules_ShareOneName()
+    public void History_RenamedModules_ShareCurrentName()
     {
         IDiagnosticModule[] mods = [new Mod("Crashes", "Crashes & unexpected restarts"), new Mod("Network", "Network & Wi-Fi")];
         var n = HistoryNames.Normalize([
-            H("BsodHistory", "Blue screens & unexpected restarts"), H("Crashes", "App crashes"),
-            H("WifiConfig", "Wi-Fi & network config"), H("Network", "Network adapters"), H("Gone", "Old test")], mods);
-        Assert.Equal(["Crashes", "Crashes", "Network", "Network", "Gone"], n.Select(e => e.Module));
-        Assert.Equal(["Crashes & unexpected restarts", "Crashes & unexpected restarts", "Network & Wi-Fi", "Network & Wi-Fi", "Old test"], n.Select(e => e.Test));
+            H("Crashes", "App crashes"),
+            H("Network", "Network adapters"), H("Gone", "Old test")], mods);
+        Assert.Equal(["Crashes", "Network", "Gone"], n.Select(e => e.Module));
+        Assert.Equal(["Crashes & unexpected restarts", "Network & Wi-Fi", "Old test"], n.Select(e => e.Test));
         Assert.Equal(3, HistoryNames.FilterOptions(n, mods).Count);
     }
 

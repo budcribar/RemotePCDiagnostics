@@ -81,7 +81,7 @@ public class ModuleOrderingTests
     [Fact]
     public async Task Run_all_blocks_a_module_whose_dependency_cannot_run_here()
     {
-        var (diag, store, ran) = Service([D("needs-retired", dependsOn: [ModuleSlugs.BsodHistory]), D("needs-unknown", dependsOn: ["nowhere"])],
+        var (diag, store, ran) = Service([D("needs-retired", dependsOn: [ModuleSlugs.Webcam]), D("needs-unknown", dependsOn: ["nowhere"])],
             ("needs-retired", DiagnosticStatus.Ok), ("needs-unknown", DiagnosticStatus.Ok));
         await diag.RunAllAsync();
         Assert.Empty(ran);
