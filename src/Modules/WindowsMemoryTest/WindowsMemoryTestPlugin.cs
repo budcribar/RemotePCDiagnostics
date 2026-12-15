@@ -15,7 +15,8 @@ public sealed class WindowsMemoryTestPlugin : IModulePlugin
             return new WindowsMemoryTestModule(
                 offline: isWindowsOrSim ? Offline(sp) : null,
                 windowsDiagnostic: windowsDiag,
-                log: sp.LoggerFor<WindowsMemoryTestModule>());
+                log: sp.LoggerFor<WindowsMemoryTestModule>(),
+                present: RemotePCDiagnostics.Core.Simulation.SimulationMode.IsOn || (OperatingSystem.IsWindows() && BootMemoryTestFiles.Exist()));
         }, ModuleIds.WindowsMemoryTest, typeof(WindowsMemoryTestPage));
 
     private static OfflineMemoryDiagnostic? Offline(IServiceProvider sp)

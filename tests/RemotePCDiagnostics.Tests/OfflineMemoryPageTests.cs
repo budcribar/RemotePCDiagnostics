@@ -63,8 +63,9 @@ public class OfflineMemoryPageTests : BunitContext
         page.Find("[data-testid='memdiag-mode']").Change("extended");
         page.Find("[data-testid='memdiag-when']").Change("next");
         page.Find("[data-testid='memdiag-schedule']").Click();
-        var warnings = page.FindAll("[data-testid='memdiag-warning']").Select(w => w.GetAttribute("data-warning-id")).ToList();
-        Assert.Equal(["bitlocker-no-key", "fast-startup", "extended-long"], warnings);
+        // A refresh can be drawing the page on another thread, and then the click's own redraw comes a moment later.
+        page.WaitForAssertion(() => Assert.Equal(["bitlocker-no-key", "fast-startup", "extended-long"],
+            page.FindAll("[data-testid='memdiag-warning']").Select(w => w.GetAttribute("data-warning-id"))));
         Assert.DoesNotContain(source.Calls, c => c.StartsWith("schedule", StringComparison.Ordinal));
         var data = page.Find("[data-testid='memdiag-data']").GetAttribute("data-report")!;
         Assert.Contains("\"confirming\":true", data);

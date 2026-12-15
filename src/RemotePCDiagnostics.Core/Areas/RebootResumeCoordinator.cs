@@ -101,11 +101,14 @@ public sealed record PostRebootComparisonResult(
 /// <item>On startup after the reboot, re-measures active resources, computes the memory and process reduction, and logs the result to History / Event Log (Event 1100).</item>
 /// </list>
 /// </summary>
+/// <param name="agentState">Keeps the snapshot through the Agent: the app isn't elevated, so it can't open the state folder itself. Takes the
+/// place of <paramref name="stateFilePath"/>.</param>
 public sealed class RebootResumeCoordinator(
     SystemCommandRunner commands,
     string? stateFilePath = null,
     string? executablePath = null,
-    ILogger? log = null)
+    ILogger? log = null,
+    AgentStateFile? agentState = null)
 {
     public const string RunOnceRegistryKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce";
     public const string RunOnceValueName = "RemotePCDiagnosticsResume";
@@ -342,6 +345,12 @@ public sealed class RebootResumeCoordinator(
         DateTimeOffset? nowUtc = null)
     {
         var pending = LoadPendingState();
+        if (pending is null && agentState is { AgentConnected: false })
+        {
+            // Right after sign-in the app can be up before its Agent connection.
+            await WaitForAgentAsync(agentState, ct).ConfigureAwait(false);
+            pending = LoadPendingState();
+        }
         if (pending is null) return null;
 
         var now = nowUtc ?? DateTimeOffset.UtcNow;
@@ -386,6 +395,14 @@ public sealed class RebootResumeCoordinator(
 
         Log($"Completed post-reboot comparison: freedMem={freedMem} reducedProcs={reducedProcs} summary='{summary}'");
         return new(pending, post, freedMem, reducedProcs, summary, rec);
+    }
+
+    private static readonly TimeSpan AgentWait = TimeSpan.FromSeconds(10);
+
+    private static async Task WaitForAgentAsync(AgentStateFile file, CancellationToken ct)
+    {
+        for (var waited = TimeSpan.Zero; !file.AgentConnected && waited < AgentWait; waited += TimeSpan.FromMilliseconds(250))
+            await Task.Delay(250, ct).ConfigureAwait(false);
     }
 
     private async Task RefreshResourceHogsBestEffortAsync(DiagnosticsService? diagnostics, CancellationToken ct)
@@ -437,6 +454,11 @@ public sealed class RebootResumeCoordinator(
     public void SavePendingState(PendingRebootState state)
     {
         lock (_gate) _memoryState = state;
+        if (agentState is not null)
+        {
+            agentState.Write(JsonSerializer.Serialize(state)); // logs why when it can't
+            return;
+        }
         if (string.IsNullOrWhiteSpace(stateFilePath)) return;
         try
         {
@@ -456,11 +478,12 @@ public sealed class RebootResumeCoordinator(
         {
             if (_memoryState is not null) return _memoryState;
         }
-        if (string.IsNullOrWhiteSpace(stateFilePath) || !File.Exists(stateFilePath))
-            return null;
         try
         {
-            var json = File.ReadAllText(stateFilePath);
+            string? json;
+            if (agentState is not null) json = agentState.Read();
+            else json = !string.IsNullOrWhiteSpace(stateFilePath) && File.Exists(stateFilePath) ? File.ReadAllText(stateFilePath) : null;
+            if (string.IsNullOrWhiteSpace(json)) return null;
             var loaded = JsonSerializer.Deserialize<PendingRebootState>(json);
             lock (_gate) _memoryState = loaded;
             return loaded;
@@ -475,6 +498,11 @@ public sealed class RebootResumeCoordinator(
     public void ClearPendingState()
     {
         lock (_gate) _memoryState = null;
+        if (agentState is not null)
+        {
+            agentState.Write(null);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(stateFilePath)) return;
         try
         {

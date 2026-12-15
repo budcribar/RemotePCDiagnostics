@@ -16,6 +16,7 @@ public static class HiddenChecks
     public static string Why(DiagnosticsService diagnostics, string id) => diagnostics.FindRegistered(id) switch
     {
         NotOnThisPlatformModule n => n.Reason,
+        IHardwareGatedModule { NotPresentReason: { Length: > 0 } why } g => $"{g.DisplayName} isn't offered on this PC: {why}",
         IHardwareGatedModule g => $"{g.DisplayName} isn't offered on this PC: it doesn't have the hardware this check tests.",
         _ => NoSuchCheck,
     };

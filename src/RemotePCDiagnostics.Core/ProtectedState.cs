@@ -30,7 +30,7 @@ public static class ProtectedState
 public static class ProtectedStateFiles
 {
     /// <summary>The state files the app reads and saves through the Agent. The undo journal has its own requests.</summary>
-    public static readonly IReadOnlyList<string> AgentManaged = [ProtectedState.WorkflowFile, ProtectedState.BenchmarksFile, ProtectedState.DevBenchmarksFile, ProtectedState.TestSettingsFile, ProtectedState.ActivityFile, ProtectedState.PendingRelaunchFile];
+    public static readonly IReadOnlyList<string> AgentManaged = [ProtectedState.WorkflowFile, ProtectedState.BenchmarksFile, ProtectedState.DevBenchmarksFile, ProtectedState.TestSettingsFile, ProtectedState.ActivityFile, ProtectedState.PendingRelaunchFile, ProtectedState.PendingRebootFile];
 
     /// <summary>A browser's whole Local State file is the largest "before" value a change keeps.</summary>
     public const int MaxPreviousChars = 4 * 1024 * 1024;
@@ -48,8 +48,23 @@ public static class ProtectedStateFiles
         ProtectedState.TestSettingsFile => Checks.PcTestSettingsJson.FromJson(json) is null ? "That isn't saved test settings." : null,
         ProtectedState.ActivityFile => Session.AgentActivityReport.FromJson(json) is null ? "That isn't a saved activity report." : null,
         ProtectedState.PendingRelaunchFile => ValidatePendingRelaunch(json),
+        ProtectedState.PendingRebootFile => ValidatePendingReboot(json),
         _ => $"'{name}' isn't a state file the Agent keeps.",
     };
+
+    /// <summary>The snapshot saved before a restart can name the relay session to go back to, so its parts get the checks a restart's
+    /// command line does.</summary>
+    private static string? ValidatePendingReboot(string json)
+    {
+        const string bad = "That isn't a saved restart.";
+        Areas.PendingRebootState? s;
+        try { s = System.Text.Json.JsonSerializer.Deserialize<Areas.PendingRebootState>(json); }
+        catch (System.Text.Json.JsonException) { return bad; }
+        if (s is null || s.InitiatedAtUtc == default || !Enum.IsDefined(s.Mode)) return bad;
+        if (s.Actor is null || s.Actor.Length > MaxTextChars || s.PreTopProcesses is null || s.PreTopProcesses.Length > MaxTextChars) return bad;
+        if (s.Group is { Length: > MaxTextChars }) return bad;
+        return s.ServerUri is null || Session.SessionLaunchOptions.IsRestartCommandLine(["-u=" + s.ServerUri]) ? null : bad;
+    }
 
     private static string? ValidatePendingRelaunch(string json)
     {

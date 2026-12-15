@@ -48,9 +48,45 @@ public sealed class AgentStateTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task The_snapshot_before_a_restart_is_saved_by_the_agent_and_read_after_it()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var (server, task, client) = await StartAsync(_folder, cts.Token);
+        using (server)
+        {
+            await using (client)
+            {
+                var path = Path.Combine(_folder, ProtectedState.PendingRebootFile);
+                RebootResumeCoordinator App() => new(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))),
+                    agentState: new AgentStateFile(client, ProtectedState.PendingRebootFile));
+                var state = new PendingRebootState(DateTimeOffset.UtcNow, "Local user", SessionMode.Remote, "https://relay.example.com:34544/", Guid.NewGuid(),
+                    3600, 4L << 30, 110, "chrome.exe (2 GB)", Unattended: true, Group: "shop");
+
+                App().SavePendingState(state);
+                Assert.True(File.Exists(path));
+                var after = App(); // the app that starts after the restart has nothing in memory
+                Assert.Equal(state, after.LoadPendingState());
+
+                after.ClearPendingState();
+                Assert.False(File.Exists(path));
+                Assert.Null(App().LoadPendingState());
+            }
+            await task;
+        }
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{}")]
+    [InlineData("""{"InitiatedAtUtc":"2026-12-15T21:49:48+00:00","Actor":"a","Mode":1,"ServerUri":"file:///c:/x","PreTopProcesses":""}""")]
+    [InlineData("""{"InitiatedAtUtc":"2026-12-15T21:49:48+00:00","Actor":"a","Mode":99,"PreTopProcesses":""}""")]
+    public void A_bad_restart_snapshot_is_refused(string json) =>
+        Assert.NotNull(ProtectedStateFiles.InvalidState(ProtectedState.PendingRebootFile, json));
+
     [Theory]
     [InlineData("changes.json")]       // the journal has its own checked requests
-    [InlineData("pending-reboot.json")]
+    [InlineData("memdiag.json")]       // the Agent's own
     [InlineData(@"..\workflow.json")]
     [InlineData("../workflow.json")]
     [InlineData("")]

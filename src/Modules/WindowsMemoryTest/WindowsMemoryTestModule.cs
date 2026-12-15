@@ -7,11 +7,13 @@ namespace RemotePCDiagnostics.Modules.WindowsMemoryTest;
 /// Schedules the boot test through the Agent (with optional clean restart + automatic RPCD resume),
 /// reads <c>Microsoft-Windows-MemoryDiagnostics-Results</c> from the Event Log after sign-in,
 /// and surfaces pass/fail results as its own diagnostic module.
+/// Hidden when Windows has no boot memory test (<see cref="BootMemoryTestFiles"/>), as on Arm PCs.
 /// </summary>
 public sealed class WindowsMemoryTestModule(
     OfflineMemoryDiagnostic? offline = null,
     IWindowsMemoryDiagnosticLauncher? windowsDiagnostic = null,
-    ILogger? log = null) : IDiagnosticModule, IOfflineMemoryHost
+    ILogger? log = null,
+    bool present = true) : IHardwareGatedModule, IOfflineMemoryHost
 {
     public const string ModuleName = ModuleSlugs.WindowsMemoryTest;
 
@@ -21,6 +23,11 @@ public sealed class WindowsMemoryTestModule(
     public string? Description => "Schedules Windows Memory Diagnostic to test all RAM before Windows boots, then reports the result after restart.";
 
     public event EventHandler<DiagnosticResult>? Updated;
+
+    /// <summary>Known from the start (a file check), so a restart's result page can open right away.</summary>
+    public bool IsPresent => present;
+    public Task<bool> DetectPresenceAsync(CancellationToken ct = default) => Task.FromResult(present);
+    public string? NotPresentReason => present ? null : "Windows on this PC doesn't include the boot memory test (Windows on Arm leaves it out).";
 
     public OfflineMemoryDiagnostic? Offline => offline;
     public bool CanLaunchWindowsDiagnostic => windowsDiagnostic is not null;
