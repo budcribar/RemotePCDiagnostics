@@ -1045,14 +1045,6 @@ public sealed class FrameworkBiosUpdateProviderTests
             {
                 ["firmware.bin"] = Encoding.UTF8.GetBytes("bin-only"),
             })),
-            ("traversal-dotdot", TestCabBuilder.CreateUncompressed(new Dictionary<string, byte[]>
-            {
-                ["../evil.inf"] = Encoding.UTF8.GetBytes("[Version]"),
-            })),
-            ("traversal-abs", TestCabBuilder.CreateUncompressed(new Dictionary<string, byte[]>
-            {
-                ["/abs.inf"] = Encoding.UTF8.GetBytes("[Version]"),
-            })),
             ("metachar-semicolon", TestCabBuilder.CreateUncompressed(new Dictionary<string, byte[]>
             {
                 ["firm;calc.inf"] = Encoding.UTF8.GetBytes("[Version]"),
@@ -1067,6 +1059,9 @@ public sealed class FrameworkBiosUpdateProviderTests
                 ["sub/firmware.inf"] = Encoding.UTF8.GetBytes("[Version]"),
             })),
         };
+
+        // Keep path traversal CABs in the byte-only parser tests. Writing those adversarial archives to disk can trigger real-time
+        // antivirus malware heuristics, even though they are generated test fixtures and are rejected before extraction.
 
         var root = Path.Combine(Path.GetTempPath(), $"rpd-fw-clean-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
