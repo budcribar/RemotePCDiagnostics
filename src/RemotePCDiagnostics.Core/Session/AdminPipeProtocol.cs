@@ -468,7 +468,8 @@ public static class AdminCommandAllowlist
             || (args.Count is 2 or 3 && args[0] == "-r" && IsLinuxShutdownWhen(args[1]) && (args.Count == 2 || !args[2].StartsWith('-'))),
         "ubuntu-drivers" => args is ["install"] or ["autoinstall"],
         "apt-get" => args is ["update"]
-            || args is ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"]
+            || args.SequenceEqual(AptUpgradeArgs)
+            || args.SequenceEqual(AptUpgradeFixMissingArgs)
             || (args is ["install", "-y", var pkg] && (pkg is "linux-firmware" or "unattended-upgrades" || IsAllowedLinuxToolPackage(pkg))),
         "dnf" => args is ["-y", "upgrade"]
             || (args is ["install", "-y", var pkg] && (pkg == "dnf-automatic" || IsAllowedLinuxToolPackage(pkg))),
@@ -483,6 +484,14 @@ public static class AdminCommandAllowlist
         "timedatectl" => args is ["set-ntp", "true"],
         _ => false,
     };
+
+    /// <summary>Non-interactive <c>apt-get upgrade</c> that keeps existing config files.</summary>
+    public static readonly IReadOnlyList<string> AptUpgradeArgs =
+        ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"];
+
+    /// <summary>The same upgrade, skipping packages the mirror no longer serves (retry after a 404).</summary>
+    public static readonly IReadOnlyList<string> AptUpgradeFixMissingArgs =
+        ["-y", "--fix-missing", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"];
 
     private static bool IsLinuxShutdownWhen(string when) =>
         when == "now"

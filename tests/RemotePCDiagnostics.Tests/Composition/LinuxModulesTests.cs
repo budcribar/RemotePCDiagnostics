@@ -491,7 +491,15 @@ public sealed class LinuxModulesTests : IDisposable
 
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand(
             "apt-get", ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand(
+            "apt-get", [.. RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.AptUpgradeFixMissingArgs]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["-y", "--fix-missing", "upgrade"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dnf", ["-y", "upgrade"]));
+
+        Assert.True(RemediationService.IsAptFetchFailure(new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "",
+            "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/libg/libgphoto2/x.deb  404  Not Found")));
+        Assert.False(RemediationService.IsAptFetchFailure(new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Could not get lock /var/lib/dpkg/lock-frontend")));
+        Assert.False(RemediationService.IsAptFetchFailure(null));
     }
 
     [Fact]

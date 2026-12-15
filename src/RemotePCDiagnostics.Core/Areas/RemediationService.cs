@@ -2583,7 +2583,7 @@ public sealed class RemediationService(
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
-            _ = await commands.RunAdminToolAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
+            _ = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
             var pr = await commands.RunAdminToolAsync("apt-get", ["install", "-y", pkg], CleanupTimeout, ct).ConfigureAwait(false);
             return pr is { ExitCode: 0 }
                 ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
@@ -2735,17 +2735,26 @@ public sealed class RemediationService(
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
-            _ = await commands.RunAdminToolAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
-            var pr = await commands.RunAdminToolAsync(
-                "apt-get",
-                ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"],
-                UpdateTimeout,
-                ct).ConfigureAwait(false);
+            var refresh = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("apt-get", AdminCommandAllowlist.AptUpgradeArgs, UpdateTimeout, ct).ConfigureAwait(false);
+            var skippedMissing = false;
+            if (pr is not { ExitCode: 0 } && IsAptFetchFailure(pr))
+            {
+                // Stale lists point at package builds the mirror has replaced (404). Refresh and retry, skipping what is still missing.
+                refresh = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
+                pr = await commands.RunAdminToolAsync("apt-get", AdminCommandAllowlist.AptUpgradeFixMissingArgs, UpdateTimeout, ct).ConfigureAwait(false);
+                skippedMissing = true;
+            }
             if (pr is { ExitCode: 0 })
             {
                 var restart = File.Exists("/var/run/reboot-required");
-                return new(true, "Installed waiting apt updates." + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
+                var partial = skippedMissing && IsAptFetchFailure(pr)
+                    ? " Some packages were not available from the update server yet and were skipped — try again later."
+                    : "";
+                return new(true, "Installed waiting apt updates." + partial + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
             }
+            if (refresh is not { ExitCode: 0 } && IsAptFetchFailure(pr))
+                return new(false, PackageManagerFailure(refresh, "apt-get", "Could not refresh the package lists (apt-get update)"));
             return new(false, PackageManagerFailure(pr, "apt-get", "Could not install waiting updates via apt-get"));
         }
 
@@ -2782,7 +2791,7 @@ public sealed class RemediationService(
         {
             if (!File.Exists("/usr/bin/unattended-upgrade"))
             {
-                _ = await commands.RunAdminToolAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
+                _ = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
                 var install = await commands.RunAdminToolAsync("apt-get", ["install", "-y", "unattended-upgrades"], CleanupTimeout, ct).ConfigureAwait(false);
                 if (install is not { ExitCode: 0 })
                     return new(false, PackageManagerFailure(install, "apt-get", "Could not install unattended-upgrades via apt-get"));
@@ -2830,6 +2839,14 @@ public sealed class RemediationService(
         }
         return write;
     }
+
+    private static readonly TimeSpan AptListRefreshTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>apt could not download a package (typically a 404 because the lists name a build the mirror replaced).</summary>
+    internal static bool IsAptFetchFailure(ProcessResult? pr) =>
+        pr is not null
+        && (pr.StdErr.Contains("Failed to fetch", StringComparison.Ordinal)
+            || pr.StdOut.Contains("Failed to fetch", StringComparison.Ordinal));
 
     private string PackageManagerFailure(ProcessResult? pr, string tool, string prefix)
     {
