@@ -366,7 +366,14 @@ public static partial class AgentMemoryDiagnosticHost
         }
     }
 
-    private sealed partial class WindowsMemoryDiagnosticMachine : IMemoryDiagnosticMachine
+    [Simulation.SimulationAllowed("reads how long Windows has been up; changes nothing")]
+    private static partial class Uptime
+    {
+        [System.Runtime.InteropServices.LibraryImport("kernel32.dll")]
+        internal static partial ulong GetTickCount64();
+    }
+
+    private sealed class WindowsMemoryDiagnosticMachine : IMemoryDiagnosticMachine
     {
         private const string VolumeNamespace = @"root\CIMV2\Security\MicrosoftVolumeEncryption";
 
@@ -409,11 +416,7 @@ public static partial class AgentMemoryDiagnosticHost
 
         // Windows' own counter, which includes time asleep. Environment.TickCount64 may leave it out, which would make a PC that slept
         // look restarted and take a scheduled test off.
-        public DateTimeOffset? BootTimeUtc() => DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(GetTickCount64());
-
-        [Simulation.SimulationAllowed("Reads how long Windows has been up; changes nothing")]
-        [System.Runtime.InteropServices.LibraryImport("kernel32.dll")]
-        private static partial ulong GetTickCount64();
+        public DateTimeOffset? BootTimeUtc() => DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Uptime.GetTickCount64());
 
         public bool? HasBootMemoryTest() => BootMemoryTestFiles.Exist();
     }
