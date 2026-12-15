@@ -2567,28 +2567,32 @@ public sealed class RemediationService(
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
-            _ = await commands.RunAdminToolAsync("apt-get", ["update"], ct).ConfigureAwait(false);
-            return await RunAdminSimpleAsync("apt-get", ["install", "-y", pkg],
-                $"Installed {pkg}. Re-run the check to read drive self-tests.",
-                $"Could not install {pkg} via apt-get.", ct).ConfigureAwait(false);
+            _ = await commands.RunAdminToolAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("apt-get", ["install", "-y", pkg], CleanupTimeout, ct).ConfigureAwait(false);
+            return pr is { ExitCode: 0 }
+                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
+                : new(false, PackageManagerFailure(pr, "apt-get", $"Could not install {pkg} via apt-get"));
         }
         if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
         {
-            return await RunAdminSimpleAsync("dnf", ["install", "-y", pkg],
-                $"Installed {pkg}. Re-run the check to read drive self-tests.",
-                $"Could not install {pkg} via dnf.", ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("dnf", ["install", "-y", pkg], CleanupTimeout, ct).ConfigureAwait(false);
+            return pr is { ExitCode: 0 }
+                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
+                : new(false, PackageManagerFailure(pr, "dnf", $"Could not install {pkg} via dnf"));
         }
         if (File.Exists("/usr/bin/pacman") || File.Exists("/bin/pacman"))
         {
-            return await RunAdminSimpleAsync("pacman", ["-S", "--noconfirm", pkg],
-                $"Installed {pkg}. Re-run the check to read drive self-tests.",
-                $"Could not install {pkg} via pacman.", ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("pacman", ["-S", "--noconfirm", pkg], CleanupTimeout, ct).ConfigureAwait(false);
+            return pr is { ExitCode: 0 }
+                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
+                : new(false, PackageManagerFailure(pr, "pacman", $"Could not install {pkg} via pacman"));
         }
         if (File.Exists("/usr/bin/zypper") || File.Exists("/bin/zypper"))
         {
-            return await RunAdminSimpleAsync("zypper", ["--non-interactive", "install", pkg],
-                $"Installed {pkg}. Re-run the check to read drive self-tests.",
-                $"Could not install {pkg} via zypper.", ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("zypper", ["--non-interactive", "install", pkg], CleanupTimeout, ct).ConfigureAwait(false);
+            return pr is { ExitCode: 0 }
+                ? new(true, $"Installed {pkg}. Re-run the check to read drive self-tests.")
+                : new(false, PackageManagerFailure(pr, "zypper", $"Could not install {pkg} via zypper"));
         }
 
         return new(false, $"No supported Linux package manager (apt-get, dnf, pacman, zypper) was found to install {pkg}.");
@@ -2715,31 +2719,60 @@ public sealed class RemediationService(
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
-            _ = await commands.RunAdminToolAsync("apt-get", ["update"], ct).ConfigureAwait(false);
+            _ = await commands.RunAdminToolAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
             var pr = await commands.RunAdminToolAsync(
                 "apt-get",
                 ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"],
+                UpdateTimeout,
                 ct).ConfigureAwait(false);
             if (pr is { ExitCode: 0 })
             {
                 var restart = File.Exists("/var/run/reboot-required");
                 return new(true, "Installed waiting apt updates." + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
             }
-            return new(false, Failure(pr, "Could not install waiting updates via apt-get."));
+            return new(false, PackageManagerFailure(pr, "apt-get", "Could not install waiting updates via apt-get"));
         }
 
         if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
         {
-            var pr = await commands.RunAdminToolAsync("dnf", ["-y", "upgrade"], ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("dnf", ["-y", "upgrade"], UpdateTimeout, ct).ConfigureAwait(false);
             if (pr is { ExitCode: 0 })
             {
                 var restart = File.Exists("/var/run/reboot-required");
                 return new(true, "Installed waiting dnf updates." + (restart ? " Restart the PC to finish applying updates." : ""), RestartNeeded: restart);
             }
-            return new(false, Failure(pr, "Could not install waiting updates via dnf."));
+            return new(false, PackageManagerFailure(pr, "dnf", "Could not install waiting updates via dnf"));
         }
 
         return new(false, "Neither apt-get nor dnf was found on this computer.");
+    }
+
+    private string PackageManagerFailure(ProcessResult? pr, string tool, string prefix)
+    {
+        if (SystemCommandRunner.AgentFailure(pr) is { } agentWhy) return agentWhy;
+        if (pr is { TimedOut: true }) return $"{prefix}: {tool} timed out.";
+        if (pr is not null)
+        {
+            var detail = ExtractPackageManagerError(pr.StdErr) ?? ExtractPackageManagerError(pr.StdOut);
+            if (detail is not null) return $"{prefix}: {detail}";
+            return $"{prefix} ({tool} exit code {pr.ExitCode}).";
+        }
+        return Failure(pr, prefix + ".");
+    }
+
+    private static string? ExtractPackageManagerError(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output)) return null;
+        var lines = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var aptErrors = lines
+            .Where(l => l.StartsWith("E:", StringComparison.Ordinal) || l.StartsWith("Error:", StringComparison.OrdinalIgnoreCase))
+            .Select(l => l.StartsWith("E:", StringComparison.Ordinal) ? l[2..].Trim() : l)
+            .Where(l => l.Length > 0)
+            .Take(2)
+            .ToList();
+        if (aptErrors.Count > 0)
+            return AreaReportExport.Text(string.Join(" — ", aptErrors), 240);
+        return FirstUsefulLine(output);
     }
 
     private async Task<RemediationResult> RunCleanTempFilesAsync(CancellationToken ct)

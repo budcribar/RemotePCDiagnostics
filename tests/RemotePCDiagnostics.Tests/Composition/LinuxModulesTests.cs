@@ -204,6 +204,7 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.False(skipped.Success);
         Assert.Contains("UEFI dbx", skipped.Message);
         Assert.Contains("Secure Boot is disabled", skipped.Message);
+        Assert.DoesNotContain("•", skipped.Message);
 
         var silentNoOp = RemediationService.InterpretFwupdUpdateOutput(0, "Upgrade available for UEFI dbx. Skipped in non-interactive mode.", "");
         Assert.False(silentNoOp.Success);
@@ -220,6 +221,44 @@ public sealed class LinuxModulesTests : IDisposable
         var alreadyUpToDate = RemediationService.InterpretFwupdUpdateOutput(2, "", "");
         Assert.True(alreadyUpToDate.Success);
         Assert.Equal(0, alreadyUpToDate.UpdatesInstalled);
+    }
+
+    [Fact]
+    public async Task InstallLinuxUpdates_uses_update_timeout_noninteractive_env_and_surfaces_apt_errors()
+    {
+        if (!OperatingSystem.IsLinux() || (!File.Exists("/usr/bin/apt-get") && !File.Exists("/bin/apt-get")))
+            return;
+
+        var psi = RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher.BuildStartInfo("/usr/bin/apt-get", ["-y", "upgrade"], null);
+        Assert.Equal("noninteractive", psi.Environment["DEBIAN_FRONTEND"]);
+        Assert.Equal("none", psi.Environment["APT_LISTCHANGES_FRONTEND"]);
+        Assert.Equal("a", psi.Environment["NEEDRESTART_MODE"]);
+
+        var calls = new List<(string File, IReadOnlyList<string> Args, TimeSpan Timeout)>();
+        var launcher = new RecordingLauncher((file, args, timeout) =>
+        {
+            calls.Add((file, args, timeout));
+            return args.Contains("upgrade")
+                ? new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Could not get lock /var/lib/dpkg/lock-frontend.\nE: Unable to acquire the dpkg frontend lock", false)
+                : new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", "", false);
+        });
+        var runner = new SystemCommandRunner(launcher, isProcessElevated: () => true);
+        var svc = new RemediationService(runner);
+
+        var res = await svc.ExecuteAsync(new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates"), CancellationToken.None);
+
+        Assert.False(res.Success);
+        Assert.Contains("Could not get lock /var/lib/dpkg/lock-frontend", res.Message);
+        var upgradeCall = Assert.Single(calls, c => c.Args.Contains("upgrade"));
+        Assert.Equal(RemediationService.UpdateTimeout, upgradeCall.Timeout);
+    }
+
+    private sealed class RecordingLauncher(
+        Func<string, IReadOnlyList<string>, TimeSpan, RemotePCDiagnostics.Core.Osquery.ProcessResult> respond)
+        : RemotePCDiagnostics.Core.Osquery.IProcessLauncher
+    {
+        public Task<RemotePCDiagnostics.Core.Osquery.ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(respond(fileName, arguments, timeout));
     }
 
     private sealed class FakeLauncher(string stdout) : RemotePCDiagnostics.Core.Osquery.IProcessLauncher

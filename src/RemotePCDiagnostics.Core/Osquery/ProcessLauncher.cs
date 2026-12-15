@@ -59,6 +59,16 @@ public sealed class SystemProcessLauncher : IProcessLauncher
                 : Path.GetDirectoryName(fileName) ?? "",
         };
         foreach (var a in arguments) psi.ArgumentList.Add(a);
+        if (OperatingSystem.IsLinux())
+        {
+            var leaf = Path.GetFileName(fileName);
+            if (string.Equals(leaf, "apt-get", StringComparison.Ordinal) || string.Equals(leaf, "dpkg", StringComparison.Ordinal))
+            {
+                psi.Environment["DEBIAN_FRONTEND"] = "noninteractive";
+                psi.Environment["APT_LISTCHANGES_FRONTEND"] = "none";
+                psi.Environment["NEEDRESTART_MODE"] = "a";
+            }
+        }
         return psi;
     }
 
