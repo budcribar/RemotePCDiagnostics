@@ -36,6 +36,10 @@ public static class AgentScripts
     public const string CleanTemp = "clean_temp";
     /// <summary>Args: an allowlisted Linux sysctl hardening key (<see cref="Security.LinuxSysctlFixes"/>).</summary>
     public const string LinuxSysctl = "linux_sysctl";
+    /// <summary>Args: an allowlisted Linux SSH hardening directive (<see cref="Security.LinuxSshFixes"/>).</summary>
+    public const string LinuxSshSetting = "linux_ssh_setting";
+    /// <summary>Args: none. Writes <c>/etc/apt/apt.conf.d/20auto-upgrades</c> to enable unattended security upgrades.</summary>
+    public const string LinuxAptAutoUpgrades = "linux_apt_auto_upgrades";
     /// <summary>Args: a process name (not protected, no wildcards). Prints the memory it freed.</summary>
     public const string StopProcess = "stop_process";
     /// <summary>Args: <see cref="RebootTask"/> or <see cref="WorkflowTask"/>, the user (DOMAIN\name), then the app's launch arguments.</summary>
@@ -156,6 +160,16 @@ public static class AgentScripts
                 if (a.Count != 1 || Security.LinuxSysctlFixes.Find(Arg(0)) is not { } sysctlFix)
                     return Refuse("That isn't a Linux sysctl setting this app changes.");
                 return Native(new ApplyLinuxSysctlAction(sysctlFix.Key));
+
+            case LinuxSshSetting:
+                if (a.Count != 1 || Security.LinuxSshFixes.Find(Arg(0)) is not { } sshFix)
+                    return Refuse("That isn't an SSH setting this app changes.");
+                return Native(new ApplyLinuxSshSettingAction(sshFix.Key));
+
+            case LinuxAptAutoUpgrades:
+                return a.Count == 0
+                    ? Native(new EnableLinuxAptAutoUpgradesAction())
+                    : Refuse("Enabling apt automatic upgrades takes no arguments.");
 
             case StopProcess:
                 var name = a.Count == 1 ? Arg(0)?.Trim() : null;

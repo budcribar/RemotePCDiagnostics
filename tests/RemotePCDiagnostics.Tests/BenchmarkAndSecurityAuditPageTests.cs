@@ -757,22 +757,23 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Equal("1 check needed administrator rights.", cut.Find("[data-testid='audit-notice']").TextContent.Trim());
         Assert.Contains("organizations", cut.Find("[data-testid='audit-profile']").TextContent.ToLowerInvariant());
 
-        // Summary cards show home-filtered counts (5 shown, 1 hidden)
-        Assert.Equal("2", cut.Find("[data-testid='audit-card-failed'] .headline").TextContent.Trim());
-        Assert.Equal("1", cut.Find("[data-testid='audit-card-warning'] .headline").TextContent.Trim());
-        Assert.Equal("1", cut.Find("[data-testid='audit-card-passed'] .headline").TextContent.Trim());
-        Assert.Equal("1", cut.Find("[data-testid='audit-card-notchecked'] .headline").TextContent.Trim());
+        // Details card starts collapsed (no table rendered until expanded) and no redundant KPI cards
+        Assert.Equal("false", cut.Find("[data-testid='audit-details-toggle']").GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll("[data-testid='audit-table']"));
+        Assert.Empty(cut.FindAll("[data-testid='audit-card-failed']"));
+
+        // Expand details -> home-filtered rows appear (5 shown, enterprise-only 9999 hidden)
+        cut.Find("[data-testid='audit-details-toggle']").Click();
+        Assert.Equal("true", cut.Find("[data-testid='audit-details-toggle']").GetAttribute("aria-expanded"));
         Assert.Empty(cut.FindAll("[data-testid='audit-row-9999']"));
 
         // Toggle "Show all settings" -> enterprise-only row appears
         cut.Find("[data-testid='audit-show-all']").Click();
         Assert.Contains("enterprise-only", cut.Find("[data-testid='audit-profile']").TextContent.ToLowerInvariant());
         Assert.NotNull(cut.Find("[data-testid='audit-row-9999']"));
-        Assert.Equal("3", cut.Find("[data-testid='audit-card-failed'] .headline").TextContent.Trim());
 
-        // Click summary card to filter by Failed
-        cut.Find("[data-testid='audit-card-failed']").Click();
-        Assert.Equal("true", cut.Find("[data-testid='audit-card-failed']").GetAttribute("aria-pressed"));
+        // Filter by Failed via outcome dropdown
+        cut.Find("[data-testid='audit-filter-outcome']").Change("Failed");
         Assert.Empty(cut.FindAll("[data-testid='audit-row-1704']"));
         Assert.NotNull(cut.Find("[data-testid='audit-row-1000']"));
 

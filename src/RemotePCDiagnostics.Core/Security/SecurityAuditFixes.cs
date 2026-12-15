@@ -53,8 +53,12 @@ public static class SecurityAuditFixes
             "1708" => Open("Open Device encryption", "ms-settings:deviceencryption", "Settings (Device encryption)"),
             // Linux security audit fixes
             "LNX-1001" => new AreaAction(RemediationKind.EnableLinuxFirewall, "Turn on firewall (ufw)", "", "Firewall (ufw)"),
+            "LNX-1002" => new AreaAction(RemediationKind.EnableLinuxAutoUpdates, "Enable automatic updates", "", "Automatic security updates"),
+            "LNX-1005" => new AreaAction(RemediationKind.RebootToUefiSetup, "Reboot to UEFI setup", "", "UEFI Secure Boot"),
             _ when LinuxSysctlFixes.FindByFindingId(id) is { } sysctl =>
                 new AreaAction(RemediationKind.ApplyLinuxSysctl, sysctl.ButtonText, sysctl.Key, sysctl.Label),
+            _ when LinuxSshFixes.FindByFindingId(id) is { } ssh =>
+                new AreaAction(RemediationKind.ApplyLinuxSshSetting, ssh.ButtonText, ssh.Key, ssh.Label),
             _ => null,
         };
     }

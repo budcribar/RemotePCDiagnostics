@@ -129,7 +129,8 @@ public class UiReviewFixesTests
         Assert.Equal("1 failed, 1 warning, 1 passed", medium.Summary);
         var high = new SecurityAuditReport([F("High", AuditOutcome.Failed), F("Medium", AuditOutcome.Failed)]);
         Assert.Equal(DiagnosticStatus.Error, high.Status);
-        Assert.StartsWith("1 high-risk · 2 failed", high.Summary);
+        Assert.Equal(1, high.HighRisk);
+        Assert.Equal("2 failed, 0 warnings, 0 passed", high.Summary);
     }
 
     // ---- History ----

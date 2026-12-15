@@ -24,6 +24,12 @@ public sealed record CleanTempAction : AgentNativeAction;
 /// <summary>Applies an allowlisted Linux <c>sysctl</c> security hardening setting immediately and in <c>/etc/sysctl.d/99-rpcd-hardening.conf</c>.</summary>
 public sealed record ApplyLinuxSysctlAction(string Key) : AgentNativeAction;
 
+/// <summary>Writes an allowlisted Linux SSH hardening directive to <c>/etc/ssh/sshd_config.d/00-rpcd-hardening.conf</c>.</summary>
+public sealed record ApplyLinuxSshSettingAction(string Key) : AgentNativeAction;
+
+/// <summary>Writes <c>/etc/apt/apt.conf.d/20auto-upgrades</c> to enable automatic security updates.</summary>
+public sealed record EnableLinuxAptAutoUpgradesAction : AgentNativeAction;
+
 /// <summary>Retrims each volume in <paramref name="DriveLetters"/> ("C", "DE"), as <c>Optimize-Volume -ReTrim</c> does.</summary>
 public sealed record OptimizeVolumeAction(string DriveLetters) : AgentNativeAction;
 
@@ -247,6 +253,26 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                         return Task.FromResult(Failed("That isn't a Linux sysctl setting this app changes."));
                     var (ok, err) = Security.LinuxSysctlFixes.Apply(fix);
                     return Task.FromResult(ok ? Ok() : Failed(err ?? "Couldn't apply kernel setting."));
+                }
+                catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
+            }
+            if (action is ApplyLinuxSshSettingAction sshAction)
+            {
+                try
+                {
+                    if (Security.LinuxSshFixes.Find(sshAction.Key) is not { } sshFix)
+                        return Task.FromResult(Failed("That isn't an SSH setting this app changes."));
+                    var (ok, err) = Security.LinuxSshFixes.Apply(sshFix);
+                    return Task.FromResult(ok ? Ok() : Failed(err ?? "Couldn't update SSH configuration."));
+                }
+                catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
+            }
+            if (action is EnableLinuxAptAutoUpgradesAction)
+            {
+                try
+                {
+                    var (ok, err) = Security.LinuxSshFixes.EnableAptAutoUpgrades();
+                    return Task.FromResult(ok ? Ok() : Failed(err ?? "Couldn't write apt automatic upgrades configuration."));
                 }
                 catch (Exception ex) { return Task.FromResult(Failed(ex.Message)); }
             }

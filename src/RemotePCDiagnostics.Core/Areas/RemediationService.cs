@@ -350,6 +350,18 @@ public sealed class RemediationService(
         RemediationKind.ApplyLinuxSysctl => Security.LinuxSysctlFixes.Find(action.Target) is { } lx
             ? new(action, $"{lx.ButtonText}?", lx.WhatItIs, lx.WhatChanges, AdminNote(), OperatingSystem.IsLinux())
             : new(action, action.ButtonText, "", "This setting isn't one this app changes.", "This setting isn't one this app changes.", Allowed: false),
+        RemediationKind.RebootToUefiSetup => new(action, "Reboot into UEFI / BIOS setup now?",
+            "Restarts this computer directly into its firmware setup screen so you can enable UEFI Secure Boot.",
+            "The root Agent runs 'systemctl reboot --firmware-setup'. The computer will restart immediately and your remote session will disconnect until it boots back into Linux.",
+            AdminNote("Save any open work before continuing. Enable Secure Boot in the firmware Security/Boot menu, then save and exit."),
+            OperatingSystem.IsLinux()),
+        RemediationKind.EnableLinuxAutoUpdates => new(action, "Enable automatic security updates?",
+            "Installs and turns on automatic background security updates (unattended-upgrades on Ubuntu/Debian or dnf-automatic on Fedora/RHEL).",
+            "The root Agent installs the automatic updates package if missing and enables daily security updates.",
+            AdminNote(), OperatingSystem.IsLinux()),
+        RemediationKind.ApplyLinuxSshSetting => Security.LinuxSshFixes.Find(action.Target) is { } ssh
+            ? new(action, $"{ssh.ButtonText}?", ssh.WhatItIs, ssh.WhatWillHappen, AdminNote(), OperatingSystem.IsLinux())
+            : new(action, action.ButtonText, "", "This SSH setting isn't one this app changes.", "This SSH setting isn't one this app changes.", Allowed: false),
         RemediationKind.RepairWindowsSystemFiles => new(action, "Repair system files (DISM RestoreHealth, then SFC /scannow)?",
             "Repairs the Windows component store first, then scans and replaces corrupt or changed protected Windows system files.",
             "Runs 'dism.exe /English /Online /Cleanup-Image /RestoreHealth' (10–30 minutes; may download files from Windows Update), then 'sfc.exe /scannow' (10–20 minutes). Not undoable.",
@@ -844,6 +856,10 @@ public sealed class RemediationService(
             ? await RunAgentScriptAsync(AgentScripts.Of(AgentScripts.LinuxSysctl, lx.Key), lx.Done,
                 $"Couldn't apply {lx.Label} (root Agent required).", ct).ConfigureAwait(false)
             : new(false, "That isn't a Linux sysctl setting this app changes."),
+
+        RemediationKind.RebootToUefiSetup => await RunRebootToUefiSetupAsync(ct).ConfigureAwait(false),
+        RemediationKind.EnableLinuxAutoUpdates => await RunEnableLinuxAutoUpdatesAsync(ct).ConfigureAwait(false),
+        RemediationKind.ApplyLinuxSshSetting => await RunApplyLinuxSshSettingAsync(action, ct).ConfigureAwait(false),
 
         RemediationKind.DisableDeviceWake => await RunDisableDeviceWakeAsync(action, ct).ConfigureAwait(false),
 
@@ -2745,6 +2761,74 @@ public sealed class RemediationService(
         }
 
         return new(false, "Neither apt-get nor dnf was found on this computer.");
+    }
+
+    private async Task<RemediationResult> RunRebootToUefiSetupAsync(CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Rebooting to UEFI setup via systemctl is only available on Linux.");
+        var pr = await commands.RunAdminToolAsync("systemctl", ["reboot", "--firmware-setup"], ct).ConfigureAwait(false);
+        if (pr is { ExitCode: 0 })
+            return new(true, "Rebooting into UEFI / BIOS firmware setup. Enable Secure Boot, then save and exit.", RestartNeeded: true);
+        return new(false, PackageManagerFailure(pr, "systemctl", "Could not reboot into UEFI setup (firmware may not support OsIndications)"));
+    }
+
+    private async Task<RemediationResult> RunEnableLinuxAutoUpdatesAsync(CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Linux automatic security updates are only available on Linux.");
+
+        if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
+        {
+            if (!File.Exists("/usr/bin/unattended-upgrade"))
+            {
+                _ = await commands.RunAdminToolAsync("apt-get", ["update"], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
+                var install = await commands.RunAdminToolAsync("apt-get", ["install", "-y", "unattended-upgrades"], CleanupTimeout, ct).ConfigureAwait(false);
+                if (install is not { ExitCode: 0 })
+                    return new(false, PackageManagerFailure(install, "apt-get", "Could not install unattended-upgrades via apt-get"));
+            }
+            return await RunAgentScriptAsync(
+                AgentScripts.Of(AgentScripts.LinuxAptAutoUpgrades),
+                "Enabled automatic security updates (unattended-upgrades).",
+                "Could not enable automatic security updates (root Agent required).",
+                ct).ConfigureAwait(false);
+        }
+
+        if (File.Exists("/usr/bin/dnf") || File.Exists("/bin/dnf"))
+        {
+            var install = await commands.RunAdminToolAsync("dnf", ["install", "-y", "dnf-automatic"], CleanupTimeout, ct).ConfigureAwait(false);
+            if (install is not { ExitCode: 0 })
+                return new(false, PackageManagerFailure(install, "dnf", "Could not install dnf-automatic via dnf"));
+            var enable = await commands.RunAdminToolAsync("systemctl", ["enable", "--now", "dnf-automatic.timer"], ct).ConfigureAwait(false);
+            return enable is { ExitCode: 0 }
+                ? new(true, "Enabled automatic security updates (dnf-automatic).")
+                : new(false, PackageManagerFailure(enable, "systemctl", "Could not enable dnf-automatic.timer"));
+        }
+
+        return new(false, "Neither apt-get nor dnf was found on this computer.");
+    }
+
+    private async Task<RemediationResult> RunApplyLinuxSshSettingAsync(AreaAction action, CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+            return new(false, "Linux SSH hardening is only available on Linux.");
+        if (Security.LinuxSshFixes.Find(action.Target) is not { } ssh)
+            return new(false, "That isn't an SSH setting this app changes.");
+
+        var write = await RunAgentScriptAsync(
+            AgentScripts.Of(AgentScripts.LinuxSshSetting, ssh.Key),
+            ssh.DoneMessage,
+            $"Couldn't apply {ssh.Label} (root Agent required).",
+            ct).ConfigureAwait(false);
+        if (!write.Success) return write;
+
+        // Reload sshd if installed/running so the new drop-in takes effect immediately (best-effort).
+        foreach (var unit in new[] { "ssh.service", "sshd.service" })
+        {
+            var reload = await commands.RunAdminToolAsync("systemctl", ["reload-or-restart", "--", unit], ct).ConfigureAwait(false);
+            if (reload is { ExitCode: 0 }) break;
+        }
+        return write;
     }
 
     private string PackageManagerFailure(ProcessResult? pr, string tool, string prefix)

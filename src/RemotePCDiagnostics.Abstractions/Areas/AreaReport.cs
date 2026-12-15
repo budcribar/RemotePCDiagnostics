@@ -130,6 +130,12 @@ public enum RemediationKind
     InstallLinuxUpdates,
     /// <summary>Linux: applies an allowlisted kernel/network <c>sysctl</c> security hardening setting via the root Agent (immediately and in <c>/etc/sysctl.d/99-rpcd-hardening.conf</c>). Target = sysctl key.</summary>
     ApplyLinuxSysctl,
+    /// <summary>Linux: reboots the computer directly into UEFI/BIOS firmware setup (<c>systemctl reboot --firmware-setup</c>) so the user can enable Secure Boot. Not undoable.</summary>
+    RebootToUefiSetup,
+    /// <summary>Linux: installs and enables automatic security updates (<c>unattended-upgrades</c> on apt or <c>dnf-automatic</c> on dnf) through the root Agent. Not undoable.</summary>
+    EnableLinuxAutoUpdates,
+    /// <summary>Linux: writes an allowlisted SSH server hardening directive to <c>/etc/ssh/sshd_config.d/00-rpcd-hardening.conf</c> via the root Agent and reloads sshd. Target = directive name.</summary>
+    ApplyLinuxSshSetting,
     /// <summary>Turns on Windows System Protection (System Restore) on the system drive through the elevated Agent. Target = drive letter (e.g. "C:"). Undo turns System Protection back off.</summary>
     EnableSystemProtection,
     /// <summary>Creates a Windows System Restore point through the elevated Agent. Target = drive letter (e.g. "C:"). Nothing to undo.</summary>

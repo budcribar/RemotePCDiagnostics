@@ -30,8 +30,7 @@ public sealed class LinuxSecurityAuditModule(LinuxSystemFiles files, SystemComma
 
             progress?.Report("Checking kernel, network, SSH and account settings…");
             var findings = BuildFindings(files, basics);
-            var report = new SecurityAuditReport(findings,
-                Notice: "Read-only Linux baseline check (firewall, updates, kernel/network sysctl, SSH, and account hygiene).");
+            var report = new SecurityAuditReport(findings);
             return new DiagnosticResult(Name, report.Status, report.Summary, DateTimeOffset.UtcNow, report);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

@@ -253,6 +253,39 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Equal(RemediationService.UpdateTimeout, upgradeCall.Timeout);
     }
 
+    [Fact]
+    public void LinuxSecurityAudit_fixes_cover_auto_updates_uefi_reboot_and_ssh_hardening()
+    {
+        Assert.Equal(RemediationKind.EnableLinuxAutoUpdates, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-1002")?.Kind);
+        Assert.Equal(RemediationKind.RebootToUefiSetup, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-1005")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSshSetting, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-4002")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSshSetting, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-4003")?.Kind);
+        Assert.Equal(RemediationKind.ApplyLinuxSshSetting, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-4004")?.Kind);
+
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["reboot", "--firmware-setup"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["enable", "--now", "dnf-automatic.timer"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["reload-or-restart", "--", "ssh.service"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "unattended-upgrades"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dnf", ["install", "-y", "dnf-automatic"]));
+
+        var tmpRoot = Path.Combine(Path.GetTempPath(), "rpcd-ssh-fix-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var sshFix = RemotePCDiagnostics.Core.Security.LinuxSshFixes.Find("PermitRootLogin")!;
+            Assert.True(RemotePCDiagnostics.Core.Security.LinuxSshFixes.Apply(sshFix, tmpRoot).Ok);
+            var conf = File.ReadAllText(Path.Combine(tmpRoot, "etc", "ssh", "sshd_config.d", "00-rpcd-hardening.conf"));
+            Assert.Contains("PermitRootLogin prohibit-password", conf);
+
+            Assert.True(RemotePCDiagnostics.Core.Security.LinuxSshFixes.EnableAptAutoUpgrades(tmpRoot).Ok);
+            var aptConf = File.ReadAllText(Path.Combine(tmpRoot, "etc", "apt", "apt.conf.d", "20auto-upgrades"));
+            Assert.Contains("APT::Periodic::Unattended-Upgrade \"1\";", aptConf);
+        }
+        finally
+        {
+            try { Directory.Delete(tmpRoot, recursive: true); } catch { }
+        }
+    }
+
     private sealed class RecordingLauncher(
         Func<string, IReadOnlyList<string>, TimeSpan, RemotePCDiagnostics.Core.Osquery.ProcessResult> respond)
         : RemotePCDiagnostics.Core.Osquery.IProcessLauncher

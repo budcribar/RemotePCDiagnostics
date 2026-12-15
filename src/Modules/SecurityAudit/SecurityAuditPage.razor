@@ -69,7 +69,7 @@ else
     }
     @if (!running && rep?.Notice is { } notice) { <p class="notice" data-testid="audit-notice">@notice</p> }
     @* Always mounted, so a fix's result stays visible while the re-check that follows it runs. *@
-    @if (Fixes is { } fixService) { <RemediationActions @ref="_fixUi" Actions="fixService" ShowRecent="false" Origin="@m.Name" OnCompleted="() => RecheckAttention(m)" /> }
+    @if (Fixes is { } fixService) { <RemediationActions @ref="_fixUi" Actions="fixService" Origin="@m.Name" OnCompleted="() => RecheckAttention(m)" /> }
 
     @if (!running && rep is not null && rep.NeedsAttention is { Count: > 0 } attention)
     {
@@ -108,64 +108,68 @@ else
     @if (!running && rep is not null)
     {
         var visible = Visible(rep);
-        int Count(AuditOutcome o) => visible.Count(f => f.Outcome == o);
-        @if (rep.Hidden > 0)
-        {
-            <p class="meta" data-testid="audit-profile">
-                @if (_showAll) { <span>@L("SecurityAudit.ProfileAll", rep.Findings.Count, rep.Hidden)</span> }
-                else { <span>@L("SecurityAudit.ProfileUser", rep.Profile!.Reason, rep.Hidden)</span> }
-                <button class="btn-small" data-testid="audit-show-all" @onclick="() => _showAll = !_showAll">@(_showAll ? L("SecurityAudit.ShowHomeOnly") : L("SecurityAudit.ShowAllSettings"))</button>
-            </p>
-        }
-        <div class="cards">
-            @Card("failed", L("SecurityAudit.CardFailed"), "error", Count(AuditOutcome.Failed), L("SecurityAudit.CardFailedDesc"), AuditOutcome.Failed)
-            @Card("warning", L("SecurityAudit.CardWarnings"), "warning", Count(AuditOutcome.Warning), L("SecurityAudit.CardWarningsDesc"), AuditOutcome.Warning)
-            @Card("passed", L("SecurityAudit.CardPassed"), "ok", Count(AuditOutcome.Passed), L("SecurityAudit.CardPassedDesc"), AuditOutcome.Passed)
-            @if (Count(AuditOutcome.NotChecked) > 0) { @Card("notchecked", L("SecurityAudit.CardNotChecked"), "neutral", Count(AuditOutcome.NotChecked), L("SecurityAudit.CardNotCheckedDesc"), AuditOutcome.NotChecked) }
-        </div>
-
         var categories = visible.Select(f => f.Category).Where(c => c.Length > 0).Distinct().OrderBy(c => c).ToList();
         var rows = Filtered(rep).ToList();
         var hasFilters = _outcome is not null || _category.Length > 0 || _text.Length > 0;
-        <div class="toolbar audit-filters">
-            <select data-testid="audit-filter-outcome" aria-label="@L("SecurityAudit.FilterResult")" value="@(_outcome?.ToString() ?? "")" @onchange="SetOutcome">
-                <option value="">@L("SecurityAudit.AllResults")</option>
-                <option value="Failed">@L("SecurityAudit.CardFailed")</option>
-                <option value="Warning">@L("SecurityAudit.CardWarnings")</option>
-                <option value="Passed">@L("SecurityAudit.CardPassed")</option>
-                <option value="NotChecked">@L("SecurityAudit.CardNotChecked")</option>
-            </select>
-            <select data-testid="audit-filter-category" aria-label="@L("SecurityAudit.FilterCategory")" value="@_category" @onchange="SetCategory">
-                <option value="">@L("SecurityAudit.AllCategories")</option>
-                @foreach (var c in categories) { <option value="@c">@c</option> }
-            </select>
-            <input type="search" data-testid="audit-filter-text" aria-label="@L("SecurityAudit.SearchSettings")" placeholder="@L("SecurityAudit.SearchPlaceholder")" value="@_text" @oninput="SetText" />
-            @if (hasFilters) { <button class="btn-small" data-testid="audit-filter-clear" @onclick="ClearFilters">@L("SecurityAudit.ClearFilters")</button> }
-            <span class="meta">@rows.Count of @visible.Count</span>
-        </div>
-        @* Its own horizontal scroll on a phone: seven columns are wider than the screen, and the page itself never scrolls sideways. *@
-        <div class="table-scroll" data-testid="audit-table-scroll">
-        <table class="detail grid sticky-head sortable" data-testid="audit-table">
-            <tr>
-                @foreach (var (col, _) in AuditSort.Columns)
+        <section class="card" data-testid="audit-details-card" style="margin-top:var(--space-4)">
+            <div class="toolbar" style="margin:0">
+                <button type="button" class="link-button" data-testid="audit-details-toggle"
+                        aria-expanded="@(_detailsOpen ? "true" : "false")"
+                        @onclick="() => _detailsOpen = !_detailsOpen">
+                    <strong>@(_detailsOpen ? "▾" : "▸") All settings (@visible.Count)</strong>
+                </button>
+                @if (rep.Hidden > 0)
                 {
-                    var c = col;
-                    var title = AuditColumnTitle(c);
-                    <th @key="c" class="sortable-th" scope="col" aria-sort="@(_sort.Col == c ? (_sort.Desc ? "descending" : "ascending") : "none")"
-                        data-testid="audit-th-@c.ToString().ToLowerInvariant()"><button type="button" class="th-btn" @onclick="() => ToggleSort(c)">@title<span class="sort-arrow" aria-hidden="true">@(_sort.Col == c ? (_sort.Desc ? " ▼" : " ▲") : "")</span></button></th>
+                    <span class="meta" data-testid="audit-profile" style="margin-left:auto">
+                        @if (_showAll) { <span>@L("SecurityAudit.ProfileAll", rep.Findings.Count, rep.Hidden)</span> }
+                        else { <span>@L("SecurityAudit.ProfileUser", rep.Profile!.Reason, rep.Hidden)</span> }
+                        <button class="btn-small" data-testid="audit-show-all" @onclick="() => { _showAll = !_showAll; _detailsOpen = true; }">@(_showAll ? L("SecurityAudit.ShowHomeOnly") : L("SecurityAudit.ShowAllSettings"))</button>
+                    </span>
                 }
-            </tr>
-            @foreach (var f in rows)
+            </div>
+            @if (_detailsOpen)
             {
-                <tr class="clickable" role="button" tabindex="0" data-testid="audit-row-@f.Id" @onclick="() => _open = f"
-                    @onkeydown='e => { if (e.Key is "Enter" or " ") _open = f; }'>
-                    <td><span class="dot dot-@Dot(f.Outcome)"></span>@f.OutcomeText</td>
-                    <td>@f.Id</td><td>@f.Category</td><td>@f.Name</td><td>@f.SeverityText</td><td>@Show(f.CurrentValue)</td><td>@Show(f.RecommendedValue)</td>
-                </tr>
+                <div class="toolbar audit-filters" style="margin-top:var(--space-4)">
+                    <select data-testid="audit-filter-outcome" aria-label="@L("SecurityAudit.FilterResult")" value="@(_outcome?.ToString() ?? "")" @onchange="SetOutcome">
+                        <option value="">@L("SecurityAudit.AllResults")</option>
+                        <option value="Failed">@L("SecurityAudit.CardFailed")</option>
+                        <option value="Warning">@L("SecurityAudit.CardWarnings")</option>
+                        <option value="Passed">@L("SecurityAudit.CardPassed")</option>
+                        <option value="NotChecked">@L("SecurityAudit.CardNotChecked")</option>
+                    </select>
+                    <select data-testid="audit-filter-category" aria-label="@L("SecurityAudit.FilterCategory")" value="@_category" @onchange="SetCategory">
+                        <option value="">@L("SecurityAudit.AllCategories")</option>
+                        @foreach (var c in categories) { <option value="@c">@c</option> }
+                    </select>
+                    <input type="search" data-testid="audit-filter-text" aria-label="@L("SecurityAudit.SearchSettings")" placeholder="@L("SecurityAudit.SearchPlaceholder")" value="@_text" @oninput="SetText" />
+                    @if (hasFilters) { <button class="btn-small" data-testid="audit-filter-clear" @onclick="ClearFilters">@L("SecurityAudit.ClearFilters")</button> }
+                    <span class="meta">@rows.Count of @visible.Count</span>
+                </div>
+                @* Its own horizontal scroll on a phone: seven columns are wider than the screen, and the page itself never scrolls sideways. *@
+                <div class="table-scroll" data-testid="audit-table-scroll">
+                <table class="detail grid sticky-head sortable" data-testid="audit-table">
+                    <tr>
+                        @foreach (var (col, _) in AuditSort.Columns)
+                        {
+                            var c = col;
+                            var title = AuditColumnTitle(c);
+                            <th @key="c" class="sortable-th" scope="col" aria-sort="@(_sort.Col == c ? (_sort.Desc ? "descending" : "ascending") : "none")"
+                                data-testid="audit-th-@c.ToString().ToLowerInvariant()"><button type="button" class="th-btn" @onclick="() => ToggleSort(c)">@title<span class="sort-arrow" aria-hidden="true">@(_sort.Col == c ? (_sort.Desc ? " ▼" : " ▲") : "")</span></button></th>
+                        }
+                    </tr>
+                    @foreach (var f in rows)
+                    {
+                        <tr class="clickable" role="button" tabindex="0" data-testid="audit-row-@f.Id" @onclick="() => _open = f"
+                            @onkeydown='e => { if (e.Key is "Enter" or " ") _open = f; }'>
+                            <td><span class="dot dot-@Dot(f.Outcome)"></span>@f.OutcomeText</td>
+                            <td>@f.Id</td><td>@f.Category</td><td>@f.Name</td><td>@f.SeverityText</td><td>@Show(f.CurrentValue)</td><td>@Show(f.RecommendedValue)</td>
+                        </tr>
+                    }
+                </table>
+                </div>
+                @if (rows.Count == 0) { <p class="meta" data-testid="audit-empty">@L("SecurityAudit.NoMatch")</p> }
             }
-        </table>
-        </div>
-        @if (rows.Count == 0) { <p class="meta" data-testid="audit-empty">@L("SecurityAudit.NoMatch")</p> }
+        </section>
 
         @if (_open is { } o)
         {
@@ -215,6 +219,7 @@ else
 
     private AuditOutcome? _outcome;
     private bool _showAll;
+    private bool _detailsOpen;
 
     private IReadOnlyList<AuditFinding> Visible(SecurityAuditReport rep) => _showAll ? rep.Findings : rep.Shown;
     private string _category = "", _text = "";
@@ -306,18 +311,6 @@ else
         .Where(f => _category.Length == 0 || f.Category == _category)
         .Where(f => _text.Length == 0 || f.Name.Contains(_text, StringComparison.OrdinalIgnoreCase) || f.Id.Contains(_text, StringComparison.OrdinalIgnoreCase) || f.Category.Contains(_text, StringComparison.OrdinalIgnoreCase)),
         _sort.Col, _sort.Desc);
-
-    private RenderFragment Card(string id, string title, string dot, int count, string meta, AuditOutcome outcome) => __builder =>
-    {
-        <div class="card clickable @(_outcome == outcome ? "selected" : "")" data-testid="audit-card-@id" role="button" tabindex="0"
-             aria-pressed="@(_outcome == outcome ? "true" : "false")"
-             @onclick="() => _outcome = _outcome == outcome ? null : outcome"
-             @onkeydown='e => { if (e.Key is "Enter" or " ") _outcome = _outcome == outcome ? null : outcome; }'>
-            <div class="card-head"><span class="dot dot-@dot"></span><strong>@title</strong></div>
-            <div class="headline">@count</div>
-            <div class="meta">@meta</div>
-        </div>
-    };
 
     private void SetCategory(ChangeEventArgs e) => _category = e.Value?.ToString() ?? string.Empty;
     private void SetText(ChangeEventArgs e) => _text = e.Value?.ToString() ?? string.Empty;

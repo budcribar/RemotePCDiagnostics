@@ -44,7 +44,7 @@ public static class Undoability
             or RemediationKind.CleanUpComponentStore or RemediationKind.RepairWindowsSystemFiles => UndoSupport.None, // repaired or removed Windows files aren't put back
         RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates or RemediationKind.InstallUpdate
             or RemediationKind.InstallBiosUpdate or RemediationKind.EnableDevice or RemediationKind.InstallDotNetSdk
-            or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableLinuxFirewall or RemediationKind.InstallLinuxDrivers or RemediationKind.InstallLinuxTool or RemediationKind.InstallLinuxFirmware or RemediationKind.InstallLinuxUpdates or RemediationKind.ApplyLinuxSysctl => UndoSupport.None,
+            or RemediationKind.ReinstallVendorDriver or RemediationKind.InstallAllVendorDrivers or RemediationKind.EnableLinuxFirewall or RemediationKind.InstallLinuxDrivers or RemediationKind.InstallLinuxTool or RemediationKind.InstallLinuxFirmware or RemediationKind.InstallLinuxUpdates or RemediationKind.ApplyLinuxSysctl or RemediationKind.RebootToUefiSetup or RemediationKind.EnableLinuxAutoUpdates or RemediationKind.ApplyLinuxSshSetting => UndoSupport.None,
         _ => UndoSupport.NothingToUndo,
     };
 

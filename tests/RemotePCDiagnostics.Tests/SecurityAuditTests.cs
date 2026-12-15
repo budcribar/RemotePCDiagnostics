@@ -84,7 +84,7 @@ public sealed class SecurityAuditTests : IDisposable
         var report = new SecurityAuditReport(findings, Profile: new PcProfile(false, false, false, "Core"));
         Assert.Equal(2, report.HighRisk);
         Assert.Equal(DiagnosticStatus.Error, report.Status);
-        Assert.StartsWith("2 high-risk · ", report.Summary);
+        Assert.Equal("2 failed, 0 warnings, 0 passed", report.Summary);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class SecurityAuditTests : IDisposable
         var rep = Assert.IsType<SecurityAuditReport>(r.Payload);
         Assert.Equal((1, 1, 2, 1), (rep.Passed, rep.Warnings, rep.Failed, rep.NotChecked));
         Assert.Equal(DiagnosticStatus.Error, r.Status);
-        Assert.Equal("1 high-risk · 2 failed, 1 warning, 1 passed, 1 not checked", r.Message);
+        Assert.Equal("2 failed, 1 warning, 1 passed, 1 not checked", r.Message);
         Assert.Null(rep.Notice);
         Assert.Contains(_log, l => l.Contains("stdout_head"));
     }

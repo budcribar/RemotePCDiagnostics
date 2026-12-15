@@ -460,16 +460,18 @@ public static class AdminCommandAllowlist
     /// </summary>
     public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
     {
-        "systemctl" => args is ["restart" or "reset-failed", "--", var unit] && IsServiceUnitName(unit),
+        "systemctl" => (args is ["restart" or "reset-failed" or "reload-or-restart", "--", var unit] && IsServiceUnitName(unit))
+            || args is ["reboot", "--firmware-setup"]
+            || args is ["enable", "--now", "dnf-automatic.timer"],
         "ufw" => IsOneOf(args, ["--force", "enable"]),
         "shutdown" => args is ["-c"]
             || (args.Count is 2 or 3 && args[0] == "-r" && IsLinuxShutdownWhen(args[1]) && (args.Count == 2 || !args[2].StartsWith('-'))),
         "ubuntu-drivers" => args is ["install"] or ["autoinstall"],
         "apt-get" => args is ["update"]
             || args is ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"]
-            || (args is ["install", "-y", var pkg] && (pkg == "linux-firmware" || IsAllowedLinuxToolPackage(pkg))),
+            || (args is ["install", "-y", var pkg] && (pkg is "linux-firmware" or "unattended-upgrades" || IsAllowedLinuxToolPackage(pkg))),
         "dnf" => args is ["-y", "upgrade"]
-            || (args is ["install", "-y", var pkg] && IsAllowedLinuxToolPackage(pkg)),
+            || (args is ["install", "-y", var pkg] && (pkg == "dnf-automatic" || IsAllowedLinuxToolPackage(pkg))),
         "pacman" => args is ["-S", "--noconfirm", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "zypper" => args is ["--non-interactive", "install", var pkg] && IsAllowedLinuxToolPackage(pkg),
         "smartctl" => (args is ["-i", "-H", "-l", "selftest", "-j", var d1] && IsSafeBlockDevicePath(d1))

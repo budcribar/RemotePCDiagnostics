@@ -80,8 +80,7 @@ public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, s
 
     public string Summary => Findings.Count == 0
         ? "The audit finished but returned no results."
-        : (HighRisk > 0 ? $"{HighRisk} high-risk · " : "")
-          + $"{Failed} failed, {Warnings} {(Warnings == 1 ? "warning" : "warnings")}, {Passed} passed" + (NotChecked > 0 ? $", {NotChecked} not checked" : "")
+        : $"{Failed} failed, {Warnings} {(Warnings == 1 ? "warning" : "warnings")}, {Passed} passed" + (NotChecked > 0 ? $", {NotChecked} not checked" : "")
           + (Hidden > 0 ? $" · {Hidden} enterprise-only settings hidden" : "");
 }
 

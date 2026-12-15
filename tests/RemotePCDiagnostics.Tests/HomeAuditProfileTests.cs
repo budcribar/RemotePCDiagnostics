@@ -49,7 +49,7 @@ public class HomeAuditProfileTests
         Assert.Equal(2, rep.Failed);
         Assert.Equal(0, rep.Warnings);
         Assert.Equal(1, rep.Passed);
-        Assert.Equal("1 high-risk · 2 failed, 0 warnings, 1 passed · 3 enterprise-only settings hidden", rep.Summary);
+        Assert.Equal("2 failed, 0 warnings, 1 passed · 3 enterprise-only settings hidden", rep.Summary);
         Assert.Equal(DiagnosticStatus.Error, rep.Status);
     }
 

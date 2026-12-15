@@ -134,7 +134,8 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
             f.AutoUpdates switch
             {
                 true => new AreaRow(AreaLevel.Ok, ["Automatic security updates", "On"]),
-                false => new AreaRow(AreaLevel.Warning, ["Automatic security updates", "Off"],
+                false => new AreaRow(AreaLevel.Warning, ["Automatic security updates", "Off"], Key: "auto-updates",
+                    Actions: [new AreaAction(RemediationKind.EnableLinuxAutoUpdates, "Enable automatic updates")],
                     Detail: "Ubuntu/Debian: sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades. Fedora: sudo dnf install dnf-automatic && sudo systemctl enable --now dnf-automatic.timer."),
                 null => new AreaRow(AreaLevel.Neutral, ["Automatic security updates", "Not reported"]),
             },
