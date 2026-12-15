@@ -85,7 +85,7 @@ public class WebcamPaneTests : BunitContext
     public void The_webcam_row_is_called_by_the_modules_declared_name_as_on_the_qa_certificate()
     {
         var (_, page) = Render(new Io(Vga));
-        var declared = new WebcamTestModule(new Io(Vga)).DisplayName;
+        var declared = RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(ModuleSlugs.Webcam, new WebcamTestModule(new Io(Vga)).DisplayName);
         var row = page.Find("[data-testid='interactive-row-webcam']");
         Assert.Equal(declared, row.QuerySelector(".ct-row-name")!.TextContent.Trim());
         Assert.Equal($"Include {declared}", page.Find("[data-testid='interactive-check-webcam']").GetAttribute("aria-label"));

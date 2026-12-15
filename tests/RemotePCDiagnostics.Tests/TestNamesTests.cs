@@ -10,11 +10,14 @@ public class TestNamesTests
     [Fact]
     public void A_test_that_is_one_module_is_called_by_the_modules_declared_name()
     {
+        var (modules, catalog) = CheckConsistencyTests.LoadBundled();
         foreach (var test in TestCatalog.All.Where(t => t.Modules.Count == 1))
         {
-            var module = BuiltInModules.Find(test.Modules[0]);
+            var module = modules.SingleOrDefault(m => string.Equals(m.Name, test.Modules[0], StringComparison.OrdinalIgnoreCase));
             Assert.NotNull(module);
-            Assert.Equal(RemotePCDiagnostics.Core.Localization.OsTerminology.Adapt(module.DisplayName), TestNames.ForTest(test));
+            var expected = RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(module.Name, module.DisplayName);
+            Assert.Equal(expected, TestNames.ForTest(test));
+            Assert.Equal(expected, TestNames.ForTest(test, catalog));
         }
     }
 

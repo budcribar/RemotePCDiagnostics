@@ -14,6 +14,7 @@ public class QaGuidedStepsPageTests : BunitContext
     private sealed class OnDemand(string name) : IDiagnosticModule
     {
         public string Name => name;
+        public string DisplayName => BuiltInModules.Find(name)?.DisplayName ?? name;
         public Guid Id => TestIds.For(name);
         public bool IncludeInRunAll => false;
         public event EventHandler<DiagnosticResult>? Updated { add { } remove { } }
@@ -45,7 +46,7 @@ public class QaGuidedStepsPageTests : BunitContext
         var cut = Render<BrandingCertificatePage>();
         cut.WaitForAssertion(() => Assert.Equal("usb-port", cut.Find("[data-testid='qa-guided']").GetAttribute("data-step")));
         Assert.Equal("interactive?test=usbports", cut.Find("[data-testid='qa-guided-open']").GetAttribute("href"));
-        Assert.Contains("USB port check", cut.Find("[data-testid='qa-guided-title']").TextContent);
+        Assert.Contains(TestNames.ForCertItem("usb-port"), cut.Find("[data-testid='qa-guided-title']").TextContent);
         Assert.Contains($"Waiting on {TestNames.ForCertItem("usb-port")}", cut.Find("[data-testid='qa-live-verdict']").TextContent);
         if (Environment.GetEnvironmentVariable("RPCD_DUMP_QA_MARKUP") is { Length: > 0 } dump) File.WriteAllText(dump, cut.Markup);
 

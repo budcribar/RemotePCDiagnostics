@@ -900,11 +900,11 @@ public sealed class BenchQaRunner
 
     private static string GuidedStatus(string itemId) => itemId switch
     {
-        "pointer" => "Mouse, touchpad & touchscreen test: go through the steps on the device…",
-        "charger" => "Charger replug test: unplug the charger, then plug it back in…",
-        "usb-port" => "USB port check: open it, then plug a USB stick into each port…",
-        "video-output" => "Video output check: open it, then plug a monitor into each video port…",
-        "ethernet" => "Ethernet port test: open it, then plug in a network cable or a loopback plug…",
+        "pointer" => $"{TestNames.ForCertItem(itemId)}: go through the steps on the device…",
+        "charger" => $"{TestNames.ForCertItem(itemId)}: unplug the charger, then plug it back in…",
+        "usb-port" => $"{TestNames.ForCertItem(itemId)}: open it, then plug a USB stick into each port…",
+        "video-output" => $"{TestNames.ForCertItem(itemId)}: open it, then plug a monitor into each video port…",
+        "ethernet" => $"{TestNames.ForCertItem(itemId)}: open it, then plug in a network cable or a loopback plug…",
         _ => $"Waiting on the {itemId} check…",
     };
 

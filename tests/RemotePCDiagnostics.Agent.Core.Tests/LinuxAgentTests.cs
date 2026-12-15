@@ -101,6 +101,7 @@ public class LinuxAgentTests
     }
 
     [Fact]
+    [SupportedOSPlatform("linux")]
     public void A_launch_line_splits_back_into_the_arguments_it_was_joined_from()
     {
         string[] words = ["-u=https://relay.example:34544", "-id=7e57c0de-0000-4000-8000-000000000099", "-g=acme", "--requester=Ann O'Neil \"Tech\"", @"C:\a b\", ""];
