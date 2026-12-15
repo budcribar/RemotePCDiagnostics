@@ -1,7 +1,8 @@
 # Architecture
 
 How the app is put together, as built. [module-plugins.md](module-plugins.md) covers plugins and host queries in detail,
-[sensor-thresholds.md](sensor-thresholds.md) has the sources for the sensor alert limits, and [roadmap.md](roadmap.md) holds
+[sensor-thresholds.md](sensor-thresholds.md) has the sources for the sensor alert limits, [agent-grpc-server-design.md](agent-grpc-server-design.md)
+records the proposed local gRPC-over-named-pipes design and Admin Pipe operation inventory, and [roadmap.md](roadmap.md) holds
 everything that is planned but not built.
 
 ## Projects
