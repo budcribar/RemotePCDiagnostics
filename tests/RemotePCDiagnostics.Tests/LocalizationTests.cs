@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Resources;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using RemotePCDiagnostics.Core;
@@ -81,6 +82,28 @@ public sealed partial class LocalizationTests
     [Fact]
     public void Module_names_hands_on_results_and_program_update_labels_are_translated_in_all_tier1_languages()
     {
+        // English lives in the neutral resources (NeutralLanguage is en-US). A missing key makes GetString return
+        // null and CoreText.L/UiText.L return the key name, which also differs from the English text.
+        var cultures = new[] { "en-US" }.Concat(Tier1SatelliteCodes).Select(CultureInfo.GetCultureInfo).ToArray();
+        foreach (var resources in new[] { CoreText.Resources, UiText.Resources })
+        {
+            var neutral = resources.GetResourceSet(cultures[0], createIfNotExists: true, tryParents: false);
+            Assert.True(neutral is not null, $"No {cultures[0].Name} resource set for {resources.BaseName}.");
+            foreach (var key in ResourceKeys(neutral!))
+            {
+                foreach (var culture in cultures)
+                {
+                    var found = ResourceValue(resources, key, culture);
+                    Assert.False(string.IsNullOrEmpty(found),
+                        $"Resource '{key}' is missing for {culture.Name}. Lookup would return the key name, which differs from the English text.");
+                    Assert.NotEqual(key, found);
+                }
+            }
+            // A key that is not in the resources comes back null, not the key name and not an English fallback.
+            foreach (var culture in cultures)
+                Assert.True(string.IsNullOrEmpty(ResourceValue(resources, "This.Key.Is.Not.In.The.Resources", culture)));
+        }
+
         var previousUiCulture = CultureInfo.CurrentUICulture;
         try
         {
@@ -99,11 +122,35 @@ public sealed partial class LocalizationTests
                 Assert.DoesNotContain("held back", CoreText.L("Mod.Programs.UpdatesHeldBack", 2), StringComparison.OrdinalIgnoreCase);
                 Assert.DoesNotContain("All settings", UiText.L("SecurityAudit.AllSettings", 3), StringComparison.OrdinalIgnoreCase);
             }
+
+            // The German label is the same word as English. It is still a real resource, not the missing-key fallback.
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+            var germanUpdate = ResourceValue(CoreText.Resources, "Mod.Programs.Update", CultureInfo.GetCultureInfo("de"));
+            Assert.Equal("Update", germanUpdate);
+            Assert.Equal("Update", CoreText.L("Mod.Programs.Update"));
+            Assert.NotEqual("Mod.Programs.Update", germanUpdate);
         }
         finally
         {
             CultureInfo.CurrentUICulture = previousUiCulture;
         }
+    }
+
+    private static IEnumerable<string> ResourceKeys(ResourceSet set)
+    {
+        foreach (System.Collections.DictionaryEntry entry in set)
+        {
+            if (entry.Key is string key && key.Length > 0)
+                yield return key;
+        }
+    }
+
+    /// <summary>The value stored for <paramref name="key"/> in that culture's own resources, without parent fallback.</summary>
+    private static string? ResourceValue(ResourceManager resources, string key, CultureInfo culture)
+    {
+        var set = resources.GetResourceSet(culture, createIfNotExists: true, tryParents: false);
+        Assert.True(set is not null, $"No {culture.Name} resource set for {resources.BaseName}. A missing satellite would fall back to English instead of failing.");
+        return set!.GetString(key);
     }
 
     [Theory]

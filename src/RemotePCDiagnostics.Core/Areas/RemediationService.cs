@@ -2828,21 +2828,91 @@ public sealed class RemediationService(
             ct).ConfigureAwait(false);
         if (!write.Success) return write;
 
-        // Reload sshd if installed/running so the new drop-in takes effect immediately (best-effort).
+        // Reload only a running sshd. A missing or stopped service still has the setting on disk; it applies when sshd starts.
+        const string sshUnit = "ssh.service";
+        const string sshdUnit = "sshd.service";
+        var sshState = await commands.RunAdminToolAsync("systemctl", ["is-active", "--", sshUnit], ct).ConfigureAwait(false);
+        var sshdState = await commands.RunAdminToolAsync("systemctl", ["is-active", "--", sshdUnit], ct).ConfigureAwait(false);
+        var runningUnit = SshdServiceIsRunning(sshState) ? sshUnit : SshdServiceIsRunning(sshdState) ? sshdUnit : null;
+        if (runningUnit is not null)
+        {
+            var reload = await commands.RunAdminToolAsync("systemctl", ["reload-or-restart", "--", runningUnit], ct).ConfigureAwait(false);
+            return SshdReloadResult(write, sshdRunning: true, reload);
+        }
+        if (SshdServiceIsAbsentOrInactive(sshState) && SshdServiceIsAbsentOrInactive(sshdState))
+            return SshdReloadResult(write, sshdRunning: false, reload: null);
+
+        // is-active didn't say. Try the reload, and treat "unit not found" / "not active" as the service not running.
         ProcessResult? lastReload = null;
-        foreach (var unit in new[] { "ssh.service", "sshd.service" })
+        var sawRealFailure = false;
+        foreach (var unit in new[] { sshUnit, sshdUnit })
         {
             var reload = await commands.RunAdminToolAsync("systemctl", ["reload-or-restart", "--", unit], ct).ConfigureAwait(false);
             lastReload = reload;
-            if (reload is { ExitCode: 0 }) break;
+            if (reload is { ExitCode: 0 }) return write;
+            if (!SshdReloadSaysNotRunning(reload)) sawRealFailure = true;
         }
-        return SshdReloadResult(write, lastReload);
+        return SshdReloadResult(write, sshdRunning: sawRealFailure, lastReload);
     }
 
-    internal static RemediationResult SshdReloadResult(RemediationResult write, ProcessResult? lastReload) =>
-        lastReload is null or { ExitCode: not 0 }
-            ? new(false, $"{write.Message} SSH settings were written, but sshd could not be reloaded: {lastReload?.StdErr ?? lastReload?.StdOut ?? "no response from systemctl"}")
-            : write;
+    /// <summary><c>systemctl is-active</c> exit 0, or stdout <c>active</c>/<c>reloading</c>.</summary>
+    internal static bool SshdServiceIsRunning(ProcessResult? state)
+    {
+        if (state is { ExitCode: 0 }) return true;
+        var word = FirstLineWord(state?.StdOut);
+        return word.Equals("active", StringComparison.OrdinalIgnoreCase)
+            || word.Equals("reloading", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The unit is missing, stopped, or systemd itself isn't running. Not a failed reload of a live sshd.</summary>
+    internal static bool SshdServiceIsAbsentOrInactive(ProcessResult? state)
+    {
+        if (state is null || SshdServiceIsRunning(state)) return false;
+        var word = FirstLineWord(state.StdOut);
+        if (word.Equals("inactive", StringComparison.OrdinalIgnoreCase)
+            || word.Equals("unknown", StringComparison.OrdinalIgnoreCase)
+            || word.Equals("failed", StringComparison.OrdinalIgnoreCase)
+            || word.Equals("activating", StringComparison.OrdinalIgnoreCase)
+            || word.Equals("deactivating", StringComparison.OrdinalIgnoreCase)
+            || word.Equals("dead", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (state.ExitCode is 3 or 4) return true;
+        return SshdReloadSaysNotRunning(state);
+    }
+
+    internal static bool SshdReloadSaysNotRunning(ProcessResult? state)
+    {
+        if (state is null) return false;
+        var text = state.StdOut + "\n" + state.StdErr;
+        return text.Contains("not found", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("not-found", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("not active", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("not been booted with systemd", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("Failed to connect to bus", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A written SSH setting whose daemon isn't running is still a success (it applies on the next start).
+    /// A reload that fails while sshd is running is reported.
+    /// </summary>
+    internal static RemediationResult SshdReloadResult(RemediationResult write, bool sshdRunning, ProcessResult? reload)
+    {
+        if (!sshdRunning)
+            return new(true, write.Message + " The setting is saved and takes effect when the SSH service starts.");
+        if (reload is { ExitCode: 0 }) return write;
+        var detail = reload?.StdErr;
+        if (string.IsNullOrWhiteSpace(detail)) detail = reload?.StdOut;
+        if (string.IsNullOrWhiteSpace(detail)) detail = "no response from systemctl";
+        return new(false, $"{write.Message} SSH settings were written, but sshd could not be reloaded: {detail.Trim()}");
+    }
+
+    private static string FirstLineWord(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        var line = text.Trim().Split('\n', '\r')[0].Trim();
+        var space = line.IndexOf(' ');
+        return space < 0 ? line : line[..space];
+    }
 
     private static readonly TimeSpan AptListRefreshTimeout = TimeSpan.FromMinutes(5);
 
@@ -2873,10 +2943,23 @@ public sealed class RemediationService(
         && (pr.StdErr.Contains("Failed to fetch", StringComparison.Ordinal)
             || pr.StdOut.Contains("Failed to fetch", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Shown only when the <c>--fix-missing</c> retry still left packages un-upgraded (a fetch error on that retry,
+    /// or a "not upgraded" count above the packages apt held for phasing or dependency changes). A retry that
+    /// installed everything after the list refresh stays quiet.
+    /// </summary>
     internal static string AptRetryNote(bool firstAttemptHadFetchFailure, ProcessResult? retry) =>
-        firstAttemptHadFetchFailure && retry is { ExitCode: 0 }
+        firstAttemptHadFetchFailure && retry is { ExitCode: 0 } && RetrySkippedPackages(retry)
             ? " Some packages were not available from the update server yet and were skipped - try again later."
             : "";
+
+    private static bool RetrySkippedPackages(ProcessResult retry)
+    {
+        if (IsAptFetchFailure(retry)) return true;
+        var notUpgraded = AptOutput.NotUpgraded(retry.StdOut);
+        if (notUpgraded is not > 0) return false;
+        return notUpgraded.Value > AptOutput.Held(retry.StdOut).Count;
+    }
 
     private string PackageManagerFailure(ProcessResult? pr, string tool, string prefix)
     {

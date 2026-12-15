@@ -942,4 +942,40 @@
   <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>已是最新</value></data>
   <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>发行版正在逐步推出更新；这些更新在此电脑可用后会自动安装。</value></data>
   <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>这些暂缓的更新会删除或替换其他软件包；请检查并使用以下命令安装：sudo apt full-upgrade</value></data>
+  <data name="Mod.Programs.WaitingTitle" xml:space="preserve"><value>待安装的更新</value></data>
+  <data name="Mod.Programs.NoUpdatesWaiting" xml:space="preserve"><value>没有待安装的更新。</value></data>
+  <data name="Mod.Programs.UpdateWaiting" xml:space="preserve"><value>{0} 项更新待安装</value></data>
+  <data name="Mod.Programs.UpdatesWaiting" xml:space="preserve"><value>{0} 项更新待安装</value></data>
+  <data name="Mod.Programs.UpdateWaitingSecurity" xml:space="preserve"><value>{0} 项更新待安装（{1} 项安全更新）</value></data>
+  <data name="Mod.Programs.UpdatesWaitingSecurity" xml:space="preserve"><value>{0} 项更新待安装（{1} 项安全更新）</value></data>
+  <data name="Mod.Programs.InstallHintApt" xml:space="preserve"><value>使用“安装更新”、软件更新程序，或运行：sudo apt update &amp;&amp; sudo apt upgrade</value></data>
+  <data name="Mod.Programs.InstallHintDnf" xml:space="preserve"><value>使用“安装更新”，或运行：sudo dnf upgrade</value></data>
+  <data name="Mod.Programs.RestartNeededSummary" xml:space="preserve"><value>需要重启</value></data>
+  <data name="Mod.Programs.RestartNeeded" xml:space="preserve"><value>需要重启</value></data>
+  <data name="Mod.Programs.RestartFinishesOnBoot" xml:space="preserve"><value>更新会在计算机重启后完成</value></data>
+  <data name="Mod.Programs.UpdatedPackages" xml:space="preserve"><value>已更新：{0}</value></data>
+  <data name="Mod.Programs.NotChecked" xml:space="preserve"><value>未检查</value></data>
+  <data name="Mod.Programs.UpdatesNotCheckedNote" xml:space="preserve"><value>此系统的包管理器不是 apt 或 dnf，因此未检查待安装的更新。</value></data>
+  <data name="Mod.Programs.UpdatesListFailed" xml:space="preserve"><value>{0} 无法列出待安装的更新。</value></data>
+  <data name="Mod.Programs.InstallUpdates" xml:space="preserve"><value>安装更新</value></data>
+  <data name="Mod.Programs.UpdateCount" xml:space="preserve"><value>{0} 项更新</value></data>
+  <data name="Mod.Programs.UpdatesCount" xml:space="preserve"><value>{0} 项更新</value></data>
+  <data name="Mod.Programs.ColPackage" xml:space="preserve"><value>软件包</value></data>
+  <data name="Mod.Programs.ColNewVersion" xml:space="preserve"><value>新版本</value></data>
+  <data name="Mod.Programs.ColKind" xml:space="preserve"><value>类型</value></data>
+  <data name="Mod.Programs.System" xml:space="preserve"><value>系统</value></data>
+  <data name="Mod.Programs.Kernel" xml:space="preserve"><value>内核</value></data>
+  <data name="Mod.Programs.LastUpdate" xml:space="preserve"><value>上次更新</value></data>
+  <data name="Mod.Programs.UpdatedDaysAgo" xml:space="preserve"><value>{0}（{1} 天前）</value></data>
+  <data name="Mod.Programs.UpdatedDayAgo" xml:space="preserve"><value>{0}（{1} 天前）</value></data>
+  <data name="Mod.Programs.PackageCount" xml:space="preserve"><value>{0:N0} 个软件包</value></data>
+  <data name="Mod.Programs.PackagesCount" xml:space="preserve"><value>{0:N0} 个软件包</value></data>
+  <data name="Mod.Programs.SnapCount" xml:space="preserve"><value>{0} 个 snap</value></data>
+  <data name="Mod.Programs.SnapsCount" xml:space="preserve"><value>{0} 个 snap</value></data>
+  <data name="Mod.Programs.FlatpakCount" xml:space="preserve"><value>{0} 个 Flatpak 应用</value></data>
+  <data name="Mod.Programs.FlatpaksCount" xml:space="preserve"><value>{0} 个 Flatpak 应用</value></data>
+  <data name="Mod.Programs.Installed" xml:space="preserve"><value>已安装</value></data>
+  <data name="Mod.Programs.ColItem" xml:space="preserve"><value>项目</value></data>
+  <data name="Mod.Programs.ColValue" xml:space="preserve"><value>值</value></data>
+  <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>无法读取已安装的程序。</value></data>
 </root>

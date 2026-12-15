@@ -17,7 +17,7 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
     public override string Name => ModuleSlugs.Programs;
     public override Guid Id => ModuleIds.Programs;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Programs & updates");
-    protected override string FailedMessage => "The installed programs couldn't be read.";
+    protected override string FailedMessage => L("Mod.Programs.ReadFailed");
 
     public sealed record Update(string Package, string Version, bool Security, AptHold Hold = AptHold.None);
 
@@ -62,9 +62,9 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
 
     private static string Kind(Update u) => u.Hold switch
     {
-        AptHold.Phased => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.PhasedRollout"),
-        AptHold.KeptBack => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.KeptBack"),
-        _ => global::RemotePCDiagnostics.Core.Localization.CoreText.L(u.Security ? "Mod.Programs.Security" : "Mod.Programs.Update"),
+        AptHold.Phased => L("Mod.Programs.PhasedRollout"),
+        AptHold.KeptBack => L("Mod.Programs.KeptBack"),
+        _ => L(u.Security ? "Mod.Programs.Security" : "Mod.Programs.Update"),
     };
 
     /// <summary><c>apt list --upgradable</c>: "firefox/noble-security 133.0+build1 amd64 [upgradable from: 132.0]" after a "Listing..." line.</summary>
@@ -116,26 +116,34 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
         var name = os.GetValueOrDefault("PRETTY_NAME") ?? os.GetValueOrDefault("NAME") ?? "Linux";
         var systemRows = new List<AreaRow>
         {
-            new(AreaLevel.Neutral, ["System", name]),
-            new(AreaLevel.Neutral, ["Kernel", kernel]),
+            new(AreaLevel.Neutral, [L("Mod.Programs.System"), name]),
+            new(AreaLevel.Neutral, [L("Mod.Programs.Kernel"), kernel]),
         };
         if (rebootRequired)
-            systemRows.Add(new AreaRow(AreaLevel.Warning, ["Restart needed", "An update finishes when the computer restarts"],
-                Detail: rebootPackages.Count > 0 ? "Updated: " + string.Join(", ", rebootPackages.Distinct()) : null));
+            systemRows.Add(new AreaRow(AreaLevel.Warning, [L("Mod.Programs.RestartNeeded"), L("Mod.Programs.RestartFinishesOnBoot")],
+                Detail: rebootPackages.Count > 0 ? L("Mod.Programs.UpdatedPackages", string.Join(", ", rebootPackages.Distinct())) : null));
         if (lastRun is { } last)
-            systemRows.Add(new AreaRow((now - last).TotalDays > StaleUpdateDays ? AreaLevel.Warning : AreaLevel.Ok,
-                ["Last update", $"{When(last)} ({(int)(now - last).TotalDays} days ago)"]));
-        var installed = string.Join(" · ", new[] { packages is { } p ? $"{p:N0} packages" : null, snaps is > 0 ? AreaModuleBase.Plural(snaps.Value, "snap") : null,
-            flatpaks is > 0 ? AreaModuleBase.Plural(flatpaks.Value, "Flatpak app") : null }.Where(x => x is not null));
-        if (installed.Length > 0) systemRows.Add(new AreaRow(AreaLevel.Neutral, ["Installed", installed]));
-        cards.Add(new AreaCard("system", "System", systemRows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok,
-            name, kernel, ["Item", "Value"], systemRows, PreserveRowOrder: true));
+        {
+            var days = (int)(now - last).TotalDays;
+            systemRows.Add(new AreaRow(days > StaleUpdateDays ? AreaLevel.Warning : AreaLevel.Ok,
+                [L("Mod.Programs.LastUpdate"), L(days == 1 ? "Mod.Programs.UpdatedDayAgo" : "Mod.Programs.UpdatedDaysAgo", When(last), days)]));
+        }
+        var installed = string.Join(" · ", new[]
+        {
+            packages is { } p ? CountText(p, "Mod.Programs.PackageCount", "Mod.Programs.PackagesCount") : null,
+            snaps is > 0 ? CountText(snaps.Value, "Mod.Programs.SnapCount", "Mod.Programs.SnapsCount") : null,
+            flatpaks is > 0 ? CountText(flatpaks.Value, "Mod.Programs.FlatpakCount", "Mod.Programs.FlatpaksCount") : null,
+        }.Where(x => x is not null));
+        if (installed.Length > 0) systemRows.Add(new AreaRow(AreaLevel.Neutral, [L("Mod.Programs.Installed"), installed]));
+        cards.Add(new AreaCard("system", L("Mod.Programs.System"), systemRows.Any(r => r.Level == AreaLevel.Warning) ? AreaLevel.Warning : AreaLevel.Ok,
+            name, kernel, [L("Mod.Programs.ColItem"), L("Mod.Programs.ColValue")], systemRows, PreserveRowOrder: true));
 
+        var packageColumns = new[] { L("Mod.Programs.ColPackage"), L("Mod.Programs.ColNewVersion"), L("Mod.Programs.ColKind") };
         if (updates is null)
             cards.Add(manager.Length == 0
-                ? new AreaCard("updates", "Waiting updates", AreaLevel.Neutral, "Not checked", "", ["Package", "New version", "Kind"], [],
-                    Note: "This system's package manager isn't apt or dnf, so waiting updates weren't checked.")
-                : AreaCard.Failed("updates", "Waiting updates", $"{manager} couldn't list the waiting updates."));
+                ? new AreaCard("updates", L("Mod.Programs.WaitingTitle"), AreaLevel.Neutral, L("Mod.Programs.NotChecked"), "", packageColumns, [],
+                    Note: L("Mod.Programs.UpdatesNotCheckedNote"))
+                : AreaCard.Failed("updates", L("Mod.Programs.WaitingTitle"), L("Mod.Programs.UpdatesListFailed", manager)));
         else
         {
             var installable = updates.Where(u => u.Hold == AptHold.None).ToList();
@@ -144,29 +152,49 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
             var rows = updates.OrderBy(u => u.Hold != AptHold.None).ThenByDescending(u => u.Security).ThenBy(u => u.Package, StringComparer.Ordinal)
                 .Select(u => new AreaRow(u.Security && u.Hold == AptHold.None ? AreaLevel.Warning : AreaLevel.Neutral, [u.Package, u.Version, Kind(u)])).ToList();
             var actions = installable.Count > 0 && manager is "apt" or "dnf"
-                ? new[] { new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates", manager, $"{AreaModuleBase.Plural(installable.Count, "update")} ({manager})") }
+                ? new[] { new AreaAction(RemediationKind.InstallLinuxUpdates, L("Mod.Programs.InstallUpdates"), manager,
+                    $"{CountText(installable.Count, "Mod.Programs.UpdateCount", "Mod.Programs.UpdatesCount")} ({manager})") }
                 : null;
             var value = installable.Count > 0
-                ? AreaModuleBase.Plural(installable.Count, "update") + " waiting" + (security > 0 ? $" ({security} security)" : "") + (held > 0 ? " · " + global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.HeldBackCount", held) : "")
-                : held > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpdatesHeldBack", held) : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpToDate");
+                ? WaitingPhrase(installable.Count, security) + (held > 0 ? " · " + L("Mod.Programs.HeldBackCount", held) : "")
+                : held > 0 ? L("Mod.Programs.UpdatesHeldBack", held) : L("Mod.Programs.UpToDate");
             var notes = new List<string>();
             if (installable.Count > 0)
-                notes.Add(manager == "apt" ? "Install them with Install updates, Software Updater, or: sudo apt update && sudo apt upgrade" : "Install them with Install updates, or: sudo dnf upgrade");
+                notes.Add(manager == "apt" ? L("Mod.Programs.InstallHintApt") : L("Mod.Programs.InstallHintDnf"));
             if (updates.Any(u => u.Hold == AptHold.Phased))
-                notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.PhasedNote"));
+                notes.Add(L("Mod.Programs.PhasedNote"));
             if (updates.Any(u => u.Hold == AptHold.KeptBack))
-                notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.KeptBackNote"));
-            cards.Add(new AreaCard("updates", "Waiting updates", security > 0 ? AreaLevel.Warning : AreaLevel.Ok,
-                value, manager, ["Package", "New version", "Kind"], rows, EmptyText: "No updates are waiting.",
+                notes.Add(L("Mod.Programs.KeptBackNote"));
+            cards.Add(new AreaCard("updates", L("Mod.Programs.WaitingTitle"), security > 0 ? AreaLevel.Warning : AreaLevel.Ok,
+                value, manager, packageColumns, rows, EmptyText: L("Mod.Programs.NoUpdatesWaiting"),
                 Actions: actions,
                 Note: notes.Count > 0 ? string.Join(" ", notes) : null));
         }
 
         var waiting = updates?.Count(u => u.Hold == AptHold.None) ?? 0;
         var heldBack = (updates?.Count ?? 0) - waiting;
-        var summary = string.Join(" · ", new[] { name, waiting > 0 ? AreaModuleBase.Plural(waiting, "update") + " waiting"
-                : heldBack > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpdatesHeldBack", heldBack) : updates is null ? null : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpToDate"),
-            rebootRequired ? "restart needed" : null }.Where(s => s is not null));
+        var summary = string.Join(" · ", new[] { name, waiting > 0 ? WaitingPhrase(waiting, 0)
+                : heldBack > 0 ? L("Mod.Programs.UpdatesHeldBack", heldBack) : updates is null ? null : L("Mod.Programs.UpToDate"),
+            rebootRequired ? L("Mod.Programs.RestartNeededSummary") : null }.Where(s => s is not null));
         return new AreaReport(cards, summary, AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level)));
     }
+
+    /// <summary>"2 updates waiting" or "2 updates waiting (1 security)". The summary omits the security count.</summary>
+    private static string WaitingPhrase(int count, int security) =>
+        (count == 1, security > 0) switch
+        {
+            (true, true) => L("Mod.Programs.UpdateWaitingSecurity", count, security),
+            (false, true) => L("Mod.Programs.UpdatesWaitingSecurity", count, security),
+            (true, false) => L("Mod.Programs.UpdateWaiting", count),
+            _ => L("Mod.Programs.UpdatesWaiting", count),
+        };
+
+    private static string CountText(int count, string oneKey, string manyKey) =>
+        L(count == 1 ? oneKey : manyKey, count);
+
+    private static string L(string key) =>
+        global::RemotePCDiagnostics.Core.Localization.CoreText.L(key);
+
+    private static string L(string key, params object?[] args) =>
+        global::RemotePCDiagnostics.Core.Localization.CoreText.L(key, args);
 }
