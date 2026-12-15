@@ -69,7 +69,8 @@ public static class RpcdComposition
             L<AgentChangeJournal>(), FileChangeJournal.UserDefaultPath()));
         services.AddSingleton(sp => new ServiceActionService(sp.GetRequiredService<IServiceControlBackend>(), sp.GetRequiredService<ISessionContext>(), L<ServiceActionService>(),
             journal: sp.GetRequiredService<IChangeJournal>()));
-        services.AddSingleton(sp => new RebootResumeCoordinator(sp.GetRequiredService<SystemCommandRunner>(), RebootResumeCoordinator.DefaultStateFilePath(), log: L<RebootResumeCoordinator>()));
+        services.AddSingleton(sp => new RebootResumeCoordinator(sp.GetRequiredService<SystemCommandRunner>(), RebootResumeCoordinator.DefaultStateFilePath(), log: L<RebootResumeCoordinator>(),
+            agentState: new AgentStateFile(sp.GetRequiredService<IElevatedCommandBridge>(), ProtectedState.PendingRebootFile, RebootResumeCoordinator.DefaultStateFilePath(), L<RebootResumeCoordinator>())));
         // Large files & folders: this computer's folders (a recording or a simulated PC registers its own in their place).
         services.AddSingleton<ILargeFileScanSource>(_ => new LocalLargeFileScanSource());
         services.AddSingleton<ILargeFileStore>(_ => new LocalLargeFileStore());

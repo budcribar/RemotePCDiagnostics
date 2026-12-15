@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Recording;
@@ -69,6 +70,8 @@ public sealed class OfflineMemoryDiagnosticTests : IDisposable
         public bool? HasRecoveryPassword() => Recovery;
         public bool? FastStartupOn() => Fast;
         public DateTimeOffset? BootTimeUtc() => Boot;
+        public bool? HasTest { get; set; } = true;
+        public bool? HasBootMemoryTest() => HasTest;
     }
 
     private static readonly DateTimeOffset Requested = DateTimeOffset.Parse("2026-11-27T10:00:00Z");
@@ -172,6 +175,70 @@ public sealed class OfflineMemoryDiagnosticTests : IDisposable
         var r = AgentMemoryDiagnostic.Run(new FakeBcd { HasMemDiag = false }, new FakeMachine(), StatePath, new MemoryDiagnosticAction("schedule", OfflineMemoryMix.Standard), Requested);
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("no Windows memory test", r.StdErr);
+    }
+
+    [Fact]
+    public void Windows_on_arm_lists_the_entry_but_has_no_test_so_scheduling_is_refused()
+    {
+        var bcd = new FakeBcd();
+        var r = AgentMemoryDiagnostic.Run(bcd, new FakeMachine { HasTest = false }, StatePath, new MemoryDiagnosticAction("schedule", OfflineMemoryMix.Standard), Requested);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("no boot memory test", r.StdErr);
+        Assert.Empty(bcd.Sequence);
+        Assert.False(File.Exists(StatePath));
+    }
+
+    [Fact]
+    public void An_entry_the_boot_manager_skipped_is_taken_off_after_the_restart()
+    {
+        var bcd = new FakeBcd();
+        var pc = new FakeMachine();
+        Run(bcd, "schedule", OfflineMemoryMix.Extended, pc);
+        Assert.True(Run(bcd, "status", machine: pc).Scheduled); // not restarted yet
+
+        pc.Boot = Requested.AddMinutes(2);
+        var a = Run(bcd, "status", machine: pc);
+        Assert.False(a.Scheduled);
+        Assert.Equal(Requested, a.RequestedAtUtc); // kept, so the app can say the test didn't run
+        Assert.Empty(bcd.Sequence);
+        Assert.Null(bcd.TestMix);
+    }
+
+    [Theory]
+    [InlineData(false, false)] // no test on this PC: an earlier version's request goes, restarted or not
+    [InlineData(true, true)]   // a real request still waiting for its restart stays
+    public void Agent_start_takes_off_a_request_this_pc_cannot_run(bool hasTest, bool stays)
+    {
+        var bcd = new FakeBcd();
+        Run(bcd, "schedule", OfflineMemoryMix.Standard);
+        AgentMemoryDiagnostic.Recover(bcd, new FakeMachine { HasTest = hasTest }, StatePath);
+        Assert.Equal(stays, bcd.Sequence.Count == 1);
+        Assert.Equal(stays, File.Exists(StatePath));
+    }
+
+    [Theory]
+    [InlineData("Boot/EFI/memtest.efi", true)]
+    [InlineData("Boot/PCAT/memtest.exe", true)]
+    [InlineData("System32/mdsched.exe", true)]
+    [InlineData("Boot/EFI/bootmgfw.efi", false)]
+    public void The_test_is_there_when_its_files_are(string file, bool expected)
+    {
+        var path = Path.Combine(_dir, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "");
+        Assert.Equal(expected, BootMemoryTestFiles.Exist(_dir));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_check_is_offered_only_where_the_test_exists(bool present)
+    {
+        var module = new Modules.WindowsMemoryTest.WindowsMemoryTestModule(present: present);
+        var diagnostics = new DiagnosticsService(new ResultStore(), [module]);
+        Assert.Equal(present, diagnostics.Modules.Contains(module));
+        Assert.Equal(present, diagnostics.CanRun(module.Name));
+        if (!present) Assert.Contains("boot memory test", RemotePCDiagnostics.Commands.HiddenChecks.Why(diagnostics, module.Name));
     }
 
     [Theory]

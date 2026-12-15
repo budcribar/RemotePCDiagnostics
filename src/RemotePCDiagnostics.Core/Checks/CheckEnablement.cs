@@ -111,7 +111,7 @@ public static class CheckEnableRules
             if (gated.IsPresent) return true;
             if (diagnostics.IsDetectingHardware) return false;
             available = false;
-            reason = UnavailableReason;
+            reason = gated.NotPresentReason ?? UnavailableReason;
             return true;
         }
         if (module is IDetectableModule)

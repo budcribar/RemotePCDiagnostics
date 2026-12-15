@@ -11,4 +11,6 @@ public interface IHardwareGatedModule : IDiagnosticModule
     bool IsPresent { get; }
     /// <summary>Detects once (cached); must never throw (failure = not present).</summary>
     Task<bool> DetectPresenceAsync(CancellationToken ct = default);
+    /// <summary>Why the module is hidden, when it isn't missing hardware; null for the usual "doesn't have the hardware".</summary>
+    string? NotPresentReason => null;
 }

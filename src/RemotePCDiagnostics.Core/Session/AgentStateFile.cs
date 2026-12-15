@@ -14,6 +14,7 @@ namespace RemotePCDiagnostics.Core.Session;
 public sealed class AgentStateFile(IElevatedCommandBridge agent, string name, string? fallbackPath = null, ILogger? log = null)
 {
     public string Name => name;
+    public bool AgentConnected => agent.IsConnected;
 
     private static readonly TimeSpan PipeTimeout = TimeSpan.FromSeconds(5);
 

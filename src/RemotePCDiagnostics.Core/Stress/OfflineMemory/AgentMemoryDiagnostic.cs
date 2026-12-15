@@ -63,6 +63,24 @@ public interface IMemoryDiagnosticMachine
     bool? HasRecoveryPassword();
     bool? FastStartupOn();
     DateTimeOffset? BootTimeUtc();
+    /// <summary>False when this Windows has no boot memory test (Windows on Arm); the boot menu can still list an entry for it.</summary>
+    bool? HasBootMemoryTest();
+}
+
+/// <summary>
+/// Whether this Windows comes with the boot memory test. Windows on Arm lists <c>{memdiag}</c> in its boot store but has none of the
+/// programs, so the boot manager skips the entry and starts Windows: the files decide, not the boot store.
+/// </summary>
+public static class BootMemoryTestFiles
+{
+    /// <summary>The test itself (UEFI and BIOS PCs) and Windows' own dialog for it, under the Windows folder.</summary>
+    public static readonly IReadOnlyList<string> RelativePaths = ["Boot/EFI/memtest.efi", "Boot/PCAT/memtest.exe", "System32/mdsched.exe"];
+
+    public static bool Exist(string? windowsFolder = null)
+    {
+        var root = windowsFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return root.Length > 0 && RelativePaths.Any(p => File.Exists(Path.Combine(root, p)));
+    }
 }
 
 /// <summary>
@@ -100,7 +118,7 @@ public static class AgentMemoryDiagnostic
             switch (action.Verb)
             {
                 case "status":
-                    RestoreIfRan(bcd, statePath);
+                    RestoreIfRan(bcd, machine, statePath);
                     return Answer(bcd, machine, statePath);
 
                 case "schedule":
@@ -117,7 +135,7 @@ public static class AgentMemoryDiagnostic
                     return Answer(bcd, machine, statePath);
 
                 case "clear":
-                    RestoreIfRan(bcd, statePath);
+                    RestoreIfRan(bcd, machine, statePath);
                     if (IsScheduled(bcd) != true) Delete(statePath);
                     return Answer(bcd, machine, statePath);
 
@@ -133,6 +151,8 @@ public static class AgentMemoryDiagnostic
 
     private static ProcessResult Schedule(IBootConfig bcd, IMemoryDiagnosticMachine machine, string statePath, OfflineMemoryMix mix, DateTimeOffset now)
     {
+        if (Safe(machine.HasBootMemoryTest) == false)
+            return WindowsAgentNativeOps.Failed("This version of Windows has no boot memory test.");
         var enumerated = bcd.Run(["/enum", MemDiagId, "/v"]);
         if (enumerated.ExitCode != 0)
             return WindowsAgentNativeOps.Failed("This PC's boot manager has no Windows memory test: " + Why(enumerated));
@@ -164,14 +184,31 @@ public static class AgentMemoryDiagnostic
 
     /// <summary>
     /// Puts the test mix back once the boot sequence no longer holds the memory test (it ran, or someone removed it), keeping the request
-    /// so the app can still match the result to it. Run by every status read and when the Agent starts.
+    /// so the app can still match the result to it. Run by every status read and when the Agent starts. The boot manager uses the entry
+    /// up when it starts the test, so an entry still there after a restart was skipped: it is taken off, or the test would stay
+    /// "scheduled" for good.
     /// </summary>
-    public static void RestoreIfRan(IBootConfig bcd, string statePath)
+    public static void RestoreIfRan(IBootConfig bcd, IMemoryDiagnosticMachine machine, string statePath)
     {
         if (Read(statePath) is not { Restored: false } saved) return;
-        if (IsScheduled(bcd) is not false) return;
+        if (IsScheduled(bcd) is not { } scheduled) return;
+        if (scheduled)
+        {
+            if (!(Safe(machine.BootTimeUtc) > saved.RequestedAtUtc)) return;
+            bcd.Run(["/bootsequence", MemDiagId, "/remove"]);
+            if (IsScheduled(bcd) is not false) return;
+        }
         RestoreTestMix(bcd, saved.PreviousTestMix);
         Write(statePath, saved with { Restored = true });
+    }
+
+    /// <summary>At Agent start: <see cref="RestoreIfRan"/>, or, on a PC without the test (the app hides it there, so nobody could cancel
+    /// it), takes off a request an earlier version accepted.</summary>
+    public static void Recover(IBootConfig bcd, IMemoryDiagnosticMachine machine, string statePath)
+    {
+        if (!File.Exists(statePath)) return;
+        if (Safe(machine.HasBootMemoryTest) == false) Run(bcd, machine, statePath, new MemoryDiagnosticAction("cancel", null));
+        else RestoreIfRan(bcd, machine, statePath);
     }
 
     private static ProcessResult Answer(IBootConfig bcd, IMemoryDiagnosticMachine machine, string statePath)
@@ -288,7 +325,7 @@ public static class AgentMemoryDiagnostic
 
 /// <summary>The real boot store and readings on the PC (in the Agent).</summary>
 [SupportedOSPlatform("windows")]
-public static class AgentMemoryDiagnosticHost
+public static partial class AgentMemoryDiagnosticHost
 {
     public static string StatePath() => ProtectedState.PathFor(AgentMemoryDiagnostic.StateFileName);
 
@@ -300,8 +337,7 @@ public static class AgentMemoryDiagnosticHost
     {
         try
         {
-            if (!File.Exists(StatePath())) return;
-            AgentMemoryDiagnostic.RestoreIfRan(new WindowsBootConfig(), StatePath());
+            AgentMemoryDiagnostic.Recover(new WindowsBootConfig(), new WindowsMemoryDiagnosticMachine(), StatePath());
         }
         catch (Exception ex) { log.Warn($"Memory test: couldn't put the boot test settings back: {ex.Message}"); }
     }
@@ -330,7 +366,7 @@ public static class AgentMemoryDiagnosticHost
         }
     }
 
-    private sealed class WindowsMemoryDiagnosticMachine : IMemoryDiagnosticMachine
+    private sealed partial class WindowsMemoryDiagnosticMachine : IMemoryDiagnosticMachine
     {
         private const string VolumeNamespace = @"root\CIMV2\Security\MicrosoftVolumeEncryption";
 
@@ -371,6 +407,13 @@ public static class AgentMemoryDiagnosticHost
             return on == 1 && h?.GetValue("HibernateEnabled") is not 0;
         }
 
-        public DateTimeOffset? BootTimeUtc() => DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
+        // Windows' own counter, which includes time asleep. Environment.TickCount64 may leave it out, which would make a PC that slept
+        // look restarted and take a scheduled test off.
+        public DateTimeOffset? BootTimeUtc() => DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(GetTickCount64());
+
+        [System.Runtime.InteropServices.LibraryImport("kernel32.dll")]
+        private static partial ulong GetTickCount64();
+
+        public bool? HasBootMemoryTest() => BootMemoryTestFiles.Exist();
     }
 }
