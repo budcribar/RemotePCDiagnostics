@@ -50,7 +50,6 @@ else
     var memSvc = panels.HasFlag(AreaPanels.MemorySuggestions) ? App.Memory : null;
     var storageSvc = panels.HasFlag(AreaPanels.StorageCleanup) ? App.Memory : null;
     var remActions = App.Remediation;
-    var hasRemActions = remActions is not null && rep is not null && rep.Cards.Any(c => c.Actions is { Count: > 0 } || c.Rows.Any(rw => rw.Actions is { Count: > 0 }));
     <CheckToolbar IconName="@m.Name" Title="@m.DisplayName" TitleTestId="area-title" />
     <CheckStatusLine TestId="area-status" Status="r.Status" Message="@r.Message" NotRunText="Not run. Press Run selected or Run just this to check."
                      ActionTestId="area-requery" OnAction="() => Diagnostics.RunAsync(m.Name)" />
@@ -58,7 +57,7 @@ else
     @if (!busy && rep?.Notice is { } notice) { <p class="meta" data-testid="area-notice">@notice</p> }
     @* Always mounted (even while the check re-runs after a fix), so the fix's result message stays visible near the top. *@
     var remBannerCardId = _remUi?.ActiveCardId is { } activeRemCard && _expandedCards.Contains(activeRemCard) ? activeRemCard : null;
-    @if (remActions is not null) { <RemediationActions @ref="_remUi" Actions="remActions" ShowRecent="hasRemActions" HideBanner="@(remBannerCardId is not null)" Origin="@m.Name" OnStateChanged="StateHasChanged" OnCompleted="() => Diagnostics.RefreshQuietlyAsync(m.Name)" /> }
+    @if (remActions is not null) { <RemediationActions @ref="_remUi" Actions="remActions" HideBanner="@(remBannerCardId is not null)" Origin="@m.Name" OnStateChanged="StateHasChanged" OnCompleted="() => Diagnostics.RefreshQuietlyAsync(m.Name)" /> }
 
     @if (!busy && rep is not null)
     {

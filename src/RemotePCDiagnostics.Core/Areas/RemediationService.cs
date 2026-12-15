@@ -2673,9 +2673,11 @@ public sealed class RemediationService(
                 var segment = line.Contains('\r') ? line[(line.LastIndexOf('\r') + 1)..] : line;
                 var trimmed = segment.Trim();
                 if (trimmed.Length == 0) continue;
+                if (trimmed.All(c => c is '[' or ']' or '*' or '-' or ' ' or '.' or '═' or '─')) continue;
+                trimmed = trimmed.TrimStart('•', '·', '▪', '◦').TrimStart();
+                if (trimmed.Length == 0) continue;
                 if (trimmed.StartsWith("Devices with no available firmware", StringComparison.OrdinalIgnoreCase)) continue;
                 if (trimmed.StartsWith("Devices with the latest available firmware", StringComparison.OrdinalIgnoreCase)) continue;
-                if (trimmed.All(c => c is '[' or ']' or '*' or '-' or ' ' or '.' or '═' or '─')) continue;
                 lines.Add(trimmed);
             }
         }

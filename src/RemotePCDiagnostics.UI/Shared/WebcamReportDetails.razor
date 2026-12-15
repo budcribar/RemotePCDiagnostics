@@ -37,7 +37,7 @@
         </div>
         @if (Fixes is not null)
         {
-            <RemediationActions @ref="_fixUi" Actions="Fixes" ShowRecent="false" Origin="@ModuleSlugs.Webcam" OnStateChanged="StateHasChanged" OnCompleted="OnHolderClosed" />
+            <RemediationActions @ref="_fixUi" Actions="Fixes" Origin="@ModuleSlugs.Webcam" OnStateChanged="StateHasChanged" OnCompleted="OnHolderClosed" />
         }
     }
 

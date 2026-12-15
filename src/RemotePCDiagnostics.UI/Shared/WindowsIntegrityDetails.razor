@@ -16,7 +16,7 @@
     var showReport = report is not null && kind != RowKind.Running && kind != RowKind.Cancelled;
     @if (showFixes && App.Remediation is { } scanFixes)
     {
-        <RemediationActions @ref="_scanFixUi" Actions="scanFixes" ShowRecent="false" Origin="@m.Name" OnCompleted="() => RerunAfterFix(m)" />
+        <RemediationActions @ref="_scanFixUi" Actions="scanFixes" Origin="@m.Name" OnCompleted="() => RerunAfterFix(m)" />
     }
     @if (showReport && report is { } integrity)
     {

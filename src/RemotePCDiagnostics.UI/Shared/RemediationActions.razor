@@ -92,27 +92,6 @@
         <RemediationResultBanner Result="last" Actions="Actions" />
     }
 }
-@if (ShowRecent && Actions is not null && !string.IsNullOrEmpty(Origin))
-{
-    var recentForOrigin = Actions.Recent
-        .Where(a => string.Equals(a.Origin, Origin, StringComparison.OrdinalIgnoreCase))
-        .ToList();
-    @if (recentForOrigin.Count > 0)
-    {
-        <div class="svc-recent" data-testid="remediation-recent">
-            <strong>@L("Remediation.RecentHeading")</strong>
-            <ul>
-                @foreach (var a in recentForOrigin)
-                {
-                    <li class="@(a.Success ? "svc-recent-ok" : "svc-recent-fail")" data-outcome="@(a.Success ? "succeeded" : "failed")">
-                        <span class="dot @(a.Success ? "dot-ok" : "dot-error")" aria-hidden="true"></span>
-                        <span>@a.When.ToString("t") · @a.Actor · @a.Message</span>
-                    </li>
-                }
-            </ul>
-        </div>
-    }
-}
 
 @code {
     [Parameter] public RemediationService? Actions { get; set; }
@@ -120,7 +99,6 @@
     [Parameter] public EventCallback OnCompleted { get; set; }
     /// <summary>Notifies the parent when running/result state changes (used when the status banner is rendered inline in a card).</summary>
     [Parameter] public EventCallback OnStateChanged { get; set; }
-    [Parameter] public bool ShowRecent { get; set; } = true;
     /// <summary>When true, the parent renders the running/result banner inline inside the triggering card instead of at the top of the page.</summary>
     [Parameter] public bool HideBanner { get; set; }
     /// <summary>The check this page shows. The running notice and the result appear on the page of the check the fix belongs to.</summary>

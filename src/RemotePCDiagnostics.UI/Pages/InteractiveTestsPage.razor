@@ -1014,7 +1014,7 @@
                     }
                     @if (App.Remediation is not null)
                     {
-                        <RemediationActions @ref="_soundFixUi" Actions="App.Remediation" ShowRecent="false" Origin="@ModuleSlugs.Sound" OnStateChanged="StateHasChanged"
+                        <RemediationActions @ref="_soundFixUi" Actions="App.Remediation" Origin="@ModuleSlugs.Sound" OnStateChanged="StateHasChanged"
                                             OnCompleted="() => Diagnostics.RefreshQuietlyAsync(ModuleSlugs.Sound)" />
                     }
 
@@ -1417,7 +1417,7 @@
                     }
                     @if (App.Remediation is not null)
                     {
-                        <RemediationActions @ref="_audioDevicesFixUi" Actions="App.Remediation" ShowRecent="false" Origin="@ModuleSlugs.AudioDevices" OnStateChanged="StateHasChanged"
+                        <RemediationActions @ref="_audioDevicesFixUi" Actions="App.Remediation" Origin="@ModuleSlugs.AudioDevices" OnStateChanged="StateHasChanged"
                                             OnCompleted="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)" />
                     }
                     <div class="phys-qa-note">

@@ -187,7 +187,7 @@ else if (waitingFor is { Length: > 0 })
 }
 @if (App.Remediation is { } qaFixes)
 {
-    <RemediationActions @ref="_qaFixUi" Actions="qaFixes" ShowRecent="false" Origin="@ModuleSlugs.SecurityAudit" OnCompleted="() => RerunItems([SecurityItemId])" />
+    <RemediationActions @ref="_qaFixUi" Actions="qaFixes" Origin="@ModuleSlugs.SecurityAudit" OnCompleted="() => RerunItems([SecurityItemId])" />
 }
 @if (problems.Count > 0 && !automatedRunning)
 {
