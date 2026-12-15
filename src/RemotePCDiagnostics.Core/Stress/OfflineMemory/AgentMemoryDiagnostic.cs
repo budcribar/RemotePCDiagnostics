@@ -411,6 +411,7 @@ public static partial class AgentMemoryDiagnosticHost
         // look restarted and take a scheduled test off.
         public DateTimeOffset? BootTimeUtc() => DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(GetTickCount64());
 
+        [Simulation.SimulationAllowed("Reads how long Windows has been up; changes nothing")]
         [System.Runtime.InteropServices.LibraryImport("kernel32.dll")]
         private static partial ulong GetTickCount64();
 
