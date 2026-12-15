@@ -2735,22 +2735,19 @@ public sealed class RemediationService(
 
         if (File.Exists("/usr/bin/apt-get") || File.Exists("/bin/apt-get"))
         {
-            var refresh = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
-            var pr = await commands.RunAdminToolAsync("apt-get", AdminCommandAllowlist.AptUpgradeArgs, UpdateTimeout, ct).ConfigureAwait(false);
-            var skippedMissing = false;
+            var refresh = await commands.RunAdminToolAsync("env", ["LC_ALL=C", "apt-get", "update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
+            var pr = await commands.RunAdminToolAsync("env", ["LC_ALL=C", "apt-get", .. AdminCommandAllowlist.AptUpgradeArgs], UpdateTimeout, ct).ConfigureAwait(false);
+            var skippedMissing = IsAptFetchFailure(pr);
             if (pr is not { ExitCode: 0 } && IsAptFetchFailure(pr))
             {
                 // Stale lists point at package builds the mirror has replaced (404). Refresh and retry, skipping what is still missing.
-                refresh = await commands.RunAdminToolAsync("apt-get", ["update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
-                pr = await commands.RunAdminToolAsync("apt-get", AdminCommandAllowlist.AptUpgradeFixMissingArgs, UpdateTimeout, ct).ConfigureAwait(false);
-                skippedMissing = true;
+                refresh = await commands.RunAdminToolAsync("env", ["LC_ALL=C", "apt-get", "update"], AptListRefreshTimeout, ct).ConfigureAwait(false);
+                pr = await commands.RunAdminToolAsync("env", ["LC_ALL=C", "apt-get", .. AdminCommandAllowlist.AptUpgradeFixMissingArgs], UpdateTimeout, ct).ConfigureAwait(false);
             }
             if (pr is { ExitCode: 0 })
             {
                 var restart = File.Exists("/var/run/reboot-required");
-                var partial = skippedMissing && IsAptFetchFailure(pr)
-                    ? " Some packages were not available from the update server yet and were skipped — try again later."
-                    : "";
+                var partial = AptRetryNote(skippedMissing, pr);
                 return new(true, AptUpgradeSummary(pr.StdOut) + partial + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
             }
             if (refresh is not { ExitCode: 0 } && IsAptFetchFailure(pr))
@@ -2832,13 +2829,20 @@ public sealed class RemediationService(
         if (!write.Success) return write;
 
         // Reload sshd if installed/running so the new drop-in takes effect immediately (best-effort).
+        ProcessResult? lastReload = null;
         foreach (var unit in new[] { "ssh.service", "sshd.service" })
         {
             var reload = await commands.RunAdminToolAsync("systemctl", ["reload-or-restart", "--", unit], ct).ConfigureAwait(false);
+            lastReload = reload;
             if (reload is { ExitCode: 0 }) break;
         }
-        return write;
+        return SshdReloadResult(write, lastReload);
     }
+
+    internal static RemediationResult SshdReloadResult(RemediationResult write, ProcessResult? lastReload) =>
+        lastReload is null or { ExitCode: not 0 }
+            ? new(false, $"{write.Message} SSH settings were written, but sshd could not be reloaded: {lastReload?.StdErr ?? lastReload?.StdOut ?? "no response from systemctl"}")
+            : write;
 
     private static readonly TimeSpan AptListRefreshTimeout = TimeSpan.FromMinutes(5);
 
@@ -2868,6 +2872,11 @@ public sealed class RemediationService(
         pr is not null
         && (pr.StdErr.Contains("Failed to fetch", StringComparison.Ordinal)
             || pr.StdOut.Contains("Failed to fetch", StringComparison.Ordinal));
+
+    internal static string AptRetryNote(bool firstAttemptHadFetchFailure, ProcessResult? retry) =>
+        firstAttemptHadFetchFailure && retry is { ExitCode: 0 }
+            ? " Some packages were not available from the update server yet and were skipped - try again later."
+            : "";
 
     private string PackageManagerFailure(ProcessResult? pr, string tool, string prefix)
     {

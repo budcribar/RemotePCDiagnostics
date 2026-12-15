@@ -11,42 +11,46 @@
 {
     var r = Store.Get(m.Name);
     var kind = CheckRows.KindOf(r);
-    var report = r.Payload switch
-    {
-        WindowsIntegrityResults combined => combined.Components.Select(component => component.Report()).OfType<AreaReport>().FirstOrDefault(),
-        _ => null,
-    };
-    var showFixes = App.Remediation is not null && (kind == RowKind.Running || (report is not null && kind != RowKind.Cancelled));
-    var showReport = report is not null && kind != RowKind.Running && kind != RowKind.Cancelled;
+    var reports = (r.Payload as WindowsIntegrityResults)?.Components
+        .Select(component => (Result: component, Report: component.Report() as AreaReport))
+        .Where(item => item.Report is not null)
+        .ToList() ?? [];
+    var showFixes = App.Remediation is not null && (kind == RowKind.Running || (reports.Count > 0 && kind != RowKind.Cancelled));
+    var showReport = reports.Count > 0 && kind != RowKind.Running && kind != RowKind.Cancelled;
     @if (showFixes && App.Remediation is { } scanFixes)
     {
         <RemediationActions @ref="_scanFixUi" Actions="scanFixes" Origin="@m.Name" OnCompleted="() => RerunAfterFix(m)" />
     }
-    @if (showReport && report is { } integrity)
+    @if (showReport)
     {
-        <AreaReportData Report="integrity" CheckId="@m.Name" RunId="r.RunId" />
-        @foreach (var card in integrity.Cards)
+        @foreach (var entry in reports)
         {
-            <p class="meta">@card.Meta</p>
-            @if (App.Remediation is not null && FixAccess.Offerable(card.Actions, App.AgentFixes) is { Count: > 0 } scanActs)
+            var integrity = entry.Report!;
+            <h3>@Diagnostics.Catalog.DisplayName(entry.Result.ModuleName)</h3>
+            <AreaReportData Report="integrity" CheckId="@entry.Result.ModuleName" RunId="r.RunId" />
+            @foreach (var card in integrity.Cards)
             {
-                <div class="svc-actions" data-testid="checks-scan-fixes">
-                    @foreach (var act in scanActs)
-                    {
-                        var a = act;
-                        <button class="btn-small" data-testid="remediation-card-@card.Id-@a.Kind" data-action="remediate" data-card-id="@card.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _scanFixUi?.Ask(a)">@a.ButtonText</button>
-                    }
-                </div>
-            }
-            @foreach (var summary in card.Rows.Where(row => row.Values.Count > 0 && row.Values[0] == "CBS summary"))
-            {
-                <strong>CBS summary</strong>
-                <div class="row-detail-text">@(summary.Values.Count > 1 ? summary.Values[1] : "")</div>
-            }
-            @foreach (var row in card.Rows.Where(row => row.Values.Count > 0 && row.Values[0] != "CBS summary"))
-            {
-                <strong>@row.Values[0]</strong>
-                <div class="row-detail-text">@(row.Values.Count > 1 ? row.Values[1] : "")</div>
+                <p class="meta">@card.Meta</p>
+                @if (App.Remediation is not null && FixAccess.Offerable(card.Actions, App.AgentFixes) is { Count: > 0 } scanActs)
+                {
+                    <div class="svc-actions" data-testid="checks-scan-fixes">
+                        @foreach (var act in scanActs)
+                        {
+                            var a = act;
+                            <button class="btn-small" data-testid="remediation-card-@card.Id-@a.Kind" data-action="remediate" data-card-id="@card.Id" data-action-kind="@a.Kind" data-action-target="@a.Target" @onclick="() => _scanFixUi?.Ask(a)">@a.ButtonText</button>
+                        }
+                    </div>
+                }
+                @foreach (var summary in card.Rows.Where(row => row.Values.Count > 0 && row.Values[0] == "CBS summary"))
+                {
+                    <strong>CBS summary</strong>
+                    <div class="row-detail-text">@(summary.Values.Count > 1 ? summary.Values[1] : "")</div>
+                }
+                @foreach (var row in card.Rows.Where(row => row.Values.Count > 0 && row.Values[0] != "CBS summary"))
+                {
+                    <strong>@row.Values[0]</strong>
+                    <div class="row-detail-text">@(row.Values.Count > 1 ? row.Values[1] : "")</div>
+                }
             }
         }
     }

@@ -264,11 +264,47 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>Auditoria de segurança</value>
   </data>
-  <data name="Mod.Battery.Reading" xml:space="preserve">
-    <value>Lendo a bateria…</value>
+  <data name="Module.KeyboardTest" xml:space="preserve">
+    <value>Matriz do teclado e rollover (NKRO)</value>
   </data>
-  <data name="Mod.Battery.Empty" xml:space="preserve">
-    <value>Execute a verificação para ver a integridade da bateria.</value>
+  <data name="Module.DisplayTest" xml:space="preserve">
+    <value>Verificação de pixels mortos e toque na tela</value>
+  </data>
+  <data name="Module.PointerTest" xml:space="preserve">
+    <value>Mouse, touchpad e tela sensível ao toque</value>
+  </data>
+  <data name="Module.Benchmark" xml:space="preserve">
+    <value>Desempenho e capacidade de resposta</value>
+  </data>
+  <data name="Module.WindowsIntegrity" xml:space="preserve">
+    <value>Integridade da imagem e dos arquivos do Windows (DISM, SFC)</value>
+  </data>
+  <data name="Module.Result.Passed" xml:space="preserve">
+    <value>{0}: aprovado.</value>
+  </data>
+  <data name="Module.Result.PassedWithNote" xml:space="preserve">
+    <value>{0}: aprovado com observação.</value>
+  </data>
+  <data name="Module.Result.Failed" xml:space="preserve">
+    <value>{0}: encontrou um problema.</value>
+  </data>
+  <data name="Module.Result.Skipped" xml:space="preserve">
+    <value>{0}: ignorado.</value>
+  </data>
+  <data name="Module.Result.Cancelled" xml:space="preserve">
+    <value>{0}: cancelado.</value>
+  </data>
+  <data name="Module.Result.Running" xml:space="preserve">
+    <value>{0} está em andamento.</value>
+  </data>
+  <data name="Module.Result.AlreadyRunning" xml:space="preserve">
+    <value>{0} já está em andamento.</value>
+  </data>
+  <data name="Module.Result.WaitingKeyboard" xml:space="preserve">
+    <value>Aguardando a entrada do teclado.</value>
+  </data>
+  <data name="Module.Result.WaitingDisplay" xml:space="preserve">
+    <value>Aguardando a inspeção da tela.</value>
   </data>
   <data name="Mod.Battery.None" xml:space="preserve">
     <value>Sem bateria: este PC funciona ligado à tomada.</value>
@@ -287,9 +323,6 @@
   </data>
   <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
     <value>Abaixo de {0}% de integridade, uma bateria retém visivelmente menos carga do que quando nova.</value>
-  </data>
-  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
-    <value>Da execução do aplicativo às {0}</value>
   </data>
   <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
     <value>Encontrar um programa ou atualização (nome, editor, número KB)</value>
@@ -900,4 +933,13 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Progress.Security.Tpm" xml:space="preserve"><value>Verificando o chip de segurança (TPM)…</value></data>
   <data name="Module.NetworkAdapters" xml:space="preserve"><value>Adaptadores de rede</value></data>
   <data name="Module.WifiConfig" xml:space="preserve"><value>Configuração de Wi-Fi e rede</value></data>
+  <data name="Mod.Programs.PhasedRollout" xml:space="preserve"><value>Implantação gradual</value></data>
+  <data name="Mod.Programs.KeptBack" xml:space="preserve"><value>Retida</value></data>
+  <data name="Mod.Programs.Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="Mod.Programs.Update" xml:space="preserve"><value>Atualização</value></data>
+  <data name="Mod.Programs.HeldBackCount" xml:space="preserve"><value>{0} retidas</value></data>
+  <data name="Mod.Programs.UpdatesHeldBack" xml:space="preserve"><value>{0} atualizações retidas</value></data>
+  <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>Atualizado</value></data>
+  <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>A distribuição está liberando as atualizações gradualmente; elas serão instaladas automaticamente quando estiverem disponíveis para este PC.</value></data>
+  <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>As atualizações retidas removeriam ou substituiriam outros pacotes; revise e instale com: sudo apt full-upgrade</value></data>
 </root>

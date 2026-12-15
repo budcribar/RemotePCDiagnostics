@@ -116,7 +116,7 @@ else
                 <button type="button" class="link-button" data-testid="audit-details-toggle"
                         aria-expanded="@(_detailsOpen ? "true" : "false")"
                         @onclick="() => _detailsOpen = !_detailsOpen">
-                    <strong>@(_detailsOpen ? "▾" : "▸") All settings (@visible.Count)</strong>
+                    <strong>@(_detailsOpen ? "▾" : "▸") @L("SecurityAudit.AllSettings", visible.Count)</strong>
                 </button>
                 @if (rep.Hidden > 0)
                 {

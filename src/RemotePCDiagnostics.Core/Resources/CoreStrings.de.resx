@@ -264,11 +264,47 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>Sicherheitsaudit</value>
   </data>
-  <data name="Mod.Battery.Reading" xml:space="preserve">
-    <value>Akku wird ausgelesen…</value>
+  <data name="Module.KeyboardTest" xml:space="preserve">
+    <value>Tastaturmatrix &amp; Rollover (NKRO)</value>
   </data>
-  <data name="Mod.Battery.Empty" xml:space="preserve">
-    <value>Führen Sie die Prüfung aus, um den Akkuzustand anzuzeigen.</value>
+  <data name="Module.DisplayTest" xml:space="preserve">
+    <value>Display-Pixelfehler- &amp; Touch-Prüfung</value>
+  </data>
+  <data name="Module.PointerTest" xml:space="preserve">
+    <value>Maus, Touchpad &amp; Touchscreen</value>
+  </data>
+  <data name="Module.Benchmark" xml:space="preserve">
+    <value>Leistung und Reaktionsfähigkeit</value>
+  </data>
+  <data name="Module.WindowsIntegrity" xml:space="preserve">
+    <value>Integrität von Windows-Image und Systemdateien (DISM, SFC)</value>
+  </data>
+  <data name="Module.Result.Passed" xml:space="preserve">
+    <value>{0} bestanden.</value>
+  </data>
+  <data name="Module.Result.PassedWithNote" xml:space="preserve">
+    <value>{0} mit Hinweis bestanden.</value>
+  </data>
+  <data name="Module.Result.Failed" xml:space="preserve">
+    <value>{0} hat ein Problem gefunden.</value>
+  </data>
+  <data name="Module.Result.Skipped" xml:space="preserve">
+    <value>{0} wurde übersprungen.</value>
+  </data>
+  <data name="Module.Result.Cancelled" xml:space="preserve">
+    <value>{0} wurde abgebrochen.</value>
+  </data>
+  <data name="Module.Result.Running" xml:space="preserve">
+    <value>{0} läuft.</value>
+  </data>
+  <data name="Module.Result.AlreadyRunning" xml:space="preserve">
+    <value>{0} läuft bereits.</value>
+  </data>
+  <data name="Module.Result.WaitingKeyboard" xml:space="preserve">
+    <value>Warte auf Tastatureingaben.</value>
+  </data>
+  <data name="Module.Result.WaitingDisplay" xml:space="preserve">
+    <value>Warte auf die Display-Prüfung.</value>
   </data>
   <data name="Mod.Battery.None" xml:space="preserve">
     <value>Kein Akku: Dieser PC läuft im Netzbetrieb.</value>
@@ -287,9 +323,6 @@
   </data>
   <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
     <value>Unter {0}% Zustand hält ein Akku merklich weniger Ladung als im Neuzustand.</value>
-  </data>
-  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
-    <value>Aus dem App-Durchlauf um {0}</value>
   </data>
   <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
     <value>Programm oder Update suchen (Name, Herausgeber, KB-Nummer)</value>
@@ -900,4 +933,13 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Progress.Security.Tpm" xml:space="preserve"><value>Sicherheitschip (TPM) wird geprüft…</value></data>
   <data name="Module.NetworkAdapters" xml:space="preserve"><value>Netzwerkadapter</value></data>
   <data name="Module.WifiConfig" xml:space="preserve"><value>WLAN- und Netzwerkkonfiguration</value></data>
+  <data name="Mod.Programs.PhasedRollout" xml:space="preserve"><value>Gestaffelte Einführung</value></data>
+  <data name="Mod.Programs.KeptBack" xml:space="preserve"><value>Zurückgehalten</value></data>
+  <data name="Mod.Programs.Security" xml:space="preserve"><value>Sicherheitsupdate</value></data>
+  <data name="Mod.Programs.Update" xml:space="preserve"><value>Update</value></data>
+  <data name="Mod.Programs.HeldBackCount" xml:space="preserve"><value>{0} zurückgehalten</value></data>
+  <data name="Mod.Programs.UpdatesHeldBack" xml:space="preserve"><value>{0} Updates zurückgehalten</value></data>
+  <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>Aktuell</value></data>
+  <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>Gestaffelte Updates werden schrittweise von der Distribution freigegeben und automatisch installiert, sobald sie für diesen PC verfügbar sind.</value></data>
+  <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>Zurückgehaltene Updates würden andere Pakete entfernen oder ersetzen; prüfe sie und installiere sie mit: sudo apt full-upgrade</value></data>
 </root>

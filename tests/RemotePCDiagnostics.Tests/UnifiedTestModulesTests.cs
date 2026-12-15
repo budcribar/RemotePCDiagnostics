@@ -1,6 +1,7 @@
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Input;
 using RemotePCDiagnostics.Core.Session;
 using RemotePCDiagnostics.Core.Workflow;
 using RemotePCDiagnostics.TestPlan;
@@ -42,6 +43,23 @@ public sealed class UnifiedTestModulesTests
     }
 
     [Fact]
+    public async Task Hands_on_module_rejects_a_second_run_without_throwing_or_replacing_the_first()
+    {
+        var qa = new PhysicalBenchQaService();
+        var module = new KeyboardTestModule(qa, true);
+        var first = module.RefreshAsync(null);
+        for (var attempt = 0; attempt < 100 && !module.IsWaitingForPerson; attempt++) await Task.Delay(5);
+
+        var second = await module.RefreshAsync(null);
+        Assert.Equal(DiagnosticStatus.Warning, second.Status);
+        Assert.Contains("already running", second.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(module.IsWaitingForPerson);
+
+        qa.Update(s => s with { KeyboardOutcome = PhysicalCheckOutcome.Passed });
+        Assert.Equal(DiagnosticStatus.Ok, (await first).Status);
+    }
+
+    [Fact]
     public async Task Windows_integrity_module_runs_both_scans_and_combines_their_results()
     {
         var calls = new List<string>();
@@ -63,6 +81,31 @@ public sealed class UnifiedTestModulesTests
         var details = Assert.IsType<WindowsIntegrityResults>(result.Payload);
         Assert.Equal(DiagnosticStatus.Ok, details.Dism.Status);
         Assert.Equal(DiagnosticStatus.Warning, details.Sfc!.Status);
+    }
+
+    [Fact]
+    public async Task Pointer_result_carries_the_updated_qa_outcome_into_the_certificate()
+    {
+        var qa = new PhysicalBenchQaService();
+        using var pointer = new PointerTestService(grace: TimeSpan.Zero);
+        var module = new PointerTestModule(pointer, qa, true);
+        var store = new ResultStore();
+        var diagnostics = new DiagnosticsService(store, [module], new ModuleCatalog());
+
+        var run = diagnostics.RunAsync(ModuleSlugs.PointerTest);
+        for (var attempt = 0; attempt < 100 && !module.IsWaitingForPerson; attempt++) await Task.Delay(5);
+        Assert.True(module.IsWaitingForPerson);
+
+        pointer.Start(new PointerDevice("test-mouse", "Test mouse", PointerDeviceKind.Mouse));
+        pointer.FailStep();
+        pointer.Skip();
+        pointer.Skip();
+        pointer.Skip();
+
+        var result = await run;
+        var payload = Assert.IsType<PointerTestDiagnosticPayload>(result.Payload);
+        Assert.Equal(PhysicalCheckOutcome.Failed, payload.Qa.PointerOutcome);
+        Assert.Equal(DiagnosticStatus.Error, HardwareQaCertificate.Capture(store, "POINTER-PC").Items.Single(i => i.Id == "pointer").Status);
     }
 
     [Fact]

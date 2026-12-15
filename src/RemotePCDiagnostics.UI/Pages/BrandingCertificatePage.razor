@@ -586,7 +586,8 @@ else if (waitingFor is { Length: > 0 })
             draft: _qaDraft,
             beforeBenchmark: App.Benchmarks?.Before,
             afterBenchmark: App.Benchmarks?.After,
-            certificateItems: certItems);
+            certificateItems: certItems,
+            catalog: Diagnostics.Catalog);
         if (App.Workflow is not null && (_cachedSnap.TestedCount > 0 || _cachedSnap.Benchmark is not null))
             _qaDraft = QaDraftStore.Default.SaveFromSnapshot(_cachedSnap) ?? _qaDraft;
         _cachedCertHtml = HardwareQaCertificate.BuildHtml(_cachedSnap);

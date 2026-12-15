@@ -759,6 +759,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
 
         // Details card starts collapsed (no table rendered until expanded) and no redundant KPI cards
         Assert.Equal("false", cut.Find("[data-testid='audit-details-toggle']").GetAttribute("aria-expanded"));
+        Assert.Contains("All settings (5)", cut.Find("[data-testid='audit-details-toggle']").TextContent);
         Assert.Empty(cut.FindAll("[data-testid='audit-table']"));
         Assert.Empty(cut.FindAll("[data-testid='audit-card-failed']"));
 

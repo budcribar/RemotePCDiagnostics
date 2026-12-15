@@ -38,13 +38,15 @@ public abstract class HandsOnDiagnosticModule : IHandsOnModule
 
     protected abstract void ResetForRun();
     protected abstract DiagnosticResult? CurrentResult { get; }
+    protected string ResultMessage(string key) => Localization.CoreText.L($"Module.Result.{key}", DisplayName);
 
     public async Task<DiagnosticResult> RefreshAsync(IProgress<string>? progress, CancellationToken cancellationToken = default)
     {
         var pending = new TaskCompletionSource<DiagnosticResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {
-            if (_pending is not null) throw new InvalidOperationException($"{DisplayName} is already running.");
+            if (_pending is not null)
+                return new DiagnosticResult(Name, DiagnosticStatus.Warning, ResultMessage("AlreadyRunning"), DateTimeOffset.Now);
             _pending = pending;
         }
 
@@ -58,7 +60,7 @@ public abstract class HandsOnDiagnosticModule : IHandsOnModule
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return new DiagnosticResult(Name, DiagnosticStatus.Warning, $"The {DisplayName.ToLowerInvariant()} was cancelled.", DateTimeOffset.Now) { Cancelled = true };
+            return new DiagnosticResult(Name, DiagnosticStatus.Warning, ResultMessage("Cancelled"), DateTimeOffset.Now) { Cancelled = true };
         }
         finally
         {
@@ -93,13 +95,13 @@ public sealed class KeyboardTestModule(PhysicalBenchQaService qa)
     {
         var snapshot = qa.Current;
         if (PhysicalResult(snapshot.KeyboardOutcome, snapshot) is { } result) Observe(result);
-        else if (IsActive) ReportProgress(new DiagnosticResult(Name, DiagnosticStatus.Running, "Waiting for keyboard input.", DateTimeOffset.Now, snapshot));
+        else if (IsActive) ReportProgress(new DiagnosticResult(Name, DiagnosticStatus.Running, ResultMessage("WaitingKeyboard"), DateTimeOffset.Now, snapshot));
     }
     internal static DiagnosticResult? PhysicalResult(PhysicalCheckOutcome outcome, object snapshot) => outcome switch
     {
-        PhysicalCheckOutcome.Passed => new DiagnosticResult(ModuleSlugs.KeyboardTest, DiagnosticStatus.Ok, "Keyboard test passed.", DateTimeOffset.Now, snapshot),
-        PhysicalCheckOutcome.PassedWithNote => new DiagnosticResult(ModuleSlugs.KeyboardTest, DiagnosticStatus.Warning, "Keyboard test passed with a note.", DateTimeOffset.Now, snapshot),
-        PhysicalCheckOutcome.Failed => new DiagnosticResult(ModuleSlugs.KeyboardTest, DiagnosticStatus.Error, "Keyboard test found a problem.", DateTimeOffset.Now, snapshot),
+        PhysicalCheckOutcome.Passed => new DiagnosticResult(ModuleSlugs.KeyboardTest, DiagnosticStatus.Ok, Localization.CoreText.L("Module.Result.Passed", Localization.CoreText.ModuleName(ModuleSlugs.KeyboardTest, "Keyboard test (every key)")), DateTimeOffset.Now, snapshot),
+        PhysicalCheckOutcome.PassedWithNote => new DiagnosticResult(ModuleSlugs.KeyboardTest, DiagnosticStatus.Warning, Localization.CoreText.L("Module.Result.PassedWithNote", Localization.CoreText.ModuleName(ModuleSlugs.KeyboardTest, "Keyboard test (every key)")), DateTimeOffset.Now, snapshot),
+        PhysicalCheckOutcome.Failed => new DiagnosticResult(ModuleSlugs.KeyboardTest, DiagnosticStatus.Error, Localization.CoreText.L("Module.Result.Failed", Localization.CoreText.ModuleName(ModuleSlugs.KeyboardTest, "Keyboard test (every key)")), DateTimeOffset.Now, snapshot),
         _ => null,
     };
 }
@@ -114,16 +116,16 @@ public sealed class DisplayTestModule(PhysicalBenchQaService qa)
     protected override void ResetForRun() => qa.Update(s => s with { DisplayOutcome = PhysicalCheckOutcome.NotRun });
     protected override DiagnosticResult? CurrentResult => qa.Current.DisplayOutcome switch
     {
-        PhysicalCheckOutcome.Passed => new(Name, DiagnosticStatus.Ok, "Display test passed.", DateTimeOffset.Now, qa.Current),
-        PhysicalCheckOutcome.PassedWithNote => new(Name, DiagnosticStatus.Warning, "Display test passed with a note.", DateTimeOffset.Now, qa.Current),
-        PhysicalCheckOutcome.Failed => new(Name, DiagnosticStatus.Error, "Display test found a problem.", DateTimeOffset.Now, qa.Current),
+        PhysicalCheckOutcome.Passed => new(Name, DiagnosticStatus.Ok, ResultMessage("Passed"), DateTimeOffset.Now, qa.Current),
+        PhysicalCheckOutcome.PassedWithNote => new(Name, DiagnosticStatus.Warning, ResultMessage("PassedWithNote"), DateTimeOffset.Now, qa.Current),
+        PhysicalCheckOutcome.Failed => new(Name, DiagnosticStatus.Error, ResultMessage("Failed"), DateTimeOffset.Now, qa.Current),
         _ => null,
     };
     private void OnChanged()
     {
         var snapshot = qa.Current;
         if (CurrentResult is { } result) Observe(result);
-        else if (IsActive) ReportProgress(new DiagnosticResult(Name, DiagnosticStatus.Running, "Waiting for display inspection.", DateTimeOffset.Now, snapshot));
+        else if (IsActive) ReportProgress(new DiagnosticResult(Name, DiagnosticStatus.Running, ResultMessage("WaitingDisplay"), DateTimeOffset.Now, snapshot));
     }
 }
 
@@ -146,12 +148,10 @@ public sealed class PointerTestModule(PointerTestService pointer, PhysicalBenchQ
         if (snap.Verdict == PointerTestVerdict.Running)
         {
             Volatile.Write(ref _pointerRunStarted, 1);
-            ReportProgress(new DiagnosticResult(Name, DiagnosticStatus.Running, "Pointer test is running.", DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snap)));
+            ReportProgress(new DiagnosticResult(Name, DiagnosticStatus.Running, ResultMessage("Running"), DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snap)));
             return;
         }
-        if (Volatile.Read(ref _pointerRunStarted) == 0) return;
-        if (PointerResult(snap) is not { } result) return;
-        Volatile.Write(ref _pointerRunStarted, 0);
+        if (Volatile.Read(ref _pointerRunStarted) == 0 || PointerResult(snap) is null) return;
         var outcome = snap.Verdict switch
         {
             PointerTestVerdict.Passed when snap.Steps.Any(step => step.State == PointerStepState.Skipped) => PhysicalCheckOutcome.PassedWithNote,
@@ -164,14 +164,17 @@ public sealed class PointerTestModule(PointerTestService pointer, PhysicalBenchQ
             PointerOutcome = outcome,
             PointerSummary = BenchQaRunner.PointerSummary(snap),
         });
+        var result = PointerResult(snap);
+        if (result is null) return;
+        Volatile.Write(ref _pointerRunStarted, 0);
         Observe(result);
     }
     private DiagnosticResult? PointerResult(PointerTestSnapshot snapshot) => snapshot.Verdict switch
     {
-        PointerTestVerdict.Passed => new(Name, DiagnosticStatus.Ok, "Pointer test passed.", DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)),
-        PointerTestVerdict.Skipped => new(Name, DiagnosticStatus.Warning, "Pointer test was skipped.", DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)),
-        PointerTestVerdict.Failed => new(Name, DiagnosticStatus.Error, "Pointer test found a problem.", DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)),
-        PointerTestVerdict.Cancelled => new(Name, DiagnosticStatus.Warning, "Pointer test was cancelled.", DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)) { Cancelled = true },
+        PointerTestVerdict.Passed => new(Name, DiagnosticStatus.Ok, ResultMessage("Passed"), DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)),
+        PointerTestVerdict.Skipped => new(Name, DiagnosticStatus.Warning, ResultMessage("Skipped"), DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)),
+        PointerTestVerdict.Failed => new(Name, DiagnosticStatus.Error, ResultMessage("Failed"), DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)),
+        PointerTestVerdict.Cancelled => new(Name, DiagnosticStatus.Warning, ResultMessage("Cancelled"), DateTimeOffset.Now, new PointerTestDiagnosticPayload(qa.Current, snapshot)) { Cancelled = true },
         _ => null,
     };
 }

@@ -425,7 +425,8 @@ public static class HardwareQaCertificate
         BenchmarkRun? beforeBenchmark = null,
         BenchmarkRun? afterBenchmark = null,
         bool? cleanBootBenchmark = null,
-        IReadOnlyCollection<string>? certificateItems = null)
+        IReadOnlyCollection<string>? certificateItems = null,
+        ModuleCatalog? catalog = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         physicalQa = PhysicalBenchQaSnapshot.FromResults(store) ?? physicalQa;
@@ -614,7 +615,14 @@ public static class HardwareQaCertificate
             items.RemoveAll(i => !allowedCertItems.Contains(i.Id));
 
         for (var i = 0; i < items.Count; i++)
-            items[i] = items[i] with { Group = GroupLabelFor(items[i].Id) };
+        {
+            var itemName = TestNames.ForCertItem(items[i].Id, catalog);
+            items[i] = items[i] with
+            {
+                Label = itemName == items[i].Id ? items[i].Label : itemName,
+                Group = GroupLabelFor(items[i].Id),
+            };
+        }
 
         var stressCharts = CaptureStressCharts(store, items, draft);
 

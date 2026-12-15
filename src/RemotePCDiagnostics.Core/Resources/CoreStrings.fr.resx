@@ -264,11 +264,47 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>Audit de sécurité</value>
   </data>
-  <data name="Mod.Battery.Reading" xml:space="preserve">
-    <value>Lecture de la batterie…</value>
+  <data name="Module.KeyboardTest" xml:space="preserve">
+    <value>Matrice clavier et rollover (NKRO)</value>
   </data>
-  <data name="Mod.Battery.Empty" xml:space="preserve">
-    <value>Lancez la vérification pour voir l'état de la batterie.</value>
+  <data name="Module.DisplayTest" xml:space="preserve">
+    <value>Vérification des pixels morts et du tactile</value>
+  </data>
+  <data name="Module.PointerTest" xml:space="preserve">
+    <value>Souris, pavé tactile et écran tactile</value>
+  </data>
+  <data name="Module.Benchmark" xml:space="preserve">
+    <value>Performances et réactivité</value>
+  </data>
+  <data name="Module.WindowsIntegrity" xml:space="preserve">
+    <value>Intégrité de l’image Windows et des fichiers système (DISM, SFC)</value>
+  </data>
+  <data name="Module.Result.Passed" xml:space="preserve">
+    <value>{0} réussi.</value>
+  </data>
+  <data name="Module.Result.PassedWithNote" xml:space="preserve">
+    <value>{0} réussi avec une remarque.</value>
+  </data>
+  <data name="Module.Result.Failed" xml:space="preserve">
+    <value>{0} a détecté un problème.</value>
+  </data>
+  <data name="Module.Result.Skipped" xml:space="preserve">
+    <value>{0} ignoré.</value>
+  </data>
+  <data name="Module.Result.Cancelled" xml:space="preserve">
+    <value>{0} annulé.</value>
+  </data>
+  <data name="Module.Result.Running" xml:space="preserve">
+    <value>{0} est en cours.</value>
+  </data>
+  <data name="Module.Result.AlreadyRunning" xml:space="preserve">
+    <value>{0} est déjà en cours.</value>
+  </data>
+  <data name="Module.Result.WaitingKeyboard" xml:space="preserve">
+    <value>En attente des saisies au clavier.</value>
+  </data>
+  <data name="Module.Result.WaitingDisplay" xml:space="preserve">
+    <value>En attente de l’inspection de l’écran.</value>
   </data>
   <data name="Mod.Battery.None" xml:space="preserve">
     <value>Aucune batterie : ce PC fonctionne sur secteur.</value>
@@ -287,9 +323,6 @@
   </data>
   <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
     <value>En dessous de {0} % d'état, une batterie conserve nettement moins de charge qu'à l'état neuf.</value>
-  </data>
-  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
-    <value>Issu de l'exécution de l'application à {0}</value>
   </data>
   <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
     <value>Rechercher un programme ou une mise à jour (nom, éditeur, numéro KB)</value>
@@ -900,4 +933,13 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Progress.Security.Tpm" xml:space="preserve"><value>Vérification de la puce de sécurité (TPM)…</value></data>
   <data name="Module.NetworkAdapters" xml:space="preserve"><value>Cartes réseau</value></data>
   <data name="Module.WifiConfig" xml:space="preserve"><value>Configuration Wi-Fi et réseau</value></data>
+  <data name="Mod.Programs.PhasedRollout" xml:space="preserve"><value>Déploiement progressif</value></data>
+  <data name="Mod.Programs.KeptBack" xml:space="preserve"><value>Retenue</value></data>
+  <data name="Mod.Programs.Security" xml:space="preserve"><value>Sécurité</value></data>
+  <data name="Mod.Programs.Update" xml:space="preserve"><value>Mise à jour</value></data>
+  <data name="Mod.Programs.HeldBackCount" xml:space="preserve"><value>{0} retenues</value></data>
+  <data name="Mod.Programs.UpdatesHeldBack" xml:space="preserve"><value>{0} mises à jour retenues</value></data>
+  <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>À jour</value></data>
+  <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>La distribution déploie progressivement les mises à jour, qui s’installeront automatiquement lorsqu’elles seront disponibles pour ce PC.</value></data>
+  <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>Les mises à jour retenues supprimeraient ou remplaceraient d’autres paquets ; examinez-les et installez-les avec : sudo apt full-upgrade</value></data>
 </root>

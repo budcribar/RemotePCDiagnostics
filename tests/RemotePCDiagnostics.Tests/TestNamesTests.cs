@@ -42,6 +42,16 @@ public class TestNamesTests
     }
 
     [Fact]
+    public void Certificate_capture_uses_the_registered_module_catalog_for_names()
+    {
+        var (modules, catalog) = CheckConsistencyTests.LoadBundled();
+        var webcam = modules.Single(m => m.Name == ModuleSlugs.Webcam);
+        var expected = RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(webcam.Name, catalog.ModuleFor(webcam.Id)!.DisplayName);
+        var snapshot = HardwareQaCertificate.Capture(new ResultStore(), "BENCH", catalog: catalog);
+        Assert.Equal(expected, snapshot.Items.Single(i => i.Id == "webcam").Label);
+    }
+
+    [Fact]
     public void Every_qa_certificate_row_is_named_by_the_test_that_fills_it()
     {
         foreach (var item in HardwareQaCertificate.Groups.SelectMany(g => g.Items))

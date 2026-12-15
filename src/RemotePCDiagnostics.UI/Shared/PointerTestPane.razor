@@ -225,6 +225,7 @@
     private PeriodicTimer? _ticker;
     private CancellationTokenSource? _tickCts;
     private bool _autoStarted;
+    private bool _starting;
     private bool _fullscreen;
     private PointerButton? _dragBox;
     private readonly HashSet<long> _touches = [];
@@ -267,16 +268,26 @@
 
     private async Task Start()
     {
+        if (_starting || Service.Current.Verdict == PointerTestVerdict.Running) return;
         var device = _devices.FirstOrDefault(d => d.Id == _deviceId) ?? _devices.FirstOrDefault();
         if (device is null || !await ReadyToStartAsync()) return;
-        _dragBox = null;
-        _touches.Clear();
-        (_gridLeft, _gridTop, _gridW, _gridH) = (0, 0, 0, 0);
-        if (Diagnostics.CanRun(ModuleSlugs.PointerTest)) _ = Diagnostics.RunAsync(ModuleSlugs.PointerTest);
-        Service.Start(device);
-        StartTicker();
-        _fullscreen = true;
-        App.Fullscreen?.RequestFullscreen(true);
+        _starting = true;
+        try
+        {
+            _dragBox = null;
+            _touches.Clear();
+            (_gridLeft, _gridTop, _gridW, _gridH) = (0, 0, 0, 0);
+            var moduleRun = Diagnostics.CanRun(ModuleSlugs.PointerTest) ? Diagnostics.RunAsync(ModuleSlugs.PointerTest) : null;
+            Service.Start(device);
+            StartTicker();
+            _fullscreen = true;
+            App.Fullscreen?.RequestFullscreen(true);
+            if (moduleRun is not null) await moduleRun;
+        }
+        finally
+        {
+            _starting = false;
+        }
     }
 
     private Task SwitchTo(PointerDevice device)

@@ -78,6 +78,34 @@ public sealed partial class LocalizationTests
         }
     }
 
+    [Fact]
+    public void Module_names_hands_on_results_and_program_update_labels_are_translated_in_all_tier1_languages()
+    {
+        var previousUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            foreach (var code in Tier1SatelliteCodes)
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(code);
+                Assert.NotEqual("Keyboard", CoreText.L("Module.KeyboardTest"));
+                Assert.NotEqual("Display", CoreText.L("Module.DisplayTest"));
+                Assert.NotEqual("Pointer", CoreText.L("Module.PointerTest"));
+                Assert.NotEqual("Benchmark", CoreText.L("Module.Benchmark"));
+                Assert.DoesNotContain("Windows image & system files", CoreText.L("Module.WindowsIntegrity"), StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("passed.", CoreText.L("Module.Result.Passed", "Keyboard"), StringComparison.OrdinalIgnoreCase);
+                Assert.NotEqual("Phased rollout", CoreText.L("Mod.Programs.PhasedRollout"));
+                Assert.DoesNotContain("Phased updates", CoreText.L("Mod.Programs.PhasedNote"), StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("Kept-back updates", CoreText.L("Mod.Programs.KeptBackNote"), StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("held back", CoreText.L("Mod.Programs.UpdatesHeldBack", 2), StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("All settings", UiText.L("SecurityAudit.AllSettings", 3), StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousUiCulture;
+        }
+    }
+
     [Theory]
     [InlineData("en-US", "Dashboard")]
     [InlineData("es", "Panel")]

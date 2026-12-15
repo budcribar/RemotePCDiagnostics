@@ -391,6 +391,7 @@ public static class AdminCommandAllowlist
         ["shutdown"] = ["/usr/sbin/shutdown", "/sbin/shutdown"],
         ["ubuntu-drivers"] = ["/usr/bin/ubuntu-drivers", "/bin/ubuntu-drivers"],
         ["apt-get"] = ["/usr/bin/apt-get", "/bin/apt-get"],
+        ["env"] = ["/usr/bin/env", "/bin/env"],
         ["dnf"] = ["/usr/bin/dnf", "/bin/dnf"],
         ["pacman"] = ["/usr/bin/pacman", "/bin/pacman"],
         ["zypper"] = ["/usr/bin/zypper", "/bin/zypper"],
@@ -460,6 +461,8 @@ public static class AdminCommandAllowlist
     /// </summary>
     public static bool IsLinuxAdminCommand(string leaf, IReadOnlyList<string> args) => leaf switch
     {
+        "env" => args.Count >= 3 && args[0] == "LC_ALL=C" && args[1] == "apt-get"
+            && IsLinuxAdminCommand("apt-get", args.Skip(2).ToArray()),
         "systemctl" => (args is ["restart" or "reset-failed" or "reload-or-restart", "--", var unit] && IsServiceUnitName(unit))
             || args is ["reboot", "--firmware-setup"]
             || args is ["enable", "--now", "dnf-automatic.timer"],

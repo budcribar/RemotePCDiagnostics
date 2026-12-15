@@ -524,7 +524,7 @@ public class PointerTestPageTests : BunitContext
     }
 
     [Fact]
-    public void The_pointer_row_opens_a_pane_that_lists_the_devices_and_runs_the_steps()
+    public async Task The_pointer_row_opens_a_pane_that_lists_the_devices_and_runs_the_steps()
     {
         var hw = new FakePhysicalInput(Mouse);
         var pointer = new PointerTestService(hw, grace: TimeSpan.Zero);
@@ -532,7 +532,7 @@ public class PointerTestPageTests : BunitContext
 
         Assert.NotNull(page.Find("[data-testid='interactive-row-pointer']"));
         Assert.Contains("Logitech USB Receiver (mouse)", page.Find("[data-testid='pointer-device-select']").TextContent);
-        page.Find("[data-testid='pointer-start']").Click();
+        var start = page.Find("[data-testid='pointer-start']").ClickAsync();
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-overlay']")));
         Assert.Equal(4, page.FindAll(".ptr-corner").Count);
 
@@ -554,16 +554,17 @@ public class PointerTestPageTests : BunitContext
         page.Find("[data-testid='pointer-overlay-stop']").Click();
         page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='pointer-overlay']")));
         Assert.Equal("Stopped", page.Find("[data-testid='interactive-status-pointer']").TextContent.Trim());
+        await start;
     }
 
     [Fact]
-    public void Releasing_drag_on_overlay_outside_target_resets_dragging_box()
+    public async Task Releasing_drag_on_overlay_outside_target_resets_dragging_box()
     {
         var hw = new FakePhysicalInput(Mouse);
         var pointer = new PointerTestService(hw, grace: TimeSpan.Zero);
         var page = Render(hw, pointer, new PhysicalBenchQaService(), "pointer");
 
-        page.Find("[data-testid='pointer-start']").Click();
+        var start = page.Find("[data-testid='pointer-start']").ClickAsync();
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-overlay']")));
         for (var i = 0; i < 3; i++) page.Find("[data-testid='pointer-skip']").Click();
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='pointer-drag-area']")));
@@ -575,6 +576,8 @@ public class PointerTestPageTests : BunitContext
         page.Find("[data-testid='pointer-overlay']").TriggerEvent("onpointerup", new PointerEventArgs { Button = 0 });
         page.WaitForAssertion(() => Assert.DoesNotContain("ptr-dragging", page.Find("[data-testid='pointer-box-left']").ClassName ?? ""));
         Assert.False(pointer.Current.LeftDragged);
+        page.Find("[data-testid='pointer-overlay-stop']").Click();
+        await start;
     }
 
     [Fact]

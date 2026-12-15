@@ -264,11 +264,47 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>セキュリティ監査</value>
   </data>
-  <data name="Mod.Battery.Reading" xml:space="preserve">
-    <value>バッテリーを読み取っています…</value>
+  <data name="Module.KeyboardTest" xml:space="preserve">
+    <value>キーボードマトリックスとロールオーバー (NKRO)</value>
   </data>
-  <data name="Mod.Battery.Empty" xml:space="preserve">
-    <value>バッテリーの状態を確認するにはチェックを実行してください。</value>
+  <data name="Module.DisplayTest" xml:space="preserve">
+    <value>画素欠陥とタッチの検査</value>
+  </data>
+  <data name="Module.PointerTest" xml:space="preserve">
+    <value>マウス、タッチパッド、タッチスクリーン</value>
+  </data>
+  <data name="Module.Benchmark" xml:space="preserve">
+    <value>パフォーマンスと応答性のベンチマーク</value>
+  </data>
+  <data name="Module.WindowsIntegrity" xml:space="preserve">
+    <value>Windows イメージとシステムファイルの整合性 (DISM、SFC)</value>
+  </data>
+  <data name="Module.Result.Passed" xml:space="preserve">
+    <value>{0}に合格しました。</value>
+  </data>
+  <data name="Module.Result.PassedWithNote" xml:space="preserve">
+    <value>{0}は注記付きで合格しました。</value>
+  </data>
+  <data name="Module.Result.Failed" xml:space="preserve">
+    <value>{0}で問題が見つかりました。</value>
+  </data>
+  <data name="Module.Result.Skipped" xml:space="preserve">
+    <value>{0}をスキップしました。</value>
+  </data>
+  <data name="Module.Result.Cancelled" xml:space="preserve">
+    <value>{0}をキャンセルしました。</value>
+  </data>
+  <data name="Module.Result.Running" xml:space="preserve">
+    <value>{0}を実行中です。</value>
+  </data>
+  <data name="Module.Result.AlreadyRunning" xml:space="preserve">
+    <value>{0}はすでに実行中です。</value>
+  </data>
+  <data name="Module.Result.WaitingKeyboard" xml:space="preserve">
+    <value>キーボード入力を待っています。</value>
+  </data>
+  <data name="Module.Result.WaitingDisplay" xml:space="preserve">
+    <value>ディスプレイの検査を待っています。</value>
   </data>
   <data name="Mod.Battery.None" xml:space="preserve">
     <value>バッテリーなし: この PC は AC 電源で動作しています。</value>
@@ -287,9 +323,6 @@
   </data>
   <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
     <value>状態が {0}% を下回ると、バッテリーの持ちは新品時より明らかに短くなります。</value>
-  </data>
-  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
-    <value>{0} のアプリ実行結果より</value>
   </data>
   <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
     <value>プログラムまたは更新プログラムを検索 (名前、発行元、KB 番号)</value>
@@ -900,4 +933,13 @@
   <data name="Progress.Security.Tpm" xml:space="preserve"><value>セキュリティチップ (TPM) を確認しています…</value></data>
   <data name="Module.NetworkAdapters" xml:space="preserve"><value>ネットワークアダプター</value></data>
   <data name="Module.WifiConfig" xml:space="preserve"><value>Wi-Fi とネットワークの設定</value></data>
+  <data name="Mod.Programs.PhasedRollout" xml:space="preserve"><value>段階的なロールアウト</value></data>
+  <data name="Mod.Programs.KeptBack" xml:space="preserve"><value>保留中</value></data>
+  <data name="Mod.Programs.Security" xml:space="preserve"><value>セキュリティ</value></data>
+  <data name="Mod.Programs.Update" xml:space="preserve"><value>更新</value></data>
+  <data name="Mod.Programs.HeldBackCount" xml:space="preserve"><value>{0} 件を保留</value></data>
+  <data name="Mod.Programs.UpdatesHeldBack" xml:space="preserve"><value>{0} 件の更新を保留</value></data>
+  <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>最新の状態</value></data>
+  <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>ディストリビューションが更新を段階的に公開しており、この PC で利用可能になると自動的にインストールされます。</value></data>
+  <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>保留中の更新を適用すると他のパッケージが削除または置換されます。確認して次のコマンドでインストールしてください: sudo apt full-upgrade</value></data>
 </root>

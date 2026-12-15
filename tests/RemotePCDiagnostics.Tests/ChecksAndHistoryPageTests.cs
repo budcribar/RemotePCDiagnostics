@@ -526,9 +526,16 @@ public class ChecksAndHistoryPageTests : BunitContext
                 ],
                 Actions: [new AreaAction(RemediationKind.RepairComponentStore, "Repair component store")]),
         ], "Component store can be repaired", DiagnosticStatus.Warning);
+        var sfcReport = new AreaReport(
+        [
+            new AreaCard("sfc", "Protected system files", AreaLevel.Warning, "SFC found integrity violations.", "SFC details are available.",
+                ["Item", "Detail"], [new AreaRow(AreaLevel.Warning, ["SFC result", "Protected system files need repair."])],
+                Actions: [new AreaAction(RemediationKind.RepairWindowsSystemFiles, "Repair system files")]),
+        ], "Protected system files need repair", DiagnosticStatus.Warning);
         store.Set(new DiagnosticResult(ModuleSlugs.WindowsIntegrity, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now,
-            new WindowsIntegrityResults(new DiagnosticResult<AreaReport>(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now, dismReport),
-                DiagnosticResult.NotRun(ModuleSlugs.SfcVerifyOnly))));
+            new WindowsIntegrityResults(
+                new DiagnosticResult<AreaReport>(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now, dismReport),
+                new DiagnosticResult<AreaReport>(ModuleSlugs.SfcVerifyOnly, DiagnosticStatus.Warning, sfcReport.Summary, DateTimeOffset.Now, sfcReport))));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
         var cut = Render<ChecksPage>();
@@ -557,7 +564,9 @@ public class ChecksAndHistoryPageTests : BunitContext
         {
             Assert.Contains("CBS summary", cut.Find("[data-testid='checks-detail-body']").TextContent);
             Assert.Contains("2 corrupted packages detected", cut.Find("[data-testid='checks-detail-body']").TextContent);
+            Assert.Contains("Protected system files need repair.", cut.Find("[data-testid='checks-detail-body']").TextContent);
             Assert.NotNull(cut.Find("[data-testid='checks-scan-fixes']"));
+            Assert.NotNull(cut.Find("[data-testid='remediation-card-sfc-RepairWindowsSystemFiles']"));
         });
 
         await cut.InvokeAsync(() => cut.Find($"[data-testid='remediation-card-dism-{RemediationKind.RepairComponentStore}']").Click());

@@ -251,6 +251,34 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Contains("Could not get lock /var/lib/dpkg/lock-frontend", res.Message);
         var upgradeCall = Assert.Single(calls, c => c.Args.Contains("upgrade"));
         Assert.Equal(RemediationService.UpdateTimeout, upgradeCall.Timeout);
+        Assert.Equal("env", Path.GetFileName(upgradeCall.File));
+        Assert.Equal("LC_ALL=C", upgradeCall.Args[0]);
+    }
+
+    [Fact]
+    public async Task InstallLinuxUpdates_keeps_the_skipped_packages_note_after_a_successful_fix_missing_retry()
+    {
+        // Linux-only integration path; ci.yml's unix-host job runs this test class on Linux.
+        if (!OperatingSystem.IsLinux() || (!File.Exists("/usr/bin/apt-get") && !File.Exists("/bin/apt-get"))) return;
+
+        var calls = new List<(string File, IReadOnlyList<string> Args, TimeSpan Timeout)>();
+        var launcher = new RecordingLauncher((file, args, timeout) =>
+        {
+            calls.Add((file, args, timeout));
+            if (args.Contains("upgrade") && args.Contains("--fix-missing"))
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "0 upgraded, 0 newly installed", "", false);
+            if (args.Contains("upgrade"))
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Failed to fetch package.deb 404 Not Found", false);
+            return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", "", false);
+        });
+
+        var service = new RemediationService(new SystemCommandRunner(launcher, isProcessElevated: () => true));
+        var result = await service.ExecuteAsync(new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates"), CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Contains("were skipped", result.Message);
+        var retry = Assert.Single(calls, call => call.Args.Contains("--fix-missing"));
+        Assert.Equal("LC_ALL=C", retry.Args[0]);
     }
 
     [Fact]
@@ -265,6 +293,7 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["reboot", "--firmware-setup"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["enable", "--now", "dnf-automatic.timer"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["reload-or-restart", "--", "ssh.service"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("env", ["LC_ALL=C", "apt-get", "update"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "unattended-upgrades"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dnf", ["install", "-y", "dnf-automatic"]));
 
@@ -276,8 +305,14 @@ public sealed class LinuxModulesTests : IDisposable
             var conf = File.ReadAllText(Path.Combine(tmpRoot, "etc", "ssh", "sshd_config.d", "00-rpcd-hardening.conf"));
             Assert.Contains("PermitRootLogin prohibit-password", conf);
 
+            var aptConfPath = Path.Combine(tmpRoot, "etc", "apt", "apt.conf.d", "20auto-upgrades");
+            Directory.CreateDirectory(Path.GetDirectoryName(aptConfPath)!);
+            File.WriteAllText(aptConfPath, "// keep this comment\nAPT::Periodic::Unattended-Upgrade \"0\";\nAPT::Periodic::AutocleanInterval \"7\";\n");
             Assert.True(RemotePCDiagnostics.Core.Security.LinuxSshFixes.EnableAptAutoUpgrades(tmpRoot).Ok);
-            var aptConf = File.ReadAllText(Path.Combine(tmpRoot, "etc", "apt", "apt.conf.d", "20auto-upgrades"));
+            var aptConf = File.ReadAllText(aptConfPath);
+            Assert.Contains("// keep this comment", aptConf);
+            Assert.Contains("APT::Periodic::AutocleanInterval \"7\";", aptConf);
+            Assert.Contains("APT::Periodic::Update-Package-Lists \"1\";", aptConf);
             Assert.Contains("APT::Periodic::Unattended-Upgrade \"1\";", aptConf);
         }
         finally
@@ -500,6 +535,14 @@ public sealed class LinuxModulesTests : IDisposable
             "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/libg/libgphoto2/x.deb  404  Not Found")));
         Assert.False(RemediationService.IsAptFetchFailure(new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Could not get lock /var/lib/dpkg/lock-frontend")));
         Assert.False(RemediationService.IsAptFetchFailure(null));
+        var firstAttempt = new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Failed to fetch package.deb 404 Not Found");
+        var successfulRetry = new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "1 upgraded, 0 newly installed", "");
+        Assert.True(RemediationService.IsAptFetchFailure(firstAttempt));
+        Assert.Contains("were skipped", RemediationService.AptRetryNote(RemediationService.IsAptFetchFailure(firstAttempt), successfulRetry));
+        var reloadFailure = RemediationService.SshdReloadResult(new RemediationResult(true, "SSH setting applied."),
+            new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "Unit sshd.service not found"));
+        Assert.False(reloadFailure.Success);
+        Assert.Contains("could not be reloaded", reloadFailure.Message);
     }
 
     [Fact]

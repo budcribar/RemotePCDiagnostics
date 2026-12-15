@@ -741,9 +741,6 @@
   <data name="Remediation.BusyNotice" xml:space="preserve">
     <value>{0} läuft noch. Warte, bis es abgeschlossen ist, bevor du eine weitere Korrektur startest.</value>
   </data>
-  <data name="Remediation.RecentHeading" xml:space="preserve">
-    <value>Letzte automatische Korrekturen</value>
-  </data>
   <data name="Remediation.WorkingDefault" xml:space="preserve">
     <value>Wird ausgeführt… bitte warten.</value>
   </data>
@@ -5046,4 +5043,5 @@
   <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
     <value>Erweitert (~{0} Min.)</value>
   </data>
+  <data name="SecurityAudit.AllSettings" xml:space="preserve"><value>Alle Einstellungen ({0})</value></data>
 </root>

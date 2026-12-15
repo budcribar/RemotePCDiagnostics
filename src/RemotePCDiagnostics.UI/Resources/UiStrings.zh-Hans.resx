@@ -741,9 +741,6 @@
   <data name="Remediation.BusyNotice" xml:space="preserve">
     <value>{0} 仍在运行。等待它完成后再开始另一次修复。</value>
   </data>
-  <data name="Remediation.RecentHeading" xml:space="preserve">
-    <value>最近的自动修复</value>
-  </data>
   <data name="Remediation.WorkingDefault" xml:space="preserve">
     <value>工作中……请稍候。</value>
   </data>
@@ -5042,4 +5039,5 @@
   <data name="Checks.ModeExtendedMinutes" xml:space="preserve">
     <value>延长（约 {0} 分钟）</value>
   </data>
+  <data name="SecurityAudit.AllSettings" xml:space="preserve"><value>所有设置 ({0})</value></data>
 </root>

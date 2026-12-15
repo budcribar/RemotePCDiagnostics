@@ -94,12 +94,27 @@ public static class LinuxSshFixes
         var dir = Path.GetDirectoryName(confPath);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-        const string content =
-            "APT::Periodic::Update-Package-Lists \"1\";\n" +
-            "APT::Periodic::Unattended-Upgrade \"1\";\n";
+        var lines = File.Exists(confPath) ? File.ReadAllLines(confPath).ToList() : [];
+        foreach (var (key, value) in new[]
+        {
+            ("APT::Periodic::Update-Package-Lists", "1"),
+            ("APT::Periodic::Unattended-Upgrade", "1"),
+        })
+        {
+            var setting = $"{key} \"{value}\";";
+            var found = false;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var line = lines[i].TrimStart();
+                if (!line.StartsWith(key + " ", StringComparison.Ordinal) && !line.StartsWith(key + "\t", StringComparison.Ordinal)) continue;
+                lines[i] = setting;
+                found = true;
+            }
+            if (!found) lines.Add(setting);
+        }
 
         var tmp = confPath + ".tmp";
-        File.WriteAllText(tmp, content);
+        File.WriteAllText(tmp, string.Join('\n', lines) + "\n");
         File.Move(tmp, confPath, overwrite: true);
         return (true, null);
     }

@@ -264,11 +264,47 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>Auditoría de seguridad</value>
   </data>
-  <data name="Mod.Battery.Reading" xml:space="preserve">
-    <value>Leyendo la batería…</value>
+  <data name="Module.KeyboardTest" xml:space="preserve">
+    <value>Matriz del teclado y rollover (NKRO)</value>
   </data>
-  <data name="Mod.Battery.Empty" xml:space="preserve">
-    <value>Ejecute la comprobación para ver el estado de la batería.</value>
+  <data name="Module.DisplayTest" xml:space="preserve">
+    <value>Comprobación de píxeles muertos y táctil</value>
+  </data>
+  <data name="Module.PointerTest" xml:space="preserve">
+    <value>Ratón, panel táctil y pantalla táctil</value>
+  </data>
+  <data name="Module.Benchmark" xml:space="preserve">
+    <value>Rendimiento y capacidad de respuesta</value>
+  </data>
+  <data name="Module.WindowsIntegrity" xml:space="preserve">
+    <value>Integridad de imagen y archivos de Windows (DISM, SFC)</value>
+  </data>
+  <data name="Module.Result.Passed" xml:space="preserve">
+    <value>{0}: prueba superada.</value>
+  </data>
+  <data name="Module.Result.PassedWithNote" xml:space="preserve">
+    <value>{0}: prueba superada con una observación.</value>
+  </data>
+  <data name="Module.Result.Failed" xml:space="preserve">
+    <value>{0}: se detectó un problema.</value>
+  </data>
+  <data name="Module.Result.Skipped" xml:space="preserve">
+    <value>{0}: prueba omitida.</value>
+  </data>
+  <data name="Module.Result.Cancelled" xml:space="preserve">
+    <value>{0}: prueba cancelada.</value>
+  </data>
+  <data name="Module.Result.Running" xml:space="preserve">
+    <value>{0} está en curso.</value>
+  </data>
+  <data name="Module.Result.AlreadyRunning" xml:space="preserve">
+    <value>{0} ya está en curso.</value>
+  </data>
+  <data name="Module.Result.WaitingKeyboard" xml:space="preserve">
+    <value>Esperando la entrada del teclado.</value>
+  </data>
+  <data name="Module.Result.WaitingDisplay" xml:space="preserve">
+    <value>Esperando la revisión de la pantalla.</value>
   </data>
   <data name="Mod.Battery.None" xml:space="preserve">
     <value>Sin batería: este PC funciona con alimentación de red.</value>
@@ -287,9 +323,6 @@
   </data>
   <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
     <value>Por debajo del {0}% de estado, una batería retiene notablemente menos carga que cuando era nueva.</value>
-  </data>
-  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
-    <value>De la ejecución de la aplicación a las {0}</value>
   </data>
   <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
     <value>Buscar un programa o actualización (nombre, editor, número de KB)</value>
@@ -900,4 +933,13 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Progress.Security.Tpm" xml:space="preserve"><value>Comprobando el chip de seguridad (TPM)…</value></data>
   <data name="Module.NetworkAdapters" xml:space="preserve"><value>Adaptadores de red</value></data>
   <data name="Module.WifiConfig" xml:space="preserve"><value>Configuración de Wi-Fi y red</value></data>
+  <data name="Mod.Programs.PhasedRollout" xml:space="preserve"><value>Despliegue gradual</value></data>
+  <data name="Mod.Programs.KeptBack" xml:space="preserve"><value>Retenida</value></data>
+  <data name="Mod.Programs.Security" xml:space="preserve"><value>Seguridad</value></data>
+  <data name="Mod.Programs.Update" xml:space="preserve"><value>Actualización</value></data>
+  <data name="Mod.Programs.HeldBackCount" xml:space="preserve"><value>{0} retenidas</value></data>
+  <data name="Mod.Programs.UpdatesHeldBack" xml:space="preserve"><value>{0} actualizaciones retenidas</value></data>
+  <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>Actualizado</value></data>
+  <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>La distribución está desplegando las actualizaciones gradualmente y se instalarán automáticamente cuando estén disponibles para este equipo.</value></data>
+  <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>Las actualizaciones retenidas eliminarían o reemplazarían otros paquetes; revísalas e instálalas con: sudo apt full-upgrade</value></data>
 </root>

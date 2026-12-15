@@ -24,6 +24,10 @@
         }
     </div>
 }
+else
+{
+    <div data-testid="battery-status">@L(LastResult?.Status == DiagnosticStatus.Running ? "Status.Running" : "Status.NotRun")</div>
+}
 
 @code {
     static string L(string key, params object[] args) => args.Length == 0 ? CoreText.L(key) : CoreText.L(key, args);

@@ -36,10 +36,10 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
         if (Files.Exists("/usr/bin/apt"))
         {
             manager = "apt";
-            if (await RunAsync("apt", ["list", "--upgradable"], ct).ConfigureAwait(false) is { } apt)
+            if (await RunAsync("env", ["LC_ALL=C", "apt", "list", "--upgradable"], ct).ConfigureAwait(false) is { } apt)
             {
                 updates = ParseApt(apt);
-                if (updates.Count > 0 && await RunAsync("apt-get", ["-s", "--with-new-pkgs", "upgrade"], ct).ConfigureAwait(false) is { } sim)
+                if (updates.Count > 0 && await RunAsync("env", ["LC_ALL=C", "apt-get", "-s", "--with-new-pkgs", "upgrade"], ct).ConfigureAwait(false) is { } sim)
                     updates = MarkHeld(updates, AptOutput.Held(sim));
             }
         }
@@ -62,9 +62,9 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
 
     private static string Kind(Update u) => u.Hold switch
     {
-        AptHold.Phased => "Phased rollout",
-        AptHold.KeptBack => "Kept back",
-        _ => u.Security ? "Security" : "Update",
+        AptHold.Phased => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.PhasedRollout"),
+        AptHold.KeptBack => global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.KeptBack"),
+        _ => global::RemotePCDiagnostics.Core.Localization.CoreText.L(u.Security ? "Mod.Programs.Security" : "Mod.Programs.Update"),
     };
 
     /// <summary><c>apt list --upgradable</c>: "firefox/noble-security 133.0+build1 amd64 [upgradable from: 132.0]" after a "Listing..." line.</summary>
@@ -147,15 +147,15 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
                 ? new[] { new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates", manager, $"{AreaModuleBase.Plural(installable.Count, "update")} ({manager})") }
                 : null;
             var value = installable.Count > 0
-                ? AreaModuleBase.Plural(installable.Count, "update") + " waiting" + (security > 0 ? $" ({security} security)" : "") + (held > 0 ? $" · {held} held back" : "")
-                : held > 0 ? $"{AreaModuleBase.Plural(held, "update")} held back" : "Up to date";
+                ? AreaModuleBase.Plural(installable.Count, "update") + " waiting" + (security > 0 ? $" ({security} security)" : "") + (held > 0 ? " · " + global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.HeldBackCount", held) : "")
+                : held > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpdatesHeldBack", held) : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpToDate");
             var notes = new List<string>();
             if (installable.Count > 0)
                 notes.Add(manager == "apt" ? "Install them with Install updates, Software Updater, or: sudo apt update && sudo apt upgrade" : "Install them with Install updates, or: sudo dnf upgrade");
             if (updates.Any(u => u.Hold == AptHold.Phased))
-                notes.Add("Phased updates are being rolled out gradually by the distribution and install automatically once released to this PC.");
+                notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.PhasedNote"));
             if (updates.Any(u => u.Hold == AptHold.KeptBack))
-                notes.Add("Kept-back updates would remove or replace other packages; review and install them with: sudo apt full-upgrade");
+                notes.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.KeptBackNote"));
             cards.Add(new AreaCard("updates", "Waiting updates", security > 0 ? AreaLevel.Warning : AreaLevel.Ok,
                 value, manager, ["Package", "New version", "Kind"], rows, EmptyText: "No updates are waiting.",
                 Actions: actions,
@@ -165,7 +165,7 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
         var waiting = updates?.Count(u => u.Hold == AptHold.None) ?? 0;
         var heldBack = (updates?.Count ?? 0) - waiting;
         var summary = string.Join(" · ", new[] { name, waiting > 0 ? AreaModuleBase.Plural(waiting, "update") + " waiting"
-                : heldBack > 0 ? AreaModuleBase.Plural(heldBack, "update") + " held back" : updates is null ? null : "up to date",
+                : heldBack > 0 ? global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpdatesHeldBack", heldBack) : updates is null ? null : global::RemotePCDiagnostics.Core.Localization.CoreText.L("Mod.Programs.UpToDate"),
             rebootRequired ? "restart needed" : null }.Where(s => s is not null));
         return new AreaReport(cards, summary, AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level)));
     }

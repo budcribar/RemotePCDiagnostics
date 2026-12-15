@@ -264,11 +264,47 @@
   <data name="Module.SecurityAudit" xml:space="preserve">
     <value>安全审计</value>
   </data>
-  <data name="Mod.Battery.Reading" xml:space="preserve">
-    <value>读取电池...</value>
+  <data name="Module.KeyboardTest" xml:space="preserve">
+    <value>键盘矩阵与按键同时响应 (NKRO)</value>
   </data>
-  <data name="Mod.Battery.Empty" xml:space="preserve">
-    <value>运行检查以查看电池健康状况。</value>
+  <data name="Module.DisplayTest" xml:space="preserve">
+    <value>坏点与触控检查</value>
+  </data>
+  <data name="Module.PointerTest" xml:space="preserve">
+    <value>鼠标、触摸板和触摸屏</value>
+  </data>
+  <data name="Module.Benchmark" xml:space="preserve">
+    <value>性能与响应速度基准测试</value>
+  </data>
+  <data name="Module.WindowsIntegrity" xml:space="preserve">
+    <value>Windows 映像与系统文件完整性 (DISM、SFC)</value>
+  </data>
+  <data name="Module.Result.Passed" xml:space="preserve">
+    <value>{0}已通过。</value>
+  </data>
+  <data name="Module.Result.PassedWithNote" xml:space="preserve">
+    <value>{0}已通过，但有备注。</value>
+  </data>
+  <data name="Module.Result.Failed" xml:space="preserve">
+    <value>{0}发现问题。</value>
+  </data>
+  <data name="Module.Result.Skipped" xml:space="preserve">
+    <value>已跳过{0}。</value>
+  </data>
+  <data name="Module.Result.Cancelled" xml:space="preserve">
+    <value>已取消{0}。</value>
+  </data>
+  <data name="Module.Result.Running" xml:space="preserve">
+    <value>{0}正在运行。</value>
+  </data>
+  <data name="Module.Result.AlreadyRunning" xml:space="preserve">
+    <value>{0}已在运行。</value>
+  </data>
+  <data name="Module.Result.WaitingKeyboard" xml:space="preserve">
+    <value>正在等待键盘输入。</value>
+  </data>
+  <data name="Module.Result.WaitingDisplay" xml:space="preserve">
+    <value>正在等待显示屏检查。</value>
   </data>
   <data name="Mod.Battery.None" xml:space="preserve">
     <value>无电池：此电脑使用墙壁电源运行。</value>
@@ -287,9 +323,6 @@
   </data>
   <data name="Mod.Battery.LowHealthNote" xml:space="preserve">
     <value>低于 {0}% 的健康状况时，电池的电量明显低于新电池。</value>
-  </data>
-  <data name="Mod.Battery.FromRunAt" xml:space="preserve">
-    <value>来自在 {0} 运行的应用程序</value>
   </data>
   <data name="Mod.Programs.SearchPlaceholder" xml:space="preserve">
     <value>查找程序或更新（名称、发布者、知识库编号）</value>
@@ -900,4 +933,13 @@
   <data name="Progress.Security.Tpm" xml:space="preserve"><value>正在检查安全芯片 (TPM)…</value></data>
   <data name="Module.NetworkAdapters" xml:space="preserve"><value>网络适配器</value></data>
   <data name="Module.WifiConfig" xml:space="preserve"><value>Wi-Fi 和网络配置</value></data>
+  <data name="Mod.Programs.PhasedRollout" xml:space="preserve"><value>分阶段推出</value></data>
+  <data name="Mod.Programs.KeptBack" xml:space="preserve"><value>暂缓</value></data>
+  <data name="Mod.Programs.Security" xml:space="preserve"><value>安全更新</value></data>
+  <data name="Mod.Programs.Update" xml:space="preserve"><value>更新</value></data>
+  <data name="Mod.Programs.HeldBackCount" xml:space="preserve"><value>暂缓 {0} 个</value></data>
+  <data name="Mod.Programs.UpdatesHeldBack" xml:space="preserve"><value>暂缓 {0} 项更新</value></data>
+  <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>已是最新</value></data>
+  <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>发行版正在逐步推出更新；这些更新在此电脑可用后会自动安装。</value></data>
+  <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>这些暂缓的更新会删除或替换其他软件包；请检查并使用以下命令安装：sudo apt full-upgrade</value></data>
 </root>
