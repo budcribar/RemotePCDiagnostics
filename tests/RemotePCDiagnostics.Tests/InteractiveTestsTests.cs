@@ -93,7 +93,7 @@ public class InteractiveTestsTests
         // The technician in control can press Start: the tests hand control to the person at the PC (HandToPersonAsync) and give it back.
         Assert.Contains("Interactive.Ethernet.RemoteDisabledTitle", content); // Ethernet still needs the person at the PC
         Assert.Contains("Interactive tests must run locally on the physical machine", RemotePCDiagnostics.UI.Localization.UiText.L("Interactive.Ethernet.RemoteDisabledTitle"));
-        Assert.Contains("disabled=\"@(_selected.Count == 0 || anyRunning)\"", content);
+        Assert.Contains("disabled=\"@(selectedVisibleIds.Count == 0 || anyRunning)\"", content);
         Assert.Contains("title=\"@(_isRemoteDisplay ? HandOffTitle : null)\"", content);
         Assert.Contains("HandToPersonAsync(\"batch\")", content);
         Assert.Contains("ReturnControlAsync(\"batch\")", content);
@@ -156,8 +156,9 @@ public class InteractiveTestsTests
         Assert.True(File.Exists(pagePath));
         var content = File.ReadAllText(pagePath);
 
-        // Sequence must loop over AllTestIds in list order
-        Assert.Contains("foreach (var id in AllTestIds)", content);
+        // A hidden/unavailable interactive test must not be counted or run from a stale selection.
+        Assert.Contains("VisibleTestIds.Where(_selected.Contains)", content);
+        Assert.Contains("foreach (var id in SelectedVisibleTestIds)", content);
         Assert.Contains("Diagnostics.RunAsync(ModuleSlugs.KeyboardTest, ct: ct)", content);
         Assert.Contains("Diagnostics.RunAsync(ModuleSlugs.DisplayTest, ct: ct)", content);
         Assert.Contains("AutoLaunchDisplay=\"_isBatchRunning\"", content);

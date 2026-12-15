@@ -86,8 +86,9 @@
     var tucked = showListToggle && _listTucked;
 
     var visibleIds = VisibleTestIds;
-    var allSelected = _selected.Count == visibleIds.Count;
-    var mixedSelected = _selected.Count > 0 && _selected.Count < visibleIds.Count;
+    var selectedVisibleIds = SelectedVisibleTestIds;
+    var allSelected = selectedVisibleIds.Count == visibleIds.Count;
+    var mixedSelected = selectedVisibleIds.Count > 0 && selectedVisibleIds.Count < visibleIds.Count;
 }
 
 <div class="ct-page">
@@ -156,7 +157,7 @@
                     <div class="ct-group-title">
                         <div class="ct-group-line">
                             <strong>@L("Interactive.Group.Title")</strong>
-                            <span class="meta" data-testid="interactive-selected-count">@L("Interactive.Group.SelectedCount", _selected.Count, visibleIds.Count)</span>
+                            <span class="meta" data-testid="interactive-selected-count">@L("Interactive.Group.SelectedCount", selectedVisibleIds.Count, visibleIds.Count)</span>
                         </div>
                         <div class="meta">@L("Interactive.Group.Subtitle")</div>
                     </div>
@@ -169,10 +170,10 @@
                         else
                         {
                             <button class="btn btn-primary" data-testid="interactive-run-selected"
-                                    disabled="@(_selected.Count == 0 || anyRunning)"
+                                    disabled="@(selectedVisibleIds.Count == 0 || anyRunning)"
                                     title="@(_isRemoteDisplay ? HandOffTitle : null)"
                                     @onclick="RunSelectedAsync">
-                                <Icon Name="play" Size="12" /> @L("Interactive.Group.RunSelected", _selected.Count)
+                                <Icon Name="play" Size="12" /> @L("Interactive.Group.RunSelected", selectedVisibleIds.Count)
                             </button>
                         }
                     </div>
@@ -1554,6 +1555,7 @@
     private static readonly string[] PaneOnlyTestIds = ["batterydrain"];
     private bool _hasDeviceSensors = true;
     private IReadOnlyList<string> VisibleTestIds => _hasDeviceSensors ? AllTestIds : TestIdsWithoutSensors;
+    private IReadOnlyList<string> SelectedVisibleTestIds => VisibleTestIds.Where(_selected.Contains).ToArray();
     private readonly HashSet<string> _selected = new(AllTestIds, StringComparer.OrdinalIgnoreCase);
 
     // The Wi-Fi connect pane: the last scan's networks, the one picked (null = the network the PC is on), and the typed password.
@@ -2058,14 +2060,13 @@
     private void ToggleSelectAll()
     {
         var visible = VisibleTestIds;
-        if (_selected.Count == visible.Count)
+        if (SelectedVisibleTestIds.Count == visible.Count)
         {
-            _selected.Clear();
+            foreach (var id in visible) _selected.Remove(id);
             _selectedTestId = null;
         }
         else
         {
-            _selected.Clear();
             foreach (var id in visible) _selected.Add(id);
         }
     }
@@ -2143,9 +2144,9 @@
 
         try
         {
-            foreach (var id in AllTestIds)
+            foreach (var id in SelectedVisibleTestIds)
             {
-                if (!_selected.Contains(id) || ct.IsCancellationRequested) continue;
+                if (ct.IsCancellationRequested) continue;
 
                 _selectedTestId = id;
 

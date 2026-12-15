@@ -74,7 +74,8 @@
 <div class="ct-page">
     @{
         var curId = _group.ToString().ToLowerInvariant();
-        var curCount = Screen.SelectedCount(_group);
+        var curSelectedIds = SelectedModuleIds(_group);
+        var curCount = curSelectedIds.Count;
         var curRunning = Screen.RunningGroup == _group || pageModules.Any(m => Store.Get(m.Name).Status == DiagnosticStatus.Running);
         var curOtherBusy = Screen.IsBusy && !curRunning || Diagnostics.IsStressSuiteRunning && !curRunning || (_group == CheckGroup.Stress && !curRunning && Diagnostics.IsAnyStressRunning);
     }
@@ -133,9 +134,9 @@
                 else
                 {
                     <button class="btn btn-primary" data-testid="checks-run-@curId" data-action="run-selected" data-check-group="@curId"
-                            data-selected-check-ids="@string.Join(" ", pageModules.Where(m => Screen.IsSelected(m.Name)).Select(m => m.Name))" disabled="@(curCount == 0 || curOtherBusy || curRunning || _busyReason is not null)"
+                            data-selected-check-ids="@string.Join(" ", curSelectedIds)" disabled="@(curCount == 0 || curOtherBusy || curRunning || _busyReason is not null)"
                             data-busy-reason="@_busyReason" title="@_busyReason"
-                            @onclick="() => { _ = Screen.RunGroupAsync(_group); }"><Icon Name="play" Size="12" /> @L("Checks.RunSelected", curCount)</button>
+                            @onclick="() => { _ = Screen.RunGroupAsync(_group, only: curSelectedIds); }"><Icon Name="play" Size="12" /> @L("Checks.RunSelected", curCount)</button>
                 }
                 @if (_busyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="checks-busy-@curId">@why</span> }
             }
@@ -244,6 +245,22 @@
 </div>
 
 @code {
+    private IReadOnlyList<string> SelectedModuleIds(CheckGroup g)
+    {
+        var modules = Screen.Modules(g);
+        if (_lastFilterGroup == g && _statusFilter is { } filter)
+            modules = modules.Where(m => CheckRows.MatchesFilter(CheckRows.KindOf(Store.Get(m.Name)), filter)).ToList();
+        return modules.Where(m => Screen.IsSelected(m.Name)).Select(m => m.Name).ToArray();
+    }
+
+    private void ToggleSelectVisible(CheckGroup g, IReadOnlyCollection<string> visibleIds, bool on)
+    {
+        if (_lastFilterGroup == g && _statusFilter is not null)
+            Screen.SelectModules(g, visibleIds, on);
+        else
+            Screen.SelectAll(g, on);
+    }
+
     // Details expand in place, below the check's card. A passed check starts collapsed (its bullets say it all); a warning or a
     // problem starts open, with its fixes. Once open, details stay open across re-runs (a fix re-runs the check) until collapsed.
     private readonly Dictionary<string, bool> _detailsOpen = new(StringComparer.OrdinalIgnoreCase);
@@ -563,8 +580,6 @@
             _statusFilter = null;
         }
         var mods = Screen.Modules(g);
-        var count = Screen.SelectedCount(g);
-        var all = Screen.AllSelected(g);
         var running = Screen.RunningGroup == g || mods.Any(m => Store.Get(m.Name).Status == DiagnosticStatus.Running);
         var checkModules = mods;
         if (g == CheckGroup.Checks)
@@ -588,6 +603,8 @@
         var visibleModules = activeFilter is { } f
             ? checkModules.Where(m => CheckRows.MatchesFilter(CheckRows.KindOf(Store.Get(m.Name)), f)).ToList()
             : checkModules;
+        var count = visibleModules.Count(m => Screen.IsSelected(m.Name));
+        bool? all = count == 0 ? false : count == visibleModules.Count ? true : null;
         var allRowIds = checkModules.Select(m => m.Name).ToList();
         var id = g.ToString().ToLowerInvariant();
         var filterPills = CheckRows.FilterPills(mods.Select(m => CheckRows.KindOf(Store.Get(m.Name))), activeFilter);
@@ -596,9 +613,9 @@
                 <div class="ct-list-selectall">
                     <button class="ct-check" role="checkbox" aria-checked="@(all is null ? "mixed" : all.Value ? "true" : "false")" aria-label="@L("Checks.SelectAllGroup", title)"
                             disabled="@running" title="@(running ? L("Checks.StopToChangeSelection") : L("Checks.SelectAllOrNone"))"
-                            data-testid="checks-selectall-@id" @onclick="() => Screen.SelectAll(g, all != true)">@(all is null ? "–" : all.Value ? "✓" : "")</button>
+                            data-testid="checks-selectall-@id" @onclick="() => ToggleSelectVisible(g, visibleModules.Select(m => m.Name).ToArray(), all != true)">@(all is null ? "–" : all.Value ? "✓" : "")</button>
                     <button type="button" class="linklike meta ct-count-btn" data-testid="checks-count-@id" disabled="@running"
-                            @onclick="() => Screen.SelectAll(g, all != true)">@count/@mods.Count</button>
+                            @onclick="() => ToggleSelectVisible(g, visibleModules.Select(m => m.Name).ToArray(), all != true)">@count/@visibleModules.Count</button>
                 </div>
                 <div class="ct-filter-pills">
                     @foreach (var p in filterPills)

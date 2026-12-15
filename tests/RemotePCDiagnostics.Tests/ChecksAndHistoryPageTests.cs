@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Collections.Concurrent;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -317,6 +318,66 @@ public class ChecksAndHistoryPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='checks-row-drivehealth']"));
         Assert.NotNull(cut.Find("[data-testid='checks-row-batterypower']"));
         Assert.NotNull(cut.Find("[data-testid='checks-row-crashes']"));
+    }
+
+    [Fact]
+    public async Task ChecksPage_RunSelected_with_warning_filter_runs_only_selected_visible_warnings()
+    {
+        var ran = new ConcurrentBag<string>();
+        var modules = new IDiagnosticModule[]
+        {
+            new FakeModule(ModuleSlugs.DriveHealth, _ => { ran.Add(ModuleSlugs.DriveHealth); return Task.FromResult(FakeModule.Ok(ModuleSlugs.DriveHealth)); }),
+            new FakeModule(ModuleSlugs.BatteryPower, _ => { ran.Add(ModuleSlugs.BatteryPower); return Task.FromResult(FakeModule.Ok(ModuleSlugs.BatteryPower)); }),
+            new FakeModule(ModuleSlugs.Crashes, _ => { ran.Add(ModuleSlugs.Crashes); return Task.FromResult(FakeModule.Ok(ModuleSlugs.Crashes)); }),
+        };
+        var (store, _, screen) = RegisterChecksServices(modules);
+        store.Set(new DiagnosticResult(ModuleSlugs.DriveHealth, DiagnosticStatus.Ok, "Pass", DateTimeOffset.UtcNow));
+        store.Set(new DiagnosticResult(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, "Warning", DateTimeOffset.UtcNow));
+        store.Set(new DiagnosticResult(ModuleSlugs.Crashes, DiagnosticStatus.Warning, "Warning", DateTimeOffset.UtcNow));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks");
+        var cut = Render<ChecksPage>();
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-filter-warning']").Click());
+
+        Assert.Equal("2/2", cut.Find("[data-testid='checks-count-checks']").TextContent.Trim());
+        var runButton = cut.Find("[data-testid='checks-run-checks']");
+        Assert.Equal($"{ModuleSlugs.BatteryPower} {ModuleSlugs.Crashes}", runButton.GetAttribute("data-selected-check-ids"));
+        await cut.InvokeAsync(() => runButton.Click());
+        cut.WaitForAssertion(() => Assert.False(screen.IsBusy));
+
+        Assert.Equal(new[] { ModuleSlugs.BatteryPower, ModuleSlugs.Crashes }, ran.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.DoesNotContain(ModuleSlugs.DriveHealth, ran);
+    }
+
+    [Fact]
+    public async Task StressPage_RunSelected_with_warning_filter_runs_only_selected_visible_warnings()
+    {
+        var ran = new ConcurrentBag<string>();
+        var cpu = new FakeStressModule(ModuleSlugs.CpuStress, "CPU", (m, _) =>
+        {
+            ran.Add(m.Name);
+            return Task.FromResult(FakeModule.Ok(m.Name));
+        });
+        var memory = new FakeStressModule(ModuleSlugs.MemoryTest, "Memory", (m, _) =>
+        {
+            ran.Add(m.Name);
+            return Task.FromResult(FakeModule.Ok(m.Name));
+        });
+        var (store, _, screen) = RegisterChecksServices([cpu, memory]);
+        store.Set(new DiagnosticResult(ModuleSlugs.CpuStress, DiagnosticStatus.Warning, "Warning", DateTimeOffset.UtcNow));
+        store.Set(new DiagnosticResult(ModuleSlugs.MemoryTest, DiagnosticStatus.Ok, "Pass", DateTimeOffset.UtcNow));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
+        var cut = Render<ChecksPage>();
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-filter-warning']").Click());
+
+        Assert.Equal("1/1", cut.Find("[data-testid='checks-count-stress']").TextContent.Trim());
+        var runButton = cut.Find("[data-testid='checks-run-stress']");
+        Assert.Equal(ModuleSlugs.CpuStress, runButton.GetAttribute("data-selected-check-ids"));
+        await cut.InvokeAsync(() => runButton.Click());
+        cut.WaitForAssertion(() => Assert.False(screen.IsBusy));
+
+        Assert.Equal(new[] { ModuleSlugs.CpuStress }, ran);
     }
 
     [Fact]

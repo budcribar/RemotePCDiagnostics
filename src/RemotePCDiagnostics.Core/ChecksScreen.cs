@@ -483,6 +483,31 @@ public sealed class ChecksScreenState
         Raise();
     }
 
+    /// <summary>Changes selection for only the named modules in a group, leaving filtered-out selections untouched.</summary>
+    public void SelectModules(CheckGroup g, IReadOnlyCollection<string> modules, bool on)
+    {
+        var ids = modules.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var groupModules = Modules(g);
+        var selectedModules = groupModules.Where(m => ids.Contains(m.Name)).ToList();
+        if (selectedModules.Count == 0) return;
+        ApplySelection(selectedModules.ToDictionary(m => m.Name, _ => on, StringComparer.OrdinalIgnoreCase));
+        lock (_gate)
+        {
+            if (on)
+            {
+                _clearedGroups.Remove(g);
+            }
+            else if (!groupModules.Any(m => Selected(m.Name)))
+            {
+                _selectedByGroup.Remove(g);
+                _clearedGroups.Add(g);
+                if (_selectedModule is not null && groupModules.Any(m => string.Equals(m.Name, _selectedModule, StringComparison.OrdinalIgnoreCase)))
+                    _selectedModule = null;
+            }
+        }
+        Raise();
+    }
+
     public CheckGroup? RunningGroup { get; private set; }
 
     /// <summary>The length the running stress tests use (a run asked for by Admin may differ from the PC's <see cref="Mode"/>); null when none run.</summary>
