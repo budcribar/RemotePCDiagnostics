@@ -2751,7 +2751,7 @@ public sealed class RemediationService(
                 var partial = skippedMissing && IsAptFetchFailure(pr)
                     ? " Some packages were not available from the update server yet and were skipped — try again later."
                     : "";
-                return new(true, "Installed waiting apt updates." + partial + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
+                return new(true, AptUpgradeSummary(pr.StdOut) + partial + (restart ? " Restart the PC to finish applying kernel/system updates." : ""), RestartNeeded: restart);
             }
             if (refresh is not { ExitCode: 0 } && IsAptFetchFailure(pr))
                 return new(false, PackageManagerFailure(refresh, "apt-get", "Could not refresh the package lists (apt-get update)"));
@@ -2841,6 +2841,27 @@ public sealed class RemediationService(
     }
 
     private static readonly TimeSpan AptListRefreshTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>"Installed 37 updates. 6 are held back by Ubuntu's gradual rollout …" from an apt upgrade's output.</summary>
+    internal static string AptUpgradeSummary(string? output)
+    {
+        var upgraded = AptOutput.Upgraded(output);
+        var held = AptOutput.Held(output);
+        var phased = held.Count(h => h.Value == AptHold.Phased);
+        var keptBack = held.Count(h => h.Value == AptHold.KeptBack);
+        var text = upgraded switch
+        {
+            null => "Installed waiting apt updates.",
+            0 when held.Count == 0 => "Everything is already up to date.",
+            0 => "No updates could be installed yet.",
+            _ => $"Installed {AreaModuleBase.Plural(upgraded.Value, "update")}.",
+        };
+        if (phased > 0)
+            text += $" {AreaModuleBase.Plural(phased, "update")} {(phased == 1 ? "is" : "are")} still in the distribution's gradual (phased) rollout and will install once released to this PC.";
+        if (keptBack > 0)
+            text += $" {AreaModuleBase.Plural(keptBack, "update")} {(keptBack == 1 ? "was" : "were")} held back because installing would remove other packages (sudo apt full-upgrade).";
+        return text;
+    }
 
     /// <summary>apt could not download a package (typically a 404 because the lists name a build the mirror replaced).</summary>
     internal static bool IsAptFetchFailure(ProcessResult? pr) =>

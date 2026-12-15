@@ -490,7 +490,7 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Null(upToDate.Cards.Single(c => c.Id == "updates").Actions);
 
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand(
-            "apt-get", ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"]));
+            "apt-get", [.. RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.AptUpgradeArgs]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand(
             "apt-get", [.. RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.AptUpgradeFixMissingArgs]));
         Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["-y", "--fix-missing", "upgrade"]));
@@ -500,6 +500,56 @@ public sealed class LinuxModulesTests : IDisposable
             "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/libg/libgphoto2/x.deb  404  Not Found")));
         Assert.False(RemediationService.IsAptFetchFailure(new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Could not get lock /var/lib/dpkg/lock-frontend")));
         Assert.False(RemediationService.IsAptFetchFailure(null));
+    }
+
+    [Fact]
+    public void Apt_held_back_updates_are_reported_not_offered_again()
+    {
+        const string apt2 = """
+            Calculating upgrade...
+            The following upgrades have been deferred due to phasing:
+              libegl-mesa0 libgbm1
+            The following packages have been kept back:
+              foo:amd64
+            The following packages will be upgraded:
+              bar
+            1 upgraded, 0 newly installed, 0 to remove and 3 not upgraded.
+            """;
+        const string apt3 = """
+            Upgrading:
+              bar baz
+            Not upgrading yet due to phasing:
+              libegl-mesa0 libgbm1
+            Not upgrading:
+              foo
+            Summary:
+              Upgrading: 2, Installing: 0, Removing: 0, Not Upgrading: 3
+            """;
+        foreach (var output in new[] { apt2, apt3 })
+        {
+            var held = AptOutput.Held(output);
+            Assert.Equal(AptHold.Phased, held["libegl-mesa0"]);
+            Assert.Equal(AptHold.Phased, held["libgbm1"]);
+            Assert.Equal(AptHold.KeptBack, held["foo"]);
+            Assert.False(held.ContainsKey("bar"));
+        }
+        Assert.Equal(1, AptOutput.Upgraded(apt2));
+        Assert.Equal(2, AptOutput.Upgraded(apt3));
+        Assert.Equal("Installed 1 update. 2 updates are still in the distribution's gradual (phased) rollout and will install once released to this PC. 1 update was held back because installing would remove other packages (sudo apt full-upgrade).",
+            RemediationService.AptUpgradeSummary(apt2));
+        Assert.Equal("Everything is already up to date.", RemediationService.AptUpgradeSummary("0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded."));
+
+        var os = new Dictionary<string, string> { ["PRETTY_NAME"] = "Ubuntu 26.04.1 LTS" };
+        var updates = LinuxProgramsCheck.MarkHeld(
+            [new LinuxProgramsCheck.Update("libegl-mesa0", "26.2.4", Security: false), new LinuxProgramsCheck.Update("libgbm1", "26.2.4", Security: true)],
+            AptOutput.Held(apt2));
+        var report = LinuxProgramsCheck.Build(os, "7.0.0", "apt", updates, false, [], null, 1500, 0, 0, DateTimeOffset.UtcNow);
+        var card = report.Cards.Single(c => c.Id == "updates");
+        Assert.Null(card.Actions);
+        Assert.Equal(AreaLevel.Ok, card.Level);
+        Assert.Equal("2 updates held back", card.Headline);
+        Assert.All(card.Rows, r => Assert.Equal("Phased rollout", r.Values[2]));
+        Assert.Contains("2 updates held back", report.Summary);
     }
 
     [Fact]

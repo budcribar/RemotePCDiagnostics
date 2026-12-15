@@ -19,7 +19,12 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Programs & updates");
     protected override string FailedMessage => "The installed programs couldn't be read.";
 
-    public sealed record Update(string Package, string Version, bool Security);
+    public sealed record Update(string Package, string Version, bool Security, AptHold Hold = AptHold.None);
+
+    /// <summary>Tags each update apt would leave alone in a plain upgrade (phased rollout, or needs removals).</summary>
+    public static IReadOnlyList<Update> MarkHeld(IReadOnlyList<Update> updates, IReadOnlyDictionary<string, AptHold> held) =>
+        held.Count == 0 ? updates
+            : updates.Select(u => held.TryGetValue(u.Package, out var h) ? u with { Hold = h } : u).ToList();
 
     protected override async Task<AreaReport> CollectAsync(IProgress<string>? progress, CancellationToken ct)
     {
@@ -31,7 +36,12 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
         if (Files.Exists("/usr/bin/apt"))
         {
             manager = "apt";
-            if (await RunAsync("apt", ["list", "--upgradable"], ct).ConfigureAwait(false) is { } apt) updates = ParseApt(apt);
+            if (await RunAsync("apt", ["list", "--upgradable"], ct).ConfigureAwait(false) is { } apt)
+            {
+                updates = ParseApt(apt);
+                if (updates.Count > 0 && await RunAsync("apt-get", ["-s", "--with-new-pkgs", "upgrade"], ct).ConfigureAwait(false) is { } sim)
+                    updates = MarkHeld(updates, AptOutput.Held(sim));
+            }
         }
         else if (Files.Exists("/usr/bin/dnf"))
         {
@@ -49,6 +59,13 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
     }
 
     private static int? Lines(string? output) => output is null ? null : output.Split('\n').Count(l => l.Trim().Length > 0);
+
+    private static string Kind(Update u) => u.Hold switch
+    {
+        AptHold.Phased => "Phased rollout",
+        AptHold.KeptBack => "Kept back",
+        _ => u.Security ? "Security" : "Update",
+    };
 
     /// <summary><c>apt list --upgradable</c>: "firefox/noble-security 133.0+build1 amd64 [upgradable from: 132.0]" after a "Listing..." line.</summary>
     public static IReadOnlyList<Update> ParseApt(string output)
@@ -121,21 +138,34 @@ public sealed class LinuxProgramsCheck(LinuxSystemFiles files, SystemCommandRunn
                 : AreaCard.Failed("updates", "Waiting updates", $"{manager} couldn't list the waiting updates."));
         else
         {
-            var security = updates.Count(u => u.Security);
-            var rows = updates.OrderByDescending(u => u.Security).ThenBy(u => u.Package, StringComparer.Ordinal)
-                .Select(u => new AreaRow(u.Security ? AreaLevel.Warning : AreaLevel.Neutral, [u.Package, u.Version, u.Security ? "Security" : "Update"])).ToList();
-            var actions = updates.Count > 0 && manager is "apt" or "dnf"
-                ? new[] { new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates", manager, $"{AreaModuleBase.Plural(updates.Count, "update")} ({manager})") }
+            var installable = updates.Where(u => u.Hold == AptHold.None).ToList();
+            var held = updates.Count - installable.Count;
+            var security = installable.Count(u => u.Security);
+            var rows = updates.OrderBy(u => u.Hold != AptHold.None).ThenByDescending(u => u.Security).ThenBy(u => u.Package, StringComparer.Ordinal)
+                .Select(u => new AreaRow(u.Security && u.Hold == AptHold.None ? AreaLevel.Warning : AreaLevel.Neutral, [u.Package, u.Version, Kind(u)])).ToList();
+            var actions = installable.Count > 0 && manager is "apt" or "dnf"
+                ? new[] { new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates", manager, $"{AreaModuleBase.Plural(installable.Count, "update")} ({manager})") }
                 : null;
+            var value = installable.Count > 0
+                ? AreaModuleBase.Plural(installable.Count, "update") + " waiting" + (security > 0 ? $" ({security} security)" : "") + (held > 0 ? $" · {held} held back" : "")
+                : held > 0 ? $"{AreaModuleBase.Plural(held, "update")} held back" : "Up to date";
+            var notes = new List<string>();
+            if (installable.Count > 0)
+                notes.Add(manager == "apt" ? "Install them with Install updates, Software Updater, or: sudo apt update && sudo apt upgrade" : "Install them with Install updates, or: sudo dnf upgrade");
+            if (updates.Any(u => u.Hold == AptHold.Phased))
+                notes.Add("Phased updates are being rolled out gradually by the distribution and install automatically once released to this PC.");
+            if (updates.Any(u => u.Hold == AptHold.KeptBack))
+                notes.Add("Kept-back updates would remove or replace other packages; review and install them with: sudo apt full-upgrade");
             cards.Add(new AreaCard("updates", "Waiting updates", security > 0 ? AreaLevel.Warning : AreaLevel.Ok,
-                updates.Count == 0 ? "Up to date" : AreaModuleBase.Plural(updates.Count, "update") + " waiting" + (security > 0 ? $" ({security} security)" : ""),
-                manager, ["Package", "New version", "Kind"], rows, EmptyText: "No updates are waiting.",
+                value, manager, ["Package", "New version", "Kind"], rows, EmptyText: "No updates are waiting.",
                 Actions: actions,
-                Note: updates.Count > 0 ? (manager == "apt" ? "Install them with Install updates, Software Updater, or: sudo apt update && sudo apt upgrade" : "Install them with Install updates, or: sudo dnf upgrade") : null));
+                Note: notes.Count > 0 ? string.Join(" ", notes) : null));
         }
 
-        var waiting = updates?.Count ?? 0;
-        var summary = string.Join(" · ", new[] { name, waiting > 0 ? AreaModuleBase.Plural(waiting, "update") + " waiting" : updates is null ? null : "up to date",
+        var waiting = updates?.Count(u => u.Hold == AptHold.None) ?? 0;
+        var heldBack = (updates?.Count ?? 0) - waiting;
+        var summary = string.Join(" · ", new[] { name, waiting > 0 ? AreaModuleBase.Plural(waiting, "update") + " waiting"
+                : heldBack > 0 ? AreaModuleBase.Plural(heldBack, "update") + " held back" : updates is null ? null : "up to date",
             rebootRequired ? "restart needed" : null }.Where(s => s is not null));
         return new AreaReport(cards, summary, AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level)));
     }

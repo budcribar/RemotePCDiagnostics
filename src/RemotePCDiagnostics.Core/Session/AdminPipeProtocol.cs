@@ -487,11 +487,11 @@ public static class AdminCommandAllowlist
 
     /// <summary>Non-interactive <c>apt-get upgrade</c> that keeps existing config files.</summary>
     public static readonly IReadOnlyList<string> AptUpgradeArgs =
-        ["-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"];
+        ["-y", "--with-new-pkgs", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"];
 
     /// <summary>The same upgrade, skipping packages the mirror no longer serves (retry after a 404).</summary>
     public static readonly IReadOnlyList<string> AptUpgradeFixMissingArgs =
-        ["-y", "--fix-missing", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"];
+        ["-y", "--with-new-pkgs", "--fix-missing", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "upgrade"];
 
     private static bool IsLinuxShutdownWhen(string when) =>
         when == "now"
