@@ -152,7 +152,7 @@ else
                         {
                             var remRunning = remActions.Running;
                             var remMine = remRunning is not null && remRunning.Origin == m.Name;
-                            var remLast = remActions.LastRun is { } rl && rl.Origin == m.Name ? rl : null;
+                            var remLast = remActions.LastRun is { } rl && rl.Origin == m.Name && ShouldShowRemediationResult(r, rl) ? rl : null;
                             @if (remRunning is not null && remMine)
                             {
                                 <RemediationRunningBanner Run="remRunning" OnCancel="() => remActions.CancelRunning()" />
@@ -445,6 +445,9 @@ else
 }
 
 @code {
+    internal static bool ShouldShowRemediationResult(DiagnosticResult currentCheck, FixRunResult fix) =>
+        currentCheck.Status == DiagnosticStatus.Running || fix.FinishedUtc >= currentCheck.Timestamp;
+
     [Parameter] public string Slug { get; set; } = "";
     [CascadingParameter(Name = ModuleDetailsBase.HostManagesRunActionsName)] public bool HostManagesRunActions { get; set; }
     private ChecksScreenState? Screen => Services.GetService(typeof(ChecksScreenState)) as ChecksScreenState;

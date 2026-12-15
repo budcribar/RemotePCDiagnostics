@@ -170,15 +170,36 @@ public sealed class LinuxVideoPlaybackSource : IVideoPlaybackSource
             }
 
             if (_commands is null) return;
+            if (_vaapiDevice is null) return;
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-                var res = _commands.RunAsync("vainfo", [], TimeSpan.FromSeconds(3), cts.Token).GetAwaiter().GetResult();
-                if (res is { ExitCode: 0 } && !string.IsNullOrWhiteSpace(res.StdOut))
-                    _hwFormats = ParseVaapiFormats(res.StdOut);
+                var args = new[] { "--display", "drm", "--device", _vaapiDevice };
+                var res = _commands.RunAsync("vainfo", args, TimeSpan.FromSeconds(3), cts.Token).GetAwaiter().GetResult();
+                if (res is { ExitCode: 0 })
+                    _hwFormats = ParseVaapiFormats(res.StdOut + "\n" + res.StdErr);
+                if (_hwFormats?.Contains(VideoFormats.H264, StringComparer.OrdinalIgnoreCase) != true
+                    && Clip is { } clip && ProbeH264Vaapi(clip, _vaapiDevice))
+                    _hwFormats = [.. (_hwFormats ?? []).Append(VideoFormats.H264).Distinct(StringComparer.OrdinalIgnoreCase)];
             }
             catch { }
         }
+    }
+
+    private bool ProbeH264Vaapi(VideoClipInfo clip, string device)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var args = new[]
+            {
+                "-hide_banner", "-loglevel", "error", "-hwaccel", "vaapi", "-hwaccel_device", device,
+                "-i", clip.Path, "-frames:v", "1", "-f", "null", "-",
+            };
+            var result = _commands!.RunAsync("ffmpeg", args, TimeSpan.FromSeconds(5), cts.Token).GetAwaiter().GetResult();
+            return result is { ExitCode: 0, TimedOut: false };
+        }
+        catch { return false; }
     }
 
     /// <summary>Parses <c>vainfo</c> stdout into <see cref="VideoFormats"/> names supported for hardware decode.</summary>

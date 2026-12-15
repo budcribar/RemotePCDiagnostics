@@ -702,6 +702,47 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.Equal((4321, "firefox", TimeSpan.FromSeconds(3.0)), (proc.ProcessId, proc.Name, proc.CpuTime));
     }
 
+    [Fact]
+    public void LinuxVideoPlaybackSource_probes_vaapi_on_the_render_device_and_reads_profiles_from_both_outputs()
+    {
+        Write("/dev/dri/renderD128", "render node");
+        IReadOnlyList<string>? observedArgs = null;
+        var launcher = new RecordingLauncher((file, args, _) =>
+        {
+            Assert.Equal("vainfo", Path.GetFileName(file));
+            observedArgs = args;
+            return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", "VAProfileH264High\n", false);
+        });
+        var source = new LinuxVideoPlaybackSource(Files, new SystemCommandRunner(launcher));
+
+        Assert.Equal(["H.264"], source.ReadHardwareDecodeFormats());
+        Assert.Equal(["--display", "drm", "--device", "/dev/dri/renderD128"], observedArgs);
+    }
+
+    [Fact]
+    public void LinuxVideoPlaybackSource_uses_ffmpeg_decode_probe_when_vainfo_is_unavailable()
+    {
+        Write("/dev/dri/renderD128", "render node");
+        var clipPath = Files.Path("/media/clip.mp4");
+        Write("/media/clip.mp4", "video clip");
+        var calls = new List<(string File, IReadOnlyList<string> Args)>();
+        var launcher = new RecordingLauncher((file, args, _) =>
+        {
+            calls.Add((Path.GetFileName(file), args));
+            return Path.GetFileName(file) == "vainfo"
+                ? new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "vainfo unavailable", false)
+                : new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", "", false);
+        });
+        var source = new LinuxVideoPlaybackSource(Files, new SystemCommandRunner(launcher), clipPath);
+
+        Assert.Equal(["H.264"], source.ReadHardwareDecodeFormats());
+        var probe = Assert.Single(calls, call => call.File == "ffmpeg");
+        Assert.Contains("-hwaccel", probe.Args);
+        Assert.Contains("vaapi", probe.Args);
+        Assert.Contains("/dev/dri/renderD128", probe.Args);
+        Assert.Contains(clipPath, probe.Args);
+    }
+
     private sealed class FakeBlockDevice(long sizeBytes) : RemotePCDiagnostics.Core.Storage.IDiskBlockDevice
     {
         public long SizeBytes => sizeBytes;

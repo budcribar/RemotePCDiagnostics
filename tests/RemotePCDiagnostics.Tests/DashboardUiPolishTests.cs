@@ -24,6 +24,20 @@ public class DashboardUiPolishTests : BunitContext
     }
 
     [Fact]
+    public void AreaPage_hides_a_fix_message_after_a_newer_check_finishes_but_keeps_it_while_rechecking()
+    {
+        var fixedAt = DateTimeOffset.UtcNow;
+        var fix = new FixRunResult(1, new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates"), ModuleSlugs.Programs,
+            Success: true, Message: "Installed 8 updates.", RestartNeeded: false, FinishedUtc: fixedAt);
+        var newerResult = new DiagnosticResult(ModuleSlugs.Programs, DiagnosticStatus.Ok, "Up to date", fixedAt.AddMinutes(1));
+        var rechecking = newerResult with { Status = DiagnosticStatus.Running };
+
+        Assert.True(AreaPage.ShouldShowRemediationResult(rechecking, fix));
+        Assert.False(AreaPage.ShouldShowRemediationResult(newerResult, fix));
+        Assert.True(AreaPage.ShouldShowRemediationResult(newerResult with { Timestamp = fixedAt.AddSeconds(-1) }, fix));
+    }
+
+    [Fact]
     public void Dashboard_FreshLaunch_HidesUnrunGroups_AndHasNoRunButtons()
     {
         var store = new ResultStore();
