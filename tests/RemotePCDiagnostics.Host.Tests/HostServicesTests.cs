@@ -121,8 +121,9 @@ public class HostServicesTests
         }
     }
 
-    /// <summary>Every built-in module ships as its own DLL (builtin-modules\, copied next to these tests too), the ones that need
-    /// administrator included, and they all still load, with their pages.</summary>
+    /// <summary>Every built-in module loads: the ones compiled into Core (<see cref="BuiltInModulesPlugin.CompiledIn"/>) through the
+    /// built-in plugin, and every other one as its own DLL (builtin-modules\, copied next to these tests too), the ones that need
+    /// administrator included, with their pages.</summary>
     [Fact]
     public void Every_built_in_module_is_registered_whether_compiled_in_or_its_own_DLL()
     {
@@ -132,6 +133,9 @@ public class HostServicesTests
             var diag = provider.GetRequiredService<DiagnosticsService>();
             var registered = provider.GetServices<IDiagnosticModule>().ToDictionary(m => m.Id);
             Assert.Empty(BuiltInModulesPlugin.MissingModuleDlls(System.IO.Path.Combine(AppContext.BaseDirectory, RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.BundledFolderName)));
+            Assert.NotEmpty(BuiltInModulesPlugin.CompiledIn);
+            foreach (var id in BuiltInModulesPlugin.CompiledIn)
+                Assert.Contains(BuiltInModules.Descriptors, d => d.Id == id);
             foreach (var d in BuiltInModules.Descriptors)
             {
                 Assert.True(registered.TryGetValue(d.Id, out var m), $"{d.Slug} is not registered");
@@ -140,10 +144,17 @@ public class HostServicesTests
                     // Its manifest asks to run out of process (module host), so only a stand-in is in the app.
                     Assert.True(proxy.Source.Bundled && proxy.Source.Manifest.OutOfProcess, $"{d.Slug} should not be a user-mode stand-in");
                     Assert.False(proxy.Source.Manifest.NeedsAdmin, $"{d.Slug}: modules that need administrator ship in process");
+                    Assert.DoesNotContain(d.Id, BuiltInModulesPlugin.CompiledIn);
+                }
+                else if (BuiltInModulesPlugin.CompiledIn.Contains(d.Id))
+                {
+                    // Keyboard, display, pointer, benchmark and Windows integrity are Core types registered by BuiltInModulesPlugin.
+                    Assert.Equal(typeof(ModuleCatalog).Assembly, m!.GetType().Assembly);
+                    Assert.Equal(BuiltInModulesPlugin.Id, diag.Catalog.Get(d.Id)!.PluginId);
                 }
                 else
                 {
-                    // Every module ships as its own DLL. An admin module's class may still be Core's (other parts of the app use it).
+                    // Every other module ships as its own DLL. An admin module's class may still be Core's (other parts of the app use it).
                     var own = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(m!.GetType().Assembly) != System.Runtime.Loader.AssemblyLoadContext.Default;
                     Assert.True(own || m.GetType().Assembly == typeof(ModuleCatalog).Assembly, $"{d.Slug} is compiled into the app");
                     Assert.Equal("RemotePCDiagnostics.Modules." + d.Slug, diag.Catalog.Get(d.Id)!.PluginId);
