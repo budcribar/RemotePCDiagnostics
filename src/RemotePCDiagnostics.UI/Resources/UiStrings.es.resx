@@ -1515,26 +1515,11 @@
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>QA en curso</value>
   </data>
-  <data name="Qa.WaitingCharger" xml:space="preserve">
-    <value>cargador</value>
-  </data>
-  <data name="Qa.WaitingEthernet" xml:space="preserve">
-    <value>puerto Ethernet</value>
-  </data>
   <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>verificaciones automáticas finalizadas; complete la verificación de {0} para terminar el certificado</value>
-  </data>
-  <data name="Qa.WaitingPointer" xml:space="preserve">
-    <value>ratón y panel táctil</value>
-  </data>
-  <data name="Qa.WaitingUsbPort" xml:space="preserve">
-    <value>puerto USB</value>
+    <value>verificaciones automáticas finalizadas; complete {0} para terminar el certificado</value>
   </data>
   <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>Esperando la verificación de {0}</value>
-  </data>
-  <data name="Qa.WaitingVideoOutput" xml:space="preserve">
-    <value>salida de vídeo</value>
+    <value>Esperando {0}</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>Ver resumen del Portal</value>
@@ -1803,6 +1788,9 @@
   <data name="Interactive.List.SelectAllAria" xml:space="preserve">
     <value>Seleccionar todas las pruebas interactivas</value>
   </data>
+  <data name="Interactive.IncludeAria" xml:space="preserve">
+    <value>Incluir {0}</value>
+  </data>
   <data name="Interactive.Group.Title" xml:space="preserve">
     <value>Comprobaciones interactivas</value>
   </data>
@@ -1827,23 +1815,11 @@
   <data name="Interactive.Live.Facts" xml:space="preserve">
     <value>Las lecturas en directo y los controles están debajo.</value>
   </data>
-  <data name="Interactive.Keyboard.RowName" xml:space="preserve">
-    <value>Matriz del teclado y rollover (NKRO)</value>
-  </data>
-  <data name="Interactive.Keyboard.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de matriz del teclado</value>
-  </data>
   <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
     <value>{0} teclas únicas, rollover máximo de {1} teclas</value>
   </data>
   <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
     <value>Prueba los interruptores de teclas y el rollover simultáneo NKRO</value>
-  </data>
-  <data name="Interactive.Display.RowName" xml:space="preserve">
-    <value>Comprobación de píxeles muertos y táctil</value>
-  </data>
-  <data name="Interactive.Display.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de pantalla</value>
   </data>
   <data name="Interactive.Display.SummaryStats" xml:space="preserve">
     <value>{0} patrones de color, táctil de {1} puntos</value>
@@ -1851,32 +1827,17 @@
   <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
     <value>Inspecciona negro puro, blanco, RGB y uniformidad</value>
   </data>
-  <data name="Interactive.Pointer.RowName" xml:space="preserve">
-    <value>Ratón, panel táctil y pantalla táctil</value>
-  </data>
-  <data name="Interactive.Pointer.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de ratón, panel táctil y pantalla táctil</value>
-  </data>
   <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
     <value>{0}: {1} de {2} pasos superados</value>
   </data>
   <data name="Interactive.Pointer.SummaryDefault" xml:space="preserve">
     <value>Puntero, botones, desplazamiento, arrastre, dedos en panel táctil y cobertura táctil</value>
   </data>
-  <data name="Interactive.Webcam.RowName" xml:space="preserve">
-    <value>Transmisión de vídeo de la cámara web</value>
-  </data>
-  <data name="Interactive.Webcam.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de cámara web</value>
-  </data>
   <data name="Interactive.Webcam.SummaryRunning" xml:space="preserve">
     <value>Capturando desde la cámara…</value>
   </data>
   <data name="Interactive.Webcam.SummaryDefault" xml:space="preserve">
     <value>Inspecciona la señal en directo de la cámara, la resolución y los fotogramas por segundo</value>
-  </data>
-  <data name="Interactive.Webcam.Title" xml:space="preserve">
-    <value>Prueba de cámara web</value>
   </data>
   <data name="Interactive.Webcam.Description" xml:space="preserve">
     <value>Abre la cámara para inspeccionar el vídeo en directo, la resolución de captura, la tasa de fotogramas, los bloqueos y el brillo. Se abre una ventana de vista previa en directo en la pantalla del PC.</value>
@@ -1944,12 +1905,6 @@
   <data name="Interactive.Webcam.OutcomeFailed" xml:space="preserve">
     <value>La cámara web no superó la inspección</value>
   </data>
-  <data name="Interactive.SpeakerToMic.Title" xml:space="preserve">
-    <value>Prueba de bucle altavoz a micrófono</value>
-  </data>
-  <data name="Interactive.SpeakerToMic.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de altavoz a micrófono</value>
-  </data>
   <data name="Interactive.SpeakerToMic.SummaryRunning" xml:space="preserve">
     <value>Reproduciendo tono y escuchando…</value>
   </data>
@@ -1988,12 +1943,6 @@
   </data>
   <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
     <value>Nota de audio opcional (p. ej., altavoces claros, tono detectado con SNR alta)</value>
-  </data>
-  <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
-    <value>Monitor en directo de micrófono a altavoz</value>
-  </data>
-  <data name="Interactive.MicToSpeaker.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de micrófono a altavoz</value>
   </data>
   <data name="Interactive.MicToSpeaker.SummaryRunning" xml:space="preserve">
     <value>Monitorizando el micrófono…</value>
@@ -2078,12 +2027,6 @@
   </data>
   <data name="Interactive.Audio.Silent" xml:space="preserve">
     <value>silencio</value>
-  </data>
-  <data name="Interactive.SoundCheck.Title" xml:space="preserve">
-    <value>Prueba de sonido (izquierda y derecha)</value>
-  </data>
-  <data name="Interactive.SoundCheck.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de sonido</value>
   </data>
   <data name="Interactive.SoundCheck.SummaryDefault" xml:space="preserve">
     <value>Sonido de prueba izquierdo/derecho y ayuda cuando no hay sonido</value>
@@ -2193,12 +2136,6 @@
   <data name="Interactive.SoundCheck.NoteLabel" xml:space="preserve">
     <value>Nota opcional (p. ej., el auricular derecho cruje)</value>
   </data>
-  <data name="Interactive.Charger.Title" xml:space="preserve">
-    <value>Reconexión del cargador</value>
-  </data>
-  <data name="Interactive.Charger.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de reconexión del cargador</value>
-  </data>
   <data name="Interactive.Charger.SummaryDefault" xml:space="preserve">
     <value>Desenchufa y vuelve a enchufar el cargador; Windows debe detectar ambos cambios</value>
   </data>
@@ -2232,9 +2169,6 @@
   <data name="Interactive.Charger.DidntStart" xml:space="preserve">
     <value>no comenzó</value>
   </data>
-  <data name="Interactive.BatteryDrain.Title" xml:space="preserve">
-    <value>Descarga y autonomía de la batería</value>
-  </data>
   <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
     <value>Desenchufa el cargador; mide lo que la batería ofrece realmente (de 1 a 4 horas)</value>
   </data>
@@ -2249,18 +2183,6 @@
   </data>
   <data name="Interactive.BatteryDrain.StatusNotRun" xml:space="preserve">
     <value>No ejecutado. Desenchufa el cargador y pulsa Iniciar.</value>
-  </data>
-  <data name="Interactive.Sensors.RowName" xml:space="preserve">
-    <value>Sensores (inclinación, luz y presencia)</value>
-  </data>
-  <data name="Interactive.Sensors.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de sensores</value>
-  </data>
-  <data name="Interactive.Wifi.Title" xml:space="preserve">
-    <value>Conexión Wi-Fi</value>
-  </data>
-  <data name="Interactive.Wifi.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de conexión Wi-Fi</value>
   </data>
   <data name="Interactive.Wifi.SummaryDefault" xml:space="preserve">
     <value>Conéctate a una red, haz ping durante 30 s y vuelve a la anterior</value>
@@ -2343,12 +2265,6 @@
   <data name="Interactive.Wifi.OptionSaved" xml:space="preserve">
     <value> · guardada</value>
   </data>
-  <data name="Interactive.Ethernet.Title" xml:space="preserve">
-    <value>Puerto Ethernet</value>
-  </data>
-  <data name="Interactive.Ethernet.IncludeAria" xml:space="preserve">
-    <value>Incluir prueba de puerto Ethernet</value>
-  </data>
   <data name="Interactive.Ethernet.SummaryDefault" xml:space="preserve">
     <value>Prueba un puerto con cable de red o conector de bucle</value>
   </data>
@@ -2412,12 +2328,6 @@
   <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
     <value>Tramas de prueba: {0} enviadas, {1} contabilizadas de salida, {2} de entrada</value>
   </data>
-  <data name="Interactive.UsbPorts.Title" xml:space="preserve">
-    <value>Comprobación de puertos USB</value>
-  </data>
-  <data name="Interactive.UsbPorts.IncludeAria" xml:space="preserve">
-    <value>Incluir comprobación de puertos USB</value>
-  </data>
   <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
     <value>Conecta un dispositivo en cada puerto USB y comprueba su velocidad</value>
   </data>
@@ -2447,9 +2357,6 @@
   </data>
   <data name="Interactive.UsbPorts.DidEveryDeviceWork" xml:space="preserve">
     <value>¿Funcionaron todos los dispositivos?</value>
-  </data>
-  <data name="Interactive.AudioDevices.IncludeAria" xml:space="preserve">
-    <value>Incluir Cada altavoz y micrófono</value>
   </data>
   <data name="Interactive.AudioDevices.SummaryDefault" xml:space="preserve">
     <value>Reproduce cada altavoz y graba cada micrófono, uno por uno</value>
@@ -2519,12 +2426,6 @@
   </data>
   <data name="Interactive.AudioDevices.LevelPercent" xml:space="preserve">
     <value>{0}% nivel</value>
-  </data>
-  <data name="Interactive.DisplayOutputs.Title" xml:space="preserve">
-    <value>Comprobación de salidas de vídeo</value>
-  </data>
-  <data name="Interactive.DisplayOutputs.IncludeAria" xml:space="preserve">
-    <value>Incluir comprobación de salidas de vídeo</value>
   </data>
   <data name="Interactive.DisplayOutputs.SummaryDefault" xml:space="preserve">
     <value>Conecta un monitor a cada puerto de vídeo y comprueba la imagen</value>

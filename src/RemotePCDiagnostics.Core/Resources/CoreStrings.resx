@@ -659,41 +659,6 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Cert.GroupPeripherals" xml:space="preserve"><value>Audio &amp; camera</value></data>
   <data name="Cert.GroupInteractive" xml:space="preserve"><value>Interactive tests</value></data>
   <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows &amp; security</value></data>
-  <data name="Cert.Item.hardware" xml:space="preserve"><value>System &amp; SMBIOS inventory</value></data>
-  <data name="Cert.Item.battery" xml:space="preserve"><value>Battery &amp; power health</value></data>
-  <data name="Cert.Item.smart" xml:space="preserve"><value>Storage S.M.A.R.T. health</value></data>
-  <data name="Cert.Item.sensors" xml:space="preserve"><value>Thermal &amp; cooling sensors</value></data>
-  <data name="Cert.Item.stability" xml:space="preserve"><value>Crash &amp; WHEA hardware log (30d)</value></data>
-  <data name="Cert.Item.usb" xml:space="preserve"><value>USB ports &amp; devices</value></data>
-  <data name="Cert.Item.displays" xml:space="preserve"><value>Displays &amp; video outputs</value></data>
-  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>Motion, light &amp; presence sensors</value></data>
-  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>Drive self-test (short)</value></data>
-  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>Drive self-test</value></data>
-  <data name="Cert.Item.cooling" xml:space="preserve"><value>Cooling test (quick)</value></data>
-  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>Cooling test</value></data>
-  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU stress verification</value></data>
-  <data name="Cert.Item.ram-test" xml:space="preserve"><value>Memory (RAM) verification</value></data>
-  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>Storage read/write verification</value></data>
-  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>Graphics (GPU) stress verification</value></data>
-  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>Graphics memory (VRAM) quick test</value></data>
-  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>Graphics memory (VRAM) test</value></data>
-  <data name="Cert.Item.npu" xml:space="preserve"><value>AI accelerator (NPU)</value></data>
-  <data name="Cert.Item.audio" xml:space="preserve"><value>Audio loopback (speaker &amp; mic)</value></data>
-  <data name="Cert.Item.webcam" xml:space="preserve"><value>Camera frame &amp; exposure check</value></data>
-  <data name="Cert.Item.keyboard" xml:space="preserve"><value>Physical keyboard matrix &amp; rollover check</value></data>
-  <data name="Cert.Item.display" xml:space="preserve"><value>Physical display dead-pixel &amp; touch check</value></data>
-  <data name="Cert.Item.pointer" xml:space="preserve"><value>Mouse, touchpad &amp; touchscreen test</value></data>
-  <data name="Cert.Item.charger" xml:space="preserve"><value>Charger replug test (unplug, plug back in)</value></data>
-  <data name="Cert.Item.charger-short" xml:space="preserve"><value>Charger replug test</value></data>
-  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB port check (plug a USB stick into each port)</value></data>
-  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB port check</value></data>
-  <data name="Cert.Item.video-output" xml:space="preserve"><value>Video output check (plug a monitor into each port)</value></data>
-  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>Video output check</value></data>
-  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Ethernet port test (cable or loopback plug)</value></data>
-  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Ethernet port test</value></data>
-  <data name="Cert.Item.drivers" xml:space="preserve"><value>Device drivers</value></data>
-  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows image &amp; SFC integrity</value></data>
-  <data name="Cert.Item.security" xml:space="preserve"><value>Windows security &amp; baseline audit</value></data>
   <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} passed · 1 advisory note · 0 failures.</value></data>
   <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} passed · {1} advisory notes · 0 failures.</value></data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>1 subsystem failure detected during bench QA.</value></data>
@@ -726,8 +691,6 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>Couldn't run on this PC</value></data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>Couldn't read blue screen and WHEA history</value></data>
   <data name="Cert.StabilityClean" xml:space="preserve"><value>No BSODs, unexpected power losses, or WHEA hardware errors</value></data>
-  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>Keyboard matrix &amp; rollover</value></data>
-  <data name="Cert.Item.display-short" xml:space="preserve"><value>Display dead-pixel &amp; touch check</value></data>
   <data name="Cert.VerifiedByTech" xml:space="preserve"><value>Verified by technician</value></data>
   <data name="Cert.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Cert.PassedWithNote" xml:space="preserve"><value>Passed with note</value></data>

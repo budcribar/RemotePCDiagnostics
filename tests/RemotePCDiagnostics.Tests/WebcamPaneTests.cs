@@ -82,6 +82,17 @@ public class WebcamPaneTests : BunitContext
     }
 
     [Fact]
+    public void The_webcam_row_is_called_by_the_modules_declared_name_as_on_the_qa_certificate()
+    {
+        var (_, page) = Render(new Io(Vga));
+        var declared = new WebcamTestModule(new Io(Vga)).DisplayName;
+        var row = page.Find("[data-testid='interactive-row-webcam']");
+        Assert.Equal(declared, row.QuerySelector(".ct-row-name")!.TextContent.Trim());
+        Assert.Equal($"Include {declared}", page.Find("[data-testid='interactive-check-webcam']").GetAttribute("aria-label"));
+        Assert.Equal(declared, RemotePCDiagnostics.Core.Workflow.HardwareQaCertificate.Groups.SelectMany(g => g.Items).Single(i => i.Id == "webcam").Label);
+    }
+
+    [Fact]
     public async Task A_camera_run_shows_its_own_result_with_formats_controls_and_the_question()
     {
         var (store, page) = Render(new Io(Vga));

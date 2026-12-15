@@ -1515,26 +1515,11 @@
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>QA 実行中</value>
   </data>
-  <data name="Qa.WaitingCharger" xml:space="preserve">
-    <value>充電器</value>
-  </data>
-  <data name="Qa.WaitingEthernet" xml:space="preserve">
-    <value>Ethernet ポート</value>
-  </data>
   <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>自動チェック完了。証明書を完成させるには {0} チェックを完了してください</value>
-  </data>
-  <data name="Qa.WaitingPointer" xml:space="preserve">
-    <value>マウスとタッチパッド</value>
-  </data>
-  <data name="Qa.WaitingUsbPort" xml:space="preserve">
-    <value>USB ポート</value>
+    <value>自動チェック完了。証明書を完成させるには {0} を完了してください</value>
   </data>
   <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>{0} チェックの完了待ち</value>
-  </data>
-  <data name="Qa.WaitingVideoOutput" xml:space="preserve">
-    <value>映像出力</value>
+    <value>{0} の完了待ち</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>ポータルの概要を見る</value>
@@ -1803,6 +1788,9 @@
   <data name="Interactive.List.SelectAllAria" xml:space="preserve">
     <value>すべての対話型テストを選択</value>
   </data>
+  <data name="Interactive.IncludeAria" xml:space="preserve">
+    <value>{0}を含める</value>
+  </data>
   <data name="Interactive.Group.Title" xml:space="preserve">
     <value>対話型チェック</value>
   </data>
@@ -1827,23 +1815,11 @@
   <data name="Interactive.Live.Facts" xml:space="preserve">
     <value>ライブ測定値とコントロールは下に表示されます。</value>
   </data>
-  <data name="Interactive.Keyboard.RowName" xml:space="preserve">
-    <value>キーボードマトリックスとロールオーバー (NKRO)</value>
-  </data>
-  <data name="Interactive.Keyboard.IncludeAria" xml:space="preserve">
-    <value>キーボードマトリックステストを含める</value>
-  </data>
   <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
     <value>{0}個の固有キー、最大{1}キー同時押し</value>
   </data>
   <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
     <value>キースイッチとNKRO同時押しロールオーバーをテスト</value>
-  </data>
-  <data name="Interactive.Display.RowName" xml:space="preserve">
-    <value>ディスプレイのドット抜け・タッチ確認</value>
-  </data>
-  <data name="Interactive.Display.IncludeAria" xml:space="preserve">
-    <value>ディスプレイテストを含める</value>
   </data>
   <data name="Interactive.Display.SummaryStats" xml:space="preserve">
     <value>{0}種類のカラーパターン、{1}点タッチ</value>
@@ -1851,32 +1827,17 @@
   <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
     <value>純黒・白・RGB・均一性を検査</value>
   </data>
-  <data name="Interactive.Pointer.RowName" xml:space="preserve">
-    <value>マウス・タッチパッド・タッチスクリーン</value>
-  </data>
-  <data name="Interactive.Pointer.IncludeAria" xml:space="preserve">
-    <value>マウス・タッチパッド・タッチスクリーンテストを含める</value>
-  </data>
   <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
     <value>{0}: {2}ステップ中{1}ステップ合格</value>
   </data>
   <data name="Interactive.Pointer.SummaryDefault" xml:space="preserve">
     <value>ポインター、ボタン、スクロール、ドラッグ、タッチパッド指操作、タッチスクリーン範囲</value>
   </data>
-  <data name="Interactive.Webcam.RowName" xml:space="preserve">
-    <value>Webカメラ映像ストリーム</value>
-  </data>
-  <data name="Interactive.Webcam.IncludeAria" xml:space="preserve">
-    <value>Webカメラテストを含める</value>
-  </data>
   <data name="Interactive.Webcam.SummaryRunning" xml:space="preserve">
     <value>カメラからキャプチャ中…</value>
   </data>
   <data name="Interactive.Webcam.SummaryDefault" xml:space="preserve">
     <value>ライブカメラ映像・解像度・フレームレートを検査</value>
-  </data>
-  <data name="Interactive.Webcam.Title" xml:space="preserve">
-    <value>Webカメラテスト</value>
   </data>
   <data name="Interactive.Webcam.Description" xml:space="preserve">
     <value>カメラを開き、ライブ映像、キャプチャ解像度、フレームレート、停止、明るさを検査します。PC画面にライブプレビューウィンドウが開きます。</value>
@@ -1944,12 +1905,6 @@
   <data name="Interactive.Webcam.OutcomeFailed" xml:space="preserve">
     <value>Webカメラ検査に不合格</value>
   </data>
-  <data name="Interactive.SpeakerToMic.Title" xml:space="preserve">
-    <value>スピーカーからマイクへのループバックテスト</value>
-  </data>
-  <data name="Interactive.SpeakerToMic.IncludeAria" xml:space="preserve">
-    <value>スピーカーからマイクへのテストを含める</value>
-  </data>
   <data name="Interactive.SpeakerToMic.SummaryRunning" xml:space="preserve">
     <value>トーン再生および録音中…</value>
   </data>
@@ -1988,12 +1943,6 @@
   </data>
   <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
     <value>任意のオーディオメモ（例：スピーカー明瞭、高SNRでトーン検出）</value>
-  </data>
-  <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
-    <value>マイクからスピーカーへのライブモニター</value>
-  </data>
-  <data name="Interactive.MicToSpeaker.IncludeAria" xml:space="preserve">
-    <value>マイクからスピーカーへのテストを含める</value>
   </data>
   <data name="Interactive.MicToSpeaker.SummaryRunning" xml:space="preserve">
     <value>マイクをモニター中…</value>
@@ -2078,12 +2027,6 @@
   </data>
   <data name="Interactive.Audio.Silent" xml:space="preserve">
     <value>無音</value>
-  </data>
-  <data name="Interactive.SoundCheck.Title" xml:space="preserve">
-    <value>サウンドチェック（左右）</value>
-  </data>
-  <data name="Interactive.SoundCheck.IncludeAria" xml:space="preserve">
-    <value>サウンドチェックを含める</value>
   </data>
   <data name="Interactive.SoundCheck.SummaryDefault" xml:space="preserve">
     <value>左右テスト音と音が出ないときのヘルプ</value>
@@ -2193,12 +2136,6 @@
   <data name="Interactive.SoundCheck.NoteLabel" xml:space="preserve">
     <value>任意のメモ（例：右イヤホンにノイズあり）</value>
   </data>
-  <data name="Interactive.Charger.Title" xml:space="preserve">
-    <value>充電器の抜き差し</value>
-  </data>
-  <data name="Interactive.Charger.IncludeAria" xml:space="preserve">
-    <value>充電器抜き差しテストを含める</value>
-  </data>
   <data name="Interactive.Charger.SummaryDefault" xml:space="preserve">
     <value>充電器を抜いて差し直し、Windowsが両方を検知することを確認</value>
   </data>
@@ -2232,9 +2169,6 @@
   <data name="Interactive.Charger.DidntStart" xml:space="preserve">
     <value>開始せず</value>
   </data>
-  <data name="Interactive.BatteryDrain.Title" xml:space="preserve">
-    <value>バッテリー放電と駆動時間</value>
-  </data>
   <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
     <value>充電器を抜き、バッテリーの実際の駆動性能を測定します（1〜4時間）</value>
   </data>
@@ -2249,18 +2183,6 @@
   </data>
   <data name="Interactive.BatteryDrain.StatusNotRun" xml:space="preserve">
     <value>未実行です。充電器を抜いて開始を押してください。</value>
-  </data>
-  <data name="Interactive.Sensors.RowName" xml:space="preserve">
-    <value>センサー（傾き・光・人感）</value>
-  </data>
-  <data name="Interactive.Sensors.IncludeAria" xml:space="preserve">
-    <value>センサーテストを含める</value>
-  </data>
-  <data name="Interactive.Wifi.Title" xml:space="preserve">
-    <value>Wi-Fi 接続</value>
-  </data>
-  <data name="Interactive.Wifi.IncludeAria" xml:space="preserve">
-    <value>Wi-Fi接続テストを含める</value>
   </data>
   <data name="Interactive.Wifi.SummaryDefault" xml:space="preserve">
     <value>ネットワークに接続して30秒間pingし、元のネットワークに戻る</value>
@@ -2343,12 +2265,6 @@
   <data name="Interactive.Wifi.OptionSaved" xml:space="preserve">
     <value> · 保存済み</value>
   </data>
-  <data name="Interactive.Ethernet.Title" xml:space="preserve">
-    <value>イーサネットポート</value>
-  </data>
-  <data name="Interactive.Ethernet.IncludeAria" xml:space="preserve">
-    <value>イーサネットポートテストを含める</value>
-  </data>
   <data name="Interactive.Ethernet.SummaryDefault" xml:space="preserve">
     <value>LANケーブルまたはループバックプラグで有線ポートをテスト</value>
   </data>
@@ -2412,12 +2328,6 @@
   <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
     <value>テストフレーム: 送信 {0}、出力カウント {1}、受信カウント {2}</value>
   </data>
-  <data name="Interactive.UsbPorts.Title" xml:space="preserve">
-    <value>USBポート確認</value>
-  </data>
-  <data name="Interactive.UsbPorts.IncludeAria" xml:space="preserve">
-    <value>USBポート確認を含める</value>
-  </data>
   <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
     <value>各USBポートにデバイスを接続して速度を確認</value>
   </data>
@@ -2447,9 +2357,6 @@
   </data>
   <data name="Interactive.UsbPorts.DidEveryDeviceWork" xml:space="preserve">
     <value>すべてのデバイスが動作しましたか？</value>
-  </data>
-  <data name="Interactive.AudioDevices.IncludeAria" xml:space="preserve">
-    <value>すべてのスピーカーとマイクを含める</value>
   </data>
   <data name="Interactive.AudioDevices.SummaryDefault" xml:space="preserve">
     <value>各スピーカーを再生し、各マイクを1つずつ録音して確認</value>
@@ -2519,12 +2426,6 @@
   </data>
   <data name="Interactive.AudioDevices.LevelPercent" xml:space="preserve">
     <value>レベル {0}%</value>
-  </data>
-  <data name="Interactive.DisplayOutputs.Title" xml:space="preserve">
-    <value>映像出力確認</value>
-  </data>
-  <data name="Interactive.DisplayOutputs.IncludeAria" xml:space="preserve">
-    <value>映像出力確認を含める</value>
   </data>
   <data name="Interactive.DisplayOutputs.SummaryDefault" xml:space="preserve">
     <value>各映像ポートにモニターを接続して画面表示を確認</value>

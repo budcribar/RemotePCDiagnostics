@@ -381,7 +381,7 @@ public class BenchQaAndWheaTests
         Assert.Contains(".cert-shell{overflow:hidden;", html);
         Assert.Contains(".qr-card{display:flex;align-items:center;gap:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;width:270px;flex-shrink:0}", html);
         Assert.Contains(".qr-box{width:84px;height:84px;flex-shrink:0}", html);
-        Assert.Contains("Windows security &amp; baseline audit", html);
+        Assert.Contains(WebUtility.HtmlEncode(TestNames.ForCertItem("security")), html);
     }
 
     [Fact]

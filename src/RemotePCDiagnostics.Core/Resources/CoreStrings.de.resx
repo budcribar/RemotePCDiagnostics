@@ -659,41 +659,6 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Cert.GroupPeripherals" xml:space="preserve"><value>Audio &amp; Kamera</value></data>
   <data name="Cert.GroupInteractive" xml:space="preserve"><value>Interaktive Tests</value></data>
   <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows &amp; Sicherheit</value></data>
-  <data name="Cert.Item.hardware" xml:space="preserve"><value>System- &amp; SMBIOS-Inventar</value></data>
-  <data name="Cert.Item.battery" xml:space="preserve"><value>Akku- &amp; Stromzustand</value></data>
-  <data name="Cert.Item.smart" xml:space="preserve"><value>Speicher-S.M.A.R.T.-Zustand</value></data>
-  <data name="Cert.Item.sensors" xml:space="preserve"><value>Temperatur- &amp; Kühlsensoren</value></data>
-  <data name="Cert.Item.stability" xml:space="preserve"><value>Absturz- &amp; WHEA-Hardwareprotokoll (30 T)</value></data>
-  <data name="Cert.Item.usb" xml:space="preserve"><value>USB-Anschlüsse &amp; -Geräte</value></data>
-  <data name="Cert.Item.displays" xml:space="preserve"><value>Displays &amp; Videoausgänge</value></data>
-  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>Bewegungs-, Licht- &amp; Präsenzsensoren</value></data>
-  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>Laufwerks-Selbsttest (kurz)</value></data>
-  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>Laufwerks-Selbsttest</value></data>
-  <data name="Cert.Item.cooling" xml:space="preserve"><value>Kühltest (schnell)</value></data>
-  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>Kühltest</value></data>
-  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU-Stresstest-Verifizierung</value></data>
-  <data name="Cert.Item.ram-test" xml:space="preserve"><value>Arbeitsspeicher-Verifizierung (RAM)</value></data>
-  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>Speicher-Lese-/Schreibverifizierung</value></data>
-  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>Grafik-Stresstest-Verifizierung (GPU)</value></data>
-  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>Grafikspeicher-Schnelltest (VRAM)</value></data>
-  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>Grafikspeicher-Test (VRAM)</value></data>
-  <data name="Cert.Item.npu" xml:space="preserve"><value>KI-Beschleuniger (NPU)</value></data>
-  <data name="Cert.Item.audio" xml:space="preserve"><value>Audio-Loopback (Lautsprecher &amp; Mikrofon)</value></data>
-  <data name="Cert.Item.webcam" xml:space="preserve"><value>Kamera-Bild- &amp; Belichtungsprüfung</value></data>
-  <data name="Cert.Item.keyboard" xml:space="preserve"><value>Physischer Tastaturmatrix- &amp; Rollover-Test</value></data>
-  <data name="Cert.Item.display" xml:space="preserve"><value>Physischer Pixelfehler- &amp; Touch-Test</value></data>
-  <data name="Cert.Item.pointer" xml:space="preserve"><value>Maus-, Touchpad- &amp; Touchscreen-Test</value></data>
-  <data name="Cert.Item.charger" xml:space="preserve"><value>Ladegerät-Stecktest (abziehen und wieder anschließen)</value></data>
-  <data name="Cert.Item.charger-short" xml:space="preserve"><value>Ladegerät-Stecktest</value></data>
-  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB-Port-Prüfung (USB-Stick in jeden Anschluss stecken)</value></data>
-  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB-Port-Prüfung</value></data>
-  <data name="Cert.Item.video-output" xml:space="preserve"><value>Videoausgangs-Prüfung (Monitor an jeden Anschluss anschließen)</value></data>
-  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>Videoausgangs-Prüfung</value></data>
-  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Ethernet-Port-Test (Kabel oder Loopback-Stecker)</value></data>
-  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Ethernet-Port-Test</value></data>
-  <data name="Cert.Item.drivers" xml:space="preserve"><value>Gerätetreiber</value></data>
-  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows-Image- &amp; SFC-Integrität</value></data>
-  <data name="Cert.Item.security" xml:space="preserve"><value>Windows-Sicherheits- &amp; Basisprüfung</value></data>
   <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} bestanden · 1 Hinweis · 0 Fehler.</value></data>
   <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} bestanden · {1} Hinweise · 0 Fehler.</value></data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>1 Subsystemfehler während der Werkstatt-QA erkannt.</value></data>
@@ -726,8 +691,6 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>Konnte auf diesem PC nicht ausgeführt werden</value></data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>Bluescreen- und WHEA-Verlauf konnte nicht gelesen werden</value></data>
   <data name="Cert.StabilityClean" xml:space="preserve"><value>Keine Bluescreens, unerwarteten Stromausfälle oder WHEA-Hardwarefehler</value></data>
-  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>Tastaturmatrix &amp; Rollover</value></data>
-  <data name="Cert.Item.display-short" xml:space="preserve"><value>Pixelfehler- &amp; Touch-Test</value></data>
   <data name="Cert.VerifiedByTech" xml:space="preserve"><value>Vom Techniker geprüft</value></data>
   <data name="Cert.Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
   <data name="Cert.PassedWithNote" xml:space="preserve"><value>Mit Hinweis bestanden</value></data>

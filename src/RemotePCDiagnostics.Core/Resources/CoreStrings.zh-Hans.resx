@@ -659,41 +659,6 @@
   <data name="Cert.GroupPeripherals" xml:space="preserve"><value>音频与摄像头</value></data>
   <data name="Cert.GroupInteractive" xml:space="preserve"><value>交互式测试</value></data>
   <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows 与安全</value></data>
-  <data name="Cert.Item.hardware" xml:space="preserve"><value>系统与 SMBIOS 清单</value></data>
-  <data name="Cert.Item.battery" xml:space="preserve"><value>电池与电源健康</value></data>
-  <data name="Cert.Item.smart" xml:space="preserve"><value>存储 S.M.A.R.T. 健康状态</value></data>
-  <data name="Cert.Item.sensors" xml:space="preserve"><value>温度与散热传感器</value></data>
-  <data name="Cert.Item.stability" xml:space="preserve"><value>崩溃与 WHEA 硬件日志（30 天）</value></data>
-  <data name="Cert.Item.usb" xml:space="preserve"><value>USB 端口与设备</value></data>
-  <data name="Cert.Item.displays" xml:space="preserve"><value>显示器与视频输出</value></data>
-  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>运动、光线与人体感应传感器</value></data>
-  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>硬盘自检（短测试）</value></data>
-  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>硬盘自检</value></data>
-  <data name="Cert.Item.cooling" xml:space="preserve"><value>散热测试（快速）</value></data>
-  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>散热测试</value></data>
-  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU 压力验证</value></data>
-  <data name="Cert.Item.ram-test" xml:space="preserve"><value>内存 (RAM) 验证</value></data>
-  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>存储读写验证</value></data>
-  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>显卡 (GPU) 压力验证</value></data>
-  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>显存 (VRAM) 快速测试</value></data>
-  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>显存 (VRAM) 测试</value></data>
-  <data name="Cert.Item.npu" xml:space="preserve"><value>AI 加速器 (NPU)</value></data>
-  <data name="Cert.Item.audio" xml:space="preserve"><value>音频回环测试（扬声器与麦克风）</value></data>
-  <data name="Cert.Item.webcam" xml:space="preserve"><value>摄像头画面与曝光检查</value></data>
-  <data name="Cert.Item.keyboard" xml:space="preserve"><value>物理键盘按键矩阵与无冲检查</value></data>
-  <data name="Cert.Item.display" xml:space="preserve"><value>物理屏幕坏点与触控检查</value></data>
-  <data name="Cert.Item.pointer" xml:space="preserve"><value>鼠标、触控板与触屏测试</value></data>
-  <data name="Cert.Item.charger" xml:space="preserve"><value>充电器插拔测试（拔下并重新插入）</value></data>
-  <data name="Cert.Item.charger-short" xml:space="preserve"><value>充电器插拔测试</value></data>
-  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB 端口检查（逐个插入 U 盘测试）</value></data>
-  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB 端口检查</value></data>
-  <data name="Cert.Item.video-output" xml:space="preserve"><value>视频输出检查（逐个端口连接显示器）</value></data>
-  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>视频输出检查</value></data>
-  <data name="Cert.Item.ethernet" xml:space="preserve"><value>以太网端口测试（网线或回环插头）</value></data>
-  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>以太网端口测试</value></data>
-  <data name="Cert.Item.drivers" xml:space="preserve"><value>设备驱动程序</value></data>
-  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows 映像与 SFC 完整性</value></data>
-  <data name="Cert.Item.security" xml:space="preserve"><value>Windows 安全与基线审计</value></data>
   <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} 项通过 · 1 项提示 · 0 项失败。</value></data>
   <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} 项通过 · {1} 项提示 · 0 项失败。</value></data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>质检期间检测到 1 项子系统故障。</value></data>
@@ -726,8 +691,6 @@
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>无法在此电脑上运行</value></data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>无法读取蓝屏和 WHEA 硬件历史记录</value></data>
   <data name="Cert.StabilityClean" xml:space="preserve"><value>无蓝屏、意外断电或 WHEA 硬件错误</value></data>
-  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>键盘按键矩阵与无冲</value></data>
-  <data name="Cert.Item.display-short" xml:space="preserve"><value>屏幕坏点与触控检查</value></data>
   <data name="Cert.VerifiedByTech" xml:space="preserve"><value>已由技术员验证</value></data>
   <data name="Cert.Failed" xml:space="preserve"><value>失败</value></data>
   <data name="Cert.PassedWithNote" xml:space="preserve"><value>带提示通过</value></data>

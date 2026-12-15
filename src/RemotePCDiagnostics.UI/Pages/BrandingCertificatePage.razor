@@ -66,7 +66,7 @@
             <div class="bench-qa-tree" data-testid="bench-qa-tree">
                 <TestChecklist Ticked="SelectedTestIds"
                                Visible="IsQaVisible"
-                               TitleFor="QaTestTitle"
+                               TitleFor="@(t => TestNames.ForTest(t))"
                                TestIdFor="@(t => $"bench-qa-include-{RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t)}")"
                                StatusBadgeFor="t => QaStatusBadge(t, snap)"
                                Collapsible="true"
@@ -159,7 +159,7 @@ else if (waitingFor is { Length: > 0 })
     var qaChargerSecs = waitingFor == "charger" ? GetGuidedChargerSecondsLeft(ActiveBenchQa.Status) : null;
     <section class="card wf-section qa-guided" data-testid="qa-guided" data-step="@waitingFor" style="margin-bottom: var(--space-8)">
         <div class="qa-attention-top">
-            <strong data-testid="qa-guided-title">@ItemLabel(waitingFor)</strong>
+            <strong data-testid="qa-guided-title">@TestNames.ForCertItem(waitingFor)</strong>
             <span class="qa-attention-actions">
                 @if (qaChargerSecs is { } cSecs)
                 {
@@ -262,8 +262,8 @@ else if (waitingFor is { Length: > 0 })
             <span> · </span>
             @if (waitingFor is not null)
             {
-                <span class="chip chip-na" data-testid="qa-live-verdict">@L("Qa.WaitingVerdict", WaitingName(waitingFor))</span>
-                <span class="meta" data-testid="qa-live-note"> · @L("Qa.WaitingNote", WaitingName(waitingFor))</span>
+                <span class="chip chip-na" data-testid="qa-live-verdict">@L("Qa.WaitingVerdict", TestNames.ForCertItem(waitingFor))</span>
+                <span class="meta" data-testid="qa-live-note"> · @L("Qa.WaitingNote", TestNames.ForCertItem(waitingFor))</span>
             }
             else
             {
@@ -416,9 +416,6 @@ else if (waitingFor is { Length: > 0 })
             .Select(t => t.Id)
             .ToList();
 
-    private static string QaTestTitle(RemotePCDiagnostics.TestPlan.TestInfo t) =>
-        ItemLabel(RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t));
-
     private (string Label, string Tone, string TestId)? QaStatusBadge(RemotePCDiagnostics.TestPlan.TestInfo t, HardwareQaSnapshot snap)
     {
         var certId = RemotePCDiagnostics.TestPlan.TestCatalog.EffectiveCertItemId(t);
@@ -491,17 +488,6 @@ else if (waitingFor is { Length: > 0 })
         }
     }
 
-    /// <summary>The short name of a guided step for "Waiting on the … check".</summary>
-    private static string WaitingName(string itemId) => itemId switch
-    {
-        "pointer" => L("Qa.WaitingPointer"),
-        "charger" => L("Qa.WaitingCharger"),
-        "usb-port" => L("Qa.WaitingUsbPort"),
-        "video-output" => L("Qa.WaitingVideoOutput"),
-        "ethernet" => L("Qa.WaitingEthernet"),
-        _ => itemId,
-    };
-
     private static string GuidedHelp(string itemId) => itemId switch
     {
         "pointer" => L("Qa.GuidedHelpPointer"),
@@ -511,11 +497,6 @@ else if (waitingFor is { Length: > 0 })
         "ethernet" => L("Qa.GuidedHelpEthernet"),
         _ => "",
     };
-
-    private static string ItemLabel(string itemId) =>
-        HardwareQaCertificate.Groups.SelectMany(g => g.Items).FirstOrDefault(i => string.Equals(i.Id, itemId, StringComparison.OrdinalIgnoreCase))?.Label
-        ?? RemotePCDiagnostics.TestPlan.TestCatalog.FindByEffectiveCertItem(itemId)?.Title
-        ?? itemId;
 
     // The certificate preview starts collapsed; the header above it already shows the live ID and verdict.
     private bool _previewOpen;

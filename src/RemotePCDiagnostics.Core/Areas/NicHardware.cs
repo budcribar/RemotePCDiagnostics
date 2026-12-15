@@ -461,7 +461,7 @@ public static class NicHardware
                   + "To test a port with a loopback plug, or to wait while a cable is plugged in, use the Ethernet port test.",
             PreserveRowOrder: true)
         {
-            OpenPage = adapters.Any(a => a.Medium == NicMedium.Ethernet) ? new AreaPageLink(EthernetTestPage, "Ethernet port test") : null,
+            OpenPage = adapters.Any(a => a.Medium == NicMedium.Ethernet) ? new AreaPageLink(EthernetTestPage, TestNames.ForModule(ModuleSlugs.EthernetPort)) : null,
         };
     }
 

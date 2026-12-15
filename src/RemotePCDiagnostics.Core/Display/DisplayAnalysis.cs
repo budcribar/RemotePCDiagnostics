@@ -258,7 +258,7 @@ public static class DisplayAnalysis
             inactive > 0 ? "The system sees the monitor but shows nothing on it: check display settings (Extend or Duplicate), or the monitor's input"
                 : "Each connector the graphics drivers report, and what's plugged into it. Use the Video output check to try each port",
             ["Graphics", "Connector", "Monitor", "State"], rows, PreserveRowOrder: true)
-            { OpenPage = new AreaPageLink("interactive?test=displayoutputs", "Video output check") });
+            { OpenPage = new AreaPageLink("interactive?test=displayoutputs", TestNames.ForModule(ModuleSlugs.DisplayOutputCheck)) });
         if (inactive > 0) parts.Add(Plural(inactive, "monitor") + " not in use");
     }
 

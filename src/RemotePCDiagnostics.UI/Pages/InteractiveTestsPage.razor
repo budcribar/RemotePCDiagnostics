@@ -187,14 +187,14 @@
                     <div class="ct-row @(kbIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(kbIsSel ? "true" : "false")"
                          data-testid="interactive-row-keyboard" @onclick='() => SelectTest("keyboard")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("keyboard") ? "true" : "false")"
-                                aria-label="@L("Interactive.Keyboard.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.KeyboardTest))"
                                 data-testid="interactive-check-keyboard"
                                 @onclick='() => ToggleItem("keyboard")' @onclick:stopPropagation="true">
                             @(_selected.Contains("keyboard") ? "✓" : "")
                         </button>
                         <span class="dot dot-@kbDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Keyboard.RowName")</div>
+                            <div class="ct-row-name">@TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.KeyboardTest)</div>
                             <div class="ct-row-summary meta" title="@kbSummary">@kbSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -213,14 +213,14 @@
                     <div class="ct-row @(dispIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(dispIsSel ? "true" : "false")"
                          data-testid="interactive-row-display" @onclick='() => SelectTest("display")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("display") ? "true" : "false")"
-                                aria-label="@L("Interactive.Display.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.DisplayTest))"
                                 data-testid="interactive-check-display"
                                 @onclick='() => ToggleItem("display")' @onclick:stopPropagation="true">
                             @(_selected.Contains("display") ? "✓" : "")
                         </button>
                         <span class="dot dot-@dispDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Display.RowName")</div>
+                            <div class="ct-row-name">@TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.DisplayTest)</div>
                             <div class="ct-row-summary meta" title="@dispSummary">@dispSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -240,14 +240,14 @@
                     <div class="ct-row @(ptrIsSel ? "selected" : "")" role="button" tabindex="0" aria-pressed="@(ptrIsSel ? "true" : "false")"
                          data-testid="interactive-row-pointer" @onclick='() => SelectTest("pointer")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("pointer") ? "true" : "false")"
-                                aria-label="@L("Interactive.Pointer.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.PointerTest))"
                                 data-testid="interactive-check-pointer"
                                 @onclick='() => ToggleItem("pointer")' @onclick:stopPropagation="true">
                             @(_selected.Contains("pointer") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(ptrChip == "ok" ? "ok" : ptrChip == "err" ? "critical" : ptrChip == "run" ? "running" : "na")"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Pointer.RowName")</div>
+                            <div class="ct-row-name">@TestNames.ForTestId(RemotePCDiagnostics.TestPlan.TestCatalog.PointerTest)</div>
                             <div class="ct-row-summary meta" title="@ptrSummary">@ptrSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -266,14 +266,14 @@
                     <div class="ct-row @(camIsSel ? "selected" : "") @(camRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(camIsSel ? "true" : "false")"
                          data-testid="interactive-row-webcam" @onclick='() => SelectTest("webcam")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("webcam") ? "true" : "false")"
-                                aria-label="@L("Interactive.Webcam.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.Webcam))"
                                 data-testid="interactive-check-webcam"
                                 @onclick='() => ToggleItem("webcam")' @onclick:stopPropagation="true">
                             @(_selected.Contains("webcam") ? "✓" : "")
                         </button>
                         <span class="dot dot-@camDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Webcam.RowName")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.Webcam)</div>
                             <div class="ct-row-summary meta" title="@camSummary">@camSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -292,14 +292,14 @@
                     <div class="ct-row @(s2mIsSel ? "selected" : "") @(s2mRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(s2mIsSel ? "true" : "false")"
                          data-testid="interactive-row-speakertomic" @onclick='() => SelectTest("speakertomic")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("speakertomic") ? "true" : "false")"
-                                aria-label="@L("Interactive.SpeakerToMic.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.SpeakerToMic))"
                                 data-testid="interactive-check-speakertomic"
                                 @onclick='() => ToggleItem("speakertomic")' @onclick:stopPropagation="true">
                             @(_selected.Contains("speakertomic") ? "✓" : "")
                         </button>
                         <span class="dot dot-@s2mDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.SpeakerToMic.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.SpeakerToMic)</div>
                             <div class="ct-row-summary meta" title="@s2mSummary">@s2mSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -318,14 +318,14 @@
                     <div class="ct-row @(m2sIsSel ? "selected" : "") @(m2sRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(m2sIsSel ? "true" : "false")"
                          data-testid="interactive-row-mictospeaker" @onclick='() => SelectTest("mictospeaker")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("mictospeaker") ? "true" : "false")"
-                                aria-label="@L("Interactive.MicToSpeaker.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.MicToSpeaker))"
                                 data-testid="interactive-check-mictospeaker"
                                 @onclick='() => ToggleItem("mictospeaker")' @onclick:stopPropagation="true">
                             @(_selected.Contains("mictospeaker") ? "✓" : "")
                         </button>
                         <span class="dot dot-@m2sDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.MicToSpeaker.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.MicToSpeaker)</div>
                             <div class="ct-row-summary meta" title="@m2sSummary">@m2sSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -345,14 +345,14 @@
                     <div class="ct-row @(scIsSel ? "selected" : "") @(scRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(scIsSel ? "true" : "false")"
                          data-testid="interactive-row-soundcheck" @onclick='() => SelectTest("soundcheck")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("soundcheck") ? "true" : "false")"
-                                aria-label="@L("Interactive.SoundCheck.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.SoundCheck))"
                                 data-testid="interactive-check-soundcheck"
                                 @onclick='() => ToggleItem("soundcheck")' @onclick:stopPropagation="true">
                             @(_selected.Contains("soundcheck") ? "✓" : "")
                         </button>
                         <span class="dot dot-@scDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.SoundCheck.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.SoundCheck)</div>
                             <div class="ct-row-summary meta" title="@scSummary">@scSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -371,14 +371,14 @@
                     <div class="ct-row @(chIsSel ? "selected" : "") @(chRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(chIsSel ? "true" : "false")"
                          data-testid="interactive-row-charger" @onclick='() => SelectTest("charger")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("charger") ? "true" : "false")"
-                                aria-label="@L("Interactive.Charger.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.ChargerReplug))"
                                 data-testid="interactive-check-charger"
                                 @onclick='() => ToggleItem("charger")' @onclick:stopPropagation="true">
                             @(_selected.Contains("charger") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(chNa ? "na" : DotKind(chResult.Status))"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Charger.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.ChargerReplug)</div>
                             <div class="ct-row-summary meta" title="@chSummary">@chSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -401,7 +401,7 @@
                                 data-testid="interactive-check-batterydrain" @onclick:stopPropagation="true"></button>
                         <span class="dot dot-@(bdRunning ? "running" : DotKind(bdResult.Status))"></span>
                         <div class="ct-row-main">
-                            <div class="ct-row-name">@L("Interactive.BatteryDrain.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.BatteryDrain)</div>
                             <div class="ct-row-summary meta" title="@bdSummary">@bdSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -420,14 +420,14 @@
                     <div class="ct-row @(senIsSel ? "selected" : "") @(senRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(senIsSel ? "true" : "false")"
                          data-testid="interactive-row-devicesensors" @onclick='() => SelectTest("devicesensors")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("devicesensors") ? "true" : "false")"
-                                aria-label="@L("Interactive.Sensors.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.DeviceSensors))"
                                 data-testid="interactive-check-devicesensors"
                                 @onclick='() => ToggleItem("devicesensors")' @onclick:stopPropagation="true">
                             @(_selected.Contains("devicesensors") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(senChip == "ok" ? "ok" : senChip == "err" ? "critical" : senChip == "run" ? "running" : "na")"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Sensors.RowName")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.DeviceSensors)</div>
                             <div class="ct-row-summary meta" title="@senSummary">@senSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -446,14 +446,14 @@
                     <div class="ct-row @(wfIsSel ? "selected" : "") @(wfRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(wfIsSel ? "true" : "false")"
                          data-testid="interactive-row-wifi" @onclick='() => SelectTest("wifi")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("wifi") ? "true" : "false")"
-                                aria-label="@L("Interactive.Wifi.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.WifiConnect))"
                                 data-testid="interactive-check-wifi"
                                 @onclick='() => ToggleItem("wifi")' @onclick:stopPropagation="true">
                             @(_selected.Contains("wifi") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(wfNa ? "na" : DotKind(wfResult.Status))"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Wifi.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.WifiConnect)</div>
                             <div class="ct-row-summary meta" title="@wfSummary">@wfSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -472,14 +472,14 @@
                     <div class="ct-row @(ethIsSel ? "selected" : "") @(ethRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(ethIsSel ? "true" : "false")"
                          data-testid="interactive-row-ethernet" @onclick='() => SelectTest("ethernet")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("ethernet") ? "true" : "false")"
-                                aria-label="@L("Interactive.Ethernet.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.EthernetPort))"
                                 data-testid="interactive-check-ethernet"
                                 @onclick='() => ToggleItem("ethernet")' @onclick:stopPropagation="true">
                             @(_selected.Contains("ethernet") ? "✓" : "")
                         </button>
                         <span class="dot dot-@(ethNa ? "na" : DotKind(ethResult.Status))"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.Ethernet.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.EthernetPort)</div>
                             <div class="ct-row-summary meta" title="@ethSummary">@ethSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -500,14 +500,14 @@
                     <div class="ct-row @(usbIsSel ? "selected" : "") @(usbRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(usbIsSel ? "true" : "false")"
                          data-testid="interactive-row-usbports" @onclick='() => SelectTest("usbports")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("usbports") ? "true" : "false")"
-                                aria-label="@L("Interactive.UsbPorts.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.UsbPortCheck))"
                                 data-testid="interactive-check-usbports"
                                 @onclick='() => ToggleItem("usbports")' @onclick:stopPropagation="true">
                             @(_selected.Contains("usbports") ? "✓" : "")
                         </button>
                         <span class="dot dot-@usbDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.UsbPorts.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.UsbPortCheck)</div>
                             <div class="ct-row-summary meta" title="@usbSummary">@usbSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -523,14 +523,14 @@
                     <div class="ct-row @(adIsSel ? "selected" : "") @(adRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(adIsSel ? "true" : "false")"
                          data-testid="interactive-row-audiodevices" @onclick='() => SelectTest("audiodevices")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("audiodevices") ? "true" : "false")"
-                                aria-label="@L("Interactive.AudioDevices.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.AudioDevices))"
                                 data-testid="interactive-check-audiodevices"
                                 @onclick='() => ToggleItem("audiodevices")' @onclick:stopPropagation="true">
                             @(_selected.Contains("audiodevices") ? "✓" : "")
                         </button>
                         <span class="dot dot-@adDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@CoreText.ModuleName(ModuleSlugs.AudioDevices, AudioDevicesTest.DisplayName)</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.AudioDevices)</div>
                             <div class="ct-row-summary meta" title="@adSummary">@adSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -551,14 +551,14 @@
                     <div class="ct-row @(dvIsSel ? "selected" : "") @(dvRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(dvIsSel ? "true" : "false")"
                          data-testid="interactive-row-displayoutputs" @onclick='() => SelectTest("displayoutputs")'>
                         <button class="ct-check" role="checkbox" aria-checked="@(_selected.Contains("displayoutputs") ? "true" : "false")"
-                                aria-label="@L("Interactive.DisplayOutputs.IncludeAria")"
+                                aria-label="@L("Interactive.IncludeAria", TestNames.ForModule(ModuleSlugs.DisplayOutputCheck))"
                                 data-testid="interactive-check-displayoutputs"
                                 @onclick='() => ToggleItem("displayoutputs")' @onclick:stopPropagation="true">
                             @(_selected.Contains("displayoutputs") ? "✓" : "")
                         </button>
                         <span class="dot dot-@dvDot"></span>
                         <div class="ct-row-text">
-                            <div class="ct-row-name">@L("Interactive.DisplayOutputs.Title")</div>
+                            <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.DisplayOutputCheck)</div>
                             <div class="ct-row-summary meta" title="@dvSummary">@dvSummary</div>
                         </div>
                         <div class="ct-row-side">
@@ -623,7 +623,7 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-webcam-pane">
                     <InteractiveTestHeader IconName="cam"
-                                           Title="@L("Interactive.Webcam.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.Webcam)"
                                            Description="@L("Interactive.Webcam.Description")"
                                            StatusText="@camLabel"
                                            StatusChip="@camChip"
@@ -719,7 +719,7 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-speakertomic-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="@L("Interactive.SpeakerToMic.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.SpeakerToMic)"
                                            Description="@L("Interactive.SpeakerToMic.Description")"
                                            StatusText="@s2mLabel"
                                            StatusChip="@s2mChip"
@@ -801,7 +801,7 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-mictospeaker-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="@L("Interactive.MicToSpeaker.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.MicToSpeaker)"
                                            Description="@L("Interactive.MicToSpeaker.Description")"
                                            StatusText="@m2sLabel"
                                            StatusChip="@m2sChip"
@@ -901,7 +901,7 @@
                 var scLeftDone = scRunning && (scResult.Message ?? "").Contains("right", StringComparison.OrdinalIgnoreCase);
                 <div class="phys-qa-pane" data-testid="interactive-soundcheck-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="@L("Interactive.SoundCheck.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.SoundCheck)"
                                            Description="@L("Interactive.SoundCheck.Description")"
                                            StatusText="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(scResult.Status))"
                                            StatusChip="@(scRep is { Answer: null } && !scRunning && scResult.Status == DiagnosticStatus.Warning ? "run" : OutcomeChip(scResult.Status))"
@@ -1033,7 +1033,7 @@
                 var chNaPane = chRep?.RunEnd == RunEnd.CouldNotRun;
                 <div class="phys-qa-pane" data-testid="interactive-charger-pane">
                     <InteractiveTestHeader IconName="battery"
-                                           Title="@L("Interactive.Charger.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.ChargerReplug)"
                                            Description="@L("Interactive.Charger.Description", ChargerReplug.StepWindow.TotalSeconds.ToString("0"))"
                                            StatusText="@(chNaPane ? L("Interactive.Status.NotApplicable") : OutcomeLabel(chResult.Status))"
                                            StatusChip="@(chNaPane ? "na" : OutcomeChip(chResult.Status))"
@@ -1075,7 +1075,7 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-batterydrain-pane">
                     <InteractiveTestHeader IconName="battery"
-                                           Title="@L("Interactive.BatteryDrain.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.BatteryDrain)"
                                            Description="@L("Interactive.BatteryDrain.Description")"
                                            StatusText="@OutcomeLabel(bdResult.Status)"
                                            StatusChip="@(bdRunning ? "run" : OutcomeChip(bdResult.Status))"
@@ -1106,7 +1106,7 @@
                 var wfCantTest = wfPicked is { HasProfile: false, CanTypePassword: false };
                 <div class="phys-qa-pane" data-testid="interactive-wifi-pane">
                     <InteractiveTestHeader IconName="net"
-                                           Title="@L("Interactive.Wifi.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.WifiConnect)"
                                            Description="@L("Interactive.Wifi.Description", WifiConnect.PingTime.TotalSeconds.ToString("0"))"
                                            StatusText="@(wfNaPane ? CoreText.L("Status.NotRun") : OutcomeLabel(wfResult.Status))"
                                            StatusChip="@(wfNaPane ? "na" : OutcomeChip(wfResult.Status))"
@@ -1183,7 +1183,7 @@
                 var ethNaPane = ethRep?.RunEnd == RunEnd.CouldNotRun;
                 <div class="phys-qa-pane" data-testid="interactive-ethernet-pane">
                     <InteractiveTestHeader IconName="net"
-                                           Title="@L("Interactive.Ethernet.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.EthernetPort)"
                                            Description="@L("Interactive.Ethernet.Description", EthernetPort.LinkWindow.TotalMinutes.ToString("0"), EthernetPort.LoopbackFrames)"
                                            StatusText="@(ethNaPane ? CoreText.L("Status.NotRun") : OutcomeLabel(ethResult.Status))"
                                            StatusChip="@(ethNaPane ? "na" : OutcomeChip(ethResult.Status))"
@@ -1246,7 +1246,7 @@
                 var usbWaitingAnswer = !usbRunning && usbRep is { EveryDeviceWorked: null, Watching: false } && usbResult.Status == DiagnosticStatus.Warning;
                 <div class="phys-qa-pane" data-testid="interactive-usbports-pane">
                     <InteractiveTestHeader IconName="usb"
-                                           Title="@L("Interactive.UsbPorts.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.UsbPortCheck)"
                                            StatusText="@(usbRunning ? L("Interactive.Status.WatchingEllipsis") : usbWaitingAnswer ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(usbResult.Status))"
                                            StatusChip="@(usbRunning || usbWaitingAnswer ? "run" : OutcomeChip(usbResult.Status))"
                                            StatusTestId="usbports-status-chip"
@@ -1334,7 +1334,7 @@
             {
                 <div class="phys-qa-pane" data-testid="interactive-audiodevices-pane">
                     <InteractiveTestHeader IconName="sound"
-                                           Title="@CoreText.ModuleName(ModuleSlugs.AudioDevices, AudioDevicesTest.DisplayName)"
+                                           Title="@TestNames.ForModule(ModuleSlugs.AudioDevices)"
                                            Description="@L("Interactive.AudioDevices.Description")"
                                            StatusText="@adLabel"
                                            StatusChip="@adChip"
@@ -1436,7 +1436,7 @@
                 var dvWaitingAnswer = !dvRunning && dvRep is { Watching: false, Unanswered: > 0 };
                 <div class="phys-qa-pane" data-testid="interactive-displayoutputs-pane">
                     <InteractiveTestHeader IconName="eye"
-                                           Title="@L("Interactive.DisplayOutputs.Title")"
+                                           Title="@TestNames.ForModule(ModuleSlugs.DisplayOutputCheck)"
                                            StatusText="@(dvRunning ? L("Interactive.Status.WatchingEllipsis") : dvWaitingAnswer ? L("Interactive.Status.WaitingForAnswer") : OutcomeLabel(dvResult.Status))"
                                            StatusChip="@(dvRunning || dvWaitingAnswer ? "run" : OutcomeChip(dvResult.Status))"
                                            StatusTestId="displayoutputs-status-chip"

@@ -659,41 +659,6 @@
   <data name="Cert.GroupPeripherals" xml:space="preserve"><value>オーディオとカメラ</value></data>
   <data name="Cert.GroupInteractive" xml:space="preserve"><value>対話型テスト</value></data>
   <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows とセキュリティ</value></data>
-  <data name="Cert.Item.hardware" xml:space="preserve"><value>システム・SMBIOS インベントリ</value></data>
-  <data name="Cert.Item.battery" xml:space="preserve"><value>バッテリーと電源の状態</value></data>
-  <data name="Cert.Item.smart" xml:space="preserve"><value>ストレージ S.M.A.R.T. 状態</value></data>
-  <data name="Cert.Item.sensors" xml:space="preserve"><value>温度・冷却センサー</value></data>
-  <data name="Cert.Item.stability" xml:space="preserve"><value>クラッシュ・WHEA ハードウェアログ (30 日)</value></data>
-  <data name="Cert.Item.usb" xml:space="preserve"><value>USB ポートとデバイス</value></data>
-  <data name="Cert.Item.displays" xml:space="preserve"><value>ディスプレイと映像出力</value></data>
-  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>モーション・光・人感センサー</value></data>
-  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>ドライブセルフテスト（短時間）</value></data>
-  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>ドライブセルフテスト</value></data>
-  <data name="Cert.Item.cooling" xml:space="preserve"><value>冷却テスト（クイック）</value></data>
-  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>冷却テスト</value></data>
-  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>CPU 負荷検証</value></data>
-  <data name="Cert.Item.ram-test" xml:space="preserve"><value>メモリ (RAM) 検証</value></data>
-  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>ストレージ読み書き検証</value></data>
-  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>グラフィックス (GPU) 負荷検証</value></data>
-  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>ビデオメモリ (VRAM) クイックテスト</value></data>
-  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>ビデオメモリ (VRAM) テスト</value></data>
-  <data name="Cert.Item.npu" xml:space="preserve"><value>AI アクセラレーター (NPU)</value></data>
-  <data name="Cert.Item.audio" xml:space="preserve"><value>オーディオループバック（スピーカー・マイク）</value></data>
-  <data name="Cert.Item.webcam" xml:space="preserve"><value>カメラフレーム・露出チェック</value></data>
-  <data name="Cert.Item.keyboard" xml:space="preserve"><value>物理キーボードマトリクス・ロールオーバー確認</value></data>
-  <data name="Cert.Item.display" xml:space="preserve"><value>物理ディスプレイのドット抜け・タッチ確認</value></data>
-  <data name="Cert.Item.pointer" xml:space="preserve"><value>マウス・タッチパッド・タッチスクリーンテスト</value></data>
-  <data name="Cert.Item.charger" xml:space="preserve"><value>充電器抜き差しテスト</value></data>
-  <data name="Cert.Item.charger-short" xml:space="preserve"><value>充電器抜き差しテスト</value></data>
-  <data name="Cert.Item.usb-port" xml:space="preserve"><value>USB ポートチェック（各ポートに USB メモリを接続）</value></data>
-  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>USB ポートチェック</value></data>
-  <data name="Cert.Item.video-output" xml:space="preserve"><value>映像出力チェック（各ポートにモニターを接続）</value></data>
-  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>映像出力チェック</value></data>
-  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Ethernet ポートテスト（ケーブルまたはループバックプラグ）</value></data>
-  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Ethernet ポートテスト</value></data>
-  <data name="Cert.Item.drivers" xml:space="preserve"><value>デバイスドライバー</value></data>
-  <data name="Cert.Item.integrity" xml:space="preserve"><value>Windows イメージと SFC の整合性</value></data>
-  <data name="Cert.Item.security" xml:space="preserve"><value>Windows セキュリティ・ベースライン監査</value></data>
   <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} 件合格 · 1 件の注記 · 0 件の不合格。</value></data>
   <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} 件合格 · {1} 件の注記 · 0 件の不合格。</value></data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>ベンチ QA 中に 1 件のサブシステム障害が検出されました。</value></data>
@@ -726,8 +691,6 @@
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>この PC では実行できませんでした</value></data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>ブルースクリーンおよび WHEA 履歴を読み取れませんでした</value></data>
   <data name="Cert.StabilityClean" xml:space="preserve"><value>ブルースクリーン、予期しない電源断、WHEA ハードウェアエラーなし</value></data>
-  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>キーボードマトリクス・ロールオーバー</value></data>
-  <data name="Cert.Item.display-short" xml:space="preserve"><value>ドット抜け・タッチ確認</value></data>
   <data name="Cert.VerifiedByTech" xml:space="preserve"><value>技術者により確認済み</value></data>
   <data name="Cert.Failed" xml:space="preserve"><value>不合格</value></data>
   <data name="Cert.PassedWithNote" xml:space="preserve"><value>注記付きで合格</value></data>

@@ -192,7 +192,7 @@
                     {
                         @* The PC's tests: the shop preset it follows and its ticks. The checks keep check-enable-{id} (Admin's set_enabled_checks). *@
                         <PcTestPicker Settings="tests.Settings" OnChange="SaveTests" StatusText="@TestPlanStatus(tests)" Disabled="ChecksLocked"
-                                      TitleFor="TestTitle" Availability="TestAvailability" TestIdFor="TestCheckboxId"
+                                      TitleFor="@(t => TestNames.ForTest(t))" Availability="TestAvailability" TestIdFor="TestCheckboxId"
                                       ShowStressLength="false"
                                       InitiallyOpen="@(_group == CheckGroup.Checks ? CheckPickerGroups : StressPickerGroups)" />
                     }
@@ -458,10 +458,6 @@
 
     /// <summary>"Shop version 4 · from Acme PC Repair" or "Built-in presets (no shop)": where the presets came from.</summary>
     private string TestPlanStatus(TestSettingsService tests) => TestPlanText.Status(tests.Settings, App.Preferences?.Current.Branding?.ShopName);
-
-    /// <summary>The app's translated name for a test that is one module; the test list's English name otherwise.</summary>
-    private static string TestTitle(RemotePCDiagnostics.TestPlan.TestInfo t) =>
-        t.Modules.Count == 1 ? CoreText.ModuleName(t.Modules[0], t.Title) : t.Title;
 
     /// <summary>Why a test can't run on this PC (the check's own reason, or the module isn't here), or null.</summary>
     private string? TestAvailability(RemotePCDiagnostics.TestPlan.TestInfo t)

@@ -46,7 +46,7 @@ public class QaGuidedStepsPageTests : BunitContext
         cut.WaitForAssertion(() => Assert.Equal("usb-port", cut.Find("[data-testid='qa-guided']").GetAttribute("data-step")));
         Assert.Equal("interactive?test=usbports", cut.Find("[data-testid='qa-guided-open']").GetAttribute("href"));
         Assert.Contains("USB port check", cut.Find("[data-testid='qa-guided-title']").TextContent);
-        Assert.Contains("Waiting on the USB port check", cut.Find("[data-testid='qa-live-verdict']").TextContent);
+        Assert.Contains($"Waiting on {TestNames.ForCertItem("usb-port")}", cut.Find("[data-testid='qa-live-verdict']").TextContent);
         if (Environment.GetEnvironmentVariable("RPCD_DUMP_QA_MARKUP") is { Length: > 0 } dump) File.WriteAllText(dump, cut.Markup);
 
         await cut.Find("[data-testid='qa-guided-skip']").ClickAsync(new());

@@ -140,7 +140,7 @@ public static class DeviceSensorAnalysis
                 : "Motion, light, presence and hinge sensors that drive auto-rotate, auto-brightness and wake on approach",
             ["Sensor", "Type", "State", "Maker", "Connected", "Reading", "Status"], rows,
             EmptyText: "Windows lists no sensors on this PC. Most desktops and many laptops have none.", PreserveRowOrder: true)
-            { OpenPage = testable ? new AreaPageLink("interactive?test=devicesensors", "Sensor test") : null });
+            { OpenPage = testable ? new AreaPageLink("interactive?test=devicesensors", TestNames.ForModule(ModuleSlugs.DeviceSensors)) : null });
         parts.Add(s.Sensors.Count == 0 ? "No sensors" : Plural(s.Sensors.Count, "sensor"));
         if (errors > 0) parts.Add(Plural(errors, "sensor error"));
         else if (warnings > 0) parts.Add(Plural(warnings, "sensor issue"));

@@ -659,41 +659,6 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Cert.GroupPeripherals" xml:space="preserve"><value>Audio y cámara</value></data>
   <data name="Cert.GroupInteractive" xml:space="preserve"><value>Pruebas interactivas</value></data>
   <data name="Cert.GroupWindowsSecurity" xml:space="preserve"><value>Windows y seguridad</value></data>
-  <data name="Cert.Item.hardware" xml:space="preserve"><value>Inventario del sistema y SMBIOS</value></data>
-  <data name="Cert.Item.battery" xml:space="preserve"><value>Estado de batería y energía</value></data>
-  <data name="Cert.Item.smart" xml:space="preserve"><value>Estado S.M.A.R.T. de almacenamiento</value></data>
-  <data name="Cert.Item.sensors" xml:space="preserve"><value>Sensores térmicos y de refrigeración</value></data>
-  <data name="Cert.Item.stability" xml:space="preserve"><value>Registro de fallos y hardware WHEA (30 d)</value></data>
-  <data name="Cert.Item.usb" xml:space="preserve"><value>Puertos y dispositivos USB</value></data>
-  <data name="Cert.Item.displays" xml:space="preserve"><value>Pantallas y salidas de video</value></data>
-  <data name="Cert.Item.device-sensors" xml:space="preserve"><value>Sensores de movimiento, luz y presencia</value></data>
-  <data name="Cert.Item.drive-self-test" xml:space="preserve"><value>Autoprueba de disco (corta)</value></data>
-  <data name="Cert.Item.drive-self-test-short" xml:space="preserve"><value>Autoprueba de disco</value></data>
-  <data name="Cert.Item.cooling" xml:space="preserve"><value>Prueba de refrigeración (rápida)</value></data>
-  <data name="Cert.Item.cooling-short" xml:space="preserve"><value>Prueba de refrigeración</value></data>
-  <data name="Cert.Item.cpu-stress" xml:space="preserve"><value>Verificación de estrés de CPU</value></data>
-  <data name="Cert.Item.ram-test" xml:space="preserve"><value>Verificación de memoria (RAM)</value></data>
-  <data name="Cert.Item.disk-speed" xml:space="preserve"><value>Verificación de lectura/escritura de almacenamiento</value></data>
-  <data name="Cert.Item.gpu-stress" xml:space="preserve"><value>Verificación de estrés de gráficos (GPU)</value></data>
-  <data name="Cert.Item.gpu-memory" xml:space="preserve"><value>Prueba rápida de memoria gráfica (VRAM)</value></data>
-  <data name="Cert.Item.gpu-memory-short" xml:space="preserve"><value>Prueba de memoria gráfica (VRAM)</value></data>
-  <data name="Cert.Item.npu" xml:space="preserve"><value>Acelerador de IA (NPU)</value></data>
-  <data name="Cert.Item.audio" xml:space="preserve"><value>Bucle de audio (altavoz y micrófono)</value></data>
-  <data name="Cert.Item.webcam" xml:space="preserve"><value>Comprobación de fotogramas y exposición de cámara</value></data>
-  <data name="Cert.Item.keyboard" xml:space="preserve"><value>Comprobación física de matriz y rollover del teclado</value></data>
-  <data name="Cert.Item.display" xml:space="preserve"><value>Comprobación física de píxeles muertos y táctil</value></data>
-  <data name="Cert.Item.pointer" xml:space="preserve"><value>Prueba de ratón, panel táctil y pantalla táctil</value></data>
-  <data name="Cert.Item.charger" xml:space="preserve"><value>Prueba de reconexión del cargador (desconectar y conectar)</value></data>
-  <data name="Cert.Item.charger-short" xml:space="preserve"><value>Prueba de reconexión del cargador</value></data>
-  <data name="Cert.Item.usb-port" xml:space="preserve"><value>Comprobación de puertos USB (conecte una memoria USB en cada puerto)</value></data>
-  <data name="Cert.Item.usb-port-short" xml:space="preserve"><value>Comprobación de puertos USB</value></data>
-  <data name="Cert.Item.video-output" xml:space="preserve"><value>Comprobación de salida de video (conecte un monitor en cada puerto)</value></data>
-  <data name="Cert.Item.video-output-short" xml:space="preserve"><value>Comprobación de salida de video</value></data>
-  <data name="Cert.Item.ethernet" xml:space="preserve"><value>Prueba de puerto Ethernet (cable o conector de bucle)</value></data>
-  <data name="Cert.Item.ethernet-short" xml:space="preserve"><value>Prueba de puerto Ethernet</value></data>
-  <data name="Cert.Item.drivers" xml:space="preserve"><value>Controladores de dispositivos</value></data>
-  <data name="Cert.Item.integrity" xml:space="preserve"><value>Integridad de imagen de Windows y SFC</value></data>
-  <data name="Cert.Item.security" xml:space="preserve"><value>Auditoría de seguridad y línea base de Windows</value></data>
   <data name="Cert.VerdictNotesSubOne" xml:space="preserve"><value>{0} aprobadas · 1 nota informativa · 0 fallos.</value></data>
   <data name="Cert.VerdictNotesSubMany" xml:space="preserve"><value>{0} aprobadas · {1} notas informativas · 0 fallos.</value></data>
   <data name="Cert.VerdictAttentionSubOne" xml:space="preserve"><value>Se detectó 1 fallo de subsistema durante el QA en banco.</value></data>
@@ -726,8 +691,6 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Cert.CouldNotRunOnPc" xml:space="preserve"><value>No se pudo ejecutar en este PC</value></data>
   <data name="Cert.StabilityReadFailed" xml:space="preserve"><value>No se pudo leer el historial de pantallas azules y WHEA</value></data>
   <data name="Cert.StabilityClean" xml:space="preserve"><value>Sin pantallas azules, cortes inesperados de energía ni errores de hardware WHEA</value></data>
-  <data name="Cert.Item.keyboard-short" xml:space="preserve"><value>Matriz y rollover del teclado</value></data>
-  <data name="Cert.Item.display-short" xml:space="preserve"><value>Comprobación de píxeles muertos y táctil</value></data>
   <data name="Cert.VerifiedByTech" xml:space="preserve"><value>Verificado por el técnico</value></data>
   <data name="Cert.Failed" xml:space="preserve"><value>Falló</value></data>
   <data name="Cert.PassedWithNote" xml:space="preserve"><value>Aprobado con nota</value></data>

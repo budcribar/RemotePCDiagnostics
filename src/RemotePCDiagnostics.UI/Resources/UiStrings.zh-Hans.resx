@@ -1515,26 +1515,11 @@
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>质量检查运行</value>
   </data>
-  <data name="Qa.WaitingCharger" xml:space="preserve">
-    <value>充电器</value>
-  </data>
-  <data name="Qa.WaitingEthernet" xml:space="preserve">
-    <value>以太网端口</value>
-  </data>
   <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>完成自动检查；完成{0}检查即可完成证书</value>
-  </data>
-  <data name="Qa.WaitingPointer" xml:space="preserve">
-    <value>鼠标和触摸板</value>
-  </data>
-  <data name="Qa.WaitingUsbPort" xml:space="preserve">
-    <value>USB端口</value>
+    <value>完成自动检查；完成{0}即可完成证书</value>
   </data>
   <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>等待 {0} 检查</value>
-  </data>
-  <data name="Qa.WaitingVideoOutput" xml:space="preserve">
-    <value>视频输出</value>
+    <value>等待{0}</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>手表概览</value>
@@ -1803,6 +1788,9 @@
   <data name="Interactive.List.SelectAllAria" xml:space="preserve">
     <value>选择所有交互式测试</value>
   </data>
+  <data name="Interactive.IncludeAria" xml:space="preserve">
+    <value>包括{0}</value>
+  </data>
   <data name="Interactive.Group.Title" xml:space="preserve">
     <value>互动式检查</value>
   </data>
@@ -1827,23 +1815,11 @@
   <data name="Interactive.Live.Facts" xml:space="preserve">
     <value>实时读数和控制如下。</value>
   </data>
-  <data name="Interactive.Keyboard.RowName" xml:space="preserve">
-    <value>键盘矩阵和翻转 (NKRO)</value>
-  </data>
-  <data name="Interactive.Keyboard.IncludeAria" xml:space="preserve">
-    <value>包括键盘矩阵测试</value>
-  </data>
   <data name="Interactive.Keyboard.SummaryStats" xml:space="preserve">
     <value>{0} 独特按键，{1} 按键峰值翻转</value>
   </data>
   <data name="Interactive.Keyboard.SummaryDefault" xml:space="preserve">
     <value>测试按键开关和 NKRO 同时翻转</value>
-  </data>
-  <data name="Interactive.Display.RowName" xml:space="preserve">
-    <value>显示坏点和触摸检查</value>
-  </data>
-  <data name="Interactive.Display.IncludeAria" xml:space="preserve">
-    <value>包括显示器</value>
   </data>
   <data name="Interactive.Display.SummaryStats" xml:space="preserve">
     <value>{0}彩色图案，{1}-pt触摸</value>
@@ -1851,32 +1827,17 @@
   <data name="Interactive.Display.SummaryDefault" xml:space="preserve">
     <value>检查纯黑、纯白、RGB 和均匀性</value>
   </data>
-  <data name="Interactive.Pointer.RowName" xml:space="preserve">
-    <value>鼠标、触摸板和触摸屏</value>
-  </data>
-  <data name="Interactive.Pointer.IncludeAria" xml:space="preserve">
-    <value>包括鼠标、触摸板和触摸屏测试</value>
-  </data>
   <data name="Interactive.Pointer.SummaryStats" xml:space="preserve">
     <value>{0}：已通过 {2} 步骤中的 {1}</value>
   </data>
   <data name="Interactive.Pointer.SummaryDefault" xml:space="preserve">
     <value>指针、按钮、滚动、拖动、触摸板手指和触摸屏覆盖</value>
   </data>
-  <data name="Interactive.Webcam.RowName" xml:space="preserve">
-    <value>网络摄像头视频流</value>
-  </data>
-  <data name="Interactive.Webcam.IncludeAria" xml:space="preserve">
-    <value>包括网络摄像头测试</value>
-  </data>
   <data name="Interactive.Webcam.SummaryRunning" xml:space="preserve">
     <value>正在从摄像头采集……</value>
   </data>
   <data name="Interactive.Webcam.SummaryDefault" xml:space="preserve">
     <value>检查实时摄像头输入、分辨率和帧速率</value>
-  </data>
-  <data name="Interactive.Webcam.Title" xml:space="preserve">
-    <value>网络摄像头测试</value>
   </data>
   <data name="Interactive.Webcam.Description" xml:space="preserve">
     <value>Opens the camera to inspect live video feed, capture resolution, frame rate, stalls, and brightness. PC 屏幕上将打开实时预览窗口。</value>
@@ -1944,12 +1905,6 @@
   <data name="Interactive.Webcam.OutcomeFailed" xml:space="preserve">
     <value>摄像头未通过检测</value>
   </data>
-  <data name="Interactive.SpeakerToMic.Title" xml:space="preserve">
-    <value>扬声器到麦克风环回测试</value>
-  </data>
-  <data name="Interactive.SpeakerToMic.IncludeAria" xml:space="preserve">
-    <value>包括扬声器到麦克风测试</value>
-  </data>
   <data name="Interactive.SpeakerToMic.SummaryRunning" xml:space="preserve">
     <value>演奏音调和聆听...</value>
   </data>
@@ -1988,12 +1943,6 @@
   </data>
   <data name="Interactive.SpeakerToMic.NoteLabel" xml:space="preserve">
     <value>可选的音频注释（例如低沉的扬声器、低音量）</value>
-  </data>
-  <data name="Interactive.MicToSpeaker.Title" xml:space="preserve">
-    <value>麦克风到扬声器的实时监听</value>
-  </data>
-  <data name="Interactive.MicToSpeaker.IncludeAria" xml:space="preserve">
-    <value>包括麦克风到扬声器测试</value>
   </data>
   <data name="Interactive.MicToSpeaker.SummaryRunning" xml:space="preserve">
     <value>监控麦克风...</value>
@@ -2078,12 +2027,6 @@
   </data>
   <data name="Interactive.Audio.Silent" xml:space="preserve">
     <value>沉默的</value>
-  </data>
-  <data name="Interactive.SoundCheck.Title" xml:space="preserve">
-    <value>声音检查（左、右）</value>
-  </data>
-  <data name="Interactive.SoundCheck.IncludeAria" xml:space="preserve">
-    <value>包括声音检查</value>
   </data>
   <data name="Interactive.SoundCheck.SummaryDefault" xml:space="preserve">
     <value>左/右测试声音，并在没有声音时提供帮助</value>
@@ -2193,12 +2136,6 @@
   <data name="Interactive.SoundCheck.NoteLabel" xml:space="preserve">
     <value>可选注释（例如右耳塞爆裂声）</value>
   </data>
-  <data name="Interactive.Charger.Title" xml:space="preserve">
-    <value>充电器重新插头</value>
-  </data>
-  <data name="Interactive.Charger.IncludeAria" xml:space="preserve">
-    <value>包括充电器重新插拔测试</value>
-  </data>
   <data name="Interactive.Charger.SummaryDefault" xml:space="preserve">
     <value>拔下并重新插入充电器； Windows 必须看到两者</value>
   </data>
@@ -2232,9 +2169,6 @@
   <data name="Interactive.Charger.DidntStart" xml:space="preserve">
     <value>没有开始</value>
   </data>
-  <data name="Interactive.BatteryDrain.Title" xml:space="preserve">
-    <value>电池消耗和运行时间</value>
-  </data>
   <data name="Interactive.BatteryDrain.SummaryDefault" xml:space="preserve">
     <value>拔掉充电器；测量电池的实际性能（1 至 4 小时）</value>
   </data>
@@ -2249,18 +2183,6 @@
   </data>
   <data name="Interactive.BatteryDrain.StatusNotRun" xml:space="preserve">
     <value>不跑。拔下充电器并按开始。</value>
-  </data>
-  <data name="Interactive.Sensors.RowName" xml:space="preserve">
-    <value>传感器（倾斜、光线和存在）</value>
-  </data>
-  <data name="Interactive.Sensors.IncludeAria" xml:space="preserve">
-    <value>包括传感器测试</value>
-  </data>
-  <data name="Interactive.Wifi.Title" xml:space="preserve">
-    <value>无线网络连接</value>
-  </data>
-  <data name="Interactive.Wifi.IncludeAria" xml:space="preserve">
-    <value>包括 Wi-Fi 连接测试</value>
   </data>
   <data name="Interactive.Wifi.SummaryDefault" xml:space="preserve">
     <value>连接到网络，ping 30 秒，然后返回</value>
@@ -2343,12 +2265,6 @@
   <data name="Interactive.Wifi.OptionSaved" xml:space="preserve">
     <value>· 已保存</value>
   </data>
-  <data name="Interactive.Ethernet.Title" xml:space="preserve">
-    <value>以太网端口</value>
-  </data>
-  <data name="Interactive.Ethernet.IncludeAria" xml:space="preserve">
-    <value>包括以太网端口测试</value>
-  </data>
   <data name="Interactive.Ethernet.SummaryDefault" xml:space="preserve">
     <value>使用电缆或环回插头测试有线端口</value>
   </data>
@@ -2412,12 +2328,6 @@
   <data name="Interactive.Ethernet.TestFrames" xml:space="preserve">
     <value>测试帧：{0} 已发送，{1} 已计出，{2} 已计入</value>
   </data>
-  <data name="Interactive.UsbPorts.Title" xml:space="preserve">
-    <value>USB端口检查</value>
-  </data>
-  <data name="Interactive.UsbPorts.IncludeAria" xml:space="preserve">
-    <value>包括 USB 端口检查</value>
-  </data>
   <data name="Interactive.UsbPorts.SummaryDefault" xml:space="preserve">
     <value>将设备插入每个 USB 端口并查看其速度</value>
   </data>
@@ -2447,9 +2357,6 @@
   </data>
   <data name="Interactive.UsbPorts.DidEveryDeviceWork" xml:space="preserve">
     <value>每个设备都工作吗？</value>
-  </data>
-  <data name="Interactive.AudioDevices.IncludeAria" xml:space="preserve">
-    <value>包括每个扬声器和麦克风</value>
   </data>
   <data name="Interactive.AudioDevices.SummaryDefault" xml:space="preserve">
     <value>逐个播放每个扬声器并录制每个麦克风</value>
@@ -2519,12 +2426,6 @@
   </data>
   <data name="Interactive.AudioDevices.LevelPercent" xml:space="preserve">
     <value>{0}%等级</value>
-  </data>
-  <data name="Interactive.DisplayOutputs.Title" xml:space="preserve">
-    <value>视频输出检查</value>
-  </data>
-  <data name="Interactive.DisplayOutputs.IncludeAria" xml:space="preserve">
-    <value>包括视频输出检查</value>
   </data>
   <data name="Interactive.DisplayOutputs.SummaryDefault" xml:space="preserve">
     <value>将显示器插入每个视频端口并检查图像</value>

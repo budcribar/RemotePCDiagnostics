@@ -288,52 +288,52 @@ public static class HardwareQaCertificate
     [
         new("hardware-health", Localization.CoreText.L("Cert.GroupHardwareHealth"),
         [
-            new("hardware", Localization.CoreText.L("Cert.Item.hardware"), DefaultSelected: true),
-            new("battery", Localization.CoreText.L("Cert.Item.battery"), DefaultSelected: true),
-            new("smart", Localization.CoreText.L("Cert.Item.smart"), DefaultSelected: true),
-            new("sensors", Localization.CoreText.L("Cert.Item.sensors"), DefaultSelected: true),
-            new("stability", Localization.CoreText.L("Cert.Item.stability"), DefaultSelected: true),
-            new("usb", Localization.CoreText.L("Cert.Item.usb"), DefaultSelected: true),
-            new("displays", Localization.CoreText.L("Cert.Item.displays"), DefaultSelected: true),
-            new("device-sensors", Localization.CoreText.L("Cert.Item.device-sensors"), DefaultSelected: true),
-            new("drive-self-test", Localization.CoreText.L("Cert.Item.drive-self-test"), DefaultSelected: true),
-            new("cooling", Localization.CoreText.L("Cert.Item.cooling"), DefaultSelected: false),
+            new("hardware", TestNames.ForCertItem("hardware"), DefaultSelected: true),
+            new("battery", TestNames.ForCertItem("battery"), DefaultSelected: true),
+            new("smart", TestNames.ForCertItem("smart"), DefaultSelected: true),
+            new("sensors", TestNames.ForCertItem("sensors"), DefaultSelected: true),
+            new("stability", TestNames.ForCertItem("stability"), DefaultSelected: true),
+            new("usb", TestNames.ForCertItem("usb"), DefaultSelected: true),
+            new("displays", TestNames.ForCertItem("displays"), DefaultSelected: true),
+            new("device-sensors", TestNames.ForCertItem("device-sensors"), DefaultSelected: true),
+            new("drive-self-test", TestNames.ForCertItem("drive-self-test"), DefaultSelected: true),
+            new("cooling", TestNames.ForCertItem("cooling"), DefaultSelected: false),
         ]),
         new("performance", "Performance",
         [
-            new("benchmark", "Performance & responsiveness benchmark", DefaultSelected: false),
+            new("benchmark", TestNames.ForCertItem("benchmark"), DefaultSelected: false),
         ]),
         new("stress", Localization.CoreText.L("Cert.GroupStress"),
         [
-            new("cpu-stress", Localization.CoreText.L("Cert.Item.cpu-stress"), DefaultSelected: true),
-            new("ram-test", Localization.CoreText.L("Cert.Item.ram-test"), DefaultSelected: true),
-            new("disk-speed", Localization.CoreText.L("Cert.Item.disk-speed"), DefaultSelected: true),
-            new("gpu-stress", Localization.CoreText.L("Cert.Item.gpu-stress"), DefaultSelected: true),
-            new("gpu-memory", Localization.CoreText.L("Cert.Item.gpu-memory"), DefaultSelected: true),
-            new("npu", Localization.CoreText.L("Cert.Item.npu"), DefaultSelected: false),
+            new("cpu-stress", TestNames.ForCertItem("cpu-stress"), DefaultSelected: true),
+            new("ram-test", TestNames.ForCertItem("ram-test"), DefaultSelected: true),
+            new("disk-speed", TestNames.ForCertItem("disk-speed"), DefaultSelected: true),
+            new("gpu-stress", TestNames.ForCertItem("gpu-stress"), DefaultSelected: true),
+            new("gpu-memory", TestNames.ForCertItem("gpu-memory"), DefaultSelected: true),
+            new("npu", TestNames.ForCertItem("npu"), DefaultSelected: false),
         ]),
         new("peripherals", Localization.CoreText.L("Cert.GroupPeripherals"),
         [
-            new("audio", Localization.CoreText.L("Cert.Item.audio"), DefaultSelected: true),
-            new("webcam", Localization.CoreText.L("Cert.Item.webcam"), DefaultSelected: true),
+            new("audio", TestNames.ForCertItem("audio"), DefaultSelected: true),
+            new("webcam", TestNames.ForCertItem("webcam"), DefaultSelected: true),
         ]),
         // Someone at the bench does each of these by hand, so they get their own group on the QA page and the certificate.
         new("interactive", Localization.CoreText.L("Cert.GroupInteractive"),
         [
-            new("keyboard", Localization.CoreText.L("Cert.Item.keyboard"), DefaultSelected: false),
-            new("display", Localization.CoreText.L("Cert.Item.display"), DefaultSelected: false),
+            new("keyboard", TestNames.ForCertItem("keyboard"), DefaultSelected: false),
+            new("display", TestNames.ForCertItem("display"), DefaultSelected: false),
             // The QA page turns the pointer test on by default on PCs with a battery.
-            new("pointer", Localization.CoreText.L("Cert.Item.pointer"), DefaultSelected: false),
-            new("charger", Localization.CoreText.L("Cert.Item.charger"), DefaultSelected: false),
-            new("usb-port", Localization.CoreText.L("Cert.Item.usb-port"), DefaultSelected: false),
-            new("video-output", Localization.CoreText.L("Cert.Item.video-output"), DefaultSelected: false),
-            new("ethernet", Localization.CoreText.L("Cert.Item.ethernet"), DefaultSelected: false),
+            new("pointer", TestNames.ForCertItem("pointer"), DefaultSelected: false),
+            new("charger", TestNames.ForCertItem("charger"), DefaultSelected: false),
+            new("usb-port", TestNames.ForCertItem("usb-port"), DefaultSelected: false),
+            new("video-output", TestNames.ForCertItem("video-output"), DefaultSelected: false),
+            new("ethernet", TestNames.ForCertItem("ethernet"), DefaultSelected: false),
         ]),
         new("windows-security", Localization.CoreText.L("Cert.GroupWindowsSecurity"),
         [
-            new("drivers", Localization.CoreText.L("Cert.Item.drivers"), DefaultSelected: true),
-            new("integrity", Localization.CoreText.L("Cert.Item.integrity"), DefaultSelected: true),
-            new("security", Localization.CoreText.L("Cert.Item.security"), DefaultSelected: false),
+            new("drivers", TestNames.ForCertItem("drivers"), DefaultSelected: true),
+            new("integrity", TestNames.ForCertItem("integrity"), DefaultSelected: true),
+            new("security", TestNames.ForCertItem("security"), DefaultSelected: false),
         ]),
     ];
 
@@ -356,7 +356,7 @@ public static class HardwareQaCertificate
             var groupId = GroupIdForGenericTest(test);
             if (!extrasByGroup.TryGetValue(groupId, out var list))
                 extrasByGroup[groupId] = list = [];
-            list.Add(new HardwareQaCatalogItem(id, test.Title, DefaultSelected: false));
+            list.Add(new HardwareQaCatalogItem(id, TestNames.ForTest(test), DefaultSelected: false));
         }
 
         if (extrasByGroup.Count == 0)
@@ -495,18 +495,18 @@ public static class HardwareQaCertificate
 
         var items = new List<HardwareQaItem>
         {
-            BuildSimpleItem("hardware", Localization.CoreText.L("Cert.Item.hardware"), hwRes,
+            BuildSimpleItem("hardware", TestNames.ForCertItem("hardware"), hwRes,
                 inv is { CoreFailedSections: 0 } ? $"{vendorModel} · S/N {serial}" : null),
-            BuildAreaItem("battery", Localization.CoreText.L("Cert.Item.battery"), store.Get(ModuleSlugs.BatteryPower)),
-            BuildAreaItem("smart", Localization.CoreText.L("Cert.Item.smart"), store.Get(ModuleSlugs.DriveHealth)),
+            BuildAreaItem("battery", TestNames.ForCertItem("battery"), store.Get(ModuleSlugs.BatteryPower)),
+            BuildAreaItem("smart", TestNames.ForCertItem("smart"), store.Get(ModuleSlugs.DriveHealth)),
             BuildSensorsItem(store.Get(ModuleSlugs.Sensors)),
             BuildStabilityItem(store),
-            BuildSimpleItem("cpu-stress", Localization.CoreText.L("Cert.Item.cpu-stress"), store.Get(ModuleSlugs.CpuStress)),
-            BuildSimpleItem("ram-test", Localization.CoreText.L("Cert.Item.ram-test"), store.Get(ModuleSlugs.MemoryTest)),
+            BuildSimpleItem("cpu-stress", TestNames.ForCertItem("cpu-stress"), store.Get(ModuleSlugs.CpuStress)),
+            BuildSimpleItem("ram-test", TestNames.ForCertItem("ram-test"), store.Get(ModuleSlugs.MemoryTest)),
             BuildDiskSpeedItem(store.Get(ModuleSlugs.DiskSpeed)),
-            BuildSimpleItem("gpu-stress", Localization.CoreText.L("Cert.Item.gpu-stress"), store.Get(ModuleSlugs.GpuStress)),
+            BuildSimpleItem("gpu-stress", TestNames.ForCertItem("gpu-stress"), store.Get(ModuleSlugs.GpuStress)),
             BuildAudioItem(store.Get(ModuleSlugs.SpeakerToMic), store.Get(ModuleSlugs.MicToSpeaker)),
-            BuildSimpleItem("webcam", Localization.CoreText.L("Cert.Item.webcam"), store.Get(ModuleSlugs.Webcam)),
+            BuildSimpleItem("webcam", TestNames.ForCertItem("webcam"), store.Get(ModuleSlugs.Webcam)),
         };
 
         // The certificate starts a new group heading whenever the group changes, so the interactive tests stay together after
@@ -521,11 +521,11 @@ public static class HardwareQaCertificate
         // doesn't list a row of "not run" items.
         var hardwareIndex = items.FindIndex(i => i.Id == "stability") + 1;
         var addedHardware = RanOnly(
-            BuildAddedItem("usb", Localization.CoreText.L("Cert.Item.usb"), store.Get(ModuleSlugs.UsbPorts)),
-            BuildAddedItem("displays", Localization.CoreText.L("Cert.Item.displays"), store.Get(ModuleSlugs.Displays)),
-            BuildAddedItem("device-sensors", Localization.CoreText.L("Cert.Item.device-sensors"), store.Get(ModuleSlugs.DeviceSensors)),
-            BuildAddedItem("drive-self-test", Localization.CoreText.L("Cert.Item.drive-self-test-short"), store.Get(ModuleSlugs.DriveSelfTest)),
-            BuildAddedItem("cooling", Localization.CoreText.L("Cert.Item.cooling-short"), store.Get(ModuleSlugs.Cooling))).ToList();
+            BuildAddedItem("usb", TestNames.ForCertItem("usb"), store.Get(ModuleSlugs.UsbPorts)),
+            BuildAddedItem("displays", TestNames.ForCertItem("displays"), store.Get(ModuleSlugs.Displays)),
+            BuildAddedItem("device-sensors", TestNames.ForCertItem("device-sensors"), store.Get(ModuleSlugs.DeviceSensors)),
+            BuildAddedItem("drive-self-test", TestNames.ForCertItem("drive-self-test"), store.Get(ModuleSlugs.DriveSelfTest)),
+            BuildAddedItem("cooling", TestNames.ForCertItem("cooling"), store.Get(ModuleSlugs.Cooling))).ToList();
         items.InsertRange(hardwareIndex, addedHardware);
 
         if (benchmarkSummary is not null)
@@ -534,21 +534,21 @@ public static class HardwareQaCertificate
         }
 
         items.InsertRange(items.FindIndex(i => i.Id == "gpu-stress") + 1, RanOnly(
-            BuildAddedItem("gpu-memory", Localization.CoreText.L("Cert.Item.gpu-memory-short"), store.Get(ModuleSlugs.GpuMemory))));
+            BuildAddedItem("gpu-memory", TestNames.ForCertItem("gpu-memory"), store.Get(ModuleSlugs.GpuMemory))));
 
         // The NPU row closes the stress group, after the GPU rows.
         var npu = store.Get(ModuleSlugs.NpuTest);
         var stressGroupLabel = Localization.CoreText.L("Cert.GroupStress");
         if (includeNpuWhenNotRun || npu.Status != DiagnosticStatus.NotRun)
-            items.Insert(items.FindLastIndex(i => GroupLabelFor(i.Id) == stressGroupLabel) + 1, BuildSimpleItem("npu", Localization.CoreText.L("Cert.Item.npu"), npu));
+            items.Insert(items.FindLastIndex(i => GroupLabelFor(i.Id) == stressGroupLabel) + 1, BuildSimpleItem("npu", TestNames.ForCertItem("npu"), npu));
         items.InsertRange(items.FindIndex(i => i.Id == "display") + 1, RanOnly(
             BuildPointerItem(physicalQa),
-            BuildAddedItem("charger", Localization.CoreText.L("Cert.Item.charger-short"), store.Get(ModuleSlugs.ChargerReplug)),
-            BuildAddedItem("usb-port", Localization.CoreText.L("Cert.Item.usb-port-short"), store.Get(ModuleSlugs.UsbPortCheck)),
-            BuildAddedItem("video-output", Localization.CoreText.L("Cert.Item.video-output-short"), store.Get(ModuleSlugs.DisplayOutputCheck)),
-            BuildAddedItem("ethernet", Localization.CoreText.L("Cert.Item.ethernet-short"), store.Get(ModuleSlugs.EthernetPort))));
+            BuildAddedItem("charger", TestNames.ForCertItem("charger"), store.Get(ModuleSlugs.ChargerReplug)),
+            BuildAddedItem("usb-port", TestNames.ForCertItem("usb-port"), store.Get(ModuleSlugs.UsbPortCheck)),
+            BuildAddedItem("video-output", TestNames.ForCertItem("video-output"), store.Get(ModuleSlugs.DisplayOutputCheck)),
+            BuildAddedItem("ethernet", TestNames.ForCertItem("ethernet"), store.Get(ModuleSlugs.EthernetPort))));
 
-        items.Add(BuildAreaItem("drivers", Localization.CoreText.L("Cert.Item.drivers"), store.Get(ModuleSlugs.DeviceDrivers)));
+        items.Add(BuildAreaItem("drivers", TestNames.ForCertItem("drivers"), store.Get(ModuleSlugs.DeviceDrivers)));
         items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.DismScanHealth), store.Get(ModuleSlugs.SfcVerifyOnly)));
         items.Add(BuildSecurityItem(store.Get(ModuleSlugs.SecurityAudit)));
 
@@ -569,7 +569,7 @@ public static class HardwareQaCertificate
                 if (!allowedCertItems.Contains(certIdKey)) continue;
                 var res = store.Get(test.Id);
                 if (res.Status == DiagnosticStatus.NotRun) continue;
-                var row = BuildAddedItem(certIdKey, test.Title, res);
+                var row = BuildAddedItem(certIdKey, TestNames.ForTest(test), res);
                 var grp = GroupLabelFor(certIdKey);
                 var insertAt = items.FindLastIndex(x => GroupLabelFor(x.Id) == grp);
                 if (insertAt >= 0) items.Insert(insertAt + 1, row);
@@ -647,7 +647,7 @@ public static class HardwareQaCertificate
                 ? $"Overall {pct.ToString("0", CultureInfo.InvariantCulture)}% faster · {summary.Headline}"
                 : $"Overall {Math.Abs(pct).ToString("0", CultureInfo.InvariantCulture)}% slower · {summary.Headline}"
             : summary.Headline ?? $"{summary.Metrics.Count} performance metrics recorded";
-        return new HardwareQaItem("benchmark", "Performance & responsiveness benchmark", DiagnosticStatus.Ok, summaryText, Group: "Performance", Ran: true);
+        return new HardwareQaItem("benchmark", TestNames.ForCertItem("benchmark"), DiagnosticStatus.Ok, summaryText, Group: "Performance", Ran: true);
     }
 
     public const string EmbeddedSnapshotMetaName = "rpcd-qa-snapshot";
@@ -983,7 +983,7 @@ public static class HardwareQaCertificate
         var gpuMain = store.Get(ModuleSlugs.GpuStress);
         if (gpuMain.Status != DiagnosticStatus.NotRun)
             liveTouchedItemIds.Add("gpu-stress");
-        var gpuBaseLabel = itemsById.TryGetValue("gpu-stress", out var gpuItem) ? gpuItem.Label : Localization.CoreText.L("Cert.Item.gpu-stress");
+        var gpuBaseLabel = itemsById.TryGetValue("gpu-stress", out var gpuItem) ? gpuItem.Label : TestNames.ForCertItem("gpu-stress");
         var gpuInstances = store.InstancesOf(ModuleSlugs.GpuStress)
             .Where(r => IsCompletedResult(r) && HasChartableSamples((r.Report() as IThermalSeriesReport)?.ThermalSeries))
             .ToList();
@@ -1018,7 +1018,7 @@ public static class HardwareQaCertificate
             liveTouchedItemIds.Add("npu");
         if (IsCompletedResult(npuRes))
         {
-            var npuBaseLabel = itemsById.TryGetValue("npu", out var npuItem) ? npuItem.Label : Localization.CoreText.L("Cert.Item.npu");
+            var npuBaseLabel = itemsById.TryGetValue("npu", out var npuItem) ? npuItem.Label : TestNames.ForCertItem("npu");
             if (npuRes.Report() is Npu.NpuTestReport npuRep && npuRep.Overall != Npu.NpuVerdict.NoNpu)
             {
                 var devWithSeries = npuRep.Devices.Where(d => HasChartableSamples(d.ThermalSeries)).ToList();
@@ -1076,7 +1076,7 @@ public static class HardwareQaCertificate
                     PlannedDurationSeconds: Math.Max(1, coolingPts[^1].At),
                     Samples: coolingPts.Select(p => new StressThermalSample(p.At, p.CpuC, p.LoadPercent, p.FanRpm)).ToList(),
                     PrimaryUnit: "°C");
-                var coolingTitle = itemsById.TryGetValue("cooling", out var coolItem) ? coolItem.Label : Localization.CoreText.L("Cert.Item.cooling");
+                var coolingTitle = itemsById.TryGetValue("cooling", out var coolItem) ? coolItem.Label : TestNames.ForCertItem("cooling");
                 charts.Add(new QaStressChart(
                     "cooling",
                     "cooling",
@@ -1524,7 +1524,7 @@ public static class HardwareQaCertificate
 
     private static HardwareQaItem BuildSecurityItem(DiagnosticResult r)
     {
-        var label = Localization.CoreText.L("Cert.Item.security");
+        var label = TestNames.ForCertItem("security");
         if (CheckEnableRules.IsTurnedOff(r))
             return new HardwareQaItem("security", label, DiagnosticStatus.NotRun, r.Message);
         if (r.Status == DiagnosticStatus.NotRun)
@@ -1544,7 +1544,7 @@ public static class HardwareQaCertificate
 
     private static HardwareQaItem BuildSensorsItem(DiagnosticResult r)
     {
-        var label = Localization.CoreText.L("Cert.Item.sensors");
+        var label = TestNames.ForCertItem("sensors");
         if (CheckEnableRules.IsTurnedOff(r))
             return new HardwareQaItem("sensors", label, DiagnosticStatus.NotRun, r.Message);
         if (r.Status == DiagnosticStatus.NotRun)
@@ -1564,7 +1564,7 @@ public static class HardwareQaCertificate
 
     private static HardwareQaItem BuildDiskSpeedItem(DiagnosticResult r)
     {
-        var label = Localization.CoreText.L("Cert.Item.disk-speed");
+        var label = TestNames.ForCertItem("disk-speed");
         if (r.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem("disk-speed", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
         if (r.Report() is DiskSpeedReport dr && dr.SequentialReadMBps is { } sr && dr.SequentialWriteMBps is { } sw)
@@ -1575,7 +1575,7 @@ public static class HardwareQaCertificate
 
     private static HardwareQaItem BuildAudioItem(DiagnosticResult spkToMic, DiagnosticResult micToSpk)
     {
-        var label = Localization.CoreText.L("Cert.Item.audio");
+        var label = TestNames.ForCertItem("audio");
         if (spkToMic.Status == DiagnosticStatus.NotRun && micToSpk.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem("audio", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRunAudio"));
 
@@ -1592,7 +1592,7 @@ public static class HardwareQaCertificate
 
     private static HardwareQaItem BuildIntegrityItem(DiagnosticResult dism, DiagnosticResult sfc)
     {
-        const string label = "Windows image & system files";
+        var label = TestNames.ForCertItem("integrity");
         if (dism.Status == DiagnosticStatus.NotRun && sfc.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem("integrity", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
         var dismText = CleanIntegrityMessage(dism.Message, isSfc: false);
@@ -1633,7 +1633,7 @@ public static class HardwareQaCertificate
     private static HardwareQaItem BuildStabilityItem(ResultStore store)
     {
         const string id = "stability";
-        var label = Localization.CoreText.L("Cert.Item.stability");
+        var label = TestNames.ForCertItem("stability");
 
         var crashes = store.Get(ModuleSlugs.Crashes);
         if (crashes.Status != DiagnosticStatus.NotRun && crashes.Report() is AreaReport crashRep)
@@ -1701,7 +1701,7 @@ public static class HardwareQaCertificate
     private static HardwareQaItem BuildPointerItem(PhysicalBenchQaSnapshot? qa)
     {
         const string id = "pointer";
-        var label = Localization.CoreText.L("Cert.Item.pointer");
+        var label = TestNames.ForCertItem("pointer");
         var status = MapPhysicalOutcome(qa?.PointerOutcome ?? PhysicalCheckOutcome.NotRun);
         var summary = !string.IsNullOrWhiteSpace(qa?.PointerSummary) ? qa.PointerSummary.Trim()
             : status == DiagnosticStatus.NotRun ? Localization.CoreText.L("Cert.NotRunInteractive")
@@ -1712,7 +1712,7 @@ public static class HardwareQaCertificate
     private static HardwareQaItem BuildKeyboardItem(PhysicalBenchQaSnapshot? qa)
     {
         const string id = "keyboard";
-        var label = Localization.CoreText.L("Cert.Item.keyboard-short");
+        var label = TestNames.ForCertItem("keyboard");
         var outcome = qa?.KeyboardOutcome ?? PhysicalCheckOutcome.NotRun;
         var status = MapPhysicalOutcome(outcome);
         if (status == DiagnosticStatus.NotRun)
@@ -1739,7 +1739,7 @@ public static class HardwareQaCertificate
     private static HardwareQaItem BuildDisplayItem(PhysicalBenchQaSnapshot? qa)
     {
         const string id = "display";
-        var label = Localization.CoreText.L("Cert.Item.display-short");
+        var label = TestNames.ForCertItem("display");
         var outcome = qa?.DisplayOutcome ?? PhysicalCheckOutcome.NotRun;
         var status = MapPhysicalOutcome(outcome);
         if (status == DiagnosticStatus.NotRun)
