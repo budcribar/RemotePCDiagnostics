@@ -30,12 +30,18 @@ public static class BuiltInModules
         new(ModuleIds.WindowsMaintenance, ModuleSlugs.WindowsMaintenance, "Windows maintenance", ModuleKind.Check, ModuleGroups.Windows, 350) { IconKey = "refresh", VisualSlug = "windows-maintenance" },
         new(ModuleIds.Programs, ModuleSlugs.Programs, "Programs & updates", ModuleKind.Check, ModuleGroups.Apps, 100) { IconKey = "prog", VisualSlug = "programs" },
         new(ModuleIds.DeveloperSetup, ModuleSlugs.DeveloperSetup, "Developer setup", ModuleKind.Check, ModuleGroups.Apps, 200) { IconKey = "settings", VisualSlug = "developer-setup" },
-        new(ModuleIds.DismScanHealth, ModuleSlugs.DismScanHealth, "Windows component store (DISM)", ModuleKind.OnDemand, ModuleGroups.Windows, 400) { Page = "checks", RequiresAgent = true, IconKey = "cert", VisualSlug = "dism-scan" },
-        new(ModuleIds.SfcVerifyOnly, ModuleSlugs.SfcVerifyOnly, "Protected system files (SFC)", ModuleKind.OnDemand, ModuleGroups.Windows, 500) { Page = "checks", RequiresAgent = true, IconKey = "cert", VisualSlug = "sfc-scan" },
+        // These leaf runners stay registered for stored history and internal use. The shop runs the combined WindowsIntegrity test.
+        new(ModuleIds.DismScanHealth, ModuleSlugs.DismScanHealth, "Windows component store (DISM)", ModuleKind.OnDemand, ModuleGroups.Windows, 400) { Page = "integrity-internal", RequiresAgent = true, IconKey = "cert", VisualSlug = "dism-scan" },
+        new(ModuleIds.SfcVerifyOnly, ModuleSlugs.SfcVerifyOnly, "Protected system files (SFC)", ModuleKind.OnDemand, ModuleGroups.Windows, 500) { Page = "integrity-internal", RequiresAgent = true, IconKey = "cert", VisualSlug = "sfc-scan" },
         new(ModuleIds.CpuStress, ModuleSlugs.CpuStress, "CPU stress test", ModuleKind.StressTest, ModuleGroups.Cpu, 200) { IconKey = "cpu", VisualSlug = "cpu-stress" },
         // The stress suite runs CPU, Memory, Disk, GPU, graphics memory, Network: an order only (RunAfter), so one failing test never skips the next.
         new(ModuleIds.MemoryTest, ModuleSlugs.MemoryTest, "Memory test", ModuleKind.StressTest, ModuleGroups.Memory, 100) { RunAfter = [ModuleIds.CpuStress], IconKey = "mem", VisualSlug = "memory-test" },
         new(ModuleIds.WindowsMemoryTest, ModuleSlugs.WindowsMemoryTest, "Windows memory test", ModuleKind.OnDemand, ModuleGroups.Memory, 200) { IconKey = "mem", VisualSlug = "memory-test" },
+        new(ModuleIds.KeyboardTest, ModuleSlugs.KeyboardTest, "Keyboard test (every key)", ModuleKind.OnDemand, ModuleGroups.Hardware, 700) { Page = "interactive", IconKey = "hw", VisualSlug = "hardware-inventory" },
+        new(ModuleIds.DisplayTest, ModuleSlugs.DisplayTest, "Display test (dead pixels & touch)", ModuleKind.OnDemand, ModuleGroups.Hardware, 710) { Page = "interactive", IconKey = "pc", VisualSlug = "displays" },
+        new(ModuleIds.PointerTest, ModuleSlugs.PointerTest, "Mouse, touchpad & touchscreen test", ModuleKind.OnDemand, ModuleGroups.Hardware, 720) { Page = "interactive", IconKey = "pc", VisualSlug = "displays" },
+        new(ModuleIds.Benchmark, ModuleSlugs.Benchmark, "Performance & responsiveness benchmark", ModuleKind.OnDemand, ModuleGroups.Hardware, 800) { Page = "certificate", IconKey = "health", VisualSlug = "benchmark" },
+        new(ModuleIds.WindowsIntegrity, ModuleSlugs.WindowsIntegrity, "Windows image & system files (DISM, SFC)", ModuleKind.OnDemand, ModuleGroups.Windows, 600) { Page = "checks", RequiresAgent = true, IconKey = "cert", VisualSlug = "sfc-scan" },
         new(ModuleIds.DiskSpeed, ModuleSlugs.DiskSpeed, "Disk speed test", ModuleKind.StressTest, ModuleGroups.Storage, 200) { RunAfter = [ModuleIds.MemoryTest], IconKey = "disk", VisualSlug = "disk-speed" },
         new(ModuleIds.GpuStress, ModuleSlugs.GpuStress, "Graphics (GPU) stress test", ModuleKind.StressTest, ModuleGroups.Graphics, 100) { RunAfter = [ModuleIds.DiskSpeed], IconKey = "gpu", VisualSlug = "gpu-stress" },
         new(ModuleIds.GpuMemory, ModuleSlugs.GpuMemory, "Graphics memory (VRAM) test", ModuleKind.StressTest, ModuleGroups.Graphics, 150) { RunAfter = [ModuleIds.GpuStress], IconKey = "gpu", VisualSlug = "vram" },
@@ -65,7 +71,7 @@ public static class BuiltInModules
 
     /// <summary>
     /// The running-visual asset for a module slug, or for an asset slug a module already uses ("dism-scan", "wifi").
-    /// Null when this name has no picture of its own. "benchmark" is the generic picture and is not a module.
+    /// Null when this name has no picture of its own. "benchmark" is the benchmark module's generic picture.
     /// </summary>
     public static string? VisualSlugFor(string? slug)
     {

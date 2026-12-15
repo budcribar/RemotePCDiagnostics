@@ -11,7 +11,11 @@
 {
     var r = Store.Get(m.Name);
     var kind = CheckRows.KindOf(r);
-    var report = r.Payload as AreaReport;
+    var report = r.Payload switch
+    {
+        WindowsIntegrityResults combined => combined.Components.Select(component => component.Report()).OfType<AreaReport>().FirstOrDefault(),
+        _ => null,
+    };
     var showFixes = App.Remediation is not null && (kind == RowKind.Running || (report is not null && kind != RowKind.Cancelled));
     var showReport = report is not null && kind != RowKind.Running && kind != RowKind.Cancelled;
     @if (showFixes && App.Remediation is { } scanFixes)

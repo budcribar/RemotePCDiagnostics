@@ -254,8 +254,7 @@ public class BenchQaAndWheaTests
             Quick(ModuleSlugs.DriveHealth),
             Quick(ModuleSlugs.Sensors),
             Quick(ModuleSlugs.Crashes),
-            OnDemand(ModuleSlugs.DismScanHealth),
-            OnDemand(ModuleSlugs.SfcVerifyOnly),
+            OnDemand(ModuleSlugs.WindowsIntegrity),
             cpuStress,
             memStress,
             diskStress,
@@ -296,8 +295,7 @@ public class BenchQaAndWheaTests
         var executed = ran.ToArray();
         Assert.Contains(ModuleSlugs.Osquery, executed);
         Assert.Contains(ModuleSlugs.Crashes, executed);
-        Assert.Contains(ModuleSlugs.DismScanHealth, executed);
-        Assert.Contains(ModuleSlugs.SfcVerifyOnly, executed);
+        Assert.Contains(ModuleSlugs.WindowsIntegrity, executed);
         Assert.Contains(ModuleSlugs.CpuStress, executed);
         Assert.Contains(ModuleSlugs.MemoryTest, executed);
         Assert.Contains(ModuleSlugs.DiskSpeed, executed);
@@ -444,7 +442,7 @@ public class BenchQaAndWheaTests
             OnDemand(ModuleSlugs.GpuStress),
             OnDemand(ModuleSlugs.SpeakerToMic),
             OnDemand(ModuleSlugs.Webcam),
-            OnDemand(ModuleSlugs.DismScanHealth),
+            OnDemand(ModuleSlugs.WindowsIntegrity),
         ]);
 
         var runner = new BenchQaRunner(diag, store);
@@ -455,7 +453,7 @@ public class BenchQaAndWheaTests
         Assert.Contains(ModuleSlugs.Webcam, executed);
         Assert.DoesNotContain(ModuleSlugs.GpuStress, executed);
         Assert.DoesNotContain(ModuleSlugs.SpeakerToMic, executed);
-        Assert.DoesNotContain(ModuleSlugs.DismScanHealth, executed);
+        Assert.DoesNotContain(ModuleSlugs.WindowsIntegrity, executed);
         Assert.DoesNotContain(ModuleSlugs.Osquery, executed);
 
         var snap = HardwareQaCertificate.Capture(store, "BENCH-GROUP-01");
@@ -477,8 +475,10 @@ public class BenchQaAndWheaTests
             [new AreaRow(AreaLevel.Error, ["Synaptics FS7605 Touch Fingerprint Sensor", "Biometric", "Device reported a problem and was stopped (Code 43)"])]);
         store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.DeviceDrivers, DiagnosticStatus.Error, "1 device problem · 158 drivers", now,
             new AreaReport([driverCard], "1 device problem · 158 drivers", DiagnosticStatus.Error)));
-        store.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now));
-        store.Set(new DiagnosticResult(ModuleSlugs.SfcVerifyOnly, DiagnosticStatus.Warning, "SFC found integrity violations in protected system files.", now));
+        store.Set(new DiagnosticResult(ModuleSlugs.WindowsIntegrity, DiagnosticStatus.Warning, "Integrity scan finished", now,
+            new WindowsIntegrityResults(
+                new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now),
+                new DiagnosticResult(ModuleSlugs.SfcVerifyOnly, DiagnosticStatus.Warning, "SFC found integrity violations in protected system files.", now))));
 
         var intakeSnap = HardwareQaCertificate.Capture(store, "BENCH-INTAKE", now, stage: HardwareQaStage.Intake);
         var html = WebUtility.HtmlDecode(HardwareQaCertificate.BuildHtml(intakeSnap));
@@ -508,7 +508,8 @@ public class BenchQaAndWheaTests
             // Session 1: remote pre-intake checks at customer's home
             var remoteStore = new ResultStore();
             remoteStore.Set(new DiagnosticResult(ModuleSlugs.CpuStress, DiagnosticStatus.Ok, "Stable 60s", now));
-            remoteStore.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now));
+            remoteStore.Set(new DiagnosticResult(ModuleSlugs.WindowsIntegrity, DiagnosticStatus.Ok, "Windows integrity scan finished", now,
+                new WindowsIntegrityResults(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Ok, "No corruption detected", now), null)));
             var remoteSnap = HardwareQaCertificate.Capture(remoteStore, "CUST-LAPTOP", now, stage: HardwareQaStage.Intake);
             draftStore.SaveFromSnapshot(remoteSnap, now);
 
@@ -656,8 +657,7 @@ public class BenchQaAndWheaTests
             Quick(ModuleSlugs.Osquery),
             Quick(ModuleSlugs.BatteryPower),
             OnDemand(ModuleSlugs.CpuStress),
-            OnDemand(ModuleSlugs.DismScanHealth),
-            OnDemand(ModuleSlugs.SfcVerifyOnly),
+            OnDemand(ModuleSlugs.WindowsIntegrity),
         ]);
         var runner = new BenchQaRunner(diag, store);
         var progress = new List<(int Done, int Total)>();

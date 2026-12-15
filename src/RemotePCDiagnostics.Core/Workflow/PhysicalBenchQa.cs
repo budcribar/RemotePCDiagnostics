@@ -31,6 +31,20 @@ public sealed record PhysicalBenchQaSnapshot(
     PhysicalCheckOutcome PointerOutcome = PhysicalCheckOutcome.NotRun,
     string? PointerSummary = null)
 {
+    /// <summary>The latest physical-test snapshot published through the shared diagnostics results store, or null before a verdict.</summary>
+    public static PhysicalBenchQaSnapshot? FromResults(ResultStore results) =>
+        new[] { ModuleSlugs.KeyboardTest, ModuleSlugs.DisplayTest, ModuleSlugs.PointerTest }
+            .Select(results.Get)
+            .Where(r => r.Status is DiagnosticStatus.Running or DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error)
+            .OrderByDescending(r => r.Timestamp)
+            .Select(r => r.Payload switch
+            {
+                PhysicalBenchQaSnapshot snapshot => snapshot,
+                PointerTestDiagnosticPayload pointer => pointer.Qa,
+                _ => null,
+            })
+            .FirstOrDefault(s => s is not null);
+
     /// <summary>Replaces (or adds) one screen's display result, keeping the order screens were tested in.</summary>
     public PhysicalBenchQaSnapshot WithScreen(Display.DisplayScreenResult screen)
     {

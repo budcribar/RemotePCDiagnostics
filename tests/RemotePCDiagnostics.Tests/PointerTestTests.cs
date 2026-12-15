@@ -513,7 +513,7 @@ public class PointerTestPageTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var store = new ResultStore();
-        var diagnostics = new DiagnosticsService(store, []);
+        var diagnostics = new DiagnosticsService(store, [new PointerTestModule(pointer, bench, true)]);
         Services.AddSingleton(store);
         Services.AddSingleton(diagnostics);
         Services.AddSingleton(new ChecksScreenState(diagnostics, store));

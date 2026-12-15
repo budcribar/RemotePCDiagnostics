@@ -17,8 +17,7 @@ public static class BuiltInModuleUi
         [ModuleIds.GpuMemory] = typeof(GpuMemoryDetails),
         [ModuleIds.VideoPlayback] = typeof(VideoPlaybackDetails),
         [ModuleIds.DiskSpace] = typeof(DiskSpaceDetails),
-        [ModuleIds.DismScanHealth] = typeof(WindowsIntegrityDetails),
-        [ModuleIds.SfcVerifyOnly] = typeof(WindowsIntegrityDetails),
+        [ModuleIds.WindowsIntegrity] = typeof(WindowsIntegrityDetails),
     };
 
     /// <summary>Built-in details that replace the generic report (DISM and SFC draw their own result).</summary>

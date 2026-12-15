@@ -12,17 +12,16 @@ using RemotePCDiagnostics.Core.Stress;
 namespace RemotePCDiagnostics.Composition;
 
 /// <summary>
-/// The registration path for modules compiled into the app, kept so a module can be compiled in again without changing how plugins load.
-/// Since every built-in module ships as its own DLL in builtin-modules\ (src/Modules, <see cref="ModuleLoader.LoadBundled"/>), including
-/// the ones that need administrator, it registers none. The shared services modules use (command runner, osquery, sensors, audio, NPU
-/// and the rest) are registered by <see cref="RpcdComposition"/> and the platform (<see cref="IRpcdPlatform"/>).
+/// Registers the test modules implemented in Core. Modules implemented in src/Modules ship as their own DLLs and are loaded through
+/// <see cref="ModuleLoader.LoadBundled"/>. Shared services are registered by <see cref="RpcdComposition"/> and the platform.
 /// </summary>
 public sealed class BuiltInModulesPlugin : IModulePlugin
 {
     public const string Id = "builtin";
 
     /// <summary>The modules compiled into the app, if any.</summary>
-    public static IReadOnlyList<Guid> CompiledIn { get; } = [];
+    public static IReadOnlyList<Guid> CompiledIn { get; } =
+    [ModuleIds.KeyboardTest, ModuleIds.DisplayTest, ModuleIds.PointerTest, ModuleIds.Benchmark, ModuleIds.WindowsIntegrity];
 
     /// <summary>The slugs of built-in modules that are neither compiled in nor found as a DLL in <paramref name="folder"/> (the package check).</summary>
     public static IReadOnlyList<string> MissingModuleDlls(string folder)
@@ -36,6 +35,16 @@ public sealed class BuiltInModulesPlugin : IModulePlugin
 
     public void Register(IServiceCollection services, IPluginContext context)
     {
+        services.AddSingleton<IDiagnosticModule>(sp => new KeyboardTestModule(sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(), true));
+        services.AddSingleton<IDiagnosticModule>(sp => new DisplayTestModule(sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(), true));
+        services.AddSingleton<IDiagnosticModule>(sp => new PointerTestModule(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Input.PointerTestService>(),
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(), true));
+        services.AddSingleton<IDiagnosticModule>(sp => new BenchmarkDiagnosticModule(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetRequiredService<ResultStore>()));
+        services.AddSingleton<IDiagnosticModule>(sp => new WindowsIntegrityDiagnosticModule(
+            new DismScanHealthModule(sp.GetRequiredService<SystemCommandRunner>()),
+            new SfcVerifyOnlyModule(sp.GetRequiredService<SystemCommandRunner>())));
         foreach (var (id, type) in RemotePCDiagnostics.UI.BuiltInModuleUi.Components) context.SetDetailsComponent(id, type);
     }
 }

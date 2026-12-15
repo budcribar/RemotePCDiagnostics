@@ -136,7 +136,13 @@ public static class FixCatalog
         var list = new List<WorkflowFix>();
         var seen = new HashSet<string>();
 
-        foreach (var r in results)
+        IEnumerable<DiagnosticResult> Components(DiagnosticResult r)
+        {
+            if (r.Payload is WindowsIntegrityResults integrity) return integrity.Components;
+            return r.ModuleName is ModuleSlugs.DismScanHealth or ModuleSlugs.SfcVerifyOnly ? [] : [r];
+        }
+
+        foreach (var r in results.SelectMany(Components))
         {
             if (r.Report() is not AreaReport rep) continue;
             var areaKey = AreaNames.GetValueOrDefault(r.ModuleName) ?? (catalog ?? BuiltInCatalog.Value).DisplayName(r.ModuleName);
@@ -282,14 +288,13 @@ public static class FixCatalog
     public static IReadOnlyList<WorkflowFix> RepairFixes(IEnumerable<DiagnosticResult> results, RemediationService? plans = null)
     {
         var list = results.ToList();
-        bool Corrupt(string module, out DiagnosticResult? r)
-        {
-            r = list.LastOrDefault(x => string.Equals(x.ModuleName, module, StringComparison.OrdinalIgnoreCase));
-            return r is { Status: DiagnosticStatus.Warning } && !Cancellation.IsCancelled(r);
-        }
+        var integrity = list.LastOrDefault(x => string.Equals(x.ModuleName, ModuleSlugs.WindowsIntegrity, StringComparison.OrdinalIgnoreCase))?.Payload as WindowsIntegrityResults;
+        static bool Corrupt(DiagnosticResult? r) => r is { Status: DiagnosticStatus.Warning } && !Cancellation.IsCancelled(r);
         var fixes = new List<WorkflowFix>();
-        var dism = Corrupt(DismScanHealthModule.ModuleName, out var dr);
-        var sfc = Corrupt(SfcVerifyOnlyModule.ModuleName, out var sr);
+        var dr = integrity?.Dism;
+        var sr = integrity?.Sfc;
+        var dism = Corrupt(dr);
+        var sfc = Corrupt(sr);
         if (dism)
         {
             var needsSource = dr!.Message.Contains("cannot be repaired", StringComparison.OrdinalIgnoreCase)

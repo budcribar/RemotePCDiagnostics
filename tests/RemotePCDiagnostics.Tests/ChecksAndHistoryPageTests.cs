@@ -510,7 +510,7 @@ public class ChecksAndHistoryPageTests : BunitContext
             new VideoPlaybackModule(new NoVideoPlaybackSource()),
             new DriveSelfTestModule(new FakeSelfTestSource()),
             new GpuMemoryModule(new NoGpuMemorySource()),
-            dism,
+            new WindowsIntegrityDiagnosticModule(dism, new SfcVerifyOnlyModule(commands)),
         ], remediation: remediation);
 
         // Seed DISM with a repairable component-store report including CBS summary + remediation action.
@@ -526,7 +526,9 @@ public class ChecksAndHistoryPageTests : BunitContext
                 ],
                 Actions: [new AreaAction(RemediationKind.RepairComponentStore, "Repair component store")]),
         ], "Component store can be repaired", DiagnosticStatus.Warning);
-        store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now, dismReport));
+        store.Set(new DiagnosticResult(ModuleSlugs.WindowsIntegrity, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now,
+            new WindowsIntegrityResults(new DiagnosticResult<AreaReport>(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, dismReport.Summary, DateTimeOffset.Now, dismReport),
+                DiagnosticResult.NotRun(ModuleSlugs.SfcVerifyOnly))));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/stress");
         var cut = Render<ChecksPage>();
@@ -545,12 +547,12 @@ public class ChecksAndHistoryPageTests : BunitContext
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='gpumemory-options']")));
 
         // DISM and SFC belong on Checks, not Stress tests.
-        Assert.Empty(cut.FindAll("[data-testid='checks-row-dismscanhealth']"));
+        Assert.Empty(cut.FindAll("[data-testid='checks-row-windowsintegrity']"));
         await cut.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/checks"));
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='checks-row-dismscanhealth']")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='checks-row-windowsintegrity']")));
 
         // WindowsIntegrityModule detail pane with CBS summary and fix confirmation dialog.
-        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-dismscanhealth']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='checks-row-windowsintegrity']").Click());
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("CBS summary", cut.Find("[data-testid='checks-detail-body']").TextContent);
@@ -1005,7 +1007,22 @@ public class ChecksAndHistoryPageTests : BunitContext
     [Fact]
     public async Task InteractiveTestsPage_UncheckClearsDetailPane_And_UsesSharedHeaderTemplate()
     {
-        RegisterChecksServices([]);
+        RegisterChecksServices([
+            new FakeOnDemandModule(ModuleSlugs.KeyboardTest),
+            new FakeOnDemandModule(ModuleSlugs.DisplayTest),
+            new FakeOnDemandModule(ModuleSlugs.PointerTest),
+            new FakeOnDemandModule(ModuleSlugs.Webcam),
+            new FakeOnDemandModule(ModuleSlugs.SpeakerToMic),
+            new FakeOnDemandModule(ModuleSlugs.MicToSpeaker),
+            new FakeOnDemandModule(ModuleSlugs.SoundCheck),
+            new FakeOnDemandModule(ModuleSlugs.ChargerReplug),
+            new FakeOnDemandModule(ModuleSlugs.WifiConnect),
+            new FakeOnDemandModule(ModuleSlugs.EthernetPort),
+            new FakeOnDemandModule(ModuleSlugs.UsbPortCheck),
+            new FakeOnDemandModule(ModuleSlugs.AudioDevices),
+            new FakeOnDemandModule(ModuleSlugs.DisplayOutputCheck),
+            new FakeOnDemandModule(ModuleSlugs.DeviceSensors),
+        ]);
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive");
         var cut = Render<InteractiveTestsPage>();
 

@@ -1422,7 +1422,13 @@ public class WorkflowTests
         SystemCommandRunner? runner = null;
         var launcher = new ScriptedLauncher(script.Run);
         runner = new SystemCommandRunner(launcher);
-        IDiagnosticModule[] modules = [new AreaModule("Programs", Report(Updates)), new DismScanHealthModule(runner), new SfcVerifyOnlyModule(runner)];
+        IDiagnosticModule[] modules =
+        [
+            new AreaModule("Programs", Report(Updates)),
+            new DismScanHealthModule(runner),
+            new SfcVerifyOnlyModule(runner),
+            new WindowsIntegrityDiagnosticModule(new DismScanHealthModule(runner) { FindImages = () => [] }, new SfcVerifyOnlyModule(runner)),
+        ];
         var m = Make(script.Run, null, null, modules);
         return (m.Flow, m.Sys, m.Launcher);
     }

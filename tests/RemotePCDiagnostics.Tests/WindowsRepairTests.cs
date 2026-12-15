@@ -194,30 +194,33 @@ public class WindowsRepairTests
 
     private static DiagnosticResult R(string module, DiagnosticStatus st, string msg = "x", bool cancelled = false) =>
         new(module, st, msg, DateTimeOffset.Now, new AreaReport([], msg, st, Cancelled: cancelled)) { Cancelled = cancelled };
+    private static DiagnosticResult Integrity(DiagnosticResult dism, DiagnosticResult? sfc = null) =>
+        new(ModuleSlugs.WindowsIntegrity, (DiagnosticStatus)Math.Max((int)dism.Status, (int)(sfc?.Status ?? DiagnosticStatus.NotRun)),
+            "Windows integrity scan", DateTimeOffset.Now, new WindowsIntegrityResults(dism, sfc));
 
     [Fact]
     public void Catalog_DismCorrupt_OffersBoth_DismFirst()
     {
-        var fixes = FixCatalog.RepairFixes([R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning), R(SfcVerifyOnlyModule.ModuleName, DiagnosticStatus.Ok)]);
+        var fixes = FixCatalog.RepairFixes([Integrity(R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning), R(SfcVerifyOnlyModule.ModuleName, DiagnosticStatus.Ok))]);
         Assert.Equal([RemediationKind.RepairComponentStore, RemediationKind.RepairSystemFiles], fixes.OrderBy(f => f.Order).Select(f => f.Remediation!.Kind));
         Assert.All(fixes, f => { Assert.True(f.DefaultOn); Assert.True(f.NeedsAdmin); Assert.Equal(UndoSupport.None, f.Undo); });
     }
 
     [Fact]
     public void Catalog_SfcOnly_OffersSfc() =>
-        Assert.Equal(RemediationKind.RepairSystemFiles, Assert.Single(FixCatalog.RepairFixes([R(SfcVerifyOnlyModule.ModuleName, DiagnosticStatus.Warning)])).Remediation!.Kind);
+        Assert.Equal(RemediationKind.RepairSystemFiles, Assert.Single(FixCatalog.RepairFixes([Integrity(R(DismScanHealthModule.ModuleName, DiagnosticStatus.Ok), R(SfcVerifyOnlyModule.ModuleName, DiagnosticStatus.Warning))])).Remediation!.Kind);
 
     [Fact]
     public void Catalog_CleanOrCancelled_OffersNothing()
     {
-        Assert.Empty(FixCatalog.RepairFixes([R(DismScanHealthModule.ModuleName, DiagnosticStatus.Ok), R(SfcVerifyOnlyModule.ModuleName, DiagnosticStatus.Ok)]));
-        Assert.Empty(FixCatalog.RepairFixes([R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning, "Scan cancelled", cancelled: true)]));
+        Assert.Empty(FixCatalog.RepairFixes([Integrity(R(DismScanHealthModule.ModuleName, DiagnosticStatus.Ok), R(SfcVerifyOnlyModule.ModuleName, DiagnosticStatus.Ok))]));
+        Assert.Empty(FixCatalog.RepairFixes([Integrity(R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning, "Scan cancelled", cancelled: true))]));
     }
 
     [Fact]
     public void Catalog_CannotBeRepaired_StillOffered_NeedsSource()
     {
-        var fix = FixCatalog.RepairFixes([R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning, DismScanHealthModule.CannotBeRepairedSummary)])
+        var fix = FixCatalog.RepairFixes([Integrity(R(DismScanHealthModule.ModuleName, DiagnosticStatus.Warning, DismScanHealthModule.CannotBeRepairedSummary))])
             .Single(f => f.Remediation!.Kind == RemediationKind.RepairComponentStore);
         Assert.Equal("needs-source", fix.Remediation!.Target);
     }

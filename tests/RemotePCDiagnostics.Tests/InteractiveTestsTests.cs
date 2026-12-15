@@ -158,8 +158,8 @@ public class InteractiveTestsTests
 
         // Sequence must loop over AllTestIds in list order
         Assert.Contains("foreach (var id in AllTestIds)", content);
-        Assert.Contains("WaitForPhysicalQaAsync(\"keyboard\"", content);
-        Assert.Contains("WaitForPhysicalQaAsync(\"display\"", content);
+        Assert.Contains("Diagnostics.RunAsync(ModuleSlugs.KeyboardTest, ct: ct)", content);
+        Assert.Contains("Diagnostics.RunAsync(ModuleSlugs.DisplayTest, ct: ct)", content);
         Assert.Contains("AutoLaunchDisplay=\"_isBatchRunning\"", content);
     }
 

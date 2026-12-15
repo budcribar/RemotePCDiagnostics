@@ -4,8 +4,7 @@ namespace RemotePCDiagnostics.Core;
 
 /// <summary>
 /// The one place a test's name for people comes from: its declared name. A test that is one module is called by that module's
-/// declared <see cref="ModuleDescriptor.DisplayName"/> (translated); a test that runs no module or several (keyboard, display,
-/// pointer, DISM + SFC, the benchmark) by its <see cref="TestInfo.Title"/>. Pages, the QA certificate and links all name a test
+/// declared <see cref="ModuleDescriptor.DisplayName"/> (translated). Pages, the QA certificate and links all name a test
 /// through here, so the same test never shows under two names.
 /// </summary>
 public static class TestNames
@@ -19,11 +18,11 @@ public static class TestNames
             !string.IsNullOrWhiteSpace(registeredName) ? registeredName : descriptor?.DisplayName ?? slug);
     }
 
-    /// <summary>The declared name of <paramref name="test"/>: its single module's name, else its own title.</summary>
+    /// <summary>The declared name of <paramref name="test"/> from its registered diagnostic module.</summary>
     public static string ForTest(TestInfo test, ModuleCatalog? catalog = null)
     {
         ArgumentNullException.ThrowIfNull(test);
-        return test.Modules is [var only] ? ForModule(only, catalog) : test.Title;
+        return ForModule(test.Modules.Single(), catalog);
     }
 
     /// <summary>The declared name of the test with id <paramref name="testId"/> (<see cref="TestCatalog"/>), or of the module of that slug when the list has no such test.</summary>

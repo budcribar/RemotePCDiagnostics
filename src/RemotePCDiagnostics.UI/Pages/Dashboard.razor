@@ -33,7 +33,7 @@
     var interactiveModules = Diagnostics.Modules
         .Where(m => string.Equals(Diagnostics.Catalog.Find(m.Name)?.Page, ChecksScreenState.InteractiveRoute, StringComparison.OrdinalIgnoreCase))
         .ToList();
-    var interactiveRunning = App.PointerTest?.Current.Verdict == RemotePCDiagnostics.Core.Input.PointerTestVerdict.Running
+    var interactiveRunning = Store.Get(ModuleSlugs.PointerTest).Status == DiagnosticStatus.Running
         || App.SensorTest?.IsRunning == true;
     var interactiveGroup = BuildModuleSummary("interactive", L("Nav.Interactive"), interactiveModules, groupRunning: interactiveRunning);
 
@@ -461,7 +461,6 @@
         Screen.Changed += OnExternalChanged;
         Diagnostics.RunEnded += OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed += OnExternalChanged;
-        if (App.PointerTest is { } ptr) ptr.Changed += OnExternalChanged;
         if (App.SensorTest is { } sen) sen.Changed += OnExternalChanged;
         if (Services.GetService<WorkflowService>() is { } wf)
         {
@@ -563,7 +562,6 @@
         Screen.Changed -= OnExternalChanged;
         Diagnostics.RunEnded -= OnRunEnded;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
-        if (App.PointerTest is { } ptr) ptr.Changed -= OnExternalChanged;
         if (App.SensorTest is { } sen) sen.Changed -= OnExternalChanged;
         if (_workflow is not null) _workflow.Changed -= OnExternalChanged;
         if (_benchmark is not null) _benchmark.Changed -= OnExternalChanged;
@@ -875,7 +873,7 @@
     private IReadOnlyList<FindingRow> BuildHealthMonitorFindings()
     {
         var list = new List<FindingRow>();
-        var monitorSlugs = new[] { ModuleSlugs.Sensors, ModuleSlugs.DismScanHealth, ModuleSlugs.SfcVerifyOnly };
+        var monitorSlugs = new[] { ModuleSlugs.Sensors, ModuleSlugs.WindowsIntegrity };
         foreach (var slug in monitorSlugs)
         {
             var mod = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, slug, StringComparison.OrdinalIgnoreCase));

@@ -109,7 +109,7 @@ public sealed class SecurityAuditFixTests
     [InlineData("security", ModuleSlugs.SecurityAudit)]
     [InlineData("sensors", ModuleSlugs.Sensors)]
     [InlineData("cpu-stress", ModuleSlugs.CpuStress)]
-    [InlineData("integrity", ModuleSlugs.DismScanHealth)]
+    [InlineData("integrity", ModuleSlugs.WindowsIntegrity)]
     public void Rerun_maps_items_to_their_checks(string item, string slug) => Assert.Contains(slug, BenchQaRunner.SlugsForItem(item));
 
     [Theory]

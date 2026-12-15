@@ -3,6 +3,7 @@
 @using RemotePCDiagnostics.Core.Localization
 @implements IDisposable
 @inject AppServices App
+@inject DiagnosticsService Diagnostics
 @inject IJSRuntime JS
 @{
     var snap = Service.Current;
@@ -271,6 +272,7 @@
         _dragBox = null;
         _touches.Clear();
         (_gridLeft, _gridTop, _gridW, _gridH) = (0, 0, 0, 0);
+        if (Diagnostics.CanRun(ModuleSlugs.PointerTest)) _ = Diagnostics.RunAsync(ModuleSlugs.PointerTest);
         Service.Start(device);
         StartTicker();
         _fullscreen = true;

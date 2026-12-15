@@ -142,8 +142,8 @@ public sealed class WorkflowService(
     {
         if (Busy || State.IsRunning) return;
         lock (_gate) { _workflowBusy = true; _completedChangeKeys.Clear(); }
-        // The Windows integrity scans (DISM ScanHealth, SFC verify-only) aren't in Run all, but the workflow needs them to decide on repairs.
-        var modules = diag.Modules.Where(m => m.IncludeInRunAll || m is WindowsIntegrityModule).ToList();
+        // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
+        var modules = diag.Modules.Where(m => m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator).ToList();
         lock (_gate)
         {
             _checkItems.Clear();

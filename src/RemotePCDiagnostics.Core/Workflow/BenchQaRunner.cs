@@ -142,11 +142,7 @@ public sealed class BenchQaRunner
     public static IReadOnlyCollection<string> DefaultSelection(bool? hasBattery) =>
         ShopQaDefaults.ResolveSelection(defaults: null, hasBattery);
 
-    private static readonly string[] IntegritySlugs =
-    [
-        ModuleSlugs.DismScanHealth,
-        ModuleSlugs.SfcVerifyOnly,
-    ];
+    private static readonly string[] IntegritySlugs = [ModuleSlugs.WindowsIntegrity];
 
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
@@ -520,7 +516,7 @@ public sealed class BenchQaRunner
                 Raise();
             }
 
-            // Step 2: Read-only Windows integrity checks (DismScanHealth, SfcVerifyOnly) if selected and not already completed
+            // Step 2: The combined, read-only Windows integrity check if selected and not already completed
             foreach (var slug in integrityToConsider)
             {
                 token.ThrowIfCancellationRequested();

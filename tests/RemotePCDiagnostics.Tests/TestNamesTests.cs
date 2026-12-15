@@ -8,13 +8,16 @@ namespace RemotePCDiagnostics.Tests;
 public class TestNamesTests
 {
     [Fact]
-    public void A_test_that_is_one_module_is_called_by_the_modules_declared_name()
+    public void Every_test_is_a_registered_module_and_uses_its_declared_name()
     {
         var (modules, catalog) = CheckConsistencyTests.LoadBundled();
-        foreach (var test in TestCatalog.All.Where(t => t.Modules.Count == 1))
+        foreach (var test in TestCatalog.All)
         {
+            Assert.Single(test.Modules);
             var module = modules.SingleOrDefault(m => string.Equals(m.Name, test.Modules[0], StringComparison.OrdinalIgnoreCase));
             Assert.NotNull(module);
+            Assert.Same(module, catalog.ModuleFor(module.Id));
+            Assert.Equal(module.Id, catalog.Find(test.Modules[0])!.Id);
             var expected = RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(module.Name, module.DisplayName);
             Assert.Equal(expected, TestNames.ForTest(test));
             Assert.Equal(expected, TestNames.ForTest(test, catalog));
@@ -22,12 +25,11 @@ public class TestNamesTests
     }
 
     [Fact]
-    public void A_test_of_no_module_or_several_is_called_by_its_title()
+    public void Every_catalog_test_name_matches_its_registered_module_name()
     {
-        var tests = TestCatalog.All.Where(t => t.Modules.Count != 1).ToList();
-        Assert.NotEmpty(tests);
-        foreach (var test in tests)
-            Assert.Equal(test.Title, TestNames.ForTest(test));
+        var (_, catalog) = CheckConsistencyTests.LoadBundled();
+        foreach (var test in TestCatalog.All)
+            Assert.Equal(catalog.ModuleFor(catalog.Find(test.Modules.Single())!.Id)!.DisplayName, TestNames.ForTest(test, catalog));
     }
 
     [Fact]

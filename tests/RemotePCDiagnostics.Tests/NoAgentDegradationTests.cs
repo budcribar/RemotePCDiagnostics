@@ -137,20 +137,19 @@ public class NoAgentDegradationTests
     }
 
     [Fact]
-    public void Checks_page_leaves_out_DISM_and_SFC_only_when_no_Agent_is_installed()
+    public void Checks_page_leaves_out_combined_integrity_scan_only_when_no_Agent_is_installed()
     {
         var store = new ResultStore();
         var diag = new DiagnosticsService(store, [
-            new OnDemandStub(ModuleIds.DismScanHealth, ModuleSlugs.DismScanHealth, includeInRunAll: true),
-            new OnDemandStub(ModuleIds.SfcVerifyOnly, ModuleSlugs.SfcVerifyOnly, includeInRunAll: true),
+            new WindowsIntegrityDiagnosticModule(new DismScanHealthModule(new SystemCommandRunner()), new SfcVerifyOnlyModule(new SystemCommandRunner())),
             new OnDemandStub(Guid.NewGuid(), "SomeCheck", includeInRunAll: true),
         ]);
-        // The Store app on its own: DISM and SFC could never run, so they aren't listed (or counted as failed).
+        // The Store app on its own cannot run the combined DISM + SFC check, so it isn't listed (or counted as failed).
         var noAgent = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentInstalled = () => true };
         Assert.Equal(["SomeCheck"], noAgent.ChecksModules.Select(m => m.Name));
-        // An Agent that is installed but not connected: they stay, with their "turn on Admin Repair Mode" hint.
+        // An Agent that is installed but not connected: the combined test stays, with its "turn on Admin Repair Mode" hint.
         var agentDown = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentInstalled = () => false };
-        Assert.Equal(3, agentDown.ChecksModules.Count);
+        Assert.Equal(2, agentDown.ChecksModules.Count);
     }
 
     private sealed class OnDemandStub(Guid id, string name, bool includeInRunAll = false) : IDiagnosticModule

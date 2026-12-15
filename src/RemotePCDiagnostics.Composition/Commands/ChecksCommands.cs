@@ -246,11 +246,11 @@ public sealed class ChecksCommands(
 
     /// <summary>
     /// Allows quick non-scan checks to run alongside a Checks sequence that is only waiting on long scans (DiskSpace,
-    /// DuplicateFiles, SfcVerifyOnly, DismScanHealth) when this check isn't already running or queued in that sequence.
+    /// DuplicateFiles and Windows integrity) when this check isn't already running or queued in that sequence.
     /// </summary>
     private bool CanRunQuickBesideLongScan(IDiagnosticModule module)
     {
-        if (module is ICancellableScan or IStressSuiteModule or WindowsIntegrityModule)
+        if (module is ICancellableScan or IStressSuiteModule)
             return false;
         if (screen.RunningGroup != CheckGroup.Checks || diagnostics.IsStressSuiteRunning || screen.BlockingIntegrityScan(module) is not null)
             return false;

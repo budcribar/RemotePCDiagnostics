@@ -530,7 +530,9 @@ public class GranularFixTests
         var programs = ProgramsModule.WithPendingUpdates(
             ProgramsModule.Build(new Dictionary<string, string> { ["name"] = "Windows 11 Pro" }, true, [new("KB1", "Update", new DateOnly(2026, 11, 1))], [], new DateOnly(2026, 11, 17)),
             PendingUpdates.Parse(PendingJson()));
-        var fixes = FixCatalog.Build([Scan(DismScanHealthModule.ModuleName, dism), Scan(ProgramsModule.ModuleName, programs)], Array.Empty<MemorySuggestion>(),
+        var integrity = new DiagnosticResult(ModuleSlugs.WindowsIntegrity, DiagnosticStatus.Warning, dism.Summary, DateTimeOffset.Now,
+            new WindowsIntegrityResults(Scan(DismScanHealthModule.ModuleName, dism), null));
+        var fixes = FixCatalog.Build([integrity, Scan(ProgramsModule.ModuleName, programs)], Array.Empty<MemorySuggestion>(),
             Service(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))));
 
         Assert.DoesNotContain(fixes, f => f.Remediation?.Kind is RemediationKind.AnalyzeComponentStore or RemediationKind.ScheduleCleanRestart or RemediationKind.InstallUpdate);

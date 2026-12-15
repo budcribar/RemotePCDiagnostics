@@ -97,7 +97,7 @@ public sealed class CheckConsistencyTests
 
             // Plugin modules load in their own context, so compare names rather than the test assembly's types.
             var typeName = m.GetType().Name;
-            var allowedOutlier = typeName is "OsqueryModule" or "LibreHardwareMonitorModule";
+            var allowedOutlier = typeName is "OsqueryModule" or "LibreHardwareMonitorModule" or "WindowsIntegrityDiagnosticModule";
             Assert.True(m is AreaModuleBase || allowedOutlier,
                 $"{m.Name} ({typeName}) must inherit AreaModuleBase, or be Osquery / LibreHardwareMonitor.");
 
@@ -190,6 +190,15 @@ public sealed class CheckConsistencyTests
             using var sp = services.BuildServiceProvider();
             var catalog = new ModuleCatalog();
             var modules = sp.GetServices<IDiagnosticModule>().ToList();
+            var physicalQa = new RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService();
+            var pointer = new RemotePCDiagnostics.Core.Input.PointerTestService();
+            modules.Add(new KeyboardTestModule(physicalQa, true));
+            modules.Add(new DisplayTestModule(physicalQa, true));
+            modules.Add(new PointerTestModule(pointer, physicalQa, true));
+            modules.Add(new BenchmarkDiagnosticModule(new ResultStore()));
+            modules.Add(new WindowsIntegrityDiagnosticModule(
+                new DismScanHealthModule(sp.GetRequiredService<SystemCommandRunner>()),
+                new SfcVerifyOnlyModule(sp.GetRequiredService<SystemCommandRunner>())));
             foreach (var m in modules) catalog.Add(m);
             registrar.ApplyTo(catalog);
             BuiltInModuleUi.Register(catalog);

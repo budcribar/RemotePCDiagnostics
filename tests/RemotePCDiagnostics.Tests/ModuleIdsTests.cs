@@ -60,6 +60,11 @@ public class ModuleIdsTests
         ["Displays"] = "5d0f3b6e-8a41-4c2e-9f7d-2b6a1e9c4d83",
         ["DisplayOutputCheck"] = "a3e7c912-4f6b-4d58-b0a1-7e2d9c5f8b64",
         ["WindowsMemoryTest"] = "b8a7d6c5-4e3f-4120-9a8b-7c6d5e4f3a21",
+        ["KeyboardTest"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a101",
+        ["DisplayTest"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a102",
+        ["PointerTest"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a103",
+        ["Benchmark"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a104",
+        ["WindowsIntegrity"] = "6d70a7e1-81a6-4f0b-a1ef-61c5f2c4a105",
     };
 
     [Fact]

@@ -72,8 +72,11 @@
     var dvModule = GetDisplayOutputCheckModule();
     var dvRep = dvRunning ? dvModule?.Live : dvResult.Payload as DisplayOutputCheckReport;
 
-    var kbSnap = ActivePhysicalQa.Current;
-    var ptrSnap = ActivePointerTest.Current;
+    var kbSnap = PhysicalBenchQaSnapshot.FromResults(Store) ?? new PhysicalBenchQaSnapshot();
+    var pointerSnap = Store.Get(ModuleSlugs.PointerTest).Payload is PointerTestDiagnosticPayload pointerResult
+        ? pointerResult.Pointer
+        : new PointerTestSnapshot();
+    var ptrSnap = pointerSnap;
     var senSnap = ActiveSensorTest.Current;
     var anyRunning = _isBatchRunning || ptrSnap.Verdict == PointerTestVerdict.Running || senSnap.Verdict == SensorTestVerdict.Running || camRunning || s2mRunning || m2sRunning || scRunning || wfRunning || ethRunning || chRunning || usbRunning || adRunning || dvRunning;
     if (anyRunning && !_wasRunning) { _wasRunning = true; _listTucked = true; }
@@ -88,7 +91,7 @@
 }
 
 <div class="ct-page">
-    <AgentData TestId="interactive-data" Json="@InteractiveJson(kbSnap, camResult, s2mResult, m2sResult, scResult, new InteractiveExport.SoundCheckHelp(_soundHelp, soundReading, scSteps, scServicesOk), wfResult, ethResult, chResult, usbResult, usbModule?.Live, adResult, adBusyId, dvResult, dvModule?.Live, senSnap, bdResult, bdModule)" />
+    <AgentData TestId="interactive-data" Json="@InteractiveJson(kbSnap, camResult, s2mResult, m2sResult, scResult, new InteractiveExport.SoundCheckHelp(_soundHelp, soundReading, scSteps, scServicesOk), wfResult, ethResult, chResult, usbResult, usbModule?.Live, adResult, adBusyId, dvResult, dvModule?.Live, senSnap, bdResult, bdModule, pointerSnap)" />
     <div class="toolbar">
         <span class="icon-badge page-icon"><Icon Name="eye" Size="20" /></span>
         <h1 data-rpcd-page="interactive" data-rpcd-contract="@BrowserContract.Interactive" data-testid="interactive-title">@L("Nav.Interactive")</h1>
@@ -605,7 +608,7 @@
             }
             @if (_selectedTestId == "keyboard")
             {
-                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" OnOutcomeChanged="OnPhysicalQaOutcomeCompleted" />
+                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" />
             }
             else if (_selectedTestId == "pointer")
             {
@@ -617,7 +620,7 @@
             }
             else if (_selectedTestId == "display")
             {
-                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="display" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForDisplayAsync" AutoLaunchDisplay="_isBatchRunning" OnOutcomeChanged="OnPhysicalQaOutcomeCompleted" />
+                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="display" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForDisplayAsync" AutoLaunchDisplay="_isBatchRunning" />
             }
             else if (_selectedTestId == "webcam")
             {
@@ -1630,13 +1633,13 @@
     /// <summary>The page's state for browser agents (interactive-data): measured evidence and person-entered verdicts kept apart.</summary>
     private string InteractiveJson(RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaSnapshot kb, DiagnosticResult cam, DiagnosticResult s2m, DiagnosticResult m2s,
         DiagnosticResult sc, InteractiveExport.SoundCheckHelp help, DiagnosticResult wifi, DiagnosticResult ethernet, DiagnosticResult charger, DiagnosticResult usb, UsbPortCheckReport? usbLive, DiagnosticResult ad, string? adBusyId, DiagnosticResult dv, DisplayOutputCheckReport? dvLive, SensorTestSnapshot sensors,
-        DiagnosticResult drain, BatteryDrainModule? drainModule) =>
+        DiagnosticResult drain, BatteryDrainModule? drainModule, PointerTestSnapshot pointer) =>
         InteractiveExport.ToJson(
             new InteractiveExport.PageState(_selectedTestId ?? "", _selected, _isBatchRunning, _isRemoteDisplay, Session.Mode == SessionMode.Remote || _hasRemoteSession, _technicianHasControl),
             kb, PersonState(cam), PersonState(s2m), PersonState(m2s), PersonState(sc), help, wifi,
             new InteractiveExport.WifiPane(_wifiNetworks, WifiPicked?.Ssid, _wifiPassword.Length > 0, _wifiDropsSession, _wifiScanning),
             ethernet, new InteractiveExport.EthernetPane(_ethPorts, EthernetPicked?.Name, _ethMode, _ethDropsSession, _ethLoading), charger,
-            new InteractiveExport.UsbPortCheckState(PersonState(usb), usbLive ?? UsbPortCheckReport.Empty), PersonState(ad), adBusyId, ActivePointerTest.Current,
+            new InteractiveExport.UsbPortCheckState(PersonState(usb), usbLive ?? UsbPortCheckReport.Empty), PersonState(ad), adBusyId, pointer,
             new InteractiveExport.DisplayOutputCheckState(PersonState(dv), dvLive ?? DisplayOutputCheckReport.Empty), sensors,
             new InteractiveExport.BatteryDrainState(drain, drainModule?.Mode ?? BatteryDrainMode.MaxLoad, drainModule?.ShutdownConfirmed ?? false, drainModule?.Live));
 
@@ -1833,7 +1836,6 @@
             _fallbackSensorTest = null;
         }
         _batchCts?.Cancel();
-        _interactiveWaitTcs?.TrySetCanceled();
         _batchCts?.Dispose();
         _batchCts = null;
         _chargerTimer?.Dispose();
@@ -2068,82 +2070,6 @@
         }
     }
 
-    private string? _waitingTestId;
-    private TaskCompletionSource<bool>? _interactiveWaitTcs;
-
-    private void OnPhysicalQaOutcomeCompleted(string section, PhysicalCheckOutcome outcome)
-    {
-        if (outcome != PhysicalCheckOutcome.NotRun && (_waitingTestId == null || string.Equals(section, _waitingTestId, StringComparison.OrdinalIgnoreCase)))
-            _interactiveWaitTcs?.TrySetResult(true);
-    }
-
-    private async Task WaitForPhysicalQaAsync(string testId, CancellationToken ct)
-    {
-        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _interactiveWaitTcs = tcs;
-        _waitingTestId = testId;
-
-        // Reset the target test outcome to NotRun for this run so stale previous results do not skip the test
-        if (testId == "keyboard")
-        {
-            ActivePhysicalQa.Update(s => s with { KeyboardOutcome = PhysicalCheckOutcome.NotRun });
-        }
-        else if (testId == "display")
-        {
-            ActivePhysicalQa.Update(s => s with { DisplayOutcome = PhysicalCheckOutcome.NotRun });
-        }
-
-        void OnChanged()
-        {
-            var snap = ActivePhysicalQa.Current;
-            var currentOutcome = testId == "keyboard" ? snap.KeyboardOutcome : snap.DisplayOutcome;
-            if (currentOutcome is PhysicalCheckOutcome.Passed or PhysicalCheckOutcome.PassedWithNote or PhysicalCheckOutcome.Failed)
-            {
-                tcs.TrySetResult(true);
-            }
-        }
-
-        using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
-        ActivePhysicalQa.Changed += OnChanged;
-        try
-        {
-            await tcs.Task;
-        }
-        finally
-        {
-            ActivePhysicalQa.Changed -= OnChanged;
-            if (ReferenceEquals(_interactiveWaitTcs, tcs))
-            {
-                _interactiveWaitTcs = null;
-                _waitingTestId = null;
-            }
-        }
-    }
-
-    /// <summary>Run selected: the pane starts the test when it opens; waits until it ends (passed, failed, skipped or stopped).</summary>
-    private async Task WaitForPointerTestAsync(CancellationToken ct)
-    {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var started = ActivePointerTest.Current.Verdict == PointerTestVerdict.Running;
-        void OnChanged()
-        {
-            var v = ActivePointerTest.Current.Verdict;
-            if (v == PointerTestVerdict.Running) started = true;
-            else if (started) tcs.TrySetResult();
-        }
-        using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
-        ActivePointerTest.Changed += OnChanged;
-        try
-        {
-            await InvokeAsync(StateHasChanged);
-            await tcs.Task;
-        }
-        finally
-        {
-            ActivePointerTest.Changed -= OnChanged;
-        }
-    }
-
     private static string PointerChip(PointerTestVerdict v) => v switch
     {
         PointerTestVerdict.Passed => "ok",
@@ -2226,13 +2152,13 @@
                 switch (id)
                 {
                     case "keyboard":
-                        await WaitForPhysicalQaAsync("keyboard", ct);
+                        await Diagnostics.RunAsync(ModuleSlugs.KeyboardTest, ct: ct);
                         break;
                     case "display":
-                        await WaitForPhysicalQaAsync("display", ct);
+                        await Diagnostics.RunAsync(ModuleSlugs.DisplayTest, ct: ct);
                         break;
                     case "pointer":
-                        await WaitForPointerTestAsync(ct);
+                        await Diagnostics.RunAsync(ModuleSlugs.PointerTest, ct: ct);
                         break;
                     case "webcam":
                         await StartWebcamAsync();
@@ -2285,7 +2211,6 @@
     private void StopRunning()
     {
         _batchCts?.Cancel();
-        _interactiveWaitTcs?.TrySetCanceled();
         ActivePointerTest.Cancel();
         CancelWebcam();
         CancelSpeakerToMic();

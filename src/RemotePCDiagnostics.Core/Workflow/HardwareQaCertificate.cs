@@ -428,6 +428,12 @@ public static class HardwareQaCertificate
         IReadOnlyCollection<string>? certificateItems = null)
     {
         ArgumentNullException.ThrowIfNull(store);
+        physicalQa = PhysicalBenchQaSnapshot.FromResults(store) ?? physicalQa;
+        if (store.Get(ModuleSlugs.Benchmark).Payload is BenchmarkDiagnosticResults benchmarkResults)
+        {
+            beforeBenchmark = benchmarkResults.Before ?? beforeBenchmark;
+            afterBenchmark = benchmarkResults.After ?? afterBenchmark;
+        }
         var when = generated ?? DateTimeOffset.Now;
         var normBrand = branding?.Normalized();
 
@@ -549,7 +555,7 @@ public static class HardwareQaCertificate
             BuildAddedItem("ethernet", TestNames.ForCertItem("ethernet"), store.Get(ModuleSlugs.EthernetPort))));
 
         items.Add(BuildAreaItem("drivers", TestNames.ForCertItem("drivers"), store.Get(ModuleSlugs.DeviceDrivers)));
-        items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.DismScanHealth), store.Get(ModuleSlugs.SfcVerifyOnly)));
+        items.Add(BuildIntegrityItem(store.Get(ModuleSlugs.WindowsIntegrity)));
         items.Add(BuildSecurityItem(store.Get(ModuleSlugs.SecurityAudit)));
 
         var skipDraftBenchmark = benchmarkSummary is null
@@ -1590,9 +1596,13 @@ public static class HardwareQaCertificate
             $"Speaker→Mic: {spkToMic.Message} · Mic→Speaker: {micToSpk.Message}", cancelled);
     }
 
-    private static HardwareQaItem BuildIntegrityItem(DiagnosticResult dism, DiagnosticResult sfc)
+    private static HardwareQaItem BuildIntegrityItem(DiagnosticResult combined)
     {
         var label = TestNames.ForCertItem("integrity");
+        if (combined.Payload is not WindowsIntegrityResults { } parts)
+            return new HardwareQaItem("integrity", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
+        var dism = parts.Dism;
+        var sfc = parts.Sfc ?? DiagnosticResult.NotRun(ModuleSlugs.WindowsIntegrity);
         if (dism.Status == DiagnosticStatus.NotRun && sfc.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem("integrity", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
         var dismText = CleanIntegrityMessage(dism.Message, isSfc: false);

@@ -7,7 +7,15 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <see cref="SfcVerifyOnlyModule"/> supply the tool, its arguments and how to read its output. The log helpers here are shared
 /// with <see cref="WindowsRepair"/>.
 /// </summary>
-public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : CancellableAreaModuleBase(commands.Log), IDiagnosticModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
+public interface IWindowsIntegrityScanModule
+{
+}
+
+public interface IWindowsIntegrityOrchestrator : IWindowsIntegrityScanModule
+{
+}
+
+public abstract class WindowsIntegrityModule(SystemCommandRunner commands) : CancellableAreaModuleBase(commands.Log), IDiagnosticModule, IWindowsIntegrityScanModule // IDiagnosticModule relisted so IncludeInRunAll below reimplements it
 {
     public bool IncludeInRunAll => false;
     /// <summary>

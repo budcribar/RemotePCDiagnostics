@@ -18,12 +18,12 @@ public enum TestPlace
 /// <summary>
 /// One test a shop can turn on or off.
 /// </summary>
-/// <param name="Id">The test id: the check id <c>list_checks</c> returns (the module slug) where there is one module, otherwise a name of its own.</param>
+/// <param name="Id">The test id: the check id <c>list_checks</c> returns (the module slug).</param>
 /// <param name="Title">English name, as the portal shows it. The app shows its own translated module name when it has one.</param>
 /// <param name="GroupId">The <see cref="TestGroup"/> it is listed under.</param>
 /// <param name="Place">Where it runs.</param>
 /// <param name="CertItem">The QA certificate row it fills, or null when it has none (it still runs, it just doesn't print).</param>
-/// <param name="Modules">The app's modules (slugs) the test runs. Usually just <paramref name="Id"/>.</param>
+/// <param name="Modules">The single app module (slug) the test runs.</param>
 public sealed record TestInfo(string Id, string Title, string GroupId, TestPlace Place, string? CertItem, IReadOnlyList<string> Modules)
 {
     public TestInfo(string id, string title, string groupId, TestPlace place, string? certItem = null)
@@ -71,7 +71,7 @@ public static class TestCatalog
         ]),
         new("long-scans", "Longer scans", "Started on their own, not by Run all. A few minutes each.",
         [
-            new(WindowsIntegrity, "Windows image & system files (DISM, SFC)", "long-scans", TestPlace.LongScan, "integrity", ["DismScanHealth", "SfcVerifyOnly"]),
+            new(WindowsIntegrity, "Windows image & system files (DISM, SFC)", "long-scans", TestPlace.LongScan, "integrity", [WindowsIntegrity]),
             new("DriveSelfTest", "Drive self-test (short)", "long-scans", TestPlace.LongScan, "drive-self-test"),
             new("Cooling", "Cooling test (quick)", "long-scans", TestPlace.LongScan, "cooling"),
             new("DiskSurfaceScan", "Disk surface scan", "long-scans", TestPlace.LongScan),
@@ -94,9 +94,9 @@ public static class TestCatalog
         ]),
         new("hands-on", "Hands-on tests", "Need someone at the PC: the run waits for each one.",
         [
-            new(KeyboardTest, "Keyboard test (every key)", "hands-on", TestPlace.HandsOn, "keyboard", []),
-            new(DisplayTest, "Display test (dead pixels & touch)", "hands-on", TestPlace.HandsOn, "display", []),
-            new(PointerTest, "Mouse, touchpad & touchscreen test", "hands-on", TestPlace.HandsOn, "pointer", []),
+            new(KeyboardTest, "Keyboard test (every key)", "hands-on", TestPlace.HandsOn, "keyboard", [KeyboardTest]),
+            new(DisplayTest, "Display test (dead pixels & touch)", "hands-on", TestPlace.HandsOn, "display", [DisplayTest]),
+            new(PointerTest, "Mouse, touchpad & touchscreen test", "hands-on", TestPlace.HandsOn, "pointer", [PointerTest]),
             new("ChargerReplug", "Charger replug test", "hands-on", TestPlace.HandsOn, "charger"),
             new("UsbPortCheck", "USB port check (a stick in each port)", "hands-on", TestPlace.HandsOn, "usb-port"),
             new("DisplayOutputCheck", "Video output check (a monitor on each port)", "hands-on", TestPlace.HandsOn, "video-output"),
@@ -104,7 +104,7 @@ public static class TestCatalog
         ]),
         new("certificate", "Benchmark & security audit", "Run for the QA certificate.",
         [
-            new(Benchmark, "Performance & responsiveness benchmark", "certificate", TestPlace.CertificateOnly, "benchmark", []),
+            new(Benchmark, "Performance & responsiveness benchmark", "certificate", TestPlace.CertificateOnly, "benchmark", [Benchmark]),
             new("SecurityAudit", "Windows security & baseline audit", "certificate", TestPlace.CertificateOnly, "security"),
         ]),
     ];
