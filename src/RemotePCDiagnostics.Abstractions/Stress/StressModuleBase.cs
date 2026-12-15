@@ -163,6 +163,16 @@ public sealed record StressThermalSeries(
         var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
         return Math.Ceiling(raw / (mag / 2.0)) * (mag / 2.0);
     }
+
+    /// <summary>Removes a trailing unit token (e.g. " °C" or " GFLOPS") from a series label when the unit is shown next to the values.</summary>
+    public static string StripUnit(string label, string unit)
+    {
+        if (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(unit)) return label;
+        var suffix = " " + unit;
+        return label.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            ? label[..^suffix.Length]
+            : label;
+    }
 }
 
 /// <summary>A stress module that records live temperature/fan samples during a run.</summary>

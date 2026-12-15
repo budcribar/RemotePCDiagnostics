@@ -346,7 +346,7 @@
     <value>Observa la temperatura y la carga de la CPU, luego aplica 90 segundos de carga completa a la CPU y comprueba que los ventiladores aceleren y la temperatura se estabilice, y después deja que se enfríe durante 30 segundos. En sistemas que admiten control de ventiladores por software, luego hace funcionar los ventiladores al máximo durante 20 segundos. Falla cuando la CPU permanece a menos de 10 °C de su Tj max durante un minuto con menos del 30 % de uso, o cuando los ventiladores no aceleran al calentarse. La carga se detiene antes cerca de Tj max. Cierra otras aplicaciones primero.</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
-    <value>CPU °C (0 a {0})</value>
+    <value>CPU (0 a {0} °C)</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
     <value>Carga de CPU %</value>

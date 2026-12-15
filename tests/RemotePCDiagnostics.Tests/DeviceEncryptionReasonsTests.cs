@@ -115,7 +115,7 @@ public class DeviceEncryptionReasonsTests
     [Fact]
     public async Task The_agent_answers_over_the_pipe_and_standard_users_may_read_it()
     {
-        Assert.Contains(AdminPipeFraming.OpDeviceEncryptionSupport, AdminPipeServer.ReadOnlyOps);
+        Assert.Contains(AdminPipeFraming.OpDeviceEncryptionSupport, (IReadOnlySet<string>)AdminPipeServer.ReadOnlyOps);
         var json = System.Text.Json.JsonSerializer.Serialize(new AdminPipeResponse(true, DeviceEncryption: ZBookLike),
             new System.Text.Json.JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
         var back = System.Text.Json.JsonSerializer.Deserialize<AdminPipeResponse>(json)!;

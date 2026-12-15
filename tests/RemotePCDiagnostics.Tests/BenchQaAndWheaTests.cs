@@ -1162,6 +1162,8 @@ public class BenchQaAndWheaTests
         Assert.Contains("NVIDIA RTX 4060", twoPageHtml);
         Assert.Contains("data-testid=\"qa-stress-chart-npu\"", twoPageHtml);
         Assert.Contains("428.2 GFLOPS", twoPageHtml);
+        Assert.DoesNotContain("CPU °C: start", twoPageHtml);
+        Assert.DoesNotContain("NPU GFLOPS: start", twoPageHtml);
         Assert.Contains("data-testid=\"qa-stress-chart-cooling\"", twoPageHtml);
         Assert.Contains("Full load", twoPageHtml);
 

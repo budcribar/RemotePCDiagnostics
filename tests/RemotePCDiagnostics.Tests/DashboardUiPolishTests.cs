@@ -588,9 +588,11 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Equal(3, svg.QuerySelectorAll("polyline").Length); // GPU + CPU + Fan
         Assert.Equal(2, svg.QuerySelectorAll(".chart-dot").Length);   // Live GPU + CPU dots
         Assert.Contains("GPU limit (95 °C)", cut.Markup);
-        Assert.Contains("GPU °C", cut.Markup);
+        Assert.Contains("GPU (0 to 100 °C)", cut.Markup);
         Assert.Contains("CPU °C", cut.Markup);
-        Assert.Contains("3,000 RPM", cut.Markup);
+        Assert.Contains("Fan (0 to 3,000 RPM)", cut.Markup);
+        Assert.Contains("GPU 48 to 71 °C", svg.GetAttribute("aria-label"));
+        Assert.Contains("CPU 42 to 56 °C", svg.GetAttribute("aria-label"));
         Assert.Equal("71°C", cut.Find("[data-testid='gpustress-thermal-chart-primary-label']").TextContent);
         Assert.Equal("56°C", cut.Find("[data-testid='gpustress-thermal-chart-secondary-label']").TextContent);
     }
@@ -620,10 +622,34 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Equal("3", svg.GetAttribute("data-points"));
         Assert.Equal(2, svg.QuerySelectorAll("polyline").Length); // CPU temp + NPU load %
         Assert.Equal(2, svg.QuerySelectorAll(".chart-dot").Length);   // Live CPU temp + NPU load dots
+        Assert.Contains("CPU (0 to 105 °C)", cut.Markup);
         Assert.Contains("NPU load %", cut.Markup);
         Assert.Contains("Tjmax (100 °C)", cut.Markup);
         Assert.Equal("68°C", cut.Find("[data-testid='npu-thermal-chart-primary-label']").TextContent);
         Assert.Equal("94%", cut.Find("[data-testid='npu-thermal-chart-util-label']").TextContent);
+    }
+
+    [Fact]
+    public void StressThermalChart_PlacesCustomUnitAfterRangeMax()
+    {
+        var series = new RemotePCDiagnostics.Core.Stress.StressThermalSeries(
+            PrimaryLabel: "NPU GFLOPS",
+            LimitC: null,
+            PlannedDurationSeconds: 60,
+            Samples:
+            [
+                new(0, 180),
+                new(10, 200),
+            ],
+            PrimaryUnit: "GFLOPS");
+
+        var cut = Render<StressThermalChart>(p => p
+            .Add(c => c.Series, series)
+            .Add(c => c.Running, false)
+            .Add(c => c.TestId, "npu-gflops-chart"));
+
+        Assert.Contains("NPU (0 to 250 GFLOPS)", cut.Markup);
+        Assert.DoesNotContain("NPU GFLOPS (0 to", cut.Markup);
     }
 
     private sealed class FakeLauncher : RemotePCDiagnostics.Core.Osquery.IProcessLauncher

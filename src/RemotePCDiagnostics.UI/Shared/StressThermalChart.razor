@@ -140,7 +140,9 @@
         <div class="meta">
             @if (hasPrimary)
             {
-                <span><span style="color:var(--chart-lost)">■</span> @s.PrimaryLabel (0 to @top.ToString("0", CultureInfo.InvariantCulture))</span>
+                var primaryName = StressThermalSeries.StripUnit(s.PrimaryLabel, unit);
+                var topText = top.ToString(top < 20 ? "0.#" : "0", CultureInfo.InvariantCulture);
+                <span><span style="color:var(--chart-lost)">■</span> @primaryName (0 to @topText @unit)</span>
             }
             @if (hasSecondary)
             {
@@ -152,7 +154,7 @@
             }
             @if (hasFan)
             {
-                <span> · <span style="color:var(--chart-label)">┅</span> Fan (max @fanTop.ToString("N0", CultureInfo.InvariantCulture) RPM)</span>
+                <span> · <span style="color:var(--chart-label)">┅</span> Fan (0 to @fanTop.ToString("N0", CultureInfo.InvariantCulture) RPM)</span>
             }
         </div>
     </div>
@@ -165,13 +167,14 @@
 
     private static string Describe(StressThermalSeries s, IReadOnlyList<StressThermalSample> pts)
     {
+        var unit = string.IsNullOrWhiteSpace(s.PrimaryUnit) ? "°C" : s.PrimaryUnit;
         var prim = pts.Select(p => p.PrimaryTempC).OfType<double>().ToList();
         var sec = pts.Select(p => p.SecondaryTempC).OfType<double>().ToList();
         var util = pts.Select(p => p.UtilizationPercent).OfType<double>().ToList();
         var parts = new List<string>();
-        if (prim.Count > 0) parts.Add($"{s.PrimaryLabel} {prim.Min():0} to {prim.Max():0}");
-        if (sec.Count > 0 && !string.IsNullOrWhiteSpace(s.SecondaryLabel)) parts.Add($"{s.SecondaryLabel} {sec.Min():0} to {sec.Max():0}");
-        if (util.Count > 0 && !string.IsNullOrWhiteSpace(s.UtilizationLabel)) parts.Add($"{s.UtilizationLabel} {util.Min():0} to {util.Max():0}%");
+        if (prim.Count > 0) parts.Add($"{StressThermalSeries.StripUnit(s.PrimaryLabel, unit)} {prim.Min():0} to {prim.Max():0} {unit}");
+        if (sec.Count > 0 && !string.IsNullOrWhiteSpace(s.SecondaryLabel)) parts.Add($"{StressThermalSeries.StripUnit(s.SecondaryLabel, "°C")} {sec.Min():0} to {sec.Max():0} °C");
+        if (util.Count > 0 && !string.IsNullOrWhiteSpace(s.UtilizationLabel)) parts.Add($"{StressThermalSeries.StripUnit(s.UtilizationLabel, "%")} {util.Min():0} to {util.Max():0}%");
         return parts.Count > 0 ? string.Join(", ", parts) : "Temperature chart";
     }
 }

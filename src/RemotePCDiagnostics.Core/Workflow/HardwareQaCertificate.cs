@@ -1313,7 +1313,8 @@ public static class HardwareQaCertificate
             var pStart = primValues[0].ToString(pFmt, CultureInfo.InvariantCulture);
             var pPeak = primValues.Max().ToString(pFmt, CultureInfo.InvariantCulture);
             var pEnd = primValues[^1].ToString(pFmt, CultureInfo.InvariantCulture);
-            sb.Append("<span><strong style=\"color:#dc2626\">■</strong> ").Append(E(s.PrimaryLabel))
+            var pName = StressThermalSeries.StripUnit(s.PrimaryLabel, unit);
+            sb.Append("<span><strong style=\"color:#dc2626\">■</strong> ").Append(E(pName))
               .Append(": start ").Append(E(pStart)).Append(E(unitSuffix))
               .Append(" · peak <strong>").Append(E(pPeak)).Append(E(unitSuffix)).Append("</strong>")
               .Append(" · end ").Append(E(pEnd)).Append(E(unitSuffix)).Append("</span>");
@@ -1322,7 +1323,8 @@ public static class HardwareQaCertificate
         {
             var sSuffix = secIsPercent ? "%" : unitSuffix;
             var sPeak = secValues.Max().ToString("0", CultureInfo.InvariantCulture);
-            sb.Append("<span><strong style=\"color:#0284c7\">■</strong> ").Append(E(s.SecondaryLabel))
+            var sName = secIsPercent ? StressThermalSeries.StripUnit(s.SecondaryLabel, "%") : StressThermalSeries.StripUnit(s.SecondaryLabel, unit);
+            sb.Append("<span><strong style=\"color:#0284c7\">■</strong> ").Append(E(sName))
               .Append(": peak ").Append(E(sPeak)).Append(E(sSuffix)).Append("</span>");
         }
         if (hasFan)

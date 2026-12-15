@@ -684,6 +684,7 @@ public sealed class CoolingDetailsTests : BunitContext
         var chart = cut.Find("[data-testid='cooling-chart']");
         Assert.Equal(card.Rows.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), chart.GetAttribute("data-points"));
         Assert.Equal(3, chart.QuerySelectorAll("polyline").Length);
+        Assert.Contains("CPU (0 to 105 °C)", cut.Markup);
         Assert.Contains("hottest 78°C", chart.GetAttribute("aria-label"));
         cut.Find("[data-testid='cooling-mode']").Change("full");
         Assert.Equal(CoolingTestMode.Full, module.Mode);

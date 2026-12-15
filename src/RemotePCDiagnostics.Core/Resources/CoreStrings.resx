@@ -346,7 +346,7 @@
     <value>Watches the CPU's temperature and load, then runs 90 seconds of full CPU load and checks that the fans speed up and the temperature levels off, then lets it cool for 30 seconds. On systems that support software fan control, it then runs the fans at max for 20 seconds. It fails when the CPU stays within 10 °C of its Tj max for a minute while under 30 % busy, or when the fans don't speed up while it heats. The load stops early near Tj max. Close other apps first.</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuTemp" xml:space="preserve">
-    <value>CPU °C (0 to {0})</value>
+    <value>CPU (0 to {0} °C)</value>
   </data>
   <data name="Mod1.Cooling.LegendCpuLoad" xml:space="preserve">
     <value>CPU load %</value>
