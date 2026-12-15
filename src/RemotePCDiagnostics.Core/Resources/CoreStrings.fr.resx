@@ -942,4 +942,40 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Mod.Programs.UpToDate" xml:space="preserve"><value>À jour</value></data>
   <data name="Mod.Programs.PhasedNote" xml:space="preserve"><value>La distribution déploie progressivement les mises à jour, qui s’installeront automatiquement lorsqu’elles seront disponibles pour ce PC.</value></data>
   <data name="Mod.Programs.KeptBackNote" xml:space="preserve"><value>Les mises à jour retenues supprimeraient ou remplaceraient d’autres paquets ; examinez-les et installez-les avec : sudo apt full-upgrade</value></data>
+  <data name="Mod.Programs.WaitingTitle" xml:space="preserve"><value>Mises à jour en attente</value></data>
+  <data name="Mod.Programs.NoUpdatesWaiting" xml:space="preserve"><value>Aucune mise à jour en attente.</value></data>
+  <data name="Mod.Programs.UpdateWaiting" xml:space="preserve"><value>{0} mise à jour en attente</value></data>
+  <data name="Mod.Programs.UpdatesWaiting" xml:space="preserve"><value>{0} mises à jour en attente</value></data>
+  <data name="Mod.Programs.UpdateWaitingSecurity" xml:space="preserve"><value>{0} mise à jour en attente ({1} de sécurité)</value></data>
+  <data name="Mod.Programs.UpdatesWaitingSecurity" xml:space="preserve"><value>{0} mises à jour en attente ({1} de sécurité)</value></data>
+  <data name="Mod.Programs.InstallHintApt" xml:space="preserve"><value>Installez-les avec Installer les mises à jour, le gestionnaire de mises à jour, ou : sudo apt update &amp;&amp; sudo apt upgrade</value></data>
+  <data name="Mod.Programs.InstallHintDnf" xml:space="preserve"><value>Installez-les avec Installer les mises à jour, ou : sudo dnf upgrade</value></data>
+  <data name="Mod.Programs.RestartNeededSummary" xml:space="preserve"><value>redémarrage nécessaire</value></data>
+  <data name="Mod.Programs.RestartNeeded" xml:space="preserve"><value>Redémarrage nécessaire</value></data>
+  <data name="Mod.Programs.RestartFinishesOnBoot" xml:space="preserve"><value>Une mise à jour se termine au redémarrage de l'ordinateur</value></data>
+  <data name="Mod.Programs.UpdatedPackages" xml:space="preserve"><value>Mis à jour : {0}</value></data>
+  <data name="Mod.Programs.NotChecked" xml:space="preserve"><value>Non vérifié</value></data>
+  <data name="Mod.Programs.UpdatesNotCheckedNote" xml:space="preserve"><value>Le gestionnaire de paquets de ce système n'est ni apt ni dnf, les mises à jour en attente n'ont donc pas été vérifiées.</value></data>
+  <data name="Mod.Programs.UpdatesListFailed" xml:space="preserve"><value>{0} n'a pas pu lister les mises à jour en attente.</value></data>
+  <data name="Mod.Programs.InstallUpdates" xml:space="preserve"><value>Installer les mises à jour</value></data>
+  <data name="Mod.Programs.UpdateCount" xml:space="preserve"><value>{0} mise à jour</value></data>
+  <data name="Mod.Programs.UpdatesCount" xml:space="preserve"><value>{0} mises à jour</value></data>
+  <data name="Mod.Programs.ColPackage" xml:space="preserve"><value>Paquet</value></data>
+  <data name="Mod.Programs.ColNewVersion" xml:space="preserve"><value>Nouvelle version</value></data>
+  <data name="Mod.Programs.ColKind" xml:space="preserve"><value>Type</value></data>
+  <data name="Mod.Programs.System" xml:space="preserve"><value>Système</value></data>
+  <data name="Mod.Programs.Kernel" xml:space="preserve"><value>Noyau</value></data>
+  <data name="Mod.Programs.LastUpdate" xml:space="preserve"><value>Dernière mise à jour</value></data>
+  <data name="Mod.Programs.UpdatedDaysAgo" xml:space="preserve"><value>{0} (il y a {1} jours)</value></data>
+  <data name="Mod.Programs.UpdatedDayAgo" xml:space="preserve"><value>{0} (il y a {1} jour)</value></data>
+  <data name="Mod.Programs.PackageCount" xml:space="preserve"><value>{0:N0} paquet</value></data>
+  <data name="Mod.Programs.PackagesCount" xml:space="preserve"><value>{0:N0} paquets</value></data>
+  <data name="Mod.Programs.SnapCount" xml:space="preserve"><value>{0} snap</value></data>
+  <data name="Mod.Programs.SnapsCount" xml:space="preserve"><value>{0} snaps</value></data>
+  <data name="Mod.Programs.FlatpakCount" xml:space="preserve"><value>{0} application Flatpak</value></data>
+  <data name="Mod.Programs.FlatpaksCount" xml:space="preserve"><value>{0} applications Flatpak</value></data>
+  <data name="Mod.Programs.Installed" xml:space="preserve"><value>Installé</value></data>
+  <data name="Mod.Programs.ColItem" xml:space="preserve"><value>Élément</value></data>
+  <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Valeur</value></data>
+  <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Impossible de lire les programmes installés.</value></data>
 </root>

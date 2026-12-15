@@ -463,7 +463,7 @@ public static class AdminCommandAllowlist
     {
         "env" => args.Count >= 3 && args[0] == "LC_ALL=C" && args[1] == "apt-get"
             && IsLinuxAdminCommand("apt-get", args.Skip(2).ToArray()),
-        "systemctl" => (args is ["restart" or "reset-failed" or "reload-or-restart", "--", var unit] && IsServiceUnitName(unit))
+        "systemctl" => (args is ["restart" or "reset-failed" or "reload-or-restart" or "is-active", "--", var unit] && IsServiceUnitName(unit))
             || args is ["reboot", "--firmware-setup"]
             || args is ["enable", "--now", "dnf-automatic.timer"],
         "ufw" => IsOneOf(args, ["--force", "enable"]),

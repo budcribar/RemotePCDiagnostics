@@ -51,6 +51,16 @@ public static partial class AptOutput
         return m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
 
+    /// <summary>How many packages apt left un-upgraded, from the summary line ("and N not upgraded" / "Not Upgrading: N").</summary>
+    public static int? NotUpgraded(string? output)
+    {
+        if (string.IsNullOrEmpty(output)) return null;
+        var m = Apt2NotUpgraded().Match(output);
+        if (m.Success) return int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        m = Apt3NotUpgraded().Match(output);
+        return m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
     private static AptHold HeaderHold(string header)
     {
         if (!header.EndsWith(':')) return AptHold.None;
@@ -66,4 +76,10 @@ public static partial class AptOutput
 
     [GeneratedRegex(@"^\s*Upgrading: (\d+)", RegexOptions.Multiline)]
     private static partial Regex Apt3Summary();
+
+    [GeneratedRegex(@"and (\d+) not upgraded\.?", RegexOptions.Multiline)]
+    private static partial Regex Apt2NotUpgraded();
+
+    [GeneratedRegex(@"Not Upgrading: (\d+)", RegexOptions.Multiline)]
+    private static partial Regex Apt3NotUpgraded();
 }

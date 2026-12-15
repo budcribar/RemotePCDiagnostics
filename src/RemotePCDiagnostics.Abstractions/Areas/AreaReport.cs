@@ -134,7 +134,7 @@ public enum RemediationKind
     RebootToUefiSetup,
     /// <summary>Linux: installs and enables automatic security updates (<c>unattended-upgrades</c> on apt or <c>dnf-automatic</c> on dnf) through the root Agent. Not undoable.</summary>
     EnableLinuxAutoUpdates,
-    /// <summary>Linux: writes an allowlisted SSH server hardening directive to <c>/etc/ssh/sshd_config.d/00-rpcd-hardening.conf</c> via the root Agent and reloads sshd. Target = directive name.</summary>
+    /// <summary>Linux: writes an allowlisted SSH server hardening directive to <c>/etc/ssh/sshd_config.d/00-rpcd-hardening.conf</c> via the root Agent and reloads sshd when it is running. Target = directive name.</summary>
     ApplyLinuxSshSetting,
     /// <summary>Turns on Windows System Protection (System Restore) on the system drive through the elevated Agent. Target = drive letter (e.g. "C:"). Undo turns System Protection back off.</summary>
     EnableSystemProtection,

@@ -1,3 +1,4 @@
+using System.Globalization;
 using RemotePCDiagnostics.Composition.Linux;
 using RemotePCDiagnostics.Composition.Linux.Checks;
 using RemotePCDiagnostics.Core;
@@ -305,8 +306,12 @@ public sealed class LinuxChecksTests : IDisposable
         Assert.Equal("Updated: linux-image-6.8.0-50-generic", restart.Detail);
         Assert.Equal("1,834 packages · 12 snaps", system.Rows.Single(r => r.Values[0] == "Installed").Values[1]);
         var updates = report.Cards.Single(c => c.Id == "updates");
+        Assert.Equal("Waiting updates", updates.Title);
         Assert.Equal("2 updates waiting (1 security)", updates.Headline);
+        Assert.Equal("No updates are waiting.", updates.EmptyText);
+        Assert.Contains("sudo apt update && sudo apt upgrade", updates.Note);
         Assert.Equal("firefox", updates.Rows[0].Values[0]);
+        Assert.Equal("Security", updates.Rows[0].Values[2]);
         Assert.Equal("Ubuntu 24.04.1 LTS · 2 updates waiting · restart needed", report.Summary);
         Assert.Equal(DiagnosticStatus.Warning, report.Status);
     }
@@ -319,6 +324,54 @@ public sealed class LinuxChecksTests : IDisposable
         Assert.Equal("Not checked", report.Cards.Single(c => c.Id == "updates").Headline);
         Assert.Equal("Linux", report.Summary);
         Assert.Equal(DiagnosticStatus.Ok, report.Status);
+    }
+
+    [Fact]
+    public void Programs_card_translates_waiting_security_hints_and_restart_text()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
+            var report = LinuxProgramsCheck.Build(
+                new Dictionary<string, string> { ["PRETTY_NAME"] = "Ubuntu 24.04.1 LTS" },
+                "6.8.0-49-generic", "apt",
+                [new("firefox", "133.0", true), new("libc6", "2.39", false)],
+                rebootRequired: true, ["linux-image"], null, 10, 1, 2, T0);
+
+            var updates = report.Cards.Single(c => c.Id == "updates");
+            Assert.Equal("Actualizaciones pendientes", updates.Title);
+            Assert.Equal("2 actualizaciones pendientes (1 de seguridad)", updates.Headline);
+            Assert.Equal("No hay actualizaciones pendientes.", updates.EmptyText);
+            Assert.Contains("Instalar actualizaciones", updates.Note);
+            Assert.Contains("sudo apt update && sudo apt upgrade", updates.Note);
+            Assert.DoesNotContain("waiting", updates.Headline, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Waiting updates", updates.Title, StringComparison.Ordinal);
+            Assert.Equal("Seguridad", updates.Rows[0].Values[2]);
+            Assert.Equal("Actualización", updates.Rows[1].Values[2]);
+            Assert.Contains("es necesario reiniciar", report.Summary);
+            Assert.DoesNotContain("restart needed", report.Summary, StringComparison.OrdinalIgnoreCase);
+
+            var system = report.Cards.Single(c => c.Id == "system");
+            Assert.Equal("Reinicio necesario", system.Rows.Single(r => r.Values[0] == "Reinicio necesario").Values[0]);
+            Assert.Equal("Una actualización termina cuando el equipo se reinicia", system.Rows.Single(r => r.Values[0] == "Reinicio necesario").Values[1]);
+            Assert.Contains("10 paquetes", system.Rows.Single(r => r.Values[0] == "Instalado").Values[1]);
+            Assert.Contains("1 snap", system.Rows.Single(r => r.Values[0] == "Instalado").Values[1]);
+
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+            var german = LinuxProgramsCheck.Build(
+                new Dictionary<string, string> { ["PRETTY_NAME"] = "Ubuntu" }, "6.8.0", "dnf",
+                [new("openssl", "1.1", false)], false, [], null, null, null, null, T0);
+            var deCard = german.Cards.Single(c => c.Id == "updates");
+            Assert.Equal("Ausstehende Updates", deCard.Title);
+            Assert.Equal("1 Update ausstehend", deCard.Headline);
+            Assert.Equal("Update", deCard.Rows[0].Values[2]);
+            Assert.Contains("sudo dnf upgrade", deCard.Note);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     // ---- drivers ----

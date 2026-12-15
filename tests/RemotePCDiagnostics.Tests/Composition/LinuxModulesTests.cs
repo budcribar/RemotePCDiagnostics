@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Tests;
 using RemotePCDiagnostics.Composition.Linux;
 using RemotePCDiagnostics.Composition.Linux.Checks;
 using RemotePCDiagnostics.Composition.Unix;
@@ -266,7 +267,7 @@ public sealed class LinuxModulesTests : IDisposable
         {
             calls.Add((file, args, timeout));
             if (args.Contains("upgrade") && args.Contains("--fix-missing"))
-                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "0 upgraded, 0 newly installed", "", false);
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "0 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.", "E: Failed to fetch package.deb 404 Not Found", false);
             if (args.Contains("upgrade"))
                 return new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Failed to fetch package.deb 404 Not Found", false);
             return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", "", false);
@@ -282,6 +283,23 @@ public sealed class LinuxModulesTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallLinuxUpdates_omits_the_skipped_packages_note_when_the_retry_installs_everything()
+    {
+        if (!OperatingSystem.IsLinux() || (!File.Exists("/usr/bin/apt-get") && !File.Exists("/bin/apt-get"))) return;
+
+        var launcher = new RecordingLauncher((file, args, timeout) =>
+            args.Contains("upgrade") && !args.Contains("--fix-missing")
+                ? new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Failed to fetch package.deb 404 Not Found", false)
+                : new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "2 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.", "", false));
+        var service = new RemediationService(new SystemCommandRunner(launcher, isProcessElevated: () => true));
+        var result = await service.ExecuteAsync(new AreaAction(RemediationKind.InstallLinuxUpdates, "Install updates"), CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Contains("Installed 2 updates.", result.Message);
+        Assert.DoesNotContain("were skipped", result.Message);
+    }
+
+    [Fact]
     public void LinuxSecurityAudit_fixes_cover_auto_updates_uefi_reboot_and_ssh_hardening()
     {
         Assert.Equal(RemediationKind.EnableLinuxAutoUpdates, RemotePCDiagnostics.Core.Security.SecurityAuditFixes.ForId("LNX-1002")?.Kind);
@@ -293,6 +311,10 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["reboot", "--firmware-setup"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["enable", "--now", "dnf-automatic.timer"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["reload-or-restart", "--", "ssh.service"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["is-active", "--", "ssh.service"]));
+        Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["is-active", "--", "sshd.service"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["is-active", "ssh.service"]));
+        Assert.False(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("systemctl", ["is-active", "--", "not a unit"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("env", ["LC_ALL=C", "apt-get", "update"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("apt-get", ["install", "-y", "unattended-upgrades"]));
         Assert.True(RemotePCDiagnostics.Core.Session.AdminCommandAllowlist.IsLinuxAdminCommand("dnf", ["install", "-y", "dnf-automatic"]));
@@ -536,13 +558,116 @@ public sealed class LinuxModulesTests : IDisposable
         Assert.False(RemediationService.IsAptFetchFailure(new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Could not get lock /var/lib/dpkg/lock-frontend")));
         Assert.False(RemediationService.IsAptFetchFailure(null));
         var firstAttempt = new RemotePCDiagnostics.Core.Osquery.ProcessResult(100, "", "E: Failed to fetch package.deb 404 Not Found");
-        var successfulRetry = new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "1 upgraded, 0 newly installed", "");
         Assert.True(RemediationService.IsAptFetchFailure(firstAttempt));
-        Assert.Contains("were skipped", RemediationService.AptRetryNote(RemediationService.IsAptFetchFailure(firstAttempt), successfulRetry));
-        var reloadFailure = RemediationService.SshdReloadResult(new RemediationResult(true, "SSH setting applied."),
-            new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "Unit sshd.service not found"));
-        Assert.False(reloadFailure.Success);
-        Assert.Contains("could not be reloaded", reloadFailure.Message);
+        var installedAll = new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.", "");
+        Assert.Equal("", RemediationService.AptRetryNote(true, installedAll));
+        var skipped = new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "1 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.", "");
+        Assert.Contains("were skipped", RemediationService.AptRetryNote(true, skipped));
+        var phasedOnly = new RemotePCDiagnostics.Core.Osquery.ProcessResult(0,
+            "The following upgrades have been deferred due to phasing:\n  libegl-mesa0\n1 upgraded, 0 newly installed, 0 to remove and 1 not upgraded.\n", "");
+        Assert.Equal("", RemediationService.AptRetryNote(true, phasedOnly));
+        Assert.Equal("", RemediationService.AptRetryNote(false, skipped));
+        Assert.Contains("were skipped", RemediationService.AptRetryNote(true,
+            new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "2 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.", "E: Failed to fetch package.deb 404 Not Found")));
+    }
+
+    [Fact]
+    public void Sshd_reload_succeeds_when_the_service_is_absent_or_inactive_and_reports_a_running_reload_failure()
+    {
+        var write = new RemediationResult(true, "SSH setting applied.");
+        var absentState = new RemotePCDiagnostics.Core.Osquery.ProcessResult(4, "inactive", "Unit ssh.service not found.");
+        Assert.True(RemediationService.SshdServiceIsAbsentOrInactive(absentState));
+        Assert.False(RemediationService.SshdServiceIsRunning(absentState));
+        var absent = RemediationService.SshdReloadResult(write, sshdRunning: false, reload: null);
+        Assert.True(absent.Success);
+        Assert.Contains("SSH setting applied.", absent.Message);
+        Assert.Contains("takes effect when the SSH service starts", absent.Message);
+
+        var inactiveState = new RemotePCDiagnostics.Core.Osquery.ProcessResult(3, "inactive", "");
+        Assert.True(RemediationService.SshdServiceIsAbsentOrInactive(inactiveState));
+        var inactive = RemediationService.SshdReloadResult(write, sshdRunning: false, reload: inactiveState);
+        Assert.True(inactive.Success);
+        Assert.Contains("takes effect when the SSH service starts", inactive.Message);
+
+        Assert.True(RemediationService.SshdServiceIsAbsentOrInactive(
+            new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "System has not been booted with systemd as init system (PID 1). Can't operate.\nFailed to connect to bus: Host is down")));
+        Assert.False(RemediationService.SshdServiceIsAbsentOrInactive(new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "Access denied")));
+        Assert.False(RemediationService.SshdServiceIsRunning(new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "Access denied")));
+
+        var active = new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "active\n", "");
+        Assert.True(RemediationService.SshdServiceIsRunning(active));
+        Assert.False(RemediationService.SshdServiceIsAbsentOrInactive(active));
+        var failed = RemediationService.SshdReloadResult(write, sshdRunning: true,
+            new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "Job for ssh.service failed because the control process exited with error code."));
+        Assert.False(failed.Success);
+        Assert.Contains("could not be reloaded", failed.Message);
+        Assert.Contains("Job for ssh.service failed", failed.Message);
+
+        var reloaded = RemediationService.SshdReloadResult(write, sshdRunning: true, new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", ""));
+        Assert.True(reloaded.Success);
+        Assert.Equal("SSH setting applied.", reloaded.Message);
+    }
+
+    [Fact]
+    public async Task Ssh_hardening_succeeds_when_sshd_is_absent_or_inactive_and_fails_when_a_running_sshd_will_not_reload()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+
+        var absent = await RunSshFix((file, args) => file == "systemctl"
+            ? args is ["is-active", "--", _]
+                ? new RemotePCDiagnostics.Core.Osquery.ProcessResult(4, "inactive", "Unit ssh.service not found.")
+                : new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "reload should not run when sshd is absent")
+            : ScriptedLauncher.Ok(""));
+        Assert.True(absent.Result.Success);
+        Assert.Contains("takes effect when the SSH service starts", absent.Result.Message);
+        Assert.DoesNotContain(absent.Calls, c => c.Args.Contains("reload-or-restart"));
+
+        var inactive = await RunSshFix((file, args) => file == "systemctl"
+            ? args is ["is-active", "--", _]
+                ? new RemotePCDiagnostics.Core.Osquery.ProcessResult(3, "inactive", "")
+                : new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "reload should not run when sshd is inactive")
+            : ScriptedLauncher.Ok(""));
+        Assert.True(inactive.Result.Success);
+        Assert.Contains("takes effect when the SSH service starts", inactive.Result.Message);
+        Assert.DoesNotContain(inactive.Calls, c => c.Args.Contains("reload-or-restart"));
+
+        var failed = await RunSshFix((file, args) =>
+        {
+            if (file == "systemctl" && args is ["is-active", "--", "ssh.service"])
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "active", "");
+            if (file == "systemctl" && args is ["is-active", "--", "sshd.service"])
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(4, "inactive", "Unit sshd.service not found.");
+            if (file == "systemctl" && args.Contains("reload-or-restart"))
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(1, "", "Job for ssh.service failed because the control process exited with error code.");
+            return ScriptedLauncher.Ok("");
+        });
+        Assert.False(failed.Result.Success);
+        Assert.Contains("could not be reloaded", failed.Result.Message);
+        Assert.Contains(failed.Calls, c => c.Args.Contains("reload-or-restart") && c.Args.Contains("ssh.service"));
+
+        var reloaded = await RunSshFix((file, args) =>
+        {
+            if (file == "systemctl" && args is ["is-active", "--", "sshd.service"])
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "active", "");
+            if (file == "systemctl" && args is ["is-active", "--", "ssh.service"])
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(4, "unknown", "Unit ssh.service not found.");
+            if (file == "systemctl")
+                return new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, "", "");
+            return ScriptedLauncher.Ok("");
+        });
+        Assert.True(reloaded.Result.Success);
+        Assert.Equal("Restricted SSH root login (PermitRootLogin prohibit-password).", reloaded.Result.Message);
+        Assert.Contains(reloaded.Calls, c => c.Args.Contains("reload-or-restart") && c.Args.Contains("sshd.service"));
+    }
+
+    private static async Task<(RemediationResult Result, List<(string File, IReadOnlyList<string> Args)> Calls)> RunSshFix(
+        Func<string, IReadOnlyList<string>, RemotePCDiagnostics.Core.Osquery.ProcessResult> respond)
+    {
+        var launcher = new ScriptedLauncher(respond);
+        var runner = new SystemCommandRunner(launcher, isProcessElevated: () => true);
+        var result = await new RemediationService(runner).ExecuteAsync(
+            new AreaAction(RemediationKind.ApplyLinuxSshSetting, "Restrict root SSH login", "PermitRootLogin"), CancellationToken.None);
+        return (result, launcher.Calls);
     }
 
     [Fact]
@@ -578,6 +703,9 @@ public sealed class LinuxModulesTests : IDisposable
         }
         Assert.Equal(1, AptOutput.Upgraded(apt2));
         Assert.Equal(2, AptOutput.Upgraded(apt3));
+        Assert.Equal(3, AptOutput.NotUpgraded(apt2));
+        Assert.Equal(3, AptOutput.NotUpgraded(apt3));
+        Assert.Equal("", RemediationService.AptRetryNote(true, new RemotePCDiagnostics.Core.Osquery.ProcessResult(0, apt3, "")));
         Assert.Equal("Installed 1 update. 2 updates are still in the distribution's gradual (phased) rollout and will install once released to this PC. 1 update was held back because installing would remove other packages (sudo apt full-upgrade).",
             RemediationService.AptUpgradeSummary(apt2));
         Assert.Equal("Everything is already up to date.", RemediationService.AptUpgradeSummary("0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded."));
