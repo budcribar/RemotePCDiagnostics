@@ -141,7 +141,7 @@
             }
         </div>
     </div>
-    @if ((_group == CheckGroup.Stress && anyResult) || Screen.Progress is not null || stressRunning || heldByOwner || groupRunHere)
+    @if (Screen.Progress is not null || stressRunning || heldByOwner || groupRunHere)
     {
     <section class="banner banner-@banner.Kind ct-banner" data-testid="checks-banner">
         <span class="banner-icon"><Icon Name="@(banner.Kind is "warn" or "err" ? "crash" : "sec")" Size="22" /></span>
