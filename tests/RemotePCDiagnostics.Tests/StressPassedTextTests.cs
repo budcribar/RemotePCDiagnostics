@@ -18,6 +18,7 @@ public sealed class StressPassedTextTests
     {
         var r = new MemoryTestReport(MemoryTestOutcome.Passed, MemoryTestMode.Quick, 6L << 30, 3, 0, TimeSpan.FromMinutes(4), null);
         Assert.Equal("Passed: 6.0 GB tested, 3 passes, no errors", r.Headline);
+        Assert.Equal("Passed: 6.0 of 15.6 GB tested, 3 passes, no errors", (r with { TotalBytes = 16759070720 }).Headline); // how much of the PC's memory
     }
 
     [Fact]

@@ -448,9 +448,9 @@ public static class HardwareQaCertificate
             : sys is { Hostname.Length: > 0 } hn ? hn.Hostname
             : Localization.OsTerminology.Adapt("Windows PC");
 
-        var vendorModel = sys is not null ? $"{sys.HardwareVendor} {sys.HardwareModel}".Trim() : "";
+        var vendorModel = sys is not null ? HardwareInventory.VendorModel(sys.HardwareVendor, sys.HardwareModel) : "";
         if (string.IsNullOrWhiteSpace(vendorModel) && sys is not null)
-            vendorModel = $"{sys.BoardVendor} {sys.BoardModel}".Trim();
+            vendorModel = HardwareInventory.VendorModel(sys.BoardVendor, sys.BoardModel);
         if (string.IsNullOrWhiteSpace(vendorModel))
             vendorModel = "Not reported";
 

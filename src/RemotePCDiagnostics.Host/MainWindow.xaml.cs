@@ -829,7 +829,7 @@ public partial class MainWindow : Window
         try
         {
             using var q = new System.Management.ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem");
-            foreach (var o in q.Get()) using (o) model = $"{o["Manufacturer"]} {o["Model"]}".Trim();
+            foreach (var o in q.Get()) using (o) model = RemotePCDiagnostics.Core.Osquery.HardwareInventory.VendorModel(o["Manufacturer"]?.ToString(), o["Model"]?.ToString());
             using var p = new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_ComputerSystemProduct");
             foreach (var o in p.Get()) using (o) model += $" ({o["Name"]})";
         }
@@ -884,7 +884,7 @@ public partial class MainWindow : Window
         try
         {
             using var q = new System.Management.ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem");
-            foreach (var o in q.Get()) using (o) model = $"{o["Manufacturer"]} {o["Model"]}".Trim();
+            foreach (var o in q.Get()) using (o) model = RemotePCDiagnostics.Core.Osquery.HardwareInventory.VendorModel(o["Manufacturer"]?.ToString(), o["Model"]?.ToString());
         }
         catch { }
         return model.Length > 0 ? $"{Environment.MachineName} ({model})" : Environment.MachineName;

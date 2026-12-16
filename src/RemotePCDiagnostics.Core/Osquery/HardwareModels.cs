@@ -217,6 +217,17 @@ public sealed record HardwareInventory(
     private IReadOnlyList<NetworkAdapterInfo> GetPhysicalNetworkAdapters() =>
         NetworkAdapters.Items.Any(a => a.Physical is not null) ? NetworkAdapters.Items.Where(a => a.Physical == true).ToList() : NetworkAdapters.Items;
 
+    /// <summary>"Dell Inc. Latitude 7420"; the maker isn't repeated when the model already starts with it ("HP" + "HP OmniBook X").</summary>
+    public static string VendorModel(string? vendor, string? model)
+    {
+        var v = vendor?.Trim() ?? "";
+        var m = model?.Trim() ?? "";
+        if (v.Length == 0) return m;
+        if (m.Length == 0) return v;
+        var repeated = m.StartsWith(v, StringComparison.OrdinalIgnoreCase) && (m.Length == v.Length || !char.IsLetterOrDigit(m[v.Length]));
+        return repeated ? m : $"{v} {m}";
+    }
+
     /// <summary>End-user one-liner for the Dashboard: computer, processor, memory, storage.</summary>
     public string FriendlySummary()
     {
@@ -224,7 +235,7 @@ public sealed record HardwareInventory(
         var sys = System.Items.FirstOrDefault();
         if (sys is not null)
         {
-            var model = $"{sys.HardwareVendor} {sys.HardwareModel}".Trim();
+            var model = VendorModel(sys.HardwareVendor, sys.HardwareModel);
             var name = sys.ComputerName.Length > 0 ? sys.ComputerName : sys.Hostname;
             if (name.Length > 0 && model.Length > 0) parts.Add($"{name} ({model})");
             else if (name.Length + model.Length > 0) parts.Add(name.Length > 0 ? name : model);

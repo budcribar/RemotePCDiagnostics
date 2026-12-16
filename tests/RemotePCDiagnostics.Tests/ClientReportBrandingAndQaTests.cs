@@ -13,6 +13,15 @@ public class ClientReportBrandingAndQaTests
     private const string SamplePngDataUri =
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
+    [Theory]
+    [InlineData("HP", "HP OmniBook X Laptop 14-fe0xxx", "HP OmniBook X Laptop 14-fe0xxx")]
+    [InlineData("Dell Inc.", "Latitude 7420", "Dell Inc. Latitude 7420")]
+    [InlineData("HP", "HPE ProLiant", "HP HPE ProLiant")] // another name that starts with the same letters
+    [InlineData("Lenovo", "", "Lenovo")]
+    [InlineData(null, " XPS 13 ", "XPS 13")]
+    public void The_maker_is_not_repeated_before_the_model(string? vendor, string? model, string expected) =>
+        Assert.Equal(expected, RemotePCDiagnostics.Core.Osquery.HardwareInventory.VendorModel(vendor, model));
+
     [Fact]
     public void ShopBranding_SanitizesLogoAndUrls_RejectingUnsafeSchemesAndSvg()
     {

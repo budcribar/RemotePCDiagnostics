@@ -59,8 +59,9 @@ public static class MemorySizing
     public const long MB = 1024L * 1024, GB = 1024 * MB;
     public const long ChunkBytes = 64 * MB;
     public const long MinTestBytes = 64 * MB;
-    public const double QuickFraction = 0.10, FullFraction = 0.80;
-    public const long QuickCap = 2 * GB;
+    public const double QuickFraction = 0.60, FullFraction = 0.80;
+    /// <summary>Small enough that a slow PC still gets through every pattern in the quick test's one minute.</summary>
+    public const long QuickCap = 6 * GB;
     public const long QuickReserve = 1 * GB, FullReserve = 2 * GB;
     /// <summary>Low-memory fallback: when the normal plan is below this, test this much as long as
     /// <see cref="LowMemoryReserve"/> stays free (so a busy PC is still tested instead of skipped).</summary>
@@ -69,7 +70,7 @@ public static class MemorySizing
     public const long MinAvailableBytes = FloorBytes + LowMemoryReserve;
 
     /// <summary>
-    /// Quick: min(10% of available, 2 GB). Full: up to 80% of available. Both always leave the reserve
+    /// Quick: min(60% of available, 6 GB). Full: up to 80% of available. Both always leave the reserve
     /// (1 GB quick, 2 GB full) of available memory untouched. Rounded down to whole 64 MB chunks. When that is under 256 MB
     /// (a busy PC), 256 MB is tested if 128 MB still stays free; null only when less than 384 MB is available.
     /// </summary>
