@@ -1283,7 +1283,7 @@ jobs:
     name: MSIX and Playwright smoke test
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.testshop_release || inputs.full_release || inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[full-release]') || contains(github.event.head_commit.message, '[testshop-release]'))) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.title, '[full-release]') || contains(github.event.pull_request.title, '[testshop-release]'))) }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -1325,6 +1325,94 @@ jobs:
           $msix = Get-ChildItem artifacts/msix -Filter 'RemotePCDiagnostics-*-win-x64.msix' | Select-Object -First 1
           if (-not $msix) { throw 'MSIX package was not produced' }
           "Built MSIX: $($msix.FullName) ($([Math]::Round($msix.Length / 1MB, 2)) MB)"
+
+      # The Store re-signs the package, so CI signs a copy with a throwaway certificate whose subject is the manifest Publisher,
+      # installs it as a real package (read-only install folder, package identity, redirected AppData) and launches it the way
+      # the Start menu does. A Store package that installs but crashes at startup fails here instead of in certification.
+      - name: Install the Store MSIX as a package and launch it
+        if: env.FULL_RELEASE == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $art = Join-Path $env:GITHUB_WORKSPACE 'artifacts/msix-install'
+          New-Item -ItemType Directory -Force $art | Out-Null
+          $msix = Get-ChildItem artifacts/msix -Filter 'RemotePCDiagnostics-*-win-x64.msix' | Select-Object -First 1
+          if (-not $msix) { throw 'MSIX package was not produced' }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            $entry = $zip.GetEntry('AppxManifest.xml')
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            try { [xml] $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+          $identity = $manifest.Package.Identity
+          "Manifest identity: $($identity.Name) $($identity.Version) $($identity.ProcessorArchitecture) publisher=$($identity.Publisher)"
+          if ($identity.Version -notmatch '^\d+\.\d+\.\d+\.0$') { throw "Identity Version '$($identity.Version)' must be Major.Minor.Build.0 for the Store" }
+
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw 'signtool.exe not found in the Windows SDK' }
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $identity.Publisher -KeyUsage DigitalSignature `
+            -FriendlyName 'RPCD CI MSIX install test' -CertStoreLocation 'Cert:\CurrentUser\My' `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $cerPath = Join-Path $env:RUNNER_TEMP 'rpcd-msix-test.cer'
+          Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+          $signed = Join-Path $env:RUNNER_TEMP $msix.Name
+          Copy-Item $msix.FullName $signed -Force
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint /s My $signed
+          if ($LASTEXITCODE -ne 0) { throw "signtool sign failed ($LASTEXITCODE)" }
+
+          $pkg = $null
+          $hostProc = $null
+          try {
+            Add-AppxPackage -Path $signed
+            $pkg = Get-AppxPackage -Name $identity.Name | Where-Object { $_.Version -eq $identity.Version } | Select-Object -First 1
+            if (-not $pkg) { throw "Package $($identity.Name) $($identity.Version) is not installed after Add-AppxPackage" }
+            "Installed $($pkg.PackageFullName) at $($pkg.InstallLocation)"
+
+            $aumid = "$($pkg.PackageFamilyName)!RemotePCDiagnostics"
+            Start-Process "shell:AppsFolder\$aumid"
+            $deadline = (Get-Date).AddSeconds(90)
+            while ((Get-Date) -lt $deadline -and -not $hostProc) {
+              Start-Sleep -Seconds 2
+              $hostProc = Get-CimInstance Win32_Process -Filter "Name='RemotePCDiagnostics.Host.exe'" |
+                Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($pkg.InstallLocation, [StringComparison]::OrdinalIgnoreCase) } |
+                Select-Object -First 1
+            }
+            if (-not $hostProc) { throw "The packaged Host did not start within 90 seconds of launching $aumid" }
+            "Packaged Host running, pid $($hostProc.ProcessId)"
+            Start-Sleep -Seconds 30
+            if (-not (Get-Process -Id $hostProc.ProcessId -ErrorAction SilentlyContinue)) { throw 'The packaged Host exited within 30 seconds of starting' }
+
+            # AppData writes from a packaged app land in the package's LocalCache; look there first, then the real profile.
+            $logName = 'RemotePCDiagnostics.log'
+            $logRoots = @(
+              (Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Local\RemotePCDiagnostics\logs"),
+              (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics\logs')
+            )
+            $log = $logRoots | ForEach-Object { Join-Path $_ $logName } | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if (-not $log) { throw "No $logName found under: $($logRoots -join '; ')" }
+            Copy-Item $log (Join-Path $art 'packaged-host.log') -Force
+            "Log: $log"
+            $text = Get-Content $log -Raw
+            $startup = [regex]::Matches($text, 'Startup build=\S+') | Select-Object -Last 1
+            if (-not $startup) { throw 'The packaged Host log has no Startup line' }
+            "Log says: $($startup.Value)"
+            $crash = Select-String -Path $log -Pattern 'Unhandled:|Fatal:' | Select-Object -First 5
+            if ($crash) {
+              $crash | ForEach-Object { "::error title=packaged-host.log::" + ([string]$_.Line).Replace('%', '%25') }
+              throw 'The packaged Host logged an unhandled or fatal error'
+            }
+            'Packaged install test passed'
+          } finally {
+            Get-Process -Name RemotePCDiagnostics.Host, RemotePCDiagnostics.ModuleHost, RemotePCDiagnostics.ModuleUiHost -ErrorAction SilentlyContinue |
+              Stop-Process -Force -ErrorAction SilentlyContinue
+            if ($pkg) { Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue }
+            Remove-Item -Path ('Cert:\CurrentUser\My\' + $cert.Thumbprint) -ErrorAction SilentlyContinue
+            Get-ChildItem 'Cert:\LocalMachine\TrustedPeople' | Where-Object Thumbprint -eq $cert.Thumbprint | Remove-Item -ErrorAction SilentlyContinue
+          }
 
       - name: Upload Microsoft Store MSIX package
         if: env.PUBLISH_ARTIFACTS == 'true'
@@ -1452,6 +1540,7 @@ jobs:
             artifacts/*.txt
             artifacts/*.png
             artifacts/installer/*.log
+            artifacts/msix-install/*.log
           if-no-files-found: warn
           retention-days: 1
 
