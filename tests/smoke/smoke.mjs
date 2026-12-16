@@ -118,8 +118,9 @@ try {
     }
   }
 
-  // Sidebar: Checks, Stress tests, Interactive tests and Security audit are separate items.
-  for (const id of ['nav-checks', 'nav-stress', 'nav-interactive', 'nav-security-audit']) await page.getByTestId(id).waitFor({ state: 'visible', timeout: 10_000 });
+  // Sidebar: Checks, Stress tests, Interactive tests and Security audit are separate items. With no Agent the audit isn't offered.
+  if (noAgent && await page.getByTestId('nav-security-audit').count()) throw new Error('Security audit should be hidden when no Agent is installed');
+  for (const id of ['nav-checks', 'nav-stress', 'nav-interactive', ...(noAgent ? [] : ['nav-security-audit'])]) await page.getByTestId(id).waitFor({ state: 'visible', timeout: 10_000 });
 
   // Checks screen: loads with list open, a row opens the detail pane, Run buttons enable correctly. Stress tests are never started here.
   await page.getByTestId('nav-checks').click();
@@ -179,8 +180,11 @@ try {
   await page.screenshot({ path: `${outDir}/interactive.png`, fullPage: true });
 
   // Security audit: own sidebar item and page (not started here).
-  await page.getByTestId('nav-security-audit').click();
-  await page.getByTestId('audit-title').waitFor({ state: 'visible', timeout: 15_000 });
+  const openSecurityAudit = async () => {
+    await page.getByTestId('nav-security-audit').click();
+    await page.getByTestId('audit-title').waitFor({ state: 'visible', timeout: 15_000 });
+  };
+  if (!noAgent) await openSecurityAudit();
 
   // Back to Checks for the resource hogs row.
   await page.getByTestId('nav-checks').click();
@@ -243,6 +247,9 @@ try {
     await page.getByTestId('dashboard-agent-enable').click();
     await page.getByTestId('dashboard-agent-notice').waitFor({ state: 'detached', timeout: 15_000 });
     console.log('Admin Repair Mode helper connected over Named Pipe from the Dashboard notice');
+    // What was hidden for want of the Agent comes back by itself.
+    await openSecurityAudit();
+    console.log('Security audit: hidden without the Agent, back once it connected');
   } else if (simulateStandardUser) {
     await page.getByTestId('nav-workflow').click();
     await page.getByTestId('wf-title').waitFor({ state: 'visible', timeout: 15_000 });
