@@ -145,6 +145,9 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         return current;
     }
 
+    public RpcdUpdateStatus? Running() =>
+        ReadSavedStatus() is { Terminal: false } && Current(null) is { Terminal: false } status ? status : null;
+
     /// <summary>
     /// Starts an update unless something is running. The app's pipe request carries its own busy reason. For every request the
     /// agent also takes <see cref="UpdateBusyLock"/> and keeps it until Setup returns, so a hub command (whose busy reason is

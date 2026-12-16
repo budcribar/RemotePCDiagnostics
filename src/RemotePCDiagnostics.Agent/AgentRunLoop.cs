@@ -173,6 +173,7 @@ internal static class AgentRunLoop
             UpdateRpcd = hubUpdater.HandleHubAsync,
             ReadUpdateRpcd = requestId => hubUpdater.ToProgress(requestId),
             CancelUpdateRpcd = requestId => hubUpdater.Cancel(requestId),
+            RunningUpdate = hubUpdater.Running,
             UninstallRpcd = uninstaller.HandleHubAsync,
             ReadUninstallRpcd = requestId => uninstaller.ToProgress(requestId),
             CancelUninstallRpcd = requestId => uninstaller.Cancel(requestId),

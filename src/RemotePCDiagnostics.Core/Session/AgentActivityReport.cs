@@ -12,6 +12,8 @@ namespace RemotePCDiagnostics.Core.Session;
 /// </summary>
 public sealed record AgentActivityReport(int Pid, DateTimeOffset UpdatedUtc, string Kind, string Summary)
 {
+    /// <summary>The kind the Agent reports while RPCD is being updated. The app never writes it.</summary>
+    public const string UpdateKind = "update";
     public const int MaxKindChars = 32;
     public const int MaxSummaryChars = 160;
     public static readonly TimeSpan DefaultMaxAge = TimeSpan.FromMinutes(2);

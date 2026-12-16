@@ -33,7 +33,8 @@ internal static class LinuxServiceSocket
                 ConnectTimeout = Timeout.InfiniteTimeSpan,
             };
             using var server = new AdminPipeServer(options, new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(), log: pipeLog,
-                selfUpdater: updater is null ? null : (channel, relaunchArgs, token) => updater.SelfUpdateAsync(channel, relaunchArgs, stateFolder, token),
+                selfUpdater: updater is null ? null : (channel, relaunchArgs, token) =>
+                    AgentUpdateActivity.TrackSelfUpdateAsync(() => updater.SelfUpdateAsync(channel, relaunchArgs, stateFolder, token)),
                 appFolder: AppContext.BaseDirectory, stateFolder: stateFolder);
             try
             {
