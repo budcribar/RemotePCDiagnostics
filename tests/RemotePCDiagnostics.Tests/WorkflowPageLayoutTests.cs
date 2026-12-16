@@ -11,7 +11,7 @@ using RemotePCDiagnostics.UI.Pages;
 
 namespace RemotePCDiagnostics.Tests;
 
-/// <summary>Service workflow page layout: one progress indicator (the Progress card), fix results start collapsed, short intro.</summary>
+/// <summary>The Service page while a run started elsewhere (the portal) goes on, and its card on the Dashboard.</summary>
 public class WorkflowPageLayoutTests : BunitContext
 {
     private sealed class Sys : IWorkflowSystem
@@ -43,7 +43,7 @@ public class WorkflowPageLayoutTests : BunitContext
     [Theory]
     [InlineData("Applying")]
     [InlineData("AfterBenchmark")]
-    public void Running_workflow_has_no_overall_bar_and_starts_with_fix_results_collapsed(string stage)
+    public void Running_workflow_shows_one_progress_bar_and_Cancel(string stage)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var results = new ResultStore();
@@ -65,15 +65,12 @@ public class WorkflowPageLayoutTests : BunitContext
         Services.AddSingleton(new ChecksScreenState(diag, results));
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
         Services.AddSingleton(new AppServices());
-        var cut = Render<WorkflowPage>();
+        var cut = Render<ServicePage>();
 
-        Assert.Empty(cut.FindAll(".wf-overall-progress"));
-        var outcomes = cut.Find("[data-testid='wf-outcomes']");
-        Assert.Equal("details", outcomes.TagName, ignoreCase: true);
-        Assert.False(outcomes.HasAttribute("open"));
-        Assert.Contains("Fix results (3)", outcomes.QuerySelector("summary")!.TextContent);
-        Assert.Equal(8, cut.FindAll(".wf-step").Count);
-        Assert.DoesNotContain("restart →", cut.Find("[data-testid='wf-intro']").TextContent);
+        Assert.Single(cut.FindAll("[role='progressbar']"));
+        Assert.Equal(3, cut.FindAll(".sp-step").Count);
+        Assert.Contains("is-now", cut.FindAll(".sp-step")[1].ClassList);
+        Assert.NotNull(cut.Find("[data-testid='wf-cancel']"));
     }
 
     private sealed class PendingCheck(string name, TaskCompletionSource<DiagnosticResult> tcs) : IDiagnosticModule
@@ -91,7 +88,7 @@ public class WorkflowPageLayoutTests : BunitContext
     }
 
     [Fact]
-    public async Task Checking_stage_places_cancel_on_status_line_and_scrolls_active_check()
+    public async Task Checking_stage_names_the_running_check_and_offers_Cancel()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var results = new ResultStore();
@@ -106,19 +103,12 @@ public class WorkflowPageLayoutTests : BunitContext
         Services.AddSingleton(new AppServices());
 
         var runTask = flow.RunChecksAsync();
-        var cut = Render<WorkflowPage>();
+        var cut = Render<ServicePage>();
         cut.WaitForAssertion(() =>
         {
-            var pipeline = cut.Find(".wf-pipeline-card");
-            var cancel = pipeline.QuerySelector("[data-testid='wf-cancel']");
-            Assert.NotNull(cancel);
             Assert.Single(cut.FindAll("[data-testid='wf-cancel']"));
-            Assert.Empty(cut.FindAll("[data-testid='wf-checks-progress']"));
+            Assert.Equal("SlowCheck", cut.Find("[data-testid='service-now']").TextContent);
         });
-
-        var scrollCall = Assert.Single(JSInterop.Invocations, i => i.Identifier == "rpdScrollIntoContainer");
-        Assert.Equal(".wf-check-rows", scrollCall.Arguments[0]);
-        Assert.Equal("[data-testid='wf-check-row-slowcheck']", scrollCall.Arguments[1]);
 
         tcs.TrySetResult(new DiagnosticResult("SlowCheck", DiagnosticStatus.Ok, "Done", DateTimeOffset.UtcNow));
         await runTask;
@@ -128,7 +118,7 @@ public class WorkflowPageLayoutTests : BunitContext
     [InlineData(WorkflowStage.BeforeBenchmark)]
     [InlineData(WorkflowStage.AfterBenchmark)]
     [InlineData(WorkflowStage.Applying)]
-    public void Active_live_card_stages_omit_redundant_status_line_and_keep_cancel_in_top_card(WorkflowStage stage)
+    public void Every_running_stage_has_one_Cancel(WorkflowStage stage)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var results = new ResultStore();
@@ -149,11 +139,8 @@ public class WorkflowPageLayoutTests : BunitContext
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
         Services.AddSingleton(new AppServices());
 
-        var cut = Render<WorkflowPage>();
-        var pipeline = cut.Find(".wf-pipeline-card");
-        Assert.NotNull(pipeline.QuerySelector("[data-testid='wf-cancel']"));
+        var cut = Render<ServicePage>();
         Assert.Single(cut.FindAll("[data-testid='wf-cancel']"));
-        Assert.Empty(cut.FindAll("[data-testid='wf-status']"));
     }
 
     [Theory]

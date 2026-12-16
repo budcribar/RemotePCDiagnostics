@@ -31,13 +31,7 @@
     </NavLink>
     <NavLink title="@L("Nav.Stress")" href="stress" data-testid="nav-stress"><Icon Name="cpu" /><span class="nav-text">@L("Nav.Stress")</span></NavLink>
     <NavLink title="@L("Nav.Interactive")" href="interactive" data-testid="nav-interactive"><Icon Name="eye" /><span class="nav-text">@L("Nav.Interactive")</span></NavLink>
-    @* Not offered while no Agent is running, like a test for missing hardware. *@
-    @if (Diagnostics.Modules.Any(m => m.Id == ModuleIds.SecurityAudit))
-    {
-        <NavLink title="@L("Nav.SecurityAudit")" href="security-audit" data-testid="nav-security-audit"><Icon Name="sec" /><span class="nav-text">@L("Nav.SecurityAudit")</span></NavLink>
-    }
     <NavLink title="@L("Nav.Benchmark")" href="benchmark" data-testid="nav-benchmark"><Icon Name="health" /><span class="nav-text">@L("Nav.Benchmark")</span></NavLink>
-    <NavLink title="@L("Nav.Certificates")" href="certificates" data-testid="nav-certificates"><Icon Name="cert" /><span class="nav-text">@L("Nav.Certificates")</span></NavLink>
     <NavLink title="@L("Nav.HistoryTitle")" href="history" data-testid="nav-history"><Icon Name="hist" /><span class="nav-text">@L("Nav.History")</span></NavLink>
     <NavLink title="@L("Nav.Settings")" href="settings" data-testid="nav-settings"><Icon Name="settings" /><span class="nav-text">@L("Nav.Settings")</span></NavLink>
     <NavLink title="@L("Nav.Plans")" href="plans" data-testid="nav-plans"><Icon Name="plans" /><span class="nav-text">@L("Nav.Plans")</span></NavLink>

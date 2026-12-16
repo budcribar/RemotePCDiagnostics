@@ -978,4 +978,5 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Mod.Programs.ColItem" xml:space="preserve"><value>Eintrag</value></data>
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Wert</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Die installierten Programme konnten nicht gelesen werden.</value></data>
+  <data name="Service.CheckingAgain" xml:space="preserve"><value>Erneute Prüfung nach den Reparaturen…</value></data>
 </root>

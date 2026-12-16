@@ -7,6 +7,9 @@ using RemotePCDiagnostics.Core.Storage;
 
 namespace RemotePCDiagnostics.Core.Workflow;
 
+/// <summary>How a service runs the tests (<see cref="WorkflowService.RunTests"/>): exactly the selected ones, and no certificate of its own.</summary>
+public sealed record QaRunOptions(StressSuiteMode Stress = StressSuiteMode.Short);
+
 /// <summary>
 /// Orchestrates a hands-free 10-minute refurbisher bench intake pass:
 /// 1) Read-only hardware &amp; Windows checks (SMBIOS, sensors, SMART, battery, drivers, BSOD/WHEA),
@@ -192,6 +195,18 @@ public sealed class BenchQaRunner
     public bool IsRecheckRunning => Volatile.Read(ref _recheckRunning) == 1;
     private int _recheckRunning;
 
+    /// <summary>The last run was cancelled or failed before all its tests had run.</summary>
+    public bool LastRunStopped { get; private set; }
+
+    /// <summary>Runs <paramref name="testIds"/> for a service: exactly these, hands-on tests last. False when it was stopped before the end.</summary>
+    public async Task<bool> RunForServiceAsync(IReadOnlyCollection<string> testIds, TestPlan.StressLength stress, CancellationToken ct)
+    {
+        if (IsRunning) return false;
+        var items = testIds.Select(TestPlan.TestCatalog.Find).OfType<TestPlan.TestInfo>().Select(TestPlan.TestCatalog.EffectiveCertItemId).ToList();
+        await RunIntakeAsync(items, ct: ct, service: new QaRunOptions(stress == TestPlan.StressLength.Extended ? StressSuiteMode.Extended : StressSuiteMode.Short)).ConfigureAwait(false);
+        return !LastRunStopped;
+    }
+
     public event Action? Changed;
 
     private void OnBenchmarkPassFinished(Benchmarks.BenchmarkRun run)
@@ -281,7 +296,8 @@ public sealed class BenchQaRunner
         Func<string, CancellationToken, Task>? waitInteractive = null,
         CancellationToken ct = default,
         HardwareQaStage? stage = null,
-        bool cleanBoot = false)
+        bool cleanBoot = false,
+        QaRunOptions? service = null)
     {
         ArgumentNullException.ThrowIfNull(diag);
         ArgumentNullException.ThrowIfNull(store);
@@ -290,6 +306,7 @@ public sealed class BenchQaRunner
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
             return;
 
+        LastRunStopped = false;
         var selected = new HashSet<string>(selectedItemIds, StringComparer.OrdinalIgnoreCase);
         SelectedItemIds = selected;
 
@@ -341,7 +358,7 @@ public sealed class BenchQaRunner
         lock (_gate) _cts = cts;
         var token = cts.Token;
 
-        var runAllBaseChecks = BaseCheckItems.All(b => selected.Contains(b.ItemId));
+        var runAllBaseChecks = service is null && BaseCheckItems.All(b => selected.Contains(b.ItemId));
         var selectiveBaseSlugs = runAllBaseChecks
             ? []
             : BaseCheckItems
@@ -367,7 +384,9 @@ public sealed class BenchQaRunner
             peripheralSlugs.Add(ModuleSlugs.NpuTest);
 
         var securitySlugs = new List<string>();
-        if (includeSecurityAudit && diag.CanRun(ModuleSlugs.SecurityAudit))
+        // Run all includes the audit, so it only gets a step of its own when single checks were picked.
+        var auditInRunAll = runAllBaseChecks && diag.Modules.Any(m => m.Name == ModuleSlugs.SecurityAudit && m.IncludeInRunAll);
+        if (includeSecurityAudit && !auditInRunAll && diag.CanRun(ModuleSlugs.SecurityAudit))
             securitySlugs.Add(ModuleSlugs.SecurityAudit);
 
         var runItems = HardwareQaCertificate.AllSelectableItemIds
@@ -383,7 +402,7 @@ public sealed class BenchQaRunner
         var benchmarkStep = includeBenchmark ? 1 : 0;
         var keyboardStep = includeKeyboard ? 1 : 0;
         var displayStep = includeDisplay ? 1 : 0;
-        var saveStep = workflow is not null ? 1 : 0;
+        var saveStep = workflow is not null && service is null ? 1 : 0;
         TotalSteps = benchmarkStep + baseStepCount + addedSlugs.Count + integrityToConsider.Count + suiteStressSlugs.Count + plainStressSlugs.Count + (gpuMemory ? 1 : 0)
             + peripheralSlugs.Count + securitySlugs.Count + keyboardStep + displayStep + guidedItems.Count + saveStep;
         CompletedSteps = 0;
@@ -486,6 +505,7 @@ public sealed class BenchQaRunner
                 }
                 token.ThrowIfCancellationRequested();
                 foreach (var b in BaseCheckItems) MarkItemDone(b.ItemId, raise: false);
+                if (includeSecurityAudit && auditInRunAll) MarkItemDone("security", raise: false);
                 CompletedSteps = 1;
                 Raise();
             }
@@ -522,7 +542,7 @@ public sealed class BenchQaRunner
                 token.ThrowIfCancellationRequested();
                 var display = diag.Catalog.DisplayName(slug);
                 var existing = store.Get(slug);
-                if (!IsCompletedResult(existing))
+                if (service is not null || !IsCompletedResult(existing))
                 {
                     Status = $"Checking Windows integrity: {display}…";
                     Raise();
@@ -555,7 +575,7 @@ public sealed class BenchQaRunner
                     });
 
                     var suiteResult = await diag.RunStressSuiteAsync(
-                        StressSuiteMode.Short,
+                        service?.Stress ?? StressSuiteMode.Short,
                         stressProgress,
                         token,
                         only: selectedStressSlugs,
@@ -657,6 +677,11 @@ public sealed class BenchQaRunner
 
             // Step 8: Automatically save the 1-page HTML QR Certificate
             token.ThrowIfCancellationRequested();
+            if (service is not null)
+            {
+                Status = null;
+                return;
+            }
             if (workflow is not null)
             {
                 Status = "Saving 1-page Buyer Hardware QA Certificate…";
@@ -672,11 +697,13 @@ public sealed class BenchQaRunner
         }
         catch (OperationCanceledException)
         {
+            LastRunStopped = true;
             Status = "Bench QA intake stopped.";
             log.Info("[bench-qa] Cancelled");
         }
         catch (Exception ex)
         {
+            LastRunStopped = true;
             Status = $"Bench QA intake stopped: {ex.Message}";
             log.Warn($"[bench-qa] Failed: {ex}");
         }

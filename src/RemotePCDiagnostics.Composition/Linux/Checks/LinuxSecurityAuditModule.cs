@@ -6,13 +6,15 @@ using RemotePCDiagnostics.Core.Security;
 namespace RemotePCDiagnostics.Composition.Linux.Checks;
 
 /// <summary>
-/// Read-only Linux security baseline audit (on-demand, <see cref="ModuleIds.SecurityAudit"/>). Checks firewall,
+/// Read-only Linux security baseline audit (<see cref="ModuleIds.SecurityAudit"/>). Checks firewall,
 /// automatic updates, mandatory access control, disk encryption, Secure Boot, kernel/network sysctl hardening,
 /// SSH configuration, and local account hygiene — returning a standard <see cref="SecurityAuditReport"/> so
 /// the Security audit page, filters, drawer, and fix buttons work identically to Windows.
 /// </summary>
-public sealed class LinuxSecurityAuditModule(LinuxSystemFiles files, SystemCommandRunner? commands, ILogger? log = null) : OnDemandModuleBase(log)
+public sealed class LinuxSecurityAuditModule(LinuxSystemFiles files, SystemCommandRunner? commands, ILogger? log = null,
+    Func<DiagnosticResult?>? essentials = null) : OnDemandModuleBase(log), ICancellableScan
 {
+    public override bool IncludeInRunAll => true;
     public override string Name => SecurityAuditModule.ModuleName;
     public override Guid Id => ModuleIds.SecurityAudit;
     public override string DisplayName => global::RemotePCDiagnostics.Core.Localization.CoreText.ModuleName(Name, "Security audit");
@@ -30,7 +32,7 @@ public sealed class LinuxSecurityAuditModule(LinuxSystemFiles files, SystemComma
 
             progress?.Report("Checking kernel, network, SSH and account settings…");
             var findings = BuildFindings(files, basics);
-            var report = new SecurityAuditReport(findings);
+            var report = new SecurityAuditReport(findings, InEssentials: SecurityAuditOverlap.ListedIn(essentials?.Invoke()));
             return new DiagnosticResult(Name, report.Status, report.Summary, DateTimeOffset.UtcNow, report);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

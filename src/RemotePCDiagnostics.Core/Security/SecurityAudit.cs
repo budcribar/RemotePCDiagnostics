@@ -36,8 +36,22 @@ public sealed record AuditFinding(
 
 /// <summary>Payload of the Security audit module.</summary>
 /// <param name="Profile">Whether an organization manages this PC; null = not detected (nothing is hidden).</param>
-public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, string? Notice = null, PcProfile? Profile = null)
+/// <param name="InEssentials">IDs of findings that Security essentials already shows as a problem (<see cref="SecurityAuditOverlap"/>):
+/// left out of the counts, the status and the fixes here, so one problem is listed once. Null = none.</param>
+public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, string? Notice = null, PcProfile? Profile = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? InEssentials = null)
 {
+    private static bool NeedsLook(AuditFinding f) => f.Outcome is AuditOutcome.Failed or AuditOutcome.Warning;
+    private bool Counted(AuditFinding f) => InEssentials is null || !InEssentials.Contains(f.Id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Shown findings that need attention but are listed under Security essentials instead.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<AuditFinding> ListedInEssentials => InEssentials is null ? [] : Shown.Where(f => NeedsLook(f) && !Counted(f)).ToList();
+
+    /// <summary>The whole audit, with nothing left to Security essentials: what the QA certificate prints, as that has no row of its own there.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SecurityAuditReport Whole => InEssentials is null ? this : this with { InEssentials = null };
+
     /// <summary>A home PC (detected as not managed): enterprise-only settings are left out of the counts and the list.</summary>
     public bool HomePc => Profile is { Managed: false };
 
@@ -49,12 +63,12 @@ public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, s
     public int Hidden => Findings.Count - Shown.Count;
 
     public int Passed => Shown.Count(f => f.Outcome == AuditOutcome.Passed);
-    public int Warnings => Shown.Count(f => f.Outcome == AuditOutcome.Warning);
-    public int Failed => Shown.Count(f => f.Outcome == AuditOutcome.Failed);
+    public int Warnings => Shown.Count(f => f.Outcome == AuditOutcome.Warning && Counted(f));
+    public int Failed => Shown.Count(f => f.Outcome == AuditOutcome.Failed && Counted(f));
     public int NotChecked => Shown.Count(f => f.Outcome == AuditOutcome.NotChecked);
 
     /// <summary>Failed checks the baseline rates High or Critical: the ones that make this PC clearly less safe.</summary>
-    public int HighRisk => Shown.Count(f => f.Outcome == AuditOutcome.Failed
+    public int HighRisk => Shown.Count(f => f.Outcome == AuditOutcome.Failed && Counted(f)
         && (f.Severity.Equals("High", StringComparison.OrdinalIgnoreCase) || f.Severity.Equals("Critical", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
@@ -65,7 +79,7 @@ public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, s
 
     /// <summary>The shown findings that failed or have a warning, failed first: the ones to fix and re-check.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<AuditFinding> NeedsAttention => Shown.Where(f => f.Outcome is AuditOutcome.Failed or AuditOutcome.Warning)
+    public IReadOnlyList<AuditFinding> NeedsAttention => Shown.Where(f => NeedsLook(f) && Counted(f))
         .OrderBy(f => f.Outcome == AuditOutcome.Failed ? 0 : 1).ThenBy(f => f.Id, StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>This report with <paramref name="rechecked"/> (a re-check of some of its findings) in place of the findings with the same IDs.</summary>
@@ -81,6 +95,7 @@ public sealed record SecurityAuditReport(IReadOnlyList<AuditFinding> Findings, s
     public string Summary => Findings.Count == 0
         ? "The audit finished but returned no results."
         : $"{Failed} failed, {Warnings} {(Warnings == 1 ? "warning" : "warnings")}, {Passed} passed" + (NotChecked > 0 ? $", {NotChecked} not checked" : "")
+          + (ListedInEssentials.Count is var listed and > 0 ? $" · {listed} more listed under Security essentials" : "")
           + (Hidden > 0 ? $" · {Hidden} enterprise-only settings hidden" : "");
 }
 

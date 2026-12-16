@@ -274,8 +274,8 @@
     private void ToggleDetails(string module, RowKind k) => _detailsOpen[module] = !DetailsOpen(module, k);
 
     /// <summary>True when this scan's details component must stay mounted while it runs (its fix dialog lives there).</summary>
-    private static bool StaysMountedWhileRunning(IDiagnosticModule m) =>
-        BuiltInModuleUi.Components.GetValueOrDefault(m.Id) is { } type && typeof(IMountedWhileScanRuns).IsAssignableFrom(type);
+    private bool StaysMountedWhileRunning(IDiagnosticModule m) =>
+        (Diagnostics.Catalog.Get(m.Id)?.DetailsComponent ?? BuiltInModuleUi.Components.GetValueOrDefault(m.Id)) is { } type && typeof(IMountedWhileScanRuns).IsAssignableFrom(type);
 
     protected override void OnInitialized()
     {

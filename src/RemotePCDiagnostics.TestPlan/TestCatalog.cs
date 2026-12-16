@@ -11,7 +11,7 @@ public enum TestPlace
     Stress,
     /// <summary>A test someone at the PC takes part in (keyboard, ports, charger, speakers, camera).</summary>
     HandsOn,
-    /// <summary>Only on the QA certificate (the benchmark, the security audit).</summary>
+    /// <summary>Only on the QA certificate (the benchmark).</summary>
     CertificateOnly,
 }
 
@@ -68,6 +68,7 @@ public static class TestCatalog
             new("Programs", "Programs & updates", "checks", TestPlace.Checks),
             new("DeveloperSetup", "Developer setup", "checks", TestPlace.Checks),
             new("SecurityEssentials", "Security essentials", "checks", TestPlace.Checks),
+            new("SecurityAudit", "Windows security & baseline audit", "checks", TestPlace.Checks, "security"),
         ]),
         new("long-scans", "Longer scans", "Started on their own, not by Run all. A few minutes each.",
         [
@@ -102,10 +103,9 @@ public static class TestCatalog
             new("DisplayOutputCheck", "Video output check (a monitor on each port)", "hands-on", TestPlace.HandsOn, "video-output"),
             new("EthernetPort", "Ethernet port test", "hands-on", TestPlace.HandsOn, "ethernet"),
         ]),
-        new("certificate", "Benchmark & security audit", "Run for the QA certificate.",
+        new("certificate", "Benchmark", "Run for the QA certificate.",
         [
             new(Benchmark, "Performance & responsiveness benchmark", "certificate", TestPlace.CertificateOnly, "benchmark", [Benchmark]),
-            new("SecurityAudit", "Windows security & baseline audit", "certificate", TestPlace.CertificateOnly, "security"),
         ]),
     ];
 

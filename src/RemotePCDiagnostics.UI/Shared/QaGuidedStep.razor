@@ -1,0 +1,70 @@
+@using RemotePCDiagnostics.Core.Workflow
+@implements IDisposable
+@inject AppServices App
+@inject DiagnosticsService Diagnostics
+@* The hands-on test the run is waiting on. The run waits on this step, not on the page: leaving and coming back shows it again. *@
+@if (Runner.WaitingFor is { Length: > 0 } waitingFor)
+{
+    @if (waitingFor is "keyboard" or "display")
+    {
+        @if (App.PhysicalQa is { } physical)
+        {
+            <PhysicalBenchQaCard Service="physical" FilterSection="@waitingFor" IsRemoteDisplay="IsRemoteDisplay" RemoteSessionActive="RemoteSessionActive" />
+        }
+    }
+    else
+    {
+        @* The pointer test runs here, the charger test's prompts show as the run's status, and the USB port, video output and Ethernet
+           checks are done on the Interactive tests page (the run waits for their result). *@
+        var openPage = waitingFor is "pointer" or "charger" ? null : BenchQaRunner.InteractivePageFor(waitingFor);
+        <section class="card wf-section qa-guided" data-testid="qa-guided" data-step="@waitingFor">
+            <div class="qa-attention-top">
+                <strong data-testid="qa-guided-title">@TestNames.ForCertItem(waitingFor, Diagnostics.Catalog)</strong>
+                <span class="qa-attention-actions">
+                    @if (_charger.RemainingSeconds(waitingFor == "charger", Runner.Status) is { } seconds)
+                    {
+                        <span class="chip chip-na" data-testid="qa-charger-seconds-left">@L("Pane.SecondsLeft", seconds)</span>
+                    }
+                    @if (openPage is not null)
+                    {
+                        <a class="btn btn-primary" data-testid="qa-guided-open" href="@openPage">@L("Certificates.OpenCheck")</a>
+                    }
+                    <button type="button" class="btn btn-outline" data-testid="qa-guided-skip" @onclick="Runner.SkipWaiting">@L("Qa.SkipThisStep")</button>
+                </span>
+            </div>
+            <p class="meta" data-testid="qa-guided-help">@Help(waitingFor)</p>
+            @if (waitingFor == "pointer" && App.PointerTest is { } pointer)
+            {
+                <PointerTestPane Service="pointer" IsRemoteDisplay="IsRemoteDisplay" RemoteSessionActive="RemoteSessionActive" />
+            }
+            @if (waitingFor == "charger") { <p role="status" data-testid="qa-guided-status">@Runner.Status</p> }
+        </section>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public BenchQaRunner Runner { get; set; } = default!;
+    [Parameter] public bool IsRemoteDisplay { get; set; }
+    [Parameter] public bool RemoteSessionActive { get; set; }
+
+    private readonly ChargerPromptCountdown _charger = new();
+    private System.Threading.Timer? _timer;
+
+    protected override void OnInitialized() =>
+        _timer = new System.Threading.Timer(_ =>
+        {
+            if (Runner.WaitingFor == "charger") try { _ = InvokeAsync(StateHasChanged); } catch { /* page closed */ }
+        }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+
+    private static string Help(string itemId) => itemId switch
+    {
+        "pointer" => L("Qa.GuidedHelpPointer"),
+        "charger" => L("Qa.GuidedHelpCharger"),
+        "usb-port" => L("Qa.GuidedHelpUsbPort"),
+        "video-output" => L("Qa.GuidedHelpVideoOutput"),
+        "ethernet" => L("Qa.GuidedHelpEthernet"),
+        _ => "",
+    };
+
+    public void Dispose() => _timer?.Dispose();
+}

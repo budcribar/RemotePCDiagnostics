@@ -22,19 +22,22 @@ public sealed class SecurityAuditOptions
     /// <summary>False while no Agent is running here: the audit needs its administrator rights, so it is then hidden like a test for
     /// missing hardware (<see cref="IElevationContext.AgentReady"/>). Null = always offered.</summary>
     public Func<bool>? AgentReady { get; set; }
+    /// <summary>Security essentials' latest result: what it already shows as a problem isn't counted again here. Null = counted.</summary>
+    public Func<DiagnosticResult?>? Essentials { get; set; }
 }
 
 /// <summary>One HardeningKitty run: what PowerShell returned and the report CSV it wrote (null when it wrote none).</summary>
 public sealed record SecurityAuditRun(ProcessResult Process, string? ReportCsv);
 
 /// <summary>
-/// On-demand Windows security baseline audit using the bundled HardeningKitty module (Audit mode: read-only). It runs in the Agent, which
+/// Windows security baseline audit using the bundled HardeningKitty module (Audit mode: read-only). It runs in the Agent, which
 /// has administrator rights, and never asks Windows for them. With no Agent running it isn't offered. An Agent too old to run it leaves it to
 /// the app, without administrator rights, and the page names the checks skipped.
-/// Not auto-run and excluded from Run All. Technical detail goes to the log only; results/messages are end-user text.
+/// One of the checks: part of Run all, after Security essentials. Technical detail goes to the log only; results/messages are end-user text.
 /// </summary>
-public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModule
+public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModule, ICancellableScan
 {
+    public override bool IncludeInRunAll => true;
     public bool IsPresent => _o.AgentReady?.Invoke() != false;
     public Task<bool> DetectPresenceAsync(CancellationToken ct = default) => Task.FromResult(IsPresent);
     public string? NotPresentReason => IsPresent ? null : "it needs the Agent, which isn't running on this PC.";
@@ -181,6 +184,9 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
         {
             previous = _lastFull;
             recheck = previous is null ? [] : _recheck;
+            // Also the ones left to Security essentials: one that has been fixed there since must not come back with its old value.
+            if (recheck.Count > 0 && previous!.ListedInEssentials is { Count: > 0 } elsewhere)
+                recheck = RecheckIds(recheck.Concat(elsewhere.Select(f => f.Id)));
             _recheck = [];
         }
         var result = await RunAuditAsync(progress, recheck, ct).ConfigureAwait(false);
@@ -192,6 +198,12 @@ public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModu
                 Log($"SecurityAudit: re-checked {recheck.Count} ({string.Join(",", recheck)}): {string.Join(", ", fresh.Findings.Select(f => $"{f.Id}={f.Outcome}"))}");
                 result = Result(merged.Status, merged.Summary, merged with { Notice = previous.Notice });
                 fresh = merged;
+            }
+            var listed = SecurityAuditOverlap.ListedIn(_o.Essentials?.Invoke());
+            if (listed is not null || fresh.InEssentials is not null)
+            {
+                fresh = fresh with { InEssentials = listed };
+                result = Result(fresh.Status, fresh.Summary, fresh);
             }
             lock (_recheckGate) _lastFull = fresh;
             LogNeedsAttention(fresh);

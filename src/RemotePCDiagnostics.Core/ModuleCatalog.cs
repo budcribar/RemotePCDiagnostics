@@ -57,7 +57,8 @@ public static class BuiltInModules
         new(ModuleIds.Webcam, ModuleSlugs.Webcam, "Webcam test", ModuleKind.OnDemand, ModuleGroups.Camera, 100) { Page = "interactive", IconKey = "camera", VisualSlug = "webcam" },
         new(ModuleIds.NpuTest, ModuleSlugs.NpuTest, "NPU (AI accelerator) test", ModuleKind.OnDemand, ModuleGroups.Ai, 100) { IconKey = "chip", VisualSlug = "npu-test" },
         new(ModuleIds.SecurityEssentials, ModuleSlugs.SecurityEssentials, "Security essentials", ModuleKind.Check, ModuleGroups.Security, 50) { Quick = true, IconKey = "sec", VisualSlug = "security-essentials" },
-        new(ModuleIds.SecurityAudit, ModuleSlugs.SecurityAudit, "Security audit", ModuleKind.OnDemand, ModuleGroups.Security, 100) { Page = "security-audit", RequiresAgent = true, IconKey = "sec", VisualSlug = "security-audit" },
+        // After Security essentials: what that one already reports as a problem isn't counted again here. On Linux it needs no Agent.
+        new(ModuleIds.SecurityAudit, ModuleSlugs.SecurityAudit, "Security audit", ModuleKind.Check, ModuleGroups.Security, 100) { RunAfter = [ModuleIds.SecurityEssentials], RequiresAgent = !OperatingSystem.IsLinux(), IconKey = "sec", VisualSlug = "security-audit" },
         new(ModuleIds.DiskSpace, ModuleSlugs.DiskSpace, "Large files & folders", ModuleKind.OnDemand, ModuleGroups.Storage, 300) { IconKey = "disk", VisualSlug = "disk-scan" },
         new(ModuleIds.DuplicateFiles, ModuleSlugs.DuplicateFiles, "Duplicate files", ModuleKind.OnDemand, ModuleGroups.Storage, 400) { IconKey = "disk", VisualSlug = "disk-scan" },
         new(ModuleIds.DiskSurfaceScan, ModuleSlugs.DiskSurfaceScan, "Disk surface scan", ModuleKind.OnDemand, ModuleGroups.Storage, 500) { RequiresAgent = true, IconKey = "disk", VisualSlug = "disk-scan" },

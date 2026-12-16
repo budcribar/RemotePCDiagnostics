@@ -25,7 +25,7 @@
     <value>仪表板</value>
   </data>
   <data name="Nav.Workflow" xml:space="preserve">
-    <value>维修流程</value>
+    <value>服务</value>
   </data>
   <data name="Nav.Checks" xml:space="preserve">
     <value>项检查</value>
@@ -35,9 +35,6 @@
   </data>
   <data name="Nav.Interactive" xml:space="preserve">
     <value>交互测试</value>
-  </data>
-  <data name="Nav.SecurityAudit" xml:space="preserve">
-    <value>安全审计</value>
   </data>
   <data name="Nav.Benchmark" xml:space="preserve">
     <value>基准测试</value>
@@ -5029,4 +5026,68 @@
   <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>需要代理的测试和修复会隐藏，直到代理运行。</value></data>
   <data name="Dashboard.StartAgent" xml:space="preserve"><value>启动代理</value></data>
   <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>代理未能启动。请重启此电脑，或在 Windows“服务”中启动“Remote PC Diagnostics Agent”。</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Common.View" xml:space="preserve"><value>查看</value></data>
+  <data name="Service.AgainSub" xml:space="preserve"><value>新结果会替换这次初检。</value></data>
+  <data name="Service.AgainTitle" xml:space="preserve"><value>需要重新检查吗？</value></data>
+  <data name="Service.AgentNeeded" xml:space="preserve"><value>Agent 未连接，因此不会列出需要它的修复。</value></data>
+  <data name="Service.AllPass" xml:space="preserve"><value>完成。全部 {0} 项测试均通过。</value></data>
+  <data name="Service.Back" xml:space="preserve"><value>返回服务</value></data>
+  <data name="Service.CanFix" xml:space="preserve"><value>RPCD 可以修复</value></data>
+  <data name="Service.CanLeave" xml:space="preserve"><value>您可以离开此页面。</value></data>
+  <data name="Service.CarriesOn" xml:space="preserve"><value>之后会自动继续。</value></data>
+  <data name="Service.CertificateSub" xml:space="preserve"><value>用于销售：硬件测试结果，附验证码。</value></data>
+  <data name="Service.CertificateTitle" xml:space="preserve"><value>QA 证书</value></data>
+  <data name="Service.ChangedForThisService" xml:space="preserve"><value>仅为本次服务更改。</value></data>
+  <data name="Service.CheckingHandsOn" xml:space="preserve"><value>您可以离开此页面。剩余 {0} 项手动测试会在最后进行并等待您操作。</value></data>
+  <data name="Service.CheckingTitle" xml:space="preserve"><value>正在检查此电脑</value></data>
+  <data name="Service.Configuration" xml:space="preserve"><value>配置</value></data>
+  <data name="Service.Done" xml:space="preserve"><value>完成。</value></data>
+  <data name="Service.FirstSub" xml:space="preserve"><value>{1} 项测试中有 {0} 项通过。</value></data>
+  <data name="Service.FirstTitle" xml:space="preserve"><value>初次检查</value></data>
+  <data name="Service.FixPlural" xml:space="preserve"><value>修复 {0} 个问题并重新检查</value></data>
+  <data name="Service.FixSingular" xml:space="preserve"><value>修复 {0} 个问题并重新检查</value></data>
+  <data name="Service.FixingSub" xml:space="preserve"><value>修复后会再次运行测试，以便报告显示前后对比。您可以离开此页面。</value></data>
+  <data name="Service.FixingTitle" xml:space="preserve"><value>正在修复并重新检查</value></data>
+  <data name="Service.ForThisServiceOnly" xml:space="preserve"><value>此处的更改仅适用于本次服务。</value></data>
+  <data name="Service.HideConfiguration" xml:space="preserve"><value>隐藏配置</value></data>
+  <data name="Service.MakeCertificate" xml:space="preserve"><value>生成 QA 证书</value></data>
+  <data name="Service.MakeReports" xml:space="preserve"><value>生成报告</value></data>
+  <data name="Service.Measured" xml:space="preserve"><value>已测量</value></data>
+  <data name="Service.Measuring" xml:space="preserve"><value>正在测量速度</value></data>
+  <data name="Service.ModifyConfiguration" xml:space="preserve"><value>修改配置</value></data>
+  <data name="Service.ModifyConfigurationChanged" xml:space="preserve"><value>修改配置（已修改）</value></data>
+  <data name="Service.NeedsYou" xml:space="preserve"><value>需要您处理</value></data>
+  <data name="Service.New" xml:space="preserve"><value>开始新的服务</value></data>
+  <data name="Service.NoProblems" xml:space="preserve"><value>未发现问题</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>通过的测试：{0} 项。</value></data>
+  <data name="Service.ProblemPlural" xml:space="preserve"><value>发现 {0} 个问题</value></data>
+  <data name="Service.ProblemSingular" xml:space="preserve"><value>发现 1 个问题</value></data>
+  <data name="Service.Publish" xml:space="preserve"><value>发布到门户</value></data>
+  <data name="Service.ReportingTitle" xml:space="preserve"><value>正在生成报告</value></data>
+  <data name="Service.ReportSub" xml:space="preserve"><value>给客户：发现的问题、所做的更改以及前后速度。</value></data>
+  <data name="Service.ReportTitle" xml:space="preserve"><value>服务报告</value></data>
+  <data name="Service.RestartsOnce" xml:space="preserve"><value>电脑会重启一次。</value></data>
+  <data name="Service.RestartsTwice" xml:space="preserve"><value>电脑会重启两次。</value></data>
+  <data name="Service.RunFirstAgain" xml:space="preserve"><value>重新进行初检</value></data>
+  <data name="Service.Settling" xml:space="preserve"><value>正在等待 Windows 在重启后稳定</value></data>
+  <data name="Service.SignInAfterRestart" xml:space="preserve"><value>如果停在登录界面，请登录，之后会继续。</value></data>
+  <data name="Service.SomeLeft" xml:space="preserve"><value>完成。{1} 项测试中仍有 {0} 项需要处理。</value></data>
+  <data name="Service.Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Service.StartCheck" xml:space="preserve"><value>开始检查</value></data>
+  <data name="Service.StartSub" xml:space="preserve"><value>查找需要修复的内容并保存“修复前”记录。此时不会更改电脑上的任何内容。</value></data>
+  <data name="Service.StartTitle" xml:space="preserve"><value>检查此电脑</value></data>
+  <data name="Service.StepCheck" xml:space="preserve"><value>检查</value></data>
+  <data name="Service.StepFix" xml:space="preserve"><value>修复</value></data>
+  <data name="Service.StepReport" xml:space="preserve"><value>报告</value></data>
+  <data name="Service.StepsAria" xml:space="preserve"><value>服务步骤</value></data>
+  <data name="Service.TestAgain" xml:space="preserve"><value>重新测试</value></data>
+  <data name="Service.TestCount" xml:space="preserve"><value>{0} 项测试</value></data>
+  <data name="Service.TestsAndCertificate" xml:space="preserve"><value>{0} 项测试和 QA 证书</value></data>
+  <data name="Service.TestsDone" xml:space="preserve"><value>已完成 {0}/{1} 项测试</value></data>
+  <data name="Service.UndoMyChanges" xml:space="preserve"><value>撤消我的更改</value></data>
+  <data name="Service.UntickHint" xml:space="preserve"><value>取消勾选您不想更改的内容。</value></data>
+  <data name="Service.ViewFirst" xml:space="preserve"><value>查看初检报告</value></data>
+  <data name="Service.Working" xml:space="preserve"><value>正在处理…</value></data>
+  <data name="Service.FinishedAt" xml:space="preserve"><value>完成时间：{0}</value></data>
 </root>

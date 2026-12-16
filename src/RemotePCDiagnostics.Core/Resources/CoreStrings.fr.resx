@@ -978,4 +978,5 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Mod.Programs.ColItem" xml:space="preserve"><value>Élément</value></data>
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Valeur</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Impossible de lire les programmes installés.</value></data>
+  <data name="Service.CheckingAgain" xml:space="preserve"><value>Nouvelle vérification après les corrections…</value></data>
 </root>

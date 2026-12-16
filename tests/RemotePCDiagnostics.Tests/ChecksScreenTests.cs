@@ -141,21 +141,20 @@ public class ChecksScreenTests
     }
 
     [Fact]
-    public void Pages_ChecksAndStressAreSeparate_AuditHasItsOwnPage()
+    public void Pages_ChecksAndStressAreSeparate()
     {
         var (_, _, s, _) = Build();
         Assert.Equal(["A", "B"], s.ChecksModules.Select(m => m.Name));
         Assert.Equal(["CpuStress", "MemoryTest"], s.StressModules.Select(m => m.Name));
         Assert.Equal("checks", s.PageFor("B"));
         Assert.Equal("stress", s.PageFor("MemoryTest"));
-        Assert.Equal("security-audit", s.PageFor("SecurityAudit"));
+        Assert.Equal("checks", s.PageFor("SecurityAudit"));
         Assert.Equal("interactive", s.PageFor("Webcam"));
         Assert.Equal("interactive", s.PageFor("SpeakerToMic"));
         Assert.Equal("interactive", s.PageFor("MicToSpeaker"));
         Assert.Equal("checks", s.PageFor("Unknown"));
         Assert.Equal(CheckGroup.Checks, s.GroupOf("a"));
         Assert.Equal(CheckGroup.Stress, s.GroupOf("CpuStress"));
-        Assert.Null(s.GroupOf("SecurityAudit"));
         Assert.Null(s.GroupOf("Webcam"));
         Assert.Null(s.GroupOf("SpeakerToMic"));
         Assert.Null(s.GroupOf("MicToSpeaker"));
@@ -182,7 +181,7 @@ public class ChecksScreenTests
         s.FocusModule("B");
         Assert.Equal("B", s.SelectedIn(CheckGroup.Checks)!.Name);
         Assert.Equal("MemoryTest", s.SelectedIn(CheckGroup.Stress)!.Name);   // visiting Checks doesn't reset the Stress tests page
-        s.SelectedModule = "SecurityAudit";                                  // not on either page: both keep theirs
+        s.SelectedModule = "Webcam";                                         // not on either page: both keep theirs
         Assert.Equal("B", s.SelectedIn(CheckGroup.Checks)!.Name);
     }
 
@@ -197,7 +196,7 @@ public class ChecksScreenTests
         Assert.False(s.TakeOpenFocused(CheckGroup.Stress));   // once: opening the page again keeps the list open
         s.FocusModule("B");                                    // a plain selection never tucks
         Assert.False(s.TakeOpenFocused(CheckGroup.Checks));
-        s.OpenFocused("SecurityAudit");                        // on neither page: nothing to tuck
+        s.OpenFocused("Webcam");                               // on neither page: nothing to tuck
         Assert.False(s.TakeOpenFocused(CheckGroup.Checks));
         Assert.False(s.TakeOpenFocused(CheckGroup.Stress));
     }

@@ -109,7 +109,7 @@ try {
   await capture1080p('01-dashboard-overview.png');
 
   // 2) 02-bench-qa-and-qr-certificate.png — /certificates showing Hardware QA Check and Live Buyer QR Certificate preview
-  await page.getByTestId('nav-certificates').click();
+  await page.evaluate(() => window.Blazor.navigateTo('certificates'));
   await page.getByTestId('branding-title').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('bench-qa-banner').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('qa-cert-card').waitFor({ state: 'visible', timeout: 15_000 });

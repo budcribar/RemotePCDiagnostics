@@ -25,7 +25,7 @@
     <value>Dashboard</value>
   </data>
   <data name="Nav.Workflow" xml:space="preserve">
-    <value>Service workflow</value>
+    <value>Service</value>
   </data>
   <data name="Nav.Checks" xml:space="preserve">
     <value>Checks</value>
@@ -35,9 +35,6 @@
   </data>
   <data name="Nav.Interactive" xml:space="preserve">
     <value>Interactive tests</value>
-  </data>
-  <data name="Nav.SecurityAudit" xml:space="preserve">
-    <value>Security audit</value>
   </data>
   <data name="Nav.Benchmark" xml:space="preserve">
     <value>Benchmark</value>
@@ -5033,4 +5030,68 @@
   <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>Tests and repairs that need it are hidden until it runs.</value></data>
   <data name="Dashboard.StartAgent" xml:space="preserve"><value>Start the Agent</value></data>
   <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>The Agent didn't start. Restart this PC, or start “Remote PC Diagnostics Agent” in Windows Services.</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common.View" xml:space="preserve"><value>View</value></data>
+  <data name="Service.AgainSub" xml:space="preserve"><value>The new results replace this first check.</value></data>
+  <data name="Service.AgainTitle" xml:space="preserve"><value>Need to check it again?</value></data>
+  <data name="Service.AgentNeeded" xml:space="preserve"><value>The Agent isn't connected, so fixes that need it aren't listed.</value></data>
+  <data name="Service.AllPass" xml:space="preserve"><value>Done. All {0} tests pass.</value></data>
+  <data name="Service.Back" xml:space="preserve"><value>Back to the service</value></data>
+  <data name="Service.CanFix" xml:space="preserve"><value>RPCD can fix</value></data>
+  <data name="Service.CanLeave" xml:space="preserve"><value>You can leave this page.</value></data>
+  <data name="Service.CarriesOn" xml:space="preserve"><value>It carries on by itself.</value></data>
+  <data name="Service.CertificateSub" xml:space="preserve"><value>For the sale: the hardware test results, with a code to verify them.</value></data>
+  <data name="Service.CertificateTitle" xml:space="preserve"><value>QA certificate</value></data>
+  <data name="Service.ChangedForThisService" xml:space="preserve"><value>Changed for this service only.</value></data>
+  <data name="Service.CheckingHandsOn" xml:space="preserve"><value>You can leave this page. The {0} hands-on tests left come last and wait for you.</value></data>
+  <data name="Service.CheckingTitle" xml:space="preserve"><value>Checking this PC</value></data>
+  <data name="Service.Configuration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="Service.Done" xml:space="preserve"><value>Done.</value></data>
+  <data name="Service.FirstSub" xml:space="preserve"><value>{0} of {1} tests passed.</value></data>
+  <data name="Service.FirstTitle" xml:space="preserve"><value>First check</value></data>
+  <data name="Service.FixPlural" xml:space="preserve"><value>Fix {0} problems and check again</value></data>
+  <data name="Service.FixSingular" xml:space="preserve"><value>Fix {0} problem and check again</value></data>
+  <data name="Service.FixingSub" xml:space="preserve"><value>The tests run again after the fixes, so the reports can show before and after. You can leave this page.</value></data>
+  <data name="Service.FixingTitle" xml:space="preserve"><value>Fixing and checking again</value></data>
+  <data name="Service.ForThisServiceOnly" xml:space="preserve"><value>Changes here are for this service only.</value></data>
+  <data name="Service.HideConfiguration" xml:space="preserve"><value>Hide configuration</value></data>
+  <data name="Service.MakeCertificate" xml:space="preserve"><value>Make a QA certificate</value></data>
+  <data name="Service.MakeReports" xml:space="preserve"><value>Make the reports</value></data>
+  <data name="Service.Measured" xml:space="preserve"><value>Measured</value></data>
+  <data name="Service.Measuring" xml:space="preserve"><value>Measuring the speed</value></data>
+  <data name="Service.ModifyConfiguration" xml:space="preserve"><value>Modify configuration</value></data>
+  <data name="Service.ModifyConfigurationChanged" xml:space="preserve"><value>Modify configuration (modified)</value></data>
+  <data name="Service.NeedsYou" xml:space="preserve"><value>Needs you</value></data>
+  <data name="Service.New" xml:space="preserve"><value>Start a new service</value></data>
+  <data name="Service.NoProblems" xml:space="preserve"><value>No problems found</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>Tests passed: {0}.</value></data>
+  <data name="Service.ProblemPlural" xml:space="preserve"><value>{0} problems found</value></data>
+  <data name="Service.ProblemSingular" xml:space="preserve"><value>1 problem found</value></data>
+  <data name="Service.Publish" xml:space="preserve"><value>Publish to the portal</value></data>
+  <data name="Service.ReportingTitle" xml:space="preserve"><value>Making the reports</value></data>
+  <data name="Service.ReportSub" xml:space="preserve"><value>For the customer: what was found, what was changed, and the speed before and after.</value></data>
+  <data name="Service.ReportTitle" xml:space="preserve"><value>Service report</value></data>
+  <data name="Service.RestartsOnce" xml:space="preserve"><value>The PC restarts once.</value></data>
+  <data name="Service.RestartsTwice" xml:space="preserve"><value>The PC restarts twice.</value></data>
+  <data name="Service.RunFirstAgain" xml:space="preserve"><value>Run the first check again</value></data>
+  <data name="Service.Settling" xml:space="preserve"><value>Waiting for Windows to settle after the restart</value></data>
+  <data name="Service.SignInAfterRestart" xml:space="preserve"><value>If it stops at the sign-in screen, sign in and it carries on.</value></data>
+  <data name="Service.SomeLeft" xml:space="preserve"><value>Done. {0} of {1} tests still need attention.</value></data>
+  <data name="Service.Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Service.StartCheck" xml:space="preserve"><value>Start the check</value></data>
+  <data name="Service.StartSub" xml:space="preserve"><value>This finds what needs fixing and saves a “before” record. Nothing on the PC is changed yet.</value></data>
+  <data name="Service.StartTitle" xml:space="preserve"><value>Check this PC</value></data>
+  <data name="Service.StepCheck" xml:space="preserve"><value>Check</value></data>
+  <data name="Service.StepFix" xml:space="preserve"><value>Fix</value></data>
+  <data name="Service.StepReport" xml:space="preserve"><value>Report</value></data>
+  <data name="Service.StepsAria" xml:space="preserve"><value>Service steps</value></data>
+  <data name="Service.TestAgain" xml:space="preserve"><value>Test again</value></data>
+  <data name="Service.TestCount" xml:space="preserve"><value>{0} tests</value></data>
+  <data name="Service.TestsAndCertificate" xml:space="preserve"><value>{0} tests and a QA certificate</value></data>
+  <data name="Service.TestsDone" xml:space="preserve"><value>{0} of {1} tests done</value></data>
+  <data name="Service.UndoMyChanges" xml:space="preserve"><value>Undo my changes</value></data>
+  <data name="Service.UntickHint" xml:space="preserve"><value>Untick anything you don't want changed.</value></data>
+  <data name="Service.ViewFirst" xml:space="preserve"><value>View the first report</value></data>
+  <data name="Service.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Service.FinishedAt" xml:space="preserve"><value>Finished {0}</value></data>
 </root>

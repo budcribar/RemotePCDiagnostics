@@ -978,4 +978,5 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="Mod.Programs.ColItem" xml:space="preserve"><value>Elemento</value></data>
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Valor</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>No se pudieron leer los programas instalados.</value></data>
+  <data name="Service.CheckingAgain" xml:space="preserve"><value>Comprobando de nuevo tras las reparaciones…</value></data>
 </root>

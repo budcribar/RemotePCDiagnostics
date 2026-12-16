@@ -143,7 +143,7 @@ public sealed class LinuxSecurityCheck(LinuxSystemFiles files, SystemCommandRunn
             {
                 true => new AreaRow(AreaLevel.Ok, ["Disk encryption", "On (LUKS)"]),
                 // A lost laptop is the case encryption is for; on a desktop it's a choice.
-                false => new AreaRow(f.IsLaptop ? AreaLevel.Warning : AreaLevel.Neutral, ["Disk encryption", "Off"],
+                false => new AreaRow(f.IsLaptop ? AreaLevel.Warning : AreaLevel.Neutral, ["Disk encryption", "Off"], Key: "encryption",
                     Detail: "The system disk isn't encrypted: anyone with the laptop can read its files. Encryption is chosen when Linux is installed."),
                 null => new AreaRow(AreaLevel.Neutral, ["Disk encryption", "Not reported"]),
             },

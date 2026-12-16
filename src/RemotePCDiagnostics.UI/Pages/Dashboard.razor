@@ -37,11 +37,6 @@
         || App.SensorTest?.IsRunning == true;
     var interactiveGroup = BuildModuleSummary("interactive", L("Nav.Interactive"), interactiveModules, groupRunning: interactiveRunning);
 
-    var secModule = Diagnostics.Modules.FirstOrDefault(m => string.Equals(m.Name, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase));
-    var securityGroup = secModule is not null
-        ? BuildSecuritySummary(secModule)
-        : null;
-
     var workflowSvc = Services.GetService<WorkflowService>();
     var wfState = workflowSvc?.State;
     var wfActive = workflowSvc is not null && wfState is not null && (workflowSvc.Busy || wfState.Stage is not (WorkflowStage.Idle or WorkflowStage.Done or WorkflowStage.Cancelled or WorkflowStage.Failed));
@@ -255,8 +250,8 @@
         </section>
     }
 
-    @* Cards 2–5: System checks, Stress tests, Interactive tests, Security audit (hidden until run) *@
-    @foreach (var group in new[] { checksGroup, stressGroup, interactiveGroup, securityGroup })
+    @* Cards 2–4: System checks, Stress tests, Interactive tests (hidden until run) *@
+    @foreach (var group in new[] { checksGroup, stressGroup, interactiveGroup })
     {
         if (group is { Ran: true })
         {
@@ -461,7 +456,7 @@
 </div>
 
 @code {
-    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null, string? Anchor = null);
+    private sealed record FindingRow(string Name, bool IsError, string Detail, string? ModuleSlug = null);
     private sealed record SummaryCardData(string Id, string Title, string Subtitle, bool Ran, bool IsMonitor, IReadOnlyList<FindingRow> Findings, bool Running = false);
     private sealed class CardUiState { public bool Open; public string Filter = "all"; }
 
@@ -806,47 +801,6 @@
             Running: running);
     }
 
-    private SummaryCardData BuildSecuritySummary(IDiagnosticModule secModule)
-    {
-        var r = Store.Get(secModule.Name);
-        if (r.Status == DiagnosticStatus.Running)
-        {
-            var msg = !string.IsNullOrWhiteSpace(r.Message) ? r.Message : $"{CoreText.L("Status.RunningWord")}…";
-            return new SummaryCardData("security", L("Nav.SecurityAudit"), msg, Ran: true, IsMonitor: false, Findings: [], Running: true);
-        }
-        if (r.Status is not (DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error)
-            || r.Cancelled
-            || CheckEnableRules.IsTurnedOff(r)
-            || CheckRows.IsCouldNotRun(r))
-        {
-            return BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule]);
-        }
-
-        if (r.Payload is RemotePCDiagnostics.Core.Security.SecurityAuditReport rep)
-        {
-            var checkedTotal = rep.Passed + rep.Warnings + rep.Failed;
-            if (checkedTotal == 0) checkedTotal = rep.Shown.Count;
-            var findings = rep.NeedsAttention
-                .OrderBy(f => f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed ? 0 : 1)
-                .Select(f => new FindingRow(
-                    f.Name,
-                    f.Outcome == RemotePCDiagnostics.Core.Security.AuditOutcome.Failed,
-                    string.IsNullOrWhiteSpace(f.RecommendedValue) ? f.CurrentValue : $"{f.CurrentValue} → {f.RecommendedValue}",
-                    ModuleSlugs.SecurityAudit,
-                    f.Id))
-                .ToList();
-            return new SummaryCardData(
-                Id: "security",
-                Title: L("Nav.SecurityAudit"),
-                Subtitle: L("Dashboard.PassedOfRan", rep.Passed, checkedTotal),
-                Ran: checkedTotal > 0,
-                IsMonitor: false,
-                Findings: findings);
-        }
-
-        return BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule]);
-    }
-
     private static string FormatHardwareSubtitle(HardwareInventory inv, string machineTitle)
     {
         var summary = inv.FriendlySummary();
@@ -893,7 +847,6 @@
         "checks" => "checks",
         "stress" => "stress",
         "interactive" => "interactive",
-        "security" => "security-audit",
         "monitor" => "checks",
         _ => null,
     };
@@ -928,11 +881,6 @@
         if (cardId == "interactive" && !string.IsNullOrWhiteSpace(finding.ModuleSlug))
         {
             Nav.NavigateTo($"interactive?test={Uri.EscapeDataString(finding.ModuleSlug)}&focus=1");
-            return;
-        }
-        if (cardId == "security" && !string.IsNullOrWhiteSpace(finding.Anchor))
-        {
-            Nav.NavigateTo($"security-audit?finding={Uri.EscapeDataString(finding.Anchor)}");
             return;
         }
         if (CardRoute(cardId) is { } route)
@@ -1031,7 +979,7 @@
                             var pillCls = f.IsError ? "dash-sum-pill-err" : "dash-sum-pill-warn";
                             var dotCls = f.IsError ? "dash-sum-dot-err" : "dash-sum-dot-warn";
                             var label = f.IsError ? (card.IsMonitor ? L("Dashboard.IssueLabel") : L("Dashboard.FailedLabel")) : L("Dashboard.WarningLabel");
-                            var actionLabel = card.Id is "checks" or "monitor" or "security" ? "Review & fix →" : "Open details →";
+                            var actionLabel = card.Id is "checks" or "monitor" ? "Review & fix →" : "Open details →";
                             <details class="dash-sum-item" data-testid="dashboard-finding-@card.Id">
                                 <summary>
                                     <span class="dash-sum-caret" aria-hidden="true">

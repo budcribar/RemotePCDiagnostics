@@ -170,6 +170,8 @@ public sealed class DiagnosticsService
     private bool IsRunnable(Guid id) => Catalog.StateOf(id) != ModuleState.Disabled;
 
     private IReadOnlyList<IDiagnosticModule>? _visible;
+    /// <summary>The list <see cref="Modules"/> last gave out. Stays when <see cref="_visible"/> is cleared, so <see cref="RefreshPresence"/> still knows what pages show.</summary>
+    private IReadOnlyList<IDiagnosticModule>? _shown;
 
     /// <summary>Registered modules, minus hardware-gated ones whose hardware wasn't found (see <see cref="IHardwareGatedModule"/>).</summary>
     public IReadOnlyList<IDiagnosticModule> Modules
@@ -178,6 +180,7 @@ public sealed class DiagnosticsService
         {
             var v = Volatile.Read(ref _visible);
             if (v is null) { v = _modules.Where(m => IsVisible(m) && IsRunnable(m.Id)).ToArray(); Volatile.Write(ref _visible, v); }
+            Volatile.Write(ref _shown, v);
             return v;
         }
     }
@@ -188,7 +191,8 @@ public sealed class DiagnosticsService
     /// </summary>
     public void RefreshPresence()
     {
-        var before = Volatile.Read(ref _visible);
+        // Not _visible: hardware detection clears that when it finishes, possibly just before this, and the change would go unsaid.
+        var before = Volatile.Read(ref _shown);
         Volatile.Write(ref _visible, null);
         if (before is null) return;
         var now = Modules;

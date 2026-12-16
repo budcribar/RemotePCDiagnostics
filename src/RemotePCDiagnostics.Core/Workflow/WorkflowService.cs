@@ -16,7 +16,7 @@ public enum PostRunChangeState { Idle, Queued, Running, Done }
 /// Runs the whole service call with one decision from the tech. State is saved after every step, and the app is started again
 /// (elevated, same session) after each restart, so the workflow carries on by itself.
 /// </summary>
-public sealed class WorkflowService(
+public sealed partial class WorkflowService(
     DiagnosticsService diag, ResultStore results, RemediationService remediation, BenchmarkService bench, IWorkflowSystem sys, IWorkflowStore store,
     MemorySuggestionService? memory = null, ISessionContext? session = null, Action<LogLevel, string>? events = null, ILogger? log = null,
     Func<TimeSpan, CancellationToken, Task>? delay = null, IChangeJournal? journal = null, Preferences.PreferencesService? prefs = null,
@@ -138,12 +138,15 @@ public sealed class WorkflowService(
     private static bool IsCompletedResult(DiagnosticResult r) =>
         r.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !Cancellation.IsCancelled(r);
 
-    public async Task RunChecksAsync(CancellationToken ct = default, bool forceRerun = false)
+    public Task RunChecksAsync(CancellationToken ct = default, bool forceRerun = false) => RunChecksAsync(null, forceRerun, ct);
+
+    private async Task RunChecksAsync(ServicePlan? plan, bool forceRerun, CancellationToken ct)
     {
         if (Busy || State.IsRunning) return;
         lock (_gate) { _workflowBusy = true; _completedChangeKeys.Clear(); }
         // The Windows integrity orchestrator isn't in Run all, but the workflow needs it to decide on repairs.
-        var modules = diag.Modules.Where(m => m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator).ToList();
+        // A service runs its own tests instead, stress and hands-on ones included.
+        var modules = plan is null ? diag.Modules.Where(m => m.IncludeInRunAll || m is IWindowsIntegrityOrchestrator).ToList() : ServiceModules(plan.Tests);
         lock (_gate)
         {
             _checkItems.Clear();
@@ -156,14 +159,15 @@ public sealed class WorkflowService(
             }
             _checkItemsSnapshot = [.. _checkItems];
         }
-        Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor });
+        Save(_ => new WorkflowState { Stage = WorkflowStage.Checking, Actor = Actor, Service = plan });
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _cts = cts;
         var token = cts.Token;
         try
         {
             Note(Localization.CoreText.L("Workflow.RunningAllChecks"));
-            foreach (var m in modules)
+            if (plan is not null) await RunServiceTestsAsync(plan, plan.Tests, token).ConfigureAwait(false);
+            foreach (var m in plan is null ? modules : [])
             {
                 token.ThrowIfCancellationRequested();
                 // A check turned off on this PC is skipped even when an earlier result is still stored, so the review doesn't keep that result.
@@ -228,24 +232,9 @@ public sealed class WorkflowService(
                 Note(Localization.CoreText.L("Workflow.StorageCheckSummary", stMsg, CompletedChecksCount, TotalChecksCount));
                 suggestions = [.. memory.Suggestions, .. memory.StorageSuggestions];
             }
-            var snapshot = results.Snapshot.Values.ToList();
-            var fixes = FixCatalog.Build(snapshot, suggestions, remediation, diag.Catalog, journal?.All);
-            var notOffered = FixCatalog.NotOffered(snapshot, suggestions, remediation);
-            var findingResults = snapshot
-                .Where(r => r.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error && !Cancellation.IsCancelled(r) && !CheckEnableRules.IsTurnedOff(r))
-                .OrderBy(r => r.Status == DiagnosticStatus.Error ? 0 : 1)
-                .ToList();
-            var findings = findingResults.Select(r => $"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}").ToList();
-            var findingItems = findingResults.Select(r => new WorkflowFinding($"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}", r.Status == DiagnosticStatus.Error)).ToList();
-            var hw = results.Get(ModuleSlugs.Osquery).Payload is HardwareInventory inv ? inv.FriendlySummary() : "";
-            Save(s => s with
-            {
-                Stage = WorkflowStage.Review, ReviewRulesVersion = CurrentReviewRulesVersion, ReviewedUtc = DateTimeOffset.UtcNow,
-                // Ticked: what the remote user chose for this fix last time, otherwise its default (everything except opt-in fixes).
-                Fixes = fixes, Approved = fixes.Where(f => prefs?.IsTicked(f.Id, f.DefaultOn) ?? f.DefaultOn).Select(f => f.Id).ToList(),
-                Findings = findings, FindingItems = findingItems, NotOffered = notOffered, Recommendations = FixCatalog.Recommendations(suggestions), Machine = session?.MachineName ?? Environment.MachineName, HardwareSummary = hw,
-            });
-            Note(Localization.CoreText.L("Workflow.ChecksFinished", fixes.Count));
+            if (plan is not null) SaveFirstCheck();
+            SaveReview(suggestions, State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+            Note(Localization.CoreText.L("Workflow.ChecksFinished", State.Fixes.Count));
         }
         catch (OperationCanceledException)
         {
@@ -264,6 +253,30 @@ public sealed class WorkflowService(
             lock (_gate) _workflowBusy = false;
             Raise();
         }
+    }
+
+    /// <summary>The review from the latest results: the fixes to choose from and what was found.</summary>
+    /// <param name="only">Only these modules' results count (a service's own tests); null: every result.</param>
+    private void SaveReview(IReadOnlyList<MemorySuggestion> suggestions, ServicePlan? plan, IReadOnlySet<string>? only)
+    {
+        var snapshot = results.Snapshot.Values.Where(r => only is null || only.Contains(r.ModuleName)).ToList();
+        var fixes = FixCatalog.Build(snapshot, suggestions, remediation, diag.Catalog, journal?.All);
+        var notOffered = FixCatalog.NotOffered(snapshot, suggestions, remediation);
+        var findingResults = snapshot
+            .Where(r => r.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error && !Cancellation.IsCancelled(r) && !CheckEnableRules.IsTurnedOff(r))
+            .OrderBy(r => r.Status == DiagnosticStatus.Error ? 0 : 1)
+            .ToList();
+        var findings = findingResults.Select(r => $"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}").ToList();
+        var findingItems = findingResults.Select(r => new WorkflowFinding($"{diag.Catalog.DisplayName(r.ModuleName)}: {r.Message}", r.Status == DiagnosticStatus.Error)).ToList();
+        var hw = results.Get(ModuleSlugs.Osquery).Payload is HardwareInventory inv ? inv.FriendlySummary() : "";
+        Save(s => s with
+        {
+            Stage = WorkflowStage.Review, Service = plan, ReviewRulesVersion = CurrentReviewRulesVersion, ReviewedUtc = DateTimeOffset.UtcNow,
+            // Ticked: what the remote user chose for this fix last time, otherwise its default (everything except opt-in fixes).
+            // After a test was run again, the ticks stay as the person left them.
+            Fixes = fixes, Approved = fixes.Where(f => s.Fixes.Any(old => old.Id == f.Id) ? s.IsApproved(f.Id) : prefs?.IsTicked(f.Id, f.DefaultOn) ?? f.DefaultOn).Select(f => f.Id).ToList(),
+            Findings = findings, FindingItems = findingItems, NotOffered = notOffered, Recommendations = FixCatalog.Recommendations(suggestions), Machine = session?.MachineName ?? Environment.MachineName, HardwareSummary = hw,
+        });
     }
 
     public void SetApproved(string id, bool on)
@@ -306,11 +319,26 @@ public sealed class WorkflowService(
     public async Task<string?> StartAsync(CancellationToken ct = default, bool reuseExistingBaseline = false)
     {
         if (State.Stage != WorkflowStage.Review) return Localization.CoreText.L("Workflow.RunChecksFirst");
+        if (Busy) return null;
+        if (NothingToFix)
+        {
+            // Nothing to change, so nothing to restart for: measure the speed once when the service includes it, then write the reports.
+            Save(s => s with
+            {
+                Stage = s.Service!.Benchmark ? WorkflowStage.BeforeBenchmark : WorkflowStage.Reporting, StartedUtc = DateTimeOffset.UtcNow, Actor = Actor, Error = null,
+                ResumeTaskCreated = false, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false, Outcomes = [], ChangesTracked = journal is not null,
+                ReportPath = null, ReportHtml = null,
+            });
+            _ = ResumeAsync(CancellationToken.None);
+            return null;
+        }
         var signsIn = false;
         try { signsIn = sys.GetRestartSignIn().SignsInBySelf; } catch (Exception ex) { Log("restart sign-in status: " + ex.Message); }
         if (!await sys.RegisterResumeAsync(ct).ConfigureAwait(false))
             return "Couldn't set the app to continue after the restart. " + NeedsAgentMessage;
-        var reuseBaseline = reuseExistingBaseline && CanReuseBeforeBenchmark;
+        // A service without the speed test has nothing to measure before the fixes: only the restart after them is left.
+        var measures = State.Service?.Benchmark != false;
+        var reuseBaseline = !measures || (reuseExistingBaseline && CanReuseBeforeBenchmark);
         if (reuseBaseline)
         {
             Save(s => s with
@@ -319,8 +347,8 @@ public sealed class WorkflowService(
                 ResumeTaskCreated = true, ResumeTaskRemoved = null, Restarts = [], RestartAborted = false,
                 Outcomes = [], ChangesTracked = journal is not null, ReportPath = null, ReportHtml = null,
             });
-            Note("Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.");
-            Event(LogLevel.Information, $"Service workflow started (reusing saved baseline benchmark)\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
+            if (measures) Note("Reusing saved Intake baseline benchmark — applying selected fixes without a pre-fix restart.");
+            Event(LogLevel.Information, $"Service workflow started ({(measures ? "reusing saved baseline benchmark" : "no benchmark")})\r\nActor: {Actor}\r\nFixes approved: {State.Approved.Count} of {State.Fixes.Count}\r\nWindows signs back in after restarts: {(signsIn ? "yes" : "no, someone signs in")}");
             _ = ResumeAsync(CancellationToken.None);
             return null;
         }
@@ -382,15 +410,15 @@ public sealed class WorkflowService(
         {
             if (stage is WorkflowStage.RestartBefore or WorkflowStage.BeforeBenchmark)
             {
-                await SettleAsync(token).ConfigureAwait(false);
+                if (State.Restarts.Count > 0) await SettleAsync(token).ConfigureAwait(false);
                 Save(s => s with { Stage = WorkflowStage.BeforeBenchmark });
                 Note(Localization.CoreText.L("Workflow.RunningBeforeBenchmark"));
                 bench.Clear();
                 // Only the start-up after the workflow's own restart, so before and after are both a restart the app asked for.
                 var bootedBefore = State.Restarts.LastOrDefault(r => r.BootedUtc is not null)?.BootedUtc;
                 if (await bench.RunAsync(BenchmarkPhase.Before, token, bootedBefore?.AddSeconds(-30)).ConfigureAwait(false) is null) throw new InvalidOperationException("before benchmark didn't start");
-                stage = WorkflowStage.Applying;
-                Save(s => s with { Stage = WorkflowStage.Applying });
+                stage = NothingToFix ? WorkflowStage.Reporting : WorkflowStage.Applying;
+                Save(s => s with { Stage = stage });
             }
             if (stage is WorkflowStage.Applying)
             {
@@ -401,12 +429,16 @@ public sealed class WorkflowService(
             }
             if (stage is WorkflowStage.RestartAfter or WorkflowStage.AfterBenchmark)
             {
-                await SettleAsync(token).ConfigureAwait(false);
-                Save(s => s with { Stage = WorkflowStage.AfterBenchmark });
-                Note(Localization.CoreText.L("Workflow.RunningAfterBenchmark"));
-                await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
+                if (State.Service?.Benchmark != false)
+                {
+                    await SettleAsync(token).ConfigureAwait(false);
+                    Save(s => s with { Stage = WorkflowStage.AfterBenchmark });
+                    Note(Localization.CoreText.L("Workflow.RunningAfterBenchmark"));
+                    await RunAfterBenchmarkAsync(token).ConfigureAwait(false);
+                }
                 // After the benchmark (so the scans don't load the PC while it's measured): confirm the repairs on the fresh boot.
                 await RescanAfterRepairAsync(token).ConfigureAwait(false);
+                await CheckServiceAgainAsync(token).ConfigureAwait(false);
                 stage = WorkflowStage.Reporting;
                 Save(s => s with { Stage = WorkflowStage.Reporting });
             }
@@ -415,6 +447,7 @@ public sealed class WorkflowService(
                 // Clean up first, so the report can say whether the restart task is really gone.
                 await CleanupAsync(token).ConfigureAwait(false);
                 Note(Localization.CoreText.L("Workflow.WritingClientReport"));
+                SaveLastCheck();
                 Save(s => s with { Stage = WorkflowStage.Done });
                 var path = WriteReport();
                 EnsureBenchReportSync();
@@ -738,7 +771,8 @@ public sealed class WorkflowService(
     /// </summary>
     public bool DismissParkedReview()
     {
-        if (Busy || State.Stage != WorkflowStage.Review)
+        // A service's first check took a while and stays until someone starts another: leaving the page doesn't drop it.
+        if (Busy || State.Stage != WorkflowStage.Review || State.Service is not null)
             return false;
         Reset();
         return State.Stage == WorkflowStage.Idle;
@@ -1105,6 +1139,9 @@ public sealed class WorkflowService(
         var branding = ResolveBranding(overrideBranding);
         var machine = !string.IsNullOrWhiteSpace(session?.MachineName) ? session.MachineName : State.Machine;
         var activeDraft = draft ?? _qaDrafts?.Load();
+        // During a service the certificate is about that service: its tests, and the speed only when it was measured for it.
+        var service = State.Service;
+        var measured = service?.Benchmark != false;
         var effectiveStage = stage ?? activeDraft?.Stage ?? HardwareQaStage.Final;
         snapshot = HardwareQaCertificate.Capture(
             results,
@@ -1115,8 +1152,10 @@ public sealed class WorkflowService(
             simulated: SimulatedPc,
             stage: effectiveStage,
             draft: activeDraft,
-            beforeBenchmark: bench.Before,
-            afterBenchmark: bench.After);
+            beforeBenchmark: measured ? bench.Before : null,
+            afterBenchmark: measured ? bench.After : null,
+            certificateItems: service is null ? null : service.Tests.Select(TestPlan.TestCatalog.Find).OfType<TestPlan.TestInfo>().Select(TestPlan.TestCatalog.EffectiveCertItemId).ToList(),
+            catalog: diag.Catalog);
         _qaDrafts?.SaveFromSnapshot(snapshot);
         try { defaultPath = sys.CertificateFile(when, snapshot.CertificateId); }
         catch (Exception ex)

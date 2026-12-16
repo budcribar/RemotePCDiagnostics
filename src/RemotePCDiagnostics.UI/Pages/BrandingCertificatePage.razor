@@ -146,39 +146,7 @@
     }
 </section>
 
-@if (waitingFor is "keyboard" or "display")
-{
-    @* The run waits on this check, not the page: leaving the page and coming back shows it again, and the run carries on. *@
-    <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="@waitingFor" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
-}
-else if (waitingFor is { Length: > 0 })
-{
-    @* The other guided steps: the pointer test runs here, the charger test's prompts show as the run's status, and the USB port,
-       video output and Ethernet checks are done on the Interactive tests page (the run waits for their result). *@
-    var openPage = waitingFor is "pointer" or "charger" ? null : BenchQaRunner.InteractivePageFor(waitingFor);
-    var qaChargerSecs = waitingFor == "charger" ? GetGuidedChargerSecondsLeft(ActiveBenchQa.Status) : null;
-    <section class="card wf-section qa-guided" data-testid="qa-guided" data-step="@waitingFor" style="margin-bottom: var(--space-8)">
-        <div class="qa-attention-top">
-            <strong data-testid="qa-guided-title">@TestNames.ForCertItem(waitingFor, Diagnostics.Catalog)</strong>
-            <span class="qa-attention-actions">
-                @if (qaChargerSecs is { } cSecs)
-                {
-                    <span class="chip chip-na" data-testid="qa-charger-seconds-left">@L("Pane.SecondsLeft", cSecs)</span>
-                }
-                @if (openPage is not null)
-                {
-                    <a class="btn btn-primary" data-testid="qa-guided-open" href="@openPage">@L("Certificates.OpenCheck")</a>
-                }
-                <button type="button" class="btn btn-outline" data-testid="qa-guided-skip" @onclick="ActiveBenchQa.SkipWaiting">@L("Qa.SkipThisStep")</button>
-            </span>
-        </div>
-        <p class="meta" data-testid="qa-guided-help">@GuidedHelp(waitingFor)</p>
-        @if (waitingFor == "pointer" && App.PointerTest is { } pointer)
-        {
-            <PointerTestPane Service="pointer" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
-        }
-    </section>
-}
+<QaGuidedStep Runner="ActiveBenchQa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
 
 @{
     // What failed or has a note on the certificate, with a fix where the app has one and Re-run for the checks behind it.
@@ -488,16 +456,6 @@ else if (waitingFor is { Length: > 0 })
         }
     }
 
-    private static string GuidedHelp(string itemId) => itemId switch
-    {
-        "pointer" => L("Qa.GuidedHelpPointer"),
-        "charger" => L("Qa.GuidedHelpCharger"),
-        "usb-port" => L("Qa.GuidedHelpUsbPort"),
-        "video-output" => L("Qa.GuidedHelpVideoOutput"),
-        "ethernet" => L("Qa.GuidedHelpEthernet"),
-        _ => "",
-    };
-
     // The certificate preview starts collapsed; the header above it already shows the live ID and verdict.
     private bool _previewOpen;
 
@@ -732,17 +690,11 @@ else if (waitingFor is { Length: > 0 })
         ScheduleRender(immediate: transition);
     }
 
-    private readonly ChargerPromptCountdown _guidedChargerCountdown = new();
     private System.Threading.Timer? _countdownTimer;
-
-    private int? GetGuidedChargerSecondsLeft(string? status) =>
-        _guidedChargerCountdown.RemainingSeconds(ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor == "charger", status);
 
     private void EnsureCountdownTimer()
     {
-        var active = !_pageDisposed && (
-            (ActiveBenchQa.PendingCleanBootRestart && App.Benchmarks?.RestartRemainingSeconds is not null)
-            || (ActiveBenchQa.IsRunning && ActiveBenchQa.WaitingFor == "charger" && CountdownText.ChargerPromptWindow(ActiveBenchQa.Status) is not null));
+        var active = !_pageDisposed && ActiveBenchQa.PendingCleanBootRestart && App.Benchmarks?.RestartRemainingSeconds is not null;
 
         if (active && _countdownTimer is null)
         {

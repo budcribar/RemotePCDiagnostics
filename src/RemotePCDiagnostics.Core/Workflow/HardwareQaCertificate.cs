@@ -1553,8 +1553,10 @@ public static class HardwareQaCertificate
             return new HardwareQaItem("security", label, DiagnosticStatus.NotRun, r.Message);
         if (r.Status == DiagnosticStatus.NotRun)
             return new HardwareQaItem("security", label, DiagnosticStatus.NotRun, Localization.CoreText.L("Cert.NotRun"));
-        var baseSummary = string.IsNullOrWhiteSpace(r.Message) ? r.Status.ToString() : r.Message;
-        if (r.Report() is Security.SecurityAuditReport sec && sec.NeedsAttention.Count > 0)
+        var sec = (r.Report() as Security.SecurityAuditReport)?.Whole;
+        var listedElsewhere = r.Report() is Security.SecurityAuditReport { ListedInEssentials.Count: > 0 };
+        var baseSummary = listedElsewhere ? sec!.Summary : string.IsNullOrWhiteSpace(r.Message) ? r.Status.ToString() : r.Message;
+        if (sec is { NeedsAttention.Count: > 0 })
         {
             var names = sec.NeedsAttention.Take(3).Select(f => f.Name).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
             if (names.Count > 0)
@@ -1563,7 +1565,7 @@ public static class HardwareQaCertificate
                 baseSummary = $"{baseSummary} — {suffix}";
             }
         }
-        return new HardwareQaItem("security", label, r.Status, baseSummary, r.Cancelled);
+        return new HardwareQaItem("security", label, listedElsewhere ? sec!.Status : r.Status, baseSummary, r.Cancelled);
     }
 
     private static HardwareQaItem BuildSensorsItem(DiagnosticResult r)

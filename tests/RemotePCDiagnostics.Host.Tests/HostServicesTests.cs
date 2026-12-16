@@ -113,7 +113,7 @@ public class HostServicesTests
             Assert.DoesNotContain(ModuleSlugs.SpeakerToMic, shown);
             Assert.DoesNotContain(ModuleSlugs.MicToSpeaker, shown);
             Assert.DoesNotContain(ModuleSlugs.Webcam, shown);
-            Assert.Equal("security-audit", screen.PageFor(ModuleSlugs.SecurityAudit));
+            Assert.Equal("checks", screen.PageFor(ModuleSlugs.SecurityAudit));
             Assert.Equal("interactive", screen.PageFor(ModuleSlugs.Webcam));
             Assert.Equal("interactive", screen.PageFor(ModuleSlugs.SpeakerToMic));
             Assert.Equal("interactive", screen.PageFor(ModuleSlugs.MicToSpeaker));

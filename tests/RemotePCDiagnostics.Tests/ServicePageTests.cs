@@ -1,0 +1,242 @@
+using System.Collections.Concurrent;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using RemotePCDiagnostics.Core;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Core.Checks;
+using RemotePCDiagnostics.Core.Session;
+using RemotePCDiagnostics.Core.Workflow;
+using RemotePCDiagnostics.TestPlan;
+using RemotePCDiagnostics.UI;
+using RemotePCDiagnostics.UI.Pages;
+
+namespace RemotePCDiagnostics.Tests;
+
+/// <summary>A service: check with one of the shop's configurations, fix, check again, reports.</summary>
+public sealed class ServicePageTests : BunitContext
+{
+    private sealed class Sys : IWorkflowSystem
+    {
+        public readonly ConcurrentQueue<string> Calls = new();
+        public readonly ConcurrentDictionary<string, string> Saved = new();
+        public TimeSpan Uptime { get; set; } = TimeSpan.FromDays(1);
+        public Task<bool> RegisterResumeAsync(CancellationToken ct) { Calls.Enqueue("register"); return Task.FromResult(true); }
+        public Task<bool> RemoveResumeAsync(CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> RestartAsync(TimeSpan d, string m, CancellationToken ct) { Calls.Enqueue("restart"); return Task.FromResult(true); }
+        public Task AbortRestartAsync(CancellationToken ct) => Task.CompletedTask;
+        public RestartSignInStatus GetRestartSignIn() => new(false, true);
+        public string ReportFile(DateTimeOffset when) => "report.html";
+        public string CertificateFile(DateTimeOffset when, string id) => $"certificate {Saved.Count}.html";
+        public void SaveReport(string path, string html) => Saved[path] = html;
+    }
+    private sealed class FlowStore : IWorkflowStore
+    {
+        public WorkflowState? State;
+        public WorkflowState? Load() => State is null ? null : WorkflowState.FromJson(State.ToJson());
+        public void Save(WorkflowState s) => State = s;
+    }
+    private sealed class Probes : IBenchmarkProbes
+    {
+        public BenchmarkConditions ReadConditions() => new(false, 50, "Balanced");
+        public Task<IdleSample?> SampleIdleAsync(TimeSpan d, CancellationToken ct) => Task.FromResult<IdleSample?>(new(5, 50));
+        public Task<double?> StartProgramAsync(BuiltInProgram p, CancellationToken ct) => Task.FromResult<double?>(300);
+        public Task<double?> DiskRandomReadIopsAsync(TimeSpan d, CancellationToken ct) => Task.FromResult<double?>(5000);
+        public Task<IReadOnlyList<WinEvent>> ReadBootEventsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<WinEvent>>([]);
+    }
+    private sealed class BenchStore : IBenchmarkStore { private BenchmarkState? _s; public BenchmarkState? Load() => _s; public void Save(BenchmarkState s) => _s = s; }
+
+    private static readonly AreaAction PowerPlan = new(RemediationKind.SetBalancedPowerPlan, "Switch to Balanced");
+    private static DiagnosticResult Area(string name, DiagnosticStatus status, params AreaAction[] actions)
+    {
+        var level = status == DiagnosticStatus.Ok ? AreaLevel.Ok : AreaLevel.Warning;
+        return new(name, status, status == DiagnosticStatus.Ok ? "Fine" : "Something is wrong", DateTimeOffset.Now,
+            new AreaReport([new AreaCard("c", "Card", level, "Headline", "", [], [], Actions: actions)], "x", status));
+    }
+
+    private readonly ConcurrentQueue<string> _ran = new();
+    /// <summary>What each test finds; change it to have the PC fixed.</summary>
+    private readonly ConcurrentDictionary<string, DiagnosticResult> _finds = new();
+    private readonly Sys _sys = new();
+    private readonly FlowStore _store = new();
+    private readonly ResultStore _results = new();
+    private readonly TestSettingsService _tests = new(new MemoryTestSettingsStore());
+    private DiagnosticsService _diag = null!;
+    private BenchmarkService _bench = null!;
+    private BenchQaRunner _qa = null!;
+
+    private IDiagnosticModule Module(string slug) => new FakeModule(slug, _ => { _ran.Enqueue(slug); return Task.FromResult(_finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok)); });
+
+    private WorkflowService Make()
+    {
+        if (_diag is null)
+        {
+            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam)], checks: _tests);
+            _bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new BenchStore());
+            _bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero });
+        }
+        var fixes = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))), new SessionContext(SessionMode.Remote),
+            settings: new FakeSystemSettings { DefaultDns = "" });
+        var flow = new WorkflowService(_diag, _results, fixes, _bench, _sys, _store, session: new SessionContext(SessionMode.Remote), delay: (_, _) => Task.CompletedTask)
+        {
+            Tests = _tests,
+        };
+        _qa = new BenchQaRunner(_diag, _results, flow) { Tests = _tests };
+        flow.RunTests = _qa.RunForServiceAsync;
+        return flow;
+    }
+
+    private static ServicePlan Plan(params string[] tests) => new() { Name = "Bench", Tests = tests, MakeCertificate = true };
+
+    private static async Task Until(Func<bool> done)
+    {
+        for (var i = 0; i < 1000 && !done(); i++) await Task.Delay(10);
+        Assert.True(done());
+    }
+
+    [Fact]
+    public async Task First_check_runs_exactly_the_services_tests_whatever_the_PC_has_ticked()
+    {
+        _tests.SetTest("BatteryPower", false); // off on this PC, on in this service
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        _finds[ModuleSlugs.Webcam] = Area(ModuleSlugs.Webcam, DiagnosticStatus.Warning);
+        _results.Set(Area(ModuleSlugs.Sound, DiagnosticStatus.Error)); // an old result of a test that isn't part of it
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery", "BatteryPower", "Webcam"));
+
+        Assert.Equal([ModuleSlugs.BatteryPower, ModuleSlugs.Osquery, ModuleSlugs.Webcam], _ran.Order());
+        Assert.Equal(WorkflowStage.Review, flow.State.Stage);
+        Assert.Equal(ModuleSlugs.BatteryPower, Assert.Single(flow.State.Fixes).Module);
+        Assert.Equal(2, flow.State.Findings.Count); // not the old Sound result
+        Assert.Equal(3, flow.State.Service!.First.Count);
+        Assert.NotNull(flow.State.Service.FirstReportPath);
+        Assert.Null(_tests.ServiceTests);
+        Assert.False(_tests.Settings.IsOn("BatteryPower")); // the PC's own settings are untouched
+        Assert.False(flow.DismissParkedReview());          // leaving the page keeps it
+    }
+
+    [Fact]
+    public async Task Fixes_restart_check_again_and_the_reports_show_before_and_after()
+    {
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery", "BatteryPower"));
+        _ran.Clear();
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.RestartAfter && !flow.Busy);
+        Assert.Equal(["register", "restart"], _sys.Calls); // no speed test in this service: one restart, after the fixes
+        Assert.Empty(_ran);
+
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Ok);
+        _sys.Uptime = TimeSpan.Zero;
+        var after = Make(); // the app after the restart
+        await after.ResumeAsync();
+        Assert.Equal(WorkflowStage.Done, after.State.Stage);
+        Assert.Equal([ModuleSlugs.BatteryPower, ModuleSlugs.Osquery], _ran.Order());
+        var service = after.State.Service!;
+        Assert.Equal(DiagnosticStatus.Warning, service.First.Single(t => t.Id == "BatteryPower").Status);
+        Assert.Equal(DiagnosticStatus.Ok, service.Last.Single(t => t.Id == "BatteryPower").Status);
+        Assert.True(_sys.Saved.ContainsKey(service.CertificatePath!));
+        Assert.NotNull(after.State.ReportHtml);
+    }
+
+    [Fact]
+    public async Task Nothing_to_fix_goes_straight_to_the_reports()
+    {
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery") with { MakeCertificate = false });
+        Assert.Empty(flow.State.Fixes);
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done);
+        Assert.Empty(_sys.Calls); // no restart
+        Assert.Null(flow.State.Service!.CertificatePath);
+        Assert.Single(_ran);
+    }
+
+    [Fact]
+    public async Task Test_again_updates_the_list_and_keeps_the_ticks()
+    {
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        _finds[ModuleSlugs.Webcam] = Area(ModuleSlugs.Webcam, DiagnosticStatus.Warning);
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("BatteryPower", "Webcam"));
+        flow.SetApproved(flow.State.Fixes[0].Id, false);
+        _ran.Clear();
+        _finds[ModuleSlugs.Webcam] = Area(ModuleSlugs.Webcam, DiagnosticStatus.Ok);
+        await flow.RetestAsync("Webcam");
+        Assert.Equal([ModuleSlugs.Webcam], _ran);
+        Assert.Empty(flow.State.Approved);
+        Assert.Equal(DiagnosticStatus.Ok, flow.CurrentResults.Single(t => t.Id == "Webcam").Status);
+        Assert.Equal(DiagnosticStatus.Warning, flow.State.Service!.First.Single(t => t.Id == "Webcam").Status); // the first check stays as it was
+    }
+
+    private IRenderedComponent<ServicePage> Page(WorkflowService flow)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton(_results); Services.AddSingleton(_diag); Services.AddSingleton(_bench); Services.AddSingleton(flow);
+        Services.AddSingleton(new ChecksScreenState(_diag, _results));
+        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
+        Services.AddSingleton(new AppServices(Workflow: flow, BenchQa: _qa, Benchmarks: _bench, TestSettings: _tests));
+        return Render<ServicePage>();
+    }
+
+    private static void Dump(string name, string markup)
+    {
+        if (Environment.GetEnvironmentVariable("RPCD_DUMP_PAGES") is { Length: > 0 } folder) File.WriteAllText(Path.Combine(folder, name + ".html"), markup);
+    }
+
+    [Fact]
+    public async Task Page_goes_from_choosing_a_configuration_to_the_reports()
+    {
+        _tests.SetPcKind(PcKinds.Laptop);
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        _finds[ModuleSlugs.Webcam] = Area(ModuleSlugs.Webcam, DiagnosticStatus.Warning);
+        var flow = Make();
+        var cut = Page(flow);
+
+        Dump("1-choose", cut.Markup);
+        // Step 1: only the shop's configurations, the one for this kind of PC picked.
+        Assert.Contains("is-picked", cut.Find("[data-testid='service-config-laptop']").ClassList);
+        Assert.Contains("5 tests and a QA certificate", cut.Find("[data-testid='service-config-laptop']").TextContent); // only what this PC can run
+        Assert.DoesNotContain("certificate", cut.Find("[data-testid='service-config-quick']").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid='service-modify-list']"));
+        Dump("1-choose", cut.Markup);
+
+        cut.Find("[data-testid='service-modify']").Click();
+        cut.Find("[data-testid='tp-group-toggle-checks']").Click();
+        cut.Find("[data-testid='tp-tick-Sound']").Change(false);
+        Assert.Contains("4 tests", cut.Find("[data-testid='service-config-laptop']").TextContent);
+        Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
+        Dump("2-modify", cut.Markup);
+        cut.Find("[data-testid='tp-group-toggle-certificate']").Click();
+        cut.Find("[data-testid='tp-tick-Benchmark']").Change(false);
+
+        cut.Find("[data-testid='wf-start-checks']").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-problems']")), TimeSpan.FromSeconds(10));
+        Assert.DoesNotContain(ModuleSlugs.Sound, _ran);
+        Assert.True(_tests.Settings.IsOn("Sound")); // for this service only
+
+        // Step 2: what RPCD can fix, and what needs a person.
+        Assert.Contains("2 problems", cut.Find("[data-testid='service-problem-count']").TextContent);
+        Assert.Single(cut.FindAll("[data-testid='wf-fix']"));
+        Assert.NotNull(cut.Find("[data-testid='service-person-Webcam']"));
+        Assert.Contains("Fix 1 problem and check again", cut.Find("[data-testid='wf-go']").TextContent);
+        Dump("3-problems", cut.Markup);
+
+        // Step 1 can be looked at again, and back.
+        cut.Find("button[data-testid='service-step-1']").Click();
+        Assert.NotNull(cut.Find("[data-testid='service-first']"));
+        Dump("4-first", cut.Markup);
+        cut.Find("[data-testid='service-back']").Click();
+
+        cut.Find("[data-action='wf-fix']").Change(false);
+        cut.WaitForAssertion(() => Assert.Contains("Make the reports", cut.Find("[data-testid='wf-go']").TextContent));
+        cut.Find("[data-testid='wf-go']").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-reports']")), TimeSpan.FromSeconds(10));
+        Assert.Contains("2 of 3 tests still need attention", cut.Find("[data-testid='service-result']").TextContent);
+        Assert.NotNull(cut.Find("[data-testid='qa-save-html']"));
+        Dump("5-reports", cut.Markup);
+        cut.Find("[data-testid='wf-new']").Click();
+        Assert.NotNull(cut.Find("[data-testid='service-start']"));
+    }
+}

@@ -28,12 +28,13 @@ public sealed record WorkflowCheckItem(
 public sealed record WorkflowRescan(string Title, int Number, int Count, DateTimeOffset StartedUtc, string? Message);
 
 /// <summary>A fix the tech can approve. Remediation fixes replay their <see cref="AreaAction"/>; memory fixes are matched again after the restart.</summary>
+/// <param name="Module">The check that found the problem; null when it came from the memory and storage scans.</param>
 /// <param name="DefaultOn">Ticked when the review opens. False = opt-in (e.g. Windows Search): listed unticked; the tech ticks it by hand.</param>
 public sealed record WorkflowFix(
     string Id, string Title, string Why, string Area, SuggestionRisk Risk, FixSource Source, int Order,
     AreaAction? Remediation = null, string? SuggestionId = null, MemoryActionType? MemoryAction = null, string? MemoryTarget = null,
     bool NeedsAdmin = false, bool Slow = false, Changes.UndoSupport Undo = Changes.UndoSupport.Full, bool DefaultOn = true,
-    string? UndoChip = null, string? AreaKey = null, IReadOnlyList<string>? Details = null)
+    string? UndoChip = null, string? AreaKey = null, IReadOnlyList<string>? Details = null, string? Module = null)
 {
     /// <summary>Stable key for the area (grouping, remembered open areas). Always the untranslated name from the code, even if
     /// <see cref="Area"/> is ever shown translated.</summary>
@@ -70,12 +71,42 @@ public sealed record RestartSignInStatus(bool AlreadyAutomatic, bool? RestartSig
 /// <summary>A check finding shown on the Review card with its severity (error vs warning).</summary>
 public sealed record WorkflowFinding(string Text, bool IsError);
 
+/// <summary>One test of a service as a check left it, for the first report and the before/after rows.</summary>
+public sealed record ServiceTest(string Id, string Title, DiagnosticStatus Status, string Message);
+
+/// <summary>
+/// What one service runs: the shop's configuration the person picked, with their changes for this service only. Kept in the workflow's
+/// saved state, so it survives the restarts; the PC's own test settings stay as they are.
+/// </summary>
+public sealed record ServicePlan
+{
+    public string? PresetId { get; init; }
+    public string Name { get; init; } = "";
+    /// <summary>Ticked test ids (<see cref="TestPlan.TestCatalog"/>).</summary>
+    public IReadOnlyList<string> Tests { get; init; } = [];
+    public bool MakeCertificate { get; init; }
+    public TestPlan.StressLength StressLength { get; init; } = TestPlan.StressLength.Short;
+    public DateTimeOffset StartedUtc { get; init; }
+    /// <summary>What the first check found, before anything was changed.</summary>
+    public IReadOnlyList<ServiceTest> First { get; init; } = [];
+    public DateTimeOffset? FirstFinishedUtc { get; init; }
+    public string? FirstReportPath { get; init; }
+    /// <summary>The same tests after the fixes.</summary>
+    public IReadOnlyList<ServiceTest> Last { get; init; } = [];
+    public string? CertificatePath { get; init; }
+
+    public bool Has(string testId) => Tests.Contains(testId, StringComparer.OrdinalIgnoreCase);
+    [JsonIgnore] public bool Benchmark => Has(TestPlan.TestCatalog.Benchmark);
+}
+
 /// <summary>Everything the workflow keeps across restarts (%ProgramData%\RemotePCDiagnostics\state\workflow.json, which only administrators can change). No passwords.</summary>
 public sealed record WorkflowState
 {
     /// <summary>Recommendation rules used to produce this review; zero denotes a legacy saved review.</summary>
     public int ReviewRulesVersion { get; init; }
     public WorkflowStage Stage { get; init; } = WorkflowStage.Idle;
+    /// <summary>The service this run belongs to; null for a run started without one (the portal's workflow tools): every check, both benchmarks.</summary>
+    public ServicePlan? Service { get; init; }
     public IReadOnlyList<WorkflowFix> Fixes { get; init; } = [];
     public IReadOnlyList<string> Approved { get; init; } = [];
     public IReadOnlyList<FixOutcome> Outcomes { get; init; } = [];

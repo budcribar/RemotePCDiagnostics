@@ -90,6 +90,71 @@ public sealed class SecurityAuditFixTests
         Assert.Equal(DiagnosticStatus.Ok, merged.Status);
     }
 
+    private static DiagnosticResult Essentials(params AreaCard[] cards) =>
+        new(ModuleSlugs.SecurityEssentials, AreaReport.Worst(cards.Select(c => c.Level)), "x", DateTimeOffset.Now, new AreaReport(cards, "x", AreaReport.Worst(cards.Select(c => c.Level))));
+    private static AreaCard Card(string id, AreaLevel level, params AreaRow[] rows) => new(id, id, level, "", "", ["A", "B"], rows);
+
+    [Fact]
+    public void What_Security_essentials_shows_as_a_problem_is_not_counted_again()
+    {
+        var essentials = Essentials(Card("llmnr", AreaLevel.Warning), Card("autorun", AreaLevel.Ok), Card("encryption", AreaLevel.Warning),
+            Card("firewall", AreaLevel.Error, new AreaRow(AreaLevel.Ok, ["Private networks", "On"]), new AreaRow(AreaLevel.Warning, ["Public networks", "Off"])));
+        var listed = SecurityAuditOverlap.ListedIn(essentials);
+        Assert.Equal(["1430", "1601", "1708"], listed!.Order());
+        Assert.Null(SecurityAuditOverlap.ListedIn(Essentials(Card("llmnr", AreaLevel.Ok))));
+        Assert.Null(SecurityAuditOverlap.ListedIn(null));
+
+        // LLMNR and the public firewall are listed there; AutoRun and the account lockout are only here.
+        var rep = Home(F("1601", AuditOutcome.Failed), F("1430", AuditOutcome.Failed), F("1708", AuditOutcome.Passed), F("1704", AuditOutcome.Failed), F("1100", AuditOutcome.Warning)) with { InEssentials = listed };
+        Assert.Equal((1, 1, 1), (rep.Failed, rep.Warnings, rep.Passed));
+        Assert.Equal(["1704", "1100"], rep.NeedsAttention.Select(f => f.Id));
+        Assert.Equal(["1601", "1430"], rep.ListedInEssentials.Select(f => f.Id));
+        Assert.Contains("2 more listed under Security essentials", rep.Summary);
+        Assert.Equal([SecurityFixes.AccountLockout, SecurityFixes.AutoRun], SecurityAuditFixes.ForReport(rep).Select(x => x.Action.Target).Order());
+        var json = AgentExports.Audit(rep);
+        Assert.Contains("listedInSecurityEssentials", json);
+
+        // Everything it found is listed there: the audit itself passes, but the certificate, which has no Security essentials row, still says FAIL.
+        var all = Home(F("1601", AuditOutcome.Failed), F("1704", AuditOutcome.Passed)) with { InEssentials = listed };
+        Assert.Equal(DiagnosticStatus.Ok, all.Status);
+        var store = new ResultStore();
+        store.Set(new DiagnosticResult<SecurityAuditReport>(ModuleSlugs.SecurityAudit, all.Status, all.Summary, DateTimeOffset.Now, all));
+        var item = HardwareQaCertificate.Capture(store, "BENCH", DateTimeOffset.Now).Items.Single(i => i.Id == "security");
+        Assert.Equal(DiagnosticStatus.Error, item.Status);
+        Assert.DoesNotContain("Security essentials", item.Summary);
+    }
+
+    [Fact]
+    public void Service_workflow_offers_the_audits_fixes_and_each_one_once()
+    {
+        var rep = Home(F("1602", AuditOutcome.Failed), F("1326", AuditOutcome.Failed), F("1100", AuditOutcome.Failed));
+        var guest = SecurityFixes.Find(SecurityFixes.GuestLogons)!;
+        var essentials = Essentials(Card("guest", AreaLevel.Warning) with { Actions = [new AreaAction(RemediationKind.ApplySecuritySetting, guest.ButtonText, guest.Key, guest.Label)] });
+        var audit = new DiagnosticResult<SecurityAuditReport>(ModuleSlugs.SecurityAudit, rep.Status, rep.Summary, DateTimeOffset.Now, rep);
+        var fixes = FixCatalog.Build([essentials, audit], []);
+        Assert.Equal([SecurityFixes.AccountLockout, SecurityFixes.GuestLogons, SecurityFixes.NoLmHash], fixes.Select(f => f.Remediation!.Target).Order());
+        Assert.False(fixes.Single(f => f.Remediation!.Target == SecurityFixes.AccountLockout).DefaultOn);
+    }
+
+    [Fact]
+    public void Audit_is_one_of_the_checks_and_hidden_there_with_no_Agent()
+    {
+        var ready = true;
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [new SecurityAuditModule(new SecurityAuditOptions { AgentReady = () => ready })]);
+        var screen = new ChecksScreenState(diag, store) { NoAgentRunning = () => !ready };
+        Assert.Equal([ModuleSlugs.SecurityAudit], screen.ChecksModules.Select(m => m.Name));
+        Assert.Empty(screen.StressModules);
+        Assert.Equal(CheckGroup.Checks, screen.GroupOf(ModuleSlugs.SecurityAudit));
+        ready = false;
+        diag.RefreshPresence();
+        Assert.Empty(screen.ChecksModules);
+
+        var test = TestPlan.TestCatalog.Find(ModuleSlugs.SecurityAudit)!;
+        Assert.Equal(("checks", TestPlan.TestPlace.Checks, "security"), (test.GroupId, test.Place, test.CertItem));
+        Assert.All(TestPlan.BuiltInPresets.All, p => Assert.Contains(ModuleSlugs.SecurityAudit, p.Tests));
+    }
+
     [Fact]
     public void Qa_row_shows_FAIL_for_a_failed_audit()
     {
