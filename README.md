@@ -95,7 +95,7 @@ person at the PC gets a pop-up notice; the app cannot tell whether a specific cl
 
 ## Checks and Stress tests pages
 
-The sidebar has two separate items after Service workflow:
+The sidebar has two separate items after Service:
 
 - **Checks** (`/checks`) – the quick read-only system checks (everything in Run all: hardware inventory, sensors, drives and disk health, services, programs and patches, network, Windows error log, crashes, resource hogs, security audit…). The security audit needs the Agent, and isn't listed while none is running. What Security essentials already shows as a problem is listed there and not counted again in the audit.
 - **Stress tests** (`/stress`) – CPU, memory, disk speed, GPU and network stability stress tests, then the on-demand audio tests (speaker to microphone, microphone to speaker), the webcam test and the NPU test (hidden entirely on PCs without an NPU). The on-demand tests are not ticked by default and run on their own after the stress tests when ticked.
