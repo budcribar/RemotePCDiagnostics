@@ -59,9 +59,9 @@ public class OfflineMemoryPageTests : BunitContext
         var initialData = page.Find("[data-testid='memdiag-data']").GetAttribute("data-report")!;
         Assert.Contains("\"fast-startup\"", initialData);
 
-        page.Find("[data-testid='memdiag-mode']").Change("extended");
-        page.Find("[data-testid='memdiag-when']").Change("next");
-        page.Find("[data-testid='memdiag-schedule']").Click();
+        page.Set("[data-testid='memdiag-mode']", "extended");
+        page.Set("[data-testid='memdiag-when']", "next");
+        page.Press("[data-testid='memdiag-schedule']");
         // A refresh can be drawing the page on another thread, and then the click's own redraw comes a moment later.
         page.WaitForAssertion(() => Assert.Equal(["bitlocker-no-key", "fast-startup", "extended-long"],
             page.FindAll("[data-testid='memdiag-warning']").Select(w => w.GetAttribute("data-warning-id"))));
@@ -70,7 +70,7 @@ public class OfflineMemoryPageTests : BunitContext
         Assert.Contains("\"confirming\":true", data);
         Assert.Contains("\"when\":\"next\"", data);
 
-        page.Find("[data-testid='memdiag-confirm-yes']").Click();
+        page.Press("[data-testid='memdiag-confirm-yes']");
         page.WaitForAssertion(() => Assert.Equal("scheduled", page.Find("[data-testid='memdiag']").GetAttribute("data-phase")));
         Assert.Contains("schedule extended", source.Calls);
         Assert.Contains("extended test", page.Find("[data-testid='memdiag-status']").TextContent);
@@ -93,7 +93,7 @@ public class OfflineMemoryPageTests : BunitContext
         Assert.NotNull(page.Find("[data-testid='memdiag-refresh']"));
 
         currentEvents = EventLogTests.Ev(OfflineMemoryResult.Provider, 1201, 4, "2026-11-27T10:08:00.0000000Z", "The Windows Memory Diagnostic tested the computer's memory and detected no errors");
-        page.Find("[data-testid='memdiag-refresh']").Click();
+        page.Press("[data-testid='memdiag-refresh']");
 
         page.WaitForAssertion(() => Assert.Equal("done", page.Find("[data-testid='memdiag']").GetAttribute("data-phase")));
         Assert.Equal("no-errors", page.Find("[data-testid='memdiag-result']").GetAttribute("data-outcome"));

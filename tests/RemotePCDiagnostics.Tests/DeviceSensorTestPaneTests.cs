@@ -39,7 +39,7 @@ public sealed class DeviceSensorTestPaneTests : BunitContext
         Assert.Equal("notsupported", cut.Find("[data-testid=devicesensors-step-presence]").GetAttribute("data-state"));
         Assert.Contains("Hinge 115°", cut.Find("[data-testid=devicesensors-other]").TextContent);
 
-        cut.Find("[data-testid=devicesensors-skip]").Click();
+        cut.Press("[data-testid=devicesensors-skip]");
         Assert.Equal("light", cut.Find("[data-testid=devicesensors-current]").GetAttribute("data-step"));
         await cut.InvokeAsync(() => test.Observe(Snap(0, 0, -1, 90)));
 

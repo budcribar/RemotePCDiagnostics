@@ -514,10 +514,10 @@ public sealed class VideoPlaybackTests : BunitContext
 
         Assert.Equal("stress", cut.Find("[data-testid=videoplayback-options]").GetAttribute("data-mode"));
         Assert.Equal("4", cut.Find("[data-testid=videoplayback-streams]").TextContent);
-        cut.Find("[data-testid=videoplayback-add-stream]").Click();
-        cut.Find("[data-testid=videoplayback-add-stream]").Click();
+        cut.Press("[data-testid=videoplayback-add-stream]");
+        cut.Press("[data-testid=videoplayback-add-stream]");
         Assert.Equal(6, m.Streams);
-        cut.Find("[data-testid=videoplayback-minutes]").Change("5");
+        cut.Set("[data-testid=videoplayback-minutes]", "5");
         Assert.Equal(TimeSpan.FromMinutes(5), m.Duration);
 
         var data = Data(cut);
@@ -527,7 +527,7 @@ public sealed class VideoPlaybackTests : BunitContext
         Assert.Equal("1080p H.264, 30 fps", data.GetProperty("clip").GetString());
         Assert.Equal(JsonValueKind.Null, data.GetProperty("stress").ValueKind);
 
-        cut.Find("[data-testid=videoplayback-mode-media-apps]").Change(true);
+        cut.Set("[data-testid=videoplayback-mode-media-apps]", true);
         Assert.Equal(VideoPlaybackMode.MediaApps, m.Mode);
         Assert.Empty(cut.FindAll("[data-testid=videoplayback-add-stream]"));
         Assert.Equal("media-apps", Data(cut).GetProperty("mode").GetString());
@@ -543,11 +543,11 @@ public sealed class VideoPlaybackTests : BunitContext
         Assert.Equal(1, Data(cut).GetProperty("schema").GetInt32());
         Assert.Equal(4, Data(cut).GetProperty("streams").GetInt32());
 
-        cut.Find("[data-testid=videoplayback-add-stream]").Click();
+        cut.Press("[data-testid=videoplayback-add-stream]");
         Assert.Equal("5", cut.Find("[data-testid=videoplayback-options]").GetAttribute("data-streams"));
         Assert.Equal(5, Data(cut).GetProperty("streams").GetInt32());
 
-        cut.Find("[data-testid=videoplayback-remove-stream]").Click();
+        cut.Press("[data-testid=videoplayback-remove-stream]");
         Assert.Equal("4", cut.Find("[data-testid=videoplayback-options]").GetAttribute("data-streams"));
         Assert.Equal(4, Data(cut).GetProperty("streams").GetInt32());
     }

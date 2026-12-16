@@ -1156,7 +1156,7 @@ public class ChecksAndHistoryPageTests : BunitContext
             .Add(x => x.OnStop, () => stopped = true));
 
         Assert.Equal("Start", cut.Find("[data-testid='webcam-start-btn']").TextContent.Trim());
-        cut.Find("[data-testid='webcam-start-btn']").Click();
+        cut.Press("[data-testid='webcam-start-btn']");
         Assert.True(started);
 
         cut.Render(p => p
@@ -1169,7 +1169,7 @@ public class ChecksAndHistoryPageTests : BunitContext
             .Add(x => x.OnStop, () => stopped = true));
 
         Assert.Equal("Cancel", cut.Find("[data-testid='webcam-cancel-btn']").TextContent.Trim());
-        cut.Find("[data-testid='webcam-cancel-btn']").Click();
+        cut.Press("[data-testid='webcam-cancel-btn']");
         Assert.True(stopped);
 
         cut.Render(p => p

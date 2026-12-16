@@ -84,11 +84,11 @@ public class DashboardUiPolishTests : BunitContext
         var cut = Render<Dashboard>();
         Assert.Contains("The Agent is stopped", cut.Find("[data-testid='dashboard-agent-stopped']").TextContent);
 
-        cut.Find("[data-testid='dashboard-agent-start']").Click();
+        cut.Press("[data-testid='dashboard-agent-start']");
         cut.WaitForAssertion(() => Assert.Contains("didn't start", cut.Find("[data-testid='dashboard-agent-stopped']").TextContent));
 
         agent.CanStart = true;
-        cut.Find("[data-testid='dashboard-agent-start']").Click();
+        cut.Press("[data-testid='dashboard-agent-start']");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='dashboard-agent-stopped']")));
         Assert.Equal(0, agent.Prompts);
     }
@@ -113,23 +113,23 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='dashboard-drawer-checks']"));
 
         // Clicking the Failed pill expands and filters to failed items only.
-        cut.Find("[data-testid='dashboard-pill-error-checks']").Click();
+        cut.Press("[data-testid='dashboard-pill-error-checks']");
         var findings = cut.FindAll("[data-testid='dashboard-finding-checks']");
         Assert.Single(findings);
         Assert.Contains("SMART failure", findings[0].TextContent);
 
         // Clicking the Warning pill switches filter to warnings only.
-        cut.Find("[data-testid='dashboard-pill-warning-checks']").Click();
+        cut.Press("[data-testid='dashboard-pill-warning-checks']");
         findings = cut.FindAll("[data-testid='dashboard-finding-checks']");
         Assert.Single(findings);
         Assert.Contains("2 app crashes", findings[0].TextContent);
 
         // Clicking the active Warning pill again collapses the drawer.
-        cut.Find("[data-testid='dashboard-pill-warning-checks']").Click();
+        cut.Press("[data-testid='dashboard-pill-warning-checks']");
         Assert.Empty(cut.FindAll("[data-testid='dashboard-drawer-checks']"));
 
         // Clicking the card header/caret expands all findings.
-        cut.Find("[data-testid='dashboard-toggle-checks']").Click();
+        cut.Press("[data-testid='dashboard-toggle-checks']");
         Assert.Equal(2, cut.FindAll("[data-testid='dashboard-finding-checks']").Count);
     }
 
@@ -149,12 +149,12 @@ public class DashboardUiPolishTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='dashboard-summary-changes']"));
         Assert.Empty(cut.FindAll("[data-testid='dashboard-drawer-changes']"));
 
-        cut.Find("[data-testid='dashboard-changes-pill-permanent']").Click();
+        cut.Press("[data-testid='dashboard-changes-pill-permanent']");
         var items = cut.FindAll("[data-testid='dashboard-drawer-changes'] details");
         Assert.Single(items);
         Assert.Contains("Clean temp files", items[0].TextContent);
 
-        cut.Find("[data-testid='dashboard-changes-pill-reinstallable']").Click();
+        cut.Press("[data-testid='dashboard-changes-pill-reinstallable']");
         items = cut.FindAll("[data-testid='dashboard-drawer-changes'] details");
         Assert.Single(items);
         Assert.Contains("Remove OEM app", items[0].TextContent);
@@ -255,13 +255,13 @@ public class DashboardUiPolishTests : BunitContext
         var cut = Render<ThemeSwitcher>();
         Assert.Contains("on", cut.Find("[data-testid='theme-system']").GetAttribute("class") ?? "");
 
-        cut.Find("[data-testid='theme-light']").Click();
+        cut.Press("[data-testid='theme-light']");
         Assert.Contains("on", cut.Find("[data-testid='theme-light']").GetAttribute("class") ?? "");
         Assert.DoesNotContain("on", cut.Find("[data-testid='theme-system']").GetAttribute("class") ?? "");
         Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdTheme.set");
         Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSyncSegmentedControls");
 
-        cut.Find("[data-testid='theme-dark']").Click();
+        cut.Press("[data-testid='theme-dark']");
         Assert.Contains("on", cut.Find("[data-testid='theme-dark']").GetAttribute("class") ?? "");
         Assert.DoesNotContain("on", cut.Find("[data-testid='theme-light']").GetAttribute("class") ?? "");
     }
@@ -287,7 +287,7 @@ public class DashboardUiPolishTests : BunitContext
         var navigated = 0;
 
         var cut = Render<NavRail>(p => p.Add(c => c.OnNavigate, () => { navigated++; }));
-        cut.Find("#main-navigation").Click();
+        cut.Press("#main-navigation");
         Assert.Equal(1, navigated);
 
         var root = RepoRoot();
@@ -383,18 +383,18 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='area-drawer-update']"));
         Assert.Empty(cut.FindAll("[data-testid='area-drawer-current']"));
 
-        cut.Find("[data-testid='osquery-card-update'] .card-summary-toggle").Click();
+        cut.Press("[data-testid='osquery-card-update'] .card-summary-toggle");
         var updateCard = cut.Find("[data-testid='osquery-card-update']");
         Assert.Contains("card-expanded", updateCard.GetAttribute("class") ?? "");
         Assert.Equal("true", updateCard.QuerySelector(".card-summary-toggle")?.GetAttribute("aria-expanded"));
         Assert.NotNull(updateCard.QuerySelector("[data-testid='area-drawer-update']"));
         Assert.Contains("Catalog error", updateCard.TextContent);
 
-        cut.Find("[data-testid='osquery-card-current'] .card-summary-toggle").Click();
+        cut.Press("[data-testid='osquery-card-current'] .card-summary-toggle");
         Assert.NotNull(cut.Find("[data-testid='osquery-card-update'] [data-testid='area-drawer-update']"));
         Assert.NotNull(cut.Find("[data-testid='osquery-card-current'] [data-testid='area-drawer-current']"));
 
-        cut.Find("[data-testid='osquery-card-update'] .card-summary-toggle").Click();
+        cut.Press("[data-testid='osquery-card-update'] .card-summary-toggle");
         Assert.Empty(cut.FindAll("[data-testid='area-drawer-update']"));
         Assert.Equal("false", cut.Find("[data-testid='osquery-card-update'] .card-summary-toggle").GetAttribute("aria-expanded"));
     }
@@ -445,8 +445,8 @@ public class DashboardUiPolishTests : BunitContext
         store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.Crashes, DiagnosticStatus.Ok, report.Summary, DateTimeOffset.Now, report));
 
         var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.Crashes));
-        cut.Find("[data-testid='osquery-card-apps'] .card-summary-toggle").Click();
-        cut.Find("tr.row-expandable").Click();
+        cut.Press("[data-testid='osquery-card-apps'] .card-summary-toggle");
+        cut.Press("tr.row-expandable");
 
         var actions = cut.Find("[data-testid='area-row-detail'] .row-detail-actions");
         var copilot = actions.QuerySelector("button.btn-small[data-action='review-copilot-row']");
@@ -495,8 +495,8 @@ public class DashboardUiPolishTests : BunitContext
         store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.Crashes, DiagnosticStatus.Ok, report.Summary, DateTimeOffset.Now, report));
 
         var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.Crashes));
-        cut.Find("[data-testid='osquery-card-apps'] .card-summary-toggle").Click();
-        cut.Find("tr.row-expandable").Click();
+        cut.Press("[data-testid='osquery-card-apps'] .card-summary-toggle");
+        cut.Press("tr.row-expandable");
 
         var btn = cut.Find("[data-testid='area-row-detail'] button.btn-small[data-action='review-copilot-row']");
         Assert.Equal("Review with Gemini", btn.TextContent.Trim());
@@ -529,8 +529,8 @@ public class DashboardUiPolishTests : BunitContext
         store.Set(new DiagnosticResult<AreaReport>(ModuleSlugs.EventLog, DiagnosticStatus.Ok, report.Summary, DateTimeOffset.Now, report));
 
         var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.EventLog));
-        cut.Find("[data-testid='osquery-card-system'] .card-summary-toggle").Click();
-        cut.Find("tr.row-expandable").Click();
+        cut.Press("[data-testid='osquery-card-system'] .card-summary-toggle");
+        cut.Press("tr.row-expandable");
 
         var detailFix = cut.Find("[data-testid='area-row-detail'] [data-testid='remediation-detail-EnlargeRestorePointStorage']");
         Assert.Equal("Give restore points more room", detailFix.TextContent.Trim());
@@ -592,7 +592,7 @@ public class DashboardUiPolishTests : BunitContext
 
         var diagCut = Render<AppDiagnosis>();
         Assert.Empty(diagCut.FindAll("[data-testid='app-diagnosis-details']"));
-        diagCut.Find("[data-testid='app-diagnosis-toggle']").Click();
+        diagCut.Press("[data-testid='app-diagnosis-toggle']");
         Assert.Single(diagCut.FindAll("[data-testid='app-diagnosis-details']"));
 
         var report = new AreaReport(
@@ -605,7 +605,7 @@ public class DashboardUiPolishTests : BunitContext
         var progCut = Render<RemotePCDiagnostics.Modules.Programs.ProgramsDetails>(p => p
             .AddCascadingValue(RemotePCDiagnostics.Core.Plugins.ModuleDetails.LastResult, result));
         Assert.Empty(progCut.FindAll("[data-testid='programs-find-results']"));
-        progCut.Find("[data-testid='programs-find-toggle']").Click();
+        progCut.Press("[data-testid='programs-find-toggle']");
         Assert.Single(progCut.FindAll("[data-testid='programs-find-results']"));
         Assert.Single(progCut.FindAll("[data-testid='programs-find-row']"));
     }
@@ -738,11 +738,11 @@ public class DashboardUiPolishTests : BunitContext
         store.Set(Result(reviewed: false));
 
         var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.Crashes));
-        cut.Find("[data-testid='osquery-card-crashes'] .card-summary-toggle").Click();
-        cut.Find("tr.row-expandable").Click();
+        cut.Press("[data-testid='osquery-card-crashes'] .card-summary-toggle");
+        cut.Press("tr.row-expandable");
         try
         {
-            cut.Find("button[data-action='review-row']").Click();
+            cut.Press("button[data-action='review-row']");
 
             // The check's refresh (which reads every event log again) hasn't finished, and the row has already moved.
             Assert.Empty(cut.FindAll("[data-testid='area-drawer-crashes'] tr.row-expandable"));
@@ -754,10 +754,10 @@ public class DashboardUiPolishTests : BunitContext
             cut.WaitForAssertion(() => Assert.Equal("Show reviewed", cut.Find("[data-testid='area-show-reviewed']").TextContent.Trim()));
             Assert.Empty(cut.FindAll("[data-testid='area-drawer-crashes'] tr.row-expandable"));
 
-            cut.Find("[data-testid='area-show-reviewed']").Click();
+            cut.Press("[data-testid='area-show-reviewed']");
             // "Show reviewed" was already showing before the refresh's result rendered (the row moves at once), so the reviewed row
             // appears only once that render lands: wait for it rather than look straight away.
-            cut.WaitForElement("tr.row-expandable", TimeSpan.FromSeconds(5)).Click();
+            cut.Press("tr.row-expandable");
             var undo = cut.WaitForElement("button[data-action='review-row']");
             Assert.Equal("Undo review", undo.TextContent.Trim());
             undo.Click();
@@ -855,9 +855,9 @@ public class DashboardUiPolishTests : BunitContext
         store.Set(new DiagnosticResult(ModuleSlugs.DismScanHealth, DiagnosticStatus.Warning, "DISM found repairable corruption.", DateTimeOffset.Now));
 
         var cut = Render<AreaPage>(p => p.Add(c => c.Slug, ModuleSlugs.Crashes));
-        cut.Find("[data-testid='osquery-card-crashes'] .card-summary-toggle").Click();
-        cut.Find("tr.row-expandable").Click();
-        cut.Find("button.btn-small[data-action='review-copilot-row']").Click();
+        cut.Press("[data-testid='osquery-card-crashes'] .card-summary-toggle");
+        cut.Press("tr.row-expandable");
+        cut.Press("button.btn-small[data-action='review-copilot-row']");
 
         var invocations = JSInterop.Invocations.ToList();
         var copyIdx = invocations.FindIndex(i => i.Identifier == "navigator.clipboard.writeText");

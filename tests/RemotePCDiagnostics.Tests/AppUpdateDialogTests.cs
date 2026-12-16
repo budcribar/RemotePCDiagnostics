@@ -33,14 +33,14 @@ public class AppUpdateDialogTests : BunitContext
         var cut = RenderLayout(updater);
 
         Assert.Equal("Update 1.2.0-ci.1947.1", cut.Find("[data-testid='app-update-pill']").TextContent.Trim());
-        cut.Find("[data-testid='app-update-pill']").Click();
+        cut.Press("[data-testid='app-update-pill']");
 
         Assert.Equal("1.2.0-ci.1931.1", cut.Find("[data-testid='app-update-installed']").TextContent);
         Assert.Equal("1.2.0-ci.1947.1", cut.Find("[data-testid='app-update-available']").TextContent);
         Assert.DoesNotContain("59c17afa", cut.Find("[data-testid='app-update-dialog']").TextContent);
         Assert.Contains("The elevated agent will download", cut.Find("[data-testid='app-update-explainer']").TextContent);
 
-        cut.Find("[data-testid='app-update-install']").Click();
+        cut.Press("[data-testid='app-update-install']");
 
         var dialog = cut.Find("[data-testid='app-update-dialog']");
         Assert.Empty(cut.FindAll("[data-testid='app-update-explainer']"));

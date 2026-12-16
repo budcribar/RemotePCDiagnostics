@@ -254,13 +254,13 @@ public class AudioDevicesTests : BunitContext
         Assert.Null(page.Find($"[data-device-id='{HeadphonesId}']").QuerySelector("[data-testid='audiodevices-play']"));
         Assert.NotNull(page.Find($"[data-device-id='{HeadphonesId}']").QuerySelector("[data-testid='audiodevices-fix-EnableAudioEndpoint']"));
 
-        page.Find($"[data-device-id='{SpkId}'] [data-testid='audiodevices-play']").Click();
+        page.Press($"[data-device-id='{SpkId}'] [data-testid='audiodevices-play']");
         page.WaitForAssertion(() => page.Find($"[data-device-id='{SpkId}'] [data-testid='audiodevices-answer-both']"));
         Assert.Equal("Waiting for answer", page.Find("[data-testid='interactive-status-audiodevices']").TextContent.Trim());
-        page.Find($"[data-device-id='{SpkId}'] [data-testid='audiodevices-answer-both']").Click();
+        page.Press($"[data-device-id='{SpkId}'] [data-testid='audiodevices-answer-both']");
         page.WaitForAssertion(() => Assert.Equal("passed", page.Find($"[data-device-id='{SpkId}']").GetAttribute("data-result")));
 
-        page.Find($"[data-device-id='{MicId}'] [data-testid='audiodevices-record']").Click();
+        page.Press($"[data-device-id='{MicId}'] [data-testid='audiodevices-record']");
         page.WaitForAssertion(() => Assert.Equal("passed", page.Find($"[data-device-id='{MicId}']").GetAttribute("data-result")));
         Assert.NotNull(page.Find($"[data-device-id='{MicId}'] [data-testid='audiodevices-playback']"));
         Assert.Contains("Level", page.Find($"[data-device-id='{MicId}'] [data-testid='audiodevices-level']").TextContent);

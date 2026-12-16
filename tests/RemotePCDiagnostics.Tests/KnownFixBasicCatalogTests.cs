@@ -152,8 +152,8 @@ public class KnownFixAreaPageUiTests : Bunit.BunitContext
             RemotePCDiagnostics.Core.ModuleSlugs.DeviceDrivers, RemotePCDiagnostics.Core.DiagnosticStatus.Error, drvReport.Summary, DateTimeOffset.UtcNow, drvReport));
 
         var drvPage = Render<RemotePCDiagnostics.UI.Pages.AreaPage>(p => p.Add(c => c.Slug, RemotePCDiagnostics.Core.ModuleSlugs.DeviceDrivers));
-        drvPage.Find("[data-testid='osquery-card-problems'] .card-summary-toggle").Click();
-        drvPage.Find("[data-testid='svc-row-fs7605']").Click();
+        drvPage.Press("[data-testid='osquery-card-problems'] .card-summary-toggle");
+        drvPage.Press("[data-testid='svc-row-fs7605']");
         var rowHint = drvPage.Find("[data-testid='known-fix-row-hint']");
         Assert.Contains("Suggested step: Try BIOS: Reset fingerprint on boot", rowHint.TextContent);
         Assert.Contains("Reset fingerprint on boot", rowHint.TextContent);
@@ -170,7 +170,7 @@ public class KnownFixAreaPageUiTests : Bunit.BunitContext
             RemotePCDiagnostics.Core.ModuleSlugs.EventLog, RemotePCDiagnostics.Core.DiagnosticStatus.Error, evReport.Summary, DateTimeOffset.UtcNow, evReport));
 
         var evPage = Render<RemotePCDiagnostics.UI.Pages.AreaPage>(p => p.Add(c => c.Slug, RemotePCDiagnostics.Core.ModuleSlugs.EventLog));
-        evPage.Find("[data-testid='osquery-card-windows-errors'] .card-summary-toggle").Click();
+        evPage.Press("[data-testid='osquery-card-windows-errors'] .card-summary-toggle");
         var cardHint = evPage.Find("[data-testid='known-fix-card-hint']");
         Assert.Contains("Suggested step: Shared UMDF boot failure across multiple devices", cardHint.TextContent);
     }

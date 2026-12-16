@@ -27,7 +27,7 @@ public sealed class PlansPageTests : BunitContext
 
         // Clicking Watch 90-second overview opens the modal with PlansOverview.
         Assert.Empty(cut.FindAll("[data-testid='promo-video-modal']"));
-        cut.Find("[data-testid='plans-watch-overview']").Click();
+        cut.Press("[data-testid='plans-watch-overview']");
         var modal = cut.Find("[data-testid='promo-video-modal']");
         Assert.Equal(PromoVideos.PlansOverview.Id, modal.GetAttribute("data-video-id"));
     }

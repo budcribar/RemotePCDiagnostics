@@ -93,7 +93,7 @@ public sealed class ActionDebounceTests : BunitContext
         Services.AddSingleton(new AppServices());
 
         var cut = Render<UndoAllPanel>();
-        await cut.Find("[data-testid='undo-all']").ClickAsync(new());
+        await cut.PressAsync("[data-testid='undo-all']");
 
         var undoAllMethod = typeof(UndoAllPanel).GetMethod("UndoAll", BindingFlags.Instance | BindingFlags.NonPublic)!;
         Task t1 = Task.CompletedTask;

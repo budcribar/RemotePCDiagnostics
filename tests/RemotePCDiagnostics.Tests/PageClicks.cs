@@ -9,10 +9,33 @@ namespace RemotePCDiagnostics.Tests;
 /// </summary>
 internal static class PageClicks
 {
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+
     /// <summary>Waits for the element, then finds and clicks it in one go.</summary>
     public static void Press<T>(this IRenderedComponent<T> cut, string selector) where T : IComponent
     {
-        cut.WaitForElement(selector, TimeSpan.FromSeconds(5));
+        cut.WaitForElement(selector, Wait);
         cut.InvokeAsync(() => cut.Find(selector).Click()).GetAwaiter().GetResult();
+    }
+
+    /// <summary>As <see cref="Press"/>; the task finishes when the page's own click code has.</summary>
+    public static Task PressAsync<T>(this IRenderedComponent<T> cut, string selector) where T : IComponent
+    {
+        cut.WaitForElement(selector, Wait);
+        return cut.InvokeAsync(() => cut.Find(selector).ClickAsync(new()));
+    }
+
+    /// <summary>Waits for a box or list, then finds it and gives it a value in one go.</summary>
+    public static void Set<T, TValue>(this IRenderedComponent<T> cut, string selector, TValue value) where T : IComponent
+    {
+        cut.WaitForElement(selector, Wait);
+        cut.InvokeAsync(() => cut.Find(selector).Change(value)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Waits for a text box, then finds it and types into it in one go.</summary>
+    public static void TypeInto<T, TValue>(this IRenderedComponent<T> cut, string selector, TValue value) where T : IComponent
+    {
+        cut.WaitForElement(selector, Wait);
+        cut.InvokeAsync(() => cut.Find(selector).Input(value)).GetAwaiter().GetResult();
     }
 }
