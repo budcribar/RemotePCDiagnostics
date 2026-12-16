@@ -1,4 +1,4 @@
-name: Sandbox trial (Store MSIX without full trust)
+name: Sandbox trial (Store MSIX without full trust, Agent installed)
 
 # Experiment for the Store: does the Store edition work as a partial-trust (AppContainer) package, without runFullTrust?
 # Builds the Store MSIX, makes a sandboxed copy of it (EntryPoint Windows.PartialTrustApplication, no runFullTrust),
@@ -27,6 +27,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 -StageOnly -Edition Store failed ($LASTEXITCODE)" }
           pwsh -NoProfile -File msix/Build-Msix.ps1 -SkipPublish
           if ($LASTEXITCODE -ne 0) { throw "Build-Msix.ps1 failed ($LASTEXITCODE)" }
+
+      - name: Install the Agent service (as a pass would)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pubDir = Join-Path $env:RUNNER_TEMP 'agent-publish'
+          dotnet publish src/RemotePCDiagnostics.Agent/RemotePCDiagnostics.Agent.csproj -c Release -r win-x64 --self-contained `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o $pubDir
+          if ($LASTEXITCODE -ne 0) { throw "Agent publish failed ($LASTEXITCODE)" }
+          $agentExe = Join-Path $pubDir 'RemotePCDiagnostics.Agent.exe'
+          # Loopback relay, as the CI Setup test does, so this runner never enrols anywhere.
+          $log = Join-Path $env:RUNNER_TEMP 'agent-install.log'
+          $p = Start-Process -FilePath $agentExe -ArgumentList 'install --server=http://127.0.0.1:9 --key=rpd_inv_setupsmoke123456 --consent=unattended --lifetime=persistent' `
+            -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Write-Host
+          if ($p.ExitCode -ne 0) { throw "Agent install failed ($($p.ExitCode))" }
+          # List pipe names instead of opening the pipe: the Agent serves one client at a time.
+          function Test-AgentPipe { [bool]([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like '*\rpd-agent-service' }) }
+          for ($i = 0; $i -lt 30 -and -not (Test-AgentPipe); $i++) { Start-Sleep -Seconds 1 }
+          Get-Service RemotePCDiagnosticsAgent | Format-List Name, Status, StartType
+          "Agent pipe present: $(Test-AgentPipe)"
+          "Runner user: $([Security.Principal.WindowsIdentity]::GetCurrent().Name); UAC EnableLUA: $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA)"
 
       - name: Make the sandboxed copy, then install and run each
         shell: pwsh
@@ -127,6 +149,11 @@ jobs:
               if (Test-Path $logCopy) {
                 Select-String -Path $logCopy -Pattern 'Auto-run' | Select-Object -First 80 | ForEach-Object { "[$label] log: $($_.Line)" }
                 Select-String -Path $logCopy -Pattern 'denied|Access is denied|0x80070005|UnauthorizedAccess|not permitted' | Select-Object -First 40 | ForEach-Object { "[$label] denied: $($_.Line)" }
+                Select-String -Path $logCopy -Pattern '\[elevation\]|rpd-agent-service|Agent pipe|admin pipe|AdminPipe' | Select-Object -First 60 | ForEach-Object { "[$label] agent: $($_.Line)" }
+              }
+              $agentLog = 'C:\ProgramData\RemotePCDiagnostics\logs\RemotePCDiagnostics.Agent.log'
+              if (Test-Path $agentLog) {
+                Get-Content $agentLog | Where-Object { $_ -match 'pipe|client|connect|denied|restricted' } | Select-Object -Last 40 | ForEach-Object { "[$label] agent log: $_" }
               }
               Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue
             }
