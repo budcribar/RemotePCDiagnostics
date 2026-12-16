@@ -78,7 +78,6 @@ public class DashboardSummaryTests
         Assert.Equal("for stress tests, use Run checks + stress tests", sum.NotRunHint);
         Assert.Equal(3, sum.StressNotRunCount);   // banner: "3 on-demand tests not run" → Stress tests
         Assert.Equal("On-demand tests not run: 3 (stress tests)", sum.StressNotRunNote);   // Stress tests page: same count as the link
-        Assert.True(sum.AuditNotRun);             // banner: "security audit not run" → Security audit
     }
 
     [Fact]
@@ -90,7 +89,6 @@ public class DashboardSummaryTests
         Assert.Null(sum.NotRunHint);
         Assert.Null(sum.StressNotRunNote);
         Assert.Equal(0, sum.StressNotRunCount);
-        Assert.True(sum.AuditNotRun);
     }
 
     [Fact]
@@ -117,7 +115,6 @@ public class DashboardSummaryTests
         var sum = DashboardSummary.Build([.. AllStress(DiagnosticStatus.Ok), Audit(DiagnosticStatus.Ok)], null);
         Assert.Null(sum.NotRunNote);
         Assert.Equal(0, sum.StressNotRunCount);
-        Assert.False(sum.AuditNotRun);
         Assert.Empty(sum.Problems);
     }
 
@@ -130,6 +127,5 @@ public class DashboardSummaryTests
         var sum = DashboardSummary.Build(mods, null, ["CpuStress", "MemoryTest", "GpuStress", "diskSurfaceScan"]);
         Assert.Equal(4, sum.StressNotRunCount);
         Assert.Equal("On-demand tests not run: 4 (stress tests and disk surface scan)", sum.StressNotRunNote);
-        Assert.True(sum.AuditNotRun);
     }
 }

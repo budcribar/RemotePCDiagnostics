@@ -119,8 +119,10 @@ public class NoAgentDegradationTests
     [Fact]
     public void Agent_only_on_demand_modules_are_marked_RequiresAgent_and_hidden_without_agent()
     {
-        foreach (var id in new[] { ModuleIds.DismScanHealth, ModuleIds.SfcVerifyOnly, ModuleIds.DiskSurfaceScan, ModuleIds.DriveSelfTest, ModuleIds.BatteryDrain, ModuleIds.SecurityAudit })
+        foreach (var id in new[] { ModuleIds.DismScanHealth, ModuleIds.SfcVerifyOnly, ModuleIds.DiskSurfaceScan, ModuleIds.DriveSelfTest, ModuleIds.BatteryDrain })
             Assert.True(BuiltInModules.Descriptors.Single(d => d.Id == id).RequiresAgent, $"Expected {id} to have RequiresAgent = true");
+        // The Linux audit reads files anyone can read, so it needs no Agent.
+        Assert.Equal(!OperatingSystem.IsLinux(), BuiltInModules.Descriptors.Single(d => d.Id == ModuleIds.SecurityAudit).RequiresAgent);
 
         var store = new ResultStore();
         var diag = new DiagnosticsService(store, [

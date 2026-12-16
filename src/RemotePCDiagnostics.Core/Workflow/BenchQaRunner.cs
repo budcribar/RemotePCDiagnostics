@@ -367,7 +367,9 @@ public sealed class BenchQaRunner
             peripheralSlugs.Add(ModuleSlugs.NpuTest);
 
         var securitySlugs = new List<string>();
-        if (includeSecurityAudit && diag.CanRun(ModuleSlugs.SecurityAudit))
+        // Run all includes the audit, so it only gets a step of its own when single checks were picked.
+        var auditInRunAll = runAllBaseChecks && diag.Modules.Any(m => m.Name == ModuleSlugs.SecurityAudit && m.IncludeInRunAll);
+        if (includeSecurityAudit && !auditInRunAll && diag.CanRun(ModuleSlugs.SecurityAudit))
             securitySlugs.Add(ModuleSlugs.SecurityAudit);
 
         var runItems = HardwareQaCertificate.AllSelectableItemIds
@@ -486,6 +488,7 @@ public sealed class BenchQaRunner
                 }
                 token.ThrowIfCancellationRequested();
                 foreach (var b in BaseCheckItems) MarkItemDone(b.ItemId, raise: false);
+                if (includeSecurityAudit && auditInRunAll) MarkItemDone("security", raise: false);
                 CompletedSteps = 1;
                 Raise();
             }

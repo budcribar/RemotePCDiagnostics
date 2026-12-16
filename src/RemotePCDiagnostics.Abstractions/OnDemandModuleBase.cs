@@ -1,7 +1,7 @@
 namespace RemotePCDiagnostics.Core;
 
 /// <summary>
-/// Shared plumbing for on-demand interactive diagnostic modules (<see cref="IncludeInRunAll"/> is false): linked cancellation token source
+/// Shared plumbing for on-demand interactive diagnostic modules (<see cref="IncludeInRunAll"/> is false unless the module says otherwise): linked cancellation token source
 /// with <see cref="Cancel"/>, standard <see cref="DiagnosticResult.Cancelled"/> mapping, <see cref="Updated"/> event, and logger helpers.
 /// </summary>
 public abstract class OnDemandModuleBase(ILogger? log) : IDiagnosticModule
@@ -14,7 +14,7 @@ public abstract class OnDemandModuleBase(ILogger? log) : IDiagnosticModule
     public abstract string Name { get; }
     public abstract Guid Id { get; }
     public abstract string DisplayName { get; }
-    public bool IncludeInRunAll => false;
+    public virtual bool IncludeInRunAll => false;
     public event EventHandler<DiagnosticResult>? Updated;
 
     protected internal void RaiseUpdated(DiagnosticResult r) => Updated?.Invoke(this, r);

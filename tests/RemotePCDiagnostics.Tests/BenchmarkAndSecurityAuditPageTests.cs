@@ -885,7 +885,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var mod = Assert.Single(modules);
         var auditMod = Assert.IsType<SecurityAuditModule>(mod);
         Assert.Equal(ModuleIds.SecurityAudit, auditMod.Id);
-        Assert.False(auditMod.IncludeInRunAll);
+        Assert.True(auditMod.IncludeInRunAll);
 
         var diag = new DiagnosticsService(new ResultStore(), modules);
         registrar.ApplyTo(diag.Catalog);

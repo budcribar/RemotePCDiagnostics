@@ -72,14 +72,12 @@ public class InteractiveTestsTests
 
         var stressIdx = content.IndexOf("data-testid=\"nav-stress\"", StringComparison.OrdinalIgnoreCase);
         var interactiveIdx = content.IndexOf("data-testid=\"nav-interactive\"", StringComparison.OrdinalIgnoreCase);
-        var secAuditIdx = content.IndexOf("data-testid=\"nav-security-audit\"", StringComparison.OrdinalIgnoreCase);
 
         Assert.True(stressIdx >= 0, "Stress nav link should exist");
         Assert.True(interactiveIdx >= 0, "Interactive nav link should exist");
-        Assert.True(secAuditIdx >= 0, "Security audit nav link should exist");
+        Assert.DoesNotContain("nav-security-audit", content); // one of the checks, no page of its own in the menu
 
         Assert.True(interactiveIdx > stressIdx, "Interactive tests should be placed after Stress tests");
-        Assert.True(secAuditIdx > interactiveIdx, "Security audit should be placed after Interactive tests");
         Assert.Contains("href=\"interactive\"", content);
     }
 

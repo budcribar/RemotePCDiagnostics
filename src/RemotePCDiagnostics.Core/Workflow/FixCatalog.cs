@@ -128,6 +128,10 @@ public static class FixCatalog
 
     private static bool CanRunUnattended(MemoryAction action) => UnattendedMemoryActions.Contains(action.Type);
 
+    /// <summary>A check's cards; the security audit's settings as cards, so their fixes are offered like any other.</summary>
+    private static AreaReport? CardsOf(DiagnosticResult r) =>
+        r.Report() is Security.SecurityAuditReport audit ? Security.SecurityAuditFixes.ToAreaReport(audit) : r.Report() as AreaReport;
+
     /// <param name="catalog">Names a fix's area when it isn't one of the fixed areas; defaults to the built-in modules.</param>
     /// <param name="appliedChanges">Changes already applied and still in the undo journal; matching fixes are omitted from Review (shown only for Undo).</param>
     public static IReadOnlyList<WorkflowFix> Build(IEnumerable<DiagnosticResult> results, IEnumerable<MemorySuggestion> suggestions, RemediationService? plans = null,
@@ -144,7 +148,7 @@ public static class FixCatalog
 
         foreach (var r in results.SelectMany(Components))
         {
-            if (r.Report() is not AreaReport rep) continue;
+            if (CardsOf(r) is not { } rep) continue;
             var areaKey = AreaNames.GetValueOrDefault(r.ModuleName) ?? (catalog ?? BuiltInCatalog.Value).DisplayName(r.ModuleName);
             var area = LocalizedArea(areaKey);
             foreach (var card in rep.Cards)
@@ -327,7 +331,7 @@ public static class FixCatalog
         void Add(string line) { if (!list.Contains(line)) list.Add(line); }
         foreach (var r in results)
         {
-            if (r.Report() is not AreaReport rep) continue;
+            if (CardsOf(r) is not { } rep) continue;
             foreach (var a in rep.Cards.SelectMany(c => (c.Actions ?? []).Concat(c.Rows.SelectMany(row => row.Actions ?? []))))
             {
                 var what = string.IsNullOrWhiteSpace(a.TargetLabel) ? string.IsNullOrWhiteSpace(a.Target) ? a.ButtonText : $"{a.ButtonText} ({a.Target})" : $"{a.ButtonText} ({a.TargetLabel})";

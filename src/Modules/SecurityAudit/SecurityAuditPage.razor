@@ -1,10 +1,12 @@
-@* The security audit module's own page, shown at /security-audit (SecurityAuditRoute in the app's UI) and on its module page. *@
+@* The security audit's details: in its card on the Checks page (Embedded: the card has Run, Cancel, the status and the progress), and on
+   its own at /security-audit (the portal opens that one) and on its module page. *@
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Security
 @using static RemotePCDiagnostics.UI.Localization.UiText
 @inherits ModuleDetailsBase
-@* On-demand security baseline audit (bundled HardeningKitty, read-only Audit mode). Only friendly text here; detail goes to the log. *@
+@implements IMountedWhileScanRuns
+@* Security baseline audit (bundled HardeningKitty, read-only Audit mode). Only friendly text here; detail goes to the log. *@
 @{
     // The module itself in process; out of process the app's stand-in for it (the page then reads only its results).
     var m = Module;
@@ -18,17 +20,14 @@ else
     var r = Store.Get(m.Name);
     var rep = r.Payload as SecurityAuditReport;
     var running = r.Status == DiagnosticStatus.Running;
-    // Opened from a Dashboard finding (security-audit?finding=<id>): that setting's details open once its report is here.
-    if (_openFinding is { } want && !running && rep is not null)
-    {
-        _openFinding = null;
-        _open = rep.Findings.FirstOrDefault(f => string.Equals(f.Id, want, StringComparison.OrdinalIgnoreCase)) ?? _open;
-    }
     var suiteBusy = Diagnostics.IsStressSuiteRunning;
+    @if (!Embedded)
+    {
     <CheckToolbar IconName="sec" Title="@CoreText.ModuleName(m.Name, m.DisplayName)" TitleTestId="audit-title" Class="toolbar-grouped">
         @if (running) { <button data-testid="audit-cancel" @onclick="() => Cancel(m)">@L("Common.Cancel")</button> }
         else { <button data-testid="audit-start" disabled="@suiteBusy" @onclick="() => Start(m)">@(r.Status == DiagnosticStatus.NotRun ? L("SecurityAudit.StartAudit") : L("Common.RunAgain"))</button> }
     </CheckToolbar>
+    }
     <p class="meta" data-testid="audit-intro">@(OperatingSystem.IsLinux() && App?.SimulatedPc != true ? "Read-only Linux security baseline check (firewall, automatic updates, kernel and network hardening, SSH, and account settings)." : L("SecurityAudit.Intro"))</p>
     @* Red only when the audit ended in an error with no report; a finished audit shows its findings in the cards below. *@
     @if (running)
@@ -49,7 +48,7 @@ else
             }
         </CheckStatusLine>
     }
-    @if (running)
+    @if (running && !Embedded)
     {
         <RunProgress TestId="audit-run-progress" Indeterminate="true" />
         <div class="cards">
@@ -258,14 +257,12 @@ else
         catch { /* no history source: keep "Not run" */ }
     }
 
-    /// <summary>finding=&lt;id&gt; (the Dashboard's Review &amp; fix): opens that setting's details.</summary>
-    [SupplyParameterFromQuery(Name = "finding")] public string? FindingQuery { get; set; }
-    private string? _openFinding;
+    /// <summary>Shown inside its card on the Checks page.</summary>
+    [CascadingParameter(Name = ModuleDetailsView.EmbeddedName)] public bool Embedded { get; set; }
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        _openFinding = string.IsNullOrWhiteSpace(FindingQuery) ? null : FindingQuery;
         if (Module is { } m)
         {
             _ = LoadLastRunAsync(m.Name);

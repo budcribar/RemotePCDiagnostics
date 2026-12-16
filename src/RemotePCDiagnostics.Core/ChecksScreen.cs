@@ -217,9 +217,9 @@ public sealed class ChecksScreenState
 
     public IReadOnlyList<IDiagnosticModule> ChecksModules => GetChecksModules();
 
-    /// <remarks>A module the catalog puts on a page of its own (Interactive tests, Security audit) is never listed here, even when the
+    /// <remarks>A module the catalog puts on a page of its own (Interactive tests) is never listed here, even when the
     /// module itself still answers IncludeInRunAll true through <see cref="IDiagnosticModule"/>.
-    /// With no Agent running (<see cref="NoAgentRunning"/>: none installed, or a stopped one) the checks that need one (DISM, SFC) aren't
+    /// With no Agent running (<see cref="NoAgentRunning"/>: none installed, or a stopped one) the checks that need one (DISM, SFC, the security audit) aren't
     /// listed either: they can't run. The Dashboard says when an installed Agent is stopped, and starts it.</remarks>
     private IReadOnlyList<IDiagnosticModule> GetChecksModules()
     {
@@ -273,19 +273,19 @@ public sealed class ChecksScreenState
 
     public IReadOnlyList<IDiagnosticModule> Modules(CheckGroup g) => g == CheckGroup.Checks ? ChecksModules : StressModules;
 
-    public const string ChecksRoute = "checks", StressRoute = "stress", SecurityAuditRoute = "security-audit", InteractiveRoute = "interactive";
+    public const string ChecksRoute = "checks", StressRoute = "stress", InteractiveRoute = "interactive";
 
     /// <summary>Which list a page address shows: "stress" (any case, with or without query/fragment/trailing slash) is Stress tests,
     /// anything else (e.g. "checks") is Checks.</summary>
     public static CheckGroup GroupForPath(string? baseRelativePath) =>
         (baseRelativePath ?? "").Split('?', '#')[0].Trim('/').Equals(StressRoute, StringComparison.OrdinalIgnoreCase) ? CheckGroup.Stress : CheckGroup.Checks;
 
-    /// <summary>Which page shows <paramref name="module"/>: "security-audit", "stress" or "checks" (also for anything else).</summary>
+    /// <summary>Which page shows <paramref name="module"/>: "interactive", "stress" or "checks" (also for anything else).</summary>
     public string PageFor(string module) =>
         _diag.Catalog.Find(module)?.Page is { } page ? page
         : StressModules.Any(m => string.Equals(m.Name, module, StringComparison.OrdinalIgnoreCase)) ? StressRoute : ChecksRoute;
 
-    /// <summary>The group (page) a module belongs to, or null for the security audit and modules on neither page.</summary>
+    /// <summary>The group (page) a module belongs to, or null for modules on neither page.</summary>
     public CheckGroup? GroupOf(string module) =>
         ChecksModules.Any(m => string.Equals(m.Name, module, StringComparison.OrdinalIgnoreCase)) ? CheckGroup.Checks
         : StressModules.Any(m => string.Equals(m.Name, module, StringComparison.OrdinalIgnoreCase)) ? CheckGroup.Stress : null;

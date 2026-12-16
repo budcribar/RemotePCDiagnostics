@@ -383,6 +383,18 @@ public class BenchQaAndWheaTests
     }
 
     [Fact]
+    public async Task BenchQaRunner_runs_the_audit_once_when_Run_all_includes_it()
+    {
+        var store = new ResultStore();
+        var ran = new ConcurrentQueue<string>();
+        IDiagnosticModule Quick(string slug) => new FakeModule(slug, _ => { ran.Enqueue(slug); return Task.FromResult(FakeModule.Ok(slug)); });
+        var runner = new BenchQaRunner(new DiagnosticsService(store, [Quick(ModuleSlugs.Osquery), Quick(ModuleSlugs.SecurityAudit)]), store);
+        await runner.StartBenchQaAsync(includeStress: false, includeAudioCamera: false, includeSecurityAudit: true);
+        Assert.Equal(runner.TotalSteps, runner.CompletedSteps);
+        Assert.Single(ran, ModuleSlugs.SecurityAudit);
+    }
+
+    [Fact]
     public async Task BenchQaRunner_RunsSecurityAudit_WhenIncluded()
     {
         var store = new ResultStore();

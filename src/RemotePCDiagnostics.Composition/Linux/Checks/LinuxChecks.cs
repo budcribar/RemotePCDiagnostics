@@ -62,7 +62,8 @@ public static class LinuxChecks
         var f = files ?? LinuxSystemFiles.Live;
         if (moduleId == ModuleIds.SecurityAudit)
             return sp => new LinuxSecurityAuditModule(f, sp.GetService<SystemCommandRunner>(),
-                sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers ? RpcdComposition.For<LinuxSecurityAuditModule>(loggers) : null);
+                sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers ? RpcdComposition.For<LinuxSecurityAuditModule>(loggers) : null,
+                sp.GetService<ResultStore>() is { } results ? () => results.Get(ModuleSlugs.SecurityEssentials) : null);
         if (OwnVersions.TryGetValue(moduleId, out var own))
             return sp => own(f, sp.GetService<SystemCommandRunner>(),
                 sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>() is { } loggers ? RpcdComposition.For<LinuxCheck>(loggers) : null);

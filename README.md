@@ -93,13 +93,12 @@ Power, Plug and Play, profiles, user manager, Group Policy, Task Scheduler, Trus
 Stop/Restart; a stopped protected service may still be started. In Remote mode actions are attributed to "Remote user" and the
 person at the PC gets a pop-up notice; the app cannot tell whether a specific click came from the local window or the remote browser.
 
-## Checks, Stress tests and Security audit pages
+## Checks and Stress tests pages
 
-The sidebar has three separate items after Service workflow:
+The sidebar has two separate items after Service workflow:
 
-- **Checks** (`/checks`) – the quick read-only system checks (everything in Run all: hardware inventory, sensors, drives and disk health, services, programs and patches, network, Windows error log, crashes, resource hogs…).
+- **Checks** (`/checks`) – the quick read-only system checks (everything in Run all: hardware inventory, sensors, drives and disk health, services, programs and patches, network, Windows error log, crashes, resource hogs, security audit…). The security audit needs the Agent, and isn't listed while none is running. What Security essentials already shows as a problem is listed there and not counted again in the audit.
 - **Stress tests** (`/stress`) – CPU, memory, disk speed, GPU and network stability stress tests, then the on-demand audio tests (speaker to microphone, microphone to speaker), the webcam test and the NPU test (hidden entirely on PCs without an NPU). The on-demand tests are not ticked by default and run on their own after the stress tests when ticked.
-- **Security audit** (`/security-audit`, also `/module/securityaudit`) – its own page and its own Start; it is not in either list.
 
 Each list has a select-all box, "N of M selected", status pills and a **Run selected** button that turns into **Stop** while running. The Stress tests page has a **Short / Extended** switch (about 1 min / 5 min per test); tests run one at a time and stop automatically if the PC gets too hot or a test fails. Clicking a row (or Enter/Space) opens its details on the right, with **Run just this**. Stopping a run never hides the previous result, and labels show which mode a result came from, e.g. "Passed (short run)". The divider between the list and the details can be dragged or moved with the arrow keys; its position is remembered. Below about 900 px the details stack under the list. Results are still written to the Windows Event Log and appear in History as before.
 
@@ -275,7 +274,7 @@ The Host's `app.manifest` sets `requestedExecutionLevel level="requireAdministra
 The Dashboard banner is one compact row: health status on the left (problem names link to the page that shows that test),
 **Run all checks** (quick checks only; stress tests stay out of it), **Run checks + stress tests (short)** (about 5 min) and
 **Run checks + stress tests (extended)** (about 25 min) on the right; the times are in the buttons' tooltips. Under the status, small
-text shows "Last checked …", "N on-demand tests not run" (links to Stress tests) and "security audit not run" (links to Security audit). One click, no
+text shows "Last checked …", and "N on-demand tests not run" (links to Stress tests). One click, no
 confirmation (also in Remote mode; the person at the PC already let the remote user in). It runs the quick checks
 (`RunAllAsync`), then `DiagnosticsService.RunStressSuiteAsync` runs the stress tests strictly one at a time: CPU,
 Memory, Disk, GPU, Network. Short = 1 minute per test (memory in Quick mode); Extended = 5 minutes per test (memory in

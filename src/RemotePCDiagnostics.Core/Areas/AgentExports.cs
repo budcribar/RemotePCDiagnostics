@@ -484,7 +484,8 @@ public static class AgentExports
     public static object BuildAudit(SecurityAuditReport report)
     {
         static int Rank(AuditFinding f) => f.Outcome switch { AuditOutcome.Failed => 0, AuditOutcome.Warning => 1, AuditOutcome.NotChecked => 2, _ => 3 };
-        var attention = report.Shown.Where(f => f.Outcome != AuditOutcome.Passed)
+        var elsewhere = report.ListedInEssentials;
+        var attention = report.Shown.Where(f => f.Outcome != AuditOutcome.Passed && !elsewhere.Contains(f))
             .OrderBy(Rank).ThenBy(f => f.Id, StringComparer.OrdinalIgnoreCase).ToList();
         return new
         {
@@ -498,6 +499,8 @@ public static class AgentExports
             failed = report.Failed,
             notChecked = report.NotChecked,
             highRisk = report.HighRisk,
+            // Problems SecurityEssentials already reports, left out of the counts and findings here.
+            listedInSecurityEssentials = elsewhere.Count == 0 ? null : elsewhere.Select(f => V(f.Id)).ToList(),
             attentionCount = attention.Count,
             findings = attention.Take(MaxFindings).Select(f => new
             {

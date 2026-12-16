@@ -118,9 +118,8 @@ try {
     }
   }
 
-  // Sidebar: Checks, Stress tests, Interactive tests and Security audit are separate items. With no Agent the audit isn't offered.
-  if (noAgent && await page.getByTestId('nav-security-audit').count()) throw new Error('Security audit should be hidden when no Agent is installed');
-  for (const id of ['nav-checks', 'nav-stress', 'nav-interactive', ...(noAgent ? [] : ['nav-security-audit'])]) await page.getByTestId(id).waitFor({ state: 'visible', timeout: 10_000 });
+  // Sidebar: Checks, Stress tests and Interactive tests are separate items. The security audit is one of the checks.
+  for (const id of ['nav-checks', 'nav-stress', 'nav-interactive']) await page.getByTestId(id).waitFor({ state: 'visible', timeout: 10_000 });
 
   // Checks screen: loads with list open, a row opens the detail pane, Run buttons enable correctly. Stress tests are never started here.
   await page.getByTestId('nav-checks').click();
@@ -140,7 +139,7 @@ try {
   await page.getByTestId('nav-stress').click();
   await page.getByTestId('checks-group-stress').waitFor({ state: 'visible', timeout: 15_000 });
   if (await page.getByTestId('checks-group-checks').count()) throw new Error('System checks should not be listed on the Stress tests page');
-  if (await page.getByTestId('checks-row-securityaudit').count()) throw new Error('The security audit has its own page');
+  if (await page.getByTestId('checks-row-securityaudit').count()) throw new Error('The security audit belongs on the Checks page');
   if (noAgent) {
     for (const id of ['checks-row-dismscanhealth', 'checks-row-sfcverifyonly', 'checks-row-disksurfacescan', 'checks-row-driveselftest'])
       if (await page.getByTestId(id).count()) throw new Error(`Agent-only module ${id} should be hidden when no Agent is installed`);
@@ -179,15 +178,14 @@ try {
   console.log('Interactive tests page: loaded and selection OK');
   await page.screenshot({ path: `${outDir}/interactive.png`, fullPage: true });
 
-  // Security audit: own sidebar item and page (not started here).
-  const openSecurityAudit = async () => {
-    await page.getByTestId('nav-security-audit').click();
-    await page.getByTestId('audit-title').waitFor({ state: 'visible', timeout: 15_000 });
-  };
-  if (!noAgent) await openSecurityAudit();
-
   // Back to Checks for the resource hogs row.
   await page.getByTestId('nav-checks').click();
+
+  // Security audit: one of the checks (not started here). With no Agent it isn't offered.
+  await page.getByTestId('checks-row-resourcehogs').waitFor({ state: 'attached', timeout: 15_000 });
+  const auditRow = page.getByTestId('checks-row-securityaudit');
+  if (!noAgent) await auditRow.waitFor({ state: 'attached', timeout: 15_000 });
+  else if (await auditRow.count()) throw new Error('Security audit should be hidden when no Agent is installed');
 
   // Resource hogs: "Ways to use less memory" renders (suggestions, or the empty/error state). Actions are never clicked here.
   // A check's card shows nothing below it until it has run: run it, then open its Details (a passed check starts collapsed).
@@ -248,7 +246,8 @@ try {
     await page.getByTestId('dashboard-agent-notice').waitFor({ state: 'detached', timeout: 15_000 });
     console.log('Admin Repair Mode helper connected over Named Pipe from the Dashboard notice');
     // What was hidden for want of the Agent comes back by itself.
-    await openSecurityAudit();
+    await page.getByTestId('nav-checks').click();
+    await auditRow.waitFor({ state: 'attached', timeout: 15_000 });
     console.log('Security audit: hidden without the Agent, back once it connected');
   } else if (simulateStandardUser) {
     await page.getByTestId('nav-workflow').click();
