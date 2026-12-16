@@ -113,6 +113,10 @@ jobs:
               if (-not $pipeUp) { Start-Sleep -Seconds 1 }
             }
             "[$label] Agent pipe offered before launch: $pipeUp"
+            "[$label] pipes named rpd*: $(([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -match 'rpd' }) -join ', ')"
+            $repo = 'HKLM:\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages'
+            Get-ChildItem $repo -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*RemotePCDiagnostics*' } |
+              ForEach-Object { "[$label] repository: $($_.PSChildName) root=$((Get-ItemProperty $_.PSPath).PackageRootFolder)" }
             $pkgData = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)"
             $started = Get-Date
             $hostProc = $null
@@ -161,7 +165,7 @@ jobs:
               }
               $agentLog = 'C:\ProgramData\RemotePCDiagnostics\logs\RemotePCDiagnostics.Agent.log'
               if (Test-Path $agentLog) {
-                Get-Content $agentLog | Where-Object { $_ -match 'pipe|client|denied|restricted|did not match|prohibited|console|local-pipe' -and $_ -notmatch 'AgentHub' } | Select-Object -Last 40 | ForEach-Object { "[$label] agent log: $_" }
+                Get-Content $agentLog | Where-Object { $_ -notmatch 'AgentHub|Reconnecting in' } | Select-Object -Last 60 | ForEach-Object { "[$label] agent log: $_" }
               }
               Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue
             }
