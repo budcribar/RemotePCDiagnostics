@@ -979,4 +979,11 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Wert</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Die installierten Programme konnten nicht gelesen werden.</value></data>
   <data name="Service.CheckingAgain" xml:space="preserve"><value>Erneute Prüfung nach den Reparaturen…</value></data>
+  <data name="Cert.Speed" xml:space="preserve"><value>Geschwindigkeit</value></data>
+  <data name="Cert.SpeedTitle" xml:space="preserve"><value>Geschwindigkeit vorher und nachher</value></data>
+  <data name="Cert.SpeedMeasured" xml:space="preserve"><value>{0} Messwerte</value></data>
+  <data name="Cert.SeePage" xml:space="preserve"><value>Details auf Seite {0}</value></data>
+  <data name="Cert.PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
+  <data name="Cert.WhatChanged" xml:space="preserve"><value>Was geändert wurde</value></data>
+  <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Beide Messungen wurden nach einem Neustart mit denselben Tests durchgeführt.</value></data>
 </root>

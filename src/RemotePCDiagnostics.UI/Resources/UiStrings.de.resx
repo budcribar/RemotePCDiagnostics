@@ -294,9 +294,6 @@
   <data name="Workflow.StartChecks" xml:space="preserve">
     <value>Start: alle Prüfungen ausführen</value>
   </data>
-  <data name="Certificates.Title" xml:space="preserve">
-    <value>QA-Zertifikat</value>
-  </data>
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>Prüfung öffnen</value>
   </data>
@@ -383,9 +380,6 @@
   </data>
   <data name="Common.Delete" xml:space="preserve">
     <value>Löschen</value>
-  </data>
-  <data name="Common.Open" xml:space="preserve">
-    <value>Öffnen</value>
   </data>
   <data name="Common.CloseDialog" xml:space="preserve">
     <value>Dialog schließen</value>
@@ -1365,35 +1359,8 @@
   <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
     <value>Führt den Nachher-Build auf Ihrem vorhandenen Dev Drive ({0}) aus, ohne ein neues Laufwerk zu erstellen.</value>
   </data>
-  <data name="Qa.AttentionPlural" xml:space="preserve">
-    <value>{0} Elemente erfordern Aufmerksamkeit</value>
-  </data>
-  <data name="Qa.AttentionSingular" xml:space="preserve">
-    <value>1 Element erfordert Aufmerksamkeit</value>
-  </data>
-  <data name="Qa.BannerHeading" xml:space="preserve">
-    <value>Hardware-QA-Prüfung</value>
-  </data>
-  <data name="Qa.BannerSummary" xml:space="preserve">
-    <value>SMBIOS, SMART, Akku, WHEA, DISM/SFC, optionale Belastungs- &amp; E/A-Prüfungen</value>
-  </data>
-  <data name="Qa.CertificatePreview" xml:space="preserve">
-    <value>Zertifikatsvorschau</value>
-  </data>
-  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
-    <value>Vorschau des Hardware-QA-Zertifikats</value>
-  </data>
-  <data name="Qa.ChipFail" xml:space="preserve">
-    <value>FEHLER</value>
-  </data>
-  <data name="Qa.ChipNote" xml:space="preserve">
-    <value>HINWEIS</value>
-  </data>
   <data name="Qa.CollapseGroup" xml:space="preserve">
     <value>{0} zuklappen</value>
-  </data>
-  <data name="Qa.DownloadHtml" xml:space="preserve">
-    <value>HTML herunterladen</value>
   </data>
   <data name="Qa.ExpandGroup" xml:space="preserve">
     <value>{0} aufklappen</value>
@@ -1413,9 +1380,6 @@
   <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
     <value>Öffnen Sie die Prüfung, drücken Sie Überwachung starten, schließen Sie nacheinander einen Monitor an jeden Videoanschluss an und drücken Sie Fertigstellen. Dieser Schritt endet, sobald die Prüfung ein Ergebnis hat.</value>
   </data>
-  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Im Portal veröffentlicht:</value>
-  </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>QA-Zertifikat konnte nicht veröffentlicht werden: {0}</value>
   </data>
@@ -1424,21 +1388,6 @@
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
     <value>Melden Sie sich in diesem Browser im Portal an, um QA-Zertifikate zu veröffentlichen.</value>
-  </data>
-  <data name="Qa.Publishing" xml:space="preserve">
-    <value>Wird veröffentlicht…</value>
-  </data>
-  <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Im Portal veröffentlichen</value>
-  </data>
-  <data name="Qa.Rerun" xml:space="preserve">
-    <value>Erneut ausführen</value>
-  </data>
-  <data name="Qa.RerunFailed" xml:space="preserve">
-    <value>Fehlgeschlagene erneut ausführen ({0})</value>
-  </data>
-  <data name="Qa.RerunningProgress" xml:space="preserve">
-    <value>Wird erneut ausgeführt ({0}/{1})…</value>
   </data>
   <data name="Qa.RerunOne" xml:space="preserve">
     <value>Erneut ausführen</value>
@@ -1449,32 +1398,8 @@
   <data name="Qa.RunningProgress" xml:space="preserve">
     <value>QA läuft ({0} von {1} geprüft)…</value>
   </data>
-  <data name="Qa.SavedPathLocal" xml:space="preserve">
-    <value>Gespeichert: {0} (drücken Sie Strg+P im Browser zum Drucken).</value>
-  </data>
-  <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>Gespeichert: {0} (im Portal zum Branden &amp; Hosten hochladen oder Strg+P im Browser zum Drucken drücken).</value>
-  </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>Das HTML-Zertifikat konnte nicht auf die Festplatte dieses PCs geschrieben werden.</value>
-  </data>
-  <data name="Qa.SaveHtml" xml:space="preserve">
-    <value>HTML speichern</value>
-  </data>
-  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
-    <value>keine automatische Behebung: in Windows ändern und dann erneut ausführen</value>
-  </data>
-  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
-    <value>aktuell {0}, empfohlen {1}</value>
-  </data>
-  <data name="Qa.SelectAllNone" xml:space="preserve">
-    <value>Alle / keine auswählen</value>
-  </data>
-  <data name="Qa.SelectedCount" xml:space="preserve">
-    <value>{0} von {1} ausgewählt</value>
-  </data>
-  <data name="Qa.SelectedTestedCount" xml:space="preserve">
-    <value>{0} von {1} ausgewählten Prüfungen getestet</value>
   </data>
   <data name="Qa.SkippedDone" xml:space="preserve">
     <value>{0} von {1} ausgewählten Prüfungen können auf diesem PC nicht ausgeführt werden und wurden übersprungen: {2}.</value>
@@ -1485,35 +1410,8 @@
   <data name="Qa.SkipThisStep" xml:space="preserve">
     <value>Diesen Schritt überspringen</value>
   </data>
-  <data name="Qa.StartQaCheck" xml:space="preserve">
-    <value>QA-Prüfung starten</value>
-  </data>
-  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
-    <value>{0} von {1} Subsystemen geprüft</value>
-  </data>
-  <data name="Qa.Subtitle" xml:space="preserve">
-    <value>Führen Sie eine Hardware-QA-Prüfung durch und speichern oder veröffentlichen Sie ein 1-seitiges QR-Zertifikat für diesen PC.</value>
-  </data>
-  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
-    <value>Aufmerksamkeit erforderlich</value>
-  </data>
-  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
-    <value>Zertifiziert bestanden</value>
-  </data>
-  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
-    <value>Eingangs-Schnappschuss am Prüfplatz</value>
-  </data>
-  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
-    <value>Mit Hinweisen bestanden</value>
-  </data>
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>QA läuft</value>
-  </data>
-  <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>automatische Prüfungen abgeschlossen; beenden Sie {0}, um das Zertifikat fertigzustellen</value>
-  </data>
-  <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>Warten auf {0}</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>Portal-Übersicht ansehen</value>

@@ -979,4 +979,11 @@
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>值</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>无法读取已安装的程序。</value></data>
   <data name="Service.CheckingAgain" xml:space="preserve"><value>修复后正在重新检查…</value></data>
+  <data name="Cert.Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Cert.SpeedTitle" xml:space="preserve"><value>维修前后的速度</value></data>
+  <data name="Cert.SpeedMeasured" xml:space="preserve"><value>{0} 项测量</value></data>
+  <data name="Cert.SeePage" xml:space="preserve"><value>详见第 {0} 页</value></data>
+  <data name="Cert.PageOf" xml:space="preserve"><value>第 {0} 页，共 {1} 页</value></data>
+  <data name="Cert.WhatChanged" xml:space="preserve"><value>更改内容</value></data>
+  <data name="Cert.SpeedSameWay" xml:space="preserve"><value>两次测量均在重启后使用相同的测试进行。</value></data>
 </root>

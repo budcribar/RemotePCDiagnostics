@@ -85,6 +85,11 @@ public sealed partial class WorkflowService
     /// <summary>The service's tests as they stand now; empty without a service.</summary>
     public IReadOnlyList<ServiceTest> CurrentResults => State.Service is { } plan ? Results(plan) : [];
 
+    /// <summary>What the service changed on the PC and is still in place.</summary>
+    internal static IReadOnlyList<string> AppliedFixes(WorkflowState s) => s.Outcomes
+        .Where(o => o.Success && !o.Skipped && !(o.Changes is { Count: > 0 } c && c.All(x => x.UndoneUtc is not null)))
+        .Select(o => o.Title).Distinct().ToList();
+
     private void SaveFirstCheck()
     {
         if (State.Service is not { } plan) return;

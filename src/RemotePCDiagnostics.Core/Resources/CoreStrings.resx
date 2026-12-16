@@ -979,4 +979,11 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Value</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>The installed programs couldn't be read.</value></data>
   <data name="Service.CheckingAgain" xml:space="preserve"><value>Checking again after the fixes…</value></data>
+  <data name="Cert.Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Cert.SpeedTitle" xml:space="preserve"><value>Speed before and after</value></data>
+  <data name="Cert.SpeedMeasured" xml:space="preserve"><value>{0} measurements</value></data>
+  <data name="Cert.SeePage" xml:space="preserve"><value>Details on page {0}</value></data>
+  <data name="Cert.PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Cert.WhatChanged" xml:space="preserve"><value>What was changed</value></data>
+  <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Both measurements were taken after a restart, with the same tests.</value></data>
 </root>

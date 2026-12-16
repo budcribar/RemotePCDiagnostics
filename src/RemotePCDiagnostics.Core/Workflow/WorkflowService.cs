@@ -1155,7 +1155,8 @@ public sealed partial class WorkflowService(
             beforeBenchmark: measured ? bench.Before : null,
             afterBenchmark: measured ? bench.After : null,
             certificateItems: service is null ? null : service.Tests.Select(TestPlan.TestCatalog.Find).OfType<TestPlan.TestInfo>().Select(TestPlan.TestCatalog.EffectiveCertItemId).ToList(),
-            catalog: diag.Catalog);
+            catalog: diag.Catalog,
+            changes: service is null ? null : AppliedFixes(State));
         _qaDrafts?.SaveFromSnapshot(snapshot);
         try { defaultPath = sys.CertificateFile(when, snapshot.CertificateId); }
         catch (Exception ex)

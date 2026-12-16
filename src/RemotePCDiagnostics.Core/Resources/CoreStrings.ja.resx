@@ -979,4 +979,11 @@
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>値</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>インストール済みのプログラムを読み取れませんでした。</value></data>
   <data name="Service.CheckingAgain" xml:space="preserve"><value>修復後に再チェックしています…</value></data>
+  <data name="Cert.Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Cert.SpeedTitle" xml:space="preserve"><value>作業前後の速度</value></data>
+  <data name="Cert.SpeedMeasured" xml:space="preserve"><value>{0} 件の測定</value></data>
+  <data name="Cert.SeePage" xml:space="preserve"><value>詳細は {0} ページ</value></data>
+  <data name="Cert.PageOf" xml:space="preserve"><value>{0} / {1} ページ</value></data>
+  <data name="Cert.WhatChanged" xml:space="preserve"><value>変更内容</value></data>
+  <data name="Cert.SpeedSameWay" xml:space="preserve"><value>どちらの測定も、再起動後に同じテストで行いました。</value></data>
 </root>

@@ -65,14 +65,7 @@ public sealed record TestPreset
         && EffectiveCertificateTests.SequenceEqual(other.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
 }
 
-/// <summary>QA report stage the QA page starts on.</summary>
-public static class QaStages
-{
-    public const string Final = "final", Intake = "intake";
-    public static string Normalize(string? v) => string.Equals(v?.Trim(), Intake, StringComparison.OrdinalIgnoreCase) ? Intake : Final;
-}
-
-/// <summary>Which already-passing QA rows are unticked when a QA report continues (Intake to Final QA). Failed rows always re-run.</summary>
+/// <summary>Which tests that already passed a service doesn't run again when it checks the PC after the fixes. Failed ones always run again.</summary>
 public static class SkipPassingModes
 {
     public const string Interactive = "interactive", InteractiveAndLong = "interactive_and_long", All = "all", None = "none";
@@ -99,12 +92,7 @@ public sealed record ShopTestPlan
     public string DefaultPresetId { get; init; } = BuiltInPresets.StandardId;
     public IReadOnlyList<TestPreset> Presets { get; init; } = BuiltInPresets.All;
 
-    // QA report settings (the portal's old QA Defaults tab).
-    public string DefaultStage { get; init; } = QaStages.Final;
     public string SkipPassing { get; init; } = SkipPassingModes.Interactive;
-    /// <summary>Adds the mouse/touchpad test on a PC with a battery even when the preset doesn't tick it.</summary>
-    public bool AutoPointerOnBattery { get; init; } = true;
-    public bool CleanBootBeforeBenchmark { get; init; } = true;
 
     /// <summary>The plan a PC uses when it belongs to no shop (Store edition on its own), and a new shop's starting plan.</summary>
     public static ShopTestPlan BuiltIn { get; } = new();
@@ -150,7 +138,6 @@ public sealed record ShopTestPlan
             SchemaVersion = 1,
             Presets = presets,
             DefaultPresetId = def.Id,
-            DefaultStage = QaStages.Normalize(DefaultStage),
             SkipPassing = SkipPassingModes.Normalize(SkipPassing),
             UpdatedBy = string.IsNullOrWhiteSpace(UpdatedBy) ? null : UpdatedBy.Trim(),
         };

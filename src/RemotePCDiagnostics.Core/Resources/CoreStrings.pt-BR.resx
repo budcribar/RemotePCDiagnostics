@@ -979,4 +979,11 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Valor</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Não foi possível ler os programas instalados.</value></data>
   <data name="Service.CheckingAgain" xml:space="preserve"><value>Verificando de novo após os reparos…</value></data>
+  <data name="Cert.Speed" xml:space="preserve"><value>Velocidade</value></data>
+  <data name="Cert.SpeedTitle" xml:space="preserve"><value>Velocidade antes e depois</value></data>
+  <data name="Cert.SpeedMeasured" xml:space="preserve"><value>{0} medições</value></data>
+  <data name="Cert.SeePage" xml:space="preserve"><value>Detalhes na página {0}</value></data>
+  <data name="Cert.PageOf" xml:space="preserve"><value>Página {0} de {1}</value></data>
+  <data name="Cert.WhatChanged" xml:space="preserve"><value>O que foi alterado</value></data>
+  <data name="Cert.SpeedSameWay" xml:space="preserve"><value>As duas medições foram feitas após reiniciar, com os mesmos testes.</value></data>
 </root>

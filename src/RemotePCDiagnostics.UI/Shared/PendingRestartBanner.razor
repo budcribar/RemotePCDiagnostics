@@ -112,8 +112,6 @@
 
         if (rel == "benchmark" && App.Benchmarks?.PendingRestart is not null)
             return true;
-        if (rel == "certificates" && (App.BenchQa?.PendingCleanBootRestart == true || App.Benchmarks?.PendingRestart is not null))
-            return true;
         if (rel == "workflow")
             return true;
         if (rel.StartsWith("module/", StringComparison.Ordinal))

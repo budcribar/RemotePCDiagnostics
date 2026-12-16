@@ -52,6 +52,7 @@ else if (s.Stage == WorkflowStage.Checking) { @Running(L("Service.CheckingTitle"
 else if (s.Stage == WorkflowStage.Review) { @Problems(s) }
 else if (s.IsRunning) { @Running(Flow.State.Approved.Count > 0 ? L("Service.FixingTitle") : L("Service.ReportingTitle"), s.Service is null ? L("Service.CanLeave") : L("Service.FixingSub")) }
 else if (s.Stage == WorkflowStage.Done) { @Reports(s) }
+else if (App.BenchQa is { IsRunning: true } qaRun) { @QaRun(qaRun) }
 else
 {
     @if (s.StartedUtc is not null)
@@ -141,6 +142,22 @@ else
                 @if (Flow.WaitingForRestart) { <button type="button" class="btn btn-primary" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button> }
                 <button type="button" class="btn btn-stop" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
             </div>
+        </section>
+    };
+
+    /// <summary>A QA run the shop's assistant started: what it is doing, what it waits on, and Cancel.</summary>
+    private RenderFragment QaRun(BenchQaRunner qa) => __builder =>
+    {
+        <section class="sp-section" data-testid="service-qa-run">
+            <h2>@L("Service.CheckingTitle")</h2>
+            <div class="card sp-progress">
+                <div class="sp-row"><strong>@(qa.Status ?? L("Service.Working"))</strong><span class="meta">@L("Service.TestsDone", qa.CompletedItems, qa.RunItemIds.Count)</span></div>
+                <div class="progress" role="progressbar" aria-label="@L("Service.CheckingTitle")" aria-valuemin="0" aria-valuemax="@qa.RunItemIds.Count" aria-valuenow="@qa.CompletedItems">
+                    <div style="@($"width:{(qa.ItemProgressFraction * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%")"></div>
+                </div>
+            </div>
+            <QaGuidedStep Runner="qa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
+            <div class="sp-go"><button type="button" class="btn btn-stop" data-testid="bench-qa-stop" @onclick="qa.Cancel">@L("Common.Cancel")</button></div>
         </section>
     };
 

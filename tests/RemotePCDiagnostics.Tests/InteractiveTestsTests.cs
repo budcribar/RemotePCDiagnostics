@@ -163,50 +163,18 @@ public class InteractiveTestsTests
     }
 
     [Fact]
-    public void BrandingCertificatePage_Markup_ContainsKeyboardDisplayOptions_AndBrandingAdminElements()
+    public void Guided_steps_show_the_bench_card_for_keyboard_and_display_and_Skip_for_the_others()
     {
-        var pagePath = Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "Pages", "BrandingCertificatePage.razor");
-        Assert.True(File.Exists(pagePath));
-        var content = File.ReadAllText(pagePath);
-
-        Assert.Contains("data-testid=\"bench-qa-select-all\"", content);
-        Assert.Contains("data-testid=\"bench-qa-tree\"", content);
-        Assert.Contains("<TestChecklist", content);
-        Assert.Contains("bench-qa-include-", content);
-        Assert.Contains(HardwareQaCertificate.Groups.SelectMany(g => g.Items), i => i.Id == "keyboard" && i.Label.Contains("keyboard", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(HardwareQaCertificate.Groups.SelectMany(g => g.Items), i => i.Id == "display" && i.Label.Contains("display", StringComparison.OrdinalIgnoreCase));
-
-        // PhysicalBenchQaCard renders only while the run waits on a person check (the run owns that wait, so it survives leaving the page)
-        Assert.Contains("<QaGuidedStep Runner=\"ActiveBenchQa\"", content);
         var guided = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "Shared", "QaGuidedStep.razor"));
         Assert.Contains("@if (waitingFor is \"keyboard\" or \"display\")", guided);
-        // The other guided steps (pointer, charger, USB port, video output, Ethernet) get their own card with Skip
         Assert.Contains("data-testid=\"qa-guided-skip\"", guided);
         Assert.Contains("FilterSection=\"@waitingFor\"", guided);
-        Assert.DoesNotContain("\n<PhysicalBenchQaCard Service=\"ActivePhysicalQa\" />", content);
 
-        // Local branding override form and manual relay inputs are removed (branding & publishing live on Admin)
-        Assert.DoesNotContain("data-testid=\"branding-card\"", content);
-        Assert.DoesNotContain("data-testid=\"relay-server-url\"", content);
-        Assert.DoesNotContain("data-testid=\"relay-group-slug\"", content);
-        Assert.DoesNotContain("data-testid=\"relay-api-key\"", content);
-
-        // Certificate card should not contain redundant Checks or Stress tests nav buttons
-        Assert.DoesNotContain("href=\"checks\"", content);
-        Assert.DoesNotContain("href=\"stress\"", content);
-
-        // Save certificate initiates browser file download and Publish posts via browser session cookie
-        Assert.Contains("rpdSession.saveAsFile", content);
-        Assert.Contains("rpdSession.publishQaCertificate", content);
-
-        // dialogs.js provides saveAsFile and publishQaCertificate helpers
-        var dialogsJsPath = Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "wwwroot", "dialogs.js");
-        Assert.True(File.Exists(dialogsJsPath));
-        var jsContent = File.ReadAllText(dialogsJsPath);
-        Assert.Contains("function saveAsFile(", jsContent);
-        Assert.Contains("function publishQaCertificate(", jsContent);
-        Assert.Contains("window.saveAsFile = saveAsFile", jsContent);
-        Assert.Contains("saveAsFile,", jsContent);
+        // dialogs.js provides the save and publish helpers the Service page uses.
+        var js = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "wwwroot", "dialogs.js"));
+        Assert.Contains("function saveAsFile(", js);
+        Assert.Contains("function publishQaCertificate(", js);
+        Assert.Contains("window.saveAsFile = saveAsFile", js);
     }
 
     private static string FindRepoRoot()

@@ -52,7 +52,7 @@
     var journal = Services.GetService<IChangeJournal>();
     var changes = journal?.All ?? [];
 
-    var qaRunning = App.BenchQa is { IsRunning: true } or { IsRecheckRunning: true };
+    var qaRunning = App.BenchQa is { IsRunning: true };
     var qaRan = qaRunning || App.BenchQa is { CompletedItems: > 0 } or { LastSavedCertificatePath: not null };
     SummaryCardData? qaGroup = null;
     if (qaRan)
@@ -68,9 +68,7 @@
         {
             var progressLabel = qa.RunItemIds.Count > 0
                 ? L("Qa.RunningProgress", qa.CompletedItems, qa.RunItemIds.Count)
-                : qa.TotalSteps > 0
-                    ? L("Qa.RerunningProgress", qa.CompletedSteps, qa.TotalSteps)
-                    : null;
+                : null;
             qaSub = (progressLabel, !string.IsNullOrWhiteSpace(qa.Status)) switch
             {
                 ({ } p, true) => $"{p} · {qa.Status}",

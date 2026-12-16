@@ -37,7 +37,9 @@ public sealed record QaBenchmarkMetric(
     string? Before,
     string? After = null,
     string? Change = null,
-    string? Verdict = null);
+    string? Verdict = null,
+    /// <summary>What the number means, in plain words, for the certificate's speed page.</summary>
+    string? Meaning = null);
 
 public sealed record QaBenchmarkSummary(
     string Mode,
@@ -46,18 +48,6 @@ public sealed record QaBenchmarkSummary(
     bool CleanBoot,
     IReadOnlyList<QaBenchmarkMetric> Metrics)
 {
-    private static readonly BenchmarkKind[][] PrioritySlots =
-    [
-        [BenchmarkKind.BootTime, BenchmarkKind.DnsLookup],
-        [BenchmarkKind.ProgramStart, BenchmarkKind.Speedometer],
-        [BenchmarkKind.MemoryUsedMb, BenchmarkKind.Paging],
-        [BenchmarkKind.EnabledStartupApps, BenchmarkKind.BackgroundProcesses],
-        [BenchmarkKind.CpuMulti, BenchmarkKind.CpuSingle],
-        [BenchmarkKind.DiskLatency, BenchmarkKind.IdleCpu],
-    ];
-
-    public const int MaxCertificateMetrics = 6;
-
     public static QaBenchmarkSummary? FromRuns(
         HardwareQaStage stage,
         BenchmarkRun? before,
@@ -123,105 +113,31 @@ public sealed record QaBenchmarkSummary(
             Metrics: singleMetrics);
     }
 
-    private static List<QaBenchmarkMetric> PickSingleRunMetrics(BenchmarkRun run, bool asBefore)
-    {
-        var list = new List<QaBenchmarkMetric>(MaxCertificateMetrics);
-        var used = new HashSet<BenchmarkKind>();
-
-        void AddKind(BenchmarkKind kind)
-        {
-            if (list.Count >= MaxCertificateMetrics || Benchmarks.Benchmarks.IsDeveloperKind(kind) || !used.Add(kind))
-                return;
-            if (run.Get(kind)?.Median is not { } val)
-                return;
-            var info = Benchmarks.Benchmarks.Info(kind);
-            var text = info.Show(val);
-            list.Add(new QaBenchmarkMetric(
-                Kind: kind.ToString(),
-                Label: info.Title,
-                Before: asBefore ? text : null,
-                After: asBefore ? null : text));
-        }
-
-        foreach (var slot in PrioritySlots)
-        {
-            var beforeCount = list.Count;
-            foreach (var kind in slot)
+    /// <summary>Every measurement of one run, in the benchmark's own order.</summary>
+    private static List<QaBenchmarkMetric> PickSingleRunMetrics(BenchmarkRun run, bool asBefore) =>
+        Benchmarks.Benchmarks.All
+            .Where(i => !Benchmarks.Benchmarks.IsDeveloperKind(i.Kind) && run.Get(i.Kind)?.Median is not null)
+            .Select(i =>
             {
-                AddKind(kind);
-                if (list.Count > beforeCount) break;
-            }
-        }
+                var text = i.Show(run.Get(i.Kind)!.Median!.Value);
+                return new QaBenchmarkMetric(i.Kind.ToString(), i.Title, asBefore ? text : null, asBefore ? null : text, Meaning: i.ClientMeaning);
+            })
+            .ToList();
 
-        if (list.Count < MaxCertificateMetrics)
-        {
-            foreach (var info in Benchmarks.Benchmarks.All)
-            {
-                AddKind(info.Kind);
-                if (list.Count >= MaxCertificateMetrics) break;
-            }
-        }
-
-        return list;
-    }
-
-    private static List<QaBenchmarkMetric> PickComparisonMetrics(BenchmarkComparison cmp)
-    {
-        var byKind = cmp.Deltas
+    /// <summary>Every measurement taken both times: what changed first, then what stayed the same.</summary>
+    private static List<QaBenchmarkMetric> PickComparisonMetrics(BenchmarkComparison cmp) =>
+        cmp.Deltas
             .Where(d => d.Verdict != BenchmarkVerdict.NotMeasured && d.Before is not null && d.After is not null && !Benchmarks.Benchmarks.IsDeveloperKind(d.Info.Kind))
-            .ToDictionary(d => d.Info.Kind);
-
-        var list = new List<QaBenchmarkMetric>(MaxCertificateMetrics);
-        var used = new HashSet<BenchmarkKind>();
-
-        void AddDelta(BenchmarkDelta d)
-        {
-            if (list.Count >= MaxCertificateMetrics || !used.Add(d.Info.Kind))
-                return;
-            var verdict = d.Verdict switch
-            {
-                BenchmarkVerdict.Better => "better",
-                BenchmarkVerdict.Worse => "worse",
-                _ => "same",
-            };
-            var change = d.Verdict is BenchmarkVerdict.Better or BenchmarkVerdict.Worse
-                ? d.ChangeSummary
-                : "no change";
-            list.Add(new QaBenchmarkMetric(
+            .OrderBy(d => d.Verdict switch { BenchmarkVerdict.Better => 0, BenchmarkVerdict.Worse => 1, _ => 2 })
+            .Select(d => new QaBenchmarkMetric(
                 Kind: d.Info.Kind.ToString(),
                 Label: d.Info.Title,
                 Before: d.Info.Show(d.Before!.Value),
                 After: d.Info.Show(d.After!.Value),
-                Change: change,
-                Verdict: verdict));
-        }
-
-        foreach (var slot in PrioritySlots)
-        {
-            var beforeCount = list.Count;
-            foreach (var kind in slot)
-            {
-                if (byKind.TryGetValue(kind, out var d))
-                {
-                    AddDelta(d);
-                    break;
-                }
-            }
-            _ = beforeCount;
-        }
-
-        if (list.Count < MaxCertificateMetrics)
-        {
-            foreach (var d in cmp.Deltas)
-            {
-                if (byKind.ContainsKey(d.Info.Kind))
-                    AddDelta(d);
-                if (list.Count >= MaxCertificateMetrics) break;
-            }
-        }
-
-        return list;
-    }
+                Change: d.Verdict is BenchmarkVerdict.Better or BenchmarkVerdict.Worse ? d.ChangeSummary : Localization.CoreText.L("Bench.DeltaNoRealChange"),
+                Verdict: d.Verdict switch { BenchmarkVerdict.Better => "better", BenchmarkVerdict.Worse => "worse", _ => "same" },
+                Meaning: d.Info.ClientMeaning))
+            .ToList();
 }
 
 public sealed record HardwareQaItem(
@@ -263,7 +179,9 @@ public sealed record HardwareQaSnapshot(
     bool Simulated = false,
     HardwareQaStage Stage = HardwareQaStage.Final,
     QaBenchmarkSummary? Benchmark = null,
-    IReadOnlyList<QaStressChart>? StressCharts = null)
+    IReadOnlyList<QaStressChart>? StressCharts = null,
+    /// <summary>What the service changed on the PC, listed under the speed before and after.</summary>
+    IReadOnlyList<string>? Changes = null)
 {
     public int TestedCount => Items.Count(i => IsTested(i));
     public int PassedCount => Items.Count(i => i.Status == DiagnosticStatus.Ok && !i.Cancelled);
@@ -278,7 +196,7 @@ public sealed record HardwareQaSnapshot(
 }
 
 /// <summary>
-/// Builds a self-contained, 1-page printable Buyer Hardware QA Certificate with an inline ISO/IEC 18004 vector QR badge and tamper-evident
+/// Builds a self-contained, printable Buyer Hardware QA Certificate (page 1, then the speed measurements and the stress charts when there are any) with an inline ISO/IEC 18004 vector QR badge and tamper-evident
 /// SHA-256 digest for laptop refurbishers (eBay, Swappa, BackMarket) and repair shop bench QA — with zero hardware audio/USB dongles.
 /// </summary>
 public static class HardwareQaCertificate
@@ -426,7 +344,8 @@ public static class HardwareQaCertificate
         BenchmarkRun? afterBenchmark = null,
         bool? cleanBootBenchmark = null,
         IReadOnlyCollection<string>? certificateItems = null,
-        ModuleCatalog? catalog = null)
+        ModuleCatalog? catalog = null,
+        IReadOnlyList<string>? changes = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         physicalQa = PhysicalBenchQaSnapshot.FromResults(store) ?? physicalQa;
@@ -651,7 +570,8 @@ public static class HardwareQaCertificate
             Simulated: simulated,
             Stage: stage,
             Benchmark: benchmarkSummary,
-            StressCharts: stressCharts.Count > 0 ? stressCharts : null);
+            StressCharts: stressCharts.Count > 0 ? stressCharts : null,
+            Changes: changes is { Count: > 0 } ? changes : null);
     }
 
     private static HardwareQaItem BuildBenchmarkItem(QaBenchmarkSummary summary)
@@ -716,6 +636,7 @@ public static class HardwareQaCertificate
                     c.Series,
                 }).ToArray()
                 : null,
+            s.Changes,
         };
         return JsonSerializer.Serialize(payload, SnapshotJsonOptions);
     }
@@ -785,15 +706,12 @@ public static class HardwareQaCertificate
           .Append(".verdict strong{font-size:17px;letter-spacing:.02em;display:block}.verdict span{font-size:13px}")
           .Append(".specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12.5px}")
           .Append(".spec-k{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;font-weight:600}.spec-v{font-weight:600;color:#0f172a;overflow-wrap:anywhere}")
-          .Append(".perf-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:14px}")
-          .Append(".perf-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}")
-          .Append(".perf-title{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569;font-weight:700}")
-          .Append(".perf-sub{display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;font-weight:600}")
-          .Append(".perf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;font-size:12px}")
-          .Append(".perf-cell{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px}")
-          .Append(".perf-val{font-weight:700;color:#0f172a;font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}")
-          .Append(".perf-chg{font-size:11px;font-weight:700;margin-left:5px}")
-          .Append(".perf-better{color:#065f46}.perf-worse{color:#991b1b}.perf-same{color:#64748b}")
+          .Append(".perf-line{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 14px;margin-bottom:14px;font-size:13px}.perf-line span:last-child{margin-left:auto;color:#475569;font-size:12px}")
+          .Append(".speed-lead{margin:0 0 12px;font-size:17px;font-weight:700}.speed-table{font-size:13px}.speed-table td{vertical-align:top}.speed-table .sub{font-size:11.5px;margin-top:1px}")
+          .Append(".speed-table th:nth-child(1),.speed-table td:nth-child(1){width:46%}.speed-table th:nth-child(n+2),.speed-table td:nth-child(n+2){width:18%;text-align:right}.speed-table tr{break-inside:avoid;page-break-inside:avoid}")
+          .Append(".speed-table.speed-once th:nth-child(1),.speed-table.speed-once td:nth-child(1){width:72%}.speed-table.speed-once th:nth-child(2),.speed-table.speed-once td:nth-child(2){width:28%}")
+          .Append(".speed-changes h2{font-size:15px;margin:16px 0 6px}.speed-changes ul{margin:0;padding-left:20px;font-size:13px}")
+          .Append(".perf-better{color:#065f46;font-weight:700}.perf-worse{color:#991b1b;font-weight:700}.perf-same{color:#475569}")
           .Append("table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px}")
           .Append("th:nth-child(1),td:nth-child(1){width:32%}th:nth-child(2),td:nth-child(2){width:16%}th:nth-child(3),td:nth-child(3){width:52%}")
           .Append("th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;background:#f9fafb;text-align:left;padding:6px 8px;border-bottom:1px solid #e5e7eb;vertical-align:middle}")
@@ -818,7 +736,7 @@ public static class HardwareQaCertificate
           .Append(".stress-svg{width:100%;height:auto;display:block;background:#fff;border:1px solid #e2e8f0;border-radius:6px}")
           .Append(".stress-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11px;color:#475569}")
           .Append("@media (max-width:680px){.stress-grid{grid-template-columns:1fr}}")
-          .Append("@media print{body{margin:0;padding:0}.cert-shell{border-width:1.5px;padding:14px 16px}.cert-page-2{margin-top:0;break-before:page;page-break-before:always}.stress-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.perf-box{padding:8px 10px;margin-bottom:10px}.perf-cell{padding:4px 7px}}")
+          .Append("@media print{body{margin:0;padding:0}.cert-shell{border-width:1.5px;padding:14px 16px}.cert-page-2{margin-top:0;break-before:page;page-break-before:always}.stress-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}")
           .Append("</style></head><body><div class=\"cert-shell\" data-testid=\"qa-certificate\">");
 
         // Header: Shop Branding + Scannable QR Badge
@@ -857,49 +775,13 @@ public static class HardwareQaCertificate
           .Append("<div><div class=\"spec-k\">").Append(E(Localization.CoreText.L("Cert.SpecStorage"))).Append("</div><div class=\"spec-v\">").Append(E(s.Storage)).Append("</div></div>")
           .Append("</div>");
 
-        // Performance Benchmark Section (Intake baseline, Before -> After comparison, or standalone verified numbers)
+        // Speed in one line; every measurement is on its own page.
+        var pages = 1 + (hasPerfSection ? 1 : 0) + (s.StressCharts is { Count: > 0 } ? 1 : 0);
         if (hasPerfSection && s.Benchmark is { } bench)
         {
-            var isComparison = string.Equals(bench.Mode, "comparison", StringComparison.OrdinalIgnoreCase);
-            var perfTitle = isComparison
-                ? "Performance — Before → After"
-                : s.Stage == HardwareQaStage.Intake || string.Equals(bench.Mode, "baseline", StringComparison.OrdinalIgnoreCase)
-                    ? "Performance — Intake Baseline"
-                    : "Performance — Verified Benchmark";
-            sb.Append("<div class=\"perf-box\" data-testid=\"qa-performance\" data-perf-mode=\"").Append(E(bench.Mode)).Append("\">")
-              .Append("<div class=\"perf-head\"><div class=\"perf-title\">").Append(E(perfTitle)).Append("</div><div class=\"perf-sub\">");
-            if (!string.IsNullOrWhiteSpace(bench.Headline))
-                sb.Append("<span>").Append(E(bench.Headline)).Append("</span>");
-            if (bench.OverallPercent is { } pct && Math.Abs(pct) >= 1)
-            {
-                var badgeCls = pct >= 0 ? "pill-ok" : "pill-warn";
-                var badgeText = pct >= 0
-                    ? $"{pct.ToString("0", CultureInfo.InvariantCulture)}% FASTER"
-                    : $"{Math.Abs(pct).ToString("0", CultureInfo.InvariantCulture)}% SLOWER";
-                sb.Append("<span class=\"pill ").Append(badgeCls).Append("\" data-testid=\"qa-performance-overall\">").Append(E(badgeText)).Append("</span>");
-            }
-            sb.Append("</div></div><div class=\"perf-grid\">");
-            foreach (var m in bench.Metrics)
-            {
-                var valText = isComparison && !string.IsNullOrWhiteSpace(m.Before) && !string.IsNullOrWhiteSpace(m.After)
-                    ? $"{m.Before} → {m.After}"
-                    : m.After ?? m.Before ?? "—";
-                sb.Append("<div class=\"perf-cell\" data-perf-kind=\"").Append(E(m.Kind)).Append("\">")
-                  .Append("<div class=\"spec-k\">").Append(E(m.Label)).Append("</div>")
-                  .Append("<div class=\"perf-val\">").Append(E(valText));
-                if (!string.IsNullOrWhiteSpace(m.Change))
-                {
-                    var chgCls = m.Verdict?.ToLowerInvariant() switch
-                    {
-                        "better" => "perf-better",
-                        "worse" => "perf-worse",
-                        _ => "perf-same",
-                    };
-                    sb.Append("<span class=\"perf-chg ").Append(chgCls).Append("\">(").Append(E(m.Change)).Append(")</span>");
-                }
-                sb.Append("</div></div>");
-            }
-            sb.Append("</div></div>");
+            sb.Append("<div class=\"perf-line\" data-testid=\"qa-performance\" data-perf-mode=\"").Append(E(bench.Mode)).Append("\"><strong>")
+              .Append(E(Localization.CoreText.L("Cert.Speed"))).Append("</strong><span data-testid=\"qa-performance-overall\" class=\"").Append(SpeedClass(bench)).Append("\">")
+              .Append(E(SpeedText(bench))).Append("</span><span>").Append(E(Localization.CoreText.L("Cert.SeePage", 2))).Append("</span></div>");
         }
 
         // Subsystem Verification Table
@@ -935,8 +817,10 @@ public static class HardwareQaCertificate
           .Append("<div class=\"hash\">").Append(E(Localization.CoreText.L("Cert.DigestLabel", s.VerificationHash[..24]))).Append("</div></div>")
           .Append("</div>");
 
+        if (hasPerfSection)
+            RenderSpeedPageHtml(sb, s, b, generatedBy, s.Benchmark!, pages);
         if (s.StressCharts is { Count: > 0 } stressCharts)
-            RenderStressAppendixHtml(sb, s, b, generatedBy, stressCharts);
+            RenderStressAppendixHtml(sb, s, b, generatedBy, stressCharts, pages);
 
         sb.Append("</body></html>");
 
@@ -1163,34 +1047,86 @@ public static class HardwareQaCertificate
         return series with { Samples = sampled };
     }
 
+    private static bool IsComparison(QaBenchmarkSummary bench) => string.Equals(bench.Mode, "comparison", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>"Overall about 9% faster", or how many things were measured when the PC was measured once.</summary>
+    private static string SpeedText(QaBenchmarkSummary bench) => IsComparison(bench)
+        ? BenchmarkComparison.TextFor(bench.OverallPercent)
+        : Localization.CoreText.L("Cert.SpeedMeasured", bench.Metrics.Count);
+
+    private static string SpeedClass(QaBenchmarkSummary bench) =>
+        !IsComparison(bench) ? "perf-same" : bench.OverallPercent switch { >= 2 => "perf-better", <= -2 => "perf-worse", _ => "perf-same" };
+
+    /// <summary>Starts a page after the first: shop, title, PC, certificate number and which page it is.</summary>
+    private static void AppendPageHead(StringBuilder sb, HardwareQaSnapshot s, ShopBranding? b, string testId, string title, string? sub, int page, int pages)
+    {
+        var fullTitle = b?.ShopName is { Length: > 0 } sn ? $"{sn} — {title}" : title;
+        var pc = $"{(s.ManufacturerModel != "Not reported" ? s.ManufacturerModel : s.MachineName)} · S/N {s.SerialNumber} · {s.Processor}";
+        sb.Append("<div class=\"cert-shell cert-page-2\" data-testid=\"").Append(testId).Append("\">")
+          .Append("<div class=\"top-row\"><div class=\"brand-block\">");
+        if (b?.SafeLogoDataUri is { } logo)
+            sb.Append("<img class=\"shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(b.ShopName ?? Localization.CoreText.L("Report.ShopLogoAlt"))).Append("\">");
+        sb.Append("<div><h1>").Append(E(fullTitle)).Append("</h1><div class=\"sub\">").Append(E(pc)).Append("</div>");
+        if (sub is not null) sb.Append("<div class=\"sub\">").Append(E(sub)).Append("</div>");
+        sb.Append("</div></div><div class=\"page-badge\"><strong>").Append(E(s.CertificateId)).Append("</strong><div>")
+          .Append(E(Localization.CoreText.L("Cert.PageOf", page, pages))).Append("</div>")
+          .Append("<div class=\"hash\">SHA-256: ").Append(E(s.VerificationHash[..12].ToUpperInvariant())).Append("</div></div></div>");
+        if (s.Simulated)
+            sb.Append(SimulatedStamp.Html($"qa-simulated-stamp-p{page}"));
+    }
+
+    private static void AppendPageFoot(StringBuilder sb, HardwareQaSnapshot s, string generatedBy) =>
+        sb.Append("<div class=\"footer\"><div>")
+          .Append("<div>").Append(E(Localization.CoreText.L("Cert.GeneratedLocallyBy", s.OperatingSystem, generatedBy))).Append("</div></div>")
+          .Append("<div class=\"hash\">").Append(E(Localization.CoreText.L("Cert.DigestLabel", s.VerificationHash[..24]))).Append("</div></div>")
+          .Append("</div>");
+
+    /// <summary>Page 2: every speed measurement, before and after the service (or once), and what the service changed.</summary>
+    private static void RenderSpeedPageHtml(StringBuilder sb, HardwareQaSnapshot s, ShopBranding? b, string generatedBy, QaBenchmarkSummary bench, int pages)
+    {
+        var both = IsComparison(bench);
+        AppendPageHead(sb, s, b, "qa-speed-page", Localization.CoreText.L(both ? "Cert.SpeedTitle" : "Cert.Speed"), null, 2, pages);
+        if (both)
+            sb.Append("<p class=\"speed-lead ").Append(SpeedClass(bench)).Append("\">").Append(E(SpeedText(bench))).Append("</p>");
+        sb.Append("<table class=\"speed-table").Append(both ? "" : " speed-once").Append("\" data-testid=\"qa-speed-table\"><thead><tr><th>")
+          .Append(E(Localization.CoreText.L("Report.ColMeasured"))).Append("</th>");
+        foreach (var column in both ? new[] { "Report.ColBefore", "Report.ColAfter", "Report.ColResult" } : ["Cert.ColMeasuredResult"])
+            sb.Append("<th>").Append(E(Localization.CoreText.L(column))).Append("</th>");
+        sb.Append("</tr></thead><tbody>");
+        foreach (var m in bench.Metrics)
+        {
+            sb.Append("<tr data-perf-kind=\"").Append(E(m.Kind)).Append("\"><td><strong>").Append(E(m.Label)).Append("</strong>");
+            if (m.Meaning is { Length: > 0 } meaning) sb.Append("<div class=\"sub\">").Append(E(meaning)).Append("</div>");
+            sb.Append("</td>");
+            if (both)
+                sb.Append("<td>").Append(E(m.Before ?? "—")).Append("</td><td>").Append(E(m.After ?? "—")).Append("</td><td class=\"")
+                  .Append(m.Verdict switch { "better" => "perf-better", "worse" => "perf-worse", _ => "perf-same" }).Append("\">").Append(E(m.Change)).Append("</td>");
+            else
+                sb.Append("<td>").Append(E(m.After ?? m.Before ?? "—")).Append("</td>");
+            sb.Append("</tr>");
+        }
+        sb.Append("</tbody></table>");
+        if (both && s.Changes is { Count: > 0 } changes)
+        {
+            sb.Append("<div class=\"speed-changes\" data-testid=\"qa-speed-changes\"><h2>").Append(E(Localization.CoreText.L("Cert.WhatChanged"))).Append("</h2><ul>");
+            foreach (var c in changes) sb.Append("<li>").Append(E(c)).Append("</li>");
+            sb.Append("</ul></div>");
+        }
+        if (both && bench.CleanBoot)
+            sb.Append("<p class=\"sub\">").Append(E(Localization.CoreText.L("Cert.SpeedSameWay"))).Append("</p>");
+        AppendPageFoot(sb, s, generatedBy);
+    }
+
     private static void RenderStressAppendixHtml(
         StringBuilder sb,
         HardwareQaSnapshot s,
         ShopBranding? b,
         string generatedBy,
-        IReadOnlyList<QaStressChart> charts)
+        IReadOnlyList<QaStressChart> charts,
+        int pages)
     {
-        var appendixTitle = "Detailed Stress & Thermal Telemetry";
-        var fullTitle = b?.ShopName is { Length: > 0 } sn ? $"{sn} — {appendixTitle}" : appendixTitle;
-        var hwSubtitle = s.ManufacturerModel != "Not reported"
-            ? $"{s.ManufacturerModel} · S/N {s.SerialNumber} · {s.Processor}"
-            : $"{s.MachineName} · S/N {s.SerialNumber} · {s.Processor}";
-
-        sb.Append("<div class=\"cert-shell cert-page-2\" data-testid=\"qa-stress-appendix\">")
-          .Append("<div class=\"top-row\"><div class=\"brand-block\">");
-        if (b?.SafeLogoDataUri is { } logo)
-            sb.Append("<img class=\"shop-logo\" src=\"").Append(E(logo)).Append("\" alt=\"").Append(E(b.ShopName ?? Localization.CoreText.L("Report.ShopLogoAlt"))).Append("\">");
-        sb.Append("<div><h1>").Append(E(fullTitle)).Append("</h1>")
-          .Append("<div class=\"sub\">").Append(E(hwSubtitle)).Append("</div>")
-          .Append("<div class=\"sub\">Time-series load, temperature, and fan telemetry recorded during hardware stress verification</div>")
-          .Append("</div></div>")
-          .Append("<div class=\"page-badge\"><strong>").Append(E(s.CertificateId)).Append("</strong>")
-          .Append("<div>Page 2 of 2</div>")
-          .Append("<div class=\"hash\">SHA-256: ").Append(E(s.VerificationHash[..12].ToUpperInvariant())).Append("</div>")
-          .Append("</div></div>");
-
-        if (s.Simulated)
-            sb.Append(SimulatedStamp.Html("qa-simulated-stamp-p2"));
+        AppendPageHead(sb, s, b, "qa-stress-appendix", "Detailed Stress & Thermal Telemetry",
+            "Time-series load, temperature, and fan telemetry recorded during hardware stress verification", pages, pages);
 
         sb.Append("<div class=\"stress-grid\">");
         for (var i = 0; i < charts.Count; i++)
@@ -1200,10 +1136,7 @@ public static class HardwareQaCertificate
         }
         sb.Append("</div>");
 
-        sb.Append("<div class=\"footer\"><div>")
-          .Append("<div>").Append(E(Localization.CoreText.L("Cert.GeneratedLocallyBy", s.OperatingSystem, generatedBy))).Append("</div></div>")
-          .Append("<div class=\"hash\">").Append(E(Localization.CoreText.L("Cert.DigestLabel", s.VerificationHash[..24]))).Append("</div></div>")
-          .Append("</div>");
+        AppendPageFoot(sb, s, generatedBy);
     }
 
     private static void RenderStressChartCard(StringBuilder sb, QaStressChart chart, bool wide)

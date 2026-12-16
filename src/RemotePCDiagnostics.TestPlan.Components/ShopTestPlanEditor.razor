@@ -91,32 +91,15 @@
     }
 
     <section class="tp-group tp-qa" data-testid="tp-qa-settings">
-        <header class="tp-group-head"><strong class="tp-group-title">QA report settings</strong></header>
+        <header class="tp-group-head"><strong class="tp-group-title">After the fixes</strong></header>
         <label class="tp-field">
-            <span>Report the QA page starts on</span>
-            <select data-testid="tp-stage" disabled="@ReadOnly" value="@_draft.DefaultStage" @onchange="e => Change(p => p with { DefaultStage = QaStages.Normalize(e.Value?.ToString()) })">
-                <option value="@QaStages.Final">Final QA report</option>
-                <option value="@QaStages.Intake">Intake report</option>
-            </select>
-        </label>
-        <label class="tp-field">
-            <span>When a report continues, skip tests that already passed</span>
+            <span>When the PC is checked again, skip tests that already passed</span>
             <select data-testid="tp-skip" disabled="@ReadOnly" value="@_draft.SkipPassing" @onchange="e => Change(p => p with { SkipPassing = SkipPassingModes.Normalize(e.Value?.ToString()) })">
                 <option value="@SkipPassingModes.Interactive">Hands-on tests</option>
                 <option value="@SkipPassingModes.InteractiveAndLong">Hands-on and long tests (stress, self-test, cooling, DISM/SFC)</option>
                 <option value="@SkipPassingModes.All">All passing tests</option>
                 <option value="@SkipPassingModes.None">Nothing (re-run everything ticked)</option>
             </select>
-        </label>
-        <label class="tp-row">
-            <input type="checkbox" data-testid="tp-auto-pointer" disabled="@ReadOnly" checked="@_draft.AutoPointerOnBattery"
-                   @onchange="e => Change(p => p with { AutoPointerOnBattery = e.Value is true })" />
-            <span class="tp-title">Add the mouse & touchpad test on laptops</span>
-        </label>
-        <label class="tp-row">
-            <input type="checkbox" data-testid="tp-clean-boot" disabled="@ReadOnly" checked="@_draft.CleanBootBeforeBenchmark"
-                   @onchange="e => Change(p => p with { CleanBootBeforeBenchmark = e.Value is true })" />
-            <span class="tp-title">Restart before the benchmark, for steady numbers</span>
         </label>
     </section>
 </div>

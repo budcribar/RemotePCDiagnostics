@@ -42,54 +42,6 @@ public sealed class ActionDebounceTests : BunitContext
         }
     }
 
-    private sealed class SlowSaveDialog(TaskCompletionSource<bool> enteredGate, TaskCompletionSource<string?> gate) : IFileSaveDialog
-    {
-        public int Calls;
-        public Task<string?> PickSavePathAsync(string suggestedName, string? defaultFolder, string filterDescription, string extension)
-        {
-            Interlocked.Increment(ref Calls);
-            enteredGate.TrySetResult(true);
-            return gate.Task;
-        }
-    }
-
-    private sealed class StubWorkflowSys : IWorkflowSystem
-    {
-        public List<string> Saved { get; } = [];
-        public TimeSpan Uptime => TimeSpan.FromHours(2);
-        public Task<bool> RegisterResumeAsync(CancellationToken ct) => Task.FromResult(true);
-        public Task<bool> RemoveResumeAsync(CancellationToken ct) => Task.FromResult(true);
-        public Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct) => Task.FromResult(true);
-        public Task AbortRestartAsync(CancellationToken ct) => Task.CompletedTask;
-        public RestartSignInStatus GetRestartSignIn() => new(false, true);
-        public string ReportFile(DateTimeOffset when) => "/tmp/service-report.html";
-        public string CertificateFile(DateTimeOffset when, string certificateId) => "/tmp/qa-cert.html";
-        public void SaveReport(string path, string html) => Saved.Add(path);
-    }
-
-    private sealed class MemWorkflowStore : IWorkflowStore
-    {
-        public WorkflowState? State { get; private set; }
-        public WorkflowState? Load() => State;
-        public void Save(WorkflowState state) => State = state;
-    }
-
-    private sealed class MemBenchmarkStore : IBenchmarkStore
-    {
-        public BenchmarkState? State { get; private set; }
-        public BenchmarkState? Load() => State;
-        public void Save(BenchmarkState state) => State = state;
-    }
-
-    private sealed class NoProbes : IBenchmarkProbes
-    {
-        public BenchmarkConditions ReadConditions() => new(false, 42, "Balanced");
-        public Task<IdleSample?> SampleIdleAsync(TimeSpan d, CancellationToken ct) => Task.FromResult<IdleSample?>(new(3, 45));
-        public Task<double?> StartProgramAsync(BuiltInProgram p, CancellationToken ct) => Task.FromResult<double?>(120);
-        public Task<double?> DiskRandomReadIopsAsync(TimeSpan d, CancellationToken ct) => Task.FromResult<double?>(12000);
-        public Task<IReadOnlyList<WinEvent>> ReadBootEventsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<WinEvent>>([]);
-    }
-
     [Fact]
     public async Task ServiceActions_DoubleClickConfirm_ExecutesBackendOnlyOnce()
     {
@@ -156,49 +108,6 @@ public sealed class ActionDebounceTests : BunitContext
         waitGate.TrySetResult(true);
         await Task.WhenAll(t1, t2);
         Assert.Equal(1, backend.StopCalls);
-    }
-
-    [Fact]
-    public async Task BrandingCertificatePage_DoubleClickSaveHtml_OpensDialogOnlyOnce()
-    {
-        JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.Setup<bool>("rpdSession.isRemoteDisplay").SetResult(false);
-
-        var enteredGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var dialogGate = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var dialog = new SlowSaveDialog(enteredGate, dialogGate);
-        var sys = new StubWorkflowSys();
-        var store = new ResultStore();
-        var diag = new DiagnosticsService(store, []);
-        var rem = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("{}"))),
-            new SessionContext(SessionMode.Local), settings: new FakeSystemSettings()) { UpdateLock = new(() => new NoOpHold()) };
-        var bench = new BenchmarkService(new BenchmarkRunner(new NoProbes(), resolve: (_, _) => Task.CompletedTask), new MemBenchmarkStore());
-        var prefs = new PreferencesService(new MemoryPreferencesStore());
-        var workflow = new WorkflowService(diag, store, rem, bench, sys, new MemWorkflowStore(), prefs: prefs, session: new SessionContext(SessionMode.Local));
-
-        Services.AddSingleton(store);
-        Services.AddSingleton(diag);
-        Services.AddSingleton(new ChecksScreenState(diag, store));
-        Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Local));
-        Services.AddSingleton(new AppServices(BenchQa: new BenchQaRunner(diag, store), Preferences: prefs, Workflow: workflow, SaveDialog: dialog));
-
-        var cut = Render<BrandingCertificatePage>();
-        var saveMethod = typeof(BrandingCertificatePage).GetMethod("SaveCertificate", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
-        Task t1 = Task.CompletedTask;
-        Task t2 = Task.CompletedTask;
-        await cut.InvokeAsync(() =>
-        {
-            t1 = (Task)saveMethod.Invoke(cut.Instance, null)!;
-            t2 = (Task)saveMethod.Invoke(cut.Instance, null)!;
-        });
-
-        await enteredGate.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        dialogGate.TrySetResult("/tmp/saved-cert.html");
-        await Task.WhenAll(t1, t2);
-
-        Assert.Equal(1, dialog.Calls);
-        Assert.Single(sys.Saved);
     }
 
     [Fact]
