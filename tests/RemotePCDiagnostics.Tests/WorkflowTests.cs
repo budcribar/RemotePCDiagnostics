@@ -33,6 +33,7 @@ public class WorkflowTests
         public TimeSpan Uptime { get; set; } = TimeSpan.FromDays(3);
         public string? Report;
         public Task<bool> RegisterResumeAsync(CancellationToken ct) { Calls.Add("register"); return Task.FromResult(RegisterOk); }
+        public string? RegisterResumeError { get; set; }
         public Task<bool> RemoveResumeAsync(CancellationToken ct) { Calls.Add("unregister"); return Task.FromResult(RemoveOk); }
         public Task<bool> RestartAsync(TimeSpan d, string m, CancellationToken ct) { Calls.Add("restart"); return Task.FromResult(true); }
         public Task AbortRestartAsync(CancellationToken ct) { Calls.Add("abort"); return Task.CompletedTask; }
@@ -582,6 +583,11 @@ public class WorkflowTests
         await flow.RunChecksAsync();
         sys.RegisterOk = false;
         Assert.EndsWith(WorkflowService.NeedsAgentMessage, await flow.StartAsync());
+        // The Agent was there and refused: say why, not "turn on Admin Repair Mode".
+        sys.RegisterResumeError = "No such task.";
+        var refused = await flow.StartAsync();
+        Assert.EndsWith("No such task.", refused);
+        Assert.DoesNotContain("Admin Repair Mode", refused);
         Assert.Equal(WorkflowStage.Review, flow.State.Stage);
         Assert.DoesNotContain("restart", sys.Calls);
         Assert.DoesNotContain("as administrator", WorkflowService.NeedsAgentMessage, StringComparison.OrdinalIgnoreCase);

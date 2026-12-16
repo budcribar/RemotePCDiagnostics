@@ -31,16 +31,23 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
     // un-elevated in the user's session with its admin pipe, so the rest of the workflow has the Agent from the start.
     // A task with highest privileges can only be registered with administrator rights: the Agent registers it, from its own folder and
     // a script it builds itself (AgentScripts.ResumeTaskRegister); the app sends only the user and its launch arguments.
-    public Task<bool> RegisterResumeAsync(CancellationToken ct)
+    public string? RegisterResumeError { get; private set; }
+
+    public async Task<bool> RegisterResumeAsync(CancellationToken ct)
     {
+        RegisterResumeError = null;
         var exe = Environment.ProcessPath ?? throw new InvalidOperationException("No process path");
-        if (bridge is not { IsConnected: true }) { LogWarn("register resume task: the Agent isn't connected"); return Task.FromResult(false); }
+        if (bridge is not { IsConnected: true }) { LogWarn("register resume task: the Agent isn't connected"); return false; }
         var full = SessionLaunchOptions.BuildResumeCommandLine(exe, session.Mode, session.ServerUri, session.SessionId, session.Unattended, session.Voice, session.Group, requester: session.RemoteUserName);
         var launch = ResumeTaskScript.LaunchArguments(exe, full).Append(SessionLaunchOptions.WorkflowArg);
         var user = $"{Environment.UserDomainName}\\{Environment.UserName}";
         var script = AgentScripts.Of(AgentScripts.ResumeTaskRegister, [AgentScripts.WorkflowTask, user, .. launch]);
         Log($"register resume task (Agent): {string.Join(' ', script.Args ?? [])}");
-        return AgentScriptAsync(script, ct);
+        var r = await commands.RunAgentScriptAsync(script, null, ct).ConfigureAwait(false);
+        Log($"{script.Name} exit={r?.ExitCode} err={r?.StdErr.Trim()}");
+        if (r is { ExitCode: 0 }) return true;
+        RegisterResumeError = r is null ? null : r.StdErr.Trim() is { Length: > 0 } err ? err : $"exit code {r.ExitCode}";
+        return false;
     }
 
     /// <summary>Removes the task (a missing task is fine) and fails only when it's still registered afterwards.</summary>

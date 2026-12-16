@@ -208,6 +208,8 @@ public interface IWorkflowSystem
     /// <summary>Start this app again at the next sign-in, reconnecting to the same session: Task Scheduler starts the Agent with highest
     /// privileges (no UAC prompt), and the Agent starts the app un-elevated with its admin pipe. Registering it needs the Agent.</summary>
     Task<bool> RegisterResumeAsync(CancellationToken ct);
+    /// <summary>Why the last <see cref="RegisterResumeAsync"/> failed although the Agent was there, in its words. Null when the Agent isn't connected.</summary>
+    string? RegisterResumeError => null;
     /// <summary>Removes the task again; false when it's still there afterwards.</summary>
     Task<bool> RemoveResumeAsync(CancellationToken ct);
     Task<bool> RestartAsync(TimeSpan delay, string message, CancellationToken ct);

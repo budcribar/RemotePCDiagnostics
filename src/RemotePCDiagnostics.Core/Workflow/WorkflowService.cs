@@ -335,7 +335,9 @@ public sealed partial class WorkflowService(
         var signsIn = false;
         try { signsIn = sys.GetRestartSignIn().SignsInBySelf; } catch (Exception ex) { Log("restart sign-in status: " + ex.Message); }
         if (!await sys.RegisterResumeAsync(ct).ConfigureAwait(false))
-            return "Couldn't set the app to continue after the restart. " + NeedsAgentMessage;
+            return sys.RegisterResumeError is { Length: > 0 } why
+                ? Localization.CoreText.L("Workflow.ResumeRefused", why.Trim())
+                : Localization.CoreText.L("Workflow.ResumeFailed") + " " + NeedsAgentMessage;
         // A service without the speed test has nothing to measure before the fixes: only the restart after them is left.
         var measures = State.Service?.Benchmark != false;
         var reuseBaseline = !measures || (reuseExistingBaseline && CanReuseBeforeBenchmark);

@@ -986,4 +986,6 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Cert.PageOf" xml:space="preserve"><value>Página {0} de {1}</value></data>
   <data name="Cert.WhatChanged" xml:space="preserve"><value>O que foi alterado</value></data>
   <data name="Cert.SpeedSameWay" xml:space="preserve"><value>As duas medições foram feitas após reiniciar, com os mesmos testes.</value></data>
+  <data name="Workflow.ResumeFailed" xml:space="preserve"><value>Não foi possível configurar o aplicativo para continuar após a reinicialização.</value></data>
+  <data name="Workflow.ResumeRefused" xml:space="preserve"><value>Não foi possível configurar o aplicativo para continuar após a reinicialização, então nada foi alterado. O Agent respondeu: {0}</value></data>
 </root>
