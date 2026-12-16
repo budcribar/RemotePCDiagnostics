@@ -105,14 +105,14 @@ public class StoreReinstallTests
         {
             ["journal"] = "9N318R854RHH", ["clipchamp"] = "9P1J8S7CCWWT", ["power-automate"] = "9NFTCH6J7FHV", ["bing-news"] = "9WZDNCRFHVFW",
             ["bing-weather"] = "9WZDNCRFJ3Q2", ["todo"] = "9NBLGGH5R558", ["feedback-hub"] = "9NBLGGH4R32N", ["solitaire"] = "9WZDNCRFHWD2",
-            ["xbox-app"] = "9MV0B5HZVK9Z",
+            ["xbox-app"] = "9MV0B5HZVK9Z", ["get-help"] = "9PKDZBMV1H3T", ["xbox-gamebar"] = "9NZKPSTSNW4P", ["xbox-identity"] = "9WZDNCRD1HKW",
         };
         Assert.Equal(expected.OrderBy(x => x.Key), AppRemoval.Packages.Where(p => p.StoreId is not null).ToDictionary(p => p.Id, p => p.StoreId!).OrderBy(x => x.Key));
         Assert.All(AppRemoval.Packages.Where(p => p.StoreId is not null), p => { Assert.Matches("^[0-9A-Z]{12}$", p.StoreId!); Assert.True(StoreReinstall.CanReinstall(p)); });
         Assert.Equal(expected.Count, expected.Values.Distinct().Count());
         // Retired apps, Narrator add-ons, the Xbox overlays / TCUI / Edge Game Assist and unconfirmed listings stay permanent.
-        foreach (var id in new[] { "mail-calendar", "maps", "people", "devhome", "mixed-reality", "get-help", "dropbox-oem", "narrator-word", "narrator-ppt",
-                     "narrator-owa", "narrator-excel", "narrator-outlook", "xbox-gamebar", "xbox-overlay", "xbox-speech", "xbox-tcui", "xbox-identity", "xbox-edge-gameassist" })
+        foreach (var id in new[] { "mail-calendar", "maps", "people", "devhome", "mixed-reality", "dropbox-oem", "narrator-word", "narrator-ppt",
+                     "narrator-owa", "narrator-excel", "narrator-outlook", "xbox-overlay", "xbox-speech", "xbox-tcui", "xbox-edge-gameassist" })
         {
             Assert.Null(AppRemoval.PackageById(id)!.StoreId);
             Assert.False(StoreReinstall.CanReinstall(AppRemoval.PackageById(id)!));
@@ -292,7 +292,7 @@ public class StoreReinstallTests
     [Fact]
     public async Task MixedRemoval_SomeWithoutStoreId_StaysPermanent()
     {
-        var sys = With("Microsoft.GamingApp", "Microsoft.XboxGamingOverlay"); // Xbox app has an id, Game Bar doesn't
+        var sys = With("Microsoft.GamingApp", "Microsoft.Xbox.TCUI"); // Xbox app has an id, Xbox TCUI doesn't
         var card = Build(sys).Single(x => x.Id == "remove-xbox");
         Assert.Null(card.Undo);
         Assert.Equal(AppRemoval.StoreManualChip, card.UndoChip);
@@ -335,6 +335,29 @@ public class StoreReinstallTests
         Assert.Equal(StoreReinstall.Arguments(WeatherId), Assert.Single(sys.Winget).Arguments);
         Assert.Contains(Weather, sys.ForUser);
         Assert.Empty(j.All);
+    }
+
+    [Fact]
+    public async Task GetHelp_Removal_IsReinstallable_NotPermanent()
+    {
+        var sys = With("Microsoft.GetHelp");
+        var card = Build(sys).Single(x => x.Id == "remove-app-get-help");
+        Assert.Equal(AppRemoval.StoreChip, card.UndoChip);
+        Assert.Equal(UndoSupport.Reinstall, FixCatalog.Build([], [card]).Single().Undo);
+
+        var (j, svc) = Make(sys);
+        await svc.ScanAsync();
+        var s = svc.Suggestions.Single(x => x.Id == "remove-app-get-help");
+        var r = await svc.ApplyAsync(s, s.Actions[0]);
+        Assert.True(r.Success, r.Message);
+        Assert.Contains(AppRemoval.StoreUndo, r.Message);
+        var c = Assert.Single(j.All);
+        Assert.Equal(ChangeKind.StoreReinstall, c.Kind);
+        Assert.Equal("9PKDZBMV1H3T", c.Previous);
+
+        var all = await Undo(j, sys).UndoAllAsync("x");
+        Assert.Equal((1, 0, 0), (all.Succeeded, all.Failed, all.Skipped));
+        Assert.Equal(StoreReinstall.Arguments("9PKDZBMV1H3T"), Assert.Single(sys.Winget).Arguments);
     }
 
     [Theory]

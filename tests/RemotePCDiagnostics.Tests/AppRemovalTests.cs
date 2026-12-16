@@ -482,12 +482,12 @@ public class AppRemovalTests
     {
         var sys = new Sys
         {
-            Packages = [Pkg("Microsoft.GamingApp", size: 300L << 20), Pkg("Microsoft.XboxIdentityProvider", size: 17L << 20)],
+            Packages = [Pkg("Microsoft.GamingApp", size: 300L << 20), Pkg("Microsoft.Xbox.TCUI", size: 17L << 20)],
             Services = { ["XblAuthManager"] = "Manual", ["XblGameSave"] = "Automatic", ["XboxGipSvc"] = "AutomaticDelayed" }, // XboxNetApiSvc not installed
             Tasks = { [XblTask] = "Ready" },
         };
         sys.Reg[RegistryAllowlist.GameDvrEnabled.Target] = 1;
-        sys.Stubborn.Add("Microsoft.XboxIdentityProvider_8wekyb3d8bbwe");
+        sys.Stubborn.Add("Microsoft.Xbox.TCUI_8wekyb3d8bbwe");
         AllCdmOff(sys);
         var (j, svc) = Make(sys);
         await svc.ScanAsync();
@@ -495,7 +495,7 @@ public class AppRemovalTests
         var r = await svc.ApplyAsync(s, s.Actions[0]);
         Assert.True(r.Success, r.Message);
         Assert.Contains("Removed Xbox app (about 300 MB freed)", r.Message);
-        Assert.Contains("Xbox Identity Provider", r.Message); // couldn't be removed
+        Assert.Contains("Xbox TCUI", r.Message); // couldn't be removed
         var permanent = Assert.Single(j.All, c => c.Kind == ChangeKind.NotUndoable);
         Assert.Contains("Xbox app removed (Microsoft.GamingApp, 300 MB)", permanent.Label);
         Assert.Equal(new[] { RegistryAllowlist.AppCaptureEnabled.Target, RegistryAllowlist.GameDvrEnabled.Target }.Order(),
