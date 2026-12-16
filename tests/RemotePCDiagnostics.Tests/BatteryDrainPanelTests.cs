@@ -42,8 +42,8 @@ public sealed class BatteryDrainPanelTests : BunitContext
         var (module, _, _, _) = Make(new FakeBattery());
         var cut = Render<BatteryDrainPanel>(p => p.Add(x => x.Module, module));
 
-        cut.Find("[data-testid=batterydrain-mode-balanced]").Change(true);
-        cut.Find("[data-testid=batterydrain-confirm]").Change(true);
+        cut.Set("[data-testid=batterydrain-mode-balanced]", true);
+        cut.Set("[data-testid=batterydrain-confirm]", true);
 
         Assert.Equal(BatteryDrainMode.Balanced, module.Mode);
         Assert.True(module.ShutdownConfirmed);
@@ -110,8 +110,8 @@ public sealed class BatteryDrainPanelTests : BunitContext
         Assert.True(t.GetProperty("open").GetBoolean());
         Assert.Equal("waiting-for-person", t.GetProperty("state").GetString());
 
-        page.Find("[data-testid=batterydrain-confirm]").Change(true);
-        page.Find("[data-testid=batterydrain-start-btn]").Click();
+        page.Set("[data-testid=batterydrain-confirm]", true);
+        page.Press("[data-testid=batterydrain-start-btn]");
         page.WaitForAssertion(() => Assert.Equal(RemotePCDiagnostics.Core.DiagnosticStatus.Ok, store.Get(RemotePCDiagnostics.Core.ModuleSlugs.BatteryDrain).Status));
         Assert.Equal("shutdown", agent.Verbs[^1]);
         page.WaitForAssertion(() => Assert.Contains("Run again", page.Find("[data-testid=batterydrain-start-btn]").TextContent));
@@ -124,8 +124,8 @@ public sealed class BatteryDrainPanelTests : BunitContext
         page.WaitForAssertion(() => Assert.False(page.Find("[data-testid=batterydrain-start-btn]").HasAttribute("disabled")));
         Assert.Contains("person at the PC", page.Find("[data-testid=batterydrain-start-btn]").GetAttribute("title"));
         JSInterop.Setup<string?>("rpdSession.handControlToLocal").SetResult("tech-1");
-        page.Find("[data-testid=batterydrain-confirm]").Change(true);
-        page.Find("[data-testid=batterydrain-start-btn]").Click();
+        page.Set("[data-testid=batterydrain-confirm]", true);
+        page.Press("[data-testid=batterydrain-start-btn]");
         page.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSession.handControlToLocal"));
         page.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations, i => i.Identifier == "rpdSession.giveControlTo" && Equals(i.Arguments[0], "tech-1")));
     }

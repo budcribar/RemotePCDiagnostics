@@ -46,8 +46,8 @@ public sealed class DriveSelfTestOptionsTests : BunitContext
         var cut = Render<DriveSelfTestOptions>(p => p.Add(x => x.Module, module));
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=selftest-drive]").Count));
 
-        cut.Find("[data-testid=selftest-mode-extended]").Change(true);
-        cut.Find("[data-testid=selftest-disk-0]").Change(false);
+        cut.Set("[data-testid=selftest-mode-extended]", true);
+        cut.Set("[data-testid=selftest-disk-0]", false);
 
         Assert.Equal(SelfTestKind.Extended, module.Mode);
         Assert.Equal([2], module.Disks!);
@@ -56,7 +56,7 @@ public sealed class DriveSelfTestOptionsTests : BunitContext
         Assert.Contains("about 1 h 25 min", cut.Find(".selftest-mode").TextContent);
 
         // Ticking it again is every drive again, which is the default (null).
-        cut.Find("[data-testid=selftest-disk-0]").Change(true);
+        cut.Set("[data-testid=selftest-disk-0]", true);
         Assert.Null(module.Disks);
     }
 

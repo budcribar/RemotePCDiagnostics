@@ -92,7 +92,7 @@ public class SoundCheckPageTests : BunitContext
     /// </summary>
     private static async Task PlayUntilWaitingAsync(IRenderedComponent<InteractiveTestsPage> page)
     {
-        await page.Find("[data-testid='soundcheck-play-btn']").ClickAsync();
+        await page.PressAsync("[data-testid='soundcheck-play-btn']");
         page.WaitForAssertion(() => Assert.Equal("Waiting for answer", page.Find("[data-testid='interactive-status-soundcheck']").TextContent.Trim()));
     }
 

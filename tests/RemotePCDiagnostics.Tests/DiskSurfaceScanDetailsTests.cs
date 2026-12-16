@@ -48,9 +48,9 @@ public sealed class DiskSurfaceScanDetailsTests : BunitContext
         Assert.Single(map.QuerySelectorAll(".bin-slow"));
         Assert.Empty(cut.FindAll("[data-testid='surface-scan-limit']"));
 
-        cut.Find("[data-testid='surface-scan-mode']").Change("full");
+        cut.Set("[data-testid='surface-scan-mode']", "full");
         Assert.Equal(DiskScanMode.Full, module.Mode);
-        cut.Find("[data-testid='surface-scan-limit']").Change("60");
+        cut.Set("[data-testid='surface-scan-limit']", "60");
         Assert.Equal(60, module.TimeLimitMinutes);
     }
 }

@@ -72,7 +72,7 @@ public class WebcamPaneTests : BunitContext
     /// that shows the report, and that render gives every button a new event handler: a button found before it can't be clicked.
     /// </summary>
     private static Task StartAsync(IRenderedComponent<InteractiveTestsPage> page) =>
-        page.Find("[data-testid='webcam-start-btn']").ClickAsync(new());
+        page.PressAsync("[data-testid='webcam-start-btn']");
 
     private static JsonElement CamExport(IRenderedComponent<InteractiveTestsPage> page)
     {
@@ -107,7 +107,7 @@ public class WebcamPaneTests : BunitContext
         Assert.Empty(page.FindAll("[data-testid='webcam-holders']"));
         Assert.Equal("FewerFormats", CamExport(page).GetProperty("measured").GetProperty("verdict").GetString());
 
-        page.Find("[data-testid='webcam-sees-no']").Click();
+        page.Press("[data-testid='webcam-sees-no']");
         page.WaitForAssertion(() => Assert.Equal("true", page.Find("[data-testid='webcam-sees-no']").GetAttribute("data-selected")));
         var own = store.InstancesOf(ModuleSlugs.Webcam).Single();
         Assert.Equal(DiagnosticStatus.Error, own.Status);
@@ -115,8 +115,8 @@ public class WebcamPaneTests : BunitContext
         Assert.False(CamExport(page).GetProperty("personSawPicture").GetBoolean());
 
         // Pass camera keeps the person's verdict; a later answer is added to the report without changing it.
-        page.Find("[data-testid='webcam-pass']").Click();
-        page.Find("[data-testid='webcam-sees-yes']").Click();
+        page.Press("[data-testid='webcam-pass']");
+        page.Press("[data-testid='webcam-sees-yes']");
         page.WaitForAssertion(() => Assert.True(CamExport(page).GetProperty("personSawPicture").GetBoolean()));
         Assert.Equal("passed", CamExport(page).GetProperty("personOutcome").GetString());
         Assert.Equal(DiagnosticStatus.Ok, store.Get(ModuleSlugs.Webcam).Status);
@@ -163,7 +163,7 @@ public class WebcamPaneTests : BunitContext
         DiagnosticResult? changed = null;
         store.Changed += (_, r) => changed = r;
 
-        page.Find("[data-testid='webcam-sees-no']").Click();
+        page.Press("[data-testid='webcam-sees-no']");
         page.WaitForAssertion(() => Assert.Equal("true", page.Find("[data-testid='webcam-sees-no']").GetAttribute("data-selected")));
 
         Assert.NotNull(changed);
@@ -189,7 +189,7 @@ public class WebcamPaneTests : BunitContext
         var holder = CamExport(page).GetProperty("measured").GetProperty("holders")[0];
         Assert.True(holder.GetProperty("canClose").GetBoolean());
 
-        page.Find("[data-testid='webcam-close-holder']").Click();
+        page.Press("[data-testid='webcam-close-holder']");
         page.WaitForAssertion(() => Assert.Equal("EndProcessGroup", page.Find("[data-testid='remediation-confirm']").GetAttribute("data-action-kind")));
         Assert.Equal("Zoom", page.Find("[data-testid='remediation-confirm']").GetAttribute("data-action-target"));
     }
@@ -215,7 +215,7 @@ public class WebcamPaneTests : BunitContext
     public async Task An_IR_camera_hides_the_Do_you_see_yourself_question()
     {
         var (store, page) = Render(new Io(Vga));
-        page.Find("[data-testid='webcam-device-select']").Change(WebcamDevice.InfraredPrefix + "g1");
+        page.Set("[data-testid='webcam-device-select']", WebcamDevice.InfraredPrefix + "g1");
         await StartAsync(page);
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='webcam-table']")));
 

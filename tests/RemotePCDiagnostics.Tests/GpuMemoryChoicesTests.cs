@@ -40,7 +40,7 @@ public sealed class GpuMemoryChoicesTests : BunitContext
         var module = new GpuMemoryModule(new SimulatedGpuMemory(Discrete()));
         var cut = Render<GpuMemoryChoices>(p => p.Add(x => x.Module, module));
 
-        cut.Find("[data-testid=gpumemory-mode-extended]").Change(true);
+        cut.Set("[data-testid=gpumemory-mode-extended]", true);
 
         Assert.Equal(GpuMemoryMode.Extended, module.Mode);
         Assert.Equal("extended", Data(cut).GetProperty("mode").GetString());
@@ -52,7 +52,7 @@ public sealed class GpuMemoryChoicesTests : BunitContext
     {
         var module = new GpuMemoryModule(new SimulatedGpuMemory(Discrete()));
         var cut = Render<GpuMemoryChoices>(p => p.Add(x => x.Module, module).Add(x => x.Disabled, true));
-        cut.Find("[data-testid=gpumemory-mode-extended]").Change(true);
+        cut.Set("[data-testid=gpumemory-mode-extended]", true);
         Assert.Equal(GpuMemoryMode.Quick, module.Mode);
     }
 

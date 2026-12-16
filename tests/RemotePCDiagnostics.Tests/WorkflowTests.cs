@@ -946,18 +946,18 @@ public class WorkflowTests
 
         // The summary pills filter the list; pressing the same one again (or Show all) shows every row.
         Assert.Equal(["Undoable", "Reinstallable", "Permanent", "NothingToUndo", "Undone", "Skipped"], cut.FindAll("[data-testid='wf-filter']").Select(b => b.GetAttribute("data-tag")));
-        cut.Find("[data-testid='wf-filter'][data-tag='Undone']").Click();
+        cut.Press("[data-testid='wf-filter'][data-tag='Undone']");
         Assert.Equal(["dns", "clips"], cut.FindAll("[data-testid='wf-change']").Select(li => li.GetAttribute("data-fix-id")));
         Assert.Equal("true", cut.Find("[data-testid='wf-filter'][data-tag='Undone']").GetAttribute("aria-pressed"));
         Assert.Equal(["Redo", "Redo"], cut.FindAll("button[data-testid^='wf-fix-']").Select(b => b.TextContent.Trim()));
-        cut.Find("[data-testid='wf-filter'][data-tag='Undone']").Click();
+        cut.Press("[data-testid='wf-filter'][data-tag='Undone']");
         Assert.Equal(7, cut.FindAll("[data-testid='wf-change']").Count);
-        cut.Find("[data-testid='wf-filter'][data-tag='Permanent']").Click();
+        cut.Press("[data-testid='wf-filter'][data-tag='Permanent']");
         Assert.Equal(["updates"], cut.FindAll("[data-testid='wf-change']").Select(li => li.GetAttribute("data-fix-id")));
-        cut.Find("[data-testid='wf-filter-clear']").Click();
+        cut.Press("[data-testid='wf-filter-clear']");
         Assert.Equal(7, cut.FindAll("[data-testid='wf-change']").Count);
         Assert.Empty(cut.FindAll("[data-testid='wf-filter-clear']"));
-        cut.Find("[data-testid='wf-toggle-preview']").Click();
+        cut.Press("[data-testid='wf-toggle-preview']");
         Assert.NotNull(cut.Find("[data-testid='wf-report']"));
     }
 
@@ -1013,11 +1013,11 @@ public class WorkflowTests
 
         // Expand all opens everything; clicking again collapses everything.
         Assert.Equal("Expand all", cut.Find("[data-testid='wf-changes-expand-all']").TextContent.Trim());
-        cut.Find("[data-testid='wf-changes-expand-all']").Click();
+        cut.Press("[data-testid='wf-changes-expand-all']");
         Assert.Equal("Collapse all", cut.Find("[data-testid='wf-changes-expand-all']").TextContent.Trim());
         Assert.All(cut.FindAll("[data-testid='wf-change-group']"), g => Assert.True(g.HasAttribute("open")));
         Assert.All(cut.FindAll("[data-testid='wf-change-fix-group']"), g => Assert.True(g.HasAttribute("open")));
-        cut.Find("[data-testid='wf-changes-expand-all']").Click();
+        cut.Press("[data-testid='wf-changes-expand-all']");
         Assert.All(cut.FindAll("[data-testid='wf-change-group']"), g => Assert.False(g.HasAttribute("open")));
     }
 
@@ -1706,7 +1706,7 @@ public class WorkflowTests
         var cut = ctx.Render<RemotePCDiagnostics.UI.Shared.WorkflowReportBox>(ps => ps.Add(x => x.Html, "<html/>"));
 
         // Click Weather -> starts running immediately.
-        cut.Find($"button[data-fix-id='weather']").Click();
+        cut.Press($"button[data-fix-id='weather']");
         await mem.Entered[weather.StoreId!].Task.WaitAsync(TimeSpan.FromSeconds(5));
         cut.WaitForAssertion(() =>
         {
@@ -1718,8 +1718,8 @@ public class WorkflowTests
         });
 
         // Click Clipchamp and To Do while Weather is running -> both show queued color and stay clickable.
-        cut.Find("button[data-fix-id='clips']").Click();
-        cut.Find("button[data-fix-id='todo']").Click();
+        cut.Press("button[data-fix-id='clips']");
+        cut.Press("button[data-fix-id='todo']");
         cut.WaitForAssertion(() =>
         {
             var cBtn = cut.Find("button[data-fix-id='clips']");
@@ -1734,7 +1734,7 @@ public class WorkflowTests
         });
 
         // Click Clipchamp again while queued -> dequeues it back to idle.
-        cut.Find("button[data-fix-id='clips']").Click();
+        cut.Press("button[data-fix-id='clips']");
         cut.WaitForAssertion(() =>
         {
             var cBtn = cut.Find("button[data-fix-id='clips']");

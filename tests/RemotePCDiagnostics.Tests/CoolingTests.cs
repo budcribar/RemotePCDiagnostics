@@ -686,9 +686,9 @@ public sealed class CoolingDetailsTests : BunitContext
         Assert.Equal(3, chart.QuerySelectorAll("polyline").Length);
         Assert.Contains("CPU (0 to 105 °C)", cut.Markup);
         Assert.Contains("hottest 78°C", chart.GetAttribute("aria-label"));
-        cut.Find("[data-testid='cooling-mode']").Change("full");
+        cut.Set("[data-testid='cooling-mode']", "full");
         Assert.Equal(CoolingTestMode.Full, module.Mode);
-        cut.Find("[data-testid='cooling-switch-modes']").Change(false);
+        cut.Set("[data-testid='cooling-switch-modes']", false);
         Assert.False(module.SwitchModes);
         Assert.Equal("false", cut.Find("[data-testid='cooling-options']").GetAttribute("data-switch-modes"));
     }

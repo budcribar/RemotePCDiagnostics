@@ -41,8 +41,8 @@ public class EthernetPortPageTests : BunitContext
         page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='ethernet-port-select'] option")));
         Assert.Contains("Ethernet · Intel(R) Ethernet Connection", page.Find("[data-testid='ethernet-port-select'] option").TextContent);
         Assert.NotNull(page.Find("[data-testid='ethernet-session-warning']"));
-        page.Find("[data-testid='ethernet-mode-select']").Change("loopback");
-        page.Find("[data-testid='ethernet-start-btn']").Click();
+        page.Set("[data-testid='ethernet-mode-select']", "loopback");
+        page.Press("[data-testid='ethernet-start-btn']");
 
         page.WaitForAssertion(() => Assert.Equal(DiagnosticStatus.Ok, store.Get(ModuleSlugs.EthernetPort).Status));
         page.WaitForAssertion(() => Assert.Contains("100 sent, 100 counted out, 100 counted back in", page.Find("[data-testid='ethernet-frames']").TextContent));

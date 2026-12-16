@@ -232,7 +232,7 @@ public sealed class SpeakerToMicPageTests : BunitContext
         Assert.Contains("Playing the test tone and listening", cut.Find("[data-testid='s2m-status']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='running-badge']"));
         Assert.NotNull(cut.Find("[data-testid='s2m-run-progress']"));
-        cut.Find("[data-testid='s2m-cancel']").Click();
+        cut.Press("[data-testid='s2m-cancel']");
 
         // Error without report
         store.Set(new DiagnosticResult(module.Name, DiagnosticStatus.Error, "Timed out", DateTimeOffset.Now));
@@ -262,7 +262,7 @@ public sealed class SpeakerToMicPageTests : BunitContext
         Assert.Contains("Yes", cut.Find("[data-testid='s2m-table']").TextContent);
 
         // Clicking "Run again in half-duplex" enables HalfDuplex on settings and runs the module
-        cut.Find("[data-testid='s2m-offer-halfduplex'] button").Click();
+        cut.Press("[data-testid='s2m-offer-halfduplex'] button");
         Assert.True(module.Settings.HalfDuplex);
         cut.WaitForAssertion(() => Assert.Equal(DiagnosticStatus.Ok, store.Get(module.Name).Status));
 
@@ -295,21 +295,21 @@ public sealed class SpeakerToMicPageTests : BunitContext
     {
         var (_, module, io, cut) = RenderPage();
 
-        cut.Find("[data-testid='s2m-output']").Change("spk-2");
+        cut.Set("[data-testid='s2m-output']", "spk-2");
         Assert.Equal("spk-2", module.Settings.OutputId);
-        cut.Find("[data-testid='s2m-output']").Change("");
+        cut.Set("[data-testid='s2m-output']", "");
         Assert.Null(module.Settings.OutputId);
 
-        cut.Find("[data-testid='s2m-input']").Change("mic-2");
+        cut.Set("[data-testid='s2m-input']", "mic-2");
         Assert.Equal("mic-2", module.Settings.InputId);
 
-        cut.Find("[data-testid='s2m-halfduplex']").Change(true);
+        cut.Set("[data-testid='s2m-halfduplex']", true);
         Assert.True(module.Settings.HalfDuplex);
-        cut.Find("[data-testid='s2m-halfduplex']").Change(false);
+        cut.Set("[data-testid='s2m-halfduplex']", false);
         Assert.False(module.Settings.HalfDuplex);
 
         io.DeviceList = [];
-        cut.Find("[data-testid='s2m-refresh-devices']").Click();
+        cut.Press("[data-testid='s2m-refresh-devices']");
         Assert.Contains("None found", cut.Find("[data-testid='s2m-output']").TextContent);
     }
 }
@@ -549,7 +549,7 @@ public sealed class WebcamTestPageTests : BunitContext
         Assert.Contains("Capturing from the camera", cut.Find("[data-testid='cam-status']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='running-badge']"));
         Assert.NotNull(cut.Find("[data-testid='cam-run-progress']"));
-        cut.Find("[data-testid='cam-cancel']").Click();
+        cut.Press("[data-testid='cam-cancel']");
 
         // Error without report
         store.Set(new DiagnosticResult(module.Name, DiagnosticStatus.Error, "Timed out", DateTimeOffset.Now));
@@ -580,7 +580,7 @@ public sealed class WebcamTestPageTests : BunitContext
         Assert.Contains("30 fps requested", tableText);
 
         // Answer "Do you see yourself?" via WebcamReportDetails
-        cut.Find("[data-testid='cam-sees-yes']").Click();
+        cut.Press("[data-testid='cam-sees-yes']");
         cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid='cam-sees-yes']").GetAttribute("data-selected")));
         Assert.True(Assert.IsType<WebcamReport>(store.GetInstance(module.Name, key1)!.Payload).PersonSawPicture);
 
@@ -896,7 +896,7 @@ public sealed class MicToSpeakerPageTests : BunitContext
         store.Touch(module.Name);
         cut.WaitForAssertion(() => Assert.Contains("Recording, then playing it back", cut.Find("[data-testid='m2s-status']").TextContent));
         Assert.Contains("Recording, then playing back", cut.Find("[data-testid='m2s-live-progress']").TextContent);
-        cut.Find("[data-testid='m2s-cancel']").Click();
+        cut.Press("[data-testid='m2s-cancel']");
 
         // Error without report
         store.Set(new DiagnosticResult(module.Name, DiagnosticStatus.Error, "Timed out", DateTimeOffset.Now));
@@ -919,7 +919,7 @@ public sealed class MicToSpeakerPageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='m2s-heard']"));
 
         // Clicking OfferHalfDuplex button sets HalfDuplex = true and runs the module
-        cut.Find("[data-testid='m2s-offer-halfduplex'] button").Click();
+        cut.Press("[data-testid='m2s-offer-halfduplex'] button");
         Assert.True(module.Settings.HalfDuplex);
         cut.WaitForAssertion(() => Assert.Equal(DiagnosticStatus.Error, store.Get(module.Name).Status));
 
@@ -930,12 +930,12 @@ public sealed class MicToSpeakerPageTests : BunitContext
         Assert.Contains("Volume was turned down automatically", cut.Find("[data-testid='m2s-card-level']").TextContent);
 
         // Click "I heard it" -> confirms true, button gets class "on"
-        cut.Find("[data-testid='m2s-heard']").Click();
+        cut.Press("[data-testid='m2s-heard']");
         cut.WaitForAssertion(() => Assert.Equal("on", cut.Find("[data-testid='m2s-heard']").GetAttribute("class")));
         Assert.Equal(DiagnosticStatus.Ok, store.Get(module.Name).Status);
 
         // Click "I didn't hear it" -> confirms false, button gets class "on"
-        cut.Find("[data-testid='m2s-not-heard']").Click();
+        cut.Press("[data-testid='m2s-not-heard']");
         cut.WaitForAssertion(() => Assert.Equal("on", cut.Find("[data-testid='m2s-not-heard']").GetAttribute("class")));
         Assert.Equal(DiagnosticStatus.Error, store.Get(module.Name).Status);
 
@@ -956,20 +956,20 @@ public sealed class MicToSpeakerPageTests : BunitContext
     {
         var (_, module, io, cut) = RenderPage();
 
-        cut.Find("[data-testid='m2s-output']").Change("spk-2");
+        cut.Set("[data-testid='m2s-output']", "spk-2");
         Assert.Equal("spk-2", module.Settings.OutputId);
 
-        cut.Find("[data-testid='m2s-input']").Change("mic-2");
+        cut.Set("[data-testid='m2s-input']", "mic-2");
         Assert.Equal("mic-2", module.Settings.InputId);
 
-        cut.Find("[data-testid='m2s-duration']").Change("20");
+        cut.Set("[data-testid='m2s-duration']", "20");
         Assert.Equal(TimeSpan.FromSeconds(20), module.Duration);
 
-        cut.Find("[data-testid='m2s-halfduplex']").Change(true);
+        cut.Set("[data-testid='m2s-halfduplex']", true);
         Assert.True(module.Settings.HalfDuplex);
 
         io.DeviceList = [];
-        cut.Find("[data-testid='m2s-refresh-devices']").Click();
+        cut.Press("[data-testid='m2s-refresh-devices']");
         Assert.Contains("None found", cut.Find("[data-testid='m2s-input']").TextContent);
     }
 }

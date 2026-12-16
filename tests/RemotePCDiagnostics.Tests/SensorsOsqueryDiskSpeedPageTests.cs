@@ -116,7 +116,7 @@ public sealed class SensorsPageAndPluginTests : BunitContext
             Assert.Contains("4 sensors", cut.Find("[data-testid='lhm-card-cpu']").TextContent);
 
             // Expand CPU, Storage, and Fans cards to verify detail rows and formatting branches.
-            cut.Find("[data-testid='lhm-card-cpu'] .card-summary-toggle").Click();
+            cut.Press("[data-testid='lhm-card-cpu'] .card-summary-toggle");
             var cpuDrawer = cut.Find("[data-testid='lhm-drawer-cpu']");
             Assert.Contains("CPU Package", cpuDrawer.TextContent); // FriendlyName != SensorName shows raw SensorName
             Assert.Contains("80 / 95 °C", cpuDrawer.TextContent);
@@ -128,15 +128,15 @@ public sealed class SensorsPageAndPluginTests : BunitContext
             Assert.Contains("dot dot-neutral", cpuDrawer.InnerHtml);
 
             // Collapse CPU card again.
-            cut.Find("[data-testid='lhm-card-cpu'] .card-summary-toggle").Click();
+            cut.Press("[data-testid='lhm-card-cpu'] .card-summary-toggle");
             Assert.Empty(cut.FindAll("[data-testid='lhm-drawer-cpu']"));
 
             // Expand Storage card: verifies IsLimit -> "Reported by the drive".
-            cut.Find("[data-testid='lhm-card-storage'] .card-summary-toggle").Click();
+            cut.Press("[data-testid='lhm-card-storage'] .card-summary-toggle");
             Assert.Contains("Reported by the drive", cut.Find("[data-testid='lhm-drawer-storage']").TextContent);
 
             // Expand Fans card: verifies RPM formatting.
-            cut.Find("[data-testid='lhm-card-fans'] .card-summary-toggle").Click();
+            cut.Press("[data-testid='lhm-card-fans'] .card-summary-toggle");
             Assert.Contains("1,850 RPM", cut.Find("[data-testid='lhm-drawer-fans']").TextContent);
 
             // While a refresh is Running, Shown() keeps showing the last finished report without flashing.
@@ -209,7 +209,7 @@ public sealed class SensorsPageAndPluginTests : BunitContext
             Assert.Equal("false", cut.Find("[data-testid='lhm-cooling-run']").GetAttribute("aria-disabled"));
 
             // Click RunCooling: selects cooling in ChecksScreenState and starts the module.
-            cut.Find("[data-testid='lhm-cooling-run']").Click();
+            cut.Press("[data-testid='lhm-cooling-run']");
             await coolingStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(cooling.Name, screen.SelectedModule);
 
@@ -223,7 +223,7 @@ public sealed class SensorsPageAndPluginTests : BunitContext
             });
 
             // Clicking again while Running does not start a second run.
-            cut.Find("[data-testid='lhm-cooling-run']").Click();
+            cut.Press("[data-testid='lhm-cooling-run']");
             Assert.Equal(1, Volatile.Read(ref coolingRuns));
 
             // Finish cooling and verify completed verdict + "Test again" label.
@@ -441,7 +441,7 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
         string[] cardIds = ["system", "cpu", "memory", "disks", "gpu", "network", "bios"];
         foreach (var id in cardIds)
         {
-            cut.Find($"[data-testid='osquery-card-{id}'] .card-summary-toggle").Click();
+            cut.Press($"[data-testid='osquery-card-{id}'] .card-summary-toggle");
             Assert.NotNull(cut.Find($"[data-testid='osquery-drawer-{id}']"));
         }
 
@@ -449,7 +449,7 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
         Assert.Contains("5600 MT/s", cut.Find("[data-testid='osquery-drawer-memory']").TextContent);
 
         // Collapse one card to cover _expandedCards.Remove(id).
-        cut.Find("[data-testid='osquery-card-bios'] .card-summary-toggle").Click();
+        cut.Press("[data-testid='osquery-card-bios'] .card-summary-toggle");
         Assert.Empty(cut.FindAll("[data-testid='osquery-drawer-bios']"));
 
         // Running keeps showing _lastInventory while busy.
@@ -499,9 +499,9 @@ public sealed class OsqueryPageAndModuleTests : BunitContext
         Assert.Contains("Installed memory", cut.Find("[data-testid='osquery-card-memory']").TextContent);
 
         // Expand CPU & Memory cards to hit both fallback detail branches.
-        cut.Find("[data-testid='osquery-card-cpu'] .card-summary-toggle").Click();
+        cut.Press("[data-testid='osquery-card-cpu'] .card-summary-toggle");
         Assert.Contains("AMD Ryzen 5 7600", cut.Find("[data-testid='osquery-drawer-cpu']").TextContent);
-        cut.Find("[data-testid='osquery-card-memory'] .card-summary-toggle").Click();
+        cut.Press("[data-testid='osquery-card-memory'] .card-summary-toggle");
         Assert.Contains("Installed memory", cut.Find("[data-testid='osquery-drawer-memory']").TextContent);
         Assert.Contains("16 GB", cut.Find("[data-testid='osquery-drawer-memory']").TextContent);
 
@@ -690,13 +690,13 @@ public sealed class DiskSpeedPageAndModuleTests : BunitContext
         Assert.True(driveOptions.Single(o => o.GetAttribute("value") == "C:\\").HasAttribute("selected"));
 
         // Change drive to D:\ and test size to valid choice, then an invalid value (ignored).
-        cut.Find("[data-testid='diskspeed-drive']").Change("D:\\");
+        cut.Set("[data-testid='diskspeed-drive']", "D:\\");
         var chosenSize = DiskSpeedOptions.SizeChoices[0];
-        cut.Find("[data-testid='diskspeed-size']").Change(chosenSize.ToString(CultureInfo.InvariantCulture));
-        cut.Find("[data-testid='diskspeed-size']").Change("not-a-number");
+        cut.Set("[data-testid='diskspeed-size']", chosenSize.ToString(CultureInfo.InvariantCulture));
+        cut.Set("[data-testid='diskspeed-size']", "not-a-number");
 
         // Clicking Start calls ApplyToModule(m), applying D:\ and chosenSize.
-        cut.Find("[data-testid='diskspeed-start']").Click();
+        cut.Press("[data-testid='diskspeed-start']");
         cut.WaitLong(() =>
         {
             Assert.Equal("D:\\", mod.DriveRoot);

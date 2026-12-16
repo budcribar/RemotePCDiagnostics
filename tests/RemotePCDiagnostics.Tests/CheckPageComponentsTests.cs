@@ -123,7 +123,7 @@ public class CheckPageComponentsTests : BunitContext
             .Add(c => c.ActionTestId, "lhm-requery")
             .Add(c => c.OnAction, () => { clicks++; }));
         Assert.False(enabled.Find("[data-testid='lhm-requery']").HasAttribute("disabled"));
-        enabled.Find("[data-testid='lhm-requery']").Click();
+        enabled.Press("[data-testid='lhm-requery']");
         Assert.Equal(1, clicks);
 
         var hidden = Render<CheckStatusLine>(p => p

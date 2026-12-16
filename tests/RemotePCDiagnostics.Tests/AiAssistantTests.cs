@@ -85,7 +85,7 @@ public sealed class AiAssistantTests : BunitContext
         Assert.Contains("Claude (running)", detected);
         Assert.Contains("ChatGPT (installed)", detected);
 
-        cut.Find("[data-testid='ai-assistant-select']").Change(AiAssistants.CustomId);
+        cut.Set("[data-testid='ai-assistant-select']", AiAssistants.CustomId);
         Assert.Equal(AiAssistants.CustomId, prefs.Current.AiAssistant);
 
         var customInput = cut.Find("[data-testid='ai-assistant-custom-url']");

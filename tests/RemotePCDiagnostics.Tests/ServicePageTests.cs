@@ -211,12 +211,12 @@ public sealed class ServicePageTests : BunitContext
 
         cut.Press("[data-testid='service-modify']");
         cut.Press("[data-testid='tp-group-toggle-checks']");
-        cut.WaitForElement("[data-testid='tp-tick-Sound']").Change(false);
+        cut.Set("[data-testid='tp-tick-Sound']", false);
         cut.WaitForAssertion(() => Assert.Contains("4 tests", cut.Find("[data-testid='service-config-laptop']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
         Dump("2-modify", cut.Markup);
         cut.Press("[data-testid='tp-group-toggle-certificate']");
-        cut.WaitForElement("[data-testid='tp-tick-Benchmark']").Change(false);
+        cut.Set("[data-testid='tp-tick-Benchmark']", false);
 
         cut.Press("[data-testid='wf-start-checks']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-problems']")), TimeSpan.FromSeconds(10));
@@ -236,7 +236,7 @@ public sealed class ServicePageTests : BunitContext
         Dump("4-first", cut.Markup);
         cut.Press("[data-testid='service-back']");
 
-        cut.WaitForElement("[data-action='wf-fix']").Change(false);
+        cut.Set("[data-action='wf-fix']", false);
         cut.WaitForAssertion(() => Assert.Contains("Make the reports", cut.Find("[data-testid='wf-go']").TextContent));
         cut.Press("[data-testid='wf-go']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-reports']")), TimeSpan.FromSeconds(10));
@@ -276,7 +276,7 @@ public sealed class ServicePageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='bench-qa-stop']"));
         Assert.Empty(cut.FindAll("[data-testid='wf-start-checks']"));
 
-        await cut.Find("[data-testid='qa-guided-skip']").ClickAsync(new());
+        await cut.PressAsync("[data-testid='qa-guided-skip']");
         await run.WaitAsync(TimeSpan.FromSeconds(10));
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='wf-start-checks']")));
     }
@@ -310,8 +310,8 @@ public sealed class ServicePageTests : BunitContext
         var dialog = new Dialog();
         var (cut, certificate) = await AtTheReports(dialog, remote: false);
         var before = _sys.Saved.Count;
-        var first = cut.Find("[data-testid='qa-save-html']").ClickAsync(new());
-        await cut.Find("[data-testid='service-report-save']").ClickAsync(new()); // a second click while the dialog is open
+        var first = cut.PressAsync("[data-testid='qa-save-html']");
+        await cut.PressAsync("[data-testid='service-report-save']"); // a second click while the dialog is open
         dialog.Answer.SetResult("picked.html");
         await first;
 
@@ -330,7 +330,7 @@ public sealed class ServicePageTests : BunitContext
         dialog.Answer.SetResult(null);
         var (cut, _) = await AtTheReports(dialog, remote: false);
         var before = _sys.Saved.Count;
-        await cut.Find("[data-testid='qa-save-html']").ClickAsync(new());
+        await cut.PressAsync("[data-testid='qa-save-html']");
         Assert.Single(dialog.Asked);
         Assert.Equal(before, _sys.Saved.Count);
         Assert.Empty(cut.FindAll("[data-testid='wf-message']"));
@@ -342,7 +342,7 @@ public sealed class ServicePageTests : BunitContext
     {
         var dialog = new Dialog();
         var (cut, certificate) = await AtTheReports(dialog, remote: true);
-        await cut.Find("[data-testid='qa-save-html']").ClickAsync(new());
+        await cut.PressAsync("[data-testid='qa-save-html']");
         Assert.Empty(dialog.Asked);
         Assert.Equal(Path.GetFileName(certificate), Assert.Single(JSInterop.Invocations["rpdSession.saveAsFile"]).Arguments[0]);
         Directory.Delete(_sys.Folder, true);

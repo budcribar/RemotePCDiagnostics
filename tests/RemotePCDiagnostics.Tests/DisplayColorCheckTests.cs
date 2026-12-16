@@ -162,26 +162,26 @@ public class DisplayColorCheckTests : BunitContext
     private static void ToNumbers(IRenderedComponent<PhysicalBenchQaCard> card)
     {
         while (card.FindAll("[data-testid='display-overlay-numbers']").Count == 0)
-            card.Find("[data-testid='display-overlay-next']").Click();
-        card.Find("[data-testid='display-overlay-numbers']").Click();
+            card.Press("[data-testid='display-overlay-next']");
+        card.Press("[data-testid='display-overlay-numbers']");
     }
 
     [Fact]
     public void Color_numbers_is_offered_only_on_the_last_color()
     {
         var (card, _, _) = RenderCard(new FakeScreens(Laptop));
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         var nexts = 0;
         while (card.FindAll("[data-testid='display-overlay-numbers']").Count == 0)
         {
             Assert.Equal("patterns", card.Find("[data-testid='display-test-overlay']").GetAttribute("data-step"));
-            card.Find("[data-testid='display-overlay-next']").Click();
+            card.Press("[data-testid='display-overlay-next']");
             nexts++;
         }
         Assert.Equal(5, nexts); // six colors: Next on the first five, Color numbers on the last
         Assert.Contains("Pattern 6 of 6", card.Find(".display-qa-hud-title").TextContent);
         Assert.Empty(card.FindAll("[data-testid='display-overlay-next']"));
-        card.Find("[data-testid='display-overlay-prev']").Click();
+        card.Press("[data-testid='display-overlay-prev']");
         Assert.Empty(card.FindAll("[data-testid='display-overlay-numbers']"));
     }
 
@@ -189,7 +189,7 @@ public class DisplayColorCheckTests : BunitContext
     public void Two_digits_move_focus_to_the_next_box_then_to_Check_numbers()
     {
         var (card, _, _) = RenderCard(new FakeScreens(Laptop));
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         ToNumbers(card);
         // The component's own element references, so each focus call can be matched to the box it moved to.
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -200,12 +200,12 @@ public class DisplayColorCheckTests : BunitContext
         void Expect(string testId) => card.WaitForAssertion(() =>
             Assert.Equal(Id(testId), ((ElementReference)JSInterop.Invocations.Last(i => i.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0]!).Id));
         Expect("display-answer-0");
-        card.Find("[data-testid='display-answer-0']").Input("4");
-        card.Find("[data-testid='display-answer-0']").Input("42");
+        card.TypeInto("[data-testid='display-answer-0']", "4");
+        card.TypeInto("[data-testid='display-answer-0']", "42");
         Expect("display-answer-1");
-        card.Find("[data-testid='display-answer-1']").Input("17");
+        card.TypeInto("[data-testid='display-answer-1']", "17");
         Expect("display-answer-2");
-        card.Find("[data-testid='display-answer-2']").Input("88");
+        card.TypeInto("[data-testid='display-answer-2']", "88");
         Expect("display-numbers-submit");
     }
 
@@ -220,9 +220,9 @@ public class DisplayColorCheckTests : BunitContext
         {
             var channel = numbers[pos].GetAttribute("data-testid")!["display-number-".Length..];
             var value = channel == wrong ? "" : numbers[pos].TextContent.Trim();
-            card.Find($"[data-testid='display-answer-{pos}']").Input(value);
+            card.TypeInto($"[data-testid='display-answer-{pos}']", value);
         }
-        card.Find("[data-testid='display-numbers-submit']").Click();
+        card.Press("[data-testid='display-numbers-submit']");
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class DisplayColorCheckTests : BunitContext
         var (card, qa, full) = RenderCard(new FakeScreens(Laptop, Dell));
         Assert.Equal(2, card.FindAll("[data-testid='display-screen-row']").Count);
 
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         Assert.Equal(Laptop.Id, card.Find("[data-testid='display-test-overlay']").GetAttribute("data-screen-id"));
         PassScreen(card);
         Assert.Equal(Dell.Id, card.Find("[data-testid='display-test-overlay']").GetAttribute("data-screen-id"));
@@ -258,10 +258,10 @@ public class DisplayColorCheckTests : BunitContext
         Assert.Equal([ColorChannel.Blue], dell.FailedChannels);
         Assert.Equal("Blue failed", card.FindAll("[data-testid='display-screen-color']")[1].TextContent.Trim());
 
-        card.Find("[data-testid='display-pass']").Click();
+        card.Press("[data-testid='display-pass']");
         Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
 
-        card.Find("[data-testid='display-reset']").Click();
+        card.Press("[data-testid='display-reset']");
         Assert.Null(qa.Current.DisplayScreens);
         Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
     }
@@ -270,10 +270,10 @@ public class DisplayColorCheckTests : BunitContext
     public void Exit_during_the_numbers_leaves_that_screen_not_checked()
     {
         var (card, qa, full) = RenderCard(new FakeScreens(Laptop));
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         ToNumbers(card);
         Assert.Equal(ColorCheckState.WaitingForAnswers, qa.Current.DisplayScreens![0].ColorCheck);
-        card.Find("[data-testid='display-overlay-exit']").Click();
+        card.Press("[data-testid='display-overlay-exit']");
         Assert.Equal(ColorCheckState.NotRun, qa.Current.DisplayScreens![0].ColorCheck);
         Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
         Assert.Equal((false, null), full.Calls[^1]);
@@ -284,7 +284,7 @@ public class DisplayColorCheckTests : BunitContext
     {
         var (card, qa, full) = RenderCard(new FakeScreens());
         Assert.Equal("This screen", card.Find(".display-screen-name strong").TextContent.Trim());
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         PassScreen(card);
         Assert.Equal((true, null), full.Calls[0]);
         Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
@@ -295,12 +295,12 @@ public class DisplayColorCheckTests : BunitContext
     {
         var screens = new FakeScreens(Laptop);
         var (card, qa, _) = RenderCard(screens);
-        card.Find("[data-testid='display-pass']").Click();
+        card.Press("[data-testid='display-pass']");
         Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
 
-        card.Find("[data-testid='display-blank-run']").Click();
+        card.Press("[data-testid='display-blank-run']");
         Assert.Equal(1, screens.Blanks);
-        card.Find("[data-testid='display-blank-no']").Click();
+        card.Press("[data-testid='display-blank-no']");
         Assert.Equal(BlankScreenOutcome.DidNotReturn, qa.Current.BlankScreen);
         Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
         Assert.Equal("Stayed dark", card.Find("[data-testid='display-blank-status']").TextContent.Trim());
@@ -310,7 +310,7 @@ public class DisplayColorCheckTests : BunitContext
     public void Screen_off_and_on_that_cannot_run_is_not_supported_with_the_reason()
     {
         var (card, qa, _) = RenderCard(new FakeScreens(Laptop) { BlankResult = "Windows refused to turn the screens off (error 5)." });
-        card.Find("[data-testid='display-blank-run']").Click();
+        card.Press("[data-testid='display-blank-run']");
         Assert.Equal(BlankScreenOutcome.NotSupported, qa.Current.BlankScreen);
         Assert.Contains("error 5", card.Find("[data-testid='display-blank']").TextContent);
         Assert.Empty(card.FindAll("[data-testid='display-blank-yes']"));
@@ -320,7 +320,7 @@ public class DisplayColorCheckTests : BunitContext
     public void Dispose_during_numbers_clears_waiting_for_answers()
     {
         var (card, qa, full) = RenderCard(new FakeScreens(Laptop));
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         ToNumbers(card);
         Assert.Equal(ColorCheckState.WaitingForAnswers, qa.Current.DisplayScreens![0].ColorCheck);
 
@@ -351,7 +351,7 @@ public class DisplayColorCheckTests : BunitContext
         };
         var (card, qa, _) = RenderCard(screens);
 
-        var clickTask = card.Find("[data-testid='display-blank-run']").ClickAsync(new MouseEventArgs());
+        var clickTask = card.PressAsync("[data-testid='display-blank-run']");
         await blankStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         card.Instance.Dispose();
@@ -365,12 +365,12 @@ public class DisplayColorCheckTests : BunitContext
     public void Escape_during_patterns_preserves_prior_failed_verdict()
     {
         var (card, qa, _) = RenderCard(new FakeScreens(Laptop));
-        card.Find("[data-testid='display-test-launch']").Click();
+        card.Press("[data-testid='display-test-launch']");
         PassScreen(card, wrong: "red");
         Assert.Equal(ColorCheckState.Failed, qa.Current.DisplayScreens![0].ColorCheck);
         Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
 
-        card.Find("[data-testid='display-screen-test']").Click();
+        card.Press("[data-testid='display-screen-test']");
         Assert.Equal("patterns", card.Find("[data-testid='display-test-overlay']").GetAttribute("data-step"));
         card.Find("[data-testid='display-test-overlay']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
 

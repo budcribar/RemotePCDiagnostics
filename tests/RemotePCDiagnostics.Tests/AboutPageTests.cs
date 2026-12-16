@@ -151,7 +151,7 @@ public class AboutPageTests : BunitContext
         }
 
         // Open built-in modules to verify Pro pill, Required badge, sorting, and Enable/Disable persistence.
-        cut.Find("[data-testid='about-builtin-modules-toggle']").Click();
+        cut.Press("[data-testid='about-builtin-modules-toggle']");
         Assert.NotEmpty(cut.FindAll("[data-testid='about-pro-pill']"));
         Assert.NotNull(cut.Find($"[data-testid='module-required-{ModuleIds.Osquery}']"));
 
@@ -160,16 +160,16 @@ public class AboutPageTests : BunitContext
         Assert.Equal("none", fileTh.GetAttribute("aria-sort"));
         fileTh.QuerySelector("button")!.Click();
         Assert.Equal("ascending", cut.Find("[data-testid='about-builtin-th-file']").GetAttribute("aria-sort"));
-        cut.Find("[data-testid='about-builtin-th-file'] button").Click();
+        cut.Press("[data-testid='about-builtin-th-file'] button");
         Assert.Equal("descending", cut.Find("[data-testid='about-builtin-th-file']").GetAttribute("aria-sort"));
 
         // Disable DeveloperSetup and verify it persists and shows restart notice.
-        cut.Find($"[data-testid='module-toggle-{ModuleIds.DeveloperSetup}']").Change(false);
+        cut.Set($"[data-testid='module-toggle-{ModuleIds.DeveloperSetup}']", false);
         Assert.Contains(ModuleIds.DeveloperSetup.ToString(), prefs.Current.DisabledModules!);
         Assert.NotNull(cut.Find("[data-testid='settings-restart-notice']"));
 
         // Re-enable DeveloperSetup.
-        cut.Find($"[data-testid='module-toggle-{ModuleIds.DeveloperSetup}']").Change(true);
+        cut.Set($"[data-testid='module-toggle-{ModuleIds.DeveloperSetup}']", true);
         Assert.Null(prefs.Current.DisabledModules);
     }
 

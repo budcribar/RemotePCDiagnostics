@@ -230,7 +230,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Contains("Restart & Run Baseline", cut.Find($"[data-testid='{BenchmarkStartRules.Control(BenchmarkPhase.Before, restart: true)}']").TextContent);
 
         // Change runs dropdown
-        cut.Find("[data-testid='bench-runs']").Change("5");
+        cut.Set("[data-testid='bench-runs']", "5");
         Assert.Equal(5, bench.Settings.Runs);
 
         // Toggle BootTime off -> switches to non-restart Run Baseline button
@@ -302,7 +302,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='bench-baseline-picker']"));
 
         // Selecting saved baseline loads it and moves to Stage 3 (modify)
-        cut.Find("[data-testid='bench-baseline-select']").Change("base-1");
+        cut.Set("[data-testid='bench-baseline-select']", "base-1");
         Assert.Equal("base-1", bench.ActiveBaseline?.Id);
         Assert.NotNull(cut.Find("[data-testid='bench-active-baseline']"));
         Assert.Contains("Stock Windows 11", cut.Find("[data-testid='bench-active-baseline']").TextContent);
@@ -330,7 +330,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Contains("80%", warning);
 
         // Rename and save -> transitions to Stage 3 (modify)
-        cut.Find("[data-testid='bench-baseline-name']").Input("Fresh Baseline");
+        cut.TypeInto("[data-testid='bench-baseline-name']", "Fresh Baseline");
         cut.Press("[data-testid='bench-save-baseline']");
 
         Assert.NotNull(bench.ActiveBaseline);
@@ -374,13 +374,13 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.True(runBtn.HasAttribute("disabled"));
 
         // Select an improvement (e.g. power:ac-max-cpu)
-        cut.Find("[data-testid='bench-imp-power:ac-max-cpu']").Change(true);
+        cut.Set("[data-testid='bench-imp-power:ac-max-cpu']", true);
         runBtn = cut.Find("[data-testid='bench-run-experiment']");
         Assert.False(runBtn.HasAttribute("disabled"));
         Assert.Contains("Apply 1 & Run Comparison", runBtn.TextContent);
 
         // Toggle manual mode -> hides automatic checkboxes and shows StartButton for After pass
-        cut.Find("[data-testid='bench-manual-mode']").Change(true);
+        cut.Set("[data-testid='bench-manual-mode']", true);
         Assert.Contains("No automatic changes will be applied.", cut.Markup);
         Assert.Empty(cut.FindAll("[data-testid='bench-run-experiment']"));
         Assert.NotNull(cut.Find($"[data-testid='{BenchmarkStartRules.Control(BenchmarkPhase.After, restart: false)}']"));
@@ -567,7 +567,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='undo-panel']"));
 
         // Rename after result and save as new baseline -> transitions to Stage 3 (modify)
-        cut.Find("[data-testid='bench-after-name']").Input("Tuned Baseline");
+        cut.TypeInto("[data-testid='bench-after-name']", "Tuned Baseline");
         cut.Press("[data-testid='bench-save-after-baseline']");
         Assert.Null(bench.After);
         Assert.Equal("Tuned Baseline", bench.ActiveBaseline?.Name);
@@ -790,17 +790,17 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='audit-row-9999']"));
 
         // Filter by Failed via outcome dropdown
-        cut.Find("[data-testid='audit-filter-outcome']").Change("Failed");
+        cut.Set("[data-testid='audit-filter-outcome']", "Failed");
         Assert.Empty(cut.FindAll("[data-testid='audit-row-1704']"));
         Assert.NotNull(cut.Find("[data-testid='audit-row-1000']"));
 
         // Filter by category
-        cut.Find("[data-testid='audit-filter-category']").Change("Networking");
+        cut.Set("[data-testid='audit-filter-category']", "Networking");
         Assert.Empty(cut.FindAll("[data-testid='audit-row-9999']"));
         Assert.NotNull(cut.Find("[data-testid='audit-row-1601']"));
 
         // Search text with no match -> shows audit-empty
-        cut.Find("[data-testid='audit-filter-text']").Input("nonexistent-xyz");
+        cut.TypeInto("[data-testid='audit-filter-text']", "nonexistent-xyz");
         Assert.NotNull(cut.Find("[data-testid='audit-empty']"));
 
         // Clear filters -> all rows return
