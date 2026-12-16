@@ -180,7 +180,9 @@ public static class AppRemoval
     /// (see <see cref="NeverRemove"/>).
     /// Store ids (undo reinstalls with winget) only where the apps.microsoft.com listing was checked: same app, Microsoft as developer. Retired apps
     /// (Mail and Calendar, Maps, People, Dev Home, Mixed Reality Portal), Narrator's add-ons, the Xbox overlays / TCUI / Edge Game Assist (not sold
-    /// on the Store), and Get Help, Game Bar, Xbox Identity Provider and the Dropbox offer (developer couldn't be confirmed) have none: permanent.
+    /// on the Store) and the Dropbox offer (developer couldn't be confirmed) have none: permanent. Get Help (9PKDZBMV1H3T), Game Bar (9NZKPSTSNW4P) and
+    /// Xbox Identity Provider (9WZDNCRD1HKW) were added Dec 16 2026 from their apps.microsoft.com listings; undo still confirms the exact family
+    /// name with Get-AppxPackage afterwards, so a wrong id can only fail, never report success.
     /// </summary>
     public static readonly IReadOnlyList<RemovableAppx> Packages =
     [
@@ -210,7 +212,7 @@ public static class AppRemoval
         Ms("todo", "Microsoft.Todos", "Microsoft To Do", AppGroup.Consumer,
             "Microsoft To Do keeps task lists.", "The To Do app on this PC. Lists stay in the Microsoft account (to-do.office.com, Outlook).", "9NBLGGH5R558"),
         Ms("get-help", "Microsoft.GetHelp", "Get Help", AppGroup.Consumer,
-            "Get Help is Microsoft's support chat app.", "The Get Help app; some Settings troubleshooters open it."),
+            "Get Help is Microsoft's support chat app.", "The Get Help app; some Settings troubleshooters open it.", "9PKDZBMV1H3T"),
         Ms("feedback-hub", "Microsoft.WindowsFeedbackHub", "Feedback Hub", AppGroup.Consumer,
             "Feedback Hub sends feedback and bug reports to Microsoft.", "Sending feedback to Microsoft from this PC.", "9NBLGGH4R32N"),
         Ms("solitaire", "Microsoft.MicrosoftSolitaireCollection", "Solitaire Collection", AppGroup.Consumer,
@@ -230,11 +232,11 @@ public static class AppRemoval
             "Narrator's script for Outlook.", "Narrator's Outlook support."),
         // Opt-in: the Xbox apps, as one group.
         Ms("xbox-app", "Microsoft.GamingApp", "Xbox app", AppGroup.Xbox, "The Xbox app (Game Pass, Xbox store).", "The Xbox app.", "9MV0B5HZVK9Z"),
-        Ms("xbox-gamebar", "Microsoft.XboxGamingOverlay", "Xbox Game Bar", AppGroup.Xbox, "Xbox Game Bar (Win+G overlay, recording).", "Win+G Game Bar and game clip recording."),
+        Ms("xbox-gamebar", "Microsoft.XboxGamingOverlay", "Xbox Game Bar", AppGroup.Xbox, "Xbox Game Bar (Win+G overlay, recording).", "Win+G Game Bar and game clip recording.", "9NZKPSTSNW4P"),
         Ms("xbox-overlay", "Microsoft.XboxGameOverlay", "Xbox Game overlay", AppGroup.Xbox, "The older Xbox game overlay.", "The older in-game overlay."),
         Ms("xbox-speech", "Microsoft.XboxSpeechToTextOverlay", "Xbox speech-to-text overlay", AppGroup.Xbox, "Xbox party chat speech-to-text.", "Speech-to-text in Xbox party chat."),
         Ms("xbox-tcui", "Microsoft.Xbox.TCUI", "Xbox TCUI", AppGroup.Xbox, "Xbox sign-in and friends pop-ups used by games.", "Xbox friends and profile pop-ups in games."),
-        Ms("xbox-identity", "Microsoft.XboxIdentityProvider", "Xbox Identity Provider", AppGroup.Xbox, "Xbox Live sign-in for games.", "Signing in to Xbox Live from PC games."),
+        Ms("xbox-identity", "Microsoft.XboxIdentityProvider", "Xbox Identity Provider", AppGroup.Xbox, "Xbox Live sign-in for games.", "Signing in to Xbox Live from PC games.", "9WZDNCRD1HKW"),
         Ms("xbox-edge-gameassist", "Microsoft.Edge.GameAssist", "Edge Game Assist", AppGroup.Xbox,
             "Edge Game Assist: an in-game browser widget Microsoft promotes inside Game Bar.", "The Edge browser widget inside Game Bar (Edge itself isn't touched)."),
     ];
