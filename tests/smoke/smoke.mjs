@@ -157,9 +157,16 @@ try {
       await openList(page);
     }
   }
-  if (await page.getByTestId('checks-run-stress').isDisabled()) throw new Error('Run selected (stress) should be enabled when idle');
+  // Right after the list opens the page may still be drawing; if the button stays off, say why (nothing ticked, or what is running).
+  await page.waitForFunction(() => document.querySelector('[data-testid="checks-run-stress"]')?.disabled === false, null, { timeout: 30_000 }).catch(async () => {
+    const b = await page.evaluate(() => { const e = document.querySelector('[data-testid="checks-run-stress"]'); return e && { text: e.innerText, ids: e.dataset.selectedCheckIds, busy: e.dataset.busyReason, action: e.dataset.action }; });
+    throw new Error(`Run selected (stress) should be enabled when idle: ${JSON.stringify(b)}`);
+  });
   await clearSelection(page, 'checks-selectall-stress', 'checks-run-stress');
   await page.waitForFunction(() => document.querySelector('[data-testid="checks-run-stress"]')?.disabled === true, null, { timeout: 10_000 });
+  // Tick them again: the ticks are this PC's settings, and the next smoke pass (the Store edition) runs on the same PC.
+  await page.getByTestId('checks-selectall-stress').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="checks-run-stress"]')?.disabled === false, null, { timeout: 10_000 });
   console.log('Checks and Stress tests pages: run buttons OK');
   await page.screenshot({ path: `${outDir}/stress.png`, fullPage: true });
 

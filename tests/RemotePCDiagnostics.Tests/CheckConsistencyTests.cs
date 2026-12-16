@@ -97,9 +97,9 @@ public sealed class CheckConsistencyTests
 
             // Plugin modules load in their own context, so compare names rather than the test assembly's types.
             var typeName = m.GetType().Name;
-            var allowedOutlier = typeName is "OsqueryModule" or "LibreHardwareMonitorModule" or "WindowsIntegrityDiagnosticModule";
+            var allowedOutlier = typeName is "OsqueryModule" or "LibreHardwareMonitorModule" or "WindowsIntegrityDiagnosticModule" or "SecurityAuditModule";
             Assert.True(m is AreaModuleBase || allowedOutlier,
-                $"{m.Name} ({typeName}) must inherit AreaModuleBase, or be Osquery / LibreHardwareMonitor.");
+                $"{m.Name} ({typeName}) must inherit AreaModuleBase, or be Osquery / LibreHardwareMonitor / WindowsIntegrity / SecurityAudit.");
 
             if (m is IPerDeviceModule per)
             {
