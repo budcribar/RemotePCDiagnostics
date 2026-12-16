@@ -45,6 +45,9 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 }
 
 # Microsoft Store MSIX Identity Version must be Major.Minor.Build.0 (each 0..65535, Revision = 0 for Partner Center).
+# In CI the Build field is the ci.yml run number (1.4.2921.0), so every CI package is newer than the one before: Partner
+# Center refuses a package whose identity (name, version, architecture) it already has, and the Store only offers a higher
+# version as an update. Outside CI (no GITHUB_RUN_NUMBER) it stays Major.Minor.Patch.0 from Directory.Build.props.
 if ([string]::IsNullOrWhiteSpace($FourPartVersion)) {
     $CoreVersion = ($Version -split '[-+]')[0]
     $Parts = @($CoreVersion -split '\.' | ForEach-Object {
@@ -52,6 +55,10 @@ if ([string]::IsNullOrWhiteSpace($FourPartVersion)) {
         if ([int]::TryParse($_, [ref]$n) -and $n -ge 0 -and $n -le 65535) { $n } else { 0 }
     })
     while ($Parts.Count -lt 3) { $Parts += 0 }
+    $RunNumber = 0
+    if ([int]::TryParse("$($env:GITHUB_RUN_NUMBER)", [ref]$RunNumber) -and $RunNumber -ge 1 -and $RunNumber -le 65535) {
+        $Parts[2] = $RunNumber
+    }
     $FourPartVersion = "$($Parts[0]).$($Parts[1]).$($Parts[2]).0"
 }
 

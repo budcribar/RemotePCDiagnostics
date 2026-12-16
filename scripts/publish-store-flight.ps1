@@ -29,7 +29,8 @@
   Microsoft Store / Partner Center Product ID (e.g. 9WZDNCRD911W). Falls back to $env:STORE_APP_ID.
 
 .PARAMETER MsixPath
-  Path to the .msix file to upload.
+  Path(s) to the .msix file(s) to upload: one per architecture (win-x64 and win-arm64) of the same version. They all go
+  into the one submission, and every package of the earlier submission is replaced, so pass every architecture each time.
 
 .PARAMETER Target
   Publish target: 'flight' (package flight) or 'submission' (production store submission). Default: 'flight'.
@@ -54,7 +55,7 @@ param(
     [string] $ClientSecret = '',
     [string] $AppId = '',
     [Parameter(Mandatory = $true)]
-    [string] $MsixPath,
+    [string[]] $MsixPath,
     [ValidateSet('flight', 'submission')]
     [string] $Target = 'flight',
     [string] $FlightName = 'Beta',
@@ -106,27 +107,38 @@ if ($missingCreds.Count -gt 0) {
     throw "Partner Center credentials missing ($($missingCreds -join ', '))."
 }
 
-if (-not (Test-Path -LiteralPath $MsixPath)) {
-    Write-ErrMsg "MSIX package file not found at: $MsixPath"
-    throw "MSIX file not found: $MsixPath"
+$MsixItems = @()
+foreach ($OnePath in @($MsixPath | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+    if (-not (Test-Path -LiteralPath $OnePath)) {
+        Write-ErrMsg "MSIX package file not found at: $OnePath"
+        throw "MSIX file not found: $OnePath"
+    }
+    $OneItem = Get-Item -LiteralPath $OnePath
+    if (-not $OneItem.Name.EndsWith('.msix', [System.StringComparison]::OrdinalIgnoreCase)) {
+        Write-ErrMsg "Specified file '$($OneItem.Name)' does not have .msix extension."
+        throw "Invalid package extension for $($OneItem.Name)"
+    }
+    $MsixItems += $OneItem
+}
+if ($MsixItems.Count -eq 0) {
+    throw 'No MSIX package was given.'
+}
+$DuplicateNames = @($MsixItems | Group-Object Name | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+if ($DuplicateNames.Count -gt 0) {
+    throw "The same package file name was given twice: $($DuplicateNames -join ', ')"
 }
 
-$MsixItem = Get-Item -LiteralPath $MsixPath
-$MsixFileName = $MsixItem.Name
-if (-not $MsixFileName.EndsWith('.msix', [System.StringComparison]::OrdinalIgnoreCase)) {
-    Write-ErrMsg "Specified file '$MsixFileName' does not have .msix extension."
-    throw "Invalid package extension for $MsixFileName"
-}
-
-$MsixSizeMb = [Math]::Round($MsixItem.Length / 1MB, 2)
-$MsixHash = (Get-FileHash -LiteralPath $MsixPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$MsixFileName = ($MsixItems | ForEach-Object { $_.Name }) -join ', '
+$MsixSizeMb = [Math]::Round((($MsixItems | Measure-Object -Property Length -Sum).Sum) / 1MB, 2)
+$MsixHash = ($MsixItems | ForEach-Object { "$($_.Name)=$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())" }) -join ', '
 
 Write-Info "Target:           $Target"
 if ($Target -eq 'flight') {
     Write-Info "Flight Name:      $FlightName"
 }
-Write-Info "Package:          $($MsixItem.FullName)"
-Write-Info "Package Size:     $MsixSizeMb MB"
+foreach ($OneItem in $MsixItems) {
+    Write-Info "Package:          $($OneItem.FullName) ($([Math]::Round($OneItem.Length / 1MB, 2)) MB)"
+}
 Write-Info "Package SHA256:   $MsixHash"
 Write-Info "Partner Center App: $AppId"
 
@@ -332,12 +344,15 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $ZipArchive = [System.IO.Compression.ZipFile]::Open($TempZip, [System.IO.Compression.ZipArchiveMode]::Create)
     try {
-        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($ZipArchive, $MsixPath, $MsixFileName, [System.IO.Compression.CompressionLevel]::Fastest) | Out-Null
+        foreach ($OneItem in $MsixItems) {
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($ZipArchive, $OneItem.FullName, $OneItem.Name, [System.IO.Compression.CompressionLevel]::Fastest) | Out-Null
+        }
     } finally {
         $ZipArchive.Dispose()
     }
 } catch {
-    Compress-Archive -LiteralPath $MsixPath -DestinationPath $TempZip -Force
+    if (Test-Path -LiteralPath $TempZip) { Remove-Item -LiteralPath $TempZip -Force }
+    Compress-Archive -LiteralPath @($MsixItems | ForEach-Object { $_.FullName }) -DestinationPath $TempZip -Force
 }
 
 $ZipSizeMb = [Math]::Round((Get-Item -LiteralPath $TempZip).Length / 1MB, 2)
@@ -367,12 +382,16 @@ try {
 # ------------------------------------------------------------------------------
 Write-Info "Updating submission $SubmissionId package metadata with '$MsixFileName'..."
 
-$NewPackageObj = @{
-    fileName              = $MsixFileName
-    fileStatus            = 'PendingUpload'
-    minimumDirectXVersion = 'None'
-    minimumSystemRam      = 'None'
-}
+# One entry per uploaded package (x64 and ARM64): the earlier submission's packages are all replaced, so an architecture
+# left out here would stop being offered.
+$NewPackageObjs = @($MsixItems | ForEach-Object {
+    @{
+        fileName              = $_.Name
+        fileStatus            = 'PendingUpload'
+        minimumDirectXVersion = 'None'
+        minimumSystemRam      = 'None'
+    }
+})
 
 if ($Target -eq 'flight') {
     $Packages = @()
@@ -382,7 +401,7 @@ if ($Target -eq 'flight') {
             $Packages += $pkg
         }
     }
-    $Packages += $NewPackageObj
+    $Packages += $NewPackageObjs
     $SubmissionResource.flightPackages = $Packages
 
     $UpdateUrl = "$ApiBase/$AppId/flights/$FlightId/submissions/$SubmissionId"
@@ -394,7 +413,7 @@ if ($Target -eq 'flight') {
             $Packages += $pkg
         }
     }
-    $Packages += $NewPackageObj
+    $Packages += $NewPackageObjs
     $SubmissionResource.applicationPackages = $Packages
 
     $UpdateUrl = "$ApiBase/$AppId/submissions/$SubmissionId"
