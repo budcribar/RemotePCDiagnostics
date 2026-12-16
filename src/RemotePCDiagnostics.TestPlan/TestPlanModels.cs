@@ -19,6 +19,10 @@ public sealed record TestPreset
     /// </summary>
     public IReadOnlyList<string>? CertificateTests { get; init; }
     public StressLength StressLength { get; init; } = StressLength.Short;
+    /// <summary>The kind of PC (<see cref="PcKinds"/>) this preset is picked for by itself; null: only when someone picks it, or as the default.</summary>
+    public string? AutoFor { get; init; }
+    /// <summary>A service with this preset ends with a QA certificate as well as the service report.</summary>
+    public bool MakeCertificate { get; init; } = true;
 
     public bool Has(string testId) => Tests.Contains(testId, StringComparer.OrdinalIgnoreCase);
 
@@ -50,12 +54,13 @@ public sealed record TestPreset
             Tests = tests,
             CertificateTests = cert,
             StressLength = Enum.IsDefined(StressLength) ? StressLength : StressLength.Short,
+            AutoFor = PcKinds.Normalize(AutoFor),
         };
     }
 
-    /// <summary>True when the two presets tick the same tests, certificate selections, and stress length (names aside).</summary>
+    /// <summary>True when the two presets tick the same tests, certificate selections, and stress length, and are used for the same PCs (names aside).</summary>
     public bool SameTests(TestPreset other) =>
-        StressLength == other.StressLength
+        StressLength == other.StressLength && AutoFor == other.AutoFor && MakeCertificate == other.MakeCertificate
         && TestCatalog.Normalize(Tests).SequenceEqual(TestCatalog.Normalize(other.Tests), StringComparer.OrdinalIgnoreCase)
         && EffectiveCertificateTests.SequenceEqual(other.EffectiveCertificateTests, StringComparer.OrdinalIgnoreCase);
 }
@@ -107,6 +112,15 @@ public sealed record ShopTestPlan
     public TestPreset? Find(string? presetId) =>
         presetId is null ? null : Presets.FirstOrDefault(p => string.Equals(p.Id, presetId, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// The preset a PC of this kind (<see cref="PcKinds"/>) follows until someone picks one: the one the shop set for that kind, else the
+    /// shop's default. A gaming PC goes to the desktops' preset when the shop has none for gaming.
+    /// </summary>
+    public TestPreset PresetFor(string? pcKind) => PcKinds.Normalize(pcKind) is not { } kind ? DefaultPreset
+        : Presets.FirstOrDefault(p => p.AutoFor == kind)
+            ?? (kind == PcKinds.Gaming ? Presets.FirstOrDefault(p => p.AutoFor == PcKinds.Desktop) : null)
+            ?? DefaultPreset;
+
     public TestPreset DefaultPreset => Find(DefaultPresetId) ?? Presets.FirstOrDefault() ?? BuiltInPresets.Standard;
 
     /// <summary>
@@ -116,6 +130,7 @@ public sealed record ShopTestPlan
     public ShopTestPlan Normalized()
     {
         var presets = new List<TestPreset>();
+        var kinds = new HashSet<string>();
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var raw in Presets ?? [])
         {
@@ -125,7 +140,8 @@ public sealed record ShopTestPlan
             var id = p.Id.Length > 0 && TestPlanRules.IsValidId(p.Id) ? p.Id : TestPlanRules.IdFromName(p.Name);
             var unique = id;
             for (var n = 2; !ids.Add(unique); n++) unique = $"{id}-{n}";
-            presets.Add(p with { Id = unique });
+            // One preset per kind of PC: the first one listed keeps it.
+            presets.Add(p with { Id = unique, AutoFor = p.AutoFor is { } kind && kinds.Add(kind) ? kind : null });
         }
         if (presets.Count == 0) presets.AddRange(BuiltInPresets.All);
         var def = presets.FirstOrDefault(p => string.Equals(p.Id, DefaultPresetId, StringComparison.OrdinalIgnoreCase)) ?? presets[0];
@@ -155,8 +171,10 @@ public sealed record PcTestSettings
     public int SchemaVersion { get; init; } = 1;
     /// <summary>The shop's plan as this PC last downloaded it; null on a PC with no shop (it uses <see cref="ShopTestPlan.BuiltIn"/>).</summary>
     public ShopTestPlan? Shop { get; init; }
-    /// <summary>The preset this PC follows; null follows the shop's default preset.</summary>
+    /// <summary>The preset this PC follows; null follows the shop's preset for this kind of PC (<see cref="ShopTestPlan.PresetFor"/>).</summary>
     public string? PresetId { get; init; }
+    /// <summary>What kind of PC this is (<see cref="PcKinds"/>), as the app last found out; null when unknown.</summary>
+    public string? PcKind { get; init; }
     /// <summary>This PC's own ticks after a technician changed one, or null while it follows the preset.</summary>
     public IReadOnlyList<string>? ChangedTests { get; init; }
     /// <summary>This PC's own certificate selections after a technician changed one, or null while it follows the preset.</summary>
@@ -168,7 +186,7 @@ public sealed record PcTestSettings
     public ShopTestPlan Plan => Shop ?? ShopTestPlan.BuiltIn;
 
     /// <summary>The preset this PC follows, or null when it was deleted from the shop's plan after this PC changed a tick.</summary>
-    public TestPreset? Preset => PresetId is null ? Plan.DefaultPreset : Plan.Find(PresetId);
+    public TestPreset? Preset => PresetId is null ? Plan.PresetFor(PcKind) : Plan.Find(PresetId);
 
     public bool IsChanged => ChangedTests is not null || ChangedCertificateTests is not null || ChangedStressLength is not null;
 
@@ -206,11 +224,11 @@ public sealed record PcTestSettings
         return next;
     }
 
-    /// <summary>Follows <paramref name="presetId"/> (null: the shop default) and drops this PC's own changes.</summary>
+    /// <summary>Follows <paramref name="presetId"/> (null: the shop's preset for this kind of PC) and drops this PC's own changes.</summary>
     public PcTestSettings WithPreset(string? presetId)
     {
         var id = presetId is not null && Plan.Find(presetId) is { } p
-            ? (string.Equals(p.Id, Plan.DefaultPresetId, StringComparison.OrdinalIgnoreCase) ? null : p.Id)
+            ? (string.Equals(p.Id, Plan.PresetFor(PcKind).Id, StringComparison.OrdinalIgnoreCase) ? null : p.Id)
             : null;
         return this with { PresetId = id, ChangedTests = null, ChangedCertificateTests = null, ChangedStressLength = null };
     }
@@ -306,6 +324,7 @@ public sealed record PcTestSettings
         SchemaVersion = 1,
         Shop = Shop?.Normalized(),
         PresetId = string.IsNullOrWhiteSpace(PresetId) ? null : PresetId.Trim(),
+        PcKind = PcKinds.Normalize(PcKind),
         ChangedTests = ChangedTests is null ? null : TestCatalog.Normalize(ChangedTests),
         ChangedCertificateTests = ChangedCertificateTests is null ? null : TestCatalog.Normalize(ChangedCertificateTests),
         Order = TestPlanRules.NormalizeOrder(Order),
@@ -325,18 +344,19 @@ public static class BuiltInPresets
         TestCatalog.WindowsIntegrity, "DriveSelfTest",
         "CpuStress", "MemoryTest", "DiskSpeed", "GpuStress", "GpuMemory", "NetworkTest",
         "SpeakerToMic", "Webcam",
+        TestCatalog.Benchmark,
     ];
 
-    public static TestPreset Standard { get; } = new() { Id = StandardId, Name = "RPCD standard", Tests = TestCatalog.Normalize(StandardTests) };
+    public static TestPreset Standard { get; } = new() { Id = StandardId, Name = "RPCD standard", AutoFor = PcKinds.Desktop, Tests = TestCatalog.Normalize(StandardTests) };
 
     public static IReadOnlyList<TestPreset> All { get; } =
     [
         Standard,
-        new() { Id = LaptopId, Name = "Laptop refurbisher",
+        new() { Id = LaptopId, Name = "Laptop refurbisher", AutoFor = PcKinds.Laptop,
             Tests = TestCatalog.Normalize([.. StandardTests, TestCatalog.KeyboardTest, TestCatalog.DisplayTest, TestCatalog.PointerTest, "ChargerReplug"]) },
-        new() { Id = DesktopId, Name = "Desktop / gaming",
+        new() { Id = DesktopId, Name = "Desktop / gaming", AutoFor = PcKinds.Gaming,
             Tests = TestCatalog.Normalize([.. StandardTests.Where(id => id is not ("BatteryPower" or "Webcam" or "SleepWake")), "Cooling"]) },
-        new() { Id = QuickId, Name = "Quick intake",
+        new() { Id = QuickId, Name = "Quick intake", MakeCertificate = false,
             Tests = TestCatalog.Normalize([.. AllChecks, TestCatalog.WindowsIntegrity]) },
     ];
 }
