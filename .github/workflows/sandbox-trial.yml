@@ -105,6 +105,14 @@ jobs:
             $pkg = Get-AppxPackage -Name $identity.Name | Select-Object -First 1
             if (-not $pkg) { throw "$label package did not install" }
             "[$label] installed $($pkg.PackageFullName)"
+            # The Agent offers its pipe once it finds the Store Host (it looks every 5 s). Wait for it, so the app's first connect,
+            # the only one it logs, meets the pipe and not an empty name.
+            $pipeUp = $false
+            for ($i = 0; $i -lt 30 -and -not $pipeUp; $i++) {
+              $pipeUp = [bool]([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like '*\rpd-agent-service' })
+              if (-not $pipeUp) { Start-Sleep -Seconds 1 }
+            }
+            "[$label] Agent pipe offered before launch: $pipeUp"
             $pkgData = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)"
             $started = Get-Date
             $hostProc = $null
@@ -153,7 +161,7 @@ jobs:
               }
               $agentLog = 'C:\ProgramData\RemotePCDiagnostics\logs\RemotePCDiagnostics.Agent.log'
               if (Test-Path $agentLog) {
-                Get-Content $agentLog | Where-Object { $_ -match 'pipe|client|connect|denied|restricted' } | Select-Object -Last 40 | ForEach-Object { "[$label] agent log: $_" }
+                Get-Content $agentLog | Where-Object { $_ -match 'pipe|client|denied|restricted|did not match|prohibited|console|local-pipe' -and $_ -notmatch 'AgentHub' } | Select-Object -Last 40 | ForEach-Object { "[$label] agent log: $_" }
               }
               Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue
             }

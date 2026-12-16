@@ -353,7 +353,8 @@ internal sealed class WindowsAgentPlatform(
         var pipeLog = RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(Log).CreateLogger("AgentLocalPipe");
         while (!ct.IsCancellationRequested)
         {
-            var hostExe = AgentPaths.TryFindLocalInstalledHostExe();
+            // SANDBOX TRIAL BRANCH ONLY: also serve the Store app's Host, to see whether a sandboxed Store app can reach this pipe.
+            var hostExe = AgentPaths.TryFindLocalInstalledHostExe() ?? AgentPaths.TryFindStoreHostExe();
             if (string.IsNullOrWhiteSpace(hostExe))
             {
                 try { await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false); }
