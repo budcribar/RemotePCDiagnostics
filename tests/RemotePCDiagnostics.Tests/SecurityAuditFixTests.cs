@@ -167,7 +167,6 @@ public sealed class SecurityAuditFixTests
         Assert.Equal(DiagnosticStatus.Error, item.Status);
         Assert.Equal(HardwareQaVerdict.AttentionRequired, snap.Verdict);
         Assert.Contains(">FAIL<", HardwareQaCertificate.BuildHtml(snap));
-        Assert.Contains(snap.Items.Single(i => i.Id == "security"), BenchQaRunner.RerunnableProblems(snap));
     }
 
     [Theory]
@@ -175,11 +174,11 @@ public sealed class SecurityAuditFixTests
     [InlineData("sensors", ModuleSlugs.Sensors)]
     [InlineData("cpu-stress", ModuleSlugs.CpuStress)]
     [InlineData("integrity", ModuleSlugs.WindowsIntegrity)]
-    public void Rerun_maps_items_to_their_checks(string item, string slug) => Assert.Contains(slug, BenchQaRunner.SlugsForItem(item));
+    public void Qa_items_map_to_their_checks(string item, string slug) => Assert.Contains(slug, BenchQaRunner.SlugsForItem(item));
 
     [Theory]
     [InlineData("keyboard")]
     [InlineData("display")]
     [InlineData("nope")]
-    public void Interactive_items_cannot_be_rerun_unattended(string item) => Assert.False(BenchQaRunner.CanRerun(item));
+    public void Interactive_items_have_no_check_that_runs_unattended(string item) => Assert.Empty(BenchQaRunner.SlugsForItem(item));
 }

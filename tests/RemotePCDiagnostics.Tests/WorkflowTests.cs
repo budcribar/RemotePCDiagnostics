@@ -1817,6 +1817,7 @@ public class WorkflowTests
         var diag = new DiagnosticsService(results, [servicesModule]);
         var rem = new RemediationService(new SystemCommandRunner(new ScriptedLauncher((_, _) => ScriptedLauncher.Ok(""))), new SessionContext(SessionMode.Remote));
         var bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new MemBenchStore());
+        bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero, ResourceSampleInterval = TimeSpan.Zero, SettleAfterRestart = TimeSpan.Zero });
         var fixes = new List<WorkflowFix>
         {
             new("mem:svc-diagtrack:SetServiceManual:DiagTrack", "Set \"Connected User Experiences and Telemetry\" to Manual", "", "Services", SuggestionRisk.Medium, FixSource.Memory, 22,

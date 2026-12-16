@@ -48,7 +48,6 @@ public class TestPlanTests : BunitContext
                 new TestPreset { Id = "x", Name = "   " },
                 new TestPreset { Id = "Bad id!", Name = "Quick Look" },
             ],
-            DefaultStage = "INTAKE",
             SkipPassing = "weird",
         }.Normalized();
 
@@ -56,7 +55,6 @@ public class TestPlanTests : BunitContext
         Assert.Equal("Bench one", plan.Presets[0].Name);
         Assert.Equal(["Osquery"], plan.Presets[0].Tests);
         Assert.Equal("bench", plan.DefaultPresetId);
-        Assert.Equal(QaStages.Intake, plan.DefaultStage);
         Assert.Equal(SkipPassingModes.Interactive, plan.SkipPassing);
 
         var empty = new ShopTestPlan { Presets = [] }.Normalized();
@@ -186,12 +184,9 @@ public class TestPlanTests : BunitContext
     [Fact]
     public void QA_defaults_are_the_preset_tests_that_have_a_certificate_row()
     {
-        var pc = new PcTestSettings().WithShop(Plan(1, new TestPreset { Id = "a", Name = "A", Tests = ["Osquery", "Sound", "CpuStress", "Benchmark"] })
-            with { DefaultStage = QaStages.Intake, CleanBootBeforeBenchmark = false });
+        var pc = new PcTestSettings().WithShop(Plan(1, new TestPreset { Id = "a", Name = "A", Tests = ["Osquery", "Sound", "CpuStress", "Benchmark"] }));
         var qa = ShopQaDefaults.From(pc);
         Assert.Equal(["benchmark", "cpu-stress", "hardware"], (qa.SelectedItems ?? []).Order());
-        Assert.Equal(HardwareQaStage.Intake, qa.DefaultStage);
-        Assert.False(qa.CleanBootBeforeBenchmark);
     }
 
     [Fact]
@@ -244,14 +239,14 @@ public class TestPlanTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-delete']").Click());
         Assert.Equal(4, cut.FindAll("[data-testid='tp-preset'] option").Count);
 
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-clean-boot']").Change(false));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-skip']").Change(SkipPassingModes.None));
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
         Assert.Contains("newer version", cut.Find("[data-testid='tp-error']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='tp-dirty']"));
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-discard']").Click());
         Assert.Empty(cut.FindAll("[data-testid='tp-dirty']"));
-        Assert.True(cut.Find("[data-testid='tp-clean-boot']").HasAttribute("checked"));
+        Assert.Equal(SkipPassingModes.Interactive, cut.Find("[data-testid='tp-skip']").GetAttribute("value"));
     }
 
     [Fact]

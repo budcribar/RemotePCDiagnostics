@@ -8,13 +8,12 @@ namespace RemotePCDiagnostics.Core;
 public static class BrowserContract
 {
     public const int Dashboard = 3;
-    public const int Workflow = 4;
+    public const int Workflow = 5;
     public const int Checks = 9;
     public const int Stress = 2;
     public const int Interactive = 1;
     public const int SecurityAudit = 1;
     public const int Benchmark = 4;
-    public const int Certificates = 1;
     public const int History = 4;
     public const int About = 2;
     public const int Plans = 1;
@@ -31,7 +30,6 @@ public static class BrowserContract
         ["interactive"] = Interactive,
         ["security-audit"] = SecurityAudit,
         ["benchmark"] = Benchmark,
-        ["certificates"] = Certificates,
         ["history"] = History,
         ["about"] = About,
         ["plans"] = Plans,

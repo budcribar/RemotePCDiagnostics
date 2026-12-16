@@ -108,35 +108,11 @@ try {
   await resetMainScroll();
   await capture1080p('01-dashboard-overview.png');
 
-  // 2) 02-bench-qa-and-qr-certificate.png — /certificates showing Hardware QA Check and Live Buyer QR Certificate preview
-  await page.evaluate(() => window.Blazor.navigateTo('certificates'));
-  await page.getByTestId('branding-title').waitFor({ state: 'visible', timeout: 15_000 });
-  await page.getByTestId('bench-qa-banner').waitFor({ state: 'visible', timeout: 15_000 });
-  await page.getByTestId('qa-cert-card').waitFor({ state: 'visible', timeout: 15_000 });
-  // The certificate preview starts collapsed.
-  await page.getByTestId('qa-preview-toggle').click();
-  await page.getByTestId('qa-preview-frame').waitFor({ state: 'visible', timeout: 15_000 });
-
+  // 2) 02-checks.png — the Checks page
+  await page.getByTestId('nav-checks').click();
+  await page.getByTestId('checks-workspace').waitFor({ state: 'visible', timeout: 15_000 });
   await resetMainScroll();
-  const bounds = await page.evaluate(() => {
-    const banner = document.querySelector('[data-testid="bench-qa-banner"]');
-    const cert = document.querySelector('[data-testid="qa-cert-card"]');
-    const frame = document.querySelector('[data-testid="qa-preview-frame"]');
-    if (!banner || !cert || !frame) return null;
-    const bnr = banner.getBoundingClientRect();
-    const fr = frame.getBoundingClientRect();
-    return {
-      bannerTop: Math.round(bnr.top),
-      bannerBottom: Math.round(bnr.bottom),
-      frameTop: Math.round(fr.top),
-      frameBottom: Math.round(fr.bottom),
-    };
-  });
-  console.log('/certificates screenshot framing bounds:', JSON.stringify(bounds));
-  if (!bounds || bounds.bannerTop < 0 || bounds.frameTop > 850) {
-    throw new Error(`Unexpected /certificates screenshot framing bounds: ${JSON.stringify(bounds)}`);
-  }
-  await capture1080p('02-bench-qa-and-qr-certificate.png');
+  await capture1080p('02-checks.png');
   await resetMainScroll();
 
   // 3) 03-connect-to-technician.png — Top-bar shop connection modal open showing Shop Info (when available)
@@ -155,7 +131,7 @@ try {
     }
   }
 
-  // 4) 04-service-workflow-report.png — /workflow automated Before/After service report workflow
+  // 4) 04-service-workflow-report.png — the Service page: pick a configuration and start the check
   await page.getByTestId('nav-workflow').click();
   await page.getByTestId('wf-title').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('wf-steps').waitFor({ state: 'visible', timeout: 15_000 });

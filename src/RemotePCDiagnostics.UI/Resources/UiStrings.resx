@@ -294,9 +294,6 @@
   <data name="Workflow.StartChecks" xml:space="preserve">
     <value>Start: run all checks</value>
   </data>
-  <data name="Certificates.Title" xml:space="preserve">
-    <value>QA Certificate</value>
-  </data>
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>Open the check</value>
   </data>
@@ -383,9 +380,6 @@
   </data>
   <data name="Common.Delete" xml:space="preserve">
     <value>Delete</value>
-  </data>
-  <data name="Common.Open" xml:space="preserve">
-    <value>Open</value>
   </data>
   <data name="Common.CloseDialog" xml:space="preserve">
     <value>Close dialog</value>
@@ -1365,35 +1359,8 @@
   <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
     <value>Runs the After build on your existing Dev Drive ({0}) without creating a new drive.</value>
   </data>
-  <data name="Qa.AttentionPlural" xml:space="preserve">
-    <value>{0} items need attention</value>
-  </data>
-  <data name="Qa.AttentionSingular" xml:space="preserve">
-    <value>1 item needs attention</value>
-  </data>
-  <data name="Qa.BannerHeading" xml:space="preserve">
-    <value>Hardware QA Check</value>
-  </data>
-  <data name="Qa.BannerSummary" xml:space="preserve">
-    <value>SMBIOS, SMART, battery, WHEA, DISM/SFC, optional stress &amp; I/O checks</value>
-  </data>
-  <data name="Qa.CertificatePreview" xml:space="preserve">
-    <value>Certificate preview</value>
-  </data>
-  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
-    <value>Hardware QA certificate preview</value>
-  </data>
-  <data name="Qa.ChipFail" xml:space="preserve">
-    <value>FAIL</value>
-  </data>
-  <data name="Qa.ChipNote" xml:space="preserve">
-    <value>NOTE</value>
-  </data>
   <data name="Qa.CollapseGroup" xml:space="preserve">
     <value>Collapse {0}</value>
-  </data>
-  <data name="Qa.DownloadHtml" xml:space="preserve">
-    <value>Download HTML</value>
   </data>
   <data name="Qa.ExpandGroup" xml:space="preserve">
     <value>Expand {0}</value>
@@ -1413,9 +1380,6 @@
   <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
     <value>Open the check, press Start watching, then plug a monitor into each video port in turn and press Finish. This step ends when the check has a result.</value>
   </data>
-  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>Published on Portal:</value>
-  </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>Could not publish QA certificate: {0}</value>
   </data>
@@ -1424,21 +1388,6 @@
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
     <value>Sign in to the Portal in this browser to publish QA certificates.</value>
-  </data>
-  <data name="Qa.Publishing" xml:space="preserve">
-    <value>Publishing…</value>
-  </data>
-  <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>Publish to Portal</value>
-  </data>
-  <data name="Qa.Rerun" xml:space="preserve">
-    <value>Re-run</value>
-  </data>
-  <data name="Qa.RerunFailed" xml:space="preserve">
-    <value>Re-run failed ({0})</value>
-  </data>
-  <data name="Qa.RerunningProgress" xml:space="preserve">
-    <value>Re-running ({0}/{1})…</value>
   </data>
   <data name="Qa.RerunOne" xml:space="preserve">
     <value>Re-run it</value>
@@ -1449,32 +1398,8 @@
   <data name="Qa.RunningProgress" xml:space="preserve">
     <value>Running QA ({0} of {1} checked)…</value>
   </data>
-  <data name="Qa.SavedPathLocal" xml:space="preserve">
-    <value>Saved: {0} (press Ctrl+P in a browser to print).</value>
-  </data>
-  <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>Saved: {0} (upload on the Portal to brand &amp; host, or press Ctrl+P in a browser to print).</value>
-  </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>Could not write the HTML certificate to disk on this PC.</value>
-  </data>
-  <data name="Qa.SaveHtml" xml:space="preserve">
-    <value>Save HTML</value>
-  </data>
-  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
-    <value>no automatic fix: change it in Windows, then Re-run</value>
-  </data>
-  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
-    <value>now {0}, recommended {1}</value>
-  </data>
-  <data name="Qa.SelectAllNone" xml:space="preserve">
-    <value>Select all / none</value>
-  </data>
-  <data name="Qa.SelectedCount" xml:space="preserve">
-    <value>{0} of {1} selected</value>
-  </data>
-  <data name="Qa.SelectedTestedCount" xml:space="preserve">
-    <value>{0} of {1} selected checks tested</value>
   </data>
   <data name="Qa.SkippedDone" xml:space="preserve">
     <value>{0} of {1} selected can't run on this PC and were skipped: {2}.</value>
@@ -1485,35 +1410,8 @@
   <data name="Qa.SkipThisStep" xml:space="preserve">
     <value>Skip this step</value>
   </data>
-  <data name="Qa.StartQaCheck" xml:space="preserve">
-    <value>Start QA check</value>
-  </data>
-  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
-    <value>{0} of {1} subsystems checked</value>
-  </data>
-  <data name="Qa.Subtitle" xml:space="preserve">
-    <value>Run a hardware QA check and save or publish a 1-page QR certificate for this PC.</value>
-  </data>
-  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
-    <value>Attention required</value>
-  </data>
-  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
-    <value>Certified pass</value>
-  </data>
-  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
-    <value>Bench intake snapshot</value>
-  </data>
-  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
-    <value>Passed with notes</value>
-  </data>
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>QA running</value>
-  </data>
-  <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>automated checks done; finish {0} to complete the certificate</value>
-  </data>
-  <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>Waiting on {0}</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>Watch overview</value>

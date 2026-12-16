@@ -397,7 +397,10 @@ public sealed record BenchmarkComparison(IReadOnlyList<BenchmarkDelta> Deltas, d
     /// <summary>Each metric's ratio is capped so one dramatic number can't carry the overall score.</summary>
     public const double MaxRatio = 2.0, MinRatio = 0.5;
 
-    public string OverallText => OverallPercent switch
+    public string OverallText => TextFor(OverallPercent);
+
+    /// <summary>"Overall about 9% faster" for an overall change in percent (above 0 is faster).</summary>
+    public static string TextFor(double? overallPercent) => overallPercent switch
     {
         null => Localization.CoreText.L("Bench.OverallNotEnough"),
         >= 2 and var p => Localization.CoreText.L("Bench.OverallFaster", p.ToString("0", CultureInfo.InvariantCulture)),

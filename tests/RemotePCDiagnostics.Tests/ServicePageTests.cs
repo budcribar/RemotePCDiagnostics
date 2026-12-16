@@ -27,8 +27,10 @@ public sealed class ServicePageTests : BunitContext
         public Task AbortRestartAsync(CancellationToken ct) => Task.CompletedTask;
         public RestartSignInStatus GetRestartSignIn() => new(false, true);
         public string ReportFile(DateTimeOffset when) => "report.html";
-        public string CertificateFile(DateTimeOffset when, string id) => $"certificate {Saved.Count}.html";
-        public void SaveReport(string path, string html) => Saved[path] = html;
+        /// <summary>Set to have the files really written, for the page to read.</summary>
+        public string Folder { get; set; } = "";
+        public string CertificateFile(DateTimeOffset when, string id) => Path.Combine(Folder, $"certificate {Saved.Count}.html");
+        public void SaveReport(string path, string html) { Saved[path] = html; if (Folder.Length > 0 && path.StartsWith(Folder, StringComparison.Ordinal)) File.WriteAllText(path, html); }
     }
     private sealed class FlowStore : IWorkflowStore
     {
@@ -65,13 +67,16 @@ public sealed class ServicePageTests : BunitContext
     private BenchmarkService _bench = null!;
     private BenchQaRunner _qa = null!;
 
-    private IDiagnosticModule Module(string slug) => new FakeModule(slug, _ => { _ran.Enqueue(slug); return Task.FromResult(_finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok)); });
+    /// <summary>Set to keep the tests running until it finishes.</summary>
+    private Task _hold = Task.CompletedTask;
+
+    private IDiagnosticModule Module(string slug) => new FakeModule(slug, async _ => { _ran.Enqueue(slug); await _hold; return _finds.GetValueOrDefault(slug) ?? Area(slug, DiagnosticStatus.Ok); });
 
     private WorkflowService Make()
     {
         if (_diag is null)
         {
-            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam)], checks: _tests);
+            _diag = new DiagnosticsService(_results, [Module(ModuleSlugs.Osquery), Module(ModuleSlugs.BatteryPower), Module(ModuleSlugs.Sound), Module(ModuleSlugs.Webcam), Module(ModuleSlugs.UsbPortCheck)], checks: _tests);
             _bench = new BenchmarkService(new BenchmarkRunner(new Probes(), resolve: (_, _) => Task.CompletedTask), new BenchStore());
             _bench.UpdateSettings(new BenchmarkSettings { Runs = 1, IdleSample = TimeSpan.Zero, CpuSingleRun = TimeSpan.FromMilliseconds(20), CpuMultiRun = TimeSpan.FromMilliseconds(20), DiskRun = TimeSpan.Zero });
         }
@@ -170,13 +175,15 @@ public sealed class ServicePageTests : BunitContext
         Assert.Equal(DiagnosticStatus.Warning, flow.State.Service!.First.Single(t => t.Id == "Webcam").Status); // the first check stays as it was
     }
 
-    private IRenderedComponent<ServicePage> Page(WorkflowService flow)
+    private ChecksScreenState _screen = null!;
+
+    private IRenderedComponent<ServicePage> Page(WorkflowService flow, IFileSaveDialog? dialog = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(_results); Services.AddSingleton(_diag); Services.AddSingleton(_bench); Services.AddSingleton(flow);
-        Services.AddSingleton(new ChecksScreenState(_diag, _results));
+        Services.AddSingleton(_screen = new ChecksScreenState(_diag, _results));
         Services.AddSingleton<ISessionContext>(new SessionContext(SessionMode.Remote));
-        Services.AddSingleton(new AppServices(Workflow: flow, BenchQa: _qa, Benchmarks: _bench, TestSettings: _tests));
+        Services.AddSingleton(new AppServices(Workflow: flow, BenchQa: _qa, Benchmarks: _bench, TestSettings: _tests, SaveDialog: dialog));
         return Render<ServicePage>();
     }
 
@@ -202,16 +209,16 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='service-modify-list']"));
         Dump("1-choose", cut.Markup);
 
-        cut.Find("[data-testid='service-modify']").Click();
-        cut.WaitForElement("[data-testid='tp-group-toggle-checks']").Click();
+        cut.Press("[data-testid='service-modify']");
+        cut.Press("[data-testid='tp-group-toggle-checks']");
         cut.WaitForElement("[data-testid='tp-tick-Sound']").Change(false);
         cut.WaitForAssertion(() => Assert.Contains("4 tests", cut.Find("[data-testid='service-config-laptop']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
         Dump("2-modify", cut.Markup);
-        cut.Find("[data-testid='tp-group-toggle-certificate']").Click();
+        cut.Press("[data-testid='tp-group-toggle-certificate']");
         cut.WaitForElement("[data-testid='tp-tick-Benchmark']").Change(false);
 
-        cut.Find("[data-testid='wf-start-checks']").Click();
+        cut.Press("[data-testid='wf-start-checks']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-problems']")), TimeSpan.FromSeconds(10));
         Assert.DoesNotContain(ModuleSlugs.Sound, _ran);
         Assert.True(_tests.Settings.IsOn("Sound")); // for this service only
@@ -224,19 +231,131 @@ public sealed class ServicePageTests : BunitContext
         Dump("3-problems", cut.Markup);
 
         // Step 1 can be looked at again, and back.
-        cut.WaitForElement("button[data-testid='service-step-1']").Click();
+        cut.Press("button[data-testid='service-step-1']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-first']")));
         Dump("4-first", cut.Markup);
-        cut.Find("[data-testid='service-back']").Click();
+        cut.Press("[data-testid='service-back']");
 
         cut.WaitForElement("[data-action='wf-fix']").Change(false);
         cut.WaitForAssertion(() => Assert.Contains("Make the reports", cut.Find("[data-testid='wf-go']").TextContent));
-        cut.Find("[data-testid='wf-go']").Click();
+        cut.Press("[data-testid='wf-go']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-reports']")), TimeSpan.FromSeconds(10));
         Assert.Contains("2 of 3 tests still need attention", cut.Find("[data-testid='service-result']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='qa-save-html']"));
         Dump("5-reports", cut.Markup);
-        cut.Find("[data-testid='wf-new']").Click();
+        cut.Press("[data-testid='wf-new']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-start']")));
+    }
+
+    [Fact]
+    public async Task While_checks_run_Start_is_greyed_out_with_the_reason_and_comes_back_after()
+    {
+        var release = new TaskCompletionSource();
+        _hold = release.Task;
+        var cut = Page(Make());
+        var run = _screen.RunAllChecksAsync();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(cut.Find("[data-testid='wf-start-checks']").HasAttribute("disabled"));
+            Assert.Equal(RunGate.ChecksBusy, cut.Find("[data-testid='wf-busy']").TextContent);
+        });
+        release.SetResult();
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='wf-busy']")));
+    }
+
+    [Fact]
+    public async Task A_QA_run_the_assistant_started_shows_what_it_waits_on_with_Skip_and_Cancel()
+    {
+        var cut = Page(Make());
+        var run = _qa.StartBenchQaAsync(["usb-port"]);
+        await Until(() => _qa.WaitingFor == "usb-port");
+        cut.WaitForAssertion(() => Assert.Equal("usb-port", cut.Find("[data-testid='qa-guided']").GetAttribute("data-step")));
+        Assert.Equal("interactive?test=usbports", cut.Find("[data-testid='qa-guided-open']").GetAttribute("href"));
+        Assert.Contains(TestNames.ForCertItem("usb-port", _diag.Catalog), cut.Find("[data-testid='qa-guided-title']").TextContent);
+        Assert.NotNull(cut.Find("[data-testid='bench-qa-stop']"));
+        Assert.Empty(cut.FindAll("[data-testid='wf-start-checks']"));
+
+        await cut.Find("[data-testid='qa-guided-skip']").ClickAsync(new());
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='wf-start-checks']")));
+    }
+
+    private sealed class Dialog : IFileSaveDialog
+    {
+        public readonly TaskCompletionSource<string?> Answer = new();
+        public readonly List<string> Asked = [];
+        public Task<string?> PickSavePathAsync(string suggestedName, string? defaultFolder, string filterDescription, string extension)
+        {
+            Asked.Add(suggestedName);
+            return Answer.Task;
+        }
+    }
+
+    /// <summary>The reports step, with a certificate on disk.</summary>
+    private async Task<(IRenderedComponent<ServicePage> Cut, string Certificate)> AtTheReports(Dialog dialog, bool remote)
+    {
+        _sys.Folder = Directory.CreateTempSubdirectory("rpcd-service").FullName;
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery"));
+        Assert.Null(await flow.StartAsync());
+        await Until(() => flow.State.Stage == WorkflowStage.Done && !flow.Busy);
+        JSInterop.Setup<bool>("rpdSession.isRemoteDisplay").SetResult(remote);
+        return (Page(flow, dialog), flow.State.Service!.CertificatePath!);
+    }
+
+    [Fact]
+    public async Task At_the_PC_Save_asks_where_once_and_writes_only_there()
+    {
+        var dialog = new Dialog();
+        var (cut, certificate) = await AtTheReports(dialog, remote: false);
+        var before = _sys.Saved.Count;
+        var first = cut.Find("[data-testid='qa-save-html']").ClickAsync(new());
+        await cut.Find("[data-testid='service-report-save']").ClickAsync(new()); // a second click while the dialog is open
+        dialog.Answer.SetResult("picked.html");
+        await first;
+
+        Assert.Equal([Path.GetFileName(certificate)], dialog.Asked);
+        Assert.Equal(before + 1, _sys.Saved.Count);
+        Assert.Equal(_sys.Saved[certificate], _sys.Saved["picked.html"]);
+        cut.WaitForAssertion(() => Assert.Contains("picked.html", cut.Find("[data-testid='wf-message']").TextContent));
+        Assert.Empty(JSInterop.Invocations["rpdSession.saveAsFile"]);
+        Directory.Delete(_sys.Folder, true);
+    }
+
+    [Fact]
+    public async Task Cancelling_the_dialog_saves_nothing()
+    {
+        var dialog = new Dialog();
+        dialog.Answer.SetResult(null);
+        var (cut, _) = await AtTheReports(dialog, remote: false);
+        var before = _sys.Saved.Count;
+        await cut.Find("[data-testid='qa-save-html']").ClickAsync(new());
+        Assert.Single(dialog.Asked);
+        Assert.Equal(before, _sys.Saved.Count);
+        Assert.Empty(cut.FindAll("[data-testid='wf-message']"));
+        Directory.Delete(_sys.Folder, true);
+    }
+
+    [Fact]
+    public async Task A_remote_technician_gets_the_certificate_in_their_browser_and_no_dialog_opens_on_the_PC()
+    {
+        var dialog = new Dialog();
+        var (cut, certificate) = await AtTheReports(dialog, remote: true);
+        await cut.Find("[data-testid='qa-save-html']").ClickAsync(new());
+        Assert.Empty(dialog.Asked);
+        Assert.Equal(Path.GetFileName(certificate), Assert.Single(JSInterop.Invocations["rpdSession.saveAsFile"]).Arguments[0]);
+        Directory.Delete(_sys.Folder, true);
+    }
+
+    [Fact]
+    public void Changes_for_the_certificate_are_the_fixes_that_worked_and_are_still_in_place()
+    {
+        var undone = new FixChange(Guid.NewGuid(), "x", Core.Changes.UndoSupport.Full, DateTimeOffset.UtcNow);
+        var state = new WorkflowState
+        {
+            Outcomes = [new("a", "Worked", true, ""), new("b", "Failed", false, ""), new("c", "Skipped", true, "", Skipped: true), new("d", "Undone", true, "", Changes: [undone])],
+        };
+        Assert.Equal(["Worked"], WorkflowService.AppliedFixes(state));
     }
 }

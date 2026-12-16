@@ -979,4 +979,11 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Valeur</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Impossible de lire les programmes installés.</value></data>
   <data name="Service.CheckingAgain" xml:space="preserve"><value>Nouvelle vérification après les corrections…</value></data>
+  <data name="Cert.Speed" xml:space="preserve"><value>Vitesse</value></data>
+  <data name="Cert.SpeedTitle" xml:space="preserve"><value>Vitesse avant et après</value></data>
+  <data name="Cert.SpeedMeasured" xml:space="preserve"><value>{0} mesures</value></data>
+  <data name="Cert.SeePage" xml:space="preserve"><value>Détails en page {0}</value></data>
+  <data name="Cert.PageOf" xml:space="preserve"><value>Page {0} sur {1}</value></data>
+  <data name="Cert.WhatChanged" xml:space="preserve"><value>Ce qui a été modifié</value></data>
+  <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Les deux mesures ont été prises après un redémarrage, avec les mêmes tests.</value></data>
 </root>

@@ -221,7 +221,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
 
         var cut = Render<BenchmarkPage>();
 
-        cut.Find("[data-testid='bench-goal-tuneup']").Click();
+        cut.Press("[data-testid='bench-goal-tuneup']");
         Assert.NotNull(cut.Find("[data-testid='bench-settings']"));
         Assert.Contains("Full tune-up — choose tests to include", cut.Find("[data-testid='bench-settings']").TextContent);
         // With Agent, BootTime is available and enabled in TuneUp, so restart copy & button show.
@@ -241,7 +241,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Contains("Run Baseline Benchmark", cut.Find($"[data-testid='{BenchmarkStartRules.Control(BenchmarkPhase.Before, restart: false)}']").TextContent);
 
         // Back to category selection
-        cut.Find("[data-testid='bench-change-category']").Click();
+        cut.Press("[data-testid='bench-change-category']");
         Assert.NotNull(cut.Find("[data-testid='bench-goals']"));
     }
 
@@ -251,7 +251,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         RegisterBenchmarkServices(hasAgent: () => false);
 
         var cut = Render<BenchmarkPage>();
-        cut.Find("[data-testid='bench-goal-tuneup']").Click();
+        cut.Press("[data-testid='bench-goal-tuneup']");
 
         Assert.Empty(cut.FindAll($"[data-testid='{BenchmarkTestRules.Control(BenchmarkKind.BootTime)}']"));
         Assert.DoesNotContain("Includes a Windows restart", cut.Markup);
@@ -298,7 +298,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Equal("BUTTON", cut.Find("[data-testid='bench-step-baseline']").TagName);
 
         // Clicking stepper Baseline step returns to picker
-        cut.Find("[data-testid='bench-step-baseline']").Click();
+        cut.Press("[data-testid='bench-step-baseline']");
         Assert.NotNull(cut.Find("[data-testid='bench-baseline-picker']"));
 
         // Selecting saved baseline loads it and moves to Stage 3 (modify)
@@ -331,7 +331,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
 
         // Rename and save -> transitions to Stage 3 (modify)
         cut.Find("[data-testid='bench-baseline-name']").Input("Fresh Baseline");
-        cut.Find("[data-testid='bench-save-baseline']").Click();
+        cut.Press("[data-testid='bench-save-baseline']");
 
         Assert.NotNull(bench.ActiveBaseline);
         Assert.Equal("Fresh Baseline", bench.ActiveBaseline!.Name);
@@ -347,7 +347,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var cut = Render<BenchmarkPage>();
         Assert.NotNull(cut.Find("[data-testid='bench-review-baseline']"));
 
-        cut.Find("[data-testid='bench-delete-unsaved']").Click();
+        cut.Press("[data-testid='bench-delete-unsaved']");
 
         Assert.Null(bench.Before);
         Assert.NotNull(cut.Find("[data-testid='bench-goals']"));
@@ -386,7 +386,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cut.Find($"[data-testid='{BenchmarkStartRules.Control(BenchmarkPhase.After, restart: false)}']"));
 
         // Delete active baseline -> returns to setup
-        cut.Find("[data-testid='bench-delete-baseline']").Click();
+        cut.Press("[data-testid='bench-delete-baseline']");
         Assert.Empty(bench.SavedBaselines);
         Assert.NotNull(cut.Find("[data-testid='bench-goals']"));
     }
@@ -460,7 +460,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
             Assert.NotNull(cut.Find("[data-testid='bench-stop']"));
         });
 
-        cut.Find("[data-testid='bench-stop']").Click();
+        cut.Press("[data-testid='bench-stop']");
         await runTask.WaitAsync(TimeSpan.FromSeconds(5));
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='bench-live-progress']")));
@@ -500,7 +500,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
             Assert.Contains("Applying changes & running comparison", cut.Find("[data-testid='bench-live-progress']").TextContent);
         });
 
-        cut.Find("[data-testid='bench-stop']").Click();
+        cut.Press("[data-testid='bench-stop']");
         await runTask.WaitAsync(TimeSpan.FromSeconds(5));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='bench-live-progress']")));
     }
@@ -560,15 +560,15 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
 
         // Toggle Undo panel on and off
         Assert.Empty(cut.FindAll("[data-testid='undo-panel']"));
-        cut.Find("[data-testid='bench-toggle-undo']").Click();
+        cut.Press("[data-testid='bench-toggle-undo']");
         Assert.NotNull(cut.Find("[data-testid='undo-panel']"));
         Assert.Equal("Hide Undo", cut.Find("[data-testid='bench-toggle-undo']").TextContent.Trim());
-        cut.Find("[data-testid='bench-toggle-undo']").Click();
+        cut.Press("[data-testid='bench-toggle-undo']");
         Assert.Empty(cut.FindAll("[data-testid='undo-panel']"));
 
         // Rename after result and save as new baseline -> transitions to Stage 3 (modify)
         cut.Find("[data-testid='bench-after-name']").Input("Tuned Baseline");
-        cut.Find("[data-testid='bench-save-after-baseline']").Click();
+        cut.Press("[data-testid='bench-save-after-baseline']");
         Assert.Null(bench.After);
         Assert.Equal("Tuned Baseline", bench.ActiveBaseline?.Name);
         Assert.NotNull(cut.Find("[data-testid='bench-improvements']"));
@@ -591,7 +591,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='bench-upload']"));
 
         // Delete after result -> returns to modify stage
-        cut.Find("[data-testid='bench-delete-after']").Click();
+        cut.Press("[data-testid='bench-delete-after']");
         Assert.Null(bench.After);
         Assert.NotNull(cut.Find("[data-testid='bench-improvements']"));
     }
@@ -616,7 +616,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         });
 
         // Clicking step 2 (Modifications) in stepper discards After and returns to modify
-        cut.Find("[data-testid='bench-step-modify']").Click();
+        cut.Press("[data-testid='bench-step-modify']");
         Assert.Null(bench.After);
         Assert.NotNull(cut.Find("[data-testid='bench-improvements']"));
     }
@@ -710,7 +710,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var (store, _) = RegisterSecurityAuditServices(auditMod);
 
         var cut = Render<SecurityAuditPage>(p => p.Add(c => c.DiagnosticModule, auditMod));
-        cut.Find("[data-testid='audit-start']").Click();
+        cut.Press("[data-testid='audit-start']");
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         cut.WaitForAssertion(() =>
@@ -722,7 +722,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
             Assert.Contains("Auditing security settings", cut.Find("[data-testid='audit-status']").TextContent);
         });
 
-        cut.Find("[data-testid='audit-cancel']").Click();
+        cut.Press("[data-testid='audit-cancel']");
 
         cut.WaitForAssertion(() =>
         {
@@ -780,12 +780,12 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='audit-card-failed']"));
 
         // Expand details -> home-filtered rows appear (5 shown, enterprise-only 9999 hidden)
-        cut.Find("[data-testid='audit-details-toggle']").Click();
+        cut.Press("[data-testid='audit-details-toggle']");
         cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid='audit-details-toggle']").GetAttribute("aria-expanded")));
         Assert.Empty(cut.FindAll("[data-testid='audit-row-9999']"));
 
         // Toggle "Show all settings" -> enterprise-only row appears
-        cut.Find("[data-testid='audit-show-all']").Click();
+        cut.Press("[data-testid='audit-show-all']");
         Assert.Contains("enterprise-only", cut.Find("[data-testid='audit-profile']").TextContent.ToLowerInvariant());
         Assert.NotNull(cut.Find("[data-testid='audit-row-9999']"));
 
@@ -804,7 +804,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='audit-empty']"));
 
         // Clear filters -> all rows return
-        cut.Find("[data-testid='audit-filter-clear']").Click();
+        cut.Press("[data-testid='audit-filter-clear']");
         Assert.Empty(cut.FindAll("[data-testid='audit-empty']"));
         Assert.NotNull(cut.Find("[data-testid='audit-row-1704']"));
 
@@ -816,7 +816,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotEqual(beforeSort, afterSort);
 
         // Open finding details drawer via row click, verify details, close via Escape
-        cut.Find("[data-testid='audit-row-1000']").Click();
+        cut.Press("[data-testid='audit-row-1000']");
         var drawer = cut.Find("[data-testid='audit-drawer']");
         Assert.Contains("SMBv1 disabled", drawer.TextContent);
         Assert.Contains("Critical", drawer.TextContent);
@@ -824,9 +824,9 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='audit-drawer']"));
 
         // Open drawer from attention list link and close via Close button
-        cut.Find("[data-testid='audit-attention-open-1601']").Click();
+        cut.Press("[data-testid='audit-attention-open-1601']");
         Assert.NotNull(cut.Find("[data-testid='audit-drawer']"));
-        cut.Find("[data-testid='audit-drawer-close']").Click();
+        cut.Press("[data-testid='audit-drawer-close']");
         Assert.Empty(cut.FindAll("[data-testid='audit-drawer']"));
     }
 
@@ -853,8 +853,8 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         Assert.NotNull(cutWithAgent.Find("[data-testid='audit-nofix-9999']"));
 
         // Opening drawer for 1601 offers drawer fix button and clicking it opens confirmation modal
-        cutWithAgent.Find("[data-testid='audit-attention-open-1601']").Click();
-        cutWithAgent.Find("[data-testid='audit-drawer-fix']").Click();
+        cutWithAgent.Press("[data-testid='audit-attention-open-1601']");
+        cutWithAgent.Press("[data-testid='audit-drawer-fix']");
         Assert.Empty(cutWithAgent.FindAll("[data-testid='audit-drawer']"));
         Assert.NotNull(cutWithAgent.Find("[data-testid='remediation-confirm']"));
 

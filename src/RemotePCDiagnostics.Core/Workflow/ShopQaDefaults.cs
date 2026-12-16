@@ -4,7 +4,7 @@ namespace RemotePCDiagnostics.Core.Workflow;
 
 /// <summary>
 /// Controls which already-passing QA items are unticked automatically when continuing a QA report
-/// (for example moving from Intake to Final QA, or opening the QA page when <c>qa-draft.json</c> / live results exist).
+/// (for example when a service checks the PC again after the fixes, or the connector starts a QA run).
 /// Failed and warning items always remain ticked so they get re-verified.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -17,15 +17,12 @@ public enum QaSkipPassingMode
 }
 
 /// <summary>
-/// The QA page's view of this PC's tests (<see cref="Checks.TestSettingsService"/>): the certificate rows the ticked tests fill, and the
+/// The QA run's view of this PC's tests (<see cref="Checks.TestSettingsService"/>): the certificate rows the ticked tests fill, and the
 /// shop's QA report settings from its test list on the portal (<see cref="TestPlan.ShopTestPlan"/>). Made with <see cref="From"/>.
 /// </summary>
 public sealed record ShopQaDefaults
 {
-    public HardwareQaStage DefaultStage { get; init; } = HardwareQaStage.Final;
     public QaSkipPassingMode SkipPassing { get; init; } = QaSkipPassingMode.Interactive;
-    public bool AutoPointerOnBattery { get; init; } = true;
-    public bool CleanBootBeforeBenchmark { get; init; } = true;
     public IReadOnlyList<string>? SelectedItems { get; init; }
 
     /// <summary>
@@ -33,7 +30,7 @@ public sealed record ShopQaDefaults
     /// <see cref="QaSkipPassingMode.InteractiveAndLong"/> when they already passed for the active stage, while fast ~5s hardware/SMART/battery/driver/sensor
     /// checks still re-run to verify post-repair state.
     /// </summary>
-    /// <summary>The NPU row: on the certificate when the NPU test is ticked, though the QA page has no box of its own for it.</summary>
+    /// <summary>The NPU row: on the certificate when the NPU test is ticked.</summary>
     public const string NpuItemId = "npu";
 
     public static readonly IReadOnlySet<string> LongAutomatedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -52,10 +49,7 @@ public sealed record ShopQaDefaults
 
     public ShopQaDefaults Normalized() => new()
     {
-        DefaultStage = DefaultStage is HardwareQaStage.Intake ? HardwareQaStage.Intake : HardwareQaStage.Final,
         SkipPassing = Enum.IsDefined(SkipPassing) ? SkipPassing : QaSkipPassingMode.Interactive,
-        AutoPointerOnBattery = AutoPointerOnBattery,
-        CleanBootBeforeBenchmark = CleanBootBeforeBenchmark,
         SelectedItems = SelectedItems is null
             ? null
             : HardwareQaCertificate.AllSelectableItemIds
@@ -73,18 +67,10 @@ public sealed record ShopQaDefaults
         var plan = pc.Plan;
         return new ShopQaDefaults
         {
-            DefaultStage = ParseStage(plan.DefaultStage),
             SkipPassing = ParseSkipPassing(plan.SkipPassing),
-            AutoPointerOnBattery = plan.AutoPointerOnBattery,
-            CleanBootBeforeBenchmark = plan.CleanBootBeforeBenchmark,
             SelectedItems = TestPlan.TestCatalog.CertItemsFor(pc.Tests, pc.CertificateTests),
         }.Normalized();
     }
-
-    public static HardwareQaStage ParseStage(string? value) =>
-        string.Equals(value?.Trim(), "intake", StringComparison.OrdinalIgnoreCase)
-            ? HardwareQaStage.Intake
-            : HardwareQaStage.Final;
 
     public static QaSkipPassingMode ParseSkipPassing(string? value) => (value?.Trim().ToLowerInvariant()) switch
     {
@@ -107,21 +93,17 @@ public sealed record ShopQaDefaults
 
     /// <summary>
     /// Computes the initial QA checklist selection from <paramref name="defaults"/> (falling back to built-in defaults),
-    /// optionally auto-adding <c>pointer</c> on PCs with a battery and unticking items that already passed (<see cref="DiagnosticStatus.Ok"/>)
+    /// unticking items that already passed (<see cref="DiagnosticStatus.Ok"/>)
     /// according to <see cref="SkipPassing"/>. Items that failed or warned always stay ticked so they get re-verified.
     /// </summary>
     public static HashSet<string> ResolveSelection(
         ShopQaDefaults? defaults,
-        bool? hasBattery,
         IReadOnlyDictionary<string, DiagnosticStatus>? existingStatuses = null,
         bool applySkipRule = true)
     {
         var norm = defaults?.Normalized();
         var baseItems = norm?.SelectedItems ?? HardwareQaCertificate.DefaultSelectedItemIds;
         var set = new HashSet<string>(baseItems, StringComparer.OrdinalIgnoreCase);
-
-        if ((norm?.AutoPointerOnBattery ?? true) && hasBattery == true)
-            set.Add("pointer");
 
         if (applySkipRule && existingStatuses is { Count: > 0 })
         {

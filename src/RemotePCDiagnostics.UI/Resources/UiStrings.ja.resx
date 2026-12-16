@@ -294,9 +294,6 @@
   <data name="Workflow.StartChecks" xml:space="preserve">
     <value>開始：すべてのチェックを実行</value>
   </data>
-  <data name="Certificates.Title" xml:space="preserve">
-    <value>QA 証明書</value>
-  </data>
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>チェックを開く</value>
   </data>
@@ -383,9 +380,6 @@
   </data>
   <data name="Common.Delete" xml:space="preserve">
     <value>削除</value>
-  </data>
-  <data name="Common.Open" xml:space="preserve">
-    <value>開く</value>
   </data>
   <data name="Common.CloseDialog" xml:space="preserve">
     <value>ダイアログを閉じる</value>
@@ -1365,35 +1359,8 @@
   <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
     <value>新しいドライブを作成せず、既存の Dev Drive（{0}）で変更後のビルドを実行します。</value>
   </data>
-  <data name="Qa.AttentionPlural" xml:space="preserve">
-    <value>{0} 件の項目に注意が必要です</value>
-  </data>
-  <data name="Qa.AttentionSingular" xml:space="preserve">
-    <value>1 件の項目に注意が必要です</value>
-  </data>
-  <data name="Qa.BannerHeading" xml:space="preserve">
-    <value>ハードウェア QA チェック</value>
-  </data>
-  <data name="Qa.BannerSummary" xml:space="preserve">
-    <value>SMBIOS、SMART、バッテリー、WHEA、DISM/SFC、任意の負荷および I/O チェック</value>
-  </data>
-  <data name="Qa.CertificatePreview" xml:space="preserve">
-    <value>証明書のプレビュー</value>
-  </data>
-  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
-    <value>ハードウェア QA 証明書のプレビュー</value>
-  </data>
-  <data name="Qa.ChipFail" xml:space="preserve">
-    <value>不合格</value>
-  </data>
-  <data name="Qa.ChipNote" xml:space="preserve">
-    <value>注意</value>
-  </data>
   <data name="Qa.CollapseGroup" xml:space="preserve">
     <value>{0} を折りたたむ</value>
-  </data>
-  <data name="Qa.DownloadHtml" xml:space="preserve">
-    <value>HTML をダウンロード</value>
   </data>
   <data name="Qa.ExpandGroup" xml:space="preserve">
     <value>{0} を展開</value>
@@ -1413,9 +1380,6 @@
   <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
     <value>チェックを開き、「監視を開始」を押してから各映像ポートにモニターを順番に接続し、「完了」を押してください。チェック結果が出るとこの手順は完了します。</value>
   </data>
-  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>ポータルに公開済み:</value>
-  </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>QA 証明書を公開できませんでした: {0}</value>
   </data>
@@ -1424,21 +1388,6 @@
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
     <value>QA 証明書を公開するには、このブラウザーで ポータルにサインインしてください。</value>
-  </data>
-  <data name="Qa.Publishing" xml:space="preserve">
-    <value>公開中…</value>
-  </data>
-  <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>ポータルに公開</value>
-  </data>
-  <data name="Qa.Rerun" xml:space="preserve">
-    <value>再実行</value>
-  </data>
-  <data name="Qa.RerunFailed" xml:space="preserve">
-    <value>失敗項目を再実行 ({0})</value>
-  </data>
-  <data name="Qa.RerunningProgress" xml:space="preserve">
-    <value>再実行中 ({0}/{1})…</value>
   </data>
   <data name="Qa.RerunOne" xml:space="preserve">
     <value>再実行</value>
@@ -1449,32 +1398,8 @@
   <data name="Qa.RunningProgress" xml:space="preserve">
     <value>QA を実行中 ({0}/{1} 件完了)…</value>
   </data>
-  <data name="Qa.SavedPathLocal" xml:space="preserve">
-    <value>保存済み: {0}（ブラウザーで Ctrl+P を押して印刷できます）。</value>
-  </data>
-  <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>保存済み: {0}（ポータルにアップロードしてブランド設定・ホストするか、ブラウザーで Ctrl+P を押して印刷できます）。</value>
-  </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>この PC のディスクに HTML 証明書を書き込めませんでした。</value>
-  </data>
-  <data name="Qa.SaveHtml" xml:space="preserve">
-    <value>HTML を保存</value>
-  </data>
-  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
-    <value>自動修正なし: Windows で変更してから再実行してください</value>
-  </data>
-  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
-    <value>現在 {0}、推奨 {1}</value>
-  </data>
-  <data name="Qa.SelectAllNone" xml:space="preserve">
-    <value>すべて選択 / 解除</value>
-  </data>
-  <data name="Qa.SelectedCount" xml:space="preserve">
-    <value>{1} 件中 {0} 件を選択</value>
-  </data>
-  <data name="Qa.SelectedTestedCount" xml:space="preserve">
-    <value>選択した {1} 件中 {0} 件のチェックを実施済み</value>
   </data>
   <data name="Qa.SkippedDone" xml:space="preserve">
     <value>選択した {1} 件中 {0} 件はこの PC で実行できないためスキップされました: {2}。</value>
@@ -1485,35 +1410,8 @@
   <data name="Qa.SkipThisStep" xml:space="preserve">
     <value>この手順をスキップ</value>
   </data>
-  <data name="Qa.StartQaCheck" xml:space="preserve">
-    <value>QA チェックを開始</value>
-  </data>
-  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
-    <value>{1} 件中 {0} 件のサブシステムを確認済み</value>
-  </data>
-  <data name="Qa.Subtitle" xml:space="preserve">
-    <value>ハードウェア QA チェックを実行し、この PC 用の 1 ページの QR 証明書を保存または公開します。</value>
-  </data>
-  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
-    <value>要確認</value>
-  </data>
-  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
-    <value>認定合格</value>
-  </data>
-  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
-    <value>ベンチ受付スナップショット</value>
-  </data>
-  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
-    <value>注記付き合格</value>
-  </data>
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>QA 実行中</value>
-  </data>
-  <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>自動チェック完了。証明書を完成させるには {0} を完了してください</value>
-  </data>
-  <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>{0} の完了待ち</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>ポータルの概要を見る</value>

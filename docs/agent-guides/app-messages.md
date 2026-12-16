@@ -58,7 +58,7 @@ Contract: `src/RemotePCDiagnostics.Composition/Commands/WorkflowCommandsContract
 | `workflow.state@1` | The Workflow page's `workflow-data` JSON | |
 | `workflow.act@1` | One Workflow page button: `start_checks` (`startOver`), `set_fixes` (`fixIds`), `recommended`, `start`, `cancel`, `publish`, `undo` / `redo` (`fixId`) | see the contract |
 | `qa.state@1` | The QA certificate run: running, status, items, skipped, waitingFor, and the certificate snapshot once it isn't running | |
-| `qa.run@1` | Starts the QA run with `items` (default: the page's default items that need no one at the PC); guided items are refused remotely | `qa_started`, `running`, `busy`, `needs_person`, `unknown_item`, `unavailable` |
+| `qa.run@1` | Starts the QA run with `items` (default: the shop's ticked tests that need no one at the PC); guided items are refused remotely | `qa_started`, `running`, `busy`, `needs_person`, `unknown_item`, `unavailable` |
 | `qa.stop@1` | Stops the QA run | `stopping`, `not_running` |
 
 ## Benchmark (benchmark.*)

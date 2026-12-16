@@ -135,16 +135,6 @@ public sealed class BenchQaRunner
         _ => null,
     };
 
-    /// <summary>Tests that load the PC: left out of a re-check while someone is at the bench, like the stress tests.</summary>
-    private static readonly string[] LoadSlugs = [ModuleSlugs.Cooling, ModuleSlugs.GpuMemory];
-
-    /// <summary>
-    /// The QA selection the page starts with: the default items, plus the pointer test on a PC with a battery (a laptop's touchpad is a
-    /// common refurb failure).
-    /// </summary>
-    public static IReadOnlyCollection<string> DefaultSelection(bool? hasBattery) =>
-        ShopQaDefaults.ResolveSelection(defaults: null, hasBattery);
-
     private static readonly string[] IntegritySlugs = [ModuleSlugs.WindowsIntegrity];
 
     private readonly object _gate = new();
@@ -165,8 +155,6 @@ public sealed class BenchQaRunner
     public bool IncludeSecurityAudit { get; private set; }
     public bool IncludeKeyboard { get; private set; }
     public bool IncludeDisplay { get; private set; }
-    public IReadOnlySet<string> SelectedItemIds { get; private set; } =
-        new HashSet<string>(HardwareQaCertificate.DefaultSelectedItemIds, StringComparer.OrdinalIgnoreCase);
 
     public double ProgressFraction =>
         TotalSteps <= 0 ? 0.0 : Math.Clamp((double)CompletedSteps / TotalSteps, 0.0, 1.0);
@@ -186,14 +174,9 @@ public sealed class BenchQaRunner
         RunItemIds.Count == 0 ? 0.0 : Math.Clamp((double)CompletedItems / RunItemIds.Count, 0.0, 1.0);
 
     /// <summary>
-    /// The guided step the run is waiting on (an item of <see cref="GuidedItemIds"/>: "keyboard", "display", "pointer", "charger", ...), or null. Every automated check has finished by then, so the page
-    /// shows what needs attention and its fixes, and <see cref="RerunAsync"/> can re-check a fixed item without stopping the run.
+    /// The guided step the run is waiting on (an item of <see cref="GuidedItemIds"/>: "keyboard", "display", "pointer", "charger", ...), or null. Every automated check has finished by then.
     /// </summary>
     public string? WaitingFor { get; private set; }
-
-    /// <summary>True while a re-check started during a person check (<see cref="WaitingFor"/>) is running.</summary>
-    public bool IsRecheckRunning => Volatile.Read(ref _recheckRunning) == 1;
-    private int _recheckRunning;
 
     /// <summary>The last run was cancelled or failed before all its tests had run.</summary>
     public bool LastRunStopped { get; private set; }
@@ -308,12 +291,10 @@ public sealed class BenchQaRunner
 
         LastRunStopped = false;
         var selected = new HashSet<string>(selectedItemIds, StringComparer.OrdinalIgnoreCase);
-        SelectedItemIds = selected;
 
         var activeDrafts = ActiveDraftStore;
         var effectiveStage = stage
             ?? activeDrafts?.Load()?.Stage
-            ?? (Tests is { } tests ? ShopQaDefaults.From(tests.Settings).DefaultStage : (HardwareQaStage?)null)
             ?? HardwareQaStage.Final;
 
         var includeBenchmark = selected.Contains(BenchmarkItemId) && benchmarks is not null && benchmarks.Settings.Enabled.Count > 0;
@@ -715,7 +696,7 @@ public sealed class BenchQaRunner
         }
     }
 
-    /// <summary>The checks behind a QA item that Re-run can run again without anyone at the bench; empty for the guided steps.</summary>
+    /// <summary>The checks behind a QA item; empty for the guided steps.</summary>
     public static IReadOnlyList<string> SlugsForItem(string itemId)
     {
         if (BaseCheckItems.FirstOrDefault(b => string.Equals(b.ItemId, itemId, StringComparison.OrdinalIgnoreCase)) is { Slug: { } baseSlug }) return [baseSlug];
@@ -731,135 +712,6 @@ public sealed class BenchQaRunner
             "security" => [ModuleSlugs.SecurityAudit],
             _ => [],
         };
-    }
-
-    public static bool CanRerun(string itemId) => SlugsForItem(itemId).Count > 0;
-
-    /// <summary>The items of <paramref name="snapshot"/> that failed or have a note and can run again: what "Re-run failed" runs.</summary>
-    public static IReadOnlyList<HardwareQaItem> RerunnableProblems(HardwareQaSnapshot snapshot) =>
-        snapshot.Items.Where(i => !i.Cancelled && i.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning && CanRerun(i.Id)).ToList();
-
-    /// <summary>
-    /// Runs the checks behind <paramref name="itemIds"/> again (normally the ones that failed), then saves the certificate again. The
-    /// security audit re-checks only the settings that failed or warned; stress tests run as the short guarded pass, as in the QA check.
-    /// While a QA check only waits on the person (<see cref="WaitingFor"/>), re-checks these items beside it instead; otherwise does
-    /// nothing while a QA check or another re-run is running.
-    /// </summary>
-    public Task RerunAsync(IReadOnlyCollection<string> itemIds, CancellationToken ct = default) => Task.Run(() => RerunCoreAsync(itemIds, ct), ct);
-
-    private async Task RerunCoreAsync(IReadOnlyCollection<string> itemIds, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(itemIds);
-        if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
-        {
-            // A QA check is running. Once it only waits on the person (keyboard, display), re-check the fixed items beside it.
-            if (WaitingFor is not null) await RecheckWhileWaitingAsync(itemIds, ct).ConfigureAwait(false);
-            return;
-        }
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        lock (_gate) _cts = cts;
-        var token = cts.Token;
-        // A re-run reports progress in steps only; forget the last QA check's item counts.
-        RunItemIds = [];
-        SkippedItemIds = [];
-        lock (_doneItems) _doneItems.Clear();
-        var slugs = itemIds.SelectMany(SlugsForItem).Where(diag.CanRun).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var stress = slugs.Where(s => StressItemToSlug.Values.Contains(s, StringComparer.OrdinalIgnoreCase) && diag.StressOrder.Contains(s, StringComparer.OrdinalIgnoreCase)).ToList();
-        var others = slugs.Except(stress, StringComparer.OrdinalIgnoreCase).ToList();
-        TotalSteps = others.Count + (stress.Count > 0 ? 1 : 0) + (workflow is not null ? 1 : 0);
-        CompletedSteps = 0;
-        Status = "Re-running the checks that failed…";
-        Raise();
-        try
-        {
-            log.Info($"[bench-qa] Re-run: {string.Join(", ", itemIds)} -> {string.Join(", ", slugs)}");
-            foreach (var slug in others)
-            {
-                token.ThrowIfCancellationRequested();
-                PrepareRecheck(slug);
-                Status = $"Re-running {diag.Catalog.DisplayName(slug)}…";
-                Raise();
-                await RunModuleSafeAsync(slug, token).ConfigureAwait(false);
-                CompletedSteps++;
-                Raise();
-            }
-            if (stress.Count > 0)
-            {
-                token.ThrowIfCancellationRequested();
-                Status = "Re-running short thermal-guarded hardware stress…";
-                Raise();
-                var suite = await diag.RunStressSuiteAsync(StressSuiteMode.Short, null, token, only: stress, runQuickChecks: false).ConfigureAwait(false);
-                if (suite.Outcome == StressSuiteOutcome.Cancelled) throw new OperationCanceledException(token);
-                CompletedSteps++;
-                Raise();
-            }
-            token.ThrowIfCancellationRequested();
-            if (workflow is not null)
-            {
-                Status = "Saving the updated certificate…";
-                Raise();
-                LastSavedCertificatePath = workflow.SaveHardwareQaCertificate(prefs?.Current.Branding, physicalQa?.Current);
-                CompletedSteps = TotalSteps;
-            }
-            Status = LastSavedCertificatePath is { Length: > 0 } saved ? $"Re-run finished · Certificate saved to {saved}" : "Re-run finished.";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Re-run stopped.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Re-run stopped: {ex.Message}";
-            log.Warn($"[bench-qa] Re-run failed: {ex}");
-        }
-        finally
-        {
-            lock (_gate) _cts = null;
-            Volatile.Write(ref _running, 0);
-            Raise();
-        }
-    }
-
-    /// <summary>
-    /// Runs the checks behind <paramref name="itemIds"/> again while the QA check waits on the person, without touching its progress.
-    /// Stress tests are left out (they would heat the PC while someone types on it); the certificate is saved when the QA check ends.
-    /// </summary>
-    private async Task RecheckWhileWaitingAsync(IReadOnlyCollection<string> itemIds, CancellationToken ct)
-    {
-        if (Interlocked.CompareExchange(ref _recheckRunning, 1, 0) != 0) return;
-        try
-        {
-            var slugs = itemIds.SelectMany(SlugsForItem).Where(diag.CanRun)
-                .Where(s => !StressItemToSlug.Values.Contains(s, StringComparer.OrdinalIgnoreCase) && !LoadSlugs.Contains(s, StringComparer.OrdinalIgnoreCase))
-                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            log.Info($"[bench-qa] Re-check while waiting on {WaitingFor}: {string.Join(", ", itemIds)} -> {string.Join(", ", slugs)}");
-            Raise();
-            foreach (var slug in slugs)
-            {
-                ct.ThrowIfCancellationRequested();
-                PrepareRecheck(slug);
-                await RunModuleSafeAsync(slug, ct).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            log.Warn($"[bench-qa] Re-check failed: {ex}");
-        }
-        finally
-        {
-            Volatile.Write(ref _recheckRunning, 0);
-            Raise();
-        }
-    }
-
-    /// <summary>The security audit re-checks only the settings that failed or warned, not all 400.</summary>
-    private void PrepareRecheck(string slug)
-    {
-        if (slug == ModuleSlugs.SecurityAudit
-            && diag.Catalog.ModuleFor(ModuleIds.SecurityAudit) is Security.SecurityAuditModule audit
-            && store.Get(slug).Payload is Security.SecurityAuditReport rep && rep.NeedsAttention.Count > 0)
-            audit.RecheckOnNextRun(rep.NeedsAttention.Select(f => f.Id));
     }
 
     private CancellationTokenSource? _skipCts;

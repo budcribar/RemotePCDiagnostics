@@ -294,9 +294,6 @@
   <data name="Workflow.StartChecks" xml:space="preserve">
     <value>开始：运行所有检查</value>
   </data>
-  <data name="Certificates.Title" xml:space="preserve">
-    <value>质量保证证书</value>
-  </data>
   <data name="Certificates.OpenCheck" xml:space="preserve">
     <value>打开支票</value>
   </data>
@@ -383,9 +380,6 @@
   </data>
   <data name="Common.Delete" xml:space="preserve">
     <value>删除</value>
-  </data>
-  <data name="Common.Open" xml:space="preserve">
-    <value>打开</value>
   </data>
   <data name="Common.CloseDialog" xml:space="preserve">
     <value>关闭对话框</value>
@@ -1365,35 +1359,8 @@
   <data name="Bench.UseExistingDevDriveTitle" xml:space="preserve">
     <value>在现有开发驱动器 ({0}) 上运行 After 版本，无需创建新驱动器。</value>
   </data>
-  <data name="Qa.AttentionPlural" xml:space="preserve">
-    <value>{0} 需要注意的事项</value>
-  </data>
-  <data name="Qa.AttentionSingular" xml:space="preserve">
-    <value>1 项需要注意</value>
-  </data>
-  <data name="Qa.BannerHeading" xml:space="preserve">
-    <value>硬件质量检查</value>
-  </data>
-  <data name="Qa.BannerSummary" xml:space="preserve">
-    <value>SMBIOS、SMART、电池、WHEA、DISM/SFC、可选压力和 I/O 检查</value>
-  </data>
-  <data name="Qa.CertificatePreview" xml:space="preserve">
-    <value>证书预览</value>
-  </data>
-  <data name="Qa.CertificatePreviewTitle" xml:space="preserve">
-    <value>硬件 QA 证书预览</value>
-  </data>
-  <data name="Qa.ChipFail" xml:space="preserve">
-    <value>失败</value>
-  </data>
-  <data name="Qa.ChipNote" xml:space="preserve">
-    <value>注意</value>
-  </data>
   <data name="Qa.CollapseGroup" xml:space="preserve">
     <value>折叠 {0}</value>
-  </data>
-  <data name="Qa.DownloadHtml" xml:space="preserve">
-    <value>下载 HTML</value>
   </data>
   <data name="Qa.ExpandGroup" xml:space="preserve">
     <value>展开 {0}</value>
@@ -1413,9 +1380,6 @@
   <data name="Qa.GuidedHelpVideoOutput" xml:space="preserve">
     <value>打开支票，按“开始观看”，然后将显示器依次插入每个视频端口，然后按“完成”。当检查有结果时此步骤结束。</value>
   </data>
-  <data name="Qa.PublishedOnAdmin" xml:space="preserve">
-    <value>发布于门户：</value>
-  </data>
   <data name="Qa.PublishErrorFailed" xml:space="preserve">
     <value>无法发布 QA 证书：{0}</value>
   </data>
@@ -1424,21 +1388,6 @@
   </data>
   <data name="Qa.PublishErrorUnauthorized" xml:space="preserve">
     <value>在此浏览器中登录门户以发布 QA 证书。</value>
-  </data>
-  <data name="Qa.Publishing" xml:space="preserve">
-    <value>出版…</value>
-  </data>
-  <data name="Qa.PublishToAdmin" xml:space="preserve">
-    <value>发布到门户</value>
-  </data>
-  <data name="Qa.Rerun" xml:space="preserve">
-    <value>重新运行</value>
-  </data>
-  <data name="Qa.RerunFailed" xml:space="preserve">
-    <value>重新运行失败（{0}）</value>
-  </data>
-  <data name="Qa.RerunningProgress" xml:space="preserve">
-    <value>重新运行（{0}/{1}）…</value>
   </data>
   <data name="Qa.RerunOne" xml:space="preserve">
     <value>重新运行一下</value>
@@ -1449,32 +1398,8 @@
   <data name="Qa.RunningProgress" xml:space="preserve">
     <value>运行 QA（已检查 {1} 的 {0}）...</value>
   </data>
-  <data name="Qa.SavedPathLocal" xml:space="preserve">
-    <value>已保存：{0}（在浏览器中按 Ctrl+P 进行打印）。</value>
-  </data>
-  <data name="Qa.SavedPathRemote" xml:space="preserve">
-    <value>已保存：{0}（在门户上上传至品牌和托管，或在浏览器中按 Ctrl+P 进行打印）。</value>
-  </data>
   <data name="Qa.SaveErrorFailed" xml:space="preserve">
     <value>无法将 HTML 证书写入此 PC 上的磁盘。</value>
-  </data>
-  <data name="Qa.SaveHtml" xml:space="preserve">
-    <value>保存 HTML</value>
-  </data>
-  <data name="Qa.SecurityNoAutoFix" xml:space="preserve">
-    <value>没有自动修复：在 Windows 中更改它，然后重新运行</value>
-  </data>
-  <data name="Qa.SecurityNowRecommended" xml:space="preserve">
-    <value>现在{0}，推荐{1}</value>
-  </data>
-  <data name="Qa.SelectAllNone" xml:space="preserve">
-    <value>选择全部/无</value>
-  </data>
-  <data name="Qa.SelectedCount" xml:space="preserve">
-    <value>已选择 {1} 中的 {0}</value>
-  </data>
-  <data name="Qa.SelectedTestedCount" xml:space="preserve">
-    <value>{0} 的 {1} 选定的检查已测试</value>
   </data>
   <data name="Qa.SkippedDone" xml:space="preserve">
     <value>所选的 {1} 中的 {0} 无法在此 PC 上运行，因此被跳过：{2}。</value>
@@ -1485,35 +1410,8 @@
   <data name="Qa.SkipThisStep" xml:space="preserve">
     <value>跳过此步骤</value>
   </data>
-  <data name="Qa.StartQaCheck" xml:space="preserve">
-    <value>开始质量检查</value>
-  </data>
-  <data name="Qa.SubsystemsCheckedCount" xml:space="preserve">
-    <value>已检查 {1} 子系统的 {0}</value>
-  </data>
-  <data name="Qa.Subtitle" xml:space="preserve">
-    <value>运行硬件 QA 检查并保存或发布此 PC 的 1 页 QR 证书。</value>
-  </data>
-  <data name="Qa.VerdictAttentionRequired" xml:space="preserve">
-    <value>需要注意</value>
-  </data>
-  <data name="Qa.VerdictCertifiedPass" xml:space="preserve">
-    <value>认证通行证</value>
-  </data>
-  <data name="Qa.VerdictIntakeSnapshot" xml:space="preserve">
-    <value>替补摄入快照</value>
-  </data>
-  <data name="Qa.VerdictPassedWithNotes" xml:space="preserve">
-    <value>通过注释</value>
-  </data>
   <data name="Qa.VerdictRunning" xml:space="preserve">
     <value>质量检查运行</value>
-  </data>
-  <data name="Qa.WaitingNote" xml:space="preserve">
-    <value>完成自动检查；完成{0}即可完成证书</value>
-  </data>
-  <data name="Qa.WaitingVerdict" xml:space="preserve">
-    <value>等待{0}</value>
   </data>
   <data name="Qa.WatchRelayOverview" xml:space="preserve">
     <value>手表概览</value>

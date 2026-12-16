@@ -615,7 +615,7 @@ public class BenchQaAndWheaTests
     }
 
     [Fact]
-    public async Task BenchQaRunner_WaitsOnThePersonItself_AndReChecksAFixedItemWithoutStoppingTheRun()
+    public async Task BenchQaRunner_WaitsOnThePersonItself()
     {
         var store = new ResultStore();
         var crashRuns = 0;
@@ -632,13 +632,6 @@ public class BenchQaAndWheaTests
         await WaitUntil(() => runner.WaitingFor == "keyboard");
         Assert.True(runner.IsRunning);
         Assert.Equal(1, crashRuns);
-
-        // A fix made while the run waits: Re-run checks the item again beside the run.
-        await runner.RerunAsync(["stability"]);
-        Assert.Equal(2, crashRuns);
-        Assert.True(runner.IsRunning);
-        Assert.Equal("keyboard", runner.WaitingFor);
-        Assert.False(runner.IsRecheckRunning);
 
         physicalQa.Update(s => s with { KeyboardOutcome = PhysicalCheckOutcome.Passed });
         await run.WaitAsync(TimeSpan.FromSeconds(10));
@@ -698,9 +691,6 @@ public class BenchQaAndWheaTests
         // The long tests stay off the QA page.
         Assert.DoesNotContain(items.Keys, id => id.Contains("surface") || id.Contains("drain") || id.Contains("memdiag"));
 
-        Assert.Contains("pointer", BenchQaRunner.DefaultSelection(hasBattery: true));
-        Assert.DoesNotContain("pointer", BenchQaRunner.DefaultSelection(hasBattery: false));
-        Assert.DoesNotContain("pointer", BenchQaRunner.DefaultSelection(hasBattery: null));
     }
 
     [Fact]
@@ -796,7 +786,7 @@ public class BenchQaAndWheaTests
     }
 
     [Fact]
-    public void ShopQaDefaults_ResolveSelection_HonorsChecklistBatteryAndSkipPassingModes()
+    public void ShopQaDefaults_ResolveSelection_HonorsChecklistAndSkipPassingModes()
     {
         var existing = new Dictionary<string, DiagnosticStatus>(StringComparer.OrdinalIgnoreCase)
         {
@@ -812,25 +802,21 @@ public class BenchQaAndWheaTests
 
         // 1. Interactive mode (default): skips passing keyboard, keeps failed display, keeps passing cpu-stress/integrity/battery
         var interactive = ShopQaDefaults.ResolveSelection(
-            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.Interactive, AutoPointerOnBattery = true },
-            hasBattery: true,
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.Interactive },
             existing);
         Assert.DoesNotContain("keyboard", interactive);
         Assert.Contains("display", interactive);     // failed -> stays ticked
-        Assert.Contains("pointer", interactive);     // battery=true & not yet tested -> ticked
         Assert.Contains("cpu-stress", interactive);  // automated -> stays ticked
         Assert.Contains("battery", interactive);
         Assert.Contains("drivers", interactive);     // warning -> stays ticked
 
         // 2. InteractiveAndLong: also skips passing cpu-stress & integrity, but keeps fast checks (battery) & failed/warning items
         var interactiveAndLong = ShopQaDefaults.ResolveSelection(
-            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.InteractiveAndLong, AutoPointerOnBattery = false },
-            hasBattery: true,
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.InteractiveAndLong },
             existing);
         Assert.DoesNotContain("keyboard", interactiveAndLong);
         Assert.DoesNotContain("cpu-stress", interactiveAndLong);
         Assert.DoesNotContain("integrity", interactiveAndLong);
-        Assert.DoesNotContain("pointer", interactiveAndLong);
         Assert.Contains("battery", interactiveAndLong);
         Assert.Contains("hardware", interactiveAndLong);
         Assert.Contains("display", interactiveAndLong);
@@ -838,15 +824,13 @@ public class BenchQaAndWheaTests
 
         // 3. All: skips every passing item, keeps untested + failed + warning
         var skipAll = ShopQaDefaults.ResolveSelection(
-            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.All, AutoPointerOnBattery = false },
-            hasBattery: false,
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.All },
             existing);
         Assert.Equal(["display", "drivers", "hardware"], skipAll.OrderBy(x => x).ToArray());
 
         // 4. None: skips nothing
         var skipNone = ShopQaDefaults.ResolveSelection(
-            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.None, AutoPointerOnBattery = false },
-            hasBattery: false,
+            new ShopQaDefaults { SelectedItems = baseItems, SkipPassing = QaSkipPassingMode.None },
             existing);
         Assert.Equal(baseItems.OrderBy(x => x), skipNone.OrderBy(x => x));
     }
@@ -883,10 +867,7 @@ public class BenchQaAndWheaTests
 
         // The PC's QA defaults come from the preset it follows: its tests that have a certificate row.
         var qa = ShopQaDefaults.From(new RemotePCDiagnostics.TestPlan.PcTestSettings().WithShop(found.TestPlan));
-        Assert.Equal(HardwareQaStage.Intake, qa.DefaultStage);
         Assert.Equal(QaSkipPassingMode.InteractiveAndLong, qa.SkipPassing);
-        Assert.False(qa.AutoPointerOnBattery);
-        Assert.False(qa.CleanBootBeforeBenchmark);
         Assert.Equal(new[] { "hardware", "battery", "benchmark", "keyboard", "drivers" }.Order(), (qa.SelectedItems ?? []).Order());
     }
 
@@ -933,9 +914,10 @@ public class BenchQaAndWheaTests
         var intakeHtml = HardwareQaCertificate.BuildHtml(intakeSnap);
         Assert.Contains("Intake Diagnostic Report", intakeHtml);
         Assert.Contains("data-testid=\"qa-performance\"", intakeHtml);
-        Assert.Contains("Performance — Intake Baseline", intakeHtml);
+        Assert.Contains("4 measurements", intakeHtml);
+        Assert.Contains("class=\"speed-table speed-once\"", intakeHtml);
         Assert.Contains("44.0 s", intakeHtml);
-        Assert.DoesNotContain("data-qa-item=\"benchmark\"", intakeHtml); // rendered in perf-box, not duplicated in subsystem table
+        Assert.DoesNotContain("data-qa-item=\"benchmark\"", intakeHtml); // on the speed page, not duplicated in subsystem table
 
         // 2) Switching Intake -> Final BEFORE After pass runs: benchmark is NOT marked completed yet so ResolveSelection keeps "benchmark" ticked!
         var preFinalDraft = drafts.SetStage(HardwareQaStage.Final, now)!;
@@ -944,7 +926,6 @@ public class BenchQaAndWheaTests
         Assert.DoesNotContain(preFinalSnap.Items, i => i.Id == "benchmark");
         var finalSelection = ShopQaDefaults.ResolveSelection(
             new ShopQaDefaults { SelectedItems = ["hardware", "benchmark", "drivers"], SkipPassing = QaSkipPassingMode.InteractiveAndLong },
-            hasBattery: false,
             ShopQaDefaults.StatusMapFrom(preFinalSnap));
         Assert.Contains("benchmark", finalSelection);
 
@@ -954,10 +935,18 @@ public class BenchQaAndWheaTests
         Assert.Equal("comparison", finalSnap.Benchmark!.Mode);
         Assert.True(finalSnap.Benchmark.OverallPercent > 20);
         var finalHtml = HardwareQaCertificate.BuildHtml(finalSnap);
-        Assert.Contains("Performance — Before → After", finalHtml);
-        Assert.Contains("data-testid=\"qa-performance-overall\"", finalHtml);
-        Assert.Contains("% FASTER", finalHtml);
-        Assert.Contains("44.0 s → 19.5 s", finalHtml);
+        Assert.Contains("Details on page 2", finalHtml);
+        Assert.Contains("Speed before and after", finalHtml);
+        Assert.Contains("Page 2 of 2", finalHtml);
+        Assert.Contains($"{finalSnap.Benchmark.OverallPercent:0}% faster", finalHtml);
+        Assert.Contains("<td>44.0 s</td><td>19.5 s</td>", finalHtml);
+        Assert.Equal(4, finalHtml.Split("<tr data-perf-kind=").Length - 1);
+        Assert.DoesNotContain("qa-speed-changes", finalHtml);
+        var withChanges = HardwareQaCertificate.BuildHtml(finalSnap with { Changes = ["Time <sync> turned on"] });
+        Assert.Contains("<h2>What was changed</h2><ul><li>Time &lt;sync&gt; turned on</li></ul>", withChanges);
+        Assert.Contains("\"changes\":[\"Time", HardwareQaCertificate.ToSnapshotJson(finalSnap with { Changes = ["Time sync turned on"] }));
+        if (Environment.GetEnvironmentVariable("RPCD_DUMP_PAGES") is { Length: > 0 } folder)
+            File.WriteAllText(Path.Combine(folder, "certificate-speed.html"), withChanges);
         Assert.NotEqual(preFinalSnap.VerificationHash, finalSnap.VerificationHash);
 
         // 4) Standalone Refurbisher Final QA (no Intake baseline ever recorded, single pass) -> renders "final_only" verified numbers
@@ -965,7 +954,8 @@ public class BenchQaAndWheaTests
         Assert.NotNull(refurbSnap.Benchmark);
         Assert.Equal("final_only", refurbSnap.Benchmark!.Mode);
         var refurbHtml = HardwareQaCertificate.BuildHtml(refurbSnap);
-        Assert.Contains("Performance — Verified Benchmark", refurbHtml);
+        Assert.Contains("4 measurements", refurbHtml);
+        Assert.DoesNotContain("Speed before and after", refurbHtml);
         Assert.Contains("44.0 s", refurbHtml);
     }
 
