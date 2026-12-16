@@ -1845,6 +1845,9 @@
   <data name="Interactive.Webcam.LengthLabel" xml:space="preserve">
     <value>長さ</value>
   </data>
+  <data name="Interactive.Webcam.OthersNeedAttention" xml:space="preserve">
+    <value>他のカメラに確認が必要です: {0}</value>
+  </data>
   <data name="Interactive.Webcam.StatusRunning" xml:space="preserve">
     <value>カメラからキャプチャ中…</value>
   </data>

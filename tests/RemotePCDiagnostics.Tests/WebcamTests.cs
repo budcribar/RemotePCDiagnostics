@@ -118,6 +118,41 @@ public class WebcamTests
         Assert.Equal(WebcamBus.BuiltIn, WebcamDevice.GuessBus("x", true));
     }
 
+    private const string PhoneId = @"\\?\SWD#VCAMDEVAPI#2BF55FD44246C055EE8C15AA26E2701E516C2A4ACAEC9EBA213584B4632EA46E#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\global";
+
+    private sealed class ListIo(params WebcamDevice[] devices) : IWebcamIo
+    {
+        public List<string> Opened { get; } = [];
+        public IReadOnlyList<WebcamDevice> ListDevices() => devices;
+        public bool IsCameraBlockedByPrivacy() => false;
+        public Task<WebcamCaptureResult> CaptureAsync(WebcamCaptureRequest r, CancellationToken ct)
+        {
+            Opened.Add(r.DeviceId);
+            return Task.FromResult(new WebcamCaptureResult(640, 480, 30, "YUY2"));
+        }
+    }
+
+    [Fact]
+    public async Task A_phone_or_app_camera_is_not_listed_or_opened()
+    {
+        var real = new WebcamDevice(@"\\?\DISPLAY#QCOM_AVStream_8380#3&5c2cba&0&UID32768#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\front", "HP 5MP Camera", WebcamBus.BuiltIn);
+        var io = new ListIo(real, new WebcamDevice(PhoneId, "bud's S24+ (Windows Virtual Camera)", WebcamBus.Unknown),
+            new WebcamDevice(WebcamDevice.InfraredPrefix + PhoneId, "Virtual IR", WebcamBus.Unknown, WebcamKind.Infrared));
+        var module = new WebcamTestModule(io) { DeviceId = PhoneId }; // picked before this version
+
+        Assert.Equal([real], module.Devices());
+        Assert.Equal("HP 5MP Camera (built-in)", Assert.Single((await module.DetectAsync(TestContext.Current.CancellationToken)).Instances).Label);
+        await module.RefreshAsync(null, TestContext.Current.CancellationToken);
+        Assert.Equal([real.Id], io.Opened);
+    }
+
+    [Fact]
+    public async Task A_pc_with_only_virtual_cameras_does_not_show_the_test()
+    {
+        var module = new WebcamTestModule(new ListIo(new WebcamDevice(PhoneId, "Phone", WebcamBus.Unknown)));
+        Assert.Equal("No camera found", (await module.DetectAsync(TestContext.Current.CancellationToken)).NotApplicableReason);
+    }
+
     private sealed class FakeIo(Func<WebcamCaptureRequest, CancellationToken, Task<WebcamCaptureResult>> capture, bool privacy = false) : IWebcamIo
     {
         public WebcamCaptureRequest? Seen;

@@ -22,6 +22,10 @@ public sealed record WebcamDevice(string Id, string Name, WebcamBus Bus, WebcamK
 
     public static bool IsInfraredId(string? id) => id?.StartsWith(InfraredPrefix, StringComparison.Ordinal) == true;
 
+    /// <summary>A camera that is software, not hardware in this PC: Windows lists a phone used as a webcam, or an app's camera, as a
+    /// "Windows Virtual Camera" under SWD\VCAMDEVAPI. Opening one can pop up the phone's own window.</summary>
+    public static bool IsVirtualId(string? id) => id?.Contains("VCAMDEVAPI", StringComparison.OrdinalIgnoreCase) == true;
+
     /// <summary>Best-effort: a device interface id containing "USB#" is USB; a camera with a known panel (front/back) is built in.</summary>
     public static WebcamBus GuessBus(string? id, bool hasPanel)
     {

@@ -32,9 +32,11 @@ public sealed class WebcamTestModule(IWebcamIo io, ILogger? log = null, IRegistr
 
     public static TimeSpan ClampDuration(TimeSpan d) => d <= TimeSpan.Zero ? DefaultDuration : d > MaxDuration ? MaxDuration : d;
 
+    /// <summary>The cameras that are hardware: a virtual one (<see cref="WebcamDevice.IsVirtualId"/>) says nothing about this PC, so it is never
+    /// listed or opened.</summary>
     public IReadOnlyList<WebcamDevice> Devices()
     {
-        try { return io.ListDevices(); }
+        try { return io.ListDevices().Where(d => !WebcamDevice.IsVirtualId(d.Id)).ToList(); }
         catch (Exception ex) { LogWarn($"{Name}: device list failed: {ex.Message}"); return []; }
     }
 
