@@ -246,7 +246,7 @@ public class TestPlanTests : BunitContext
 
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-discard']").Click());
         Assert.Empty(cut.FindAll("[data-testid='tp-dirty']"));
-        Assert.True(cut.Find("[data-testid='tp-clean-boot']").HasAttribute("checked"));
+        Assert.Equal(SkipPassingModes.Interactive, cut.Find("[data-testid='tp-skip']").GetAttribute("value"));
     }
 
     [Fact]

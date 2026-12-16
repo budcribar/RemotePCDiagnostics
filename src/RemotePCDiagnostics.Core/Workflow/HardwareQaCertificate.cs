@@ -710,7 +710,7 @@ public static class HardwareQaCertificate
           .Append(".speed-lead{margin:0 0 12px;font-size:17px;font-weight:700}.speed-table{font-size:13px}.speed-table td{vertical-align:top}.speed-table .sub{font-size:11.5px;margin-top:1px}")
           .Append(".speed-table th:nth-child(1),.speed-table td:nth-child(1){width:46%}.speed-table th:nth-child(n+2),.speed-table td:nth-child(n+2){width:18%;text-align:right}.speed-table tr{break-inside:avoid;page-break-inside:avoid}")
           .Append(".speed-table.speed-once th:nth-child(1),.speed-table.speed-once td:nth-child(1){width:72%}.speed-table.speed-once th:nth-child(2),.speed-table.speed-once td:nth-child(2){width:28%}")
-          .Append(".speed-changes h2{font-size:15px;margin:16px 0 6px}.speed-changes ul{margin:0;padding-left:20px;font-size:13px}")
+          .Append(".speed-changes h2{font-size:15px;margin:16px 0 6px}.speed-changes ul{margin:0;padding-left:20px;font-size:13px}.speed-note{margin:14px 0 0}")
           .Append(".perf-better{color:#065f46;font-weight:700}.perf-worse{color:#991b1b;font-weight:700}.perf-same{color:#475569}")
           .Append("table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px}")
           .Append("th:nth-child(1),td:nth-child(1){width:32%}th:nth-child(2),td:nth-child(2){width:16%}th:nth-child(3),td:nth-child(3){width:52%}")
@@ -1113,7 +1113,7 @@ public static class HardwareQaCertificate
             sb.Append("</ul></div>");
         }
         if (both && bench.CleanBoot)
-            sb.Append("<p class=\"sub\">").Append(E(Localization.CoreText.L("Cert.SpeedSameWay"))).Append("</p>");
+            sb.Append("<p class=\"sub speed-note\">").Append(E(Localization.CoreText.L("Cert.SpeedSameWay"))).Append("</p>");
         AppendPageFoot(sb, s, generatedBy);
     }
 
