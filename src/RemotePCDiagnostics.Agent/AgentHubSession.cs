@@ -354,18 +354,24 @@ internal sealed class WindowsAgentPlatform(
         while (!ct.IsCancellationRequested)
         {
             var hostExe = AgentPaths.TryFindLocalInstalledHostExe();
-            if (string.IsNullOrWhiteSpace(hostExe))
+            // The Store edition (sandboxed or not) may use this pipe too: only RPCD's own package, checked by package identity.
+            var storeApp = AgentPaths.TryFindStoreAppPackage();
+            if (string.IsNullOrWhiteSpace(hostExe) && storeApp is null)
             {
                 try { await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
                 continue;
             }
+            if (storeApp is not null)
+                Log($"[local-pipe] Also serving the Store app {storeApp.FamilyName}{(AgentPaths.StorePublisherId is null ? " (publisher not pinned in this build)" : "")}.");
 
-            var workDir = Path.GetDirectoryName(hostExe) ?? AppContext.BaseDirectory;
+            var workDir = Path.GetDirectoryName(hostExe ?? storeApp!.HostExe) ?? AppContext.BaseDirectory;
             var serverOptions = new RemotePCDiagnostics.Core.Session.AdminPipeServerOptions
             {
                 PipeName = RemotePCDiagnostics.Core.Session.ElevationService.ServiceAdminPipeName,
                 ExpectedClientExePath = hostExe,
+                StorePackageFamilyName = storeApp?.FamilyName,
+                StoreAppsRoot = storeApp?.AppsRoot,
                 AllowInteractiveUsers = true,
                 // Only the active console user session may use the always-on service pipe (blocks disconnected/background sessions).
                 RequireActiveConsoleSession = true,

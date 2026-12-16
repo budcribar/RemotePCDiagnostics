@@ -585,6 +585,68 @@ public static class AgentPaths
         return null;
     }
 
+    /// <summary>An installed Store edition of the app: its package family and where it is installed.</summary>
+    public sealed record StoreAppPackage(string FamilyName, string AppsRoot, string InstallDir, string HostExe);
+
+    /// <summary>
+    /// The Store edition of the app installed for any user, found by its folder under <c>Program Files\WindowsApps</c> (a package
+    /// installed for one user isn't in the HKLM package repository). Only RPCD's own package names count, and when this Agent was
+    /// built with the Store publisher (<see cref="StorePublisherId"/>), only that publisher's package. Newest version wins. Null when
+    /// there is none or anything fails.
+    /// </summary>
+    public static StoreAppPackage? TryFindStoreAppPackage()
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+        try
+        {
+            var appsRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
+            if (!Directory.Exists(appsRoot))
+                return null;
+            var pin = StorePublisherId;
+            RemotePCDiagnostics.Core.Session.StorePackageIdentity.FullName? best = null;
+            string? bestDir = null;
+            foreach (var dir in Directory.EnumerateDirectories(appsRoot))
+            {
+                var folder = Path.GetFileName(dir);
+                if (!AgentRemoval.IsDesktopMsixPackage(folder))
+                    continue;
+                var parsed = RemotePCDiagnostics.Core.Session.StorePackageIdentity.ParseFullName(folder);
+                if (parsed is null || (pin is not null && !string.Equals(parsed.PublisherId, pin, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                if (!File.Exists(Path.Combine(dir, RemotePCDiagnostics.Core.Session.StorePackageIdentity.HostExeName)))
+                    continue;
+                if (best is null || parsed.Version > best.Version)
+                {
+                    best = parsed;
+                    bestDir = dir;
+                }
+            }
+            return best is null || bestDir is null
+                ? null
+                : new StoreAppPackage(best.FamilyName, appsRoot, bestDir, Path.Combine(bestDir, RemotePCDiagnostics.Core.Session.StorePackageIdentity.HostExeName));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The publisher ID of the Store package this Agent trusts, from the <c>RpcdStorePublisher</c> build property (the Partner Center
+    /// Publisher, <c>CN=…</c>). Null when the build didn't set it: then any of RPCD's own package names in WindowsApps counts.
+    /// </summary>
+    public static string? StorePublisherId { get; } = ReadStorePublisherId();
+
+    private static string? ReadStorePublisherId()
+    {
+        var publisher = typeof(AgentPaths).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "RpcdStorePublisher")?.Value;
+        return string.IsNullOrWhiteSpace(publisher) ? null : RemotePCDiagnostics.Core.Session.StorePackageIdentity.PublisherId(publisher.Trim());
+    }
+
     /// <summary>
     /// <c>RemotePCDiagnostics.Host.exe</c> in the newest installed Store package (under <c>Program Files\WindowsApps</c>), found
     /// through the package repository in HKLM. Null when the Store app is not installed or anything fails.

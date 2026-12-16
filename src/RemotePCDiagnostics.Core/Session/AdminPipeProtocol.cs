@@ -1823,6 +1823,14 @@ public sealed record AdminPipeServerOptions
     /// <summary>When true, grants ReadWrite pipe access to locally logged-in interactive users (still verified by <see cref="ExpectedClientExePath"/>).</summary>
     public bool AllowInteractiveUsers { get; set; }
     /// <summary>
+    /// Windows: the package family of the Store edition of the app (<c>Name_PublisherId</c>), which may also connect, sandboxed or not.
+    /// Its AppContainer gets ReadWrite on the pipe, and a client is let in only when its own package family is this one and its
+    /// executable is the Host inside one of this family's folders under <see cref="StoreAppsRoot"/>.
+    /// </summary>
+    public string? StorePackageFamilyName { get; set; }
+    /// <summary>Where installed packages live (<c>Program Files\WindowsApps</c>); used with <see cref="StorePackageFamilyName"/>.</summary>
+    public string? StoreAppsRoot { get; set; }
+    /// <summary>
     /// When true, only clients running in the active console session (<c>WTSGetActiveConsoleSessionId</c>) are accepted and served.
     /// Prevents disconnected or background interactive sessions from using the always-on Agent service pipe while keeping zero-UAC
     /// working across boot and user switches.
@@ -3180,7 +3188,12 @@ public sealed class AdminPipeServer(
             }
         }
 
-        return NamedPipeServerStreamAcl.Create(
+        // The sandboxed Store app runs in an AppContainer: it needs its own package SID on the pipe, not just its user's.
+        var storePackageSid = TryDerivePackageSid(options.StorePackageFamilyName);
+        if (storePackageSid is not null)
+            security.AddAccessRule(new PipeAccessRule(storePackageSid, PipeAccessRights.ReadWrite, AccessControlType.Allow));
+
+        var server = NamedPipeServerStreamAcl.Create(
             options.PipeName,
             PipeDirection.InOut,
             maxNumberOfServerInstances: 1,
@@ -3189,7 +3202,77 @@ public sealed class AdminPipeServer(
             inBufferSize: 65536,
             outBufferSize: 65536,
             security);
+
+        // An AppContainer runs at low integrity, and an object with no label counts as medium, no write up. Label the pipe low
+        // so the sandboxed app can write to it; the DACL above still decides who gets in.
+        if (storePackageSid is not null)
+            SetLowIntegrityLabel(server.SafePipeHandle);
+        return server;
     }
+
+    /// <summary>The AppContainer (package) SID of a package family, or null when there is none or it can't be derived.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static SecurityIdentifier? TryDerivePackageSid(string? packageFamilyName)
+    {
+        if (string.IsNullOrWhiteSpace(packageFamilyName))
+            return null;
+        IntPtr sid = IntPtr.Zero;
+        try
+        {
+            if (DeriveAppContainerSidFromAppContainerName(packageFamilyName.Trim().ToLowerInvariant(), out sid) != 0 || sid == IntPtr.Zero)
+                return null;
+            return new SecurityIdentifier(sid);
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            if (sid != IntPtr.Zero)
+                FreeSid(sid);
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void SetLowIntegrityLabel(SafePipeHandle handle)
+    {
+        // S:(ML;;NW;;;LW) = mandatory label: low integrity, no write up.
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW("S:(ML;;NW;;;LW)", 1, out var sd, IntPtr.Zero))
+            throw new IOException($"Could not build the pipe's integrity label (Win32 error {Marshal.GetLastWin32Error()}).");
+        try
+        {
+            if (!GetSecurityDescriptorSacl(sd, out _, out var sacl, out _))
+                throw new IOException($"Could not read the pipe's integrity label (Win32 error {Marshal.GetLastWin32Error()}).");
+            const int SE_KERNEL_OBJECT = 6;
+            const uint LABEL_SECURITY_INFORMATION = 0x10;
+            var rc = SetSecurityInfo(handle, SE_KERNEL_OBJECT, LABEL_SECURITY_INFORMATION, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, sacl);
+            if (rc != 0)
+                throw new IOException($"Could not label the pipe for the sandboxed app (Win32 error {rc}).");
+        }
+        finally
+        {
+            LocalFree(sd);
+        }
+    }
+
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)]
+    private static extern int DeriveAppContainerSidFromAppContainerName(string pszAppContainerName, out IntPtr ppsidAppContainerSid);
+
+    [DllImport("advapi32.dll")]
+    private static extern IntPtr FreeSid(IntPtr pSid);
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(string stringSecurityDescriptor, uint stringSdRevision, out IntPtr securityDescriptor, IntPtr securityDescriptorSize);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetSecurityDescriptorSacl(IntPtr pSecurityDescriptor, out bool lpbSaclPresent, out IntPtr pSacl, out bool lpbSaclDefaulted);
+
+    [DllImport("advapi32.dll")]
+    private static extern uint SetSecurityInfo(SafePipeHandle handle, int objectType, uint securityInfo, IntPtr psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr hMem);
 
     /// <summary>
     /// Whether the connected client's Windows account is a local administrator: an un-elevated admin (UAC split token), an
@@ -3400,7 +3483,8 @@ public sealed class AdminPipeServer(
         if (IsRemoteNamedPipeClient(server.SafePipeHandle))
             return (false, "Remote network named-pipe clients are prohibited.");
 
-        if (options.ExpectedClientPid is null && string.IsNullOrWhiteSpace(options.ExpectedClientExePath))
+        var storeFamily = string.IsNullOrWhiteSpace(options.StorePackageFamilyName) ? null : options.StorePackageFamilyName.Trim();
+        if (options.ExpectedClientPid is null && string.IsNullOrWhiteSpace(options.ExpectedClientExePath) && storeFamily is null)
             return (true, null);
 
         if (!GetNamedPipeClientProcessId(server.SafePipeHandle, out var clientPidU32) || clientPidU32 == 0)
@@ -3410,16 +3494,28 @@ public sealed class AdminPipeServer(
         if (options.ExpectedClientPid is { } expectedPid && clientPid != expectedPid)
             return (false, $"Client PID {clientPid} did not match expected parent PID {expectedPid}.");
 
-        if (!string.IsNullOrWhiteSpace(options.ExpectedClientExePath))
+        if (!string.IsNullOrWhiteSpace(options.ExpectedClientExePath) || storeFamily is not null)
         {
             var actualExe = TryQueryProcessImagePath(clientPidU32);
             if (string.IsNullOrWhiteSpace(actualExe))
                 return (false, $"Could not query executable path for client PID {clientPid}.");
 
-            var expectedFull = Path.GetFullPath(options.ExpectedClientExePath);
             var actualFull = Path.GetFullPath(actualExe);
-            if (!string.Equals(actualFull, expectedFull, StringComparison.OrdinalIgnoreCase))
-                return (false, $"Client executable '{actualFull}' did not match expected '{expectedFull}'.");
+            var expectedFull = string.IsNullOrWhiteSpace(options.ExpectedClientExePath) ? null : Path.GetFullPath(options.ExpectedClientExePath);
+            var isInstalledHost = expectedFull is not null && string.Equals(actualFull, expectedFull, StringComparison.OrdinalIgnoreCase);
+            if (!isInstalledHost)
+            {
+                if (storeFamily is null)
+                    return (false, $"Client executable '{actualFull}' did not match expected '{expectedFull}'.");
+                var clientFamily = TryQueryProcessPackageFamilyName(clientPidU32);
+                if (!string.Equals(clientFamily, storeFamily, StringComparison.OrdinalIgnoreCase))
+                    return (false, $"Client '{actualFull}' (package '{clientFamily ?? "<none>"}') is neither the installed app nor the Store app '{storeFamily}'.");
+                if (!StorePackageIdentity.IsStoreHostPath(actualFull, options.StoreAppsRoot, storeFamily))
+                    return (false, $"Client '{actualFull}' has the Store app's package identity but isn't its installed Host.");
+                // The Store app: its package identity and install folder both check out. Skip the same-package rule below,
+                // which is for a packaged helper serving its own package.
+                return (true, null);
+            }
         }
 
         var helperPfn = TryQueryProcessPackageFamilyName((uint)Environment.ProcessId);
