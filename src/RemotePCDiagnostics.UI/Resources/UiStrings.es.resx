@@ -1845,6 +1845,9 @@
   <data name="Interactive.Webcam.LengthLabel" xml:space="preserve">
     <value>Duración</value>
   </data>
+  <data name="Interactive.Webcam.OthersNeedAttention" xml:space="preserve">
+    <value>Otras cámaras requieren atención: {0}</value>
+  </data>
   <data name="Interactive.Webcam.StatusRunning" xml:space="preserve">
     <value>Capturando desde la cámara…</value>
   </data>

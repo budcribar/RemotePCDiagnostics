@@ -265,7 +265,9 @@
                         var camChip = OutcomeChip(camResult.Status);
                         var camDot = DotKind(camResult.Status);
                         var camLabel = OutcomeLabel(camResult.Status);
-                        var camSummary = camRunning ? L("Interactive.Webcam.SummaryRunning") : camResult.Status == DiagnosticStatus.NotRun ? L("Interactive.Webcam.SummaryDefault") : camResult.Message;
+                        // The row is the whole test, every camera, like the dashboard; the pane shows the selected camera.
+                        var camAll = Store.Get(ModuleSlugs.Webcam);
+                        var camSummary = camRunning ? L("Interactive.Webcam.SummaryRunning") : camAll.Status == DiagnosticStatus.NotRun ? L("Interactive.Webcam.SummaryDefault") : camAll.Message;
                     }
                     <div class="ct-row @(camIsSel ? "selected" : "") @(camRunning ? "is-running" : "")" role="button" tabindex="0" aria-pressed="@(camIsSel ? "true" : "false")"
                          data-testid="interactive-row-webcam" @onclick='() => SelectTest("webcam")'>
@@ -275,13 +277,13 @@
                                 @onclick='() => ToggleItem("webcam")' @onclick:stopPropagation="true">
                             @(_selected.Contains("webcam") ? "✓" : "")
                         </button>
-                        <span class="dot dot-@camDot"></span>
+                        <span class="dot dot-@DotKind(camAll.Status)"></span>
                         <div class="ct-row-text">
                             <div class="ct-row-name">@TestNames.ForModule(ModuleSlugs.Webcam, Diagnostics.Catalog)</div>
                             <div class="ct-row-summary meta" title="@camSummary">@camSummary</div>
                         </div>
                         <div class="ct-row-side">
-                            <span class="chip chip-@camChip" data-testid="interactive-status-webcam">@camLabel</span>
+                            <span class="chip chip-@OutcomeChip(camAll.Status)" data-testid="interactive-status-webcam">@OutcomeLabel(camAll.Status)</span>
                         </div>
                     </div>
 
@@ -679,6 +681,11 @@
                     @if (camRunning)
                     {
                         <div class="run-progress run-progress-indeterminate" data-testid="webcam-run-progress" aria-hidden="true"><div></div></div>
+                    }
+
+                    @if (!camRunning && OtherCamerasWithProblems(camResult) is { Length: > 0 } otherCams)
+                    {
+                        <p class="notice" data-testid="webcam-others">@L("Interactive.Webcam.OthersNeedAttention", otherCams)</p>
                     }
 
                     @if (!camRunning && camRep?.Notice is { } camNotice)
@@ -2560,6 +2567,13 @@
         var key = _selectedCamId is { } id ? InstanceKeys.From(id) : null;
         return (key is null ? null : Store.GetInstance(ModuleSlugs.Webcam, key)) ?? all.Results.LastOrDefault() ?? module;
     }
+
+    /// <summary>The cameras not shown whose last result isn't a pass, so the page doesn't say Pass while the dashboard says Failed.</summary>
+    private string OtherCamerasWithProblems(DiagnosticResult shown) =>
+        Store.Get(ModuleSlugs.Webcam).Payload is InstanceResults all
+            ? string.Join(", ", all.Results
+                .Where(r => r.InstanceKey != shown.InstanceKey && r.Status is (DiagnosticStatus.Warning or DiagnosticStatus.Error)).Select(r => r.InstanceLabel))
+            : "";
 
     /// <summary>"Do you see yourself?": saved with the measured verdict, on the result shown.</summary>
     private void AnswerWebcam(DiagnosticResult shown, bool seen)

@@ -123,6 +123,36 @@ public class WebcamPaneTests : BunitContext
     }
 
     [Fact]
+    public void A_camera_that_passed_does_not_hide_another_one_that_failed()
+    {
+        var (store, page) = Render(new Io(Vga));
+        DiagnosticResult Of(string id, string label, DiagnosticStatus status) =>
+            new(ModuleSlugs.Webcam, status, label, DateTimeOffset.Now) { InstanceKey = InstanceKeys.From(id), InstanceLabel = label };
+        var ir = Of(WebcamDevice.InfraredPrefix + "g1", "HP IR Camera (IR, built-in)", DiagnosticStatus.Error);
+        var color = Of("cam1", "HP Wide Vision FHD Camera (built-in)", DiagnosticStatus.Ok);
+        void Save(DiagnosticStatus all, params DiagnosticResult[] each)
+        {
+            foreach (var r in each) store.Set(r);
+            store.Set(new DiagnosticResult(ModuleSlugs.Webcam, all, "overall", DateTimeOffset.Now, new InstanceResults(each)));
+        }
+
+        Save(DiagnosticStatus.Error, ir, color);
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("chip-ok", page.Find("[data-testid='webcam-status-chip']").ClassName);
+            Assert.DoesNotContain("chip-ok", page.Find("[data-testid='interactive-status-webcam']").ClassName); // the whole test, as on the dashboard
+            Assert.Equal("Other cameras need attention: HP IR Camera (IR, built-in)", page.Find("[data-testid='webcam-others']").TextContent);
+        });
+
+        Save(DiagnosticStatus.Ok, ir with { Status = DiagnosticStatus.Ok }, color);
+        page.WaitForAssertion(() =>
+        {
+            Assert.Empty(page.FindAll("[data-testid='webcam-others']"));
+            Assert.Contains("chip-ok", page.Find("[data-testid='interactive-status-webcam']").ClassName);
+        });
+    }
+
+    [Fact]
     public async Task Answering_no_on_an_instance_result_updates_the_module_summary_and_raises_Changed()
     {
         var (store, page) = Render(new Io(Vga));
