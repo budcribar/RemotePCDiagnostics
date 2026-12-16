@@ -11,6 +11,9 @@ namespace RemotePCDiagnostics.Tests;
 [Collection("Localization")]
 public sealed partial class LocalizationTests
 {
+    /// <summary>A test that started the app (the composition, the main layout) left its language set for the whole process.</summary>
+    public LocalizationTests() => SupportedLanguages.ResetActiveCultureForTests();
+
     private static readonly string[] Tier1SatelliteCodes = ["es", "de", "fr", "pt-BR", "ja", "zh-Hans"];
 
     [Theory]
