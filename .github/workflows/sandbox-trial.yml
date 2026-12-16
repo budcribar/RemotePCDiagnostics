@@ -105,6 +105,7 @@ jobs:
             $pkg = Get-AppxPackage -Name $identity.Name | Select-Object -First 1
             if (-not $pkg) { throw "$label package did not install" }
             "[$label] installed $($pkg.PackageFullName)"
+            Set-Content -LiteralPath 'C:\ProgramData\RemotePCDiagnostics\trial-host.txt' -Value (Join-Path $pkg.InstallLocation 'RemotePCDiagnostics.Host.exe') -NoNewline
             # The Agent offers its pipe once it finds the Store Host (it looks every 5 s). Wait for it, so the app's first connect,
             # the only one it logs, meets the pipe and not an empty name.
             $pipeUp = $false
@@ -165,7 +166,7 @@ jobs:
               }
               $agentLog = 'C:\ProgramData\RemotePCDiagnostics\logs\RemotePCDiagnostics.Agent.log'
               if (Test-Path $agentLog) {
-                Get-Content $agentLog | Where-Object { $_ -notmatch 'AgentHub|Reconnecting in' } | Select-Object -Last 60 | ForEach-Object { "[$label] agent log: $_" }
+                Get-Content $agentLog | Where-Object { $_ -match 'local-pipe|AgentLocalPipe|pipe|client|denied|did not match|console|restricted' -and $_ -notmatch 'AgentHub' } | Select-Object -Last 40 | ForEach-Object { "[$label] agent log: $_" }
               }
               Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue
             }

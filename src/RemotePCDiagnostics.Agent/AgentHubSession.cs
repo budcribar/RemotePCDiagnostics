@@ -354,7 +354,12 @@ internal sealed class WindowsAgentPlatform(
         while (!ct.IsCancellationRequested)
         {
             // SANDBOX TRIAL BRANCH ONLY: also serve the Store app's Host, to see whether a sandboxed Store app can reach this pipe.
-            var hostExe = AgentPaths.TryFindLocalInstalledHostExe() ?? AgentPaths.TryFindStoreHostExe();
+            // The trial workflow writes the installed Store Host's path here, because TryFindStoreHostExe doesn't find a per-user install.
+            var trialFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RemotePCDiagnostics", "trial-host.txt");
+            var trialHost = File.Exists(trialFile) ? File.ReadAllText(trialFile).Trim() : null;
+            var hostExe = AgentPaths.TryFindLocalInstalledHostExe() ?? AgentPaths.TryFindStoreHostExe()
+                ?? (!string.IsNullOrEmpty(trialHost) && File.Exists(trialHost) ? trialHost : null);
+            if (!string.IsNullOrWhiteSpace(hostExe)) Log($"[local-pipe] Serving {hostExe} on the service pipe.");
             if (string.IsNullOrWhiteSpace(hostExe))
             {
                 try { await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false); }
