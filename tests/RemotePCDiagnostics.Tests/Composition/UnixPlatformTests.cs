@@ -102,6 +102,7 @@ public class UnixPlatformTests
             Assert.IsType<RemotePCDiagnostics.Core.Areas.WmiHardwareInventorySource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IHardwareInventorySource>());
             Assert.IsType<RemotePCDiagnostics.Core.Areas.WmiBatteryPowerSource>(provider.GetRequiredService<RemotePCDiagnostics.Core.Areas.IBatteryPowerSource>());
             Assert.DoesNotContain(provider.GetRequiredService<DiagnosticsService>().Modules, m => m is NotOnThisPlatformModule);
+            Assert.Single(modules, m => m.Id == ModuleIds.WindowsIntegrity);
         }
         finally
         {
@@ -151,6 +152,13 @@ public class UnixPlatformTests
                 Assert.NotNull(await diskScan.ReadDisksAsync(TestContext.Current.CancellationToken));
             Assert.IsType<RemotePCDiagnostics.Core.Storage.DriveSelfTestModule>(Assert.Single(all, m => m.Name == ModuleSlugs.DriveSelfTest));
             Assert.IsType<RemotePCDiagnostics.Core.VideoPlayback.VideoPlaybackModule>(Assert.Single(all, m => m.Name == ModuleSlugs.VideoPlayback));
+            // Windows-only tests (DISM and SFC, the Windows memory test) aren't there at all, the compiled-in one included.
+            Assert.Contains(ModuleIds.WindowsIntegrity, RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.WindowsOnlyModuleIds);
+            Assert.DoesNotContain(all, m => RemotePCDiagnostics.Composition.Linux.Checks.LinuxChecks.WindowsOnlyModuleIds.Contains(m.Id));
+            Assert.False(diagnostics.CanRun(ModuleSlugs.WindowsIntegrity));
+            // The other compiled-in tests stay.
+            foreach (var id in BuiltInModulesPlugin.CompiledIn.Where(id => id != ModuleIds.WindowsIntegrity))
+                Assert.Single(all, m => m.Id == id);
             var notYet = Assert.IsType<NotOnThisPlatformModule>(Assert.Single(all, m => m.Name == ModuleSlugs.BatteryDrain));
             // Not shown anywhere (page, list_checks, profiles); an MCP call that names it is told why.
             Assert.DoesNotContain(diagnostics.Modules, m => m.Name == ModuleSlugs.BatteryDrain);

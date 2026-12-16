@@ -27,11 +27,13 @@ public static class LinuxChecks
         ModuleSlugs.MicToSpeaker, ModuleSlugs.AudioDevices, ModuleSlugs.ChargerReplug, ModuleSlugs.EthernetPort,
     };
 
-    /// <summary>Built-in Windows-only modules that do not exist on Linux and are skipped instead of loaded on real Linux hosts.</summary>
+    /// <summary>Built-in Windows-only modules that do not exist on Linux and are skipped instead of loaded on real Linux hosts, whether they
+    /// ship as a DLL or are compiled in (<see cref="BuiltInModulesPlugin"/>).</summary>
     public static IReadOnlySet<Guid> WindowsOnlyModuleIds { get; } = new HashSet<Guid>
     {
         ModuleIds.DismScanHealth,
         ModuleIds.SfcVerifyOnly,
+        ModuleIds.WindowsIntegrity,
         ModuleIds.WindowsMaintenance,
         ModuleIds.WindowsMemoryTest,
     };

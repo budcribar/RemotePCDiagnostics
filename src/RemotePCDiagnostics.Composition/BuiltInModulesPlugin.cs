@@ -15,7 +15,8 @@ namespace RemotePCDiagnostics.Composition;
 /// Registers the test modules implemented in Core. Modules implemented in src/Modules ship as their own DLLs and are loaded through
 /// <see cref="ModuleLoader.LoadBundled"/>. Shared services are registered by <see cref="RpcdComposition"/> and the platform.
 /// </summary>
-public sealed class BuiltInModulesPlugin : IModulePlugin
+/// <param name="skip">Modules this OS doesn't have: they aren't registered, so no page or list shows them.</param>
+public sealed class BuiltInModulesPlugin(IReadOnlySet<Guid>? skip = null) : IModulePlugin
 {
     public const string Id = "builtin";
 
@@ -42,9 +43,10 @@ public sealed class BuiltInModulesPlugin : IModulePlugin
             sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(), true));
         services.AddSingleton<IDiagnosticModule>(sp => new BenchmarkDiagnosticModule(
             sp.GetRequiredService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(), sp.GetRequiredService<ResultStore>()));
-        services.AddSingleton<IDiagnosticModule>(sp => new WindowsIntegrityDiagnosticModule(
-            new DismScanHealthModule(sp.GetRequiredService<SystemCommandRunner>()),
-            new SfcVerifyOnlyModule(sp.GetRequiredService<SystemCommandRunner>())));
+        if (skip?.Contains(ModuleIds.WindowsIntegrity) != true)
+            services.AddSingleton<IDiagnosticModule>(sp => new WindowsIntegrityDiagnosticModule(
+                new DismScanHealthModule(sp.GetRequiredService<SystemCommandRunner>()),
+                new SfcVerifyOnlyModule(sp.GetRequiredService<SystemCommandRunner>())));
         foreach (var (id, type) in RemotePCDiagnostics.UI.BuiltInModuleUi.Components) context.SetDetailsComponent(id, type);
     }
 }

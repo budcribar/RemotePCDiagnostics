@@ -121,7 +121,8 @@ public static class RpcdComposition
         // The checks this OS doesn't run (yet) say so, without building them.
         plugins.StandIn = id => platform.StandInFor(id, readsRecording);
         services.AddSingleton(plugins);
-        plugins.Register(services, new BuiltInModulesPlugin(), BuiltInModulesPlugin.Id, ModuleSource.BuiltIn);
+        var notOnThisOs = platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux && !readsRecording ? Linux.Checks.LinuxChecks.WindowsOnlyModuleIds : null;
+        plugins.Register(services, new BuiltInModulesPlugin(notOnThisOs), BuiltInModulesPlugin.Id, ModuleSource.BuiltIn);
         var modulesFolder = options.ModulesFolder;
         var disabledModules = prefs.Current.DisabledModules is { Count: > 0 } dm
             ? new HashSet<string>(dm, StringComparer.OrdinalIgnoreCase)
@@ -137,7 +138,7 @@ public static class RpcdComposition
             // All test modules run in-process in user mode (privileged actions run via Agent helper).
             ProcessModes = new ModuleProcessModeSetting { All = ModuleProcessMode.InProcess },
             DisabledModules = disabledModules,
-            SkipBundledModuleIds = platform.Kind == RemotePCDiagnostics.Core.Platform.PlatformKind.Linux && !readsRecording ? Linux.Checks.LinuxChecks.WindowsOnlyModuleIds : null,
+            SkipBundledModuleIds = notOnThisOs,
         }, options.LoadJsonChecks));
         services.AddSingleton(sp =>
         {
