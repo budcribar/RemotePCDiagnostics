@@ -61,7 +61,7 @@ public sealed class StorePackageIdentityTests
     public void TryDerivePackageSid_GivesAnAppContainerSid()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var sid = AdminPipeServer.TryDerivePackageSid(Family);
+        var sid = StorePipeSecurity.TryDerivePackageSid(Family);
         Assert.NotNull(sid);
         Assert.StartsWith("S-1-15-2-", sid!.Value);
     }
