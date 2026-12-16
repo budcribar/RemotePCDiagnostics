@@ -18,6 +18,28 @@ permissions:
   contents: read
 
 jobs:
+  unit-tests:
+    # ci.yml runs only on main, so run the same unit tests here for this change.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-rpcd
+
+      - name: Build
+        run: dotnet build RemotePCDiagnostics.sln -c Release
+
+      - name: Unit tests
+        run: dotnet test --solution RemotePCDiagnostics.sln -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-agent-unit-tests
+          path: artifacts/test-results
+
   trial:
     runs-on: windows-latest
     timeout-minutes: 90
