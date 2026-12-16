@@ -14,6 +14,9 @@ public interface IBatteryPowerSource
     Task<IReadOnlyList<BatteryStatus>?> ReadBatteriesAsync(CancellationToken ct);
     /// <summary>The active power plan's name, or null.</summary>
     Task<string?> ReadActivePlanAsync(CancellationToken ct);
+    /// <summary>True when <see cref="ReadActivePlanAsync"/> reads a Linux power profile (power-profiles-daemon or the firmware's platform
+    /// profile) rather than a Windows power plan, so the report names it that way.</summary>
+    bool ReadsPowerProfile => false;
     /// <summary>Processor performance limit counter (WMI), or null when unavailable.</summary>
     Task<ProcessorPerformanceSample?> ReadProcessorPerformanceAsync(CancellationToken ct) => Task.FromResult<ProcessorPerformanceSample?>(null);
     /// <summary>Windows Power mode overlay and configured AC max processor state, or null when unavailable.</summary>
