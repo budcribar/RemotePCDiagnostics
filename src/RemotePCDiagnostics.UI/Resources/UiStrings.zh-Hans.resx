@@ -5060,7 +5060,7 @@
   <data name="Service.NeedsYou" xml:space="preserve"><value>需要您处理</value></data>
   <data name="Service.New" xml:space="preserve"><value>开始新的服务</value></data>
   <data name="Service.NoProblems" xml:space="preserve"><value>未发现问题</value></data>
-  <data name="Service.OthersPassed" xml:space="preserve"><value>{0} 项测试通过。</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>通过的测试：{0} 项。</value></data>
   <data name="Service.ProblemPlural" xml:space="preserve"><value>发现 {0} 个问题</value></data>
   <data name="Service.ProblemSingular" xml:space="preserve"><value>发现 1 个问题</value></data>
   <data name="Service.Publish" xml:space="preserve"><value>发布到门户</value></data>
@@ -5089,4 +5089,5 @@
   <data name="Service.UntickHint" xml:space="preserve"><value>取消勾选您不想更改的内容。</value></data>
   <data name="Service.ViewFirst" xml:space="preserve"><value>查看初检报告</value></data>
   <data name="Service.Working" xml:space="preserve"><value>正在处理…</value></data>
+  <data name="Service.FinishedAt" xml:space="preserve"><value>完成时间：{0}</value></data>
 </root>

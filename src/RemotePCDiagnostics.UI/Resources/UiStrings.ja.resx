@@ -5064,7 +5064,7 @@
   <data name="Service.NeedsYou" xml:space="preserve"><value>操作が必要</value></data>
   <data name="Service.New" xml:space="preserve"><value>新しいサービスを開始</value></data>
   <data name="Service.NoProblems" xml:space="preserve"><value>問題は見つかりませんでした</value></data>
-  <data name="Service.OthersPassed" xml:space="preserve"><value>{0} 件のテストに合格しました。</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>合格したテスト: {0} 件。</value></data>
   <data name="Service.ProblemPlural" xml:space="preserve"><value>{0} 件の問題が見つかりました</value></data>
   <data name="Service.ProblemSingular" xml:space="preserve"><value>1 件の問題が見つかりました</value></data>
   <data name="Service.Publish" xml:space="preserve"><value>ポータルに公開</value></data>
@@ -5093,4 +5093,5 @@
   <data name="Service.UntickHint" xml:space="preserve"><value>変更したくない項目のチェックを外してください。</value></data>
   <data name="Service.ViewFirst" xml:space="preserve"><value>最初のレポートを表示</value></data>
   <data name="Service.Working" xml:space="preserve"><value>処理中…</value></data>
+  <data name="Service.FinishedAt" xml:space="preserve"><value>完了: {0}</value></data>
 </root>

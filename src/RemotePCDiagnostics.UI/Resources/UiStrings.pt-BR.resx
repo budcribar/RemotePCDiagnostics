@@ -5064,7 +5064,7 @@
   <data name="Service.NeedsYou" xml:space="preserve"><value>Precisa de você</value></data>
   <data name="Service.New" xml:space="preserve"><value>Começar um novo serviço</value></data>
   <data name="Service.NoProblems" xml:space="preserve"><value>Nenhum problema encontrado</value></data>
-  <data name="Service.OthersPassed" xml:space="preserve"><value>{0} testes passaram.</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>Testes aprovados: {0}.</value></data>
   <data name="Service.ProblemPlural" xml:space="preserve"><value>{0} problemas encontrados</value></data>
   <data name="Service.ProblemSingular" xml:space="preserve"><value>1 problema encontrado</value></data>
   <data name="Service.Publish" xml:space="preserve"><value>Publicar no portal</value></data>
@@ -5093,4 +5093,5 @@
   <data name="Service.UntickHint" xml:space="preserve"><value>Desmarque o que não quiser alterar.</value></data>
   <data name="Service.ViewFirst" xml:space="preserve"><value>Ver o primeiro relatório</value></data>
   <data name="Service.Working" xml:space="preserve"><value>Trabalhando…</value></data>
+  <data name="Service.FinishedAt" xml:space="preserve"><value>Concluído {0}</value></data>
 </root>

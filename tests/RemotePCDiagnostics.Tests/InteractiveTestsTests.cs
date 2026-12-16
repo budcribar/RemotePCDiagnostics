@@ -177,10 +177,12 @@ public class InteractiveTestsTests
         Assert.Contains(HardwareQaCertificate.Groups.SelectMany(g => g.Items), i => i.Id == "display" && i.Label.Contains("display", StringComparison.OrdinalIgnoreCase));
 
         // PhysicalBenchQaCard renders only while the run waits on a person check (the run owns that wait, so it survives leaving the page)
-        Assert.Contains("@if (waitingFor is \"keyboard\" or \"display\")", content);
+        Assert.Contains("<QaGuidedStep Runner=\"ActiveBenchQa\"", content);
+        var guided = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "RemotePCDiagnostics.UI", "Shared", "QaGuidedStep.razor"));
+        Assert.Contains("@if (waitingFor is \"keyboard\" or \"display\")", guided);
         // The other guided steps (pointer, charger, USB port, video output, Ethernet) get their own card with Skip
-        Assert.Contains("data-testid=\"qa-guided-skip\"", content);
-        Assert.Contains("FilterSection=\"@waitingFor\"", content);
+        Assert.Contains("data-testid=\"qa-guided-skip\"", guided);
+        Assert.Contains("FilterSection=\"@waitingFor\"", guided);
         Assert.DoesNotContain("\n<PhysicalBenchQaCard Service=\"ActivePhysicalQa\" />", content);
 
         // Local branding override form and manual relay inputs are removed (branding & publishing live on Admin)

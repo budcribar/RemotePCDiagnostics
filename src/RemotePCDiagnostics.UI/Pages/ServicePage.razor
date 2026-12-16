@@ -159,7 +159,7 @@ else
         var measures = s.Service?.Benchmark != false;
         <section class="sp-section" data-testid="service-problems">
             <h2 data-testid="service-problem-count">@(total == 0 ? L("Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
-            <p class="sp-lead">@if (passed > 0) { <span>@L("Service.OthersPassed", passed) </span> }@if (s.Fixes.Count > 0) { <span>@L("Service.UntickHint")</span> }</p>
+            <p class="sp-lead">@string.Join(" ", new[] { passed > 0 ? L("Service.OthersPassed", passed) : null, s.Fixes.Count > 0 ? L("Service.UntickHint") : null }.OfType<string>())</p>
             @if (App.Elevation is { HasAdminCapabilities: false } && !App.NoAgent)
             {
                 <div class="notice sp-row" data-testid="wf-admin-callout">
@@ -284,7 +284,7 @@ else
         var certificate = plan?.CertificatePath;
         <section class="sp-section" data-testid="service-reports">
             <h2 data-testid="service-result">@(plan is null ? L("Service.Done") : left == 0 ? L("Service.AllPass", plan.Last.Count) : L("Service.SomeLeft", left, plan.Last.Count))</h2>
-            @if (s.FinishedUtc is { } fin) { <p class="sp-lead" data-testid="wf-finished">@L("Workflow.FinishedAt", fin.ToLocalTime().ToString("g"))</p> }
+            @if (s.FinishedUtc is { } fin) { <p class="sp-lead" data-testid="wf-finished">@L("Service.FinishedAt", fin.ToLocalTime().ToString("g"))</p> }
             <div class="sp-cards">
                 <div class="card">
                     <h3>@L("Service.ReportTitle")</h3><p class="meta">@L("Service.ReportSub")</p>

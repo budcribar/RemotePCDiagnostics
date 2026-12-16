@@ -232,8 +232,8 @@ public sealed partial class WorkflowService(
                 Note(Localization.CoreText.L("Workflow.StorageCheckSummary", stMsg, CompletedChecksCount, TotalChecksCount));
                 suggestions = [.. memory.Suggestions, .. memory.StorageSuggestions];
             }
-            SaveReview(suggestions, plan, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
             if (plan is not null) SaveFirstCheck();
+            SaveReview(suggestions, State.Service, plan is null ? null : modules.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
             Note(Localization.CoreText.L("Workflow.ChecksFinished", State.Fixes.Count));
         }
         catch (OperationCanceledException)

@@ -2290,7 +2290,7 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .sp-steps { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-5); margin: var(--space-6) 0 var(--space-10); padding: 0; }
 .sp-step { flex: 1 1 160px; border-bottom: 3px solid var(--border); color: var(--text-muted); }
 .sp-step.is-done { border-color: var(--chip-ok); color: var(--text); } .sp-step.is-now { border-color: var(--accent); color: var(--text-strong); font-weight: 600; }
-.sp-step > * { display: flex; align-items: center; gap: var(--space-5); width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+.sp-step > * { display: flex; align-items: center; gap: var(--space-5); justify-content: flex-start; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
 .sp-step > button { cursor: pointer; } .sp-step > button:hover { color: var(--accent); }
 .sp-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-strong); font-size: var(--fs-sm); font-weight: 700; }
 .is-now .sp-num { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); } .is-done:not(.is-now) .sp-num { border-color: var(--chip-ok); color: var(--chip-ok); }
@@ -2305,7 +2305,7 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .sp-link { align-self: flex-start; min-height: 36px; font-size: var(--fs-sm); }
 .sp-modify { display: flex; flex-direction: column; gap: var(--space-5); } .sp-check { display: flex; align-items: center; gap: var(--space-5); min-height: 40px; font-weight: 600; cursor: pointer; }
 .sp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); } .sp-row > span:first-child { flex: 1 1 260px; }
-.sp-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-8); margin-top: var(--space-4); } .sp-go .meta { flex: 1 1 260px; margin: 0; } .sp-go .btn, .sp-actions .btn { width: auto; }
+.sp-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-8); margin-top: var(--space-4); } .sp-go .meta { flex: 1 1 260px; margin: 0; } .sp-go .btn, .sp-actions .btn, .sp-row .btn { width: auto; }
 .sp-big { min-height: 48px; padding: 0 var(--space-10); font-size: var(--fs-md); }
 .sp-progress .progress { max-width: none; height: 12px; margin: var(--space-5) 0 0; }
 .sp-fixes { padding: var(--space-2) var(--space-8); }

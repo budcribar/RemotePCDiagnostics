@@ -5064,7 +5064,7 @@
   <data name="Service.NeedsYou" xml:space="preserve"><value>Needs you</value></data>
   <data name="Service.New" xml:space="preserve"><value>Start a new service</value></data>
   <data name="Service.NoProblems" xml:space="preserve"><value>No problems found</value></data>
-  <data name="Service.OthersPassed" xml:space="preserve"><value>{0} tests passed.</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>Tests passed: {0}.</value></data>
   <data name="Service.ProblemPlural" xml:space="preserve"><value>{0} problems found</value></data>
   <data name="Service.ProblemSingular" xml:space="preserve"><value>1 problem found</value></data>
   <data name="Service.Publish" xml:space="preserve"><value>Publish to the portal</value></data>
@@ -5093,4 +5093,5 @@
   <data name="Service.UntickHint" xml:space="preserve"><value>Untick anything you don't want changed.</value></data>
   <data name="Service.ViewFirst" xml:space="preserve"><value>View the first report</value></data>
   <data name="Service.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Service.FinishedAt" xml:space="preserve"><value>Finished {0}</value></data>
 </root>
