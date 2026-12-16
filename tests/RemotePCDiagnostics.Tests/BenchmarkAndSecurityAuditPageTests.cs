@@ -710,7 +710,8 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var (store, _) = RegisterSecurityAuditServices(auditMod);
 
         var cut = Render<SecurityAuditPage>(p => p.Add(c => c.DiagnosticModule, auditMod));
-        cut.Find("[data-testid='audit-start']").Click();
+        // Find and click in one go: a redraw in between replaces the button's handler.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='audit-start']").Click());
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         cut.WaitForAssertion(() =>
@@ -722,7 +723,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
             Assert.Contains("Auditing security settings", cut.Find("[data-testid='audit-status']").TextContent);
         });
 
-        cut.Find("[data-testid='audit-cancel']").Click();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='audit-cancel']").Click());
 
         cut.WaitForAssertion(() =>
         {
