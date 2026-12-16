@@ -458,3 +458,7 @@ public sealed partial class LocalizationTests
     [GeneratedRegex(@"\{\d+(?::[^}]+)?\}")]
     private static partial Regex PlaceholderRegex();
 }
+
+/// <summary>Some of these switch the language of the whole app, so they never run beside other tests.</summary>
+[CollectionDefinition("Localization", DisableParallelization = true)]
+public sealed class LocalizationCollection;
