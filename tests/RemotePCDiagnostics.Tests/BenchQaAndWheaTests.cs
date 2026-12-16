@@ -1166,6 +1166,7 @@ public class BenchQaAndWheaTests
         Assert.DoesNotContain("NPU GFLOPS: start", twoPageHtml);
         Assert.Contains("data-testid=\"qa-stress-chart-cooling\"", twoPageHtml);
         Assert.Contains("Full load", twoPageHtml);
+        AssertChartLabelsAreClearOfTheLines(twoPageHtml, limits: 3);
 
         var json = HardwareQaCertificate.ToSnapshotJson(twoPageSnap);
         Assert.Contains("\"stressCharts\":", json);
@@ -1180,6 +1181,29 @@ public class BenchQaAndWheaTests
         var restoredSnap = HardwareQaCertificate.Capture(freshStore, "BENCH-STRESS-P2", now.AddMinutes(10), draft: drafts.Load(now.AddMinutes(10)));
         Assert.NotNull(restoredSnap.StressCharts);
         Assert.Equal(["cpu-stress", "gpu-stress", "npu", "cooling"], restoredSnap.StressCharts!.Select(c => c.Id).ToArray());
+    }
+
+    /// <summary>The limit line used to run through its own label, and the axis label sat on the temperature curve.</summary>
+    private static void AssertChartLabelsAreClearOfTheLines(string html, int limits)
+    {
+        const double FontSize = 8.5;
+        var found = 0;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(html, "<svg class=\"stress-svg\".*?</svg>", System.Text.RegularExpressions.RegexOptions.Singleline))
+        {
+            var svg = System.Xml.Linq.XElement.Parse(m.Value);
+            static double N(System.Xml.Linq.XElement e, string name) => double.Parse(e.Attribute(name)!.Value, System.Globalization.CultureInfo.InvariantCulture);
+            System.Xml.Linq.XElement? Of(string cls) => svg.Elements().SingleOrDefault(e => e.Attribute("class")?.Value == cls);
+
+            var plotLeft = svg.Elements("line").Min(l => N(l, "x1"));
+            Assert.True(N(Of("stress-axis")!, "x") < plotLeft, "the axis label ends left of the plot");
+
+            if (Of("stress-limit") is not { } line) { Assert.Null(Of("stress-limit-label")); continue; }
+            found++;
+            var label = Of("stress-limit-label")!;
+            Assert.True(N(label, "y") <= N(line, "y1") - 3, $"'{label.Value}' sits above its line");
+            Assert.True(N(label, "y") - FontSize >= 0, $"'{label.Value}' isn't cut off at the top");
+        }
+        Assert.Equal(limits, found);
     }
 
     private sealed class StubJsonHandler(string json) : HttpMessageHandler
