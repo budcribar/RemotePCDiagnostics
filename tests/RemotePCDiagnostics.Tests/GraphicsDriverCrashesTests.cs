@@ -80,9 +80,33 @@ public class GraphicsDriverCrashesTests
         Assert.Equal("Display driver stopped responding and recovered (TDR)", row.Values[1]);
         Assert.Equal("31.0.15.5222", row.Values[2]);
         Assert.Equal(dump.FullPath, row.DumpPath);
-        Assert.Equal(3, row.ReviewKeys!.Count);
+        Assert.Equal(4, row.ReviewKeys!.Count);
         Assert.Contains("Live kernel report", row.Detail);
         Assert.Contains("Current graphics driver: NVIDIA GeForce RTX 3060 32.0.15.6094", card.Note);
+    }
+
+    [Fact]
+    public void Reviewing_a_reset_also_reviews_its_live_kernel_report_so_the_file_does_not_come_back_as_a_reset()
+    {
+        var t = Now.AddDays(-2);
+        var events = Events(Tdr(t), NvError(t.AddSeconds(-1)));
+        var dump = new MinidumpFile("WATCHDOG-20261117-1530.dmp", t.AddSeconds(5), 4_000_000, @"C:\Windows\LiveKernelReports\WATCHDOG\WATCHDOG-20261117-1530.dmp");
+        var (open, _) = GraphicsDriverCrashes.Build(events, [dump], [], [Nvidia], new HashSet<string>(), Now);
+        var reviewed = Assert.Single(open.Rows).ReviewKeys!.ToHashSet();
+        Assert.Contains(EventReviews.Key(dump), reviewed);
+
+        var (after, reviewedCard) = GraphicsDriverCrashes.Build(events, [dump], [], [Nvidia], reviewed, Now);
+        Assert.Empty(after.Rows);
+        Assert.Equal(AreaLevel.Ok, after.Level);
+        Assert.Equal(dump.FullPath, Assert.Single(reviewedCard.Rows).DumpPath);
+
+        // A review saved before report files had keys: the reset's events alone still review the whole reset.
+        var (old, _) = GraphicsDriverCrashes.Build(events, [dump], [], [Nvidia], new HashSet<string>(events.Select(EventReviews.Key)), Now);
+        Assert.Empty(old.Rows);
+
+        // A report file on its own (no event near it) can be reviewed too.
+        var (alone, _) = GraphicsDriverCrashes.Build([], [dump], [], [Nvidia], new HashSet<string>(), Now);
+        Assert.NotNull(Assert.Single(alone.Rows).ReviewKeys);
     }
 
     [Fact]
