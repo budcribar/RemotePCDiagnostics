@@ -35,10 +35,23 @@ internal static class UnelevatedProcess
                     var si = new STARTUPINFO { cb = Marshal.SizeOf<STARTUPINFO>(), lpDesktop = @"winsta0\default" };
                     Check(CreateProcessWithTokenW(primary, LOGON_WITH_PROFILE, null, commandLine, CREATE_UNICODE_ENVIRONMENT, IntPtr.Zero,
                         workingDirectory, ref si, out var pi), "CreateProcessWithTokenW");
-                    CloseHandle(pi.hThread);
-                    CloseHandle(pi.hProcess);
+                    Process process;
+                    try
+                    {
+                        // Found while CreateProcess's own handle is still open, so the id can't belong to another process yet.
+                        process = Process.GetProcessById(pi.dwProcessId);
+                        // Opening the Process object's own handle lets it read ExitCode later (it throws for a process found by id
+                        // without one) and keeps the id from being reused while the launcher watches it.
+                        try { _ = process.SafeHandle; }
+                        catch (Exception ex) { log.Warn($"[agent-launcher] Could not open the app's process handle: {ex.Message}"); }
+                    }
+                    finally
+                    {
+                        CloseHandle(pi.hThread);
+                        CloseHandle(pi.hProcess);
+                    }
                     log.Info($"[agent-launcher] Host started un-elevated with the shell's token (pid={pi.dwProcessId}, shell pid={shell.Id}).");
-                    return Process.GetProcessById(pi.dwProcessId);
+                    return process;
                 }
                 finally { CloseHandle(primary); }
             }
