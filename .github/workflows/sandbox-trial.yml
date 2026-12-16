@@ -14,7 +14,7 @@ permissions:
 jobs:
   trial:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -98,16 +98,16 @@ jobs:
               if (-not $hostProc) { "[$label] the Host did not start within 90 seconds"; return }
               "[$label] Host running, pid $($hostProc.ProcessId)"
 
-              # Startup runs every enabled check. Wait until last-results.json stops changing for 90 s (at most 15 minutes).
+              # Startup runs every enabled check. Wait until last-results.json stops changing for 120 s (at most 20 minutes).
               $lastStamp = $null; $quietSince = Get-Date
-              $deadline = (Get-Date).AddMinutes(15)
+              $deadline = (Get-Date).AddMinutes(20)
               while ((Get-Date) -lt $deadline) {
                 Start-Sleep -Seconds 15
                 if (-not (Get-Process -Id $hostProc.ProcessId -ErrorAction SilentlyContinue)) { "[$label] the Host exited after $([int]((Get-Date) - $started).TotalSeconds) s"; break }
                 $files = @(Get-ChildItem $pkgData, (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics') -Recurse -Filter 'last-results.json' -ErrorAction SilentlyContinue)
                 $stamp = ($files | ForEach-Object { "$($_.FullName)|$($_.LastWriteTimeUtc.Ticks)|$($_.Length)" }) -join ';'
                 if ($stamp -ne $lastStamp) { $lastStamp = $stamp; $quietSince = Get-Date }
-                elseif ($files.Count -gt 0 -and ((Get-Date) - $quietSince).TotalSeconds -ge 90) { break }
+                elseif ($files.Count -gt 0 -and ((Get-Date) - $quietSince).TotalSeconds -ge 120) { break }
               }
               "[$label] collected after $([int]((Get-Date) - $started).TotalSeconds) s"
             } finally {
@@ -115,7 +115,7 @@ jobs:
                 Stop-Process -Force -ErrorAction SilentlyContinue
               Start-Sleep -Seconds 3
               foreach ($root in $pkgData, (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics')) {
-                Get-ChildItem $root -Recurse -Include 'last-results.json', '*.log' -ErrorAction SilentlyContinue | ForEach-Object {
+                Get-ChildItem $root -Recurse -Include 'last-results.json', 'RemotePCDiagnostics.log' -ErrorAction SilentlyContinue | ForEach-Object {
                   "[$label] found $($_.FullName)"
                   Copy-Item $_.FullName (Join-Path $dir $_.Name) -Force
                 }
@@ -123,12 +123,22 @@ jobs:
               Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started; Level = 1, 2 } -ErrorAction SilentlyContinue |
                 Where-Object { $_.Message -match 'RemotePCDiagnostics' } | Select-Object -First 10 TimeCreated, ProviderName, Id, Message |
                 Format-List | Out-File (Join-Path $dir 'application-errors.txt')
+              $logCopy = Join-Path $dir 'RemotePCDiagnostics.log'
+              if (Test-Path $logCopy) {
+                Select-String -Path $logCopy -Pattern 'Auto-run' | Select-Object -First 80 | ForEach-Object { "[$label] log: $($_.Line)" }
+                Select-String -Path $logCopy -Pattern 'denied|Access is denied|0x80070005|UnauthorizedAccess|not permitted' | Select-Object -First 40 | ForEach-Object { "[$label] denied: $($_.Line)" }
+              }
               Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue
             }
           }
 
-          Invoke-Trial 'fulltrust' $fullTrust
-          Invoke-Trial 'sandboxed' $sandboxed
+          # Checks only run at launch with REMOTEPC_AUTORUN=1. The app is launched by the shell, not this step, so set it for the user
+          # (SetEnvironmentVariable broadcasts the change, and the shell passes the user's environment to the apps it starts).
+          [Environment]::SetEnvironmentVariable('REMOTEPC_AUTORUN', '1', 'User')
+          try {
+            Invoke-Trial 'fulltrust' $fullTrust
+            Invoke-Trial 'sandboxed' $sandboxed
+          } finally { [Environment]::SetEnvironmentVariable('REMOTEPC_AUTORUN', $null, 'User') }
 
           # Compare: one row per check, its status and message under full trust and in the sandbox.
           function Read-Results([string] $label) {
