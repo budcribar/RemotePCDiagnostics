@@ -2572,7 +2572,7 @@
     <value>テスト</value>
   </data>
   <data name="Mod1.MemoryTest.ModeQuick" xml:space="preserve">
-    <value>クイック（メモリの一部）</value>
+    <value>クイック（空きメモリの一部）</value>
   </data>
   <data name="Mod1.MemoryTest.ModeFull" xml:space="preserve">
     <value>フル（安全な範囲で最大限のメモリ）</value>
@@ -5035,7 +5035,7 @@
     <value>テストの長さ</value>
   </data>
   <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
-    <value>短時間はメモリの一部を 1 分間テストし、拡張は安全な範囲でできるだけ多くのメモリを 5 分間テストします。</value>
+    <value>短時間は空きメモリの一部を 1 分間テストし、拡張は安全な範囲でできるだけ多くのメモリを 5 分間テストします。</value>
   </data>
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
     <value>短時間はクイックテストを実行し、拡張はムービングインバージョンと繰り返しを追加します。</value>

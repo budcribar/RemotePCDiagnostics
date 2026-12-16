@@ -38,9 +38,9 @@ public sealed record MemoryTestReport(
     /// <summary>True when memory was never (fully) tested for a non-hardware reason: not a memory fault.</summary>
     public bool CouldNotRun => Outcome is MemoryTestOutcome.CouldNotRun or MemoryTestOutcome.Failed;
 
-    /// <summary>"Passed: 6.2 GB tested, 3 passes, no errors".</summary>
+    /// <summary>"Passed: 6.2 of 15.6 GB tested, 3 passes, no errors": a pass covers only the memory that was free, so it says how much.</summary>
     [JsonIgnore] public string PassedText =>
-        TestBytes > 0 ? $"Passed: {StressText.Gb(TestBytes)} tested, {Passes} {(Passes == 1 ? "pass" : "passes")}, no errors" : "Passed";
+        TestBytes > 0 ? $"Passed: {(TotalBytes > 0 ? StressText.Gb(TestBytes).Replace(" GB", "") + " of " + StressText.Gb(TotalBytes) : StressText.Gb(TestBytes))} tested, {Passes} {(Passes == 1 ? "pass" : "passes")}, no errors" : "Passed";
 
     public string Headline => Outcome switch
     {

@@ -150,7 +150,7 @@
                 <div class="dash-sum-specs">
                     @if (inv.System.Items.FirstOrDefault() is { } sys)
                     {
-                        var modelLabel = FormatVendorModel(sys.HardwareVendor, sys.HardwareModel);
+                        var modelLabel = HardwareInventory.VendorModel(sys.HardwareVendor, sys.HardwareModel);
                         @if (!string.IsNullOrWhiteSpace(modelLabel))
                         {
                             <div><span class="dash-sum-spec-k">@L("Dashboard.SpecModel")</span><span class="dash-sum-spec-v">@modelLabel</span></div>
@@ -824,15 +824,6 @@
         return BuildModuleSummary("security", L("Nav.SecurityAudit"), [secModule]);
     }
 
-    private static string FormatVendorModel(string? vendor, string? model)
-    {
-        var v = vendor?.Trim() ?? "";
-        var m = model?.Trim() ?? "";
-        if (v.Length == 0) return m;
-        if (m.Length == 0) return v;
-        return m.StartsWith(v, StringComparison.OrdinalIgnoreCase) ? m : $"{v} {m}";
-    }
-
     private static string FormatHardwareSubtitle(HardwareInventory inv, string machineTitle)
     {
         var summary = inv.FriendlySummary();
@@ -854,17 +845,6 @@
                 rest = rest[1..].TrimStart();
             }
             summary = rest;
-        }
-
-        // Dedupe repeated vendor prefix like "HP HP OmniBook..." when SMBIOS vendor is already in the model string.
-        if (inv.System.Items.FirstOrDefault() is { } sys
-            && !string.IsNullOrWhiteSpace(sys.HardwareVendor)
-            && !string.IsNullOrWhiteSpace(sys.HardwareModel))
-        {
-            var raw = $"{sys.HardwareVendor.Trim()} {sys.HardwareModel.Trim()}";
-            var clean = FormatVendorModel(sys.HardwareVendor, sys.HardwareModel);
-            if (!string.Equals(raw, clean, StringComparison.Ordinal))
-                summary = summary.Replace(raw, clean, StringComparison.OrdinalIgnoreCase);
         }
 
         return summary;

@@ -2572,7 +2572,7 @@
     <value>Test</value>
   </data>
   <data name="Mod1.MemoryTest.ModeQuick" xml:space="preserve">
-    <value>Schnell (ein kleiner Teil des Speichers)</value>
+    <value>Schnell (ein Teil des freien Speichers)</value>
   </data>
   <data name="Mod1.MemoryTest.ModeFull" xml:space="preserve">
     <value>Vollständig (so viel Speicher wie sicher möglich)</value>
@@ -5035,7 +5035,7 @@
     <value>Testdauer</value>
   </data>
   <data name="Mod1.MemoryTest.LengthFollowsPage" xml:space="preserve">
-    <value>Kurz prüft 1 Minute lang einen kleinen Teil des Speichers; Erweitert prüft 5 Minuten lang so viel Speicher, wie sicher möglich ist.</value>
+    <value>Kurz prüft 1 Minute lang einen Teil des freien Speichers; Erweitert prüft 5 Minuten lang so viel Speicher, wie sicher möglich ist.</value>
   </data>
   <data name="Panel.GpuMemory.LengthFollowsPage" xml:space="preserve">
     <value>Kurz führt den Schnelltest aus; Erweitert fügt Moving Inversions und Wiederholungen hinzu.</value>

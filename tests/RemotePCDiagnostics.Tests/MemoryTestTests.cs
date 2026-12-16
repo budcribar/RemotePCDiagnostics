@@ -107,8 +107,10 @@ public class MemoryTestTests
 
     // ---- sizing ----
     [Theory]
-    [InlineData(16L * GB, MemoryTestMode.Quick, 1600L * MB)]      // 10% of available, below 2 GB cap: 1638.4 MB → 1600 MB (64 MB chunks)
-    [InlineData(64L * GB, MemoryTestMode.Quick, 2048L * MB)]      // capped at 2 GB
+    [InlineData(8L * GB, MemoryTestMode.Quick, 4864L * MB)]       // 60% of available: 4915 MB → 4864 MB (64 MB chunks)
+    [InlineData(64L * GB, MemoryTestMode.Quick, 6144L * MB)]      // capped at 6 GB
+    [InlineData(2590L * MB, MemoryTestMode.Quick, 1536L * MB)]    // a busy 16 GB laptop (2.5 GB free), tested 256 MB before
+    [InlineData(2L * GB, MemoryTestMode.Quick, 1024L * MB)]       // leave 1 GB free wins over 60%
     [InlineData(16L * GB, MemoryTestMode.Full, 13056L * MB)]      // 80%: 13107 MB → 13056 MB
     [InlineData(4L * GB, MemoryTestMode.Full, 2048L * MB)]        // leave 2 GB free wins over 80%
     [InlineData(2L * GB, MemoryTestMode.Full, 256L * MB)]         // nothing left after the reserve → low-memory floor
@@ -151,7 +153,7 @@ public class MemoryTestTests
         var r = await new MemoryTest(new FakeMemoryInfo(16 * GB), launcher, NoSensors(), new FakeStressClock()).RunAsync(Opts);
         Assert.Equal(MemoryTestOutcome.Passed, r.Outcome);
         Assert.StartsWith("Passed: ", r.Headline);
-        Assert.Equal(1600 * MB, launcher.Bytes);
+        Assert.Equal(MemorySizing.QuickCap, launcher.Bytes);
         Assert.Equal(TimeSpan.FromMinutes(1), launcher.Duration);
         Assert.Equal(3, r.Passes);
         Assert.False(launcher.Helper.Killed);
