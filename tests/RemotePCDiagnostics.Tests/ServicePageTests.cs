@@ -209,16 +209,16 @@ public sealed class ServicePageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='service-modify-list']"));
         Dump("1-choose", cut.Markup);
 
-        cut.Find("[data-testid='service-modify']").Click();
-        cut.WaitForElement("[data-testid='tp-group-toggle-checks']").Click();
+        cut.Press("[data-testid='service-modify']");
+        cut.Press("[data-testid='tp-group-toggle-checks']");
         cut.WaitForElement("[data-testid='tp-tick-Sound']").Change(false);
         cut.WaitForAssertion(() => Assert.Contains("4 tests", cut.Find("[data-testid='service-config-laptop']").TextContent));
         Assert.NotNull(cut.Find("[data-testid='service-undo-changes']"));
         Dump("2-modify", cut.Markup);
-        cut.Find("[data-testid='tp-group-toggle-certificate']").Click();
+        cut.Press("[data-testid='tp-group-toggle-certificate']");
         cut.WaitForElement("[data-testid='tp-tick-Benchmark']").Change(false);
 
-        cut.Find("[data-testid='wf-start-checks']").Click();
+        cut.Press("[data-testid='wf-start-checks']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-problems']")), TimeSpan.FromSeconds(10));
         Assert.DoesNotContain(ModuleSlugs.Sound, _ran);
         Assert.True(_tests.Settings.IsOn("Sound")); // for this service only
@@ -231,19 +231,19 @@ public sealed class ServicePageTests : BunitContext
         Dump("3-problems", cut.Markup);
 
         // Step 1 can be looked at again, and back.
-        cut.WaitForElement("button[data-testid='service-step-1']").Click();
+        cut.Press("button[data-testid='service-step-1']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-first']")));
         Dump("4-first", cut.Markup);
-        cut.Find("[data-testid='service-back']").Click();
+        cut.Press("[data-testid='service-back']");
 
         cut.WaitForElement("[data-action='wf-fix']").Change(false);
         cut.WaitForAssertion(() => Assert.Contains("Make the reports", cut.Find("[data-testid='wf-go']").TextContent));
-        cut.Find("[data-testid='wf-go']").Click();
+        cut.Press("[data-testid='wf-go']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-reports']")), TimeSpan.FromSeconds(10));
         Assert.Contains("2 of 3 tests still need attention", cut.Find("[data-testid='service-result']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='qa-save-html']"));
         Dump("5-reports", cut.Markup);
-        cut.Find("[data-testid='wf-new']").Click();
+        cut.Press("[data-testid='wf-new']");
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='service-start']")));
     }
 
