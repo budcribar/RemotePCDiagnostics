@@ -416,7 +416,7 @@ public static class MemorySuggestionEngine
             }
         }
         if (s.App("Memory Compression") is { } mc && mc.MemoryBytes >= 500 * Mb)
-            list.Add(new("compression", "Windows is compressing memory", $"Memory compression holds {MemoryText.Size(mc.MemoryBytes)}. That's Windows squeezing memory because RAM is tight; it's normal, but a sign more RAM or fewer open apps would help.",
+            list.Add(new("compression", "Windows is compressing memory", $"Windows has compressed {MemoryText.Size(mc.MemoryBytes)} of memory. It does this to fit more into RAM when memory runs low. Nothing needs fixing, but if the PC feels slow, closing apps you aren't using or adding more RAM will help.",
                 null, SuggestionRisk.Low, SuggestionKind.Info, [], [], "Windows"));
 
         // Low priority Windows extras.
