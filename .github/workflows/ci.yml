@@ -1,14 +1,12 @@
 name: CI
 
+# Only main and release tags. Nothing runs on branches or pull requests; start it by hand (Run workflow) to check a branch.
 on:
   push:
-    branches:
-      - '**'
-      - '!perf/**'
+    branches: [main]
     tags-ignore:
       - prerelease
       - 'build-*'
-  pull_request:
   workflow_dispatch:
     inputs:
       full_release:
