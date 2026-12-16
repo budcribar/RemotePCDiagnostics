@@ -191,11 +191,11 @@ public sealed class SecurityAuditTests : IDisposable
     }
 
     [Fact]
-    public async Task Not_part_of_run_all()
+    public async Task Part_of_run_all_unless_no_Agent_is_running()
     {
         var l = new ScriptedLauncher((_, _) => throw new InvalidOperationException("should not run"));
-        var m = Module(l);
-        Assert.False(((IDiagnosticModule)m).IncludeInRunAll);
+        Assert.True(((IDiagnosticModule)Module(l)).IncludeInRunAll);
+        var m = new SecurityAuditModule(new SecurityAuditOptions { AgentReady = () => false }, l);
         var store = new ResultStore();
         var svc = new DiagnosticsService(store, [m, new FakeModule("Other", _ => Task.FromResult(FakeModule.Ok("Other")))]);
         var all = await svc.RunAllAsync();

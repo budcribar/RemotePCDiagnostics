@@ -7,7 +7,7 @@ public class DashboardSummaryTests
 {
     private static BannerModule Check(string name, string display, DiagnosticStatus s, string? msg = null) => new(name, display, false, false, s, msg);
     private static BannerModule Stress(string name, string display, DiagnosticStatus s = DiagnosticStatus.NotRun, string? msg = null, bool cancelled = false) => new(name, display, true, true, s, msg, cancelled);
-    private static BannerModule Audit(DiagnosticStatus s = DiagnosticStatus.NotRun, string? msg = null, bool cancelled = false) => new(SecurityAuditModule.ModuleName, "Security audit", true, false, s, msg, cancelled);
+    private static BannerModule Audit(DiagnosticStatus s = DiagnosticStatus.NotRun, string? msg = null, bool cancelled = false) => new(SecurityAuditModule.ModuleName, "Security audit", false, false, s, msg, cancelled);
 
     private static List<BannerModule> AllStress(DiagnosticStatus s = DiagnosticStatus.NotRun) =>
         [Stress("CpuStress", "CPU stress test", s), Stress("MemoryTest", "Memory test", s), Stress("GpuStress", "Graphics (GPU) stress test", s)];
@@ -70,22 +70,22 @@ public class DashboardSummaryTests
     }
 
     [Fact]
-    public void NothingRun_NoteSaysStressTestsAndSecurityAudit()
+    public void NothingRun_NoteSaysStressTests()
     {
-        var sum = DashboardSummary.Build([Check("EventLog", "Windows error log", DiagnosticStatus.Ok), .. AllStress(), Audit()], null);
-        Assert.Equal(4, sum.NotRun.Count);
-        Assert.Equal("On-demand tests not run: 4 (stress tests and security audit)", sum.NotRunNote);
+        var sum = DashboardSummary.Build([Check("EventLog", "Windows error log", DiagnosticStatus.Ok), .. AllStress()], null);
+        Assert.Equal(3, sum.NotRun.Count);
+        Assert.Equal("On-demand tests not run: 3 (stress tests)", sum.NotRunNote);
         Assert.Equal("for stress tests, use Run checks + stress tests", sum.NotRunHint);
         Assert.Equal(3, sum.StressNotRunCount);   // banner: "3 on-demand tests not run" → Stress tests
         Assert.Equal("On-demand tests not run: 3 (stress tests)", sum.StressNotRunNote);   // Stress tests page: same count as the link
     }
 
     [Fact]
-    public void AfterSuite_SkippedStressModulesAreNotCounted_AuditRemains()
+    public void AfterSuite_SkippedStressModulesAreNotCounted()
     {
-        var mods = new List<BannerModule> { Stress("CpuStress", "CPU stress test", DiagnosticStatus.Ok), Stress("MemoryTest", "Memory test", DiagnosticStatus.Ok), Stress("GpuStress", "Graphics (GPU) stress test"), Audit() };
+        var mods = new List<BannerModule> { Stress("CpuStress", "CPU stress test", DiagnosticStatus.Ok), Stress("MemoryTest", "Memory test", DiagnosticStatus.Ok), Stress("GpuStress", "Graphics (GPU) stress test") };
         var sum = DashboardSummary.Build(mods, Suite(true, ("CpuStress", StressSuiteStepState.Passed), ("MemoryTest", StressSuiteStepState.Passed), ("GpuStress", StressSuiteStepState.Skipped)));
-        Assert.Equal("On-demand tests not run: 1 (security audit)", sum.NotRunNote);
+        Assert.Null(sum.NotRunNote);
         Assert.Null(sum.NotRunHint);
         Assert.Null(sum.StressNotRunNote);
         Assert.Equal(0, sum.StressNotRunCount);
@@ -102,7 +102,7 @@ public class DashboardSummaryTests
     [Fact]
     public void CancelledSuite_UnreachedStepsStillNotRun()
     {
-        var mods = new List<BannerModule> { Stress("CpuStress", "CPU stress test", DiagnosticStatus.Ok), Stress("MemoryTest", "Memory test"), Stress("GpuStress", "Graphics (GPU) stress test"), Audit() };
+        var mods = new List<BannerModule> { Stress("CpuStress", "CPU stress test", DiagnosticStatus.Ok), Stress("MemoryTest", "Memory test"), Stress("GpuStress", "Graphics (GPU) stress test") };
         var sum = DashboardSummary.Build(mods, Suite(true, ("CpuStress", StressSuiteStepState.Passed), ("MemoryTest", StressSuiteStepState.NotRun), ("GpuStress", StressSuiteStepState.Pending)));
         Assert.Equal(3, sum.NotRun.Count);
         Assert.Equal("On-demand tests not run: 3 (memory test, graphics (GPU) stress test and security audit)", sum.NotRunNote);
@@ -122,7 +122,7 @@ public class DashboardSummaryTests
     public void StressNotRunCount_CountsOnlyTheStressPageList_WhenGiven()
     {
         var mods = new List<BannerModule>([.. AllStress(), new("Webcam", "Webcam test", true, false, DiagnosticStatus.NotRun),
-            new("DiskSurfaceScan", "Disk surface scan", true, false, DiagnosticStatus.NotRun), Audit()]);
+            new("DiskSurfaceScan", "Disk surface scan", true, false, DiagnosticStatus.NotRun)]);
         Assert.Equal(5, DashboardSummary.Build(mods, null).StressNotRunCount);
         var sum = DashboardSummary.Build(mods, null, ["CpuStress", "MemoryTest", "GpuStress", "diskSurfaceScan"]);
         Assert.Equal(4, sum.StressNotRunCount);
