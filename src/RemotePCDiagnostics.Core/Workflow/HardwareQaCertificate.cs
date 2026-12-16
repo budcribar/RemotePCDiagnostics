@@ -1240,9 +1240,11 @@ public static class HardwareQaCertificate
         var fanTop = hasFan ? Math.Max(1000, fanValues.Max()) : 1000;
 
         double W = wide ? 760 : 380;
-        const double H = 132, PadL = 12, PadR = 12, PadT = 14, PadB = 20;
+        // The left margin holds the axis label and the top margin the limit label, so neither is drawn over a line.
+        const double H = 136, PadL = 34, PadR = 12, PadT = 18, PadB = 20;
         var plotW = W - PadL - PadR;
         var plotH = H - PadT - PadB;
+        const string Halo = "\" stroke=\"#fff\" stroke-width=\"3\" stroke-linejoin=\"round\" paint-order=\"stroke";
 
         double X(double sec) => PadL + plotW * Math.Clamp(sec / lastAt, 0, 1);
         double Y(double v, double max) => PadT + plotH * (1.0 - Math.Clamp(v / Math.Max(1, max), 0, 1));
@@ -1269,7 +1271,8 @@ public static class HardwareQaCertificate
             var lw = Math.Max(2, X(le) - lx);
             sb.Append("<rect x=\"").Append(F(lx)).Append("\" y=\"").Append(F(PadT)).Append("\" width=\"").Append(F(lw)).Append("\" height=\"").Append(F(plotH))
               .Append("\" fill=\"#dc2626\" fill-opacity=\"0.07\"/>")
-              .Append("<text x=\"").Append(F(lx + 4)).Append("\" y=\"").Append(F(PadT + 10))
+              // At the bottom: under full load the curves and the limit line are all near the top.
+              .Append("<text x=\"").Append(F(lx + 4)).Append("\" y=\"").Append(F(PadT + plotH - 4))
               .Append("\" font-size=\"8.5\" fill=\"#b91c1c\">Full load</text>");
         }
 
@@ -1281,18 +1284,16 @@ public static class HardwareQaCertificate
         sb.Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(topY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(topY)).Append("\" stroke=\"#f1f5f9\" stroke-width=\"1\"/>")
           .Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(midY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(midY)).Append("\" stroke=\"#e2e8f0\" stroke-width=\"1\"/>")
           .Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(botY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(botY)).Append("\" stroke=\"#cbd5e1\" stroke-width=\"1\"/>")
-          .Append("<text x=\"").Append(F(W - PadR - 2)).Append("\" y=\"").Append(F(midY - 3)).Append("\" text-anchor=\"end\" font-size=\"8.5\" fill=\"#64748b\">")
-          .Append(E($"{(top / 2.0).ToString(valFmt, CultureInfo.InvariantCulture)} {unit}")).Append("</text>");
+          .Append("<text class=\"stress-axis\" x=\"").Append(F(PadL - 4)).Append("\" y=\"").Append(F(midY + 3)).Append("\" text-anchor=\"end\" font-size=\"8.5\" fill=\"#64748b\">")
+          // A longer unit doesn't fit beside the axis; the legend under the chart has it.
+          .Append(E((top / 2.0).ToString(valFmt, CultureInfo.InvariantCulture) + (isCelsius ? "°C" : ""))).Append("</text>");
 
-        // Limit / Tj max line
-        if (s.LimitC is { } lim && lim > 0 && lim <= top)
+        // Limit / Tj max line; its label is drawn after the curves
+        var limY = s.LimitC is { } lim && lim > 0 && lim <= top ? Y(lim, top) : (double?)null;
+        if (limY is { } limLineY)
         {
-            var limY = Y(lim, top);
-            var limLabel = s.LimitLabel ?? $"Limit ({lim.ToString("0", CultureInfo.InvariantCulture)} {unit})";
-            sb.Append("<line x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(limY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(limY))
-              .Append("\" stroke=\"#dc2626\" stroke-width=\"1\" stroke-dasharray=\"4 3\" opacity=\"0.7\"/>")
-              .Append("<text x=\"").Append(F(PadL + 2)).Append("\" y=\"").Append(F(Math.Max(PadT + 8, limY - 3)))
-              .Append("\" font-size=\"8.5\" fill=\"#dc2626\">").Append(E(limLabel)).Append("</text>");
+            sb.Append("<line class=\"stress-limit\" x1=\"").Append(F(PadL)).Append("\" y1=\"").Append(F(limLineY)).Append("\" x2=\"").Append(F(W - PadR)).Append("\" y2=\"").Append(F(limLineY))
+              .Append("\" stroke=\"#dc2626\" stroke-width=\"1\" stroke-dasharray=\"4 3\" opacity=\"0.7\"/>");
         }
 
         // Curves: Fan RPM (dashed slate), Secondary (sky blue), Primary (crimson)
@@ -1310,6 +1311,15 @@ public static class HardwareQaCertificate
         {
             sb.Append("<polyline points=\"").Append(Polyline(p => p.PrimaryTempC, top))
               .Append("\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.9\"/>");
+        }
+
+        if (limY is { } limLabelY)
+        {
+            // Above its line; when the line is near the top, above the whole plot (a load curve can run along the top edge).
+            var labelY = limLabelY - PadT < 14 ? PadT - 4 : limLabelY - 4;
+            var limLabel = s.LimitLabel ?? $"Limit ({s.LimitC!.Value.ToString("0", CultureInfo.InvariantCulture)} {unit})";
+            sb.Append("<text class=\"stress-limit-label\" x=\"").Append(F(PadL)).Append("\" y=\"").Append(F(labelY)).Append(Halo)
+              .Append("\" font-size=\"8.5\" fill=\"#dc2626\">").Append(E(limLabel)).Append("</text>");
         }
 
         // X-axis time ticks (0:00, midpoint, end)
