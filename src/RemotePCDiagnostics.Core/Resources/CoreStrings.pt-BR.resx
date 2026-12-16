@@ -978,4 +978,5 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="Mod.Programs.ColItem" xml:space="preserve"><value>Item</value></data>
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Valor</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>Não foi possível ler os programas instalados.</value></data>
+  <data name="Service.CheckingAgain" xml:space="preserve"><value>Verificando de novo após os reparos…</value></data>
 </root>

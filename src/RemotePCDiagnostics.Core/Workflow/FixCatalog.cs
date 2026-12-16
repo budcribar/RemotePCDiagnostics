@@ -169,7 +169,7 @@ public static class FixCatalog
                         NeedsAdmin: RequiresAdmin(a.Kind) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
                         Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer)),
                         Undo: Changes.Undoability.Of(a.Kind), AreaKey: areaKey,
-                        DefaultOn: !OptIn(a.Kind) && (a.Kind != RemediationKind.ApplySecuritySetting || Security.SecurityFixes.Find(a.Target)?.DefaultOn != false)));
+                        DefaultOn: !OptIn(a.Kind) && (a.Kind != RemediationKind.ApplySecuritySetting || Security.SecurityFixes.Find(a.Target)?.DefaultOn != false), Module: r.ModuleName));
                 }
             }
         }

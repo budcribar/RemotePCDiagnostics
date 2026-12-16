@@ -202,7 +202,13 @@ public static class RpcdComposition
             (level, text) => logEvent(RemotePCDiagnostics.Core.Logging.LogEventIds.Workflow, level, text), L<RemotePCDiagnostics.Core.Workflow.WorkflowService>(),
             journal: sp.GetRequiredService<IChangeJournal>(),
             prefs: sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
-            machineEnvironment: sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>()));
+            machineEnvironment: sp.GetRequiredService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>())
+        {
+            Tests = sp.GetService<TestSettingsService>(),
+            PhysicalQa = sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>(),
+            // Looked up when a check starts: the runner is made from this service.
+            RunTests = (tests, stress, ct) => sp.GetRequiredService<RemotePCDiagnostics.Core.Workflow.BenchQaRunner>().RunForServiceAsync(tests, stress, ct),
+        });
         services.AddSingleton<RemotePCDiagnostics.Core.Workflow.PhysicalBenchQaService>();
         services.AddSingleton(sp => new RemotePCDiagnostics.Core.Input.PointerTestService(sp.GetService<RemotePCDiagnostics.Core.Input.IPhysicalInputMonitor>()));
         services.AddSingleton(sp => new RemotePCDiagnostics.Core.Workflow.BenchQaRunner(

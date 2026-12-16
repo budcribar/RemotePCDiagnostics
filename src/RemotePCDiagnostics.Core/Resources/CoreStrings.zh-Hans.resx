@@ -978,4 +978,5 @@
   <data name="Mod.Programs.ColItem" xml:space="preserve"><value>项目</value></data>
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>值</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>无法读取已安装的程序。</value></data>
+  <data name="Service.CheckingAgain" xml:space="preserve"><value>修复后正在重新检查…</value></data>
 </root>

@@ -1,0 +1,490 @@
+@page "/workflow"
+@using Microsoft.JSInterop
+@using RemotePCDiagnostics.Core.Areas
+@using RemotePCDiagnostics.Core.Benchmarks
+@using RemotePCDiagnostics.Core.Optimizations
+@using RemotePCDiagnostics.Core.Workflow
+@using RemotePCDiagnostics.TestPlan
+@implements IDisposable
+@inject WorkflowService Flow
+@inject ChecksScreenState Screen
+@inject BenchmarkService Bench
+@inject DiagnosticsService Diagnostics
+@inject AppServices App
+@inject ISessionContext Session
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@* A service in three steps: check the PC, fix what was found, get the reports. Only what the current step needs is on the page. The engine
+   is WorkflowService: it carries on by itself through the restarts, whether or not anyone has this page open. *@
+@{
+    var s = Flow.State;
+    var step = StepOf(s);
+    var firstCheck = _showFirst && s.Service is { First.Count: > 0 } && step > 1;
+    var shown = firstCheck ? 1 : step;
+}
+<div class="sp-page">
+<div class="toolbar">
+    <span class="icon-badge page-icon"><Icon Name="play" Size="20" /></span><h1 data-rpcd-page="workflow" data-rpcd-contract="@BrowserContract.Workflow" data-workflow-stage="@s.Stage" data-testid="wf-title">@L("Nav.Workflow")</h1>
+</div>
+<AgentData TestId="workflow-data" Json="@WorkflowJson(s)" />
+<ol class="sp-steps" data-testid="wf-steps" aria-label="@L("Service.StepsAria")">
+    @for (var i = 1; i <= 3; i++)
+    {
+        var n = i;
+        var done = n < step;
+        <li class="sp-step @(n == shown ? "is-now" : "") @(done ? "is-done" : "")" aria-current="@(n == shown ? "step" : null)">
+            @* Step 1 stays open to look back at; from there, the current step leads back here. *@
+            @if ((n == 1 && step > 1 && s.Service is { First.Count: > 0 } && !firstCheck) || (firstCheck && n == step))
+            {
+                <button type="button" data-testid="service-step-@n" @onclick="() => _showFirst = n == 1">@StepLabel(n, done)</button>
+            }
+            else { <span data-testid="service-step-@n">@StepLabel(n, done)</span> }
+        </li>
+    }
+</ol>
+
+@if (s.Error is { } err) { <p class="notice notice-error" role="alert" data-testid="wf-error">@err</p> }
+@if (_message is { } m) { <p class="notice" role="status" data-testid="wf-message">@m</p> }
+@if (s.ResumeTaskRemoved == false) { <p class="notice notice-error" data-testid="wf-task-left">@L("Workflow.ResumeTaskNotRemoved", WorkflowService.ResumeTaskName)</p> }
+
+@if (firstCheck) { @FirstCheck(s.Service!) }
+else if (s.Stage == WorkflowStage.Checking) { @Running(L("Service.CheckingTitle"), HandsOnLeft is > 0 and var left ? L("Service.CheckingHandsOn", left) : L("Service.CanLeave")) }
+else if (s.Stage == WorkflowStage.Review) { @Problems(s) }
+else if (s.IsRunning) { @Running(Flow.State.Approved.Count > 0 ? L("Service.FixingTitle") : L("Service.ReportingTitle"), s.Service is null ? L("Service.CanLeave") : L("Service.FixingSub")) }
+else if (s.Stage == WorkflowStage.Done) { @Reports(s) }
+else
+{
+    @if (s.StartedUtc is not null)
+    {
+        @* What the stopped run already did to the PC. *@
+        <WorkflowReportBox Html="@ReportHtml(s)" MessageChanged="c => _changeMessage = c" />
+    }
+    <section class="sp-section" data-testid="service-start">
+        <h2>@L("Service.StartTitle")</h2>
+        <p class="sp-lead">@L("Service.StartSub")</p>
+        <ServiceSetup @ref="_setup" Disabled="Flow.Busy" />
+        <div class="sp-go">
+            <button type="button" class="btn btn-primary sp-big" data-testid="wf-start-checks" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="StartCheck">@L("Service.StartCheck")</button>
+            @if (BusyReason is { } why) { <span class="meta run-busy-note" role="status" data-testid="wf-busy">@why</span> }
+        </div>
+    </section>
+}
+</div>
+
+@code {
+    private ServiceSetup? _setup;
+    private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing;
+    private string? _message, _changeMessage, _published;
+    private RestartSignInStatus? _signIn;
+    private System.Threading.Timer? _tick;
+    private int _renderQueued;
+    private bool _disposed;
+
+    /// <summary>1 check, 2 fix, 3 reports.</summary>
+    private static int StepOf(WorkflowState s) => s.Stage switch
+    {
+        WorkflowStage.Done => 3,
+        WorkflowStage.Review => 2,
+        _ => s.IsRunning ? 2 : 1,
+    };
+
+    private RenderFragment StepLabel(int n, bool done) => @<text><span class="sp-num" aria-hidden="true">@(done ? "✓" : n.ToString())</span>@L(n == 1 ? "Service.StepCheck" : n == 2 ? "Service.StepFix" : "Service.StepReport")</text>;
+
+    private string? BusyReason => RunGate.BusyReason(RunKind.Workflow, Screen, Diagnostics, App.BenchQa, null, Bench);
+
+    // ---- while it runs ----
+
+    private int HandsOnLeft => Flow.State.Service is { } plan
+        ? plan.Tests.Count(id => TestCatalog.Find(id) is { } t && BenchQaRunner.GuidedItemIds.Contains(TestCatalog.EffectiveCertItemId(t), StringComparer.OrdinalIgnoreCase)
+            && Flow.CheckItems.Any(c => t.Modules.Contains(c.Id, StringComparer.OrdinalIgnoreCase) && !Finished(c))) : 0;
+    private static bool Finished(WorkflowCheckItem c) => c.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error;
+
+    /// <summary>What is happening now, its count, and how far along it is (null: it doesn't say).</summary>
+    private (string Now, string Count, double? Fraction) Progress(WorkflowState s)
+    {
+        var items = Flow.CheckItems;
+        var checking = s.Stage == WorkflowStage.Checking || (s.Stage == WorkflowStage.AfterBenchmark && Bench.Running is null && Bench.Settling is null && Flow.SettleFraction is null && Flow.Rescan is null && items.Count > 0);
+        if (checking)
+        {
+            var now = items.Where(c => c.Status == DiagnosticStatus.Running).Select(c => CoreText.ModuleName(c.Id, c.Title)).FirstOrDefault();
+            return (now ?? Flow.Status ?? L("Service.StepCheck"), L("Service.TestsDone", Flow.CompletedChecksCount, Flow.TotalChecksCount), Flow.CheckProgressFraction);
+        }
+        if (Flow.PendingRestart is { } restart)
+            return (L("Workflow.CaptionRestarting"), L("Pane.SecondsLeft", Flow.RestartRemainingSeconds ?? 0), restart.ElapsedFraction(Flow.Clock.GetUtcNow()));
+        if (Flow.SettleFraction is { } settled && Flow.SettleRemaining is { } rem)
+            return (L("Service.Settling"), BenchmarkService.FormatCountdown(rem), settled);
+        if (s.Stage == WorkflowStage.Applying)
+            return (Flow.Status ?? L("Workflow.StepApplyFixes"), $"{s.Outcomes.Count} / {s.Approved.Count}", Flow.RepairFraction ?? (s.Approved.Count == 0 ? null : (double)s.Outcomes.Count / s.Approved.Count));
+        if (Flow.Rescan is { } rescan) return (L("Workflow.ConfirmingRepairs", rescan.Number, rescan.Count, rescan.Title), "", null);
+        if (Bench.Running is not null) return (L("Service.Measuring"), Bench.Progress ?? "", null);
+        return (Flow.Status ?? L("Service.Working"), "", null);
+    }
+
+    private RenderFragment Running(string title, string sub) => __builder =>
+    {
+        var s = Flow.State;
+        var (now, count, fraction) = Progress(s);
+        <section class="sp-section" data-testid="service-running">
+            <h2>@title</h2>
+            <p class="sp-lead">@sub</p>
+            <div class="card sp-progress">
+                <div class="sp-row"><strong data-testid="service-now">@now</strong><span class="meta" data-testid="@(Flow.PendingRestart is not null ? "wf-restart-countdown" : "service-count")">@count</span></div>
+                <div class="progress @(fraction is null ? "run-progress-indeterminate" : "")" role="progressbar" aria-label="@title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@(fraction is { } v ? (v * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture) : null)">
+                    <div style="@(fraction is { } w ? $"width:{(Math.Clamp(w, 0, 1) * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%" : null)"></div>
+                </div>
+            </div>
+            @if (App.BenchQa is { WaitingFor: not null } qa)
+            {
+                <QaGuidedStep Runner="qa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
+            }
+            <div class="sp-go">
+                @if (Flow.WaitingForRestart) { <button type="button" class="btn btn-primary" data-testid="wf-restart-now" @onclick="RestartNow">@L("Workflow.RestartNow")</button> }
+                <button type="button" class="btn btn-stop" data-testid="wf-cancel" @onclick="Cancel">@L("Common.Cancel")</button>
+            </div>
+        </section>
+    };
+
+    // ---- step 2 ----
+
+    /// <summary>The service's tests that found something RPCD has no fix for.</summary>
+    private List<ServiceTest> NeedsPerson(WorkflowState s) =>
+        Flow.CurrentResults.Where(t => t.Status != DiagnosticStatus.Ok && !s.Fixes.Any(f => f.Module is { } fm && TestCatalog.ForModule(fm)?.Id == t.Id)).ToList();
+
+    private RenderFragment Problems(WorkflowState s) => __builder =>
+    {
+        var person = NeedsPerson(s);
+        var total = s.Fixes.Count + person.Count;
+        var passed = Flow.CurrentResults.Count(t => t.Status == DiagnosticStatus.Ok);
+        var approved = s.Fixes.Count(f => s.IsApproved(f.Id));
+        var measures = s.Service?.Benchmark != false;
+        <section class="sp-section" data-testid="service-problems">
+            <h2 data-testid="service-problem-count">@(total == 0 ? L("Service.NoProblems") : total == 1 ? L("Service.ProblemSingular") : L("Service.ProblemPlural", total))</h2>
+            <p class="sp-lead">@if (passed > 0) { <span>@L("Service.OthersPassed", passed) </span> }@if (s.Fixes.Count > 0) { <span>@L("Service.UntickHint")</span> }</p>
+            @if (App.Elevation is { HasAdminCapabilities: false } && !App.NoAgent)
+            {
+                <div class="notice sp-row" data-testid="wf-admin-callout">
+                    <span>@L("Service.AgentNeeded")</span>
+                    <button type="button" class="btn btn-outline" data-testid="wf-enable-admin-btn" disabled="@_adminBusy" @onclick="EnableAdmin">@L("Workflow.EnableAdminRepairMode")</button>
+                </div>
+            }
+            @if (s.Fixes.Count > 0)
+            {
+                <h3>@L("Service.CanFix")</h3>
+                @* A short list is simply all there; a long one opens per area. *@
+                @foreach (var g in s.Fixes.GroupBy(f => f.GroupKey))
+                {
+                    var key = g.Key;
+                    var open = s.Fixes.Count <= 8 || _openAreas.Contains(key);
+                    <div class="card sp-fixes">
+                        @if (s.Fixes.Count > 8)
+                        {
+                            <div class="sp-area">
+                                <input type="checkbox" aria-label="@g.First().Area" checked="@g.Any(f => s.IsApproved(f.Id))" @onchange="e => TickArea(g, e.Value is true)" />
+                                <button type="button" data-testid="wf-area-toggle" data-area-key="@key" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleArea(key)">
+                                    <strong>@g.First().Area</strong><span class="meta">@L("Workflow.AreaTickedCount", g.Count(f => s.IsApproved(f.Id)), g.Count())</span><span class="wf-caret" aria-hidden="true">@(open ? "▾" : "▸")</span>
+                                </button>
+                            </div>
+                        }
+                        @if (open)
+                        {
+                            @foreach (var f in g)
+                            {
+                                var id = f.Id;
+                                <label class="sp-fix" data-testid="wf-fix">
+                                    <input type="checkbox" data-action="wf-fix" data-fix-id="@id" checked="@s.IsApproved(id)" @onchange="e => Flow.SetApproved(id, e.Value is true)" />
+                                    <span><strong>@f.Title</strong>
+                                        @if (f.Risk != SuggestionRisk.Low) { <span class="chip chip-warn">@(f.Risk == SuggestionRisk.High ? L("Workflow.RiskHigh") : L("Workflow.RiskMedium"))</span> }
+                                        @if (f.Undo == RemotePCDiagnostics.Core.Changes.UndoSupport.None && (f.UndoChip ?? RemotePCDiagnostics.Core.Changes.Undoability.Chip(f.Undo)) is { } chip) { <span class="chip chip-na" data-testid="wf-fix-undo">@chip</span> }
+                                        <span class="meta">@f.Why</span></span>
+                                </label>
+                            }
+                        }
+                    </div>
+                }
+            }
+            @if (person.Count > 0)
+            {
+                <h3>@L("Service.NeedsYou")</h3>
+                <div class="card sp-fixes">
+                    @foreach (var t in person)
+                    {
+                        var test = t;
+                        <div class="sp-person" data-testid="service-person-@test.Id">
+                            <span><strong>@test.Title</strong><span class="meta">@test.Message</span></span>
+                            <span class="sp-actions">
+                                <a class="btn btn-outline" href="@DetailsOf(test.Id)">@L("Checks.Details")</a>
+                                @if (Flow.Retesting == test.Id) { <button type="button" class="btn btn-stop" @onclick="Flow.StopRetest">@L("Common.Cancel")</button> }
+                                else { <button type="button" class="btn btn-outline" data-testid="service-retest-@test.Id" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="() => { _ = Flow.RetestAsync(test.Id); }">@L("Service.TestAgain")</button> }
+                            </span>
+                        </div>
+                    }
+                </div>
+                @if (Flow.Retesting is not null && App.BenchQa is { WaitingFor: not null } qa)
+                {
+                    <QaGuidedStep Runner="qa" IsRemoteDisplay="_isRemoteDisplay" RemoteSessionActive="@(Session.Mode == SessionMode.Remote || _isRemoteDisplay)" />
+                }
+            }
+            @if (s.Recommendations.Count > 0)
+            {
+                <h3>@L("Workflow.ForClientToDo")</h3>
+                <ul class="sp-list">@foreach (var r in s.Recommendations) { <li>@r</li> }</ul>
+            }
+            <div class="sp-go">
+                <button type="button" class="btn btn-primary sp-big" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || Flow.Busy || BusyReason is not null)" @onclick="Start">
+                    @(approved == 0 && s.Service is not null ? L("Service.MakeReports") : approved == 1 ? L("Service.FixSingular") : L("Service.FixPlural", approved))</button>
+                @if (approved > 0 || s.Service is null)
+                {
+                    <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { SignsInBySelf: true } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
+                }
+            </div>
+            <button type="button" class="linklike sp-link" data-testid="wf-start-over" disabled="@Flow.Busy" @onclick="NewService">@L("Service.New")</button>
+        </section>
+    };
+
+    private string DetailsOf(string testId) => TestCatalog.Find(testId) is { } t
+        && BenchQaRunner.InteractivePageFor(TestCatalog.EffectiveCertItemId(t)) is { } interactive ? interactive : $"module/{Uri.EscapeDataString(testId)}";
+
+    // ---- step 1 again, to look back ----
+
+    private RenderFragment FirstCheck(ServicePlan plan) => __builder =>
+    {
+        var found = plan.First.Count(t => t.Status != DiagnosticStatus.Ok);
+        <section class="sp-section" data-testid="service-first">
+            <h2>@L("Service.FirstTitle")</h2>
+            <p class="sp-lead">@plan.FirstFinishedUtc?.ToLocalTime().ToString("g") · @L("Service.FirstSub", plan.First.Count - found, plan.First.Count)</p>
+            <div class="sp-go">
+                <button type="button" class="btn btn-primary" data-testid="service-back" @onclick="() => _showFirst = false">@L("Service.Back")</button>
+                @if (plan.FirstReportPath is { } path)
+                {
+                    <button type="button" class="btn btn-outline" data-testid="service-first-view" @onclick="() => _showFirstReport = !_showFirstReport">@L("Service.ViewFirst")</button>
+                    <button type="button" class="btn btn-outline" data-testid="service-first-save" disabled="@_saving" @onclick="() => SaveAsync(path, Read(path))">@L("Common.Save")</button>
+                }
+            </div>
+            @if (_showFirstReport && plan.FirstReportPath is { } file) { @Frame(Read(file), L("Service.FirstTitle")) }
+            <div class="card sp-fixes">
+                @foreach (var t in plan.First.OrderBy(t => t.Status == DiagnosticStatus.Error ? 0 : t.Status == DiagnosticStatus.Warning ? 1 : 2))
+                {
+                    <div class="sp-result"><span><strong>@t.Title</strong><span class="meta">@t.Message</span></span><span class="chip chip-@Chip(t.Status)">@Word(t.Status)</span></div>
+                }
+            </div>
+            @if (!Flow.State.IsRunning)
+            {
+                <div class="card sp-row"><span><strong>@L("Service.AgainTitle")</strong><span class="meta">@L("Service.AgainSub")</span></span>
+                    <button type="button" class="btn btn-outline" data-testid="service-first-again" disabled="@(Flow.Busy || BusyReason is not null)" @onclick="() => RunAgain(plan)">@L("Service.RunFirstAgain")</button></div>
+            }
+        </section>
+    };
+
+    // ---- step 3 ----
+
+    private RenderFragment Reports(WorkflowState s) => __builder =>
+    {
+        var plan = s.Service;
+        var left = plan?.Last.Count(t => t.Status != DiagnosticStatus.Ok) ?? 0;
+        var certificate = plan?.CertificatePath;
+        <section class="sp-section" data-testid="service-reports">
+            <h2 data-testid="service-result">@(plan is null ? L("Service.Done") : left == 0 ? L("Service.AllPass", plan.Last.Count) : L("Service.SomeLeft", left, plan.Last.Count))</h2>
+            @if (s.FinishedUtc is { } fin) { <p class="sp-lead" data-testid="wf-finished">@L("Workflow.FinishedAt", fin.ToLocalTime().ToString("g"))</p> }
+            <div class="sp-cards">
+                <div class="card">
+                    <h3>@L("Service.ReportTitle")</h3><p class="meta">@L("Service.ReportSub")</p>
+                    <div class="sp-actions">
+                        <button type="button" class="btn btn-primary" data-testid="service-report-save" aria-label="@($"{L("Common.Save")}: {L("Service.ReportTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(s.ReportPath, ReportHtml(s))">@L("Common.Save")</button>
+                        <button type="button" class="btn btn-outline" data-testid="service-report-view" aria-label="@($"{L("Common.View")}: {L("Service.ReportTitle")}")" aria-expanded="@(_showReport ? "true" : "false")" @onclick="() => { _showReport = !_showReport; _showCertificate = false; }">@L("Common.View")</button>
+                        @if (CanPublish) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-report" disabled="@_publishing" @onclick="() => PublishReportAsync(s)">@L("Service.Publish")</button> }
+                    </div>
+                </div>
+                @if (certificate is not null)
+                {
+                    <div class="card">
+                        <h3>@L("Service.CertificateTitle")</h3><p class="meta">@L("Service.CertificateSub")</p>
+                        <div class="sp-actions">
+                            <button type="button" class="btn btn-primary" data-testid="qa-save-html" aria-label="@($"{L("Common.Save")}: {L("Service.CertificateTitle")}")" disabled="@_saving" @onclick="() => SaveAsync(certificate, Read(certificate))">@L("Common.Save")</button>
+                            <button type="button" class="btn btn-outline" data-testid="service-certificate-view" aria-label="@($"{L("Common.View")}: {L("Service.CertificateTitle")}")" aria-expanded="@(_showCertificate ? "true" : "false")" @onclick="() => { _showCertificate = !_showCertificate; _showReport = false; }">@L("Common.View")</button>
+                            @if (_isRemoteDisplay) { <button type="button" class="btn btn-outline" data-testid="publish-hosted-cert" disabled="@_publishing" @onclick="PublishCertificateAsync">@L("Service.Publish")</button> }
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (_published is { } url) { <p class="notice" data-testid="published-report-url"><a href="@url" target="_blank" rel="noopener noreferrer">@url</a></p> }
+            @if (_showCertificate && certificate is not null) { @Frame(Read(certificate), L("Service.CertificateTitle")) }
+            @if (_showReport) { <WorkflowReportBox Html="@ReportHtml(s)" MessageChanged="c => _changeMessage = c" /> }
+            @if (Changes(s) is { Count: > 0 } changes)
+            {
+                <div class="card sp-fixes" data-testid="service-changes">
+                    @foreach (var c in changes) { <div class="sp-change"><strong>@c.What</strong><span class="meta">@c.Before</span><span aria-hidden="true">→</span><span class="sp-after @(c.Good ? "is-good" : "")">@c.After</span></div> }
+                </div>
+            }
+            <button type="button" class="linklike sp-link" data-testid="wf-new" @onclick="NewService">@L("Service.New")</button>
+        </section>
+    };
+
+    /// <summary>What is different after the service: tests that had a problem, and the speed when it was measured twice.</summary>
+    private List<(string What, string Before, string After, bool Good)> Changes(WorkflowState s)
+    {
+        var rows = new List<(string, string, string, bool)>();
+        if (s.Service is { } plan)
+            foreach (var last in plan.Last)
+            {
+                var first = plan.First.FirstOrDefault(f => f.Id == last.Id);
+                if (first is { Status: DiagnosticStatus.Ok } && last.Status == DiagnosticStatus.Ok) continue;
+                rows.Add((last.Title, first is null ? CoreText.L("Status.NotRun") : Word(first.Status), Word(last.Status), last.Status == DiagnosticStatus.Ok));
+            }
+        if (s.Service?.Benchmark != false && Bench.Before is not null && Bench.After is not null)
+            rows.Add((L("Service.Speed"), L("Service.Measured"), Bench.Comparison.OverallText, true));
+        return rows;
+    }
+
+    private static string Word(DiagnosticStatus st) => CoreText.L(st == DiagnosticStatus.Ok ? "Status.Pass" : st == DiagnosticStatus.Warning ? "Status.Warning" : "Status.Fail");
+    private static string Chip(DiagnosticStatus st) => st == DiagnosticStatus.Ok ? "ok" : st == DiagnosticStatus.Warning ? "warn" : "err";
+    private static RenderFragment Frame(string html, string title) => @<iframe class="wf-report" data-testid="service-frame" data-keep-scroll sandbox="allow-same-origin" title="@title" srcdoc="@html"></iframe>;
+    private static string Read(string path) { try { return File.ReadAllText(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ""; } }
+
+    /// <summary>The report exactly as saved; built again only for a run saved by an older version.</summary>
+    private string ReportHtml(WorkflowState s) => s.ReportHtml ?? ClientReport.Build(s, Bench.Before, Bench.After, Bench.Comparison,
+        s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc);
+
+    private string WorkflowJson(WorkflowState s) => WorkflowExport.ToJson(s, Flow.Busy, Flow.WaitingForRestart, Flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
+        _message, Flow.CheckItems, _openAreas, new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
+
+    // ---- actions ----
+
+    private readonly HashSet<string> _openAreas = new(StringComparer.Ordinal);
+    private void ToggleArea(string key) { if (!_openAreas.Remove(key)) _openAreas.Add(key); }
+    private void TickArea(IEnumerable<WorkflowFix> fixes, bool on) { foreach (var f in fixes.ToList()) Flow.SetApproved(f.Id, on); }
+
+    private void StartCheck() { Forget(); if (_setup is { } setup) _ = Flow.StartServiceAsync(setup.Build()); }
+    private void RunAgain(ServicePlan plan) { Forget(); Flow.Reset(); _ = Flow.StartServiceAsync(plan); }
+    private void NewService() { Forget(); Flow.Reset(); }
+    private void Forget() { _message = null; _published = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }
+    private async Task RestartNow() => _message = await Flow.RestartNowAsync();
+    private Task Cancel() => Flow.CancelAsync();
+
+    private async Task Start()
+    {
+        _starting = true;
+        Forget();
+        try { _message = await Flow.StartAsync(); }
+        finally { _starting = false; }
+    }
+
+    private async Task EnableAdmin()
+    {
+        if (App.Elevation is not { } elevation || _adminBusy) return;
+        _adminBusy = true;
+        try { _message = (await elevation.EnableAdminModeAsync()).Message; }
+        catch (Exception ex) { _message = L("Workflow.EnableAdminFailed", ex.Message); }
+        finally { _adminBusy = false; }
+    }
+
+    /// <summary>At the PC: the Windows Save As dialog. A remote technician's browser saves it instead, as a dialog here would open where they can't see it.</summary>
+    private async Task SaveAsync(string? path, string html)
+    {
+        if (_saving || html.Length == 0) { if (html.Length == 0) _message = L("Qa.SaveErrorFailed"); return; }
+        _saving = true;
+        try
+        {
+            var name = path is { Length: > 0 } ? Path.GetFileName(path) : "Service report.html";
+            var remote = true;
+            try { remote = await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay"); } catch { /* can't tell: never open a dialog nobody sees */ }
+            if (remote) { await JS.InvokeVoidAsync("rpdSession.saveAsFile", name, html, "text/html;charset=utf-8"); return; }
+            if (App.SaveDialog is not { } dialog) { _message = path is null ? L("Qa.SaveErrorFailed") : L("Shared.WorkflowReportBox.SavedOnPc", path); return; }
+            if (await dialog.PickSavePathAsync(name, path is { Length: > 0 } ? Path.GetDirectoryName(path) : null, "HTML", "html") is { } picked)
+                _message = Flow.WriteHardwareQaCertificate(picked, html) ? L("Shared.WorkflowReportBox.SavedOnPc", picked) : L("Qa.SaveErrorFailed");
+        }
+        catch (Exception) { _message = L("Qa.SaveErrorFailed"); }
+        finally { _saving = false; }
+    }
+
+    private string? RelayUrl => App.Preferences?.Current.RelayServerUrl is { Length: > 0 } url ? url : Session.ServerUri?.ToString();
+    private bool CanPublish => App.Preferences?.Current.ShopApiKey?.Trim().StartsWith(ShopRelayClient.ApiKeyPrefix, StringComparison.Ordinal) == true && ShopRelayClient.TryParseRelayUri(RelayUrl, out _);
+
+    private async Task PublishReportAsync(WorkflowState s)
+    {
+        if (_publishing || !ShopRelayClient.TryParseRelayUri(RelayUrl, out var relay) || relay is null) return;
+        _publishing = true;
+        _published = null;
+        try
+        {
+            var upload = ShopRelayClient.CreateServiceReportRequest(Session.MachineName, ReportHtml(s), s.FinishedUtc ?? DateTimeOffset.UtcNow);
+            var result = await (App.ShopRelay ?? new ShopRelayClient()).PublishReportAsync(relay, App.Preferences!.Current.ShopApiKey!.Trim(), upload);
+            _message = result switch
+            {
+                ShopReportPublishResult.Published => null,
+                ShopReportPublishResult.Unauthorized => L("Workflow.PublishUnauthorized"),
+                ShopReportPublishResult.PaymentRequired => L("Workflow.PublishPaymentRequired"),
+                ShopReportPublishResult.InvalidRequest bad => L("Workflow.PublishInvalidRequest", bad.Error),
+                ShopReportPublishResult.NetworkError net => L("Workflow.PublishNetworkError", net.Message),
+                _ => L("Qa.PublishErrorFailed", ""),
+            };
+            _published = (result as ShopReportPublishResult.Published)?.Url;
+        }
+        finally { _publishing = false; }
+    }
+
+    private sealed record PublishResult(bool Ok, int Status, string? Id, string? Url, string? ShortHash, string? Error);
+
+    private async Task PublishCertificateAsync()
+    {
+        if (_publishing) return;
+        _publishing = true;
+        _published = null;
+        try
+        {
+            Flow.BuildHardwareQaCertificate(out var snapshot, out _, physicalQa: App.PhysicalQa?.Current, stage: HardwareQaStage.Final);
+            var r = await JS.InvokeAsync<PublishResult>("rpdSession.publishQaCertificate", HardwareQaCertificate.ToSnapshotJson(snapshot));
+            _published = r.Ok ? r.Url : null;
+            _message = r.Ok ? null : r.Status == 401 ? L("Qa.PublishErrorUnauthorized") : r.Status == 402 ? L("Qa.PublishErrorSubscriptionInactive") : L("Qa.PublishErrorFailed", r.Error ?? $"HTTP {r.Status}");
+        }
+        catch (Exception ex) { _message = L("Qa.PublishErrorFailed", ex.Message); }
+        finally { _publishing = false; }
+    }
+
+    // ---- page ----
+
+    protected override void OnInitialized()
+    {
+        Flow.Changed += OnChanged;
+        Bench.Changed += OnChanged;
+        Screen.Changed += OnChanged;
+        if (App.Elevation is { } elevation) elevation.Changed += OnChanged;
+        if (App.BenchQa is { } qa) qa.Changed += OnChanged;
+        if (App.TestSettings is { } tests) tests.Changed += OnChanged;
+        try { _signIn = Flow.RestartSignIn(); } catch { _signIn = null; }
+        // Countdown seconds before a restart.
+        _tick = new System.Threading.Timer(_ => { if (Flow.RestartRemainingSeconds is not null) OnChanged(); }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            if (!await JS.InvokeAsync<bool>("rpdSession.isRemoteDisplay")) return;
+            _isRemoteDisplay = true;
+            StateHasChanged();
+        }
+        catch { /* older host page */ }
+    }
+
+    private void OnChanged()
+    {
+        if (_disposed || Interlocked.Exchange(ref _renderQueued, 1) != 0) return;
+        try { _ = InvokeAsync(() => { Interlocked.Exchange(ref _renderQueued, 0); if (!_disposed) StateHasChanged(); }); }
+        catch { Interlocked.Exchange(ref _renderQueued, 0); }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _tick?.Dispose();
+        // A review started from the portal with nobody on this page any more is dropped; a service's own stays.
+        if (!WorkflowService.IsWorkflowRoute(Nav.ToBaseRelativePath(Nav.Uri))) Flow.DismissParkedReview();
+        Flow.Changed -= OnChanged;
+        Bench.Changed -= OnChanged;
+        Screen.Changed -= OnChanged;
+        if (App.Elevation is { } elevation) elevation.Changed -= OnChanged;
+        if (App.BenchQa is { } qa) qa.Changed -= OnChanged;
+        if (App.TestSettings is { } tests) tests.Changed -= OnChanged;
+    }
+}

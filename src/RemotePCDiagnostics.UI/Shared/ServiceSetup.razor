@@ -1,0 +1,73 @@
+@using RemotePCDiagnostics.Core.Workflow
+@using RemotePCDiagnostics.TestPlan
+@inject AppServices App
+@inject WorkflowService Flow
+@inject DiagnosticsService Diagnostics
+@* Step 1 of a service: which of the shop's configurations to check this PC with. Changing it opens the categories; the changes are for this
+   service only and never saved as the PC's or the shop's own. *@
+<div role="radiogroup" aria-label="@L("Service.Configuration")" class="sp-configs">
+    @foreach (var preset in Plan.Presets)
+    {
+        var p = preset;
+        var picked = p.Id == Current.Id;
+        var count = (picked ? Ticked : p.Tests).Count(Offered);
+        <label class="sp-config @(picked ? "is-picked" : "")" data-testid="service-config-@p.Id">
+            <input type="radio" name="service-config" checked="@picked" disabled="@Disabled" @onchange="() => Pick(p)" />
+            <span>
+                <strong>@p.Name</strong>
+                <span class="meta">@L((picked ? _certificate ?? p.MakeCertificate : p.MakeCertificate) ? "Service.TestsAndCertificate" : "Service.TestCount", count)</span>
+            </span>
+        </label>
+    }
+</div>
+<button type="button" class="linklike sp-link" data-testid="service-modify" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">
+    @(_open ? L("Service.HideConfiguration") : Changed ? L("Service.ModifyConfigurationChanged") : L("Service.ModifyConfiguration"))
+</button>
+@if (_open)
+{
+    <div class="sp-modify" data-testid="service-modify-list">
+        <div class="sp-row">
+            <span class="meta">@(Changed ? L("Service.ChangedForThisService") : L("Service.ForThisServiceOnly"))</span>
+            @if (Changed) { <button type="button" class="linklike sp-link" data-testid="service-undo-changes" @onclick="UndoChanges">@L("Service.UndoMyChanges")</button> }
+        </div>
+        <TestChecklist @key="Current.Id" Ticked="Ticked" Baseline="Current.Tests" Visible="Flow.CanTest" TitleFor="@(t => TestNames.ForTest(t, Diagnostics.Catalog))"
+                       Collapsible="true" InitiallyOpen="Array.Empty<string>()" ShowCertificateChip="false" Disabled="Disabled" OnChange="Change" />
+        <label class="sp-check">
+            <input type="checkbox" data-testid="service-make-certificate" checked="@MakeCertificate" disabled="@Disabled" @onchange="e => _certificate = e.Value is true" />
+            <span>@L("Service.MakeCertificate")</span>
+        </label>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Disabled { get; set; }
+
+    private string? _picked;
+    private IReadOnlyList<string>? _tests;
+    private bool? _certificate;
+    private bool _open;
+
+    private ShopTestPlan Plan => App.TestSettings?.Settings.Plan ?? ShopTestPlan.BuiltIn;
+    /// <summary>The picked configuration; until someone picks, the one this PC follows (the shop's for this kind of PC).</summary>
+    private TestPreset Current => Plan.Find(_picked) ?? App.TestSettings?.Settings.Preset ?? Plan.DefaultPreset;
+    private IReadOnlyList<string> Ticked => _tests ?? Current.Tests;
+    private bool MakeCertificate => _certificate ?? Current.MakeCertificate;
+    private bool Offered(string testId) => TestCatalog.Find(testId) is { } t && Flow.CanTest(t);
+    private bool Changed => MakeCertificate != Current.MakeCertificate || !Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Current.Tests);
+
+    /// <summary>What the service will run, as it stands now.</summary>
+    public ServicePlan Build() => new()
+    {
+        PresetId = Current.Id, Name = Current.Name, Tests = Ticked.Where(Offered).ToList(), MakeCertificate = MakeCertificate, StressLength = Current.StressLength,
+    };
+
+    private void Pick(TestPreset p) { _picked = p.Id; UndoChanges(); }
+    private void UndoChanges() { _tests = null; _certificate = null; }
+
+    private void Change(IReadOnlyDictionary<string, bool> changes)
+    {
+        var set = Ticked.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, on) in changes) { if (on) set.Add(id); else set.Remove(id); }
+        _tests = TestCatalog.Normalize(set);
+    }
+}

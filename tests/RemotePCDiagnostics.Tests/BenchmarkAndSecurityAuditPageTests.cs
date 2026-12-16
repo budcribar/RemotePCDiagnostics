@@ -781,7 +781,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
 
         // Expand details -> home-filtered rows appear (5 shown, enterprise-only 9999 hidden)
         cut.Find("[data-testid='audit-details-toggle']").Click();
-        Assert.Equal("true", cut.Find("[data-testid='audit-details-toggle']").GetAttribute("aria-expanded"));
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid='audit-details-toggle']").GetAttribute("aria-expanded")));
         Assert.Empty(cut.FindAll("[data-testid='audit-row-9999']"));
 
         // Toggle "Show all settings" -> enterprise-only row appears

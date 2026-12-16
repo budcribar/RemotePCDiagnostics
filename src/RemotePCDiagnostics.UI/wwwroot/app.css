@@ -2284,3 +2284,36 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 /* On a phone the "Watch low load for" label wraps above its picker instead of pushing the picker off the screen. */
 .cooling .toolbar label.cooling-mode-label { flex-wrap: wrap; max-width: 100%; }
 .cooling .toolbar select { max-width: 100%; }
+
+/* ---------- Service page: three steps, one thing to do at a time ---------- */
+.sp-page { max-width: 860px; margin: 0 auto; }
+.sp-steps { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-5); margin: var(--space-6) 0 var(--space-10); padding: 0; }
+.sp-step { flex: 1 1 160px; border-bottom: 3px solid var(--border); color: var(--text-muted); }
+.sp-step.is-done { border-color: var(--chip-ok); color: var(--text); } .sp-step.is-now { border-color: var(--accent); color: var(--text-strong); font-weight: 600; }
+.sp-step > * { display: flex; align-items: center; gap: var(--space-5); width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+.sp-step > button { cursor: pointer; } .sp-step > button:hover { color: var(--accent); }
+.sp-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-strong); font-size: var(--fs-sm); font-weight: 700; }
+.is-now .sp-num { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); } .is-done:not(.is-now) .sp-num { border-color: var(--chip-ok); color: var(--chip-ok); }
+.sp-section { display: flex; flex-direction: column; gap: var(--space-6); }
+.sp-section h2 { margin: 0; font-size: var(--fs-3xl); color: var(--text-strong); } .sp-section h3 { margin: var(--space-5) 0 0; font-size: var(--fs-md); color: var(--text-strong); }
+.sp-lead { margin: 0; color: var(--text-muted); font-size: var(--fs-md); line-height: 1.5; }
+.sp-section .meta { display: block; margin: 2px 0 0; line-height: 1.5; }
+.sp-configs { display: grid; gap: var(--space-5); }
+.sp-config { display: flex; align-items: center; gap: var(--space-7); padding: var(--space-6) var(--space-8); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); cursor: pointer; }
+.sp-config.is-picked { border-color: var(--accent); background: var(--surface-active); } .sp-config:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sp-page input[type=radio], .sp-page input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.sp-link { align-self: flex-start; min-height: 36px; font-size: var(--fs-sm); }
+.sp-modify { display: flex; flex-direction: column; gap: var(--space-5); } .sp-check { display: flex; align-items: center; gap: var(--space-5); min-height: 40px; font-weight: 600; cursor: pointer; }
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); } .sp-row > span:first-child { flex: 1 1 260px; }
+.sp-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-8); margin-top: var(--space-4); } .sp-go .meta { flex: 1 1 260px; margin: 0; } .sp-go .btn, .sp-actions .btn { width: auto; }
+.sp-big { min-height: 48px; padding: 0 var(--space-10); font-size: var(--fs-md); }
+.sp-progress .progress { max-width: none; height: 12px; margin: var(--space-5) 0 0; }
+.sp-fixes { padding: var(--space-2) var(--space-8); }
+.sp-fix, .sp-person, .sp-result, .sp-change { display: flex; align-items: flex-start; gap: var(--space-6); padding: var(--space-6) 0; } .sp-fix { cursor: pointer; }
+.sp-fixes > * + * { border-top: 1px solid var(--border); }
+.sp-person, .sp-result, .sp-change { flex-wrap: wrap; align-items: center; } .sp-person > span:first-child, .sp-result > span:first-child, .sp-change > strong { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.sp-change .meta { flex: 0 1 110px; margin: 0; } .sp-after { flex: 0 1 190px; font-weight: 600; } .sp-after.is-good { color: var(--chip-ok); }
+.sp-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.sp-area { display: flex; align-items: center; gap: var(--space-6); } .sp-area button { flex: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 44px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .sp-area button strong { flex: 1; } .sp-area .meta { margin: 0; }
+.sp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-7); } .sp-cards .card { display: flex; flex-direction: column; gap: var(--space-4); } .sp-cards h3 { margin: 0; } .sp-cards .meta { flex: 1; }
+.sp-list { margin: 0; padding-left: var(--space-9); }

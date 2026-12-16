@@ -25,7 +25,7 @@
     <value>ダッシュボード</value>
   </data>
   <data name="Nav.Workflow" xml:space="preserve">
-    <value>サービス手順</value>
+    <value>サービス</value>
   </data>
   <data name="Nav.Checks" xml:space="preserve">
     <value>診断チェック</value>
@@ -5030,4 +5030,67 @@
   <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>エージェントが必要なテストと修復は、起動するまで表示されません。</value></data>
   <data name="Dashboard.StartAgent" xml:space="preserve"><value>エージェントを起動</value></data>
   <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>エージェントを起動できませんでした。この PC を再起動するか、Windows の「サービス」で「Remote PC Diagnostics Agent」を開始してください。</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Common.View" xml:space="preserve"><value>表示</value></data>
+  <data name="Service.AgainSub" xml:space="preserve"><value>新しい結果がこの最初のチェックに置き換わります。</value></data>
+  <data name="Service.AgainTitle" xml:space="preserve"><value>もう一度チェックしますか？</value></data>
+  <data name="Service.AgentNeeded" xml:space="preserve"><value>Agent が接続されていないため、Agent が必要な修復は表示されません。</value></data>
+  <data name="Service.AllPass" xml:space="preserve"><value>完了しました。{0} 件のテストすべてに合格しました。</value></data>
+  <data name="Service.Back" xml:space="preserve"><value>サービスに戻る</value></data>
+  <data name="Service.CanFix" xml:space="preserve"><value>RPCD で修復できます</value></data>
+  <data name="Service.CanLeave" xml:space="preserve"><value>このページを離れてもかまいません。</value></data>
+  <data name="Service.CarriesOn" xml:space="preserve"><value>その後は自動で続行します。</value></data>
+  <data name="Service.CertificateSub" xml:space="preserve"><value>販売用: ハードウェア テストの結果と確認用コード。</value></data>
+  <data name="Service.CertificateTitle" xml:space="preserve"><value>QA 証明書</value></data>
+  <data name="Service.ChangedForThisService" xml:space="preserve"><value>このサービスのみ変更されています。</value></data>
+  <data name="Service.CheckingHandsOn" xml:space="preserve"><value>このページを離れてもかまいません。残り {0} 件の手動テストは最後に行われ、操作を待ちます。</value></data>
+  <data name="Service.CheckingTitle" xml:space="preserve"><value>この PC をチェックしています</value></data>
+  <data name="Service.Configuration" xml:space="preserve"><value>構成</value></data>
+  <data name="Service.Done" xml:space="preserve"><value>完了しました。</value></data>
+  <data name="Service.FirstSub" xml:space="preserve"><value>{1} 件中 {0} 件のテストに合格しました。</value></data>
+  <data name="Service.FirstTitle" xml:space="preserve"><value>最初のチェック</value></data>
+  <data name="Service.FixPlural" xml:space="preserve"><value>{0} 件の問題を修復して再チェック</value></data>
+  <data name="Service.FixSingular" xml:space="preserve"><value>{0} 件の問題を修復して再チェック</value></data>
+  <data name="Service.FixingSub" xml:space="preserve"><value>修復後にテストを再実行するため、レポートで前後を比較できます。このページを離れてもかまいません。</value></data>
+  <data name="Service.FixingTitle" xml:space="preserve"><value>修復して再チェックしています</value></data>
+  <data name="Service.ForThisServiceOnly" xml:space="preserve"><value>ここでの変更はこのサービスにのみ適用されます。</value></data>
+  <data name="Service.HideConfiguration" xml:space="preserve"><value>構成を隠す</value></data>
+  <data name="Service.MakeCertificate" xml:space="preserve"><value>QA 証明書を作成する</value></data>
+  <data name="Service.MakeReports" xml:space="preserve"><value>レポートを作成</value></data>
+  <data name="Service.Measured" xml:space="preserve"><value>測定済み</value></data>
+  <data name="Service.Measuring" xml:space="preserve"><value>速度を測定しています</value></data>
+  <data name="Service.ModifyConfiguration" xml:space="preserve"><value>構成を変更</value></data>
+  <data name="Service.ModifyConfigurationChanged" xml:space="preserve"><value>構成を変更 (変更済み)</value></data>
+  <data name="Service.NeedsYou" xml:space="preserve"><value>操作が必要</value></data>
+  <data name="Service.New" xml:space="preserve"><value>新しいサービスを開始</value></data>
+  <data name="Service.NoProblems" xml:space="preserve"><value>問題は見つかりませんでした</value></data>
+  <data name="Service.OthersPassed" xml:space="preserve"><value>{0} 件のテストに合格しました。</value></data>
+  <data name="Service.ProblemPlural" xml:space="preserve"><value>{0} 件の問題が見つかりました</value></data>
+  <data name="Service.ProblemSingular" xml:space="preserve"><value>1 件の問題が見つかりました</value></data>
+  <data name="Service.Publish" xml:space="preserve"><value>ポータルに公開</value></data>
+  <data name="Service.ReportingTitle" xml:space="preserve"><value>レポートを作成しています</value></data>
+  <data name="Service.ReportSub" xml:space="preserve"><value>お客様用: 見つかった問題、変更内容、前後の速度。</value></data>
+  <data name="Service.ReportTitle" xml:space="preserve"><value>サービス レポート</value></data>
+  <data name="Service.RestartsOnce" xml:space="preserve"><value>PC は 1 回再起動します。</value></data>
+  <data name="Service.RestartsTwice" xml:space="preserve"><value>PC は 2 回再起動します。</value></data>
+  <data name="Service.RunFirstAgain" xml:space="preserve"><value>最初のチェックをやり直す</value></data>
+  <data name="Service.Settling" xml:space="preserve"><value>再起動後に Windows が落ち着くのを待っています</value></data>
+  <data name="Service.SignInAfterRestart" xml:space="preserve"><value>サインイン画面で止まった場合は、サインインすると続行します。</value></data>
+  <data name="Service.SomeLeft" xml:space="preserve"><value>完了しました。{1} 件中 {0} 件のテストはまだ対応が必要です。</value></data>
+  <data name="Service.Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Service.StartCheck" xml:space="preserve"><value>チェックを開始</value></data>
+  <data name="Service.StartSub" xml:space="preserve"><value>修復が必要な箇所を見つけ、「修復前」の記録を保存します。この時点では PC に変更は加えません。</value></data>
+  <data name="Service.StartTitle" xml:space="preserve"><value>この PC をチェック</value></data>
+  <data name="Service.StepCheck" xml:space="preserve"><value>チェック</value></data>
+  <data name="Service.StepFix" xml:space="preserve"><value>修復</value></data>
+  <data name="Service.StepReport" xml:space="preserve"><value>レポート</value></data>
+  <data name="Service.StepsAria" xml:space="preserve"><value>サービスの手順</value></data>
+  <data name="Service.TestAgain" xml:space="preserve"><value>再テスト</value></data>
+  <data name="Service.TestCount" xml:space="preserve"><value>{0} 件のテスト</value></data>
+  <data name="Service.TestsAndCertificate" xml:space="preserve"><value>{0} 件のテストと QA 証明書</value></data>
+  <data name="Service.TestsDone" xml:space="preserve"><value>{1} 件中 {0} 件完了</value></data>
+  <data name="Service.UndoMyChanges" xml:space="preserve"><value>変更を元に戻す</value></data>
+  <data name="Service.UntickHint" xml:space="preserve"><value>変更したくない項目のチェックを外してください。</value></data>
+  <data name="Service.ViewFirst" xml:space="preserve"><value>最初のレポートを表示</value></data>
+  <data name="Service.Working" xml:space="preserve"><value>処理中…</value></data>
 </root>

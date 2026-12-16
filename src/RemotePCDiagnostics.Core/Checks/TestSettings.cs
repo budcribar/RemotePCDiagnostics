@@ -79,7 +79,16 @@ public sealed class TestSettingsService
     /// is always on.
     /// </summary>
     public bool IsEnabled(string moduleSlug) =>
-        TestCatalog.ForModule(moduleSlug) is not { } test || Settings.IsOn(test.Id);
+        TestCatalog.ForModule(moduleSlug) is not { } test || (ServiceTests?.Contains(test.Id) ?? Settings.IsOn(test.Id));
+
+    /// <summary>The ticks of the service that is checking the PC right now; they count instead of this PC's own until it is done. Never saved.</summary>
+    public IReadOnlySet<string>? ServiceTests { get; private set; }
+
+    public void UseForService(IEnumerable<string>? testIds)
+    {
+        ServiceTests = testIds?.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Raise();
+    }
 
     /// <summary>True when the test that runs <paramref name="moduleSlug"/> is ticked; null when the module isn't in the test list.</summary>
     public bool? IsTicked(string moduleSlug) =>

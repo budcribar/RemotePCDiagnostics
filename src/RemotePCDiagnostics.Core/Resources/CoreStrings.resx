@@ -978,4 +978,5 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Mod.Programs.ColItem" xml:space="preserve"><value>Item</value></data>
   <data name="Mod.Programs.ColValue" xml:space="preserve"><value>Value</value></data>
   <data name="Mod.Programs.ReadFailed" xml:space="preserve"><value>The installed programs couldn't be read.</value></data>
+  <data name="Service.CheckingAgain" xml:space="preserve"><value>Checking again after the fixes…</value></data>
 </root>

@@ -219,7 +219,8 @@ try {
   await page.screenshot({ path: `${outDir}/history.png`, fullPage: true });
 
   // QA Certificate page: renders Hardware QA Check (with select all/none) and live 1-page QR certificate preview.
-  await page.getByTestId('nav-certificates').click();
+  // Not in the menu any more (the Service page makes the certificate); the page itself is still there.
+  await page.evaluate(() => window.Blazor.navigateTo('certificates'));
   await page.getByTestId('branding-title').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('bench-qa-select-all').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('bench-qa-start').waitFor({ state: 'visible', timeout: 15_000 });
@@ -252,14 +253,10 @@ try {
   } else if (simulateStandardUser) {
     await page.getByTestId('nav-workflow').click();
     await page.getByTestId('wf-title').waitFor({ state: 'visible', timeout: 15_000 });
-    await page.getByTestId('wf-admin-callout').waitFor({ state: 'visible', timeout: 15_000 });
-    await page.getByTestId('wf-enable-admin-btn').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByTestId('wf-start-checks').waitFor({ state: 'visible', timeout: 15_000 });
     await page.screenshot({ path: `${outDir}/workflow-standard-user.png`, fullPage: true });
 
-    await page.getByTestId('wf-enable-admin-btn').click();
-    await page.getByTestId('admin-mode-restricted').waitFor({ state: 'hidden', timeout: 15_000 });
-    await page.getByTestId('wf-admin-callout').waitFor({ state: 'detached', timeout: 15_000 });
-    console.log('Admin Repair Mode helper connected over Named Pipe; Restricted Mode pill hidden');
+    console.log('Service page: opens on step 1');
   }
 
   await page.getByTestId('nav-about').click();

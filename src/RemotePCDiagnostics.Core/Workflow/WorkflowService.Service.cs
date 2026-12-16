@@ -1,0 +1,157 @@
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Benchmarks;
+using RemotePCDiagnostics.Core.Optimizations;
+using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.TestPlan;
+
+namespace RemotePCDiagnostics.Core.Workflow;
+
+/// <summary>
+/// A service on the Service page: check the PC with one of the shop's configurations, fix what was found, check the same tests again and
+/// write the reports. The fixing, restarts and benchmarks are the workflow's own; this part runs the tests and compares them.
+/// </summary>
+public sealed partial class WorkflowService
+{
+    /// <summary>This PC's test settings: during a check they follow the service's ticks instead.</summary>
+    public Checks.TestSettingsService? Tests { get; init; }
+    public PhysicalBenchQaService? PhysicalQa { get; init; }
+
+    /// <summary>Runs these tests (<see cref="BenchQaRunner.RunForServiceAsync"/>); false when it was stopped. Set once the runner exists, as it needs this service.</summary>
+    public Func<IReadOnlyCollection<string>, StressLength, CancellationToken, Task<bool>>? RunTests { get; set; }
+
+    /// <summary>The test being run again from the list of problems, or null.</summary>
+    public string? Retesting { get; private set; }
+
+    /// <summary>True when this PC has what the test needs, so a service can offer it.</summary>
+    public bool CanTest(TestInfo test) =>
+        test.Id == TestCatalog.Benchmark ? bench.Settings.Enabled.Count > 0 : test.Modules.Any(diag.CanRun);
+
+    /// <summary>Review with nothing ticked: a service goes straight to its reports.</summary>
+    private bool NothingToFix => State is { Service: not null, Approved.Count: 0 };
+
+    private List<IDiagnosticModule> ServiceModules(IEnumerable<string> testIds)
+    {
+        var names = testIds.Where(id => id != TestCatalog.Benchmark).Select(TestCatalog.Find).OfType<TestInfo>().SelectMany(t => t.Modules).ToList();
+        return names.Where(diag.CanRun).Select(n => diag.Modules.First(m => string.Equals(m.Name, n, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
+    /// <summary>Starts a service with its first check. No-op while one is checking or running.</summary>
+    public Task StartServiceAsync(ServicePlan plan, CancellationToken ct = default)
+    {
+        if (Busy || State.IsRunning || State.Stage == WorkflowStage.Checking) return Task.CompletedTask;
+        _qaDrafts?.Clear(); // rows of an earlier PC visit don't belong on this service's certificate
+        var tests = TestCatalog.Normalize(plan.Tests).Where(id => CanTest(TestCatalog.Find(id)!)).ToList();
+        return RunChecksAsync(plan with { Tests = tests, StartedUtc = Clock.GetUtcNow(), First = [], FirstFinishedUtc = null, FirstReportPath = null, Last = [], CertificatePath = null },
+            forceRerun: true, ct);
+    }
+
+    private async Task RunServiceTestsAsync(ServicePlan plan, IReadOnlyList<string> testIds, CancellationToken ct)
+    {
+        var tests = testIds.Where(id => id != TestCatalog.Benchmark).ToList();
+        if (tests.Count == 0 || RunTests is not { } run) return;
+        void OnResult(object? sender, DiagnosticResult r)
+        {
+            UpdateCheckItem(r.ModuleName, item => item with { Status = r.Status, Message = r.Message });
+            Raise();
+        }
+        void OnProgress(object? sender, (string ModuleName, CheckProgress? Progress) e)
+        {
+            if (e.Progress is not { } p) return;
+            UpdateCheckItem(e.ModuleName, item => item with { Message = p.Message, Step = p.Step, Total = p.Total });
+            Raise();
+        }
+        Tests?.UseForService(plan.Tests);
+        results.Changed += OnResult;
+        diag.ProgressChanged += OnProgress;
+        try
+        {
+            if (!await run(tests, plan.StressLength, ct).ConfigureAwait(false)) throw new OperationCanceledException(ct);
+        }
+        finally
+        {
+            diag.ProgressChanged -= OnProgress;
+            results.Changed -= OnResult;
+            Tests?.UseForService(null);
+        }
+        ct.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>The service's tests as their latest results stand; tests that can't run here or haven't run are left out.</summary>
+    private List<ServiceTest> Results(ServicePlan plan) => ServiceModules(plan.Tests)
+        .Select(m => (Module: m, Result: results.Get(m.Name)))
+        .Where(x => x.Result.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error && !Checks.CheckEnableRules.IsTurnedOff(x.Result))
+        .Select(x => new ServiceTest(TestCatalog.ForModule(x.Module.Name)!.Id, diag.Catalog.DisplayName(x.Module.Name), x.Result.Status, x.Result.Message)).ToList();
+
+    /// <summary>The service's tests as they stand now; empty without a service.</summary>
+    public IReadOnlyList<ServiceTest> CurrentResults => State.Service is { } plan ? Results(plan) : [];
+
+    private void SaveFirstCheck()
+    {
+        if (State.Service is not { } plan) return;
+        var path = SaveHardwareQaCertificate(physicalQa: PhysicalQa?.Current, stage: HardwareQaStage.Intake);
+        Save(s => s with { Service = plan with { First = Results(plan), FirstFinishedUtc = Clock.GetUtcNow(), FirstReportPath = path } });
+    }
+
+    private void SaveLastCheck()
+    {
+        if (State.Service is not { } plan) return;
+        var path = plan.MakeCertificate ? SaveHardwareQaCertificate(physicalQa: PhysicalQa?.Current, stage: HardwareQaStage.Final) : null;
+        Save(s => s with { Service = plan with { Last = Results(plan), CertificatePath = path } });
+    }
+
+    /// <summary>Runs one test again from the list of problems (the person changed something) and updates the list. Their ticks stay.</summary>
+    public async Task RetestAsync(string testId, CancellationToken ct = default)
+    {
+        if (State is not { Stage: WorkflowStage.Review, Service: { } plan } || !plan.Has(testId)) return;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        lock (_gate)
+        {
+            if (_workflowBusy || _changeQueueBusy) return;
+            _workflowBusy = true;
+        }
+        _cts = cts;
+        Retesting = testId;
+        Raise();
+        try
+        {
+            await RunServiceTestsAsync(plan, [testId], cts.Token).ConfigureAwait(false);
+            IReadOnlyList<MemorySuggestion> suggestions = memory is null ? [] : [.. memory.Suggestions, .. memory.StorageSuggestions];
+            SaveReview(suggestions, plan, ServiceModules(plan.Tests).Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        }
+        catch (OperationCanceledException) { Log("test again cancelled"); }
+        catch (Exception ex) { LogWarn("test again failed: " + ex); }
+        finally
+        {
+            if (ReferenceEquals(_cts, cts)) _cts = null;
+            Retesting = null;
+            lock (_gate) _workflowBusy = false;
+            Raise();
+        }
+    }
+
+    /// <summary>Stops <see cref="RetestAsync"/>; the review stays.</summary>
+    public void StopRetest() { if (Retesting is not null) try { _cts?.Cancel(); } catch (ObjectDisposedException) { } }
+
+    /// <summary>
+    /// After the fixes: the service's tests once more, so the reports show before and after. Left out are hands-on tests (nobody may be at
+    /// the PC), tests that passed and that the shop doesn't want repeated, and a Windows scan that just confirmed a repair.
+    /// </summary>
+    private async Task CheckServiceAgainAsync(CancellationToken ct)
+    {
+        if (State.Service is not { } plan) return;
+        var skip = ShopQaDefaults.From(Tests?.Settings).SkipPassing;
+        var confirmed = State.RepairFindings.Any(f => f.AfterRestart);
+        var again = plan.Tests.Where(id => id != TestCatalog.Benchmark && TestCatalog.Find(id) is { } t
+            && !BenchQaRunner.GuidedItemIds.Contains(TestCatalog.EffectiveCertItemId(t), StringComparer.OrdinalIgnoreCase)
+            && !(confirmed && id == TestCatalog.WindowsIntegrity)
+            && !(ShopQaDefaults.ShouldSkipWhenPassing(TestCatalog.EffectiveCertItemId(t), skip) && plan.First.Any(f => f.Id == id && f.Status == DiagnosticStatus.Ok))).ToList();
+        lock (_gate)
+        {
+            _checkItems.Clear();
+            foreach (var m in ServiceModules(again)) _checkItems.Add(new(m.Name, m.DisplayName, DiagnosticStatus.NotRun, Localization.CoreText.L("Workflow.Waiting")));
+            _checkItemsSnapshot = [.. _checkItems];
+        }
+        Note(Localization.CoreText.L("Service.CheckingAgain"));
+        await RunServiceTestsAsync(plan, again, ct).ConfigureAwait(false);
+    }
+}
