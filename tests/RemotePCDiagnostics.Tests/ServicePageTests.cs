@@ -194,6 +194,7 @@ public sealed class ServicePageTests : BunitContext
         var flow = Make();
         var cut = Page(flow);
 
+        Dump("1-choose", cut.Markup);
         // Step 1: only the shop's configurations, the one for this kind of PC picked.
         Assert.Contains("is-picked", cut.Find("[data-testid='service-config-laptop']").ClassList);
         Assert.Contains("5 tests and a QA certificate", cut.Find("[data-testid='service-config-laptop']").TextContent); // only what this PC can run
