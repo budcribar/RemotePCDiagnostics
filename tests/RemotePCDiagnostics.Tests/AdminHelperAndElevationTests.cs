@@ -433,26 +433,66 @@ public sealed class AdminHelperAndElevationTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
-    [Fact]
-    public async Task ElevationService_StoreEditionStartsOnlyTheInstalledAgentMsiExe()
+    private sealed class FakeAgentService(AgentServiceState state, bool starts = true) : IAgentService
     {
-        // Once the separate Agent MSI is installed, the Store app may start that Agent.exe with a UAC prompt, never its packaged copy.
+        public int Starts;
+        public AgentServiceState State { get; set; } = state;
+        public bool TryStart(out string? problem)
+        {
+            Starts++;
+            problem = starts ? null : "Windows error 5";
+            if (starts) State = AgentServiceState.Running;
+            return starts;
+        }
+    }
+
+    [Theory]
+    [InlineData(AgentServiceState.NotInstalled)]
+    [InlineData(AgentServiceState.Stopped)]
+    [InlineData(AgentServiceState.Running)]
+    [InlineData(AgentServiceState.Unknown)]
+    public async Task ElevationService_StoreEditionNeverStartsAnAgentExe(AgentServiceState state)
+    {
+        // Neither its own packaged copy nor one the Agent MSI installed: starting either shows a UAC prompt.
         var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "rpcd-store-msi-" + Guid.NewGuid().ToString("N"))).FullName;
         try
         {
-            var pkgDir = Directory.CreateDirectory(Path.Combine(dir, "WindowsApps")).FullName;
-            File.WriteAllText(Path.Combine(pkgDir, ElevationService.AdminHelperExeName), "");
+            File.WriteAllText(Path.Combine(dir, ElevationService.AdminHelperExeName), "");
             var installed = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "RemotePCDiagnosticsAgent")).FullName, ElevationService.AdminHelperExeName);
             File.WriteAllText(installed, "");
-            string? started = null;
-            using var elevation = new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: pkgDir, isProcessElevated: () => false,
-                customConnector: (req, _) => { started = req.HelperExecutablePath; throw new IOException("stop here"); },
-                installedAgentExePath: installed, canStartHelper: false);
-            Assert.True(((IElevationContext)elevation).CanStartHelper);
-            try { await elevation.EnableAdminModeAsync(); } catch (IOException) { }
-            Assert.Equal(installed, started);
+            var started = 0;
+            var service = new FakeAgentService(state, starts: false);
+            using var elevation = new ElevationService(new SessionContext(SessionMode.Local), baseDirectory: dir, isProcessElevated: () => false,
+                customConnector: (_, _) => { started++; throw new IOException("started an Agent.exe"); },
+                installedAgentExePath: installed, canStartHelper: false, agentService: service);
+            Assert.False(((IElevationContext)elevation).CanStartHelper);
+            var r = await elevation.EnableAdminModeAsync();
+            Assert.False(r.Success);
+            Assert.Equal(ElevationService.AgentDidNotStart, r.Message);
+            Assert.Equal(0, started);
+            Assert.Equal(state == AgentServiceState.Stopped ? 1 : 0, service.Starts);
         }
         finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public async Task ElevationService_starting_a_stopped_agent_never_falls_back_to_a_prompt()
+    {
+        var started = 0;
+        var service = new FakeAgentService(AgentServiceState.Stopped, starts: false);
+        using var elevation = new ElevationService(new SessionContext(SessionMode.Local), isProcessElevated: () => false,
+            customConnector: (_, _) => { started++; throw new IOException("started an Agent.exe"); }, agentService: service); // Setup edition
+        Assert.True(elevation.AgentStopped);
+        Assert.False(elevation.AgentReady);
+        Assert.False((await elevation.StartAgentAsync()).Success);
+        Assert.Equal((1, 0), (service.Starts, started));
+
+        service.State = AgentServiceState.Running; // on its way up: what needs it isn't hidden for that moment
+        Assert.True(elevation.AgentReady);
+        Assert.False(elevation.AgentStopped);
+        service.State = AgentServiceState.NotInstalled;
+        Assert.False(elevation.AgentReady);
+        Assert.False(elevation.AgentStopped);
     }
 
     [Fact]

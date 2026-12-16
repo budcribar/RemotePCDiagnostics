@@ -10,13 +10,12 @@ public sealed class WindowsMemoryTestPlugin : IModulePlugin
         services.AddModule(context, sp =>
         {
             var isWindowsOrSim = OperatingSystem.IsWindows() || RemotePCDiagnostics.Core.Simulation.SimulationMode.IsOn;
-            var windowsDiag = sp.GetService<IWindowsMemoryDiagnosticLauncher>()
-                ?? (isWindowsOrSim ? new MdschedLauncher(sp.LoggerFor<MdschedLauncher>()) : null);
+            var elevation = sp.GetService<RemotePCDiagnostics.Core.Session.IElevationContext>();
             return new WindowsMemoryTestModule(
                 offline: isWindowsOrSim ? Offline(sp) : null,
-                windowsDiagnostic: windowsDiag,
                 log: sp.LoggerFor<WindowsMemoryTestModule>(),
-                present: RemotePCDiagnostics.Core.Simulation.SimulationMode.IsOn || (OperatingSystem.IsWindows() && BootMemoryTestFiles.Exist()));
+                present: RemotePCDiagnostics.Core.Simulation.SimulationMode.IsOn || (OperatingSystem.IsWindows() && BootMemoryTestFiles.Exist()),
+                agentReady: elevation is null ? null : () => elevation.AgentReady);
         }, ModuleIds.WindowsMemoryTest, typeof(WindowsMemoryTestPage));
 
     private static OfflineMemoryDiagnostic? Offline(IServiceProvider sp)

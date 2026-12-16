@@ -548,13 +548,11 @@
     {
         if (p.ModuleId is { } id)
         {
-            if (id == ModuleIds.SecurityAudit) return true;
             var byId = BuiltInModules.Descriptors.FirstOrDefault(d => d.Id == id);
             if (byId is not null) return byId.RequiresAgent;
         }
         var bySlug = BuiltInModules.Descriptors.FirstOrDefault(d => string.Equals(d.Slug, p.PluginId, StringComparison.OrdinalIgnoreCase));
-        return bySlug is { RequiresAgent: true }
-            || string.Equals(p.PluginId, ModuleSlugs.SecurityAudit, StringComparison.OrdinalIgnoreCase);
+        return bySlug is { RequiresAgent: true };
     }
 
     private IReadOnlyList<PluginRecord> GetBuiltInDlls() =>

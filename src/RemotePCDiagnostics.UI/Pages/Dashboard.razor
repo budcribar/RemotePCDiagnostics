@@ -104,6 +104,27 @@
 <div class="dash-page dash-sum-list" data-rpcd-page="dashboard" data-rpcd-contract="@BrowserContract.Dashboard">
     <h1 class="sr-only" data-testid="dashboard-title">@L("Nav.Dashboard")</h1>
 
+    @* An installed Agent that isn't running: the tests and repairs that need it are hidden, so say why and offer to start it. *@
+    @if (App.Elevation is { AgentStopped: true })
+    {
+        <section class="card dash-sum-card" role="status" data-testid="dashboard-agent-stopped">
+            <div class="dash-sum-head">
+                <div class="dash-sum-top">
+                    <div class="dash-sum-left">
+                        <span class="dot dot-warning" aria-hidden="true"></span>
+                        <h2 class="dash-sum-title">@L("Dashboard.AgentStopped")</h2>
+                    </div>
+                    <div class="dash-sum-actions">
+                        <button type="button" class="btn btn-primary btn-small" data-testid="dashboard-agent-start" disabled="@_agentStarting" @onclick="StartStoppedAgentAsync">
+                            @(_agentStarting ? L("Common.Starting") : L("Dashboard.StartAgent"))
+                        </button>
+                    </div>
+                </div>
+                <p class="dash-sum-sub">@(_agentStartFailed ? L("Dashboard.AgentStartFailed") : L("Dashboard.AgentStoppedBody"))</p>
+            </div>
+        </section>
+    }
+
     @* Card 1: Computer configuration (always shown, starts collapsed) *@
     <section class="card dash-sum-card" data-testid="dashboard-identity">
         <div role="button" tabindex="0"
@@ -460,6 +481,7 @@
         base.OnInitialized();
         Screen.Changed += OnExternalChanged;
         Diagnostics.RunEnded += OnRunEnded;
+        if (App.Elevation is { } agent) agent.Changed += OnExternalChanged;
         if (App.BenchQa is { } qa) qa.Changed += OnExternalChanged;
         if (App.SensorTest is { } sen) sen.Changed += OnExternalChanged;
         if (Services.GetService<WorkflowService>() is { } wf)
@@ -561,6 +583,7 @@
         _wfRestartTimer = null;
         Screen.Changed -= OnExternalChanged;
         Diagnostics.RunEnded -= OnRunEnded;
+        if (App.Elevation is { } agent) agent.Changed -= OnExternalChanged;
         if (App.BenchQa is { } qa) qa.Changed -= OnExternalChanged;
         if (App.SensorTest is { } sen) sen.Changed -= OnExternalChanged;
         if (_workflow is not null) _workflow.Changed -= OnExternalChanged;
@@ -914,6 +937,19 @@
         }
         if (CardRoute(cardId) is { } route)
             Nav.NavigateTo(route);
+    }
+
+    private bool _agentStartFailed;
+
+    /// <summary>Starts the stopped Agent service. Windows never asks for permission here.</summary>
+    private async Task StartStoppedAgentAsync()
+    {
+        if (App.Elevation is null || _agentStarting) return;
+        _agentStarting = true;
+        _agentStartFailed = false;
+        try { _agentStartFailed = !(await App.Elevation.StartAgentAsync()).Success; }
+        catch { _agentStartFailed = true; }
+        finally { _agentStarting = false; }
     }
 
     private async Task StartAgentAsync()

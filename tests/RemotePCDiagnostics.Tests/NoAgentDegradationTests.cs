@@ -119,7 +119,7 @@ public class NoAgentDegradationTests
     [Fact]
     public void Agent_only_on_demand_modules_are_marked_RequiresAgent_and_hidden_without_agent()
     {
-        foreach (var id in new[] { ModuleIds.DismScanHealth, ModuleIds.SfcVerifyOnly, ModuleIds.DiskSurfaceScan, ModuleIds.DriveSelfTest, ModuleIds.BatteryDrain })
+        foreach (var id in new[] { ModuleIds.DismScanHealth, ModuleIds.SfcVerifyOnly, ModuleIds.DiskSurfaceScan, ModuleIds.DriveSelfTest, ModuleIds.BatteryDrain, ModuleIds.SecurityAudit })
             Assert.True(BuiltInModules.Descriptors.Single(d => d.Id == id).RequiresAgent, $"Expected {id} to have RequiresAgent = true");
 
         var store = new ResultStore();
@@ -137,7 +137,7 @@ public class NoAgentDegradationTests
     }
 
     [Fact]
-    public void Checks_page_leaves_out_combined_integrity_scan_only_when_no_Agent_is_installed()
+    public void Checks_page_leaves_out_combined_integrity_scan_while_no_Agent_is_running()
     {
         var store = new ResultStore();
         var diag = new DiagnosticsService(store, [
@@ -145,11 +145,45 @@ public class NoAgentDegradationTests
             new OnDemandStub(Guid.NewGuid(), "SomeCheck", includeInRunAll: true),
         ]);
         // The Store app on its own cannot run the combined DISM + SFC check, so it isn't listed (or counted as failed).
-        var noAgent = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentInstalled = () => true };
+        var noAgent = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentRunning = () => true };
         Assert.Equal(["SomeCheck"], noAgent.ChecksModules.Select(m => m.Name));
-        // An Agent that is installed but not connected: the combined test stays, with its "turn on Admin Repair Mode" hint.
-        var agentDown = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentInstalled = () => false };
+        // An Agent whose service is running but hasn't answered yet: the combined test stays.
+        var agentDown = new ChecksScreenState(diag, store) { HasAgent = () => false, NoAgentRunning = () => false };
         Assert.Equal(2, agentDown.ChecksModules.Count);
+    }
+
+    [Fact]
+    public void Security_audit_and_boot_memory_test_come_and_go_with_the_Agent()
+    {
+        var running = false;
+        var audit = new RemotePCDiagnostics.Core.Security.SecurityAuditModule(new RemotePCDiagnostics.Core.Security.SecurityAuditOptions { AgentReady = () => running });
+        var memory = new RemotePCDiagnostics.Modules.WindowsMemoryTest.WindowsMemoryTestModule(agentReady: () => running);
+        var store = new ResultStore();
+        var diag = new DiagnosticsService(store, [audit, memory]);
+        Assert.Empty(diag.Modules);
+        Assert.False(diag.CanRun(ModuleSlugs.SecurityAudit));
+        Assert.Contains("needs the Agent", audit.NotPresentReason);
+        Assert.Contains("needs the Agent", memory.NotPresentReason);
+
+        var touched = new List<string>();
+        store.Changed += (_, r) => { lock (touched) touched.Add(r.ModuleName); };
+        running = true;
+        diag.RefreshPresence();
+        Assert.Equal(2, diag.Modules.Count);
+        Assert.Null(audit.NotPresentReason);
+        lock (touched) Assert.Contains(ModuleSlugs.SecurityAudit, touched); // pages draw again
+
+        running = false;
+        diag.RefreshPresence();
+        Assert.Empty(diag.Modules);
+    }
+
+    [Fact]
+    public void Boot_memory_test_stays_hidden_where_Windows_has_none_even_with_an_Agent()
+    {
+        var m = new RemotePCDiagnostics.Modules.WindowsMemoryTest.WindowsMemoryTestModule(present: false, agentReady: () => true);
+        Assert.False(m.IsPresent);
+        Assert.Contains("Windows on Arm", m.NotPresentReason);
     }
 
     private sealed class OnDemandStub(Guid id, string name, bool includeInRunAll = false) : IDiagnosticModule

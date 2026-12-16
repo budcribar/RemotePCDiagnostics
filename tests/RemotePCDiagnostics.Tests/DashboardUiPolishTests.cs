@@ -58,6 +58,41 @@ public class DashboardUiPolishTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='dashboard-runall']"));
     }
 
+    private sealed class StoppedAgent : IElevationContext
+    {
+        public bool IsProcessElevated => false;
+        public bool IsAdminHelperConnected { get; private set; }
+        public bool AgentStopped => !IsAdminHelperConnected;
+        public bool CanStart { get; set; }
+        public int Prompts;
+        public event Action? Changed;
+        public Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default) { Prompts++; return Task.FromResult(new ElevationResult(false, true, "")); }
+        public Task<ElevationResult> StartAgentAsync(CancellationToken ct = default)
+        {
+            IsAdminHelperConnected = CanStart;
+            if (CanStart) Changed?.Invoke();
+            return Task.FromResult(new ElevationResult(CanStart, false, ""));
+        }
+    }
+
+    [Fact]
+    public void Dashboard_says_the_agent_is_stopped_and_starts_it_without_asking_for_permission()
+    {
+        RegisterDashboardServices(new ResultStore());
+        var agent = new StoppedAgent();
+        Services.AddSingleton(new AppServices(Elevation: agent));
+        var cut = Render<Dashboard>();
+        Assert.Contains("The Agent is stopped", cut.Find("[data-testid='dashboard-agent-stopped']").TextContent);
+
+        cut.Find("[data-testid='dashboard-agent-start']").Click();
+        cut.WaitForAssertion(() => Assert.Contains("didn't start", cut.Find("[data-testid='dashboard-agent-stopped']").TextContent));
+
+        agent.CanStart = true;
+        cut.Find("[data-testid='dashboard-agent-start']").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='dashboard-agent-stopped']")));
+        Assert.Equal(0, agent.Prompts);
+    }
+
     [Fact]
     public void Dashboard_ChecksSummary_StartsCollapsed_AndFiltersByPillType()
     {

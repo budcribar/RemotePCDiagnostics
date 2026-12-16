@@ -7,13 +7,14 @@ namespace RemotePCDiagnostics.Modules.WindowsMemoryTest;
 /// Schedules the boot test through the Agent (with optional clean restart + automatic RPCD resume),
 /// reads <c>Microsoft-Windows-MemoryDiagnostics-Results</c> from the Event Log after sign-in,
 /// and surfaces pass/fail results as its own diagnostic module.
-/// Hidden when Windows has no boot memory test (<see cref="BootMemoryTestFiles"/>), as on Arm PCs.
+/// Hidden when Windows has no boot memory test (<see cref="BootMemoryTestFiles"/>), as on Arm PCs, and while no Agent is running:
+/// scheduling the test needs administrator rights, which only the Agent has.
 /// </summary>
 public sealed class WindowsMemoryTestModule(
     OfflineMemoryDiagnostic? offline = null,
-    IWindowsMemoryDiagnosticLauncher? windowsDiagnostic = null,
     ILogger? log = null,
-    bool present = true) : IHardwareGatedModule, IOfflineMemoryHost
+    bool present = true,
+    Func<bool>? agentReady = null) : IHardwareGatedModule, IOfflineMemoryHost
 {
     public const string ModuleName = ModuleSlugs.WindowsMemoryTest;
 
@@ -25,17 +26,16 @@ public sealed class WindowsMemoryTestModule(
     public event EventHandler<DiagnosticResult>? Updated;
 
     /// <summary>Known from the start (a file check), so a restart's result page can open right away.</summary>
-    public bool IsPresent => present;
-    public Task<bool> DetectPresenceAsync(CancellationToken ct = default) => Task.FromResult(present);
-    public string? NotPresentReason => present ? null : "Windows on this PC doesn't include the boot memory test (Windows on Arm leaves it out).";
+    public bool IsPresent => present && agentReady?.Invoke() != false;
+    public Task<bool> DetectPresenceAsync(CancellationToken ct = default) => Task.FromResult(IsPresent);
+    public string? NotPresentReason => !present ? "Windows on this PC doesn't include the boot memory test (Windows on Arm leaves it out)."
+        : IsPresent ? null : "it needs the Agent, which isn't running on this PC.";
 
     public OfflineMemoryDiagnostic? Offline => offline;
-    public bool CanLaunchWindowsDiagnostic => windowsDiagnostic is not null;
-    public bool LaunchWindowsDiagnostic() => windowsDiagnostic?.Launch() ?? false;
 
     public Task<ModuleAvailability> CheckAvailabilityAsync(CancellationToken ct = default)
     {
-        if (offline is null && windowsDiagnostic is null)
+        if (offline is null)
             return Task.FromResult(ModuleAvailability.Unavailable("Windows Memory Diagnostic is only available on Windows."));
         return Task.FromResult(ModuleAvailability.Available);
     }
@@ -46,9 +46,7 @@ public sealed class WindowsMemoryTestModule(
         {
             var r = MakeResult(
                 DiagnosticStatus.Warning,
-                windowsDiagnostic is not null
-                    ? "Open Windows Memory Diagnostic below to schedule a pre-boot RAM test."
-                    : "Windows Memory Diagnostic is unavailable on this PC.");
+                "Windows Memory Diagnostic is unavailable on this PC.");
             Updated?.Invoke(this, r);
             return r;
         }

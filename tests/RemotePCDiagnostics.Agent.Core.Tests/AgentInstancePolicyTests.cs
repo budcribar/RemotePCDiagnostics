@@ -120,6 +120,9 @@ public class AgentInstancePolicyTests
         Assert.DoesNotContain(AgentServiceControl.ArgumentsFor(disableCurrent), arg => arg.Contains("start=", StringComparison.Ordinal));
         Assert.Contains(AgentServiceControl.ArgumentsFor(ensure), arg => arg.Contains("start= " + AgentServiceControl.AutomaticStartType, StringComparison.Ordinal));
         Assert.Contains(AgentServiceControl.ArgumentsFor(ensure), arg => arg.Contains(AgentServiceControl.FailureRestartActions, StringComparison.Ordinal));
+        // People signed in at the PC may start the service (RP) but not stop (WP), change (DC) or delete (SD) it.
+        Assert.Contains(AgentServiceControl.ArgumentsFor(ensure), arg => arg.StartsWith("sdset ", StringComparison.Ordinal) && arg.EndsWith(AgentServiceControl.ServiceRights, StringComparison.Ordinal));
+        Assert.Contains("(A;;CCLCSWRPLOCRRC;;;IU)", AgentServiceControl.ServiceRights);
 
         var sideBySide = AgentInstancePolicy.SideBySideInstallPaths(services, CurrentExe);
         Assert.Contains(LegacyExe, sideBySide);

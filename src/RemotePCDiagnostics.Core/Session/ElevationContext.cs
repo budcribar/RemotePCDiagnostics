@@ -39,6 +39,18 @@ public interface IElevationContext
     /// </summary>
     bool CanStartHelper => true;
 
+    /// <summary>
+    /// The Agent does admin work for this app, or its service is running and about to. False hides what needs the Agent, the same way
+    /// missing hardware does: no Agent, a stopped one, or one that only answers reads for this Windows account.
+    /// </summary>
+    bool AgentReady => HasAdminCapabilities;
+
+    /// <summary>The Agent is installed but its service is stopped: the Dashboard says so and offers <see cref="StartAgentAsync"/>.</summary>
+    bool AgentStopped => false;
+
+    /// <summary>Starts the stopped Agent service and connects to it. Never shows a permission prompt, in any edition.</summary>
+    Task<ElevationResult> StartAgentAsync(CancellationToken ct = default) => Task.FromResult(new ElevationResult(false, false, "The Agent can't be started from here."));
+
     event Action? Changed;
 
     Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default);
@@ -76,6 +88,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private readonly Func<bool> _isProcessElevated;
     private readonly Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? _customConnector;
     private readonly bool _canStartHelper;
+    private readonly IAgentService? _agentService;
     private readonly SemaphoreSlim _enableGate = new(1, 1);
     private readonly object _stateLock = new();
 
@@ -93,7 +106,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? customConnector = null,
         string? initialPipeName = null,
         string? installedAgentExePath = null,
-        bool canStartHelper = true)
+        bool canStartHelper = true,
+        IAgentService? agentService = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _canStartHelper = canStartHelper;
@@ -102,6 +116,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         _installedAgentExePath = string.IsNullOrWhiteSpace(installedAgentExePath) ? null : installedAgentExePath;
         _isProcessElevated = isProcessElevated ?? DetectProcessElevated;
         _customConnector = customConnector;
+        _agentService = agentService ?? (customConnector is null && OperatingSystem.IsWindows() ? new WindowsAgentService() : null);
 
         var initialPipe = !string.IsNullOrWhiteSpace(initialPipeName)
             ? initialPipeName
@@ -154,7 +169,6 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 
     /// <summary>
     /// The Agent.exe of a separately installed Agent MSI (Program Files\RemotePCDiagnosticsAgent), or null when none is installed.
-    /// The Store edition only ever starts this copy elevated, never the Agent.exe inside its own package.
     /// </summary>
     public static string? FindInstalledAgentExe(string? installedAgentExePath = null)
     {
@@ -167,10 +181,52 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     public bool IsProcessElevated => _isProcessElevated();
 
     /// <summary>
-    /// True when Admin Repair Mode can start an elevated Agent: always in the Setup edition; in the Store edition only
-    /// once the separate Agent MSI is installed (the package's own Agent.exe is never started elevated).
+    /// True when Admin Repair Mode can start an elevated Agent, which shows a UAC prompt: the Setup edition. Never the Store edition: it
+    /// only connects to an Agent that is running, or starts the stopped service without a prompt (<see cref="StartAgentAsync"/>).
     /// </summary>
-    public bool CanStartHelper => _canStartHelper || FindInstalledAgentExe(_installedAgentExePath) is not null;
+    public bool CanStartHelper => _canStartHelper;
+
+    public bool AgentReady => HasAdminCapabilities || (!IsAdminHelperConnected && _agentService?.State == AgentServiceState.Running);
+
+    public bool AgentStopped => !HasAdminCapabilities && _agentService?.State == AgentServiceState.Stopped;
+
+    /// <summary>How long a started Agent service may take to answer on its pipe.</summary>
+    internal static TimeSpan ServiceStartTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>What to do when the stopped Agent service didn't start or didn't answer.</summary>
+    public const string AgentDidNotStart = "The Agent didn't start. Restart this PC, or start \"Remote PC Diagnostics Agent\" in Windows Services.";
+
+    public async Task<ElevationResult> StartAgentAsync(CancellationToken ct = default)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        await _enableGate.WaitAsync(ct).ConfigureAwait(false);
+        try { return await StartAgentServiceAsync(ct).ConfigureAwait(false); }
+        finally { _enableGate.Release(); }
+    }
+
+    /// <summary>Starts the stopped service as the signed-in user and waits for its pipe. Call with the gate held.</summary>
+    private async Task<ElevationResult> StartAgentServiceAsync(CancellationToken ct)
+    {
+        if (HasAdminCapabilities) return new ElevationResult(true, false, "The Agent is running.");
+        if (_agentService is not { State: AgentServiceState.Stopped } service)
+            return new ElevationResult(false, false, "The Agent service isn't stopped.");
+        if (!service.TryStart(out var problem))
+        {
+            _log?.Warn($"[elevation] The Agent service is stopped and didn't start: {problem}");
+            return new ElevationResult(false, false, AgentDidNotStart);
+        }
+        _log?.Info("[elevation] Started the stopped Agent service.");
+        var deadline = Environment.TickCount64 + (long)ServiceStartTimeout.TotalMilliseconds;
+        while (LocalServicePipeName is { } pipe && Environment.TickCount64 < deadline)
+        {
+            if (await TryConnectPipeAsync(pipe, TimeSpan.FromMilliseconds(500), ct, logFailure: false).ConfigureAwait(false))
+                return HasAdminCapabilities
+                    ? new ElevationResult(true, false, "Connected to the Remote PC Diagnostics Agent.")
+                    : new ElevationResult(false, false, "The Agent is running, but does repairs only for an administrator.");
+            await Task.Delay(250, ct).ConfigureAwait(false);
+        }
+        return new ElevationResult(false, false, AgentDidNotStart);
+    }
 
     /// <summary>What <see cref="EnableAdminModeAsync"/> answers in the Store edition when no Agent service is running.</summary>
     public const string NoHelperInStoreEdition = "The Remote PC Diagnostics Agent isn't installed on this PC. The Microsoft Store app doesn't use administrator rights on its own.";
@@ -250,13 +306,20 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 catch { }
             }
 
-            // The Store edition never starts its own packaged Agent.exe elevated. Admin work goes through a separately
-            // installed Agent: its service (above) or, failing that, the Agent MSI's Agent.exe with a UAC prompt.
-            string? helperExe;
-            if (_canStartHelper)
-                helperExe = ResolveHelperExePath(_baseDirectory, _installedAgentExePath);
-            else if ((helperExe = FindInstalledAgentExe(_installedAgentExePath)) is null)
-                return new ElevationResult(false, false, NoHelperInStoreEdition);
+            // A stopped Agent service is started first, which needs no prompt.
+            ElevationResult? serviceStart = null;
+            if (AgentStopped)
+            {
+                serviceStart = await StartAgentServiceAsync(ct).ConfigureAwait(false);
+                if (serviceStart.Success) return serviceStart;
+            }
+
+            // The Store edition stops here: it never starts an Agent.exe with administrator rights, neither the one in its own package
+            // nor an installed one.
+            if (!_canStartHelper)
+                return serviceStart ?? new ElevationResult(false, false,
+                    FindInstalledAgentExe(_installedAgentExePath) is null ? NoHelperInStoreEdition : AgentDidNotStart);
+            var helperExe = ResolveHelperExePath(_baseDirectory, _installedAgentExePath);
 
             var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
             var clientSid = TryGetCurrentUserSid();
@@ -629,9 +692,16 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         var loops = 0;
         // With no Agent installed (Store edition) this pipe never answers: say so once, not on every 2 s retry.
         var failureLogged = false;
+        // The pipe drops before Windows reports the service as stopped, so a later change of state is announced here.
+        var lastState = _agentService?.State;
         while (Volatile.Read(ref _disposed) == 0)
         {
             loops++;
+            if (_agentService?.State is { } state && state != lastState)
+            {
+                lastState = state;
+                NotifyChanged();
+            }
             if (IsAdminHelperConnected)
             {
                 // Admin Repair Mode took over while this pipe was down (VH1, Nov 28: the app started while an update was replacing

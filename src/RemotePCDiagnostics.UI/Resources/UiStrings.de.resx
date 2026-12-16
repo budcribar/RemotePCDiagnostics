@@ -2643,18 +2643,6 @@
   <data name="Mod1.MemoryTest.ConfirmYesNext" xml:space="preserve">
     <value>Ja, beim nächsten Neustart testen</value>
   </data>
-  <data name="Mod1.MemoryTest.OpenWindowsDiag" xml:space="preserve">
-    <value>Windows-Speicherdiagnose öffnen…</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedLead" xml:space="preserve">
-    <value>Dies kann Ihren PC neu starten.</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedBody" xml:space="preserve">
-    <value>Windows fragt, ob jetzt neu gestartet oder beim nächsten Start des PCs geprüft werden soll. Wenn Sie neu starten, speichern Sie zuerst Ihre Arbeit und schließen Sie Ihre Programme. Die Prüfung dauert mehrere Minuten und der PC startet danach von selbst neu.</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedYes" xml:space="preserve">
-    <value>Ja, öffnen</value>
-  </data>
   <data name="Mod1.MemoryTest.FactQuickTest" xml:space="preserve">
     <value>Schnelltest</value>
   </data>
@@ -2696,12 +2684,6 @@
   </data>
   <data name="Mod1.MemoryTest.MixStandard" xml:space="preserve">
     <value>Standardtest</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedOpened" xml:space="preserve">
-    <value>Die Windows-Speicherdiagnose ist geöffnet. Wählen Sie, ob jetzt neu gestartet oder beim nächsten Start des PCs geprüft werden soll.</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedFailed" xml:space="preserve">
-    <value>Die Windows-Speicherdiagnose konnte auf diesem PC nicht geöffnet werden.</value>
   </data>
   <data name="Mod1.NpuTest.LookingForNpu" xml:space="preserve">
     <value>Suche nach einer NPU…</value>
@@ -5047,4 +5029,8 @@
     <value>Erweitert (~{0} Min.)</value>
   </data>
   <data name="SecurityAudit.AllSettings" xml:space="preserve"><value>Alle Einstellungen ({0})</value></data>
+  <data name="Dashboard.AgentStopped" xml:space="preserve"><value>Der Agent ist angehalten</value></data>
+  <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>Tests und Reparaturen, die ihn brauchen, sind ausgeblendet, bis er läuft.</value></data>
+  <data name="Dashboard.StartAgent" xml:space="preserve"><value>Agent starten</value></data>
+  <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>Der Agent wurde nicht gestartet. Starten Sie diesen PC neu oder starten Sie „Remote PC Diagnostics Agent“ in den Windows-Diensten.</value></data>
 </root>
