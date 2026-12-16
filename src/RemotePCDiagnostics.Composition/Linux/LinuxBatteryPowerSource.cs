@@ -330,6 +330,8 @@ public sealed class LinuxBatteryPowerSource(LinuxSystemFiles files, SystemComman
     private static int? Int(long? v) => v is >= 0 and <= int.MaxValue ? (int)v.Value : null;
 
     /// <summary>power-profiles-daemon's profile (what the desktop's power menu shows), else the firmware's platform profile.</summary>
+    public bool ReadsPowerProfile => true;
+
     public async Task<string?> ReadActivePlanAsync(CancellationToken ct)
     {
         if (commands is not null && await commands.RunAsync("powerprofilesctl", ["get"], CommandTimeout, ct).ConfigureAwait(false) is { ExitCode: 0 } res

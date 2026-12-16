@@ -3,7 +3,7 @@ using System.Globalization;
 namespace RemotePCDiagnostics.Core.Areas;
 
 /// <summary>
-/// Battery health (wear level, cycle count, charge state) and the active Windows power plan, read from <paramref name="source"/>: WMI through
+/// Battery health (wear level, cycle count, charge state) and the active Windows power plan (Linux: power profile), read from <paramref name="source"/>: WMI through
 /// the Agent in the app, and in the Store edition the legacy osquery + powercfg reader when no Agent is connected.
 /// </summary>
 public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log = null, Func<TimeSpan, CancellationToken, Task>? delay = null,
@@ -84,7 +84,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { LogWarn($"{Name}: charger readings unreadable: {ex.Message}"); }
         }
-        return Build(batteries, plan, confirmedDischargingOnAc, confirmedHeldBackOnAc, perf, policy, hp, condition, charger);
+        return Build(batteries, plan, confirmedDischargingOnAc, confirmedHeldBackOnAc, perf, policy, hp, condition, charger, source.ReadsPowerProfile);
     }
 
     /// <summary>
@@ -172,8 +172,11 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         PowerPolicySnapshot? policy = null,
         IReadOnlyList<Battery.HpBatterySetting>? hpCharge = null,
         BatteryConditionInput? condition = null,
-        ChargerReading? charger = null)
+        ChargerReading? charger = null,
+        bool powerProfile = false)
     {
+        // Linux has power profiles (power-profiles-daemon, platform_profile), not Windows power plans.
+        var planWord = powerProfile ? "profile" : "plan";
         if (batteries is null && powerPlan is null) return AreaReport.Failed("Couldn't read battery and power settings on this PC.");
         var cards = new List<AreaCard>();
         var parts = new List<string>();
@@ -217,7 +220,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         var hasAcCapWarning = acCap is < 100;
         var planRows = new List<AreaRow>
         {
-            new(isSaver ? AreaLevel.Warning : AreaLevel.Ok, ["Active power plan", planName]),
+            new(isSaver ? AreaLevel.Warning : AreaLevel.Ok, [$"Active power {planWord}", planName]),
         };
         if (policy?.PowerMode is { Length: > 0 } powerMode)
             planRows.Add(new(AreaLevel.Neutral, ["Power mode", powerMode]));
@@ -243,17 +246,17 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
 
         var planActions = new List<AreaAction>();
         if (isSaver)
-            planActions.Add(new(RemediationKind.SetBalancedPowerPlan, "Switch to Balanced plan", RemediationService.BalancedPlanGuid, "Balanced power plan"));
+            planActions.Add(new(RemediationKind.SetBalancedPowerPlan, $"Switch to Balanced {planWord}", RemediationService.BalancedPlanGuid, $"Balanced power {planWord}"));
         if (hasAcCapWarning && policy?.AcMaxProcessorStateEditable != false)
             planActions.Add(new(RemediationKind.ResetMaxProcessorState, "Set max processor state to 100%", "", "Maximum processor state (AC)"));
         if (hasAcCapWarning && policy?.AcMaxProcessorStateEditable == false)
             planNotes.Add("This setting is controlled by Group Policy and cannot be edited here.");
 
-        cards.Add(new("plan", "Windows power plan", planLevel, planName,
+        cards.Add(new("plan", powerProfile ? "Power profile" : "Windows power plan", planLevel, planName,
             isSaver ? "Power saver reduces CPU speed to save battery"
                 : heldBackOnAc ? "Processor held back while plugged in"
                 : hasAcCapWarning ? $"Configured maximum processor state on AC is {acCap}%"
-                : "Active power scheme",
+                : powerProfile ? "Active power profile" : "Active power scheme",
             ["Detail", "Value"],
             planRows,
             Note: planNotes.Count > 0 ? string.Join(" ", planNotes) : null,
@@ -271,7 +274,7 @@ public sealed class BatteryPowerModule(IBatteryPowerSource source, ILogger? log 
         var chargerCard = ChargerCheck.Card(batteries, charger, dischargingOnAc, heldBackOnAc, processorPerf);
         cards.Add(chargerCard);
         if (chargerCard.Level >= AreaLevel.Warning) parts.Add("charger " + chargerCard.Headline.ToLowerInvariant());
-        if (!string.IsNullOrWhiteSpace(powerPlan)) parts.Add($"{planName} plan");
+        if (!string.IsNullOrWhiteSpace(powerPlan)) parts.Add($"{planName} {planWord}");
         if (heldBackOnAc) parts.Add("processor held back on AC");
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));

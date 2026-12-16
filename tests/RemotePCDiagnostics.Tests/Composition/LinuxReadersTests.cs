@@ -221,6 +221,23 @@ public sealed class LinuxReadersTests : IDisposable
     }
 
     [Fact]
+    public async Task Linux_report_names_a_power_profile_not_a_Windows_power_plan()
+    {
+        Battery("AC", new Dictionary<string, string> { ["type"] = "Mains", ["online"] = "1" });
+        Write("/sys/firmware/acpi/platform_profile", "low-power");
+
+        var report = (AreaReport)(await new BatteryPowerModule(new LinuxBatteryPowerSource(Files)).RefreshAsync(null, TestContext.Current.CancellationToken)).Payload!;
+        var plan = report.Cards.Single(c => c.Id == "plan");
+        Assert.Equal(("Power profile", "Low power"), (plan.Title, plan.Headline));
+        Assert.Equal(["Active power profile", "Low power"], plan.Rows[0].Values);
+        Assert.Equal("Switch to Balanced profile", Assert.Single(plan.Actions!).ButtonText);
+        Assert.DoesNotContain("Windows", plan.Title + plan.Meta + string.Join(" ", plan.Rows.SelectMany(r => r.Values)) + plan.Note);
+
+        // Windows (and simulated/replayed Windows PCs, which run on Linux) keep the power plan wording.
+        Assert.Equal("Windows power plan", BatteryPowerModule.Build([], "Balanced").Cards.Single(c => c.Id == "plan").Title);
+    }
+
+    [Fact]
     public async Task Battery_in_microamp_hours_is_turned_into_milliwatt_hours_with_the_design_voltage()
     {
         Battery("ADP1", new Dictionary<string, string> { ["type"] = "Mains", ["online"] = "0" });
