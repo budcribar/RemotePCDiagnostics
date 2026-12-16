@@ -123,6 +123,8 @@ public class AgentInstancePolicyTests
         // People signed in at the PC may start the service (RP) but not stop (WP), change (DC) or delete (SD) it.
         Assert.Contains(AgentServiceControl.ArgumentsFor(ensure), arg => arg.StartsWith("sdset ", StringComparison.Ordinal) && arg.EndsWith(AgentServiceControl.ServiceRights, StringComparison.Ordinal));
         Assert.Contains("(A;;CCLCSWRPLOCRRC;;;IU)", AgentServiceControl.ServiceRights);
+        // App packages (the sandboxed Store app) may only read the service's status.
+        Assert.Contains("(A;;LC;;;AC)", AgentServiceControl.ServiceRights);
 
         var sideBySide = AgentInstancePolicy.SideBySideInstallPaths(services, CurrentExe);
         Assert.Contains(LegacyExe, sideBySide);
