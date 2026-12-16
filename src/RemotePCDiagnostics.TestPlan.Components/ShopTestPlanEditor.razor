@@ -70,6 +70,20 @@
                 <button type="button" class="@(sel.StressLength == StressLength.Extended ? "on" : "")" data-testid="tp-stress-extended" disabled="@ReadOnly"
                         aria-pressed="@(sel.StressLength == StressLength.Extended ? "true" : "false")" @onclick="() => SetLength(StressLength.Extended)">Extended</button>
             </span>
+            <label class="tp-name">
+                <span>Pick automatically for</span>
+                <select data-testid="tp-auto-for" disabled="@ReadOnly" value="@(sel.AutoFor ?? "")" @onchange="e => SetAutoFor(e.Value?.ToString())">
+                    <option value="">No PCs</option>
+                    <option value="@PcKinds.Laptop">Laptops</option>
+                    <option value="@PcKinds.Desktop">Desktops</option>
+                    <option value="@PcKinds.Gaming">Gaming PCs</option>
+                </select>
+            </label>
+            <label class="tp-name">
+                <input type="checkbox" data-testid="tp-make-certificate" disabled="@ReadOnly" checked="@sel.MakeCertificate"
+                       @onchange="e => ChangeSelected(p => p with { MakeCertificate = e.Value is true })" />
+                <span>Make a QA certificate</span>
+            </label>
             <span class="tp-count" data-testid="tp-total">@sel.Tests.Count of @TestCatalog.All.Count tests</span>
         </div>
         <TestChecklist Ticked="sel.Tests" CertificateTicked="sel.EffectiveCertificateTests" Baseline="@SavedPreset(sel.Id)?.Tests"
@@ -204,11 +218,21 @@
 
     private Task SetLength(StressLength length) => ChangeSelected(p => p with { StressLength = length });
 
+    /// <summary>Gives the selected preset this kind of PC, and takes it from the preset that had it.</summary>
+    private Task SetAutoFor(string? kind)
+    {
+        var auto = PcKinds.Normalize(kind);
+        return Selected is not { } sel ? Task.CompletedTask : Change(p => p with
+        {
+            Presets = p.Presets.Select(x => x.Id == sel.Id ? x with { AutoFor = auto } : auto is not null && x.AutoFor == auto ? x with { AutoFor = null } : x).ToList(),
+        });
+    }
+
     private Task MakeDefault() => Selected is { } sel ? Change(p => p with { DefaultPresetId = sel.Id }) : Task.CompletedTask;
 
     private Task NewPreset() => AddPreset(new TestPreset { Name = UniqueName("New preset"), Tests = BuiltInPresets.Standard.Tests });
 
-    private Task Duplicate() => Selected is { } sel ? AddPreset(sel with { Id = "", Name = UniqueName(sel.Name + " copy") }) : Task.CompletedTask;
+    private Task Duplicate() => Selected is { } sel ? AddPreset(sel with { Id = "", AutoFor = null, Name = UniqueName(sel.Name + " copy") }) : Task.CompletedTask;
 
     private async Task AddPreset(TestPreset preset)
     {
@@ -242,7 +266,8 @@
     /// <summary>Adds back any built-in preset that was deleted, and resets the ones that are still there to their built-in ticks.</summary>
     private Task RestoreBuiltIns() => Change(p =>
     {
-        var list = p.Presets.Where(x => BuiltInPresets.All.All(b => b.Id != x.Id)).ToList();
+        // The built-in ones take their kinds of PC back.
+        var list = p.Presets.Where(x => BuiltInPresets.All.All(b => b.Id != x.Id)).Select(x => BuiltInPresets.All.Any(b => b.AutoFor == x.AutoFor) ? x with { AutoFor = null } : x).ToList();
         return p with { Presets = [.. BuiltInPresets.All, .. list] };
     });
 

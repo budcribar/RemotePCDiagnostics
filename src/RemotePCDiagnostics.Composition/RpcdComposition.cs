@@ -146,6 +146,8 @@ public static class RpcdComposition
                 new AgentTestSettingsStore(sp.GetRequiredService<IElevatedCommandBridge>(), L<AgentTestSettingsStore>()));
             // The Agent saves the shop's new test list every 15 minutes with the app closed or open: show it without a restart.
             tests.StartWatching(TimeSpan.FromMinutes(1));
+            if (OperatingSystem.IsWindows() && sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>() is { } wmi)
+                PcKindReader.Start(tests, wmi, sp.GetService<IElevationContext>(), L<TestSettingsService>());
             return tests;
         });
         services.AddSingleton(sp =>

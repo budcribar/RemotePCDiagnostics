@@ -137,7 +137,7 @@ public sealed class TestSettingsService
     /// The picker's new settings. Only this PC's own choices are taken from it (preset, ticks, stress length, order): the shop's list is
     /// whatever is saved, so a picker drawn before the Agent saved a newer shop list can't put the older one back.
     /// </summary>
-    public void Replace(PcTestSettings settings) => Update(s => settings with { Shop = s.Shop });
+    public void Replace(PcTestSettings settings) => Update(s => settings with { Shop = s.Shop, PcKind = s.PcKind });
 
     private Timer? _watch;
 
@@ -162,6 +162,9 @@ public sealed class TestSettingsService
             catch { /* try again next time */ }
         }, null, interval, interval);
     }
+
+    /// <summary>What kind of PC this is (<see cref="PcKinds"/>): decides which of the shop's presets it follows until someone picks one.</summary>
+    public void SetPcKind(string? kind) => Update(s => s with { PcKind = kind });
 
     public void SetTest(string testId, bool on) => Update(s => s.WithTest(testId, on));
 

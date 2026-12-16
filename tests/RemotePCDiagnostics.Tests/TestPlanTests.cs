@@ -311,6 +311,110 @@ public class TestPlanTests : BunitContext
         Assert.DoesNotContain(snap.Items, i => i.Id == "sensors");
     }
 
+    [Theory]
+    [InlineData(10, "Intel(R) Iris(R) Xe Graphics", PcKinds.Laptop)]
+    [InlineData(10, "NVIDIA GeForce RTX 4070 Laptop GPU", PcKinds.Laptop)] // a gaming laptop is a laptop first
+    [InlineData(31, "Qualcomm(R) Adreno(TM) X1-85 GPU", PcKinds.Laptop)]
+    [InlineData(3, "Intel(R) UHD Graphics 770", PcKinds.Desktop)]
+    [InlineData(3, "NVIDIA GeForce RTX 4070", PcKinds.Gaming)]
+    [InlineData(7, "NVIDIA GeForce GTX 1660 SUPER", PcKinds.Gaming)]
+    [InlineData(3, "AMD Radeon(TM) RX 7800 XT", PcKinds.Gaming)]
+    [InlineData(3, "Intel(R) Arc(TM) B580 Graphics", PcKinds.Gaming)]
+    [InlineData(3, "AMD Radeon(TM) RX Vega 11 Graphics", PcKinds.Desktop)] // built into the processor
+    [InlineData(3, "Intel(R) Arc(TM) Graphics", PcKinds.Desktop)] // built into the processor
+    [InlineData(7, "NVIDIA RTX A4000", PcKinds.Desktop)] // a workstation
+    [InlineData(3, "NVIDIA GeForce GT 1030", PcKinds.Desktop)]
+    [InlineData(1, "Microsoft Hyper-V Video", null)]
+    [InlineData(23, "NVIDIA GeForce RTX 4070", null)] // a rack server
+    public void The_kind_of_PC_comes_from_its_case_and_graphics_card(int chassis, string card, string? kind) =>
+        Assert.Equal(kind, PcKinds.From([chassis], [card]));
+
+    [Fact]
+    public void A_PC_follows_the_shops_preset_for_its_kind_until_someone_picks_one()
+    {
+        var laptop = new PcTestSettings { PcKind = PcKinds.Laptop };
+        Assert.Equal(BuiltInPresets.LaptopId, laptop.Preset!.Id);
+        Assert.Equal(BuiltInPresets.DesktopId, (laptop with { PcKind = PcKinds.Gaming }).Preset!.Id);
+        Assert.Equal(BuiltInPresets.StandardId, (laptop with { PcKind = PcKinds.Desktop }).Preset!.Id);
+        Assert.Equal(BuiltInPresets.StandardId, (laptop with { PcKind = null }).Preset!.Id);
+
+        // The shop's default is now a choice of its own on a laptop, and picking the laptop preset means "follow the shop" again.
+        var picked = laptop.WithPreset(BuiltInPresets.StandardId);
+        Assert.Equal(BuiltInPresets.StandardId, picked.PresetId);
+        Assert.Null(picked.WithPreset(BuiltInPresets.LaptopId).PresetId);
+
+        // A shop list saved before this has no kinds: every PC stays on the shop's default.
+        var old = Plan(1, new TestPreset { Id = "a", Name = "A", Tests = ["Sound"] }, new TestPreset { Id = "laptop", Name = "Laptop", Tests = ["Osquery"] });
+        Assert.Equal("a", laptop.WithShop(old).Preset!.Id);
+
+        // Nothing for gaming: the desktops' preset. Two presets for laptops: the first one keeps it.
+        var shop = Plan(2, new TestPreset { Id = "a", Name = "A" }, new TestPreset { Id = "d", Name = "D", AutoFor = "Desktop" },
+            new TestPreset { Id = "l1", Name = "L1", AutoFor = PcKinds.Laptop }, new TestPreset { Id = "l2", Name = "L2", AutoFor = PcKinds.Laptop });
+        Assert.Equal("d", shop.PresetFor(PcKinds.Gaming).Id);
+        Assert.Equal("l1", shop.PresetFor(PcKinds.Laptop).Id);
+        Assert.Null(shop.Find("l2")!.AutoFor);
+    }
+
+    [Fact]
+    public void Built_in_presets_that_make_a_certificate_run_the_benchmark_and_quick_intake_does_neither()
+    {
+        foreach (var p in BuiltInPresets.All)
+            Assert.Equal(p.Id != BuiltInPresets.QuickId, p.MakeCertificate);
+        Assert.All(BuiltInPresets.All, p => Assert.Equal(p.MakeCertificate, p.Has(TestCatalog.Benchmark)));
+    }
+
+    [Fact]
+    public async Task The_kind_of_PC_is_read_from_Windows_once_the_Agent_answers()
+    {
+        var wmi = new PcWmi();
+        var agent = new RemotePCDiagnostics.Tests.Bios.E2E.StubElevationContext(isProcessElevated: false, isAdminHelperConnected: false);
+        var settings = new TestSettingsService(new MemoryTestSettingsStore());
+        PcKindReader.Start(settings, wmi, agent);
+        for (var i = 0; i < 100 && wmi.Calls == 0; i++) await Task.Delay(20, Xunit.TestContext.Current.CancellationToken);
+        Assert.Null(settings.Settings.PcKind);
+
+        wmi.Connected = true;
+        for (var i = 0; i < 100 && settings.Settings.PcKind is null; i++)
+        {
+            agent.IsAdminHelperConnected = true; // raises Changed
+            await Task.Delay(20, Xunit.TestContext.Current.CancellationToken);
+        }
+        Assert.Equal(PcKinds.Laptop, settings.Settings.PcKind);
+        Assert.Equal("Laptop refurbisher", settings.Settings.DisplayName);
+
+        // A picker drawn earlier doesn't take it away.
+        settings.Replace(new PcTestSettings());
+        Assert.Equal(PcKinds.Laptop, settings.Settings.PcKind);
+    }
+
+    private sealed class PcWmi : RemotePCDiagnostics.Core.DataSources.IWmiSource
+    {
+        public volatile bool Connected;
+        public volatile int Calls;
+        public Task<RemotePCDiagnostics.Core.DataSources.WmiQueryResult> QueryAsync(string ns, string wql, CancellationToken ct = default)
+        {
+            Calls++;
+            if (!Connected) return Task.FromResult(RemotePCDiagnostics.Core.DataSources.WmiQueryResult.Failed(ns, wql, "The Agent isn't connected."));
+            KeyValuePair<string, object?> value = wql == PcKindReader.ChassisSql ? new("ChassisTypes", new ushort[] { 10 }) : new("Name", "Intel(R) Iris(R) Xe Graphics");
+            return Task.FromResult(new RemotePCDiagnostics.Core.DataSources.WmiQueryResult(ns, wql, [RemotePCDiagnostics.Core.DataSources.WmiRow.From([value])]));
+        }
+    }
+
+    [Fact]
+    public async Task Editor_moves_a_kind_of_PC_from_one_preset_to_another_and_sets_the_certificate()
+    {
+        ShopTestPlan? sent = null;
+        var cut = Render<ShopTestPlanEditor>(p => p
+            .Add(x => x.Plan, ShopTestPlan.BuiltIn)
+            .Add(x => x.OnSave, plan => { sent = plan; return Task.FromResult<(ShopTestPlan?, string?)>((plan with { Revision = 1 }, null)); }));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-auto-for']").Change(PcKinds.Laptop)); // RPCD standard is selected
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-make-certificate']").Change(false));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
+        Assert.Equal(BuiltInPresets.StandardId, sent!.PresetFor(PcKinds.Laptop).Id);
+        Assert.Null(sent.Find(BuiltInPresets.LaptopId)!.AutoFor);
+        Assert.False(sent.Find(BuiltInPresets.StandardId)!.MakeCertificate);
+    }
+
     private static ShopTestPlan Plan(long revision, params TestPreset[] presets) => new ShopTestPlan
     {
         Revision = revision,
