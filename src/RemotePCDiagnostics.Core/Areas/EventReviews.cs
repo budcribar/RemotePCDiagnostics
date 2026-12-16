@@ -15,6 +15,10 @@ public static class EventReviews
     public static string Key(WinEvent e) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
         $"{Environment.MachineName}\n{e.Channel}\n{e.Provider}\n{e.EventId}\n{e.Time.UtcTicks}\n{e.Message}\n{string.Join("\n", e.Data)}")));
 
+    /// <summary>The review key of a crash report file that has no event of its own (a graphics live kernel report).</summary>
+    public static string Key(MinidumpFile file) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+        $"{Environment.MachineName}\nfile\n{(file.FullPath ?? file.FileName).ToLowerInvariant()}\n{file.Created.UtcTicks}")));
+
     public static HashSet<string> Read()
     {
         lock (Gate)

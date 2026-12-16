@@ -62,11 +62,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         var runtimeEvents = (runtime ?? []).Where(e => e.EventId == 1026).ToList();
         var werAppEvents = (werReports ?? []).Where(IsWerAppEvent).ToList();
         var appEvents = events is null ? null : events.Concat(werAppEvents).ToList();
-        var appReport = appEvents is null ? AreaReport.Failed(FailedMessage)
-            : Build(appEvents.Where(e => !reviewed.Contains(EventReviews.Key(e))).Concat(runtimeEvents).ToList()) with
-            {
-                ReviewedCards = Build(appEvents.Where(e => reviewed.Contains(EventReviews.Key(e))).Concat(runtimeEvents).ToList()).Cards
-            };
+        var appReport = appEvents is null ? AreaReport.Failed(FailedMessage) : Build(appEvents.Concat(runtimeEvents).ToList(), reviewed);
         if (!includeSystemCrashes)
             return appReport;
 
@@ -150,8 +146,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
             .Concat((reports ?? []).Where(e => GraphicsDriverCrashes.LiveKernelCode(e) is not null))
             .Concat((bsodEvents ?? []).Where(e => GraphicsDriverCrashes.GraphicsBugCheck(e) is not null))
             .ToList();
-        return (GraphicsDriverCrashes.Build(events.Where(e => !reviewed.Contains(EventReviews.Key(e))).ToList(), liveDumps, installs, gpuDrivers),
-            GraphicsDriverCrashes.Build(events.Where(e => reviewed.Contains(EventReviews.Key(e))).ToList(), [], installs, gpuDrivers));
+        return GraphicsDriverCrashes.Build(events, liveDumps, installs, gpuDrivers, reviewed);
     }
 
     private async Task<IReadOnlyList<MinidumpFile>> LiveKernelReportsAsync(CancellationToken ct)
@@ -188,7 +183,9 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
     {
         public HangOccurrence? Hang { get; init; }
         public HangOccurrence? Evidence { get; init; }
-        public string? ReviewKey { get; init; }
+        /// <summary>The review keys of every event this incident stands for: its own event and the Windows Error Reporting events folded
+        /// into it as duplicates. Marking the row reviewed marks them all, so a duplicate never comes back as a new row.</summary>
+        public IReadOnlyList<string> ReviewKeys { get; init; } = [];
         public string ReportId { get; init; } = "";
         public string Code { get; init; } = "";
         public string? RuntimeError { get; init; }
@@ -246,7 +243,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                 e.DataAt(9, "HangType"), reportId),
             Evidence = !isCrash ? null : new(e.Time, app, e.DataAt(10, "AppPath"), e.DataAt(13, "PackageFullName"),
                 "Crash", reportId),
-            ReviewKey = EventReviews.Key(e),
+            ReviewKeys = [EventReviews.Key(e)],
             ReportId = reportId,
             Code = code.Length > 0 && !code.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? $"0x{code}" : code,
             Metadata = string.Join("\n", metadata)
@@ -286,7 +283,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         return new(e.Time, fields.App, fields.Version, isCrash, fields.Part, e.ShortMessage)
         {
             Hang = isCrash ? null : new(e.Time, fields.App, "", fields.Package, fields.HangType, reportId),
-            ReviewKey = EventReviews.Key(e),
+            ReviewKeys = [EventReviews.Key(e)],
             ReportId = reportId,
             Code = fields.Code,
             Metadata = metadata
@@ -356,11 +353,28 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
 
     /// <summary>Yellow only for a crash/freeze in the last 7 days; red when one app crashed 3+ times in 7 days.
     /// Older incidents are still listed but shown neutral.</summary>
-    public static AreaReport Build(IReadOnlyList<WinEvent> events, DateTimeOffset? now = null)
+    public static AreaReport Build(IReadOnlyList<WinEvent> events, DateTimeOffset? now = null) => Build(Incidents(events), now);
+
+    /// <summary>The report for the incidents not reviewed, with <see cref="AreaReport.ReviewedCards"/> for the reviewed ones. An incident is
+    /// reviewed when any of its events is: the events are paired up first and split after, so reviewing a crash also hides the Windows
+    /// Error Reporting copy of it, which would otherwise show up as a new crash after the review.</summary>
+    public static AreaReport Build(IReadOnlyList<WinEvent> events, IReadOnlyCollection<string> reviewed, DateTimeOffset? now = null)
     {
-        var cutoff = (now ?? ReportClock.Now).AddDays(-RecentDays);
+        var all = Incidents(events);
+        var isReviewed = all.ToLookup(i => i.ReviewKeys.Any(reviewed.Contains));
+        return Build(isReviewed[false].ToList(), now) with { ReviewedCards = Build(isReviewed[true].ToList(), now).Cards };
+    }
+
+    private static List<Incident> Incidents(IReadOnlyList<WinEvent> events)
+    {
         var all = CollectIncidents(events);
         AttachRuntimeErrors(all, events);
+        return all;
+    }
+
+    private static AreaReport Build(List<Incident> all, DateTimeOffset? now)
+    {
+        var cutoff = (now ?? ReportClock.Now).AddDays(-RecentDays);
 
         var recent = all.Where(i => i.Time >= cutoff).ToList();
         var older = all.Count - recent.Count;
@@ -399,18 +413,25 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         var all = new List<Incident>(primary);
         foreach (var wer in events.Where(IsWerAppEvent).Select(TryWerToIncident).OfType<Incident>())
         {
+            // A duplicate is not listed, but its event is reviewed with the incident it duplicates (FoldInto).
             if (!string.IsNullOrWhiteSpace(wer.ReportId) && !knownReportIds.Add(wer.ReportId))
-                continue;
-            if (IsDuplicateOfPrimary(primary, wer))
-                continue;
-            all.Add(wer);
+                FoldInto(all, all.FindIndex(i => string.Equals(i.ReportId, wer.ReportId, StringComparison.OrdinalIgnoreCase)), wer);
+            else if (DuplicateOfPrimary(primary, wer) is { } original)
+                FoldInto(all, all.IndexOf(original), wer);
+            else
+                all.Add(wer);
         }
         all.Sort((a, b) => b.Time.CompareTo(a.Time));
         return all;
     }
 
-    private static bool IsDuplicateOfPrimary(List<Incident> primary, Incident wer) =>
-        primary.Any(p => p.IsCrash == wer.IsCrash
+    private static void FoldInto(List<Incident> all, int index, Incident duplicate)
+    {
+        if (index >= 0) all[index] = all[index] with { ReviewKeys = all[index].ReviewKeys.Concat(duplicate.ReviewKeys).Distinct().ToList() };
+    }
+
+    private static Incident? DuplicateOfPrimary(List<Incident> primary, Incident wer) =>
+        primary.FirstOrDefault(p => p.IsCrash == wer.IsCrash
             && (p.Time - wer.Time).Duration() <= TimeSpan.FromSeconds(10)
             && AppsMatch(p, wer));
 
@@ -462,7 +483,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
         new(i.IsCrash && i.Time >= cutoff ? AreaLevel.Warning : AreaLevel.Neutral,
             [WindowsEventLog.FormatTime(i.Time), i.App, i.IsCrash ? "Crash" : "Freeze", i.Version, i.Details],
             [AreaSort.TimeKey(i.Time), null, null, null, null], Detail: i.Expanded,
-            ReviewKeys: i.ReviewKey is { } key ? [key] : null,
+            ReviewKeys: i.ReviewKeys.Count > 0 ? i.ReviewKeys : null,
             EvidenceOccurrences: i.Evidence is { } ev ? [ev] : null);
 
     private static AreaCard BuildCrashesCard(List<Incident> crashes, IGrouping<string, Incident>? repeatApp, DateTimeOffset cutoff)
@@ -520,7 +541,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                 row.Values[2], row.Values[3], row.Values[4], g.Count().ToString()
             ],
             Detail = package.Length == 0 ? detail : $"Recorded package: {package}\n\n{detail}",
-            ReviewKeys = g.Select(i => i.ReviewKey).OfType<string>().ToList(),
+            ReviewKeys = g.SelectMany(i => i.ReviewKeys).Distinct().ToList(),
             HangOccurrences = occurrences
         };
     }
@@ -534,7 +555,7 @@ public sealed class CrashesModule(SystemCommandRunner commands, bool includeSyst
                 [g.Key, g.Count(i => i.IsCrash).ToString(), g.Count(i => !i.IsCrash).ToString(), WindowsEventLog.FormatTime(g.Max(i => i.Time))],
                 [null, null, null, AreaSort.TimeKey(g.Max(i => i.Time))],
                 Detail: AppDetails(g),
-                ReviewKeys: g.Select(i => i.ReviewKey).OfType<string>().ToList(),
+                ReviewKeys: g.SelectMany(i => i.ReviewKeys).Distinct().ToList(),
                 EvidenceOccurrences: g.Select(i => i.Evidence ?? i.Hang).OfType<HangOccurrence>().ToList())).ToList(),
             PreserveRowOrder: true);
 

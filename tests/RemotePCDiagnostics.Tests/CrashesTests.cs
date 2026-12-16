@@ -148,6 +148,38 @@ public class CrashesTests
     [Fact]
     public void WerOnlyCrash_Surfaces_WhileDuplicateAndTelemetryEventsAreIgnored()
     {
+        var rep = B(WerMix());
+        var crashes = rep.Cards.Single(c => c.Id == "crashes");
+        Assert.Equal(2, crashes.Rows.Count);
+        Assert.Equal(["app.exe", "AppXSVC"], crashes.Rows.Select(r => r.Values[1]));
+        Assert.Equal("Access violation (in appxdeploymentserver.dll)", crashes.Rows[1].Values[4]);
+        Assert.Contains("WER event: APPCRASH", crashes.Rows[1].Detail);
+    }
+
+    [Fact]
+    public void One_review_of_the_card_clears_it_and_the_duplicate_reports_do_not_come_back_as_new_crashes()
+    {
+        var events = WindowsEventLog.Parse(string.Concat(WerMix()), "Application");
+        var first = CrashesModule.Build(events, new HashSet<string>(), Now);
+        var card = first.Cards.Single(c => c.Id == "crashes");
+        // The app.exe row stands for its Event 1000 and the Windows Error Reporting copy of it.
+        Assert.Equal([2, 1], card.Rows.Select(r => r.ReviewKeys!.Count));
+
+        // What the card's Mark as reviewed saves: every key of every row on it.
+        var reviewed = card.Rows.SelectMany(r => r.ReviewKeys!).ToHashSet();
+        var after = CrashesModule.Build(events, reviewed, Now);
+        Assert.Empty(after.Cards.Single(c => c.Id == "crashes").Rows);
+        Assert.Equal(DiagnosticStatus.Ok, after.Status);
+        Assert.Equal(["app.exe", "AppXSVC"], after.ReviewedCards!.Single(c => c.Id == "crashes").Rows.Select(r => r.Values[1]));
+
+        // A review saved before this fix held only the Event 1000's key; its WER copy must not turn into a new crash.
+        var oldReview = new HashSet<string> { EventReviews.Key(events.Single(e => e.EventId == 1000)) };
+        var old = CrashesModule.Build(events, oldReview, Now);
+        Assert.Equal(["AppXSVC"], old.Cards.Single(c => c.Id == "crashes").Rows.Select(r => r.Values[1]));
+    }
+
+    private static string[] WerMix()
+    {
         var t1 = NowAgo(1);
         var t2 = NowAgo(2);
         var reportMatchId = "683aadb0-46dc-42dc-99d1-df440e6f0b4d";
@@ -171,12 +203,7 @@ public class CrashesTests
         var bsodWer = EventLogTests.Ev("Windows Error Reporting", 1001, 4, t2, "Fault bucket", "Application",
             "<Data Name='Bucket'></Data><Data Name='BucketType'>0</Data><Data Name='EventName'>BlueScreen</Data><Data Name='Response'>Not available</Data><Data Name='CabId'>0</Data><Data Name='P1'>9f</Data>");
 
-        var rep = B(primary1000, dupWer, werOnly, werOnly, telemetry, bsodWer);
-        var crashes = rep.Cards.Single(c => c.Id == "crashes");
-        Assert.Equal(2, crashes.Rows.Count);
-        Assert.Equal(["app.exe", "AppXSVC"], crashes.Rows.Select(r => r.Values[1]));
-        Assert.Equal("Access violation (in appxdeploymentserver.dll)", crashes.Rows[1].Values[4]);
-        Assert.Contains("WER event: APPCRASH", crashes.Rows[1].Detail);
+        return [primary1000, dupWer, werOnly, werOnly, telemetry, bsodWer];
     }
 
     [Fact]

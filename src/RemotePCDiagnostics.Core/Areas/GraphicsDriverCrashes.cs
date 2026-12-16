@@ -173,7 +173,7 @@ public static class GraphicsDriverCrashes
             var folder = Path.GetFileName(Path.GetDirectoryName(r.FullPath ?? "") ?? "");
             yield return new(r.Created, "Graphics hang report (live kernel dump)", DriverService(folder + " " + r.FileName),
                 $"{WindowsEventLog.FormatTime(r.Created)} · Live kernel report {r.FullPath ?? r.FileName} ({Osquery.HardwareInventory.FormatBytes(r.SizeBytes)})",
-                null, r.FullPath, false);
+                EventReviews.Key(r), r.FullPath, false);
         }
     }
 
@@ -216,11 +216,24 @@ public static class GraphicsDriverCrashes
     /// <summary>The card. Ok: nothing in 30 days. Warning: a reset in the last 7 days. Error: a graphics blue screen, or
     /// <see cref="RepeatedResets"/>+ resets in 30 days. Resets only older than 7 days are shown neutral.</summary>
     public static AreaCard Build(IReadOnlyList<WinEvent> events, IReadOnlyList<MinidumpFile> reports, IReadOnlyList<GpuDriverInstall> installs,
-        IReadOnlyList<GpuDriver>? drivers, DateTimeOffset? now = null)
+        IReadOnlyList<GpuDriver>? drivers, DateTimeOffset? now = null) =>
+        Build(Incidents(events, reports, installs, drivers ?? []), installs, drivers ?? [], now);
+
+    /// <summary>The card for the resets not reviewed, and the same card for the reviewed ones. A reset is reviewed when any of its evidence
+    /// is: the events and report files are grouped first and split after, so a report file left over from a reviewed reset doesn't come
+    /// back as a reset of its own.</summary>
+    public static (AreaCard Open, AreaCard Reviewed) Build(IReadOnlyList<WinEvent> events, IReadOnlyList<MinidumpFile> reports,
+        IReadOnlyList<GpuDriverInstall> installs, IReadOnlyList<GpuDriver>? drivers, IReadOnlyCollection<string> reviewed, DateTimeOffset? now = null)
     {
         var current = drivers ?? [];
+        var isReviewed = Incidents(events, reports, installs, current).ToLookup(i => i.ReviewKeys.Any(reviewed.Contains));
+        return (Build(isReviewed[false].ToList(), installs, current, now), Build(isReviewed[true].ToList(), installs, current, now));
+    }
+
+    private static AreaCard Build(IReadOnlyList<Incident> incidents, IReadOnlyList<GpuDriverInstall> installs, IReadOnlyList<GpuDriver> current,
+        DateTimeOffset? now)
+    {
         var cutoff = (now ?? ReportClock.Now).AddDays(-RecentDays);
-        var incidents = Incidents(events, reports, installs, current);
         var resets = incidents.Where(i => !i.BlueScreen).ToList();
         var bsods = incidents.Count(i => i.BlueScreen);
         var recent = incidents.Count(i => i.Time >= cutoff);
