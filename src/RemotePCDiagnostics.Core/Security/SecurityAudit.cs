@@ -217,7 +217,7 @@ public static class SkippedForAdmin
     /// What the page says when the audit ran without administrator rights: the skipped checks it shows, by name (three at most, home ones first),
     /// and how to include them. Null when it shows none of them (on a home PC the skipped ones can all be enterprise-only settings).
     /// </summary>
-    public static string? Notice(SecurityAuditReport report, bool atThePc)
+    public static string? Notice(SecurityAuditReport report)
     {
         // The ones that matter on any PC first, so those are the ones named.
         var shown = report.Shown.Where(f => f.NeedsAdmin).OrderBy(f => f.HomeRelevant ? 0 : 1).ToList();
@@ -227,8 +227,7 @@ public static class SkippedForAdmin
         var list = more > 0 ? string.Join(", ", names) + $" and {more} more"
             : names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
         var what = shown.Count == 1 ? "1 check needs administrator rights and wasn't run" : $"{shown.Count} checks need administrator rights and weren't run";
-        var how = atThePc ? "To include them, start the audit again and choose Yes when Windows asks for permission."
-            : "To include them, ask the person at the PC to start the audit and choose Yes when Windows asks for permission.";
+        var how = "To include them, update the Agent on this PC and start the audit again.";
         if (shown.Count == 1) how = how.Replace("include them", "include it");
         return $"{what}: {list}. {how}";
     }

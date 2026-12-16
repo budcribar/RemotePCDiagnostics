@@ -238,7 +238,12 @@ public partial class App : Application
     {
         try
         {
-            using var agent = new ElevationService(new SessionContext(SessionMode.Local), HostServices.For<ElevationService>(Loggers));
+#if RPCD_STORE
+            const bool mayPrompt = false; // the Store app uses a running Agent, or starts its stopped service; it never asks for administrator rights
+#else
+            const bool mayPrompt = true;
+#endif
+            using var agent = new ElevationService(new SessionContext(SessionMode.Local), HostServices.For<ElevationService>(Loggers), canStartHelper: mayPrompt);
             var started = Task.Run(() => agent.EnableAdminModeAsync()).GetAwaiter().GetResult();
             var journal = agent.IsAdminHelperConnected
                 ? Task.Run(() => AgentChangeJournal.LoadAsync(agent, HostServices.For<AgentChangeJournal>(Loggers))).GetAwaiter().GetResult()

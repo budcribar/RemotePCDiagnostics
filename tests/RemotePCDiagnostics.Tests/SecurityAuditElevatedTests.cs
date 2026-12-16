@@ -44,7 +44,7 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         "1103,Account Policies,Store passwords using reversible encryption,secedit,High\n" +
         "1708,\"Administrative Templates: Windows Components\",BitLocker Drive Encryption: Volume status,BitLockerVolume,High\n";
 
-    private SecurityAuditModule Module(IProcessLauncher l, IElevatedCommandBridge? bridge = null, Func<CancellationToken, Task<bool>>? elevate = null)
+    private SecurityAuditModule Module(IProcessLauncher l, IElevatedCommandBridge? bridge = null)
     {
         var hk = Path.Combine(_dir, "hk");
         Directory.CreateDirectory(Path.Combine(hk, "lists"));
@@ -55,7 +55,7 @@ public sealed class SecurityAuditElevatedTests : IDisposable
             FileExists = p => p.EndsWith(".psd1") || p.EndsWith("powershell.exe") || File.Exists(p),
             ReportPathFactory = () => ReportPath,
             Log = new LineLogger(s => { lock (_log) _log.Add(s); }),
-            ElevatedBridge = bridge, RequestElevation = elevate,
+            ElevatedBridge = bridge,
         }, l);
     }
 
@@ -89,22 +89,22 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         var skipped = SkippedForAdmin.Parse(SkippedOutput);
         var business = new SecurityAuditReport(skipped, Profile: new PcProfile(true, false, false, "Professional"));
         Assert.Equal("5 checks need administrator rights and weren't run: SMBv1 file sharing turned off, Passwords not stored with reversible " +
-            "encryption, BitLocker drive encryption and 2 more. To include them, start the audit again and choose Yes when Windows asks for permission.",
-            SkippedForAdmin.Notice(business, atThePc: true));
+            "encryption, BitLocker drive encryption and 2 more. To include them, update the Agent on this PC and start the audit again.",
+            SkippedForAdmin.Notice(business));
 
         // A home PC shows only the home checks: three of the five.
         var home = new SecurityAuditReport(skipped, Profile: new PcProfile(false, false, false, "Core"));
         Assert.Equal("3 checks need administrator rights and weren't run: SMBv1 file sharing turned off, Passwords not stored with reversible " +
-            "encryption and BitLocker drive encryption. To include them, ask the person at the PC to start the audit and choose Yes when Windows asks for permission.",
-            SkippedForAdmin.Notice(home, atThePc: false));
+            "encryption and BitLocker drive encryption. To include them, update the Agent on this PC and start the audit again.",
+            SkippedForAdmin.Notice(home));
 
         var one = new SecurityAuditReport([skipped[0]], Profile: new PcProfile(false, false, false, "Core"));
-        Assert.Equal("1 check needs administrator rights and wasn't run: SMBv1 file sharing turned off. To include it, start the audit again and choose Yes " +
-            "when Windows asks for permission.", SkippedForAdmin.Notice(one, atThePc: true));
+        Assert.Equal("1 check needs administrator rights and wasn't run: SMBv1 file sharing turned off. To include it, update the Agent " +
+            "on this PC and start the audit again.", SkippedForAdmin.Notice(one));
 
         // Only enterprise-only checks were skipped, and a home PC hides those: nothing is missing from what the page shows.
         var hidden = new SecurityAuditReport([skipped[2], skipped[4]], Profile: new PcProfile(false, false, false, "Core"));
-        Assert.Null(SkippedForAdmin.Notice(hidden, atThePc: true));
+        Assert.Null(SkippedForAdmin.Notice(hidden));
     }
 
     [Fact]
@@ -140,28 +140,6 @@ public sealed class SecurityAuditElevatedTests : IDisposable
         Assert.Equal(1, bridge.Calls);
         Assert.Equal(TimeSpan.FromMinutes(5), bridge.Timeout);
         Assert.Contains(_log, l => l.Contains("inAgent=True"));
-    }
-
-    [Fact]
-    public async Task At_the_pc_the_helper_is_started_first()
-    {
-        var bridge = new FakeBridge { Connected = false, Run = new SecurityAuditRun(new ProcessResult(0, "", ""), FullCsv) };
-        var asked = 0;
-        var progress = new List<string>();
-        var r = await Module(NoLocalRun(), bridge, _ => { asked++; bridge.Connected = true; return Task.FromResult(true); })
-            .RefreshAsync(new SyncProgress(progress.Add));
-        Assert.Equal(1, asked);
-        Assert.Null(Assert.IsType<SecurityAuditReport>(r.Payload).Notice);
-        Assert.Contains("Asking Windows for administrator permission…", progress);
-    }
-
-    [Fact]
-    public async Task Declined_permission_runs_the_audit_without_administrator_rights()
-    {
-        var bridge = new FakeBridge { Connected = false };
-        var r = await Module(LocalRun(PartialCsv, SkippedOutput), bridge, _ => Task.FromResult(false)).RefreshAsync(null);
-        Assert.Equal(0, bridge.Calls);
-        Assert.Contains("weren't run", Assert.IsType<SecurityAuditReport>(r.Payload).Notice);
     }
 
     [Fact]

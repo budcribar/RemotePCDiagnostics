@@ -155,6 +155,7 @@ public static class RpcdComposition
                 checks: sp.GetRequiredService<TestSettingsService>());
             diag.Log = L<DiagnosticsService>();
             sp.GetRequiredService<PluginRegistrar>().ApplyTo(diag.Catalog); // where each module came from, its details UI
+            if (sp.GetService<IElevationContext>() is { } agent) agent.Changed += diag.RefreshPresence; // tests that need the Agent come and go with it
             diag.RejectDependencyCycles(); // now that plugin DependsOn / RunAfter are known
             return diag;
         });
@@ -163,7 +164,7 @@ public static class RpcdComposition
             sp.GetRequiredService<MemorySuggestionService>())
         {
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
-            NoAgentInstalled = AgentShopPillState.NoAgent(sp),
+            NoAgentRunning = () => sp.GetService<IElevationContext>() is { AgentReady: false },
             Tests = sp.GetService<TestSettingsService>(),
         });
         services.AddSingleton(sp => new MemorySuggestionService(

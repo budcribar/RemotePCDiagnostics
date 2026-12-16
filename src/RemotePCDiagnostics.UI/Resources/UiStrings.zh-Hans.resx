@@ -2643,18 +2643,6 @@
   <data name="Mod1.MemoryTest.ConfirmYesNext" xml:space="preserve">
     <value>是的，下次重启时测试</value>
   </data>
-  <data name="Mod1.MemoryTest.OpenWindowsDiag" xml:space="preserve">
-    <value>打开 Windows 内存诊断...</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedLead" xml:space="preserve">
-    <value>这可以重新启动您的电脑。</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedBody" xml:space="preserve">
-    <value>Windows 会询问是否立即重新启动或在您下次启动电脑时进行检查。如果重新启动，请先保存您的工作并关闭程序。检查需要几分钟时间，完成后电脑会自行重新启动。</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedYes" xml:space="preserve">
-    <value>是的，打开它</value>
-  </data>
   <data name="Mod1.MemoryTest.FactQuickTest" xml:space="preserve">
     <value>快速测试</value>
   </data>
@@ -2696,12 +2684,6 @@
   </data>
   <data name="Mod1.MemoryTest.MixStandard" xml:space="preserve">
     <value>标准测试</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedOpened" xml:space="preserve">
-    <value>Windows 内存诊断已打开。选择是立即重新启动还是下次启动电脑时检查。</value>
-  </data>
-  <data name="Mod1.MemoryTest.MdschedFailed" xml:space="preserve">
-    <value>无法在此电脑上打开 Windows 内存诊断。</value>
   </data>
   <data name="Mod1.NpuTest.LookingForNpu" xml:space="preserve">
     <value>寻找 NPU...</value>
@@ -5043,4 +5025,8 @@
     <value>延长（约 {0} 分钟）</value>
   </data>
   <data name="SecurityAudit.AllSettings" xml:space="preserve"><value>所有设置 ({0})</value></data>
+  <data name="Dashboard.AgentStopped" xml:space="preserve"><value>代理已停止</value></data>
+  <data name="Dashboard.AgentStoppedBody" xml:space="preserve"><value>需要代理的测试和修复会隐藏，直到代理运行。</value></data>
+  <data name="Dashboard.StartAgent" xml:space="preserve"><value>启动代理</value></data>
+  <data name="Dashboard.AgentStartFailed" xml:space="preserve"><value>代理未能启动。请重启此电脑，或在 Windows“服务”中启动“Remote PC Diagnostics Agent”。</value></data>
 </root>

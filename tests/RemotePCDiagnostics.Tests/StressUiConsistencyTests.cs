@@ -114,7 +114,7 @@ public sealed class StressUiConsistencyTests : BunitContext
         var surface = new DiskSurfaceScanModule(DiskSurfaceScanTests.Disks(("0", "NVMe SSD", "S1", 4, 17, 64L << 30)), new FakeDiskScanSource());
         var selfTest = new DriveSelfTestModule(new RecordingReplay([RecordedCall.FromSelfTest(["list"], new SelfTestReply(new SelfTestAnswer { Drives = [DriveSelfTestTests.Nvme(0, DriveSelfTestTests.NvmeLog())] }, null))]).SelfTest);
         var video = new VideoPlaybackModule(new NoVideoPlaybackSource());
-        var winMem = new WindowsMemoryTestModule(windowsDiagnostic: new FakeLauncher());
+        var winMem = new WindowsMemoryTestModule();
 
         IDiagnosticModule[] modules = [cpu, mem, diskSpeed, gpuStress, gpuMem, net, cooling, surface, selfTest, video, winMem];
         var catalog = ModuleCatalog.For(modules);
@@ -311,11 +311,6 @@ public sealed class StressUiConsistencyTests : BunitContext
     private sealed class FixedMemInfo : IMemoryInfo
     {
         public (long Available, long Total) Read() => (8L << 30, 16L << 30);
-    }
-
-    private sealed class FakeLauncher : IWindowsMemoryDiagnosticLauncher
-    {
-        public bool Launch() => true;
     }
 
     private sealed class QuietCooling : ICoolingSource

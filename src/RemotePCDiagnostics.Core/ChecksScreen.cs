@@ -219,11 +219,11 @@ public sealed class ChecksScreenState
 
     /// <remarks>A module the catalog puts on a page of its own (Interactive tests, Security audit) is never listed here, even when the
     /// module itself still answers IncludeInRunAll true through <see cref="IDiagnosticModule"/>.
-    /// With no Agent installed (<see cref="NoAgentInstalled"/>, the Store app on its own) the checks that need one (DISM, SFC) aren't
-    /// listed either: they could never run. With an Agent that isn't connected they stay, with their "turn on Admin Repair Mode" hint.</remarks>
+    /// With no Agent running (<see cref="NoAgentRunning"/>: none installed, or a stopped one) the checks that need one (DISM, SFC) aren't
+    /// listed either: they can't run. The Dashboard says when an installed Agent is stopped, and starts it.</remarks>
     private IReadOnlyList<IDiagnosticModule> GetChecksModules()
     {
-        var noAgent = NoAgentInstalled?.Invoke() == true;
+        var noAgent = NoAgentRunning?.Invoke() == true;
         return _diag.Modules.Where(m => _diag.Catalog.Get(m.Id) is var d
             && (string.Equals(d?.Page, ChecksRoute, StringComparison.OrdinalIgnoreCase) || (m.IncludeInRunAll && d?.Page is null))
             && !(noAgent && d?.RequiresAgent == true))
@@ -249,8 +249,8 @@ public sealed class ChecksScreenState
     /// </summary>
     public Func<bool>? HasAgent { get; init; }
 
-    /// <summary>True when no Agent is installed on this PC (<see cref="Session.AgentShopPillState.NoAgent(IServiceProvider)"/>). Null (tests): false.</summary>
-    public Func<bool>? NoAgentInstalled { get; init; }
+    /// <summary>True when no Agent is running on this PC (<see cref="Session.IElevationContext.AgentReady"/> is false). Null (tests): false.</summary>
+    public Func<bool>? NoAgentRunning { get; init; }
 
     private IReadOnlyList<IDiagnosticModule> GetStressModules()
     {

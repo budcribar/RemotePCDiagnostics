@@ -19,11 +19,9 @@ public sealed class SecurityAuditOptions
     /// <summary>The Agent (its elevated helper, or the agent service): the audit runs there, with administrator rights. The app itself
     /// never runs as administrator.</summary>
     public IElevatedCommandBridge? ElevatedBridge { get; set; }
-    /// <summary>
-    /// Starts the elevated helper when none is connected (Windows asks the person at the PC for permission); true when it connected.
-    /// Null = never ask (a remote session, where nobody may be there to answer).
-    /// </summary>
-    public Func<CancellationToken, Task<bool>>? RequestElevation { get; set; }
+    /// <summary>False while no Agent is running here: the audit needs its administrator rights, so it is then hidden like a test for
+    /// missing hardware (<see cref="IElevationContext.AgentReady"/>). Null = always offered.</summary>
+    public Func<bool>? AgentReady { get; set; }
 }
 
 /// <summary>One HardeningKitty run: what PowerShell returned and the report CSV it wrote (null when it wrote none).</summary>
@@ -31,11 +29,16 @@ public sealed record SecurityAuditRun(ProcessResult Process, string? ReportCsv);
 
 /// <summary>
 /// On-demand Windows security baseline audit using the bundled HardeningKitty module (Audit mode: read-only). It runs in the Agent, which
-/// has administrator rights; only when the Agent can't run it does it run in the app, without them, and the page names the checks skipped.
+/// has administrator rights, and never asks Windows for them. With no Agent running it isn't offered. An Agent too old to run it leaves it to
+/// the app, without administrator rights, and the page names the checks skipped.
 /// Not auto-run and excluded from Run All. Technical detail goes to the log only; results/messages are end-user text.
 /// </summary>
-public sealed class SecurityAuditModule : OnDemandModuleBase
+public sealed class SecurityAuditModule : OnDemandModuleBase, IHardwareGatedModule
 {
+    public bool IsPresent => _o.AgentReady?.Invoke() != false;
+    public Task<bool> DetectPresenceAsync(CancellationToken ct = default) => Task.FromResult(IsPresent);
+    public string? NotPresentReason => IsPresent ? null : "it needs the Agent, which isn't running on this PC.";
+
     public const string ModuleName = ModuleSlugs.SecurityAudit;
     public const string PathEnvironmentVariable = "RPD_HARDENINGKITTY_PATH";
     public static readonly string RelativeFolder = Path.Combine("tools", "HardeningKitty");
@@ -267,7 +270,7 @@ public sealed class SecurityAuditModule : OnDemandModuleBase
             }
             var report = new SecurityAuditReport(findings, null, profile);
             if (skipped.Count > 0)
-                report = report with { Notice = SkippedForAdmin.Notice(report, _o.RequestElevation is not null) };
+                report = report with { Notice = SkippedForAdmin.Notice(report) };
             LogWarn($"SecurityAudit: profile={(profile is null ? "unknown" : $"managed={profile.Managed} domain={profile.Domain} entra={profile.EntraJoined} mdm={profile.Mdm} edition={profile.Edition}")} hidden={report.Hidden} parsed {findings.Count} findings passed={report.Passed} warn={report.Warnings} failed={report.Failed} notChecked={report.NotChecked} skippedForAdmin={skipped.Count} ({string.Join(",", skipped.Select(f => f.Id))})");
             return Result(report.Status, report.Summary, report);
         }
@@ -278,23 +281,13 @@ public sealed class SecurityAuditModule : OnDemandModuleBase
     }
 
     /// <summary>
-    /// Runs the audit in the Agent (the elevated helper, or the agent service), first asking Windows to start the helper when none is
-    /// connected and asking is allowed. Null when there's no Agent, or it can't run the audit (an older one), so the audit runs in the
-    /// app instead. Throws only on cancellation.
+    /// Runs the audit in the Agent (the elevated helper, or the agent service). Null when it isn't connected, or it can't run the audit
+    /// (an older one), so the audit runs in the app instead. Throws only on cancellation.
     /// </summary>
     private async Task<SecurityAuditRun?> RunInAgentAsync(IProgress<string>? progress, IReadOnlyList<string> recheck, CancellationToken ct)
     {
         var bridge = _o.ElevatedBridge;
         if (bridge is null) return null;
-        if (!bridge.IsConnected && _o.RequestElevation is { } request)
-        {
-            progress?.Report("Asking Windows for administrator permission…");
-            bool started;
-            try { started = await request(ct).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) { LogWarn($"SecurityAudit: starting the elevated helper failed: {ex.Message}"); started = false; }
-            Log($"SecurityAudit: elevated helper requested, connected={started && bridge.IsConnected}");
-        }
         if (!bridge.IsConnected) return null;
         progress?.Report("Auditing security settings with administrator rights…");
         Log($"SecurityAudit: running in the Agent, timeout={Timeout}");

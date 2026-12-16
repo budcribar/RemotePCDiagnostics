@@ -36,7 +36,7 @@ public class OfflineMemoryPageTests : BunitContext
         var getEvents = events ?? (() => "");
         var commands = new SystemCommandRunner(new ScriptedLauncher((file, _) => file == "wevtutil.exe" ? ScriptedLauncher.Ok(getEvents()) : ScriptedLauncher.Fail()));
         var offline = new OfflineMemoryDiagnostic(source, new WindowsEventLog(commands), clock: clock);
-        var module = new WindowsMemoryTestModule(offline: offline, windowsDiagnostic: new FakeMdsched());
+        var module = new WindowsMemoryTestModule(offline: offline);
         var store = new ResultStore();
         var diagnostics = new DiagnosticsService(store, [module]);
         Services.AddSingleton(store);
@@ -55,7 +55,6 @@ public class OfflineMemoryPageTests : BunitContext
         page.WaitForAssertion(() => Assert.Equal("idle", page.Find("[data-testid='memdiag']").GetAttribute("data-phase")));
         Assert.Equal("errors", page.Find("[data-testid='memdiag-result']").GetAttribute("data-outcome"));
         Assert.Contains("Hardware problems were detected", page.Find("[data-testid='memdiag-result']").TextContent);
-        Assert.Empty(page.FindAll("[data-testid='memtest-mdsched']")); // the Agent schedules it: no Windows dialog
         // Default when="now" still surfaces fast-startup warning in memdiag-data for automation.
         var initialData = page.Find("[data-testid='memdiag-data']").GetAttribute("data-report")!;
         Assert.Contains("\"fast-startup\"", initialData);
@@ -102,14 +101,14 @@ public class OfflineMemoryPageTests : BunitContext
     }
 
     [Fact]
-    public void Without_the_agent_it_says_so_and_keeps_the_windows_dialog()
+    public void Without_the_agent_it_says_so_and_never_opens_the_windows_tool()
     {
         var source = new Source { Status = MemoryDiagnosticReply.Failed("The Agent isn't connected.", noAgent: true) };
         var (page, _) = RenderPage(source);
         page.WaitForAssertion(() => Assert.Equal("needs-agent", page.Find("[data-testid='memdiag']").GetAttribute("data-phase")));
         Assert.Contains("Needs the Agent", page.Find("[data-testid='memdiag-status']").TextContent);
         Assert.Empty(page.FindAll("[data-testid='memdiag-schedule']"));
-        Assert.NotNull(page.Find("[data-testid='memtest-mdsched']"));
+        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Contains("Windows Memory Diagnostic")); // that tool asks for administrator rights
         Assert.NotNull(page.Find("[data-testid='memdiag-no-result']"));
     }
 }

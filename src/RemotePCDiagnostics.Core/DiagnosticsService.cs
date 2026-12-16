@@ -182,6 +182,23 @@ public sealed class DiagnosticsService
         }
     }
 
+    /// <summary>
+    /// Looks again at which gated modules are here. For ones that need the Agent: it can start or stop while the app is open. Says nothing
+    /// when the list stays the same.
+    /// </summary>
+    public void RefreshPresence()
+    {
+        var before = Volatile.Read(ref _visible);
+        Volatile.Write(ref _visible, null);
+        if (before is null) return;
+        var now = Modules;
+        var changed = before.Except(now).Concat(now.Except(before)).ToList();
+        if (changed.Count == 0) return;
+        Catalog.RaiseChanged();
+        try { ModulesChanged?.Invoke(this, EventArgs.Empty); } catch { }
+        foreach (var m in changed) _store.Touch(m.Name); // store-aware pages draw again
+    }
+
     /// <summary><see cref="Modules"/> plus detectable modules whose detection hasn't finished yet: a run started right at startup still
     /// includes them (the run waits for detection), while pages only list them once they are known to apply.</summary>
     private IEnumerable<IDiagnosticModule> Runnable =>
