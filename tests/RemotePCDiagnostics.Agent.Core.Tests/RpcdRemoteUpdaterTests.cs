@@ -90,14 +90,16 @@ public class RpcdRemoteUpdaterTests
         Assert.Equal(RpcdUpdateStages.Refused, second.Stage);
         Assert.Contains("already in progress", second.Error);
 
-        // The service also reports the helper's update when polled.
+        // The service also reports the helper's update when polled, and in its heartbeat.
         Assert.Equal(first.RequestId, service.Current(null)?.RequestId);
+        Assert.Equal(first.RequestId, service.Running()?.RequestId);
 
         hold.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound));
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (helper.Current(first.RequestId) is { Terminal: false } && DateTime.UtcNow < deadline)
             await Task.Delay(50);
         Assert.Equal(RpcdUpdateStages.Failed, helper.Current(first.RequestId)?.Stage);
+        Assert.Null(service.Running());
     }
 
     [Fact]

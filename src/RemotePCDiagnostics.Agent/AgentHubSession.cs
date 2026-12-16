@@ -108,6 +108,9 @@ public sealed class AgentSessionOptions
     /// <summary>Cancels an update that is still waiting for the PC to be free (empty id = the latest) and returns its status after.</summary>
     public Func<string, UpdateRpcdProgress?>? CancelUpdateRpcd { get; init; }
 
+    /// <summary>The RPCD update in progress, for the heartbeat's activity. Null when this process has no updater.</summary>
+    public Func<RemotePCDiagnostics.Core.Session.RpcdUpdateStatus?>? RunningUpdate { get; init; }
+
     /// <summary>Uninstall selected RPCD components. Null when this process has no uninstaller.</summary>
     public Func<UninstallRpcdCommand, Func<UninstallRpcdProgress, CancellationToken, Task>, CancellationToken, Task>? UninstallRpcd { get; init; }
     /// <summary>The latest uninstall progress, or the one named by request id. Null when this process has no uninstaller.</summary>
@@ -412,7 +415,8 @@ internal sealed class WindowsAgentPlatform(
             launcher,
             log: pipeLog,
             sensorReader: sensorReader,
-            selfUpdater: (channel, relaunchArgs, token) => AgentSelfUpdater.RunAsync(channel, relaunchArgs, pipeLog, token, RelaunchAfterSetup),
+            selfUpdater: (channel, relaunchArgs, token) =>
+                AgentUpdateActivity.TrackSelfUpdateAsync(() => AgentSelfUpdater.RunAsync(channel, relaunchArgs, pipeLog, token, RelaunchAfterSetup)),
             // The app's own install folder holds the HardeningKitty it ships.
             securityAuditor: RemotePCDiagnostics.Core.Security.SecurityAuditModule.ElevatedRunner(workDir, pipeLog),
             moduleHost: new RemotePCDiagnostics.Core.Plugins.AgentModuleHost(workDir, pipeLog),
@@ -1051,8 +1055,9 @@ public sealed class AgentHubWorker(
                     await writeAsync(new AgentMessage { Progress = ready }, ct).ConfigureAwait(false);
 
                 var nowUtc = DateTimeOffset.UtcNow;
-                var (activityKind, activitySummary) = RemotePCDiagnostics.Core.Session.AgentActivityReport.ReadCurrent(
-                    platform.StateFolder, nowUtc);
+                var (activityKind, activitySummary) = AgentUpdateActivity.Combine(
+                    RemotePCDiagnostics.Core.Session.AgentActivityReport.ReadCurrent(platform.StateFolder, nowUtc),
+                    RunningUpdate(), AgentUpdateActivity.SelfUpdating(nowUtc), nowUtc);
                 var activityChanged = !string.Equals(activityKind, lastActivityKind, StringComparison.Ordinal)
                     || !string.Equals(activitySummary, lastActivitySummary, StringComparison.Ordinal);
 
@@ -1104,6 +1109,13 @@ public sealed class AgentHubWorker(
             Log($"AgentHub heartbeat failed; recycling connection: {ex.Message}");
             try { await streamCts.CancelAsync().ConfigureAwait(false); } catch { }
         }
+    }
+
+    /// <summary>Never throws: not knowing about an update must not end the connection.</summary>
+    private RemotePCDiagnostics.Core.Session.RpcdUpdateStatus? RunningUpdate()
+    {
+        try { return _options.RunningUpdate?.Invoke(); }
+        catch (Exception) { return null; }
     }
 
     internal static AgentLastUpdate? ToLastUpdate(AgentLastUpdateRecord? record)

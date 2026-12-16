@@ -166,6 +166,9 @@ internal sealed class SimulatedRpcdUpdater : IRpcdHubUpdater, IDisposable
     public RpcdUpdateStatus? Current(string? requestId) =>
         _session.Current(string.IsNullOrWhiteSpace(requestId) ? null : requestId, _installedVersion(), DateTimeOffset.UtcNow);
 
+    public RpcdUpdateStatus? Running() =>
+        Load() is { Terminal: false } && Current(null) is { Terminal: false } status ? status : null;
+
     public UpdateRpcdProgress ToProgress(string? requestId) =>
         Current(requestId) is { } status
             ? RpcdRemoteUpdater.ToProto(status)

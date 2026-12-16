@@ -191,6 +191,9 @@ internal sealed class LinuxRpcdUpdater : IRpcdHubUpdater, IDisposable
         return restored;
     }
 
+    public RpcdUpdateStatus? Running() =>
+        Load() is { Terminal: false } && Current(null) is { Terminal: false } status ? status : null;
+
     public UpdateRpcdProgress ToProgress(string? requestId) =>
         Current(requestId) is { } status
             ? RpcdRemoteUpdater.ToProto(status)
