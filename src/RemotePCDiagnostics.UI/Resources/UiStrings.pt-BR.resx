@@ -36,9 +36,6 @@
   <data name="Nav.Interactive" xml:space="preserve">
     <value>Testes interativos</value>
   </data>
-  <data name="Nav.SecurityAudit" xml:space="preserve">
-    <value>Auditoria de segurança</value>
-  </data>
   <data name="Nav.Benchmark" xml:space="preserve">
     <value>Benchmark</value>
   </data>

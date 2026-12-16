@@ -36,9 +36,6 @@
   <data name="Nav.Interactive" xml:space="preserve">
     <value>対話型テスト</value>
   </data>
-  <data name="Nav.SecurityAudit" xml:space="preserve">
-    <value>セキュリティ監査</value>
-  </data>
   <data name="Nav.Benchmark" xml:space="preserve">
     <value>ベンチマーク</value>
   </data>
