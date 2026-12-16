@@ -75,7 +75,7 @@ else
 @code {
     private ServiceSetup? _setup;
     private bool _showFirst, _starting, _adminBusy, _showReport, _showCertificate, _showFirstReport, _isRemoteDisplay, _saving, _publishing;
-    private string? _message, _changeMessage, _published;
+    private string? _message, _startError, _changeMessage, _published;
     private RestartSignInStatus? _signIn;
     private System.Threading.Timer? _tick;
     private int _renderQueued;
@@ -254,6 +254,8 @@ else
                     <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { SignsInBySelf: true } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
                 }
             </div>
+            @* Here, not at the top: the list above is long, so the button is usually the only thing in view. *@
+            @if (_startError is { } startError) { <p class="notice notice-error" role="alert" data-testid="wf-start-error">@startError</p> }
             <button type="button" class="linklike sp-link" data-testid="wf-start-over" disabled="@Flow.Busy" @onclick="NewService">@L("Service.New")</button>
         </section>
     };
@@ -362,7 +364,7 @@ else
         s.FinishedUtc?.ToLocalTime() ?? DateTimeOffset.Now, s.Branding ?? App.Preferences?.Current.Branding, App.SimulatedPc);
 
     private string WorkflowJson(WorkflowState s) => WorkflowExport.ToJson(s, Flow.Busy, Flow.WaitingForRestart, Flow.Status ?? (s.Stage == WorkflowStage.Checking ? L("Workflow.RunningChecks") : null),
-        _message, Flow.CheckItems, _openAreas, new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
+        _startError ?? _message, Flow.CheckItems, _openAreas, new WorkflowExport.SignIn(_signIn is { SignsInBySelf: true }, _signIn?.RestartSignOn, !_starting), Flow.CanChangeAfterRun, _changeMessage);
 
     // ---- actions ----
 
@@ -373,7 +375,7 @@ else
     private void StartCheck() { Forget(); if (_setup is { } setup) _ = Flow.StartServiceAsync(setup.Build()); }
     private void RunAgain(ServicePlan plan) { Forget(); Flow.Reset(); _ = Flow.StartServiceAsync(plan); }
     private void NewService() { Forget(); Flow.Reset(); }
-    private void Forget() { _message = null; _published = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }
+    private void Forget() { _message = _startError = null; _published = null; _showFirst = _showFirstReport = _showReport = _showCertificate = false; }
     private async Task RestartNow() => _message = await Flow.RestartNowAsync();
     private Task Cancel() => Flow.CancelAsync();
 
@@ -381,7 +383,7 @@ else
     {
         _starting = true;
         Forget();
-        try { _message = await Flow.StartAsync(); }
+        try { _startError = await Flow.StartAsync(); }
         finally { _starting = false; }
     }
 

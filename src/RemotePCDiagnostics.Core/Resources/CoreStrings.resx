@@ -986,4 +986,6 @@ Undoing changes needs the Agent, which asks for administrator approval when it s
   <data name="Cert.PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
   <data name="Cert.WhatChanged" xml:space="preserve"><value>What was changed</value></data>
   <data name="Cert.SpeedSameWay" xml:space="preserve"><value>Both measurements were taken after a restart, with the same tests.</value></data>
+  <data name="Workflow.ResumeFailed" xml:space="preserve"><value>Couldn't set the app to continue after the restart.</value></data>
+  <data name="Workflow.ResumeRefused" xml:space="preserve"><value>Couldn't set the app to continue after the restart, so nothing was changed. The Agent said: {0}</value></data>
 </root>

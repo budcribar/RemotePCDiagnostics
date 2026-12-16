@@ -53,6 +53,9 @@ public sealed class AgentScriptsPipeTests
         { AgentScripts.ResumeTaskRegister, ["reboot", "PC\\ann';evil", "--post-reboot"] },
         { AgentScripts.ResumeTaskRegister, ["reboot", "PC\\ann", "--post-reboot", "-Command", "evil"] },
         { AgentScripts.ResumeTaskRegister, ["reboot", "PC\\ann", "-u=file:///C:/evil"] },
+        { AgentScripts.ResumeTaskRegister, ["workflow", "PC\\ann", "--requester=Bud --admin"] },
+        { AgentScripts.ResumeTaskRegister, ["workflow", "PC\\ann", "--requester=Bud\"evil"] },
+        { AgentScripts.ResumeTaskRegister, ["workflow", "PC\\ann", "--requester="] },
         { AgentScripts.ResumeTaskRemove, ["\\Microsoft\\Windows\\Defrag\\ScheduledDefrag"] },
     };
 
@@ -94,6 +97,29 @@ public sealed class AgentScriptsPipeTests
 
         var remove = AgentScripts.Plan(AgentScripts.Of(AgentScripts.ResumeTaskRemove, AgentScripts.WorkflowTask), null, out _);
         Assert.Equal(new RemoveTaskAction(Core.Workflow.WorkflowService.ResumeTaskName), remove!.Native);
+    }
+
+    /// <summary>
+    /// The app writes the arguments and the Agent checks them, in two places: an argument added to one only stops every service and
+    /// restart of a remote session ("Those aren't arguments the app starts with").
+    /// </summary>
+    [Theory]
+    [InlineData("Bud Cribar")]
+    [InlineData("Zoë O'Neil (AI connector) 100% + \"quoted\" & more")]
+    [InlineData(null)]
+    public void The_agent_accepts_every_argument_the_app_resumes_a_remote_session_with(string? requester)
+    {
+        const string exe = @"C:\Program Files\RemotePCDiagnostics\RemotePCDiagnostics.Host.exe";
+        foreach (var admin in new bool?[] { null, true, false })
+        {
+            var full = SessionLaunchOptions.BuildResumeCommandLine(exe, SessionMode.Remote, new Uri("https://relay.remotepcdiagnostics.com:34544"),
+                Guid.NewGuid(), unattended: true, voice: true, group: "test-shop", admin: admin, requester: requester);
+            var launch = ResumeTaskScript.LaunchArguments(exe, full).Append(SessionLaunchOptions.WorkflowArg).ToList();
+            var plan = AgentScripts.Plan(AgentScripts.Of(AgentScripts.ResumeTaskRegister, [AgentScripts.WorkflowTask, @"PC\ann", .. launch]),
+                @"C:\Program Files\RemotePCDiagnostics", out var refusal);
+            Assert.Null(refusal);
+            Assert.IsType<RegisterTaskAction>(plan!.Native);
+        }
     }
 
     [Fact]

@@ -373,6 +373,11 @@ public static class AgentScripts
         if (arg.StartsWith("-i=", StringComparison.Ordinal)) return Guid.TryParseExact(arg[3..], "D", out _);
         if (arg.StartsWith("-g=", StringComparison.Ordinal))
             return arg.Length is > 3 and <= 67 && arg[3..].All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
+        // The technician's name, escaped (Uri.EscapeDataString): nothing in it can end the argument or start another.
+        const string requester = SessionLaunchOptions.RequesterArg + "=";
+        if (arg.StartsWith(requester, StringComparison.Ordinal))
+            return arg.Length > requester.Length && arg.Length <= 260
+                && arg[requester.Length..].All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '~' or '%');
         return false;
     }
 }

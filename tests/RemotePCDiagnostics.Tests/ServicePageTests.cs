@@ -21,7 +21,8 @@ public sealed class ServicePageTests : BunitContext
         public readonly ConcurrentQueue<string> Calls = new();
         public readonly ConcurrentDictionary<string, string> Saved = new();
         public TimeSpan Uptime { get; set; } = TimeSpan.FromDays(1);
-        public Task<bool> RegisterResumeAsync(CancellationToken ct) { Calls.Enqueue("register"); return Task.FromResult(true); }
+        public Task<bool> RegisterResumeAsync(CancellationToken ct) { Calls.Enqueue("register"); return Task.FromResult(RegisterOk); }
+        public bool RegisterOk { get; set; } = true;
         public Task<bool> RemoveResumeAsync(CancellationToken ct) => Task.FromResult(true);
         public Task<bool> RestartAsync(TimeSpan d, string m, CancellationToken ct) { Calls.Enqueue("restart"); return Task.FromResult(true); }
         public Task AbortRestartAsync(CancellationToken ct) => Task.CompletedTask;
@@ -357,5 +358,19 @@ public sealed class ServicePageTests : BunitContext
             Outcomes = [new("a", "Worked", true, ""), new("b", "Failed", false, ""), new("c", "Skipped", true, "", Skipped: true), new("d", "Undone", true, "", Changes: [undone])],
         };
         Assert.Equal(["Worked"], WorkflowService.AppliedFixes(state));
+    }
+
+    [Fact]
+    public async Task When_the_fixes_cannot_start_the_reason_is_right_under_the_button()
+    {
+        _finds[ModuleSlugs.BatteryPower] = Area(ModuleSlugs.BatteryPower, DiagnosticStatus.Warning, PowerPlan);
+        var flow = Make();
+        await flow.StartServiceAsync(Plan("Osquery", "BatteryPower"));
+        _sys.RegisterOk = false;
+        var cut = Page(flow);
+        cut.Press("[data-testid='wf-go']");
+        cut.WaitForAssertion(() => Assert.Contains("continue after the restart", cut.Find("[data-testid='wf-start-error']").TextContent));
+        Assert.True(cut.Markup.IndexOf("wf-start-error", StringComparison.Ordinal) > cut.Markup.IndexOf("\"wf-go\"", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("[data-testid='wf-message']"));
     }
 }
