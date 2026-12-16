@@ -269,7 +269,7 @@ public sealed class CountdownTests : BunitContext
     }
 
     [Fact]
-    public async Task WorkflowPage_RestartStep_Shows30SecondCountdownAndProgressBar()
+    public async Task ServicePage_restart_shows_a_countdown_and_its_bar()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 9, 19, 30, 0, TimeSpan.Zero));
@@ -303,14 +303,12 @@ public sealed class CountdownTests : BunitContext
         Assert.Equal(WorkflowStage.RestartBefore, flow.State.Stage);
         Assert.Equal(30, flow.RestartRemainingSeconds);
 
-        var cut = Render<WorkflowPage>();
+        var cut = Render<ServicePage>();
         Assert.Equal("30 s left", cut.Find("[data-testid='wf-restart-countdown']").TextContent.Trim());
-        Assert.Contains("30 s left", cut.Find(".wf-step.wf-rebooting .wf-step-caption").TextContent);
 
         clock.Advance(TimeSpan.FromSeconds(12));
         cut.Render();
         Assert.Equal("18 s left", cut.Find("[data-testid='wf-restart-countdown']").TextContent.Trim());
-        Assert.Contains("18 s left", cut.Find(".wf-step.wf-rebooting .wf-step-caption").TextContent);
-        Assert.Contains("40%", cut.Find(".wf-step.wf-rebooting .wf-step-bar > div").GetAttribute("style"));
+        Assert.Contains("40%", cut.Find("[role='progressbar'] > div").GetAttribute("style"));
     }
 }
