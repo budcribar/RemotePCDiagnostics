@@ -636,6 +636,22 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
     }
 
     [Fact]
+    public void SecurityAuditPage_in_its_Checks_card_leaves_Start_Cancel_and_progress_to_the_card()
+    {
+        var auditMod = new SecurityAuditModule(new SecurityAuditOptions { FileExists = _ => true });
+        var (store, _) = RegisterSecurityAuditServices(auditMod);
+        var report = new SecurityAuditReport([new("1000", "Networking", "SMBv1 disabled", "High", "1", "0", AuditOutcome.Failed)]);
+        store.Set(new DiagnosticResult<SecurityAuditReport>(auditMod.Name, report.Status, report.Summary, DateTimeOffset.Now, report));
+
+        var cut = Render<SecurityAuditPage>(p => p.Add(c => c.DiagnosticModule, auditMod).AddCascadingValue(ModuleDetailsView.EmbeddedName, true));
+        Assert.Empty(cut.FindAll("[data-testid='audit-title'], [data-testid='audit-start'], [data-testid='audit-cancel']"));
+        Assert.NotNull(cut.Find("[data-testid='audit-attention-1000']"));
+
+        store.Set(new DiagnosticResult(auditMod.Name, DiagnosticStatus.Running, "", DateTimeOffset.Now));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid='audit-attention-1000'], [data-testid='audit-live-progress'], [data-testid='audit-run-progress']")));
+    }
+
+    [Fact]
     public void SecurityAuditPage_NotRunState_ShowsStartButtonAndOptionalLastRunFromHistory()
     {
         var auditMod = new SecurityAuditModule(new SecurityAuditOptions { FileExists = _ => true });
