@@ -231,7 +231,7 @@ else
             }
             <div class="sp-go">
                 <button type="button" class="btn btn-primary sp-big" data-testid="wf-go" data-busy-reason="@BusyReason" title="@BusyReason" disabled="@(_starting || Flow.Busy || BusyReason is not null)" @onclick="Start">
-                    @(approved == 0 && s.Service is not null ? L("Service.MakeReports") : approved == 1 ? L("Service.FixSingular") : L("Service.FixPlural", approved))</button>
+                    @(approved == 0 && s.Service is not null ? L("Service.MakeReports") : approved == 1 ? L("Service.FixSingular", approved) : L("Service.FixPlural", approved))</button>
                 @if (approved > 0 || s.Service is null)
                 {
                     <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { SignsInBySelf: true } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
