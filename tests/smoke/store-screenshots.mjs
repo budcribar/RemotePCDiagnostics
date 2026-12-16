@@ -108,11 +108,11 @@ try {
   await resetMainScroll();
   await capture1080p('01-dashboard-overview.png');
 
-  // 2) 02-service.png — the Service page: pick a configuration and start the check
-  await page.getByTestId('nav-workflow').click();
-  await page.getByTestId('wf-start-checks').waitFor({ state: 'visible', timeout: 15_000 });
+  // 2) 02-checks.png — the Checks page
+  await page.getByTestId('nav-checks').click();
+  await page.getByTestId('checks-workspace').waitFor({ state: 'visible', timeout: 15_000 });
   await resetMainScroll();
-  await capture1080p('02-service.png');
+  await capture1080p('02-checks.png');
   await resetMainScroll();
 
   // 3) 03-connect-to-technician.png — Top-bar shop connection modal open showing Shop Info (when available)
@@ -131,7 +131,7 @@ try {
     }
   }
 
-  // 4) 04-service-workflow-report.png — /workflow automated Before/After service report workflow
+  // 4) 04-service-workflow-report.png — the Service page: pick a configuration and start the check
   await page.getByTestId('nav-workflow').click();
   await page.getByTestId('wf-title').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('wf-steps').waitFor({ state: 'visible', timeout: 15_000 });

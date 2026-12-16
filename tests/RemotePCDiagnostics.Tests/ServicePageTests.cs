@@ -272,7 +272,7 @@ public sealed class ServicePageTests : BunitContext
         await Until(() => _qa.WaitingFor == "usb-port");
         cut.WaitForAssertion(() => Assert.Equal("usb-port", cut.Find("[data-testid='qa-guided']").GetAttribute("data-step")));
         Assert.Equal("interactive?test=usbports", cut.Find("[data-testid='qa-guided-open']").GetAttribute("href"));
-        Assert.Contains(TestNames.ForCertItem("usb-port"), cut.Find("[data-testid='qa-guided-title']").TextContent);
+        Assert.Contains(TestNames.ForCertItem("usb-port", _diag.Catalog), cut.Find("[data-testid='qa-guided-title']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='bench-qa-stop']"));
         Assert.Empty(cut.FindAll("[data-testid='wf-start-checks']"));
 

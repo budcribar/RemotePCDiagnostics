@@ -239,7 +239,7 @@ public class TestPlanTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-delete']").Click());
         Assert.Equal(4, cut.FindAll("[data-testid='tp-preset'] option").Count);
 
-        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-clean-boot']").Change(false));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='tp-skip']").Change(SkipPassingModes.None));
         await cut.InvokeAsync(() => cut.Find("[data-testid='tp-save']").Click());
         Assert.Contains("newer version", cut.Find("[data-testid='tp-error']").TextContent);
         Assert.NotNull(cut.Find("[data-testid='tp-dirty']"));
