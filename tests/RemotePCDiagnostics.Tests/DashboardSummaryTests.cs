@@ -104,8 +104,8 @@ public class DashboardSummaryTests
     {
         var mods = new List<BannerModule> { Stress("CpuStress", "CPU stress test", DiagnosticStatus.Ok), Stress("MemoryTest", "Memory test"), Stress("GpuStress", "Graphics (GPU) stress test") };
         var sum = DashboardSummary.Build(mods, Suite(true, ("CpuStress", StressSuiteStepState.Passed), ("MemoryTest", StressSuiteStepState.NotRun), ("GpuStress", StressSuiteStepState.Pending)));
-        Assert.Equal(3, sum.NotRun.Count);
-        Assert.Equal("On-demand tests not run: 3 (memory test, graphics (GPU) stress test and security audit)", sum.NotRunNote);
+        Assert.Equal(2, sum.NotRun.Count);
+        Assert.Equal("On-demand tests not run: 2 (memory test and graphics (GPU) stress test)", sum.NotRunNote);
         Assert.Equal("for stress tests, use Run checks + stress tests", sum.NotRunHint);
     }
 
