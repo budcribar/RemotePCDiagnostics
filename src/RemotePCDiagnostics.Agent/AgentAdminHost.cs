@@ -217,14 +217,31 @@ internal static class AgentAdminHost
 
                 // 5. Monitor PID and exit when Host exits
                 await hostProcess.WaitForExitAsync().ConfigureAwait(false);
-                var exitCode = hostProcess.ExitCode;
-                log.Info($"[agent-launcher] Host exited with code {exitCode}. Stopping background worker...");
+                var exitCode = TryReadExitCode(hostProcess, log);
+                log.Info($"[agent-launcher] Host exited with code {exitCode?.ToString() ?? "unknown"}. Stopping background worker...");
 
                 await workerCts.CancelAsync().ConfigureAwait(false);
                 try { await serverTask.ConfigureAwait(false); } catch { }
 
-                return exitCode;
+                return exitCode ?? ExitOk;
             }
+        }
+    }
+
+    /// <summary>
+    /// The app's exit code, or null when it can't be read. .NET only reads the exit code of a process whose handle the
+    /// <see cref="Process"/> object holds; one found by its id (the un-elevated start) throws instead, which crashed the launcher.
+    /// </summary>
+    internal static int? TryReadExitCode(Process process, ILogger? log)
+    {
+        try
+        {
+            return process.ExitCode;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or System.ComponentModel.Win32Exception)
+        {
+            log.Warn($"[agent-launcher] Could not read the app's exit code: {ex.Message}");
+            return null;
         }
     }
 
