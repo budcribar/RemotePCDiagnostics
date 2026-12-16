@@ -643,7 +643,7 @@ public sealed class BenchmarkAndSecurityAuditPageTests : BunitContext
         var report = new SecurityAuditReport([new("1000", "Networking", "SMBv1 disabled", "High", "1", "0", AuditOutcome.Failed)]);
         store.Set(new DiagnosticResult<SecurityAuditReport>(auditMod.Name, report.Status, report.Summary, DateTimeOffset.Now, report));
 
-        var cut = Render<SecurityAuditPage>(p => p.Add(c => c.DiagnosticModule, auditMod).AddCascadingValue(ModuleDetailsView.EmbeddedName, true));
+        var cut = Render<SecurityAuditPage>(p => p.Add(c => c.DiagnosticModule, auditMod).AddCascadingValue(UI.Shared.ModuleDetailsView.EmbeddedName, true));
         Assert.Empty(cut.FindAll("[data-testid='audit-title'], [data-testid='audit-start'], [data-testid='audit-cancel']"));
         Assert.NotNull(cut.Find("[data-testid='audit-attention-1000']"));
 
