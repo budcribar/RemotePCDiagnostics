@@ -4,6 +4,7 @@
 @using RemotePCDiagnostics.Core.History
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Optimizations
+@using RemotePCDiagnostics.Core.Plans
 @implements IDisposable
 @inject IHistoryStore History
 @inject AppServices App
@@ -13,7 +14,9 @@
 @* Past test results and automated fix impact summary from the Windows Event Log and current session. *@
 @{
     var all = _result?.Entries ?? [];
-    var diagEntries = all.Where(e => !HistorySummary.IsFixEntry(e)).ToList();
+    // Past check and test results are a tech-plan feature (Bench and up); the $9 plan keeps the fixes and their undo.
+    var showResults = App.Has(PlanFeature.History);
+    var diagEntries = all.Where(e => showResults && !HistorySummary.IsFixEntry(e)).ToList();
     var remSvc = App.Remediation;
     var memSvc = App.Memory;
     var svcAct = App.ServiceActions;
@@ -58,14 +61,20 @@
             <div class="headline">@impact.FixesHeadline</div>
             <CardList Text="@impact.FixesMeta" />
         </div>
-        <div class="card" data-testid="history-summary-runs">
-            <div class="card-head"><span class="icon-badge"><Icon Name="health" /></span><strong>@L("History.CardChecksAndRuns")</strong></div>
-            <div class="headline">@impact.RunsHeadline</div>
-            <CardList Text="@impact.RunsMeta" />
-        </div>
+        @if (showResults)
+        {
+            <div class="card" data-testid="history-summary-runs">
+                <div class="card-head"><span class="icon-badge"><Icon Name="health" /></span><strong>@L("History.CardChecksAndRuns")</strong></div>
+                <div class="headline">@impact.RunsHeadline</div>
+                <CardList Text="@impact.RunsMeta" />
+            </div>
+        }
     </div>
 
-    <UndoAllPanel />
+    @if (App.Has(PlanFeature.Undo))
+    {
+        <UndoAllPanel />
+    }
 
     @if (fixGroups.Count > 0)
     {
@@ -167,6 +176,10 @@
 @if (_result is null)
 {
     <p class="status-line" data-testid="history-loading">@L("History.LoadingHistory")</p>
+}
+else if (!showResults)
+{
+    @* Not in this plan: no past results list (the Store app doesn't offer the tech plans that add it). *@
 }
 else if (diagEntries.Count == 0 && _range == HistoryRange.All)
 {

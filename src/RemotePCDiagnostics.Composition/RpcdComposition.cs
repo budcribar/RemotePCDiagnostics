@@ -161,6 +161,13 @@ public static class RpcdComposition
             diag.RejectDependencyCycles(); // now that plugin DependsOn / RunAfter are known
             return diag;
         });
+        // Which plan this PC is on (the free Store app, the $9 plan, or a shop's plan): one place decides what each page offers.
+        services.TryAddSingleton(sp => new RemotePCDiagnostics.Core.Plans.PlanEntitlements(
+            storeApp: () => sp.GetService<IStoreUpdateBackend>() is { IsPackagedStoreApp: true },
+            shopConnected: () => sp.GetService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>()?.Current.Kind == RemotePCDiagnostics.Agent.Core.AgentModeKind.Connected,
+            licenses: RemotePCDiagnostics.Core.Plans.PlanLicenseFile.Default(),
+            machineId: () => RemotePCDiagnostics.Core.Benchmarks.MachineIdentity.Read(Environment.MachineName),
+            overrideTier: PlanOverride()));
         services.AddSingleton(sp => new ChecksScreenState(sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),
             sp.GetRequiredService<RemotePCDiagnostics.Core.Preferences.PreferencesService>(),
             sp.GetRequiredService<MemorySuggestionService>())
@@ -168,6 +175,7 @@ public static class RpcdComposition
             HasAgent = () => sp.GetService<IElevationContext>() is not { HasAdminCapabilities: false },
             NoAgentRunning = () => sp.GetService<IElevationContext>() is { AgentReady: false },
             Tests = sp.GetService<TestSettingsService>(),
+            Plans = sp.GetService<RemotePCDiagnostics.Core.Plans.PlanEntitlements>(),
         });
         services.AddSingleton(sp => new MemorySuggestionService(
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<ServicesModule>(), sp.GetRequiredService<ServiceActionService>(),
@@ -335,7 +343,8 @@ public static class RpcdComposition
             Machine: sp.GetService<RemotePCDiagnostics.Core.Platform.IMachineEnvironment>(),
             Benchmarks: sp.GetService<RemotePCDiagnostics.Core.Benchmarks.BenchmarkService>(),
             KeepAwake: sp.GetService<AppKeepAwakeService>(),
-            SaveDialog: sp.GetService<IFileSaveDialog>()));
+            SaveDialog: sp.GetService<IFileSaveDialog>(),
+            Plans: sp.GetService<RemotePCDiagnostics.Core.Plans.PlanEntitlements>()));
         // --simulate: every hardware read and fix answers from a simulated PC; RPCD_REPLAY/RPCD_LOG are ignored.
         // RPCD_REPLAY (Debug builds): the checks read a recording instead of this PC. RPCD_LOG: they also record what they read.
         if (simulate is not null)
@@ -347,6 +356,19 @@ public static class RpcdComposition
 
     /// <summary>Discovers, verifies and registers module plugins. Never throws: a broken modules folder leaves only the built-ins.
     /// <paramref name="loadJsonChecks"/> also loads checks written as data (an edition that ships osquery).</summary>
+    /// <summary>
+    /// Debug builds only: <c>RPCD_PLAN=free|home|bench|shop|pro|msp</c> puts the app on that plan, to try each plan's pages without a
+    /// license. Release builds ignore it, so it can't unlock anything for a customer.
+    /// </summary>
+    private static RemotePCDiagnostics.Core.Plans.PlanTier? PlanOverride()
+    {
+#if DEBUG
+        return RemotePCDiagnostics.Core.Plans.PlanTiers.Parse(Environment.GetEnvironmentVariable("RPCD_PLAN"));
+#else
+        return null;
+#endif
+    }
+
     public static ModuleLoader LoadModulePlugins(IServiceCollection services, PluginRegistrar plugins,
         Action<int, RemotePCDiagnostics.Core.Logging.LogLevel, string> logEvent, Microsoft.Extensions.Logging.ILoggerFactory loggers,
         IRpcdPlatform platform, ModuleLoaderOptions? options = null, bool loadJsonChecks = false)

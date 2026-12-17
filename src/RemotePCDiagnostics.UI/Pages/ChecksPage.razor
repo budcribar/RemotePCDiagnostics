@@ -3,6 +3,7 @@
 @using RemotePCDiagnostics.Core.Checks
 @using RemotePCDiagnostics.Core.Localization
 @using RemotePCDiagnostics.Core.Session
+@using RemotePCDiagnostics.Core.Plans
 @page "/checks"
 @page "/stress"
 @using Microsoft.JSInterop
@@ -689,6 +690,23 @@
                             @if (side.Length > 0) { <span class="meta">@side</span> }
                         </div>
                     </div>
+                }
+                @if (g == CheckGroup.Checks && activeFilter is null && Screen.LockedChecks is { Count: > 0 } lockedChecks)
+                {
+                    @* Checks the $9 plan adds: shown with a lock instead of hidden, never selectable or run. Each opens the Plans page. *@
+                    <div class="ct-locked-head meta" data-testid="checks-locked-head"><Icon Name="lock" Size="12" /> @L("Plans.Locked.Head", PlanTiers.HomePriceText)</div>
+                    @foreach (var lm in lockedChecks)
+                    {
+                        <a @key="@("locked-" + lm.Name)" class="ct-row ct-row-locked" href="plans" data-testid="checks-locked-@lm.Name.ToLowerInvariant()">
+                            <span class="ct-lock" aria-hidden="true"><Icon Name="lock" Size="12" /></span>
+                            <span class="dot dot-notrun"></span>
+                            <div class="ct-row-text">
+                                <div class="ct-row-name">@CoreText.ModuleName(lm.Name, lm.DisplayName)</div>
+                                <div class="ct-row-summary meta">@L("Plans.Locked.Row", PlanTiers.HomePriceText)</div>
+                            </div>
+                            <div class="ct-row-side"><span class="chip chip-na">@L("Plans.Locked.Chip")</span></div>
+                        </a>
+                    }
                 }
             </div>
         </div>

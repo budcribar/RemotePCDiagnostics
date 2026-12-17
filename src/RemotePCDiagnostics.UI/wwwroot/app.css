@@ -494,6 +494,11 @@ body.ct-resizing { user-select: none; cursor: col-resize; }
 .ct-row-summary { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); flex: none; }
 .ct-row-side .meta { margin: 0; }
+/* Checks a higher plan adds (ChecksPage): listed under the runnable ones with a lock, muted, and each opens the Plans page. */
+.ct-locked-head { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-5) 0 0; }
+.ct-row-locked { color: inherit; text-decoration: none; opacity: 0.75; }
+.ct-row-locked:hover { opacity: 1; }
+.ct-lock { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
 /* Narrow list (small window, large zoom, splitter dragged left): the result bubble and time move to their own line
    under the name, so long names keep the full width instead of wrapping word by word under the bubble. */
 @container (max-width: 460px) {

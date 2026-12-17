@@ -1,5 +1,6 @@
 using RemotePCDiagnostics.Core.Localization;
 using RemotePCDiagnostics.Core.Logging;
+using RemotePCDiagnostics.Core.Plans;
 using RemotePCDiagnostics.Core.Security;
 
 namespace RemotePCDiagnostics.Core;
@@ -225,11 +226,33 @@ public sealed class ChecksScreenState
     {
         var noAgent = NoAgentRunning?.Invoke() == true;
         return _diag.Modules.Where(m => _diag.Catalog.Get(m.Id) is var d
-            && (string.Equals(d?.Page, ChecksRoute, StringComparison.OrdinalIgnoreCase) || (m.IncludeInRunAll && d?.Page is null))
-            && !(noAgent && d?.RequiresAgent == true))
+            && OnChecksPage(m, d)
+            && !(noAgent && d?.RequiresAgent == true)
+            && PlanAccessFor(m, d) == PlanAccess.Unlocked)
             .OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
+
+    private static bool OnChecksPage(IDiagnosticModule m, ModuleDescriptor? d) =>
+        string.Equals(d?.Page, ChecksRoute, StringComparison.OrdinalIgnoreCase) || (m.IncludeInRunAll && d?.Page is null);
+
+    /// <summary>
+    /// The plan this PC is on (<see cref="PlanEntitlements"/>). Checks and tests the plan doesn't include are never listed or run;
+    /// the Checks page shows the locked ones (<see cref="LockedChecks"/>) instead. Null (tests, hosts with no plans): everything unlocked.
+    /// </summary>
+    public PlanEntitlements? Plans { get; init; }
+
+    private PlanAccess PlanAccessFor(IDiagnosticModule m, ModuleDescriptor? d) =>
+        Plans?.AccessForModule(d, m.Name) ?? PlanAccess.Unlocked;
+
+    /// <summary>
+    /// Checks a higher plan includes, for the Checks page to show with a lock and an offer of the $9 plan (never run, never in Run all).
+    /// Checks only the tech plans include aren't here: the Store app leaves them out.
+    /// </summary>
+    public IReadOnlyList<IDiagnosticModule> LockedChecks => Plans is null ? [] : _diag.Modules
+        .Where(m => _diag.Catalog.Get(m.Id) is var d && OnChecksPage(m, d) && PlanAccessFor(m, d) == PlanAccess.Locked)
+        .OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
 
     private static readonly HashSet<string> ExcludedFromStress = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -258,7 +281,8 @@ public sealed class ChecksScreenState
         var noAgent = HasAgent?.Invoke() == false;
         var listed = _diag.Modules.Select(m => (Module: m, Descriptor: _diag.Catalog.Get(m.Id)))
             .Where(x => x.Descriptor is { OnStressPage: true } && !ExcludedFromStress.Contains(x.Module.Name)
-                        && !(noAgent && x.Descriptor.RequiresAgent)).ToList();
+                        && !(noAgent && x.Descriptor.RequiresAgent)
+                        && PlanAccessFor(x.Module, x.Descriptor) == PlanAccess.Unlocked).ToList();
         var stress = listed.Where(x => x.Descriptor!.Kind == ModuleKind.StressTest)
             .OrderBy(x => order.FindIndex(n => string.Equals(n, x.Module.Name, StringComparison.OrdinalIgnoreCase)) is var i and >= 0 ? i : int.MaxValue)
             .ThenBy(x => ModuleGroups.Rank(x.Descriptor!.Group)).ThenBy(x => x.Descriptor!.Order);

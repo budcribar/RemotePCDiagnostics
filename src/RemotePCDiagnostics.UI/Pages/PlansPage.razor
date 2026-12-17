@@ -3,6 +3,7 @@
 @using System.Net.Http.Json
 @using RemotePCDiagnostics.Agent.Core
 @inject AgentModeMonitor AgentLink
+@inject IServiceProvider Services
 
 <div data-rpcd-page="plans" data-rpcd-contract="@BrowserContract.Plans">
     <div class="toolbar">
@@ -35,7 +36,12 @@
     private string _upgradeBaseUrl = PromoVideos.DefaultLearnMoreUrl;
     private string? _trialNote;
 
-    private string? CurrentTierId => AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
+    /// <summary>The plan card to mark as this PC's: the plan of a valid license for this PC (the $9 plan), none while the Agent is
+    /// connected to a shop (the shop's plan is on the Portal), else Free.</summary>
+    private string? CurrentTierId =>
+        Services.GetService(typeof(RemotePCDiagnostics.Core.Plans.PlanEntitlements)) is RemotePCDiagnostics.Core.Plans.PlanEntitlements { License: { IsValid: true, Tier: { } licensed } }
+            ? RemotePCDiagnostics.Core.Plans.PlanTiers.Id(licensed)
+            : AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
 
     protected override void OnInitialized()
     {

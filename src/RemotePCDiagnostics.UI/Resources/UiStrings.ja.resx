@@ -4992,4 +4992,8 @@
   <data name="Service.ViewFirst" xml:space="preserve"><value>最初のレポートを表示</value></data>
   <data name="Service.Working" xml:space="preserve"><value>処理中…</value></data>
   <data name="Service.FinishedAt" xml:space="preserve"><value>完了: {0}</value></data>
+  <data name="Plans.Locked.Head" xml:space="preserve"><value>{0} プランでさらにチェック</value></data>
+  <data name="Plans.Locked.Row" xml:space="preserve"><value>この PC 向けの {0} 買い切りプランに含まれます</value></data>
+  <data name="Plans.Locked.Chip" xml:space="preserve"><value>ロック中</value></data>
+  <data name="Plans.Locked.Repairs" xml:space="preserve"><value>ワンクリック修復は {0} プランで利用できます</value></data>
 </root>

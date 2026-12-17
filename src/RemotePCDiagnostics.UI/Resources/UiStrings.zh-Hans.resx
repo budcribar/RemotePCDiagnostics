@@ -4988,4 +4988,8 @@
   <data name="Service.ViewFirst" xml:space="preserve"><value>查看初检报告</value></data>
   <data name="Service.Working" xml:space="preserve"><value>正在处理…</value></data>
   <data name="Service.FinishedAt" xml:space="preserve"><value>完成时间：{0}</value></data>
+  <data name="Plans.Locked.Head" xml:space="preserve"><value>使用 {0} 方案获得更多检查</value></data>
+  <data name="Plans.Locked.Row" xml:space="preserve"><value>包含在此电脑的 {0} 一次性方案中</value></data>
+  <data name="Plans.Locked.Chip" xml:space="preserve"><value>已锁定</value></data>
+  <data name="Plans.Locked.Repairs" xml:space="preserve"><value>一键修复包含在 {0} 方案中</value></data>
 </root>

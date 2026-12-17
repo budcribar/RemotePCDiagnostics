@@ -194,9 +194,21 @@ public sealed class DriveHealthModule(IDriveSource drives, IRetrimHistory? retri
         }
     }
 
+    /// <summary>
+    /// False when the PC's plan leaves out early drive wear readings (the $9 plan; see <see cref="Plans.PlanFeature.DriveWear"/>): a
+    /// drive's life used is then dropped unless it has already reached <see cref="DriveHealth.WornPercent"/>, so a worn-out drive still
+    /// warns. Null (tests, hosts with no plans): shown.
+    /// </summary>
+    public Func<bool>? ShowEarlyWear { get; init; }
+
+    internal static List<DriveHealth> WithoutEarlyWear(IEnumerable<DriveHealth> list) =>
+        list.Select(d => d.Wear is { } w && w < DriveHealth.WornPercent ? d with { Wear = null } : d).ToList();
+
     private async Task<DriveRead> ReadDrivesAsync(IProgress<string>? progress, CancellationToken ct)
     {
         var read = await ReadDrivesCoreAsync(progress, ct).ConfigureAwait(false);
+        if (ShowEarlyWear?.Invoke() == false && read.Drives is { Count: > 0 } worn)
+            read = read with { Drives = WithoutEarlyWear(worn) };
         if (read.Drives is { Count: > 0 } drives)
             read = read with { Volumes = DriveVolumeMap.Assign(drives, await ReadVolumesAsync(ct).ConfigureAwait(false)) };
         _latest = read;
