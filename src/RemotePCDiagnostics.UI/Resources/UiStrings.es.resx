@@ -4611,7 +4611,7 @@
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>¿Qué plan es el adecuado para mí?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Un recorrido claro de 90 segundos por Gratis, Bench, Shop, Pro y MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratis ($0): Revise el estado de cualquier PC en minutos: batería, almacenamiento, velocidad, pantalla, teclado, altavoces y cámara web.</value></data>
-  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/mes): Agregue el Agente en segundo plano para reparaciones de Windows en un clic, temperaturas y ventiladores en vivo, historial completo de Deshacer y sus PC en el Portal.</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/mes): Agregue el Agente en segundo plano para reparaciones de Windows en un clic, temperaturas y ventiladores en vivo, historial completo de Deshacer y sus PC en el Portal.</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/mes): Comparta informes de estado con QR y su logotipo y garantía para que los clientes los escaneen y verifiquen en su teléfono.</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/mes): Ejecute diagnósticos y ayude a clientes en vivo desde su navegador web con su permiso y fácil intercambio de control.</value></data>
   <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/mes): Conecte un asistente de IA para ejecutar comprobaciones y explicar problemas, además de comprobaciones programadas automáticas y alertas tempranas.</value></data>

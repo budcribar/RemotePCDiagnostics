@@ -101,6 +101,10 @@
         string CtaLabel,
         IReadOnlyList<string> Features);
 
+    /// <summary>
+    /// Offline fallback only. The Plans page shows the Portal's <c>/api/plans</c> catalog, which reads the Portal's plan-price
+    /// table (edited at /platform/plans). These values show only when the Portal can't be reached; keep them close to it.
+    /// </summary>
     public static class PlanTierCatalog
     {
         public static IReadOnlyList<PlanTierCard> Default =>
@@ -125,7 +129,7 @@
             new(
                 Id: "bench",
                 Name: "Bench",
-                Price: "$15",
+                Price: "$19",
                 Period: L("Plans.PeriodMonth"),
                 Tagline: L("Plans.TierBench.Tagline"),
                 Badge: null,
