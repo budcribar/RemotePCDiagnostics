@@ -4611,7 +4611,7 @@
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>どのプランが最適ですか？</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・Bench・Shop・Pro・MSP + AI の違いを 90 秒でわかりやすく解説します。</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>無料 ($0): バッテリー、ストレージ、速度、画面、キーボード、スピーカー、Web カメラを数分で診断。</value></data>
-  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/月): バックグラウンド エージェントでワンクリック Windows 修復、温度・ファン監視、完全な元に戻す履歴、ポータルでの PC 管理を利用。</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/月): バックグラウンド エージェントでワンクリック Windows 修復、温度・ファン監視、完全な元に戻す履歴、ポータルでの PC 管理を利用。</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/月): ロゴと保証情報入りのブランド QR ヘルスレポートを共有し、顧客がスマホでスキャン検証できます。</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/月): 顧客の許可のもと、Web ブラウザからリアルタイムに診断とサポートを行い、操作権も簡単に受け渡し可能。</value></data>
   <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/月): AI アシスタント連携によるチェック実行と問題解説、さらに自動定期診断と早期警告アラート。</value></data>

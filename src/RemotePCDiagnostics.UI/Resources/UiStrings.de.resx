@@ -4611,7 +4611,7 @@
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Welcher Tarif passt zu mir?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Ein klarer 90-Sekunden-Überblick über Kostenlos, Bench, Shop, Pro und MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Kostenlos ($0): Prüfen Sie jeden PC in Minuten — Akku, Speicher, Geschwindigkeit, Bildschirm, Tastatur, Lautsprecher und Webcam.</value></data>
-  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($15/Monat): Hintergrund-Agent für Ein-Klick-Windows-Reparaturen, Live-Temperatur- und Lüfterwerte, vollständigen Rückgängig-Verlauf und Ihre PCs im Portal.</value></data>
+  <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/Monat): Hintergrund-Agent für Ein-Klick-Windows-Reparaturen, Live-Temperatur- und Lüfterwerte, vollständigen Rückgängig-Verlauf und Ihre PCs im Portal.</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/Monat): Teilen Sie QR-Zustandsberichte mit Ihrem Logo und Garantieangaben, die Kunden auf dem Smartphone scannen und prüfen können.</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/Monat): Führen Sie Diagnosen aus und helfen Sie Kunden live im Webbrowser mit deren Zustimmung und einfacher Steuerungsübergabe.</value></data>
   <data name="Promo.PlansOverview.Highlight5" xml:space="preserve"><value>MSP + AI ($99/Monat): Verbinden Sie einen KI-Assistenten für Prüfungen und Problem-Erklärungen sowie automatische geplante Checks und Frühwarnungen.</value></data>
