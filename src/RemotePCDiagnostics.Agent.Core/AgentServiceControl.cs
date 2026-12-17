@@ -37,9 +37,11 @@ public static class AgentServiceControl
     /// <summary>
     /// Windows' usual rights on a service, plus one: people signed in at this PC may start it (RP on IU). They can't stop it, change it or
     /// remove it. The app can then start a stopped Agent without a permission prompt. SY = Windows itself, BA = administrators, SU = services.
+    /// AC = app packages may read the service's status (LC) and nothing else: the sandboxed Store app checks that the Agent pipe it
+    /// opens is served by this service's process, and an AppContainer can't read that otherwise.
     /// </summary>
     public const string ServiceRights =
-        "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)";
+        "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;LC;;;AC)";
 
     public static string AllowSignedInUsersToStart(string serviceName) => $"sdset {QuoteName(serviceName)} {ServiceRights}";
 

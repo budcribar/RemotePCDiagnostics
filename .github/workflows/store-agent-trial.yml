@@ -1,0 +1,264 @@
+name: Store app and Agent (sandboxed round trip)
+
+# Can the Store edition, sandboxed (AppContainer, no runFullTrust), use the Agent's service pipe?
+# Builds the Store MSIX and a sandboxed copy of it, installs the Agent service the way a week pass would, then installs and
+# runs each copy in turn and compares every check's result. Fails when the sandboxed copy doesn't connect to the Agent.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/RemotePCDiagnostics.Core/Session/AdminPipeProtocol.cs'
+      - 'src/RemotePCDiagnostics.Core/Session/StorePackageIdentity.cs'
+      - 'src/RemotePCDiagnostics.Core/Session/ElevationContext.cs'
+      - 'src/RemotePCDiagnostics.Agent/**'
+      - 'msix/**'
+      - '.github/workflows/store-agent-trial.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    # ci.yml runs only on main, so run the same unit tests here for this change.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-rpcd
+
+      - name: Build
+        run: dotnet build RemotePCDiagnostics.sln -c Release
+
+      - name: Unit tests
+        run: dotnet test --solution RemotePCDiagnostics.sln -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-agent-unit-tests
+          path: artifacts/test-results
+
+  trial:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-rpcd
+
+      - name: Publish the Store edition and build its MSIX
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File installer/Build-Installer.ps1 -StageOnly -Edition Store
+          if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 -StageOnly -Edition Store failed ($LASTEXITCODE)" }
+          pwsh -NoProfile -File msix/Build-Msix.ps1 -SkipPublish
+          if ($LASTEXITCODE -ne 0) { throw "Build-Msix.ps1 failed ($LASTEXITCODE)" }
+
+      - name: Install the Agent service (as a pass would)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Pin the Agent to the Store package's publisher, read from the MSIX just built, as a release build would be.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $msix = Get-ChildItem artifacts/msix -Filter 'RemotePCDiagnostics-*-win-x64.msix' | Select-Object -First 1
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try { [xml] $m = (New-Object System.IO.StreamReader($zip.GetEntry('AppxManifest.xml').Open())).ReadToEnd() } finally { $zip.Dispose() }
+          $publisher = $m.Package.Identity.Publisher
+          "Store package: $($m.Package.Identity.Name), publisher $publisher"
+          $pubDir = Join-Path $env:RUNNER_TEMP 'agent-publish'
+          dotnet publish src/RemotePCDiagnostics.Agent/RemotePCDiagnostics.Agent.csproj -c Release -r win-x64 --self-contained `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None "-p:RpcdStorePublisher=$publisher" -o $pubDir
+          if ($LASTEXITCODE -ne 0) { throw "Agent publish failed ($LASTEXITCODE)" }
+          $agentExe = Join-Path $pubDir 'RemotePCDiagnostics.Agent.exe'
+          # Loopback relay, as the CI Setup test does, so this runner never enrols anywhere.
+          $log = Join-Path $env:RUNNER_TEMP 'agent-install.log'
+          $p = Start-Process -FilePath $agentExe -ArgumentList 'install --server=http://127.0.0.1:9 --key=rpd_inv_setupsmoke123456 --consent=unattended --lifetime=persistent' `
+            -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Write-Host
+          if ($p.ExitCode -ne 0) { throw "Agent install failed ($($p.ExitCode))" }
+          # List pipe names instead of opening the pipe: the Agent serves one client at a time.
+          Get-Service RemotePCDiagnosticsAgent | Format-List Name, Status, StartType
+          "Runner user: $([Security.Principal.WindowsIdentity]::GetCurrent().Name); UAC EnableLUA: $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA)"
+
+      - name: Make the sandboxed copy, then install and run each
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'artifacts/store-agent-trial'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $msix = Get-ChildItem artifacts/msix -Filter 'RemotePCDiagnostics-*-win-x64.msix' | Select-Object -First 1
+          if (-not $msix) { throw 'MSIX package was not produced' }
+
+          $sdkBin = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Directory | Where-Object Name -match '^10\.' | Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName 'x64' } | Where-Object { Test-Path (Join-Path $_ 'makeappx.exe') } | Select-Object -First 1
+          if (-not $sdkBin) { throw 'Windows SDK makeappx.exe not found' }
+          $makeappx = Join-Path $sdkBin 'makeappx.exe'
+          $signtool = Join-Path $sdkBin 'signtool.exe'
+
+          # Sandboxed copy: same files, manifest switched to partial trust.
+          $unpacked = Join-Path $env:RUNNER_TEMP 'msix-unpacked'
+          & $makeappx unpack /p $msix.FullName /d $unpacked /o | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "makeappx unpack failed ($LASTEXITCODE)" }
+          $manifestPath = Join-Path $unpacked 'AppxManifest.xml'
+          $text = Get-Content $manifestPath -Raw
+          $text = $text -replace 'EntryPoint="Windows\.FullTrustApplication"', 'EntryPoint="Windows.PartialTrustApplication"'
+          $text = $text -replace '\s*<rescap:Capability Name="runFullTrust"\s*/>', ''
+          if ($text -match 'runFullTrust' -or $text -notmatch 'PartialTrustApplication') { throw 'Manifest edit for the sandboxed copy did not apply' }
+          Set-Content -Path $manifestPath -Value $text -Encoding utf8NoBOM -NoNewline
+          Copy-Item $manifestPath (Join-Path $out 'AppxManifest.sandboxed.xml')
+          # makeappx pack writes these itself and refuses a folder that already has them.
+          foreach ($f in 'AppxBlockMap.xml', '[Content_Types].xml', 'AppxSignature.p7x') { Remove-Item -LiteralPath (Join-Path $unpacked $f) -Force -ErrorAction SilentlyContinue }
+          $sandboxed = Join-Path $env:RUNNER_TEMP 'RemotePCDiagnostics-sandboxed.msix'
+          & $makeappx pack /d $unpacked /p $sandboxed /o | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed ($LASTEXITCODE)" }
+          $fullTrust = Join-Path $env:RUNNER_TEMP 'RemotePCDiagnostics-fulltrust.msix'
+          Copy-Item $msix.FullName $fullTrust -Force
+
+          [xml] $manifest = Get-Content $manifestPath -Raw
+          $identity = $manifest.Package.Identity
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $identity.Publisher -KeyUsage DigitalSignature `
+            -FriendlyName 'RPCD sandbox trial' -CertStoreLocation 'Cert:\CurrentUser\My' `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $cerPath = Join-Path $env:RUNNER_TEMP 'rpcd-sandbox-trial.cer'
+          Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+          foreach ($p in $fullTrust, $sandboxed) {
+            & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /s My $p | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "signtool sign failed for $p ($LASTEXITCODE)" }
+          }
+
+          function Invoke-Trial([string] $label, [string] $package) {
+            $dir = Join-Path $out $label
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Remove-Item (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics') -Recurse -Force -ErrorAction SilentlyContinue
+            Add-AppxPackage -Path $package
+            $pkg = Get-AppxPackage -Name $identity.Name | Select-Object -First 1
+            if (-not $pkg) { throw "$label package did not install" }
+            "[$label] installed $($pkg.PackageFullName)"
+            # The Agent offers its pipe once it finds the Store app (it looks every 5 s). Wait for it, so the app's first connect,
+            # the only one it logs, meets the pipe and not an empty name.
+            $pipeUp = $false
+            for ($i = 0; $i -lt 30 -and -not $pipeUp; $i++) {
+              $pipeUp = [bool]([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like '*\rpd-agent-service' })
+              if (-not $pipeUp) { Start-Sleep -Seconds 1 }
+            }
+            "[$label] Agent pipe offered before launch: $pipeUp"
+            "[$label] pipes named rpd*: $(([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -match 'rpd' }) -join ', ')"
+            $pkgData = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)"
+            $started = Get-Date
+            $hostProc = $null
+            try {
+              Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!RemotePCDiagnostics"
+              $deadline = (Get-Date).AddSeconds(90)
+              while ((Get-Date) -lt $deadline -and -not $hostProc) {
+                Start-Sleep -Seconds 2
+                $hostProc = Get-CimInstance Win32_Process -Filter "Name='RemotePCDiagnostics.Host.exe'" |
+                  Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($pkg.InstallLocation, [StringComparison]::OrdinalIgnoreCase) } |
+                  Select-Object -First 1
+              }
+              if (-not $hostProc) { "[$label] the Host did not start within 90 seconds"; return }
+              "[$label] Host running, pid $($hostProc.ProcessId)"
+
+              # Startup runs every enabled check. Wait until last-results.json stops changing for 120 s (at most 20 minutes).
+              $lastStamp = $null; $quietSince = Get-Date
+              $deadline = (Get-Date).AddMinutes(20)
+              while ((Get-Date) -lt $deadline) {
+                Start-Sleep -Seconds 15
+                if (-not (Get-Process -Id $hostProc.ProcessId -ErrorAction SilentlyContinue)) { "[$label] the Host exited after $([int]((Get-Date) - $started).TotalSeconds) s"; break }
+                $files = @(Get-ChildItem $pkgData, (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics') -Recurse -Filter 'last-results.json' -ErrorAction SilentlyContinue)
+                $stamp = ($files | ForEach-Object { "$($_.FullName)|$($_.LastWriteTimeUtc.Ticks)|$($_.Length)" }) -join ';'
+                if ($stamp -ne $lastStamp) { $lastStamp = $stamp; $quietSince = Get-Date }
+                elseif ($files.Count -gt 0 -and ((Get-Date) - $quietSince).TotalSeconds -ge 120) { break }
+              }
+              "[$label] collected after $([int]((Get-Date) - $started).TotalSeconds) s"
+            } finally {
+              Get-Process -Name RemotePCDiagnostics.Host, RemotePCDiagnostics.ModuleHost, RemotePCDiagnostics.ModuleUiHost, osqueryi -ErrorAction SilentlyContinue |
+                Stop-Process -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 3
+              foreach ($root in $pkgData, (Join-Path $env:LOCALAPPDATA 'RemotePCDiagnostics')) {
+                Get-ChildItem $root -Recurse -Include 'last-results.json', 'RemotePCDiagnostics.log' -ErrorAction SilentlyContinue | ForEach-Object {
+                  "[$label] found $($_.FullName)"
+                  Copy-Item $_.FullName (Join-Path $dir $_.Name) -Force
+                }
+              }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started; Level = 1, 2 } -ErrorAction SilentlyContinue |
+                Where-Object { $_.Message -match 'RemotePCDiagnostics' } | Select-Object -First 10 TimeCreated, ProviderName, Id, Message |
+                Format-List | Out-File (Join-Path $dir 'application-errors.txt')
+              $logCopy = Join-Path $dir 'RemotePCDiagnostics.log'
+              if (Test-Path $logCopy) {
+                Select-String -Path $logCopy -Pattern 'Auto-run' | Select-Object -First 80 | ForEach-Object { "[$label] log: $($_.Line)" }
+                Select-String -Path $logCopy -Pattern 'denied|Access is denied|0x80070005|UnauthorizedAccess|not permitted' | Select-Object -First 40 | ForEach-Object { "[$label] denied: $($_.Line)" }
+                Select-String -Path $logCopy -Pattern '\[elevation\]|rpd-agent-service|Agent pipe|admin pipe|AdminPipe' | Select-Object -First 60 | ForEach-Object { "[$label] agent: $($_.Line)" }
+              }
+              $agentLog = 'C:\ProgramData\RemotePCDiagnostics\logs\RemotePCDiagnostics.Agent.log'
+              if (Test-Path $agentLog) {
+                Get-Content $agentLog | Where-Object { $_ -match 'local-pipe|AgentLocalPipe|pipe|client|denied|did not match|console|restricted' -and $_ -notmatch 'AgentHub' } | Select-Object -Last 40 | ForEach-Object { "[$label] agent log: $_" }
+              }
+              Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue
+            }
+          }
+
+          # Checks only run at launch with REMOTEPC_AUTORUN=1. The app is launched by the shell, not this step, so set it for the user
+          # (SetEnvironmentVariable broadcasts the change, and the shell passes the user's environment to the apps it starts).
+          [Environment]::SetEnvironmentVariable('REMOTEPC_AUTORUN', '1', 'User')
+          try {
+            Invoke-Trial 'fulltrust' $fullTrust
+            Invoke-Trial 'sandboxed' $sandboxed
+          } finally { [Environment]::SetEnvironmentVariable('REMOTEPC_AUTORUN', $null, 'User') }
+
+          # The verdict: did each copy connect to the Agent?
+          $verdict = @{}
+          foreach ($label in 'fulltrust', 'sandboxed') {
+            $logCopy = Join-Path $out "$label/RemotePCDiagnostics.log"
+            $hit = if (Test-Path $logCopy) { Select-String -Path $logCopy -Pattern 'Connected to Agent service pipe' -SimpleMatch | Select-Object -First 1 } else { $null }
+            $verdict[$label] = [bool]$hit
+            "[$label] connected to the Agent: $([bool]$hit)"
+          }
+
+          # Compare: one row per check, its status and message under full trust and in the sandbox.
+          function Read-Results([string] $label) {
+            $map = @{}
+            $file = Join-Path $out "$label/last-results.json"
+            if (-not (Test-Path $file)) { return $map }
+            $json = Get-Content $file -Raw | ConvertFrom-Json
+            $names = @('NotRun', 'Running', 'Ok', 'Warning', 'Error')
+            foreach ($e in $json.Entries) {
+              $status = if ($e.Status -is [string]) { $e.Status } else { $names[[int]$e.Status] }
+              $map[$e.ModuleName] = [pscustomobject]@{ Status = $status; Message = ("$($e.Message)" -replace '\s+', ' ') }
+            }
+            $map
+          }
+          $ft = Read-Results 'fulltrust'
+          $sb = Read-Results 'sandboxed'
+          $rows = foreach ($name in (@($ft.Keys) + @($sb.Keys) | Sort-Object -Unique)) {
+            [pscustomobject]@{
+              Check = $name
+              FullTrust = $ft[$name].Status; Sandboxed = $sb[$name].Status
+              Same = ($ft[$name].Status -eq $sb[$name].Status -and $ft[$name].Message -eq $sb[$name].Message)
+              FullTrustMessage = $ft[$name].Message; SandboxedMessage = $sb[$name].Message
+            }
+          }
+          $rows | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'comparison.json')
+          $md = @("## Store edition: full trust vs sandbox", "", "Full trust: $($ft.Count) checks with results. Sandboxed: $($sb.Count).", "",
+            "| Check | Full trust | Sandboxed | Sandboxed message |", "|---|---|---|---|")
+          foreach ($r in $rows) {
+            $msg = if ($r.Same) { '(same)' } else { ("$($r.SandboxedMessage)" -replace '\|', '/') }
+            if ($msg.Length -gt 160) { $msg = $msg.Substring(0, 160) + '...' }
+            $md += "| $($r.Check) | $($r.FullTrust) | $($r.Sandboxed) | $msg |"
+          }
+          $md = @("Connected to the Agent: full trust $($verdict['fulltrust']), sandboxed $($verdict['sandboxed']).", "") + $md
+          $md | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          $md | Set-Content (Join-Path $out 'comparison.md')
+          $md
+          if (-not $verdict['sandboxed']) { throw 'The sandboxed Store app did not connect to the Agent.' }
+
+      - name: Upload trial results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-agent-trial
+          path: artifacts/store-agent-trial
+          if-no-files-found: warn
+          retention-days: 5
