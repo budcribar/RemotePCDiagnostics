@@ -4992,4 +4992,8 @@
   <data name="Service.ViewFirst" xml:space="preserve"><value>View the first report</value></data>
   <data name="Service.Working" xml:space="preserve"><value>Working…</value></data>
   <data name="Service.FinishedAt" xml:space="preserve"><value>Finished {0}</value></data>
+  <data name="Plans.Locked.Head" xml:space="preserve"><value>More checks with the {0} plan</value></data>
+  <data name="Plans.Locked.Row" xml:space="preserve"><value>Included in the {0} one-time plan for this PC</value></data>
+  <data name="Plans.Locked.Chip" xml:space="preserve"><value>Locked</value></data>
+  <data name="Plans.Locked.Repairs" xml:space="preserve"><value>One-click repairs for this come with the {0} plan</value></data>
 </root>

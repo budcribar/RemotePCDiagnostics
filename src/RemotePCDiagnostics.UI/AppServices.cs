@@ -43,7 +43,8 @@ public sealed record AppServices(
     RemotePCDiagnostics.Core.Platform.IMachineEnvironment? Machine = null,
     RemotePCDiagnostics.Core.Benchmarks.BenchmarkService? Benchmarks = null,
     AppKeepAwakeService? KeepAwake = null,
-    IFileSaveDialog? SaveDialog = null)
+    IFileSaveDialog? SaveDialog = null,
+    RemotePCDiagnostics.Core.Plans.PlanEntitlements? Plans = null)
 {
     /// <summary>True on a simulated PC (<see cref="RemotePCDiagnostics.Core.Platform.IMachineEnvironment"/>): the top bar shows a badge and
     /// the certificate and reports are stamped. False when the host doesn't say (tests).</summary>
@@ -60,5 +61,15 @@ public sealed record AppServices(
     /// Fixes that need administrator rights can run: the Agent is connected (or the host has no elevation service, as in tests). When false
     /// the pages leave those fixes out (<see cref="FixAccess"/>) instead of offering buttons that fail.
     /// </summary>
-    public bool AgentFixes => Elevation is not { HasAdminCapabilities: false };
+    /// <remarks>Also false when the PC's plan doesn't include one-click repairs (<see cref="RemotePCDiagnostics.Core.Plans.PlanFeature.Repairs"/>):
+    /// the free Store app keeps only the fixes that need no Agent.</remarks>
+    public bool AgentFixes => Elevation is not { HasAdminCapabilities: false } && Has(RemotePCDiagnostics.Core.Plans.PlanFeature.Repairs);
+
+    /// <summary>What this PC's plan makes of <paramref name="feature"/>. Unlocked when the host doesn't say (tests, hosts with no plans).</summary>
+    public RemotePCDiagnostics.Core.Plans.PlanAccess AccessTo(RemotePCDiagnostics.Core.Plans.PlanFeature feature) =>
+        Plans?.Access(feature) ?? RemotePCDiagnostics.Core.Plans.PlanAccess.Unlocked;
+
+    /// <summary>True when this PC's plan includes <paramref name="feature"/> (always, when the host doesn't say).</summary>
+    public bool Has(RemotePCDiagnostics.Core.Plans.PlanFeature feature) =>
+        AccessTo(feature) == RemotePCDiagnostics.Core.Plans.PlanAccess.Unlocked;
 }

@@ -640,7 +640,7 @@ else if (stage == "results" && before is not null && after is not null)
         </div>
     </section>
 
-    @if (_showUndo)
+    @if (_showUndo && App.Has(RemotePCDiagnostics.Core.Plans.PlanFeature.Undo))
     {
         <UndoAllPanel />
     }

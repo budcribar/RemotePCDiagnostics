@@ -1,6 +1,7 @@
 @using RemotePCDiagnostics.Core.Areas
 @using RemotePCDiagnostics.Core.KnownFixes
 @using RemotePCDiagnostics.Core.Osquery
+@using RemotePCDiagnostics.Core.Plans
 @inherits StoreAwareComponent
 @inject AppServices App
 @inject IServiceProvider Services
@@ -55,6 +56,11 @@ else
                      ActionTestId="area-requery" OnAction="() => Diagnostics.RunAsync(m.Name)" />
     <RunProgress TestId="area-progress" Progress="@(busy ? Diagnostics.GetProgress(m.Name) : null)" />
     @if (!busy && rep?.Notice is { } notice) { <p class="meta" data-testid="area-notice">@notice</p> }
+    @* The plan left out fixes this result offers (the free Store app): say once that the $9 plan adds them. *@
+    @if (!busy && App.AccessTo(PlanFeature.Repairs) == PlanAccess.Locked && r.Report() is AreaReport rawRep && !ReferenceEquals(FixAccess.Offerable(rawRep, false), rawRep))
+    {
+        <p class="meta" data-testid="area-repairs-locked"><Icon Name="lock" Size="12" /> <a href="plans">@L("Plans.Locked.Repairs", PlanTiers.HomePriceText)</a></p>
+    }
     @* Always mounted (even while the check re-runs after a fix), so the fix's result message stays visible near the top. *@
     var remBannerCardId = _remUi?.ActiveCardId is { } activeRemCard && _expandedCards.Contains(activeRemCard) ? activeRemCard : null;
     @if (remActions is not null) { <RemediationActions @ref="_remUi" Actions="remActions" HideBanner="@(remBannerCardId is not null)" Origin="@m.Name" OnStateChanged="StateHasChanged" OnCompleted="() => Diagnostics.RefreshQuietlyAsync(m.Name)" /> }

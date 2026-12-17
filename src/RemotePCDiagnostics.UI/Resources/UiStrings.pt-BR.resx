@@ -4992,4 +4992,8 @@
   <data name="Service.ViewFirst" xml:space="preserve"><value>Ver o primeiro relatório</value></data>
   <data name="Service.Working" xml:space="preserve"><value>Trabalhando…</value></data>
   <data name="Service.FinishedAt" xml:space="preserve"><value>Concluído {0}</value></data>
+  <data name="Plans.Locked.Head" xml:space="preserve"><value>Mais verificações com o plano de {0}</value></data>
+  <data name="Plans.Locked.Row" xml:space="preserve"><value>Incluído no plano de pagamento único de {0} para este PC</value></data>
+  <data name="Plans.Locked.Chip" xml:space="preserve"><value>Bloqueado</value></data>
+  <data name="Plans.Locked.Repairs" xml:space="preserve"><value>Reparos com um clique vêm com o plano de {0}</value></data>
 </root>

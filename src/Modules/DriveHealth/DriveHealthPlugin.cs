@@ -18,7 +18,12 @@ public sealed class DriveHealthPlugin : IModulePlugin
                 retrims,
                 historyStore: sp.GetService<IDriveHealthHistoryStore>(),
                 log: context.Log,
-                registry: sp.GetService<RemotePCDiagnostics.Core.DataSources.IRegistrySource>());
+                registry: sp.GetService<RemotePCDiagnostics.Core.DataSources.IRegistrySource>())
+            {
+                // Early drive wear is a tech-plan reading (Bench and up). Out of process, with no plan service, it is shown.
+                ShowEarlyWear = () => sp.GetService<RemotePCDiagnostics.Core.Plans.PlanEntitlements>() is not { } plans
+                    || plans.Has(RemotePCDiagnostics.Core.Plans.PlanFeature.DriveWear),
+            };
         });
 }
 

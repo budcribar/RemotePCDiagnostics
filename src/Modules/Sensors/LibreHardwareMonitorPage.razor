@@ -150,8 +150,14 @@
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender) _ = RunTimer(); // always refreshes every 5 s until the page closes
+        if (!firstRender) return;
+        // Live heat and fan speed (refreshing every 5 s until the page closes) is a tech-plan feature: below it, one reading per visit.
+        if (LiveSensors) _ = RunTimer();
+        else _ = Refresh();
     }
+
+    private bool LiveSensors => Services.GetService(typeof(RemotePCDiagnostics.Core.Plans.PlanEntitlements)) is not RemotePCDiagnostics.Core.Plans.PlanEntitlements plans
+        || plans.Has(RemotePCDiagnostics.Core.Plans.PlanFeature.LiveSensors);
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
 
