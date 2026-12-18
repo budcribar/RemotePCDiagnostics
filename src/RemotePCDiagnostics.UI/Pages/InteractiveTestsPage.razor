@@ -609,6 +609,8 @@
                     <TestRunningVisual Slug="@runningVisualSlug" TestId="interactive-detail-visual" />
                 </div>
             }
+            @* While Run selected runs, it starts each test itself: the tests show no Start of their own (Stop/Cancel stay). *@
+            <CascadingValue Name="RunSelectedActive" Value="_isBatchRunning">
             @if (_selectedTestId == "keyboard")
             {
                 <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" AutoStartKeyboard="_isBatchRunning" OnOutcomeChanged="OnPhysicalOutcome" />
@@ -722,7 +724,6 @@
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="webcam-pass" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Ok)">@L("Interactive.Webcam.Pass")</button>
                         <button type="button" class="btn-small" data-testid="webcam-fail" @onclick="() => SetWebcamOutcome(DiagnosticStatus.Error)">@L("Interactive.Webcam.Fail")</button>
-                        <button type="button" class="btn-small" data-testid="webcam-reset" @onclick="ResetWebcam">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -804,7 +805,6 @@
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="speakertomic-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Ok)">@L("Interactive.Audio.Pass")</button>
                         <button type="button" class="btn-small" data-testid="speakertomic-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SpeakerToMic, DiagnosticStatus.Error)">@L("Interactive.Audio.Fail")</button>
-                        <button type="button" class="btn-small" data-testid="speakertomic-reset" @onclick="ResetAudio">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -903,7 +903,6 @@
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="mictospeaker-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Ok)">@L("Interactive.Audio.Pass")</button>
                         <button type="button" class="btn-small" data-testid="mictospeaker-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Error)">@L("Interactive.Audio.Fail")</button>
-                        <button type="button" class="btn-small" data-testid="mictospeaker-reset" @onclick="ResetAudio">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -921,7 +920,7 @@
                                            HasResult="@(scResult.Status != DiagnosticStatus.NotRun)"
                                            StartTestId="soundcheck-play-btn"
                                            StartDisabled="@Diagnostics.IsStressSuiteRunning"
-                                           OnStart="StartSoundCheckAsync"
+                                           OnStart="StartSoundCheckOverAsync"
                                            StopTestId="soundcheck-cancel-btn"
                                            OnStop="CancelSoundCheck" />
                     <div class="toolbar">
@@ -1035,7 +1034,6 @@
                     <div class="phys-qa-actions">
                         <button type="button" class="btn-small btn-primary" data-testid="soundcheck-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Ok, _soundNotes)">@L("Interactive.Audio.Pass")</button>
                         <button type="button" class="btn-small" data-testid="soundcheck-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.SoundCheck, DiagnosticStatus.Error, _soundNotes)">@L("Interactive.Audio.Fail")</button>
-                        <button type="button" class="btn-small" data-testid="soundcheck-reset" @onclick="ResetSoundCheck">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -1333,12 +1331,6 @@
                             <button type="button" class="btn-small" data-testid="usbports-answer-no" @onclick="() => AnswerUsbPortCheck(false)">@L("Common.No")</button>
                         </div>
                     }
-                    else if (!usbRunning && usbRep is not null)
-                    {
-                        <div class="phys-qa-actions">
-                            <button type="button" class="btn-small" data-testid="usbports-reset" @onclick="ResetUsbPortCheck">@L("Common.Reset")</button>
-                        </div>
-                    }
                 </div>
             }
             else if (_selectedTestId == "audiodevices")
@@ -1435,10 +1427,9 @@
                         <input data-testid="audiodevices-notes" aria-label="@L("Interactive.AudioDevices.NoteLabel")" value="@_audioDevicesNotes" @oninput="e => _audioDevicesNotes = e.Value?.ToString() ?? string.Empty" maxlength="240" placeholder="@L("Interactive.AudioDevices.NoteLabel")" />
                     </div>
                     <div class="phys-qa-actions">
-                        <button type="button" class="btn-small" data-testid="audiodevices-refresh" disabled="@(adBusyId is not null)" @onclick="() => Diagnostics.RunAsync(ModuleSlugs.AudioDevices)">@L("Interactive.AudioDevices.CheckAgain")</button>
+                        <button type="button" class="btn-small" data-testid="audiodevices-refresh" disabled="@(adBusyId is not null)" @onclick="CheckAudioDevicesAgainAsync">@L("Interactive.AudioDevices.CheckAgain")</button>
                         <button type="button" class="btn-small btn-primary" data-testid="audiodevices-pass" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Ok, _audioDevicesNotes)">@L("Interactive.Audio.Pass")</button>
                         <button type="button" class="btn-small" data-testid="audiodevices-fail" @onclick="() => SetAudioOutcome(ModuleSlugs.AudioDevices, DiagnosticStatus.Error, _audioDevicesNotes)">@L("Interactive.Audio.Fail")</button>
-                        <button type="button" class="btn-small" data-testid="audiodevices-reset" disabled="@(adBusyId is not null)" @onclick="ResetAudioDevices">@L("Common.Reset")</button>
                     </div>
                 </div>
             }
@@ -1529,10 +1520,6 @@
                                        maxlength="80" placeholder="@L("Interactive.DisplayOutputs.NoSignalPlaceholder")" />
                             </label>
                             <button type="button" class="btn-small" data-testid="displayoutputs-nosignal-btn" @onclick="ReportNoSignal">@L("Interactive.DisplayOutputs.NoSignalButton")</button>
-                            @if (!dvRunning)
-                            {
-                                <button type="button" class="btn-small" data-testid="displayoutputs-reset" @onclick="ResetDisplayOutputCheck">@L("Common.Reset")</button>
-                            }
                         </div>
                     }
                 </div>
@@ -1541,6 +1528,7 @@
             {
                 <div class="ct-detail-empty" data-testid="interactive-detail-empty"></div>
             }
+            </CascadingValue>
         </section>
     </div>
 </div>
@@ -2178,7 +2166,7 @@
                         await StartMicToSpeakerAsync();
                         break;
                     case "soundcheck":
-                        await StartSoundCheckAsync();
+                        await StartSoundCheckOverAsync();
                         break;
                     case "charger":
                         await StartChargerAsync();
@@ -2392,7 +2380,6 @@
         PersonFinished("usbports");
     }
 
-    private void ResetUsbPortCheck() => Store.Set(DiagnosticResult.NotRun(ModuleSlugs.UsbPortCheck));
     private IDisplayOutputCheckModule? GetDisplayOutputCheckModule() =>
         Diagnostics.Modules.OfType<IDisplayOutputCheckModule>().FirstOrDefault()
         ?? (Diagnostics.Catalog.Find(ModuleSlugs.DisplayOutputCheck) is { } d ? Diagnostics.Catalog.ModuleFor(d.Id) as IDisplayOutputCheckModule : null);
@@ -2449,7 +2436,14 @@
             _personResults.Remove(ModuleSlugs.DisplayOutputCheck);
     }
 
-    private void ResetDisplayOutputCheck() => Store.Set(DiagnosticResult.NotRun(ModuleSlugs.DisplayOutputCheck));
+
+    /// <summary>Start: the sound check over from the beginning (there is no Reset button), help and note cleared.</summary>
+    private Task StartSoundCheckOverAsync()
+    {
+        _soundNotes = "";
+        _soundHelp = null;
+        return StartSoundCheckAsync();
+    }
 
     private async Task StartSoundCheckAsync()
     {
@@ -2549,11 +2543,13 @@
         GetAudioDevicesModule()?.Answer(id, answer);
     }
 
-    private void ResetAudioDevices()
+    /// <summary>Check again starts the test over (there is no Reset button): the answers and the note are cleared and the devices read again.</summary>
+    private async Task CheckAudioDevicesAgainAsync()
     {
         _audioDevicesNotes = "";
         _personResults.Remove(ModuleSlugs.AudioDevices);
         if (GetAudioDevicesModule() is { } m) m.Reset();
+        await Diagnostics.RunAsync(ModuleSlugs.AudioDevices);
     }
 
     private static DiagnosticStatus ToStatus(AudioDeviceOutcome o) => o switch
@@ -2574,13 +2570,6 @@
 
     /// <summary>The meter's fill: -60 dBFS (empty) to 0 dBFS (full).</summary>
     private static int MeterPercent(double dbfs) => !double.IsFinite(dbfs) ? 0 : (int)Math.Clamp(Math.Round((dbfs + 60) / 60 * 100), 0, 100);
-
-    private void ResetSoundCheck()
-    {
-        _soundNotes = "";
-        _soundHelp = null;
-        Store.Set(DiagnosticResult.NotRun(ModuleSlugs.SoundCheck));
-    }
 
     private void OnCamDeviceChange(ChangeEventArgs e)
     {
@@ -2607,6 +2596,7 @@
     {
         if (Diagnostics.IsStressSuiteRunning) return;
         if (!await HandToPersonAsync("webcam")) return;
+        _webcamNotes = "";
         try { await RunWebcamAsync(); }
         finally { await ReturnControlAsync("webcam"); }
     }
@@ -2689,12 +2679,6 @@
         PersonFinished("webcam");
     }
 
-    private void ResetWebcam()
-    {
-        _webcamNotes = "";
-        Store.Set(DiagnosticResult.NotRun(ModuleSlugs.Webcam));
-    }
-
     private void OnAudioOutputChange(ChangeEventArgs e)
     {
         _selectedOutputId = e.Value?.ToString() is { Length: > 0 } v ? v : null;
@@ -2719,6 +2703,7 @@
     {
         if (Diagnostics.IsStressSuiteRunning) return;
         if (!await HandToPersonAsync("speakertomic")) return;
+        _audioNotes = "";
         try { await RunSpeakerToMicAsync(); }
         finally { await ReturnControlAsync("speakertomic"); }
     }
@@ -2745,6 +2730,7 @@
     {
         if (Diagnostics.IsStressSuiteRunning) return;
         if (!await HandToPersonAsync("mictospeaker")) return;
+        _audioNotes = "";
         try { await RunMicToSpeakerAsync(); }
         finally { await ReturnControlAsync("mictospeaker"); }
     }
@@ -2813,13 +2799,6 @@
             ModuleSlugs.AudioDevices => "audiodevices",
             _ => slug,
         });
-    }
-
-    private void ResetAudio()
-    {
-        _audioNotes = "";
-        Store.Set(DiagnosticResult.NotRun(ModuleSlugs.MicToSpeaker));
-        Store.Set(DiagnosticResult.NotRun(ModuleSlugs.SpeakerToMic));
     }
 
     private void OnWebcamNotesInput(ChangeEventArgs e) => _webcamNotes = e.Value?.ToString() ?? "";

@@ -936,6 +936,18 @@
         catch (_) { }
     };
 
+    // The keyboard test lost focus. True when another window took it (Print Screen opens Snipping Tool, the Windows key the Start
+    // menu): the keys go back to the test as soon as this window is active again. False when the person clicked elsewhere on the page.
+    window.rpdRefocusOnReturn = function (el) {
+        try {
+            if (!el || document.hasFocus()) return false;
+            window.addEventListener('focus', function () {
+                try { if (el.isConnected) el.focus({ preventScroll: true }); } catch (_) { }
+            }, { once: true });
+            return true;
+        } catch (_) { return false; }
+    };
+
     refresh();
     markDesktopHost();
     updateDocumentTitle();

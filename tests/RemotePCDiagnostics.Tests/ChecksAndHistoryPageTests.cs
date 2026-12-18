@@ -1164,6 +1164,8 @@ public class ChecksAndHistoryPageTests : BunitContext
         await Task.Delay(200);
         Assert.NotNull(cut.Find("[data-testid='interactive-webcam-pane']"));
         Assert.Equal("tucked", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state"));
+        // Run selected starts each test itself: the test shows no Start of its own while the run goes on.
+        Assert.Empty(cut.FindAll("[data-testid='webcam-start-btn']"));
 
         // Pass moves on to the charger test, and the run then ends.
         await cut.InvokeAsync(() => cut.Find("[data-testid='webcam-pass']").Click());
@@ -1171,6 +1173,7 @@ public class ChecksAndHistoryPageTests : BunitContext
         {
             Assert.NotNull(cut.Find("[data-testid='interactive-charger-pane']"));
             Assert.NotEqual("tucked", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state"));
+            Assert.NotNull(cut.Find("[data-testid='charger-start-btn']"));
         });
     }
 

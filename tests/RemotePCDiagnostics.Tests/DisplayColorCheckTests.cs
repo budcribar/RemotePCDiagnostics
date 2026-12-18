@@ -261,9 +261,11 @@ public class DisplayColorCheckTests : BunitContext
         card.Press("[data-testid='display-pass']");
         Assert.Equal(PhysicalCheckOutcome.Failed, qa.Current.DisplayOutcome);
 
-        card.Press("[data-testid='display-reset']");
-        Assert.Null(qa.Current.DisplayScreens);
+        // Start (every screen) is the only way to start over: the earlier failure is gone and every screen is tested again.
+        card.Press("[data-testid='display-test-launch']");
         Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
+        Assert.All(qa.Current.DisplayScreens ?? [], r => Assert.Empty(r.FailedChannels));
+        card.Press("[data-testid='display-overlay-exit']");
     }
 
     [Fact]

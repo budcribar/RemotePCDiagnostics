@@ -701,4 +701,39 @@ public class PointerTestPageTests : BunitContext
         Assert.Equal(expected, bench.Current.KeyboardOutcome);
         page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='interactive-display-pane']")));
     }
+
+    [Fact]
+    public void A_run_after_an_earlier_pass_starts_with_no_keys_lit_and_passes_again()
+    {
+        // Run selected while the keyboard pane was already open and passed: every key stayed lit and the automatic pass was spent,
+        // so pressing keys did nothing and the run waited on the keyboard forever.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var hw = new FakePhysicalInput(Mouse);
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: hw));
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+
+        void PressEveryKey()
+        {
+            foreach (var code in card.FindAll(".kb-cap title").Select(t => t.TextContent).Distinct().ToList())
+            {
+                card.Find("[data-testid='keyboard-test-zone']").KeyDown(new KeyboardEventArgs { Code = code, Key = code });
+                card.Find("[data-testid='keyboard-test-zone']").KeyUp(new KeyboardEventArgs { Code = code, Key = code });
+            }
+        }
+
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        PressEveryKey();
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.KeyboardOutcome);
+
+        // The run's module clears the verdict, and the card is told a run started.
+        qa.Update(s => s with { KeyboardOutcome = PhysicalCheckOutcome.NotRun });
+        card.Render(p => p.Add(c => c.AutoStartKeyboard, true));
+        Assert.Empty(card.FindAll(".kb-cap-hit"));
+        Assert.Equal("Stop", card.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim());
+
+        PressEveryKey();
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.KeyboardOutcome);
+    }
 }

@@ -122,9 +122,6 @@
         <input data-testid="devicesensors-notes" aria-label="@L("Pane.SensorsNotesLabel")" value="@snap.Notes" @onchange="OnNotes" maxlength="240" placeholder="@L("Pane.SensorsNotesLabel")" />
     </div>
 
-    <div class="phys-qa-actions">
-        <button type="button" class="btn-small" data-testid="devicesensors-reset" disabled="@running" @onclick="Service.Reset">@L("Common.Reset")</button>
-    </div>
 </div>
 
 @code {

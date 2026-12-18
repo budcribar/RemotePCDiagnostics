@@ -115,7 +115,6 @@
             <div class="phys-qa-actions">
                 <button type="button" class="btn-small btn-primary" data-testid="keyboard-pass" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.KeyboardPass")</button>
                 <button type="button" class="btn-small" data-testid="keyboard-fail" @onclick="() => SetKeyboardOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.KeyboardFail")</button>
-                <button type="button" class="btn-small" data-testid="keyboard-reset" @onclick="ResetKeyboard">@L("Common.Reset")</button>
             </div>
         </div>
     }
@@ -217,7 +216,6 @@
             <div class="phys-qa-actions">
                 <button type="button" class="btn-small btn-primary" data-testid="display-pass" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Passed)">@L("Pane.DisplayPass")</button>
                 <button type="button" class="btn-small" data-testid="display-fail" @onclick="() => SetDisplayOutcome(PhysicalCheckOutcome.Failed)">@L("Pane.DisplayFail")</button>
-                <button type="button" class="btn-small" data-testid="display-reset" @onclick="ResetDisplay">@L("Common.Reset")</button>
             </div>
         </div>
     }
@@ -480,13 +478,17 @@ else
 
         // A run the person already started shows the keyboard and captures keys once. Not on every parameter change: the page re-renders
         // often, and taking focus back each time closed the layout list (and any other control the person clicked) before a choice was made.
+        // Each run starts a new round: the card can stay on screen from before the run with every key lit and its automatic pass
+        // spent, and then pressing keys did nothing and the run waited forever.
         if (AutoStartKeyboard && FilterSection is null or "keyboard" && !IsRemoteDisplay && !_autoCaptured)
         {
             _autoCaptured = true;
+            BeginKeyboardRound();
             _keyboardShown = true;
             _capturingKeys = true;
             _shouldFocusKeyZone = true;
         }
+        if (!AutoStartKeyboard) _autoCaptured = false;
 
         if (!AutoLaunchDisplay)
         {
@@ -571,14 +573,7 @@ else
     {
         if (_capturingKeys) return;
         if (!await ReadyToStartAsync()) return;
-        // Start after a result is a new round: the keys light up again from none.
-        if (ActiveService.Current.KeyboardOutcome != PhysicalCheckOutcome.NotRun)
-        {
-            _pressedKeys.Clear();
-            _heldKeys.Clear();
-            _lastKeyDisplay = null;
-        }
-        _autoPassed = false;
+        BeginKeyboardRound();
         _keyboardShown = true;
         _capturingKeys = true;
         _shouldFocusKeyZone = true;
@@ -608,10 +603,16 @@ else
         }
     }
 
-    private void OnKeyZoneBlur()
+    private async Task OnKeyZoneBlur()
     {
-        _capturingKeys = false;
+        // The key-ups of keys held while another window was in front never arrive.
         _heldKeys.Clear();
+        if (!_capturingKeys) return;
+        // Another window took focus (Print Screen, the Windows key): keep the test running and take focus back when this window is
+        // active again, instead of leaving the keys dead until someone clicks the keyboard. A click elsewhere on the page still stops it.
+        var anotherWindow = false;
+        try { anotherWindow = await JS.InvokeAsync<bool>("rpdRefocusOnReturn", _keyZoneRef); } catch { }
+        if (!anotherWindow) _capturingKeys = false;
     }
 
     private void OnKeyDown(KeyboardEventArgs e)
@@ -684,7 +685,8 @@ else
         OnOutcomeChanged?.Invoke("keyboard", effective);
     }
 
-    private void ResetKeyboard()
+    /// <summary>Start is the only way to start over: no keys lit, the counts and the earlier verdict cleared (there is no Reset button).</summary>
+    private void BeginKeyboardRound()
     {
         _autoPassed = false;
         _pressedKeys.Clear();
@@ -707,6 +709,8 @@ else
     private async Task LaunchDisplayOverlay(ScreenInfo? only)
     {
         if (!await ReadyToStartAsync()) return;
+        // Start (every screen) is the only way to start over, so it clears the earlier run; Test this screen keeps the other screens.
+        if (only is null) ClearDisplayRun();
         _screenList = LoadScreens();
         if (only is null)
         {
@@ -992,7 +996,7 @@ else
         OnOutcomeChanged?.Invoke("display", next.DisplayOutcome);
     }
 
-    private void ResetDisplay()
+    private void ClearDisplayRun()
     {
         if (_displayOverlayOpen) LeaveOverlay();
         _patternIndex = 0;
