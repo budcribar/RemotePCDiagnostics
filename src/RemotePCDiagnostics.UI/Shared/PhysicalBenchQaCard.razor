@@ -304,15 +304,15 @@ else
                  @onkeydown:stopPropagation="true">
                 <div class="display-qa-hud-actions">
                     <strong class="display-qa-hud-name" data-testid="display-overlay-pattern">@L(activePattern.NameKey)</strong>
-                    <button type="button" class="btn-small" data-testid="display-overlay-prev" @onclick="PrevPattern">@L("Pane.DisplayPrev")</button>
+                    <button type="button" class="btn-small" data-testid="display-overlay-prev" @onclick="() => FadeHudThen(PrevPattern)">@L("Pane.DisplayPrev")</button>
                     @if (_patternIndex >= Patterns.Length - 1)
                     {
                         @* The numbers come after every color, so this replaces Next only on the last pattern. *@
-                        <button type="button" class="btn-small btn-primary" data-testid="display-overlay-numbers" @onclick="ShowNumbers">@L("Pane.DisplayColorNumbers")</button>
+                        <button type="button" class="btn-small btn-primary" data-testid="display-overlay-numbers" @onclick="() => FadeHudThen(ShowNumbers)">@L("Pane.DisplayColorNumbers")</button>
                     }
                     else
                     {
-                        <button type="button" class="btn-small" data-testid="display-overlay-next" @onclick="NextPattern">@L("Pane.DisplayNext")</button>
+                        <button type="button" class="btn-small" data-testid="display-overlay-next" @onclick="() => FadeHudThen(NextPattern)">@L("Pane.DisplayNext")</button>
                     }
                     <button type="button" class="btn-small" data-testid="display-overlay-exit" @onclick="CloseDisplayOverlay">@L("Pane.DisplayExit")</button>
                 </div>
@@ -432,12 +432,34 @@ else
         }, token);
     }
 
-    private void OnOverlayClick()
+    private Task OnOverlayClick() => _hudVisible && !_numbersStep ? FadeHudThen(NextPattern) : Task.CompletedTask;
+
+    /// <summary>How long the buttons take to fade out (matches the .display-qa-hud opacity transition in app.css).</summary>
+    internal TimeSpan HudFadeOut { get; set; } = TimeSpan.FromMilliseconds(350);
+
+    // Bumped whenever the screen or pattern changes, so a fade that finishes after Exit, a new run or another press does nothing.
+    private int _patternVersion;
+    private bool _fading;
+
+    /// <summary>
+    /// Next, Prev and Color numbers: fades the buttons out over the current color first, then changes the screen, so the
+    /// person never sees the next color with the buttons still on it.
+    /// </summary>
+    private async Task FadeHudThen(Action change)
     {
-        if (_hudVisible && !_numbersStep)
+        if (_fading || _numbersStep) return;
+        var version = ++_patternVersion;
+        _hudTimerCts?.Cancel();
+        _hudVisible = false;
+        if (HudFadeOut > TimeSpan.Zero)
         {
-            NextPattern();
+            _fading = true;
+            StateHasChanged();
+            try { await Task.Delay(HudFadeOut); }
+            finally { _fading = false; }
+            if (_disposed || !_displayOverlayOpen || _numbersStep || version != _patternVersion) return;
         }
+        change();
     }
 
     private sealed record DisplayPattern(string NameKey, string Hex, string ForegroundHex);
@@ -734,6 +756,7 @@ else
     private void StartScreen()
     {
         var screen = _runQueue[_runIndex];
+        _patternVersion++;
         _patternIndex = 0;
         _numbersStep = false;
         _screenPatterns.Clear();
@@ -820,6 +843,15 @@ else
     {
         _typed[pos] = value;
         if ((value ?? "").Count(char.IsAsciiDigit) >= 2) _focusNext = pos + 1;
+        // All three right: no need to press Check numbers. A wrong answer waits for the button, so a typo can still be fixed.
+        if (AllAnswersRight()) SubmitNumbers();
+    }
+
+    private bool AllAnswersRight()
+    {
+        var byChannel = new string?[3];
+        for (var pos = 0; pos < 3; pos++) byChannel[_order[pos]] = _typed[pos];
+        return DisplayColorCheck.Grade(_shown, byChannel).All(a => a.Passed);
     }
 
     /// <summary>Grades the typed numbers for this screen, then moves to the next screen or ends the run.</summary>
@@ -875,7 +907,7 @@ else
         if (e.Key == "Escape") CloseDisplayOverlay();
     }
 
-    private void OnOverlayKeyDown(KeyboardEventArgs e)
+    private async Task OnOverlayKeyDown(KeyboardEventArgs e)
     {
         if (_numbersStep)
         {
@@ -890,13 +922,13 @@ else
                 break;
             case "ArrowLeft":
             case "Backspace":
-                if (_hudVisible) PrevPattern();
+                if (_hudVisible) await FadeHudThen(PrevPattern);
                 break;
             case " ":
             case "Spacebar":
             case "ArrowRight":
             case "Enter":
-                if (_hudVisible) NextPattern();
+                if (_hudVisible) await FadeHudThen(NextPattern);
                 break;
         }
     }
