@@ -3327,12 +3327,6 @@
   <data name="Pane.DisplayFail" xml:space="preserve">
     <value>ディスプレイ不合格</value>
   </data>
-  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
-    <value>任意の場所をクリック、Space、または → で次のパターン · ← で前へ · 複数の指でタッチ · Escで終了 · 最後のパターンの後に3つのカラー数字を入力</value>
-  </data>
-  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
-    <value>パターン {0} / {1}：{2}（{3}）</value>
-  </data>
   <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
     <value>最大タッチ点数</value>
   </data>
@@ -3358,22 +3352,22 @@
     <value>ディスプレイ合格</value>
   </data>
   <data name="Pane.DisplayPatternBlack" xml:space="preserve">
-    <value>純黒（常時点灯サブピクセル・バックライト漏れ）</value>
+    <value>黒</value>
   </data>
   <data name="Pane.DisplayPatternBlue" xml:space="preserve">
-    <value>純青（青サブピクセル）</value>
+    <value>青</value>
   </data>
   <data name="Pane.DisplayPatternGray" xml:space="preserve">
-    <value>50%均一グレー（パネルムラ・圧迫痕）</value>
+    <value>グレー</value>
   </data>
   <data name="Pane.DisplayPatternGreen" xml:space="preserve">
-    <value>純緑（緑サブピクセル）</value>
+    <value>緑</value>
   </data>
   <data name="Pane.DisplayPatternRed" xml:space="preserve">
-    <value>純赤（赤サブピクセル）</value>
+    <value>赤</value>
   </data>
   <data name="Pane.DisplayPatternWhite" xml:space="preserve">
-    <value>純白（ドット抜け・暗点）</value>
+    <value>白</value>
   </data>
   <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
     <value>個のテストパターンを確認済み</value>

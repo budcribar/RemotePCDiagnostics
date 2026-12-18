@@ -179,7 +179,7 @@ public class DisplayColorCheckTests : BunitContext
             nexts++;
         }
         Assert.Equal(5, nexts); // six colors: Next on the first five, Color numbers on the last
-        Assert.Contains("Pattern 6 of 6", card.Find(".display-qa-hud-title").TextContent);
+        Assert.Equal("Gray", card.Find("[data-testid='display-overlay-pattern']").TextContent);
         Assert.Empty(card.FindAll("[data-testid='display-overlay-next']"));
         card.Press("[data-testid='display-overlay-prev']");
         Assert.Empty(card.FindAll("[data-testid='display-overlay-numbers']"));

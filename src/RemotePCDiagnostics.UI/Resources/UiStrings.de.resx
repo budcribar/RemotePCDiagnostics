@@ -3327,12 +3327,6 @@
   <data name="Pane.DisplayFail" xml:space="preserve">
     <value>Display nicht bestanden</value>
   </data>
-  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
-    <value>Überall klicken, Leertaste oder → für nächstes Muster · ← vorheriges · Mit mehreren Fingern berühren · Esc zum Beenden · Nach dem letzten Muster die drei Farbzahlen eingeben</value>
-  </data>
-  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
-    <value>Muster {0} von {1}: {2} ({3})</value>
-  </data>
   <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
     <value>max. Berührungspunkte</value>
   </data>
@@ -3358,22 +3352,22 @@
     <value>Display bestanden</value>
   </data>
   <data name="Pane.DisplayPatternBlack" xml:space="preserve">
-    <value>Reines Schwarz (hängende Subpixel &amp; Backlight-Bleed)</value>
+    <value>Schwarz</value>
   </data>
   <data name="Pane.DisplayPatternBlue" xml:space="preserve">
-    <value>Reines Blau (blaue Subpixel)</value>
+    <value>Blau</value>
   </data>
   <data name="Pane.DisplayPatternGray" xml:space="preserve">
-    <value>50-%-Gleichmäßigkeitsgrau (Panel-Mura &amp; Druckstellen)</value>
+    <value>Grau</value>
   </data>
   <data name="Pane.DisplayPatternGreen" xml:space="preserve">
-    <value>Reines Grün (grüne Subpixel)</value>
+    <value>Grün</value>
   </data>
   <data name="Pane.DisplayPatternRed" xml:space="preserve">
-    <value>Reines Rot (rote Subpixel)</value>
+    <value>Rot</value>
   </data>
   <data name="Pane.DisplayPatternWhite" xml:space="preserve">
-    <value>Reines Weiß (tote Pixel &amp; dunkle Stellen)</value>
+    <value>Weiß</value>
   </data>
   <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
     <value>Testmuster geprüft</value>

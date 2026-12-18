@@ -3327,12 +3327,6 @@
   <data name="Pane.DisplayFail" xml:space="preserve">
     <value>失败</value>
   </data>
-  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
-    <value>单击任意位置、空格键或 → 进入下一个图案 · ← 上一个 · 用多个手指触摸 · Esc 退出 · 在最后一个图案后，键入三个颜色编号</value>
-  </data>
-  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
-    <value>{1} 的图案 {0}：{2} ({3})</value>
-  </data>
   <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
     <value>最大接触点</value>
   </data>
@@ -3358,22 +3352,22 @@
     <value>通行证</value>
   </data>
   <data name="Pane.DisplayPatternBlack" xml:space="preserve">
-    <value>纯黑色（卡子子像素和背光渗色）</value>
+    <value>黑色</value>
   </data>
   <data name="Pane.DisplayPatternBlue" xml:space="preserve">
-    <value>纯蓝色（蓝色子像素）</value>
+    <value>蓝色</value>
   </data>
   <data name="Pane.DisplayPatternGray" xml:space="preserve">
-    <value>50% 均匀灰色（面板 mura 和压力痕迹）</value>
+    <value>灰色</value>
   </data>
   <data name="Pane.DisplayPatternGreen" xml:space="preserve">
-    <value>纯绿色（绿色子像素）</value>
+    <value>绿色</value>
   </data>
   <data name="Pane.DisplayPatternRed" xml:space="preserve">
-    <value>纯红色（红色子像素）</value>
+    <value>红色</value>
   </data>
   <data name="Pane.DisplayPatternWhite" xml:space="preserve">
-    <value>纯白色（坏点和黑点）</value>
+    <value>白色</value>
   </data>
   <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
     <value>检查的测试模式</value>

@@ -3327,12 +3327,6 @@
   <data name="Pane.DisplayFail" xml:space="preserve">
     <value>Fail</value>
   </data>
-  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
-    <value>Click anywhere, Space, or → for next pattern · ← previous · Touch with multiple fingers · Esc to exit · After the last pattern, type the three color numbers</value>
-  </data>
-  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
-    <value>Pattern {0} of {1}: {2} ({3})</value>
-  </data>
   <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
     <value>max touch points</value>
   </data>
@@ -3358,22 +3352,22 @@
     <value>Pass</value>
   </data>
   <data name="Pane.DisplayPatternBlack" xml:space="preserve">
-    <value>Pure Black (stuck subpixels &amp; backlight bleed)</value>
+    <value>Black</value>
   </data>
   <data name="Pane.DisplayPatternBlue" xml:space="preserve">
-    <value>Pure Blue (blue subpixels)</value>
+    <value>Blue</value>
   </data>
   <data name="Pane.DisplayPatternGray" xml:space="preserve">
-    <value>50% Uniformity Gray (panel mura &amp; pressure marks)</value>
+    <value>Gray</value>
   </data>
   <data name="Pane.DisplayPatternGreen" xml:space="preserve">
-    <value>Pure Green (green subpixels)</value>
+    <value>Green</value>
   </data>
   <data name="Pane.DisplayPatternRed" xml:space="preserve">
-    <value>Pure Red (red subpixels)</value>
+    <value>Red</value>
   </data>
   <data name="Pane.DisplayPatternWhite" xml:space="preserve">
-    <value>Pure White (dead pixels &amp; dark spots)</value>
+    <value>White</value>
   </data>
   <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
     <value>test patterns inspected</value>
