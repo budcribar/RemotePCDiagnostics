@@ -4608,6 +4608,14 @@
   <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Connect an AI assistant to run checks and explain problems</value></data>
   <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Automatic scheduled health checks, trends, and early alerts</value></data>
   <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Up to 25 live sessions &amp; 10 team members</value></data>
+  <data name="Plans.TierHome.Name" xml:space="preserve"><value>One PC</value></data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>Unlock the Agent checks and safe repairs on this PC.</value></data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>Everything in Free</value></data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Agent checks such as crashes and the event log</value></data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>Safe one-click Windows repairs, updates, and cleanup</value></data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>Locked to 1 PC</value></data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>one-time</value></data>
+  <data name="Plans.ComingSoon" xml:space="preserve"><value>Coming soon</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Which Plan Is Right for Me?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>A 90-second plain-English walkthrough of Free, Bench, Shop, Pro, and MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Free ($0): Check any PC's health in minutes — battery, storage, speed, screen, keyboard, speakers, and webcam.</value></data>

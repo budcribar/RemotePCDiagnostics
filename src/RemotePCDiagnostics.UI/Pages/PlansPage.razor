@@ -76,7 +76,9 @@
                     t.IsFree,
                     t.UpgradePlanQuery,
                     t.CtaLabel ?? "",
-                    t.Features ?? []))
+                    t.Features ?? [],
+                    // Older Portals don't send it: every plan they list can be bought.
+                    t.Available ?? true))
                 .ToArray();
 
             if (!string.IsNullOrWhiteSpace(catalog.UpgradeBaseUrl))
@@ -135,7 +137,8 @@
         bool IsFree,
         string? UpgradePlanQuery,
         string? CtaLabel,
-        List<string>? Features);
+        List<string>? Features,
+        bool? Available = null);
 
     private sealed record RemotePlanCatalogDto(
         int SchemaVersion,

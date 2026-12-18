@@ -63,6 +63,11 @@
                 {
                     <span class="meta">@tier.CtaLabel</span>
                 }
+                else if (!tier.Available)
+                {
+                    @* Can't be bought yet (no checkout): shown, but the button does nothing. *@
+                    <button type="button" class="btn btn-outline plan-cta-btn" data-testid="plan-cta-@tier.Id" disabled>@tier.CtaLabel</button>
+                }
                 else
                 {
                     <a class="btn @(tier.Featured ? "btn-primary" : "btn-outline") plan-cta-btn"
@@ -99,7 +104,8 @@
         bool IsFree,
         string? UpgradePlanQuery,
         string CtaLabel,
-        IReadOnlyList<string> Features);
+        IReadOnlyList<string> Features,
+        bool Available = true);
 
     /// <summary>
     /// Offline fallback only. The Plans page shows the Portal's <c>/api/plans</c> catalog, which reads the Portal's plan-price
@@ -126,6 +132,25 @@
                     L("Plans.TierFree.Feature2"),
                     L("Plans.TierFree.Feature3"),
                 ]),
+            new(
+                Id: "home",
+                Name: L("Plans.TierHome.Name"),
+                Price: RemotePCDiagnostics.Core.Plans.PlanTiers.HomePriceText,
+                Period: L("Plans.PeriodOneTime"),
+                Tagline: L("Plans.TierHome.Tagline"),
+                Badge: null,
+                Featured: false,
+                IsFree: false,
+                UpgradePlanQuery: null,
+                CtaLabel: L("Plans.ComingSoon"),
+                Features:
+                [
+                    L("Plans.TierHome.Feature1"),
+                    L("Plans.TierHome.Feature2"),
+                    L("Plans.TierHome.Feature3"),
+                    L("Plans.TierHome.Feature4"),
+                ],
+                Available: false),
             new(
                 Id: "bench",
                 Name: "Bench",

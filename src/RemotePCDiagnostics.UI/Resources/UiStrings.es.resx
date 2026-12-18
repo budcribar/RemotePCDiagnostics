@@ -4608,6 +4608,14 @@
   <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Conecte un asistente de IA para ejecutar comprobaciones y explicar problemas</value></data>
   <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Comprobaciones programadas automáticas, tendencias y alertas tempranas</value></data>
   <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Hasta 25 sesiones en vivo y 10 miembros del equipo</value></data>
+  <data name="Plans.TierHome.Name" xml:space="preserve"><value>Un PC</value></data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>Desbloquea las comprobaciones del Agent y las reparaciones seguras en este PC.</value></data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>Todo lo de Free</value></data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Comprobaciones del Agent, como bloqueos y el registro de eventos</value></data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>Reparaciones, actualizaciones y limpieza seguras de Windows en un clic</value></data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>Vinculado a 1 PC</value></data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>pago único</value></data>
+  <data name="Plans.ComingSoon" xml:space="preserve"><value>Próximamente</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>¿Qué plan es el adecuado para mí?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Un recorrido claro de 90 segundos por Gratis, Bench, Shop, Pro y MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratis ($0): Revise el estado de cualquier PC en minutos: batería, almacenamiento, velocidad, pantalla, teclado, altavoces y cámara web.</value></data>

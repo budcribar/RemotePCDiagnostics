@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RemotePCDiagnostics.Agent.Core;
 using RemotePCDiagnostics.UI;
 using RemotePCDiagnostics.UI.Pages;
+using RemotePCDiagnostics.UI.Shared;
 using Xunit;
 
 namespace RemotePCDiagnostics.Tests;
@@ -19,6 +20,7 @@ public sealed class PlansPageTests : BunitContext
 
         Assert.Equal("plans", cut.Find("[data-rpcd-page='plans']").GetAttribute("data-rpcd-page"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-free']"));
+        Assert.NotNull(cut.Find("[data-testid='plan-card-home']"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-bench']"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-shop']"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-pro']"));
@@ -30,5 +32,18 @@ public sealed class PlansPageTests : BunitContext
         cut.Press("[data-testid='plans-watch-overview']");
         var modal = cut.Find("[data-testid='promo-video-modal']");
         Assert.Equal(PromoVideos.PlansOverview.Id, modal.GetAttribute("data-video-id"));
+    }
+
+    [Fact]
+    public void One_pc_plan_is_listed_with_a_disabled_coming_soon_button()
+    {
+        var cut = Render<PlansCatalog>(p => p.Add(c => c.CurrentTierId, "free"));
+
+        var card = cut.Find("[data-testid='plan-card-home']");
+        Assert.Contains(RemotePCDiagnostics.Core.Plans.PlanTiers.HomePriceText, card.TextContent);
+        var cta = cut.Find("[data-testid='plan-cta-home']");
+        Assert.Equal("BUTTON", cta.TagName);
+        Assert.True(cta.HasAttribute("disabled"));
+        Assert.Equal("A", cut.Find("[data-testid='plan-cta-bench']").TagName);
     }
 }

@@ -4608,6 +4608,14 @@
   <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Verbinden Sie einen KI-Assistenten zum Ausführen von Prüfungen und Erklären von Problemen</value></data>
   <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Automatische geplante Gesundheitsprüfungen, Trends und Frühwarnungen</value></data>
   <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Bis zu 25 Live-Sitzungen und 10 Teammitglieder</value></data>
+  <data name="Plans.TierHome.Name" xml:space="preserve"><value>Ein PC</value></data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>Schaltet die Agent-Prüfungen und sichere Reparaturen auf diesem PC frei.</value></data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>Alles aus Free</value></data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Agent-Prüfungen wie Abstürze und Ereignisprotokoll</value></data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>Sichere Windows-Reparaturen, Updates und Bereinigung mit einem Klick</value></data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>An 1 PC gebunden</value></data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>einmalig</value></data>
+  <data name="Plans.ComingSoon" xml:space="preserve"><value>Demnächst verfügbar</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Welcher Tarif passt zu mir?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Ein klarer 90-Sekunden-Überblick über Kostenlos, Bench, Shop, Pro und MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Kostenlos ($0): Prüfen Sie jeden PC in Minuten — Akku, Speicher, Geschwindigkeit, Bildschirm, Tastatur, Lautsprecher und Webcam.</value></data>

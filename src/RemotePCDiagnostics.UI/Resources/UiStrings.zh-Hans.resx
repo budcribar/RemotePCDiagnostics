@@ -4602,6 +4602,14 @@
   <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>连接 AI 助手以运行检查并解释问题</value></data>
   <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>自动定时健康检查、趋势分析与早期预警</value></data>
   <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>最多支持 25 个实时会话及 10 名团队成员</value></data>
+  <data name="Plans.TierHome.Name" xml:space="preserve"><value>单台电脑</value></data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>在此电脑上解锁 Agent 检查和安全修复。</value></data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>包含 Free 的全部功能</value></data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Agent 检查，例如崩溃和事件日志</value></data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>安全的一键 Windows 修复、更新与清理</value></data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>仅限 1 台电脑</value></data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>一次性</value></data>
+  <data name="Plans.ComingSoon" xml:space="preserve"><value>即将推出</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>哪种套餐最适合我？</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>90 秒简明介绍免费版、Bench、Shop、Pro 与 MSP + AI 套餐。</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>免费版 ($0)：几分钟检查任意电脑健康状况——电池、存储、速度、屏幕、键盘、扬声器与摄像头。</value></data>
