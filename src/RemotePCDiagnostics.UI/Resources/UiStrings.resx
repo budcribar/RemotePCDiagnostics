@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>held now</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>Press {0} to show the keyboard, then press every key. The test passes by itself once every key has lit up.</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>Click here or press {0} to test laptop keys and simultaneous rollover without scrolling the page.</value>
   </data>

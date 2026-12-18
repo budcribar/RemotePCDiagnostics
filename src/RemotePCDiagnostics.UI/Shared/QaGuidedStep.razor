@@ -9,7 +9,7 @@
     {
         @if (App.PhysicalQa is { } physical)
         {
-            <PhysicalBenchQaCard Service="physical" FilterSection="@waitingFor" IsRemoteDisplay="IsRemoteDisplay" RemoteSessionActive="RemoteSessionActive" />
+            <PhysicalBenchQaCard Service="physical" FilterSection="@waitingFor" IsRemoteDisplay="IsRemoteDisplay" RemoteSessionActive="RemoteSessionActive" AutoStartKeyboard="true" />
         }
     }
     else

@@ -611,7 +611,7 @@
             }
             @if (_selectedTestId == "keyboard")
             {
-                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" />
+                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="keyboard" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForKeyboardAsync" RemoteSessionActive="RemoteSessionActive" AutoStartKeyboard="_isBatchRunning" OnOutcomeChanged="OnPhysicalOutcome" />
             }
             else if (_selectedTestId == "pointer")
             {
@@ -623,7 +623,7 @@
             }
             else if (_selectedTestId == "display")
             {
-                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="display" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForDisplayAsync" AutoLaunchDisplay="_isBatchRunning" />
+                <PhysicalBenchQaCard Service="ActivePhysicalQa" FilterSection="display" CardShell="false" IsRemoteDisplay="_isRemoteDisplay" HandToPerson="HandToPersonForDisplayAsync" AutoLaunchDisplay="_isBatchRunning" OnOutcomeChanged="OnPhysicalOutcome" />
             }
             else if (_selectedTestId == "webcam")
             {
@@ -2203,6 +2203,8 @@
                         await StartDisplayOutputCheckAsync();
                         break;
                 }
+                if (!ct.IsCancellationRequested && WaitsForPersonAfterRun(id))
+                    await WaitForPersonAsync(id, ct);
             }
         }
         catch (OperationCanceledException) { }
@@ -2214,6 +2216,85 @@
             await ReturnControlAsync("batch");
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    /// <summary>
+    /// Tests whose run ends before the person has said how it went (Do you see yourself? What did you hear? Did every device work?).
+    /// Run selected stays on them until Pass, Fail or the answer, instead of moving on and leaving the person to come back and start it again.
+    /// </summary>
+    private bool WaitsForPersonAfterRun(string id)
+    {
+        var slug = id switch
+        {
+            "webcam" => ModuleSlugs.Webcam,
+            "mictospeaker" => ModuleSlugs.MicToSpeaker,
+            "soundcheck" => ModuleSlugs.SoundCheck,
+            "audiodevices" => ModuleSlugs.AudioDevices,
+            "usbports" => ModuleSlugs.UsbPortCheck,
+            _ => null,
+        };
+        if (slug is null) return false;
+        var result = Store.Get(slug);
+        if (result.Cancelled || result.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running) return false;
+        if (_personResults.ContainsKey(slug)) return false;
+        return id != "usbports" || result is { Status: DiagnosticStatus.Warning, Payload: UsbPortCheckReport { EveryDeviceWorked: null, Watching: false } };
+    }
+
+    // The test Run selected is waiting on the person for, and what ends the wait.
+    private string? _waitingForPerson;
+    private TaskCompletionSource? _personDone;
+
+    private async Task WaitForPersonAsync(string id, CancellationToken ct)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _personDone = done;
+        _waitingForPerson = id;
+        using var reg = ct.Register(() => done.TrySetCanceled(ct));
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+            await done.Task;
+        }
+        finally
+        {
+            if (ReferenceEquals(_personDone, done))
+            {
+                _personDone = null;
+                _waitingForPerson = null;
+            }
+        }
+    }
+
+    /// <summary>The keyboard or display test got its Pass or Fail (the keyboard also passes by itself once every key was pressed).</summary>
+    private void OnPhysicalOutcome(string test, PhysicalCheckOutcome outcome)
+    {
+        if (outcome == PhysicalCheckOutcome.NotRun) return;
+        if (test == "keyboard") _ = InvokeAsync(() => ReturnControlAsync("keyboard"));
+        PersonFinished(test);
+    }
+
+    /// <summary>
+    /// The person said how test <paramref name="id"/> went (Pass, Fail or its question). Run selected moves on; a test started on its own
+    /// moves to the next test in the list, so going down the list takes one Start per test.
+    /// </summary>
+    private void PersonFinished(string id)
+    {
+        if (_isBatchRunning)
+        {
+            if (_waitingForPerson == id) _personDone?.TrySetResult();
+            return;
+        }
+        if (!string.Equals(_selectedTestId, id, StringComparison.OrdinalIgnoreCase)) return;
+        var order = SelectedVisibleTestIds.ToList();
+        var at = order.FindIndex(t => string.Equals(t, id, StringComparison.OrdinalIgnoreCase));
+        if (at < 0 || at + 1 >= order.Count) return;
+        var next = order[at + 1];
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed || _isBatchRunning || !string.Equals(_selectedTestId, id, StringComparison.OrdinalIgnoreCase)) return;
+            SelectTest(next);
+            StateHasChanged();
+        });
     }
 
     private void StopRunning()
@@ -2308,6 +2389,7 @@
         if (UsbPortCheck.Answer(Store.Get(ModuleSlugs.UsbPortCheck), everyDeviceWorked) is not { } updated) return;
         Store.Set(updated);
         _personResults[ModuleSlugs.UsbPortCheck] = updated;
+        PersonFinished("usbports");
     }
 
     private void ResetUsbPortCheck() => Store.Set(DiagnosticResult.NotRun(ModuleSlugs.UsbPortCheck));
@@ -2415,6 +2497,7 @@
         _personResults.Remove(ModuleSlugs.SoundCheck);
         _soundHelp = answer switch { SoundCheckAnswer.OnlyLeft or SoundCheckAnswer.OnlyRight => "one-side", SoundCheckAnswer.Nothing => "cant-hear", _ => null };
         if (_soundHelp is not null) await Diagnostics.RunAsync(ModuleSlugs.Sound);
+        else PersonFinished("soundcheck"); // heard both sides: nothing left to do here
     }
 
     /// <summary>Opens the Sound check pane with Can't hear sound and reads the Sound check again, so the list is current.</summary>
@@ -2601,6 +2684,7 @@
         var entered = new DiagnosticResult(ModuleSlugs.Webcam, effective, msg, DateTimeOffset.Now, r.Payload);
         Store.Set(entered);
         _personResults[ModuleSlugs.Webcam] = entered;
+        PersonFinished("webcam");
     }
 
     private void ResetWebcam()
@@ -2716,6 +2800,14 @@
         var entered = new DiagnosticResult(slug, effective, msg, DateTimeOffset.Now, r.Payload);
         Store.Set(entered);
         _personResults[slug] = entered;
+        PersonFinished(slug switch
+        {
+            ModuleSlugs.SpeakerToMic => "speakertomic",
+            ModuleSlugs.MicToSpeaker => "mictospeaker",
+            ModuleSlugs.SoundCheck => "soundcheck",
+            ModuleSlugs.AudioDevices => "audiodevices",
+            _ => slug,
+        });
     }
 
     private void ResetAudio()

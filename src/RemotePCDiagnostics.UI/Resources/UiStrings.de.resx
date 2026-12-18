@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>aktuell gedrückt</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>Drücken Sie {0}, um die Tastatur anzuzeigen, und drücken Sie dann jede Taste. Der Test ist bestanden, sobald jede Taste aufgeleuchtet hat.</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>Klicken Sie hier oder drücken Sie {0}, um Laptop-Tasten und gleichzeitiges Rollover zu testen, ohne die Seite zu scrollen.</value>
   </data>

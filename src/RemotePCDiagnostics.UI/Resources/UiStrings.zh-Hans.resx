@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>现在举行</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>按 {0} 显示键盘，然后按下每个键。所有键都亮起后，测试会自动通过。</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>单击此处或按 {0} 测试笔记本电脑按键和同时翻转，而无需滚动页面。</value>
   </data>

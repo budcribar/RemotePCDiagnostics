@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>キー押下中</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>「{0}」を押すとキーボードが表示されます。すべてのキーを押してください。すべてのキーが点灯すると自動的に合格になります。</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>ここをクリックするか「{0}」を押すと、ページをスクロールせずにキー入力と同時押しをテストできます。</value>
   </data>

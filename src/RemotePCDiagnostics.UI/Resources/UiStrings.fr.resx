@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>maintenues</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>Appuyez sur {0} pour afficher le clavier, puis appuyez sur chaque touche. Le test réussit tout seul une fois que chaque touche s’est allumée.</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>Cliquez ici ou appuyez sur {0} pour tester les touches et le rollover simultané sans faire défiler la page.</value>
   </data>
