@@ -70,6 +70,57 @@ public class AudioDevicesTests : BunitContext
         Assert.Equal(3, r.Untested);
     }
 
+    private static AudioState Headset(bool connected) => new(
+    [
+        new(SpkId, "Speakers (Qualcomm(R) Aqstic(TM) Audio Adapter Device)", AudioFlow.Output, AudioEndpointState.Active, AudioBus.Internal, "Speakers", "", AllRoles, false, 0.3),
+        new(HeadphonesId, "Headphones (Qualcomm(R) Aqstic(TM))", AudioFlow.Output, AudioEndpointState.Unplugged, AudioBus.Internal, "Headphones", "", []),
+        // The same WH-1000XM4 three times on the output side: an older copy whose bus couldn't be read, the stereo endpoint and the call endpoint.
+        new("bt-old", "Headphones (WH-1000XM4)", AudioFlow.Output, AudioEndpointState.Unplugged, AudioBus.Unknown, "Headphones", "", []),
+        new("bt-stereo", "Headphones (WH-1000XM4)", AudioFlow.Output, connected ? AudioEndpointState.Active : AudioEndpointState.Unplugged, AudioBus.Bluetooth, "Headphones", "", [], false, 0.5),
+        new("bt-call", "Headset (WH-1000XM4 Hands-Free)", AudioFlow.Output, connected ? AudioEndpointState.Active : AudioEndpointState.Unplugged, AudioBus.Bluetooth, "Headset", "", [AudioEndpointInfo.Communications], false, 0.5),
+        new(MicId, "Microphone Array (Qualcomm(R) Aqstic(TM))", AudioFlow.Input, AudioEndpointState.Active, AudioBus.Internal, "Microphone", "", AllRoles, false, 0.8),
+        new("bt-mic", "Headset (WH-1000XM4 Hands-Free)", AudioFlow.Input, connected ? AudioEndpointState.Active : AudioEndpointState.Unplugged, AudioBus.Bluetooth, "Headset", "", [], false, 0.8),
+    ], []);
+
+    [Fact]
+    public void A_bluetooth_headset_that_is_off_has_no_rows_but_an_empty_jack_stays()
+    {
+        var r = AudioDevicesTest.Build(Headset(connected: false));
+        Assert.Equal([SpkId, HeadphonesId, MicId], r.Devices.Select(d => d.Id));
+        Assert.Equal("Nothing plugged in", r.Devices.Single(d => d.Id == HeadphonesId).Result);
+    }
+
+    [Fact]
+    public void A_connected_bluetooth_headset_is_one_output_and_one_microphone()
+    {
+        var r = AudioDevicesTest.Build(Headset(connected: true));
+        Assert.Equal([SpkId, "bt-stereo", HeadphonesId, MicId, "bt-mic"], r.Devices.Select(d => d.Id));
+        var card = r.Devices.Single(d => d.Id == "bt-stereo");
+        Assert.Equal("Headphones · Bluetooth", card.Kind);
+        Assert.True(card.Testable);
+        Assert.Equal(4, r.Untested);
+    }
+
+    [Fact]
+    public void A_leftover_copy_with_an_unknown_bus_still_shows_as_the_headset_when_it_is_the_one_that_works()
+    {
+        var s = Headset(connected: false);
+        s = s with { Endpoints = s.Endpoints.Select(e => e.Id == "bt-old" ? e with { State = AudioEndpointState.Active } : e).ToList() };
+        var r = AudioDevicesTest.Build(s);
+        var card = Assert.Single(r.Outputs, d => d.Name.Contains("WH-1000XM4"));
+        Assert.Equal("bt-old", card.Id);
+        Assert.Equal("Headphones · Bluetooth", card.Kind);
+    }
+
+    [Theory]
+    [InlineData("Headphones (WH-1000XM4)", "WH-1000XM4")]
+    [InlineData("Headset (WH-1000XM4 Hands-Free)", "WH-1000XM4")]
+    [InlineData("Headset (Bose QC35 II Hands-Free AG Audio)", "Bose QC35 II")]
+    [InlineData("Speakers (Realtek(R) Audio)", "Realtek(R) Audio")]
+    [InlineData("My earbuds", "My earbuds")]
+    public void Headset_name_is_read_from_the_endpoint_name(string endpoint, string headset) =>
+        Assert.Equal(headset, AudioDevicesTest.HeadsetName(endpoint));
+
     [Fact]
     public void Fixes_are_hidden_when_windows_wont_let_the_app_change_devices()
     {

@@ -86,7 +86,7 @@ public static class AudioDevicesTest
         foreach (var flow in new[] { AudioFlow.Output, AudioFlow.Input })
         {
             // NotPresent endpoints are leftovers of devices removed long ago (Windows keeps them): not worth a row.
-            foreach (var e in state.Endpoints.Where(e => e.Flow == flow && e.State != AudioEndpointState.NotPresent)
+            foreach (var e in TidyBluetooth(state.Endpoints.Where(e => e.State != AudioEndpointState.NotPresent).ToList()).Where(e => e.Flow == flow)
                          .OrderByDescending(e => e.IsActive).ThenByDescending(e => e.IsDefault).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var row = Row(e, policy);
@@ -97,6 +97,48 @@ public static class AudioDevicesTest
             }
         }
         return new(rows);
+    }
+
+    /// <summary>
+    /// One row per Bluetooth headset, and none while it's off: Windows keeps a stereo endpoint, a call ("Hands-Free") endpoint and often an
+    /// older copy of each for every headset ever paired, and none of them can be tested while it's disconnected. A headset with an active
+    /// endpoint keeps one output (the active stereo one first) and one microphone; a headset with none is left out. Endpoints are matched by
+    /// the headset's own name, so a leftover copy whose bus couldn't be read still joins its headset (an internal or USB device never does).
+    /// </summary>
+    public static IReadOnlyList<AudioEndpointInfo> TidyBluetooth(IReadOnlyList<AudioEndpointInfo> endpoints)
+    {
+        var headsets = endpoints.Where(e => e.Bus == AudioBus.Bluetooth).Select(e => HeadsetName(e.Name))
+            .Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (headsets.Count == 0) return endpoints;
+        string? HeadsetOf(AudioEndpointInfo e) =>
+            e.Bus is AudioBus.Bluetooth or AudioBus.Unknown && HeadsetName(e.Name) is { Length: > 0 } n && headsets.Contains(n) ? n : null;
+
+        var kept = endpoints.Where(e => HeadsetOf(e) is null).ToList();
+        foreach (var headset in endpoints.Where(e => HeadsetOf(e) is not null).GroupBy(e => HeadsetOf(e)!, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!headset.Any(e => e.IsActive)) continue;
+            foreach (var flow in new[] { AudioFlow.Output, AudioFlow.Input })
+            {
+                var best = headset.Where(e => e.Flow == flow).OrderByDescending(e => e.IsActive).ThenBy(e => e.IsBluetoothHandsFree)
+                    .ThenByDescending(e => e.IsDefault).FirstOrDefault();
+                if (best is not null) kept.Add(best with { Bus = AudioBus.Bluetooth });
+            }
+        }
+        return kept;
+    }
+
+    /// <summary>The headset's own name in a Bluetooth endpoint's name: "Headphones (WH-1000XM4)" and "Headset (WH-1000XM4 Hands-Free)" both give "WH-1000XM4".</summary>
+    public static string HeadsetName(string endpointName)
+    {
+        var name = endpointName.Trim();
+        var open = name.IndexOf('(');
+        if (open >= 0 && name.EndsWith(')')) name = name[(open + 1)..^1];
+        foreach (var mode in new[] { "Hands-Free", "Hands Free", "Stereo" })
+        {
+            var at = name.IndexOf(mode, StringComparison.OrdinalIgnoreCase);
+            if (at > 0) name = name[..at];
+        }
+        return name.Trim();
     }
 
     private static string? KeepHint(AudioDeviceRow old, AudioDeviceRow updated)
