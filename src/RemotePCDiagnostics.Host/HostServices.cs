@@ -218,8 +218,9 @@ public sealed class WindowsPlatform : IRpcdPlatform
         // Wi-Fi scan: ask Windows for location access first, so a Store install gets the prompt instead of a silent refusal.
         var locationLog = L<LocationAccess>();
         WlanRadioSource.RequestLocationAccess = () => LocationAccess.RequestAsync(locationLog);
-        // Webcam test: cameras through Windows MediaCapture (a preview window only at the PC itself).
-        services.AddSingleton<RemotePCDiagnostics.Core.Webcam.IWebcamIo>(_ => new MediaCaptureWebcamIo(L<MediaCaptureWebcamIo>(), showPreview: session.Mode == SessionMode.Local));
+        // Webcam test: cameras through Windows MediaCapture. The preview is a window on the PC's own screen in both modes: the person
+        // there answers "Did you see yourself?", and the picture never goes to a remote technician (it isn't part of the mirrored page).
+        services.AddSingleton<RemotePCDiagnostics.Core.Webcam.IWebcamIo>(_ => new MediaCaptureWebcamIo(L<MediaCaptureWebcamIo>(), showPreview: true));
         // Vendor-independent BIOS update orchestrator, probes, and all 9 built-in vendor providers (additional providers register via AddBiosUpdateProvider<T>).
         services.AddBiosUpdates();
         services.AddBuiltInBiosUpdateProviders();

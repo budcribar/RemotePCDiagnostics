@@ -257,7 +257,7 @@ public class WebcamCapabilitiesTests
         Assert.Equal(WebcamVerdict.Pass, rep.Verdict); // the measurement is kept
         Assert.False(rep.PersonSawPicture);
         Assert.Equal(DiagnosticStatus.Error, no.Status);
-        Assert.StartsWith("The person at the PC said they don't see themselves", no.Message);
+        Assert.StartsWith("The person at the PC said they didn't see themselves", no.Message);
         Assert.Equal((r.RunId, "k", "Cam"), (no.RunId, no.InstanceKey, no.InstanceLabel));
 
         var yes = WebcamVerdicts.WithPersonAnswer(no, true);
@@ -298,7 +298,7 @@ public class WebcamCapabilitiesTests
         Assert.Equal("Zoom", holder.GetProperty("process").GetString());
         Assert.True(holder.GetProperty("canClose").GetBoolean());
         Assert.True(cam.GetProperty("personSawPicture").GetBoolean());
-        Assert.Contains("Do you see yourself", cam.GetProperty("instructions").GetString());
+        Assert.Contains("Did you see yourself in the camera window?", cam.GetProperty("instructions").GetString());
     }
 
     private static WebcamReport WebcamTestModuleEvaluate(WebcamStats stats, WebcamDevice dev, WebcamCaptureResult cap) =>
@@ -307,7 +307,7 @@ public class WebcamCapabilitiesTests
     private static Task<WebcamCaptureResult> Feed(WebcamCaptureRequest r, string? note)
     {
         for (var i = 0; i < 90; i++) r.OnFrame(new WebcamFrame(W, H, Scene(i), TimeSpan.FromSeconds(i / 30.0)));
-        return Task.FromResult(new WebcamCaptureResult(1280, 720, 30, "NV12", note) { Formats = FullHd });
+        return Task.FromResult(new WebcamCaptureResult(1280, 720, 30, "NV12", note) { Formats = FullHd, PreviewShown = true });
     }
 
     private sealed class FakeIo(IReadOnlyList<WebcamDevice>? devices, Func<WebcamCaptureRequest, CancellationToken, Task<WebcamCaptureResult>> capture) : IWebcamIo

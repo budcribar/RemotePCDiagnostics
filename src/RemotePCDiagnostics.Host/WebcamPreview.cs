@@ -23,7 +23,9 @@ internal sealed class WebcamPreview
             Background = Brushes.Black,
             Content = _image,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            ShowActivated = false
+            ShowActivated = false,
+            // Above RPCD's own window (which may be full screen), without taking the focus from it.
+            Topmost = true
         };
         _window.Closed += (_, _) => { _closed = true; _image.Source = null; };
         _window.Show();

@@ -3946,7 +3946,7 @@
     <value>· fermez-la sur le PC</value>
   </data>
   <data name="Panel.Webcam.SeeYourselfQuestion" xml:space="preserve">
-    <value>Vous voyez-vous dans l'aperçu ?</value>
+    <value>Vous êtes-vous vu dans la fenêtre de la caméra ?</value>
   </data>
   <data name="Panel.Webcam.PersonAtPcAnswers" xml:space="preserve">
     <value>La personne devant le PC répond à cette question.</value>

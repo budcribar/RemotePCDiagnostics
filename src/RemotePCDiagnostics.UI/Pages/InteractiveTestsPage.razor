@@ -2225,6 +2225,8 @@
         var result = Store.Get(slug);
         if (result.Cancelled || result.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running) return false;
         if (_personResults.ContainsKey(slug)) return false;
+        // No camera picture was on the PC's screen (no preview there, an IR camera, no frames): nothing to ask, the measured result stands.
+        if (id == "webcam") return CamShown(result).Payload is WebcamReport { AsksPerson: true, PersonSawPicture: null };
         return id != "usbports" || result is { Status: DiagnosticStatus.Warning, Payload: UsbPortCheckReport { EveryDeviceWorked: null, Watching: false } };
     }
 

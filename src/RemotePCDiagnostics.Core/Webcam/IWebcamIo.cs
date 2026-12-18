@@ -93,6 +93,8 @@ public sealed record WebcamCaptureResult(int Width, int Height, double Requested
     public IReadOnlyList<WebcamFormat> Formats { get; init; } = [];
     /// <summary>The camera controls (<see cref="WebcamControls.Names"/>), read while it was open. Empty for an IR camera or a shared-mode read.</summary>
     public IReadOnlyList<WebcamControl> Controls { get; init; } = [];
+    /// <summary>A live picture was on the PC's screen while the camera ran, so the person there can say whether they saw themselves.</summary>
+    public bool PreviewShown { get; init; }
 }
 
 /// <summary>One format the camera offers. <paramref name="Subtype"/> is the pixel format (NV12, YUY2, MJPG, L8…).</summary>

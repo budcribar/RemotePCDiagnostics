@@ -169,7 +169,7 @@ public sealed class MediaCaptureWebcamIo(ILogger? log = null, bool showPreview =
                 try { await reader.StopAsync().AsTask(CancellationToken.None).ConfigureAwait(false); } catch { }
             }
             if (failure is not null) throw failure;
-            return new WebcamCaptureResult(w, h, fps, cur?.Subtype, note) { Formats = formats, Controls = controls };
+            return new WebcamCaptureResult(w, h, fps, cur?.Subtype, note) { Formats = formats, Controls = controls, PreviewShown = preview is not null };
         }
         catch (UnauthorizedAccessException ex) { throw new WebcamAccessDeniedException(ex.Message, ex); }
         catch (Exception ex) when (ex is not OperationCanceledException and not WebcamBusyException and not WebcamDeviceException and not WebcamAccessDeniedException

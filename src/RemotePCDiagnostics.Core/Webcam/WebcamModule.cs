@@ -31,4 +31,9 @@ public sealed record WebcamReport(WebcamVerdict Verdict, string Device, WebcamBu
     public IReadOnlyList<WebcamHolder> Holders { get; init; } = [];
     /// <summary>The person's answer to "Do you see yourself?" (null = not asked yet), kept beside the measured <see cref="Verdict"/>.</summary>
     public bool? PersonSawPicture { get; init; }
+    /// <summary>The PC showed the camera's picture while the test ran. Without it there is nothing to ask the person about.</summary>
+    public bool PreviewShown { get; init; }
+    /// <summary>"Did you see yourself?" is asked: a color camera that gave frames, with its picture shown on the PC.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AsksPerson => PreviewShown && Kind == WebcamKind.Color && Stats.Frames > 0;
 }
