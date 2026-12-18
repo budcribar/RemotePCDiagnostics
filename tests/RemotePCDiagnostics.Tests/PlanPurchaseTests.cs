@@ -57,6 +57,18 @@ ZiShPS/UE6X5wP+KFLn8rj/dratkOcNFogbSzq0zjlWqQBMzjUMhLHGOaw==
     }
 
     [Fact]
+    public void The_built_in_portal_key_is_a_P256_public_key_and_lets_the_Store_app_buy()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create();
+        key.ImportFromPem(PlanLicenses.TrustedPublicKeyPem);
+        Assert.Equal(256, key.KeySize);
+        // The test license was signed with another key, so the real key refuses it.
+        Assert.Equal(PlanLicenseStatus.BadSignature, PlanLicenses.Check(PortalSignedLicense, ThisPc, Now).Status);
+        var file = new PlanLicenseFile(Path.Combine(_dir.FullName, "plan-license.json"));
+        Assert.True(new PlanPurchase(_dir.FullName, file, () => ThisPc).CanBuy);
+    }
+
+    [Fact]
     public void Buy_link_names_this_PC_and_keeps_one_claim_code_until_it_is_used()
     {
         var (purchase, _, _) = Make();
