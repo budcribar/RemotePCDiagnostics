@@ -304,19 +304,8 @@ else
                  @onclick:stopPropagation="true"
                  @onmousemove:stopPropagation="true"
                  @onkeydown:stopPropagation="true">
-                <div class="display-qa-hud-title">
-                    <strong>@L("Pane.DisplayHudPatternTitle", _patternIndex + 1, Patterns.Length, L(activePattern.NameKey), activePattern.Hex)</strong>
-                    @if (_runQueue.Count > 1)
-                    {
-                        <span> · @(current?.Name) @L("Pane.DisplayScreenOfCount", _runIndex + 1, _runQueue.Count)</span>
-                    }
-                    @if (snap.MaxTouchPoints > 0)
-                    {
-                        <span> · @L("Pane.DisplayTouchVerified", snap.MaxTouchPoints)</span>
-                    }
-                </div>
-                <div class="display-qa-hud-sub">@L("Pane.DisplayHudInstructions")</div>
                 <div class="display-qa-hud-actions">
+                    <strong class="display-qa-hud-name" data-testid="display-overlay-pattern">@L(activePattern.NameKey)</strong>
                     <button type="button" class="btn-small" data-testid="display-overlay-prev" @onclick="PrevPattern">@L("Pane.DisplayPrev")</button>
                     @if (_patternIndex >= Patterns.Length - 1)
                     {

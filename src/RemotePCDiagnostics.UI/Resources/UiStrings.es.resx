@@ -3327,12 +3327,6 @@
   <data name="Pane.DisplayFail" xml:space="preserve">
     <value>Reprobar pantalla</value>
   </data>
-  <data name="Pane.DisplayHudInstructions" xml:space="preserve">
-    <value>Haga clic en cualquier lugar, Espacio o → para el siguiente patrón · ← anterior · Toque con varios dedos · Esc para salir · Después del último patrón, escriba los tres números de color</value>
-  </data>
-  <data name="Pane.DisplayHudPatternTitle" xml:space="preserve">
-    <value>Patrón {0} de {1}: {2} ({3})</value>
-  </data>
   <data name="Pane.DisplayMaxTouchPointsSuffix" xml:space="preserve">
     <value>puntos táctiles máx.</value>
   </data>
@@ -3358,22 +3352,22 @@
     <value>Aprobar pantalla</value>
   </data>
   <data name="Pane.DisplayPatternBlack" xml:space="preserve">
-    <value>Negro puro (subpíxeles atascados y fuga de retroiluminación)</value>
+    <value>Negro</value>
   </data>
   <data name="Pane.DisplayPatternBlue" xml:space="preserve">
-    <value>Azul puro (subpíxeles azules)</value>
+    <value>Azul</value>
   </data>
   <data name="Pane.DisplayPatternGray" xml:space="preserve">
-    <value>Gris uniforme al 50 % (mura del panel y marcas de presión)</value>
+    <value>Gris</value>
   </data>
   <data name="Pane.DisplayPatternGreen" xml:space="preserve">
-    <value>Verde puro (subpíxeles verdes)</value>
+    <value>Verde</value>
   </data>
   <data name="Pane.DisplayPatternRed" xml:space="preserve">
-    <value>Rojo puro (subpíxeles rojos)</value>
+    <value>Rojo</value>
   </data>
   <data name="Pane.DisplayPatternWhite" xml:space="preserve">
-    <value>Blanco puro (píxeles muertos y manchas oscuras)</value>
+    <value>Blanco</value>
   </data>
   <data name="Pane.DisplayPatternsInspectedSuffix" xml:space="preserve">
     <value>patrones de prueba inspeccionados</value>
