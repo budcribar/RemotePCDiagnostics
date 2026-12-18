@@ -155,6 +155,8 @@ public class DisplayColorCheckTests : BunitContext
             .Add(c => c.Service, qa)
             .Add(c => c.FilterSection, "display")
             .Add(c => c.CardShell, false));
+        // The buttons' fade before each color change has its own test; the rest step through the colors at once.
+        card.Instance.HudFadeOut = TimeSpan.Zero;
         return (card, qa, full);
     }
 
@@ -222,7 +224,64 @@ public class DisplayColorCheckTests : BunitContext
             var value = channel == wrong ? "" : numbers[pos].TextContent.Trim();
             card.TypeInto($"[data-testid='display-answer-{pos}']", value);
         }
-        card.Press("[data-testid='display-numbers-submit']");
+        // All three right checks itself; a wrong one waits for Check numbers.
+        if (wrong is not null) card.Press("[data-testid='display-numbers-submit']");
+    }
+
+    [Fact]
+    public async Task Next_fades_the_buttons_out_before_the_next_color()
+    {
+        var (card, _, _) = RenderCard(new FakeScreens(Laptop));
+        card.Instance.HudFadeOut = TimeSpan.FromMilliseconds(300);
+        card.Press("[data-testid='display-test-launch']");
+        var overlay = () => card.Find("[data-testid='display-test-overlay']");
+        var hud = () => card.Find(".display-qa-hud");
+        var black = overlay().GetAttribute("style");
+
+        var next = card.PressAsync("[data-testid='display-overlay-next']");
+        // Still black while the buttons fade, and another press during the fade doesn't skip a color.
+        Assert.Contains("display-qa-hud-hidden", hud().ClassName);
+        Assert.Equal(black, overlay().GetAttribute("style"));
+        Assert.Equal("Black", card.Find("[data-testid='display-overlay-pattern']").TextContent);
+        await card.PressAsync("[data-testid='display-overlay-next']");
+        await next;
+
+        card.WaitForAssertion(() => Assert.Equal("White", card.Find("[data-testid='display-overlay-pattern']").TextContent));
+        Assert.Contains("#FFFFFF", overlay().GetAttribute("style"));
+    }
+
+    [Fact]
+    public void Exit_during_the_fade_does_not_change_the_color_afterwards()
+    {
+        var (card, qa, _) = RenderCard(new FakeScreens(Laptop));
+        card.Instance.HudFadeOut = TimeSpan.FromMilliseconds(200);
+        card.Press("[data-testid='display-test-launch']");
+        _ = card.PressAsync("[data-testid='display-overlay-next']");
+        card.Press("[data-testid='display-overlay-exit']");
+        Thread.Sleep(400);
+        Assert.Empty(card.FindAll("[data-testid='display-test-overlay']"));
+        Assert.Equal(1, qa.Current.SolidColorsInspected);
+    }
+
+    [Fact]
+    public void Right_numbers_pass_without_pressing_Check_numbers_and_a_wrong_one_waits()
+    {
+        var (card, qa, _) = RenderCard(new FakeScreens(Laptop));
+        card.Press("[data-testid='display-test-launch']");
+        ToNumbers(card);
+        var numbers = card.FindAll(".display-qa-number").Select(n => n.TextContent.Trim()).ToList();
+        var wrong = numbers[2] == "10" ? "11" : "10";
+        card.TypeInto("[data-testid='display-answer-0']", numbers[0]);
+        card.TypeInto("[data-testid='display-answer-1']", numbers[1]);
+        card.TypeInto("[data-testid='display-answer-2']", wrong);
+        // A typo waits for the person: the screen stays up so it can be fixed.
+        Assert.Equal("numbers", card.Find("[data-testid='display-test-overlay']").GetAttribute("data-step"));
+        Assert.Equal(PhysicalCheckOutcome.NotRun, qa.Current.DisplayOutcome);
+
+        card.TypeInto("[data-testid='display-answer-2']", numbers[2]);
+        Assert.Empty(card.FindAll("[data-testid='display-test-overlay']"));
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.DisplayOutcome);
+        Assert.Equal(ColorCheckState.Passed, qa.Current.DisplayScreens![0].ColorCheck);
     }
 
     [Fact]
