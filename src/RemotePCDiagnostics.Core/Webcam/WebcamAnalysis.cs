@@ -257,7 +257,7 @@ public static class WebcamVerdicts
         };
         return r.PersonSawPicture switch
         {
-            false => "The person at the PC said they don't see themselves in the preview. Measured: " + text,
+            false => "The person at the PC said they didn't see themselves in the camera window. Measured: " + text,
             true when StatusOf(r.Verdict) == DiagnosticStatus.Ok => text.TrimEnd('.') + ", and the person at the PC sees themselves.",
             _ => text,
         };

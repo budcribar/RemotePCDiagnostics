@@ -125,6 +125,7 @@ public sealed class WebcamTestModule(IWebcamIo io, ILogger? log = null, IRegistr
             Formats = formats,
             Capability = caps,
             Controls = cap.Controls,
+            PreviewShown = cap.PreviewShown,
         };
     }
 

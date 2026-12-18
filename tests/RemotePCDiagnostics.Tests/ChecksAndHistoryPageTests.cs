@@ -1140,11 +1140,42 @@ public class ChecksAndHistoryPageTests : BunitContext
             Assert.Equal("open", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state")));
     }
 
+    /// <summary>A webcam run that gave frames; <paramref name="previewShown"/> = its picture was on the PC's screen (so the person is asked).</summary>
+    private static Func<IProgress<string>?, CancellationToken, Task<DiagnosticResult>> CameraRun(bool previewShown) => (_, _) =>
+    {
+        var stats = new RemotePCDiagnostics.Core.Webcam.WebcamStats(150, TimeSpan.FromSeconds(5), 30, 128, 42.5, 0, 0, 0, 18.4, 0, TimeSpan.FromMilliseconds(33), 0);
+        var rep = new RemotePCDiagnostics.Core.Webcam.WebcamReport(RemotePCDiagnostics.Core.Webcam.WebcamVerdict.Pass, "HP 5MP Camera",
+            RemotePCDiagnostics.Core.Webcam.WebcamBus.BuiltIn, 1280, 720, 30, "NV12", TimeSpan.FromSeconds(5), stats, null) { PreviewShown = previewShown };
+        return Task.FromResult<DiagnosticResult>(new DiagnosticResult<RemotePCDiagnostics.Core.Webcam.WebcamReport>(ModuleSlugs.Webcam, DiagnosticStatus.Ok, "Passed", DateTimeOffset.Now, rep));
+    };
+
+    [Fact]
+    public async Task InteractiveTestsPage_RunSelected_without_a_camera_window_moves_past_the_webcam()
+    {
+        RegisterChecksServices([
+            new FakeOnDemandModule(ModuleSlugs.Webcam, CameraRun(previewShown: false)),
+            new FakeOnDemandModule(ModuleSlugs.ChargerReplug),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive");
+        var cut = Render<InteractiveTestsPage>();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        if (cut.FindAll("[data-testid='interactive-detail-empty']").Count == 0)
+            await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-check-webcam']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-check-charger']").Click());
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-run-selected']").Click());
+
+        // No picture was shown on the PC, so there is nothing to ask: the measured pass stands and the run goes on to the charger test.
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='interactive-charger-pane']")));
+        Assert.Equal(DiagnosticStatus.Ok, Services.GetRequiredService<ResultStore>().Get(ModuleSlugs.Webcam).Status);
+    }
+
     [Fact]
     public async Task InteractiveTestsPage_RunSelected_waits_on_the_webcam_until_Pass_or_Fail()
     {
         RegisterChecksServices([
-            new FakeOnDemandModule(ModuleSlugs.Webcam),
+            new FakeOnDemandModule(ModuleSlugs.Webcam, CameraRun(previewShown: true)),
             new FakeOnDemandModule(ModuleSlugs.ChargerReplug),
         ]);
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive");

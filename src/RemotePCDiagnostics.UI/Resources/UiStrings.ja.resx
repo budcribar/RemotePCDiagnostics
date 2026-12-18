@@ -3946,7 +3946,7 @@
     <value>· PC 側で閉じてください</value>
   </data>
   <data name="Panel.Webcam.SeeYourselfQuestion" xml:space="preserve">
-    <value>プレビューに自分が映っていますか？</value>
+    <value>カメラのウィンドウに自分が映っていましたか？</value>
   </data>
   <data name="Panel.Webcam.PersonAtPcAnswers" xml:space="preserve">
     <value>PC の前にいる方が回答します。</value>

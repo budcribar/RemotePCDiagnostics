@@ -41,7 +41,7 @@
         }
     }
 
-    @if (rep.Stats.Frames > 0 && rep.Kind == WebcamKind.Color)
+    @if (rep.AsksPerson)
     {
         <div class="toolbar" style="margin: var(--space-4) 0 var(--space-2); flex-wrap: wrap" data-testid="@($"{p}-question")">
             <strong>@L("Panel.Webcam.SeeYourselfQuestion")</strong>

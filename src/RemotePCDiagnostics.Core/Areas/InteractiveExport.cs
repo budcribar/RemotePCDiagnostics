@@ -295,7 +295,8 @@ public static class InteractiveExport
             name = "Webcam",
             @checked = page.CheckedTestIds.Contains("webcam"),
             open = page.SelectedTestId == "webcam",
-            state = r.Status == DiagnosticStatus.Running ? "running" : m.PersonEntered ? "done"
+            // Answered, or nothing to ask (no camera window on the PC, an IR camera, no frames): the result stands.
+            state = r.Status == DiagnosticStatus.Running ? "running" : m.PersonEntered || rep is { PersonSawPicture: not null } or { AsksPerson: false } ? "done"
                 : rep is not null ? "waiting-for-person-verdict" : "waiting-for-person",
             runId = r.RunId,
             device = V(rep?.Device),
@@ -338,13 +339,13 @@ public static class InteractiveExport
                 // Apps Windows lists as using a camera now (when it was busy or only shared). canClose = the pane's Close button closes it.
                 holders = rep.Holders.Select(h => new { app = V(h.App), process = V(h.ProcessName), packaged = h.Packaged, canClose = WebcamHolders.CanClose(h) }).ToList(),
             },
-            // The person's "Do you see yourself in the preview?" answer, kept beside the measured verdict (null = not answered).
+            // The person's "Did you see yourself in the camera window?" answer, kept beside the measured verdict (null = not answered).
             personSawPicture = rep?.PersonSawPicture,
             personOutcome = m.PersonEntered ? Person(r.Status) : null,
             message = T(r.Message),
-            instructions = "Choose the camera and length, then Start test. Look at the live preview on the PC: is the picture clear, "
+            instructions = "Choose the camera and length, then Start test. A camera window with the live picture opens on the PC's screen while the test runs (only there: a remote technician never sees it): is the picture clear, "
                 + "correctly exposed and smooth? RPCD measures frames and brightness and lists the formats and controls the camera offers; the person "
-                + "answers Do you see yourself in the preview? (Yes / No) and decides: Pass or Fail. A camera listed with "
+                + "answers Did you see yourself in the camera window? (Yes / No), which is the verdict. A camera listed with "
                 + "(IR) is the Windows Hello sensor: it is tested on its own and has no preview question. When another app holds the camera, the pane "
                 + "names it and offers Close.",
             reportIf = ReportIf.Webcam,
@@ -888,7 +889,7 @@ public static class InteractiveExport
             + "the person can't read a colour number on a screen that otherwise looks right; or Screen off and on leaves a screen dark.";
         public const string Pointer = "The person's mouse, touchpad, touchscreen or pen is not listed, input they make on the PC is not counted "
             + "(ignoredInputs rises while they use it), or a step asks for something their device does not have.";
-        public const string Webcam = "The camera the person uses is not listed, the preview never appears, or the measured result disagrees "
+        public const string Webcam = "The camera the person uses is not listed, the camera window never appears on the PC, or the measured result disagrees "
             + "with what the person sees.";
         public const string SpeakerToMic = "The person's speaker or microphone is not listed, they hear the tone but it is not detected, or "
             + "the test cannot start.";

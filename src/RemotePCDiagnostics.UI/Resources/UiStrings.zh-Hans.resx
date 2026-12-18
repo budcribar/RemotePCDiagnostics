@@ -3946,7 +3946,7 @@
     <value>· 在PC上关闭它</value>
   </data>
   <data name="Panel.Webcam.SeeYourselfQuestion" xml:space="preserve">
-    <value>你在预览中看到自己了吗？</value>
+    <value>你在摄像头窗口中看到自己了吗？</value>
   </data>
   <data name="Panel.Webcam.PersonAtPcAnswers" xml:space="preserve">
     <value>PC端的人回答了这个问题。</value>

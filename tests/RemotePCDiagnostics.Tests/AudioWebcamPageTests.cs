@@ -562,7 +562,7 @@ public sealed class WebcamTestPageTests : BunitContext
 
         // BuiltIn + Format + RequestedFps > 0 + Notice + WebcamReportDetails answer
         var stats = new WebcamStats(150, TimeSpan.FromSeconds(5), 30, 128, 42.5, 0, 0, 0, 18.4, 0, TimeSpan.FromMilliseconds(33), 0);
-        var builtInRep = new WebcamReport(WebcamVerdict.Pass, BuiltInCam.Name, WebcamBus.BuiltIn, 1280, 720, 30, "NV12", TimeSpan.FromSeconds(5), stats, "Shared preview");
+        var builtInRep = new WebcamReport(WebcamVerdict.Pass, BuiltInCam.Name, WebcamBus.BuiltIn, 1280, 720, 30, "NV12", TimeSpan.FromSeconds(5), stats, "Shared preview") { PreviewShown = true };
         var key1 = WebcamTestModule.InstanceOf(BuiltInCam).Key;
         var inst1 = new DiagnosticResult<WebcamReport>(module.Name, DiagnosticStatus.Ok, "Passed", DateTimeOffset.Now, builtInRep)
         {

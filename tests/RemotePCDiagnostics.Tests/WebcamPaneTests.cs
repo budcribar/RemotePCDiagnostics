@@ -38,6 +38,7 @@ public class WebcamPaneTests : BunitContext
         for (var i = 0; i < 90; i++) r.OnFrame(new WebcamFrame(W, H, Scene(i), TimeSpan.FromSeconds(i / 30.0)));
         return Task.FromResult(new WebcamCaptureResult(640, 480, 30, "YUY2")
         {
+            PreviewShown = true,
             Formats = [new(640, 480, 30, "YUY2"), new(320, 240, 30, "YUY2")],
             Controls = [new("Focus", true, 0, 250, 5, 30, true, true), new("Exposure", true, -11, -2, 1, null, true, null, ReadFailed: true), new("Pan", false, 0, 0, 0, null, false, null)],
         });
@@ -230,6 +231,19 @@ public class WebcamPaneTests : BunitContext
 
         var own = store.InstancesOf(ModuleSlugs.Webcam).Single();
         Assert.Equal(WebcamKind.Infrared, Assert.IsType<WebcamReport>(own.Payload).Kind);
+        Assert.Empty(page.FindAll("[data-testid='webcam-question']"));
+    }
+
+    [Fact]
+    public async Task Without_a_camera_window_on_the_PC_nothing_is_asked_and_the_measured_result_stands()
+    {
+        // A PC that showed no live picture (e.g. Linux, no preview window): the person can't have seen themselves, so no question.
+        var (store, page) = Render(new Io(async r => await Vga(r) with { PreviewShown = false }));
+        await StartAsync(page);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='webcam-table']")));
+
+        var rep = Assert.IsType<WebcamReport>(store.InstancesOf(ModuleSlugs.Webcam).Single().Payload);
+        Assert.False(rep.AsksPerson);
         Assert.Empty(page.FindAll("[data-testid='webcam-question']"));
     }
 }
