@@ -4616,6 +4616,10 @@
   <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>An 1 PC gebunden</value></data>
   <data name="Plans.PeriodOneTime" xml:space="preserve"><value>einmalig</value></data>
   <data name="Plans.ComingSoon" xml:space="preserve"><value>Demnächst verfügbar</value></data>
+  <data name="Plans.Home.Buy" xml:space="preserve"><value>Für {0} kaufen</value></data>
+  <data name="Plans.Home.Waiting" xml:space="preserve"><value>Schließen Sie die Zahlung im Browser ab. Dieser PC wird wenige Sekunden nach der Zahlung automatisch freigeschaltet.</value></data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>Auf diesem PC freigeschaltet. Die Agent-Prüfungen und Reparaturen sind bereit.</value></data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Erhältlich in der Microsoft Store-App</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Welcher Tarif passt zu mir?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Ein klarer 90-Sekunden-Überblick über Kostenlos, Bench, Shop, Pro und MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Kostenlos ($0): Prüfen Sie jeden PC in Minuten — Akku, Speicher, Geschwindigkeit, Bildschirm, Tastatur, Lautsprecher und Webcam.</value></data>

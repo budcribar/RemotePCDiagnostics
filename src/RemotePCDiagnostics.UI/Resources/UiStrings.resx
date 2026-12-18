@@ -4616,6 +4616,10 @@
   <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>Locked to 1 PC</value></data>
   <data name="Plans.PeriodOneTime" xml:space="preserve"><value>one-time</value></data>
   <data name="Plans.ComingSoon" xml:space="preserve"><value>Coming soon</value></data>
+  <data name="Plans.Home.Buy" xml:space="preserve"><value>Buy for {0}</value></data>
+  <data name="Plans.Home.Waiting" xml:space="preserve"><value>Finish paying in your browser. This PC unlocks by itself a few seconds after you pay.</value></data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>Unlocked on this PC. The Agent checks and repairs are ready.</value></data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Sold in the Microsoft Store app</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Which Plan Is Right for Me?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>A 90-second plain-English walkthrough of Free, Bench, Shop, Pro, and MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Free ($0): Check any PC's health in minutes — battery, storage, speed, screen, keyboard, speakers, and webcam.</value></data>

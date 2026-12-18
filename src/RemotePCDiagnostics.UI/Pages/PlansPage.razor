@@ -19,6 +19,9 @@
                   UpgradeBaseUrl="@_upgradeBaseUrl"
                   TrialNote="@_trialNote"
                   CurrentTierId="@CurrentTierId"
+                  BuyHref="@_buyHref"
+                  BuyWaiting="@_waitingForLicense"
+                  OnBuy="StartWaitingForLicense"
                   OnWatchOverview="v => _promoVideo = v" />
 
     <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
@@ -43,9 +46,74 @@
             ? RemotePCDiagnostics.Core.Plans.PlanTiers.Id(licensed)
             : AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
 
+    private string? _buyHref;
+    private bool _waitingForLicense;
+
+    private RemotePCDiagnostics.Core.Plans.PlanPurchase? Purchase =>
+        Services.GetService(typeof(RemotePCDiagnostics.Core.Plans.PlanPurchase)) as RemotePCDiagnostics.Core.Plans.PlanPurchase;
+
+    /// <summary>Where the Portal is: the plans API's own site (REMOTEPC_PLANS_API_URL can point elsewhere for testing).</summary>
+    private static string PortalOrigin()
+    {
+        var apiUrl = Environment.GetEnvironmentVariable("REMOTEPC_PLANS_API_URL");
+        if (string.IsNullOrWhiteSpace(apiUrl) || !Uri.TryCreate(apiUrl, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            uri = new Uri(DefaultPlansApiUrl);
+        return uri.GetLeftPart(UriPartial.Authority);
+    }
+
     protected override void OnInitialized()
     {
+        UpdateBuyLink();
         _ = RefreshFromPortalAsync();
+        // A purchase started earlier (the app was closed before its license came): pick it up now.
+        if (Purchase is { HasPendingClaim: true })
+            _ = WaitForLicenseAsync(TimeSpan.FromMinutes(2), showWaiting: false);
+    }
+
+    /// <summary>The $9 plan is bought here only in the Store app on Free, when this build can check the license it gets.</summary>
+    private void UpdateBuyLink()
+    {
+        var plans = Services.GetService(typeof(RemotePCDiagnostics.Core.Plans.PlanEntitlements)) as RemotePCDiagnostics.Core.Plans.PlanEntitlements;
+        _buyHref = Purchase is { CanBuy: true } purchase && plans is { StoreApp: true, Tier: RemotePCDiagnostics.Core.Plans.PlanTier.Free }
+            ? purchase.BuyUrl(PortalOrigin())
+            : null;
+    }
+
+    private void StartWaitingForLicense()
+    {
+        if (_waitingForLicense) return;
+        _waitingForLicense = true;
+        _ = WaitForLicenseAsync(TimeSpan.FromMinutes(30), showWaiting: true);
+    }
+
+    /// <summary>Asks the Portal every few seconds for the license until it arrives, the page closes or <paramref name="limit"/> passes.</summary>
+    private async Task WaitForLicenseAsync(TimeSpan limit, bool showWaiting)
+    {
+        if (Purchase is not { } purchase) return;
+        var until = DateTime.UtcNow + limit;
+        try
+        {
+            while (DateTime.UtcNow < until && !_cts.IsCancellationRequested)
+            {
+                var state = await purchase.TryClaimAsync(PortalOrigin(), _cts.Token);
+                if (state == RemotePCDiagnostics.Core.Plans.PlanPurchaseState.Installed)
+                {
+                    _waitingForLicense = false;
+                    UpdateBuyLink();
+                    await InvokeAsync(StateHasChanged);
+                    return;
+                }
+                if (state == RemotePCDiagnostics.Core.Plans.PlanPurchaseState.None) break;
+                await Task.Delay(TimeSpan.FromSeconds(5), _cts.Token);
+            }
+        }
+        catch (OperationCanceledException) { return; }
+        if (showWaiting)
+        {
+            _waitingForLicense = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task RefreshFromPortalAsync()
@@ -78,7 +146,8 @@
                     t.CtaLabel ?? "",
                     t.Features ?? [],
                     // Older Portals don't send it: every plan they list can be bought.
-                    t.Available ?? true))
+                    t.Available ?? true,
+                    t.PurchaseInApp ?? false))
                 .ToArray();
 
             if (!string.IsNullOrWhiteSpace(catalog.UpgradeBaseUrl))
@@ -138,7 +207,8 @@
         string? UpgradePlanQuery,
         string? CtaLabel,
         List<string>? Features,
-        bool? Available = null);
+        bool? Available = null,
+        bool? PurchaseInApp = null);
 
     private sealed record RemotePlanCatalogDto(
         int SchemaVersion,

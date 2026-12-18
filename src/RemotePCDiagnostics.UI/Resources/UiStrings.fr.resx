@@ -4616,6 +4616,10 @@
   <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>Lié à 1 PC</value></data>
   <data name="Plans.PeriodOneTime" xml:space="preserve"><value>paiement unique</value></data>
   <data name="Plans.ComingSoon" xml:space="preserve"><value>Bientôt disponible</value></data>
+  <data name="Plans.Home.Buy" xml:space="preserve"><value>Acheter pour {0}</value></data>
+  <data name="Plans.Home.Waiting" xml:space="preserve"><value>Terminez le paiement dans votre navigateur. Ce PC se débloque tout seul quelques secondes après le paiement.</value></data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>Débloqué sur ce PC. Les vérifications et réparations de l'Agent sont prêtes.</value></data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendu dans l'application Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Quel forfait est fait pour moi ?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Une présentation claire de 90 secondes de Gratuit, Bench, Shop, Pro et MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratuit (0 $) : Vérifiez la santé de tout PC en quelques minutes — batterie, stockage, vitesse, écran, clavier, haut-parleurs et webcam.</value></data>

@@ -142,6 +142,7 @@ public class PlanTierTests
     {
         public string? Text { get; set; } = text;
         public string? Read() => Text;
+        public void Write(string json) => Text = json;
     }
 
     private static PlanEntitlements Entitlements(bool store, bool shop, string? license, string? key) =>

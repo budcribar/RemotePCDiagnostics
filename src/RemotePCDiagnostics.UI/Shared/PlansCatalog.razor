@@ -59,7 +59,32 @@
                 }
             </ul>
             <div class="plan-cta">
-                @if (tier.IsFree)
+                @if (tier.PurchaseInApp && isCurrent)
+                {
+                    <span class="meta" data-testid="plan-cta-@tier.Id">@L("Plans.Home.Unlocked")</span>
+                }
+                else if (tier.PurchaseInApp && tier.Available)
+                {
+                    @* Bought here, for this PC: the Portal's checkout link carries the PC and a claim code (PlanPurchase). *@
+                    @if (BuyHref is { } buy)
+                    {
+                        <a class="btn btn-primary plan-cta-btn"
+                           data-testid="plan-buy-@tier.Id"
+                           href="@buy"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           @onclick="OnBuy">@L("Plans.Home.Buy", tier.Price)</a>
+                        @if (BuyWaiting)
+                        {
+                            <p class="meta" style="margin:8px 0 0" data-testid="plan-buy-waiting">@L("Plans.Home.Waiting")</p>
+                        }
+                    }
+                    else
+                    {
+                        <span class="meta" data-testid="plan-cta-@tier.Id">@L("Plans.Home.StoreOnly")</span>
+                    }
+                }
+                else if (tier.IsFree)
                 {
                     <span class="meta">@tier.CtaLabel</span>
                 }
@@ -93,6 +118,14 @@
     [Parameter] public string? CurrentTierId { get; set; }
     [Parameter] public EventCallback<PromoVideoInfo> OnWatchOverview { get; set; }
 
+    /// <summary>The Portal link that buys the $9 plan for this PC; null where it can't be bought here (not the Store app, or already on a plan).</summary>
+    [Parameter] public string? BuyHref { get; set; }
+
+    /// <summary>True after Buy was clicked, while the app waits for the license.</summary>
+    [Parameter] public bool BuyWaiting { get; set; }
+
+    [Parameter] public EventCallback OnBuy { get; set; }
+
     public sealed record PlanTierCard(
         string Id,
         string Name,
@@ -105,7 +138,8 @@
         string? UpgradePlanQuery,
         string CtaLabel,
         IReadOnlyList<string> Features,
-        bool Available = true);
+        bool Available = true,
+        bool PurchaseInApp = false);
 
     /// <summary>
     /// Offline fallback only. The Plans page shows the Portal's <c>/api/plans</c> catalog, which reads the Portal's plan-price

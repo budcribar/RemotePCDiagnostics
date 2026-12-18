@@ -4616,6 +4616,10 @@
   <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>1 台の PC に限定</value></data>
   <data name="Plans.PeriodOneTime" xml:space="preserve"><value>買い切り</value></data>
   <data name="Plans.ComingSoon" xml:space="preserve"><value>近日提供</value></data>
+  <data name="Plans.Home.Buy" xml:space="preserve"><value>{0} で購入</value></data>
+  <data name="Plans.Home.Waiting" xml:space="preserve"><value>ブラウザーで支払いを完了してください。支払いの数秒後に、この PC は自動的にロック解除されます。</value></data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>この PC でロック解除されました。Agent のチェックと修復を利用できます。</value></data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Microsoft Store 版アプリで販売中</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>どのプランが最適ですか？</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>無料・Bench・Shop・Pro・MSP + AI の違いを 90 秒でわかりやすく解説します。</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>無料 ($0): バッテリー、ストレージ、速度、画面、キーボード、スピーカー、Web カメラを数分で診断。</value></data>
