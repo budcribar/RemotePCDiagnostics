@@ -87,7 +87,9 @@ internal static class AgentRunLoop
         var recordingLoader = simulated is null ? null : new SimulatedRecordingLoader(log: log);
         // Scheduled metrics (persistent agents only): the fleet admin's schedule, a capped outbox in the protected state folder.
         AgentMetrics? metrics = null;
-        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null)
+        // The $9 plan's Agent has no shop to send metrics or alerts to.
+        var home = config.IsHomePlan && simulation is null;
+        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null && !home)
         {
             try
             {
@@ -135,7 +137,7 @@ internal static class AgentRunLoop
         }
         // Alerts (persistent agents): Windows watches its event logs and reads levels; the real Linux Agent reads the levels (disks, memory,
         // power) and /var/run/reboot-required (LinuxAlertReadings). An outbox in the protected state folder.
-        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null)
+        if (config.AgentLifetime != AgentLifetime.Session && (OperatingSystem.IsWindows() || linux is not null) && simulation is null && !home)
         {
             try
             {
@@ -204,7 +206,8 @@ internal static class AgentRunLoop
             },
         });
         // The always-on admin pipe for the installed app; a simulated PC's app has a simulated Agent bridge and never opens it.
-        var localPipe = simulation is null && windows is not null ? windows.RunLocalHostPipeAsync(linked.Token)
+        var localPipe = simulation is null && windows is not null
+                ? home ? RunHomePipeAsync(windows, config, log, linked.Token) : windows.RunLocalHostPipeAsync(linked.Token)
             : linux is not null && OperatingSystem.IsLinux() ? LinuxServiceSocket.RunAsync(linux, linuxUpdater, log, linked.Token)
             : Task.CompletedTask;
         var linuxResume = linux is not null && OperatingSystem.IsLinux()
@@ -219,7 +222,15 @@ internal static class AgentRunLoop
         });
         try
         {
-            await worker.RunLoopAsync(linked.Token).ConfigureAwait(false);
+            if (home)
+            {
+                // No relay: the $9 plan's Agent only serves this PC's app, over the local pipe.
+                log?.Invoke("[plan] One-PC plan Agent: no shop and no relay; serving this PC's app only.");
+                try { await Task.Delay(Timeout.Infinite, linked.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { }
+            }
+            else
+                await worker.RunLoopAsync(linked.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (Volatile.Read(ref restartForRecording) == 1 && !ct.IsCancellationRequested) { }
         finally
@@ -239,6 +250,23 @@ internal static class AgentRunLoop
             catch (OperationCanceledException) { }
         }
         return Volatile.Read(ref restartForRecording) == 1 && !ct.IsCancellationRequested;
+    }
+
+    /// <summary>
+    /// The $9 plan's Agent opens the app's pipe only once it holds a valid license for this PC (saved, or fetched from its Portal), so a
+    /// copy installed without buying the plan does nothing.
+    /// </summary>
+    private static async Task RunHomePipeAsync(WindowsAgentPlatform windows, AgentConfig config, Action<string>? log, CancellationToken ct)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        var license = new RemotePCDiagnostics.Core.Plans.HomeAgentLicense(
+            RemotePCDiagnostics.Core.Plans.HomeAgentLicense.DefaultPath(),
+            config.Portal ?? AgentCommandLine.DefaultPortal,
+            // The PC's own MachineGuid, which the license names; not agent.json's id, which an older install may have chosen.
+            () => AgentConfig.ResolveDefaultMachineId().ToString("D"),
+            http);
+        if (!await license.WaitAsync(log, ct).ConfigureAwait(false)) return;
+        await windows.RunLocalHostPipeAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>Puts back what tests changed on the real PC when it restarted or the Agent stopped mid-test.</summary>

@@ -72,6 +72,15 @@ public sealed class PlanPurchase
             + "&claim=" + Uri.EscapeDataString(claim);
     }
 
+    /// <summary>
+    /// The Portal's download of the $9 plan's Agent for this PC (<c>/buy/home/agent?machine=&lt;MachineGuid&gt;&amp;arch=x64|arm64</c>).
+    /// The Store app can't install the Agent itself; the person runs the installer, and the Agent fetches this PC's license.
+    /// </summary>
+    public string AgentDownloadUrl(string portalOrigin) =>
+        portalOrigin.TrimEnd('/') + "/buy/" + PlanTiers.Id(PlanTier.Home) + "/agent"
+        + "?machine=" + Uri.EscapeDataString(SafeMachineId())
+        + "&arch=" + (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64");
+
     /// <summary>Asks the Portal once for the license bought with this PC's claim code, and saves it when it's there.</summary>
     public async Task<PlanPurchaseState> TryClaimAsync(string portalOrigin, CancellationToken cancellationToken = default)
     {

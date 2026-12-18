@@ -4610,6 +4610,8 @@
   <data name="Plans.Home.Buy" xml:space="preserve"><value>以 {0} 购买</value></data>
   <data name="Plans.Home.Waiting" xml:space="preserve"><value>请在浏览器中完成付款。付款几秒后，此电脑会自动解锁。</value></data>
   <data name="Plans.Home.Unlocked" xml:space="preserve"><value>已在此电脑上解锁。Agent 检查和修复功能已可使用。</value></data>
+  <data name="Plans.Home.InstallAgent" xml:space="preserve"><value>安装 Agent</value></data>
+  <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>已付款。请安装 Agent 以完成设置：该计划的检查和修复在 Agent 中运行。Windows 会询问一次是否允许安装程序。</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>在 Microsoft Store 版应用中销售</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>哪种套餐最适合我？</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>90 秒简明介绍免费版、Bench、Shop、Pro 与 MSP + AI 套餐。</value></data>
