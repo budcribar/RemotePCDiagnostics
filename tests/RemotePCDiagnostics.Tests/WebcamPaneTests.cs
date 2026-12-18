@@ -107,7 +107,10 @@ public class WebcamPaneTests : BunitContext
         Assert.Empty(page.FindAll("[data-testid='webcam-holders']"));
         Assert.Equal("FewerFormats", CamExport(page).GetProperty("measured").GetProperty("verdict").GetString());
 
+        // The answer is the verdict: the page moves on to the next test, and the webcam row keeps the answer.
         page.Press("[data-testid='webcam-sees-no']");
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='interactive-webcam-pane']")));
+        page.Press("[data-testid='interactive-row-webcam']");
         page.WaitForAssertion(() => Assert.Equal("true", page.Find("[data-testid='webcam-sees-no']").GetAttribute("data-selected")));
         var own = store.InstancesOf(ModuleSlugs.Webcam).Single();
         Assert.Equal(DiagnosticStatus.Error, own.Status);
@@ -166,7 +169,10 @@ public class WebcamPaneTests : BunitContext
         DiagnosticResult? changed = null;
         store.Changed += (_, r) => changed = r;
 
+        // The answer is the verdict: the page moves on to the next test, and the webcam row keeps the answer.
         page.Press("[data-testid='webcam-sees-no']");
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='interactive-webcam-pane']")));
+        page.Press("[data-testid='interactive-row-webcam']");
         page.WaitForAssertion(() => Assert.Equal("true", page.Find("[data-testid='webcam-sees-no']").GetAttribute("data-selected")));
 
         Assert.NotNull(changed);

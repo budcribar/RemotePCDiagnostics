@@ -2667,6 +2667,8 @@
         var updated = personEntered ? shown with { Payload = rep with { PersonSawPicture = seen } } : WebcamVerdicts.WithPersonAnswer(shown, seen);
         WebcamVerdicts.SaveAnswer(Store, updated);
         if (personEntered) _personResults[ModuleSlugs.Webcam] = updated;
+        // Yes or No to "Do you see yourself?" is the verdict: the test moves on without a Pass or Fail click.
+        PersonFinished("webcam");
     }
 
     private void SetWebcamOutcome(DiagnosticStatus status)
@@ -2782,6 +2784,9 @@
             Store.Set(new DiagnosticResult(ModuleSlugs.MicToSpeaker, heard ? DiagnosticStatus.Ok : DiagnosticStatus.Error,
                 heard ? L("Interactive.MicToSpeaker.HeardPassedShort") : L("Interactive.MicToSpeaker.HeardFailedShort"), DateTimeOffset.Now));
         }
+        // "I heard it" passes and "I didn't hear it" fails: either one is the verdict, so no Pass or Fail click is needed after it.
+        _personResults[ModuleSlugs.MicToSpeaker] = Store.Get(ModuleSlugs.MicToSpeaker);
+        PersonFinished("mictospeaker");
     }
 
     private void SetAudioOutcome(string slug, DiagnosticStatus status, string? notes = null)

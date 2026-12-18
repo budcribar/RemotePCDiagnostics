@@ -1174,6 +1174,33 @@ public class ChecksAndHistoryPageTests : BunitContext
         });
     }
 
+    [Theory]
+    [InlineData("audio-heard", DiagnosticStatus.Ok)]
+    [InlineData("audio-not-heard", DiagnosticStatus.Error)]
+    public async Task InteractiveTestsPage_I_heard_it_is_the_verdict_and_moves_to_the_next_test(string answer, DiagnosticStatus expected)
+    {
+        var report = new RemotePCDiagnostics.Core.Audio.MicToSpeakerReport("Speakers", "Microphone", -10, -25, TimeSpan.FromSeconds(10), false, true,
+            FeedbackDetected: false, GainReduced: false, MicHeardSomething: true, HeardByListener: null, Notice: null);
+        RegisterChecksServices([
+            new FakeOnDemandModule(ModuleSlugs.MicToSpeaker, (_, _) => Task.FromResult<DiagnosticResult>(
+                new DiagnosticResult<RemotePCDiagnostics.Core.Audio.MicToSpeakerReport>(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Warning, "Did you hear it?", DateTimeOffset.Now, report))),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive?test=mictospeaker");
+        var cut = Render<InteractiveTestsPage>();
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='mictospeaker-start-btn']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find($"[data-testid='{answer}']")));
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='{answer}']").Click());
+
+        // No Pass or Fail click: the answer is the verdict and the next test (sound check) opens.
+        Assert.Equal(expected, Services.GetRequiredService<ResultStore>().Get(ModuleSlugs.MicToSpeaker).Status);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid='interactive-mictospeaker-pane']"));
+            Assert.NotNull(cut.Find("[data-testid='interactive-soundcheck-pane']"));
+        });
+    }
+
     [Fact]
     public void InteractiveTestHeader_RendersUniformStartCancelAndRunAgainStates()
     {
