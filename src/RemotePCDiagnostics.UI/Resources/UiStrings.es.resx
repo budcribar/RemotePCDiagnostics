@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>pulsadas ahora</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>Pulse {0} para mostrar el teclado y luego pulse cada tecla. La prueba se aprueba sola cuando todas las teclas se han iluminado.</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>Haga clic aquí o pulse {0} para probar las teclas del portátil y el rollover simultáneo sin desplazar la página.</value>
   </data>

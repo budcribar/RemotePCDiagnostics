@@ -34,67 +34,74 @@
                                    StopLabel="@L("Common.Stop")"
                                    OnStop="StopKeyCapture" />
 
-            <label class="kb-layout-picker">
-                @L("Pane.KeyboardLayout")
-                <select data-testid="keyboard-layout" @bind="_layoutId" @bind:after="OnLayoutChosen">
-                    @foreach (var candidate in LayoutCandidates)
-                    {
-                        <option value="@candidate.Id">@candidate.Name</option>
-                    }
-                </select>
-            </label>
+            @if (!_keyboardShown)
+            {
+                <p class="meta kb-before-start" data-testid="keyboard-before-start">@L("Pane.KeyboardBeforeStart", L("Common.Start"))</p>
+            }
+            else
+            {
+                <label class="kb-layout-picker">
+                    @L("Pane.KeyboardLayout")
+                    <select data-testid="keyboard-layout" @bind="_layoutId" @bind:after="OnLayoutChosen">
+                        @foreach (var candidate in LayoutCandidates)
+                        {
+                            <option value="@candidate.Id">@candidate.Name</option>
+                        }
+                    </select>
+                </label>
 
-            <div class="kb-zone @(_capturingKeys ? "kb-zone-active" : "")"
-                 tabindex="0"
-                 role="application"
-                 aria-label="@L("Pane.KeyboardCaptureZoneAria")"
-                 data-testid="keyboard-test-zone"
-                 @ref="_keyZoneRef"
-                 @onclick="ActivateKeyZone"
-                 @onblur="OnKeyZoneBlur"
-                 @onkeydown="OnKeyDown"
-                 @onkeydown:preventDefault="_capturingKeys"
-                 @onkeyup="OnKeyUp">
-                <div class="meta kb-zone-hint">
-                    @if (_capturingKeys)
-                    {
-                        <span><strong>@L("Pane.KeyboardActiveCaptureLabel")</strong> @L("Pane.KeyboardActiveCaptureHint")</span>
-                    }
-                    else
-                    {
-                        <span>@L("Pane.KeyboardIdleHint", L("Common.Start"))</span>
-                    }
+                <div class="kb-zone @(_capturingKeys ? "kb-zone-active" : "")"
+                     tabindex="0"
+                     role="application"
+                     aria-label="@L("Pane.KeyboardCaptureZoneAria")"
+                     data-testid="keyboard-test-zone"
+                     @ref="_keyZoneRef"
+                     @onclick="ActivateKeyZone"
+                     @onblur="OnKeyZoneBlur"
+                     @onkeydown="OnKeyDown"
+                     @onkeydown:preventDefault="_capturingKeys"
+                     @onkeyup="OnKeyUp">
+                    <div class="meta kb-zone-hint">
+                        @if (_capturingKeys)
+                        {
+                            <span><strong>@L("Pane.KeyboardActiveCaptureLabel")</strong> @L("Pane.KeyboardActiveCaptureHint")</span>
+                        }
+                        else
+                        {
+                            <span>@L("Pane.KeyboardIdleHint", L("Common.Start"))</span>
+                        }
+                    </div>
+
+                    <svg class="kb-layout" viewBox="@KeyboardViewBox" aria-hidden="true" focusable="false">
+                        @foreach (var key in Layout.Caps)
+                        {
+                            var held = _heldKeys.Contains(key.Code);
+                            var hit = _pressedKeys.Contains(key.Code);
+                            <g class="kb-cap @(held ? "kb-cap-held" : hit ? "kb-cap-hit" : "")">
+                                <title>@key.Code</title>
+                                <path d="@key.Path" />
+                                <foreignObject x="@key.LabelX" y="@key.Y" width="@key.Width" height="38">
+                                    <div class="kb-cap-label">@key.Label</div>
+                                </foreignObject>
+                            </g>
+                        }
+                    </svg>
+
+                    <div class="kb-stats meta">
+                        <span><strong data-testid="keyboard-unique-count">@snap.UniqueKeysPressed</strong> @L("Pane.KeyboardUniqueKeysSuffix")</span>
+                        <span> · </span>
+                        <span><strong data-testid="keyboard-rollover-count">@snap.PeakKeyRollover</strong>@L("Pane.KeyboardPeakRolloverSuffix")</span>
+                        @if (_heldKeys.Count > 0)
+                        {
+                            <span> · <strong>@_heldKeys.Count</strong> @L("Pane.KeyboardHeldNowSuffix")</span>
+                        }
+                        @if (!string.IsNullOrEmpty(_lastKeyDisplay))
+                        {
+                            <span> · @L("Pane.KeyboardLastKeyLabel") <code>@_lastKeyDisplay</code></span>
+                        }
+                    </div>
                 </div>
-
-                <svg class="kb-layout" viewBox="@KeyboardViewBox" aria-hidden="true" focusable="false">
-                    @foreach (var key in Layout.Caps)
-                    {
-                        var held = _heldKeys.Contains(key.Code);
-                        var hit = _pressedKeys.Contains(key.Code);
-                        <g class="kb-cap @(held ? "kb-cap-held" : hit ? "kb-cap-hit" : "")">
-                            <title>@key.Code</title>
-                            <path d="@key.Path" />
-                            <foreignObject x="@key.LabelX" y="@key.Y" width="@key.Width" height="38">
-                                <div class="kb-cap-label">@key.Label</div>
-                            </foreignObject>
-                        </g>
-                    }
-                </svg>
-
-                <div class="kb-stats meta">
-                    <span><strong data-testid="keyboard-unique-count">@snap.UniqueKeysPressed</strong> @L("Pane.KeyboardUniqueKeysSuffix")</span>
-                    <span> · </span>
-                    <span><strong data-testid="keyboard-rollover-count">@snap.PeakKeyRollover</strong>@L("Pane.KeyboardPeakRolloverSuffix")</span>
-                    @if (_heldKeys.Count > 0)
-                    {
-                        <span> · <strong>@_heldKeys.Count</strong> @L("Pane.KeyboardHeldNowSuffix")</span>
-                    }
-                    @if (!string.IsNullOrEmpty(_lastKeyDisplay))
-                    {
-                        <span> · @L("Pane.KeyboardLastKeyLabel") <code>@_lastKeyDisplay</code></span>
-                    }
-                </div>
-            </div>
+            }
 
             <div class="phys-qa-note">
                 <input data-testid="keyboard-notes"
@@ -338,6 +345,8 @@ else
     private string HandOffHint => HandToPerson is null ? L("Pane.RemoteDisabledTooltip") : L("Pane.RemoteHandOffTooltip");
     private async Task<bool> ReadyToStartAsync() => !IsRemoteDisplay || (HandToPerson is not null && await HandToPerson());
     [Parameter] public bool AutoLaunchDisplay { get; set; }
+    /// <summary>The person already started a run (Run selected, the QA run): show the keyboard without waiting for Start.</summary>
+    [Parameter] public bool AutoStartKeyboard { get; set; }
     [Parameter] public Action<string, PhysicalCheckOutcome>? OnOutcomeChanged { get; set; }
     /// <summary>A remote session is connected: when keys can't be checked against the keyboard, none count.</summary>
     [Parameter] public bool RemoteSessionActive { get; set; }
@@ -357,6 +366,10 @@ else
     private bool _hasAutoLaunchedDisplay;
 
     private bool _capturingKeys;
+    // The layout and keyboard stay hidden until the test starts.
+    private bool _keyboardShown;
+    // This round already passed by itself (every key pressed), so it doesn't pass and move on again.
+    private bool _autoPassed;
     private readonly HashSet<string> _pressedKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _heldKeys = new(StringComparer.OrdinalIgnoreCase);
     private int _peakRollover;
@@ -476,11 +489,12 @@ else
         _keyGate ??= new PhysicalInputGate(App.PhysicalInput);
         _keyGate.RemoteSessionActive = RemoteSessionActive;
 
-        // Capture keys once, when the card first shows. Not on every parameter change: the page re-renders often, and taking focus
-        // back each time closed the layout list (and any other control the person clicked) before a choice could be made.
-        if (FilterSection is null or "keyboard" && !IsRemoteDisplay && !_autoCaptured)
+        // A run the person already started shows the keyboard and captures keys once. Not on every parameter change: the page re-renders
+        // often, and taking focus back each time closed the layout list (and any other control the person clicked) before a choice was made.
+        if (AutoStartKeyboard && FilterSection is null or "keyboard" && !IsRemoteDisplay && !_autoCaptured)
         {
             _autoCaptured = true;
+            _keyboardShown = true;
             _capturingKeys = true;
             _shouldFocusKeyZone = true;
         }
@@ -568,6 +582,15 @@ else
     {
         if (_capturingKeys) return;
         if (!await ReadyToStartAsync()) return;
+        // Start after a result is a new round: the keys light up again from none.
+        if (ActiveService.Current.KeyboardOutcome != PhysicalCheckOutcome.NotRun)
+        {
+            _pressedKeys.Clear();
+            _heldKeys.Clear();
+            _lastKeyDisplay = null;
+        }
+        _autoPassed = false;
+        _keyboardShown = true;
         _capturingKeys = true;
         _shouldFocusKeyZone = true;
     }
@@ -629,8 +652,9 @@ else
 
         if (Layout.Caps.Count > 0 && Layout.Caps.All(c => _pressedKeys.Contains(c.Code)))
         {
-            if (ActiveService.Current.KeyboardOutcome != PhysicalCheckOutcome.Passed)
+            if (!_autoPassed)
             {
+                _autoPassed = true;
                 SetKeyboardOutcome(PhysicalCheckOutcome.Passed);
             }
         }
@@ -666,11 +690,14 @@ else
             UniqueKeysPressed = Math.Max(s.UniqueKeysPressed, _pressedKeys.Count),
             PeakKeyRollover = Math.Max(s.PeakKeyRollover, _peakRollover),
         });
+        // The test is over: later keys don't count, and the page moves on to the next test.
+        StopKeyCapture();
         OnOutcomeChanged?.Invoke("keyboard", effective);
     }
 
     private void ResetKeyboard()
     {
+        _autoPassed = false;
         _pressedKeys.Clear();
         _heldKeys.Clear();
         _peakRollover = 0;

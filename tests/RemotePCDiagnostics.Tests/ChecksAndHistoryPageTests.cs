@@ -1096,9 +1096,11 @@ public class ChecksAndHistoryPageTests : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive");
         var cut = Render<InteractiveTestsPage>();
 
-        // Initially keyboard pane is shown with shared InteractiveTestHeader (auto-captures -> Stop, clicking toggles to Start).
-        var toggleBtn = cut.Find("[data-testid='keyboard-capture-toggle']");
-        Assert.Equal("Stop", toggleBtn.TextContent.Trim());
+        // Initially keyboard pane is shown with shared InteractiveTestHeader: Start shows the keyboard (-> Stop), Stop toggles back to Start.
+        Assert.Equal("Start", cut.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-testid='keyboard-test-zone']"));
+        await cut.InvokeAsync(() => cut.Find("[data-testid='keyboard-capture-toggle']").Click());
+        cut.WaitForAssertion(() => Assert.Equal("Stop", cut.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim()));
         await cut.InvokeAsync(() => cut.Find("[data-testid='keyboard-capture-toggle']").Click());
         cut.WaitForAssertion(() => Assert.Equal("Start", cut.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim()));
 
@@ -1136,6 +1138,67 @@ public class ChecksAndHistoryPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-list-toggle']").Click());
         cut.WaitForAssertion(() =>
             Assert.Equal("open", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state")));
+    }
+
+    [Fact]
+    public async Task InteractiveTestsPage_RunSelected_waits_on_the_webcam_until_Pass_or_Fail()
+    {
+        RegisterChecksServices([
+            new FakeOnDemandModule(ModuleSlugs.Webcam),
+            new FakeOnDemandModule(ModuleSlugs.ChargerReplug),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive");
+        var cut = Render<InteractiveTestsPage>();
+
+        // Only the webcam and the charger test: select none, then tick those two.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        if (cut.FindAll("[data-testid='interactive-detail-empty']").Count == 0)
+            await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-select-all']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-check-webcam']").Click());
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-check-charger']").Click());
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='interactive-run-selected']").Click());
+
+        // The camera ran, but the person hasn't said how it looked: the run stays on the webcam.
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='interactive-webcam-pane']")));
+        await Task.Delay(200);
+        Assert.NotNull(cut.Find("[data-testid='interactive-webcam-pane']"));
+        Assert.Equal("tucked", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state"));
+
+        // Pass moves on to the charger test, and the run then ends.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='webcam-pass']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-testid='interactive-charger-pane']"));
+            Assert.NotEqual("tucked", cut.Find("[data-testid='interactive-workspace']").GetAttribute("data-list-state"));
+        });
+    }
+
+    [Theory]
+    [InlineData("audio-heard", DiagnosticStatus.Ok)]
+    [InlineData("audio-not-heard", DiagnosticStatus.Error)]
+    public async Task InteractiveTestsPage_I_heard_it_is_the_verdict_and_moves_to_the_next_test(string answer, DiagnosticStatus expected)
+    {
+        var report = new RemotePCDiagnostics.Core.Audio.MicToSpeakerReport("Speakers", "Microphone", -10, -25, TimeSpan.FromSeconds(10), false, true,
+            FeedbackDetected: false, GainReduced: false, MicHeardSomething: true, HeardByListener: null, Notice: null);
+        RegisterChecksServices([
+            new FakeOnDemandModule(ModuleSlugs.MicToSpeaker, (_, _) => Task.FromResult<DiagnosticResult>(
+                new DiagnosticResult<RemotePCDiagnostics.Core.Audio.MicToSpeakerReport>(ModuleSlugs.MicToSpeaker, DiagnosticStatus.Warning, "Did you hear it?", DateTimeOffset.Now, report))),
+        ]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/interactive?test=mictospeaker");
+        var cut = Render<InteractiveTestsPage>();
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid='mictospeaker-start-btn']").Click());
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find($"[data-testid='{answer}']")));
+        await cut.InvokeAsync(() => cut.Find($"[data-testid='{answer}']").Click());
+
+        // No Pass or Fail click: the answer is the verdict and the next test (sound check) opens.
+        Assert.Equal(expected, Services.GetRequiredService<ResultStore>().Get(ModuleSlugs.MicToSpeaker).Status);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid='interactive-mictospeaker-pane']"));
+            Assert.NotNull(cut.Find("[data-testid='interactive-soundcheck-pane']"));
+        });
     }
 
     [Fact]

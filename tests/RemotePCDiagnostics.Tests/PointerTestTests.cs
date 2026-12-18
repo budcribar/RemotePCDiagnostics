@@ -586,6 +586,7 @@ public class PointerTestPageTests : BunitContext
         var hw = new FakePhysicalInput(Mouse);
         var bench = new PhysicalBenchQaService();
         var page = Render(hw, new PointerTestService(hw), bench, "keyboard");
+        page.Press("[data-testid='keyboard-capture-toggle']");
         var zone = page.Find("[data-testid='keyboard-test-zone']");
 
         // Windows' report arrives after the page's keydown and keyup.
@@ -603,6 +604,7 @@ public class PointerTestPageTests : BunitContext
         var hw = new FakePhysicalInput(Mouse);
         var page = Render(hw, new PointerTestService(hw), new PhysicalBenchQaService(), "keyboard");
         var toggle = () => page.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim();
+        page.Press("[data-testid='keyboard-capture-toggle']");
         Assert.Equal("Stop", toggle());
 
         // Clicking the layout list takes focus from the keys; the page then re-renders before the choice is made.
@@ -624,6 +626,7 @@ public class PointerTestPageTests : BunitContext
         var hw = new FakePhysicalInput(Mouse);
         var bench = new PhysicalBenchQaService();
         var page = Render(hw, new PointerTestService(hw), bench, "keyboard");
+        page.Press("[data-testid='keyboard-capture-toggle']");
         var zone = page.Find("[data-testid='keyboard-test-zone']");
 
         zone.KeyDown(new KeyboardEventArgs { Code = "KeyA", Key = "a" });
@@ -640,5 +643,62 @@ public class PointerTestPageTests : BunitContext
         page.Press("[data-testid='keyboard-pass']");
         Assert.Equal(PhysicalCheckOutcome.PassedWithNote, bench.Current.KeyboardOutcome);
         Assert.Equal("sticky right-arrow", bench.Current.KeyboardNotes);
+    }
+
+    [Fact]
+    public void Keyboard_layout_and_keys_show_only_after_Start()
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var page = Render(hw, new PointerTestService(hw), new PhysicalBenchQaService(), "keyboard");
+
+        Assert.Empty(page.FindAll("[data-testid='keyboard-layout']"));
+        Assert.Empty(page.FindAll("[data-testid='keyboard-test-zone']"));
+        Assert.NotNull(page.Find("[data-testid='keyboard-before-start']"));
+        Assert.Equal("Start", page.Find("[data-testid='keyboard-capture-toggle']").TextContent.Trim());
+
+        page.Press("[data-testid='keyboard-capture-toggle']");
+        Assert.NotNull(page.Find("[data-testid='keyboard-layout']"));
+        Assert.NotNull(page.Find("[data-testid='keyboard-test-zone']"));
+        Assert.Empty(page.FindAll("[data-testid='keyboard-before-start']"));
+    }
+
+    [Fact]
+    public void Pressing_every_key_passes_the_keyboard_test_and_moves_to_the_next_test()
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var bench = new PhysicalBenchQaService();
+        var page = Render(hw, new PointerTestService(hw), bench, "keyboard");
+        page.Press("[data-testid='keyboard-capture-toggle']");
+
+        var codes = page.FindAll(".kb-cap title").Select(t => t.TextContent).Distinct().ToList();
+        Assert.NotEmpty(codes);
+        foreach (var code in codes)
+        {
+            page.Find("[data-testid='keyboard-test-zone']").KeyDown(new KeyboardEventArgs { Code = code, Key = code });
+            if (bench.Current.KeyboardOutcome != PhysicalCheckOutcome.NotRun) break;
+            page.Find("[data-testid='keyboard-test-zone']").KeyUp(new KeyboardEventArgs { Code = code, Key = code });
+        }
+
+        Assert.Equal(PhysicalCheckOutcome.Passed, bench.Current.KeyboardOutcome);
+        page.WaitForAssertion(() =>
+        {
+            Assert.Empty(page.FindAll("[data-testid='interactive-keyboard-pane']"));
+            Assert.NotNull(page.Find("[data-testid='interactive-display-pane']"));
+        });
+    }
+
+    [Theory]
+    [InlineData("keyboard-pass", PhysicalCheckOutcome.Passed)]
+    [InlineData("keyboard-fail", PhysicalCheckOutcome.Failed)]
+    public void Keyboard_Pass_or_Fail_moves_to_the_next_test(string button, PhysicalCheckOutcome expected)
+    {
+        var hw = new FakePhysicalInput(Mouse);
+        var bench = new PhysicalBenchQaService();
+        var page = Render(hw, new PointerTestService(hw), bench, "keyboard");
+
+        page.Press($"[data-testid='{button}']");
+
+        Assert.Equal(expected, bench.Current.KeyboardOutcome);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-testid='interactive-display-pane']")));
     }
 }

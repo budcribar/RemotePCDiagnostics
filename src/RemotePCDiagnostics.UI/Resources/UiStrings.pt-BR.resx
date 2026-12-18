@@ -3423,6 +3423,9 @@
   <data name="Pane.KeyboardHeldNowSuffix" xml:space="preserve">
     <value>pressionadas agora</value>
   </data>
+  <data name="Pane.KeyboardBeforeStart" xml:space="preserve">
+    <value>Pressione {0} para mostrar o teclado e depois pressione cada tecla. O teste passa sozinho quando todas as teclas acenderem.</value>
+  </data>
   <data name="Pane.KeyboardIdleHint" xml:space="preserve">
     <value>Clique aqui ou pressione {0} para testar as teclas do notebook e o rollover simultâneo sem rolar a página.</value>
   </data>

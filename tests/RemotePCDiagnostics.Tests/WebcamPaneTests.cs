@@ -107,15 +107,21 @@ public class WebcamPaneTests : BunitContext
         Assert.Empty(page.FindAll("[data-testid='webcam-holders']"));
         Assert.Equal("FewerFormats", CamExport(page).GetProperty("measured").GetProperty("verdict").GetString());
 
+        // The answer is the verdict: the page moves on to the next test, and the webcam row keeps the answer.
         page.Press("[data-testid='webcam-sees-no']");
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='interactive-webcam-pane']")));
+        page.Press("[data-testid='interactive-row-webcam']");
         page.WaitForAssertion(() => Assert.Equal("true", page.Find("[data-testid='webcam-sees-no']").GetAttribute("data-selected")));
         var own = store.InstancesOf(ModuleSlugs.Webcam).Single();
         Assert.Equal(DiagnosticStatus.Error, own.Status);
         Assert.Equal(WebcamVerdict.FewerFormats, Assert.IsType<WebcamReport>(own.Payload).Verdict);
         Assert.False(CamExport(page).GetProperty("personSawPicture").GetBoolean());
 
-        // Pass camera keeps the person's verdict; a later answer is added to the report without changing it.
+        // Pass camera keeps the person's verdict and moves on to the next test; back on the webcam, a later answer is added to the report
+        // without changing it.
         page.Press("[data-testid='webcam-pass']");
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='interactive-webcam-pane']")));
+        page.Press("[data-testid='interactive-row-webcam']");
         page.Press("[data-testid='webcam-sees-yes']");
         page.WaitForAssertion(() => Assert.True(CamExport(page).GetProperty("personSawPicture").GetBoolean()));
         Assert.Equal("passed", CamExport(page).GetProperty("personOutcome").GetString());
@@ -163,7 +169,10 @@ public class WebcamPaneTests : BunitContext
         DiagnosticResult? changed = null;
         store.Changed += (_, r) => changed = r;
 
+        // The answer is the verdict: the page moves on to the next test, and the webcam row keeps the answer.
         page.Press("[data-testid='webcam-sees-no']");
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-testid='interactive-webcam-pane']")));
+        page.Press("[data-testid='interactive-row-webcam']");
         page.WaitForAssertion(() => Assert.Equal("true", page.Find("[data-testid='webcam-sees-no']").GetAttribute("data-selected")));
 
         Assert.NotNull(changed);
