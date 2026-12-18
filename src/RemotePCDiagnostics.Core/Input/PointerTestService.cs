@@ -80,11 +80,24 @@ public sealed class PointerTestService : IDisposable
         _ => step.ToString(),
     };
 
-    public static string Instructions(PointerStep step) => step switch
+    /// <summary>
+    /// Whether the Scroll step also needs left and right: on a precision touchpad (two-finger sideways scroll) and on a mouse that Windows
+    /// says has a sideways wheel. Most mice have no way to scroll sideways, so they are only asked for up and down.
+    /// </summary>
+    public static bool NeedsSideways(PointerDevice? device) =>
+        device is not null && (device.HorizontalWheel || (device.Kind == PointerDeviceKind.Touchpad && device.PrecisionTouchpad));
+
+    public static string Instructions(PointerStep step, PointerDevice? device = null) => step switch
     {
+        PointerStep.Scroll when NeedsSideways(device) && device!.Kind == PointerDeviceKind.Touchpad =>
+            $"Scroll up, down, left and right at least {ScrollsNeeded} times each with two fingers.",
+        PointerStep.Scroll when NeedsSideways(device) =>
+            $"Scroll up and down at least {ScrollsNeeded} times each with the wheel, then left and right {ScrollsNeeded} times each by tilting the wheel or with the side wheel.",
+        PointerStep.Scroll when device?.Kind == PointerDeviceKind.Mouse && !string.IsNullOrEmpty(device.Id) =>
+            $"Scroll up and down at least {ScrollsNeeded} times each with the wheel.",
         PointerStep.Move => "Move the pointer onto each of the four corner targets.",
         PointerStep.Buttons => "Double-click the left, middle and right buttons inside the box. No middle button? Tick \"My device has no middle button\".",
-        PointerStep.Scroll => $"Scroll up and down at least {ScrollsNeeded} times each, with the wheel or two fingers. Sideways scrolling is optional.",
+        PointerStep.Scroll => $"Scroll up and down at least {ScrollsNeeded} times each, with the wheel or two fingers.",
         PointerStep.Drag => "Hold the left button and drag the Left box onto its target, then hold the right button and drag the Right box onto its target.",
         PointerStep.TouchpadGestures => "Tap the touchpad once without pressing it down, tap or click with two fingers for a right click, then rest three or four fingers on it.",
         PointerStep.TouchGrid => "Touch every square until all of them turn green; slide a finger to cover several. Then put as many fingers down at once as you can.",
@@ -349,7 +362,8 @@ public sealed class PointerTestService : IDisposable
         {
             PointerStep.Move => s.Corners == 0b1111,
             PointerStep.Buttons => s.LeftDoubleClick && s.RightDoubleClick && (s.MiddleDoubleClick || s.NoMiddleButton),
-            PointerStep.Scroll => s.ScrollUp >= ScrollsNeeded && s.ScrollDown >= ScrollsNeeded,
+            PointerStep.Scroll => s.ScrollUp >= ScrollsNeeded && s.ScrollDown >= ScrollsNeeded
+                && (!NeedsSideways(s.Device) || (s.ScrollLeft >= ScrollsNeeded && s.ScrollRight >= ScrollsNeeded)),
             PointerStep.Drag => s.LeftDragged && s.RightDragged,
             PointerStep.TouchpadGestures => s.TapToClick && s.TwoFingerClick && s.MaxTouchpadContacts >= 3,
             PointerStep.TouchGrid => _cells.Count >= GridColumns * GridRows

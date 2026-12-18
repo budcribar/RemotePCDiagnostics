@@ -3534,8 +3534,17 @@
   <data name="Pane.PointerScrollDetail" xml:space="preserve">
     <value>上 {0}、下 {1}、横 {2}、ホイールノッチ {3}</value>
   </data>
+  <data name="Pane.PointerScrollDetailUpDown" xml:space="preserve">
+    <value>上 {0}、下 {1}、ホイールノッチ {2}</value>
+  </data>
   <data name="Pane.PointerScrollDown" xml:space="preserve">
     <value>下 {0}</value>
+  </data>
+  <data name="Pane.PointerScrollLeft" xml:space="preserve">
+    <value>左 {0}</value>
+  </data>
+  <data name="Pane.PointerScrollRight" xml:space="preserve">
+    <value>右 {0}</value>
   </data>
   <data name="Pane.PointerScrollSideways" xml:space="preserve">
     <value>横 {0}</value>

@@ -3534,8 +3534,17 @@
   <data name="Pane.PointerScrollDetail" xml:space="preserve">
     <value>up {0}, down {1}, sideways {2}, {3} wheel notches</value>
   </data>
+  <data name="Pane.PointerScrollDetailUpDown" xml:space="preserve">
+    <value>up {0}, down {1}, {2} wheel notches</value>
+  </data>
   <data name="Pane.PointerScrollDown" xml:space="preserve">
     <value>Down {0}</value>
+  </data>
+  <data name="Pane.PointerScrollLeft" xml:space="preserve">
+    <value>Left {0}</value>
+  </data>
+  <data name="Pane.PointerScrollRight" xml:space="preserve">
+    <value>Right {0}</value>
   </data>
   <data name="Pane.PointerScrollSideways" xml:space="preserve">
     <value>Sideways {0}</value>

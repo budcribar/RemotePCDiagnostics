@@ -217,6 +217,9 @@ public static class InteractiveExport
             scrollUp = p.ScrollUp,
             scrollDown = p.ScrollDown,
             scrollSideways = p.ScrollLeft + p.ScrollRight,
+            scrollLeft = p.ScrollLeft,
+            scrollRight = p.ScrollRight,
+            sidewaysNeeded = PointerTestService.NeedsSideways(p.Device),
             wheelTicks = p.WheelTicks,
             leftDragged = p.LeftDragged,
             rightDragged = p.RightDragged,
@@ -235,7 +238,7 @@ public static class InteractiveExport
         ignoredInputs = p.IgnoredInputs,
         injectedInputs = p.InjectedInputs,
         notes = T(p.Notes),
-        instructions = p.Current is { } now ? PointerTestService.Instructions(now)
+        instructions = p.Current is { } now ? PointerTestService.Instructions(now, p.Device)
             : "Choose the device (mouse, touchpad, touchscreen or pen) and press Start test. A full-screen test walks through moving to the corners, "
             + "double-clicking each button, scrolling, dragging with each button, touchpad taps and fingers, and touching every square of a "
             + "touchscreen. Each step has Skip and Doesn't work, and fails after 30 s with no input. Only this PC's own input counts.",

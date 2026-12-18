@@ -15,7 +15,9 @@ public enum PointerDeviceKind
 /// </summary>
 /// <param name="PrecisionTouchpad">A Windows precision touchpad: reports finger contacts, so tap, two-finger and three/four-finger checks work.</param>
 /// <param name="MaxContacts">Contacts the digitizer says it can track at once, when it reports it.</param>
-public sealed record PointerDevice(string Id, string Name, PointerDeviceKind Kind, bool PrecisionTouchpad = false, int? MaxContacts = null);
+/// <param name="HorizontalWheel">Windows says the mouse can scroll sideways (a tilting wheel or a side thumb wheel).</param>
+public sealed record PointerDevice(string Id, string Name, PointerDeviceKind Kind, bool PrecisionTouchpad = false, int? MaxContacts = null,
+    bool HorizontalWheel = false);
 
 public enum PhysicalInputKind
 {

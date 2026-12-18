@@ -3534,8 +3534,17 @@
   <data name="Pane.PointerScrollDetail" xml:space="preserve">
     <value>arriba {0}, abajo {1}, lateral {2}, {3} pasos de rueda</value>
   </data>
+  <data name="Pane.PointerScrollDetailUpDown" xml:space="preserve">
+    <value>arriba {0}, abajo {1}, {2} pasos de rueda</value>
+  </data>
   <data name="Pane.PointerScrollDown" xml:space="preserve">
     <value>Abajo {0}</value>
+  </data>
+  <data name="Pane.PointerScrollLeft" xml:space="preserve">
+    <value>Izquierda {0}</value>
+  </data>
+  <data name="Pane.PointerScrollRight" xml:space="preserve">
+    <value>Derecha {0}</value>
   </data>
   <data name="Pane.PointerScrollSideways" xml:space="preserve">
     <value>Lateral {0}</value>

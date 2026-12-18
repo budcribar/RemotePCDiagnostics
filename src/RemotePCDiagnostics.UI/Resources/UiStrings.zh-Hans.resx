@@ -3534,8 +3534,17 @@
   <data name="Pane.PointerScrollDetail" xml:space="preserve">
     <value>向上 {0}、向下 {1}、侧面 {2}、{3} 轮槽口</value>
   </data>
+  <data name="Pane.PointerScrollDetailUpDown" xml:space="preserve">
+    <value>向上 {0}、向下 {1}、{2} 轮槽口</value>
+  </data>
   <data name="Pane.PointerScrollDown" xml:space="preserve">
     <value>下 {0}</value>
+  </data>
+  <data name="Pane.PointerScrollLeft" xml:space="preserve">
+    <value>向左 {0}</value>
+  </data>
+  <data name="Pane.PointerScrollRight" xml:space="preserve">
+    <value>向右 {0}</value>
   </data>
   <data name="Pane.PointerScrollSideways" xml:space="preserve">
     <value>横向 {0}</value>
