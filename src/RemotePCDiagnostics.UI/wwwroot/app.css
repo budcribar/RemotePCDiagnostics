@@ -329,7 +329,7 @@ a.btn-small:hover { border-color: var(--accent); color: var(--accent); }
 .btn-primary.btn-small, a.btn-primary.btn-small, a.btn-primary.btn-small:hover { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* The message after the dot takes the rest of the row and wraps inside it, so a long message never
    pushes itself onto a line of its own below the dot (flex-wrap only moves badges and buttons). */
-.status-line .status-text, .status-line > .dot + span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.status-line .status-text, .status-line > .dot + span { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
 .status-line .status-action { margin-left: auto; flex: none; }
 
 /* Toolbars on test pages: controls wrap as labelled groups. */
@@ -2046,7 +2046,7 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 /* Display test: each screen's row, Screen off and on, and the color number step (#296). */
 .display-screens { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-4) 0; }
 .display-screen-row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.display-screen-name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.display-screen-name { flex: 1 1 200px; min-width: 0; overflow-wrap: break-word; }
 .display-blank { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin: var(--space-4) 0; }
 .display-qa-overlay-numbers { align-items: center; cursor: default; }
 .display-qa-numbers { display: flex; flex-direction: column; align-items: center; gap: var(--space-16); width: min(900px, 94vw); }
@@ -2183,11 +2183,13 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .dash-sum-spec-k { color: var(--text-muted); }
 .dash-sum-spec-v { color: var(--text-strong); font-weight: 500; }
 .dash-sum-item { border-top: 1px solid var(--border); }
-.dash-sum-item > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 16px 9px 40px; cursor: pointer; user-select: none; font-size: var(--fs-sm); }
+.dash-sum-item > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 16px 9px 40px; cursor: pointer; user-select: none; font-size: var(--fs-sm); }
 .dash-sum-item > summary::-webkit-details-marker { display: none; }
 .dash-sum-item > summary:hover { background: var(--surface-hover); }
 .dash-sum-item[open] > summary .dash-sum-caret { transform: rotate(180deg); }
-.dash-sum-item-name { font-weight: 600; color: var(--text-strong); }
+.dash-sum-item-name { font-weight: 600; color: var(--text-strong); min-width: 0; overflow-wrap: break-word; }
+/* Long names wrap beside the dot and the status pill stays at the end of the row, never on a line of its own. */
+.dash-sum-item > summary .dash-sum-pill { flex-shrink: 0; white-space: nowrap; }
 .dash-sum-item-body { padding: 0 16px 11px 64px; font-size: var(--fs-sm); color: var(--text-muted); }
 .dash-sum-item-body p { margin: 0; }
 .dash-sum-metric { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px 8px 40px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
@@ -2295,7 +2297,7 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .sp-fixes { padding: var(--space-2) var(--space-8); }
 .sp-fix, .sp-person, .sp-result, .sp-change { display: flex; align-items: flex-start; gap: var(--space-6); padding: var(--space-6) 0; } .sp-fix { cursor: pointer; }
 .sp-fixes > * + * { border-top: 1px solid var(--border); }
-.sp-person, .sp-result, .sp-change { flex-wrap: wrap; align-items: center; } .sp-person > span:first-child, .sp-result > span:first-child, .sp-change > strong { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.sp-person, .sp-result, .sp-change { flex-wrap: wrap; align-items: center; } .sp-person > span:first-child, .sp-result > span:first-child, .sp-change > strong { flex: 1 1 260px; min-width: 0; overflow-wrap: break-word; }
 .sp-change .meta { flex: 0 1 110px; margin: 0; } .sp-after { flex: 0 1 190px; font-weight: 600; } .sp-after.is-good { color: var(--chip-ok); }
 .sp-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .sp-area { display: flex; align-items: center; gap: var(--space-6); } .sp-area button { flex: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 44px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .sp-area button strong { flex: 1; } .sp-area .meta { margin: 0; }
