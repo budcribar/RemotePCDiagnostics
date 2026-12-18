@@ -4616,6 +4616,8 @@
   <data name="Plans.Home.Buy" xml:space="preserve"><value>Comprar por {0}</value></data>
   <data name="Plans.Home.Waiting" xml:space="preserve"><value>Conclua o pagamento no navegador. Este PC é desbloqueado sozinho alguns segundos depois do pagamento.</value></data>
   <data name="Plans.Home.Unlocked" xml:space="preserve"><value>Desbloqueado neste PC. As verificações e os reparos do Agent estão prontos.</value></data>
+  <data name="Plans.Home.InstallAgent" xml:space="preserve"><value>Instalar o Agent</value></data>
+  <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Pago. Instale o Agent para concluir: as verificações e os reparos do plano são executados nele. O Windows pede uma vez para permitir o instalador.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendido no aplicativo da Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Qual plano é o ideal para mim?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 90 segundos sobre Grátis, Bench, Shop, Pro e MSP + AI.</value></data>

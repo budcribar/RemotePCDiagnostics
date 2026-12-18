@@ -74,4 +74,24 @@ public sealed class PlansPageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='plan-buy-home']"));
         Assert.NotNull(cut.Find("[data-testid='plan-cta-home']"));
     }
+
+    [Fact]
+    public void Paid_one_pc_plan_without_the_agent_offers_the_agent_download_until_it_is_installed()
+    {
+        var tiers = PlansCatalog.PlanTierCatalog.Default
+            .Select(t => t.Id == "home" ? t with { Available = true, PurchaseInApp = true } : t)
+            .ToArray();
+        const string download = "https://portal.example/buy/home/agent?machine=x&arch=x64";
+        var cut = Render<PlansCatalog>(p => p
+            .Add(c => c.Tiers, tiers)
+            .Add(c => c.CurrentTierId, "home")
+            .Add(c => c.InstallAgentHref, download));
+
+        Assert.Equal(download, cut.Find("[data-testid='plan-install-agent-home']").GetAttribute("href"));
+        Assert.Contains("Install the Agent", cut.Find("[data-testid='plan-cta-home']").TextContent);
+
+        cut.Render(p => p.Add(c => c.InstallAgentHref, (string?)null));
+        Assert.Empty(cut.FindAll("[data-testid='plan-install-agent-home']"));
+        Assert.Contains("ready", cut.Find("[data-testid='plan-cta-home']").TextContent);
+    }
 }

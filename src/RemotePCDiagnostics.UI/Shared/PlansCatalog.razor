@@ -59,7 +59,17 @@
                 }
             </ul>
             <div class="plan-cta">
-                @if (tier.PurchaseInApp && isCurrent)
+                @if (tier.PurchaseInApp && isCurrent && InstallAgentHref is { } installAgent)
+                {
+                    @* Paid, but the Agent that does the plan's work isn't on this PC yet: the Portal's download for this PC. *@
+                    <a class="btn btn-primary plan-cta-btn"
+                       data-testid="plan-install-agent-@tier.Id"
+                       href="@installAgent"
+                       target="_blank"
+                       rel="noopener noreferrer">@L("Plans.Home.InstallAgent")</a>
+                    <p class="meta" style="margin:8px 0 0" data-testid="plan-cta-@tier.Id">@L("Plans.Home.PaidInstallAgent")</p>
+                }
+                else if (tier.PurchaseInApp && isCurrent)
                 {
                     <span class="meta" data-testid="plan-cta-@tier.Id">@L("Plans.Home.Unlocked")</span>
                 }
@@ -125,6 +135,9 @@
     [Parameter] public bool BuyWaiting { get; set; }
 
     [Parameter] public EventCallback OnBuy { get; set; }
+
+    /// <summary>The Portal download of the Agent for this PC, while this PC has the $9 plan but no Agent; null otherwise.</summary>
+    [Parameter] public string? InstallAgentHref { get; set; }
 
     public sealed record PlanTierCard(
         string Id,

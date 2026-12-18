@@ -64,7 +64,8 @@ internal static class AgentServiceInstaller
             // An uninstall removed agent.json but kept the token copy: present it again, or Admin refuses this computer until a shop Reset.
             if (AgentCredential.Restore(merged, AgentPaths.TryLoadTrustedCredential()))
                 Console.WriteLine("Kept this computer's agent token from the earlier install.");
-            if (args.FromMsi && string.IsNullOrWhiteSpace(merged.Key))
+            // A shop's MSI carries its key; the $9 plan's carries none and fetches this PC's license when it runs.
+            if (args.FromMsi && string.IsNullOrWhiteSpace(merged.Key) && !merged.IsHomePlan)
             {
                 Console.Error.WriteLine(
                     "No enrollment key was provided. Download the pre-configured MSI installer from your Remote PC Diagnostics portal, " +

@@ -32,7 +32,9 @@ public sealed record AgentArgs(
     string? ConfigPath = null,
     string? SimulationName = null,
     string? SimulationRecording = null,
-    string? SimulationState = null);
+    string? SimulationState = null,
+    string? Plan = null,
+    string? Portal = null);
 
 /// <summary>
 /// The agent command line (docs/roadmap.md, "Agent program"):
@@ -43,6 +45,8 @@ public sealed record AgentArgs(
 public static class AgentCommandLine
 {
     public const string DefaultServer = RpcdDomains.DefaultRelayOrigin;
+    /// <summary>Where a $9 one-PC plan Agent fetches its license.</summary>
+    public const string DefaultPortal = RpcdDomains.DefaultPortalOrigin;
     public const int DefaultConsentTimeoutSeconds = 120;
     public const int MinConsentTimeoutSeconds = 10, MaxConsentTimeoutSeconds = 600;
     public const int MaxRequesterLength = 80;
@@ -54,6 +58,7 @@ public static class AgentCommandLine
         "  RemotePCDiagnostics.Agent.exe --launch [options]\n" +
         "  RemotePCDiagnostics.Agent.exe install [--server=" + DefaultServer + "] [--key=<enrollment key>]\n" +
         "                                        [--group=<shop>] [--consent=ask|unattended] [--lifetime=persistent|session]\n" +
+        "  RemotePCDiagnostics.Agent.exe install --plan=home [--portal=" + DefaultPortal + "]   ($9 one-PC plan: no shop, no relay)\n" +
         "  RemotePCDiagnostics.Agent.exe uninstall\n" +
         "  RemotePCDiagnostics.Agent.exe status\n" +
         "  RemotePCDiagnostics.Agent.exe run        (what the service runs; also usable in a console for testing)\n" +
@@ -125,6 +130,8 @@ public static class AgentCommandLine
         string? consentRaw = null;
         string? lifetimeRaw = null;
         string? groupRaw = null;
+        string? planRaw = null;
+        string? portalRaw = null;
 
         for (var i = 1; i < args.Count; i++)
         {
@@ -187,6 +194,12 @@ public static class AgentCommandLine
                 case "group":
                     groupRaw = value;
                     break;
+                case "plan":
+                    planRaw = value;
+                    break;
+                case "portal":
+                    portalRaw = value;
+                    break;
                 case "requester":
                     result = result with { Requester = CleanRequester(value) };
                     break;
@@ -231,6 +244,8 @@ public static class AgentCommandLine
                     Key = msiMeta.Key,
                     Consent = msiMeta.Consent,
                     Lifetime = msiMeta.Lifetime,
+                    Plan = msiMeta.Plan,
+                    Portal = msiMeta.Plan is null ? null : msiMeta.Portal,
                 };
             }
         }
@@ -270,6 +285,24 @@ public static class AgentCommandLine
             result = result with { Group = group };
         }
 
+        if (planRaw is not null)
+        {
+            if (!string.Equals(planRaw.Trim(), AgentMsiParameters.HomeMode, StringComparison.OrdinalIgnoreCase))
+                return Fail($"--plan must be {AgentMsiParameters.HomeMode}.");
+            result = result with { Plan = AgentMsiParameters.HomeMode, Portal = result.Portal ?? DefaultPortal };
+        }
+
+        if (portalRaw is not null)
+        {
+            if (result.Plan is null) return Fail("--portal goes with --plan=home.");
+            if (!TryNormalizeServer(portalRaw, out var portal)) return Fail($"--portal must be an https:// address, not '{portalRaw}'.");
+            result = result with { Portal = portal };
+        }
+
+        // The $9 plan's Agent belongs to no shop: a key or shop given with it would be ignored, so say so instead.
+        if (result.Plan is not null && (!string.IsNullOrWhiteSpace(result.Key) || result.Group is not null))
+            return Fail("--plan=home installs an Agent without a shop: leave out --key and --group.");
+
         if (command is AgentCommand.Simulate or AgentCommand.SimulateUninstall && result.ConfigPath is null)
             return Fail($"'{verb}' needs --config=<the simulated PC's agent.json>.");
         if (command == AgentCommand.SimulateInstall && result.SimulationRecording is null)
@@ -283,7 +316,7 @@ public static class AgentCommandLine
 
     private static bool Allowed(AgentCommand command, string option) => command switch
     {
-        AgentCommand.Install => option is "server" or "key" or "group" or ConsentKeyword or "lifetime" or "from-msi" or "pause",
+        AgentCommand.Install => option is "server" or "key" or "group" or ConsentKeyword or "lifetime" or "from-msi" or "pause" or "plan" or "portal",
         AgentCommand.Uninstall => option is "pause",
         AgentCommand.RemoteUninstall => option is "remove-app" or "remove-agent" or "remove-saved-state",
         AgentCommand.Run => option is "self-check",

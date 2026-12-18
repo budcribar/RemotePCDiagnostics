@@ -22,6 +22,7 @@
                   BuyHref="@_buyHref"
                   BuyWaiting="@_waitingForLicense"
                   OnBuy="StartWaitingForLicense"
+                  InstallAgentHref="@InstallAgentHref"
                   OnWatchOverview="v => _promoVideo = v" />
 
     <PromoVideoModal Video="_promoVideo" OnClose="() => _promoVideo = null" />
@@ -47,6 +48,17 @@
             : AgentLink.Current.Kind == AgentModeKind.Connected ? null : "free";
 
     private string? _buyHref;
+
+    /// <summary>
+    /// The Agent download for this PC when it has the $9 plan and no Agent yet: the plan's checks and repairs run in the Agent, which
+    /// the Store app can't install itself. Gone as soon as the Agent is installed (the page follows the Agent's state).
+    /// </summary>
+    private string? InstallAgentHref =>
+        Services.GetService(typeof(RemotePCDiagnostics.Core.Plans.PlanEntitlements)) is RemotePCDiagnostics.Core.Plans.PlanEntitlements { License: { IsValid: true, Tier: RemotePCDiagnostics.Core.Plans.PlanTier.Home } }
+        && AgentLink.Current.Kind == AgentModeKind.LocalOnly
+        && Purchase is { } purchase
+            ? purchase.AgentDownloadUrl(PortalOrigin())
+            : null;
     private bool _waitingForLicense;
 
     private RemotePCDiagnostics.Core.Plans.PlanPurchase? Purchase =>
@@ -64,6 +76,7 @@
 
     protected override void OnInitialized()
     {
+        AgentLink.Changed += OnAgentChanged;
         UpdateBuyLink();
         _ = RefreshFromPortalAsync();
         // A purchase started earlier (the app was closed before its license came): pick it up now.
@@ -181,8 +194,11 @@
         }
     }
 
+    private void OnAgentChanged() => _ = InvokeAsync(StateHasChanged);
+
     public void Dispose()
     {
+        AgentLink.Changed -= OnAgentChanged;
         _cts.Cancel();
         _cts.Dispose();
     }

@@ -7,7 +7,9 @@ public sealed record AgentMsiMetadata(
     string Server,
     string Key,
     ConsentCeiling Consent,
-    AgentLifetime Lifetime);
+    AgentLifetime Lifetime,
+    string? Plan = null,
+    string? Portal = null);
 
 /// <summary>
 /// Encodes and parses per-download enrollment parameters in an <c>.msi</c> file name so the
@@ -19,11 +21,28 @@ public sealed record AgentMsiMetadata(
 /// Browser duplicate suffixes placed after <c>.pkg</c> (such as <c>.pkg (1).msi</c> or <c>.pkg-2.msi</c>)
 /// are ignored automatically.
 /// </para>
+/// <para>
+/// The $9 one-PC plan's Agent: <c>RemotePCDiagnostics-Agent.home[.h.{base64url(portal)}].pkg.msi</c>. It carries no key: the Agent
+/// fetches this PC's signed license from the Portal (the default Portal unless the <c>.h.</c> tag names another) and works only with it.
+/// </para>
 /// </summary>
 public static class AgentMsiParameters
 {
     public const string FilePrefix = "RemotePCDiagnostics-Agent.";
     public const string PackageMarker = ".pkg";
+    /// <summary>The mode field of a $9 one-PC plan Agent's file name, and the plan id it installs.</summary>
+    public const string HomeMode = "home";
+
+    /// <summary>The file name of the $9 one-PC plan's Agent MSI; <paramref name="portal"/> is tagged only when it isn't the default Portal.</summary>
+    public static string FormatHomeFileName(string? portal = null)
+    {
+        var origin = AgentCommandLine.DefaultPortal;
+        if (!string.IsNullOrWhiteSpace(portal) && !AgentCommandLine.TryNormalizeServer(portal, out origin))
+            throw new ArgumentException($"Invalid Portal URL '{portal}'.", nameof(portal));
+        return string.Equals(origin, AgentCommandLine.DefaultPortal, StringComparison.OrdinalIgnoreCase)
+            ? $"{FilePrefix}{HomeMode}{PackageMarker}.msi"
+            : $"{FilePrefix}{HomeMode}.h.{Base64UrlEncodeUtf8(origin)}{PackageMarker}.msi";
+    }
 
     public static string FormatFileName(
         string server,
@@ -95,6 +114,8 @@ public static class AgentMsiParameters
 
         var payload = stem[FilePrefix.Length..pkgIdx];
         var parts = payload.Split('.');
+        if (string.Equals(parts[0], HomeMode, StringComparison.OrdinalIgnoreCase))
+            return TryParseHome(fileName, parts, out metadata, out error);
         if (parts.Length is not (2 or 4))
         {
             error = $"Tokenized MSI filename '{fileName}' has an unexpected field count.";
@@ -127,6 +148,31 @@ public static class AgentMsiParameters
         }
 
         metadata = new AgentMsiMetadata(server, key, consent, lifetime);
+        return true;
+    }
+
+    private static bool TryParseHome(string fileName, string[] parts, out AgentMsiMetadata? metadata, out string? error)
+    {
+        metadata = null;
+        error = null;
+        var portal = AgentCommandLine.DefaultPortal;
+        if (parts.Length == 3)
+        {
+            if (!string.Equals(parts[1], "h", StringComparison.OrdinalIgnoreCase)
+                || !TryBase64UrlDecodeUtf8(parts[2], out var decodedPortal)
+                || !AgentCommandLine.TryNormalizeServer(decodedPortal, out portal))
+            {
+                error = $"Tokenized MSI filename '{fileName}' has an invalid Portal tag.";
+                return false;
+            }
+        }
+        else if (parts.Length != 1)
+        {
+            error = $"Tokenized MSI filename '{fileName}' has an unexpected field count.";
+            return false;
+        }
+
+        metadata = new AgentMsiMetadata(AgentCommandLine.DefaultServer, "", ConsentCeiling.Ask, AgentLifetime.Persistent, HomeMode, portal);
         return true;
     }
 
