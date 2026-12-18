@@ -660,51 +660,15 @@
         if (state.myClientId === controller.id && typeof window.RemoteControl.requestPrimary === 'function') {
             window.RemoteControl.requestPrimary(owner.id);
         }
-        if (state.isOwner) watchForNobodyAtThePc(controller.id);
         return controller.id;
     }
 
-    // Nobody at the PC: with RPCD's window in front and no mouse, touch or key input in it for a minute after a hand-off, control goes back to the
-    // technician by itself. (They can also take it back from the session bar: the relay lets the remote user who handed control over
-    // reclaim it.)
-    const HAND_OFF_IDLE_MS = 60000;
-    let handOffIdle = null;
-    function watchForNobodyAtThePc(technicianId) {
-        stopWatchingForNobody();
-        const watch = { technicianId, lastInput: Date.now(), started: Date.now(), hadControl: false, timer: 0 };
-        const onInput = e => { if (e.isTrusted) watch.lastInput = Date.now(); };
-        const kinds = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
-        for (const k of kinds) document.addEventListener(k, onInput, { capture: true, passive: true });
-        watch.stop = () => { for (const k of kinds) document.removeEventListener(k, onInput, { capture: true }); clearInterval(watch.timer); };
-        watch.timer = setInterval(() => {
-            const state = window.RemoteControl && window.RemoteControl.getState ? window.RemoteControl.getState() : null;
-            if (!state || !state.iHaveControl) {
-                // Control left this window after it got here (the technician took it back, or it was handed on): stop watching.
-                // Before it got here the hand-off is still on its way, so keep waiting (for at most the idle time).
-                if (watch.hadControl || Date.now() - watch.started > HAND_OFF_IDLE_MS) stopWatchingForNobody();
-                return;
-            }
-            watch.hadControl = true;
-            // Another window in front of RPCD's (Print Screen's Snipping Tool, the Start menu, any app) means someone is using this PC:
-            // the minute of quiet only counts while RPCD's window is in front and nothing is pressed. The technician can still take
-            // control back from the session bar at any time.
-            if (!document.hasFocus()) watch.lastInput = Date.now();
-            if (Date.now() - watch.lastInput >= HAND_OFF_IDLE_MS) {
-                stopWatchingForNobody();
-                giveControlTo(technicianId);
-            }
-        }, 1000);
-        handOffIdle = watch;
-    }
-    function stopWatchingForNobody() {
-        if (handOffIdle) { handOffIdle.stop(); handOffIdle = null; }
-    }
-
+    // Control stays at the PC until the test ends (giveControlTo) or the technician takes it back from the session bar (the relay
+    // lets the remote user who handed control over reclaim it). No idle timer: the person at the PC may step away mid-test (Bud, Dec 18).
     // The test is over: the window at the PC (in control now) gives control back to the technician. If their page joined
     // again since, it goes to the remote user who is there now.
     function giveControlTo(clientId) {
         const state = window.RemoteControl && typeof window.RemoteControl.getState === 'function' ? window.RemoteControl.getState() : null;
-        if (state && state.isOwner) stopWatchingForNobody();
         if (!state || !state.iHaveControl || !Array.isArray(state.participants)) return false;
         const target = state.participants.find(p => p.id === clientId) || state.participants.find(p => !p.owner);
         if (!target || target.id === state.myClientId || typeof window.RemoteControl.requestPrimary !== 'function') return false;

@@ -1645,7 +1645,7 @@
     <value>选择并运行交互式硬件测试（键盘矩阵、LCD 均匀性和触摸数字化仪、鼠标、触摸板和触摸屏、实时网络摄像头馈送、麦克风/扬声器环回以及运动、光和存在传感器）。</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>技术人员将控制权交给这台电脑进行测试。当测试结束时，或者一分钟后没有鼠标或键盘输入时，它会返回给他们。技术人员也可以将其收回。</value>
+    <value>技术人员将控制权交给这台电脑进行测试。测试结束时，控制权会返回给他们。技术人员也可以将其收回。</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>现在交回控制权</value>
