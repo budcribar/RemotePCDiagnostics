@@ -60,8 +60,8 @@ public sealed record SensorTestSnapshot
 /// The interactive Sensor test (Interactive tests page): tilt the PC until the accelerometer has changed on all three axes, cover the light
 /// sensor until the light level halves, and confirm the presence sensor follows the person. Readings come from <see cref="IDeviceSensorSource"/>
 /// (the app, no administrator rights), polled while the test runs; nothing is changed on the PC. Each step has Skip and Doesn't work, and a
-/// timeout: tilt <see cref="TiltSeconds"/> s (fails), light <see cref="LightSeconds"/> s (fails), presence <see cref="PresenceSeconds"/> s
-/// without an answer (skipped). A step for a sensor the PC doesn't have is Not supported.
+/// timeout: tilt <see cref="TiltSeconds"/> s (fails), light <see cref="LightSeconds"/> s (fails), presence passes by itself once the sensor
+/// detects someone, otherwise the person answers Yes/No (<see cref="PresenceSeconds"/> s without an answer: skipped). A step for a sensor the PC doesn't have is Not supported.
 /// </summary>
 public sealed class DeviceSensorTestService : IDisposable
 {
@@ -144,7 +144,7 @@ public sealed class DeviceSensorTestService : IDisposable
     {
         SensorTestStep.Tilt => $"Tilt the PC forward and back, then side to side, then lay it flat or stand it up, until the ball has moved and all three axes show a tick. Within {TiltSeconds} s.",
         SensorTestStep.Light => "Cover the light sensor with your hand (it's usually next to the camera above the screen) until the level drops by half, then uncover it.",
-        SensorTestStep.Presence => "Sit in front of the PC, then lean away or step back. Does Present / No one follow you? Answer Yes or No.",
+        SensorTestStep.Presence => "Sit in front of the PC. It passes by itself as soon as the sensor detects you. If it keeps showing No one, lean in close; answer No if it never sees you.",
         _ => "",
     };
 
@@ -390,6 +390,10 @@ public sealed class DeviceSensorTestService : IDisposable
                 return;
             case SensorTestStep.Light when LightCovered(_current):
                 SetStepLocked(step, SensorStepState.Passed, null);
+                AdvanceLocked(now);
+                return;
+            case SensorTestStep.Presence when _current.Present == true:
+                SetStepLocked(step, SensorStepState.Passed, "The sensor detected the person.");
                 AdvanceLocked(now);
                 return;
         }

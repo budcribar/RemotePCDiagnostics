@@ -763,7 +763,7 @@ public static class InteractiveExport
         message = T(DeviceSensorTestService.Summary(s)),
         instructions = s.Current is { } now ? DeviceSensorTestService.Instructions(now)
             : "Press Start test. Tilt the PC until the ball has moved on all three axes (within 20 s), cover the light sensor next to the "
-            + "camera until the level halves, then sit in front of the PC and lean away and say whether the presence reading follows. Each "
+            + "camera until the level halves, then sit in front of the PC: presence passes by itself once the sensor detects the person (Yes/No only if it never does). Each "
             + "step has Skip and Doesn't work; a sensor the PC doesn't have is Not supported. A remote viewer cannot do these steps.",
         reportIf = ReportIf.DeviceSensors,
     };
