@@ -2211,6 +2211,7 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .plan-features { margin: 4px 0 0; padding-left: 18px; flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .plan-cta { margin-top: auto; padding-top: 8px; }
 .plan-cta-btn { display: block; width: 100%; text-align: center; }
+.plan-cta-btn:disabled { color: var(--text-faint); border-color: var(--border); background: transparent; box-shadow: none; cursor: default; opacity: .8; }
 .plans-foot { margin: var(--space-5) 0 0; }
 /* Record the checks (Admin's one command), in the Which checks run panel. */
 .ct-record { margin-top: var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

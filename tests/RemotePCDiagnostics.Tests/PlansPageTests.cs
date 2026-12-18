@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RemotePCDiagnostics.Agent.Core;
 using RemotePCDiagnostics.UI;
 using RemotePCDiagnostics.UI.Pages;
+using RemotePCDiagnostics.UI.Shared;
 using Xunit;
 
 namespace RemotePCDiagnostics.Tests;
@@ -19,6 +20,7 @@ public sealed class PlansPageTests : BunitContext
 
         Assert.Equal("plans", cut.Find("[data-rpcd-page='plans']").GetAttribute("data-rpcd-page"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-free']"));
+        Assert.NotNull(cut.Find("[data-testid='plan-card-home']"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-bench']"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-shop']"));
         Assert.NotNull(cut.Find("[data-testid='plan-card-pro']"));
@@ -30,5 +32,46 @@ public sealed class PlansPageTests : BunitContext
         cut.Press("[data-testid='plans-watch-overview']");
         var modal = cut.Find("[data-testid='promo-video-modal']");
         Assert.Equal(PromoVideos.PlansOverview.Id, modal.GetAttribute("data-video-id"));
+    }
+
+    [Fact]
+    public void One_pc_plan_is_listed_with_a_disabled_coming_soon_button()
+    {
+        var cut = Render<PlansCatalog>(p => p.Add(c => c.CurrentTierId, "free"));
+
+        var card = cut.Find("[data-testid='plan-card-home']");
+        Assert.Contains(RemotePCDiagnostics.Core.Plans.PlanTiers.HomePriceText, card.TextContent);
+        var cta = cut.Find("[data-testid='plan-cta-home']");
+        Assert.Equal("BUTTON", cta.TagName);
+        Assert.True(cta.HasAttribute("disabled"));
+        Assert.Equal("A", cut.Find("[data-testid='plan-cta-bench']").TagName);
+    }
+
+    [Fact]
+    public void One_pc_plan_on_sale_offers_Buy_with_the_portal_link_and_waits_after_the_click()
+    {
+        var tiers = PlansCatalog.PlanTierCatalog.Default
+            .Select(t => t.Id == "home" ? t with { Available = true, PurchaseInApp = true } : t)
+            .ToArray();
+        var clicked = false;
+        var cut = Render<PlansCatalog>(p => p
+            .Add(c => c.Tiers, tiers)
+            .Add(c => c.CurrentTierId, "free")
+            .Add(c => c.BuyHref, "https://portal.example/buy/home?machine=x&claim=y")
+            .Add(c => c.OnBuy, () => clicked = true));
+
+        var buy = cut.Find("[data-testid='plan-buy-home']");
+        Assert.Equal("https://portal.example/buy/home?machine=x&claim=y", buy.GetAttribute("href"));
+        Assert.Contains("$9", buy.TextContent);
+        buy.Click();
+        Assert.True(clicked);
+
+        cut.Render(p => p.Add(c => c.BuyWaiting, true));
+        Assert.NotNull(cut.Find("[data-testid='plan-buy-waiting']"));
+
+        // Bought: the card is this PC's plan and says so instead of offering Buy.
+        cut.Render(p => p.Add(c => c.CurrentTierId, "home").Add(c => c.BuyHref, (string?)null));
+        Assert.Empty(cut.FindAll("[data-testid='plan-buy-home']"));
+        Assert.NotNull(cut.Find("[data-testid='plan-cta-home']"));
     }
 }

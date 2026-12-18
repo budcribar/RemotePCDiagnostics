@@ -59,9 +59,39 @@
                 }
             </ul>
             <div class="plan-cta">
-                @if (tier.IsFree)
+                @if (tier.PurchaseInApp && isCurrent)
+                {
+                    <span class="meta" data-testid="plan-cta-@tier.Id">@L("Plans.Home.Unlocked")</span>
+                }
+                else if (tier.PurchaseInApp && tier.Available)
+                {
+                    @* Bought here, for this PC: the Portal's checkout link carries the PC and a claim code (PlanPurchase). *@
+                    @if (BuyHref is { } buy)
+                    {
+                        <a class="btn btn-primary plan-cta-btn"
+                           data-testid="plan-buy-@tier.Id"
+                           href="@buy"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           @onclick="OnBuy">@L("Plans.Home.Buy", tier.Price)</a>
+                        @if (BuyWaiting)
+                        {
+                            <p class="meta" style="margin:8px 0 0" data-testid="plan-buy-waiting">@L("Plans.Home.Waiting")</p>
+                        }
+                    }
+                    else
+                    {
+                        <span class="meta" data-testid="plan-cta-@tier.Id">@L("Plans.Home.StoreOnly")</span>
+                    }
+                }
+                else if (tier.IsFree)
                 {
                     <span class="meta">@tier.CtaLabel</span>
+                }
+                else if (!tier.Available)
+                {
+                    @* Can't be bought yet (no checkout): shown, but the button does nothing. *@
+                    <button type="button" class="btn btn-outline plan-cta-btn" data-testid="plan-cta-@tier.Id" disabled>@tier.CtaLabel</button>
                 }
                 else
                 {
@@ -88,6 +118,14 @@
     [Parameter] public string? CurrentTierId { get; set; }
     [Parameter] public EventCallback<PromoVideoInfo> OnWatchOverview { get; set; }
 
+    /// <summary>The Portal link that buys the $9 plan for this PC; null where it can't be bought here (not the Store app, or already on a plan).</summary>
+    [Parameter] public string? BuyHref { get; set; }
+
+    /// <summary>True after Buy was clicked, while the app waits for the license.</summary>
+    [Parameter] public bool BuyWaiting { get; set; }
+
+    [Parameter] public EventCallback OnBuy { get; set; }
+
     public sealed record PlanTierCard(
         string Id,
         string Name,
@@ -99,7 +137,9 @@
         bool IsFree,
         string? UpgradePlanQuery,
         string CtaLabel,
-        IReadOnlyList<string> Features);
+        IReadOnlyList<string> Features,
+        bool Available = true,
+        bool PurchaseInApp = false);
 
     /// <summary>
     /// Offline fallback only. The Plans page shows the Portal's <c>/api/plans</c> catalog, which reads the Portal's plan-price
@@ -126,6 +166,25 @@
                     L("Plans.TierFree.Feature2"),
                     L("Plans.TierFree.Feature3"),
                 ]),
+            new(
+                Id: "home",
+                Name: L("Plans.TierHome.Name"),
+                Price: RemotePCDiagnostics.Core.Plans.PlanTiers.HomePriceText,
+                Period: L("Plans.PeriodOneTime"),
+                Tagline: L("Plans.TierHome.Tagline"),
+                Badge: null,
+                Featured: false,
+                IsFree: false,
+                UpgradePlanQuery: null,
+                CtaLabel: L("Plans.ComingSoon"),
+                Features:
+                [
+                    L("Plans.TierHome.Feature1"),
+                    L("Plans.TierHome.Feature2"),
+                    L("Plans.TierHome.Feature3"),
+                    L("Plans.TierHome.Feature4"),
+                ],
+                Available: false),
             new(
                 Id: "bench",
                 Name: "Bench",

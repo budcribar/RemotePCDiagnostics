@@ -162,10 +162,15 @@ public static class RpcdComposition
             return diag;
         });
         // Which plan this PC is on (the free Store app, the $9 plan, or a shop's plan): one place decides what each page offers.
+        services.TryAddSingleton<RemotePCDiagnostics.Core.Plans.IPlanLicenseStore>(_ => RemotePCDiagnostics.Core.Plans.PlanLicenseFile.Default());
+        // Buying the $9 plan from the Plans page: the Portal's checkout link, then the signed license saved where the line below reads it.
+        services.TryAddSingleton(sp => RemotePCDiagnostics.Core.Plans.PlanPurchase.Default(
+            sp.GetRequiredService<RemotePCDiagnostics.Core.Plans.IPlanLicenseStore>(),
+            () => RemotePCDiagnostics.Core.Benchmarks.MachineIdentity.Read(Environment.MachineName)));
         services.TryAddSingleton(sp => new RemotePCDiagnostics.Core.Plans.PlanEntitlements(
             storeApp: () => sp.GetService<IStoreUpdateBackend>() is { IsPackagedStoreApp: true },
             shopConnected: () => sp.GetService<RemotePCDiagnostics.Agent.Core.AgentModeMonitor>()?.Current.Kind == RemotePCDiagnostics.Agent.Core.AgentModeKind.Connected,
-            licenses: RemotePCDiagnostics.Core.Plans.PlanLicenseFile.Default(),
+            licenses: sp.GetRequiredService<RemotePCDiagnostics.Core.Plans.IPlanLicenseStore>(),
             machineId: () => RemotePCDiagnostics.Core.Benchmarks.MachineIdentity.Read(Environment.MachineName),
             overrideTier: PlanOverride()));
         services.AddSingleton(sp => new ChecksScreenState(sp.GetRequiredService<DiagnosticsService>(), sp.GetRequiredService<ResultStore>(),

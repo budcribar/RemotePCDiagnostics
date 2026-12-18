@@ -112,6 +112,9 @@ public interface IPlanLicenseStore
 {
     /// <summary>The license file's text, or null when there is none.</summary>
     string? Read();
+
+    /// <summary>Saves a license the Portal issued for this PC (<see cref="PlanPurchase"/>), replacing any earlier one.</summary>
+    void Write(string json);
 }
 
 /// <summary>The license in a file under the app's local data folder (the Store app's own folder when packaged).</summary>
@@ -126,5 +129,14 @@ public sealed class PlanLicenseFile(string path) : IPlanLicenseStore
     {
         try { return File.Exists(Path) ? File.ReadAllText(Path, Encoding.UTF8) : null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public void Write(string json)
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+        // Write then move, so a crash never leaves half a license.
+        var temp = Path + ".tmp";
+        File.WriteAllText(temp, json, Encoding.UTF8);
+        File.Move(temp, Path, overwrite: true);
     }
 }

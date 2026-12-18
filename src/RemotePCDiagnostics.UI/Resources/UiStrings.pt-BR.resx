@@ -4605,6 +4605,18 @@
   <data name="Plans.TierMsp.Feature2" xml:space="preserve"><value>Conecte um assistente de IA para executar verificações e explicar problemas</value></data>
   <data name="Plans.TierMsp.Feature3" xml:space="preserve"><value>Verificações programadas automáticas, tendências e alertas precoces</value></data>
   <data name="Plans.TierMsp.Feature4" xml:space="preserve"><value>Até 25 sessões ao vivo e 10 membros da equipe</value></data>
+  <data name="Plans.TierHome.Name" xml:space="preserve"><value>Um PC</value></data>
+  <data name="Plans.TierHome.Tagline" xml:space="preserve"><value>Libera as verificações do Agent e os reparos seguros neste PC.</value></data>
+  <data name="Plans.TierHome.Feature1" xml:space="preserve"><value>Tudo do Free</value></data>
+  <data name="Plans.TierHome.Feature2" xml:space="preserve"><value>Verificações do Agent, como falhas e o log de eventos</value></data>
+  <data name="Plans.TierHome.Feature3" xml:space="preserve"><value>Reparos, atualizações e limpeza seguros do Windows em um clique</value></data>
+  <data name="Plans.TierHome.Feature4" xml:space="preserve"><value>Vinculado a 1 PC</value></data>
+  <data name="Plans.PeriodOneTime" xml:space="preserve"><value>pagamento único</value></data>
+  <data name="Plans.ComingSoon" xml:space="preserve"><value>Em breve</value></data>
+  <data name="Plans.Home.Buy" xml:space="preserve"><value>Comprar por {0}</value></data>
+  <data name="Plans.Home.Waiting" xml:space="preserve"><value>Conclua o pagamento no navegador. Este PC é desbloqueado sozinho alguns segundos depois do pagamento.</value></data>
+  <data name="Plans.Home.Unlocked" xml:space="preserve"><value>Desbloqueado neste PC. As verificações e os reparos do Agent estão prontos.</value></data>
+  <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendido no aplicativo da Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Qual plano é o ideal para mim?</value></data>
   <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Uma apresentação direta de 90 segundos sobre Grátis, Bench, Shop, Pro e MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Grátis ($0): Verifique a saúde de qualquer PC em minutos — bateria, armazenamento, velocidade, tela, teclado, alto-falantes e webcam.</value></data>
