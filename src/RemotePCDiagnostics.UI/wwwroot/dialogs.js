@@ -664,7 +664,7 @@
         return controller.id;
     }
 
-    // Nobody at the PC: with no mouse, touch or key input in the PC's window for a minute after a hand-off, control goes back to the
+    // Nobody at the PC: with RPCD's window in front and no mouse, touch or key input in it for a minute after a hand-off, control goes back to the
     // technician by itself. (They can also take it back from the session bar: the relay lets the remote user who handed control over
     // reclaim it.)
     const HAND_OFF_IDLE_MS = 60000;
@@ -685,6 +685,10 @@
                 return;
             }
             watch.hadControl = true;
+            // Another window in front of RPCD's (Print Screen's Snipping Tool, the Start menu, any app) means someone is using this PC:
+            // the minute of quiet only counts while RPCD's window is in front and nothing is pressed. The technician can still take
+            // control back from the session bar at any time.
+            if (!document.hasFocus()) watch.lastInput = Date.now();
             if (Date.now() - watch.lastInput >= HAND_OFF_IDLE_MS) {
                 stopWatchingForNobody();
                 giveControlTo(technicianId);
