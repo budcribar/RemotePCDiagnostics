@@ -1645,7 +1645,7 @@
     <value>対話型ハードウェアテスト（キーボードマトリックス、LCD均一性とタッチデジタイザー、マウス・タッチパッド・タッチスクリーン、ライブWebカメラ映像、マイク／スピーカーループバック、モーション・光・人感センサー）を選択して実行します。</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>技術者がテストのためにこのPCへ操作権を渡しました。テスト終了時、またはここでマウスやキーボードの入力が1分間ない場合に技術者へ戻ります。技術者が取り戻すこともできます。</value>
+    <value>技術者がテストのためにこのPCへ操作権を渡しました。テスト終了時に技術者へ戻ります。技術者が取り戻すこともできます。</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>今すぐ操作権を戻す</value>

@@ -1645,7 +1645,7 @@
     <value>Selecione e execute testes interativos de hardware (matriz do teclado, uniformidade do LCD e digitalizador tátil, mouse, touchpad e tela sensível ao toque, vídeo ao vivo da webcam, retorno de microfone/alto-falante e sensores de movimento, luz e presença).</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>O técnico passou o controle para este PC durante o teste. Ele volta ao técnico quando o teste termina ou após um minuto sem entrada de mouse ou teclado aqui. O técnico também pode retomá-lo.</value>
+    <value>O técnico passou o controle para este PC durante o teste. Ele volta ao técnico quando o teste termina. O técnico também pode retomá-lo.</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>Devolver controle agora</value>

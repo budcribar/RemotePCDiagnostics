@@ -25,7 +25,7 @@
                 @(string.IsNullOrEmpty(StopLabel) ? L("Common.Cancel") : StopLabel)
             </button>
         }
-        else if (OnStart.HasDelegate)
+        else if (OnStart.HasDelegate && !RunSelectedActive)
         {
             <button type="button" class="btn btn-primary" data-testid="@StartTestId" disabled="@StartDisabled" title="@StartTitle" @onclick="OnStart">
                 @(string.IsNullOrEmpty(StartLabel) ? (HasResult ? L("Common.RunAgain") : L("Common.Start")) : StartLabel)
@@ -55,4 +55,6 @@
     [Parameter] public string? StopLabel { get; set; }
     [Parameter] public EventCallback OnStop { get; set; }
     [Parameter] public RenderFragment? ExtraActions { get; set; }
+    /// <summary>Run selected is running on the Interactive tests page: it starts each test itself, so the test's own Start is hidden.</summary>
+    [CascadingParameter(Name = "RunSelectedActive")] public bool RunSelectedActive { get; set; }
 }

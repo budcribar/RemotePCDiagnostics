@@ -660,47 +660,15 @@
         if (state.myClientId === controller.id && typeof window.RemoteControl.requestPrimary === 'function') {
             window.RemoteControl.requestPrimary(owner.id);
         }
-        if (state.isOwner) watchForNobodyAtThePc(controller.id);
         return controller.id;
     }
 
-    // Nobody at the PC: with no mouse, touch or key input in the PC's window for a minute after a hand-off, control goes back to the
-    // technician by itself. (They can also take it back from the session bar: the relay lets the remote user who handed control over
-    // reclaim it.)
-    const HAND_OFF_IDLE_MS = 60000;
-    let handOffIdle = null;
-    function watchForNobodyAtThePc(technicianId) {
-        stopWatchingForNobody();
-        const watch = { technicianId, lastInput: Date.now(), started: Date.now(), hadControl: false, timer: 0 };
-        const onInput = e => { if (e.isTrusted) watch.lastInput = Date.now(); };
-        const kinds = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
-        for (const k of kinds) document.addEventListener(k, onInput, { capture: true, passive: true });
-        watch.stop = () => { for (const k of kinds) document.removeEventListener(k, onInput, { capture: true }); clearInterval(watch.timer); };
-        watch.timer = setInterval(() => {
-            const state = window.RemoteControl && window.RemoteControl.getState ? window.RemoteControl.getState() : null;
-            if (!state || !state.iHaveControl) {
-                // Control left this window after it got here (the technician took it back, or it was handed on): stop watching.
-                // Before it got here the hand-off is still on its way, so keep waiting (for at most the idle time).
-                if (watch.hadControl || Date.now() - watch.started > HAND_OFF_IDLE_MS) stopWatchingForNobody();
-                return;
-            }
-            watch.hadControl = true;
-            if (Date.now() - watch.lastInput >= HAND_OFF_IDLE_MS) {
-                stopWatchingForNobody();
-                giveControlTo(technicianId);
-            }
-        }, 1000);
-        handOffIdle = watch;
-    }
-    function stopWatchingForNobody() {
-        if (handOffIdle) { handOffIdle.stop(); handOffIdle = null; }
-    }
-
+    // Control stays at the PC until the test ends (giveControlTo) or the technician takes it back from the session bar (the relay
+    // lets the remote user who handed control over reclaim it). No idle timer: the person at the PC may step away mid-test (Bud, Dec 18).
     // The test is over: the window at the PC (in control now) gives control back to the technician. If their page joined
     // again since, it goes to the remote user who is there now.
     function giveControlTo(clientId) {
         const state = window.RemoteControl && typeof window.RemoteControl.getState === 'function' ? window.RemoteControl.getState() : null;
-        if (state && state.isOwner) stopWatchingForNobody();
         if (!state || !state.iHaveControl || !Array.isArray(state.participants)) return false;
         const target = state.participants.find(p => p.id === clientId) || state.participants.find(p => !p.owner);
         if (!target || target.id === state.myClientId || typeof window.RemoteControl.requestPrimary !== 'function') return false;
@@ -934,6 +902,18 @@
     window.rpdSetIndeterminate = function (el, value) {
         try { if (el) el.indeterminate = !!value; }
         catch (_) { }
+    };
+
+    // The keyboard test lost focus. True when another window took it (Print Screen opens Snipping Tool, the Windows key the Start
+    // menu): the keys go back to the test as soon as this window is active again. False when the person clicked elsewhere on the page.
+    window.rpdRefocusOnReturn = function (el) {
+        try {
+            if (!el || document.hasFocus()) return false;
+            window.addEventListener('focus', function () {
+                try { if (el.isConnected) el.focus({ preventScroll: true }); } catch (_) { }
+            }, { once: true });
+            return true;
+        } catch (_) { return false; }
     };
 
     refresh();

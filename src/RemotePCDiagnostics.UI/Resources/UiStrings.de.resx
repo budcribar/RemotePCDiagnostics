@@ -1645,7 +1645,7 @@
     <value>Wählen Sie interaktive Hardwaretests aus und führen Sie sie aus (Tastaturmatrix, LCD-Gleichmäßigkeit und Touch-Digitizer, Maus, Touchpad und Touchscreen, Live-Webcam-Bild, Mikrofon-/Lautsprecher-Loopback sowie Bewegungs-, Licht- und Anwesenheitssensoren).</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>Der Techniker hat die Steuerung für den Test an diesen PC übergeben. Sie geht zurück, sobald der Test endet oder nach einer Minute ohne Maus- oder Tastatureingabe hier. Der Techniker kann sie auch jederzeit zurücknehmen.</value>
+    <value>Der Techniker hat die Steuerung für den Test an diesen PC übergeben. Sie geht zurück, sobald der Test endet. Der Techniker kann sie auch jederzeit zurücknehmen.</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>Steuerung jetzt zurückgeben</value>

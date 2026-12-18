@@ -1645,7 +1645,7 @@
     <value>Select and run interactive hardware tests (keyboard matrix, LCD uniformity &amp; touch digitizer, mouse, touchpad &amp; touchscreen, live webcam feed, microphone/speaker loopback, and the motion, light &amp; presence sensors).</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>The technician handed control to this PC for the test. It goes back to them when the test ends, or after a minute with no mouse or keyboard input here. The technician can also take it back.</value>
+    <value>The technician handed control to this PC for the test. It goes back to them when the test ends. The technician can also take it back.</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>Give control back now</value>

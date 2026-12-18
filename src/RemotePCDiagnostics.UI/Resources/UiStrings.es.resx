@@ -1645,7 +1645,7 @@
     <value>Selecciona y ejecuta pruebas interactivas de hardware (matriz del teclado, uniformidad LCD y digitalizador táctil, ratón, panel táctil y pantalla táctil, vídeo en directo de la cámara web, bucle micrófono/altavoz y sensores de movimiento, luz y presencia).</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>El técnico ha cedido el control a este PC para la prueba. Volverá al técnico cuando termine la prueba o tras un minuto sin entrada de ratón ni teclado aquí. El técnico también puede recuperarlo.</value>
+    <value>El técnico ha cedido el control a este PC para la prueba. Volverá al técnico cuando termine la prueba. El técnico también puede recuperarlo.</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>Devolver el control ahora</value>

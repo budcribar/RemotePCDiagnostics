@@ -1645,7 +1645,7 @@
     <value>Sélectionnez et exécutez des tests matériels interactifs (matrice clavier, uniformité LCD et numériseur tactile, souris, pavé tactile et écran tactile, flux webcam en direct, bouclage micro/haut-parleur et capteurs de mouvement, de lumière et de présence).</value>
   </data>
   <data name="Interactive.Remote.HandOffNote" xml:space="preserve">
-    <value>Le technicien a cédé le contrôle à ce PC pour le test. Il lui reviendra à la fin du test ou après une minute sans saisie clavier ou souris ici. Le technicien peut aussi le reprendre.</value>
+    <value>Le technicien a cédé le contrôle à ce PC pour le test. Il lui reviendra à la fin du test. Le technicien peut aussi le reprendre.</value>
   </data>
   <data name="Interactive.Remote.GiveControlBack" xml:space="preserve">
     <value>Rendre le contrôle maintenant</value>
