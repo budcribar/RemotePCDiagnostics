@@ -45,10 +45,16 @@ public static class PlanLicenses
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>
-    /// The Portal's public key for plan licenses. Empty until the Portal issues licenses: with no key, no license verifies and every
-    /// Store app stays on Free (or the shop's plan through a connected Agent).
+    /// The Portal's public key for plan licenses (ECDSA P-256). The private half is the Portal's
+    /// <c>ShopIdentity:PlanLicenses:SigningKeyPem</c> on Railway; the Portal serves this same key at <c>/api/plan-licenses/public-key</c>.
+    /// Replacing the Portal's key means shipping its new public key here, and every license issued before stops verifying.
     /// </summary>
-    public const string TrustedPublicKeyPem = "";
+    public const string TrustedPublicKeyPem = """
+        -----BEGIN PUBLIC KEY-----
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEU1vTipGa+ePZ1HWYnf4mM+Elw92j
+        ZsvSHDCNyG4XtGOQ5wLV7w1Z70o0grC0/FZespYgzIWlzJX2Xvk54k7p+w==
+        -----END PUBLIC KEY-----
+        """;
 
     public static readonly JsonSerializerOptions CanonicalJson = new()
     {
