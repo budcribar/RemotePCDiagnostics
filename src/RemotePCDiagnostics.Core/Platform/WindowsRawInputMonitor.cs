@@ -54,7 +54,7 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
         return infos.GroupBy(d => d.EntryId).Select(g =>
         {
             var first = g.First();
-            return new PointerDevice(g.Key, first.Name, first.Kind, g.Any(d => d.Precision));
+            return new PointerDevice(g.Key, first.Name, first.Kind, g.Any(d => d.Precision), HorizontalWheel: g.Any(d => d.HorizontalWheel));
         }).OrderBy(d => d.Kind).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -329,7 +329,8 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
     }
 
     /// <summary>What a raw input device is and which list entry its input belongs to.</summary>
-    private sealed record DeviceInfo(string EntryId, string Name, PointerDeviceKind Kind, bool Pointer, bool Precision, bool Virtual, byte[]? Preparsed);
+    private sealed record DeviceInfo(string EntryId, string Name, PointerDeviceKind Kind, bool Pointer, bool Precision, bool Virtual, byte[]? Preparsed,
+        bool HorizontalWheel = false);
 
     private static DeviceInfo? Describe(nint handle)
     {
@@ -357,7 +358,8 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
                 var kind = friendly.Contains("touchpad", StringComparison.OrdinalIgnoreCase) || friendly.Contains("trackpad", StringComparison.OrdinalIgnoreCase)
                     ? PointerDeviceKind.Touchpad : PointerDeviceKind.Mouse;
                 var sibling = parent is null ? null : DigitizerSibling(parent);
-                return new DeviceInfo(root, friendly, sibling ?? kind, true, sibling == PointerDeviceKind.Touchpad, isVirtual, null);
+                return new DeviceInfo(root, friendly, sibling ?? kind, true, sibling == PointerDeviceKind.Touchpad, isVirtual, null,
+                    info.MouseHasHorizontalWheel != 0);
             }
             case RimTypeHid when info.Hid.UsagePage == 0x0D:
             {
@@ -545,6 +547,8 @@ public sealed unsafe class WindowsRawInputMonitor : IPhysicalInputMonitor, IDisp
         [FieldOffset(0)] public uint Size;
         [FieldOffset(4)] public uint Type;
         [FieldOffset(8)] public RidDeviceInfoHid Hid;
+        // RID_DEVICE_INFO_MOUSE.fHasHorizontalWheel (after dwId, dwNumberOfButtons, dwSampleRate).
+        [FieldOffset(20)] public int MouseHasHorizontalWheel;
         // The union's largest member (RID_DEVICE_INFO_KEYBOARD) is 24 bytes.
         [FieldOffset(28)] private uint _pad;
     }

@@ -1408,7 +1408,7 @@ body:has(.ptr-overlay) [class*="rbwv-"] { display: none !important; }
 .ptr-drag { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
 .ptr-drop { display: flex; align-items: center; justify-content: center; min-height: 90px; border: 2px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-muted); }
 .ptr-box { display: flex; align-items: center; justify-content: center; width: 80px; height: 40px; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-fg); font-weight: 600; cursor: grab; }
-.ptr-dragging { pointer-events: none; z-index: 3; cursor: grabbing; }
+.ptr-dragging { position: relative; pointer-events: none; z-index: 3; cursor: grabbing; }
 .ptr-grid { position: absolute; inset: 0; z-index: 1; display: grid; }
 .ptr-cell { border: 1px solid var(--border); background: var(--surface); }
 .ptr-overlay:has(.ptr-grid) .ptr-hud { pointer-events: none; opacity: .92; }

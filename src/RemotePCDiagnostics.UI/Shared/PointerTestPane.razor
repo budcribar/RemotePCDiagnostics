@@ -114,7 +114,7 @@
 
         <div class="ptr-hud">
             <div class="ptr-hud-title"><strong>@L("Pane.PointerStepHeading", index, snap.Steps.Count, PointerTestService.Title(current))</strong></div>
-            <div class="ptr-hud-sub" data-testid="pointer-instructions">@PointerTestService.Instructions(current)</div>
+            <div class="ptr-hud-sub" data-testid="pointer-instructions">@PointerTestService.Instructions(current, snap.Device)</div>
             @if (snap.StateOf(current) == PointerStepState.Passed)
             {
                 <div class="ptr-ok" data-testid="pointer-step-done"><strong>✓ @L("Common.Done")</strong></div>
@@ -137,7 +137,16 @@
                 <div class="ptr-pad" data-testid="pointer-scroll-pad" @onwheel="OnWheel" @onwheel:preventDefault="true">
                     <span class="@(snap.ScrollUp >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")">@L("Pane.PointerScrollUp", snap.ScrollUp)</span>
                     <span class="@(snap.ScrollDown >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")">@L("Pane.PointerScrollDown", snap.ScrollDown)</span>
-                    <span>@L("Pane.PointerScrollSideways", snap.ScrollLeft + snap.ScrollRight)</span>
+                    @if (PointerTestService.NeedsSideways(snap.Device))
+                    {
+                        <span class="@(snap.ScrollLeft >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")" data-testid="pointer-scroll-left">@L("Pane.PointerScrollLeft", snap.ScrollLeft)</span>
+                        <span class="@(snap.ScrollRight >= PointerTestService.ScrollsNeeded ? "ptr-ok" : "")" data-testid="pointer-scroll-right">@L("Pane.PointerScrollRight", snap.ScrollRight)</span>
+                    }
+                    else if (snap.ScrollLeft + snap.ScrollRight > 0)
+                    {
+                        @* A mouse Windows didn't report a sideways wheel for: shown once it scrolls sideways, never needed. *@
+                        <span data-testid="pointer-scroll-sideways">@L("Pane.PointerScrollSideways", snap.ScrollLeft + snap.ScrollRight)</span>
+                    }
                     <span>@L("Pane.PointerWheelNotches", snap.WheelTicks)</span>
                 </div>
             }
@@ -435,7 +444,9 @@
     {
         PointerStep.Move => L("Pane.PointerMoveCorners", s.CornerCount),
         PointerStep.Buttons => L("Pane.PointerButtonsDetail", Mark(s.LeftDoubleClick), Mark(s.RightDoubleClick), s.NoMiddleButton && !s.MiddleDoubleClick ? L("Pane.NoneLower") : Mark(s.MiddleDoubleClick)),
-        PointerStep.Scroll => L("Pane.PointerScrollDetail", s.ScrollUp, s.ScrollDown, s.ScrollLeft + s.ScrollRight, s.WheelTicks),
+        PointerStep.Scroll when PointerTestService.NeedsSideways(s.Device) || s.ScrollLeft + s.ScrollRight > 0 =>
+            L("Pane.PointerScrollDetail", s.ScrollUp, s.ScrollDown, s.ScrollLeft + s.ScrollRight, s.WheelTicks),
+        PointerStep.Scroll => L("Pane.PointerScrollDetailUpDown", s.ScrollUp, s.ScrollDown, s.WheelTicks),
         PointerStep.Drag => L("Pane.PointerDragDetail", Mark(s.LeftDragged), Mark(s.RightDragged)),
         PointerStep.TouchpadGestures => L("Pane.PointerGesturesDetail", Mark(s.TapToClick), Mark(s.TwoFingerClick), s.MaxTouchpadContacts),
         PointerStep.TouchGrid => L("Pane.PointerTouchGridDetail", s.CellsTouched.Count, s.CellCount, s.MaxTouchPoints),

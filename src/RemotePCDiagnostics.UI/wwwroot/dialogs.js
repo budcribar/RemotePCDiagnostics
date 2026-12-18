@@ -929,6 +929,8 @@
 
 // Pointer test, Drag step: the box follows the pointer here in the page, not through .NET on every move (that lagged behind the
 // cursor). .NET still gets the press on the box and the release on a target, which is what the test checks.
+// The box moves with a transform and keeps its place in the layout, so the drop targets around it stay where they are (taking it out
+// of the layout let the other target slide into its grid cell as soon as the drag started).
 (function () {
     let drag = null;
     const end = () => {
@@ -938,31 +940,29 @@
         // After the release has been delivered, so the target under the pointer (not the box) gets the pointerup.
         setTimeout(() => {
             el.classList.remove('ptr-dragging');
-            el.style.position = el.style.left = el.style.top = el.style.width = '';
+            el.style.transform = '';
         }, 0);
     };
-    // The app is zoomed on large screens (.app { zoom }), and an ancestor may be transformed, so a CSS left/top is not the same as a
-    // screen position. Measure how the box's left/top map to where it shows (shown = scale * css + offset) and invert that.
-    const calibrate = el => {
-        el.style.left = '0px'; el.style.top = '0px';
-        const a = el.getBoundingClientRect();
-        el.style.left = '100px'; el.style.top = '100px';
+    // The app is zoomed on large screens (.app { zoom }), and an ancestor may be transformed, so a CSS translate is not the same as a
+    // screen distance. Measure how far a 100px translate moves the box on screen and divide by that.
+    const calibrate = (el, home) => {
+        el.style.transform = 'translate(100px, 100px)';
         const b = el.getBoundingClientRect();
-        const sx = (b.left - a.left) / 100 || 1, sy = (b.top - a.top) / 100 || 1;
-        return { sx, sy, ox: a.left, oy: a.top };
+        el.style.transform = '';
+        return { sx: (b.left - home.left) / 100 || 1, sy: (b.top - home.top) / 100 || 1 };
     };
     const place = (x, y) => {
-        drag.el.style.left = ((x - drag.dx - drag.map.ox) / drag.map.sx) + 'px';
-        drag.el.style.top = ((y - drag.dy - drag.map.oy) / drag.map.sy) + 'px';
+        const tx = (x - drag.dx - drag.home.left) / drag.map.sx;
+        const ty = (y - drag.dy - drag.home.top) / drag.map.sy;
+        drag.el.style.transform = `translate(${tx}px, ${ty}px)`;
     };
     document.addEventListener('pointerdown', e => {
         const el = e.target instanceof Element ? e.target.closest('.ptr-box') : null;
         if (!el || drag) return;
-        const r = el.getBoundingClientRect();
-        el.style.width = el.offsetWidth + 'px';
+        el.style.transform = '';
+        const home = el.getBoundingClientRect();
         el.classList.add('ptr-dragging');
-        el.style.position = 'fixed';
-        drag = { el, id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, map: calibrate(el) };
+        drag = { el, id: e.pointerId, dx: e.clientX - home.left, dy: e.clientY - home.top, home, map: calibrate(el, home) };
         place(e.clientX, e.clientY);
     }, true);
     document.addEventListener('pointermove', e => {

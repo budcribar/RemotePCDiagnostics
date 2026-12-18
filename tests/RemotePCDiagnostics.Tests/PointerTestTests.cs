@@ -309,8 +309,60 @@ public class PointerTestTests
             await t.ScrollAsync(0, -40);
             await t.ScrollAsync(0, 40);
         }
+        // A precision touchpad scrolls sideways with two fingers too, so the step also needs left and right.
+        Assert.Equal(PointerStep.Scroll, t.Current.Current);
+        Assert.Contains("left and right", PointerTestService.Instructions(PointerStep.Scroll, Pad));
+        for (var i = 0; i < 3; i++)
+        {
+            hw.Send(Hw(c, PhysicalInputKind.Contacts, Pad, value: 2));
+            await t.ScrollAsync(-40, 0);
+            await t.ScrollAsync(40, 0);
+        }
         Assert.Equal(PointerStepState.Passed, t.Current.StateOf(PointerStep.Scroll));
         Assert.Equal(0, t.Current.WheelTicks);
+    }
+
+    [Fact]
+    public void A_plain_mouse_is_not_asked_to_scroll_sideways()
+    {
+        Assert.False(PointerTestService.NeedsSideways(Mouse));
+        var text = PointerTestService.Instructions(PointerStep.Scroll, Mouse);
+        Assert.DoesNotContain("sideways", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("left", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_mouse_with_a_sideways_wheel_must_scroll_left_and_right()
+    {
+        var tilt = Mouse with { HorizontalWheel = true };
+        var (t, hw, c) = New(tilt);
+        t.Start(tilt);
+        t.Skip();
+        t.Skip();
+        Assert.Equal(PointerStep.Scroll, t.Current.Current);
+        Assert.Contains("tilting the wheel", PointerTestService.Instructions(PointerStep.Scroll, tilt));
+        for (var i = 0; i < 3; i++)
+        {
+            hw.Send(Hw(c, PhysicalInputKind.Wheel, tilt, value: 1));
+            await t.ScrollAsync(0, -100);
+            hw.Send(Hw(c, PhysicalInputKind.Wheel, tilt, value: -1));
+            await t.ScrollAsync(0, 100);
+        }
+        Assert.Equal(PointerStep.Scroll, t.Current.Current);
+        for (var i = 0; i < 3; i++)
+        {
+            hw.Send(Hw(c, PhysicalInputKind.HWheel, tilt, value: -1));
+            await t.ScrollAsync(-100, 0);
+        }
+        Assert.Equal(PointerStep.Scroll, t.Current.Current);
+        for (var i = 0; i < 3; i++)
+        {
+            hw.Send(Hw(c, PhysicalInputKind.HWheel, tilt, value: 1));
+            await t.ScrollAsync(100, 0);
+        }
+        Assert.Equal(PointerStepState.Passed, t.Current.StateOf(PointerStep.Scroll));
+        Assert.Equal(3, t.Current.ScrollLeft);
+        Assert.Equal(3, t.Current.ScrollRight);
     }
 
     [Fact]

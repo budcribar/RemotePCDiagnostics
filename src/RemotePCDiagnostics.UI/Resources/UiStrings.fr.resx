@@ -3534,8 +3534,17 @@
   <data name="Pane.PointerScrollDetail" xml:space="preserve">
     <value>haut {0}, bas {1}, latéral {2}, {3} crans de molette</value>
   </data>
+  <data name="Pane.PointerScrollDetailUpDown" xml:space="preserve">
+    <value>haut {0}, bas {1}, {2} crans de molette</value>
+  </data>
   <data name="Pane.PointerScrollDown" xml:space="preserve">
     <value>Bas {0}</value>
+  </data>
+  <data name="Pane.PointerScrollLeft" xml:space="preserve">
+    <value>Gauche {0}</value>
+  </data>
+  <data name="Pane.PointerScrollRight" xml:space="preserve">
+    <value>Droite {0}</value>
   </data>
   <data name="Pane.PointerScrollSideways" xml:space="preserve">
     <value>Latéral {0}</value>
