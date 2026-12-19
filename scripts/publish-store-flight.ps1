@@ -151,7 +151,7 @@ $TokenBody = @{
     grant_type    = 'client_credentials'
     client_id     = $ClientId
     client_secret = $ClientSecret
-    resource      = 'https://api.partner.microsoft.com'
+    resource      = 'https://manage.devcenter.microsoft.com'
 }
 
 $AccessToken = $null
