@@ -77,7 +77,7 @@
                         {
                             var held = _heldKeys.Contains(key.Code);
                             var hit = _pressedKeys.Contains(key.Code);
-                            <g class="kb-cap @(held ? "kb-cap-held" : hit ? "kb-cap-hit" : "")">
+                            <g @key="key.Code" class="kb-cap @(held ? "kb-cap-held" : hit ? "kb-cap-hit" : "")" data-code="@key.Code">
                                 <title>@key.Code</title>
                                 <path d="@key.Path" />
                                 <foreignObject x="@key.LabelX" y="@key.Y" width="@key.Width" height="38">
@@ -353,6 +353,12 @@ else
     private bool _hasAutoLaunchedDisplay;
 
     private bool _capturingKeys;
+    // What the page script was last told (rpdKeyboardTest.set in dialogs.js): it catches and lights the keys, and sends them here in batches.
+    private DotNetObjectReference<PhysicalBenchQaCard>? _selfRef;
+    private ElementReference? _jsZone;
+    private bool _jsActive;
+    private bool _jsResetPending;
+    private string? _jsLayoutId;
     // The layout and keyboard stay hidden until the test starts.
     private bool _keyboardShown;
     // This round already passed by itself (every key pressed), so it doesn't pass and move on again.
@@ -522,6 +528,7 @@ else
     {
         if (_capturingKeys) _keyGate?.Start();
         else _keyGate?.Stop();
+        await SyncKeyScriptAsync();
         if (_shouldFocusKeyZone)
         {
             _shouldFocusKeyZone = false;
@@ -552,6 +559,54 @@ else
         }
     }
 
+    /// <summary>
+    /// Tells the page script whether to catch keys on the keyboard zone, and starts its new round with ours. Keys then reach
+    /// <see cref="OnKeysCaptured"/> in batches instead of one .NET event (and render) per keydown and keyup.
+    /// </summary>
+    private async Task SyncKeyScriptAsync()
+    {
+        if (_disposed || !_keyboardShown || _keyZoneRef.Context is null) return;
+        var active = _capturingKeys && !IsRemoteDisplay;
+        var sameZone = _jsZone is { } zone && zone.Id == _keyZoneRef.Id;
+        if (sameZone && active == _jsActive && !_jsResetPending)
+        {
+            if (_jsLayoutId != _layoutId)
+            {
+                _jsLayoutId = _layoutId;
+                try { await JS.InvokeVoidAsync("rpdKeyboardTest.repaint", _keyZoneRef); } catch { }
+            }
+            return;
+        }
+        _selfRef ??= DotNetObjectReference.Create(this);
+        var reset = _jsResetPending || !sameZone;
+        _jsZone = _keyZoneRef;
+        _jsActive = active;
+        _jsResetPending = false;
+        _jsLayoutId = _layoutId;
+        try { await JS.InvokeAsync<bool>("rpdKeyboardTest.set", _keyZoneRef, _selfRef, active, reset); } catch { }
+    }
+
+    /// <summary>A batch of keys from the page script: the keys first pressed since the last batch, and the keys held down now.</summary>
+    public sealed class KeyBatch
+    {
+        public string[]? Pressed { get; set; }
+        public string[]? Held { get; set; }
+        public int Peak { get; set; }
+        public string? Last { get; set; }
+    }
+
+    [JSInvokable]
+    public void OnKeysCaptured(KeyBatch batch)
+    {
+        if (_disposed || batch is null || !_capturingKeys || IsRemoteDisplay) return;
+        _heldKeys.Clear();
+        foreach (var code in batch.Held ?? [])
+            if (!string.IsNullOrWhiteSpace(code)) _heldKeys.Add(code.Trim());
+        if (!string.IsNullOrWhiteSpace(batch.Last)) _lastKeyDisplay = batch.Last;
+        RecordKeys(batch.Pressed ?? [], Math.Max(batch.Peak, _heldKeys.Count));
+        StateHasChanged();
+    }
+
     private void OnServiceChanged()
     {
         if (!_disposed) _ = InvokeAsync(StateHasChanged);
@@ -564,6 +619,8 @@ else
         _hudTimerCts?.Dispose();
         _hudTimerCts = null;
         _keyGate?.Dispose();
+        _selfRef?.Dispose();
+        _selfRef = null;
         if (_displayOverlayOpen)
         {
             _displayOverlayOpen = false;
@@ -647,20 +704,28 @@ else
         _lastKeyDisplay = string.IsNullOrWhiteSpace(e.Code) || string.Equals(e.Code, e.Key, StringComparison.OrdinalIgnoreCase)
             ? e.Key
             : $"{e.Key} ({e.Code})";
-        var heldNow = _heldKeys.Count;
         if (repeat && _pressedKeys.Contains(id)) return;
+        RecordKeys([id], _heldKeys.Count);
+    }
 
-        _pressedKeys.Add(id);
-        if (heldNow > _peakRollover)
-            _peakRollover = heldNow;
-
-        var uniqueCount = Math.Max(_pressedKeys.Count, ActiveService.Current.UniqueKeysPressed);
-        var peak = Math.Max(_peakRollover, ActiveService.Current.PeakKeyRollover);
-        ActiveService.Update(s => s with
+    /// <summary>Counts newly pressed keys and the most held at once, and passes the test once every key on the layout was pressed.</summary>
+    private void RecordKeys(IReadOnlyCollection<string> pressed, int heldNow)
+    {
+        var added = false;
+        foreach (var code in pressed)
+            if (!string.IsNullOrWhiteSpace(code) && _pressedKeys.Add(code.Trim())) added = true;
+        var peakRose = heldNow > _peakRollover;
+        if (peakRose) _peakRollover = heldNow;
+        if (added || peakRose)
         {
-            UniqueKeysPressed = uniqueCount,
-            PeakKeyRollover = peak,
-        });
+            var uniqueCount = Math.Max(_pressedKeys.Count, ActiveService.Current.UniqueKeysPressed);
+            var peak = Math.Max(_peakRollover, ActiveService.Current.PeakKeyRollover);
+            ActiveService.Update(s => s with
+            {
+                UniqueKeysPressed = uniqueCount,
+                PeakKeyRollover = peak,
+            });
+        }
 
         if (Layout.Caps.Count > 0 && Layout.Caps.All(c => _pressedKeys.Contains(c.Code)))
         {
@@ -716,6 +781,7 @@ else
         _peakRollover = 0;
         _lastKeyDisplay = null;
         _keyboardNotes = "";
+        _jsResetPending = true;
         ActiveService.Update(s => s with
         {
             KeyboardOutcome = PhysicalCheckOutcome.NotRun,

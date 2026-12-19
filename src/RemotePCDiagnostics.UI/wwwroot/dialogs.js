@@ -1037,3 +1037,99 @@
         beep();
     }, true);
 })();
+
+// Keyboard test: keys are caught and lit here in the page, and .NET gets them in batches with at most one batch on its way. Sending
+// every keydown and keyup through .NET (each one a render the browser had to apply and acknowledge) fell behind when a finger swept a
+// row of keys, and the backlog looked like a hang. .NET still decides what counts; this only lights the caps at once and groups keys.
+(function () {
+    const MIN_GAP_MS = 40;
+    const stateOf = zone => zone._rpdKb || (zone._rpdKb = {
+        active: false, dotnet: null, pressed: new Set(), held: new Set(), fresh: [], peak: 0, last: null,
+        dirty: false, sending: false, timer: 0, lastSent: 0, hooked: false,
+    });
+    const codeOf = e => (e.code && e.code.trim()) || (e.key && e.key.trim()) || '';
+    const paint = (zone, code) => {
+        const s = zone._rpdKb;
+        for (const cap of zone.querySelectorAll('[data-code]')) {
+            if (code && cap.getAttribute('data-code') !== code) continue;
+            const c = cap.getAttribute('data-code');
+            cap.toggleAttribute('data-held', s.held.has(c));
+            cap.toggleAttribute('data-hit', s.pressed.has(c));
+        }
+    };
+    const schedule = zone => {
+        const s = zone._rpdKb;
+        s.dirty = true;
+        if (s.sending || s.timer) return;
+        const wait = Math.max(0, MIN_GAP_MS - (Date.now() - s.lastSent));
+        s.timer = setTimeout(() => { s.timer = 0; flush(zone); }, wait);
+    };
+    const flush = zone => {
+        const s = zone._rpdKb;
+        if (!s.dirty || s.sending || !s.dotnet) return;
+        s.dirty = false;
+        s.sending = true;
+        s.lastSent = Date.now();
+        const batch = { pressed: s.fresh.splice(0), held: Array.from(s.held), peak: s.peak, last: s.last };
+        let p;
+        try { p = s.dotnet.invokeMethodAsync('OnKeysCaptured', batch); } catch (_) { p = Promise.resolve(); }
+        Promise.resolve(p).catch(() => { }).finally(() => {
+            s.sending = false;
+            if (s.dirty) schedule(zone);
+        });
+    };
+    const hook = zone => {
+        const s = zone._rpdKb;
+        if (s.hooked) return;
+        s.hooked = true;
+        // On the zone itself, and stopped there: the page's own key handlers on the zone are the fallback when this script isn't loaded.
+        zone.addEventListener('keydown', e => {
+            if (!s.active) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const code = codeOf(e);
+            if (!code) return;
+            s.last = !e.code || (e.key && e.code.toLowerCase() === e.key.toLowerCase()) ? e.key : `${e.key} (${e.code})`;
+            const wasHeld = s.held.has(code);
+            s.held.add(code);
+            if (s.held.size > s.peak) s.peak = s.held.size;
+            if (!s.pressed.has(code)) { s.pressed.add(code); s.fresh.push(code); }
+            // A key held down repeats: nothing new to tell .NET.
+            if (wasHeld && e.repeat) return;
+            paint(zone, code);
+            schedule(zone);
+        });
+        zone.addEventListener('keyup', e => {
+            if (!s.active) return;
+            e.stopPropagation();
+            const code = codeOf(e);
+            if (!code || !s.held.delete(code)) return;
+            paint(zone, code);
+            schedule(zone);
+        });
+        // The key-ups of keys held while another window was in front never arrive.
+        zone.addEventListener('blur', () => { if (s.held.size) { s.held.clear(); paint(zone); } });
+    };
+
+    window.rpdKeyboardTest = {
+        // Catches keys on the zone (active) or lets them through (not active). reset starts a new round: nothing lit, nothing counted.
+        set: function (zone, dotnet, active, reset) {
+            try {
+                if (!zone) return false;
+                const s = stateOf(zone);
+                s.dotnet = dotnet;
+                hook(zone);
+                if (reset) {
+                    s.pressed.clear(); s.fresh = []; s.peak = 0; s.last = null; s.dirty = false;
+                    if (s.timer) { clearTimeout(s.timer); s.timer = 0; }
+                }
+                if (!active || reset) s.held.clear();
+                s.active = !!active;
+                paint(zone);
+                return true;
+            } catch (_) { return false; }
+        },
+        // After a new layout drew new caps.
+        repaint: function (zone) { try { if (zone && zone._rpdKb) paint(zone); } catch (_) { } },
+    };
+})();
