@@ -267,15 +267,18 @@ else
                             <span class="chip chip-na">@(group.Entries.Count == 1 ? L("History.RunCountOne") : L("History.RunCountMany", group.Entries.Count))</span>
                             @if (group.PassedCount > 0)
                             {
-                                <span class="chip chip-ok"><span class="dot dot-ok"></span>@L("History.ChipOkCount", group.PassedCount)</span>
+                                var activeOk = string.Equals(_outcome, "OK", StringComparison.OrdinalIgnoreCase);
+                                <button type="button" class="chip chip-ok chip-filter @(activeOk ? "is-active" : "")" aria-pressed="@(activeOk ? "true" : "false")" data-testid="history-chip-ok" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleOutcome("OK", group.Date)'><span class="dot dot-ok"></span>@L("History.ChipOkCount", group.PassedCount)</button>
                             }
                             @if (group.WarningCount > 0)
                             {
-                                <span class="chip chip-warn"><span class="dot dot-warning"></span>@L("History.ChipWarningCount", group.WarningCount)</span>
+                                var activeWarn = string.Equals(_outcome, "Warning", StringComparison.OrdinalIgnoreCase);
+                                <button type="button" class="chip chip-warn chip-filter @(activeWarn ? "is-active" : "")" aria-pressed="@(activeWarn ? "true" : "false")" data-testid="history-chip-warning" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleOutcome("Warning", group.Date)'><span class="dot dot-warning"></span>@L("History.ChipWarningCount", group.WarningCount)</button>
                             }
                             @if (group.CriticalCount > 0)
                             {
-                                <span class="chip chip-err"><span class="dot dot-error"></span>@L("History.ChipCriticalCount", group.CriticalCount)</span>
+                                var activeCrit = string.Equals(_outcome, "Critical", StringComparison.OrdinalIgnoreCase);
+                                <button type="button" class="chip chip-err chip-filter @(activeCrit ? "is-active" : "")" aria-pressed="@(activeCrit ? "true" : "false")" data-testid="history-chip-critical" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true" @onclick='() => ToggleOutcome("Critical", group.Date)'><span class="dot dot-error"></span>@L("History.ChipCriticalCount", group.CriticalCount)</button>
                             }
                             @if (group.OtherCount > 0)
                             {
@@ -430,6 +433,15 @@ else
     {
         _shown = HistoryQuery.PageSize;
         _dayOverrides.Clear();
+    }
+
+    private void ToggleOutcome(string outcome, DateOnly date)
+    {
+        var clearing = string.Equals(_outcome, outcome, StringComparison.OrdinalIgnoreCase);
+        _outcome = clearing ? "" : outcome;
+        ResetPaging();
+        if (!clearing)
+            _dayOverrides[date] = true;
     }
 
     private async Task SetRange(ChangeEventArgs e)

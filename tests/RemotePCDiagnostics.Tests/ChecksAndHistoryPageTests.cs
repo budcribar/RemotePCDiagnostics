@@ -937,6 +937,68 @@ public class ChecksAndHistoryPageTests : BunitContext
     }
 
     [Fact]
+    public async Task HistoryPage_OutcomeChips_FilterAndToggle()
+    {
+        var now = new DateTimeOffset(DateTimeOffset.Now.Date.AddDays(-1).AddHours(12), DateTimeOffset.Now.Offset).ToUniversalTime();
+        var older = now.AddDays(-2);
+        var history = new FakeHistoryStore(_ => new HistoryReadResult(
+        [
+            MakeEntry(now.AddHours(-1), ModuleSlugs.DriveHealth, "Drive health & free space", "OK", "C: healthy"),
+            MakeEntry(now.AddHours(-2), ModuleSlugs.Crashes, "Crashes & unexpected restarts", "Warning", "1 crash"),
+            MakeEntry(now.AddHours(-3), ModuleSlugs.EventLog, "Windows error log", "Critical", "5 errors"),
+            MakeEntry(older, ModuleSlugs.CpuStress, "CPU stress test", "OK", "Passed 1 min"),
+        ], true));
+        RegisterHistoryServices(history);
+
+        var cut = Render<HistoryPage>();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count), TimeSpan.FromSeconds(5));
+
+        // Click Warning chip on the latest day -> filters to Warning, syncs dropdown, marks chip active.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-chip-warning']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Warning", cut.Find("[data-testid='history-filter-outcome']").GetAttribute("value"));
+            var warnChip = cut.Find("[data-testid='history-chip-warning']");
+            Assert.Equal("true", warnChip.GetAttribute("aria-pressed"));
+            Assert.Contains("is-active", warnChip.GetAttribute("class"));
+            var rows = cut.FindAll("[data-testid='history-row']");
+            Assert.Single(rows);
+            Assert.Contains("1 crash", rows[0].TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // Click Warning chip again -> clears filter and restores rows.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-chip-warning']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("", cut.Find("[data-testid='history-filter-outcome']").GetAttribute("value"));
+            Assert.Equal(3, cut.FindAll("[data-testid='history-row']").Count);
+        }, TimeSpan.FromSeconds(5));
+
+        // Click Critical chip -> filters to Critical.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-chip-critical']").Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Critical", cut.Find("[data-testid='history-filter-outcome']").GetAttribute("value"));
+            var rows = cut.FindAll("[data-testid='history-row']");
+            Assert.Single(rows);
+            Assert.Contains("5 errors", rows[0].TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // Reset, then click OK chip on the older (collapsed) day -> filters to OK and expands that day.
+        await cut.InvokeAsync(() => cut.Find("[data-testid='history-chip-critical']").Click());
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid='history-chip-ok']").Count), TimeSpan.FromSeconds(5));
+        await cut.InvokeAsync(() => cut.FindAll("[data-testid='history-chip-ok']")[1].Click());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("OK", cut.Find("[data-testid='history-filter-outcome']").GetAttribute("value"));
+            var dayRows = cut.FindAll("[data-testid='history-day']");
+            Assert.Equal(2, dayRows.Count);
+            Assert.Equal("true", dayRows[1].GetAttribute("aria-expanded"));
+            Assert.Contains("Passed 1 min", cut.Find("[data-testid='history-table']").TextContent);
+        }, TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public void HistoryPage_LinkedQueryParameters_PreselectsModuleAndOpensRun()
     {
         var now = DateTimeOffset.UtcNow;
