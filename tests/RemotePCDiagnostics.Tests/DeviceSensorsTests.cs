@@ -295,7 +295,7 @@ public sealed class DeviceSensorsTests
     [Fact]
     public async Task Skip_doesnt_work_presence_timeout_and_cancel()
     {
-        var (t, clock) = await Started(Snap(Accel(), Light(200), Presence(true, 400)));
+        var (t, clock) = await Started(Snap(Accel(), Light(200), Presence(false, 1400)));
         t.Skip();
         Assert.Equal(SensorStepState.Skipped, t.Current.Steps[0].State);
         t.DoesNotWork();
@@ -333,6 +333,21 @@ public sealed class DeviceSensorsTests
             Assert.Contains("Sensor API unavailable", s.Reason);
         });
         Assert.Equal("The sensors couldn't be read: Sensor API unavailable", DeviceSensorTestService.Summary(t.Current));
+    }
+
+    [Fact]
+    public async Task Presence_passes_by_itself_once_the_sensor_detects_someone()
+    {
+        var (t, _) = await Started(Snap(Presence(false, 1400)));
+        Assert.Equal(SensorTestStep.Presence, t.Current.Current);
+        t.Observe(Snap(Presence(false, 1300)));
+        Assert.Equal(SensorTestVerdict.Running, t.Current.Verdict); // "No one" still waits for the person
+        t.Observe(Snap(Presence(true, 450)));
+        Assert.Equal(SensorTestVerdict.Passed, t.Current.Verdict);
+        var step = t.Current.Steps.Single(s => s.Step == SensorTestStep.Presence);
+        Assert.Equal(SensorStepState.Passed, step.State);
+        Assert.Equal("The sensor detected the person.", step.Reason);
+        Assert.Null(t.Current.PresenceConfirmed);
     }
 
     [Fact]
