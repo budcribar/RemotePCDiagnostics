@@ -4460,7 +4460,7 @@
   <data name="Plans.Current" xml:space="preserve"><value>当前</value></data>
   <data name="Plans.StartTrial" xml:space="preserve"><value>开始 14 天免费试用</value></data>
   <data name="Chart.InternetDelay" xml:space="preserve"><value>互联网延迟</value></data>
-  <data name="Plans.WatchOverview" xml:space="preserve"><value>观看 90 秒概览</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>观看 2 分钟概览</value></data>
   <data name="Chart.NoReply" xml:space="preserve"><value>无响应</value></data>
   <data name="Chart.RouterDelay" xml:space="preserve"><value>路由器延迟</value></data>
   <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>此电脑为 {0}，因此隐藏了仅供组织使用的 {1} 项设置。</value></data>
@@ -4623,8 +4623,9 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>已付款。请安装 Agent 以完成设置：该计划的检查和修复在 Agent 中运行。Windows 会询问一次是否允许安装程序。</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>在 Microsoft Store 版应用中销售</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>哪种套餐最适合我？</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>90 秒简明介绍免费版、Bench、Shop、Pro 与 MSP + AI 套餐。</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>2 分钟简明介绍免费版、One PC、Bench、Shop、Pro 与 MSP + AI 套餐。</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>免费版 ($0)：几分钟检查任意电脑健康状况——电池、存储、速度、屏幕、键盘、扬声器与摄像头。</value></data>
+  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC ($9 一次性)：在一台电脑上解锁代理，获得崩溃、事件日志等代理检查及安全的一键 Windows 修复。在 Windows 应用中购买，无需订阅。</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench ($19/月)：添加后台代理，获得一键 Windows 修复、实时温度与风扇读数、完整撤销历史及门户电脑管理。</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop ($29/月)：分享带有您徽标与保修信息的品牌二维码健康报告，客户可用手机扫码验证。</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro ($49/月)：经客户批准后，直接通过网页浏览器运行诊断并提供实时支持，轻松交接控制权。</value></data>

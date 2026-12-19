@@ -27,7 +27,7 @@ public sealed class PlansPageTests : BunitContext
         Assert.NotNull(cut.Find("[data-testid='plan-card-msp']"));
         Assert.NotNull(cut.Find("[data-testid='plan-current-free']"));
 
-        // Clicking Watch 90-second overview opens the modal with PlansOverview.
+        // Clicking Watch 2-minute overview opens the modal with PlansOverview.
         Assert.Empty(cut.FindAll("[data-testid='promo-video-modal']"));
         cut.Press("[data-testid='plans-watch-overview']");
         var modal = cut.Find("[data-testid='promo-video-modal']");

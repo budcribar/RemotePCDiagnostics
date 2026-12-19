@@ -4466,7 +4466,7 @@
   <data name="Plans.Current" xml:space="preserve"><value>Actuel</value></data>
   <data name="Plans.StartTrial" xml:space="preserve"><value>Commencer l’essai gratuit de 14 jours</value></data>
   <data name="Chart.InternetDelay" xml:space="preserve"><value>Délai Internet</value></data>
-  <data name="Plans.WatchOverview" xml:space="preserve"><value>Voir la présentation de 90 secondes</value></data>
+  <data name="Plans.WatchOverview" xml:space="preserve"><value>Voir la présentation de 2 minutes</value></data>
   <data name="Chart.NoReply" xml:space="preserve"><value>Aucune réponse</value></data>
   <data name="Chart.RouterDelay" xml:space="preserve"><value>Délai du routeur</value></data>
   <data name="SecurityAudit.ProfileUser" xml:space="preserve"><value>Ce PC est {0} ; les {1} paramètres réservés aux organisations sont donc masqués.</value></data>
@@ -4629,8 +4629,9 @@
   <data name="Plans.Home.PaidInstallAgent" xml:space="preserve"><value>Payé. Installez l'Agent pour terminer : les vérifications et réparations du forfait s'y exécutent. Windows demande une fois d'autoriser le programme d'installation.</value></data>
   <data name="Plans.Home.StoreOnly" xml:space="preserve"><value>Vendu dans l'application Microsoft Store</value></data>
   <data name="Promo.PlansOverview.Title" xml:space="preserve"><value>Quel forfait est fait pour moi ?</value></data>
-  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Une présentation claire de 90 secondes de Gratuit, Bench, Shop, Pro et MSP + AI.</value></data>
+  <data name="Promo.PlansOverview.Subtitle" xml:space="preserve"><value>Une présentation claire de 2 minutes de Gratuit, One PC, Bench, Shop, Pro et MSP + AI.</value></data>
   <data name="Promo.PlansOverview.Highlight1" xml:space="preserve"><value>Gratuit (0 $) : Vérifiez la santé de tout PC en quelques minutes — batterie, stockage, vitesse, écran, clavier, haut-parleurs et webcam.</value></data>
+  <data name="Promo.PlansOverview.HighlightOnePc" xml:space="preserve"><value>One PC (9 $ une fois) : Débloquez l'Agent sur un PC pour les vérifications comme les plantages et le journal d'événements, plus des réparations Windows sûres en un clic. Acheté dans l'app Windows, sans abonnement.</value></data>
   <data name="Promo.PlansOverview.Highlight2" xml:space="preserve"><value>Bench (19 $/mois) : Ajoutez l'Agent en arrière-plan pour les réparations Windows en un clic, températures et ventilateurs en direct, historique d'annulation complet et vos PC dans le Portail.</value></data>
   <data name="Promo.PlansOverview.Highlight3" xml:space="preserve"><value>Shop (29 $/mois) : Partagez des rapports de santé QR avec votre logo et vos garanties que les clients peuvent scanner et vérifier sur leur téléphone.</value></data>
   <data name="Promo.PlansOverview.Highlight4" xml:space="preserve"><value>Pro (49 $/mois) : Exécutez des diagnostics et aidez vos clients en direct depuis votre navigateur avec leur accord et un passage de contrôle fluide.</value></data>
