@@ -94,4 +94,29 @@ public sealed class PlansPageTests : BunitContext
         Assert.Empty(cut.FindAll("[data-testid='plan-install-agent-home']"));
         Assert.Contains("ready", cut.Find("[data-testid='plan-cta-home']").TextContent);
     }
+
+    [Fact]
+    public void The_shops_installer_leaves_out_the_one_pc_plan_it_cannot_sell()
+    {
+        var cut = Render<PlansCatalog>(p => p.Add(c => c.StoreApp, false));
+        Assert.Empty(cut.FindAll("[data-testid='plan-card-home']"));
+        Assert.NotNull(cut.Find("[data-testid='plan-card-free']"));
+        Assert.NotNull(cut.Find("[data-testid='plan-card-bench']"));
+
+        var store = Render<PlansCatalog>(p => p.Add(c => c.StoreApp, true));
+        Assert.NotNull(store.Find("[data-testid='plan-card-home']"));
+    }
+
+    [Fact]
+    public void Plans_page_in_the_shops_installer_has_no_one_pc_card()
+    {
+        using var monitor = new AgentModeMonitor(_ => AgentModeSnapshot.LocalOnly, startLoop: false);
+        Services.AddSingleton(monitor);
+        Services.AddSingleton(new RemotePCDiagnostics.Core.Plans.PlanEntitlements(() => false, () => false, null, () => ""));
+
+        var cut = Render<PlansPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid='plan-card-home']"));
+        Assert.NotNull(cut.Find("[data-testid='plan-card-shop']"));
+    }
 }

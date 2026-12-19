@@ -2,7 +2,9 @@
 
 @{
     var effectiveVideo = OverviewVideo ?? PromoVideos.PlansOverview;
-    var effectiveTiers = Tiers ?? PlanTierCatalog.Default;
+    var effectiveTiers = (Tiers ?? PlanTierCatalog.Default)
+        .Where(t => StoreApp || !(t.PurchaseInApp || t.Id == RemotePCDiagnostics.Core.Plans.PlanTiers.Id(RemotePCDiagnostics.Core.Plans.PlanTier.Home)))
+        .ToList();
     var effectiveTrialNote = TrialNote ?? L("Plans.TrialNote");
 }
 
@@ -138,6 +140,12 @@
 
     /// <summary>The Portal download of the Agent for this PC, while this PC has the $9 plan but no Agent; null otherwise.</summary>
     [Parameter] public string? InstallAgentHref { get; set; }
+
+    /// <summary>
+    /// The Microsoft Store app. The $9 one-PC plan is bought only there, and the shop's installer already counts as Bench, so outside the
+    /// Store app its card is left out. Defaults to true so a catalog shown on its own lists every plan.
+    /// </summary>
+    [Parameter] public bool StoreApp { get; set; } = true;
 
     public sealed record PlanTierCard(
         string Id,
