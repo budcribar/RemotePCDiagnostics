@@ -788,4 +788,37 @@ public class PointerTestPageTests : BunitContext
         PressEveryKey();
         Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.KeyboardOutcome);
     }
+
+    [Fact]
+    public async Task Keys_from_the_page_script_count_in_batches_and_pass_the_test()
+    {
+        // Sweeping a finger along a row of keys sent a .NET event and a render for every keydown and keyup, fell behind and looked hung.
+        // The page script now catches the keys and sends them in batches; the card is told to start it with a new round.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var hw = new FakePhysicalInput(Mouse);
+        var qa = new PhysicalBenchQaService();
+        Services.AddSingleton(new AppServices(PhysicalQa: qa, PhysicalInput: hw));
+        var card = Render<RemotePCDiagnostics.UI.Shared.PhysicalBenchQaCard>(p => p
+            .Add(c => c.Service, qa).Add(c => c.FilterSection, "keyboard").Add(c => c.CardShell, false));
+
+        card.Press("[data-testid='keyboard-capture-toggle']");
+        var set = JSInterop.Invocations["rpdKeyboardTest.set"].Last();
+        Assert.Equal(true, set.Arguments[2]);
+        Assert.Equal(true, set.Arguments[3]);
+
+        var codes = card.FindAll(".kb-cap").Select(g => g.GetAttribute("data-code")!).Distinct().ToList();
+        Assert.True(codes.Count > 10);
+        var row = codes.Take(6).ToArray();
+        await card.InvokeAsync(() => card.Instance.OnKeysCaptured(new() { Pressed = row, Held = row[^2..], Peak = 3, Last = "y" }));
+
+        Assert.Equal(6, qa.Current.UniqueKeysPressed);
+        Assert.Equal(3, qa.Current.PeakKeyRollover);
+        Assert.Equal(4, card.FindAll(".kb-cap-hit").Count);
+        Assert.Equal(2, card.FindAll(".kb-cap-held").Count);
+
+        await card.InvokeAsync(() => card.Instance.OnKeysCaptured(new() { Pressed = codes.Skip(6).ToArray(), Held = [], Peak = 2 }));
+        Assert.Equal(PhysicalCheckOutcome.Passed, qa.Current.KeyboardOutcome);
+        // The test ended, so the script stops catching keys.
+        Assert.Equal(false, JSInterop.Invocations["rpdKeyboardTest.set"].Last().Arguments[2]);
+    }
 }
