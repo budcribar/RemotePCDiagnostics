@@ -100,7 +100,8 @@ public sealed class MicToSpeakerModule(IAudioIo io, ILogger? log = null, IAudioS
             { HeardByListener: false } => (DiagnosticStatus.Error, "The microphone picked up sound, but it wasn't heard through the speakers. Check the speaker, volume and mute."),
             _ => (DiagnosticStatus.Warning, "The microphone picked up sound. Did you hear it through the speakers? Choose I heard it or I didn't hear it."),
         };
-        return new DiagnosticResult<MicToSpeakerReport>(Name, status, msg, DateTimeOffset.Now, r);
+        var awaiting = r.Notice != AudioVerdicts.PrivacyMessage && !r.FeedbackDetected && r.MicHeardSomething && r.HeardByListener is null;
+        return new DiagnosticResult<MicToSpeakerReport>(Name, status, msg, DateTimeOffset.Now, r) { AwaitingUser = awaiting };
     }
 
     /// <summary>Records the person's "I heard it" / "I didn't hear it" answer on the latest result.</summary>

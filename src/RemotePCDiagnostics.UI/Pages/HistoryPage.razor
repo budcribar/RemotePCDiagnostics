@@ -416,7 +416,13 @@ else
             // Event Log reads can take a moment: never on the render thread.
             var read = await Task.Run(() => History.Read(within));
             // Cancelled runs produced no result; rapid Security audit post-fix re-checks collapse to the latest run.
-            _result = read with { Entries = HistoryQuery.CollapseSecurityAuditRechecks(HistoryQuery.WithoutCancelled(HistoryNames.Normalize(read.Entries, Diagnostics.Catalog))) };
+            // Temporary pre-release cleanup: hide legacy interactive waiting-for-user prompts logged as Warning before AwaitingUser.
+            _result = read with
+            {
+                Entries = HistoryQuery.CollapseSecurityAuditRechecks(
+                    HistoryQuery.WithoutObsoleteInteractivePrompts(
+                        HistoryQuery.WithoutCancelled(HistoryNames.Normalize(read.Entries, Diagnostics.Catalog))))
+            };
             if (_open is { } previous)
             {
                 _open = _result.Entries.FirstOrDefault(entry => entry.TimeUtc == previous.TimeUtc &&

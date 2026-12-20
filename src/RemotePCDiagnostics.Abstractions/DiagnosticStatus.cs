@@ -18,6 +18,12 @@ public record DiagnosticResult(
     /// </summary>
     public bool Cancelled { get; init; }
 
+    /// <summary>
+    /// Waiting for the user to finish or answer an interactive test (not a finished verdict). Shown on the interactive page,
+    /// never written to History or the event log.
+    /// </summary>
+    public bool AwaitingUser { get; init; }
+
     /// <summary>The hardware instance this result is for (<see cref="ModuleInstance.Key"/>), or null for the module as a whole.</summary>
     public string? InstanceKey { get; init; }
     /// <summary>The instance's label at run time ("Samsung 990 Pro 2 TB, Disk 1").</summary>

@@ -39,7 +39,7 @@ public sealed class FileHistoryStore : ILogSink, IHistoryStore
         PurgeObsoleteRecords();
     }
 
-    // Temporary pre-release cleanup: drop obsolete retired-module records from events.jsonl on startup.
+    // Temporary pre-release cleanup: drop obsolete retired-module and interactive prompt records from events.jsonl on startup.
     // Safe to delete once test machines have launched once.
     private void PurgeObsoleteRecords()
     {
@@ -50,8 +50,21 @@ public sealed class FileHistoryStore : ILogSink, IHistoryStore
                 if (!File.Exists(FilePath)) return;
                 var lines = File.ReadAllLines(FilePath);
                 var kept = lines.Where(l =>
-                    !l.Contains("module=BsodHistory", StringComparison.OrdinalIgnoreCase) &&
-                    !l.Contains("module=WifiConfig", StringComparison.OrdinalIgnoreCase)).ToArray();
+                {
+                    if (l.Contains("module=BsodHistory", StringComparison.OrdinalIgnoreCase) ||
+                        l.Contains("module=WifiConfig", StringComparison.OrdinalIgnoreCase))
+                        return false;
+                    try
+                    {
+                        var line = JsonSerializer.Deserialize<Line>(l, Json);
+                        if (line is not null && line.Id == LogEventIds.TestResult &&
+                            HistoryEventParser.Parse(line.Message, line.Time) is { } entry &&
+                            HistoryQuery.IsObsoleteInteractivePrompt(entry.Outcome, entry.Summary))
+                            return false;
+                    }
+                    catch (JsonException) { }
+                    return true;
+                }).ToArray();
                 if (kept.Length < lines.Length)
                     File.WriteAllLines(FilePath, kept);
             }

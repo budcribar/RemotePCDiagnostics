@@ -257,7 +257,10 @@ public static class AudioDevicesTest
     public static DiagnosticResult ToResult(AudioDevicesReport r)
     {
         var (status, msg) = Outcome(r);
-        return new DiagnosticResult<AudioDevicesReport>(ModuleSlugs.AudioDevices, status, msg, DateTimeOffset.Now, r);
+        var awaiting = r.Devices.Count > 0 && r.Devices.Any(d => d.Testable)
+            && !r.Devices.Any(d => d.Outcome is AudioDeviceOutcome.Failed or AudioDeviceOutcome.Warning)
+            && r.Untested > 0;
+        return new DiagnosticResult<AudioDevicesReport>(ModuleSlugs.AudioDevices, status, msg, DateTimeOffset.Now, r) { AwaitingUser = awaiting };
     }
 
     public static AudioDevicesReport Replace(AudioDevicesReport r, AudioDeviceRow row) =>

@@ -458,4 +458,40 @@ public sealed class HistoryTests
         var summary = HistorySummary.Build([legacyEntry], now: now);
         Assert.Equal("Firewall", Assert.Single(summary.Fixes).Category);
     }
+
+    [Fact]
+    public void ObsoleteInteractivePrompts_AreIdentified_AndPurgedFromFileHistoryStore()
+    {
+        Assert.True(HistoryQuery.IsObsoleteInteractivePrompt("Warning", "3 devices to test. Play each speaker and record each microphone."));
+        Assert.True(HistoryQuery.IsObsoleteInteractivePrompt("Warning", "2 of 3 devices tested. 1 device left."));
+        Assert.True(HistoryQuery.IsObsoleteInteractivePrompt("Warning", "3 ports tested. Did every device work? Choose Yes or No."));
+        Assert.True(HistoryQuery.IsObsoleteInteractivePrompt("Warning", "Did you hear the sound on the left, then the right? Choose what you heard."));
+        Assert.True(HistoryQuery.IsObsoleteInteractivePrompt("Warning", "The microphone picked up sound. Did you hear it through the speakers? Choose I heard it or I didn't hear it."));
+        Assert.False(HistoryQuery.IsObsoleteInteractivePrompt("Warning", "1 device needs a look: Speakers."));
+        Assert.False(HistoryQuery.IsObsoleteInteractivePrompt("Error", "2 of 3 devices tested. 1 device left."));
+
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-hist-purge-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var initial = new FileHistoryStore(dir);
+            var promptMsg = ResultEventLogger.Format(
+                new DiagnosticResult(ModuleSlugs.UsbPortCheck, DiagnosticStatus.Warning, "3 ports tested. Did every device work? Choose Yes or No.", DateTimeOffset.UtcNow),
+                null);
+            var realMsg = ResultEventLogger.Format(
+                new DiagnosticResult(ModuleSlugs.UsbPortCheck, DiagnosticStatus.Warning, "Passed with warnings: 3 ports tested, 1 at USB 2 speed with a USB 3 device.", DateTimeOffset.UtcNow),
+                null);
+            initial.Write(new LogEntry(LogEventIds.TestResult, LogLevel.Warning, promptMsg));
+            initial.Write(new LogEntry(LogEventIds.TestResult, LogLevel.Warning, realMsg));
+
+            var reloaded = new FileHistoryStore(dir);
+            var entries = reloaded.Read(null).Entries;
+            var single = Assert.Single(entries);
+            Assert.Contains("Passed with warnings", single.Summary);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
 }

@@ -105,6 +105,7 @@ public sealed class ResultEventLogger
             if (r.Status == DiagnosticStatus.NotRun) return;
             var key = r.InstanceKey is { } ik ? r.ModuleName + "#" + ik : r.ModuleName;
             if (r.Status == DiagnosticStatus.Running) { _started[key] = r.Timestamp; return; }
+            if (r.AwaitingUser) return; // intermediate interactive prompt, not a finished verdict
             if (r.Payload is InstanceResults) { _started.TryRemove(key, out _); return; } // each instance was logged on its own
             if (_last.TryGetValue(key, out var x))
             {
