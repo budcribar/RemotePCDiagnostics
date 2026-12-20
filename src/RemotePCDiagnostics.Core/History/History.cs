@@ -325,23 +325,6 @@ public static class HistoryQuery
     public static IReadOnlyList<HistoryEntry> WithoutCancelled(IEnumerable<HistoryEntry> entries) =>
         entries.Where(e => !string.Equals(e.Outcome, "Cancelled", StringComparison.OrdinalIgnoreCase)).ToList();
 
-    // Temporary pre-release cleanup: identifies legacy interactive waiting-for-user prompts logged as Warning
-    // before DiagnosticResult.AwaitingUser stopped recording them. Safe to delete before Windows Store release.
-    public static bool IsObsoleteInteractivePrompt(string? outcome, string? summary)
-    {
-        if (!string.Equals(outcome, "Warning", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(summary))
-            return false;
-        return summary.Contains("Play each speaker and record each microphone.", StringComparison.OrdinalIgnoreCase)
-            || summary.Contains("devices tested.", StringComparison.OrdinalIgnoreCase) && summary.Contains(" left.", StringComparison.OrdinalIgnoreCase)
-            || summary.Contains("Did every device work? Choose Yes or No.", StringComparison.OrdinalIgnoreCase)
-            || summary.Contains("Did you hear the sound on the left, then the right? Choose what you heard.", StringComparison.OrdinalIgnoreCase)
-            || summary.Contains("Did you hear it through the speakers? Choose I heard it or I didn't hear it.", StringComparison.OrdinalIgnoreCase)
-            || summary.Contains("Did each monitor show a picture?", StringComparison.OrdinalIgnoreCase);
-    }
-
-    public static IReadOnlyList<HistoryEntry> WithoutObsoleteInteractivePrompts(IEnumerable<HistoryEntry> entries) =>
-        entries.Where(e => !IsObsoleteInteractivePrompt(e.Outcome, e.Summary)).ToList();
-
     /// <summary>
     /// Default gap between consecutive Security audit runs that belong to the same fix/re-check burst.
     /// Applying fixes on the Security audit page re-checks automatically after each fix; collapsing those rapid
