@@ -603,4 +603,39 @@ public class StoreReinstallTests
         Assert.Equal(ChangeKind.RegistryValue, Assert.Single(j.All).Kind);
         Assert.Null(svc.UndoFor("remove-xbox"));
     }
+
+    [Fact]
+    public void LegacyNotUndoableGetHelp_UpgradesToStoreReinstall_AndPersists()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rpcd-journal-mig-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "changes.json");
+        try
+        {
+            var seed = new FileChangeJournal(path);
+            seed.Add(Undoability.Permanent(
+                "appx|Microsoft.GetHelp_8wekyb3d8bbwe|11111111222233334444555566667777",
+                "Get Help removed (Microsoft.GetHelp, 304 MB) — reinstall from the Microsoft Store to get it back",
+                "tech"));
+            seed.Add(Undoability.Permanent("updates|KB12345", "Installed Windows update", "tech"));
+
+            var migrated = new FileChangeJournal(path);
+            var getHelp = Assert.Single(migrated.All, r => r.Kind == ChangeKind.StoreReinstall);
+            Assert.Equal("Microsoft.GetHelp_8wekyb3d8bbwe", getHelp.Target);
+            Assert.Equal("9PKDZBMV1H3T", getHelp.Previous);
+            Assert.Contains("304 MB", getHelp.Label);
+            Assert.Contains("undo reinstalls it from the Microsoft Store", getHelp.Label);
+
+            var update = Assert.Single(migrated.All, r => r.Kind == ChangeKind.NotUndoable);
+            Assert.Equal("updates|KB12345", update.Target);
+
+            // Re-reading from disk confirms the upgraded record was persisted.
+            var reloaded = new FileChangeJournal(path);
+            Assert.Single(reloaded.All, r => r.Kind == ChangeKind.StoreReinstall && r.Target == "Microsoft.GetHelp_8wekyb3d8bbwe");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
 }
