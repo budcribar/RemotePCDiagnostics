@@ -2201,7 +2201,9 @@ p.meta.stress-intro { max-width: none; margin: 0 0 var(--space-5); padding: var(
 .plans-hero { padding: 18px 20px; margin-bottom: var(--space-5); }
 .plans-hero-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .plans-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: stretch; }
+.plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+@media (max-width: 900px) { .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .plans-grid { grid-template-columns: minmax(0, 1fr); } }
 .plan-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; }
 .plan-card-featured { border: 2px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft, rgba(59, 130, 246, 0.12)); }
 .plan-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
