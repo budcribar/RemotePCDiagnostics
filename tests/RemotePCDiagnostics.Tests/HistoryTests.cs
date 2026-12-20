@@ -321,6 +321,10 @@ public sealed class HistoryTests
             E(now, "CPUSTRESS", m: [("MaxCpuTemperatureC", "79")]),
         };
         Assert.NotNull(HistoryQuery.TrendKey("cpustress"));
+        Assert.NotNull(HistoryQuery.TrendKey("gpustress"));
+        Assert.Null(HistoryQuery.TrendKey(ModuleSlugs.MemoryTest));
+        Assert.Null(HistoryQuery.TrendKey(ModuleSlugs.DiskSpeed));
+        Assert.Null(HistoryQuery.TrendKey(ModuleSlugs.NetworkTest));
         Assert.Equal(new[] { 72.5, 79.0 }, HistoryQuery.Trend(list, "cpustress").Select(p => p.Value));
         Assert.Equal(new[] { 72.5, 79.0 }, HistoryQuery.Trend(list, "CpuStress").Select(p => p.Value));
     }
