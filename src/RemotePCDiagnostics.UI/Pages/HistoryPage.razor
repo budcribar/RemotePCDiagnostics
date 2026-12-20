@@ -46,16 +46,6 @@
 @if (_result is not null)
 {
     <div class="cards" data-testid="history-summary-cards" style="margin-bottom: var(--space-8);">
-        <div class="card" data-testid="history-summary-disk">
-            <div class="card-head"><span class="icon-badge"><Icon Name="disk" /></span><strong>@L("History.CardDiskReclaimed")</strong></div>
-            <div class="headline">@impact.DiskHeadline</div>
-            <CardList Text="@impact.DiskMeta" />
-        </div>
-        <div class="card" data-testid="history-summary-memory">
-            <div class="card-head"><span class="icon-badge"><Icon Name="mem" /></span><strong>@L("History.CardMemorySaved")</strong></div>
-            <div class="headline">@impact.MemoryHeadline</div>
-            <CardList Text="@impact.MemoryMeta" />
-        </div>
         <div class="card" data-testid="history-summary-fixes">
             <div class="card-head"><span class="icon-badge"><Icon Name="svc" /></span><strong>@L("History.CardAutomatedFixes")</strong></div>
             <div class="headline">@impact.FixesHeadline</div>

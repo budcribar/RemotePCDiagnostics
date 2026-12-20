@@ -66,6 +66,7 @@ public sealed record HistoryImpactSummary(
             if (MemoryFixesCount > 0) parts.Add(AreaModuleBase.Plural(MemoryFixesCount, "memory fix", "memory fixes"));
             if (AppsRemovedCount > 0) parts.Add(AreaModuleBase.Plural(AppsRemovedCount, "app removal"));
             if (StorageFixesCount > 0) parts.Add(AreaModuleBase.Plural(StorageFixesCount, "storage fix", "storage fixes"));
+            if (TempFilesCleaned > 0) parts.Add($"{TempFilesCleaned.ToString("N0", CultureInfo.InvariantCulture)} {(TempFilesCleaned == 1 ? "file" : "files")} cleaned");
             return parts.Count > 0 ? string.Join(" · ", parts) : $"{SuccessfulFixesCount} of {TotalFixesCount} succeeded";
         }
     }
