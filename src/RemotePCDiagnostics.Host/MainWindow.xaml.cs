@@ -335,6 +335,9 @@ public partial class MainWindow : Window
         if (remote) WatchRemoteSession(launch.ServerUri!, sessionCtx.SessionId, launch.Unattended);
         // Typed app messages from Admin over the relay (checks.run, checks.status, ...), answered by the same services the pages use.
         RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(RemoteBlazorWebView.AppMessages, _provider);
+        // Allow browsers to cache static assets (CSS, JS, WASM, images, fonts) instead of MAUI's default no-store.
+        RemoteBlazorWebView.StaticContentCacheControlProvider = static req =>
+            StaticAssetCachePolicy.CacheControlFor(req.Uri, req.ContentType);
         // Last: setting HostPage starts the control, and the server, group and id must be set before it (which is why it is not in the XAML).
         RemoteBlazorWebView.HostPage = HostPage;
         StartupProfiler.Mark("HostPageAssigned");

@@ -175,6 +175,9 @@ var window = app.MainWindow!;
 // Like the Windows app, set it before the window connects (it creates the session when it starts).
 if (session.Mode == SessionMode.Remote && !string.IsNullOrWhiteSpace(launch.Group))
     window.Group = launch.Group;
+// Allow browsers to cache static assets (CSS, JS, WASM, images, fonts) instead of MAUI's default no-store.
+window.StaticContentCacheControlProvider = static req =>
+    StaticAssetCachePolicy.CacheControlFor(req.Uri, req.ContentType);
 window.SetTitle($"Remote PC Diagnostics: {session.MachineName}").SetSize(1400, 900);
 // Typed app messages from Admin over the relay (checks.run, checks.status, ...), answered by the same services the pages use.
 RemotePCDiagnostics.Commands.RpcdAppMessages.MapRpcdCommands(window.AppMessages, services);
