@@ -1,10 +1,7 @@
-using System.Collections.Frozen;
 using System.IO.Pipes;
 using System.Net.Sockets;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
-using Microsoft.AspNetCore.Connections;
 
 namespace AgentGrpcSpike;
 
@@ -17,39 +14,18 @@ internal sealed record PeerInfo(
     string TransportDetail);
 
 /// <summary>
-/// Captures peer identity from a Kestrel named-pipe or Unix domain socket connection.
-/// This is the key spike check: proving what Kestrel exposes on Windows and Linux.
+/// Zero-reflection peer identity helpers called directly by <see cref="IpcConnectionListenerFactory"/>
+/// on the owned <see cref="NamedPipeServerStream"/> (Windows) or <see cref="Socket"/> (Linux).
 /// </summary>
 internal static class PeerIdentity
 {
     public static readonly object ContextItemKey = new();
+    public static readonly object PeerAccessorKey = new();
 
-    public static PeerInfo InspectConnection(ConnectionContext context)
+    public static PeerInfo InspectNamedPipeBasic(NamedPipeServerStream pipe)
     {
-        if (OperatingSystem.IsWindows())
-            return InspectWindowsNamedPipe(context);
-        if (OperatingSystem.IsLinux())
-            return InspectLinuxUnixSocket(context);
-        return new PeerInfo("unsupported OS", null, null, null, null, context.GetType().Name);
-    }
-
-    private static PeerInfo InspectWindowsNamedPipe(ConnectionContext context)
-    {
-        // Try to locate the underlying NamedPipeServerStream held by Kestrel's NamedPipeConnectionContext.
-        // Kestrel does not publicly expose the raw NamedPipeServerStream handle on a documented interface
-        // in all versions; this spike checks both ConnectionItems and transport reflection so we see
-        // immediately what works on .NET 11.
-        NamedPipeServerStream? pipe = TryFindNamedPipeStream(context);
-        if (pipe is null)
-        {
-            return new PeerInfo(
-                Summary: "windows-named-pipe (underlying stream NOT exposed via Kestrel ConnectionContext)",
-                ClientPid: null,
-                ClientUid: null,
-                ClientExePath: null,
-                IsAdministrator: null,
-                TransportDetail: context.GetType().FullName ?? context.GetType().Name);
-        }
+        if (!OperatingSystem.IsWindows())
+            return new PeerInfo("non-windows", null, null, null, null, "windows-named-pipe");
 
         int? clientPid = null;
         string? exePath = null;
@@ -58,6 +34,15 @@ internal static class PeerIdentity
             clientPid = (int)pid;
             exePath = TryGetProcessExePath(pid);
         }
+
+        var summary = $"pid={clientPid?.ToString() ?? "?"} exe={exePath ?? "?"} user=? admin=?";
+        return new PeerInfo(summary, clientPid, null, exePath, null, "windows-named-pipe");
+    }
+
+    public static PeerInfo InspectNamedPipeWithImpersonation(NamedPipeServerStream pipe, PeerInfo basic)
+    {
+        if (!OperatingSystem.IsWindows())
+            return basic;
 
         bool? isAdmin = null;
         string? userName = null;
@@ -76,74 +61,14 @@ internal static class PeerIdentity
             userName = $"impersonation-note: {ex.GetType().Name}: {ex.Message}";
         }
 
-        var summary = $"pid={clientPid?.ToString() ?? "?"} exe={exePath ?? "?"} user={userName ?? "?"} admin={isAdmin?.ToString() ?? "?"}";
-        return new PeerInfo(summary, clientPid, null, exePath, isAdmin, "windows-named-pipe");
+        var summary = $"pid={basic.ClientPid?.ToString() ?? "?"} exe={basic.ClientExePath ?? "?"} user={userName ?? "?"} admin={isAdmin?.ToString() ?? "?"}";
+        return basic with { Summary = summary, IsAdministrator = isAdmin };
     }
 
-    private static NamedPipeServerStream? TryFindNamedPipeStream(object root)
+    public static PeerInfo InspectUnixSocket(Socket socket)
     {
-        // Check common feature/property/field names on Kestrel's NamedPipeConnectionContext.
-        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
-        var queue = new Queue<(object Obj, int Depth)>();
-        queue.Enqueue((root, 0));
-
-        while (queue.Count > 0)
-        {
-            var (obj, depth) = queue.Dequeue();
-            if (depth > 3 || !visited.Add(obj))
-                continue;
-            if (obj is NamedPipeServerStream nps)
-                return nps;
-
-            var type = obj.GetType();
-            if (type.Namespace is null || !type.Namespace.StartsWith("Microsoft.AspNetCore.Server.Kestrel", StringComparison.Ordinal))
-                continue;
-
-            foreach (var prop in type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-            {
-                if (prop.GetIndexParameters().Length != 0)
-                    continue;
-                if (!prop.PropertyType.IsClass && !prop.PropertyType.IsInterface)
-                    continue;
-                try
-                {
-                    var val = prop.GetValue(obj);
-                    if (val is not null)
-                        queue.Enqueue((val, depth + 1));
-                }
-                catch { }
-            }
-
-            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
-            {
-                if (!field.FieldType.IsClass && !field.FieldType.IsInterface)
-                    continue;
-                try
-                {
-                    var val = field.GetValue(obj);
-                    if (val is not null)
-                        queue.Enqueue((val, depth + 1));
-                }
-                catch { }
-            }
-        }
-
-        return null;
-    }
-
-    private static PeerInfo InspectLinuxUnixSocket(ConnectionContext context)
-    {
-        var socket = TryFindSocket(context);
-        if (socket is null)
-        {
-            return new PeerInfo(
-                Summary: "linux-uds (underlying Socket NOT exposed via Kestrel ConnectionContext)",
-                ClientPid: null,
-                ClientUid: null,
-                ClientExePath: null,
-                IsAdministrator: null,
-                TransportDetail: context.GetType().FullName ?? context.GetType().Name);
-        }
+        if (!OperatingSystem.IsLinux())
+            return new PeerInfo("non-linux", null, null, null, null, "linux-uds");
 
         try
         {
@@ -171,41 +96,6 @@ internal static class PeerIdentity
         {
             return new PeerInfo($"SO_PEERCRED error: {ex.Message}", null, null, null, null, "linux-uds");
         }
-    }
-
-    private static Socket? TryFindSocket(object root)
-    {
-        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
-        var queue = new Queue<(object Obj, int Depth)>();
-        queue.Enqueue((root, 0));
-
-        while (queue.Count > 0)
-        {
-            var (obj, depth) = queue.Dequeue();
-            if (depth > 3 || !visited.Add(obj))
-                continue;
-            if (obj is Socket sock)
-                return sock;
-
-            var type = obj.GetType();
-            if (type.Namespace is null || !type.Namespace.StartsWith("Microsoft.AspNetCore.Server.Kestrel", StringComparison.Ordinal))
-                continue;
-
-            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
-            {
-                if (!field.FieldType.IsClass && !field.FieldType.IsInterface)
-                    continue;
-                try
-                {
-                    var val = field.GetValue(obj);
-                    if (val is not null)
-                        queue.Enqueue((val, depth + 1));
-                }
-                catch { }
-            }
-        }
-
-        return null;
     }
 
     private static string? TryGetProcessExePath(uint pid)

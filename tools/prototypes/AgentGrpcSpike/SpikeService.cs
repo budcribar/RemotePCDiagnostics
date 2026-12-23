@@ -20,6 +20,7 @@ internal sealed class ReadOnlyOpsInterceptor(SpikeOptions options) : Interceptor
     private static readonly FrozenSet<string> ReadOnlyMethods = new[]
     {
         "/rpcd.agent.spike.v1.AgentControlSpike/GetStatus",
+        "/rpcd.agent.spike.v1.AgentControlSpike/ReadState",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     private void Authorize(ServerCallContext context)
@@ -59,12 +60,18 @@ internal sealed class ReadOnlyOpsInterceptor(SpikeOptions options) : Interceptor
 
 internal sealed class SpikeService(SpikeOptions options) : AgentControlSpike.AgentControlSpikeBase
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> StateStore = new(StringComparer.Ordinal);
+
     public override Task<SpikeStatus> GetStatus(Empty request, ServerCallContext context)
     {
         var httpContext = context.GetHttpContext();
-        var peer = httpContext.Items.TryGetValue(PeerIdentity.ContextItemKey, out var value) && value is PeerInfo info
-            ? info
-            : new PeerInfo("not-captured", null, null, null, null, "unknown");
+        PeerInfo peer;
+        if (httpContext.Items.TryGetValue(PeerIdentity.PeerAccessorKey, out var accessor) && accessor is Func<PeerInfo> resolve)
+            peer = resolve();
+        else if (httpContext.Items.TryGetValue(PeerIdentity.ContextItemKey, out var value) && value is PeerInfo info)
+            peer = info;
+        else
+            peer = new PeerInfo("not-captured", null, null, null, null, "unknown");
 
         return Task.FromResult(new SpikeStatus
         {
@@ -78,6 +85,17 @@ internal sealed class SpikeService(SpikeOptions options) : AgentControlSpike.Age
         });
     }
 
+    public override Task<ReadStateResponse> ReadState(ReadStateRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "name is required."));
+
+        var resp = new ReadStateResponse { Ok = true };
+        if (StateStore.TryGetValue(request.Name, out var json))
+            resp.Json = json;
+        return Task.FromResult(resp);
+    }
+
     public override Task<OperationResult> WriteState(WriteStateRequest request, ServerCallContext context)
     {
         if (string.IsNullOrWhiteSpace(request.OperationId))
@@ -87,6 +105,10 @@ internal sealed class SpikeService(SpikeOptions options) : AgentControlSpike.Age
 
         var deleted = !request.HasJson;
         var bytes = deleted ? 0 : System.Text.Encoding.UTF8.GetByteCount(request.Json);
+        if (deleted)
+            StateStore.TryRemove(request.Name, out _);
+        else
+            StateStore[request.Name] = request.Json;
 
         return Task.FromResult(new OperationResult
         {

@@ -9,6 +9,9 @@ service AgentControlSpike {
   // Read-only unary (allowed on restricted standard-user pipe/socket).
   rpc GetStatus(google.protobuf.Empty) returns (SpikeStatus);
 
+  // Read-only unary state fetch (allowed on restricted standard-user pipe/socket).
+  rpc ReadState(ReadStateRequest) returns (ReadStateResponse);
+
   // Mutating unary (requires admin/unrestricted caller; unset json deletes).
   rpc WriteState(WriteStateRequest) returns (OperationResult);
 
@@ -24,6 +27,15 @@ message SpikeStatus {
   string transport = 5;
   string os = 6;
   string peer_summary = 7;
+}
+
+message ReadStateRequest {
+  string name = 1;
+}
+
+message ReadStateResponse {
+  bool ok = 1;
+  optional string json = 2;
 }
 
 message WriteStateRequest {

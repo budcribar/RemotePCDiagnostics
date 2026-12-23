@@ -66,6 +66,7 @@ static WebApplication BuildServer(string endpoint, bool restrict)
     builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
     builder.Services.AddSingleton(spikeOptions);
+    builder.Services.AddSingleton<IConnectionListenerFactory, IpcConnectionListenerFactory>();
     builder.Services.AddGrpc(o =>
     {
         o.MaxReceiveMessageSize = MaxMessageBytes;
@@ -77,29 +78,27 @@ static WebApplication BuildServer(string endpoint, bool restrict)
     {
         kestrel.Limits.MaxRequestBodySize = MaxMessageBytes;
 
-        void ConfigureListen(ListenOptions listen)
-        {
-            listen.Protocols = HttpProtocols.Http2;
-            listen.Use(next => async connection =>
-            {
-                var peer = PeerIdentity.InspectConnection(connection);
-                connection.Items[PeerIdentity.ContextItemKey] = peer;
-                await next(connection);
-            });
-        }
+        var ipcEndPoint = OperatingSystem.IsWindows()
+            ? new IpcEndPoint(endpoint, isNamedPipe: true)
+            : new IpcEndPoint(
+                endpoint,
+                isNamedPipe: false,
+                unixSocketMode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 
-        if (OperatingSystem.IsWindows())
-            kestrel.ListenNamedPipe(endpoint, ConfigureListen);
-        else
-            kestrel.ListenUnixSocket(endpoint, ConfigureListen);
+        kestrel.Listen(ipcEndPoint, listen => listen.Protocols = HttpProtocols.Http2);
     });
 
     var app = builder.Build();
     app.Use(async (ctx, next) =>
     {
         var itemsFeature = ctx.Features.Get<Microsoft.AspNetCore.Connections.Features.IConnectionItemsFeature>();
-        if (itemsFeature is not null && itemsFeature.Items.TryGetValue(PeerIdentity.ContextItemKey, out var peer))
-            ctx.Items[PeerIdentity.ContextItemKey] = peer;
+        if (itemsFeature is not null)
+        {
+            if (itemsFeature.Items.TryGetValue(PeerIdentity.ContextItemKey, out var peer))
+                ctx.Items[PeerIdentity.ContextItemKey] = peer;
+            if (itemsFeature.Items.TryGetValue(PeerIdentity.PeerAccessorKey, out var accessor))
+                ctx.Items[PeerIdentity.PeerAccessorKey] = accessor;
+        }
         await next();
     });
     app.MapGrpcService<SpikeService>();
@@ -241,6 +240,32 @@ static async Task<int> RunClientChecksAsync(string endpoint, bool restrictedLabe
     catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
     {
         Console.WriteLine($"[PASS] Stream cancelled mid-flight after {receivedBeforeCancel} events.");
+    }
+
+    // 5. Vertical slice through real IElevatedCommandBridge
+    using (var bridge = new GrpcElevatedCommandBridge(CreateIpcChannel(endpoint)))
+    {
+        RemotePCDiagnostics.Core.Session.IElevatedCommandBridge iface = bridge;
+        var wrote = await iface.WriteStateFileAsync("slice.json", "{\"hello\":\"grpc\"}");
+        if (!wrote) throw new InvalidOperationException($"WriteStateFileAsync failed: {iface.LastCommandError}");
+        var readBack = await iface.ReadStateFileAsync("slice.json");
+        if (!readBack.Ok || readBack.Json != "{\"hello\":\"grpc\"}")
+            throw new InvalidOperationException($"ReadStateFileAsync mismatch: ok={readBack.Ok}, json={readBack.Json}");
+        var deleted = await iface.WriteStateFileAsync("slice.json", null);
+        var readAfterDelete = await iface.ReadStateFileAsync("slice.json");
+        if (!deleted || !readAfterDelete.Ok || readAfterDelete.Json is not null)
+            throw new InvalidOperationException("Delete semantics failed through IElevatedCommandBridge.");
+
+        var streamedLines = 0;
+        var procResult = await iface.RunElevatedAsync(
+            "dism.exe",
+            ["/Online", "/Cleanup-Image", "/ScanHealth"],
+            TimeSpan.FromMinutes(1),
+            CancellationToken.None,
+            outputLine: _ => streamedLines++);
+        if (procResult is null || procResult.ExitCode != 0 || streamedLines == 0)
+            throw new InvalidOperationException($"RunElevatedAsync failed: exit={procResult?.ExitCode}, lines={streamedLines}");
+        Console.WriteLine($"[PASS] IElevatedCommandBridge vertical slice: state R/W/D + dism stream ({streamedLines} lines, exit={procResult.ExitCode})");
     }
 
     return 0;
