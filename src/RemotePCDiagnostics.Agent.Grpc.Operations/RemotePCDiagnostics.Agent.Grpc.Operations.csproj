@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Durable in-memory operation tracker, idempotency, replay, and firmware dedup rules for AgentControl gRPC. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc\RemotePCDiagnostics.Agent.Grpc.csproj" />
+  </ItemGroup>
+
+</Project>
