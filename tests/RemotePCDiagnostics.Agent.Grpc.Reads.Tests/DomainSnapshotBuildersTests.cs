@@ -229,4 +229,64 @@ public sealed class DomainSnapshotBuildersTests
         Assert.False(rpErr.Ok);
         Assert.Equal("disabled", rpErr.Error);
     }
+
+    [Fact]
+    public void PartialReadProblems_SetOkFalseAndSummarize_WhilePreservingPartialData()
+    {
+        var problems = new[]
+        {
+            DomainSnapshotBuilders.CreateProblem("services", "access denied (0x80070005)"),
+            null!,
+            DomainSnapshotBuilders.CreateProblem("bios", null),
+        };
+
+        var hw = DomainSnapshotBuilders.BuildHardwareInventory(
+            computer: new V1.ComputerSystemInfo { Manufacturer = "Contoso" },
+            problems: problems);
+
+        var hwRt = V1.HardwareInventorySnapshot.Parser.ParseFrom(hw.ToByteArray());
+        Assert.False(hwRt.Ok);
+        Assert.Equal("Contoso", hwRt.Computer.Manufacturer);
+        Assert.Equal(2, hwRt.Problems.Count);
+        Assert.Equal("services", hwRt.Problems[0].Field);
+        Assert.Equal("access denied (0x80070005)", hwRt.Problems[0].Error);
+        Assert.Equal("bios", hwRt.Problems[1].Field);
+        Assert.Equal("Read failed.", hwRt.Problems[1].Error);
+        Assert.Equal("Could not read services, bios (2 problems).", hwRt.Error);
+
+        var single = DomainSnapshotBuilders.BuildBatteryInfo(
+            acOnline: true,
+            problems: [DomainSnapshotBuilders.CreateProblem("batteries", "WMI timeout")]);
+        Assert.False(single.Ok);
+        Assert.True(single.AcOnline);
+        Assert.Single(single.Problems);
+        Assert.Equal("Could not read batteries.", single.Error);
+
+        var explicitErr = DomainSnapshotBuilders.BuildSecurityPosture(
+            systemDrive: "C:",
+            deviceEncryption: (V1.DeviceEncryptionSupport?)null,
+            error: "Partial security read.",
+            problems: [DomainSnapshotBuilders.CreateProblem("defender", "unavailable")]);
+        Assert.False(explicitErr.Ok);
+        Assert.Equal("Partial security read.", explicitErr.Error);
+        Assert.Single(explicitErr.Problems);
+    }
+
+    [Fact]
+    public void ReadProblemHelpers_ValidateFieldAndHandleEmptyLists()
+    {
+        Assert.Throws<ArgumentException>(() => DomainSnapshotBuilders.CreateProblem("  ", "err"));
+        Assert.Null(DomainSnapshotBuilders.SummarizeProblems(null));
+        Assert.Null(DomainSnapshotBuilders.SummarizeProblems([]));
+
+        var snapshot = DomainSnapshotBuilders.BuildDeviceDrivers(problems: []);
+        Assert.True(snapshot.Ok);
+        Assert.False(snapshot.HasError);
+        Assert.Empty(snapshot.Problems);
+
+        DomainSnapshotBuilders.AddReadProblem(snapshot.Problems, "sound_drivers", "timeout");
+        Assert.Single(snapshot.Problems);
+        Assert.Equal("sound_drivers", snapshot.Problems[0].Field);
+        Assert.Equal("timeout", snapshot.Problems[0].Error);
+    }
 }
