@@ -45,20 +45,17 @@ The contract is [`docs/proposals/agent_control.proto`](proposals/agent_control.p
 - **`AgentStatus.contract_version`** tells the app what the Agent can do before it asks. The Agent ships separately from the Microsoft Store package, so the two can differ.
 - **Limits:** `MaxReceiveMessageSize` and `MaxSendMessageSize` are 16 MiB on both Kestrel and `GrpcChannel`. gRPC's default receive limit is 4 MiB, less than today's `MaxFrameBytes`.
 
-### WMI is read by ID
+### OS-neutral domain reads replace `wmi_query`
 
-`wmi_query` takes a namespace and a query from the app. `ReadWmi` takes a `WmiReadId` instead, and the Agent owns the query behind it. There is one ID for each of the 74 reads the app makes today. Six of them (crash dumps and a disk's reliability counters) used to build the query from a path or an object ID; four of the crash dump reads now need nothing from the app, and the other two take a `key` that the Agent checks.
+`wmi_query` previously sent a namespace and WQL string from the app. Instead of exposing WMI in the contract (even by ID), `agent_control.proto` defines **OS-neutral domain RPCs**:
 
-Rows come back as typed values rather than fixed messages per area. The checks already read rows by property name, and recordings store them that way, so the checks, record/replay and their tests keep working on the same data.
+- `ReadHardwareInventory`, `ReadDeviceDrivers`, `ReadResourceUsage`, `ReadNetworkAdapters`
+- `ReadSensors`, `ReadDrives`
+- `ReadCrashInfo`, `ReadBatteryInfo`, `ReadSecurityPosture`, `ReadBiosSettings`, `ListRestorePoints`, `ReadDeviceEncryptionSupport`
 
-What this needs in the code:
+Windows fulfills these from WMI/CIM; Linux fulfills them from `/sys`, `dmidecode`, `lsblk`, `smartctl`, etc. No WQL, namespaces, or property bags cross the wire. Existing `Record/Replay` recordings will be re-recorded against the typed domain snapshots as checks migrate.
 
-- One catalog in Core that maps each ID (and key) to its namespace and query. The Agent runs from it. The app uses it to find an answer in a recording, which is keyed by namespace and query, so existing recordings stay valid. It also uses it to read WMI itself in the Store app without an Agent (`AgentOrLocalWmiSource`).
-- `IWmiSource` takes an ID instead of a namespace and query, and so does the `wmi.query` host query that plug-in modules use.
-- A test that runs every catalog entry through `WmiQueryPolicy`, and one that fails when a check reads WMI outside the catalog.
-- The recorder's `ErrorProbes` (queries meant to fail) keep running locally in `tools/RpcdRecorder`; they never go to the Agent and have no ID.
-
-The cost: a check that needs a new query, or a new property from an existing one, needs an Agent that knows it. Raise `contract_version` and have the check say "update the Agent" when it is older.
+The cost: a check that needs a new property needs an Agent that knows it. Raise `contract_version` and have the check say "update the Agent" when it is older.
 
 ### Still open
 
@@ -91,7 +88,7 @@ Inventory based on the operation constants, `ReadOnlyOps`, and dispatch in [`Adm
 |---|---|---:|---|
 | `ping` | Read-only / health | Yes | Reports Agent availability, elevation, PID, and restricted-pipe status. Candidate unary `GetStatus`. |
 | `read_sensors`, `read_drives` | Read-only / hardware inventory | Yes | Sensor and drive snapshots. Typed response messages; keep bounded result sizes. |
-| `wmi_query` | Read-only / privileged data access | Yes | Becomes `ReadWmi` with a fixed ID; the app no longer sends a namespace or query. See [WMI is read by ID](#wmi-is-read-by-id). |
+| `wmi_query` | Read-only / privileged data access | Yes | Replaced by typed OS-neutral domain RPCs (`ReadHardwareInventory`, `ReadDeviceDrivers`, `ReadResourceUsage`, `ReadNetworkAdapters`, `ReadCrashInfo`, `ReadBatteryInfo`, `ReadSecurityPosture`, `ReadBiosSettings`, `ListRestorePoints`); no WQL crosses the wire. See [OS-neutral domain reads replace `wmi_query`](#os-neutral-domain-reads-replace-wmi_query). |
 | `device_encryption_support` | Read-only / security posture | Yes | Returns Device Encryption capability facts. |
 | `agent_enrollment` | Read-only / identity metadata | Yes | Returns machine ID and group only; enrollment key and relay URL remain private to Agent. |
 | `state_read` | Read-only / protected state | Yes | Reads only Agent-managed state filenames. Validate names against `ProtectedStateFiles.AgentManaged`; cap JSON size. |

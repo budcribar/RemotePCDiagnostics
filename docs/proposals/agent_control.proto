@@ -67,9 +67,17 @@ service AgentControl {
   rpc GetEnrollment(google.protobuf.Empty) returns (EnrollmentFacts);                        // agent_enrollment
   rpc GetUpdateStatus(UpdateStatusRequest) returns (RpcdUpdateStatus);                       // update_rpcd_status
 
-  rpc ReadWmi(WmiReadRequest) returns (WmiReadResponse);                                     // wmi_query, by ID
+  rpc ReadHardwareInventory(google.protobuf.Empty) returns (HardwareInventorySnapshot);
+  rpc ReadDeviceDrivers(google.protobuf.Empty) returns (DeviceDriversSnapshot);
+  rpc ReadResourceUsage(google.protobuf.Empty) returns (ResourceUsageSnapshot);
+  rpc ReadNetworkAdapters(google.protobuf.Empty) returns (NetworkAdaptersSnapshot);
   rpc ReadSensors(google.protobuf.Empty) returns (SensorSnapshot);                           // read_sensors
   rpc ReadDrives(google.protobuf.Empty) returns (DriveListResponse);                         // read_drives
+  rpc ReadCrashInfo(google.protobuf.Empty) returns (CrashInfoSnapshot);
+  rpc ReadBatteryInfo(google.protobuf.Empty) returns (BatteryInfoSnapshot);
+  rpc ReadSecurityPosture(google.protobuf.Empty) returns (SecurityPostureSnapshot);
+  rpc ReadBiosSettings(google.protobuf.Empty) returns (BiosSettingsSnapshot);
+  rpc ListRestorePoints(google.protobuf.Empty) returns (RestorePointsResponse);
   rpc ReadDeviceEncryptionSupport(google.protobuf.Empty) returns (DeviceEncryptionSupport);  // device_encryption_support
 
   rpc ReadState(ReadStateRequest) returns (ReadStateResponse);                               // state_read
@@ -359,144 +367,346 @@ message MachineSetupDetail {
 }
 
 // ============================================================================
-// WMI by ID (replaces wmi_query)
+// OS-neutral domain inventory, posture & diagnostic reads (replaces wmi_query)
 // ============================================================================
-// The query text for each ID is in one list in Core that both the Agent and the app use. The Agent runs it; the app needs the same text
-// to find an answer in a recording (recordings are keyed by namespace and query) and to read WMI itself in the Store app without an
-// Agent. A new query needs a new ID here and an Agent that knows it: raise contract_version.
-//
-// IDs name what is asked, one per distinct query. Checks that ask the same thing share one, so a recorded answer serves both.
+// No WQL, namespaces, or property bags cross the wire. Each RPC returns typed,
+// OS-neutral facts; Windows fulfills them from WMI/CIM, Linux from /sys,
+// dmidecode, lsblk, smartctl, etc. Re-recording Record/Replay is expected when
+// checks migrate from WMI rows to these snapshots.
 
-enum WmiReadId {
-  WMI_READ_ID_UNSPECIFIED = 0;
-
-  // Hardware and Windows
-  WMI_READ_ID_COMPUTER_SYSTEM = 1;                // WmiHardwareInventorySource.ComputerSql
-  WMI_READ_ID_COMPUTER_SYSTEM_PRODUCT = 2;        // WmiHardwareInventorySource.ProductSql
-  WMI_READ_ID_BASE_BOARD = 3;                     // WmiHardwareInventorySource.BoardSql
-  WMI_READ_ID_BIOS = 4;                           // WmiHardwareInventorySource.BiosSql
-  WMI_READ_ID_PROCESSORS = 5;                     // WmiHardwareInventorySource.CpuSql
-  WMI_READ_ID_MEMORY_MODULES = 6;                 // WmiHardwareInventorySource.MemorySql
-  WMI_READ_ID_DISK_DRIVES = 7;                    // WmiHardwareInventorySource.DiskSql
-  WMI_READ_ID_LOGICAL_DISKS = 8;                  // WmiHardwareInventorySource.LogicalDrivesSql, WmiSecurityEssentialsSource.DrivesSql
-  WMI_READ_ID_VIDEO_CONTROLLERS = 9;              // WmiHardwareInventorySource.GpuSql
-  WMI_READ_ID_NETWORK_ADAPTER_INVENTORY = 10;     // WmiHardwareInventorySource.NetworkSql
-  WMI_READ_ID_OPERATING_SYSTEM = 11;              // WmiProgramsSource.OsSql
-  WMI_READ_ID_INSTALLED_UPDATES = 12;             // WmiProgramsSource.UpdatesSql
-  WMI_READ_ID_SERVICES = 13;                      // WmiServiceSource.Sql
-  WMI_READ_ID_CHASSIS_TYPES = 14;                 // PcKindReader.ChassisSql
-  WMI_READ_ID_VIDEO_CONTROLLER_NAMES = 15;        // PcKindReader.GraphicsSql
-  WMI_READ_ID_RESTORE_POINTS = 16;                // WindowsMaintenanceModule SystemRestore
-
-  // Devices and drivers
-  WMI_READ_ID_PROBLEM_DEVICES = 20;               // WmiDeviceDriverSource.ProblemDevicesSql
-  WMI_READ_ID_SIGNED_DRIVERS = 21;                // WmiDeviceDriverSource.DriversSql
-  WMI_READ_ID_DRIVER_HARDWARE_IDS = 22;           // WindowsDriverInventory.DriversSql
-  WMI_READ_ID_SOUND_DRIVERS = 23;                 // SoundModule.DriversSql
-  WMI_READ_ID_SENSOR_DEVICES = 24;                // DeviceSensorAnalysis.Sql
-
-  // Resource use
-  WMI_READ_ID_UPTIME = 30;                        // WmiResourceHogsSource.UptimeSql
-  WMI_READ_ID_MEMORY_USE = 31;                    // WmiResourceHogsSource.MemorySql
-  WMI_READ_ID_INSTALLED_MEMORY = 32;              // WmiResourceHogsSource.InstalledMemorySql
-  WMI_READ_ID_PAGE_FILE_USE = 33;                 // WmiResourceHogsSource.PageFileSql
-  WMI_READ_ID_LOGICAL_PROCESSOR_COUNT = 34;       // WmiResourceHogsSource.ProcessorsSql
-  WMI_READ_ID_PROCESSES = 35;                     // WmiResourceHogsSource.ProcessesSql
-
-  // Network
-  WMI_READ_ID_NETWORK_ADAPTERS = 40;              // WmiNetworkSource.AdaptersSql
-  WMI_READ_ID_NETWORK_STATISTICS = 41;            // WmiNetworkSource.StatisticsSql
-  WMI_READ_ID_NET_ADAPTER_NAMES = 42;             // WmiNetworkSource.NetAdaptersSql
-  WMI_READ_ID_NETWORK_PROBLEM_DEVICES = 43;       // WmiNetworkSource.ProblemDevicesSql
-  WMI_READ_ID_NETWORK_CONFIGURATION = 44;         // WmiNetworkSource.ConfigSql
-  WMI_READ_ID_NIC_HARDWARE = 45;                  // WmiNicHardwareSource.AdaptersSql
-  WMI_READ_ID_NIC_SPEED_DUPLEX = 46;              // WmiNicHardwareSource.SpeedDuplexSql
-  WMI_READ_ID_NIC_DEVICES = 47;                   // WmiNicHardwareSource.DevicesSql
-  WMI_READ_ID_DEVICE_RESOURCES = 48;              // WmiNicHardwareSource.ResourcesSql
-
-  // Drives
-  WMI_READ_ID_PARTITIONS = 60;                    // DriveReader.PartitionSql
-  WMI_READ_ID_PHYSICAL_DISKS = 61;                // DriveReader.DiskSql
-  WMI_READ_ID_DISK_RELIABILITY = 62;              // DriveReader.CounterSql. key: a disk's ObjectId, as WMI_READ_ID_PHYSICAL_DISKS gave it
-
-  // Crash dumps, in the Agent's own Windows folder (never a path the app sent)
-  WMI_READ_ID_MINIDUMP_FILES = 70;                // WmiCrashDumpSource.FilesSql: Minidump\*.dmp
-  WMI_READ_ID_MEMORY_DUMP_FILE = 71;              // WmiCrashDumpSource.FileSql: MEMORY.DMP
-  WMI_READ_ID_LIVE_KERNEL_REPORT_FILES = 72;      // WmiCrashDumpSource.FilesSql: LiveKernelReports\*.dmp
-  WMI_READ_ID_LIVE_KERNEL_REPORT_FOLDERS = 73;    // WmiCrashDumpSource.FoldersSql: the folders in LiveKernelReports
-  WMI_READ_ID_LIVE_KERNEL_REPORT_FOLDER_FILES = 74; // WmiCrashDumpSource.FilesSql. key: one folder's name (WATCHDOG), no path separators
-
-  // Battery and power
-  WMI_READ_ID_BATTERY_STATIC = 80;                // BatteryReader.StaticSql
-  WMI_READ_ID_BATTERY_FULL_CHARGE = 81;           // BatteryReader.FullChargeSql
-  WMI_READ_ID_BATTERY_CYCLE_COUNT = 82;           // BatteryReader.CycleCountSql
-  WMI_READ_ID_BATTERY_STATUS = 83;                // BatteryReader.StatusSql
-  WMI_READ_ID_BATTERY_STATUS_DETAIL = 84;         // BatteryReader.StatusDetailSql
-  WMI_READ_ID_BATTERY_IDENTITY = 85;              // BatteryReader.IdentitySql
-  WMI_READ_ID_BATTERY_TEMPERATURE = 86;           // BatteryReader.TemperatureSql
-  WMI_READ_ID_BATTERY_WIN32 = 87;                 // BatteryReader.Win32Sql
-  WMI_READ_ID_BATTERY_LENOVO = 88;                // BatteryReader.LenovoSql
-  WMI_READ_ID_PROCESSOR_PERFORMANCE = 89;         // BatteryReader.ProcessorPerformanceSql
-  WMI_READ_ID_BATTERY_DRAIN_STATUS = 90;          // WmiBatteryDrainReadings.StatusSql
-  WMI_READ_ID_BATTERY_DRAIN_PERCENT = 91;         // WmiBatteryDrainReadings.PercentSql
-  WMI_READ_ID_HP_BATTERY_SETTINGS = 92;           // HpBatteryCharge.ReadSql
-  WMI_READ_ID_ACTIVE_POWER_PLAN = 93;             // WmiBatteryPowerSource.ActivePlanSql
-  WMI_READ_ID_AC_ADAPTER_DEVICES = 94;            // ChargerCheck.AdapterSql
-  WMI_READ_ID_USB_C_POWER_DEVICES = 95;           // ChargerCheck.UsbCSql
-
-  // Security
-  WMI_READ_ID_SYSTEM_DRIVE = 110;                 // WmiSecurityEssentialsSource.OsSql
-  WMI_READ_ID_VOLUME_ENCRYPTION = 111;            // WmiSecurityEssentialsSource.EncryptionSql
-  WMI_READ_ID_DEFENDER_STATUS = 112;              // WmiSecurityEssentialsSource.DefenderStatusSql
-  WMI_READ_ID_DEFENDER_PREFERENCES = 113;         // WmiSecurityEssentialsSource.DefenderPreferenceSql
-  WMI_READ_ID_ANTIVIRUS_PRODUCTS = 114;           // WmiSecurityEssentialsSource.AntivirusSql
-  WMI_READ_ID_FIREWALL_PROFILES = 115;            // WmiSecurityEssentialsSource.FirewallSql
-
-  // PC makers' BIOS settings, read only (USB ports and video outputs share these)
-  WMI_READ_ID_HP_BIOS_SETTINGS = 120;             // UsbFirmwarePorts.HpSql, DisplayFirmwarePorts.HpSql
-  WMI_READ_ID_LENOVO_BIOS_SETTINGS = 121;         // UsbFirmwarePorts.LenovoSql, DisplayFirmwarePorts.LenovoSql
-  WMI_READ_ID_DELL_BIOS_SETTINGS = 122;           // UsbFirmwarePorts.DellSql, DisplayFirmwarePorts.DellSql
-
-  // Which PC a recording came from
-  WMI_READ_ID_RECORDING_COMPUTER = 130;           // MachineDescription Win32_ComputerSystem
-  WMI_READ_ID_RECORDING_PRODUCT = 131;            // MachineDescription Win32_ComputerSystemProduct
-  WMI_READ_ID_RECORDING_BOARD = 132;              // MachineDescription Win32_BaseBoard
-  WMI_READ_ID_RECORDING_BIOS = 133;               // MachineDescription Win32_BIOS
-  WMI_READ_ID_RECORDING_OPERATING_SYSTEM = 134;   // MachineDescription Win32_OperatingSystem
+message HardwareInventorySnapshot {
+  bool ok = 1;
+  ComputerSystemInfo computer = 2;
+  ComputerProductInfo product = 3;
+  BaseboardInfo baseboard = 4;
+  BiosInfo bios = 5;
+  repeated int32 chassis_types = 6;
+  repeated CpuInfo cpus = 7;
+  repeated MemoryModuleInfo memory_modules = 8;
+  repeated DiskDriveInfo disk_drives = 9;
+  repeated LogicalDiskInfo logical_disks = 10;
+  repeated GpuInfo gpus = 11;
+  repeated NetworkAdapterInventoryInfo network_adapters = 12;
+  OsInfo os = 13;
+  repeated InstalledUpdateInfo installed_updates = 14;
+  repeated SystemServiceInfo services = 15;
+  optional string error = 16;
 }
 
-message WmiReadRequest {
-  WmiReadId id = 1;
-  // Only for the IDs that say "key" above: refused when missing there or set elsewhere. The Agent checks its form and escapes it.
-  optional string key = 2;
+message ComputerSystemInfo {
+  string manufacturer = 1;
+  string model = 2;
+  optional int64 total_physical_memory_bytes = 3;
+  string domain = 4;
+  string system_family = 5;
 }
 
-message WmiReadResponse {
-  repeated WmiRow rows = 1;
-  // Why WMI refused the query ("InvalidClass (0x80041010): ..."), as text the checks and recordings already use; rows is then empty.
-  // Not a gRPC error: a class a PC doesn't have is an ordinary answer.
-  optional string error = 2;
+message ComputerProductInfo {
+  string name = 1;
+  string vendor = 2;
+  string identifying_number = 3;
+  string sku_number = 4;
+  string version = 5;
 }
 
-// One object's properties. Names compare without case, as in WMI.
-message WmiRow {
-  map<string, WmiValue> values = 1;
+message BaseboardInfo {
+  string manufacturer = 1;
+  string product = 2;
+  string version = 3;
+  string serial_number = 4;
 }
 
-// No kind set means the property was null.
-message WmiValue {
-  oneof kind {
-    string text = 1;     // also CIM date-times, as WMI writes them
-    sint64 signed = 2;
-    uint64 unsigned = 3; // whole numbers keep all 64 bits (google.protobuf.Struct would round them to a double)
-    double real = 4;
-    bool flag = 5;
-    WmiList list = 6;
-  }
+message BiosInfo {
+  string manufacturer = 1;
+  string version = 2;
+  string release_date = 3;
+  string serial_number = 4;
+  string smbios_bios_version = 5;
 }
 
-message WmiList {
-  repeated WmiValue items = 1;
+message CpuInfo {
+  string name = 1;
+  string manufacturer = 2;
+  int32 cores = 3;
+  int32 logical_processors = 4;
+  int32 max_clock_mhz = 5;
+  optional int32 current_clock_mhz = 6;
+}
+
+message MemoryModuleInfo {
+  string manufacturer = 1;
+  string part_number = 2;
+  string locator = 3;
+  string bank_label = 4;
+  int64 capacity_bytes = 5;
+  int32 speed_mhz = 6;
+  optional int32 configured_clock_speed_mhz = 7;
+  int32 form_factor = 8;
+  int32 smbios_memory_type = 9;
+}
+
+message DiskDriveInfo {
+  string model = 1;
+  string serial_number = 2;
+  string interface_type = 3;
+  string media_type = 4;
+  optional int64 size_bytes = 5;
+  string status = 6;
+  int32 index = 7;
+}
+
+message LogicalDiskInfo {
+  string device_id = 1;
+  string volume_name = 2;
+  string file_system = 3;
+  optional int64 size_bytes = 4;
+  optional int64 free_space_bytes = 5;
+  int32 drive_type = 6;
+}
+
+message GpuInfo {
+  string name = 1;
+  string driver_version = 2;
+  string driver_date = 3;
+  optional int64 adapter_ram_bytes = 4;
+  string video_processor = 5;
+  string status = 6;
+  string pnp_device_id = 7;
+}
+
+message NetworkAdapterInventoryInfo {
+  string name = 1;
+  string description = 2;
+  string manufacturer = 3;
+  string mac_address = 4;
+  bool physical_adapter = 5;
+  string net_connection_id = 6;
+  optional int32 net_connection_status = 7;
+  optional int64 speed_bps = 8;
+}
+
+message OsInfo {
+  string caption = 1;
+  string version = 2;
+  string build_number = 3;
+  string architecture = 4;
+  string os_sku = 5;
+  string system_drive = 6;
+  google.protobuf.Timestamp install_date = 7;
+  google.protobuf.Timestamp last_boot_at = 8;
+}
+
+message InstalledUpdateInfo {
+  string hot_fix_id = 1;
+  string description = 2;
+  string installed_on = 3;
+}
+
+message SystemServiceInfo {
+  string name = 1;
+  string display_name = 2;
+  string state = 3;
+  string start_mode = 4;
+  string path_name = 5;
+  optional int32 exit_code = 6;
+  optional int32 process_id = 7;
+}
+
+message DeviceDriversSnapshot {
+  bool ok = 1;
+  repeated DeviceDriverEntry problem_devices = 2;
+  repeated DeviceDriverEntry signed_drivers = 3;
+  repeated DeviceDriverEntry sound_drivers = 4;
+  repeated DeviceDriverEntry sensor_devices = 5;
+  optional string error = 6;
+}
+
+message DeviceDriverEntry {
+  string device_name = 1;
+  string device_id = 2;
+  string device_class = 3;
+  string manufacturer = 4;
+  string driver_provider = 5;
+  string driver_version = 6;
+  string driver_date = 7;
+  bool is_signed = 8;
+  string status = 9;
+  int32 config_manager_error_code = 10;
+  repeated string hardware_ids = 11;
+}
+
+message ResourceUsageSnapshot {
+  bool ok = 1;
+  optional google.protobuf.Timestamp last_boot_at = 2;
+  optional int64 total_visible_memory_bytes = 3;
+  optional int64 free_physical_memory_bytes = 4;
+  optional int64 installed_memory_bytes = 5;
+  int32 logical_processor_count = 6;
+  repeated PageFileUsageInfo page_files = 7;
+  repeated ProcessUsageEntry processes = 8;
+  optional string error = 9;
+}
+
+message PageFileUsageInfo {
+  string name = 1;
+  int64 allocated_base_bytes = 2;
+  int64 current_usage_bytes = 3;
+  int64 peak_usage_bytes = 4;
+}
+
+message ProcessUsageEntry {
+  int32 pid = 1;
+  string name = 2;
+  string command_line = 3;
+  int64 working_set_bytes = 4;
+  int64 private_page_bytes = 5;
+  uint64 kernel_mode_time = 6;
+  uint64 user_mode_time = 7;
+  int32 handle_count = 8;
+  int32 thread_count = 9;
+}
+
+message NetworkAdaptersSnapshot {
+  bool ok = 1;
+  repeated NetworkAdapterInfo adapters = 2;
+  repeated DeviceDriverEntry problem_devices = 3;
+  repeated NicResourceEntry device_resources = 4;
+  optional string error = 5;
+}
+
+message NetworkAdapterInfo {
+  string name = 1;
+  string interface_alias = 2;
+  string description = 3;
+  string mac_address = 4;
+  string status = 5;
+  bool connected = 6;
+  optional int64 link_speed_bps = 7;
+  string speed_duplex = 8;
+  repeated string ip_addresses = 9;
+  repeated string gateways = 10;
+  repeated string dns_servers = 11;
+  bool dhcp_enabled = 12;
+  string driver_version = 13;
+  string pnp_device_id = 14;
+  optional uint64 received_bytes = 15;
+  optional uint64 sent_bytes = 16;
+  optional uint64 receive_errors = 17;
+  optional uint64 transmit_errors = 18;
+  optional uint64 receive_discards = 19;
+  optional uint64 transmit_discards = 20;
+}
+
+message NicResourceEntry {
+  string device_id = 1;
+  string resource_name = 2;
+  string resource_type = 3;
+}
+
+message CrashInfoSnapshot {
+  bool ok = 1;
+  repeated CrashDumpFileInfo minidumps = 2;
+  CrashDumpFileInfo memory_dump = 3;
+  repeated CrashDumpFileInfo live_kernel_reports = 4;
+  repeated string live_kernel_folders = 5;
+  optional string error = 6;
+}
+
+message CrashDumpFileInfo {
+  string name = 1;
+  string folder = 2;
+  int64 size_bytes = 3;
+  google.protobuf.Timestamp last_modified_at = 4;
+}
+
+message BatteryInfoSnapshot {
+  bool ok = 1;
+  repeated BatteryUnit batteries = 2;
+  optional bool ac_online = 3;
+  optional string active_power_plan_guid = 4;
+  optional string active_power_plan_name = 5;
+  optional int32 processor_perf_percent = 6;
+  repeated BiosAttribute hp_battery_settings = 7;
+  repeated DeviceDriverEntry ac_adapter_devices = 8;
+  repeated DeviceDriverEntry usb_c_power_devices = 9;
+  optional string error = 10;
+}
+
+message BatteryUnit {
+  string instance_name = 1;
+  string name = 2;
+  string manufacturer = 3;
+  string serial_number = 4;
+  string chemistry = 5;
+  optional int32 charge_percent = 6;
+  optional int32 design_capacity_mwh = 7;
+  optional int32 full_charge_capacity_mwh = 8;
+  optional int32 remaining_capacity_mwh = 9;
+  optional int32 cycle_count = 10;
+  optional int32 charge_rate_mw = 11;
+  optional int32 discharge_rate_mw = 12;
+  optional bool charging = 13;
+  optional bool discharging = 14;
+  optional bool power_online = 15;
+  optional int32 voltage_mv = 16;
+  optional double temperature_c = 17;
+  optional string health_hint = 18; // vendor-specific status (e.g. Lenovo)
+}
+
+message SecurityPostureSnapshot {
+  bool ok = 1;
+  string system_drive = 2;
+  DeviceEncryptionSupport device_encryption = 3;
+  DefenderStatus defender = 4;
+  repeated AntivirusProduct antivirus_products = 5;
+  repeated VolumeEncryptionStatus encrypted_volumes = 6;
+  repeated FirewallProfileStatus firewall_profiles = 7;
+  optional string error = 8;
+}
+
+message AntivirusProduct {
+  string display_name = 1;
+  uint32 product_state = 2;
+}
+
+message VolumeEncryptionStatus {
+  string mount_point = 1;
+  bool protected = 2;
+  string encryption_method = 3;
+  optional int32 protection_status = 4;
+  optional int32 conversion_status = 5;
+}
+
+message FirewallProfileStatus {
+  string name = 1;
+  bool enabled = 2;
+}
+
+message BiosSettingsSnapshot {
+  bool ok = 1;
+  string vendor = 2;
+  repeated BiosAttribute attributes = 3;
+  optional string error = 4;
+}
+
+message BiosAttribute {
+  string name = 1;
+  string current_value = 2;
+  repeated string possible_values = 3;
+  bool read_only = 4;
+}
+
+message RestorePointsResponse {
+  bool ok = 1;
+  repeated RestorePointInfo restore_points = 2;
+  optional string error = 3;
+}
+
+message RestorePointInfo {
+  int32 sequence_number = 1;
+  string description = 2;
+  google.protobuf.Timestamp created_at = 3;
+  string restore_point_type = 4;
 }
 
 // ============================================================================
