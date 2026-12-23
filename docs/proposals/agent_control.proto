@@ -40,6 +40,7 @@ import "google/protobuf/timestamp.proto";
 //       INTERNAL             the Agent couldn't do the read, or failed before starting the work
 //     The status message is English text for the log; the app shows its own localized text.
 //   - Work that started always ends in an OperationOutcome, also when it failed, timed out or was cancelled.
+//   - A snapshot the Agent could read only in part is a normal reply that names the fields it couldn't read: see ReadProblem.
 //
 // OPERATIONS
 //   - Every request with an operation_id is an operation. The app makes the ID (a GUID) and sends the same one when it retries.
@@ -373,6 +374,18 @@ message MachineSetupDetail {
 // OS-neutral facts; Windows fulfills them from WMI/CIM, Linux from /sys,
 // dmidecode, lsblk, smartctl, etc. Re-recording Record/Replay is expected when
 // checks migrate from WMI rows to these snapshots.
+//
+// Errors follow the rule at the top of this file. When the Agent can't make the read at all, the call fails with a gRPC status. When
+// it can read only some of it, the reply has what it got, and:
+//   - problems names each field it couldn't read, so an empty list there means "not read", never "none"
+//   - ok is false, and error is a one-line summary for the log
+// Something a PC simply doesn't have (no battery, no crash dumps) is an empty field with no problem. Elsewhere, an unset optional field
+// means the PC didn't say.
+
+message ReadProblem {
+  string field = 1; // the snapshot field's name in this file, for example "services"
+  string error = 2; // English, for the log and the check's detail, with the system's error code when it gave one
+}
 
 message HardwareInventorySnapshot {
   bool ok = 1;
@@ -391,6 +404,7 @@ message HardwareInventorySnapshot {
   repeated InstalledUpdateInfo installed_updates = 14;
   repeated SystemServiceInfo services = 15;
   optional string error = 16;
+  repeated ReadProblem problems = 17;
 }
 
 message ComputerSystemInfo {
@@ -399,6 +413,9 @@ message ComputerSystemInfo {
   optional int64 total_physical_memory_bytes = 3;
   string domain = 4;
   string system_family = 5;
+  string name = 6;
+  string dns_host_name = 7;
+  string system_sku = 8;
 }
 
 message ComputerProductInfo {
@@ -407,6 +424,7 @@ message ComputerProductInfo {
   string identifying_number = 3;
   string sku_number = 4;
   string version = 5;
+  string uuid = 6; // the SMBIOS UUID
 }
 
 message BaseboardInfo {
@@ -422,15 +440,23 @@ message BiosInfo {
   string release_date = 3;
   string serial_number = 4;
   string smbios_bios_version = 5;
+  optional int32 system_bios_major = 6;
+  optional int32 system_bios_minor = 7;
 }
 
 message CpuInfo {
   string name = 1;
   string manufacturer = 2;
-  int32 cores = 3;
-  int32 logical_processors = 4;
-  int32 max_clock_mhz = 5;
+  optional int32 cores = 3;
+  optional int32 logical_processors = 4;
+  optional int32 max_clock_mhz = 5;
   optional int32 current_clock_mhz = 6;
+  string device_id = 7;
+  string processor_type = 8;
+  string socket = 9;
+  optional int32 load_percent = 10;
+  optional int32 address_width = 11; // bits
+  optional int32 architecture = 12; // Win32_Processor.Architecture code
 }
 
 message MemoryModuleInfo {
@@ -438,11 +464,12 @@ message MemoryModuleInfo {
   string part_number = 2;
   string locator = 3;
   string bank_label = 4;
-  int64 capacity_bytes = 5;
-  int32 speed_mhz = 6;
+  optional int64 capacity_bytes = 5;
+  optional int32 speed_mhz = 6;
   optional int32 configured_clock_speed_mhz = 7;
-  int32 form_factor = 8;
-  int32 smbios_memory_type = 9;
+  optional int32 form_factor = 8;
+  optional int32 smbios_memory_type = 9;
+  string serial_number = 10;
 }
 
 message DiskDriveInfo {
@@ -452,7 +479,12 @@ message DiskDriveInfo {
   string media_type = 4;
   optional int64 size_bytes = 5;
   string status = 6;
-  int32 index = 7;
+  optional int32 index = 7;
+  string device_id = 8;
+  string name = 9;
+  string manufacturer = 10;
+  string description = 11;
+  optional int32 partitions = 12;
 }
 
 message LogicalDiskInfo {
@@ -472,6 +504,8 @@ message GpuInfo {
   string video_processor = 5;
   string status = 6;
   string pnp_device_id = 7;
+  string adapter_compatibility = 8; // the maker
+  string video_mode_description = 9;
 }
 
 message NetworkAdapterInventoryInfo {
@@ -479,10 +513,12 @@ message NetworkAdapterInventoryInfo {
   string description = 2;
   string manufacturer = 3;
   string mac_address = 4;
-  bool physical_adapter = 5;
+  optional bool physical_adapter = 5;
   string net_connection_id = 6;
   optional int32 net_connection_status = 7;
   optional int64 speed_bps = 8;
+  string adapter_type = 9;
+  optional bool net_enabled = 10;
 }
 
 message OsInfo {
@@ -510,6 +546,8 @@ message SystemServiceInfo {
   string path_name = 5;
   optional int32 exit_code = 6;
   optional int32 process_id = 7;
+  string start_name = 8; // the account it runs as
+  string description = 9;
 }
 
 message DeviceDriversSnapshot {
@@ -519,6 +557,7 @@ message DeviceDriversSnapshot {
   repeated DeviceDriverEntry sound_drivers = 4;
   repeated DeviceDriverEntry sensor_devices = 5;
   optional string error = 6;
+  repeated ReadProblem problems = 7;
 }
 
 message DeviceDriverEntry {
@@ -529,10 +568,12 @@ message DeviceDriverEntry {
   string driver_provider = 5;
   string driver_version = 6;
   string driver_date = 7;
-  bool is_signed = 8;
+  optional bool is_signed = 8;
   string status = 9;
   int32 config_manager_error_code = 10;
   repeated string hardware_ids = 11;
+  string description = 12;
+  string inf_name = 13;
 }
 
 message ResourceUsageSnapshot {
@@ -545,6 +586,10 @@ message ResourceUsageSnapshot {
   repeated PageFileUsageInfo page_files = 7;
   repeated ProcessUsageEntry processes = 8;
   optional string error = 9;
+  repeated ReadProblem problems = 10;
+  google.protobuf.Timestamp captured_at = 11; // the PC's clock at the read: uptime is this minus last_boot_at
+  optional int64 total_virtual_memory_bytes = 12; // the commit limit
+  optional int64 free_virtual_memory_bytes = 13;
 }
 
 message PageFileUsageInfo {
@@ -557,21 +602,28 @@ message PageFileUsageInfo {
 message ProcessUsageEntry {
   int32 pid = 1;
   string name = 2;
-  string command_line = 3;
+  reserved 3; // command_line: no check reads it, and command lines can hold secrets
+  reserved "command_line";
   int64 working_set_bytes = 4;
   int64 private_page_bytes = 5;
-  uint64 kernel_mode_time = 6;
-  uint64 user_mode_time = 7;
+  uint64 kernel_mode_time = 6; // 100 ns units
+  uint64 user_mode_time = 7;   // 100 ns units
   int32 handle_count = 8;
   int32 thread_count = 9;
+  int32 parent_pid = 10;
+  google.protobuf.Timestamp started_at = 11;
+  uint64 read_bytes = 12;
+  uint64 write_bytes = 13;
 }
 
 message NetworkAdaptersSnapshot {
   bool ok = 1;
   repeated NetworkAdapterInfo adapters = 2;
-  repeated DeviceDriverEntry problem_devices = 3;
+  repeated DeviceDriverEntry problem_devices = 3; // network devices Device Manager shows with a problem
   repeated NicResourceEntry device_resources = 4;
   optional string error = 5;
+  repeated ReadProblem problems = 6;
+  repeated DeviceDriverEntry network_devices = 7; // every network device, with or without a problem
 }
 
 message NetworkAdapterInfo {
@@ -580,9 +632,9 @@ message NetworkAdapterInfo {
   string description = 3;
   string mac_address = 4;
   string status = 5;
-  bool connected = 6;
+  bool connected = 6;                     // the interface is up
   optional int64 link_speed_bps = 7;
-  string speed_duplex = 8;
+  string speed_duplex = 8;                // the setting's current value as Windows shows it
   repeated string ip_addresses = 9;
   repeated string gateways = 10;
   repeated string dns_servers = 11;
@@ -595,12 +647,41 @@ message NetworkAdapterInfo {
   optional uint64 transmit_errors = 18;
   optional uint64 receive_discards = 19;
   optional uint64 transmit_discards = 20;
+  string interface_guid = 21;
+  string manufacturer = 22;
+  optional bool physical_adapter = 23;
+  optional bool net_enabled = 24;
+  optional int32 net_connection_status = 25; // Win32_NetworkAdapter.NetConnectionStatus code
+  bool hidden = 26;
+  bool virtual = 27;
+  NetworkMedium medium = 28;
+  string permanent_address = 29; // the burned-in address; mac_address is the one in use
+  optional bool media_connected = 30; // unset when the driver doesn't say
+  optional bool full_duplex = 31;
+  optional int64 receive_link_speed_bps = 32;
+  optional int64 transmit_link_speed_bps = 33;
+  string speed_duplex_registry_value = 34;
+  repeated SpeedDuplexChoice speed_duplex_choices = 35;
+  optional uint64 received_packets = 36; // unicast, multicast and broadcast
+  optional uint64 sent_packets = 37;
+}
+
+enum NetworkMedium {
+  NETWORK_MEDIUM_UNSPECIFIED = 0;
+  NETWORK_MEDIUM_ETHERNET = 1;
+  NETWORK_MEDIUM_WIFI = 2;
+  NETWORK_MEDIUM_OTHER = 3;
+}
+
+message SpeedDuplexChoice {
+  string registry_value = 1;
+  string display_value = 2;
 }
 
 message NicResourceEntry {
   string device_id = 1;
   string resource_name = 2;
-  string resource_type = 3;
+  string resource_type = 3; // "irq": an interrupt, with its number in resource_name
 }
 
 message CrashInfoSnapshot {
@@ -610,6 +691,7 @@ message CrashInfoSnapshot {
   repeated CrashDumpFileInfo live_kernel_reports = 4;
   repeated string live_kernel_folders = 5;
   optional string error = 6;
+  repeated ReadProblem problems = 7;
 }
 
 message CrashDumpFileInfo {
@@ -625,11 +707,13 @@ message BatteryInfoSnapshot {
   optional bool ac_online = 3;
   optional string active_power_plan_guid = 4;
   optional string active_power_plan_name = 5;
-  optional int32 processor_perf_percent = 6;
+  optional int32 processor_perf_percent = 6; // PercentPerformanceLimit
   repeated BiosAttribute hp_battery_settings = 7;
   repeated DeviceDriverEntry ac_adapter_devices = 8;
   repeated DeviceDriverEntry usb_c_power_devices = 9;
   optional string error = 10;
+  repeated ReadProblem problems = 11;
+  optional int32 processor_max_frequency_percent = 12; // PercentofMaximumFrequency
 }
 
 message BatteryUnit {
@@ -638,7 +722,7 @@ message BatteryUnit {
   string manufacturer = 3;
   string serial_number = 4;
   string chemistry = 5;
-  optional int32 charge_percent = 6;
+  optional int32 charge_percent = 6;      // remaining over full charge
   optional int32 design_capacity_mwh = 7;
   optional int32 full_charge_capacity_mwh = 8;
   optional int32 remaining_capacity_mwh = 9;
@@ -651,17 +735,27 @@ message BatteryUnit {
   optional int32 voltage_mv = 16;
   optional double temperature_c = 17;
   optional string health_hint = 18; // vendor-specific status (e.g. Lenovo)
+  optional int32 windows_charge_percent = 19; // the percentage Windows shows (Win32_Battery)
+  optional int32 design_voltage_mv = 20;
+  optional bool critical = 21;
+  string manufacture_date = 22; // as the battery gives it
+  string windows_status = 23; // Win32_Battery.Status
+  string windows_device_id = 24;
+  optional uint32 capabilities = 25; // BatteryStaticData flags: the app leaves out short-term (UPS) batteries
+  optional int64 reported_full_charge = 26; // the driver's raw value, also when it is 0 or "unknown"
 }
 
 message SecurityPostureSnapshot {
   bool ok = 1;
   string system_drive = 2;
   DeviceEncryptionSupport device_encryption = 3;
-  DefenderStatus defender = 4;
+  DefenderStatus defender = 4;          // without the exclusion lists: see DefenderStatus
   repeated AntivirusProduct antivirus_products = 5;
   repeated VolumeEncryptionStatus encrypted_volumes = 6;
   repeated FirewallProfileStatus firewall_profiles = 7;
   optional string error = 8;
+  repeated ReadProblem problems = 9;
+  repeated LogicalDiskInfo logical_disks = 10; // which drives should be encrypted
 }
 
 message AntivirusProduct {
@@ -675,6 +769,7 @@ message VolumeEncryptionStatus {
   string encryption_method = 3;
   optional int32 protection_status = 4;
   optional int32 conversion_status = 5;
+  optional bool initialized_for_protection = 6; // false: encrypted, but no key protector yet
 }
 
 message FirewallProfileStatus {
@@ -687,6 +782,7 @@ message BiosSettingsSnapshot {
   string vendor = 2;
   repeated BiosAttribute attributes = 3;
   optional string error = 4;
+  repeated ReadProblem problems = 5;
 }
 
 message BiosAttribute {
@@ -694,12 +790,14 @@ message BiosAttribute {
   string current_value = 2;
   repeated string possible_values = 3;
   bool read_only = 4;
+  string display_name = 5; // Dell: the name shown in setup
 }
 
 message RestorePointsResponse {
   bool ok = 1;
   repeated RestorePointInfo restore_points = 2;
   optional string error = 3;
+  repeated ReadProblem problems = 4;
 }
 
 message RestorePointInfo {
@@ -764,6 +862,7 @@ message DriveHealth {
   string letters = 13;
   string unique_id = 14;
   optional int32 spindle_speed_rpm = 15;
+  optional int32 disk_number = 16; // N in \\.\PhysicalDriveN; unset when Windows gives none
 }
 
 message DriveListResponse {
@@ -780,9 +879,21 @@ message DeviceEncryptionSupport {
 message DefenderStatus {
   bool on = 1;                          // real-time protection is on and the service runs
   string running_mode = 2;              // as Defender names it ("Normal", "Passive Mode")
-  bool exclusions_readable = 3;         // false when Defender didn't give its exclusion lists
+  // The exclusion lists come only from ReadDefenderStatus (elevated). In a SecurityPostureSnapshot this is false and both are empty.
+  bool exclusions_readable = 3;
   repeated string excluded_folders = 4;
   repeated string excluded_processes = 5;
+  optional bool real_time_protection = 6;
+  optional bool tamper_protected = 7;
+  optional int32 pua_protection = 8; // this and the next two: MSFT_MpPreference values
+  optional int32 network_protection = 9;
+  optional int32 cloud_protection = 10; // MAPSReporting
+  repeated AsrRule asr_rules = 11;
+}
+
+message AsrRule {
+  string id = 1;    // the rule's GUID, lower case
+  int32 action = 2; // 0 off, 1 block, 2 audit, 6 warn
 }
 
 // ============================================================================
