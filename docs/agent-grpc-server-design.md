@@ -2,20 +2,22 @@
 
 ## Purpose
 
-This document records the selected direction for the elevated RPCD Agent: expose a local gRPC service over a Windows named pipe and have the desktop Host call it. It inventories the current Admin Pipe operations to guide a protocol migration. It is a design proposal; it does not change the agent or its wire protocols.
+This document records the selected direction for the elevated RPCD Agent: expose a local gRPC service over a local OS-secured IPC transport (Windows named pipe; Unix domain socket on Linux) and have the desktop Host call it. It inventories the current Admin Pipe operations to guide a protocol migration. It is a design proposal; it does not change the agent or its wire protocols.
 
 ## Current architecture
 
 RPCD has two separate agent communication paths today:
 
-1. **Host to elevated Agent on the same PC:** the user-mode Host sends privileged work to the Agent through the ACL-secured Windows Admin Named Pipe (`AdminPipeProtocol`). This covers WMI, sensors, DISM/SFC, system repairs and settings, protected state, the change journal, and BIOS work. The Host is intentionally not elevated.
+1. **Host to elevated Agent on the same PC:** the user-mode Host sends privileged work to the Agent through the ACL-secured Windows Admin Named Pipe (`AdminPipeProtocol`) — or, on Linux, the Unix domain socket `/run/remotepcdiagnostics/agent.sock` (mode `0666`) with `SO_PEERCRED` caller verification (see [linux.md](linux.md#the-agent-on-a-linux-pc)). This covers WMI, sensors, DISM/SFC, system repairs and settings, protected state, the change journal, and BIOS work. The Host is intentionally not elevated.
 2. **Agent to relay:** the Agent is already a gRPC **client**. It makes an outbound TLS connection to `AgentHub.Connect`, a long-lived bidirectional stream described in [`src/RemotePCDiagnostics.Agent/Protos/agent.proto`](../src/RemotePCDiagnostics.Agent/Protos/agent.proto). It sends hello/heartbeat/progress/outbox messages and receives relay commands.
 
-The selected design replaces the custom JSON request protocol on path 1 with a **local gRPC service hosted by the Agent and transported over a named pipe**. It does not add a TCP listener. Keep the existing outbound AgentHub connection for relay communication: NATs and endpoint firewalls commonly allow outbound HTTPS but block inbound connections, and the relay already brokers remote commands.
+The selected design replaces the custom JSON request protocol on path 1 with a **local gRPC service hosted by the Agent and transported over a named pipe (Windows) or Unix domain socket (Linux)**. It does not add a TCP listener. Keep the existing outbound AgentHub connection for relay communication: NATs and endpoint firewalls commonly allow outbound HTTPS but block inbound connections, and the relay already brokers remote commands.
+
+Note that [`RemotePCDiagnostics.Agent.csproj`](../src/RemotePCDiagnostics.Agent/RemotePCDiagnostics.Agent.csproj) already targets `net11.0` and includes `<FrameworkReference Include="Microsoft.AspNetCore.App" />` (currently referencing `Grpc.Net.Client` only). Adding `Grpc.AspNetCore.Server` will not introduce a new shared-framework dependency, though `PublishReadyToRun` size and startup time should still be checked.
 
 ## Proposed shape
 
-The elevated Agent hosts a local `AgentControl` gRPC service. The Host is its client. The named pipe remains the local transport and OS access-control boundary; gRPC replaces the current length-prefixed JSON framing and hand-written operation dispatch. The remote `AgentHub` protocol remains separate and unchanged.
+The elevated Agent hosts a local `AgentControl` gRPC service. The Host is its client. The named pipe (or Linux Unix domain socket) remains the local transport and OS access-control boundary; gRPC replaces the current length-prefixed JSON framing and hand-written operation dispatch. The remote `AgentHub` protocol remains separate and unchanged.
 
 ```text
 Remote admin site
@@ -23,7 +25,7 @@ Remote admin site
        v
 Relay <---- AgentHub.Connect ---- Elevated Agent
                                      ^
-                       local gRPC    |
+                       local gRPC    | (named pipe / Unix socket)
                                      v
                               User-mode Host
 ```
@@ -32,7 +34,7 @@ The local service should expose typed operations, not a generic command/shell en
 
 ## Example local gRPC definition
 
-This is an illustrative starting point, not a complete contract. The inventory below should drive the final methods and message types. Keep request/response fields explicit and additive; reserve removed field numbers and names. Keep this local schema separate from `agent.proto`, which is shared with the relay/admin service.
+This is an illustrative starting point, not a complete contract. The inventory below should drive the final methods and message types. A full draft covering all 35 current Admin Pipe operations is saved at [`docs/proposals/agent_control.proto`](proposals/agent_control.proto). Keep request/response fields explicit and additive; reserve removed field numbers and names. Keep this local schema separate from `agent.proto`, which is shared with the relay/admin service.
 
 ```proto
 syntax = "proto3";
@@ -121,23 +123,32 @@ message CancelOperationRequest { string operation_id = 1; }
 
 ### Protocol details to settle before implementation
 
-- Replace broad examples such as `sections`, `settings`, and journal records with the existing strongly typed contracts where possible. Validate IDs and values against app-owned allowlists; never accept arbitrary executable names, command lines, file paths, or PowerShell from a caller.
+- Replace broad examples/JSON payloads with strongly typed protobuf contracts where possible. Validate IDs and values against app-owned allowlists; never accept arbitrary executable names, command lines, file paths, or PowerShell from a caller. Note that `run_command` covers all 12 tools in `AdminCommandAllowlist` (not only DISM/SFC) plus Linux tools via `TryResolveLinuxTool`.
 - Decide whether each operation is a unary call, server stream, or accepted operation with a separate watch/cancel method. Streaming progress is convenient while connected, but durable operations need queryable status after a client disconnect or Agent restart.
-- Give mutating requests an idempotency/operation ID. Define what a retry means so an interrupted client does not apply a fix twice.
+- Give **every mutating request** an idempotency/operation ID (`operation_id`). Define what a retry means so an interrupted client does not apply a fix twice.
+- Use unambiguous delete semantics for protected state (e.g., `optional string json` or a dedicated `DeleteState` RPC), matching `WriteStateFileAsync(string name, string? json)` where `null` deletes the file rather than relying on empty `bytes`.
+- Enforce authorization on `CancelOperation`: a standard-user caller on a restricted pipe must only be able to cancel operations it owns or is allowed to start.
+- Decide whether the separate child-process pipe returned by `module_host` (`IModuleHostConnection`) stays JSON-lines or migrates to gRPC as a follow-up.
 - Return structured error codes (permission denied, invalid request, busy, unsupported, OS failure, cancelled); keep localized display text in the Host.
-- Bound request and report sizes. For large reports or binary state, define explicit limits and avoid logging secrets or full protected contents.
+- Explicitly set `MaxReceiveMessageSize` and `MaxSendMessageSize` on both Kestrel/gRPC server and `GrpcChannel` client. gRPC's default receive limit is **4 MiB**, which is smaller than the current **16 MiB** `MaxFrameBytes` cap. Avoid logging secrets or full protected contents.
+- Define **HTTP/2 concurrency rules**: today's pipe effectively serializes requests on one stream (with job polling and a special `HandleCancellableAsync` path for `security_audit`). Because gRPC multiplexes concurrent RPCs by default, the adapter must define whether mutating handlers (`system_setting`, `machine_tweak`, `journal_*`, `state_*`, `self_update`) serialize on a lock or return `ABORTED`/`RESOURCE_EXHAUSTED` (busy).
 
-## Selected transport: gRPC over Windows named pipes
+## Selected transport: gRPC over local IPC (named pipes / Unix domain sockets)
 
-This is Option B from the original comparison. Keep the current pipe boundary and caller validation, and host gRPC/HTTP/2 over that pipe. Do not bind a TCP endpoint. ASP.NET Core Kestrel supports named-pipe endpoints and HTTP/2; the gRPC client connects through a `SocketsHttpHandler.ConnectCallback`. The server/client integration is different from the current direct `NamedPipeServerStream` plus custom JSON framing, and must preserve peer identity checks, pipe ACLs, cancellation, message limits, and the restricted standard-user policy. See Microsoft's [gRPC over named pipes guidance](https://learn.microsoft.com/aspnet/core/grpc/interprocess-namedpipes?view=aspnetcore-10.0) and [Kestrel named-pipe security notes](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/security-considerations).
+This is Option B from the original comparison. Keep the current OS IPC boundary and caller validation, and host gRPC/HTTP/2 over Windows named pipes (and Unix domain sockets on Linux). Do not bind a TCP endpoint. ASP.NET Core Kestrel supports both named-pipe and Unix domain socket endpoints with HTTP/2; the gRPC client connects through a `SocketsHttpHandler.ConnectCallback`. The server/client integration differs from the current direct `NamedPipeServerStream` / `UnixDomainSocket` plus custom JSON framing, and must preserve peer identity checks, pipe/socket ACLs, cancellation, message limits, and the restricted standard-user policy. See Microsoft's [gRPC over named pipes guidance](https://learn.microsoft.com/aspnet/core/grpc/interprocess-namedpipes?view=aspnetcore-10.0) and [Kestrel named-pipe security notes](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/security-considerations).
 
-Before implementing the full migration, build a small transport spike with the repository's .NET 11 SDK and gRPC packages. Verify server/client interoperability over a Windows named pipe, configure the service ACL for the actual Agent and Host identities, and prove the server can reliably identify and authorize the connecting process/user. Microsoft's client guidance notes that some `GrpcChannel` connectivity features (including channel state tracking and client-side load balancing) are unavailable when using a custom `ConnectCallback`; RPCD should not rely on them. If the transport cannot meet the identity and authorization requirements, stop and reassess rather than moving the listener to TCP.
+Before implementing the full migration, build a small transport spike with the repository's .NET 11 SDK and gRPC packages covering **both Windows and Linux**:
+- On **Windows**, configure the named-pipe ACL for the actual Agent and Host identities, and specifically verify whether Kestrel's connection context lets the server enforce every existing check from [`AdminPipeProtocol.cs`](../src/RemotePCDiagnostics.Core/Session/AdminPipeProtocol.cs): `ExpectedClientPid`, `ExpectedClientExePath`, `StorePackageFamilyName` / package SID, `RequireActiveConsoleSession`, and client impersonation for `IsClientAdministrator` (which today requires reading from the pipe first).
+- On **Linux**, verify Kestrel over `/run/remotepcdiagnostics/agent.sock` (mode `0666`) still exposes `SO_PEERCRED` peer PID/UID/executable verification.
+- Verify message limits (16 MiB), cancellation, client disconnects, and `PublishReadyToRun` binary size/startup impact.
 
-**Advantages:** generated typed contracts and clients; unary and streaming RPCs; retains local-only pipe access control; avoids TCP ports, loopback authentication secrets, and firewall surface.
+Microsoft's client guidance notes that some `GrpcChannel` connectivity features (including channel state tracking and client-side load balancing) are unavailable when using a custom `ConnectCallback`; RPCD should not rely on them. If the transport cannot meet the identity and authorization requirements, stop and reassess rather than moving the listener to TCP.
 
-**Costs and risks:** this changes hosting and client connection setup, and the custom client connection callback has fewer channel connectivity features. Pipe ACLs alone are not enough if current client PID/user validation is dropped.
+**Advantages:** generated typed contracts and clients; unary and streaming RPCs; retains local-only IPC access control; avoids TCP ports, loopback authentication secrets, and firewall surface.
 
-The RPC service must keep the existing security distinctions. The restricted standard-user pipe may invoke only the `ReadOnlyOps` allowlist, which includes narrowly scoped keep-awake lease operations. Elevated or technician-authorized work must remain unavailable to that caller. The gRPC adapter should centralize the authorization check before invoking an operation handler.
+**Costs and risks:** this changes hosting and client connection setup, introduces cross-platform spike work (Windows named pipe + Linux UDS), and the custom client connection callback has fewer channel connectivity features. Pipe ACLs alone are not enough if current client PID/user/impersonation validation is dropped.
+
+The RPC service must keep the existing security distinctions. The restricted standard-user pipe may invoke only the `ReadOnlyOps` allowlist, which includes narrowly scoped keep-awake lease operations. Elevated or technician-authorized work must remain unavailable to that caller. The gRPC adapter should centralize the authorization check (e.g., via a gRPC server interceptor or handler guard) before invoking an operation handler.
 
 ## Admin Pipe operation inventory
 
@@ -196,9 +207,9 @@ Inventory based on the operation constants, `ReadOnlyOps`, and dispatch in [`Adm
 3. **Define `rpcd.agent.v1` contracts** and generate client/server code in a small shared contract project. Keep all existing allowlists and per-operation privilege checks in the Agent.
 4. **Implement a thin adapter** over existing Agent operation handlers. Keep OS-specific logic, validation, audit logging, and change-journal behavior in existing code. Do not duplicate operations in the gRPC layer.
 5. **Test security and failure behavior:** ACL/auth rejection, wrong caller, malformed/oversized payload, deadlines, duplicate operation IDs, cancellation, Agent restart during an operation, client disconnect, and partial stream writes.
-6. **Switch Host callers** behind the existing elevated-command abstraction, then remove the old pipe protocol and old client code after all callers and tests have migrated. No dual protocol is required unless a release/update rollout policy explicitly demands one.
-7. **Update deployment/docs** and verify the installer, Windows service recovery, shutdown ordering, upgrades, and clean uninstall. The Agent's outbound `AgentHub.Connect` reconnect/outbox behavior remains in place.
+6. **Switch Host callers** behind the existing elevated-command abstraction, then remove the old pipe protocol and old client code after all callers and tests (including Linux) have migrated. Because the Agent ships separately from the Microsoft Store MSIX package, decide before rollout whether a temporary dual-protocol window is required or whether older Hosts/Agents surface a clear version-mismatch/update-required error.
+7. **Update deployment/docs** (including updating [`architecture.md`](architecture.md) where the Agent TFM is still listed as `net10.0-windows`) and verify the installer, Windows service recovery, Linux systemd unit, shutdown ordering, upgrades, and clean uninstall. The Agent's outbound `AgentHub.Connect` reconnect/outbox behavior remains in place.
 
 ## Decision
 
-Proceed with a **local Agent gRPC service transported over Windows named pipes**. Keep the existing outbound `AgentHub.Connect` client for relay communication. The transport spike is a prerequisite: if the chosen implementation cannot preserve named-pipe peer identity and ACL security with supported libraries, revisit the design before implementation. The elevated Agent remains the authority for authorization, consent ceilings, audit history, and allowlisted operations.
+Proceed with a **local Agent gRPC service transported over Windows named pipes (and Unix domain sockets on Linux)**. Keep the existing outbound `AgentHub.Connect` client for relay communication. The cross-platform transport spike is a prerequisite: if the chosen implementation cannot preserve named-pipe peer identity/impersonation, ACL security, or Linux `SO_PEERCRED` verification with supported libraries, revisit the design before implementation. The elevated Agent remains the authority for authorization, consent ceilings, audit history, and allowlisted operations.

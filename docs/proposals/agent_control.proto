@@ -1,0 +1,573 @@
+syntax = "proto3";
+
+package rpcd.agent.v1;
+option csharp_namespace = "RemotePCDiagnostics.Agent.Grpc.V1";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+
+// DRAFT — Local-only IPC service hosted by the elevated Agent over Windows
+// named pipes or Linux Unix domain sockets. Enforces ReadOnlyOps on restricted
+// pipes via a centralized server interceptor before dispatching to handlers.
+//
+// Keep this file separate from src/RemotePCDiagnostics.Agent/Protos/agent.proto,
+// which defines the outbound AgentHub relay contract shared with the admin site.
+// See docs/agent-grpc-server-design.md for the full design and transport spike.
+service AgentControl {
+  // ---- Standard-user / ReadOnlyOps (13 ops) ----
+  rpc GetStatus(google.protobuf.Empty) returns (AgentStatus);                         // ping
+  rpc ReadSensors(google.protobuf.Empty) returns (SensorSnapshotResponse);            // read_sensors
+  rpc ReadDrives(google.protobuf.Empty) returns (DriveListResponse);                  // read_drives
+  rpc QueryWmi(WmiQueryRequest) returns (WmiQueryResponse);                           // wmi_query
+  rpc GetDeviceEncryptionSupport(google.protobuf.Empty) returns (JsonPayload);        // device_encryption_support
+  rpc GetEnrollment(google.protobuf.Empty) returns (EnrollmentFacts);                 // agent_enrollment
+  rpc ReadState(ReadStateRequest) returns (ReadStateResponse);                        // state_read
+  rpc ListJournalEntries(google.protobuf.Empty) returns (JournalListResponse);        // journal_list
+  rpc GetUpdateStatus(UpdateStatusRequest) returns (JsonPayload);                     // update_rpcd_status
+  rpc GetAwakeStatus(google.protobuf.Empty) returns (JsonPayload);                    // awake_status
+  rpc AcquireAwakeLease(AwakeLeaseRpcRequest) returns (JsonPayload);                  // awake_acquire
+  rpc ReleaseAwakeLease(AwakeReleaseRequest) returns (JsonPayload);                   // awake_release
+  rpc CancelOperation(CancelOperationRequest) returns (CancelOperationResponse);      // cancel (caller-scoped)
+
+  // ---- Elevated / technician-only ops ----
+  // Typed Windows & Linux allowlisted tool RPCs (replaces generic run_command;
+  // zero caller-supplied executable names or raw argument lists).
+  rpc RunSystemFileRepair(SystemFileRepairRequest) returns (stream OperationUpdate);  // sfc.exe, dism.exe
+  rpc RunNetworkTool(NetworkToolRequest) returns (OperationResult);                   // ipconfig.exe, netsh.exe
+  rpc RunPowerCfg(PowerCfgRequest) returns (OperationResult);                         // powercfg.exe
+  rpc QueryEventLog(EventLogQueryRequest) returns (OperationResult);                  // wevtutil.exe qe
+  rpc RunPnpTool(PnpToolRequest) returns (OperationResult);                           // pnputil.exe
+  rpc ManageShutdown(ShutdownRequest) returns (OperationResult);                      // shutdown.exe / Linux shutdown
+  rpc GetSystemInfoTool(SystemInfoToolRequest) returns (OperationResult);             // tpmtool, dsregcmd, w32tm query
+  rpc ResyncSystemTime(MutatingMeta) returns (OperationResult);                       // w32tm /resync /force
+  rpc RunDiskCleanup(DiskCleanupRequest) returns (stream OperationUpdate);            // cleanmgr.exe (PreviousWindowsCleanup)
+
+  // Linux-specific typed elevated tool RPCs (docs/linux.md)
+  rpc RunSystemctl(SystemctlRequest) returns (OperationResult);                       // systemctl
+  rpc EnableFirewall(MutatingMeta) returns (OperationResult);                         // ufw --force enable
+  rpc RunLinuxPackageAction(LinuxPackageActionRequest) returns (stream OperationUpdate); // apt-get/dnf/pacman/zypper/ubuntu-drivers
+  rpc RunSmartCtl(SmartCtlRequest) returns (OperationResult);                         // smartctl
+  rpc SampleBlockDeviceSurface(SurfaceSampleRequest) returns (OperationResult);       // read-only dd surface sample
+  rpc RunFirmwareUpdateManager(FwupdRequest) returns (stream OperationUpdate);        // fwupdmgr
+  rpc EnableNtpSync(MutatingMeta) returns (OperationResult);                          // timedatectl set-ntp true
+
+  rpc GetCommandJobStatus(JobIdRequest) returns (CommandJobStatusResponse);           // command_job_status (optional re-attach/recovery)
+  rpc CancelCommandJob(JobIdRequest) returns (CancelOperationResponse);               // command_job_cancel
+
+  rpc RunSecurityAudit(SecurityAuditRequest) returns (stream OperationUpdate);        // security_audit
+  rpc SelfUpdate(SelfUpdateRequest) returns (JsonPayload);                            // self_update
+  rpc UpdateRpcd(UpdateRpcdRequest) returns (stream OperationUpdate);                 // update_rpcd
+  rpc StartModuleHost(StartModuleHostRequest) returns (StartModuleHostResponse);      // module_host
+
+  rpc PrepareMachine(MutatingMeta) returns (JsonPayload);                             // prepare_machine
+  rpc ApplySystemSetting(SystemSettingRequest) returns (OperationResult);             // system_setting
+  rpc ApplyMachineTweak(MachineTweakRequest) returns (OperationResult);               // machine_tweak
+  rpc SetPowerSetting(PowerSettingRequest) returns (OperationResult);                 // power_setting
+  rpc RunAgentScript(AgentScriptRequest) returns (stream OperationUpdate);            // agent_script
+
+  rpc RemoveAppx(RemoveAppxRequest) returns (AppRemovalResponse);                     // remove_appx
+  rpc RunUninstaller(RunUninstallerRequest) returns (AppRemovalResponse);             // run_uninstaller
+  rpc SetScheduledTask(SetScheduledTaskRequest) returns (AppRemovalResponse);         // set_scheduled_task
+
+  rpc AddJournalEntry(AddJournalEntryRequest) returns (OperationResult);              // journal_add
+  rpc RemoveJournalEntry(RemoveJournalEntryRequest) returns (OperationResult);        // journal_remove
+  rpc WriteState(WriteStateRequest) returns (OperationResult);                        // state_write (unset json deletes)
+
+  rpc SuspendBitLocker(SuspendBitLockerRequest) returns (JsonPayload);                // bios_suspend_bitlocker
+  rpc RunBiosInstaller(BiosInstallerRequest) returns (stream OperationUpdate);        // bios_run_installer
+  rpc InstallBiosWua(BiosWuaRequest) returns (stream OperationUpdate);                // bios_install_wua
+  rpc GetBiosJobStatus(JobIdRequest) returns (BiosJobStatusResponse);                 // bios_job_status (re-attach/recovery)
+}
+
+// Common metadata for idempotency on every mutating RPC.
+message MutatingMeta {
+  string operation_id = 1;
+}
+
+// Generic wrapper for existing strongly typed Core/Agent DTOs during initial
+// migration. Promote hot/stable shapes (sensors, drives, settings) to native
+// proto messages additively as the contract stabilizes.
+message JsonPayload {
+  string json = 1;
+}
+
+message OperationResult {
+  bool ok = 1;
+  bool allowed = 2;
+  string code = 3;         // structured error code (e.g. PERMISSION_DENIED, BUSY, INVALID_ARGUMENT)
+  string std_out = 4;
+  string std_err = 5;
+  string error = 6;
+  bool restricted = 7;
+  bool timed_out = 8;
+  bool cancelled = 9;
+  int32 exit_code = 10;
+}
+
+message OperationUpdate {
+  string operation_id = 1;
+  enum Stage {
+    STAGE_UNSPECIFIED = 0;
+    STAGE_ACCEPTED = 1;
+    STAGE_RUNNING = 2;
+    STAGE_COMPLETED = 3;
+    STAGE_FAILED = 4;
+    STAGE_CANCELLED = 5;
+  }
+  Stage stage = 2;
+  int32 percent = 3;
+  string output_line = 4;
+  string report = 5;       // populated on completion (e.g. security_audit)
+  OperationResult result = 6;
+}
+
+// ---- Read-only & status ----
+
+message AgentStatus {
+  bool ok = 1;
+  bool elevated = 2;
+  int32 helper_pid = 3;
+  bool restricted = 4;
+  string version = 5;
+}
+
+message EnrollmentFacts {
+  optional string machine_id = 1;
+  optional string group = 2;
+}
+
+message SensorSnapshotResponse {
+  bool ok = 1;
+  string snapshot_json = 2; // or native SensorSnapshot fields
+}
+
+message DriveListResponse {
+  bool ok = 1;
+  repeated string drive_json = 2; // or native DriveHealth message
+}
+
+message WmiQueryRequest {
+  string wmi_namespace = 1;
+  string wql = 2;
+}
+
+message WmiQueryResponse {
+  bool ok = 1;
+  repeated google.protobuf.Struct rows = 2;
+  string error = 3;
+}
+
+message ReadStateRequest {
+  string name = 1; // validated against ProtectedStateFiles.AgentManaged
+}
+
+message ReadStateResponse {
+  bool ok = 1;
+  optional string json = 2; // unset when file does not exist
+}
+
+message WriteStateRequest {
+  string operation_id = 1;
+  string name = 2;
+  optional string json = 3; // unset/null deletes the managed state file
+}
+
+message JournalListResponse {
+  bool ok = 1;
+  repeated string change_json = 2; // or native ChangeRecord
+}
+
+message AddJournalEntryRequest {
+  string operation_id = 1;
+  string change_json = 2;
+}
+
+message RemoveJournalEntryRequest {
+  string operation_id = 1;
+  string change_id = 2;
+}
+
+message UpdateStatusRequest {
+  optional string request_id = 1;
+}
+
+message AwakeLeaseRpcRequest {
+  string operation_id = 1;
+  string lease_json = 2; // AwakeLeaseRequest
+}
+
+message AwakeReleaseRequest {
+  string operation_id = 1;
+  string work_id = 2;
+}
+
+message CancelOperationRequest {
+  string operation_id = 1;
+}
+
+message CancelOperationResponse {
+  bool cancelled = 1;
+}
+
+// ---- Typed allowlisted tools (replaces generic run_command) ----
+
+message SystemFileRepairRequest {
+  string operation_id = 1;
+  oneof action {
+    SfcAction sfc = 2;
+    DismAction dism = 3;
+  }
+  int32 timeout_ms = 4;
+}
+
+message SfcAction {
+  enum Mode {
+    MODE_UNSPECIFIED = 0;
+    MODE_VERIFY_ONLY = 1;       // /verifyonly
+    MODE_SCAN_NOW = 2;          // /scannow
+  }
+  Mode mode = 1;
+}
+
+message DismAction {
+  enum Mode {
+    MODE_UNSPECIFIED = 0;
+    MODE_SCAN_HEALTH = 1;           // /English /Online /Cleanup-Image /ScanHealth
+    MODE_RESTORE_HEALTH = 2;        // /English /Online /Cleanup-Image /RestoreHealth
+    MODE_ANALYZE_COMPONENT_STORE = 3; // /English /Online /Cleanup-Image /AnalyzeComponentStore
+    MODE_START_COMPONENT_CLEANUP = 4; // /English /Online /Cleanup-Image /StartComponentCleanup
+    MODE_GET_CURRENT_EDITION = 5;   // /English /Online /Get-CurrentEdition
+    MODE_GET_WIM_INFO = 6;          // /English /Get-WimInfo /WimFile:<path> [/Index:<n>]
+  }
+  Mode mode = 1;
+  // Optional repair source for MODE_RESTORE_HEALTH (/Source:WIM|ESD:<path>:<index> /LimitAccess)
+  // or target image for MODE_GET_WIM_INFO. Validated by WindowsRepair.IsImagePath.
+  DismImageSource image_source = 2;
+}
+
+message DismImageSource {
+  enum Format {
+    FORMAT_UNSPECIFIED = 0;
+    FORMAT_WIM = 1;
+    FORMAT_ESD = 2;
+  }
+  Format format = 1;
+  string image_path = 2;
+  optional int32 index = 3; // 1..999
+}
+
+message NetworkToolRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_IPCONFIG_FLUSH_DNS = 1;  // ipconfig /flushdns
+    ACTION_IPCONFIG_RENEW = 2;      // ipconfig /renew
+    ACTION_NETSH_WLAN_INTERFACES = 3; // netsh wlan show interfaces
+  }
+  Action action = 2;
+  int32 timeout_ms = 3;
+}
+
+message PowerCfgRequest {
+  string operation_id = 1;
+  oneof action {
+    PowerCfgRead read = 2;
+    PowerCfgHibernationType hibernation_type = 3;
+    string set_active_scheme_guid = 4;      // /setactive <GUID> (format "D")
+    string disable_device_wake = 5;         // /devicedisablewake <device>
+    string enable_device_wake = 6;          // /deviceenablewake <device>
+  }
+  int32 timeout_ms = 7;
+}
+
+enum PowerCfgRead {
+  POWER_CFG_READ_UNSPECIFIED = 0;
+  POWER_CFG_READ_ACTIVE_SCHEME = 1;         // /getactivescheme
+  POWER_CFG_READ_SLEEP_STATES = 2;          // /a
+  POWER_CFG_READ_REQUESTS = 3;              // /requests
+  POWER_CFG_READ_WAKE_TIMERS = 4;           // /waketimers
+  POWER_CFG_READ_LAST_WAKE = 5;             // /lastwake
+  POWER_CFG_READ_WAKE_ARMED_DEVICES = 6;    // /devicequery wake_armed
+}
+
+enum PowerCfgHibernationType {
+  POWER_CFG_HIBERNATION_TYPE_UNSPECIFIED = 0;
+  POWER_CFG_HIBERNATION_TYPE_FULL = 1;      // /h /type full
+  POWER_CFG_HIBERNATION_TYPE_REDUCED = 2;   // /h /type reduced
+}
+
+message EventLogQueryRequest {
+  string operation_id = 1;
+  string channel = 2;                       // plain value, <= 256 chars
+  optional string xpath_query = 3;          // /q:<query>, <= 4096 chars
+  optional int32 max_events = 4;            // /c:<1..100000>
+  optional bool reverse_direction = 5;      // /rd:true|false
+  enum Format {
+    FORMAT_UNSPECIFIED = 0;
+    FORMAT_RENDERED_XML = 1;
+    FORMAT_XML = 2;
+    FORMAT_TEXT = 3;
+  }
+  Format format = 6;
+  int32 timeout_ms = 7;
+}
+
+message PnpToolRequest {
+  string operation_id = 1;
+  oneof action {
+    bool scan_devices = 2;                  // /scan-devices
+    bool enum_drivers = 3;                  // /enum-drivers
+    string restart_device_instance_id = 4;  // /restart-device <id>
+    string enable_device_instance_id = 5;   // /enable-device <id>
+  }
+  int32 timeout_ms = 6;
+}
+
+message ShutdownRequest {
+  string operation_id = 1;
+  oneof action {
+    bool abort = 2;                         // Windows /a | Linux -c
+    RestartSpec restart = 3;                // Windows /r or /g | Linux -r
+  }
+}
+
+message RestartSpec {
+  bool reopen_apps = 1;                     // Windows /g (ignored on Linux)
+  int32 delay_seconds = 2;                  // Windows: 0..600; Linux: 0 (now) or 60..900 (+1..+15 min)
+  optional string message = 3;              // <= 512 chars
+}
+
+message SystemInfoToolRequest {
+  string operation_id = 1;
+  enum Tool {
+    TOOL_UNSPECIFIED = 0;
+    TOOL_TPM_DEVICE_INFO = 1;               // tpmtool getdeviceinformation
+    TOOL_DSREGCMD_STATUS = 2;               // dsregcmd /status
+    TOOL_W32TM_QUERY_STATUS = 3;            // w32tm /query /status /verbose
+  }
+  Tool tool = 2;
+  int32 timeout_ms = 3;
+}
+
+message DiskCleanupRequest {
+  string operation_id = 1;
+  enum Profile {
+    PROFILE_UNSPECIFIED = 0;
+    PROFILE_PREVIOUS_WINDOWS_INSTALLATIONS = 1; // Storage.PreviousWindowsCleanup.CleanmgrArgs
+  }
+  Profile profile = 2;
+  int32 timeout_ms = 3;
+}
+
+// ---- Linux-specific typed elevated tools ----
+
+message SystemctlRequest {
+  string operation_id = 1;
+  oneof action {
+    SystemctlUnitAction unit = 2;
+    bool reboot_firmware_setup = 3;         // systemctl reboot --firmware-setup
+    bool enable_dnf_automatic_timer = 4;    // systemctl enable --now dnf-automatic.timer
+  }
+}
+
+message SystemctlUnitAction {
+  enum Verb {
+    VERB_UNSPECIFIED = 0;
+    VERB_RESTART = 1;
+    VERB_RESET_FAILED = 2;
+    VERB_RELOAD_OR_RESTART = 3;
+    VERB_IS_ACTIVE = 4;
+  }
+  Verb verb = 1;
+  string unit_name = 2;                     // validated by IsServiceUnitName (*.service)
+}
+
+message LinuxPackageActionRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_APT_UPDATE = 1;                  // LC_ALL=C apt-get update
+    ACTION_APT_UPGRADE = 2;                 // AptUpgradeArgs
+    ACTION_APT_UPGRADE_FIX_MISSING = 3;     // AptUpgradeFixMissingArgs
+    ACTION_DNF_UPGRADE = 4;                 // dnf -y upgrade
+    ACTION_UBUNTU_DRIVERS_INSTALL = 5;      // ubuntu-drivers install
+    ACTION_UBUNTU_DRIVERS_AUTOINSTALL = 6;  // ubuntu-drivers autoinstall
+    ACTION_INSTALL_ALLOWLISTED_PACKAGE = 7; // uses package field below
+  }
+  Action action = 2;
+  enum PackageManager {
+    PACKAGE_MANAGER_UNSPECIFIED = 0;
+    PACKAGE_MANAGER_APT = 1;
+    PACKAGE_MANAGER_DNF = 2;
+    PACKAGE_MANAGER_PACMAN = 3;
+    PACKAGE_MANAGER_ZYPPER = 4;
+  }
+  PackageManager package_manager = 3;
+  enum Package {
+    PACKAGE_UNSPECIFIED = 0;
+    PACKAGE_LINUX_FIRMWARE = 1;             // apt-get
+    PACKAGE_UNATTENDED_UPGRADES = 2;        // apt-get
+    PACKAGE_DNF_AUTOMATIC = 3;              // dnf
+    PACKAGE_SMARTMONTOOLS = 4;              // allowed across pkg managers
+    PACKAGE_FFMPEG = 5;                     // allowed across pkg managers
+  }
+  Package package = 4;
+  int32 timeout_ms = 5;
+}
+
+message SmartCtlRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_QUERY_HEALTH = 1;                // -i -H -l selftest -j <dev>
+    ACTION_QUERY_HEALTH_WITH_CAPS = 2;      // -i -H -c -l selftest -j <dev>
+    ACTION_START_SHORT_TEST = 3;            // -t short -j <dev>
+    ACTION_START_LONG_TEST = 4;             // -t long -j <dev>
+    ACTION_ABORT_TEST = 5;                  // -X -j <dev>
+  }
+  Action action = 2;
+  string device_path = 3;                   // validated /dev/<name>
+  int32 timeout_ms = 4;
+}
+
+message SurfaceSampleRequest {
+  string operation_id = 1;
+  string device_path = 2;                   // validated /dev/<name>
+  int32 block_size_bytes = 3;               // 512..4194304 (default 1048576)
+  int64 skip_bytes = 4;                     // >= 0
+  int32 timeout_ms = 5;
+}
+
+message FwupdRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_REFRESH = 1;                     // fwupdmgr refresh
+    ACTION_UPDATE = 2;                      // fwupdmgr update --assume-yes --no-reboot-check
+  }
+  Action action = 2;
+  int32 timeout_ms = 3;
+}
+
+message JobIdRequest {
+  string job_id = 1;
+}
+
+message CommandJobStatusResponse {
+  bool found = 1;
+  bool running = 2;
+  repeated string output_lines = 3;
+  OperationResult result = 4;
+}
+
+message SecurityAuditRequest {
+  string operation_id = 1;
+  int32 timeout_ms = 2;
+  repeated string only_ids = 3;
+}
+
+message SelfUpdateRequest {
+  string operation_id = 1;
+  string channel = 2;
+  repeated string relaunch_arguments = 3;
+}
+
+message UpdateRpcdRequest {
+  string operation_id = 1;
+  string version = 2;
+  bool approved = 3;
+  string approved_by = 4;
+  string busy_reason = 5;
+  repeated string relaunch_arguments = 6;
+}
+
+message StartModuleHostRequest {
+  string operation_id = 1;
+  string module = 2; // DLL path or "--shared"
+}
+
+message StartModuleHostResponse {
+  bool ok = 1;
+  string module_pipe = 2;
+  string error = 3;
+}
+
+// ---- Settings, tweaks & app removal ----
+
+message SystemSettingRequest {
+  string operation_id = 1;
+  string setting_json = 2; // AdminPipeSetting
+}
+
+message MachineTweakRequest {
+  string operation_id = 1;
+  string tweak_json = 2;   // AdminPipeTweak
+}
+
+message PowerSettingRequest {
+  string operation_id = 1;
+  string target = 2;       // AC PROCTHROTTLEMAX only
+  int32 value = 3;         // 0..100
+  bool activate_if_active = 4;
+}
+
+message AgentScriptRequest {
+  string operation_id = 1;
+  string script_json = 2;  // AdminPipeScript (name + typed args, never PowerShell text)
+  int32 timeout_ms = 3;
+}
+
+message AppxPackageRef {
+  string name = 1;
+  string publisher_id = 2;
+}
+
+message RemoveAppxRequest {
+  string operation_id = 1;
+  repeated AppxPackageRef packages = 2;
+}
+
+message RunUninstallerRequest {
+  string operation_id = 1;
+  bool msi = 2;
+  string path = 3;
+  repeated string arguments = 4;
+}
+
+message SetScheduledTaskRequest {
+  string operation_id = 1;
+  string task_path = 2;
+  bool enabled = 3;
+}
+
+message AppRemovalResponse {
+  OperationResult result = 1;
+  repeated string left = 2;
+  string task_state = 3;
+}
+
+// ---- BIOS / firmware ----
+
+message SuspendBitLockerRequest {
+  string operation_id = 1;
+  string system_drive = 2;
+}
+
+message BiosInstallerRequest {
+  string operation_id = 1;
+  string install_json = 2; // BiosAgentInstallRequest
+}
+
+message BiosWuaRequest {
+  string operation_id = 1;
+  string update_id = 2;    // GUID string
+  int32 timeout_ms = 3;
+}
+
+message BiosJobStatusResponse {
+  bool found = 1;
+  bool running = 2;
+  string install_result_json = 3;
+  string wua_outcome_json = 4;
+  string error = 5;
+}

@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package rpcd.agent.spike.v1;
+option csharp_namespace = "AgentGrpcSpike.V1";
+
+import "google/protobuf/empty.proto";
+
+service AgentControlSpike {
+  // Read-only unary (allowed on restricted standard-user pipe/socket).
+  rpc GetStatus(google.protobuf.Empty) returns (SpikeStatus);
+
+  // Mutating unary (requires admin/unrestricted caller; unset json deletes).
+  rpc WriteState(WriteStateRequest) returns (OperationResult);
+
+  // Typed server-streaming RPC (proves progress, cancellation, and disconnect).
+  rpc RunSystemFileRepair(SystemFileRepairRequest) returns (stream OperationUpdate);
+}
+
+message SpikeStatus {
+  bool ok = 1;
+  bool elevated = 2;
+  int32 server_pid = 3;
+  bool restricted = 4;
+  string transport = 5;
+  string os = 6;
+  string peer_summary = 7;
+}
+
+message WriteStateRequest {
+  string operation_id = 1;
+  string name = 2;
+  optional string json = 3; // unset = delete
+}
+
+message OperationResult {
+  bool ok = 1;
+  string code = 2;
+  string message = 3;
+  int32 bytes_received = 4;
+  bool deleted = 5;
+}
+
+message SystemFileRepairRequest {
+  string operation_id = 1;
+  oneof action {
+    SfcAction sfc = 2;
+    DismAction dism = 3;
+  }
+  int32 total_steps = 4;     // spike-only knob for simulated streaming
+  int32 step_delay_ms = 5;   // spike-only knob for simulated streaming
+}
+
+message SfcAction {
+  enum Mode {
+    MODE_UNSPECIFIED = 0;
+    MODE_VERIFY_ONLY = 1;
+    MODE_SCAN_NOW = 2;
+  }
+  Mode mode = 1;
+}
+
+message DismAction {
+  enum Mode {
+    MODE_UNSPECIFIED = 0;
+    MODE_SCAN_HEALTH = 1;
+    MODE_RESTORE_HEALTH = 2;
+  }
+  Mode mode = 1;
+}
+
+message OperationUpdate {
+  string operation_id = 1;
+  enum Stage {
+    STAGE_UNSPECIFIED = 0;
+    STAGE_ACCEPTED = 1;
+    STAGE_RUNNING = 2;
+    STAGE_COMPLETED = 3;
+    STAGE_FAILED = 4;
+    STAGE_CANCELLED = 5;
+  }
+  Stage stage = 2;
+  int32 percent = 3;
+  string output_line = 4;
+  OperationResult result = 5;
+}
