@@ -1,0 +1,291 @@
+using CoreAreas = RemotePCDiagnostics.Core.Areas;
+using CoreSecurity = RemotePCDiagnostics.Core.Security;
+using CoreSensors = RemotePCDiagnostics.Core.Sensors;
+using V1 = RemotePCDiagnostics.Agent.Grpc.V1;
+
+namespace RemotePCDiagnostics.Agent.Grpc.Reads;
+
+/// <summary>
+/// Null-safe bidirectional mappers between existing Core read models and the
+/// <c>rpcd.agent.v1</c> protobuf messages defined in <c>agent_control.proto</c>.
+/// </summary>
+public static class CoreReadMappers
+{
+    public static V1.HardwareKind ToProto(CoreSensors.HardwareKind kind) => kind switch
+    {
+        CoreSensors.HardwareKind.Cpu => V1.HardwareKind.Cpu,
+        CoreSensors.HardwareKind.Gpu => V1.HardwareKind.Gpu,
+        CoreSensors.HardwareKind.Motherboard => V1.HardwareKind.Motherboard,
+        CoreSensors.HardwareKind.Storage => V1.HardwareKind.Storage,
+        CoreSensors.HardwareKind.Memory => V1.HardwareKind.Memory,
+        CoreSensors.HardwareKind.Controller => V1.HardwareKind.Controller,
+        CoreSensors.HardwareKind.Other => V1.HardwareKind.Other,
+        _ => V1.HardwareKind.Unspecified,
+    };
+
+    public static CoreSensors.HardwareKind FromProto(V1.HardwareKind kind) => kind switch
+    {
+        V1.HardwareKind.Cpu => CoreSensors.HardwareKind.Cpu,
+        V1.HardwareKind.Gpu => CoreSensors.HardwareKind.Gpu,
+        V1.HardwareKind.Motherboard => CoreSensors.HardwareKind.Motherboard,
+        V1.HardwareKind.Storage => CoreSensors.HardwareKind.Storage,
+        V1.HardwareKind.Memory => CoreSensors.HardwareKind.Memory,
+        V1.HardwareKind.Controller => CoreSensors.HardwareKind.Controller,
+        _ => CoreSensors.HardwareKind.Other,
+    };
+
+    public static V1.SensorKind ToProto(CoreSensors.SensorKind kind) => kind switch
+    {
+        CoreSensors.SensorKind.Temperature => V1.SensorKind.Temperature,
+        CoreSensors.SensorKind.Fan => V1.SensorKind.Fan,
+        _ => V1.SensorKind.Unspecified,
+    };
+
+    public static CoreSensors.SensorKind FromProto(V1.SensorKind kind) => kind switch
+    {
+        V1.SensorKind.Temperature => CoreSensors.SensorKind.Temperature,
+        V1.SensorKind.Fan => CoreSensors.SensorKind.Fan,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported sensor kind."),
+    };
+
+    public static V1.SensorReading ToProto(CoreSensors.SensorReading? reading)
+    {
+        var proto = new V1.SensorReading();
+        if (reading is null)
+            return proto;
+
+        proto.HardwareName = reading.HardwareName ?? string.Empty;
+        proto.HardwareType = ToProto(reading.HardwareType);
+        proto.SensorName = reading.SensorName ?? string.Empty;
+        proto.SensorType = ToProto(reading.SensorType);
+        if (reading.Value.HasValue)
+            proto.Value = reading.Value.Value;
+        if (reading.Min.HasValue)
+            proto.Min = reading.Min.Value;
+        if (reading.Max.HasValue)
+            proto.Max = reading.Max.Value;
+        proto.Unit = reading.Unit ?? string.Empty;
+        return proto;
+    }
+
+    public static CoreSensors.SensorReading FromProto(V1.SensorReading? proto)
+    {
+        if (proto is null)
+        {
+            return new CoreSensors.SensorReading(
+                string.Empty,
+                CoreSensors.HardwareKind.Other,
+                string.Empty,
+                CoreSensors.SensorKind.Temperature,
+                null,
+                null,
+                null,
+                string.Empty);
+        }
+
+        return new CoreSensors.SensorReading(
+            proto.HardwareName,
+            FromProto(proto.HardwareType),
+            proto.SensorName,
+            FromProto(proto.SensorType),
+            proto.HasValue ? proto.Value : null,
+            proto.HasMin ? proto.Min : null,
+            proto.HasMax ? proto.Max : null,
+            proto.Unit);
+    }
+
+    public static V1.SensorSnapshot ToProto(CoreSensors.SensorSnapshot? snapshot)
+    {
+        var proto = new V1.SensorSnapshot();
+        if (snapshot is null)
+            return proto;
+
+        proto.IsElevated = snapshot.IsElevated;
+        if (snapshot.Note is not null)
+            proto.Note = snapshot.Note;
+        if (snapshot.CpuNote is not null)
+            proto.CpuNote = snapshot.CpuNote;
+
+        if (snapshot.Readings is not null)
+        {
+            foreach (var reading in snapshot.Readings)
+            {
+                if (reading is not null)
+                    proto.Readings.Add(ToProto(reading));
+            }
+        }
+
+        return proto;
+    }
+
+    public static CoreSensors.SensorSnapshot FromProto(V1.SensorSnapshot? proto)
+    {
+        if (proto is null)
+            return new CoreSensors.SensorSnapshot([], false);
+
+        var readings = new List<CoreSensors.SensorReading>(proto.Readings.Count);
+        foreach (var reading in proto.Readings)
+        {
+            if (reading is not null)
+                readings.Add(FromProto(reading));
+        }
+
+        return new CoreSensors.SensorSnapshot(
+            readings,
+            proto.IsElevated,
+            proto.HasNote ? proto.Note : null,
+            proto.HasCpuNote ? proto.CpuNote : null);
+    }
+
+    public static V1.DriveHealth ToProto(CoreAreas.DriveHealth? drive)
+    {
+        var proto = new V1.DriveHealth();
+        if (drive is null)
+            return proto;
+
+        proto.Name = drive.Name ?? string.Empty;
+        proto.Serial = drive.Serial ?? string.Empty;
+        proto.MediaType = drive.MediaType ?? string.Empty;
+        proto.BusType = drive.BusType ?? string.Empty;
+        proto.Health = drive.Health ?? string.Empty;
+        proto.Operational = drive.Operational ?? string.Empty;
+        if (drive.SizeBytes.HasValue)
+            proto.SizeBytes = drive.SizeBytes.Value;
+        if (drive.TemperatureC.HasValue)
+            proto.TemperatureC = drive.TemperatureC.Value;
+        if (drive.Wear.HasValue)
+            proto.Wear = drive.Wear.Value;
+        if (drive.ReadErrors.HasValue)
+            proto.ReadErrors = drive.ReadErrors.Value;
+        if (drive.WriteErrors.HasValue)
+            proto.WriteErrors = drive.WriteErrors.Value;
+        if (drive.PowerOnHours.HasValue)
+            proto.PowerOnHours = drive.PowerOnHours.Value;
+        proto.Letters = drive.Letters ?? string.Empty;
+        proto.UniqueId = drive.UniqueId ?? string.Empty;
+        if (drive.SpindleSpeedRpm.HasValue)
+            proto.SpindleSpeedRpm = drive.SpindleSpeedRpm.Value;
+        return proto;
+    }
+
+    public static CoreAreas.DriveHealth FromProto(V1.DriveHealth? proto)
+    {
+        if (proto is null)
+        {
+            return new CoreAreas.DriveHealth(
+                string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
+                null, null, null, null, null, null);
+        }
+
+        return new CoreAreas.DriveHealth(
+            proto.Name,
+            proto.Serial,
+            proto.MediaType,
+            proto.BusType,
+            proto.Health,
+            proto.Operational,
+            proto.HasSizeBytes ? proto.SizeBytes : null,
+            proto.HasTemperatureC ? proto.TemperatureC : null,
+            proto.HasWear ? proto.Wear : null,
+            proto.HasReadErrors ? proto.ReadErrors : null,
+            proto.HasWriteErrors ? proto.WriteErrors : null,
+            proto.HasPowerOnHours ? proto.PowerOnHours : null,
+            proto.Letters,
+            proto.UniqueId,
+            proto.HasSpindleSpeedRpm ? proto.SpindleSpeedRpm : null);
+    }
+
+    public static V1.DriveListResponse ToProtoDriveList(IEnumerable<CoreAreas.DriveHealth>? drives)
+    {
+        var response = new V1.DriveListResponse();
+        if (drives is null)
+            return response;
+
+        foreach (var drive in drives)
+        {
+            if (drive is not null)
+                response.Drives.Add(ToProto(drive));
+        }
+
+        return response;
+    }
+
+    public static IReadOnlyList<CoreAreas.DriveHealth> FromProto(V1.DriveListResponse? response)
+    {
+        if (response is null || response.Drives.Count == 0)
+            return [];
+
+        var list = new List<CoreAreas.DriveHealth>(response.Drives.Count);
+        foreach (var drive in response.Drives)
+        {
+            if (drive is not null)
+                list.Add(FromProto(drive));
+        }
+
+        return list;
+    }
+
+    public static V1.DeviceEncryptionSupport ToProto(CoreSecurity.DeviceEncryptionSupport? support)
+    {
+        var proto = new V1.DeviceEncryptionSupport();
+        if (support is null)
+            return proto;
+
+        proto.QueryResult = support.QueryResult;
+        proto.SupportStatus = support.SupportStatus;
+        proto.SupportFlags = support.SupportFlags;
+        if (support.WinReEnabled.HasValue)
+            proto.WinReEnabled = support.WinReEnabled.Value;
+        return proto;
+    }
+
+    public static CoreSecurity.DeviceEncryptionSupport FromProto(V1.DeviceEncryptionSupport? proto)
+    {
+        if (proto is null)
+            return new CoreSecurity.DeviceEncryptionSupport(0, 0, 0);
+
+        return new CoreSecurity.DeviceEncryptionSupport(
+            proto.QueryResult,
+            proto.SupportStatus,
+            proto.SupportFlags,
+            proto.HasWinReEnabled ? proto.WinReEnabled : null);
+    }
+
+    public static V1.DefenderStatus CreateDefenderStatus(
+        bool on,
+        string? runningMode,
+        bool exclusionsReadable,
+        IEnumerable<string>? excludedFolders = null,
+        IEnumerable<string>? excludedProcesses = null)
+    {
+        var status = new V1.DefenderStatus
+        {
+            On = on,
+            RunningMode = runningMode ?? string.Empty,
+            ExclusionsReadable = exclusionsReadable,
+        };
+
+        DomainSnapshotBuilders.AddStringsNonNull(status.ExcludedFolders, excludedFolders);
+        DomainSnapshotBuilders.AddStringsNonNull(status.ExcludedProcesses, excludedProcesses);
+        return status;
+    }
+
+    public static V1.ServiceState CreateServiceState(bool active, string? state) => new()
+    {
+        Active = active,
+        State = state ?? string.Empty,
+    };
+
+    public static V1.ServiceState ToProto(CoreAreas.ServiceState state) => state switch
+    {
+        CoreAreas.ServiceState.Running => CreateServiceState(true, "active"),
+        CoreAreas.ServiceState.Stopped => CreateServiceState(false, "inactive"),
+        CoreAreas.ServiceState.StartPending => CreateServiceState(false, "activating"),
+        CoreAreas.ServiceState.StopPending => CreateServiceState(false, "deactivating"),
+        CoreAreas.ServiceState.ContinuePending => CreateServiceState(false, "reloading"),
+        CoreAreas.ServiceState.PausePending => CreateServiceState(false, "deactivating"),
+        CoreAreas.ServiceState.Paused => CreateServiceState(false, "inactive"),
+        CoreAreas.ServiceState.NotFound => CreateServiceState(false, "not-found"),
+        _ => CreateServiceState(false, "unknown"),
+    };
+}
