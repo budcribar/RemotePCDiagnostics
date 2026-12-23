@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RemotePCDiagnostics.Agent.Grpc.Client</RootNamespace>
+    <Description>Host-side cross-platform IPC gRPC client helpers for the AgentControl v1 contract.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc\RemotePCDiagnostics.Agent.Grpc.csproj" />
+  </ItemGroup>
+</Project>
