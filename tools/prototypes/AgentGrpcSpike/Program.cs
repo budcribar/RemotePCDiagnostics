@@ -266,6 +266,34 @@ static async Task<int> RunClientChecksAsync(string endpoint, bool restrictedLabe
         if (procResult is null || procResult.ExitCode != 0 || streamedLines == 0)
             throw new InvalidOperationException($"RunElevatedAsync failed: exit={procResult?.ExitCode}, lines={streamedLines}");
         Console.WriteLine($"[PASS] IElevatedCommandBridge vertical slice: state R/W/D + dism stream ({streamedLines} lines, exit={procResult.ExitCode})");
+
+        // Group A: Read-only / ReadOnlyOps
+        var enrollment = await iface.ReadAgentEnrollmentAsync();
+        var wmi = await iface.QueryWmiAsync("root\\cimv2", "SELECT Caption FROM Win32_OperatingSystem");
+        var journalEmpty = await iface.ReadChangeJournalAsync();
+        if (enrollment?.MachineId != "spike-machine-001" || !wmi.Success || wmi.Rows?.Count != 1 || journalEmpty is null)
+            throw new InvalidOperationException("Group A read-only RPCs failed.");
+        Console.WriteLine($"[PASS] Group A (ReadOnlyOps): enrollment={enrollment.MachineId}, wmiRows={wmi.Rows.Count}, journalCount={journalEmpty.Count}");
+
+        // Group B: Elevated mutations, journal, settings & app removal
+        var change = RemotePCDiagnostics.Core.Changes.ChangeRecord.New(
+            default, "test-setting", "before", "Spike test", "Local user");
+        var added = await iface.AddJournalChangeAsync(change);
+        var journalAfterAdd = await iface.ReadChangeJournalAsync();
+        var removed = await iface.RemoveJournalChangeAsync(change.Id);
+        var (powerOk, powerMsg) = await iface.SetPowerSettingAsync("PROCTHROTTLEMAX", 80, true);
+        var taskRes = await iface.SetScheduledTaskEnabledAsync("\\Spike\\Task", false);
+        if (!added || journalAfterAdd?.Count != 1 || !removed || !powerOk || taskRes.TaskState != "Disabled")
+            throw new InvalidOperationException($"Group B mutations failed: added={added}, count={journalAfterAdd?.Count}, removed={removed}, power={powerOk}, task={taskRes.TaskState}");
+        Console.WriteLine($"[PASS] Group B (Mutations): journal R/W/D, power={powerMsg}, taskState={taskRes.TaskState}");
+
+        // Group C: Streaming audit, BIOS installer + job status
+        var auditLines = 0;
+        var auditRes = await bridge.StreamSecurityAuditAsync(CancellationToken.None, _ => auditLines++);
+        var (biosJobId, biosStatus) = await bridge.RunBiosInstallerAndCheckAsync(CancellationToken.None);
+        if (auditRes?.Ok != true || auditLines == 0 || !biosStatus.Found || biosStatus.Running)
+            throw new InvalidOperationException("Group C streaming/BIOS RPCs failed.");
+        Console.WriteLine($"[PASS] Group C (Streaming/BIOS): auditLines={auditLines}, biosJob={biosJobId}, running={biosStatus.Running}");
     }
 
     return 0;
