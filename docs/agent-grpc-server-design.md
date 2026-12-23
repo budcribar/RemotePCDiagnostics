@@ -32,106 +32,39 @@ Relay <---- AgentHub.Connect ---- Elevated Agent
 
 The local service should expose typed operations, not a generic command/shell endpoint. Long-running work should return a request ID and publish typed progress. The Host should persist or display results through its existing diagnostics/result services; the Agent remains responsible for privileged OS access and should not become a second UI or result database.
 
-## Example local gRPC definition
+## The local gRPC contract
 
-This is an illustrative starting point, not a complete contract. The inventory below should drive the final methods and message types. A full draft covering all 35 current Admin Pipe operations is saved at [`docs/proposals/agent_control.proto`](proposals/agent_control.proto). Keep request/response fields explicit and additive; reserve removed field numbers and names. Keep this local schema separate from `agent.proto`, which is shared with the relay/admin service.
+The contract is [`docs/proposals/agent_control.proto`](proposals/agent_control.proto) (`rpcd.agent.v1`, a draft that nothing serves yet). It covers every current Admin Pipe operation; each RPC names the operation it replaces. It is separate from `agent.proto`, which is shared with the relay/admin service. The header of the file has the rules in full. In short:
 
-```proto
-syntax = "proto3";
+- **Typed operations only.** No executable names, command lines, WQL or script text from the app. `run_command` becomes one RPC per tool family, covering what `AdminCommandAllowlist` lets through on Windows and Linux. Four requests still carry strings the Agent passes on as arguments (script arguments, uninstaller arguments, and the two updates' relaunch arguments), each checked against the Agent's own allowlist.
+- **One outcome message.** Every operation ends in an `OperationOutcome`: from a unary call, in the last update of a stream, and in `GetOperationStatus`. An app that lost its connection can therefore still get an audit report, a firmware result or the list of apps that stayed installed.
+- **Durable operations.** The app makes the `operation_id` and repeats it when it retries; the Agent doesn't do the same work twice. Closing a call or losing the connection stops watching, not the work. Updates are numbered, so `WatchOperation` continues after the last one the app saw. Outcomes are kept in memory for at least 1 hour, not across an Agent restart.
+- **Firmware is matched by package, not by `operation_id`.** A second request for the same firmware joins the running install, as `StartBiosJobAsync` does today.
+- **One error rule.** A request the Agent doesn't carry out fails with a gRPC status and changed nothing. Work that started always ends in an outcome.
+- **Timeouts are optional fields with a documented default,** so a request that leaves one out doesn't get the 1-second minimum.
+- **`AgentStatus.contract_version`** tells the app what the Agent can do before it asks. The Agent ships separately from the Microsoft Store package, so the two can differ.
+- **Limits:** `MaxReceiveMessageSize` and `MaxSendMessageSize` are 16 MiB on both Kestrel and `GrpcChannel`. gRPC's default receive limit is 4 MiB, less than today's `MaxFrameBytes`.
 
-package rpcd.agent.v1;
-option csharp_namespace = "RemotePCDiagnostics.Agent.Grpc.V1";
+### WMI is read by ID
 
-import "google/protobuf/empty.proto";
-import "google/protobuf/timestamp.proto";
+`wmi_query` takes a namespace and a query from the app. `ReadWmi` takes a `WmiReadId` instead, and the Agent owns the query behind it. There is one ID for each of the 74 reads the app makes today. Six of them (crash dumps and a disk's reliability counters) used to build the query from a path or an object ID; four of the crash dump reads now need nothing from the app, and the other two take a `key` that the Agent checks.
 
-service AgentControl {
-  rpc GetStatus(google.protobuf.Empty) returns (AgentStatus);
-  rpc ReadHardwareSnapshot(HardwareSnapshotRequest) returns (HardwareSnapshot);
-  rpc RunSystemFileCheck(SystemFileCheckRequest) returns (stream OperationUpdate);
-  rpc ApplySettings(SettingsRequest) returns (stream OperationUpdate);
-  rpc ReadProtectedState(ProtectedStateRequest) returns (ProtectedStateResponse);
-  rpc WriteProtectedState(WriteProtectedStateRequest) returns (OperationResult);
-  rpc ReadChangeJournal(ChangeJournalRequest) returns (ChangeJournalResponse);
-  rpc UndoChanges(UndoChangesRequest) returns (stream OperationUpdate);
-  rpc CancelOperation(CancelOperationRequest) returns (google.protobuf.Empty);
-}
+Rows come back as typed values rather than fixed messages per area. The checks already read rows by property name, and recordings store them that way, so the checks, record/replay and their tests keep working on the same data.
 
-message AgentStatus {
-  string version = 1;
-  string machine_id = 2;
-  bool ready = 3;
-}
+What this needs in the code:
 
-message HardwareSnapshotRequest {
-  repeated string sections = 1; // allowlisted sections, e.g. "sensors", "wmi"
-}
+- One catalog in Core that maps each ID (and key) to its namespace and query. The Agent runs from it. The app uses it to find an answer in a recording, which is keyed by namespace and query, so existing recordings stay valid. It also uses it to read WMI itself in the Store app without an Agent (`AgentOrLocalWmiSource`).
+- `IWmiSource` takes an ID instead of a namespace and query, and so does the `wmi.query` host query that plug-in modules use.
+- A test that runs every catalog entry through `WmiQueryPolicy`, and one that fails when a check reads WMI outside the catalog.
+- The recorder's `ErrorProbes` (queries meant to fail) keep running locally in `tools/RpcdRecorder`; they never go to the Agent and have no ID.
 
-message HardwareSnapshot {
-  google.protobuf.Timestamp captured_at = 1;
-  repeated HardwareReading readings = 2;
-}
+The cost: a check that needs a new query, or a new property from an existing one, needs an Agent that knows it. Raise `contract_version` and have the check say "update the Agent" when it is older.
 
-message HardwareReading {
-  string id = 1;
-  string label = 2;
-  string value = 3;
-  string unit = 4;
-}
+### Still open
 
-message SystemFileCheckRequest {
-  enum Tool { TOOL_UNSPECIFIED = 0; TOOL_DISM = 1; TOOL_SFC = 2; }
-  Tool tool = 1;
-  bool repair = 2;
-}
-
-message SettingsRequest {
-  repeated SettingChange changes = 1; // validated setting IDs and values, never raw shell text
-  string operation_id = 2;
-}
-
-message SettingChange {
-  string setting_id = 1;
-  string value = 2;
-}
-
-message OperationUpdate {
-  string operation_id = 1;
-  enum Stage { STAGE_UNSPECIFIED = 0; STAGE_ACCEPTED = 1; STAGE_RUNNING = 2; STAGE_COMPLETED = 3; STAGE_FAILED = 4; STAGE_CANCELLED = 5; }
-  Stage stage = 2;
-  int32 percent = 3;
-  string message = 4;
-  OperationResult result = 5; // populated on completion
-}
-
-message OperationResult {
-  bool succeeded = 1;
-  string code = 2;
-  string summary = 3;
-  string report = 4;
-}
-
-message ProtectedStateRequest { string name = 1; }
-message ProtectedStateResponse { bytes contents = 1; }
-message WriteProtectedStateRequest { string name = 1; bytes contents = 2; }
-message ChangeJournalRequest { int32 limit = 1; }
-message ChangeJournalResponse { repeated ChangeRecord records = 1; }
-message ChangeRecord { string id = 1; google.protobuf.Timestamp changed_at = 2; string summary = 3; }
-message UndoChangesRequest { repeated string change_ids = 1; }
-message CancelOperationRequest { string operation_id = 1; }
-```
-
-### Protocol details to settle before implementation
-
-- Replace broad examples/JSON payloads with strongly typed protobuf contracts where possible. Validate IDs and values against app-owned allowlists; never accept arbitrary executable names, command lines, file paths, or PowerShell from a caller. Note that `run_command` covers all 12 tools in `AdminCommandAllowlist` (not only DISM/SFC) plus Linux tools via `TryResolveLinuxTool`.
-- Decide whether each operation is a unary call, server stream, or accepted operation with a separate watch/cancel method. Streaming progress is convenient while connected, but durable operations need queryable status after a client disconnect or Agent restart.
-- Give **every mutating request** an idempotency/operation ID (`operation_id`). Define what a retry means so an interrupted client does not apply a fix twice.
-- Use unambiguous delete semantics for protected state (e.g., `optional string json` or a dedicated `DeleteState` RPC), matching `WriteStateFileAsync(string name, string? json)` where `null` deletes the file rather than relying on empty `bytes`.
-- Enforce authorization on `CancelOperation`: a standard-user caller on a restricted pipe must only be able to cancel operations it owns or is allowed to start.
-- Decide whether the separate child-process pipe returned by `module_host` (`IModuleHostConnection`) stays JSON-lines or migrates to gRPC as a follow-up.
-- Return structured error codes (permission denied, invalid request, busy, unsupported, OS failure, cancelled); keep localized display text in the Host.
-- Explicitly set `MaxReceiveMessageSize` and `MaxSendMessageSize` on both Kestrel/gRPC server and `GrpcChannel` client. gRPC's default receive limit is **4 MiB**, which is smaller than the current **16 MiB** `MaxFrameBytes` cap. Avoid logging secrets or full protected contents.
-- Define **HTTP/2 concurrency rules**: today's pipe effectively serializes requests on one stream (with job polling and a special `HandleCancellableAsync` path for `security_audit`). Because gRPC multiplexes concurrent RPCs by default, the adapter must define whether mutating handlers (`system_setting`, `machine_tweak`, `journal_*`, `state_*`, `self_update`) serialize on a lock or return `ABORTED`/`RESOURCE_EXHAUSTED` (busy).
+- **Concurrency.** Today one pipe serves one request at a time apart from the job paths. gRPC runs calls side by side. The contract has `ABORTED` for "another change is being made", but which changes exclude each other (settings, tweaks, journal, state, updates, firmware) is for the implementation to define and test.
+- **Default timeouts.** The values in the contract are proposals. Check them against what the app sends today when each RPC is implemented.
+- **The module host's child pipe** (`IModuleHostConnection`) stays JSON lines in v1.
 
 ## Selected transport: gRPC over local IPC (named pipes / Unix domain sockets)
 
@@ -158,7 +91,7 @@ Inventory based on the operation constants, `ReadOnlyOps`, and dispatch in [`Adm
 |---|---|---:|---|
 | `ping` | Read-only / health | Yes | Reports Agent availability, elevation, PID, and restricted-pipe status. Candidate unary `GetStatus`. |
 | `read_sensors`, `read_drives` | Read-only / hardware inventory | Yes | Sensor and drive snapshots. Typed response messages; keep bounded result sizes. |
-| `wmi_query` | Read-only / privileged data access | Yes | Must remain constrained by `WmiQueryPolicy`; don't turn namespace/WQL into unrestricted remote execution. |
+| `wmi_query` | Read-only / privileged data access | Yes | Becomes `ReadWmi` with a fixed ID; the app no longer sends a namespace or query. See [WMI is read by ID](#wmi-is-read-by-id). |
 | `device_encryption_support` | Read-only / security posture | Yes | Returns Device Encryption capability facts. |
 | `agent_enrollment` | Read-only / identity metadata | Yes | Returns machine ID and group only; enrollment key and relay URL remain private to Agent. |
 | `state_read` | Read-only / protected state | Yes | Reads only Agent-managed state filenames. Validate names against `ProtectedStateFiles.AgentManaged`; cap JSON size. |
@@ -187,7 +120,7 @@ Inventory based on the operation constants, `ReadOnlyOps`, and dispatch in [`Adm
 
 - **Authorization:** `ReadOnlyOps` currently contains 13 names: `ping`, `cancel`, `read_sensors`, `read_drives`, `wmi_query`, `state_read`, `journal_list`, `update_rpcd_status`, `agent_enrollment`, `device_encryption_support`, `awake_acquire`, `awake_release`, and `awake_status`. The exact allowlist should be covered by a test and remain enforced by the pipe server, not only UI visibility.
 - **Framing/size:** current transport uses a 4-byte little-endian length plus UTF-8 JSON, with a 16 MiB frame cap. Preserve a documented maximum for gRPC messages/reports; don't assume generated serializers provide a safe bound.
-- **Long-running work:** `run_command` and BIOS installs use job IDs/status polling so the single pipe can serve other calls. `security_audit` has in-band cancellation. Updates have status polling. The protocol inventory should decide whether gRPC uses server streams or retains accepted-job plus `GetOperation`/`CancelOperation` methods.
+- **Long-running work:** `run_command` and BIOS installs use job IDs/status polling so the single pipe can serve other calls. `security_audit` has in-band cancellation. Updates have status polling. The contract uses server streams plus `GetOperationStatus`, `WatchOperation` and `CancelOperation` for the same operation.
 - **Mutations and retries:** machine tweaks, settings, installers, state and journal writes need stable operation IDs or idempotency behavior before automatic retry is added. gRPC deadlines/disconnects must not imply that a started system operation was rolled back.
 - **Data handling:** report text, WMI rows, sensor facts, enrollment metadata, protected state, and change journal entries have different sensitivity. Define bounds and avoid logging payloads or secrets.
 
