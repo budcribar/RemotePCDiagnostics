@@ -55,6 +55,8 @@ The contract is [`docs/proposals/agent_control.proto`](proposals/agent_control.p
 
 Windows fulfills these from WMI/CIM; Linux fulfills them from `/sys`, `dmidecode`, `lsblk`, `smartctl`, etc. No WQL, namespaces, or property bags cross the wire. Existing `Record/Replay` recordings will be re-recorded against the typed domain snapshots as checks migrate.
 
+The snapshots carry every property the checks read through `wmi_query` today. When only part of a snapshot can be read, the reply says which fields are missing (`ReadProblem`), so a check can tell "none" from "couldn't read". When none of it can be read, the call fails with a gRPC status. Process command lines are left out, and Defender's exclusion lists come only from the elevated `ReadDefenderStatus`.
+
 The cost: a check that needs a new property needs an Agent that knows it. Raise `contract_version` and have the check say "update the Agent" when it is older.
 
 ### Still open
