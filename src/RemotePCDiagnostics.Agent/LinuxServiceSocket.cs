@@ -1,5 +1,8 @@
 using System.Runtime.Versioning;
+using global::Grpc.Core;
 using Microsoft.Extensions.Logging;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Security;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Agent;
@@ -20,25 +23,56 @@ internal static class LinuxServiceSocket
         var hostExe = LinuxAgentPlatform.HostPath();
         var stateFolder = Path.Combine(RemotePCDiagnostics.Agent.Core.AgentLayout.LinuxDataDirectory, "state");
         try { Directory.CreateDirectory(stateFolder); } catch { }
+
+        var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite
+            | UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
+
         while (!ct.IsCancellationRequested)
         {
-            var options = new AdminPipeServerOptions
+            var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
             {
-                PipeName = ElevationService.LinuxServiceSocketPath,
-                UnixSocketMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite
-                    | UnixFileMode.OtherRead | UnixFileMode.OtherWrite,
-                CustomClientVerifier = server => LinuxSocketClients.Verify(UnixPeer.Of(server.SafePipeHandle), hostExe, linux.Desktop()?.Uid, UnixPeer.ExecutableOf),
-                ClientIsAdministrator = server => UnixPeer.Of(server.SafePipeHandle) is { } peer && UnixPeer.IsAdministrator(peer.Uid),
-                RestrictStandardUsers = true,
-                ConnectTimeout = Timeout.InfiniteTimeSpan,
-            };
-            using var server = new AdminPipeServer(options, new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(), log: pipeLog,
-                selfUpdater: updater is null ? null : (channel, relaunchArgs, token) =>
-                    AgentUpdateActivity.TrackSelfUpdateAsync(() => updater.SelfUpdateAsync(channel, relaunchArgs, stateFolder, token)),
-                appFolder: AppContext.BaseDirectory, stateFolder: stateFolder);
+                StateFolder = stateFolder,
+                ProcessLauncher = new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(),
+                Log = pipeLog,
+                SelfUpdater = updater is null
+                    ? null
+                    : async (channel, relaunchArgs, token) =>
+                    {
+                        var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
+                        var result = await AgentUpdateActivity.TrackSelfUpdateAsync(() =>
+                            updater.SelfUpdateAsync(parsedChannel, relaunchArgs?.ToArray(), stateFolder, token)).ConfigureAwait(false);
+                        return (result.Ok, result.Restarting, result.Error);
+                    },
+            });
+
+            var interceptor = new ReadOnlyOpsInterceptor(ctx =>
+            {
+                var httpContext = ctx.GetHttpContext();
+                var items = httpContext.Features.Get<Microsoft.AspNetCore.Connections.Features.IConnectionItemsFeature>()?.Items;
+                var peer = items is not null && items.TryGetValue(RemotePCDiagnostics.Agent.Grpc.Transport.PeerIdentity.ContextItemKey, out var obj)
+                    ? obj as RemotePCDiagnostics.Agent.Grpc.Transport.PeerInfo
+                    : null;
+
+                var creds = peer is { ClientPid: { } pid, ClientUid: { } uid }
+                    ? new UnixPeer.Credentials(pid, uid, 0u)
+                    : (UnixPeer.Credentials?)null;
+
+                var (allowed, reason) = LinuxSocketClients.Verify(creds, hostExe, linux.Desktop()?.Uid, UnixPeer.ExecutableOf);
+                if (!allowed)
+                    throw new global::Grpc.Core.RpcException(new global::Grpc.Core.Status(
+                        global::Grpc.Core.StatusCode.PermissionDenied, reason ?? "Caller is not permitted."));
+
+                return !UnixPeer.IsAdministrator(creds!.Value.Uid);
+            });
+
             try
             {
-                await server.RunUntilCancelledAsync(ct).ConfigureAwait(false);
+                await AgentControlGrpcRunner.RunUntilCancelledAsync(
+                    ElevationService.LinuxServiceSocketPath,
+                    handlers,
+                    ct,
+                    unixSocketMode: mode,
+                    interceptor: interceptor).ConfigureAwait(false);
                 return;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -47,7 +81,7 @@ internal static class LinuxServiceSocket
             }
             catch (Exception ex)
             {
-                log?.Invoke($"[local-socket] Service socket stopped ({ex.Message}); retrying in 5 s.");
+                log?.Invoke($"[local-socket] Service gRPC socket stopped ({ex.Message}); retrying in 5 s.");
             }
             try { await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { return; }
@@ -65,7 +99,7 @@ internal static class LinuxSocketClients
         if (desktopUid is not { } uid)
             return (false, "No one is signed in at this computer's own desktop, so the Agent's socket serves no one.");
         if (p.Uid != uid)
-            return (false, $"User {p.Uid} isn't the person signed in at this computer's desktop ({uid}).");
+            return (false, $"User {p.Uid} isn't the person signed in at this computer's own desktop ({uid}).");
         var exe = executableOf(p.Pid);
         if (!string.Equals(exe, hostExe, StringComparison.Ordinal))
             return (false, $"Process {p.Pid} ({exe ?? "unknown"}) isn't the installed Remote PC Diagnostics app ({hostExe}).");

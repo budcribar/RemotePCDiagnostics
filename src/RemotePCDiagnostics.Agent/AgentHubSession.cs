@@ -287,53 +287,25 @@ internal sealed class WindowsAgentPlatform(
         var pipeCts = new CancellationTokenSource();
         // Elevated repairs and updates asked for by an unattended session's app go to the agent log, like the rest of the agent.
         var pipeLog = RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(Log).CreateLogger("AgentSessionPipe");
-        var serverOptions = new RemotePCDiagnostics.Core.Session.AdminPipeServerOptions
-        {
-            PipeName = pipeName,
-            ExpectedClientPid = proc.Id,
-            ExpectedClientExePath = hostExePath,
-            AllowedClientSid = Win32Session.GetActiveUserSid(),
-            ConnectTimeout = TimeSpan.FromSeconds(60),
-            AwakeCoordinator = awake,
-        };
-        var pipeServer = CreatePipeServer(serverOptions, workDir, pipeLog, out var sensorProvider);
-        updater?.Bind(serverOptions);
+        var handlers = CreateGrpcHandlers(workDir, pipeLog, out var sensorProvider);
 
-        var launched = new SystemLaunchedProcess(proc, pipeCts, pipeServer, hostExePath,
-            RestartedCopy.SessionIdFrom(fullCommandLine), serverOptions, Log);
+        var launched = new SystemLaunchedProcess(proc, pipeCts, hostExePath,
+            RestartedCopy.SessionIdFrom(fullCommandLine), Log);
 
         _ = Task.Run(async () =>
         {
             try
             {
-                // The host keeps this pipe name for the life of the process, and a copy it starts again under the same session
-                // (a reconnect, a restart) inherits it. When the connection drops, listen again for whichever copy is current
-                // instead of leaving the app holding a client that will never reconnect.
-                while (!pipeCts.IsCancellationRequested && !launched.HasExited)
-                {
-                    try
-                    {
-                        await pipeServer.RunSingleSessionAsync(pipeCts.Token).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (pipeCts.IsCancellationRequested)
-                    {
-                        break;
-                    }
-                    catch (Exception ex)
-                    {
-                        Log($"[rpcd-update] Admin pipe session ended ({ex.Message}). Listening again.");
-                    }
-                    if (pipeCts.IsCancellationRequested || launched.HasExited)
-                        break;
-                    Log("[rpcd-update] Admin pipe dropped. Listening again for the app.");
-                    try { await Task.Delay(TimeSpan.FromSeconds(1), pipeCts.Token).ConfigureAwait(false); }
-                    catch (OperationCanceledException) { break; }
-                }
+                await RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.RunUntilCancelledAsync(
+                    pipeName, handlers, pipeCts.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) when (pipeCts.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                Log($"[rpcd-update] gRPC session server ended ({ex.Message}).");
+            }
             finally
             {
-                pipeServer.Dispose();
                 sensorProvider?.Dispose();
             }
         });
@@ -366,27 +338,15 @@ internal sealed class WindowsAgentPlatform(
                 Log($"[local-pipe] Also serving the Store app {storeApp.FamilyName}{(AgentPaths.StorePublisherId is null ? " (publisher not pinned in this build)" : "")}.");
 
             var workDir = Path.GetDirectoryName(hostExe ?? storeApp!.HostExe) ?? AppContext.BaseDirectory;
-            var serverOptions = new RemotePCDiagnostics.Core.Session.AdminPipeServerOptions
-            {
-                PipeName = RemotePCDiagnostics.Core.Session.ElevationService.ServiceAdminPipeName,
-                ExpectedClientExePath = hostExe,
-                StorePackageFamilyName = storeApp?.FamilyName,
-                StoreAppsRoot = storeApp?.AppsRoot,
-                AllowInteractiveUsers = true,
-                // Only the active console user session may use the always-on service pipe (blocks disconnected/background sessions).
-                RequireActiveConsoleSession = true,
-                // The client is a user-owned process: a standard user only gets reads, an administrator gets repairs.
-                RestrictStandardUsers = true,
-                ConnectTimeout = Timeout.InfiniteTimeSpan,
-                AwakeCoordinator = awake,
-            };
-            using var pipeServer = CreatePipeServer(serverOptions, workDir, pipeLog, out var sensorProvider);
+            var handlers = CreateGrpcHandlers(workDir, pipeLog, out var sensorProvider);
             using (sensorProvider)
             {
-                updater?.Bind(serverOptions);
                 try
                 {
-                    await pipeServer.RunUntilCancelledAsync(ct).ConfigureAwait(false);
+                    await RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.RunUntilCancelledAsync(
+                        RemotePCDiagnostics.Core.Session.ElevationService.ServiceAdminPipeName,
+                        handlers,
+                        ct).ConfigureAwait(false);
                     return;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -395,7 +355,7 @@ internal sealed class WindowsAgentPlatform(
                 }
                 catch (Exception ex)
                 {
-                    Log($"[local-pipe] Service admin pipe stopped ({ex.Message}); retrying in 5 s.");
+                    Log($"[local-pipe] Service gRPC pipe stopped ({ex.Message}); retrying in 5 s.");
                 }
             }
 
@@ -404,38 +364,40 @@ internal sealed class WindowsAgentPlatform(
         }
     }
 
-    private RemotePCDiagnostics.Core.Session.AdminPipeServer CreatePipeServer(
-        RemotePCDiagnostics.Core.Session.AdminPipeServerOptions serverOptions,
+    private RemotePCDiagnostics.Agent.Grpc.Server.AgentControlHandlers CreateGrpcHandlers(
         string workDir,
         Microsoft.Extensions.Logging.ILogger pipeLog,
         out IDisposable? sensorProvider)
     {
-        // The app reads temperatures and fans through this pipe, as it does through the elevated helper.
+        // The app reads temperatures and fans through this IPC server, as it does through the elevated helper.
         sensorProvider = null;
         Func<CancellationToken, Task<RemotePCDiagnostics.Core.Sensors.SensorSnapshot?>>? sensorReader = null;
         if (OperatingSystem.IsWindows())
             sensorProvider = AgentAdminHost.CreateWindowsSensorProvider(pipeLog, out sensorReader);
         var launcher = new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher();
-        return new RemotePCDiagnostics.Core.Session.AdminPipeServer(
-            serverOptions,
-            launcher,
-            log: pipeLog,
-            sensorReader: sensorReader,
-            selfUpdater: (channel, relaunchArgs, token) =>
-                AgentUpdateActivity.TrackSelfUpdateAsync(() => AgentSelfUpdater.RunAsync(channel, relaunchArgs, pipeLog, token, RelaunchAfterSetup)),
-            // The app's own install folder holds the HardeningKitty it ships.
-            securityAuditor: RemotePCDiagnostics.Core.Security.SecurityAuditModule.ElevatedRunner(workDir, pipeLog),
-            moduleHost: new RemotePCDiagnostics.Core.Plugins.AgentModuleHost(workDir, pipeLog),
-            // The sign-in tasks ("continue after restart", "continue service workflow") run Agent.exe --launch from the app's folder:
-            // the launcher starts RemotePCDiagnostics.Host.exe from its own folder, and this service's folder has no Host.exe.
-            appFolder: workDir,
-            adminSettings: OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsAdminSettings(pipeLog) : null,
-            machineTweaks: OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsMachineTweaks(pipeLog) : null,
-            // The app isn't elevated: this service keeps its undo journal and its workflow and benchmark state.
-            changeJournal: () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(RemotePCDiagnostics.Core.Changes.FileChangeJournal.DefaultPath(), pipeLog),
-            stateFolder: RemotePCDiagnostics.Core.ProtectedState.Folder(),
-            machineSetup: new AgentMachineSetup(pipeLog),
-            biosOperations: new RemotePCDiagnostics.Core.Session.AgentBiosOperations(launcher, log: pipeLog));
+        return RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerFactory.Create(
+            new RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerDependencies
+            {
+                StateFolder = RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                ChangeJournalFactory = () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(RemotePCDiagnostics.Core.Changes.FileChangeJournal.DefaultPath(), pipeLog),
+                SensorReader = sensorReader,
+                AwakeCoordinator = awake,
+                MachineSetup = new AgentMachineSetup(pipeLog),
+                ProcessLauncher = launcher,
+                AdminSettings = OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsAdminSettings(pipeLog) : null,
+                MachineTweaks = OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsMachineTweaks(pipeLog) : null,
+                BiosOperations = new RemotePCDiagnostics.Core.Session.AgentBiosOperations(launcher, log: pipeLog),
+                SelfUpdater = async (channel, relaunchArgs, token) =>
+                {
+                    var parsedChannel = Enum.TryParse<RemotePCDiagnostics.Core.Session.AppUpdateChannel>(channel, ignoreCase: true, out var ch)
+                        ? ch
+                        : RemotePCDiagnostics.Core.Session.AppUpdateChannel.Stable;
+                    var r = await AgentUpdateActivity.TrackSelfUpdateAsync(() =>
+                        AgentSelfUpdater.RunAsync(parsedChannel, relaunchArgs?.ToArray(), pipeLog, token, RelaunchAfterSetup)).ConfigureAwait(false);
+                    return (r.Ok, r.Restarting, r.Error);
+                },
+                Log = pipeLog,
+            });
     }
 
     /// <summary>
@@ -536,10 +498,8 @@ internal sealed class WindowsAgentPlatform(
     private sealed class SystemLaunchedProcess(
         Process process,
         CancellationTokenSource? pipeCts = null,
-        RemotePCDiagnostics.Core.Session.AdminPipeServer? pipeServer = null,
         string? hostExePath = null,
         string? sessionId = null,
-        RemotePCDiagnostics.Core.Session.AdminPipeServerOptions? pipeOptions = null,
         Action<string>? log = null) : IAgentLaunchedProcess
     {
         private readonly object _gate = new();
@@ -611,7 +571,6 @@ internal sealed class WindowsAgentPlatform(
         {
             try { pipeCts?.Cancel(); } catch { }
             pipeCts?.Dispose();
-            try { pipeServer?.Dispose(); } catch { }
             lock (_gate)
             {
                 _current.Dispose();
@@ -640,8 +599,6 @@ internal sealed class WindowsAgentPlatform(
 
             _previous.Add(_current);
             _current = next;
-            if (pipeOptions is not null)
-                pipeOptions.ExpectedClientPid = next.Id; // the pipe now accepts the new copy, and only it
             log?.Invoke($"The app restarted itself for session {sessionId} (pid {parentId} -> {next.Id}); following the new copy.");
             return true;
         }
