@@ -23,7 +23,7 @@ Use **Dashboard** for an overview and shortcuts. Dashboard cards can show startu
 | Services | Running services and automatic services that are stopped. Inspect before considering service actions. |
 | Windows error log | Counts, time window, event source and affected application where shown. |
 | Crashes & unexpected restarts | Preserve the time window for each count. Distinguish crashes, freezes, and unexpected restarts. Older blue-screen results may appear in History. |
-| Programs & updates | Windows version, update information, and installed program details where relevant. |
+| Programs & updates | Windows version, update information, and installed program details where relevant; whether graphics acceleration is on in Chrome, Edge and Firefox, and Firefox's add-ons. |
 | Security essentials | Report the individual findings and any unavailable checks. |
 | Windows component store (DISM) | Report the scan finding and whether repairable corruption was detected. A scan result does not authorize a repair. |
 | Protected system files (SFC) | Report verification findings. Keep verification and repair separate. |
