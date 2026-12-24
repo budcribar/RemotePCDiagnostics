@@ -25,6 +25,18 @@ namespace RemotePCDiagnostics.Host;
 /// </summary>
 public static class HostServices
 {
+    /// <summary>Connects to the Agent over local gRPC IPC and verifies <c>contract_version</c>.</summary>
+    internal static async Task<IElevatedCommandBridge> ConnectGrpcBridgeAsync(
+        string endpoint,
+        TimeSpan timeout,
+        CancellationToken ct)
+    {
+        var session = await RemotePCDiagnostics.Agent.Grpc.Client.GrpcBridgeFactory.ConnectAndVerifyAsync(
+            endpoint,
+            new RemotePCDiagnostics.Agent.Grpc.Client.IpcChannelOptions { ConnectTimeout = timeout },
+            ct: ct).ConfigureAwait(false);
+        return session.Bridge;
+    }
     /// <summary>Registers RemoteBlazorWebView and everything the app needs. <paramref name="log"/> is the file log line writer, used for ILogger lines only when <paramref name="loggers"/> is null
     /// (<see cref="App.Log"/>); <paramref name="logEvent"/> writes a Windows Event Log entry (<see cref="App.Event"/>).
     /// <paramref name="modulesFolder"/> overrides where module DLLs are loaded from (tests pass an empty folder so the PC's installed modules don't matter).
@@ -107,9 +119,16 @@ public sealed class WindowsPlatform : IRpcdPlatform
         ILogger L<T>() => context.For<T>();
 #if RPCD_STORE
         // The Store package never runs anything as administrator (no allowElevation): it only connects to a separately installed Agent.
-        services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>(), canStartHelper: false));
+        services.AddSingleton<ElevationService>(sp => new ElevationService(
+            sp.GetRequiredService<ISessionContext>(),
+            L<ElevationService>(),
+            canStartHelper: false,
+            bridgeConnector: HostServices.ConnectGrpcBridgeAsync));
 #else
-        services.AddSingleton<ElevationService>(sp => new ElevationService(sp.GetRequiredService<ISessionContext>(), L<ElevationService>()));
+        services.AddSingleton<ElevationService>(sp => new ElevationService(
+            sp.GetRequiredService<ISessionContext>(),
+            L<ElevationService>(),
+            bridgeConnector: HostServices.ConnectGrpcBridgeAsync));
 #endif
         services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
         services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
