@@ -32,6 +32,28 @@ public sealed class GrpcElevatedCommandBridgeParityTests
     }
 
     [Fact]
+    public async Task DomainReads_DelegateThroughBridgeClientAndFailFastWhenDisconnected()
+    {
+        var invoker = new FakeCallInvoker();
+        invoker.OnUnary<Google.Protobuf.WellKnownTypes.Empty, ResourceUsageSnapshot>(
+            "/rpcd.agent.v1.AgentControl/ReadResourceUsage",
+            _ => new ResourceUsageSnapshot { Ok = true, LogicalProcessorCount = 12 });
+
+        using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker));
+        IAgentDomainReadSource source = bridge;
+        var live = await source.ReadResourceUsageAsync();
+        Assert.True(live.Ok);
+        Assert.NotNull(live.Data);
+        Assert.Equal(12, live.Data.LogicalProcessorCount);
+
+        using var disconnected = new ElevationService(new SessionContext(SessionMode.Local));
+        var offline = await disconnected.ReadResourceUsageAsync();
+        Assert.False(offline.Ok);
+        Assert.Null(offline.Data);
+        Assert.Equal(RemotePCDiagnostics.Core.DataSources.AgentWmiSource.NotConnected, offline.Error);
+    }
+
+    [Fact]
     public async Task RunSecurityAuditAsync_CancellationSendsCancelOperationAndPreservesStdOut()
     {
         string? cancelledOpId = null;

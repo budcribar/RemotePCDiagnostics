@@ -29,9 +29,10 @@ namespace RemotePCDiagnostics.Agent.Grpc.Client;
 /// Uses <see cref="IpcChannelFactory"/>, <see cref="ContractCompatibility"/>, <see cref="OperationOutcomeMapper"/>,
 /// <see cref="WatchOperationCursor"/>, and <see cref="OperationTimeouts"/>.
 /// </summary>
-public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposable
+public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDomainReadSource, IDisposable
 {
     private readonly AgentControl.AgentControlClient _client;
+    private readonly GrpcDomainReadSource _domainReads;
     private readonly GrpcChannel? _channel;
     private readonly bool _ownsChannel;
     private volatile bool _disposed;
@@ -46,6 +47,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         _channel = channel;
         _ownsChannel = ownsChannel;
         _client = new AgentControl.AgentControlClient(channel);
+        _domainReads = new GrpcDomainReadSource(new GrpcDomainReadClient(_client), ownsClient: false);
     }
 
     /// <summary>
@@ -56,6 +58,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         ArgumentNullException.ThrowIfNull(client);
         _client = client;
         _ownsChannel = false;
+        _domainReads = new GrpcDomainReadSource(new GrpcDomainReadClient(_client), ownsClient: false);
     }
 
     /// <summary>
@@ -1126,6 +1129,35 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             detail?.RebootRequired ?? false,
             mapped.Ok ? (mapped.RawOutcome?.Result?.Message ?? "") : GetBestError(mapped));
     }
+
+    // ---- OS-neutral domain snapshot reads (IAgentDomainReadSource) ----
+
+    public Task<DomainReadSnapshot<HardwareInventoryData>> ReadHardwareInventoryAsync(CancellationToken ct = default) =>
+        _domainReads.ReadHardwareInventoryAsync(ct);
+
+    public Task<DomainReadSnapshot<DeviceDriversData>> ReadDeviceDriversAsync(CancellationToken ct = default) =>
+        _domainReads.ReadDeviceDriversAsync(ct);
+
+    public Task<DomainReadSnapshot<ResourceUsageData>> ReadResourceUsageAsync(CancellationToken ct = default) =>
+        _domainReads.ReadResourceUsageAsync(ct);
+
+    public Task<DomainReadSnapshot<NetworkAdaptersData>> ReadNetworkAdaptersAsync(CancellationToken ct = default) =>
+        _domainReads.ReadNetworkAdaptersAsync(ct);
+
+    public Task<DomainReadSnapshot<CrashInfoData>> ReadCrashInfoAsync(CancellationToken ct = default) =>
+        _domainReads.ReadCrashInfoAsync(ct);
+
+    public Task<DomainReadSnapshot<BatteryInfoData>> ReadBatteryInfoAsync(CancellationToken ct = default) =>
+        _domainReads.ReadBatteryInfoAsync(ct);
+
+    public Task<DomainReadSnapshot<SecurityPostureData>> ReadSecurityPostureAsync(CancellationToken ct = default) =>
+        _domainReads.ReadSecurityPostureAsync(ct);
+
+    public Task<DomainReadSnapshot<BiosSettingsData>> ReadBiosSettingsAsync(CancellationToken ct = default) =>
+        _domainReads.ReadBiosSettingsAsync(ct);
+
+    public Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default) =>
+        _domainReads.ListRestorePointsAsync(ct);
 
     public void Dispose()
     {

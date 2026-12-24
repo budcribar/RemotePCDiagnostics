@@ -22,10 +22,12 @@ public sealed class AgentWmiSource(IElevatedCommandBridge agent) : IWmiSource
 /// <paramref name="local"/>, this PC's WMI read as the signed-in user. Classes that refuse a standard user fail as access denied there,
 /// and the checks fall back as they do for any failed answer. The Setup edition always has the Agent and never reads WMI itself.
 /// </summary>
-public sealed class AgentOrLocalWmiSource(IElevatedCommandBridge agent, IWmiSource local) : IWmiSource
+public sealed class AgentOrLocalWmiSource(IElevatedCommandBridge agent, IWmiSource local, IWmiSource? agentWmi = null) : IWmiSource
 {
     public Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default) =>
-        agent.IsConnected ? agent.QueryWmiAsync(wmiNamespace, wql, ct) : local.QueryAsync(wmiNamespace, wql, ct);
+        agent.IsConnected
+            ? (agentWmi is not null ? agentWmi.QueryAsync(wmiNamespace, wql, ct) : agent.QueryWmiAsync(wmiNamespace, wql, ct))
+            : local.QueryAsync(wmiNamespace, wql, ct);
 }
 
 /// <summary>

@@ -56,7 +56,7 @@ public interface IElevationContext
     Task<ElevationResult> EnableAdminModeAsync(CancellationToken ct = default);
 }
 
-public sealed class ElevationService : IElevationContext, IElevatedCommandBridge, IDisposable
+public sealed class ElevationService : IElevationContext, IElevatedCommandBridge, IAgentDomainReadSource, IDisposable
 {
     public const string SimulateStandardUserEnvVar = "RPD_SIMULATE_STANDARD_USER";
     /// <summary>What to do when something needed administrator rights and the Agent wasn't connected (the app never runs as administrator).</summary>
@@ -569,6 +569,39 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 
     public Task<BiosWuaInstallOutcome> InstallBiosWindowsUpdateAsync(Guid updateId, TimeSpan? timeout = null, CancellationToken ct = default) =>
         ConnectedClient().InstallBiosWindowsUpdateAsync(updateId, timeout, ct);
+
+    public Task<DomainReadSnapshot<HardwareInventoryData>> ReadHardwareInventoryAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadHardwareInventoryAsync(ct));
+
+    public Task<DomainReadSnapshot<DeviceDriversData>> ReadDeviceDriversAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadDeviceDriversAsync(ct));
+
+    public Task<DomainReadSnapshot<ResourceUsageData>> ReadResourceUsageAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadResourceUsageAsync(ct));
+
+    public Task<DomainReadSnapshot<NetworkAdaptersData>> ReadNetworkAdaptersAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadNetworkAdaptersAsync(ct));
+
+    public Task<DomainReadSnapshot<CrashInfoData>> ReadCrashInfoAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadCrashInfoAsync(ct));
+
+    public Task<DomainReadSnapshot<BatteryInfoData>> ReadBatteryInfoAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadBatteryInfoAsync(ct));
+
+    public Task<DomainReadSnapshot<SecurityPostureData>> ReadSecurityPostureAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadSecurityPostureAsync(ct));
+
+    public Task<DomainReadSnapshot<BiosSettingsData>> ReadBiosSettingsAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadBiosSettingsAsync(ct));
+
+    public Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ListRestorePointsAsync(ct));
+
+    private Task<DomainReadSnapshot<T>> ReadDomainAsync<T>(Func<IAgentDomainReadSource, Task<DomainReadSnapshot<T>>> read)
+        where T : class =>
+        ConnectedOrNull() is IAgentDomainReadSource domainReads
+            ? read(domainReads)
+            : Task.FromResult(new DomainReadSnapshot<T>(false, null, [], DataSources.AgentWmiSource.NotConnected));
 
     private IElevatedCommandBridge? ConnectedOrNull()
     {

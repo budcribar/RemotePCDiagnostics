@@ -132,8 +132,7 @@ public sealed class WindowsPlatform : IRpcdPlatform
 #endif
         services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
         services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
-        if (RemotePCDiagnostics.Agent.Grpc.Client.GrpcBridgeFactory.ResolveEndpoint() is { } agentGrpcEndpoint)
-            services.AddSingleton<IAgentDomainReadSource>(_ => RemotePCDiagnostics.Agent.Grpc.Client.GrpcDomainReadSource.Create(agentGrpcEndpoint));
+        services.AddSingleton<IAgentDomainReadSource>(sp => sp.GetRequiredService<ElevationService>());
         // Startup apps, services, hibernation, Fast Startup and DNS changes that need administrator rights: made by the Agent.
         services.AddSingleton<IAdminSettingsBackend>(sp => new AgentAdminSettings(sp.GetRequiredService<IElevatedCommandBridge>()));
         // HKLM policy values, extension blocklists, the page file and Defender exclusions: made by the Agent too.
@@ -143,13 +142,15 @@ public sealed class WindowsPlatform : IRpcdPlatform
         // Save As on this PC's screen (the QA certificate). A remote technician's browser downloads instead.
         services.AddSingleton<IFileSaveDialog, WpfFileSaveDialog>();
 #if RPCD_STORE
-        // Domain snapshots come from the Agent over gRPC (zero WQL on the wire); falls back to standard-user WMI only if no endpoint is registered.
+        // The Store edition may have no Agent: domain snapshots go to the Agent over gRPC while connected (zero WQL on the wire),
+        // else standard-user local WMI so checks without a legacy reader still read what a standard user can.
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IWmiSource>(sp => new RemotePCDiagnostics.Core.DataSources.NotingWmiSource(
-            sp.GetService<IAgentDomainReadSource>() is { } domainReads
-                ? new RemotePCDiagnostics.Core.DataSources.DomainSnapshotWmiAdapter(domainReads)
-                : new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(L<RemotePCDiagnostics.Core.DataSources.SystemWmiSource>())));
+            new RemotePCDiagnostics.Core.DataSources.AgentOrLocalWmiSource(
+                sp.GetRequiredService<IElevatedCommandBridge>(),
+                new RemotePCDiagnostics.Core.DataSources.SystemWmiSource(L<RemotePCDiagnostics.Core.DataSources.SystemWmiSource>()),
+                new RemotePCDiagnostics.Core.DataSources.DomainSnapshotWmiAdapter(sp.GetRequiredService<IAgentDomainReadSource>()))));
 #else
-        // WMI-based checks read through the Agent's OS-neutral domain snapshot RPCs (zero WQL on the wire).
+        // WMI-based checks read through the Agent's OS-neutral domain snapshot RPCs (zero WQL on the wire), failing fast when disconnected.
         services.AddSingleton<RemotePCDiagnostics.Core.DataSources.IWmiSource>(sp => new RemotePCDiagnostics.Core.DataSources.NotingWmiSource(
             new RemotePCDiagnostics.Core.DataSources.DomainSnapshotWmiAdapter(sp.GetRequiredService<IAgentDomainReadSource>())));
 #endif
