@@ -1,6 +1,8 @@
 using System.IO.Pipes;
 using Grpc.Core;
 using Microsoft.AspNetCore.Connections.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Win32.SafeHandles;
 using RemotePCDiagnostics.Agent.Grpc.Operations;
 using RemotePCDiagnostics.Agent.Grpc.Security;
@@ -209,7 +211,8 @@ public static class AgentControlGrpcRunner
         Func<PipeSecurity>? pipeSecurityFactory = null,
         bool firstPipeInstance = false,
         Action<SafePipeHandle>? postCreatePipeHandle = null,
-        Action? onClientDisconnected = null)
+        Action? onClientDisconnected = null,
+        Action<string>? log = null)
     {
         var endPoint = CreateEndPoint(
             address,
@@ -223,7 +226,8 @@ public static class AgentControlGrpcRunner
             endPoint,
             handlers,
             operations: operations,
-            interceptor: interceptor);
+            interceptor: interceptor,
+            configureLogging: log is null ? null : builder => LogProblems(builder, log));
 
         await host.StartAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -237,6 +241,19 @@ public static class AgentControlGrpcRunner
         {
             await host.StopAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The server's own warnings and errors go to the Agent's log. Without them a pipe nobody answers leaves no trace.</summary>
+    private static void LogProblems(ILoggingBuilder builder, Action<string> log)
+    {
+        builder.SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Warning);
+        builder.Services.AddSingleton<ILoggerProvider>(_ => new ServerLogProvider(RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log)));
+    }
+
+    private sealed class ServerLogProvider(ILoggerFactory loggers) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => loggers.CreateLogger(categoryName);
+        public void Dispose() => loggers.Dispose();
     }
 
     private static PeerInfo? ResolvePeerFromContext(ServerCallContext context)
