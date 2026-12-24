@@ -1,4 +1,6 @@
 using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Session;
@@ -8,7 +10,7 @@ namespace RemotePCDiagnostics.Tests;
 
 /// <summary>
 /// The Security fixes, updates, clean-up, closing a program and the sign-in tasks run as the Agent's own scripts
-/// (<see cref="AdminPipeFraming.OpAgentScript"/>): the app sends a name and arguments, and the Agent checks them and builds the PowerShell.
+/// <summary>The Agent's named scripts over gRPC IPC: the app sends a name and arguments, and the Agent checks them and builds the PowerShell.</summary>
 /// </summary>
 public sealed class AgentScriptsPipeTests
 {
@@ -20,7 +22,7 @@ public sealed class AgentScriptsPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.SecurityRead, SecurityFixes.Llmnr), TimeSpan.FromSeconds(30), cts.Token);
                 Assert.Equal(0, r.ExitCode);
@@ -68,7 +70,7 @@ public sealed class AgentScriptsPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RunAgentScriptAsync(AgentScripts.Of(name, args), TimeSpan.FromSeconds(30), cts.Token);
                 Assert.Equal(SystemCommandRunner.AgentFailedExitCode, r.ExitCode);
@@ -172,7 +174,7 @@ public sealed class AgentScriptsPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RunAgentScriptAsync(AgentScripts.Of(AgentScripts.StopProcess, "chrome"), TimeSpan.FromSeconds(30), cts.Token);
                 Assert.Equal(0, r.ExitCode);
@@ -184,15 +186,8 @@ public sealed class AgentScriptsPipeTests
         Assert.Equal(new StopProcessAction("chrome"), Assert.Single(launcher.NativeCalls));
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(IProcessLauncher launcher, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            launcher, appFolder: @"C:\App");
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(IProcessLauncher launcher, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies { ProcessLauncher = launcher }, ct);
 }
 
 /// <summary>The pieces of the Agent's C# changes that don't need Windows: the sign-in task's XML and the temp file walk.</summary>

@@ -1,4 +1,6 @@
 using RemotePCDiagnostics.Core.Optimizations;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 using Xunit;
@@ -23,7 +25,7 @@ public sealed class AppRemovalPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RemoveAppxPackagesAsync([Maps, People], cts.Token);
                 Assert.True(r.Ok);
@@ -48,7 +50,7 @@ public sealed class AppRemovalPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 // The Store itself is never removed, and an app made up by the caller isn't on the list.
                 var store = Maps with { Name = "Microsoft.WindowsStore" };
@@ -73,7 +75,7 @@ public sealed class AppRemovalPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.RemoveAppxPackagesAsync([Maps], cts.Token);
                 Assert.False(r.Ok);
@@ -92,7 +94,7 @@ public sealed class AppRemovalPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var notVendor = await client.RunUninstallerAsync(new UninstallCommand(false, @"C:\Windows\System32\cmd.exe", ["/c", "whoami"]), cts.Token);
                 Assert.False(notVendor.Ok);
@@ -145,7 +147,7 @@ public sealed class AppRemovalPipeTests
         var (server, task, client) = await StartAsync(launcher, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var off = await client.SetScheduledTaskEnabledAsync(@"\Microsoft\XblGameSave\XblGameSaveTask", false, cts.Token);
                 Assert.True(off.Ok);
@@ -171,14 +173,8 @@ public sealed class AppRemovalPipeTests
         await Assert.ThrowsAsync<NotSupportedException>(() => bridge.SetScheduledTaskEnabledAsync(@"\Microsoft\XblGameSave\XblGameSaveTask", true));
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(IProcessLauncher launcher, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId }, launcher);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(IProcessLauncher launcher, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies { ProcessLauncher = launcher }, ct);
 
     private sealed class OldBridge : IElevatedCommandBridge
     {
