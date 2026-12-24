@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Grpc.Core;
 using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Agent.Grpc.Reads;
 using RemotePCDiagnostics.Agent.Grpc.Server;
 using RemotePCDiagnostics.Core.Areas;
@@ -262,6 +264,32 @@ public sealed class AgentSnapshotWmiTests
         var answer = await new DomainSnapshotWmiAdapter(agent.Bridge).QueryAsync(@"root\cimv2", wql, Ct);
         Assert.False(answer.Success);
         Assert.NotEmpty(answer.Error!);
+    }
+
+    [Fact]
+    public async Task On_other_systems_the_agent_says_the_snapshots_are_not_available()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the snapshots.");
+        await using var agent = await GrpcTestHarness.StartAsync(new AgentControlHandlerDependencies(), Ct);
+        using var client = GrpcDomainReadClient.Create(agent.EndPoint.Address);
+
+        async Task NotAvailable<T>(Task<DomainReadResult<T>> read) where T : class
+        {
+            var answer = await read;
+            Assert.Equal(StatusCode.Unimplemented, answer.GrpcStatusCode);
+            Assert.Null(answer.Snapshot);
+            Assert.Contains("not available on this operating system", answer.Error);
+        }
+
+        await NotAvailable(client.ReadHardwareInventoryAsync(Ct));
+        await NotAvailable(client.ReadDeviceDriversAsync(Ct));
+        await NotAvailable(client.ReadResourceUsageAsync(Ct));
+        await NotAvailable(client.ReadNetworkAdaptersAsync(Ct));
+        await NotAvailable(client.ReadCrashInfoAsync(Ct));
+        await NotAvailable(client.ReadBatteryInfoAsync(Ct));
+        await NotAvailable(client.ReadSecurityPostureAsync(Ct));
+        await NotAvailable(client.ReadBiosSettingsAsync(Ct));
+        await NotAvailable(client.ListRestorePointsAsync(Ct));
     }
 
     private static Task<GrpcTestHarness> StartAsync(IWmiSource pc)
