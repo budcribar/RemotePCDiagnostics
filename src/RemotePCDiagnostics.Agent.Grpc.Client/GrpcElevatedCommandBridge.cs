@@ -1,18 +1,26 @@
+using System.Text.Json;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Grpc.Net.Client;
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Optimizations;
 using RemotePCDiagnostics.Core.Osquery;
-using RemotePCDiagnostics.Core.Sensors;
+using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Session;
 using CoreChangeKind = RemotePCDiagnostics.Core.Changes.ChangeKind;
 using CoreChangeRecord = RemotePCDiagnostics.Core.Changes.ChangeRecord;
 using CoreDeviceEncryptionSupport = RemotePCDiagnostics.Core.Security.DeviceEncryptionSupport;
 using CoreDriveHealth = RemotePCDiagnostics.Core.Areas.DriveHealth;
+using CoreKeepAwakeSnapshot = RemotePCDiagnostics.Core.Session.KeepAwakeSnapshot;
+using CoreRpcdUpdateRequest = RemotePCDiagnostics.Core.Session.RpcdUpdateRequest;
+using CoreRpcdUpdateStatus = RemotePCDiagnostics.Core.Session.RpcdUpdateStatus;
 using CoreSensorSnapshot = RemotePCDiagnostics.Core.Sensors.SensorSnapshot;
+using ProtoAwakeLeaseRequest = RemotePCDiagnostics.Agent.Grpc.V1.AwakeLeaseRequest;
 using ProtoChangeKind = RemotePCDiagnostics.Agent.Grpc.V1.ChangeKind;
 using ProtoChangeRecord = RemotePCDiagnostics.Agent.Grpc.V1.ChangeRecord;
+using ProtoUpdateRpcdRequest = RemotePCDiagnostics.Agent.Grpc.V1.UpdateRpcdRequest;
 
 namespace RemotePCDiagnostics.Agent.Grpc.Client;
 
@@ -59,6 +67,14 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
     public bool IsConnected => !_disposed;
 
     public string? LastCommandError => Volatile.Read(ref _lastError);
+
+    /// <summary>
+    /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
+    /// </summary>
+    public Task<ContractCompatibilityResult> CheckCompatibilityAsync(
+        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        CancellationToken ct = default) =>
+        CheckContractCompatibilityAsync(requiredVersion, ct);
 
     /// <summary>
     /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
@@ -356,11 +372,629 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
     }
 
-    public Task<CoreSensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default) =>
-        Task.FromResult<CoreSensorSnapshot?>(null);
+    public async Task<CoreSensorSnapshot?> ReadSensorsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _client.ReadSensorsAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            return GrpcBridgeMappers.ToCoreSensorSnapshot(resp);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
 
-    public Task<IReadOnlyList<CoreDriveHealth>?> ReadDrivesAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<CoreDriveHealth>?>(null);
+    public async Task<IReadOnlyList<CoreDriveHealth>?> ReadDrivesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _client.ReadDrivesAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            return resp.Drives.Select(GrpcBridgeMappers.ToCoreDriveHealth).ToList();
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task<AppUpdateResult?> SelfUpdateAsync(
+        AppUpdateChannel channel,
+        IReadOnlyList<string>? relaunchArguments = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var req = new SelfUpdateRequest
+            {
+                OperationId = Guid.NewGuid().ToString("N"),
+                Channel = channel == AppUpdateChannel.Prerelease ? "prerelease" : "stable",
+            };
+            if (relaunchArguments is not null)
+                req.RelaunchArguments.AddRange(relaunchArguments);
+
+            var outcome = await _client.SelfUpdateAsync(req, cancellationToken: ct).ConfigureAwait(false);
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.SelfUpdate);
+            if (!mapped.Ok)
+                SetLastError(GetBestError(mapped));
+
+            return new AppUpdateResult(
+                Ok: mapped.Ok,
+                Restarting: detail?.Restarting ?? false,
+                Message: string.IsNullOrEmpty(mapped.Message) ? null : mapped.Message,
+                Error: mapped.Ok ? null : GetBestError(mapped));
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task<CoreRpcdUpdateStatus?> StartRpcdUpdateAsync(
+        CoreRpcdUpdateRequest request,
+        IReadOnlyList<string>? relaunchArguments = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var opId = Guid.NewGuid().ToString("N");
+        var req = new ProtoUpdateRpcdRequest
+        {
+            OperationId = opId,
+            Approved = request.Approved,
+        };
+        if (request.Channel is not null) req.Channel = request.Channel;
+        if (request.Version is not null) req.Version = request.Version;
+        if (request.ApprovedBy is not null) req.ApprovedBy = request.ApprovedBy;
+        if (request.BusyReason is not null) req.BusyReason = request.BusyReason;
+        if (relaunchArguments is not null) req.RelaunchArguments.AddRange(relaunchArguments);
+
+        try
+        {
+            using var call = _client.UpdateRpcd(req, cancellationToken: ct);
+            if (await call.ResponseStream.MoveNext(ct).ConfigureAwait(false))
+            {
+                var first = call.ResponseStream.Current;
+                if (first.UpdateStatus is not null)
+                    return GrpcBridgeMappers.ToCoreRpcdUpdateStatus(first.UpdateStatus);
+                if (first.Outcome?.RpcdUpdate is not null)
+                    return GrpcBridgeMappers.ToCoreRpcdUpdateStatus(first.Outcome.RpcdUpdate);
+                if (first.Outcome is not null)
+                {
+                    var mapped = OperationOutcomeMapper.FromOutcome(first.Outcome);
+                    if (!mapped.Ok) SetLastError(GetBestError(mapped));
+                }
+            }
+
+            return null;
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task<CoreRpcdUpdateStatus?> GetRpcdUpdateStatusAsync(
+        string? requestId = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var req = new UpdateStatusRequest();
+            if (requestId is not null)
+                req.RequestId = requestId;
+
+            var resp = await _client.GetUpdateStatusAsync(req, cancellationToken: ct).ConfigureAwait(false);
+            return GrpcBridgeMappers.ToCoreRpcdUpdateStatus(resp);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task<CoreKeepAwakeSnapshot?> AcquireAwakeLeaseAsync(
+        RemotePCDiagnostics.Core.Session.AwakeLeaseRequest request,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            var resp = await _client.AcquireAwakeLeaseAsync(new ProtoAwakeLeaseRequest
+            {
+                WorkId = request.WorkId,
+                Kind = request.Kind,
+                Reason = request.Reason,
+                NeedsDisplay = request.NeedsDisplay,
+                ExpectedMaxSeconds = request.ExpectedMaxSeconds,
+            }, cancellationToken: ct).ConfigureAwait(false);
+            return GrpcBridgeMappers.ToCoreKeepAwakeSnapshot(resp);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task<CoreKeepAwakeSnapshot?> ReleaseAwakeLeaseAsync(string workId, CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _client.ReleaseAwakeLeaseAsync(
+                new AwakeReleaseRequest { WorkId = workId },
+                cancellationToken: ct).ConfigureAwait(false);
+            return GrpcBridgeMappers.ToCoreKeepAwakeSnapshot(resp);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task<CoreKeepAwakeSnapshot?> GetAwakeStatusAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _client.GetAwakeStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            return GrpcBridgeMappers.ToCoreKeepAwakeSnapshot(resp);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public Task<SecurityAuditRun?> RunSecurityAuditAsync(TimeSpan timeout, CancellationToken ct = default) =>
+        RunSecurityAuditAsync(timeout, [], ct);
+
+    public async Task<SecurityAuditRun?> RunSecurityAuditAsync(
+        TimeSpan timeout,
+        IReadOnlyList<string> onlyIds,
+        CancellationToken ct = default)
+    {
+        var opId = Guid.NewGuid().ToString("N");
+        var req = new SecurityAuditRequest { OperationId = opId };
+        if (onlyIds is not null)
+            req.OnlyIds.AddRange(onlyIds);
+        var timeoutMs = OperationTimeouts.ToOptionalProtoTimeoutMs(timeout);
+        if (timeoutMs.HasValue)
+            req.TimeoutMs = timeoutMs.Value;
+
+        var cursor = new WatchOperationCursor(opId);
+        var stdout = new List<string>();
+        try
+        {
+            using var call = _client.RunSecurityAudit(req, cancellationToken: ct);
+            await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
+            {
+                if (!cursor.Apply(update))
+                    continue;
+                if (!string.IsNullOrEmpty(update.OutputLine))
+                    stdout.Add(update.OutputLine);
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            throw new OperationCanceledException(err, ex, ct);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        if (!mapped.Ok)
+            SetLastError(GetBestError(mapped));
+        var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.SecurityAudit);
+        var process = new ProcessResult(
+            ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
+            StdOut: stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : mapped.StdOut,
+            StdErr: !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : GetBestError(mapped)),
+            TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
+
+        return new SecurityAuditRun(process, detail is not null && !string.IsNullOrEmpty(detail.ReportCsv) ? detail.ReportCsv : null);
+    }
+
+    public async Task<MachineSetupResult?> PrepareMachineAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var outcome = await _client.PrepareMachineAsync(
+                new OperationRequest { OperationId = Guid.NewGuid().ToString("N") },
+                cancellationToken: ct).ConfigureAwait(false);
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            if (!mapped.Ok)
+                SetLastError(GetBestError(mapped));
+            var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.MachineSetup);
+            return detail is null
+                ? null
+                : new MachineSetupResult(detail.StateFolderSecured, detail.EventSourceReady);
+        }
+        catch (RpcException ex)
+        {
+            SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+            return null;
+        }
+    }
+
+    public async Task ChangeSystemSettingAsync(AdminPipeSetting setting, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        var opId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            OperationOutcome outcome;
+            if (GrpcBridgeMappers.TryMapManageServiceRequest(opId, setting) is { } svcReq)
+                outcome = await _client.ManageServiceAsync(svcReq, cancellationToken: ct).ConfigureAwait(false);
+            else if (GrpcBridgeMappers.TryMapSystemSettingRequest(opId, setting) is { } sysReq)
+                outcome = await _client.ApplySystemSettingAsync(sysReq, cancellationToken: ct).ConfigureAwait(false);
+            else
+                throw new InvalidOperationException($"Unsupported system setting action: '{setting.Action}'.");
+
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            if (!mapped.Ok)
+            {
+                var err = GetBestError(mapped);
+                SetLastError(err);
+                throw new InvalidOperationException(err);
+            }
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            throw new InvalidOperationException(err, ex);
+        }
+    }
+
+    public async Task<AppRemovalAgent.Result> RemoveAppxPackagesAsync(
+        IReadOnlyList<RemovableAppx> apps,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(apps);
+        try
+        {
+            var req = new RemoveAppxRequest { OperationId = Guid.NewGuid().ToString("N") };
+            foreach (var app in apps)
+                req.Packages.Add(new AppxPackageRef { Name = app.Name, PublisherId = app.PublisherId });
+
+            var outcome = await _client.RemoveAppxAsync(req, cancellationToken: ct).ConfigureAwait(false);
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.AppRemoval);
+            if (!mapped.Ok)
+                SetLastError(GetBestError(mapped));
+
+            return new AppRemovalAgent.Result(
+                Ok: mapped.Ok,
+                Error: mapped.Ok ? null : GetBestError(mapped),
+                Left: detail is not null && detail.Left.Count > 0 ? detail.Left.ToList() : null,
+                ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1));
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            return new AppRemovalAgent.Result(Ok: false, Error: err, ExitCode: -1);
+        }
+    }
+
+    public async Task<AppRemovalAgent.Result> RunUninstallerAsync(UninstallCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        try
+        {
+            var req = new RunUninstallerRequest
+            {
+                OperationId = Guid.NewGuid().ToString("N"),
+                Msi = command.Msi,
+                Path = command.Path,
+            };
+            if (command.Arguments is not null)
+                req.Arguments.AddRange(command.Arguments);
+
+            var outcome = await _client.RunUninstallerAsync(req, cancellationToken: ct).ConfigureAwait(false);
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            if (!mapped.Ok)
+                SetLastError(GetBestError(mapped));
+
+            return new AppRemovalAgent.Result(
+                Ok: mapped.Ok,
+                Error: mapped.Ok ? null : GetBestError(mapped),
+                ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1));
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            return new AppRemovalAgent.Result(Ok: false, Error: err, ExitCode: -1);
+        }
+    }
+
+    public async Task<AdminPipeResponse> MachineTweakAsync(AdminPipeTweak tweak, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tweak);
+        try
+        {
+            if (string.Equals(tweak.Action, AdminPipeTweak.DefenderRead, StringComparison.Ordinal))
+            {
+                var defender = await _client.ReadDefenderStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+                var json = JsonSerializer.Serialize(new
+                {
+                    on = defender.On,
+                    runningMode = defender.RunningMode,
+                    exclusionsReadable = defender.ExclusionsReadable,
+                    excludedFolders = defender.ExcludedFolders,
+                    excludedProcesses = defender.ExcludedProcesses,
+                });
+                return new AdminPipeResponse(
+                    Ok: true,
+                    Elevated: true,
+                    ExitCode: 0,
+                    StdOut: json);
+            }
+
+            var req = GrpcBridgeMappers.TryMapMachineTweakRequest(Guid.NewGuid().ToString("N"), tweak)
+                ?? throw new InvalidOperationException($"Unsupported machine tweak action: '{tweak.Action}'.");
+
+            var outcome = await _client.ApplyMachineTweakAsync(req, cancellationToken: ct).ConfigureAwait(false);
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            if (!mapped.Ok)
+                SetLastError(GetBestError(mapped));
+
+            var devDrive = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.DevDrive);
+            var stdOut = !string.IsNullOrEmpty(mapped.StdOut)
+                ? mapped.StdOut
+                : devDrive is not null
+                    ? JsonSerializer.Serialize(new
+                    {
+                        vhdxPath = devDrive.VhdxPath,
+                        driveLetter = devDrive.DriveLetter,
+                        buildFolder = devDrive.BuildFolder,
+                    })
+                    : "";
+
+            return new AdminPipeResponse(
+                Ok: mapped.Ok,
+                Elevated: true,
+                ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
+                StdOut: stdOut,
+                StdErr: mapped.StdErr,
+                TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut,
+                Error: mapped.Ok ? null : GetBestError(mapped));
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            throw new InvalidOperationException(err, ex);
+        }
+    }
+
+    public async Task<ProcessResult> RunAgentScriptAsync(
+        AdminPipeScript script,
+        TimeSpan timeout,
+        CancellationToken ct,
+        Action<string>? outputLine = null)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        var scriptName = GrpcBridgeMappers.ToProtoAgentScriptName(script.Name);
+        if (scriptName == AgentScriptName.Unspecified)
+        {
+            var msg = $"Unknown agent script: '{script.Name}'.";
+            SetLastError(msg);
+            return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", msg);
+        }
+
+        var opId = Guid.NewGuid().ToString("N");
+        var req = new AgentScriptRequest
+        {
+            OperationId = opId,
+            Name = scriptName,
+        };
+        if (script.Args is not null)
+            req.Args.AddRange(script.Args);
+        var timeoutMs = OperationTimeouts.ToOptionalProtoTimeoutMs(timeout);
+        if (timeoutMs.HasValue)
+            req.TimeoutMs = timeoutMs.Value;
+
+        var cursor = new WatchOperationCursor(opId);
+        var stdout = new List<string>();
+        try
+        {
+            using var call = _client.RunAgentScript(req, cancellationToken: ct);
+            await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
+            {
+                if (!cursor.Apply(update))
+                    continue;
+                if (!string.IsNullOrEmpty(update.OutputLine))
+                {
+                    stdout.Add(update.OutputLine);
+                    outputLine?.Invoke(update.OutputLine);
+                }
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            throw new OperationCanceledException(err, ex, ct);
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", err);
+        }
+
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        if (!mapped.Ok)
+            SetLastError(GetBestError(mapped));
+
+        return new ProcessResult(
+            ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : SystemCommandRunner.AgentFailedExitCode),
+            StdOut: stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : mapped.StdOut,
+            StdErr: !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : GetBestError(mapped)),
+            TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
+    }
+
+    public async Task<BiosAgentBitLockerResult> SuspendBitLockerAsync(string systemDrive, CancellationToken ct = default)
+    {
+        try
+        {
+            var outcome = await _client.SuspendBitLockerAsync(new SuspendBitLockerRequest
+            {
+                OperationId = Guid.NewGuid().ToString("N"),
+                SystemDrive = systemDrive,
+            }, cancellationToken: ct).ConfigureAwait(false);
+
+            var mapped = OperationOutcomeMapper.FromOutcome(outcome);
+            if (!mapped.Ok)
+                SetLastError(GetBestError(mapped));
+
+            return new BiosAgentBitLockerResult(
+                Suspended: mapped.Ok,
+                Allowed: mapped.ErrorKind != BridgeErrorKind.OperationRefused,
+                ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
+                Error: mapped.Ok ? null : GetBestError(mapped));
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            return new BiosAgentBitLockerResult(
+                Suspended: false,
+                Allowed: ex.StatusCode != StatusCode.InvalidArgument,
+                ExitCode: -1,
+                Error: err);
+        }
+    }
+
+    public async Task<BiosAgentInstallResult> RunBiosInstallerAsync(
+        BiosAgentInstallRequest request,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var opId = Guid.NewGuid().ToString("N");
+        var installer = new VendorBiosInstaller
+        {
+            VendorId = request.VendorId,
+            InstallMode = GrpcBridgeMappers.ToProtoBiosInstallMode(request.InstallMode),
+            AllowReboot = request.AllowReboot,
+        };
+        if (request.PackagePath is not null) installer.PackagePath = request.PackagePath;
+        if (request.ExpectedSha256 is not null) installer.ExpectedSha256 = request.ExpectedSha256;
+        if (request.InfRelativePath is not null) installer.InfRelativePath = request.InfRelativePath;
+
+        var req = new InstallFirmwareRequest
+        {
+            OperationId = opId,
+            VendorInstaller = installer,
+        };
+        var timeoutMs = OperationTimeouts.ToOptionalProtoTimeoutMs(
+            TimeSpan.FromMilliseconds(request.TimeoutMs),
+            OperationTimeouts.MaxFirmwareTimeoutMs);
+        if (timeoutMs.HasValue)
+            req.TimeoutMs = timeoutMs.Value;
+
+        var cursor = new WatchOperationCursor(opId);
+        try
+        {
+            using var call = _client.InstallFirmware(req, cancellationToken: ct);
+            await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
+                cursor.Apply(update);
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            return new BiosAgentInstallResult(
+                Executed: false,
+                Allowed: ex.StatusCode is not (StatusCode.InvalidArgument or StatusCode.FailedPrecondition),
+                ExitCode: -1,
+                Error: err);
+        }
+
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.VendorFirmware);
+        if (!mapped.Ok)
+            SetLastError(GetBestError(mapped));
+
+        return new BiosAgentInstallResult(
+            Executed: detail?.Executed ?? mapped.RequestStarted,
+            Allowed: mapped.ErrorKind != BridgeErrorKind.OperationRefused,
+            ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
+            TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut,
+            LogTail: detail is not null && detail.HasLogTail ? detail.LogTail : null,
+            Error: mapped.Ok ? null : GetBestError(mapped));
+    }
+
+    public async Task<BiosWuaInstallOutcome> InstallBiosWindowsUpdateAsync(
+        Guid updateId,
+        TimeSpan? timeout = null,
+        CancellationToken ct = default)
+    {
+        if (updateId == Guid.Empty)
+            return new BiosWuaInstallOutcome(false, -1, false, "A valid non-empty Windows Update ID is required.");
+
+        var opId = Guid.NewGuid().ToString("N");
+        var req = new InstallFirmwareRequest
+        {
+            OperationId = opId,
+            WindowsUpdate = new WindowsUpdateFirmware { UpdateId = updateId.ToString("D") },
+        };
+        var timeoutMs = OperationTimeouts.ToOptionalProtoTimeoutMs(timeout, OperationTimeouts.MaxFirmwareTimeoutMs);
+        if (timeoutMs.HasValue)
+            req.TimeoutMs = timeoutMs.Value;
+
+        var cursor = new WatchOperationCursor(opId);
+        try
+        {
+            using var call = _client.InstallFirmware(req, cancellationToken: ct);
+            await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
+                cursor.Apply(update);
+        }
+        catch (RpcException ex)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+                throw new AdminRequiredException(err);
+            return new BiosWuaInstallOutcome(false, -1, false, err);
+        }
+
+        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        var detail = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.WindowsFirmware);
+        if (!mapped.Ok)
+            SetLastError(GetBestError(mapped));
+
+        return new BiosWuaInstallOutcome(
+            mapped.Ok,
+            detail?.ResultCode ?? mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
+            detail?.RebootRequired ?? false,
+            mapped.Ok ? "" : GetBestError(mapped));
+    }
 
     public void Dispose()
     {
