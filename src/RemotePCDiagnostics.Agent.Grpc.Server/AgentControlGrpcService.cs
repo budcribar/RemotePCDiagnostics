@@ -275,7 +275,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             && request.StartupApproved.ChangeCase == StartupApprovedSetting.ChangeOneofCase.None)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "startup_approved.change must be set."));
         if (request.SettingCase == SystemSettingRequest.SettingOneofCase.AdapterDns
-            && request.AdapterDns.Automatic == request.AdapterDns.Servers.Count > 0)
+            && request.AdapterDns.Automatic == (request.AdapterDns.Servers.Count > 0))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "adapter_dns needs either servers or automatic."));
 
         var handler = _handlers.ApplySystemSettingAsync ?? throw Unimplemented("ApplySystemSetting");
