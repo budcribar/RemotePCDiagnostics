@@ -27,7 +27,8 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
     private readonly object _gate = new();
     private readonly TimeSpan _maxAge = maxAge ?? DefaultMaxAge;
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-    private bool _restoring;
+    private int _restoring;
+    private int _saveAfterRestore;
 
     public static string DefaultPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RemotePCDiagnostics", "last-results.json");
@@ -40,8 +41,44 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
         return restored;
     }
 
+    /// <summary>
+    /// Subscribes to persist future finished runs immediately and loads saved results on a background thread so startup never blocks
+    /// on reading and deserializing <c>last-results.json</c>. Entries loaded from disk never overwrite live results produced meanwhile.
+    /// </summary>
+    public Task<int> AttachInBackground(ResultStore store)
+    {
+        Interlocked.Increment(ref _restoring);
+        store.Changed += (_, result) => OnStoreChanged(store, result);
+        return Task.Run(() =>
+        {
+            try
+            {
+                return LoadIntoCore(store, overwriteExisting: false);
+            }
+            finally
+            {
+                if (Interlocked.Decrement(ref _restoring) == 0 && Interlocked.Exchange(ref _saveAfterRestore, 0) != 0)
+                    SaveSnapshot(store);
+            }
+        });
+    }
+
     /// <summary>Loads non-expired saved results from disk into <paramref name="store"/>. Returns the count restored.</summary>
     public int LoadInto(ResultStore store)
+    {
+        Interlocked.Increment(ref _restoring);
+        try
+        {
+            return LoadIntoCore(store, overwriteExisting: true);
+        }
+        finally
+        {
+            if (Interlocked.Decrement(ref _restoring) == 0 && Interlocked.Exchange(ref _saveAfterRestore, 0) != 0)
+                SaveSnapshot(store);
+        }
+    }
+
+    private int LoadIntoCore(ResultStore store, bool overwriteExisting)
     {
         try
         {
@@ -51,29 +88,31 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
 
             var cutoff = _clock.GetUtcNow() - _maxAge;
             var count = 0;
-            _restoring = true;
-            try
+            foreach (var entry in file.Entries)
             {
-                foreach (var entry in file.Entries)
-                {
-                    if (string.IsNullOrWhiteSpace(entry.ModuleName)) continue;
-                    if (entry.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running) continue;
-                    if (entry.Timestamp < cutoff) continue;
+                if (string.IsNullOrWhiteSpace(entry.ModuleName)) continue;
+                if (entry.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running) continue;
+                if (entry.Timestamp < cutoff) continue;
 
-                    var restored = TryRestore(entry);
-                    if (restored is null) continue;
-                    if (restored.Payload is InstanceResults ir)
+                var restored = TryRestore(entry);
+                if (restored is null) continue;
+                if (restored.Payload is InstanceResults ir)
+                {
+                    foreach (var inst in ir.Results)
                     {
-                        foreach (var inst in ir.Results)
-                            store.Restore(inst);
+                        if (overwriteExisting) store.Restore(inst);
+                        else store.RestoreIfNotRun(inst);
                     }
+                }
+                if (overwriteExisting)
+                {
                     store.Restore(restored);
                     count++;
                 }
-            }
-            finally
-            {
-                _restoring = false;
+                else if (store.RestoreIfNotRun(restored))
+                {
+                    count++;
+                }
             }
             return count;
         }
@@ -86,9 +125,13 @@ public sealed class ResultStorePersistence(string path, ILogger? log = null, Tim
 
     private void OnStoreChanged(ResultStore store, DiagnosticResult changed)
     {
-        if (_restoring) return;
         if (changed.Status is DiagnosticStatus.NotRun or DiagnosticStatus.Running) return;
         if (store.IsRestored(changed.ModuleName)) return; // a page refresh (Touch) of what was just loaded: nothing new to save
+        if (Volatile.Read(ref _restoring) > 0)
+        {
+            Interlocked.Exchange(ref _saveAfterRestore, 1);
+            return;
+        }
         SaveSnapshot(store);
     }
 

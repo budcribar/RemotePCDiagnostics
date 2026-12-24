@@ -49,7 +49,7 @@ public static class RpcdComposition
         {
             var store = new ResultStore();
             if (!readsRecording)
-                new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).Attach(store);
+                _ = new ResultStorePersistence(ResultStorePersistence.DefaultPath(), L<ResultStorePersistence>()).AttachInBackground(store);
             return store;
         });
         services.AddSingleton(sp => new SystemCommandRunner(
