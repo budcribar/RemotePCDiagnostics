@@ -1377,7 +1377,8 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
     [Fact]
     public async Task T5_CON_02_LiveAdminPipeConcurrentRequestsSerializeCleanlyAndMidFlightCancelRecovers()
     {
-        // Part A: Concurrent BitLocker + Installer + WUA requests serialize cleanly without frame interleaving
+        // Part A: Concurrent BitLocker + Installer requests serialize cleanly without frame interleaving. Only one firmware install runs
+        // at a time, so the WUA one follows.
         await using (var fixture = await LiveAgentPipeFixture.StartAsync())
         {
             fixture.AgentProcessLauncher.OnMatch(
@@ -1404,10 +1405,9 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
 
             var blTask = client.SuspendBitLockerAsync("C:");
             var instTask = client.RunBiosInstallerAsync(installReq);
-            var wuaTask = client.InstallBiosWindowsUpdateAsync(Guid.NewGuid());
             var blTask2 = client.SuspendBitLockerAsync("C:");
 
-            await Task.WhenAll(blTask, instTask, wuaTask, blTask2);
+            await Task.WhenAll(blTask, instTask, blTask2);
 
             Assert.True((await blTask).Suspended);
             Assert.True((await blTask2).Suspended);
@@ -1415,7 +1415,7 @@ public sealed class BiosE2eTier5AdversarialHardeningTests
             Assert.True(instRes.Executed, instRes.Error);
             Assert.True(instRes.Allowed);
             Assert.Equal(0, instRes.ExitCode);
-            var wuaRes = await wuaTask;
+            var wuaRes = await client.InstallBiosWindowsUpdateAsync(Guid.NewGuid());
             Assert.True(wuaRes.Succeeded, wuaRes.Message);
         }
 

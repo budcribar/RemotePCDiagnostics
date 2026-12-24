@@ -421,11 +421,16 @@ public static class AdminCommandAllowlist
     public static bool IsAllowedLinuxToolPackage(string? package) =>
         !string.IsNullOrWhiteSpace(package) && AllowedLinuxToolPackages.Contains(package);
 
-    private static bool IsSafeBlockDevicePath(string? path)
+    /// <summary>How Linux names its disks: SATA/SAS/USB, NVMe, SD/eMMC, virtual, mapped and RAID ones, and a disk behind a controller (sg).</summary>
+    private static readonly string[] DiskNamePrefixes = ["sd", "nvme", "mmcblk", "hd", "vd", "xvd", "dm-", "md", "sg"];
+
+    /// <summary>A disk directly under /dev, by the name Linux gives it.</summary>
+    public static bool IsSafeBlockDevicePath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || !path.StartsWith("/dev/", StringComparison.Ordinal)) return false;
         var name = path[5..];
-        return name.Length is >= 2 and <= 32 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+        return DiskNamePrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal))
+            && name.Length is >= 2 and <= 32 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
     }
 
     private static bool IsReadOnlySurfaceSampleDd(IReadOnlyList<string> args)
@@ -619,7 +624,7 @@ public static class AdminCommandAllowlist
     private static bool IsPowerCfgCommand(IReadOnlyList<string> args)
     {
         if (IsOneOf(args,
-                ["/getactivescheme"], ["/a"], ["/requests"], ["/waketimers"], ["/lastwake"],
+                ["/getactivescheme"], ["/a"], ["/availablesleepstates"], ["/requests"], ["/waketimers"], ["/lastwake"],
                 ["/devicequery", "wake_armed"],
                 ["/h", "/type", "full"], ["/h", "/type", "reduced"]))
             return true;
