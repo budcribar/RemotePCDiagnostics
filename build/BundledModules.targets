@@ -18,10 +18,14 @@
   <Target Name="CopyBundledModules" AfterTargets="Build" DependsOnTargets="ResolveBundledModules" Condition="'$(DesignTimeBuild)' != 'true'">
     <Copy SourceFiles="@(_BundledModuleDll)" DestinationFolder="$(OutDir)builtin-modules" SkipUnchangedFiles="true" />
   </Target>
-  <!-- Published as ordinary publish items (not copied afterwards), so the single-file Portable profile bundles them like the app's other files. -->
-  <Target Name="PublishBundledModules" AfterTargets="ComputeFilesToPublish" BeforeTargets="_ComputeResolvedFilesToPublishTypes;_ComputeFilesToBundle" DependsOnTargets="ResolveBundledModules">
+  <!-- Published as ordinary publish items (not copied afterwards), so the single-file Portable profile bundles them like the app's other files.
+       Added with the rest of the publish list and marked PostprocessAssembly, before the SDK picks what to precompile: with
+       PublishReadyToRun the modules are ReadyToRun like the app's other DLLs. Added any later, they would ship as IL only. -->
+  <Target Name="PublishBundledModules" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolveBundledModules">
+    <!-- The precompiler writes to obj\...\R2R\<RelativePath> and doesn't create the subfolder itself. -->
+    <MakeDir Directories="$(IntermediateOutputPath)R2R\builtin-modules" Condition="'$(PublishReadyToRun)' == 'true'" />
     <ItemGroup>
-      <ResolvedFileToPublish Include="@(_BundledModuleDll)" RelativePath="builtin-modules\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(_BundledModuleDll)" RelativePath="builtin-modules\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" PostprocessAssembly="true" />
     </ItemGroup>
   </Target>
 </Project>
