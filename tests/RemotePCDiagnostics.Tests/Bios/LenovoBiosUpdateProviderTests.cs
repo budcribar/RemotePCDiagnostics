@@ -696,10 +696,9 @@ public sealed class LenovoBiosUpdateProviderTests
         });
 
         var ops = new AgentBiosOperations(agentLauncher, new FakeSignatureVerifier(true), stagingRoot: adminRoot.Path);
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var pipe = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = pipe.Bridge;
         {
-            await using (client)
             {
                 var provider = LenovoBiosUpdateProvider.CreateWithHandler(
                     handler,
@@ -716,8 +715,6 @@ public sealed class LenovoBiosUpdateProviderTests
                 Assert.True(result.BitLockerSuspended);
                 Assert.Equal(1, result.ExitCode);
             }
-
-            await serverTask;
         }
 
         Assert.Empty(localLauncher.Calls);
@@ -1985,25 +1982,11 @@ public sealed class LenovoBiosUpdateProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations biosOps,
-        CancellationToken ct)
-    {
-        var pipeName = $"rpd-bios-lenovo-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        CancellationToken ct) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-lenovo-test", agentLauncher, biosOps, ct);
 
     private sealed class RecordingBiosBridge(bool isConnected = true) : IElevatedCommandBridge
     {
