@@ -1,4 +1,7 @@
+using System.IO.Pipes;
 using System.Threading.Channels;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Plugins;
 using RemotePCDiagnostics.Core.Session;
@@ -49,7 +52,7 @@ public sealed class AgentModuleHostTests : IDisposable
         var (server, task, client) = await StartAsync(new AgentModuleHost(_root, start: m => { started = m; return fake; }), cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var dism = Path.Combine(Bundled, Dism);
                 using var conn = await client.StartModuleHostAsync(AgentModuleHost.Shared, cts.Token);
@@ -86,7 +89,7 @@ public sealed class AgentModuleHostTests : IDisposable
         var (server, task, client) = await StartAsync(new AgentModuleHost(_root, start: _ => fake), cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 using var conn = await client.StartModuleHostAsync(Path.Combine(Bundled, Dism), cts.Token);
                 fake.Send(new ModuleHostMessage { Type = "ready" }.ToLine());
@@ -106,7 +109,7 @@ public sealed class AgentModuleHostTests : IDisposable
         var (server, task, client) = await StartAsync(new AgentModuleHost(_root, start: _ => { started = true; return new FakeHost(); }), cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.StartModuleHostAsync(Path.Combine(Bundled, Services), cts.Token));
                 Assert.Equal(AgentModuleHost.NotAllowed, ex.Message);
@@ -119,7 +122,7 @@ public sealed class AgentModuleHostTests : IDisposable
         var (old, oldTask, oldClient) = await StartAsync(null, cts.Token);
         using (old)
         {
-            await using (oldClient)
+            using (oldClient)
                 await Assert.ThrowsAsync<NotSupportedException>(() => oldClient.StartModuleHostAsync(AgentModuleHost.Shared, cts.Token));
             await oldTask;
         }
@@ -142,7 +145,7 @@ public sealed class AgentModuleHostTests : IDisposable
         var (server, task, client) = await StartAsync(agent, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var dll = Path.Combine(Bundled, Dism);
                 var (manifest, _) = ModuleManifest.ReadFromAssembly(File.ReadAllBytes(dll));
@@ -157,15 +160,50 @@ public sealed class AgentModuleHostTests : IDisposable
         }
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(AgentModuleHost? moduleHost, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), moduleHost: moduleHost);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(AgentModuleHost? moduleHost, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")),
+            ModuleHostStarter = moduleHost is null
+                ? null
+                : (module, token) =>
+                {
+                    RemotePCDiagnostics.Core.Plugins.IModuleHostConnection host;
+                    try
+                    {
+                        host = moduleHost.Start(module);
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        throw new global::Grpc.Core.RpcException(
+                            new global::Grpc.Core.Status(global::Grpc.Core.StatusCode.InvalidArgument, ex.Message));
+                    }
+                    var pipeName = $"rpd-modhost-{Guid.NewGuid():N}";
+                    var pipe = new NamedPipeServerStream(
+                        pipeName,
+                        PipeDirection.InOut,
+                        maxNumberOfServerInstances: 1,
+                        PipeTransmissionMode.Byte,
+                        PipeOptions.Asynchronous);
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            using (pipe)
+                            using (host)
+                            {
+                                await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+                                await moduleHost.RelayAsync(pipe, host, module == AgentModuleHost.Shared, token).ConfigureAwait(false);
+                            }
+                        }
+                        catch
+                        {
+                            // Expected when test cancels or client disconnects.
+                        }
+                    }, CancellationToken.None);
+                    return Task.FromResult(pipeName);
+                },
+        }, ct);
 
     /// <summary>What the app's launcher does for a module that needs administrator: one shared host, from the Agent.</summary>
     private sealed class BridgeLauncher(IElevatedCommandBridge agent) : IModuleHostLauncher
