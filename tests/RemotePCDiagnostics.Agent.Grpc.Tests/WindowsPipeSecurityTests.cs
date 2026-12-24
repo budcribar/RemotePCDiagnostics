@@ -186,7 +186,6 @@ public sealed class WindowsPipeSecurityTests
     public void IpcEndPoint_StoresSecurityConfiguration()
     {
         Func<PipeSecurity> factory = () => new PipeSecurity();
-        Action<Microsoft.Win32.SafeHandles.SafePipeHandle> postCreate = _ => { };
 
         var ep = new IpcEndPoint(
             "rpcd-sec",
@@ -194,12 +193,12 @@ public sealed class WindowsPipeSecurityTests
             unixSocketMode: null,
             pipeSecurityFactory: factory,
             firstPipeInstance: true,
-            postCreatePipeHandle: postCreate);
+            lowIntegrityLabel: true);
 
         Assert.Equal("named-pipe:rpcd-sec", ep.ToString());
         Assert.Same(factory, ep.PipeSecurityFactory);
         Assert.True(ep.FirstPipeInstance);
-        Assert.Same(postCreate, ep.PostCreatePipeHandle);
+        Assert.True(ep.LowIntegrityLabel);
     }
 
     [Fact]

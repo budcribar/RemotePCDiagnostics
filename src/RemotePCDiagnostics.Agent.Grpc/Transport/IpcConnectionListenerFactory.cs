@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using RemotePCDiagnostics.Agent.Grpc.Security;
 
 namespace RemotePCDiagnostics.Agent.Grpc.Transport;
 
@@ -52,7 +53,10 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
         if (OperatingSystem.IsWindows() && endPoint.PipeSecurityFactory is { } securityFactory)
         {
             var security = securityFactory();
-            var secured = NamedPipeServerStreamAcl.Create(
+            if (endPoint.LowIntegrityLabel)
+                return WindowsPipeSecurity.CreateLabelledPipe(endPoint.Address, security, pipeOpts.HasFlag(System.IO.Pipes.PipeOptions.FirstPipeInstance));
+
+            return NamedPipeServerStreamAcl.Create(
                 endPoint.Address,
                 PipeDirection.InOut,
                 NamedPipeServerStream.MaxAllowedServerInstances,
@@ -60,36 +64,15 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
                 pipeOpts,
                 inBufferSize: 65536,
                 outBufferSize: 65536,
-                security,
-                HandleInheritability.None,
-                // Labelling the pipe for the sandboxed app needs WRITE_OWNER on this handle; without it Windows answers "access denied".
-                endPoint.PostCreatePipeHandle is null ? default : PipeAccessRights.TakeOwnership);
-
-            return Prepared(secured);
+                security);
         }
 
-        var pipe = new NamedPipeServerStream(
+        return new NamedPipeServerStream(
             endPoint.Address,
             PipeDirection.InOut,
             NamedPipeServerStream.MaxAllowedServerInstances,
             PipeTransmissionMode.Byte,
             pipeOpts);
-        return Prepared(pipe);
-    }
-
-    /// <summary>A pipe that can't be prepared is closed: left open, a client could connect to it and wait for an answer nobody gives.</summary>
-    private NamedPipeServerStream Prepared(NamedPipeServerStream pipe)
-    {
-        try
-        {
-            endPoint.PostCreatePipeHandle?.Invoke(pipe.SafePipeHandle);
-            return pipe;
-        }
-        catch
-        {
-            pipe.Dispose();
-            throw;
-        }
     }
 
     public async ValueTask<ConnectionContext?> AcceptAsync(CancellationToken cancellationToken = default)

@@ -41,7 +41,7 @@ internal sealed class GrpcTestHarness : IAsyncDisposable
             unixSocketMode: null,
             pipeSecurityFactory: null,
             firstPipeInstance: false,
-            postCreatePipeHandle: null,
+            lowIntegrityLabel: false,
             onClientDisconnected: onClientDisconnected);
 
         var handlers = customHandlers ?? AgentControlHandlerFactory.Create(deps);

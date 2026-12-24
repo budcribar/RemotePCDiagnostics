@@ -3,7 +3,6 @@ using Grpc.Core;
 using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32.SafeHandles;
 using RemotePCDiagnostics.Agent.Grpc.Operations;
 using RemotePCDiagnostics.Agent.Grpc.Security;
 using RemotePCDiagnostics.Agent.Grpc.Server;
@@ -22,7 +21,7 @@ public static class AgentControlGrpcRunner
         UnixFileMode? unixSocketMode = null,
         Func<PipeSecurity>? pipeSecurityFactory = null,
         bool firstPipeInstance = false,
-        Action<SafePipeHandle>? postCreatePipeHandle = null,
+        bool lowIntegrityLabel = false,
         Action? onClientDisconnected = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(address);
@@ -33,7 +32,7 @@ public static class AgentControlGrpcRunner
             isNamedPipe ? null : unixSocketMode,
             isNamedPipe ? pipeSecurityFactory : null,
             isNamedPipe && firstPipeInstance,
-            isNamedPipe ? postCreatePipeHandle : null,
+            isNamedPipe && lowIntegrityLabel,
             onClientDisconnected);
     }
 
@@ -210,7 +209,7 @@ public static class AgentControlGrpcRunner
         ReadOnlyOpsInterceptor? interceptor = null,
         Func<PipeSecurity>? pipeSecurityFactory = null,
         bool firstPipeInstance = false,
-        Action<SafePipeHandle>? postCreatePipeHandle = null,
+        bool lowIntegrityLabel = false,
         Action? onClientDisconnected = null,
         Action<string>? log = null)
     {
@@ -219,7 +218,7 @@ public static class AgentControlGrpcRunner
             unixSocketMode,
             pipeSecurityFactory,
             firstPipeInstance,
-            postCreatePipeHandle,
+            lowIntegrityLabel,
             onClientDisconnected);
 
         await using var host = new AgentControlGrpcHost(

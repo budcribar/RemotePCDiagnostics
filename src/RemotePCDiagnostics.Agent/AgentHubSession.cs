@@ -375,9 +375,7 @@ internal sealed class WindowsAgentPlatform(
                         pipeSecurityFactory: () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(
                             allowInteractiveUsers: true,
                             storePackageFamilyName: storeApp?.FamilyName),
-                        postCreatePipeHandle: storeApp is null
-                            ? null
-                            : RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.SetLowIntegrityLabel,
+                        lowIntegrityLabel: storeApp is not null,
                         log: Log).ConfigureAwait(false);
                     return;
                 }

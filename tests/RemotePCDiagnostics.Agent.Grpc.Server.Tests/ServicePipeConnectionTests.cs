@@ -5,7 +5,6 @@ using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32.SafeHandles;
 using RemotePCDiagnostics.Agent.Grpc.Security;
 using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Agent.Grpc.V1;
@@ -24,7 +23,7 @@ public sealed class ServicePipeConnectionTests
             return;
 
         var log = new ConcurrentQueue<string>();
-        var endPoint = ServiceEndPoint(WindowsPipeSecurity.SetLowIntegrityLabel);
+        var endPoint = ServiceEndPoint();
         await using var host = Host(endPoint, log);
         await host.StartAsync(TestContext.Current.CancellationToken);
 
@@ -34,6 +33,7 @@ public sealed class ServicePipeConnectionTests
         {
             await AssertAnswersAsync(first, log);
             await AssertAnswersAsync(second, log);
+            await AssertAnswersAsync(first, log);
         }
         using var third = Channel(endPoint);
         await AssertAnswersAsync(third, log);
@@ -43,34 +43,38 @@ public sealed class ServicePipeConnectionTests
     }
 
     [Fact]
-    public async Task ServicePipe_KeepsListening_WhenOnePipeCannotBePrepared()
+    public async Task ServicePipe_KeepsListening_WhenOnePipeCannotBeCreated()
     {
         if (!OperatingSystem.IsWindows())
             return;
 
         var log = new ConcurrentQueue<string>();
         var attempts = 0;
-        var endPoint = ServiceEndPoint(_ =>
+        var endPoint = ServiceEndPoint(() =>
         {
             if (Interlocked.Increment(ref attempts) == 1)
-                throw new IOException("test: this pipe can't be labelled");
+                throw new IOException("test: this pipe can't be secured");
         });
         await using var host = Host(endPoint, log);
         await host.StartAsync(TestContext.Current.CancellationToken);
 
         using var channel = Channel(endPoint);
         await AssertAnswersAsync(channel, log);
-        Assert.Contains(log, line => line.Contains("this pipe can't be labelled", StringComparison.Ordinal));
+        Assert.Contains(log, line => line.Contains("this pipe can't be secured", StringComparison.Ordinal));
     }
 
-    private static IpcEndPoint ServiceEndPoint(Action<SafePipeHandle> prepare) =>
+    private static IpcEndPoint ServiceEndPoint(Action? beforeEachPipe = null) =>
         new($"rpcd-service-pipe-test-{Guid.NewGuid():N}",
             isNamedPipe: true,
             unixSocketMode: null,
-            pipeSecurityFactory: () => OperatingSystem.IsWindows()
-                ? WindowsPipeSecurity.CreatePipeSecurity(allowInteractiveUsers: true)
-                : throw new PlatformNotSupportedException(),
-            postCreatePipeHandle: prepare);
+            pipeSecurityFactory: () =>
+            {
+                beforeEachPipe?.Invoke();
+                return OperatingSystem.IsWindows()
+                    ? WindowsPipeSecurity.CreatePipeSecurity(allowInteractiveUsers: true)
+                    : throw new PlatformNotSupportedException();
+            },
+            lowIntegrityLabel: true);
 
     private static AgentControlGrpcHost Host(IpcEndPoint endPoint, ConcurrentQueue<string> log) =>
         new(endPoint,
