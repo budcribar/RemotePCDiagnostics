@@ -665,7 +665,7 @@ public sealed class WindowsUpdateBiosProviderTests
     }
 
     // -------------------------------------------------------------------------
-    // Lightweight Fake IWindowsUpdateApi for live AdminPipeServer round-trips
+    // Lightweight Fake IWindowsUpdateApi for live gRPC IPC round-trips
     // -------------------------------------------------------------------------
 
     private sealed class FakeWuaUpdate(string title, bool eulaAccepted, bool isDownloaded) : IFoundUpdate
