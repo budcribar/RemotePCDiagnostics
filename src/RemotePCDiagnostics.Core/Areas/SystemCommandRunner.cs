@@ -115,6 +115,13 @@ public sealed class SystemCommandRunner(
         return await RunHereAsync(fileName, arguments, effectiveTimeout, sw, ct, outputLine).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Runs a tool as this process's own user, never through the Agent. For the few allowlisted tools whose effect depends on who asks
+    /// (shutdown /g signs the asking user back in).
+    /// </summary>
+    public Task<ProcessResult?> RunAsCurrentUserAsync(string fileName, IReadOnlyList<string> arguments, CancellationToken ct) =>
+        RunHereAsync(fileName, arguments, Timeout, System.Diagnostics.Stopwatch.StartNew(), ct, null);
+
     private async Task<ProcessResult?> RunHereAsync(string fileName, IReadOnlyList<string> arguments, TimeSpan effectiveTimeout,
         System.Diagnostics.Stopwatch sw, CancellationToken ct, Action<string>? outputLine)
     {

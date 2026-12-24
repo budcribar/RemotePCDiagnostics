@@ -38,6 +38,8 @@ public class WorkflowTests
         public Task<bool> RestartAsync(TimeSpan d, string m, CancellationToken ct) { Calls.Add("restart"); return Task.FromResult(true); }
         public Task AbortRestartAsync(CancellationToken ct) { Calls.Add("abort"); return Task.CompletedTask; }
         public RestartSignInStatus GetRestartSignIn() => SignIn;
+        public string? RestartSignInNote { get; set; }
+        public bool? RestartSignsBackIn { get; set; }
         public string ReportFile(DateTimeOffset when) => @"C:\Users\Public\Documents\Remote PC Diagnostics\Service report.html";
         public void SaveReport(string path, string html) { Report = html; Calls.Add("report"); }
     }
@@ -432,6 +434,20 @@ public class WorkflowTests
         var fixes = FixCatalog.Build([], [Sug("svc-a", true), Sug("svc-b", false)]);
         Assert.True(fixes.Single(f => f.SuggestionId == "svc-a").DefaultOn);
         Assert.False(fixes.Single(f => f.SuggestionId == "svc-b").DefaultOn);
+    }
+
+    [Fact]
+    public async Task A_restart_Windows_wont_sign_back_in_after_says_someone_must_sign_in()
+    {
+        var (flow, sys, store, _, _, _) = Make();
+        sys.RestartSignsBackIn = false; // the settings allow it, but Windows refused the restart that signs back in
+        sys.RestartSignInNote = "Someone must sign in at the PC after the restart.";
+        await flow.RunChecksAsync();
+
+        Assert.Null(await flow.StartAsync());
+
+        Assert.False(store.Load()!.SignsInAfterRestart);
+        Assert.Contains(store.Load()!.Log, l => l.Contains(sys.RestartSignInNote));
     }
 
     // ---- the whole run ----

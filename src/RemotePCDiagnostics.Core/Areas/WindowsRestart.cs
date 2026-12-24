@@ -1,0 +1,88 @@
+using System.Runtime.Versioning;
+using Microsoft.Win32;
+using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Workflow;
+
+namespace RemotePCDiagnostics.Core.Areas;
+
+/// <summary>How Windows answered a restart request.</summary>
+/// <param name="Result">The last shutdown.exe call: the accepted one, or the plain restart that failed too.</param>
+/// <param name="AsksToSignBackIn">Windows accepted /g, the restart that signs the same user back in. False for a plain /r.</param>
+/// <param name="Refusal">The first refused /g, when a plain restart was used instead.</param>
+public sealed record WindowsRestartResult(ProcessResult? Result, bool AsksToSignBackIn, ProcessResult? Refusal = null)
+{
+    public bool Accepted => Result is { ExitCode: 0 };
+}
+
+/// <summary>Restarts Windows so the signed-in user is signed back in where Windows allows it, and says when someone has to do it by hand.</summary>
+public static class WindowsRestart
+{
+    private const string WinlogonKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
+    private const string PolicyKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+
+    /// <summary>
+    /// Asks for shutdown /g (= /r plus Automatic Restart Sign-On) as the signed-in user first. The Agent runs as SYSTEM, for which the
+    /// signed-in user is "another user", and Windows can refuse /g then (1191, other users are signed in). The Agent is asked next, for a
+    /// user who may not restart the PC, and a plain /r comes last: it leaves the PC at the sign-in screen.
+    /// </summary>
+    public static async Task<WindowsRestartResult> RequestAsync(SystemCommandRunner commands, int seconds, string message, CancellationToken ct)
+    {
+        var exe = SystemCommandRunner.SystemTool("shutdown.exe");
+        var delay = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string[] signBackIn = ["/g", "/t", delay, "/c", message];
+
+        var asUser = await commands.RunAsCurrentUserAsync(exe, signBackIn, ct).ConfigureAwait(false);
+        if (asUser is { ExitCode: 0 }) return new(asUser, true);
+        if (commands.ElevatedBridge is { IsConnected: true } && !commands.IsProcessElevated)
+        {
+            var asAgent = await commands.RunAsync(exe, signBackIn, ct).ConfigureAwait(false);
+            if (asAgent is { ExitCode: 0 }) return new(asAgent, true);
+        }
+        var plain = await commands.RunAsync(exe, ["/r", "/t", delay, "/c", message], ct).ConfigureAwait(false);
+        return new(plain, false, asUser);
+    }
+
+    /// <summary>What to tell people about signing in after an accepted restart.</summary>
+    public static string SignInNote(WindowsRestartResult restart, RestartSignInStatus signIn)
+    {
+        if (signIn.AlreadyAutomatic || (restart.AsksToSignBackIn && signIn.RestartSignOn == true))
+            return "Windows is set to sign the same user back in by itself after the restart.";
+        if (!restart.AsksToSignBackIn)
+        {
+            var code = restart.Refusal is { } refused ? $" (code {refused.ExitCode})" : "";
+            return $"Someone must sign in at the PC after the restart: Windows refused a restart that signs back in{code}, so this is a plain restart.";
+        }
+        return signIn.RestartSignOn == false
+            ? "Someone must sign in at the PC after the restart: signing back in after a restart is turned off in Windows."
+            : "If the PC stops at the sign-in screen after the restart, someone must sign in there.";
+    }
+
+    /// <summary>
+    /// Read-only (HKLM values every user can read). Automatic Restart Sign-On is off when policy turns it off
+    /// (DisableAutomaticRestartSignOn=1) or the user turned off "Use my sign-in info..." (Winlogon\UserARSO\{SID} OptOut=1). With no
+    /// choice saved, Windows signs back in on a PC nobody manages; on a domain PC it can't be told (null).
+    /// </summary>
+    public static RestartSignInStatus ReadSignIn(Action<string>? log = null)
+    {
+        if (!OperatingSystem.IsWindows()) return new(false, null);
+        try
+        {
+            using var winlogon = Registry.LocalMachine.OpenSubKey(WinlogonKey);
+            return new((winlogon?.GetValue("AutoAdminLogon") as string) == "1", RestartSignOn(winlogon));
+        }
+        catch (Exception ex) { log?.Invoke("restart sign-on status: " + ex.Message); return new(false, null); }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool? RestartSignOn(RegistryKey? winlogon)
+    {
+        using var policy = Registry.LocalMachine.OpenSubKey(PolicyKey);
+        if (policy?.GetValue("DisableAutomaticRestartSignOn") is int disabled)
+            return disabled == 0;
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        using var user = identity.User?.Value is { } sid ? winlogon?.OpenSubKey(@"UserARSO\" + sid) : null;
+        if (user?.GetValue("OptOut") is int optOut)
+            return optOut == 0;
+        return string.Equals(Environment.UserDomainName, Environment.MachineName, StringComparison.OrdinalIgnoreCase) ? true : null;
+    }
+}

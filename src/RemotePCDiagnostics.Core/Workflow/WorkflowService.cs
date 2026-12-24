@@ -371,7 +371,12 @@ public sealed partial class WorkflowService(
         Save(s => s with { RestartRequestedUtc = asked });
         var ok = await sys.RestartAsync(RestartDelay, "Remote PC Diagnostics: restarting to continue the service workflow. Please save your work.", ct).ConfigureAwait(false);
         Save(s => s with { Restarts = [.. s.Restarts, new WorkflowRestart(why, asked, ok)] });
-        if (ok) return null;
+        if (ok)
+        {
+            if (sys.RestartSignsBackIn is { } signsBackIn) Save(s => s with { SignsInAfterRestart = signsBackIn });
+            if (sys.RestartSignInNote is { Length: > 0 } note) Note($"{why} {note}");
+            return null;
+        }
         var restartErr = OperatingSystem.IsWindows() || Simulation.SimulationMode.IsOn
             ? "Windows didn't accept the restart."
             : "This computer didn't accept the restart.";

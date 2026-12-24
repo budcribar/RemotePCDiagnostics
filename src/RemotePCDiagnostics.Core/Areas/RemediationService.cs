@@ -118,7 +118,8 @@ public sealed class RemediationService(
     Func<CancellationToken, Task<Drivers.VendorDriverScan?>>? scanVendorDrivers = null,
     Func<IReadOnlyList<string>?>? readPendingRestartSignals = null,
     Drivers.IDriverInventory? driverInventory = null,
-    ILastFixRunStore? lastRunStore = null)
+    ILastFixRunStore? lastRunStore = null,
+    Func<Workflow.RestartSignInStatus>? readRestartSignIn = null)
 {
     private Func<CancellationToken, Task<Drivers.VendorDriverScan?>>? EffectiveVendorScanner =>
         scanVendorDrivers ?? (vendorDrivers is null ? null : vendorDrivers.ScanAsync);
@@ -1432,25 +1433,17 @@ public sealed class RemediationService(
         var state = await RebootResume.PrepareForRebootAsync(Actor, session, action.Target, ct).ConfigureAwait(false);
         const string comment = "Remote PC Diagnostics: clean restart scheduled in 60 seconds. Session will automatically resume after sign-in.";
         ProcessResult? pr;
+        var signInNote = "";
         if (OperatingSystem.IsLinux())
         {
             pr = await commands.RunAsync("shutdown", ["-r", "+1", comment], ct).ConfigureAwait(false);
         }
         else
         {
-            var shutdownExe = SystemCommandRunner.SystemTool("shutdown.exe");
-            pr = await commands.RunAsync(
-                shutdownExe,
-                // /g = /r plus Automatic Restart Sign-On: where Windows allows it, the same user is signed back in and the screen locked,
-                // so the resume task runs without anyone at the PC. Where it is turned off (or when run from the Session-0 SYSTEM Agent),
-                // Windows can reject /g; fall back to a standard /r restart.
-                ["/g", "/t", "60", "/c", comment],
-                ct).ConfigureAwait(false);
-
-            if (pr is not { ExitCode: 0 })
-            {
-                pr = await commands.RunAsync(shutdownExe, ["/r", "/t", "60", "/c", comment], ct).ConfigureAwait(false);
-            }
+            var restart = await WindowsRestart.RequestAsync(commands, 60, comment, ct).ConfigureAwait(false);
+            pr = restart.Result;
+            if (restart.Accepted)
+                signInNote = " " + WindowsRestart.SignInNote(restart, readRestartSignIn?.Invoke() ?? WindowsRestart.ReadSignIn());
         }
 
         if (pr is not { ExitCode: 0 })
@@ -1470,7 +1463,7 @@ public sealed class RemediationService(
         var baselineNote = state.PreUsedMemoryBytes > 0
             ? $" Recorded pre-reboot baseline ({HardwareInventory.FormatBytes(state.PreUsedMemoryBytes)} across {state.PreProcessCount} processes); Remote PC Diagnostics will automatically relaunch after sign-in and log the resource reduction in History."
             : " Remote PC Diagnostics will automatically relaunch onto the same session after sign-in and log the resource reduction in History.";
-        return new(true, "Clean restart scheduled for 60 seconds from now." + baselineNote);
+        return new(true, "Clean restart scheduled for 60 seconds from now." + signInNote + baselineNote);
     }
 
     private async Task<RemediationResult> RunCancelScheduledRestartAsync(CancellationToken ct)
