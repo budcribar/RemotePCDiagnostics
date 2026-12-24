@@ -89,8 +89,8 @@ public static class BiosAgentInstallModes
     private static readonly string[] DellSigners = ["Dell Inc", "Dell Inc.", "Dell Technologies Inc."];
     private static readonly string[] LenovoSigners = ["Lenovo", "Lenovo (Beijing) Limited"];
     private static readonly string[] MicrosoftSigners = ["Microsoft Corporation"];
-    // Framework's Windows BIOS updaters wrap Insyde's flash tool, which Insyde signs.
-    private static readonly string[] FrameworkSigners = ["Framework Computer Inc", "Framework Computer Inc.", "Framework Computer, Inc.", "Insyde Software Corp."];
+    // Framework signs its own Windows BIOS updaters. 11th Gen releases up to 3.19 carry its earlier company name (LLC).
+    private static readonly string[] FrameworkSigners = ["Framework Computer Inc", "Framework Computer Inc.", "Framework Computer, Inc.", "Framework Computer LLC"];
 
     /// <summary>
     /// The certificate organizations (O=) the Agent accepts as the signer of a package for <paramref name="normalizedMode"/>.
