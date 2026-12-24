@@ -57,7 +57,48 @@ public sealed class DomainSnapshotWmiAdapterTests
         Assert.Contains("Win32_UnknownThing", unknown.Error);
     }
 
-    private sealed class FakeDomainReadSource(string? servicesError = null) : IAgentDomainReadSource
+    [Fact]
+    public async Task SingleFlightCoalescesConcurrentReads_IsolatesCancellation_AndInvalidateClearsCache()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var source = new FakeDomainReadSource(onDriversRead: async ct =>
+        {
+            Interlocked.Increment(ref calls);
+            started.TrySetResult();
+            await gate.Task.WaitAsync(ct);
+        });
+        var adapter = new DomainSnapshotWmiAdapter(source);
+
+        using var cts1 = new CancellationTokenSource();
+        var t1 = adapter.QueryAsync(@"root\cimv2", "SELECT DeviceName FROM Win32_PnPSignedDriver", cts1.Token);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var t2 = adapter.QueryAsync(@"root\cimv2", "SELECT DeviceName FROM Win32_PnPSignedDriver");
+
+        // Cancelling caller 1 must not abort the shared in-flight read for caller 2.
+        cts1.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => t1);
+
+        gate.SetResult();
+        var r2 = await t2;
+        Assert.True(r2.Success);
+        Assert.Equal("Audio", r2.Rows![0].Values["DeviceName"].GetString());
+        Assert.Equal(1, calls);
+
+        // Subsequent query within TTL reuses cached snapshot.
+        var r3 = await adapter.QueryAsync(@"root\cimv2", "SELECT DeviceName FROM Win32_PnPSignedDriver");
+        Assert.True(r3.Success);
+        Assert.Equal(1, calls);
+
+        // Invalidate forces a fresh read on the next query.
+        adapter.Invalidate();
+        var r4 = await adapter.QueryAsync(@"root\cimv2", "SELECT DeviceName FROM Win32_PnPSignedDriver");
+        Assert.True(r4.Success);
+        Assert.Equal(2, calls);
+    }
+
+    private sealed class FakeDomainReadSource(string? servicesError = null, Func<CancellationToken, Task>? onDriversRead = null) : IAgentDomainReadSource
     {
         public Task<DomainReadSnapshot<HardwareInventoryData>> ReadHardwareInventoryAsync(CancellationToken ct = default)
         {
@@ -80,9 +121,12 @@ public sealed class DomainSnapshotWmiAdapterTests
             return Task.FromResult(new DomainReadSnapshot<HardwareInventoryData>(problems.Length == 0, data, problems, servicesError));
         }
 
-        public Task<DomainReadSnapshot<DeviceDriversData>> ReadDeviceDriversAsync(CancellationToken ct = default) =>
-            Task.FromResult(new DomainReadSnapshot<DeviceDriversData>(true,
-                new DeviceDriversData([], [new DeviceDriverFact("Audio", "id", "MEDIA", "Realtek", "Realtek", "1.0", "2026", true, "OK", 0, [])], [], []), []));
+        public async Task<DomainReadSnapshot<DeviceDriversData>> ReadDeviceDriversAsync(CancellationToken ct = default)
+        {
+            if (onDriversRead is not null) await onDriversRead(ct);
+            return new DomainReadSnapshot<DeviceDriversData>(true,
+                new DeviceDriversData([], [new DeviceDriverFact("Audio", "id", "MEDIA", "Realtek", "Realtek", "1.0", "2026", true, "OK", 0, [])], [], []), []);
+        }
 
         public Task<DomainReadSnapshot<ResourceUsageData>> ReadResourceUsageAsync(CancellationToken ct = default) =>
             Task.FromResult(new DomainReadSnapshot<ResourceUsageData>(true,

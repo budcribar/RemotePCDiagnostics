@@ -17,19 +17,23 @@ public sealed class DomainSnapshotWmiAdapter(
     IAgentDomainReadSource domainReads,
     Func<CancellationToken, Task<IReadOnlyList<DriveHealth>?>>? readDrives = null) : IWmiSource
 {
-    // A check asks several questions in a row, each answered by the same snapshot. A read is reused for just that long.
-    private static readonly TimeSpan Reuse = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan ReuseLive = TimeSpan.FromMilliseconds(500);
+    // Per-domain reuse windows measured from snapshot completion: slow/semi-static domains span a multi-check sweep
+    // (avoiding duplicate Win32_PnPSignedDriver / Win32_QuickFixEngineering reads across checks and vendor catalog scans),
+    // while live metrics refresh quickly. Failures are never cached.
+    private static readonly TimeSpan ReuseSlow = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan ReuseMedium = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ReuseLive = TimeSpan.FromSeconds(1);
 
     private readonly IAgentDomainReadSource _reads = domainReads ?? throw new ArgumentNullException(nameof(domainReads));
-    private readonly Snapshot<HardwareInventoryData> _hardware = new(domainReads.ReadHardwareInventoryAsync, Reuse);
-    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, Reuse);
+    private readonly Snapshot<HardwareInventoryData> _hardware = new(domainReads.ReadHardwareInventoryAsync, ReuseSlow);
+    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, ReuseSlow);
     private readonly Snapshot<ResourceUsageData> _usage = new(domainReads.ReadResourceUsageAsync, ReuseLive);
-    private readonly Snapshot<NetworkAdaptersData> _network = new(domainReads.ReadNetworkAdaptersAsync, Reuse);
-    private readonly Snapshot<CrashInfoData> _crashes = new(domainReads.ReadCrashInfoAsync, Reuse);
+    private readonly Snapshot<NetworkAdaptersData> _network = new(domainReads.ReadNetworkAdaptersAsync, ReuseMedium);
+    private readonly Snapshot<CrashInfoData> _crashes = new(domainReads.ReadCrashInfoAsync, ReuseSlow);
     private readonly Snapshot<BatteryInfoData> _battery = new(domainReads.ReadBatteryInfoAsync, ReuseLive);
-    private readonly Snapshot<SecurityPostureData> _security = new(domainReads.ReadSecurityPostureAsync, Reuse);
-    private readonly Snapshot<BiosSettingsData> _bios = new(domainReads.ReadBiosSettingsAsync, Reuse);
+    private readonly Snapshot<SecurityPostureData> _security = new(domainReads.ReadSecurityPostureAsync, ReuseMedium);
+    private readonly Snapshot<BiosSettingsData> _bios = new(domainReads.ReadBiosSettingsAsync, ReuseSlow);
+    private readonly Snapshot<RestorePointsData> _restorePoints = new(domainReads.ListRestorePointsAsync, ReuseSlow);
     private readonly Snapshot<DriveRows> _drives = new(async ct =>
     {
         var read = readDrives ?? (domainReads is IElevatedCommandBridge agent ? agent.ReadDrivesAsync : null);
@@ -37,7 +41,22 @@ public sealed class DomainSnapshotWmiAdapter(
         return drives is null
             ? new DomainReadSnapshot<DriveRows>(false, null, [], (domainReads as IElevatedCommandBridge)?.LastCommandError ?? "The Agent couldn't read the drives.")
             : new DomainReadSnapshot<DriveRows>(true, new DriveRows(drives), []);
-    }, Reuse);
+    }, ReuseMedium);
+
+    /// <summary>Clears cached domain snapshots so the next query reads fresh state (e.g. after a mutating fix).</summary>
+    public void Invalidate()
+    {
+        _hardware.Invalidate();
+        _drivers.Invalidate();
+        _usage.Invalidate();
+        _network.Invalidate();
+        _crashes.Invalidate();
+        _battery.Invalidate();
+        _security.Invalidate();
+        _bios.Invalidate();
+        _restorePoints.Invalidate();
+        _drives.Invalidate();
+    }
 
     private sealed record DriveRows(IReadOnlyList<DriveHealth> Drives);
 
@@ -498,12 +517,12 @@ public sealed class DomainSnapshotWmiAdapter(
             ("Name", drive + path + name), ("Drive", drive), ("Path", path))), ct);
     }
 
-    private async Task<Answer> RestorePointsAsync(CancellationToken ct) =>
-        ToAnswer(await _reads.ListRestorePointsAsync(ct).ConfigureAwait(false), "restore_points", d => d.RestorePoints.Select(r => Row(
+    private Task<Answer> RestorePointsAsync(CancellationToken ct) =>
+        From(_restorePoints, "restore_points", d => d.RestorePoints.Select(r => Row(
             ("SequenceNumber", r.SequenceNumber),
             ("Description", r.Description),
             ("CreationTime", CimDateTime.Format(r.CreatedAt)),
-            ("RestorePointType", r.RestorePointType))));
+            ("RestorePointType", r.RestorePointType))), ct);
 
     private static WmiRow DumpRow(CrashDumpFileFact f)
     {
@@ -588,26 +607,88 @@ public sealed class DomainSnapshotWmiAdapter(
         return new WmiRow(dict);
     }
 
-    /// <summary>One of the Agent's snapshots: questions asked together share one read.</summary>
+    /// <summary>
+    /// One of the Agent's snapshots: concurrent callers share a single in-flight read with caller-isolated cancellation,
+    /// and successful reads are reused for <paramref name="reuse"/> measured from completion time.
+    /// </summary>
     private sealed class Snapshot<T>(Func<CancellationToken, Task<DomainReadSnapshot<T>>> read, TimeSpan reuse) where T : class
     {
-        private readonly SemaphoreSlim _gate = new(1, 1);
+        private static readonly TimeSpan SharedReadTimeout = TimeSpan.FromSeconds(60);
+
+        private readonly Lock _gate = new();
         private DomainReadSnapshot<T>? _last;
-        private long _readAt;
+        private long _completedAt;
+        private Task<DomainReadSnapshot<T>>? _inFlight;
+
+        public void Invalidate()
+        {
+            lock (_gate)
+            {
+                _last = null;
+                _completedAt = 0;
+                _inFlight = null;
+            }
+        }
 
         public async Task<DomainReadSnapshot<T>> ReadAsync(CancellationToken ct)
         {
-            await _gate.WaitAsync(ct).ConfigureAwait(false);
+            Task<DomainReadSnapshot<T>> shared;
+            TaskCompletionSource<DomainReadSnapshot<T>>? ownerTcs = null;
+
+            lock (_gate)
+            {
+                if (_last is { } last && Environment.TickCount64 - _completedAt < reuse.TotalMilliseconds)
+                    return last;
+
+                if (_inFlight is { IsCompleted: false } running)
+                {
+                    shared = running;
+                }
+                else
+                {
+                    ownerTcs = new TaskCompletionSource<DomainReadSnapshot<T>>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    shared = ownerTcs.Task;
+                    _inFlight = shared;
+                }
+            }
+
+            if (ownerTcs is null)
+                return await shared.WaitAsync(ct).ConfigureAwait(false);
+
+            // Run the shared read on an internal bounded timeout so one caller cancelling doesn't abort sibling waiters.
+            _ = ExecuteSharedReadAsync(shared, ownerTcs);
+            return await shared.WaitAsync(ct).ConfigureAwait(false);
+        }
+
+        private async Task ExecuteSharedReadAsync(
+            Task<DomainReadSnapshot<T>> shared,
+            TaskCompletionSource<DomainReadSnapshot<T>> ownerTcs)
+        {
             try
             {
-                if (_last is { } last && Environment.TickCount64 - _readAt < reuse.TotalMilliseconds) return last;
-                var result = await read(ct).ConfigureAwait(false);
-                // A read that failed is not kept: the next question tries again.
-                _last = result.Data is null ? null : result;
-                _readAt = Environment.TickCount64;
-                return result;
+                using var readCts = new CancellationTokenSource(SharedReadTimeout);
+                var result = await read(readCts.Token).ConfigureAwait(false);
+                lock (_gate)
+                {
+                    // A read that failed (or was invalidated while in flight) is not kept: the next question tries again.
+                    if (ReferenceEquals(_inFlight, shared))
+                    {
+                        _last = result.Data is null ? null : result;
+                        _completedAt = Environment.TickCount64;
+                        _inFlight = null;
+                    }
+                }
+                ownerTcs.TrySetResult(result);
             }
-            finally { _gate.Release(); }
+            catch (Exception ex)
+            {
+                lock (_gate)
+                {
+                    if (ReferenceEquals(_inFlight, shared))
+                        _inFlight = null;
+                }
+                ownerTcs.TrySetException(ex);
+            }
         }
     }
 }

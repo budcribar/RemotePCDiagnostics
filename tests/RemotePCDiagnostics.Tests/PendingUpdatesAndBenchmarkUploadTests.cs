@@ -35,6 +35,68 @@ public sealed class PendingUpdatesAndBenchmarkUploadTests
     }
 
     [Fact]
+    public async Task PendingUpdates_ReadDriversOnlineCoreAsync_coalesces_caches_within_ttl_and_clears_on_invalidate()
+    {
+        PendingUpdates.Invalidate();
+        try
+        {
+            var calls = 0;
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var sample = new PendingUpdateList(
+                [new PendingUpdate(UpdateId1, "Intel Graphics", "", true, "Drivers", 1024, false, false, "", "Intel")],
+                RebootRequired: false,
+                CheckedOnline: true);
+
+            Task<PendingUpdateList?> Fetch(CancellationToken ct)
+            {
+                Interlocked.Increment(ref calls);
+                started.TrySetResult();
+                return WaitAsync(ct);
+            }
+
+            async Task<PendingUpdateList?> WaitAsync(CancellationToken ct)
+            {
+                await release.Task.WaitAsync(ct);
+                return sample;
+            }
+
+            var t1 = PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var t2 = PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
+            release.SetResult();
+
+            var r1 = await t1;
+            var r2 = await t2;
+            Assert.NotNull(r1);
+            Assert.Same(r1, r2);
+            Assert.Equal(1, calls);
+
+            // Second call within TTL hits the cache.
+            var r3 = await PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
+            Assert.Same(r1, r3);
+            Assert.Equal(1, calls);
+
+            // Invalidate clears the cache so the next call fetches fresh data.
+            PendingUpdates.Invalidate();
+            var r4 = await PendingUpdates.ReadDriversOnlineCoreAsync(Fetch, TimeSpan.FromMinutes(15), CancellationToken.None);
+            Assert.NotNull(r4);
+            Assert.Equal(2, calls);
+
+            // Null / failed fetch is never cached.
+            PendingUpdates.Invalidate();
+            var failCalls = 0;
+            Assert.Null(await PendingUpdates.ReadDriversOnlineCoreAsync(_ => { failCalls++; return Task.FromResult<PendingUpdateList?>(null); }, TimeSpan.FromMinutes(15), CancellationToken.None));
+            Assert.Null(await PendingUpdates.ReadDriversOnlineCoreAsync(_ => { failCalls++; return Task.FromResult<PendingUpdateList?>(null); }, TimeSpan.FromMinutes(15), CancellationToken.None));
+            Assert.Equal(2, failCalls);
+        }
+        finally
+        {
+            PendingUpdates.Invalidate();
+        }
+    }
+
+    [Fact]
     public async Task PendingUpdates_ReadAsync_and_ReadDriversOnlineAsync_return_null_on_non_windows()
     {
         if (OperatingSystem.IsWindows()) return;

@@ -1673,7 +1673,10 @@ public sealed class RemediationService(
         }
 
         if (outcome.Installed)
+        {
+            PendingUpdates.Invalidate();
             return new(true, outcome.Message, UpdatesInstalled: 1, RestartNeeded: outcome.RebootRequired, Packages: packages);
+        }
         if (outcome.Skipped)
             return new(true, outcome.Message, UpdatesInstalled: 0, RestartNeeded: false, Packages: packages);
         return new(false, outcome.Message, UpdatesInstalled: 0, RestartNeeded: outcome.RebootRequired, Packages: packages);
@@ -1814,6 +1817,7 @@ public sealed class RemediationService(
 
             if (outcome.Installed)
             {
+                PendingUpdates.Invalidate();
                 if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.Partial)
                 {
                     partialCount++;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using RemotePCDiagnostics.Core.Bios;
 
@@ -12,7 +13,7 @@ namespace RemotePCDiagnostics.Core.Drivers;
 /// version that counts (<c>&lt;_Driver&gt;&lt;HardwareID&gt;PCI\VEN_10EC&amp;DEV_8168&lt;/HardwareID&gt;&lt;Version&gt;10.50^&lt;/Version&gt;</c>).
 /// A device with that hardware ID and a lower driver version means Lenovo has a newer package. BIOS is left to the BIOS check.
 /// </summary>
-public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalogBaseUrl = null) : IVendorDriverCatalog
+public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalogBaseUrl = null, VendorDriverCatalogCache? cache = null) : IVendorDriverCatalog
 {
     public const string DefaultCatalogBaseUrl = "https://download.lenovo.com/catalog";
     private const long MaxXmlBytes = 16L * 1024 * 1024;
@@ -21,6 +22,15 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
 
     private readonly HttpClient _http = http ?? BiosProviderHttp.SharedClient;
     private readonly string _base = (string.IsNullOrWhiteSpace(catalogBaseUrl) ? DefaultCatalogBaseUrl : catalogBaseUrl).TrimEnd('/');
+    private readonly VendorDriverCatalogCache? _cache = cache ?? (http is null && string.IsNullOrWhiteSpace(catalogBaseUrl) ? VendorDriverCatalogCache.Default : null);
+
+    private sealed record CachedDescriptor(string Url, string Category, string RawXml)
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public XDocument? Parsed { get; init; }
+    }
+
+    private sealed record CachedCatalog(IReadOnlyList<CachedDescriptor> Descriptors, int UnreadCount);
 
     public string Vendor => "Lenovo";
 
@@ -34,25 +44,65 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
         if (drivers is null) return VendorDriverScan.Failed(Vendor, "Couldn't read this PC's drivers to compare with Lenovo's catalog.");
 
         var os = BiosVendorIdentity.IsWindows11(system.OsVersion) ? "Win11" : "Win10";
-        IReadOnlyList<(string Url, string Category)> packages;
+        string? failureReason = null;
+        var cacheKey = $"lenovo|{_base}|{mtm.ToUpperInvariant()}|{os}";
+        CachedCatalog? catalog;
         try
         {
-            var index = await GetXmlAsync($"{_base}/{mtm}_{os}.xml", ct).ConfigureAwait(false);
-            if (index is null) return VendorDriverScan.Failed(Vendor, $"Lenovo has no driver catalog for this model (machine type {mtm}).");
-            packages = ParseIndex(index);
+            catalog = _cache is not null
+                ? await _cache.GetOrFetchAsync(
+                    cacheKey,
+                    token => FetchCatalogAsync(mtm, os, reason => failureReason = reason, token),
+                    serialize: static c => JsonSerializer.Serialize(c.Descriptors),
+                    deserialize: DeserializeCatalog,
+                    ct: ct).ConfigureAwait(false)
+                : await FetchCatalogAsync(mtm, os, reason => failureReason = reason, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception) { return VendorDriverScan.Failed(Vendor, "Couldn't reach Lenovo's driver catalog."); }
 
+        if (catalog is null)
+            return VendorDriverScan.Failed(Vendor, failureReason ?? $"Lenovo has no driver catalog for this model (machine type {mtm}).");
+
+        var results = catalog.Descriptors
+            .Select(d => EvaluateCatalog(d.Parsed ?? BiosArchiveAndXml.ParseXmlSafe(d.RawXml), new Uri(d.Url), d.Category, drivers))
+            .ToArray();
+
+        var compared = results.Count(r => r is not null && r.Value.Compared);
+        var updates = results.Where(r => r?.Update is not null).Select(r => r!.Value.Update!).ToList();
+        var allPackages = results.Where(r => r?.Package is not null).Select(r => r!.Value.Package!).ToList();
+        return new(Vendor, updates, compared, catalog.UnreadCount > 0 && compared == 0 ? "Couldn't read Lenovo's package descriptions." : null, AllPackages: allPackages);
+    }
+
+    private async Task<CachedCatalog?> FetchCatalogAsync(string mtm, string os, Action<string> onError, CancellationToken ct)
+    {
+        IReadOnlyList<(string Url, string Category)> packages;
+        try
+        {
+            var index = await GetXmlAsync($"{_base}/{mtm}_{os}.xml", ct).ConfigureAwait(false);
+            if (index is null)
+            {
+                onError($"Lenovo has no driver catalog for this model (machine type {mtm}).");
+                return null;
+            }
+            packages = ParseIndex(index.Value.Doc);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception)
+        {
+            onError("Couldn't reach Lenovo's driver catalog.");
+            return null;
+        }
+
         using var gate = new SemaphoreSlim(ParallelFetches);
         var unread = 0;
-        var results = await Task.WhenAll(packages.Take(MaxDescriptors).Select(async p =>
+        var fetched = await Task.WhenAll(packages.Take(MaxDescriptors).Select(async p =>
         {
             await gate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
                 var descriptor = await GetXmlAsync(p.Url, ct).ConfigureAwait(false);
-                return descriptor is null ? null : EvaluateCatalog(descriptor, new Uri(p.Url), p.Category, drivers);
+                return descriptor is null ? null : new CachedDescriptor(p.Url, p.Category, descriptor.Value.RawXml) { Parsed = descriptor.Value.Doc };
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception)
@@ -63,20 +113,33 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
             finally { gate.Release(); }
         })).ConfigureAwait(false);
 
-        var compared = results.Count(r => r is not null && r.Value.Compared);
-        var updates = results.Where(r => r?.Update is not null).Select(r => r!.Value.Update!).ToList();
-        var allPackages = results.Where(r => r?.Package is not null).Select(r => r!.Value.Package!).ToList();
-        return new(Vendor, updates, compared, unread > 0 && compared == 0 ? "Couldn't read Lenovo's package descriptions." : null, AllPackages: allPackages);
+        var descriptors = fetched.Where(d => d is not null).Select(d => d!).ToList();
+        // Don't cache a total descriptor fetch outage so the next scan retries.
+        if (descriptors.Count == 0 && unread > 0)
+        {
+            onError("Couldn't read Lenovo's package descriptions.");
+            return null;
+        }
+        return new CachedCatalog(descriptors, unread);
     }
 
-    private async Task<XDocument?> GetXmlAsync(string url, CancellationToken ct)
+    private static CachedCatalog? DeserializeCatalog(string json)
+    {
+        var list = JsonSerializer.Deserialize<List<CachedDescriptor>>(json);
+        if (list is null) return null;
+        var parsed = list.Select(d => d with { Parsed = BiosArchiveAndXml.ParseXmlSafe(d.RawXml) }).ToList();
+        return new CachedCatalog(parsed, UnreadCount: 0);
+    }
+
+    private async Task<(XDocument Doc, string RawXml)?> GetXmlAsync(string url, CancellationToken ct)
     {
         using var response = await BiosProviderHttp.GetFollowingAllowedRedirectsAsync(_http, url, LenovoBiosUpdateProvider.AllowedHostSuffixes,
             HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
         var bytes = await BiosProviderHttp.ReadBoundedBytesAsync(response.Content, MaxXmlBytes, "Lenovo driver catalog", ct).ConfigureAwait(false);
-        return BiosArchiveAndXml.ParseXmlSafe(Encoding.UTF8.GetString(bytes));
+        var rawXml = Encoding.UTF8.GetString(bytes);
+        return (BiosArchiveAndXml.ParseXmlSafe(rawXml), rawXml);
     }
 
     /// <summary>The descriptor URLs and categories in the model's index, without BIOS (the BIOS check covers it).</summary>

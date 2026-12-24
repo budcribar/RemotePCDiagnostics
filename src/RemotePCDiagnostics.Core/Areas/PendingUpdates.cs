@@ -35,8 +35,10 @@ public sealed record PendingUpdateList(
 public static class PendingUpdates
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
-    /// <summary>How long the Device drivers check waits for Windows Update's online driver search before it uses the cached list.</summary>
-    public static readonly TimeSpan OnlineTimeout = TimeSpan.FromSeconds(90);
+    /// <summary>How long the Device drivers check waits for Windows Update's online driver search before falling back to the local cache.</summary>
+    public static readonly TimeSpan OnlineTimeout = TimeSpan.FromSeconds(15);
+    /// <summary>How long a successful online Windows Update driver search is reused in memory before querying Windows Update again.</summary>
+    public static readonly TimeSpan OnlineDriverCacheFor = TimeSpan.FromMinutes(15);
     /// <summary>Online search for driver updates only (what "Check & install driver updates" installs).</summary>
     public const string OnlineDriverCriteria = "IsInstalled=0 and Type='Driver' and IsHidden=0";
     /// <summary>The Programs and Device drivers checks both ask; one answer serves both when they run together.</summary>
@@ -51,11 +53,20 @@ public static class PendingUpdates
 
     private static readonly object Gate = new();
     private static Task<PendingUpdateList?>? _read;
+    private static Task<PendingUpdateList?>? _onlineDriversInFlight;
+    private static PendingUpdateList? _onlineDriversCached;
+    private static long _onlineDriversCachedAt;
 
-    /// <summary>Forget the cached list (after an install changed it).</summary>
+    /// <summary>Forget the cached lists (after an install changed them).</summary>
     public static void Invalidate()
     {
-        lock (Gate) _read = null;
+        lock (Gate)
+        {
+            _read = null;
+            _onlineDriversInFlight = null;
+            _onlineDriversCached = null;
+            _onlineDriversCachedAt = 0;
+        }
     }
 
     /// <summary>The pending updates and recent failed update history, or null when Windows couldn't be asked. Coalesces concurrent
@@ -103,19 +114,85 @@ public static class PendingUpdates
 
     /// <summary>
     /// Asks Windows Update online for driver updates (the Device drivers check), so the card doesn't depend on when Windows last checked.
+    /// Coalesces concurrent searches and caches successful answers for <see cref="OnlineDriverCacheFor"/> (cleared by <see cref="Invalidate"/>).
     /// Null when it couldn't be asked in <see cref="OnlineTimeout"/> (offline, Windows Update off or busy): callers fall back to
     /// <see cref="ReadAsync"/>. The list holds driver updates only and no failed history.
     /// </summary>
-    public static async Task<PendingUpdateList?> ReadDriversOnlineAsync(SystemCommandRunner commands, CancellationToken ct)
+    public static Task<PendingUpdateList?> ReadDriversOnlineAsync(SystemCommandRunner commands, CancellationToken ct)
     {
-        if (commands.IsScripted || !OperatingSystem.IsWindows()) return null;
+        if (commands.IsScripted || !OperatingSystem.IsWindows()) return Task.FromResult<PendingUpdateList?>(null);
+        return ReadDriversOnlineCoreAsync(
+            token => Session.AgentWindowsUpdate.RunSerializedSearchAsync(
+                () => OperatingSystem.IsWindows() ? ReadWindows(DateTimeOffset.UtcNow, online: true) : null, OnlineTimeout, token),
+            OnlineDriverCacheFor,
+            ct);
+    }
+
+    internal static async Task<PendingUpdateList?> ReadDriversOnlineCoreAsync(
+        Func<CancellationToken, Task<PendingUpdateList?>> fetch,
+        TimeSpan ttl,
+        CancellationToken ct)
+    {
+        Task<PendingUpdateList?> shared;
+        TaskCompletionSource<PendingUpdateList?>? ownerTcs = null;
+
+        lock (Gate)
+        {
+            if (_onlineDriversCached is { } cached && Environment.TickCount64 - _onlineDriversCachedAt < ttl.TotalMilliseconds)
+                return cached;
+
+            if (_onlineDriversInFlight is { IsCompleted: false } running)
+            {
+                shared = running;
+            }
+            else
+            {
+                ownerTcs = new TaskCompletionSource<PendingUpdateList?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                shared = ownerTcs.Task;
+                _onlineDriversInFlight = shared;
+            }
+        }
+
+        if (ownerTcs is null)
+            return await shared.WaitAsync(ct).ConfigureAwait(false);
+
         try
         {
-            return await Session.AgentWindowsUpdate.RunSerializedSearchAsync(
-                () => OperatingSystem.IsWindows() ? ReadWindows(DateTimeOffset.UtcNow, online: true) : null, OnlineTimeout, ct).ConfigureAwait(false);
+            using var fetchCts = new CancellationTokenSource(OnlineTimeout + TimeSpan.FromSeconds(5));
+            var result = await fetch(fetchCts.Token).WaitAsync(ct).ConfigureAwait(false);
+            if (result is not null)
+            {
+                lock (Gate)
+                {
+                    // Only store if Invalidate() wasn't called while the fetch was in flight.
+                    if (ReferenceEquals(_onlineDriversInFlight, shared))
+                    {
+                        _onlineDriversCached = result;
+                        _onlineDriversCachedAt = Environment.TickCount64;
+                    }
+                }
+            }
+            ownerTcs.TrySetResult(result);
+            return result;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return null; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            ownerTcs.TrySetResult(null);
+            throw;
+        }
+        catch (Exception)
+        {
+            ownerTcs.TrySetResult(null);
+            return null;
+        }
+        finally
+        {
+            lock (Gate)
+            {
+                if (ReferenceEquals(_onlineDriversInFlight, shared))
+                    _onlineDriversInFlight = null;
+            }
+        }
     }
 
     [SupportedOSPlatform("windows")]

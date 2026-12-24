@@ -22,6 +22,13 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
 {
     private const string Cimv2 = WmiHardwareInventorySource.Cimv2;
 
+    // Boot-static hardware facts cached per reader instance (one instance per Agent process, fresh per test):
+    // avoids re-querying Win32_PhysicalMemory / Win32_ComputerSystem on every resource usage, battery, or BIOS read.
+    private bool _makerKnown;
+    private string? _cachedMaker;
+    private long? _cachedInstalledMemoryBytes;
+    private int? _cachedLogicalProcessorCount;
+
     /// <summary>One snapshot's reads: they run side by side, and each failure becomes a problem.</summary>
     private sealed class Reads(IWmiSource wmi, CancellationToken ct)
     {
@@ -147,8 +154,12 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         var reads = new Reads(wmi, ct);
         var osRead = reads.Rows("os_memory", Cimv2,
             "SELECT LastBootUpTime, LocalDateTime, TotalVisibleMemorySize, FreePhysicalMemory, TotalVirtualMemorySize, FreeVirtualMemory FROM Win32_OperatingSystem");
-        var modules = reads.Rows("installed_memory_bytes", Cimv2, WmiResourceHogsSource.InstalledMemorySql);
-        var computer = reads.Rows("logical_processor_count", Cimv2, WmiResourceHogsSource.ProcessorsSql);
+        var modules = _cachedInstalledMemoryBytes is null
+            ? reads.Rows("installed_memory_bytes", Cimv2, WmiResourceHogsSource.InstalledMemorySql)
+            : null;
+        var computer = _cachedLogicalProcessorCount is null
+            ? reads.Rows("logical_processor_count", Cimv2, WmiResourceHogsSource.ProcessorsSql)
+            : null;
         var pageFiles = reads.List("page_files", Cimv2, "SELECT Name, AllocatedBaseSize, CurrentUsage, PeakUsage FROM Win32_PageFileUsage", r => new PageFileUsageInfo
         {
             Name = r.Str("Name"),
@@ -160,10 +171,29 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             "SELECT ProcessId, ParentProcessId, Name, CreationDate, WorkingSetSize, PrivatePageCount, UserModeTime, KernelModeTime, ReadTransferCount, WriteTransferCount, HandleCount, ThreadCount FROM Win32_Process", Process);
 
         var os = (await osRead.ConfigureAwait(false))?.FirstOrDefault();
-        var installed = (await modules.ConfigureAwait(false))?.Sum(r => r.Long("Capacity") ?? 0);
+        var installed = _cachedInstalledMemoryBytes;
+        if (installed is null && modules is not null)
+        {
+            var sum = (await modules.ConfigureAwait(false))?.Sum(r => r.Long("Capacity") ?? 0);
+            if (sum is > 0)
+            {
+                installed = sum;
+                _cachedInstalledMemoryBytes = sum;
+            }
+        }
+        var logicalProcessors = _cachedLogicalProcessorCount;
+        if (logicalProcessors is null && computer is not null)
+        {
+            var count = Int((await computer.ConfigureAwait(false))?.FirstOrDefault(), "NumberOfLogicalProcessors");
+            if (count is > 0)
+            {
+                logicalProcessors = count;
+                _cachedLogicalProcessorCount = count;
+            }
+        }
         var snapshot = DomainSnapshotBuilders.BuildResourceUsage(
-            installedMemoryBytes: installed is > 0 ? installed : null,
-            logicalProcessorCount: Int((await computer.ConfigureAwait(false))?.FirstOrDefault(), "NumberOfLogicalProcessors") ?? Environment.ProcessorCount,
+            installedMemoryBytes: installed,
+            logicalProcessorCount: logicalProcessors ?? Environment.ProcessorCount,
             pageFiles: await pageFiles.ConfigureAwait(false),
             processes: await processes.ConfigureAwait(false),
             problems: reads.Problems);
@@ -386,8 +416,13 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
     /// <summary>HP, Lenovo or Dell; null for other makers (their BIOS settings can't be read).</summary>
     private async Task<string?> MakerAsync(CancellationToken ct)
     {
+        if (_makerKnown) return _cachedMaker;
         var answer = await wmi.QueryAsync(Cimv2, "SELECT Manufacturer FROM Win32_ComputerSystem", ct).ConfigureAwait(false);
-        return UsbFirmwarePorts.Maker(answer.Rows?.FirstOrDefault()?.Str("Manufacturer"));
+        if (answer.Rows is null) return null;
+        var maker = UsbFirmwarePorts.Maker(answer.Rows.FirstOrDefault()?.Str("Manufacturer"));
+        _cachedMaker = maker;
+        _makerKnown = true;
+        return maker;
     }
 
     private static Task<List<LogicalDiskInfo>> LogicalDisks(Reads reads) =>
