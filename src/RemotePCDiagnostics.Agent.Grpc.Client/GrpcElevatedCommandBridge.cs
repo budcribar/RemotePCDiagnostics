@@ -297,7 +297,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
                 Ok: mapped.Ok,
                 Error: mapped.Ok ? null : GetBestError(mapped),
                 ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
-                TaskState: detail?.TaskState);
+                TaskState: string.IsNullOrEmpty(detail?.TaskState) ? null : detail.TaskState);
         }
         catch (RpcException ex)
         {
@@ -320,8 +320,30 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         var req = MapToSystemFileRepairRequest(opId, fileName, arguments, timeout);
         if (req is null)
         {
-            SetLastError($"GrpcElevatedCommandBridge only supports typed sfc.exe/dism.exe commands, got '{fileName}'.");
-            return null;
+            try
+            {
+                var (handled, toolResult, routeError) = await GrpcElevatedToolRouter.TryDispatchAsync(
+                    _client, opId, fileName, arguments, timeout, outputLine, ct).ConfigureAwait(false);
+                if (!handled)
+                {
+                    SetLastError(routeError);
+                    return null;
+                }
+                if (toolResult is not null && toolResult.ExitCode != 0 && !string.IsNullOrEmpty(toolResult.StdErr))
+                    SetLastError(toolResult.StdErr);
+                return toolResult;
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+            {
+                var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+                SetLastError(err);
+                throw new OperationCanceledException(err, ex, ct);
+            }
+            catch (RpcException ex)
+            {
+                SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
+                return null;
+            }
         }
 
         var cursor = new WatchOperationCursor(opId);
@@ -920,6 +942,12 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
                 Allowed: mapped.ErrorKind != BridgeErrorKind.OperationRefused,
                 ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
                 Error: mapped.Ok ? null : GetBestError(mapped));
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled && ct.IsCancellationRequested)
+        {
+            var err = OperationOutcomeMapper.FromRpcException(ex).Error;
+            SetLastError(err);
+            throw new OperationCanceledException(err, ex, ct);
         }
         catch (RpcException ex)
         {
