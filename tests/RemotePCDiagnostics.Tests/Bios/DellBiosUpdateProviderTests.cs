@@ -645,10 +645,9 @@ public sealed class DellBiosUpdateProviderTests
             stagingRoot: adminRoot.Path,
             allowedToolRoots: [fakeProgramFiles.Path]);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var pipe = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = pipe.Bridge;
         {
-            await using (client)
             {
                 var provider = DellBiosUpdateProvider.CreateWithHandler(
                     handler,
@@ -672,8 +671,6 @@ public sealed class DellBiosUpdateProviderTests
                 Assert.Equal(BiosInstallStatus.StagedForReboot, dcuResult.Status);
                 Assert.Equal(1, dcuResult.ExitCode);
             }
-
-            await serverTask;
         }
 
         Assert.Empty(localLauncher.Calls);
@@ -935,25 +932,11 @@ public sealed class DellBiosUpdateProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations biosOps,
-        CancellationToken ct)
-    {
-        var pipeName = $"rpd-bios-dell-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        CancellationToken ct) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-dell-test", agentLauncher, biosOps, ct);
 
     private sealed class RecordingBiosBridge(bool isConnected = true, int exitCode = 0) : IElevatedCommandBridge
     {

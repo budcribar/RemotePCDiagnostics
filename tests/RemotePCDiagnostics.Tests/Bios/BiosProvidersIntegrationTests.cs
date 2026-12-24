@@ -1210,7 +1210,8 @@ public sealed class BiosProvidersIntegrationTests
             signatureVerifier: agentSigVerifier,
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps, cts);
+        await using var server = await StartPipeAsync(agentLauncher, biosOps, cts);
+        var client = server.Bridge;
         try
         {
             var elevation = new StubElevationContext(isProcessElevated: true, isAdminHelperConnected: true);
@@ -1269,9 +1270,7 @@ public sealed class BiosProvidersIntegrationTests
         }
         finally
         {
-            await client.DisposeAsync();
-            await serverTask;
-            server.Dispose();
+            await server.DisposeAsync();
         }
     }
 
@@ -1305,7 +1304,8 @@ public sealed class BiosProvidersIntegrationTests
             stagingRoot: adminRoot.Path,
             log: loggerFactory.CreateLogger(typeof(AgentBiosOperations).FullName!));
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps, cts);
+        await using var server = await StartPipeAsync(agentLauncher, biosOps, cts);
+        var client = server.Bridge;
         try
         {
             var elevation = new StubElevationContext(isProcessElevated: false, isAdminHelperConnected: true);
@@ -1377,9 +1377,7 @@ public sealed class BiosProvidersIntegrationTests
         }
         finally
         {
-            await client.DisposeAsync();
-            await serverTask;
-            server.Dispose();
+            await server.DisposeAsync();
         }
     }
 
@@ -1418,7 +1416,8 @@ public sealed class BiosProvidersIntegrationTests
             wuaApiFactory: () => fakeWuaApi,
             log: loggerFactory.CreateLogger(typeof(AgentBiosOperations).FullName!));
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps, cts);
+        await using var server = await StartPipeAsync(agentLauncher, biosOps, cts);
+        var client = server.Bridge;
         try
         {
             var elevation = new StubElevationContext(isProcessElevated: false, isAdminHelperConnected: true);
@@ -1481,9 +1480,7 @@ public sealed class BiosProvidersIntegrationTests
         }
         finally
         {
-            await client.DisposeAsync();
-            await serverTask;
-            server.Dispose();
+            await server.DisposeAsync();
         }
     }
 
@@ -1701,44 +1698,12 @@ public sealed class BiosProvidersIntegrationTests
         _ => throw new ArgumentOutOfRangeException(nameof(vendorId), vendorId, "Unexpected vendor ID."),
     };
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations biosOps,
         CancellationTokenSource cts,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-int-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-        try
-        {
-            var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token);
-            return (server, serverTask, client);
-        }
-        catch
-        {
-            cts.Cancel();
-            server.Dispose();
-            try
-            {
-                await serverTask;
-            }
-            catch
-            {
-                // Expected when the server session is cancelled/disposed after a failed client connect.
-            }
-            throw;
-        }
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-int", agentLauncher, biosOps, cts.Token, log);
 
     private static string FindRepoRoot()
     {

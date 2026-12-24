@@ -40,27 +40,12 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations? biosOps,
         CancellationToken ct,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-surface-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-surface", agentLauncher, biosOps, ct, log);
 
     private static BiosInstallRequest CreateSurfaceInstallRequest(
         BiosSystemIdentity? system = null,
@@ -773,10 +758,9 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(true),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var log = new CapturedLog();
                 var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
@@ -815,7 +799,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 log.AssertDoesNotContainSecret();
             }
 
-            await serverTask;
+
         }
 
         // Agent cleaned its admin staging directory unconditionally.
@@ -846,10 +830,9 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
         // 2. Legacy Agent (biosOperations: null) -> fails closed, zero local fallback
         var agentLauncher = CreateGuardedLauncher();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var legacyProvider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
                     handler,
@@ -868,7 +851,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
     }
 
@@ -888,10 +871,9 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(false),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = MicrosoftSurfaceBiosUpdateProvider.CreateWithHandler(
                     handler,
@@ -908,7 +890,7 @@ public sealed class MicrosoftSurfaceBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));

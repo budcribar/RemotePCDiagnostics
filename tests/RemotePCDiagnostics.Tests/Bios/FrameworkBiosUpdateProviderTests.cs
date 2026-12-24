@@ -41,27 +41,12 @@ public sealed class FrameworkBiosUpdateProviderTests
             return inner is not null ? inner(call, ct) : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations? biosOps,
         CancellationToken ct,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-framework-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-framework", agentLauncher, biosOps, ct, log);
 
     private static BiosInstallRequest CreateFrameworkInstallRequest(
         BiosSystemIdentity? system = null,
@@ -663,10 +648,9 @@ public sealed class FrameworkBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(true),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var commands = RecordingProcessLauncher.CreateCommandRunner(localLauncher, isProcessElevated: false);
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
@@ -696,7 +680,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                     Assert.Equal(["/silent", "/norestart"], agentLauncher.Calls[1].Arguments);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -725,10 +709,9 @@ public sealed class FrameworkBiosUpdateProviderTests
 
         var ops = new AgentBiosOperations(agentLauncher, signatureVerifier: agentVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler,
@@ -761,7 +744,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 Assert.Equal("/install", agentLauncher.Calls[1].Arguments[2]);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -784,10 +767,9 @@ public sealed class FrameworkBiosUpdateProviderTests
             signatureVerifier: new FakeSignatureVerifier(false),
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var provider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler,
@@ -804,7 +786,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
 
         Assert.Empty(Directory.GetFileSystemEntries(adminRoot.Path));
@@ -830,10 +812,9 @@ public sealed class FrameworkBiosUpdateProviderTests
         // 2. Legacy Agent (biosOperations: null)
         var agentLauncher = CreateGuardedLauncher();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, biosOps: null, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var legacyProvider = FrameworkBiosUpdateProvider.CreateWithHandler(
                     handler, commands: commands, elevatedBridge: client, isProcessElevated: () => false);
@@ -846,7 +827,7 @@ public sealed class FrameworkBiosUpdateProviderTests
                 Assert.Empty(agentLauncher.Calls);
             }
 
-            await serverTask;
+
         }
     }
 
