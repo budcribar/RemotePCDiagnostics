@@ -43,6 +43,7 @@ public sealed class AgentControlHandlerDependencies
     public IAgentBiosOperations? BiosOperations { get; init; }
     public Func<string, CancellationToken, Task<string>>? ModuleHostStarter { get; init; }
     public Func<IReadOnlyList<string>?, Action<int?, string?>, CancellationToken, Task<(bool Ok, string ReportCsv, string? Error)>>? SecurityAuditor { get; init; }
+    public Func<IReadOnlyList<string>?, TimeSpan?, Action<int?, string?>, CancellationToken, Task<(bool Ok, string ReportCsv, string? Error)>>? SecurityAuditorWithTimeout { get; init; }
     public Func<string, IReadOnlyList<string>?, CancellationToken, Task<(bool Ok, bool Restarting, string? Error)>>? SelfUpdater { get; init; }
     public Func<UpdateRpcdRequest, Action<int?, string?, ProtoRpcdUpdateStatus?>, CancellationToken, Task<OperationOutcome>>? RpcdUpdater { get; init; }
     public Func<string?, CancellationToken, Task<CoreRpcdUpdateStatus?>>? UpdateStatusReader { get; init; }
@@ -156,6 +157,9 @@ public static class AgentControlHandlerFactory
                         }
                     };
                 }
+
+                if (ProtectedStateFiles.InvalidState(name, contents) is { } invalidReason)
+                    return RefusedOutcome(invalidReason);
 
                 var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
                 await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
@@ -298,12 +302,17 @@ public static class AgentControlHandlerFactory
                     return new StartModuleHostResponse { ModulePipe = pipeName };
                 },
 
-            RunSecurityAuditAsync = deps.SecurityAuditor is null
+            RunSecurityAuditAsync = deps.SecurityAuditor is null && deps.SecurityAuditorWithTimeout is null
                 ? null
                 : async (req, report, ct) =>
                 {
                     var onlyIds = req.OnlyIds.Count > 0 ? req.OnlyIds.ToArray() : null;
-                    var (ok, csv, error) = await deps.SecurityAuditor(onlyIds, report, ct).ConfigureAwait(false);
+                    var timeout = OperationTimeouts.ResolveTimeout(
+                        req.HasTimeoutMs ? req.TimeoutMs : null,
+                        OperationTimeouts.SecurityAuditDefaultMs);
+                    var (ok, csv, error) = deps.SecurityAuditorWithTimeout is not null
+                        ? await deps.SecurityAuditorWithTimeout(onlyIds, timeout, report, ct).ConfigureAwait(false)
+                        : await deps.SecurityAuditor!(onlyIds, report, ct).ConfigureAwait(false);
                     return new OperationOutcome
                     {
                         Result = new OperationResult

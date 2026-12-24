@@ -1033,5 +1033,5 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
     }
 
     private static RpcException Unimplemented(string rpcName) =>
-        new(new Status(StatusCode.Unimplemented, $"{rpcName} is not configured on this Agent."));
+        new(new Status(StatusCode.Unimplemented, $"{rpcName} is not configured on this Agent. Update the Remote PC Diagnostics Agent and try again."));
 }
