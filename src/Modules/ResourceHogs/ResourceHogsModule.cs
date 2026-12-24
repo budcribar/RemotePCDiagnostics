@@ -6,6 +6,7 @@ namespace RemotePCDiagnostics.Core.Areas;
 /// <summary>
 /// Top resource hogs (memory, CPU, disk I/O), system uptime, memory in use and Windows Fast Startup, read from <paramref name="source"/>: WMI
 /// through the Agent (Fast Startup from the registry in the app), osquery and PowerShell in the Store edition without an Agent.
+/// Also says when a cloud sync app looks stuck (<see cref="CloudSyncWatch"/>) and when Microsoft Defender is scanning (<see cref="DefenderScans"/>).
 /// </summary>
 /// <param name="sampleWindow">How long to wait between the two process snapshots used for CPU % and disk rate. Zero takes one snapshot and
 /// reports cumulative CPU time and disk I/O only.</param>
@@ -17,6 +18,8 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
     public static readonly TimeSpan DefaultSampleWindow = TimeSpan.FromSeconds(2);
     private readonly TimeSpan _sampleWindow = sampleWindow ?? DefaultSampleWindow;
     private readonly SampleTimer _timer = timer ?? SampleTimer.Real;
+    /// <summary>Remembers earlier runs, so a sync app that got stuck long after it started is noticed.</summary>
+    private readonly CloudSyncWatch _syncWatch = new();
     private readonly Func<bool> _restartPending = restartPending ?? (() => RebootResumeCoordinator.TryReadPendingStateFile() is not null);
 
     public AreaPanels Panels => AreaPanels.MemorySuggestions;
@@ -55,25 +58,30 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
 
         // Second snapshot after a short wait: the difference gives CPU % and disk rate right now, not totals since each app started.
         Dictionary<int, ProcessRate>? rates = null;
+        IReadOnlyList<ProcessResourceRow>? before = null;
+        var elapsed = TimeSpan.Zero;
         if (procs is not null && _sampleWindow > TimeSpan.Zero)
         {
             progress.ReportStep(2, totalSteps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Hogs.Activity"));
             var started = _timer.Now;
             await _timer.DelayAsync(_sampleWindow, ct).ConfigureAwait(false);
             var again = await source.ReadProcessesAsync(ct).ConfigureAwait(false);
-            var elapsed = _timer.Now - started;
+            elapsed = _timer.Now - started;
             if (again is not null)
             {
                 var cores = await source.ReadLogicalProcessorsAsync(ct).ConfigureAwait(false);
                 rates = ProcessTree.Rates(procs, again, elapsed, cores);
-                procs = again;
+                (before, procs) = (procs, again);
             }
         }
 
         progress.ReportStep(3, totalSteps, global::RemotePCDiagnostics.Core.Localization.CoreText.L("Progress.Hogs.Memory"));
         var (memory, fastStartup) = await source.ReadMemoryAsync(ct).ConfigureAwait(false);
         if (uptime is not null) uptime = uptime with { FastStartupEnabled = fastStartup };
-        return Build(uptime, procs, memory, _restartPending(), rates);
+        var now = ReportClock.Now;
+        var sync = procs is null ? null : _syncWatch.Read(before, procs, elapsed, now);
+        var scan = await source.ReadDefenderScanAsync(uptime is null ? null : now - TimeSpan.FromSeconds(uptime.TotalSeconds), ct).ConfigureAwait(false);
+        return Build(uptime, procs, memory, _restartPending(), rates, sync, DefenderScanCard(scan, procs, rates, now));
     }
 
     public static List<ProcessGroupUsage> GroupProcesses(IEnumerable<ProcessResourceRow> rows) => ResourceUsage.GroupProcesses(rows);
@@ -183,6 +191,64 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
                 + "Memory is the working set; private memory is what the app has reserved for itself.");
     }
 
+    /// <summary>The cloud sync apps that are running, a warning when one looks stuck; null when none runs.</summary>
+    public static AreaCard? CloudSyncCard(IReadOnlyList<CloudSyncApp>? apps)
+    {
+        if (apps is not { Count: > 0 }) return null;
+        var stuck = apps.Where(a => a.LooksStuck).ToList();
+        var busy = apps.Where(a => a.BusyNow).ToList();
+        static string Work(double? cores, long? writes) => cores is null || writes is null ? "Not measured"
+            : $"{(cores < 0.01 ? "0" : cores.Value.ToString("0.00", CultureInfo.InvariantCulture))} cores, {(writes > 0 ? HardwareInventory.FormatBytes(writes.Value) : "0 B")}/s written";
+        static string Over(TimeSpan t) => t.TotalDays >= 2 ? $"{(int)t.TotalDays} days" : Plural((int)t.TotalHours, "hour");
+        var rows = apps.Select(a => new AreaRow(a.LooksStuck ? AreaLevel.Warning : AreaLevel.Neutral,
+            [
+                a.Name,
+                a.LooksStuck ? "May be stuck" : a.BusyNow ? "Syncing" : a.CpuNow is null ? "Running" : "Quiet",
+                Work(a.CpuNow, a.WritesNow),
+                a.Over is { } over ? $"{Work(a.CpuAverage, a.WritesAverage)} (last {Over(over)})" : "Not known yet",
+            ],
+            Key: "sync:" + a.Name,
+            Actions: a.LooksStuck ? [new(RemediationKind.EndProcessGroup, "End task", a.BusiestProcess, a.Name)] : null)).ToList();
+        var names = string.Join(", ", (stuck.Count > 0 ? stuck : busy).Select(a => a.Name));
+        return new("cloud-sync", "Cloud sync", stuck.Count > 0 ? AreaLevel.Warning : AreaLevel.Ok,
+            stuck.Count > 0 ? $"{names} may be stuck" : busy.Count > 0 ? $"{names} syncing now" : "Not busy",
+            stuck.Count > 0 ? "Busy now, and on average for an hour or more" : busy.Count > 0 ? "Normal for a while after files change" : Plural(apps.Count, "sync app") + " running",
+            ["App", "State", "Now", "On average"], rows,
+            Note: stuck.Count > 0
+                ? "Open the sync app and look for an error or a file it can't sync. A very large first sync can also look like this: if the number of files left is going down, let it finish. Otherwise pause syncing and resume it, or end the app and start it again."
+                : "Syncing for a while is normal. An app is reported as stuck only when it is busy now and has been on average for an hour or more. Run this check again later if an app stays busy.");
+    }
+
+    /// <summary>Whether Microsoft Defender is scanning now; null where that isn't asked (Linux). A scan is normal, so it is never a warning.</summary>
+    public static AreaCard? DefenderScanCard(DefenderScanRead? read, IReadOnlyList<ProcessResourceRow>? processes, IReadOnlyDictionary<int, ProcessRate>? rates, DateTimeOffset now)
+    {
+        if (read is null) return null;
+        const string title = "Microsoft Defender scan";
+        if (!read.Read)
+            return new("defender-scan", title, AreaLevel.Neutral, "Not known", "Couldn't read Defender's event log", ["Detail", "Value"], []);
+        var engine = processes?.Where(p => string.Equals(p.Name, DefenderScans.EngineProcess, StringComparison.OrdinalIgnoreCase)).ToList();
+        // A scan with no end event isn't running when Defender itself isn't.
+        if (read.Running is not { } scan || engine is { Count: 0 })
+            return new("defender-scan", title, AreaLevel.Ok, "No scan running", "", ["Detail", "Value"], []);
+
+        var minutes = (int)Math.Max(0, (now - scan.Started).TotalMinutes);
+        var ago = minutes < 1 ? "less than a minute" : minutes < 120 ? Plural(minutes, "minute") : Plural(minutes / 60, "hour");
+        var rows = new List<AreaRow>
+        {
+            new(AreaLevel.Neutral, ["Scan", scan.Kind]),
+            new(AreaLevel.Neutral, ["Started", $"{WindowsEventLog.FormatTime(scan.Started, now)} ({ago} ago)"]),
+        };
+        if (engine is not null && rates is not null)
+        {
+            var use = engine.Where(p => rates.ContainsKey(p.Pid)).Select(p => rates[p.Pid]).ToList();
+            var disk = use.Sum(r => r.DiskBytesPerSecond);
+            if (use.Count > 0)
+                rows.Add(new(AreaLevel.Neutral, ["Defender's use now", $"{FormatPercent(use.Sum(r => r.CpuPercent))} CPU, {(disk > 0 ? HardwareInventory.FormatBytes(disk) : "0 B")}/s disk"]));
+        }
+        return new("defender-scan", title, AreaLevel.Neutral, $"{scan.Kind} running", $"Started {ago} ago", ["Detail", "Value"], rows,
+            Note: "The PC can be slower until the scan is done, so run speed tests afterwards. Windows doesn't say how far the scan is.");
+    }
+
     /// <summary>RPCD's own processes (including Linux's 15-char /proc/&lt;pid&gt;/stat truncation) shouldn't flag themselves as a CPU hog while running checks.</summary>
     internal static bool IsSelfDiagnosticApp(string? name) =>
         !string.IsNullOrWhiteSpace(name)
@@ -191,7 +257,7 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
             || name.StartsWith("rpcd-", StringComparison.OrdinalIgnoreCase));
 
     public static AreaReport Build(SystemUptimeInfo? uptime, IReadOnlyList<ProcessResourceRow>? processes, MemoryUse? memory = null, bool restartPending = false,
-        IReadOnlyDictionary<int, ProcessRate>? rates = null)
+        IReadOnlyDictionary<int, ProcessRate>? rates = null, IReadOnlyList<CloudSyncApp>? sync = null, AreaCard? defenderScan = null)
     {
         if (uptime is null && processes is null) return AreaReport.Failed("Couldn't read running processes and uptime on this PC.");
         var cards = new List<AreaCard>();
@@ -262,6 +328,11 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
         else
         {
             cards.Add(AppsCard(processes, rates));
+            if (CloudSyncCard(sync) is { } syncCard)
+            {
+                cards.Add(syncCard);
+                if (syncCard.Level == AreaLevel.Warning) parts.Add(syncCard.Headline);
+            }
             var groups = GroupProcesses(processes);
             var byMem = groups.OrderByDescending(g => g.MemoryBytes).Take(TopCount).ToList();
             var byCpu = groups.OrderByDescending(g => g.CpuTimeMs).Take(TopCount).ToList();
@@ -291,6 +362,12 @@ public sealed class ResourceHogsModule(IResourceHogsSource source, TimeSpan? sam
 
             if (topMem is not null)
                 parts.Add($"top memory: {topMem.Name} ({HardwareInventory.FormatBytes(topMem.MemoryBytes)})");
+        }
+
+        if (defenderScan is not null)
+        {
+            cards.Add(defenderScan);
+            if (defenderScan.Rows.Count > 0) parts.Add($"Microsoft Defender: {defenderScan.Headline}");
         }
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));

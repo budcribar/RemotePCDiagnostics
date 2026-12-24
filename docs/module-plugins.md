@@ -158,7 +158,8 @@ the About page switches each one.
 | USB ports & devices (`UsbPorts`) | `usb.tree`, `eventlog.query`, `wmi.query` | The USB tree read in the app (configuration manager and the hub driver's read-only port IOCTLs: controllers, hubs, ports, devices, negotiated speed, port status), the System log's USB hub and controller errors, and the PC maker's BIOS port settings through the Agent (HP `HP_BIOSEnumeration`, Lenovo `Lenovo_BiosSetting`, Dell `EnumerationAttribute`; read only) |
 | Displays & video outputs (`Displays`) | `display.state`, `eventlog.query`, `wmi.query` | The display configuration read in the app (`QueryDisplayConfig` with all paths, `DisplayConfigGetDeviceInfo`, each monitor's EDID from its device key, `EnumDisplaySettings`, `GetDpiForMonitor`, advanced colour info), display driver resets in the System log, and the PC maker's BIOS video output settings through the Agent (HP `HP_BIOSEnumeration`, Lenovo `Lenovo_BiosSetting`, Dell `EnumerationAttribute`; read only) |
 | Motion, light & presence sensors (`DeviceSensors`) | `devicesensors.state`, `wmi.query` | Every sensor read in the app with the Windows Sensor API (`ISensorManager`: type, state, maker, model, connection, device path, one data report), and the sensor devices, sensor hubs and lid switch from `Win32_PnPEntity` through the Agent (problem codes). Read only. The interactive Sensor test (tilt, light, presence) polls the same source in the app while it runs |
-| Hardware inventory, Services, Device Manager & drivers, Network, Resource hogs, Battery & power, Security essentials | `wmi.query` | WMI queries the app passes to the Agent (`WmiQueryPolicy`) |
+| Resource hogs & uptime (`ResourceHogs`) | `wmi.query`, `eventlog.query` | WMI through the Agent, and Microsoft Defender's event log (is a scan running) |
+| Hardware inventory, Services, Device Manager & drivers, Network, Battery & power, Security essentials | `wmi.query` | WMI queries the app passes to the Agent (`WmiQueryPolicy`) |
 
 How it works:
 
@@ -178,7 +179,7 @@ How it works:
   - the module ships with the app (an unsigned module gets `notAllowed` for every query, until redaction exists);
   - its module.json lists the capability (`notDeclared` otherwise). An unknown capability name disables the module at load;
   - `wmi.query` runs only read-only queries `WmiQueryPolicy` allows, through the Agent;
-  - `eventlog.query` reads only the System and Application logs, at most 1,000 events, with a filter of at most 2,000 characters;
+  - `eventlog.query` reads only the System, Application and Microsoft Defender logs, at most 1,000 events, with a filter of at most 2,000 characters;
   - every query has a 2-minute limit.
 - **Results:** a result whose payload isn't an `AreaReport` crosses only if its type is listed in `ModuleHostPayloads.Types`
   (`SensorReport`, `SecurityAuditReport`, `HardwareInventory`), so the Temperatures & fans, Security audit, and Hardware inventory pages

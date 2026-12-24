@@ -61,7 +61,7 @@ public sealed class LinuxResourceHogsSource(LinuxSystemFiles files, int clockTic
         // Private memory: RssAnon (anonymous, not shared), as Windows' private bytes.
         var privateBytes = LinuxHardwareInventorySource.Kb(status.GetValueOrDefault("RssAnon")) ?? 0;
         return new ProcessResourceRow(name, int.TryParse(pid, out var p) ? p : 0, rssPages * _pageSize, cpuMs, Io("read_bytes") + Io("write_bytes"),
-            ParentPid: (int)Math.Clamp(F(4), 0, int.MaxValue), StartTime: Math.Max(0, start), PrivateBytes: privateBytes);
+            ParentPid: (int)Math.Clamp(F(4), 0, int.MaxValue), StartTime: Math.Max(0, start), PrivateBytes: privateBytes, WriteBytes: Io("write_bytes"));
     }
 
     /// <summary>/proc/&lt;pid&gt;/stat: "pid (name) state ppid …". The name can hold spaces and parentheses, so it runs to the last ')'.</summary>
