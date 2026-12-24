@@ -483,7 +483,7 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
         var elevSource = File.ReadAllText(elevPath);
         var elevBiosStart = elevSource.IndexOf("public Task<BiosAgentBitLockerResult> SuspendBitLockerAsync", StringComparison.Ordinal);
         Assert.True(elevBiosStart > 0, "ElevationContext BIOS methods not found in ElevationContext.cs.");
-        var elevBiosEnd = elevSource.IndexOf("private AdminPipeClient? ConnectedOrNull", elevBiosStart, StringComparison.Ordinal);
+        var elevBiosEnd = elevSource.IndexOf("private IElevatedCommandBridge? ConnectedOrNull", elevBiosStart, StringComparison.Ordinal);
         Assert.True(elevBiosEnd > elevBiosStart, "Could not locate end of ElevationContext BIOS methods.");
         var elevBiosSlice = elevSource[elevBiosStart..elevBiosEnd];
         Assert.Contains("RunBiosInstallerAsync", elevBiosSlice, StringComparison.Ordinal);
