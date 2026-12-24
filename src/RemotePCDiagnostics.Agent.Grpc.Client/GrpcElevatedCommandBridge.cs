@@ -1005,12 +1005,12 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
-            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable or StatusCode.Unimplemented)
                 throw new AdminRequiredException(err);
             return new BiosAgentInstallResult(
                 Executed: false,
                 Allowed: ex.StatusCode is not (StatusCode.InvalidArgument or StatusCode.FailedPrecondition),
-                ExitCode: ex.StatusCode == StatusCode.Unimplemented ? SystemCommandRunner.AgentFailedExitCode : -1,
+                ExitCode: -1,
                 Error: err);
         }
 
@@ -1106,11 +1106,11 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
         {
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
-            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable)
+            if (ex.StatusCode is StatusCode.PermissionDenied or StatusCode.Unavailable or StatusCode.Unimplemented)
                 throw new AdminRequiredException(err);
             return new BiosWuaInstallOutcome(
                 false,
-                ex.StatusCode == StatusCode.Unimplemented ? SystemCommandRunner.AgentFailedExitCode : -1,
+                -1,
                 false,
                 err);
         }

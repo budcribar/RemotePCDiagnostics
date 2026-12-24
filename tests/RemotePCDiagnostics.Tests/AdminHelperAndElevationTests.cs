@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Xml.Linq;
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Sensors;
@@ -722,22 +725,23 @@ public sealed class AdminHelperAndElevationTests
         {
 #if DEBUG
             // Debug builds honour RPD_ADMIN_ALLOW_TEST_PARENT, so the helper accepts this test process as its client.
-            await using (var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(15), cts.Token))
+            using (var channel = IpcChannelFactory.Create(pipeName, new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(15) }))
             {
-                Assert.True(client.IsConnected);
-                Assert.Equal(helper.Id, client.HelperPid);
-
-                var ping = await client.PingAsync(cts.Token);
-                Assert.True(ping.Ok);
-                Assert.Equal(helper.Id, ping.HelperPid);
+                var client = new RemotePCDiagnostics.Agent.Grpc.V1.AgentControl.AgentControlClient(channel);
+                var status = await client.GetStatusAsync(new Empty(), cancellationToken: cts.Token);
+                Assert.True(status.ContractVersion >= ContractCompatibility.CurrentContractVersion);
+                Assert.Equal(helper.Id, status.HelperPid);
             }
 #else
             // Release builds ignore RPD_ADMIN_ALLOW_TEST_PARENT: only RemotePCDiagnostics.Host.exe next to the helper may connect,
-            // so the helper must drop this test process before answering anything.
-            await Assert.ThrowsAnyAsync<IOException>(async () =>
+            // so the helper must reject this test process with PermissionDenied before answering anything.
+            using (var channel = IpcChannelFactory.Create(pipeName, new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(15) }))
             {
-                await using var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(15), cts.Token);
-            });
+                var client = new RemotePCDiagnostics.Agent.Grpc.V1.AgentControl.AgentControlClient(channel);
+                var ex = await Assert.ThrowsAsync<RpcException>(async () =>
+                    await client.GetStatusAsync(new Empty(), cancellationToken: cts.Token));
+                Assert.Equal(StatusCode.PermissionDenied, ex.StatusCode);
+            }
 #endif
 
             // Disposing the client closes the named pipe; the helper must exit promptly without lingering.

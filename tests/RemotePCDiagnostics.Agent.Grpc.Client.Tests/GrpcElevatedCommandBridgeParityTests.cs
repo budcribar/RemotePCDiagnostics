@@ -9,18 +9,16 @@ namespace RemotePCDiagnostics.Agent.Grpc.Client.Tests;
 public sealed class GrpcElevatedCommandBridgeParityTests
 {
     [Fact]
-    public async Task FirmwareMethods_Unimplemented_ReturnAgentFailedExitCode()
+    public async Task FirmwareMethods_Unimplemented_ThrowAdminRequiredException()
     {
         var invoker = new FakeCallInvoker(); // Every RPC throws Unimplemented by default
         using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker));
 
-        var vendor = await bridge.RunBiosInstallerAsync(new BiosAgentInstallRequest("dell", "dell_bios_exe"));
-        Assert.False(vendor.Executed);
-        Assert.Equal(SystemCommandRunner.AgentFailedExitCode, vendor.ExitCode);
+        await Assert.ThrowsAsync<AdminRequiredException>(() =>
+            bridge.RunBiosInstallerAsync(new BiosAgentInstallRequest("dell", "dell_bios_exe")));
 
-        var wua = await bridge.InstallBiosWindowsUpdateAsync(Guid.NewGuid());
-        Assert.False(wua.Succeeded);
-        Assert.Equal(SystemCommandRunner.AgentFailedExitCode, wua.ResultCode);
+        await Assert.ThrowsAsync<AdminRequiredException>(() =>
+            bridge.InstallBiosWindowsUpdateAsync(Guid.NewGuid()));
     }
 
     [Fact]

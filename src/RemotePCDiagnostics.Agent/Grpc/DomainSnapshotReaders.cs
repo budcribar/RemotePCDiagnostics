@@ -13,6 +13,7 @@ namespace RemotePCDiagnostics.Agent.Grpc;
 /// <c>problems</c> via <see cref="DomainSnapshotBuilders.CreateProblem"/>.
 /// On non-Windows platforms, returns empty snapshots safely.
 /// </summary>
+[RemotePCDiagnostics.Core.Simulation.SimulationAllowed("Elevated Agent WMI domain snapshot reader; simulation replaces IAgentDomainReadSource in the Host.")]
 public static class DomainSnapshotReaders
 {
     /// <summary>

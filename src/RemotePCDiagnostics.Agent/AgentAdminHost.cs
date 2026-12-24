@@ -376,7 +376,11 @@ internal static class AgentAdminHost
                         interceptor: helperInterceptor,
                         pipeSecurityFactory: OperatingSystem.IsWindows()
                             ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(allowedClientSid: clientSid)
-                            : null).ConfigureAwait(false);
+                            : null,
+                        onClientDisconnected: () => _ = Task.Run(() =>
+                        {
+                            try { cts.Cancel(); } catch (ObjectDisposedException) { }
+                        })).ConfigureAwait(false);
                     return ExitOk;
                 }
                 catch (OperationCanceledException)

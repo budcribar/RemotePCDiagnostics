@@ -20,7 +20,8 @@ public static class AgentControlGrpcRunner
         UnixFileMode? unixSocketMode = null,
         Func<PipeSecurity>? pipeSecurityFactory = null,
         bool firstPipeInstance = false,
-        Action<SafePipeHandle>? postCreatePipeHandle = null)
+        Action<SafePipeHandle>? postCreatePipeHandle = null,
+        Action? onClientDisconnected = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(address);
         var isNamedPipe = OperatingSystem.IsWindows();
@@ -30,7 +31,8 @@ public static class AgentControlGrpcRunner
             isNamedPipe ? null : unixSocketMode,
             isNamedPipe ? pipeSecurityFactory : null,
             isNamedPipe && firstPipeInstance,
-            isNamedPipe ? postCreatePipeHandle : null);
+            isNamedPipe ? postCreatePipeHandle : null,
+            onClientDisconnected);
     }
 
     /// <summary>
@@ -199,14 +201,16 @@ public static class AgentControlGrpcRunner
         ReadOnlyOpsInterceptor? interceptor = null,
         Func<PipeSecurity>? pipeSecurityFactory = null,
         bool firstPipeInstance = false,
-        Action<SafePipeHandle>? postCreatePipeHandle = null)
+        Action<SafePipeHandle>? postCreatePipeHandle = null,
+        Action? onClientDisconnected = null)
     {
         var endPoint = CreateEndPoint(
             address,
             unixSocketMode,
             pipeSecurityFactory,
             firstPipeInstance,
-            postCreatePipeHandle);
+            postCreatePipeHandle,
+            onClientDisconnected);
 
         await using var host = new AgentControlGrpcHost(
             endPoint,

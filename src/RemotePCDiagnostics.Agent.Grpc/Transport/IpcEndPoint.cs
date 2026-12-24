@@ -16,9 +16,10 @@ public sealed class IpcEndPoint : EndPoint
     public Func<PipeSecurity>? PipeSecurityFactory { get; }
     public bool FirstPipeInstance { get; }
     public Action<SafePipeHandle>? PostCreatePipeHandle { get; }
+    public Action? OnClientDisconnected { get; }
 
     public IpcEndPoint(string address, bool isNamedPipe, UnixFileMode? unixSocketMode = null)
-        : this(address, isNamedPipe, unixSocketMode, pipeSecurityFactory: null, firstPipeInstance: false, postCreatePipeHandle: null)
+        : this(address, isNamedPipe, unixSocketMode, pipeSecurityFactory: null, firstPipeInstance: false, postCreatePipeHandle: null, onClientDisconnected: null)
     {
     }
 
@@ -28,7 +29,8 @@ public sealed class IpcEndPoint : EndPoint
         UnixFileMode? unixSocketMode,
         Func<PipeSecurity>? pipeSecurityFactory,
         bool firstPipeInstance = false,
-        Action<SafePipeHandle>? postCreatePipeHandle = null)
+        Action<SafePipeHandle>? postCreatePipeHandle = null,
+        Action? onClientDisconnected = null)
     {
         Address = address;
         IsNamedPipe = isNamedPipe;
@@ -36,6 +38,7 @@ public sealed class IpcEndPoint : EndPoint
         PipeSecurityFactory = pipeSecurityFactory;
         FirstPipeInstance = firstPipeInstance;
         PostCreatePipeHandle = postCreatePipeHandle;
+        OnClientDisconnected = onClientDisconnected;
     }
 
     public override string ToString() => IsNamedPipe ? $"named-pipe:{Address}" : $"unix-socket:{Address}";

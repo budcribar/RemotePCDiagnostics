@@ -87,7 +87,8 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint) : IConne
                 Guid.NewGuid().ToString("N"),
                 pipe,
                 endPoint,
-                () => PeerIdentity.InspectNamedPipeWithImpersonation(pipe, initial));
+                () => PeerIdentity.InspectNamedPipeWithImpersonation(pipe, initial),
+                endPoint.OnClientDisconnected);
             ctx.Items[PeerIdentity.ContextItemKey] = initial;
             ctx.Items[PeerIdentity.PeerAccessorKey] = (Func<PeerInfo>)ctx.ResolvePeer;
             return ctx;
@@ -153,7 +154,8 @@ internal sealed class UnixSocketConnectionListener : IConnectionListener
                 Guid.NewGuid().ToString("N"),
                 stream,
                 _endPoint,
-                () => peer);
+                () => peer,
+                _endPoint.OnClientDisconnected);
             ctx.Items[PeerIdentity.ContextItemKey] = peer;
             ctx.Items[PeerIdentity.PeerAccessorKey] = (Func<PeerInfo>)ctx.ResolvePeer;
             return ctx;
@@ -195,6 +197,7 @@ internal sealed class StreamConnectionContext : ConnectionContext
 {
     private readonly Stream _stream;
     private readonly Func<PeerInfo> _peerResolver;
+    private readonly Action? _onClientDisconnected;
     private readonly CancellationTokenSource _aborted = new();
     private IDuplexPipe _transport;
     private PeerInfo? _cachedFullPeer;
@@ -204,11 +207,13 @@ internal sealed class StreamConnectionContext : ConnectionContext
         string connectionId,
         Stream stream,
         EndPoint localEndPoint,
-        Func<PeerInfo> peerResolver)
+        Func<PeerInfo> peerResolver,
+        Action? onClientDisconnected = null)
     {
         ConnectionId = connectionId;
         _stream = stream;
         _peerResolver = peerResolver;
+        _onClientDisconnected = onClientDisconnected;
         LocalEndPoint = localEndPoint;
         _transport = new StreamDuplexPipe(stream);
         ConnectionClosed = _aborted.Token;
@@ -262,6 +267,7 @@ internal sealed class StreamConnectionContext : ConnectionContext
         try { await _transport.Input.CompleteAsync().ConfigureAwait(false); } catch { }
         try { await _transport.Output.CompleteAsync().ConfigureAwait(false); } catch { }
         _aborted.Dispose();
+        try { _onClientDisconnected?.Invoke(); } catch { }
     }
 
     private sealed class StreamDuplexPipe(Stream stream) : IDuplexPipe
