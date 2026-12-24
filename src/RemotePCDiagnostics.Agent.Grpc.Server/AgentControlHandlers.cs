@@ -1,4 +1,5 @@
 using Grpc.Core;
+using RemotePCDiagnostics.Agent.Grpc.Operations;
 using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Agent.Grpc.V1;
 
@@ -26,22 +27,74 @@ public sealed class AgentControlHandlers
     /// </summary>
     public Func<ServerCallContext, PeerInfo?>? PeerResolver { get; init; }
 
+    // Status, enrollment, update status
+    public Func<CancellationToken, Task<EnrollmentFacts>>? GetEnrollmentAsync { get; init; }
+    public Func<UpdateStatusRequest, CancellationToken, Task<RpcdUpdateStatus>>? GetUpdateStatusAsync { get; init; }
+
+    // OS-neutral domain reads
+    public Func<CancellationToken, Task<HardwareInventorySnapshot>>? ReadHardwareInventoryAsync { get; init; }
+    public Func<CancellationToken, Task<DeviceDriversSnapshot>>? ReadDeviceDriversAsync { get; init; }
+    public Func<CancellationToken, Task<ResourceUsageSnapshot>>? ReadResourceUsageAsync { get; init; }
+    public Func<CancellationToken, Task<NetworkAdaptersSnapshot>>? ReadNetworkAdaptersAsync { get; init; }
     public Func<CancellationToken, Task<SensorSnapshot>>? ReadSensorsAsync { get; init; }
     public Func<CancellationToken, Task<DriveListResponse>>? ReadDrivesAsync { get; init; }
+    public Func<CancellationToken, Task<CrashInfoSnapshot>>? ReadCrashInfoAsync { get; init; }
+    public Func<CancellationToken, Task<BatteryInfoSnapshot>>? ReadBatteryInfoAsync { get; init; }
+    public Func<CancellationToken, Task<SecurityPostureSnapshot>>? ReadSecurityPostureAsync { get; init; }
+    public Func<CancellationToken, Task<BiosSettingsSnapshot>>? ReadBiosSettingsAsync { get; init; }
+    public Func<CancellationToken, Task<RestorePointsResponse>>? ListRestorePointsAsync { get; init; }
     public Func<CancellationToken, Task<DeviceEncryptionSupport>>? ReadDeviceEncryptionSupportAsync { get; init; }
+
+    // Elevated reads
     public Func<CancellationToken, Task<DefenderStatus>>? ReadDefenderStatusAsync { get; init; }
     public Func<string, CancellationToken, Task<ServiceState>>? GetServiceStateAsync { get; init; }
 
+    // Protected state & undo journal
     public Func<string, CancellationToken, Task<string?>>? ReadStateAsync { get; init; }
     public Func<string, string?, CancellationToken, Task<OperationOutcome>>? WriteStateAsync { get; init; }
-
     public Func<CancellationToken, Task<JournalListResponse>>? ListJournalEntriesAsync { get; init; }
     public Func<ChangeRecord, CancellationToken, Task<OperationOutcome>>? AddJournalEntryAsync { get; init; }
     public Func<string, CancellationToken, Task<OperationOutcome>>? RemoveJournalEntryAsync { get; init; }
 
-    /// <summary>
-    /// Executes a typed SFC or DISM repair request. The callback reports progress
-    /// <c>(percent, outputLine)</c> into <see cref="Operations.OperationTracker"/>.
-    /// </summary>
+    // Keep-awake leases (scoped to authenticated caller)
+    public Func<OperationCallerIdentity, CancellationToken, Task<KeepAwakeSnapshot>>? GetAwakeStatusAsync { get; init; }
+    public Func<OperationCallerIdentity, AwakeLeaseRequest, CancellationToken, Task<KeepAwakeSnapshot>>? AcquireAwakeLeaseAsync { get; init; }
+    public Func<OperationCallerIdentity, AwakeReleaseRequest, CancellationToken, Task<KeepAwakeSnapshot>>? ReleaseAwakeLeaseAsync { get; init; }
+
+    // Machine setup, settings, tweaks, time, shutdown
+    public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? PrepareMachineAsync { get; init; }
+    public Func<ManageServiceRequest, CancellationToken, Task<OperationOutcome>>? ManageServiceAsync { get; init; }
+    public Func<SystemSettingRequest, CancellationToken, Task<OperationOutcome>>? ApplySystemSettingAsync { get; init; }
+    public Func<MachineTweakRequest, CancellationToken, Task<OperationOutcome>>? ApplyMachineTweakAsync { get; init; }
+    public Func<PowerSettingRequest, CancellationToken, Task<OperationOutcome>>? SetPowerSettingAsync { get; init; }
+    public Func<SyncSystemTimeRequest, CancellationToken, Task<OperationOutcome>>? SyncSystemTimeAsync { get; init; }
+    public Func<ShutdownRequest, CancellationToken, Task<OperationOutcome>>? ManageShutdownAsync { get; init; }
+
+    // App removal, scripts, audit, updates, module host
+    public Func<RemoveAppxRequest, CancellationToken, Task<OperationOutcome>>? RemoveAppxAsync { get; init; }
+    public Func<RunUninstallerRequest, CancellationToken, Task<OperationOutcome>>? RunUninstallerAsync { get; init; }
+    public Func<SetScheduledTaskRequest, CancellationToken, Task<OperationOutcome>>? SetScheduledTaskAsync { get; init; }
+    public Func<AgentScriptRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunAgentScriptAsync { get; init; }
+    public Func<SecurityAuditRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunSecurityAuditAsync { get; init; }
+    public Func<SelfUpdateRequest, CancellationToken, Task<OperationOutcome>>? SelfUpdateAsync { get; init; }
+    public Func<UpdateRpcdRequest, Action<int?, string?, RpcdUpdateStatus?>, CancellationToken, Task<OperationOutcome>>? UpdateRpcdAsync { get; init; }
+    public Func<StartModuleHostRequest, CancellationToken, Task<StartModuleHostResponse>>? StartModuleHostAsync { get; init; }
+
+    // OS tools (Windows & Linux)
     public Func<SystemFileRepairRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunSystemFileRepairAsync { get; init; }
+    public Func<NetworkToolRequest, CancellationToken, Task<OperationOutcome>>? RunNetworkToolAsync { get; init; }
+    public Func<PowerCfgRequest, CancellationToken, Task<OperationOutcome>>? RunPowerCfgAsync { get; init; }
+    public Func<EventLogQueryRequest, CancellationToken, Task<OperationOutcome>>? QueryEventLogAsync { get; init; }
+    public Func<PnpToolRequest, CancellationToken, Task<OperationOutcome>>? RunPnpToolAsync { get; init; }
+    public Func<SystemInfoToolRequest, CancellationToken, Task<OperationOutcome>>? GetSystemInfoToolAsync { get; init; }
+    public Func<DiskCleanupRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunDiskCleanupAsync { get; init; }
+    public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? EnableFirewallAsync { get; init; }
+    public Func<LinuxPackageActionRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunLinuxPackageActionAsync { get; init; }
+    public Func<SmartCtlRequest, CancellationToken, Task<OperationOutcome>>? RunSmartCtlAsync { get; init; }
+    public Func<SurfaceSampleRequest, CancellationToken, Task<OperationOutcome>>? SampleBlockDeviceSurfaceAsync { get; init; }
+
+    // Firmware & BitLocker
+    public Func<SuspendBitLockerRequest, CancellationToken, Task<OperationOutcome>>? SuspendBitLockerAsync { get; init; }
+    public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? RefreshFirmwareCatalogAsync { get; init; }
+    public Func<InstallFirmwareRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? InstallFirmwareAsync { get; init; }
 }

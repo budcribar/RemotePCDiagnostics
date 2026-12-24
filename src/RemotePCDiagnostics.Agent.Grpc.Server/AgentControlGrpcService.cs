@@ -1,3 +1,4 @@
+using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Microsoft.AspNetCore.Connections.Features;
@@ -8,7 +9,7 @@ using RemotePCDiagnostics.Agent.Grpc.V1;
 namespace RemotePCDiagnostics.Agent.Grpc.Server;
 
 /// <summary>
-/// Implements <see cref="AgentControl.AgentControlBase"/> over injectable
+/// Implements every RPC in <see cref="AgentControl.AgentControlBase"/> over injectable
 /// <see cref="AgentControlHandlers"/> and a shared <see cref="OperationTracker"/>.
 /// </summary>
 public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
@@ -26,6 +27,10 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         _handlers = handlers ?? throw new ArgumentNullException(nameof(handlers));
         _callerResolver = callerIdentityResolver ?? ResolveCallerIdentityFromContext;
     }
+
+    // ------------------------------------------------------------------------
+    // Status, enrollment and updates
+    // ------------------------------------------------------------------------
 
     public override Task<AgentStatus> GetStatus(Empty request, ServerCallContext context)
     {
@@ -48,48 +53,160 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         return Task.FromResult(status);
     }
 
+    public override async Task<EnrollmentFacts> GetEnrollment(Empty request, ServerCallContext context)
+        => await (_handlers.GetEnrollmentAsync ?? throw Unimplemented("GetEnrollment"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<RpcdUpdateStatus> GetUpdateStatus(UpdateStatusRequest request, ServerCallContext context)
+        => await (_handlers.GetUpdateStatusAsync ?? throw Unimplemented("GetUpdateStatus"))(request, context.CancellationToken).ConfigureAwait(false);
+
+    // ------------------------------------------------------------------------
+    // OS-neutral domain reads
+    // ------------------------------------------------------------------------
+
+    public override async Task<HardwareInventorySnapshot> ReadHardwareInventory(Empty request, ServerCallContext context)
+        => await (_handlers.ReadHardwareInventoryAsync ?? throw Unimplemented("ReadHardwareInventory"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<DeviceDriversSnapshot> ReadDeviceDrivers(Empty request, ServerCallContext context)
+        => await (_handlers.ReadDeviceDriversAsync ?? throw Unimplemented("ReadDeviceDrivers"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<ResourceUsageSnapshot> ReadResourceUsage(Empty request, ServerCallContext context)
+        => await (_handlers.ReadResourceUsageAsync ?? throw Unimplemented("ReadResourceUsage"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<NetworkAdaptersSnapshot> ReadNetworkAdapters(Empty request, ServerCallContext context)
+        => await (_handlers.ReadNetworkAdaptersAsync ?? throw Unimplemented("ReadNetworkAdapters"))(context.CancellationToken).ConfigureAwait(false);
+
     public override async Task<SensorSnapshot> ReadSensors(Empty request, ServerCallContext context)
-    {
-        var handler = _handlers.ReadSensorsAsync
-            ?? throw Unimplemented("ReadSensors");
-        return await handler(context.CancellationToken).ConfigureAwait(false);
-    }
+        => await (_handlers.ReadSensorsAsync ?? throw Unimplemented("ReadSensors"))(context.CancellationToken).ConfigureAwait(false);
 
     public override async Task<DriveListResponse> ReadDrives(Empty request, ServerCallContext context)
-    {
-        var handler = _handlers.ReadDrivesAsync
-            ?? throw Unimplemented("ReadDrives");
-        return await handler(context.CancellationToken).ConfigureAwait(false);
-    }
+        => await (_handlers.ReadDrivesAsync ?? throw Unimplemented("ReadDrives"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<CrashInfoSnapshot> ReadCrashInfo(Empty request, ServerCallContext context)
+        => await (_handlers.ReadCrashInfoAsync ?? throw Unimplemented("ReadCrashInfo"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<BatteryInfoSnapshot> ReadBatteryInfo(Empty request, ServerCallContext context)
+        => await (_handlers.ReadBatteryInfoAsync ?? throw Unimplemented("ReadBatteryInfo"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<SecurityPostureSnapshot> ReadSecurityPosture(Empty request, ServerCallContext context)
+        => await (_handlers.ReadSecurityPostureAsync ?? throw Unimplemented("ReadSecurityPosture"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<BiosSettingsSnapshot> ReadBiosSettings(Empty request, ServerCallContext context)
+        => await (_handlers.ReadBiosSettingsAsync ?? throw Unimplemented("ReadBiosSettings"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<RestorePointsResponse> ListRestorePoints(Empty request, ServerCallContext context)
+        => await (_handlers.ListRestorePointsAsync ?? throw Unimplemented("ListRestorePoints"))(context.CancellationToken).ConfigureAwait(false);
 
     public override async Task<DeviceEncryptionSupport> ReadDeviceEncryptionSupport(Empty request, ServerCallContext context)
-    {
-        var handler = _handlers.ReadDeviceEncryptionSupportAsync
-            ?? throw Unimplemented("ReadDeviceEncryptionSupport");
-        return await handler(context.CancellationToken).ConfigureAwait(false);
-    }
+        => await (_handlers.ReadDeviceEncryptionSupportAsync ?? throw Unimplemented("ReadDeviceEncryptionSupport"))(context.CancellationToken).ConfigureAwait(false);
+
+    // ------------------------------------------------------------------------
+    // Elevated reads
+    // ------------------------------------------------------------------------
 
     public override async Task<DefenderStatus> ReadDefenderStatus(Empty request, ServerCallContext context)
-    {
-        var handler = _handlers.ReadDefenderStatusAsync
-            ?? throw Unimplemented("ReadDefenderStatus");
-        return await handler(context.CancellationToken).ConfigureAwait(false);
-    }
+        => await (_handlers.ReadDefenderStatusAsync ?? throw Unimplemented("ReadDefenderStatus"))(context.CancellationToken).ConfigureAwait(false);
 
     public override async Task<ServiceState> GetServiceState(ServiceStateRequest request, ServerCallContext context)
     {
         if (string.IsNullOrWhiteSpace(request.ServiceName))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "service_name is required."));
 
-        var handler = _handlers.GetServiceStateAsync
-            ?? throw Unimplemented("GetServiceState");
+        var handler = _handlers.GetServiceStateAsync ?? throw Unimplemented("GetServiceState");
         return await handler(request.ServiceName, context.CancellationToken).ConfigureAwait(false);
     }
 
-    public override Task<OperationStatus> GetOperationStatus(OperationIdRequest request, ServerCallContext context)
+    // ------------------------------------------------------------------------
+    // Protected state, undo journal & keep-awake leases
+    // ------------------------------------------------------------------------
+
+    public override async Task<ReadStateResponse> ReadState(ReadStateRequest request, ServerCallContext context)
     {
-        return Task.FromResult(_operations.GetStatus(request.OperationId));
+        if (string.IsNullOrWhiteSpace(request.Name))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "name is required."));
+
+        var handler = _handlers.ReadStateAsync ?? throw Unimplemented("ReadState");
+        var contents = await handler(request.Name, context.CancellationToken).ConfigureAwait(false);
+        var response = new ReadStateResponse();
+        if (contents is not null)
+            response.Contents = contents;
+        return response;
     }
+
+    public override async Task<OperationOutcome> WriteState(WriteStateRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.Name))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "name is required."));
+
+        var handler = _handlers.WriteStateAsync ?? throw Unimplemented("WriteState");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Name, request.HasContents ? request.Contents : null, ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<JournalListResponse> ListJournalEntries(Empty request, ServerCallContext context)
+        => await (_handlers.ListJournalEntriesAsync ?? throw Unimplemented("ListJournalEntries"))(context.CancellationToken).ConfigureAwait(false);
+
+    public override async Task<OperationOutcome> AddJournalEntry(AddJournalEntryRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Record is null)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "record is required."));
+
+        var handler = _handlers.AddJournalEntryAsync ?? throw Unimplemented("AddJournalEntry");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Record.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RemoveJournalEntry(RemoveJournalEntryRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.ChangeId))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "change_id is required."));
+
+        var handler = _handlers.RemoveJournalEntryAsync ?? throw Unimplemented("RemoveJournalEntry");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.ChangeId, ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<KeepAwakeSnapshot> GetAwakeStatus(Empty request, ServerCallContext context)
+    {
+        var handler = _handlers.GetAwakeStatusAsync ?? throw Unimplemented("GetAwakeStatus");
+        return await handler(_callerResolver(context), context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<KeepAwakeSnapshot> AcquireAwakeLease(AwakeLeaseRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.WorkId))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "work_id is required."));
+
+        var handler = _handlers.AcquireAwakeLeaseAsync ?? throw Unimplemented("AcquireAwakeLease");
+        return await handler(_callerResolver(context), request, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<KeepAwakeSnapshot> ReleaseAwakeLease(AwakeReleaseRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.WorkId))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "work_id is required."));
+
+        var handler = _handlers.ReleaseAwakeLeaseAsync ?? throw Unimplemented("ReleaseAwakeLease");
+        return await handler(_callerResolver(context), request, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------------
+    // Operations tracking
+    // ------------------------------------------------------------------------
+
+    public override Task<OperationStatus> GetOperationStatus(OperationIdRequest request, ServerCallContext context)
+        => Task.FromResult(_operations.GetStatus(request.OperationId));
 
     public override async Task WatchOperation(
         WatchOperationRequest request,
@@ -106,80 +223,242 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
     }
 
     public override Task<CancelOperationResponse> CancelOperation(OperationIdRequest request, ServerCallContext context)
-    {
-        var caller = _callerResolver(context);
-        return Task.FromResult(_operations.CancelOperation(request.OperationId, caller));
-    }
+        => Task.FromResult(_operations.CancelOperation(request.OperationId, _callerResolver(context)));
 
-    public override async Task<ReadStateResponse> ReadState(ReadStateRequest request, ServerCallContext context)
-    {
-        if (string.IsNullOrWhiteSpace(request.Name))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "name is required."));
+    // ------------------------------------------------------------------------
+    // Machine setup, settings, tweaks, time and shutdown
+    // ------------------------------------------------------------------------
 
-        var handler = _handlers.ReadStateAsync
-            ?? throw Unimplemented("ReadState");
-
-        var contents = await handler(request.Name, context.CancellationToken).ConfigureAwait(false);
-        var response = new ReadStateResponse();
-        if (contents is not null)
-            response.Contents = contents;
-        return response;
-    }
-
-    public override async Task<OperationOutcome> WriteState(WriteStateRequest request, ServerCallContext context)
+    public override async Task<OperationOutcome> PrepareMachine(OperationRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
-        if (string.IsNullOrWhiteSpace(request.Name))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "name is required."));
-
-        var handler = _handlers.WriteStateAsync
-            ?? throw Unimplemented("WriteState");
-
+        var handler = _handlers.PrepareMachineAsync ?? throw Unimplemented("PrepareMachine");
         return await RunUnaryOperationAsync(
             request.OperationId,
             OperationRequestHash.Compute(request),
             context,
-            ct => handler(request.Name, request.HasContents ? request.Contents : null, ct)).ConfigureAwait(false);
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
     }
 
-    public override async Task<JournalListResponse> ListJournalEntries(Empty request, ServerCallContext context)
-    {
-        var handler = _handlers.ListJournalEntriesAsync
-            ?? throw Unimplemented("ListJournalEntries");
-        return await handler(context.CancellationToken).ConfigureAwait(false);
-    }
-
-    public override async Task<OperationOutcome> AddJournalEntry(AddJournalEntryRequest request, ServerCallContext context)
+    public override async Task<OperationOutcome> ManageService(ManageServiceRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
-        if (request.Record is null)
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "record is required."));
+        if (string.IsNullOrWhiteSpace(request.ServiceName))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "service_name is required."));
+        if (request.ActionCase == ManageServiceRequest.ActionOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "ManageServiceRequest.action must be set."));
 
-        var handler = _handlers.AddJournalEntryAsync
-            ?? throw Unimplemented("AddJournalEntry");
-
+        var handler = _handlers.ManageServiceAsync ?? throw Unimplemented("ManageService");
         return await RunUnaryOperationAsync(
             request.OperationId,
             OperationRequestHash.Compute(request),
             context,
-            ct => handler(request.Record.Clone(), ct)).ConfigureAwait(false);
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
     }
 
-    public override async Task<OperationOutcome> RemoveJournalEntry(RemoveJournalEntryRequest request, ServerCallContext context)
+    public override async Task<OperationOutcome> ApplySystemSetting(SystemSettingRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
-        if (string.IsNullOrWhiteSpace(request.ChangeId))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "change_id is required."));
+        if (request.SettingCase == SystemSettingRequest.SettingOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemSettingRequest.setting must be set."));
 
-        var handler = _handlers.RemoveJournalEntryAsync
-            ?? throw Unimplemented("RemoveJournalEntry");
-
+        var handler = _handlers.ApplySystemSettingAsync ?? throw Unimplemented("ApplySystemSetting");
         return await RunUnaryOperationAsync(
             request.OperationId,
             OperationRequestHash.Compute(request),
             context,
-            ct => handler(request.ChangeId, ct)).ConfigureAwait(false);
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
     }
+
+    public override async Task<OperationOutcome> ApplyMachineTweak(MachineTweakRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.TweakCase == MachineTweakRequest.TweakOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "MachineTweakRequest.tweak must be set."));
+
+        var handler = _handlers.ApplyMachineTweakAsync ?? throw Unimplemented("ApplyMachineTweak");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> SetPowerSetting(PowerSettingRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.Target))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "target is required."));
+
+        var handler = _handlers.SetPowerSettingAsync ?? throw Unimplemented("SetPowerSetting");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> SyncSystemTime(SyncSystemTimeRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Mode == SyncSystemTimeRequest.Types.Mode.Unspecified || !System.Enum.IsDefined(request.Mode))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "SyncSystemTimeRequest.mode must be a known non-unspecified value."));
+
+        var handler = _handlers.SyncSystemTimeAsync ?? throw Unimplemented("SyncSystemTime");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> ManageShutdown(ShutdownRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.ActionCase == ShutdownRequest.ActionOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "ShutdownRequest.action must be set."));
+
+        var handler = _handlers.ManageShutdownAsync ?? throw Unimplemented("ManageShutdown");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------------
+    // App removal, scripts, audit, updates and module host
+    // ------------------------------------------------------------------------
+
+    public override async Task<OperationOutcome> RemoveAppx(RemoveAppxRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.RemoveAppxAsync ?? throw Unimplemented("RemoveAppx");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RunUninstaller(RunUninstallerRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.Path))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "path is required."));
+
+        var handler = _handlers.RunUninstallerAsync ?? throw Unimplemented("RunUninstaller");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> SetScheduledTask(SetScheduledTaskRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.TaskPath))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "task_path is required."));
+
+        var handler = _handlers.SetScheduledTaskAsync ?? throw Unimplemented("SetScheduledTask");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task RunAgentScript(
+        AgentScriptRequest request,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Name == AgentScriptName.Unspecified || !System.Enum.IsDefined(request.Name))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "AgentScriptRequest.name must be a known non-unspecified value."));
+
+        var handler = _handlers.RunAgentScriptAsync ?? throw Unimplemented("RunAgentScript");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.AgentScriptDefaultMs);
+
+        await RunStreamingOperationAsync(
+            "RunAgentScript",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct)).ConfigureAwait(false);
+        await StreamUpdatesAsync(request.OperationId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task RunSecurityAudit(
+        SecurityAuditRequest request,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.RunSecurityAuditAsync ?? throw Unimplemented("RunSecurityAudit");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.SecurityAuditDefaultMs);
+
+        await RunStreamingOperationAsync(
+            "RunSecurityAudit",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct)).ConfigureAwait(false);
+        await StreamUpdatesAsync(request.OperationId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> SelfUpdate(SelfUpdateRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.SelfUpdateAsync ?? throw Unimplemented("SelfUpdate");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task UpdateRpcd(
+        UpdateRpcdRequest request,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (!request.Approved)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "UpdateRpcdRequest.approved must be true."));
+
+        var handler = _handlers.UpdateRpcdAsync ?? throw Unimplemented("UpdateRpcd");
+        var timeout = OperationTimeouts.ResolveTimeout(null, OperationTimeouts.LinuxPackageActionDefaultMs);
+
+        await RunStreamingOperationAsync(
+            "UpdateRpcd",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line, updateStatus) => _operations.AppendUpdate(opId, p, line, updateStatus), ct)).ConfigureAwait(false);
+        await StreamUpdatesAsync(request.OperationId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<StartModuleHostResponse> StartModuleHost(StartModuleHostRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.Module))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "module is required."));
+
+        var handler = _handlers.StartModuleHostAsync ?? throw Unimplemented("StartModuleHost");
+        return await handler(request, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------------
+    // OS tools (Windows and Linux)
+    // ------------------------------------------------------------------------
 
     public override async Task RunSystemFileRepair(
         SystemFileRepairRequest request,
@@ -189,20 +468,291 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         OperationTracker.ValidateOperationId(request.OperationId);
         ValidateSystemFileRepairRequest(request);
 
-        var handler = _handlers.RunSystemFileRepairAsync
-            ?? throw Unimplemented("RunSystemFileRepair");
+        var handler = _handlers.RunSystemFileRepairAsync ?? throw Unimplemented("RunSystemFileRepair");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.SystemFileRepairDefaultMs);
 
+        var canonicalOpId = await RunStreamingOperationAsync(
+            "RunSystemFileRepair",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct)).ConfigureAwait(false);
+
+        await StreamUpdatesAsync(canonicalOpId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RunNetworkTool(NetworkToolRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Action == NetworkToolRequest.Types.Action.Unspecified || !System.Enum.IsDefined(request.Action))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "NetworkToolRequest.action must be a known non-unspecified value."));
+
+        var handler = _handlers.RunNetworkToolAsync ?? throw Unimplemented("RunNetworkTool");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.NetworkToolDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RunPowerCfg(PowerCfgRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.ActionCase == PowerCfgRequest.ActionOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerCfgRequest.action must be set."));
+
+        var handler = _handlers.RunPowerCfgAsync ?? throw Unimplemented("RunPowerCfg");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.PowerCfgDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> QueryEventLog(EventLogQueryRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.Channel))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "channel is required."));
+
+        var handler = _handlers.QueryEventLogAsync ?? throw Unimplemented("QueryEventLog");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.EventLogQueryDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RunPnpTool(PnpToolRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.ActionCase == PnpToolRequest.ActionOneofCase.None)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "PnpToolRequest.action must be set."));
+
+        var handler = _handlers.RunPnpToolAsync ?? throw Unimplemented("RunPnpTool");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.PnpToolDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> GetSystemInfoTool(SystemInfoToolRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Tool == SystemInfoToolRequest.Types.Tool.Unspecified || !System.Enum.IsDefined(request.Tool))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemInfoToolRequest.tool must be a known non-unspecified value."));
+
+        var handler = _handlers.GetSystemInfoToolAsync ?? throw Unimplemented("GetSystemInfoTool");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.SystemInfoToolDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    public override async Task RunDiskCleanup(
+        DiskCleanupRequest request,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Profile == DiskCleanupRequest.Types.Profile.Unspecified || !System.Enum.IsDefined(request.Profile))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "DiskCleanupRequest.profile must be a known non-unspecified value."));
+
+        var handler = _handlers.RunDiskCleanupAsync ?? throw Unimplemented("RunDiskCleanup");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.DiskCleanupDefaultMs);
+
+        var canonicalOpId = await RunStreamingOperationAsync(
+            "RunDiskCleanup",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct)).ConfigureAwait(false);
+
+        await StreamUpdatesAsync(canonicalOpId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> EnableFirewall(OperationRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.EnableFirewallAsync ?? throw Unimplemented("EnableFirewall");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task RunLinuxPackageAction(
+        LinuxPackageActionRequest request,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Action == LinuxPackageActionRequest.Types.Action.Unspecified || !System.Enum.IsDefined(request.Action))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "LinuxPackageActionRequest.action must be a known non-unspecified value."));
+
+        var handler = _handlers.RunLinuxPackageActionAsync ?? throw Unimplemented("RunLinuxPackageAction");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.LinuxPackageActionDefaultMs);
+
+        var canonicalOpId = await RunStreamingOperationAsync(
+            "RunLinuxPackageAction",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct)).ConfigureAwait(false);
+
+        await StreamUpdatesAsync(canonicalOpId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RunSmartCtl(SmartCtlRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (request.Action == SmartCtlRequest.Types.Action.Unspecified || !System.Enum.IsDefined(request.Action))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "SmartCtlRequest.action must be a known non-unspecified value."));
+
+        var handler = _handlers.RunSmartCtlAsync ?? throw Unimplemented("RunSmartCtl");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.SmartCtlDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> SampleBlockDeviceSurface(SurfaceSampleRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        if (string.IsNullOrWhiteSpace(request.DevicePath))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "device_path is required."));
+
+        var handler = _handlers.SampleBlockDeviceSurfaceAsync ?? throw Unimplemented("SampleBlockDeviceSurface");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.SurfaceSampleDefaultMs);
+
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct),
+            timeout).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------------
+    // Firmware and BitLocker
+    // ------------------------------------------------------------------------
+
+    public override async Task<OperationOutcome> SuspendBitLocker(SuspendBitLockerRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.SuspendBitLockerAsync ?? throw Unimplemented("SuspendBitLocker");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task<OperationOutcome> RefreshFirmwareCatalog(OperationRequest request, ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var handler = _handlers.RefreshFirmwareCatalogAsync ?? throw Unimplemented("RefreshFirmwareCatalog");
+        return await RunUnaryOperationAsync(
+            request.OperationId,
+            OperationRequestHash.Compute(request),
+            context,
+            ct => handler(request.Clone(), ct)).ConfigureAwait(false);
+    }
+
+    public override async Task InstallFirmware(
+        InstallFirmwareRequest request,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        ServerCallContext context)
+    {
+        OperationTracker.ValidateOperationId(request.OperationId);
+        var firmwareKey = FirmwareDeduplicationKey.FromRequest(request);
+
+        var handler = _handlers.InstallFirmwareAsync ?? throw Unimplemented("InstallFirmware");
+        var timeout = OperationTimeouts.ResolveTimeout(
+            request.HasTimeoutMs ? request.TimeoutMs : null,
+            OperationTimeouts.InstallFirmwareDefaultMs,
+            isFirmware: true);
+
+        var canonicalOpId = await RunStreamingOperationAsync(
+            "InstallFirmware",
+            request.OperationId,
+            request,
+            timeout,
+            context,
+            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct),
+            firmwareKey: firmwareKey,
+            cancellable: false).ConfigureAwait(false);
+
+        await StreamUpdatesAsync(canonicalOpId, responseStream, context.CancellationToken).ConfigureAwait(false);
+    }
+
+    // ------------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------------
+
+    private async Task<string> RunStreamingOperationAsync<TRequest>(
+        string rpcName,
+        string operationId,
+        TRequest request,
+        TimeSpan timeout,
+        ServerCallContext context,
+        Func<string, TRequest, CancellationToken, Task<OperationOutcome>> work,
+        string? firmwareKey = null,
+        bool cancellable = true)
+        where TRequest : IMessage<TRequest>
+    {
         var caller = _callerResolver(context);
         var hash = OperationRequestHash.Compute(request);
-        var start = _operations.StartOrJoin(request.OperationId, hash, caller);
+        var start = _operations.StartOrJoin(operationId, hash, caller, firmwareKey, cancellable);
         start.ThrowIfRejected();
 
         if (start.ShouldExecute)
         {
-            var timeout = OperationTimeouts.ResolveTimeout(
-                request.HasTimeoutMs ? request.TimeoutMs : null,
-                OperationTimeouts.SystemFileRepairDefaultMs);
-
             var requestCopy = request.Clone();
             var opId = start.OperationId;
             var opToken = start.CancellationToken;
@@ -215,24 +765,25 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
                 try
                 {
                     _operations.MarkRunning(opId);
-                    var outcome = await handler(
-                        requestCopy,
-                        (percent, line) => _operations.AppendUpdate(opId, percent, line),
-                        linked.Token).ConfigureAwait(false);
-
+                    var outcome = await work(opId, requestCopy, linked.Token).ConfigureAwait(false);
                     _operations.Complete(opId, outcome);
                 }
                 catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !opToken.IsCancellationRequested)
                 {
-                    _operations.Complete(opId, new OperationOutcome
+                    var timedOut = new OperationOutcome
                     {
                         Result = new OperationResult
                         {
                             Ok = false,
                             ErrorCode = ErrorCode.TimedOut,
-                            Error = $"RunSystemFileRepair timed out after {(int)timeout.TotalMilliseconds} ms."
+                            Error = $"{rpcName} timed out after {(int)timeout.TotalMilliseconds} ms."
                         }
-                    }, OperationStage.Failed);
+                    };
+
+                    if (firmwareKey is not null)
+                        _operations.MarkFirmwareTimedOutLeavingInstallerRunning(opId, timedOut);
+                    else
+                        _operations.Complete(opId, timedOut, OperationStage.Failed);
                 }
                 catch (OperationCanceledException)
                 {
@@ -242,7 +793,7 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
                         {
                             Ok = false,
                             ErrorCode = ErrorCode.Cancelled,
-                            Error = "RunSystemFileRepair was cancelled."
+                            Error = $"{rpcName} was cancelled."
                         }
                     }, OperationStage.Cancelled);
                 }
@@ -261,12 +812,17 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
             }, CancellationToken.None);
         }
 
-        await foreach (var update in _operations.WatchAsync(
-            start.OperationId,
-            afterSequence: 0,
-            context.CancellationToken).ConfigureAwait(false))
+        return start.OperationId;
+    }
+
+    private async Task StreamUpdatesAsync(
+        string operationId,
+        IServerStreamWriter<OperationUpdate> responseStream,
+        CancellationToken cancellationToken)
+    {
+        await foreach (var update in _operations.WatchAsync(operationId, afterSequence: 0, cancellationToken).ConfigureAwait(false))
         {
-            await responseStream.WriteAsync(update, context.CancellationToken).ConfigureAwait(false);
+            await responseStream.WriteAsync(update, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -274,7 +830,8 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         string operationId,
         string requestHash,
         ServerCallContext context,
-        Func<CancellationToken, Task<OperationOutcome>> work)
+        Func<CancellationToken, Task<OperationOutcome>> work,
+        TimeSpan? timeout = null)
     {
         var caller = _callerResolver(context);
         var start = _operations.StartOrJoin(operationId, requestHash, caller);
@@ -285,12 +842,32 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
 
         if (start.ShouldExecute)
         {
+            using var timeoutCts = timeout.HasValue ? new CancellationTokenSource(timeout.Value) : null;
+            using var linked = timeoutCts is not null
+                ? CancellationTokenSource.CreateLinkedTokenSource(start.CancellationToken, timeoutCts.Token)
+                : null;
+            var workToken = linked?.Token ?? start.CancellationToken;
+
             try
             {
                 _operations.MarkRunning(start.OperationId);
-                var outcome = await work(start.CancellationToken).ConfigureAwait(false);
+                var outcome = await work(workToken).ConfigureAwait(false);
                 _operations.Complete(start.OperationId, outcome);
                 return outcome;
+            }
+            catch (OperationCanceledException) when (timeoutCts is not null && timeoutCts.IsCancellationRequested && !start.CancellationToken.IsCancellationRequested)
+            {
+                var timedOut = new OperationOutcome
+                {
+                    Result = new OperationResult
+                    {
+                        Ok = false,
+                        ErrorCode = ErrorCode.TimedOut,
+                        Error = $"Operation timed out after {(int)timeout!.Value.TotalMilliseconds} ms."
+                    }
+                };
+                _operations.Complete(start.OperationId, timedOut, OperationStage.Failed);
+                return timedOut;
             }
             catch (OperationCanceledException)
             {
@@ -322,7 +899,6 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
             }
         }
 
-        // Joined an already-running operation: wait for its terminal update without cancelling it on disconnect.
         OperationOutcome? joinedOutcome = null;
         await foreach (var update in _operations.WatchAsync(
             start.OperationId,
