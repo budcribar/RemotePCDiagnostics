@@ -82,6 +82,9 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
         return RunActionAsync(script, req.HasTimeoutMs ? req.TimeoutMs : null, report: null, ct);
     }
 
+    public Task<OperationOutcome> ManageSignInNoticeAsync(string verb, CancellationToken ct) =>
+        RunActionAsync(AgentScripts.Of(AgentScripts.SignInNotice, verb), requestedTimeoutMs: null, report: null, ct);
+
     public Task<OperationOutcome> SetTaskWakeToRunAsync(TaskWakeToRunRequest req, CancellationToken ct) =>
         RunActionAsync(
             AgentScripts.Of(AgentScripts.TaskWakeToRun, req.TaskPath, req.WakeToRun ? "true" : "false"),

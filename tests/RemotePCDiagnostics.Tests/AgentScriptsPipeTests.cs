@@ -208,6 +208,8 @@ public sealed class AgentScriptsPipeTests
                     AgentScripts.Of(AgentScripts.LinuxAptAutoUpgrades),
                     AgentScripts.Of(AgentScripts.ResumeTaskRemove, AgentScripts.RebootTask),
                     AgentScripts.Of(AgentScripts.TaskWakeToRun, @"\RPCD\WakeTest", "false"),
+                    AgentScripts.Of(AgentScripts.SignInNotice, "set_aside"),
+                    AgentScripts.Of(AgentScripts.SignInNotice, "restore"),
                     AgentScripts.Of(AgentScripts.CapturePrivacySet, "microphone", "Allow"),
                     AgentScripts.Of(AgentScripts.AudioServices, "restart"),
                     AgentScripts.Of(AgentScripts.InstallDotNetSdk, "11"),
@@ -238,6 +240,7 @@ public sealed class AgentScriptsPipeTests
         Assert.Contains(launcher.NativeCalls, a => a is WindowsUpdateAction { DriversOnly: true });
         Assert.Contains(launcher.NativeCalls, a => a is EnableLinuxAptAutoUpgradesAction);
         Assert.Contains(launcher.NativeCalls, a => a is SetTaskWakeToRunAction { TaskPath: @"\RPCD\WakeTest", WakeToRun: false });
+        Assert.Equal(["set_aside", "restore"], launcher.NativeCalls.OfType<SignInNoticeAction>().Select(a => a.Verb));
         Assert.Contains(launcher.NativeCalls, a => a is SetCapturePrivacyAction { Capability: "microphone", Value: "Allow" });
         Assert.Contains(launcher.NativeCalls, a => a is AudioServicesAction { Verb: "restart" });
         Assert.Contains(launcher.NativeCalls, a => a is InstallDotNetSdkAction { MajorVersion: 11 });

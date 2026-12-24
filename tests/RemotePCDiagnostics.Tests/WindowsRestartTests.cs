@@ -22,9 +22,16 @@ public sealed class WindowsRestartTests
             order.Add("agent " + arguments[0]);
             return Task.FromResult<ProcessResult?>(answer(arguments));
         }
+
+        public Task<ProcessResult> RunAgentScriptAsync(AdminPipeScript script, TimeSpan timeout, CancellationToken ct, Action<string>? outputLine = null)
+        {
+            order.Add("agent " + script.Args![0]);
+            return Task.FromResult(answer(script.Args));
+        }
     }
 
-    private static async Task<(WindowsRestartResult Result, List<string> Order)> Request(int userExit, int agentGExit, bool agent = true, int plainExit = 0)
+    private static async Task<(WindowsRestartResult Result, List<string> Order)> Request(int userExit, int agentGExit, bool agent = true, int plainExit = 0,
+        RestartSignInStatus? signIn = null, int noticeExit = 0)
     {
         var order = new List<string>();
         var launcher = new ScriptedLauncher((_, args) =>
@@ -32,9 +39,9 @@ public sealed class WindowsRestartTests
             order.Add("user " + args[0]);
             return new(args[0] == "/g" ? userExit : plainExit, "", "");
         });
-        var bridge = new AgentBridge(args => new(args[0] == "/g" ? agentGExit : plainExit, "", ""), order);
+        var bridge = new AgentBridge(args => new(args[0] switch { "/g" => agentGExit, "/r" => plainExit, _ => noticeExit }, "", ""), order);
         var runner = new SystemCommandRunner(launcher, elevatedBridge: agent ? bridge : null, isProcessElevated: () => false);
-        var result = await WindowsRestart.RequestAsync(runner, 60, "Restarting", TestContext.Current.CancellationToken);
+        var result = await WindowsRestart.RequestAsync(runner, 60, "Restarting", TestContext.Current.CancellationToken, () => signIn ?? new(false, true));
         return (result, order);
     }
 
@@ -88,6 +95,64 @@ public sealed class WindowsRestartTests
 
         Assert.False(signIn.SignsInBySelf);
         Assert.StartsWith("Someone must press OK", WindowsRestart.SignInNote(new(new(0, "", ""), true), signIn));
+    }
+
+    private static readonly RestartSignInStatus Notice = new(false, true, SignInNotice: true);
+
+    [Fact]
+    public async Task The_agent_takes_a_sign_in_notice_off_before_the_restart()
+    {
+        var (result, order) = await Request(userExit: 0, agentGExit: 0, signIn: Notice);
+
+        Assert.True(result.NoticeSetAside);
+        Assert.Equal(["agent set_aside", "user /g"], order);
+        var note = WindowsRestart.SignInNote(result, new(false, true));
+        Assert.StartsWith("Windows' sign-in notice is off for this restart", note);
+        Assert.Contains("Windows was asked to sign the same user back in", note);
+    }
+
+    [Theory]
+    [InlineData(0)] // a plain restart leaves the PC at the sign-in screen, where the notice belongs
+    [InlineData(5)] // no restart at all
+    public async Task The_notice_goes_back_when_windows_will_not_sign_back_in(int plainExit)
+    {
+        var (result, order) = await Request(userExit: UsersLoggedOn, agentGExit: UsersLoggedOn, plainExit: plainExit, signIn: Notice);
+
+        Assert.False(result.NoticeSetAside);
+        Assert.Equal(["agent set_aside", "user /g", "agent /g", "agent /r", "agent restore"], order);
+    }
+
+    [Fact]
+    public async Task The_restart_goes_ahead_when_the_agent_cannot_take_the_notice_off()
+    {
+        var (result, order) = await Request(userExit: 0, agentGExit: 0, signIn: Notice, noticeExit: 1);
+
+        Assert.True(result.Accepted);
+        Assert.False(result.NoticeSetAside);
+        Assert.Equal(["agent set_aside", "user /g"], order);
+        Assert.StartsWith("Someone must press OK", WindowsRestart.SignInNote(result, Notice));
+    }
+
+    [Fact]
+    public async Task The_notice_stays_when_someone_has_to_sign_in_anyway()
+    {
+        var (_, order) = await Request(userExit: 0, agentGExit: 0, signIn: Notice with { RestartSignOn = false });
+
+        Assert.Equal(["user /g"], order);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1116, false)] // nothing was counting down
+    public async Task Cancelling_the_restart_puts_the_notice_back(int abortExit, bool putBack)
+    {
+        var order = new List<string>();
+        var bridge = new AgentBridge(args => new(args[0] == "/a" ? abortExit : 0, "", ""), order);
+        var runner = new SystemCommandRunner(new ScriptedLauncher((_, _) => new(0, "", "")), elevatedBridge: bridge, isProcessElevated: () => false);
+
+        await WindowsRestart.CancelAsync(runner, TestContext.Current.CancellationToken);
+
+        Assert.Equal(putBack ? ["agent /a", "agent restore"] : ["agent /a"], order);
     }
 
     [Fact]

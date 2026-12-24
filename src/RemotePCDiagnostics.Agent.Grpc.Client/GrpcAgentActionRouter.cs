@@ -144,6 +144,16 @@ internal static class GrpcAgentActionRouter
                     WithTimeout(new ResumeTaskRequest { OperationId = operationId, Remove = removeKind }, timeoutMs),
                     cancellationToken: ct), outputLine).ConfigureAwait(false);
 
+            case AgentScripts.SignInNotice:
+            {
+                if (args.Count != 1 || !SignInNoticeAction.IsVerb(Arg(0)))
+                    return Refuse("That isn't something this app does to the sign-in notice.");
+                var notice = new ShutdownRequest { OperationId = operationId };
+                if (Arg(0) == SignInNoticeAction.SetAside) notice.SetSignInNoticeAside = new Google.Protobuf.WellKnownTypes.Empty();
+                else notice.RestoreSignInNotice = new Google.Protobuf.WellKnownTypes.Empty();
+                return await UnaryAsync(client.ManageShutdownAsync(notice, cancellationToken: ct), outputLine).ConfigureAwait(false);
+            }
+
             case AgentScripts.TaskWakeToRun:
                 if (args.Count != 2 || string.IsNullOrWhiteSpace(Arg(0)) || Arg(1) is not ("true" or "false"))
                     return Refuse("That isn't a valid scheduled task wake setting.");
