@@ -28,6 +28,12 @@ public sealed class AgentOrLocalWmiSource(IElevatedCommandBridge agent, IWmiSour
         agent.IsConnected
             ? (agentWmi is not null ? agentWmi.QueryAsync(wmiNamespace, wql, ct) : agent.QueryWmiAsync(wmiNamespace, wql, ct))
             : local.QueryAsync(wmiNamespace, wql, ct);
+
+    public void Invalidate()
+    {
+        agentWmi?.Invalidate();
+        local.Invalidate();
+    }
 }
 
 /// <summary>

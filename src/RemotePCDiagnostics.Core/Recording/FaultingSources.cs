@@ -39,6 +39,8 @@ public sealed class FaultingSources(FaultPlan plan)
             await FaultPlan.WaitAsync(rule, ct).ConfigureAwait(false);
             return FaultPlan.Apply(rule, await inner.QueryAsync(wmiNamespace, wql, ct).ConfigureAwait(false), plan.ErrorFor(rule));
         }
+
+        public void Invalidate() => inner.Invalidate();
     }
 
     private sealed class FaultingAlerts(Alerts.IAlertReadings inner, FaultPlan plan) : Alerts.IAlertReadings

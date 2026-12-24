@@ -65,6 +65,8 @@ public sealed class RecordingWmiSource(IWmiSource inner, CallRecorder recorder) 
         recorder.Add(RecordedCall.FromWmi(r));
         return r;
     }
+
+    public void Invalidate() => inner.Invalidate();
 }
 
 /// <summary>Passes each registry read to the real source and records the answer.</summary>
