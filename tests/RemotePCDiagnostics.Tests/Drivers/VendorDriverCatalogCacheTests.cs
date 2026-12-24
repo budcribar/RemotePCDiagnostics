@@ -203,6 +203,43 @@ public sealed class VendorDriverCatalogCacheTests
     }
 
     [Fact]
+    public async Task LenovoCatalog_WithUnreadDescriptions_IsUsedButNotKept()
+    {
+        static string Description(string device) => $"""
+            <Package id="n{device}" name="LAN {device}" version="10.60.0.0">
+              <Title><Desc>LAN {device}</Desc></Title>
+              <Files><Installer><File><Name>n{device}.exe</Name></File></Installer></Files>
+              <DetectInstall><_Driver><HardwareID>PCI\VEN_10EC&amp;DEV_{device}</HardwareID><Version>10.60.0.0^</Version></_Driver></DetectInstall>
+            </Package>
+            """;
+        const string index = """
+            <packages>
+              <package><category>Networking</category><location>https://download.lenovo.com/pccbbs/8168.xml</location></package>
+              <package><category>Networking</category><location>https://download.lenovo.com/pccbbs/8169.xml</location></package>
+            </packages>
+            """;
+        var failing = true;
+        var handler = new StubHttpHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (failing && path.EndsWith("/8169.xml", StringComparison.Ordinal)) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            var body = path.EndsWith("_Win11.xml", StringComparison.Ordinal) ? index : Description(Path.GetFileNameWithoutExtension(path));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/xml") };
+        });
+        using var http = new HttpClient(handler);
+        var system = BiosSystemIdentity.Empty with { Manufacturer = "LENOVO", Model = "21HM0001US", SystemSku = "21HM", BoardProduct = "21HM", OsVersion = "10.0.26100", Architecture = "x64" };
+        var pc = new MutableDriverInventory([.. new[] { "8168", "8169" }.Select(d => new InstalledDriver($"PCI\\VEN_10EC&DEV_{d}&SUBSYS_1", $"PCI\\VEN_10EC&DEV_{d}", "LAN", "10.50.0.0"))]);
+        var catalog = new LenovoDriverCatalog(http, catalogBaseUrl: "https://download.lenovo.com/catalog", cache: new VendorDriverCatalogCache());
+
+        Assert.Single((await catalog.ScanAsync(system, pc, CancellationToken.None)).Updates);
+        failing = false;
+        Assert.Equal(2, (await catalog.ScanAsync(system, pc, CancellationToken.None)).Updates.Count);
+        var calls = handler.Calls;
+        Assert.Equal(2, (await catalog.ScanAsync(system, pc, CancellationToken.None)).Updates.Count);
+        Assert.Equal(calls, handler.Calls); // the complete list is kept
+    }
+
+    [Fact]
     public async Task Cache_CoalescesConcurrentFetches_AndNeverCachesNull()
     {
         var cache = new VendorDriverCatalogCache();

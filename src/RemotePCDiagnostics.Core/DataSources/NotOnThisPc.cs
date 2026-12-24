@@ -118,4 +118,6 @@ public sealed class NotingWmiSource(IWmiSource inner) : IWmiSource
         WmiAnswers.Note(result);
         return result;
     }
+
+    public void Invalidate() => inner.Invalidate();
 }

@@ -55,6 +55,8 @@ public sealed class LenovoDriverCatalog(HttpClient? http = null, string? catalog
                     token => FetchCatalogAsync(mtm, os, reason => failureReason = reason, token),
                     serialize: static c => JsonSerializer.Serialize(c.Descriptors),
                     deserialize: DeserializeCatalog,
+                    // A list with descriptions that couldn't be read serves this scan only: kept, it would hide those packages for hours.
+                    keep: static c => c.UnreadCount == 0,
                     ct: ct).ConfigureAwait(false)
                 : await FetchCatalogAsync(mtm, os, reason => failureReason = reason, ct).ConfigureAwait(false);
         }

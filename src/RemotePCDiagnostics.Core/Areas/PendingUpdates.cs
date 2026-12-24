@@ -25,7 +25,16 @@ public sealed record PendingUpdateList(
     bool RebootRequired,
     IReadOnlyList<FailedUpdate>? FailedUpdates = null,
     IReadOnlyList<string>? RebootReasons = null,
-    bool CheckedOnline = false);
+    bool CheckedOnline = false,
+    DateTimeOffset? CheckedAt = null)
+{
+    /// <summary>When the online answer came, for "Windows Update was checked online …": "just now" or "5 minutes ago".</summary>
+    public string CheckedAgo(DateTimeOffset? now = null)
+    {
+        var minutes = CheckedAt is { } at ? (int)((now ?? DateTimeOffset.UtcNow) - at).TotalMinutes : 0;
+        return minutes < 1 ? "just now" : minutes == 1 ? "1 minute ago" : $"{minutes} minutes ago";
+    }
+}
 
 /// <summary>
 /// Reads pending updates and recent failed update history directly from Windows Update Agent's local COM cache
@@ -37,6 +46,8 @@ public static class PendingUpdates
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
     /// <summary>How long the Device drivers check waits for Windows Update's online driver search before falling back to the local cache.</summary>
     public static readonly TimeSpan OnlineTimeout = TimeSpan.FromSeconds(15);
+    /// <summary>How long a search nobody waits for any more may still take. Windows can't stop it, so its answer is kept for the next check.</summary>
+    private static readonly TimeSpan OnlineSearchLimit = TimeSpan.FromMinutes(5);
     /// <summary>How long a successful online Windows Update driver search is reused in memory before querying Windows Update again.</summary>
     public static readonly TimeSpan OnlineDriverCacheFor = TimeSpan.FromMinutes(15);
     /// <summary>Online search for driver updates only (what "Check & install driver updates" installs).</summary>
@@ -53,21 +64,17 @@ public static class PendingUpdates
 
     private static readonly object Gate = new();
     private static Task<PendingUpdateList?>? _read;
-    private static Task<PendingUpdateList?>? _onlineDriversInFlight;
-    private static PendingUpdateList? _onlineDriversCached;
-    private static long _onlineDriversCachedAt;
+    private static readonly OnlineDriverSearch OnlineDrivers = new(OnlineDriverCacheFor);
 
     /// <summary>Forget the cached lists (after an install changed them).</summary>
     public static void Invalidate()
     {
-        lock (Gate)
-        {
-            _read = null;
-            _onlineDriversInFlight = null;
-            _onlineDriversCached = null;
-            _onlineDriversCachedAt = 0;
-        }
+        lock (Gate) _read = null;
+        OnlineDrivers.Invalidate();
     }
+
+    /// <summary>True while an online driver search is still going, also after the check that began it stopped waiting.</summary>
+    public static bool IsSearchingOnline => OnlineDrivers.IsSearching;
 
     /// <summary>The pending updates and recent failed update history, or null when Windows couldn't be asked. Coalesces concurrent
     /// in-flight reads without caching completed results across refreshes, so out-of-process modules immediately see updates installed
@@ -92,106 +99,89 @@ public static class PendingUpdates
             // Waits behind an online driver search (which fills the same cache) instead of giving up on it.
             var list = await Session.AgentWindowsUpdate.RunSerializedSearchAsync(() => ReadWindows(DateTimeOffset.UtcNow, online: false), Timeout, ct,
                 gateWait: OnlineTimeout + Timeout).ConfigureAwait(false);
-            if (list is null) Invalidate();
             return list;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            Invalidate();
-            throw;
-        }
-        catch (TimeoutException)
-        {
-            Invalidate();
-            return null;
-        }
-        catch (Exception)
-        {
-            Invalidate();
-            return null;
-        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception) { return null; }
     }
 
     /// <summary>
     /// Asks Windows Update online for driver updates (the Device drivers check), so the card doesn't depend on when Windows last checked.
     /// Coalesces concurrent searches and caches successful answers for <see cref="OnlineDriverCacheFor"/> (cleared by <see cref="Invalidate"/>).
     /// Null when it couldn't be asked in <see cref="OnlineTimeout"/> (offline, Windows Update off or busy): callers fall back to
-    /// <see cref="ReadAsync"/>. The list holds driver updates only and no failed history.
+    /// <see cref="ReadAsync"/>. A search that takes longer goes on, and its answer is there for the next check. The list holds driver updates only and no failed history.
     /// </summary>
     public static Task<PendingUpdateList?> ReadDriversOnlineAsync(SystemCommandRunner commands, CancellationToken ct)
     {
         if (commands.IsScripted || !OperatingSystem.IsWindows()) return Task.FromResult<PendingUpdateList?>(null);
-        return ReadDriversOnlineCoreAsync(
-            token => Session.AgentWindowsUpdate.RunSerializedSearchAsync(
-                () => OperatingSystem.IsWindows() ? ReadWindows(DateTimeOffset.UtcNow, online: true) : null, OnlineTimeout, token),
-            OnlineDriverCacheFor,
+        return OnlineDrivers.ReadAsync(
+            () => Session.AgentWindowsUpdate.RunSerializedSearchAsync(
+                () => OperatingSystem.IsWindows() ? ReadWindows(DateTimeOffset.UtcNow, online: true) : null, OnlineSearchLimit, CancellationToken.None,
+                gateWait: OnlineTimeout),
+            OnlineTimeout,
             ct);
     }
 
-    internal static async Task<PendingUpdateList?> ReadDriversOnlineCoreAsync(
-        Func<CancellationToken, Task<PendingUpdateList?>> fetch,
-        TimeSpan ttl,
-        CancellationToken ct)
+    /// <summary>One online search at a time, shared by every caller, and its answer kept for <paramref name="ttl"/>.</summary>
+    internal sealed class OnlineDriverSearch(TimeSpan ttl)
     {
-        Task<PendingUpdateList?> shared;
-        TaskCompletionSource<PendingUpdateList?>? ownerTcs = null;
+        private readonly Lock _gate = new();
+        private Task<PendingUpdateList?>? _inFlight;
+        private PendingUpdateList? _kept;
+        private long _keptAt;
 
-        lock (Gate)
+        public bool IsSearching { get { lock (_gate) return _inFlight is not null; } }
+
+        public void Invalidate()
         {
-            if (_onlineDriversCached is { } cached && Environment.TickCount64 - _onlineDriversCachedAt < ttl.TotalMilliseconds)
-                return cached;
-
-            if (_onlineDriversInFlight is { IsCompleted: false } running)
+            lock (_gate)
             {
-                shared = running;
-            }
-            else
-            {
-                ownerTcs = new TaskCompletionSource<PendingUpdateList?>(TaskCreationOptions.RunContinuationsAsynchronously);
-                shared = ownerTcs.Task;
-                _onlineDriversInFlight = shared;
+                _inFlight = null;
+                _kept = null;
             }
         }
 
-        if (ownerTcs is null)
-            return await shared.WaitAsync(ct).ConfigureAwait(false);
-
-        try
+        /// <summary>The kept answer, or the search's when it comes within <paramref name="wait"/>, else null.</summary>
+        public async Task<PendingUpdateList?> ReadAsync(Func<Task<PendingUpdateList?>> search, TimeSpan wait, CancellationToken ct)
         {
-            using var fetchCts = new CancellationTokenSource(OnlineTimeout + TimeSpan.FromSeconds(5));
-            var result = await fetch(fetchCts.Token).WaitAsync(ct).ConfigureAwait(false);
-            if (result is not null)
+            Task<PendingUpdateList?> shared;
+            TaskCompletionSource<PendingUpdateList?>? owner = null;
+            lock (_gate)
             {
-                lock (Gate)
+                if (_kept is { } kept && Environment.TickCount64 - _keptAt < ttl.TotalMilliseconds) return kept;
+                if (_inFlight is null)
                 {
-                    // Only store if Invalidate() wasn't called while the fetch was in flight.
-                    if (ReferenceEquals(_onlineDriversInFlight, shared))
+                    owner = new TaskCompletionSource<PendingUpdateList?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _inFlight = owner.Task;
+                }
+                shared = _inFlight;
+            }
+            if (owner is not null) _ = RunAsync(owner, search);
+            try { return await shared.WaitAsync(wait, ct).ConfigureAwait(false); }
+            catch (TimeoutException) { return null; }
+        }
+
+        /// <summary>The one search behind every caller. No caller's timeout or cancellation ends it: a late answer is still kept.</summary>
+        private async Task RunAsync(TaskCompletionSource<PendingUpdateList?> owner, Func<Task<PendingUpdateList?>> search)
+        {
+            PendingUpdateList? result = null;
+            try { result = await search().ConfigureAwait(false); }
+            catch (Exception) { /* couldn't be asked: null, and the next check tries again */ }
+            if (result is not null) result = result with { CheckedAt = DateTimeOffset.UtcNow };
+            lock (_gate)
+            {
+                // Not kept when Invalidate() was called meanwhile: something was installed since the search began.
+                if (ReferenceEquals(_inFlight, owner.Task))
+                {
+                    _inFlight = null;
+                    if (result is not null)
                     {
-                        _onlineDriversCached = result;
-                        _onlineDriversCachedAt = Environment.TickCount64;
+                        _kept = result;
+                        _keptAt = Environment.TickCount64;
                     }
                 }
             }
-            ownerTcs.TrySetResult(result);
-            return result;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            ownerTcs.TrySetResult(null);
-            throw;
-        }
-        catch (Exception)
-        {
-            ownerTcs.TrySetResult(null);
-            return null;
-        }
-        finally
-        {
-            lock (Gate)
-            {
-                if (ReferenceEquals(_onlineDriversInFlight, shared))
-                    _onlineDriversInFlight = null;
-            }
+            owner.TrySetResult(result);
         }
     }
 
@@ -651,13 +641,16 @@ public static class PendingUpdates
         PendingUpdateList? list,
         bool drivers,
         Drivers.VendorDriverScan? vendor = null,
-        Drivers.VendorDriverInstallLog? vendorInstalls = null)
+        Drivers.VendorDriverInstallLog? vendorInstalls = null,
+        bool searching = false)
     {
         var id = drivers ? DriverCardId : SoftwareCardId;
         var title = drivers ? "Pending driver updates" : "Pending Windows updates";
         var word = drivers ? "driver update" : "update";
         string[] columns = drivers ? ["Driver update", "Device", "Size", "Restart"] : ["Update", "Category", "Size", "Restart"];
-        if (drivers && vendor is not null) return DriverCard(list, vendor, columns, vendorInstalls);
+        if (drivers && vendor is not null) return DriverCard(list, vendor, columns, vendorInstalls, searching);
+        if (list is null && searching)
+            return new(id, title, AreaLevel.Neutral, StillSearching, "", columns, [], EmptyText: StillSearchingNote);
         if (list is null)
             return new(id, title, AreaLevel.Neutral, "Not available", "", columns, [],
                 EmptyText: "Windows couldn't be asked which updates are waiting. Use \"Check & install\" to check with Windows Update.");
@@ -673,7 +666,7 @@ public static class PendingUpdates
 
         return new(id, title, mine.Count == 0 && !list.RebootRequired ? AreaLevel.Ok : AreaLevel.Neutral, headline, meta, columns, rows,
             EmptyText: mine.Count == 0 ? "Windows lists nothing waiting. \"Check & install\" asks Windows Update for anything newer." : null,
-            Note: list.CheckedOnline ? "Windows Update was checked online just now."
+            Note: list.CheckedOnline ? $"Windows Update was checked online {list.CheckedAgo()}."
                 : "From Windows' last check with Windows Update. \"Check & install\" checks again online.",
             Actions: actions.Count > 0 ? actions : null);
     }
@@ -687,7 +680,8 @@ public static class PendingUpdates
         PendingUpdateList? list,
         Drivers.VendorDriverScan vendor,
         string[] columns,
-        Drivers.VendorDriverInstallLog? vendorInstalls)
+        Drivers.VendorDriverInstallLog? vendorInstalls,
+        bool searching)
     {
         var wu = list?.Updates.Where(u => u.Driver).OrderByDescending(u => u.Severity.Length > 0)
             .ThenBy(u => u.Title, StringComparer.CurrentCultureIgnoreCase).ToList() ?? [];
@@ -729,20 +723,21 @@ public static class PendingUpdates
         var vendorRestartNeeded = vendorInstalls?.AnyRestartNeeded == true;
         var anyRebootRequired = list?.RebootRequired == true || vendorRestartNeeded;
 
-        var headline = total == 0 ? "No driver updates waiting" : AreaModuleBase.Plural(total, "driver update") + " waiting";
+        var headline = total == 0 && list is null && searching ? StillSearching : total == 0 ? "No driver updates waiting" : AreaModuleBase.Plural(total, "driver update") + " waiting";
         var parts = new List<string>();
-        if (list is null) parts.Add("Windows Update couldn't be asked");
+        if (list is null) parts.Add(searching ? StillSearching : "Windows Update couldn't be asked");
         else if (list.RebootRequired) parts.Add(BuildCardMeta(wu.Count, list));
         else if (wu.Count > 0) parts.Add($"{wu.Count} from Windows Update");
         if (actionableMaker.Count > 0) parts.Add($"{actionableMaker.Count} newer from {vendor.Vendor}");
         if (settledMaker.Count > 0) parts.Add($"{settledMaker.Count} checked with {vendor.Vendor} (no action needed)");
         if (vendorRestartNeeded && list?.RebootRequired != true) parts.Add("Restart Windows to finish applying installed drivers");
-        if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update and {vendor.Vendor} just now" : $"Checked with Windows Update and {vendor.Vendor}");
+        if (parts.Count == 0) parts.Add(list!.CheckedOnline ? $"Checked online with Windows Update and {vendor.Vendor} {list.CheckedAgo()}" : $"Checked with Windows Update and {vendor.Vendor}");
 
         var notes = new List<string>
         {
-            list is null ? "Windows Update couldn't be asked: \"Check & install\" checks again online."
-                : list.CheckedOnline ? "Windows Update was checked online just now."
+            list is null && searching ? StillSearchingNote
+                : list is null ? "Windows Update couldn't be asked: \"Check & install\" checks again online."
+                : list.CheckedOnline ? $"Windows Update was checked online {list.CheckedAgo()}."
                 : "Windows Update: from Windows' last check. \"Check & install\" checks again online.",
         };
         notes.Add(vendor.Problem is { } problem
@@ -1014,8 +1009,11 @@ public static class PendingUpdates
             return $"Windows is waiting for a restart to finish installing updates{rebootSuffix}";
         }
         if (count > 0) return "Install one at a time, or all at once";
-        return list.CheckedOnline ? "Checked online with Windows Update just now" : "As of Windows' last check with Windows Update";
+        return list.CheckedOnline ? $"Checked online with Windows Update {list.CheckedAgo()}" : "As of Windows' last check with Windows Update";
     }
+
+    private const string StillSearching = "Windows Update is still searching";
+    private const string StillSearchingNote = StillSearching + ". Run this check again in a minute to see what it found.";
 
     public const string CloseAndUpdatePrefix = "close:";
 
