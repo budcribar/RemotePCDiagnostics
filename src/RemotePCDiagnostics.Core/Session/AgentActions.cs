@@ -59,6 +59,8 @@ public sealed record SystemProtectionAction(string Verb, string DriveLetter) : A
 /// <summary><see cref="AgentScripts.ShadowStorage"/>: reads, grows (<see cref="ShadowStorageSize.TargetPercent"/>) or sets back (undo, <see cref="Bytes"/>)
 /// the most room restore points may use on one drive.</summary>
 public sealed record ShadowStorageAction(string Verb, string DriveLetter, ulong? Bytes = null) : AgentNativeAction;
+/// <summary><see cref="AgentScripts.ListAllUsersPackages"/>: lists installed Store/MSIX packages across all users natively via WinRT <c>PackageManager</c>.</summary>
+public sealed record ListAllUsersPackagesAction(bool IncludeFrameworks) : AgentNativeAction;
 
 /// <summary>What the Agent does for an <see cref="AdminPipeScript"/>: PowerShell it built (<see cref="Script"/>) or a change it makes itself (<see cref="Native"/>).</summary>
 public sealed record AgentPlan(string? Script, AgentNativeAction? Native);
@@ -297,6 +299,7 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
                     : Drivers.VendorDriverInstaller.InstallStagedAsync(drv.Vendor, drv.PackageId, drv.UrlOrSha256, ct, deviceInstanceId: drv.DeviceInstanceId),
                 SystemProtectionAction sp => RunSystemProtectionAsync(sp, ct),
                 ShadowStorageAction shadow => RunShadowStorageAsync(shadow, ct),
+                ListAllUsersPackagesAction listPkgs => RunListAllUsersPackagesAsync(listPkgs.IncludeFrameworks, ct),
                 Storage.DriveSelfTestAction selfTest => Task.FromResult(Storage.AgentDriveSelfTestHost.Run(selfTest)),
                 _ => RunOtherAsync(action, ct),
             };
@@ -319,6 +322,25 @@ public sealed partial class WindowsAgentNativeOps : IAgentNativeOps
     [SupportedOSPlatform("windows")]
     private static Task<ProcessResult> RunShadowStorageAsync(ShadowStorageAction action, CancellationToken ct) =>
         Task.Run(() => AgentShadowStorage.Run(action, new AgentShadowStorage.WindowsHost()), ct);
+
+    [SupportedOSPlatform("windows")]
+    private static Task<ProcessResult> RunListAllUsersPackagesAsync(bool includeFrameworks, CancellationToken ct) =>
+        Task.Run(() =>
+        {
+            try
+            {
+                var packages = AllUsersPackagesReader.ReadAllUsers(includeFrameworks, ct);
+                return Ok(new AllUsersPackagesPayload(packages));
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return Failed(ex.Message);
+            }
+        }, ct);
 
     /// <summary>Actions added in other files of this partial class; this one knows none.</summary>
     private Task<ProcessResult> RunOtherAsync(AgentNativeAction action, CancellationToken ct)

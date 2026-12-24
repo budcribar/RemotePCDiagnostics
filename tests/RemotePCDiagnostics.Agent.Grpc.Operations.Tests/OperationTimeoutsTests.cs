@@ -6,7 +6,7 @@ public sealed class OperationTimeoutsTests
 {
     [Theory]
     [InlineData(null, OperationTimeouts.NetworkToolDefaultMs, false, 60_000)]
-    [InlineData(0, OperationTimeouts.AgentScriptDefaultMs, false, 600_000)]
+    [InlineData(0, OperationTimeouts.AgentActionDefaultMs, false, 600_000)]
     [InlineData(-500, OperationTimeouts.SecurityAuditDefaultMs, false, 1_800_000)]
     [InlineData(1, OperationTimeouts.NetworkToolDefaultMs, false, 1_000)]
     [InlineData(999, OperationTimeouts.NetworkToolDefaultMs, false, 1_000)]
@@ -41,7 +41,7 @@ public sealed class OperationTimeoutsTests
     [Fact]
     public void DocumentedDefaults_MatchAgentControlProto()
     {
-        Assert.Equal(600_000, OperationTimeouts.AgentScriptDefaultMs);
+        Assert.Equal(600_000, OperationTimeouts.AgentActionDefaultMs);
         Assert.Equal(1_800_000, OperationTimeouts.SecurityAuditDefaultMs);
         Assert.Equal(1_800_000, OperationTimeouts.SystemFileRepairDefaultMs);
         Assert.Equal(60_000, OperationTimeouts.NetworkToolDefaultMs);

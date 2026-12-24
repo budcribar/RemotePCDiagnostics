@@ -70,15 +70,39 @@ public sealed class AgentControlHandlers
     public Func<SyncSystemTimeRequest, CancellationToken, Task<OperationOutcome>>? SyncSystemTimeAsync { get; init; }
     public Func<ShutdownRequest, CancellationToken, Task<OperationOutcome>>? ManageShutdownAsync { get; init; }
 
-    // App removal, scripts, audit, updates, module host
+    // App removal, audit, updates, module host
     public Func<RemoveAppxRequest, CancellationToken, Task<OperationOutcome>>? RemoveAppxAsync { get; init; }
     public Func<RunUninstallerRequest, CancellationToken, Task<OperationOutcome>>? RunUninstallerAsync { get; init; }
     public Func<SetScheduledTaskRequest, CancellationToken, Task<OperationOutcome>>? SetScheduledTaskAsync { get; init; }
-    public Func<AgentScriptRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunAgentScriptAsync { get; init; }
+    public Func<TaskWakeToRunRequest, CancellationToken, Task<OperationOutcome>>? SetTaskWakeToRunAsync { get; init; }
+    public Func<ResumeTaskRequest, CancellationToken, Task<OperationOutcome>>? ManageResumeTaskAsync { get; init; }
     public Func<SecurityAuditRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunSecurityAuditAsync { get; init; }
     public Func<SelfUpdateRequest, CancellationToken, Task<OperationOutcome>>? SelfUpdateAsync { get; init; }
     public Func<UpdateRpcdRequest, Action<int?, string?, RpcdUpdateStatus?>, CancellationToken, Task<OperationOutcome>>? UpdateRpcdAsync { get; init; }
     public Func<StartModuleHostRequest, CancellationToken, Task<StartModuleHostResponse>>? StartModuleHostAsync { get; init; }
+
+    // Elevated domain actions (replaces untyped RunAgentScript)
+    public Func<SecuritySettingRequest, CancellationToken, Task<OperationOutcome>>? ManageSecuritySettingAsync { get; init; }
+    public Func<LinuxHardeningRequest, CancellationToken, Task<OperationOutcome>>? ApplyLinuxHardeningAsync { get; init; }
+    public Func<OptimizeVolumesRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? OptimizeVolumesAsync { get; init; }
+    public Func<OsUpdateRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? InstallOsUpdatesAsync { get; init; }
+    public Func<CleanTempRequest, CancellationToken, Task<OperationOutcome>>? CleanTempFilesAsync { get; init; }
+    public Func<StopProcessRequest, CancellationToken, Task<OperationOutcome>>? StopProcessAsync { get; init; }
+    public Func<CrashDumpAnalysisRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? AnalyzeCrashDumpAsync { get; init; }
+    public Func<CapturePrivacyRequest, CancellationToken, Task<OperationOutcome>>? SetCapturePrivacyAsync { get; init; }
+    public Func<AudioServicesRequest, CancellationToken, Task<OperationOutcome>>? ManageAudioServicesAsync { get; init; }
+    public Func<InstallDotNetSdkRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? InstallDotNetSdkAsync { get; init; }
+    public Func<HpBatteryChargeRequest, CancellationToken, Task<OperationOutcome>>? ManageHpBatteryChargeAsync { get; init; }
+    public Func<MemoryDiagnosticRequest, CancellationToken, Task<OperationOutcome>>? ManageMemoryDiagnosticAsync { get; init; }
+    public Func<DiskReadScanRequest, CancellationToken, Task<OperationOutcome>>? ManageDiskReadScanAsync { get; init; }
+    public Func<DriveSelfTestRequest, CancellationToken, Task<OperationOutcome>>? ManageDriveSelfTestAsync { get; init; }
+    public Func<CoolingModesRequest, CancellationToken, Task<OperationOutcome>>? ManageCoolingModesAsync { get; init; }
+    public Func<BatteryDrainPowerRequest, CancellationToken, Task<OperationOutcome>>? ManageBatteryDrainPowerAsync { get; init; }
+    public Func<SleepStudyRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunSleepStudyAsync { get; init; }
+    public Func<ListAllUsersPackagesRequest, CancellationToken, Task<OperationOutcome>>? ListAllUsersPackagesAsync { get; init; }
+    public Func<VendorDriverRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? ManageVendorDriverAsync { get; init; }
+    public Func<SystemProtectionRequest, CancellationToken, Task<OperationOutcome>>? ManageSystemProtectionAsync { get; init; }
+    public Func<ShadowStorageRequest, CancellationToken, Task<OperationOutcome>>? ManageShadowStorageAsync { get; init; }
 
     // OS tools (Windows & Linux)
     public Func<SystemFileRepairRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunSystemFileRepairAsync { get; init; }

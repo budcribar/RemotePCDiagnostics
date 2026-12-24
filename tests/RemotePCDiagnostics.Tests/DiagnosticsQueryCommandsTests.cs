@@ -523,9 +523,12 @@ public class DiagnosticsQueryCommandsTests
             },
         };
         var (pkgCmds, _) = Create((_, _) => new ProcessResult(0, JsonSerializer.Serialize(pkgPayload), ""));
-        // Verify AgentScripts.ListAllUsersPackages builds cleanly and validates its argument.
-        Assert.NotNull(AgentScripts.Build(AgentScripts.Of(AgentScripts.ListAllUsersPackages, "false"), null, out _));
-        Assert.Null(AgentScripts.Build(AgentScripts.Of(AgentScripts.ListAllUsersPackages, "bogus"), null, out _));
+        // Verify AgentScripts.ListAllUsersPackages plans natively (no PowerShell) and validates its argument.
+        var listPlan = AgentScripts.Plan(AgentScripts.Of(AgentScripts.ListAllUsersPackages, "false"), null, out var listRefusal);
+        Assert.Null(listRefusal);
+        Assert.Null(listPlan!.Script);
+        Assert.Equal(new ListAllUsersPackagesAction(IncludeFrameworks: false), listPlan.Native);
+        Assert.Null(AgentScripts.Plan(AgentScripts.Of(AgentScripts.ListAllUsersPackages, "bogus"), null, out _));
 
         // userScope=allUsers runs via AgentScripts.ListAllUsersPackages when the Agent is connected...
         var agentBridge = new FailingAgentBridge(connected: true, lastError: null, onScript: s =>

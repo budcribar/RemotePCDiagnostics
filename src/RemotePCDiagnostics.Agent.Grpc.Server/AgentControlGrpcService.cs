@@ -12,7 +12,7 @@ namespace RemotePCDiagnostics.Agent.Grpc.Server;
 /// Implements every RPC in <see cref="AgentControl.AgentControlBase"/> over injectable
 /// <see cref="AgentControlHandlers"/> and a shared <see cref="OperationTracker"/>.
 /// </summary>
-public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
+public sealed partial class AgentControlGrpcService : AgentControl.AgentControlBase
 {
     private readonly OperationTracker _operations;
     private readonly AgentControlHandlers _handlers;
@@ -370,30 +370,6 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
             OperationRequestHash.Compute(request),
             context,
             ct => handler(request.Clone(), ct)).ConfigureAwait(false);
-    }
-
-    public override async Task RunAgentScript(
-        AgentScriptRequest request,
-        IServerStreamWriter<OperationUpdate> responseStream,
-        ServerCallContext context)
-    {
-        OperationTracker.ValidateOperationId(request.OperationId);
-        if (request.Name == AgentScriptName.Unspecified || !System.Enum.IsDefined(request.Name))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "AgentScriptRequest.name must be a known non-unspecified value."));
-
-        var handler = _handlers.RunAgentScriptAsync ?? throw Unimplemented("RunAgentScript");
-        var timeout = OperationTimeouts.ResolveTimeout(
-            request.HasTimeoutMs ? request.TimeoutMs : null,
-            OperationTimeouts.AgentScriptDefaultMs);
-
-        await RunStreamingOperationAsync(
-            "RunAgentScript",
-            request.OperationId,
-            request,
-            timeout,
-            context,
-            (opId, req, ct) => handler(req, (p, line) => _operations.AppendUpdate(opId, p, line), ct)).ConfigureAwait(false);
-        await StreamUpdatesAsync(request.OperationId, responseStream, context.CancellationToken).ConfigureAwait(false);
     }
 
     public override async Task RunSecurityAudit(

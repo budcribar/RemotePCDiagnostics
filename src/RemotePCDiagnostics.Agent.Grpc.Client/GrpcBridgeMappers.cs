@@ -232,41 +232,6 @@ internal static class GrpcBridgeMappers
         }
     }
 
-    internal static AgentScriptName ToProtoAgentScriptName(string? name) => name switch
-    {
-        AgentScripts.SecurityRead => AgentScriptName.SecurityRead,
-        AgentScripts.SecurityApply => AgentScriptName.SecurityApply,
-        AgentScripts.SecurityRestore => AgentScriptName.SecurityRestore,
-        AgentScripts.OptimizeVolume => AgentScriptName.OptimizeVolume,
-        AgentScripts.InstallUpdate => AgentScriptName.InstallUpdate,
-        AgentScripts.WindowsUpdate => AgentScriptName.WindowsUpdate,
-        AgentScripts.CleanTemp => AgentScriptName.CleanTemp,
-        AgentScripts.LinuxSysctl => AgentScriptName.LinuxSysctl,
-        AgentScripts.LinuxSshSetting => AgentScriptName.LinuxSshSetting,
-        AgentScripts.LinuxAptAutoUpgrades => AgentScriptName.LinuxAptAutoUpgrades,
-        AgentScripts.StopProcess => AgentScriptName.StopProcess,
-        AgentScripts.ResumeTaskRegister => AgentScriptName.ResumeTaskRegister,
-        AgentScripts.ResumeTaskRemove => AgentScriptName.ResumeTaskRemove,
-        AgentScripts.TaskWakeToRun => AgentScriptName.TaskWakeToRun,
-        AgentScripts.AnalyzeCrashDump => AgentScriptName.AnalyzeCrashDump,
-        AgentScripts.CapturePrivacySet => AgentScriptName.CapturePrivacySet,
-        AgentScripts.AudioServices => AgentScriptName.AudioServices,
-        AgentScripts.InstallDotNetSdk => AgentScriptName.InstallDotnetSdk,
-        AgentScripts.HpBatteryRead => AgentScriptName.HpBatteryRead,
-        AgentScripts.HpBatterySet => AgentScriptName.HpBatterySet,
-        AgentScripts.MemoryDiagnostic => AgentScriptName.MemoryDiagnostic,
-        AgentScripts.DiskReadScan => AgentScriptName.DiskReadScan,
-        AgentScripts.DriveSelfTest => AgentScriptName.DriveSelftest,
-        AgentScripts.CoolingModes => AgentScriptName.CoolingModes,
-        AgentScripts.BatteryDrainPower => AgentScriptName.BatteryDrainPower,
-        AgentScripts.SleepStudy => AgentScriptName.SleepStudy,
-        AgentScripts.ListAllUsersPackages => AgentScriptName.ListAllUsersPackages,
-        AgentScripts.InstallVendorDriver => AgentScriptName.InstallVendorDriver,
-        AgentScripts.SystemProtection => AgentScriptName.SystemProtection,
-        AgentScripts.ShadowStorage => AgentScriptName.ShadowStorage,
-        _ => AgentScriptName.Unspecified,
-    };
-
     internal static BiosInstallMode ToProtoBiosInstallMode(string? mode) => (mode ?? "").Trim().ToLowerInvariant() switch
     {
         "hp_softpaq" => BiosInstallMode.HpSoftpaq,

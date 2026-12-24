@@ -883,41 +883,11 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         Action<string>? outputLine = null)
     {
         ArgumentNullException.ThrowIfNull(script);
-        var scriptName = GrpcBridgeMappers.ToProtoAgentScriptName(script.Name);
-        if (scriptName == AgentScriptName.Unspecified)
-        {
-            var msg = $"Unknown agent script: '{script.Name}'.";
-            SetLastError(msg);
-            return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", msg);
-        }
-
         var opId = Guid.NewGuid().ToString("N");
-        var req = new AgentScriptRequest
-        {
-            OperationId = opId,
-            Name = scriptName,
-        };
-        if (script.Args is not null)
-            req.Args.AddRange(script.Args);
-        var timeoutMs = OperationTimeouts.ToOptionalProtoTimeoutMs(timeout);
-        if (timeoutMs.HasValue)
-            req.TimeoutMs = timeoutMs.Value;
-
-        var cursor = new WatchOperationCursor(opId);
-        var stdout = new List<string>();
+        GrpcAgentActionRouter.RouteResult routed;
         try
         {
-            using var call = _client.RunAgentScript(req, cancellationToken: ct);
-            await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
-            {
-                if (!cursor.Apply(update))
-                    continue;
-                if (!string.IsNullOrEmpty(update.OutputLine))
-                {
-                    stdout.Add(update.OutputLine);
-                    outputLine?.Invoke(update.OutputLine);
-                }
-            }
+            routed = await GrpcAgentActionRouter.RunAsync(_client, opId, script, timeout, outputLine, ct).ConfigureAwait(false);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
         {
@@ -934,13 +904,20 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", err);
         }
 
-        var mapped = OperationOutcomeMapper.FromOutcome(cursor.Outcome);
+        if (!routed.Valid)
+        {
+            var msg = routed.Refusal ?? $"Unknown agent script: '{script.Name}'.";
+            SetLastError(msg);
+            return new ProcessResult(SystemCommandRunner.AgentFailedExitCode, "", msg);
+        }
+
+        var mapped = OperationOutcomeMapper.FromOutcome(routed.Outcome);
         if (!mapped.Ok)
             SetLastError(GetBestError(mapped));
 
         return new ProcessResult(
             ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : SystemCommandRunner.AgentFailedExitCode),
-            StdOut: stdout.Count > 0 ? string.Join(Environment.NewLine, stdout) : mapped.StdOut,
+            StdOut: routed.StreamedLines.Count > 0 ? string.Join(Environment.NewLine, routed.StreamedLines) : mapped.StdOut,
             StdErr: !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : GetBestError(mapped)),
             TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
     }

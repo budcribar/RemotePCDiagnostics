@@ -87,7 +87,7 @@ public static class AgentScripts
     /// was most active while a Modern Standby PC slept on battery (<see cref="Areas.AgentSleepStudy"/>).</summary>
     public const string SleepStudy = "sleep_study";
 
-    /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated <c>Get-AppxPackage -AllUsers</c> JSON for <c>packages.list@1</c>.</summary>
+    /// <summary>Args: "true" or "false" (includeFrameworks). Read-only elevated native WinRT <c>PackageManager.FindPackages()</c> JSON for <c>packages.list@1</c>.</summary>
     public const string ListAllUsersPackages = "list_all_users_packages";
     /// <summary>Args: ("stage", vendor, packageId, downloadUrl) or ("install", vendor, packageId, sha256[, deviceInstanceId]). Downloads/verifies/installs an allowlisted OEM driver package.</summary>
     public const string InstallVendorDriver = "install_vendor_driver";
@@ -249,27 +249,7 @@ public static class AgentScripts
             case ListAllUsersPackages:
                 if (a.Count != 1 || Arg(0) is not ("true" or "false"))
                     return Refuse("Pass 'true' or 'false' for includeFrameworks.");
-                var includeFwPs = Arg(0) == "true" ? "$true" : "$false";
-                return new($$"""
-                    $ErrorActionPreference = 'SilentlyContinue'
-                    $includeFw = {{includeFwPs}}
-                    $pkgs = New-Object System.Collections.Generic.List[object]
-                    foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)) {
-                        if (-not $includeFw -and $p.IsFramework) { continue }
-                        $pkgs.Add([pscustomobject]@{
-                            name = [string]$p.Name
-                            displayName = [string]$p.Name
-                            packageFullName = [string]$p.PackageFullName
-                            version = [string]$p.Version
-                            publisher = [string]$p.Publisher
-                            architecture = [string]$p.Architecture
-                            isFramework = [bool]$p.IsFramework
-                            installLocation = [string]$p.InstallLocation
-                            installedForUsers = if ($p.PackageUserInformation) { @($p.PackageUserInformation).Count } else { 1 }
-                        })
-                    }
-                    [pscustomobject]@{ packages = $pkgs } | ConvertTo-Json -Depth 4 -Compress
-                    """, null);
+                return Native(new ListAllUsersPackagesAction(Arg(0) == "true"));
 
             case InstallVendorDriver:
                 if (a.Count is not (4 or 5)) return Refuse("Invalid vendor driver install request.");

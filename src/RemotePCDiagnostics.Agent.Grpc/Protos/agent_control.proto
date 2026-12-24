@@ -18,9 +18,9 @@ import "google/protobuf/timestamp.proto";
 //   - MaxReceiveMessageSize and MaxSendMessageSize are 16 MiB on both ends.
 //
 // WHAT THE APP MAY SEND
-//   - Never an executable name, a command line, WQL or script text. WMI is read by a fixed ID (ReadWmi); the Agent owns the query.
-//   - Four requests carry strings the Agent passes on as arguments: AgentScriptRequest.args, RunUninstallerRequest.arguments, and
-//     relaunch_arguments in SelfUpdateRequest and UpdateRpcdRequest. The Agent checks each against its own allowlist first.
+//   - Never an executable name, a command line, WQL or script text. WMI is read by domain snapshot RPCs; the Agent owns every query.
+//   - Three requests carry strings the Agent passes on as arguments: RunUninstallerRequest.arguments, ResumeTaskRegisterSpec.launch_arguments,
+//     and relaunch_arguments in SelfUpdateRequest and UpdateRpcdRequest. The Agent checks each against its own allowlist first.
 //   - Handlers refuse (INVALID_ARGUMENT) an unset oneof, an _UNSPECIFIED enum value and an enum number they don't know, so a request
 //     from a newer app is never taken for something else.
 //
@@ -122,17 +122,43 @@ service AgentControl {
   rpc ManageShutdown(ShutdownRequest) returns (OperationOutcome);                            // shutdown, systemctl reboot
 
   // --------------------------------------------------------------------------
-  // App removal, scripts, audit, updates and module host
+  // App removal, audit, updates and module host
   // --------------------------------------------------------------------------
   rpc RemoveAppx(RemoveAppxRequest) returns (OperationOutcome);                              // remove_appx
   rpc RunUninstaller(RunUninstallerRequest) returns (OperationOutcome);                      // run_uninstaller
   rpc SetScheduledTask(SetScheduledTaskRequest) returns (OperationOutcome);                  // set_scheduled_task
+  rpc SetTaskWakeToRun(TaskWakeToRunRequest) returns (OperationOutcome);                     // task_wake_to_run
+  rpc ManageResumeTask(ResumeTaskRequest) returns (OperationOutcome);                        // resume_task_register, resume_task_remove
 
-  rpc RunAgentScript(AgentScriptRequest) returns (stream OperationUpdate);                   // agent_script
   rpc RunSecurityAudit(SecurityAuditRequest) returns (stream OperationUpdate);               // security_audit
   rpc SelfUpdate(SelfUpdateRequest) returns (OperationOutcome);                              // self_update
   rpc UpdateRpcd(UpdateRpcdRequest) returns (stream OperationUpdate);                        // update_rpcd
   rpc StartModuleHost(StartModuleHostRequest) returns (StartModuleHostResponse);             // module_host
+
+  // --------------------------------------------------------------------------
+  // Elevated domain actions (replaces untyped RunAgentScript)
+  // --------------------------------------------------------------------------
+  rpc ManageSecuritySetting(SecuritySettingRequest) returns (OperationOutcome);              // security_read, security_apply, security_restore
+  rpc ApplyLinuxHardening(LinuxHardeningRequest) returns (OperationOutcome);                 // linux_sysctl, linux_ssh_setting, linux_apt_auto_upgrades
+  rpc OptimizeVolumes(OptimizeVolumesRequest) returns (stream OperationUpdate);              // optimize_volume
+  rpc InstallOsUpdates(OsUpdateRequest) returns (stream OperationUpdate);                    // install_update, windows_update
+  rpc CleanTempFiles(CleanTempRequest) returns (OperationOutcome);                           // clean_temp
+  rpc StopProcess(StopProcessRequest) returns (OperationOutcome);                            // stop_process
+  rpc AnalyzeCrashDump(CrashDumpAnalysisRequest) returns (stream OperationUpdate);           // analyze_crash_dump
+  rpc SetCapturePrivacy(CapturePrivacyRequest) returns (OperationOutcome);                   // capture_privacy_set
+  rpc ManageAudioServices(AudioServicesRequest) returns (OperationOutcome);                  // audio_services
+  rpc InstallDotNetSdk(InstallDotNetSdkRequest) returns (stream OperationUpdate);            // install_dotnet_sdk
+  rpc ManageHpBatteryCharge(HpBatteryChargeRequest) returns (OperationOutcome);              // hp_battery_read, hp_battery_set
+  rpc ManageMemoryDiagnostic(MemoryDiagnosticRequest) returns (OperationOutcome);            // memory_diagnostic
+  rpc ManageDiskReadScan(DiskReadScanRequest) returns (OperationOutcome);                    // disk_read_scan
+  rpc ManageDriveSelfTest(DriveSelfTestRequest) returns (OperationOutcome);                  // drive_selftest
+  rpc ManageCoolingModes(CoolingModesRequest) returns (OperationOutcome);                    // cooling_modes
+  rpc ManageBatteryDrainPower(BatteryDrainPowerRequest) returns (OperationOutcome);          // battery_drain_power
+  rpc RunSleepStudy(SleepStudyRequest) returns (stream OperationUpdate);                     // sleep_study
+  rpc ListAllUsersPackages(ListAllUsersPackagesRequest) returns (OperationOutcome);          // list_all_users_packages
+  rpc ManageVendorDriver(VendorDriverRequest) returns (stream OperationUpdate);              // install_vendor_driver
+  rpc ManageSystemProtection(SystemProtectionRequest) returns (OperationOutcome);            // system_protection
+  rpc ManageShadowStorage(ShadowStorageRequest) returns (OperationOutcome);                  // shadow_storage
 
   // --------------------------------------------------------------------------
   // OS tools (run_command)
@@ -228,7 +254,7 @@ message OperationOutcome {
     RegistryKeyDeleteDetail registry_key_delete = 9; // ApplyMachineTweak registry_key_delete
     DevDriveDetail dev_drive = 10;                // ApplyMachineTweak devdrive_create, persistent_devdrive_create
 
-    // RunAgentScript, by script
+    // Elevated domain action details
     MemoryDiagnosticDetail memory_diagnostic = 20;
     DiskReadScanDetail disk_read_scan = 21;
     DriveSelfTestDetail drive_selftest = 22;
@@ -1158,49 +1184,291 @@ message PowerSettingRequest {
   optional bool activate_if_active = 4;  // unset = true
 }
 
-enum AgentScriptName {
-  AGENT_SCRIPT_NAME_UNSPECIFIED = 0;
-  AGENT_SCRIPT_NAME_SECURITY_READ = 1;
-  AGENT_SCRIPT_NAME_SECURITY_APPLY = 2;
-  AGENT_SCRIPT_NAME_SECURITY_RESTORE = 3;
-  AGENT_SCRIPT_NAME_OPTIMIZE_VOLUME = 4;
-  AGENT_SCRIPT_NAME_INSTALL_UPDATE = 5;
-  AGENT_SCRIPT_NAME_WINDOWS_UPDATE = 6;
-  AGENT_SCRIPT_NAME_CLEAN_TEMP = 7;
-  AGENT_SCRIPT_NAME_LINUX_SYSCTL = 8;
-  AGENT_SCRIPT_NAME_LINUX_SSH_SETTING = 9;
-  AGENT_SCRIPT_NAME_LINUX_APT_AUTO_UPGRADES = 10;
-  AGENT_SCRIPT_NAME_STOP_PROCESS = 11;
-  AGENT_SCRIPT_NAME_RESUME_TASK_REGISTER = 12;
-  AGENT_SCRIPT_NAME_RESUME_TASK_REMOVE = 13;
-  AGENT_SCRIPT_NAME_TASK_WAKE_TO_RUN = 14;
-  AGENT_SCRIPT_NAME_ANALYZE_CRASH_DUMP = 15;
-  AGENT_SCRIPT_NAME_CAPTURE_PRIVACY_SET = 16;
-  AGENT_SCRIPT_NAME_AUDIO_SERVICES = 17;
-  AGENT_SCRIPT_NAME_INSTALL_DOTNET_SDK = 18;
-  AGENT_SCRIPT_NAME_HP_BATTERY_READ = 19;
-  AGENT_SCRIPT_NAME_HP_BATTERY_SET = 20;
-  AGENT_SCRIPT_NAME_MEMORY_DIAGNOSTIC = 21;
-  AGENT_SCRIPT_NAME_DISK_READ_SCAN = 22;
-  AGENT_SCRIPT_NAME_DRIVE_SELFTEST = 23;
-  AGENT_SCRIPT_NAME_COOLING_MODES = 24;
-  AGENT_SCRIPT_NAME_BATTERY_DRAIN_POWER = 25;
-  AGENT_SCRIPT_NAME_SLEEP_STUDY = 26;
-  AGENT_SCRIPT_NAME_LIST_ALL_USERS_PACKAGES = 27;
-  AGENT_SCRIPT_NAME_INSTALL_VENDOR_DRIVER = 28;
-  AGENT_SCRIPT_NAME_SYSTEM_PROTECTION = 29;
-  AGENT_SCRIPT_NAME_SHADOW_STORAGE = 30;
+// ============================================================================
+// Elevated domain actions (replaces untyped RunAgentScript)
+// ============================================================================
+
+message SecuritySettingRequest {
+  string operation_id = 1;
+  oneof action {
+    string read_key = 2;
+    string apply_key = 3;
+    SecuritySettingRestore restore = 4;
+  }
+  optional int32 timeout_ms = 5; // default 600,000
 }
 
-message AgentScriptRequest {
+message SecuritySettingRestore {
+  string key = 1;
+  string previous_value = 2;
+}
+
+message LinuxHardeningRequest {
   string operation_id = 1;
-  AgentScriptName name = 2;
-  repeated string args = 3;        // checked for each script by AgentScripts.Plan; never script text
-  optional int32 timeout_ms = 4;   // default 600,000. Windows Update scripts need more: the app sends its own
+  oneof action {
+    string sysctl_key = 2;
+    string ssh_setting_key = 3;
+    google.protobuf.Empty enable_apt_auto_upgrades = 4;
+  }
+  optional int32 timeout_ms = 5; // default 600,000
+}
+
+message OptimizeVolumesRequest {
+  string operation_id = 1;
+  string drive_letters = 2;      // e.g. "C" or "CD"
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+message OsUpdateRequest {
+  string operation_id = 1;
+  oneof target {
+    string windows_update_id = 2;    // GUID string
+    bool windows_drivers_only = 3;   // true = driver updates, false = software updates
+  }
+  optional int32 timeout_ms = 4;     // default 600,000
+}
+
+message CleanTempRequest {
+  string operation_id = 1;
+  optional int32 timeout_ms = 2; // default 600,000
+}
+
+message StopProcessRequest {
+  string operation_id = 1;
+  string process_name = 2;       // no path, no wildcards, not protected
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+enum ResumeTaskKind {
+  RESUME_TASK_KIND_UNSPECIFIED = 0;
+  RESUME_TASK_KIND_REBOOT = 1;
+  RESUME_TASK_KIND_WORKFLOW = 2;
+}
+
+message ResumeTaskRegisterSpec {
+  ResumeTaskKind kind = 1;
+  string user = 2;                       // DOMAIN\name or local account name
+  repeated string launch_arguments = 3;  // validated against AgentScripts.IsLaunchArgument
+}
+
+message ResumeTaskRequest {
+  string operation_id = 1;
+  oneof action {
+    ResumeTaskRegisterSpec register = 2;
+    ResumeTaskKind remove = 3;
+  }
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message TaskWakeToRunRequest {
+  string operation_id = 1;
+  string task_path = 2;          // e.g. \Folder\Task
+  bool wake_to_run = 3;
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message CrashDumpAnalysisRequest {
+  string operation_id = 1;
+  string dump_path = 2;          // allowlisted system dump path under %SystemRoot%
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+enum CaptureCapability {
+  CAPTURE_CAPABILITY_UNSPECIFIED = 0;
+  CAPTURE_CAPABILITY_MICROPHONE = 1;
+  CAPTURE_CAPABILITY_WEBCAM = 2;
+}
+
+enum CapturePrivacyPolicy {
+  CAPTURE_PRIVACY_POLICY_UNSPECIFIED = 0;
+  CAPTURE_PRIVACY_POLICY_ALLOW = 1;
+  CAPTURE_PRIVACY_POLICY_DENY = 2;
+  CAPTURE_PRIVACY_POLICY_CLEAR = 3;
+}
+
+message CapturePrivacyRequest {
+  string operation_id = 1;
+  CaptureCapability capability = 2;
+  CapturePrivacyPolicy policy = 3;
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message AudioServicesRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_START = 1;
+    ACTION_RESTART = 2;
+    ACTION_RESTART_ALL = 3;
+  }
+  Action action = 2;
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+message InstallDotNetSdkRequest {
+  string operation_id = 1;
+  int32 major_version = 2;       // 10 or 11
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+message HpBatteryChargeSet {
+  string setting_name = 1;
+  string value = 2;
+}
+
+message HpBatteryChargeRequest {
+  string operation_id = 1;
+  oneof action {
+    string read_setting = 2;
+    HpBatteryChargeSet set = 3;
+  }
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message MemoryDiagnosticRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_STATUS = 1;
+    ACTION_CANCEL = 2;
+    ACTION_CLEAR = 3;
+    ACTION_SCHEDULE = 4;
+  }
+  Action action = 2;
+  MemoryTestMix mix = 3;         // required when action == ACTION_SCHEDULE
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message DiskReadScanStart {
+  int32 disk_number = 1;
+  DiskScanMode mode = 2;
+  int32 time_limit_minutes = 3;  // 0 for no time limit
+}
+
+message DiskReadScanRequest {
+  string operation_id = 1;
+  oneof action {
+    DiskReadScanStart start = 2;
+    int32 status_disk = 3;
+    int32 stop_disk = 4;
+  }
+  optional int32 timeout_ms = 5; // default 600,000
+}
+
+message DriveSelfTestStart {
+  int32 disk_number = 1;
+  SelfTestKind kind = 2;
+}
+
+message DriveSelfTestRequest {
+  string operation_id = 1;
+  oneof action {
+    google.protobuf.Empty list = 2;
+    int32 status_disk = 3;
+    int32 abort_disk = 4;
+    DriveSelfTestStart start = 5;
+  }
+  optional int32 timeout_ms = 6; // default 600,000
+}
+
+enum CoolingModeKind {
+  COOLING_MODE_KIND_UNSPECIFIED = 0;
+  COOLING_MODE_KIND_WINDOWS = 1;
+  COOLING_MODE_KIND_MAKER = 2;
+  COOLING_MODE_KIND_FAN_MAX = 3;
+}
+
+message CoolingModeSet {
+  CoolingModeKind kind = 1;
+  string mode_id = 2;
+}
+
+message CoolingModesRequest {
+  string operation_id = 1;
+  oneof action {
+    google.protobuf.Empty list = 2;
+    CoolingModeSet set = 3;
+    google.protobuf.Empty restore = 4;
+  }
+  optional int32 timeout_ms = 5; // default 600,000
+}
+
+message BatteryDrainPowerRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_APPLY = 1;
+    ACTION_RENEW = 2;
+    ACTION_RESTORE = 3;
+    ACTION_SHUTDOWN = 4;
+    ACTION_STATUS = 5;
+  }
+  Action action = 2;
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+message SleepStudyRequest {
+  string operation_id = 1;
+  optional int32 timeout_ms = 2; // default 600,000
+}
+
+message ListAllUsersPackagesRequest {
+  string operation_id = 1;
+  bool include_frameworks = 2;
+  optional int32 timeout_ms = 3; // default 600,000
+}
+
+message VendorDriverStage {
+  string vendor = 1;
+  string package_id = 2;
+  string download_url = 3;
+}
+
+message VendorDriverInstall {
+  string vendor = 1;
+  string package_id = 2;
+  string sha256 = 3;
+  optional string device_instance_id = 4;
+}
+
+message VendorDriverRequest {
+  string operation_id = 1;
+  oneof action {
+    VendorDriverStage stage = 2;
+    VendorDriverInstall install = 3;
+  }
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message SystemProtectionRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_ENABLE = 1;
+    ACTION_DISABLE = 2;
+    ACTION_CHECKPOINT = 3;
+  }
+  Action action = 2;
+  string drive_letter = 3;
+  optional int32 timeout_ms = 4; // default 600,000
+}
+
+message ShadowStorageRequest {
+  string operation_id = 1;
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_READ = 1;
+    ACTION_GROW = 2;
+    ACTION_SET = 3;
+  }
+  Action action = 2;
+  string drive_letter = 3;
+  optional uint64 bytes = 4;     // required when action == ACTION_SET
+  optional int32 timeout_ms = 5; // default 600,000
 }
 
 // ----------------------------------------------------------------------------
-// Script answers (JSON on standard output today)
+// Domain action answers
 // ----------------------------------------------------------------------------
 
 enum MemoryTestMix {
