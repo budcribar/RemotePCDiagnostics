@@ -153,7 +153,7 @@ public partial class App : Application
         // Packaging check: no window, machine scans, journal changes or instance mutex.
         if (e.Args.Contains("--verify-package"))
         {
-            var code = PackageVerifier.Run(AppContext.BaseDirectory, LogFileOnly);
+            var code = PackageVerifier.Run(AppContext.BaseDirectory, LogFileOnly, HostServices.ConnectGrpcBridgeAsync);
             var modulesMissing = RemotePCDiagnostics.Composition.BuiltInModulesPlugin.MissingModuleDlls(RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.DefaultBundledFolder())
                 .Select(slug => $"{RemotePCDiagnostics.Core.Plugins.ModuleLoaderOptions.BundledFolderName}/ (module {slug})").ToArray();
             if (modulesMissing.Length > 0)
@@ -243,7 +243,11 @@ public partial class App : Application
 #else
             const bool mayPrompt = true;
 #endif
-            using var agent = new ElevationService(new SessionContext(SessionMode.Local), HostServices.For<ElevationService>(Loggers), canStartHelper: mayPrompt);
+            using var agent = new ElevationService(
+                new SessionContext(SessionMode.Local),
+                HostServices.For<ElevationService>(Loggers),
+                canStartHelper: mayPrompt,
+                bridgeConnector: HostServices.ConnectGrpcBridgeAsync);
             var started = Task.Run(() => agent.EnableAdminModeAsync()).GetAwaiter().GetResult();
             var journal = agent.IsAdminHelperConnected
                 ? Task.Run(() => AgentChangeJournal.LoadAsync(agent, HostServices.For<AgentChangeJournal>(Loggers))).GetAwaiter().GetResult()
