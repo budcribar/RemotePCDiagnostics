@@ -74,7 +74,7 @@ The contract is [`src/RemotePCDiagnostics.Agent.Grpc/Protos/agent_control.proto`
 - `ReadSensors`, `ReadDrives`
 - `ReadCrashInfo`, `ReadBatteryInfo`, `ReadSecurityPosture`, `ReadBiosSettings`, `ListRestorePoints`, `ReadDeviceEncryptionSupport`
 
-Windows fulfills these from WMI/CIM; Linux fulfills them from `/sys`, `dmidecode`, `lsblk`, `smartctl`, etc. No WQL, namespaces, or property bags cross the wire. Existing `Record/Replay` recordings will be re-recorded against the typed domain snapshots as checks migrate.
+Windows fulfills these from WMI/CIM; on Linux the Agent answers `UNIMPLEMENTED` until it has readers of its own (`/sys`, `dmidecode`, `lsblk`, `smartctl`, etc.); the Linux app reads these itself. No WQL, namespaces, or property bags cross the wire. Existing `Record/Replay` recordings will be re-recorded against the typed domain snapshots as checks migrate.
 
 The snapshots carry every property the checks read through `wmi_query` today. When only part of a snapshot can be read, the reply says which fields are missing (`ReadProblem`), so a check can tell "none" from "couldn't read". When none of it can be read, the call fails with a gRPC status. Process command lines are left out, and Defender's exclusion lists come only from the elevated `ReadDefenderStatus`.
 

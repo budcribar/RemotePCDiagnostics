@@ -1,4 +1,4 @@
-using RemotePCDiagnostics.Agent.Grpc.Reads;
+using Grpc.Core;
 using RemotePCDiagnostics.Agent.Grpc.Server;
 using RemotePCDiagnostics.Agent.Grpc.V1;
 
@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Agent.Grpc;
 /// <summary>
 /// OS-neutral domain snapshot readers for the 9 typed read RPCs in <c>agent_control.proto</c>.
 /// On Windows they come from <see cref="WindowsSnapshotReader"/>.
-/// On non-Windows platforms, returns empty snapshots safely.
+/// Elsewhere the call fails as UNIMPLEMENTED: an empty snapshot would say that the PC has no disks, drivers or problems.
 /// </summary>
 [RemotePCDiagnostics.Core.Simulation.SimulationAllowed("Elevated Agent WMI domain snapshot reader; simulation replaces IAgentDomainReadSource in the Host.")]
 public static class DomainSnapshotReaders
@@ -121,30 +121,24 @@ public static class DomainSnapshotReaders
 
     private static readonly WindowsSnapshotReader Windows = new(new RemotePCDiagnostics.Core.DataSources.SystemWmiSource());
 
-    public static Task<HardwareInventorySnapshot> ReadHardwareInventoryAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadHardwareInventoryAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildHardwareInventory());
+    public static Task<HardwareInventorySnapshot> ReadHardwareInventoryAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadHardwareInventory), Windows.ReadHardwareInventoryAsync, ct);
 
-    public static Task<DeviceDriversSnapshot> ReadDeviceDriversAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadDeviceDriversAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildDeviceDrivers());
+    public static Task<DeviceDriversSnapshot> ReadDeviceDriversAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadDeviceDrivers), Windows.ReadDeviceDriversAsync, ct);
 
-    public static Task<ResourceUsageSnapshot> ReadResourceUsageAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadResourceUsageAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildResourceUsage(logicalProcessorCount: Environment.ProcessorCount));
+    public static Task<ResourceUsageSnapshot> ReadResourceUsageAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadResourceUsage), Windows.ReadResourceUsageAsync, ct);
 
-    public static Task<NetworkAdaptersSnapshot> ReadNetworkAdaptersAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadNetworkAdaptersAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildNetworkAdapters());
+    public static Task<NetworkAdaptersSnapshot> ReadNetworkAdaptersAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadNetworkAdapters), Windows.ReadNetworkAdaptersAsync, ct);
 
-    public static Task<CrashInfoSnapshot> ReadCrashInfoAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadCrashInfoAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildCrashInfo());
+    public static Task<CrashInfoSnapshot> ReadCrashInfoAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadCrashInfo), Windows.ReadCrashInfoAsync, ct);
 
-    public static Task<BatteryInfoSnapshot> ReadBatteryInfoAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadBatteryInfoAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildBatteryInfo());
+    public static Task<BatteryInfoSnapshot> ReadBatteryInfoAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadBatteryInfo), Windows.ReadBatteryInfoAsync, ct);
 
-    public static Task<SecurityPostureSnapshot> ReadSecurityPostureAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadSecurityPostureAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildSecurityPosture());
+    public static Task<SecurityPostureSnapshot> ReadSecurityPostureAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadSecurityPosture), Windows.ReadSecurityPostureAsync, ct);
 
-    public static Task<BiosSettingsSnapshot> ReadBiosSettingsAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ReadBiosSettingsAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildBiosSettings());
+    public static Task<BiosSettingsSnapshot> ReadBiosSettingsAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadBiosSettings), Windows.ReadBiosSettingsAsync, ct);
 
-    public static Task<RestorePointsResponse> ListRestorePointsAsync(CancellationToken ct) =>
-        OperatingSystem.IsWindows() ? Windows.ListRestorePointsAsync(ct) : Task.FromResult(DomainSnapshotBuilders.BuildRestorePoints());
+    public static Task<RestorePointsResponse> ListRestorePointsAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ListRestorePoints), Windows.ListRestorePointsAsync, ct);
+
+    private static Task<T> ReadAsync<T>(string rpcName, Func<CancellationToken, Task<T>> read, CancellationToken ct) =>
+        OperatingSystem.IsWindows() ? read(ct) : throw new RpcException(new Status(StatusCode.Unimplemented, $"{rpcName} is not available on this operating system."));
 }
