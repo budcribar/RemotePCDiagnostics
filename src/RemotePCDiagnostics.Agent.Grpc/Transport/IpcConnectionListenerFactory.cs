@@ -31,26 +31,57 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint) : IConne
 {
     private readonly CancellationTokenSource _disposeCts = new();
     private NamedPipeServerStream? _pending;
+    private int _instanceCount;
 
     public EndPoint EndPoint => endPoint;
+
+    private NamedPipeServerStream CreateServerPipe()
+    {
+        var isFirst = Interlocked.Increment(ref _instanceCount) == 1;
+        var pipeOpts = System.IO.Pipes.PipeOptions.Asynchronous;
+        if (isFirst && endPoint.FirstPipeInstance)
+            pipeOpts |= System.IO.Pipes.PipeOptions.FirstPipeInstance;
+
+        if (OperatingSystem.IsWindows() && endPoint.PipeSecurityFactory is { } securityFactory)
+        {
+            var security = securityFactory();
+            var secured = NamedPipeServerStreamAcl.Create(
+                endPoint.Address,
+                PipeDirection.InOut,
+                NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte,
+                pipeOpts,
+                inBufferSize: 65536,
+                outBufferSize: 65536,
+                security);
+
+            endPoint.PostCreatePipeHandle?.Invoke(secured.SafePipeHandle);
+            return secured;
+        }
+
+        var pipe = new NamedPipeServerStream(
+            endPoint.Address,
+            PipeDirection.InOut,
+            NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte,
+            pipeOpts);
+        endPoint.PostCreatePipeHandle?.Invoke(pipe.SafePipeHandle);
+        return pipe;
+    }
 
     public async ValueTask<ConnectionContext?> AcceptAsync(CancellationToken cancellationToken = default)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeCts.Token);
         try
         {
-            var pipe = new NamedPipeServerStream(
-                endPoint.Address,
-                PipeDirection.InOut,
-                NamedPipeServerStream.MaxAllowedServerInstances,
-                PipeTransmissionMode.Byte,
-                System.IO.Pipes.PipeOptions.Asynchronous);
+            var pipe = CreateServerPipe();
             _pending = pipe;
 
             await pipe.WaitForConnectionAsync(linked.Token).ConfigureAwait(false);
             _pending = null;
 
-            // Capture PID & exe path immediately; impersonation runs lazily after Kestrel reads from the pipe.
+            // Capture PID, exe path, session ID, package family & remote flag immediately;
+            // impersonation (split-token UAC admin check) runs lazily after Kestrel reads from the pipe.
             var initial = PeerIdentity.InspectNamedPipeBasic(pipe);
             var ctx = new StreamConnectionContext(
                 Guid.NewGuid().ToString("N"),
@@ -167,6 +198,7 @@ internal sealed class StreamConnectionContext : ConnectionContext
     private readonly CancellationTokenSource _aborted = new();
     private IDuplexPipe _transport;
     private PeerInfo? _cachedFullPeer;
+    private int _disposed;
 
     public StreamConnectionContext(
         string connectionId,
@@ -207,11 +239,12 @@ internal sealed class StreamConnectionContext : ConnectionContext
         return resolved;
     }
 
-    private int _disposed;
-
     public override void Abort(ConnectionAbortedException abortReason)
     {
-        try { _aborted.Cancel(); } catch (ObjectDisposedException) { }
+        if (Volatile.Read(ref _disposed) != 0)
+            return;
+
+        try { _aborted.Cancel(); } catch { }
         try { _transport.Input.CancelPendingRead(); } catch { }
         try { _transport.Output.CancelPendingFlush(); } catch { }
         try { _stream.Dispose(); } catch { }
@@ -222,7 +255,7 @@ internal sealed class StreamConnectionContext : ConnectionContext
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
             return;
 
-        try { _aborted.Cancel(); } catch (ObjectDisposedException) { }
+        try { _aborted.Cancel(); } catch { }
         try { _transport.Input.CancelPendingRead(); } catch { }
         try { _transport.Output.CancelPendingFlush(); } catch { }
         try { await _stream.DisposeAsync().ConfigureAwait(false); } catch { }
