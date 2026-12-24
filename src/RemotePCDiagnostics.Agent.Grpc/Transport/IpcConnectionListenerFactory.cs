@@ -39,15 +39,16 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
 
     private readonly CancellationTokenSource _disposeCts = new();
     private NamedPipeServerStream? _pending;
-    private int _instanceCount;
+    private int _openInstances;
+    private string? _lastProblem;
 
     public EndPoint EndPoint => endPoint;
 
     private NamedPipeServerStream CreateServerPipe()
     {
-        var isFirst = Interlocked.Increment(ref _instanceCount) == 1;
         var pipeOpts = System.IO.Pipes.PipeOptions.Asynchronous;
-        if (isFirst && endPoint.FirstPipeInstance)
+        // Whenever none of this listener's own instances is open, so also after a failed attempt and after the last app left.
+        if (endPoint.FirstPipeInstance && Volatile.Read(ref _openInstances) == 0)
             pipeOpts |= System.IO.Pipes.PipeOptions.FirstPipeInstance;
 
         if (OperatingSystem.IsWindows() && endPoint.PipeSecurityFactory is { } securityFactory)
@@ -84,7 +85,9 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
             try
             {
                 pipe = CreateServerPipe();
+                Interlocked.Increment(ref _openInstances);
                 _pending = pipe;
+                _lastProblem = null;
 
                 await pipe.WaitForConnectionAsync(linked.Token).ConfigureAwait(false);
                 _pending = null;
@@ -98,7 +101,11 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
                     connected,
                     endPoint,
                     () => PeerIdentity.InspectNamedPipeWithImpersonation(connected, initial),
-                    endPoint.OnClientDisconnected);
+                    () =>
+                    {
+                        Interlocked.Decrement(ref _openInstances);
+                        endPoint.OnClientDisconnected?.Invoke();
+                    });
                 ctx.Items[PeerIdentity.ContextItemKey] = initial;
                 ctx.Items[PeerIdentity.PeerAccessorKey] = (Func<PeerInfo>)ctx.ResolvePeer;
                 return ctx;
@@ -106,13 +113,20 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
             catch (Exception ex)
             {
                 _pending = null;
-                pipe?.Dispose();
+                if (pipe is not null)
+                {
+                    pipe.Dispose();
+                    Interlocked.Decrement(ref _openInstances);
+                }
                 if (linked.IsCancellationRequested || ex is OperationCanceledException or ObjectDisposedException)
                     return null;
 
                 // Kestrel stops accepting for good when this method throws, so one bad connection would leave the Agent
                 // running with nobody answering its pipe. Say what happened and listen again.
-                log.LogWarning(ex, "The Agent's pipe '{Pipe}' could not take a connection; listening again.", endPoint.Address);
+                // A problem that stays the same is logged once, not every second.
+                if (_lastProblem != ex.Message)
+                    log.LogWarning(ex, "The Agent's pipe '{Pipe}' could not take a connection; listening again.", endPoint.Address);
+                _lastProblem = ex.Message;
                 try { await Task.Delay(RetryDelay, linked.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return null; }
             }

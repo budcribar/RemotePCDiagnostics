@@ -63,6 +63,36 @@ public sealed class ServicePipeConnectionTests
         Assert.Contains(log, line => line.Contains("this pipe can't be secured", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task ServicePipe_WaitsForItsName_WhenAnotherProgramHoldsIt()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var log = new ConcurrentQueue<string>();
+        var endPoint = ServiceEndPoint();
+        var other = new NamedPipeServerStream(endPoint.Address, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        await using var host = Host(endPoint, log);
+        try
+        {
+            await host.StartAsync(TestContext.Current.CancellationToken);
+            for (var i = 0; i < 100 && log.IsEmpty; i++)
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            Assert.Contains(log, line => line.Contains("could not take a connection", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await other.DisposeAsync();
+        }
+
+        // Once the name is free, the Agent takes it by itself.
+        await Task.Delay(TimeSpan.FromSeconds(2.5), TestContext.Current.CancellationToken);
+        using var channel = Channel(endPoint);
+        await AssertAnswersAsync(channel, log);
+        Assert.Single(log, line => line.Contains("could not take a connection", StringComparison.Ordinal));
+    }
+
     private static IpcEndPoint ServiceEndPoint(Action? beforeEachPipe = null) =>
         new($"rpcd-service-pipe-test-{Guid.NewGuid():N}",
             isNamedPipe: true,
@@ -74,6 +104,7 @@ public sealed class ServicePipeConnectionTests
                     ? WindowsPipeSecurity.CreatePipeSecurity(allowInteractiveUsers: true)
                     : throw new PlatformNotSupportedException();
             },
+            firstPipeInstance: true,
             lowIntegrityLabel: true);
 
     private static AgentControlGrpcHost Host(IpcEndPoint endPoint, ConcurrentQueue<string> log) =>

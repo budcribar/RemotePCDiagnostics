@@ -20,7 +20,7 @@ public static class AgentControlGrpcRunner
         string address,
         UnixFileMode? unixSocketMode = null,
         Func<PipeSecurity>? pipeSecurityFactory = null,
-        bool firstPipeInstance = false,
+        bool firstPipeInstance = true,
         bool lowIntegrityLabel = false,
         Action? onClientDisconnected = null)
     {
@@ -208,7 +208,7 @@ public static class AgentControlGrpcRunner
         OperationTracker? operations = null,
         ReadOnlyOpsInterceptor? interceptor = null,
         Func<PipeSecurity>? pipeSecurityFactory = null,
-        bool firstPipeInstance = false,
+        bool firstPipeInstance = true,
         bool lowIntegrityLabel = false,
         Action? onClientDisconnected = null,
         Action<string>? log = null)

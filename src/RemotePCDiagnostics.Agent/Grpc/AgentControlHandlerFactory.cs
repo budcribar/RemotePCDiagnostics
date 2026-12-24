@@ -683,7 +683,7 @@ public static class AgentControlHandlerFactory
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerCfgRequest.action must be set."))
                 };
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.PowerCfgDefaultMs);
-                return FromProcessResult(await launcher.RunAsync("powercfg.exe", args, timeout, ct).ConfigureAwait(false));
+                return FromProcessResult(await launcher.RunAsync("powercfg.exe", Checked("powercfg.exe", args), timeout, ct).ConfigureAwait(false));
             },
 
             QueryEventLogAsync = async (req, ct) =>
@@ -709,7 +709,7 @@ public static class AgentControlHandlerFactory
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported EventLogQuery format."))
                 });
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.EventLogQueryDefaultMs);
-                return FromProcessResult(await launcher.RunAsync("wevtutil.exe", args, timeout, ct).ConfigureAwait(false));
+                return FromProcessResult(await launcher.RunAsync("wevtutil.exe", Checked("wevtutil.exe", args), timeout, ct).ConfigureAwait(false));
             },
 
             RunPnpToolAsync = async (req, ct) =>
@@ -723,7 +723,7 @@ public static class AgentControlHandlerFactory
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "PnpToolRequest.action must be set."))
                 };
                 var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.PnpToolDefaultMs);
-                return FromProcessResult(await launcher.RunAsync("pnputil.exe", args, timeout, ct).ConfigureAwait(false));
+                return FromProcessResult(await launcher.RunAsync("pnputil.exe", Checked("pnputil.exe", args), timeout, ct).ConfigureAwait(false));
             },
 
             GetSystemInfoToolAsync = async (req, ct) =>
@@ -770,6 +770,7 @@ public static class AgentControlHandlerFactory
 
             RunSmartCtlAsync = async (req, ct) =>
             {
+                RequireDisk(req.DevicePath);
                 var args = req.Action switch
                 {
                     SmartCtlRequest.Types.Action.QueryHealth => new[] { "-i", "-H", "-l", "selftest", "-j", req.DevicePath },
@@ -785,7 +786,8 @@ public static class AgentControlHandlerFactory
 
             SampleBlockDeviceSurfaceAsync = async (req, ct) =>
             {
-                if (req.BlockSizeBytes <= 0 || req.SkipBytes < 0)
+                RequireDisk(req.DevicePath);
+                if (req.BlockSizeBytes is <= 0 or > MaxSurfaceSampleBytes || req.SkipBytes < 0)
                     return RefusedOutcome("Invalid block size or skip offset.");
                 // Reading past the page cache needs whole 4 KB blocks; an unaligned sample is read through it.
                 var aligned = req.BlockSizeBytes % 4096 == 0 && req.SkipBytes % 4096 == 0;
@@ -797,6 +799,20 @@ public static class AgentControlHandlerFactory
             RefreshFirmwareCatalogAsync = async (_, ct) =>
                 FromProcessResult(await launcher.RunAsync("fwupdmgr", ["refresh", "--force"], TimeSpan.FromMinutes(2), ct).ConfigureAwait(false)),
         });
+    }
+
+    private const int MaxSurfaceSampleBytes = 4 * 1024 * 1024;
+
+    /// <summary>The arguments, once the tool's own rule accepts them. The app checks too, but the Agent decides what it runs.</summary>
+    private static IReadOnlyList<string> Checked(string tool, IReadOnlyList<string> args) =>
+        AdminCommandAllowlist.TryValidateArguments(tool, args, out var error)
+            ? args
+            : throw new RpcException(new Status(StatusCode.InvalidArgument, error ?? "The Agent doesn't run this command."));
+
+    private static void RequireDisk(string devicePath)
+    {
+        if (!AdminCommandAllowlist.IsSafeBlockDevicePath(devicePath))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "device_path must be a disk under /dev."));
     }
 
     private static AdminPipeSetting ToAdminPipeSetting(ManageServiceRequest req) =>
