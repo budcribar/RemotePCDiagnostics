@@ -144,7 +144,19 @@ public static class AgentControlHandlerFactory
                     return OkOutcome($"Deleted {name}");
                 }
 
-                Directory.CreateDirectory(stateFolder);
+                if (!Directory.Exists(stateFolder))
+                {
+                    return new OperationOutcome
+                    {
+                        Result = new OperationResult
+                        {
+                            Ok = false,
+                            ErrorCode = ErrorCode.Failed,
+                            Error = $"State folder '{stateFolder}' does not exist."
+                        }
+                    };
+                }
+
                 var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
                 await File.WriteAllTextAsync(tempPath, contents, ct).ConfigureAwait(false);
                 File.Move(tempPath, path, overwrite: true);
@@ -229,7 +241,7 @@ public static class AgentControlHandlerFactory
                 : (req, _) =>
                 {
                     var setting = ToAdminPipeSetting(req);
-                    var refusal = AdminSettingsRules.Refusal(setting);
+                    var refusal = AdminSettingsRules.Refusal(setting, deps.AdminSettings.IsDriver);
                     if (refusal is not null)
                     {
                         return Task.FromResult(RefusedOutcome(refusal));
@@ -244,7 +256,7 @@ public static class AgentControlHandlerFactory
                 : (req, _) =>
                 {
                     var setting = ToAdminPipeSetting(req);
-                    var refusal = AdminSettingsRules.Refusal(setting);
+                    var refusal = AdminSettingsRules.Refusal(setting, deps.AdminSettings.IsDriver);
                     if (refusal is not null)
                     {
                         return Task.FromResult(RefusedOutcome(refusal));
@@ -429,8 +441,18 @@ public static class AgentControlHandlerFactory
             RunSystemFileRepairAsync = async (req, report, ct) =>
             {
                 var (exe, args) = BuildSystemFileRepairCommand(req);
-                var result = await launcher.RunAsync(exe, args, timeout: TimeSpan.FromMinutes(30), ct).ConfigureAwait(false);
-                if (!string.IsNullOrWhiteSpace(result.StdOut))
+                var streamed = false;
+                var result = await launcher.RunAsync(
+                    exe,
+                    args,
+                    timeout: TimeSpan.FromMinutes(30),
+                    cancellationToken: ct,
+                    outputLine: line =>
+                    {
+                        streamed = true;
+                        report(null, line);
+                    }).ConfigureAwait(false);
+                if (!streamed && !string.IsNullOrWhiteSpace(result.StdOut))
                     report(100, result.StdOut);
 
                 var ok = !result.TimedOut && result.ExitCode == 0;
