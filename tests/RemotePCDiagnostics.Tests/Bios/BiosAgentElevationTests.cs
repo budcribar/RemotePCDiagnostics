@@ -24,7 +24,7 @@ public sealed class BiosAgentElevationTests
     private static readonly IReadOnlySet<int> CompletedCodes = new HashSet<int> { 2 };
 
     // -------------------------------------------------------------------------
-    // Group A — Live Named-Pipe Round-Trips (All 3 Privileged BIOS Operations)
+    // Group A Ã¢â‚¬â€ Live Named-Pipe Round-Trips (All 3 Privileged BIOS Operations)
     // -------------------------------------------------------------------------
 
     [Fact]
@@ -34,10 +34,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(0, "Protectors disabled.", "")));
         var ops = new AgentBiosOperations(agentLauncher);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var result = await client.SuspendBitLockerAsync("d:", cts.Token);
 
@@ -47,7 +46,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Null(result.Error);
             }
 
-            await serverTask;
         }
 
         var call = Assert.Single(agentLauncher.Calls);
@@ -63,10 +61,9 @@ public sealed class BiosAgentElevationTests
             Task.FromResult(new ProcessResult(1, "", "ERROR: Volume C: is not encrypted.")));
         var ops = new AgentBiosOperations(agentLauncher);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var result = await client.SuspendBitLockerAsync("C:", cts.Token);
 
@@ -76,7 +73,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Contains("not encrypted", result.Error ?? "", StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask;
         }
     }
 
@@ -111,10 +107,9 @@ public sealed class BiosAgentElevationTests
             signatureVerifier: sigVerifier,
             stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var req = new BiosAgentInstallRequest(
                     VendorId: vendorId,
@@ -133,7 +128,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Equal("Staged OK", result.LogTail);
             }
 
-            await serverTask;
         }
 
         var isSfx = ((mode == BiosAgentInstallModes.HpSoftPaq || mode == BiosAgentInstallModes.HpBiosUpdRec) && AgentBiosOperations.IsHpSoftPaqExecutable(fileName))
@@ -175,10 +169,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(3010, "Unpacked nothing", "")));
         var ops = new AgentBiosOperations(launcher: agentLauncher, signatureVerifier: sigVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var req = new BiosAgentInstallRequest(vendorId, mode, userPkgPath, payload.Sha256, AllowReboot: allowReboot, TimeoutMs: 120_000);
                 var result = await client.RunBiosInstallerAsync(req, cts.Token);
@@ -186,7 +179,6 @@ public sealed class BiosAgentElevationTests
                 Assert.True(result.Allowed);
                 Assert.Equal(expectedError, result.Error);
             }
-            await serverTask;
         }
 
         // Only the unpack run: the package is never run a second time (no double flash, no reboot the app didn't ask for).
@@ -220,10 +212,9 @@ public sealed class BiosAgentElevationTests
         });
         var ops = new AgentBiosOperations(launcher: agentLauncher, signatureVerifier: sigVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var req = new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpSoftPaq, userPkgPath, payload.Sha256, AllowReboot: false, TimeoutMs: 120_000);
                 var result = await client.RunBiosInstallerAsync(req, cts.Token);
@@ -231,7 +222,6 @@ public sealed class BiosAgentElevationTests
                 Assert.True(result.Allowed);
                 Assert.Equal(3010, result.ExitCode);
             }
-            await serverTask;
         }
 
         Assert.Equal(2, agentLauncher.Calls.Count);
@@ -272,10 +262,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(3010, "Flashed", "")));
         var ops = new AgentBiosOperations(launcher: agentLauncher, signatureVerifier: sigVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var req = new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpSoftPaq, userPkgPath, sha, AllowReboot: false, TimeoutMs: 120_000);
                 var result = await client.RunBiosInstallerAsync(req, cts.Token);
@@ -283,7 +272,6 @@ public sealed class BiosAgentElevationTests
                 Assert.True(result.Allowed);
                 Assert.Equal(3010, result.ExitCode);
             }
-            await serverTask;
         }
 
         // Only 1 process call: the extracted inner flasher! The SFX wrapper was never launched.
@@ -339,10 +327,9 @@ public sealed class BiosAgentElevationTests
         });
         var ops = new AgentBiosOperations(launcher: agentLauncher, signatureVerifier: sigVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var req = new BiosAgentInstallRequest("lenovo", BiosAgentInstallModes.LenovoWinUptp, userPkgPath, payload.Sha256, AllowReboot: false, TimeoutMs: 120_000);
                 var result = await client.RunBiosInstallerAsync(req, cts.Token);
@@ -350,7 +337,6 @@ public sealed class BiosAgentElevationTests
                 Assert.True(result.Allowed);
                 Assert.Equal(0, result.ExitCode);
             }
-            await serverTask;
         }
 
         Assert.Equal(2, agentLauncher.Calls.Count);
@@ -379,10 +365,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(3010, "MSI staged", "")));
         var ops = new AgentBiosOperations(agentLauncher, sigVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var req = new BiosAgentInstallRequest(
                     VendorId: "microsoft",
@@ -397,7 +382,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Equal(3010, res.ExitCode);
             }
 
-            await serverTask;
         }
 
         var call = Assert.Single(agentLauncher.Calls);
@@ -441,10 +425,9 @@ public sealed class BiosAgentElevationTests
             signatureVerifier: sigVerifier,
             allowedToolRoots: [fakeProgramFiles.Path]);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 // Auto-discovery with null PackagePath
                 var res1 = await client.RunBiosInstallerAsync(
@@ -462,7 +445,6 @@ public sealed class BiosAgentElevationTests
                 Assert.True(res2.Allowed);
             }
 
-            await serverTask;
         }
 
         Assert.Equal(2, agentLauncher.Calls.Count);
@@ -499,10 +481,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(3010, "Driver added.", "")));
         var ops = new AgentBiosOperations(agentLauncher, catOnlyVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var res = await client.RunBiosInstallerAsync(
                     new BiosAgentInstallRequest(
@@ -519,7 +500,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Equal(3010, res.ExitCode);
             }
 
-            await serverTask;
         }
 
         var call = Assert.Single(agentLauncher.Calls);
@@ -568,10 +548,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, wuaApiFactory: () => wua);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 // (a) Succeeded + reboot required
                 var id1 = Guid.Parse("748279c7-4309-452c-8b30-e02ec52e498f");
@@ -612,14 +591,13 @@ public sealed class BiosAgentElevationTests
                 Assert.Contains("0x8024A000", r5.Message, StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
     }
 
     // -------------------------------------------------------------------------
-    // Group B — Agent-Side Security Boundary Rejections
+    // Group B Ã¢â‚¬â€ Agent-Side Security Boundary Rejections
     // -------------------------------------------------------------------------
 
     [Theory]
@@ -642,10 +620,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var res = await client.SuspendBitLockerAsync(badDrive, cts.Token);
 
@@ -655,7 +632,6 @@ public sealed class BiosAgentElevationTests
                 Assert.False(string.IsNullOrWhiteSpace(res.Error));
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
@@ -676,10 +652,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, sigVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 // (a) Wrong 64-hex SHA-256
                 var wrongSha = new string('a', 64);
@@ -710,7 +685,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Contains("SHA-256", rToctou.Error ?? "", StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
@@ -774,10 +748,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, new FakeSignatureVerifier(true), stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var res = await client.RunBiosInstallerAsync(
                     new BiosAgentInstallRequest("dell", BiosAgentInstallModes.DellBiosExe, PackagePath: badPath),
@@ -787,7 +760,6 @@ public sealed class BiosAgentElevationTests
                 Assert.False(res.Allowed);
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
@@ -957,10 +929,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, new FakeSignatureVerifier(true), stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var badRequests = new[]
                 {
@@ -982,7 +953,6 @@ public sealed class BiosAgentElevationTests
                 }
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
@@ -1051,17 +1021,16 @@ public sealed class BiosAgentElevationTests
         await serverTask;
 
         // Also test AdminPipeClient pre-check for Guid.Empty
-        var (server2, serverTask2, client2) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server2)
+        await using var server2 = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client2 = server2.Bridge;
         {
-            await using (client2)
             {
                 var emptyRes = await client2.InstallBiosWindowsUpdateAsync(Guid.Empty, ct: cts.Token);
                 Assert.False(emptyRes.Succeeded);
                 Assert.Contains("non-empty", emptyRes.Message, StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask2;
+
         }
 
         Assert.Empty(wua.Criteria);
@@ -1069,7 +1038,7 @@ public sealed class BiosAgentElevationTests
     }
 
     // -------------------------------------------------------------------------
-    // Group C — Elevation Matrix for BiosBitLockerSuspender & BiosInstallerRunner
+    // Group C Ã¢â‚¬â€ Elevation Matrix for BiosBitLockerSuspender & BiosInstallerRunner
     // -------------------------------------------------------------------------
 
     [Fact]
@@ -1098,10 +1067,9 @@ public sealed class BiosAgentElevationTests
         var ops2 = new AgentBiosOperations(agentLauncher2);
         var progress2 = new SyncProgress<BiosInstallProgress>();
 
-        var (server2, serverTask2, client2) = await StartPipeAsync(agentLauncher2, ops2, cts.Token);
-        using (server2)
+        await using var server2 = await StartPipeAsync(agentLauncher2, ops2, cts.Token);
+        var client2 = server2.Bridge;
         {
-            await using (client2)
             {
                 var commands2 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher2, isProcessElevated: false, elevatedBridge: client2);
 
@@ -1113,7 +1081,7 @@ public sealed class BiosAgentElevationTests
                 Assert.False(bridgedOutcome.ElevationRequired);
             }
 
-            await serverTask2;
+
         }
 
         Assert.Empty(hostLauncher2.Calls);
@@ -1139,10 +1107,9 @@ public sealed class BiosAgentElevationTests
         // 4. Un-elevated + Legacy Agent (biosOperations: null -> Allowed == false) -> 0 Host fallback, LegacyAgentUnsupported == true.
         var hostLauncher4 = CreateGuardedLauncher();
         var agentLauncher4 = CreateGuardedLauncher();
-        var (server4, serverTask4, client4) = await StartPipeAsync(agentLauncher4, biosOps: null, cts.Token);
-        using (server4)
+        await using var server4 = await StartPipeAsync(agentLauncher4, biosOps: null, cts.Token);
+        var client4 = server4.Bridge;
         {
-            await using (client4)
             {
                 var commands4 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher4, isProcessElevated: false, elevatedBridge: client4);
                 var legacyOutcome = await BiosBitLockerSuspender.SuspendForOneRebootWithResultAsync(
@@ -1154,7 +1121,7 @@ public sealed class BiosAgentElevationTests
                 Assert.Contains("Update", legacyOutcome.Message ?? "", StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask4;
+
         }
 
         Assert.Empty(hostLauncher4.Calls);
@@ -1193,10 +1160,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher2 = CreateGuardedLauncher((_, _) => Task.FromResult(new ProcessResult(nextExitCode, $"exit-{nextExitCode}", "")));
         var ops2 = new AgentBiosOperations(agentLauncher2, new FakeSignatureVerifier(true), stagingRoot: adminRoot.Path);
 
-        var (server2, serverTask2, client2) = await StartPipeAsync(agentLauncher2, ops2, cts.Token);
-        using (server2)
+        await using var server2 = await StartPipeAsync(agentLauncher2, ops2, cts.Token);
+        var client2 = server2.Bridge;
         {
-            await using (client2)
             {
                 var commands2 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher2, isProcessElevated: false, elevatedBridge: client2);
 
@@ -1238,7 +1204,7 @@ public sealed class BiosAgentElevationTests
                 Assert.Equal(SystemCommandRunner.AgentFailedExitCode, nullReqRes.ExitCode);
             }
 
-            await serverTask2;
+
         }
 
         Assert.Empty(hostLauncher2.Calls);
@@ -1262,10 +1228,9 @@ public sealed class BiosAgentElevationTests
         // 4. Un-elevated + Legacy Agent (biosOperations: null) -> 0 Host fallback, clear update message.
         var hostLauncher4 = CreateGuardedLauncher();
         var agentLauncher4 = CreateGuardedLauncher();
-        var (server4, serverTask4, client4) = await StartPipeAsync(agentLauncher4, biosOps: null, cts.Token);
-        using (server4)
+        await using var server4 = await StartPipeAsync(agentLauncher4, biosOps: null, cts.Token);
+        var client4 = server4.Bridge;
         {
-            await using (client4)
             {
                 var commands4 = RecordingProcessLauncher.CreateCommandRunner(hostLauncher4, isProcessElevated: false, elevatedBridge: client4);
                 var legacyRes = await BiosInstallerRunner.RunInstallerAsync(
@@ -1279,7 +1244,7 @@ public sealed class BiosAgentElevationTests
                 Assert.Contains("Update", legacyRes.Message, StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask4;
+
         }
 
         Assert.Empty(hostLauncher4.Calls);
@@ -1315,10 +1280,9 @@ public sealed class BiosAgentElevationTests
         var installReq = CreateSampleInstallRequest();
         var agentReq = new BiosAgentInstallRequest("hp", BiosAgentInstallModes.HpBiosUpdRec, pkgPath, payload.Sha256);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token, agentLog.Logger);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token, agentLog.Logger);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var commands = RecordingProcessLauncher.CreateCommandRunner(
                     hostLauncher,
@@ -1348,7 +1312,6 @@ public sealed class BiosAgentElevationTests
                 Assert.DoesNotContain(secret, failRes.Message, StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask;
         }
 
         // Refusal/exception containing secret
@@ -1366,7 +1329,7 @@ public sealed class BiosAgentElevationTests
     }
 
     // -------------------------------------------------------------------------
-    // Group D — ElevationService Forwarding, Default Interface Methods & Framing
+    // Group D Ã¢â‚¬â€ ElevationService Forwarding, Default Interface Methods & Framing
     // -------------------------------------------------------------------------
 
     [Fact]
@@ -1532,7 +1495,7 @@ public sealed class BiosAgentElevationTests
     }
 
     // -------------------------------------------------------------------------
-    // Group E — Iteration 2 Security, Protocol, PII & Clamping Regressions
+    // Group E Ã¢â‚¬â€ Iteration 2 Security, Protocol, PII & Clamping Regressions
     // -------------------------------------------------------------------------
 
     [Fact]
@@ -1557,10 +1520,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, catOnlyVerifier, stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var res = await client.RunBiosInstallerAsync(
                     new BiosAgentInstallRequest(
@@ -1576,7 +1538,6 @@ public sealed class BiosAgentElevationTests
                 Assert.Contains("signature", res.Error ?? "", StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask;
         }
 
         // Only the staged .cab itself may be verified; no .cat verification and zero expand.exe/pnputil.exe invocations.
@@ -1675,10 +1636,9 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, new FakeSignatureVerifier(result: true), stagingRoot: adminRoot.Path);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 var res = await client.RunBiosInstallerAsync(
                     new BiosAgentInstallRequest(
@@ -1695,7 +1655,6 @@ public sealed class BiosAgentElevationTests
                 Assert.DoesNotContain(adminRoot.Path, res.Error, StringComparison.OrdinalIgnoreCase);
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
@@ -1726,10 +1685,9 @@ public sealed class BiosAgentElevationTests
             "\t" + payload.Sha256,
         };
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 foreach (var badSha in paddedHashes)
                 {
@@ -1747,7 +1705,6 @@ public sealed class BiosAgentElevationTests
                 }
             }
 
-            await serverTask;
         }
 
         Assert.Empty(agentLauncher.Calls);
@@ -1815,10 +1772,9 @@ public sealed class BiosAgentElevationTests
         });
         var ops = new AgentBiosOperations(agentLauncher);
 
-        var (server, serverTask, client) = await StartPipeAsync(agentLauncher, ops, testCts.Token);
-        using (server)
+        await using var server = await StartPipeAsync(agentLauncher, ops, testCts.Token);
+        var client = server.Bridge;
         {
-            await using (client)
             {
                 using var callCts = new CancellationTokenSource();
                 var inFlight = client.SuspendBitLockerAsync("C:", callCts.Token);
@@ -1831,13 +1787,13 @@ public sealed class BiosAgentElevationTests
                 // The pipe stays open (dropping it would end Admin Repair Mode in the UAC helper). The cancelled request's late
                 // answer is read in the background, so the next request gets its own answer, not that stale one.
                 Assert.True(client.IsConnected);
-                var ping = client.PingAsync(testCts.Token);
+                var ping = client.CheckCompatibilityAsync(ct: testCts.Token);
                 release.TrySetResult();
-                await ping;
+                var pingResult = await ping;
+                Assert.True(pingResult.IsCompatible, pingResult.Message);
                 Assert.True(client.IsConnected);
             }
 
-            await serverTask;
         }
     }
 
@@ -2034,27 +1990,12 @@ public sealed class BiosAgentElevationTests
                 : Task.FromResult(new ProcessResult(0, "", ""));
         });
 
-    private static async Task<(AdminPipeServer Server, Task ServerTask, AdminPipeClient Client)> StartPipeAsync(
+    private static Task<BiosGrpcTestPipe> StartPipeAsync(
         IProcessLauncher agentLauncher,
         IAgentBiosOperations? biosOps,
         CancellationToken ct,
-        ILogger? log = null)
-    {
-        var pipeName = $"rpd-bios-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            log: log,
-            biosOperations: biosOps);
-
-        var serverTask = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, serverTask, client);
-    }
+        ILogger? log = null) =>
+        BiosGrpcTestPipe.StartAsync("rpd-bios-test", agentLauncher, biosOps, ct, log);
 
     private static void AssertPathStrictlyInside(string candidatePath, string rootDir)
     {
