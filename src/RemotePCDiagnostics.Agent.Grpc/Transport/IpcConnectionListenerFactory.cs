@@ -60,7 +60,10 @@ internal sealed class NamedPipeConnectionListener(IpcEndPoint endPoint, ILogger 
                 pipeOpts,
                 inBufferSize: 65536,
                 outBufferSize: 65536,
-                security);
+                security,
+                HandleInheritability.None,
+                // Labelling the pipe for the sandboxed app needs WRITE_OWNER on this handle; without it Windows answers "access denied".
+                endPoint.PostCreatePipeHandle is null ? default : PipeAccessRights.TakeOwnership);
 
             return Prepared(secured);
         }
