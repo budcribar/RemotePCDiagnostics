@@ -296,8 +296,9 @@ internal sealed class WindowsAgentPlatform(
         {
             try
             {
+                var sessionInterceptor = new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false);
                 await RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.RunUntilCancelledAsync(
-                    pipeName, handlers, pipeCts.Token).ConfigureAwait(false);
+                    pipeName, handlers, pipeCts.Token, interceptor: sessionInterceptor).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (pipeCts.IsCancellationRequested) { }
             catch (Exception ex)
@@ -379,6 +380,7 @@ internal sealed class WindowsAgentPlatform(
             new RemotePCDiagnostics.Agent.Grpc.AgentControlHandlerDependencies
             {
                 StateFolder = RemotePCDiagnostics.Core.ProtectedState.Folder(),
+                AppFolder = workDir,
                 ChangeJournalFactory = () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(RemotePCDiagnostics.Core.Changes.FileChangeJournal.DefaultPath(), pipeLog),
                 SensorReader = sensorReader,
                 AwakeCoordinator = awake,
@@ -387,6 +389,15 @@ internal sealed class WindowsAgentPlatform(
                 AdminSettings = OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsAdminSettings(pipeLog) : null,
                 MachineTweaks = OperatingSystem.IsWindows() ? new RemotePCDiagnostics.Core.Session.WindowsMachineTweaks(pipeLog) : null,
                 BiosOperations = new RemotePCDiagnostics.Core.Session.AgentBiosOperations(launcher, log: pipeLog),
+                SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
+                {
+                    var runner = RemotePCDiagnostics.Core.Security.SecurityAuditModule.ElevatedRunner(workDir, pipeLog);
+                    var run = await runner(timeout ?? TimeSpan.FromMinutes(30), onlyIds, token).ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(run.Process.StdOut))
+                        report(100, run.Process.StdOut);
+                    var ok = !run.Process.TimedOut && run.Process.ExitCode == 0;
+                    return (ok, run.ReportCsv ?? string.Empty, ok ? null : (run.Process.StdErr ?? $"Exited with code {run.Process.ExitCode}."));
+                },
                 SelfUpdater = async (channel, relaunchArgs, token) =>
                 {
                     var parsedChannel = Enum.TryParse<RemotePCDiagnostics.Core.Session.AppUpdateChannel>(channel, ignoreCase: true, out var ch)

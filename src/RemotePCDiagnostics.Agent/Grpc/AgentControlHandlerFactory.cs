@@ -36,6 +36,8 @@ public sealed class AgentControlHandlerDependencies
     public string? StateFolder { get; init; }
     public Func<IChangeJournal>? ChangeJournalFactory { get; init; }
     public Func<CancellationToken, Task<CoreSensorSnapshot?>>? SensorReader { get; init; }
+    public Func<CancellationToken, Task<IReadOnlyList<RemotePCDiagnostics.Core.Areas.DriveHealth>?>>? DriveReader { get; init; }
+    public Func<CancellationToken, Task<RemotePCDiagnostics.Core.Security.DeviceEncryptionSupport?>>? EncryptionSupportReader { get; init; }
     public Func<(string? MachineId, string? Group)>? EnrollmentReader { get; init; }
     public string? AppFolder { get; init; }
     public IAgentNativeOps? NativeOps { get; init; }
@@ -74,8 +76,7 @@ public static class AgentControlHandlerFactory
             ? ProtectedState.Folder()
             : deps.StateFolder;
 
-        var journalFactory = deps.ChangeJournalFactory
-            ?? (() => new FileChangeJournal(FileChangeJournal.DefaultPath(), deps.Log));
+        var journalFactory = deps.ChangeJournalFactory;
 
         var launcher = deps.ProcessLauncher ?? new SystemProcessLauncher();
         var version = typeof(AgentControlHandlerFactory).Assembly.GetName().Version?.ToString() ?? "1.4.0";
@@ -119,6 +120,22 @@ public static class AgentControlHandlerFactory
                 {
                     var snapshot = await deps.SensorReader(ct).ConfigureAwait(false);
                     return CoreReadMappers.ToProto(snapshot);
+                },
+
+            ReadDrivesAsync = deps.DriveReader is null
+                ? null
+                : async ct =>
+                {
+                    var drives = await deps.DriveReader(ct).ConfigureAwait(false);
+                    return CoreReadMappers.ToProtoDriveList(drives);
+                },
+
+            ReadDeviceEncryptionSupportAsync = deps.EncryptionSupportReader is null
+                ? null
+                : async ct =>
+                {
+                    var support = await deps.EncryptionSupportReader(ct).ConfigureAwait(false);
+                    return CoreReadMappers.ToProto(support);
                 },
 
             ReadDefenderStatusAsync = deps.MachineTweaks is null
@@ -173,31 +190,51 @@ public static class AgentControlHandlerFactory
                 return OkOutcome($"Wrote {name}");
             },
 
-            ListJournalEntriesAsync = _ =>
-            {
-                var journal = journalFactory();
-                var response = new JournalListResponse();
-                foreach (var record in journal.All)
-                    response.Records.Add(ToProto(record));
-                return Task.FromResult(response);
-            },
+            ListJournalEntriesAsync = journalFactory is null
+                ? null
+                : _ =>
+                {
+                    var journal = journalFactory();
+                    var response = new JournalListResponse();
+                    foreach (var record in journal.All)
+                        response.Records.Add(ToProto(record));
+                    return Task.FromResult(response);
+                },
 
-            AddJournalEntryAsync = (record, _) =>
-            {
-                var journal = journalFactory();
-                journal.Add(FromProto(record));
-                return Task.FromResult(OkOutcome("Added journal entry"));
-            },
+            AddJournalEntryAsync = journalFactory is null
+                ? null
+                : (record, _) =>
+                {
+                    var journal = journalFactory();
+                    journal.Add(FromProto(record));
+                    return Task.FromResult(OkOutcome("Added journal entry"));
+                },
 
-            RemoveJournalEntryAsync = (changeId, _) =>
-            {
-                if (!Guid.TryParse(changeId, out var id))
-                    throw new RpcException(new Status(StatusCode.InvalidArgument, "change_id must be a valid GUID."));
+            RemoveJournalEntryAsync = journalFactory is null
+                ? null
+                : (changeId, _) =>
+                {
+                    if (!Guid.TryParse(changeId, out var id))
+                        throw new RpcException(new Status(StatusCode.InvalidArgument, "change_id must be a valid GUID."));
 
-                var journal = journalFactory();
-                journal.Remove(id);
-                return Task.FromResult(OkOutcome("Removed journal entry"));
-            },
+                    var journal = journalFactory();
+                    var existed = journal.All.Any(r => r.Id == id);
+                    if (!existed)
+                    {
+                        return Task.FromResult(new OperationOutcome
+                        {
+                            Result = new OperationResult
+                            {
+                                Ok = false,
+                                ErrorCode = ErrorCode.Failed,
+                                Error = $"Journal entry '{changeId}' was not found."
+                            }
+                        });
+                    }
+
+                    journal.Remove(id);
+                    return Task.FromResult(OkOutcome("Removed journal entry"));
+                },
 
             GetAwakeStatusAsync = deps.AwakeCoordinator is null
                 ? null
@@ -347,7 +384,9 @@ public static class AgentControlHandlerFactory
             SetScheduledTaskAsync = async (req, ct) =>
             {
                 var r = await AppRemovalAgent.SetScheduledTaskAsync(launcher, req.TaskPath, req.Enabled, ct).ConfigureAwait(false);
-                var detail = new AppRemovalDetail { TaskState = r.TaskState ?? string.Empty };
+                var detail = new AppRemovalDetail();
+                if (!string.IsNullOrEmpty(r.TaskState))
+                    detail.TaskState = r.TaskState;
                 return new OperationOutcome
                 {
                     Result = new OperationResult
@@ -572,7 +611,196 @@ public static class AgentControlHandlerFactory
                         Error = result.TimedOut ? "Command timed out." : (ok ? string.Empty : (result.StdErr ?? $"Exited with code {result.ExitCode}."))
                     }
                 };
-            }
+            },
+
+            GetServiceStateAsync = async (serviceName, ct) =>
+            {
+                var pr = await launcher.RunAsync("systemctl", ["is-active", serviceName], TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+                var state = (pr.StdOut ?? string.Empty).Trim();
+                return CoreReadMappers.CreateServiceState(pr.ExitCode == 0 && string.Equals(state, "active", StringComparison.OrdinalIgnoreCase), state);
+            },
+
+            SetPowerSettingAsync = async (req, ct) =>
+            {
+                if (req.Value is < 0 or > 100)
+                    return RefusedOutcome("Power setting value must be between 0 and 100.");
+                var pr = await launcher.RunAsync("powercfg.exe", ["/setacvalueindex", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCTHROTTLEMAX", req.Value.ToString()], TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
+                if (pr.ExitCode == 0 && (!req.HasActivateIfActive || req.ActivateIfActive))
+                    await launcher.RunAsync("powercfg.exe", ["/setactive", "SCHEME_CURRENT"], TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+                return FromProcessResult(pr);
+            },
+
+            SyncSystemTimeAsync = async (req, ct) =>
+            {
+                var (exe, args) = req.Mode switch
+                {
+                    SyncSystemTimeRequest.Types.Mode.ResyncNow => ("w32tm.exe", new[] { "/resync", "/force" }),
+                    SyncSystemTimeRequest.Types.Mode.EnableNtp => ("timedatectl", new[] { "set-ntp", "true" }),
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported SyncSystemTime mode."))
+                };
+                return FromProcessResult(await launcher.RunAsync(exe, args, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false));
+            },
+
+            ManageShutdownAsync = async (req, ct) =>
+            {
+                var (exe, args) = req.ActionCase switch
+                {
+                    ShutdownRequest.ActionOneofCase.Abort => OperatingSystem.IsWindows()
+                        ? ("shutdown.exe", new[] { "/a" })
+                        : ("shutdown", new[] { "-c" }),
+                    ShutdownRequest.ActionOneofCase.Restart => OperatingSystem.IsWindows()
+                        ? ("shutdown.exe", new[] { req.Restart.ReopenApps ? "/g" : "/r", "/t", Math.Clamp(req.Restart.DelaySeconds, 0, 600).ToString() })
+                        : ("shutdown", new[] { "-r", req.Restart.DelaySeconds <= 0 ? "now" : $"+{Math.Max(1, req.Restart.DelaySeconds / 60)}" }),
+                    ShutdownRequest.ActionOneofCase.RestartToFirmwareSetup => ("systemctl", new[] { "reboot", "--firmware-setup" }),
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "ShutdownRequest.action must be set."))
+                };
+                return FromProcessResult(await launcher.RunAsync(exe, args, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false));
+            },
+
+            RunNetworkToolAsync = async (req, ct) =>
+            {
+                var (exe, args) = req.Action switch
+                {
+                    NetworkToolRequest.Types.Action.IpconfigFlushDns => ("ipconfig.exe", new[] { "/flushdns" }),
+                    NetworkToolRequest.Types.Action.IpconfigRenew => ("ipconfig.exe", new[] { "/renew" }),
+                    NetworkToolRequest.Types.Action.NetshWlanInterfaces => ("netsh.exe", new[] { "wlan", "show", "interfaces" }),
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported NetworkTool action."))
+                };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.NetworkToolDefaultMs);
+                return FromProcessResult(await launcher.RunAsync(exe, args, timeout, ct).ConfigureAwait(false));
+            },
+
+            RunPowerCfgAsync = async (req, ct) =>
+            {
+                string[] args = req.ActionCase switch
+                {
+                    PowerCfgRequest.ActionOneofCase.Read => req.Read switch
+                    {
+                        PowerCfgRead.ActiveScheme => ["/getactivescheme"],
+                        PowerCfgRead.SleepStates => ["/availablesleepstates"],
+                        PowerCfgRead.Requests => ["/requests"],
+                        PowerCfgRead.WakeTimers => ["/waketimers"],
+                        PowerCfgRead.LastWake => ["/lastwake"],
+                        PowerCfgRead.WakeArmedDevices => ["/devicequery", "wake_armed"],
+                        _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported PowerCfgRead value."))
+                    },
+                    PowerCfgRequest.ActionOneofCase.SetActiveSchemeGuid => ["/setactive", req.SetActiveSchemeGuid],
+                    PowerCfgRequest.ActionOneofCase.DisableDeviceWake => ["/devicedisablewake", req.DisableDeviceWake],
+                    PowerCfgRequest.ActionOneofCase.EnableDeviceWake => ["/deviceenablewake", req.EnableDeviceWake],
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerCfgRequest.action must be set."))
+                };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.PowerCfgDefaultMs);
+                return FromProcessResult(await launcher.RunAsync("powercfg.exe", args, timeout, ct).ConfigureAwait(false));
+            },
+
+            QueryEventLogAsync = async (req, ct) =>
+            {
+                var args = new List<string> { "qe", req.Channel };
+                if (req.HasXpathQuery && !string.IsNullOrWhiteSpace(req.XpathQuery))
+                {
+                    args.Add($"/q:{req.XpathQuery}");
+                }
+                if (req.HasMaxEvents && req.MaxEvents > 0)
+                {
+                    args.Add($"/c:{req.MaxEvents}");
+                }
+                if (req.HasReverseDirection)
+                {
+                    args.Add($"/rd:{(req.ReverseDirection ? "true" : "false")}");
+                }
+                args.Add(req.Format switch
+                {
+                    EventLogQueryRequest.Types.Format.RenderedXml => "/f:RenderedXml",
+                    EventLogQueryRequest.Types.Format.Xml => "/f:XML",
+                    EventLogQueryRequest.Types.Format.Text => "/f:Text",
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported EventLogQuery format."))
+                });
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.EventLogQueryDefaultMs);
+                return FromProcessResult(await launcher.RunAsync("wevtutil.exe", args, timeout, ct).ConfigureAwait(false));
+            },
+
+            RunPnpToolAsync = async (req, ct) =>
+            {
+                string[] args = req.ActionCase switch
+                {
+                    PnpToolRequest.ActionOneofCase.ScanDevices => ["/scan-devices"],
+                    PnpToolRequest.ActionOneofCase.EnumDrivers => ["/enum-drivers"],
+                    PnpToolRequest.ActionOneofCase.RestartDeviceInstanceId => ["/restart-device", req.RestartDeviceInstanceId],
+                    PnpToolRequest.ActionOneofCase.EnableDeviceInstanceId => ["/enable-device", req.EnableDeviceInstanceId],
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "PnpToolRequest.action must be set."))
+                };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.PnpToolDefaultMs);
+                return FromProcessResult(await launcher.RunAsync("pnputil.exe", args, timeout, ct).ConfigureAwait(false));
+            },
+
+            GetSystemInfoToolAsync = async (req, ct) =>
+            {
+                var (exe, args) = req.Tool switch
+                {
+                    SystemInfoToolRequest.Types.Tool.TpmDeviceInfo => ("tpmtool.exe", new[] { "getdeviceinformation" }),
+                    SystemInfoToolRequest.Types.Tool.DsregcmdStatus => ("dsregcmd.exe", new[] { "/status" }),
+                    SystemInfoToolRequest.Types.Tool.W32TmQueryStatus => ("w32tm.exe", new[] { "/query", "/status" }),
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported SystemInfoTool value."))
+                };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SystemInfoToolDefaultMs);
+                return FromProcessResult(await launcher.RunAsync(exe, args, timeout, ct).ConfigureAwait(false));
+            },
+
+            RunDiskCleanupAsync = async (req, report, ct) =>
+            {
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.DiskCleanupDefaultMs);
+                var pr = await launcher.RunAsync("cleanmgr.exe", ["/verylowdisk"], timeout, ct, outputLine: line => report(null, line)).ConfigureAwait(false);
+                return FromProcessResult(pr);
+            },
+
+            EnableFirewallAsync = async (_, ct) =>
+                FromProcessResult(await launcher.RunAsync("ufw", ["--force", "enable"], TimeSpan.FromSeconds(60), ct).ConfigureAwait(false)),
+
+            RunLinuxPackageActionAsync = async (req, report, ct) =>
+            {
+                var (exe, args) = req.Action switch
+                {
+                    LinuxPackageActionRequest.Types.Action.AptUpdate => ("apt-get", new[] { "update" }),
+                    LinuxPackageActionRequest.Types.Action.AptUpgrade => ("apt-get", new[] { "upgrade", "-y" }),
+                    LinuxPackageActionRequest.Types.Action.AptUpgradeFixMissing => ("apt-get", new[] { "upgrade", "-y", "--fix-missing" }),
+                    LinuxPackageActionRequest.Types.Action.DnfUpgrade => ("dnf", new[] { "upgrade", "-y" }),
+                    LinuxPackageActionRequest.Types.Action.UbuntuDriversInstall => ("ubuntu-drivers", new[] { "install" }),
+                    LinuxPackageActionRequest.Types.Action.UbuntuDriversAutoinstall => ("ubuntu-drivers", new[] { "autoinstall" }),
+                    LinuxPackageActionRequest.Types.Action.EnableDnfAutomaticTimer => ("systemctl", new[] { "enable", "--now", "dnf-automatic.timer" }),
+                    LinuxPackageActionRequest.Types.Action.InstallAllowlistedPackage => BuildLinuxPackageInstallCommand(req.PackageManager, req.Package),
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported LinuxPackageAction action."))
+                };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.LinuxPackageActionDefaultMs);
+                var pr = await launcher.RunAsync(exe, args, timeout, ct, outputLine: line => report(null, line)).ConfigureAwait(false);
+                return FromProcessResult(pr);
+            },
+
+            RunSmartCtlAsync = async (req, ct) =>
+            {
+                var args = req.Action switch
+                {
+                    SmartCtlRequest.Types.Action.QueryHealth => new[] { "-j", "-a", req.DevicePath },
+                    SmartCtlRequest.Types.Action.QueryHealthWithCaps => new[] { "-j", "-x", req.DevicePath },
+                    SmartCtlRequest.Types.Action.StartShortTest => new[] { "-t", "short", req.DevicePath },
+                    SmartCtlRequest.Types.Action.StartLongTest => new[] { "-t", "long", req.DevicePath },
+                    SmartCtlRequest.Types.Action.AbortTest => new[] { "-X", req.DevicePath },
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported SmartCtl action."))
+                };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SmartCtlDefaultMs);
+                return FromProcessResult(await launcher.RunAsync("smartctl", args, timeout, ct).ConfigureAwait(false));
+            },
+
+            SampleBlockDeviceSurfaceAsync = async (req, ct) =>
+            {
+                if (req.BlockSizeBytes <= 0 || req.SkipBytes < 0)
+                    return RefusedOutcome("Invalid block size or skip offset.");
+                var args = new[] { $"if={req.DevicePath}", "of=/dev/null", $"bs={req.BlockSizeBytes}", "count=1", $"skip={req.SkipBytes / req.BlockSizeBytes}", "iflag=direct" };
+                var timeout = OperationTimeouts.ResolveTimeout(req.HasTimeoutMs ? req.TimeoutMs : null, OperationTimeouts.SurfaceSampleDefaultMs);
+                return FromProcessResult(await launcher.RunAsync("dd", args, timeout, ct).ConfigureAwait(false));
+            },
+
+            RefreshFirmwareCatalogAsync = async (_, ct) =>
+                FromProcessResult(await launcher.RunAsync("fwupdmgr", ["refresh", "--force"], TimeSpan.FromMinutes(2), ct).ConfigureAwait(false)),
         });
     }
 
@@ -747,6 +975,47 @@ public static class AgentControlHandlerFactory
             }),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemFileRepairRequest.action must be set."))
         };
+
+    private static OperationOutcome FromProcessResult(ProcessResult pr)
+    {
+        var ok = !pr.TimedOut && pr.ExitCode == 0;
+        return new OperationOutcome
+        {
+            Result = new OperationResult
+            {
+                Ok = ok,
+                ErrorCode = pr.TimedOut ? ErrorCode.TimedOut : (ok ? ErrorCode.Unspecified : ErrorCode.Failed),
+                ExitCode = pr.ExitCode,
+                StdOut = pr.StdOut ?? string.Empty,
+                StdErr = pr.StdErr ?? string.Empty,
+                Error = pr.TimedOut ? "Command timed out." : (ok ? string.Empty : (pr.StdErr ?? $"Exited with code {pr.ExitCode}."))
+            }
+        };
+    }
+
+    private static (string Exe, string[] Args) BuildLinuxPackageInstallCommand(
+        LinuxPackageActionRequest.Types.PackageManager manager,
+        LinuxPackageActionRequest.Types.Package pkg)
+    {
+        var pkgName = pkg switch
+        {
+            LinuxPackageActionRequest.Types.Package.LinuxFirmware => "linux-firmware",
+            LinuxPackageActionRequest.Types.Package.UnattendedUpgrades => "unattended-upgrades",
+            LinuxPackageActionRequest.Types.Package.DnfAutomatic => "dnf-automatic",
+            LinuxPackageActionRequest.Types.Package.Smartmontools => "smartmontools",
+            LinuxPackageActionRequest.Types.Package.Ffmpeg => "ffmpeg",
+            _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported Linux package."))
+        };
+
+        return manager switch
+        {
+            LinuxPackageActionRequest.Types.PackageManager.Apt => ("apt-get", ["install", "-y", pkgName]),
+            LinuxPackageActionRequest.Types.PackageManager.Dnf => ("dnf", ["install", "-y", pkgName]),
+            LinuxPackageActionRequest.Types.PackageManager.Pacman => ("pacman", ["-S", "--noconfirm", pkgName]),
+            LinuxPackageActionRequest.Types.PackageManager.Zypper => ("zypper", ["install", "-y", pkgName]),
+            _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported Linux package manager."))
+        };
+    }
 
     private static OperationOutcome OkOutcome(string message) => new()
     {

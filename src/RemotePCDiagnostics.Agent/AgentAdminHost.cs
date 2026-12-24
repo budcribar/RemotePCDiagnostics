@@ -175,6 +175,7 @@ internal static class AgentAdminHost
                 var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
                 {
                     StateFolder = ProtectedState.Folder(),
+                    AppFolder = AppContext.BaseDirectory,
                     ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
                     SensorReader = sensorReader,
                     AwakeCoordinator = awake,
@@ -183,6 +184,15 @@ internal static class AgentAdminHost
                     AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
                     MachineTweaks = machineTweaks,
                     BiosOperations = new AgentBiosOperations(launcher, log: log),
+                    SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
+                    {
+                        var runner = SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log);
+                        var run = await runner(timeout ?? TimeSpan.FromMinutes(30), onlyIds, token).ConfigureAwait(false);
+                        if (!string.IsNullOrWhiteSpace(run.Process.StdOut))
+                            report(100, run.Process.StdOut);
+                        var ok = !run.Process.TimedOut && run.Process.ExitCode == 0;
+                        return (ok, run.ReportCsv ?? string.Empty, ok ? null : (run.Process.StdErr ?? $"Exited with code {run.Process.ExitCode}."));
+                    },
                     SelfUpdater = async (channel, relaunchArgs, token) =>
                     {
                         var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
@@ -192,11 +202,12 @@ internal static class AgentAdminHost
                     Log = log,
                 });
 
+                var perSessionInterceptor = new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false);
                 var serverTask = Task.Run(async () =>
                 {
                     try
                     {
-                        await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, workerCts.Token).ConfigureAwait(false);
+                        await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, workerCts.Token, interceptor: perSessionInterceptor).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception ex)
@@ -303,6 +314,7 @@ internal static class AgentAdminHost
                     var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
                     {
                         StateFolder = ProtectedState.Folder(),
+                        AppFolder = AppContext.BaseDirectory,
                         ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
                         SensorReader = sensorReader,
                         AwakeCoordinator = awake,
@@ -311,6 +323,15 @@ internal static class AgentAdminHost
                         AdminSettings = OperatingSystem.IsWindows() ? new WindowsAdminSettings(log) : null,
                         MachineTweaks = machineTweaks,
                         BiosOperations = new AgentBiosOperations(launcher, log: log),
+                        SecurityAuditorWithTimeout = async (onlyIds, timeout, report, token) =>
+                    {
+                        var runner = SecurityAuditModule.ElevatedRunner(AppContext.BaseDirectory, log);
+                        var run = await runner(timeout ?? TimeSpan.FromMinutes(30), onlyIds, token).ConfigureAwait(false);
+                        if (!string.IsNullOrWhiteSpace(run.Process.StdOut))
+                            report(100, run.Process.StdOut);
+                        var ok = !run.Process.TimedOut && run.Process.ExitCode == 0;
+                        return (ok, run.ReportCsv ?? string.Empty, ok ? null : (run.Process.StdErr ?? $"Exited with code {run.Process.ExitCode}."));
+                    },
                         SelfUpdater = async (channel, relaunchArgs, token) =>
                         {
                             var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
@@ -320,7 +341,8 @@ internal static class AgentAdminHost
                         Log = log,
                     });
 
-                    await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, cts.Token).ConfigureAwait(false);
+                    var helperInterceptor = new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false);
+                    await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, cts.Token, interceptor: helperInterceptor).ConfigureAwait(false);
                     return ExitOk;
                 }
                 catch (OperationCanceledException)
