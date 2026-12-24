@@ -132,6 +132,8 @@ public sealed class WindowsPlatform : IRpcdPlatform
 #endif
         services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
         services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
+        if (RemotePCDiagnostics.Agent.Grpc.Client.GrpcBridgeFactory.ResolveEndpoint() is { } agentGrpcEndpoint)
+            services.AddSingleton<IAgentDomainReadSource>(_ => RemotePCDiagnostics.Agent.Grpc.Client.GrpcDomainReadSource.Create(agentGrpcEndpoint));
         // Startup apps, services, hibernation, Fast Startup and DNS changes that need administrator rights: made by the Agent.
         services.AddSingleton<IAdminSettingsBackend>(sp => new AgentAdminSettings(sp.GetRequiredService<IElevatedCommandBridge>()));
         // HKLM policy values, extension blocklists, the page file and Defender exclusions: made by the Agent too.

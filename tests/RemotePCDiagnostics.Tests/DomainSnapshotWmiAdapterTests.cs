@@ -1,0 +1,113 @@
+using RemotePCDiagnostics.Core.DataSources;
+using RemotePCDiagnostics.Core.Session;
+
+namespace RemotePCDiagnostics.Tests;
+
+public sealed class DomainSnapshotWmiAdapterTests
+{
+    [Fact]
+    public async Task DispatchesHardwareDriversResourcesNetworkBatterySecurityAndRestorePoints()
+    {
+        var adapter = new DomainSnapshotWmiAdapter(new FakeDomainReadSource());
+
+        var cs = await adapter.QueryAsync(@"root\cimv2", "SELECT Manufacturer, Model FROM Win32_ComputerSystem");
+        Assert.True(cs.Success);
+        Assert.Equal("Dell", cs.Rows![0].Values["Manufacturer"].GetString());
+
+        var drv = await adapter.QueryAsync(@"root\cimv2", "SELECT DeviceName FROM Win32_PnPSignedDriver");
+        Assert.True(drv.Success);
+        Assert.Equal("Audio", drv.Rows![0].Values["DeviceName"].GetString());
+
+        var proc = await adapter.QueryAsync(@"root\cimv2", "SELECT ProcessId, Name FROM Win32_Process");
+        Assert.True(proc.Success);
+        Assert.Equal(42, proc.Rows![0].Values["ProcessId"].GetInt32());
+
+        var net = await adapter.QueryAsync(@"root\cimv2", "SELECT IPAddress FROM Win32_NetworkAdapterConfiguration");
+        Assert.True(net.Success);
+        Assert.Equal("10.0.0.2", net.Rows![0].Values["IPAddress"][0].GetString());
+
+        var bat = await adapter.QueryAsync(@"root\cimv2", "SELECT EstimatedChargeRemaining FROM Win32_Battery");
+        Assert.True(bat.Success);
+        Assert.Equal(90, bat.Rows![0].Values["EstimatedChargeRemaining"].GetInt32());
+
+        var av = await adapter.QueryAsync(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct");
+        Assert.True(av.Success);
+        Assert.Equal("Defender", av.Rows![0].Values["displayName"].GetString());
+
+        var rp = await adapter.QueryAsync(@"root\default", "SELECT SequenceNumber FROM SystemRestore");
+        Assert.True(rp.Success);
+        Assert.Equal(5, rp.Rows![0].Values["SequenceNumber"].GetInt32());
+    }
+
+    [Fact]
+    public async Task PropagatesFieldLevelProblem_AndFailsOnUnmappedClass()
+    {
+        var adapter = new DomainSnapshotWmiAdapter(new FakeDomainReadSource(servicesError: "Access denied (0x5)"));
+
+        var svc = await adapter.QueryAsync(@"root\cimv2", "SELECT Name FROM Win32_Service");
+        Assert.False(svc.Success);
+        Assert.Equal("Access denied (0x5)", svc.Error);
+
+        var bios = await adapter.QueryAsync(@"root\cimv2", "SELECT Manufacturer FROM Win32_BIOS");
+        Assert.True(bios.Success);
+        Assert.Equal("Dell", bios.Rows![0].Values["Manufacturer"].GetString());
+
+        var unknown = await adapter.QueryAsync(@"root\cimv2", "SELECT * FROM Win32_UnknownThing");
+        Assert.False(unknown.Success);
+        Assert.Contains("Win32_UnknownThing", unknown.Error);
+    }
+
+    private sealed class FakeDomainReadSource(string? servicesError = null) : IAgentDomainReadSource
+    {
+        public Task<DomainReadSnapshot<HardwareInventoryData>> ReadHardwareInventoryAsync(CancellationToken ct = default)
+        {
+            var data = new HardwareInventoryData(
+                Computer: new ComputerSystemFact("Dell", "XPS 15", 16_000_000_000, "WORKGROUP", "XPS"),
+                Product: null,
+                Baseboard: null,
+                Bios: new BiosFact("Dell", "1.0", "2026", "SN1", "1.0"),
+                ChassisTypes: [10],
+                Cpus: [],
+                MemoryModules: [],
+                DiskDrives: [],
+                LogicalDisks: [],
+                Gpus: [],
+                NetworkAdapters: [],
+                Os: null,
+                InstalledUpdates: [],
+                Services: []);
+            var problems = servicesError is null ? [] : new[] { new DomainReadProblem("services", servicesError) };
+            return Task.FromResult(new DomainReadSnapshot<HardwareInventoryData>(problems.Length == 0, data, problems, servicesError));
+        }
+
+        public Task<DomainReadSnapshot<DeviceDriversData>> ReadDeviceDriversAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<DeviceDriversData>(true,
+                new DeviceDriversData([], [new DeviceDriverFact("Audio", "id", "MEDIA", "Realtek", "Realtek", "1.0", "2026", true, "OK", 0, [])], [], []), []));
+
+        public Task<DomainReadSnapshot<ResourceUsageData>> ReadResourceUsageAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<ResourceUsageData>(true,
+                new ResourceUsageData(null, null, null, null, 8, [], [new ProcessUsageFact(42, "rpcd", 1024, 512, 1, 2, 10, 2)]), []));
+
+        public Task<DomainReadSnapshot<NetworkAdaptersData>> ReadNetworkAdaptersAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<NetworkAdaptersData>(true,
+                new NetworkAdaptersData([new NetworkAdapterFact("eth0", "Ethernet", "NIC", "AA:BB", "Up", true, 1_000_000_000, "", ["10.0.0.2"], [], [], true, "1.0", "pnp", null, null, null, null, null, null)], [], []), []));
+
+        public Task<DomainReadSnapshot<CrashInfoData>> ReadCrashInfoAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<CrashInfoData>(true, new CrashInfoData([], null, [], []), []));
+
+        public Task<DomainReadSnapshot<BatteryInfoData>> ReadBatteryInfoAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<BatteryInfoData>(true,
+                new BatteryInfoData([new BatteryUnitFact("b0", "BAT0", "OEM", "SN", "Li-Ion", 90, null, null, null, null, null, null, null, null, null, null, null, null)], true, null, null, null, null, [], [], []), []));
+
+        public Task<DomainReadSnapshot<SecurityPostureData>> ReadSecurityPostureAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<SecurityPostureData>(true,
+                new SecurityPostureData("C:", null, null, [new AntivirusProductFact("Defender", 397568)], [], [], []), []));
+
+        public Task<DomainReadSnapshot<BiosSettingsData>> ReadBiosSettingsAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<BiosSettingsData>(true, new BiosSettingsData("Dell", []), []));
+
+        public Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DomainReadSnapshot<RestorePointsData>(true,
+                new RestorePointsData([new RestorePointFact(5, "Update", DateTimeOffset.UtcNow, "MODIFY_SETTINGS")]), []));
+    }
+}

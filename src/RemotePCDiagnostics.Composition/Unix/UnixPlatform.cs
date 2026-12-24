@@ -54,6 +54,8 @@ public sealed class UnixPlatform(UnixFolders folders, Action? exitForUpdate = nu
                         ct: ct).ConfigureAwait(false)).Bridge));
             services.AddSingleton<IElevationContext>(sp => sp.GetRequiredService<ElevationService>());
             services.AddSingleton<IElevatedCommandBridge>(sp => sp.GetRequiredService<ElevationService>());
+            if (RemotePCDiagnostics.Agent.Grpc.Client.GrpcBridgeFactory.ResolveEndpoint() is { } agentGrpcEndpoint)
+                services.AddSingleton<IAgentDomainReadSource>(_ => RemotePCDiagnostics.Agent.Grpc.Client.GrpcDomainReadSource.Create(agentGrpcEndpoint));
         }
         else
         {
