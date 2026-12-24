@@ -293,4 +293,25 @@ public sealed class ResultStorePersistenceTests : IDisposable
             alc.Unload();
         }
     }
+
+    [Fact]
+    public async Task AttachInBackground_restores_saved_entries_without_overwriting_live_results()
+    {
+        var store1 = new ResultStore();
+        new ResultStorePersistence(FilePath).Attach(store1);
+        store1.Set(new DiagnosticResult("CheckA", DiagnosticStatus.Ok, "Saved A", DateTimeOffset.UtcNow));
+        store1.Set(new DiagnosticResult("CheckB", DiagnosticStatus.Warning, "Saved B", DateTimeOffset.UtcNow));
+
+        var store2 = new ResultStore();
+        // A live result already stored before the background load runs must win over stale disk state.
+        store2.Set(new DiagnosticResult("CheckA", DiagnosticStatus.Error, "Live A", DateTimeOffset.UtcNow));
+
+        var restored = await new ResultStorePersistence(FilePath).AttachInBackground(store2);
+
+        Assert.Equal(1, restored);
+        Assert.Equal("Live A", store2.Get("CheckA").Message);
+        Assert.False(store2.IsRestored("CheckA"));
+        Assert.Equal("Saved B", store2.Get("CheckB").Message);
+        Assert.True(store2.IsRestored("CheckB"));
+    }
 }

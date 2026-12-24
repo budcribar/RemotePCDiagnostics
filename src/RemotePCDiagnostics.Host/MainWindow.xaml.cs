@@ -102,6 +102,7 @@ public partial class MainWindow : Window
         var provider = _provider = services.BuildServiceProvider();
         StartupProfiler.Mark("BuildServiceProvider:Done");
         var diag = provider.GetRequiredService<DiagnosticsService>();
+        StartupProfiler.Mark("DiagnosticsService:Done");
         provider.GetService<DesktopSessionRelauncher>()?.BindWindowClose(() => Dispatcher.BeginInvoke(Close));
         var elevation = provider.GetService<ElevationService>();
         if (elevation is not null)
@@ -172,6 +173,7 @@ public partial class MainWindow : Window
             elevation.Changed += OnElevationChanged;
             if (elevation.IsAdminHelperConnected) OnElevationChanged(); // connected before this subscribed
         }
+        StartupProfiler.Mark("ElevationService:Done");
         Resources.Add("services", provider);
         var fullscreenService = provider.GetService<IFullscreenService>();
         if (fullscreenService is not null)
@@ -203,6 +205,7 @@ public partial class MainWindow : Window
             _ = Task.Run(() => App.Event(RemotePCDiagnostics.Core.Logging.LogEventIds.TestResult, rec.Success ? RemotePCDiagnostics.Core.Logging.LogLevel.Information : RemotePCDiagnostics.Core.Logging.LogLevel.Warning, RemotePCDiagnostics.Core.History.HistorySummary.FormatRemediationEvent(rec, _machine.Value, eventContext.AppVersion)));
             if (rec.Actor == ServiceActor.Remote && !RebootResumeCoordinator.IsPostRebootComparison(rec)) App.Log($"Remote user ran an automated fix: {rec.Message.TrimEnd('.')}.");
         };
+        StartupProfiler.Mark("ServicesResolved:Done");
 
         // The hardware inventory is the exception: the Dashboard header (model, processor, memory) shows it, so read it right away
         // instead of leaving the header on "Querying hardware…" until someone runs the checks.
@@ -215,6 +218,7 @@ public partial class MainWindow : Window
 #endif
         _ = AutoRun.ReadHardwareInventoryAsync(diag, provider.GetRequiredService<ResultStore>(), App.Loggers.CreateLogger(typeof(AutoRun).FullName!),
             elevation is null ? null : () => elevation.IsAdminHelperConnected, noAgent, TimeSpan.FromSeconds(30));
+        StartupProfiler.Mark("HardwareInventoryDispatched");
 
         // Checks don't run by themselves on launch: they run when the person, a remote user or an AI agent asks. REMOTEPC_AUTORUN=1
         // brings back the old launch-time run (development and demos); StartEnabledChecksAsync returns at once when it is off.

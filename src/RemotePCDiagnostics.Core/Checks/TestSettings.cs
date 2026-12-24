@@ -60,12 +60,39 @@ public sealed class TestSettingsService
     private readonly ITestSettingsStore _store;
     private readonly object _gate = new();
     private PcTestSettings _state;
+    private int _stateVersion;
 
     public TestSettingsService(ITestSettingsStore store)
     {
         _store = store;
-        _state = store.Load() ?? new PcTestSettings();
+        var saved = store.Load();
+        _state = saved ?? new PcTestSettings();
+        InitialLoad = Task.FromResult(saved is not null);
     }
+
+    /// <summary>
+    /// Creates a settings service that starts with defaults immediately and loads from <paramref name="store"/> on a background thread
+    /// (avoiding blocking the UI thread on Agent IPC/gRPC during startup). Raises <see cref="Changed"/> once loaded.
+    /// </summary>
+    public TestSettingsService(ITestSettingsStore store, bool loadInBackground)
+    {
+        _store = store;
+        if (loadInBackground)
+        {
+            _state = new PcTestSettings();
+            var startVersion = 0;
+            InitialLoad = Task.Run(() => ReloadIfUnchanged(startVersion));
+        }
+        else
+        {
+            var saved = store.Load();
+            _state = saved ?? new PcTestSettings();
+            InitialLoad = Task.FromResult(saved is not null);
+        }
+    }
+
+    /// <summary>Completes once the initial load (synchronous or background) has finished.</summary>
+    public Task<bool> InitialLoad { get; }
 
     public event Action? Changed;
 
@@ -102,7 +129,27 @@ public sealed class TestSettingsService
     {
         var saved = _store.Load();
         if (saved is null) return false;
-        lock (_gate) _state = saved;
+        lock (_gate)
+        {
+            _state = saved;
+            _stateVersion++;
+        }
+        Raise();
+        return true;
+    }
+
+    private bool ReloadIfUnchanged(int expectedVersion)
+    {
+        PcTestSettings? saved;
+        try { saved = _store.Load(); }
+        catch { return false; }
+        if (saved is null) return false;
+        lock (_gate)
+        {
+            if (_stateVersion != expectedVersion) return false;
+            _state = saved;
+            _stateVersion++;
+        }
         Raise();
         return true;
     }
@@ -137,6 +184,7 @@ public sealed class TestSettingsService
             next = change(_state).Normalized();
             if (PcTestSettingsJson.ToJson(next) == PcTestSettingsJson.ToJson(_state)) return;
             _state = next;
+            _stateVersion++;
         }
         _store.Save(next);
         Raise();
