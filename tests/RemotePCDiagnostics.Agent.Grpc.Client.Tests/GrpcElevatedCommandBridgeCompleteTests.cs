@@ -27,7 +27,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
     public async Task ReadSensorsAndDrives_MapNullableFieldsAccurately()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, ProtoSensorSnapshot>("/rpcd.agent.v1.AgentControl/ReadSensors", _ =>
+        invoker.OnUnary<ReadSensorsRequest, ProtoSensorSnapshot>("/rpcd.agent.v1.AgentControl/ReadSensors", _ =>
         {
             var snap = new ProtoSensorSnapshot { IsElevated = true, Note = "ok" };
             snap.Readings.Add(new ProtoSensorReading
@@ -42,7 +42,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
             snap.Readings.Add(new ProtoSensorReading { SensorName = "Added by a newer Agent", SensorType = (ProtoSensorKind)99, Value = 900 });
             return snap;
         });
-        invoker.OnUnary<Empty, DriveListResponse>("/rpcd.agent.v1.AgentControl/ReadDrives", _ =>
+        invoker.OnUnary<ReadDrivesRequest, DriveListResponse>("/rpcd.agent.v1.AgentControl/ReadDrives", _ =>
         {
             var resp = new DriveListResponse();
             resp.Drives.Add(new ProtoDriveHealth
@@ -146,7 +146,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
         var now = Timestamp.FromDateTimeOffset(DateTimeOffset.UtcNow);
         invoker.OnUnary<ProtoAwakeLeaseRequest, ProtoKeepAwakeSnapshot>("/rpcd.agent.v1.AgentControl/AcquireAwakeLease", req =>
             new ProtoKeepAwakeSnapshot { Held = true, Display = req.NeedsDisplay, Since = now, Reasons = { req.Reason } });
-        invoker.OnUnary<Empty, ProtoKeepAwakeSnapshot>("/rpcd.agent.v1.AgentControl/GetAwakeStatus", _ =>
+        invoker.OnUnary<GetAwakeStatusRequest, ProtoKeepAwakeSnapshot>("/rpcd.agent.v1.AgentControl/GetAwakeStatus", _ =>
             new ProtoKeepAwakeSnapshot { Held = true, Display = false, Since = now, Reasons = { "active" } });
         invoker.OnUnary<AwakeReleaseRequest, ProtoKeepAwakeSnapshot>("/rpcd.agent.v1.AgentControl/ReleaseAwakeLease", _ =>
             new ProtoKeepAwakeSnapshot { Held = false, ReleasedBecause = "released" });
@@ -178,7 +178,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
             Assert.Equal(["ID-1"], req.OnlyIds);
             return AuditStream(req.OperationId);
         });
-        invoker.OnUnary<OperationRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/PrepareMachine", _ =>
+        invoker.OnUnary<PrepareMachineRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/PrepareMachine", _ =>
             new OperationOutcome
             {
                 Result = new OperationResult { Ok = true },
@@ -277,7 +277,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
     public async Task MachineTweak_HandlesDefenderReadAndMutations()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, DefenderStatus>("/rpcd.agent.v1.AgentControl/ReadDefenderStatus", _ =>
+        invoker.OnUnary<ReadDefenderStatusRequest, DefenderStatus>("/rpcd.agent.v1.AgentControl/ReadDefenderStatus", _ =>
             new DefenderStatus { On = true, RunningMode = "Normal", ExclusionsReadable = true, ExcludedFolders = { @"C:\code" } });
         invoker.OnUnary<MachineTweakRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/ApplyMachineTweak", req =>
         {

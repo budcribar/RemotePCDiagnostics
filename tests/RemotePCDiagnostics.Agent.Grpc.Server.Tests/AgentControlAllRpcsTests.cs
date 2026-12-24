@@ -130,7 +130,7 @@ public sealed class AgentControlAllRpcsTests
         var client = new AgentControl.AgentControlClient(channel);
         var user = Headers("restricted", "user-a");
 
-        var enrollment = await client.GetEnrollmentAsync(new Empty(), user);
+        var enrollment = await client.GetEnrollmentAsync(new GetEnrollmentRequest(), user);
         Assert.Equal("m-123", enrollment.MachineId);
         Assert.Equal("prod", enrollment.Group);
 
@@ -138,7 +138,7 @@ public sealed class AgentControlAllRpcsTests
         Assert.Equal("upd-1", update.RequestId);
         Assert.Equal(RpcdUpdateStage.Idle, update.Stage);
 
-        Assert.False((await client.GetAwakeStatusAsync(new Empty(), user)).Held);
+        Assert.False((await client.GetAwakeStatusAsync(new GetAwakeStatusRequest(), user)).Held);
 
         var acquired = await client.AcquireAwakeLeaseAsync(
             new AwakeLeaseRequest { WorkId = "w-1", Kind = "diag", Reason = "scan", NeedsDisplay = true }, user);
@@ -175,15 +175,15 @@ public sealed class AgentControlAllRpcsTests
         var client = new AgentControl.AgentControlClient(channel);
         var user = Headers("restricted", "user-a");
 
-        Assert.True((await client.ReadHardwareInventoryAsync(new Empty(), user)).Ok);
-        Assert.True((await client.ReadDeviceDriversAsync(new Empty(), user)).Ok);
-        Assert.Equal(8, (await client.ReadResourceUsageAsync(new Empty(), user)).LogicalProcessorCount);
-        Assert.True((await client.ReadNetworkAdaptersAsync(new Empty(), user)).Ok);
-        Assert.True((await client.ReadCrashInfoAsync(new Empty(), user)).Ok);
-        Assert.True((await client.ReadBatteryInfoAsync(new Empty(), user)).AcOnline);
-        Assert.Equal("C:", (await client.ReadSecurityPostureAsync(new Empty(), user)).SystemDrive);
-        Assert.Equal(BiosVendor.Lenovo, (await client.ReadBiosSettingsAsync(new Empty(), user)).Vendor);
-        Assert.True((await client.ListRestorePointsAsync(new Empty(), user)).Ok);
+        Assert.True((await client.ReadHardwareInventoryAsync(new ReadHardwareInventoryRequest(), user)).Ok);
+        Assert.True((await client.ReadDeviceDriversAsync(new ReadDeviceDriversRequest(), user)).Ok);
+        Assert.Equal(8, (await client.ReadResourceUsageAsync(new ReadResourceUsageRequest(), user)).LogicalProcessorCount);
+        Assert.True((await client.ReadNetworkAdaptersAsync(new ReadNetworkAdaptersRequest(), user)).Ok);
+        Assert.True((await client.ReadCrashInfoAsync(new ReadCrashInfoRequest(), user)).Ok);
+        Assert.True((await client.ReadBatteryInfoAsync(new ReadBatteryInfoRequest(), user)).AcOnline);
+        Assert.Equal("C:", (await client.ReadSecurityPostureAsync(new ReadSecurityPostureRequest(), user)).SystemDrive);
+        Assert.Equal(BiosVendor.Lenovo, (await client.ReadBiosSettingsAsync(new ReadBiosSettingsRequest(), user)).Vendor);
+        Assert.True((await client.ListRestorePointsAsync(new ListRestorePointsRequest(), user)).Ok);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class AgentControlAllRpcsTests
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         // Firmware flash must not be cancellable.
-        var cancel = await client.CancelOperationAsync(new OperationIdRequest { OperationId = "fw-op-1" }, elevated);
+        var cancel = await client.CancelOperationAsync(new CancelOperationRequest { OperationId = "fw-op-1" }, elevated);
         Assert.Equal(CancelOutcome.NotCancellable, cancel.Outcome);
 
         // Retry with a different operation_id joins the running install.
@@ -495,7 +495,7 @@ public sealed class AgentControlAllRpcsTests
 
         // Unset handler returns Unimplemented.
         var unimpl = await Assert.ThrowsAsync<RpcException>(async () =>
-            await client.PrepareMachineAsync(new OperationRequest { OperationId = "op-prep" }, elevated));
+            await client.PrepareMachineAsync(new PrepareMachineRequest { OperationId = "op-prep" }, elevated));
         Assert.Equal(StatusCode.Unimplemented, unimpl.StatusCode);
     }
 

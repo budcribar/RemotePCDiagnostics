@@ -17,7 +17,7 @@ public sealed class GrpcDomainReadSourceTests
         var ts = Timestamp.FromDateTimeOffset(SampleTimeUtc);
         var invoker = new FakeCallInvoker();
 
-        invoker.OnUnary<Empty, V1.HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory", _ =>
+        invoker.OnUnary<V1.ReadHardwareInventoryRequest, V1.HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory", _ =>
             new V1.HardwareInventorySnapshot
             {
                 Ok = true,
@@ -26,13 +26,13 @@ public sealed class GrpcDomainReadSourceTests
                 Cpus = { new V1.CpuInfo { Name = "i7", Cores = 8, LogicalProcessors = 16, CurrentClockMhz = 3200 } },
                 Os = new V1.OsInfo { Caption = "Windows 11", LastBootAt = ts },
             });
-        invoker.OnUnary<Empty, V1.DeviceDriversSnapshot>("/rpcd.agent.v1.AgentControl/ReadDeviceDrivers", _ =>
+        invoker.OnUnary<V1.ReadDeviceDriversRequest, V1.DeviceDriversSnapshot>("/rpcd.agent.v1.AgentControl/ReadDeviceDrivers", _ =>
             new V1.DeviceDriversSnapshot
             {
                 Ok = true,
                 SignedDrivers = { new V1.DeviceDriverEntry { DeviceName = "Audio", IsSigned = true, HardwareIds = { "HDAUDIO\\1" } } },
             });
-        invoker.OnUnary<Empty, V1.ResourceUsageSnapshot>("/rpcd.agent.v1.AgentControl/ReadResourceUsage", _ =>
+        invoker.OnUnary<V1.ReadResourceUsageRequest, V1.ResourceUsageSnapshot>("/rpcd.agent.v1.AgentControl/ReadResourceUsage", _ =>
             new V1.ResourceUsageSnapshot
             {
                 Ok = true,
@@ -41,20 +41,20 @@ public sealed class GrpcDomainReadSourceTests
                 TotalVisibleMemoryBytes = 16_000_000_000,
                 Processes = { new V1.ProcessUsageEntry { Pid = 42, Name = "rpcd" } },
             });
-        invoker.OnUnary<Empty, V1.NetworkAdaptersSnapshot>("/rpcd.agent.v1.AgentControl/ReadNetworkAdapters", _ =>
+        invoker.OnUnary<V1.ReadNetworkAdaptersRequest, V1.NetworkAdaptersSnapshot>("/rpcd.agent.v1.AgentControl/ReadNetworkAdapters", _ =>
             new V1.NetworkAdaptersSnapshot
             {
                 Ok = true,
                 Adapters = { new V1.NetworkAdapterInfo { Name = "Ethernet", Connected = true, LinkSpeedBps = 1_000_000_000, IpAddresses = { "10.0.0.2" } } },
             });
-        invoker.OnUnary<Empty, V1.CrashInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadCrashInfo", _ =>
+        invoker.OnUnary<V1.ReadCrashInfoRequest, V1.CrashInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadCrashInfo", _ =>
             new V1.CrashInfoSnapshot
             {
                 Ok = true,
                 MemoryDump = new V1.CrashDumpFileInfo { Name = "MEMORY.DMP", SizeBytes = 4096, LastModifiedAt = ts },
                 LiveKernelFolders = { "WATCHDOG" },
             });
-        invoker.OnUnary<Empty, V1.BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo", _ =>
+        invoker.OnUnary<V1.ReadBatteryInfoRequest, V1.BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo", _ =>
             new V1.BatteryInfoSnapshot
             {
                 Ok = true,
@@ -62,7 +62,7 @@ public sealed class GrpcDomainReadSourceTests
                 ProcessorMaxFrequencyPercent = 100,
                 Batteries = { new V1.BatteryUnit { Name = "BAT0", ChargePercent = 92 } },
             });
-        invoker.OnUnary<Empty, V1.SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture", _ =>
+        invoker.OnUnary<V1.ReadSecurityPostureRequest, V1.SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture", _ =>
             new V1.SecurityPostureSnapshot
             {
                 Ok = true,
@@ -71,14 +71,14 @@ public sealed class GrpcDomainReadSourceTests
                 FirewallProfiles = { new V1.FirewallProfileStatus { Profile = V1.FirewallProfileKind.Domain, Enabled = true } },
                 LogicalDisks = { new V1.LogicalDiskInfo { DeviceId = "C:", FileSystem = "NTFS" } },
             });
-        invoker.OnUnary<Empty, V1.BiosSettingsSnapshot>("/rpcd.agent.v1.AgentControl/ReadBiosSettings", _ =>
+        invoker.OnUnary<V1.ReadBiosSettingsRequest, V1.BiosSettingsSnapshot>("/rpcd.agent.v1.AgentControl/ReadBiosSettings", _ =>
             new V1.BiosSettingsSnapshot
             {
                 Ok = true,
                 Vendor = V1.BiosVendor.Lenovo,
                 Attributes = { new V1.BiosAttribute { Name = "SecureBoot", CurrentValue = "Enabled", PossibleValues = { "Enabled", "Disabled" } } },
             });
-        invoker.OnUnary<Empty, V1.RestorePointsResponse>("/rpcd.agent.v1.AgentControl/ListRestorePoints", _ =>
+        invoker.OnUnary<V1.ListRestorePointsRequest, V1.RestorePointsResponse>("/rpcd.agent.v1.AgentControl/ListRestorePoints", _ =>
             new V1.RestorePointsResponse
             {
                 Ok = true,
@@ -144,7 +144,7 @@ public sealed class GrpcDomainReadSourceTests
     public async Task PartialReadProblems_MapToDomainReadProblems()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, V1.HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory", _ =>
+        invoker.OnUnary<V1.ReadHardwareInventoryRequest, V1.HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory", _ =>
             new V1.HardwareInventorySnapshot
             {
                 Ok = false,
@@ -170,7 +170,7 @@ public sealed class GrpcDomainReadSourceTests
     public async Task RpcFailure_ReturnsNullDataWithError()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, V1.BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo", _ =>
+        invoker.OnUnary<V1.ReadBatteryInfoRequest, V1.BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo", _ =>
             throw new RpcException(new Status(StatusCode.Internal, "WMI failed")));
 
         using var source = new GrpcDomainReadSource(new GrpcDomainReadClient(new V1.AgentControl.AgentControlClient(invoker)));

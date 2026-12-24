@@ -33,7 +33,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
     // Status, enrollment and updates
     // ------------------------------------------------------------------------
 
-    public override Task<AgentStatus> GetStatus(Empty request, ServerCallContext context)
+    public override Task<AgentStatus> GetStatus(GetStatusRequest request, ServerCallContext context)
     {
         var restricted = ReadOnlyOpsInterceptor.RestrictedDecision(context)
             ?? ResolvePeer(context)?.IsAdministrator != true;
@@ -54,7 +54,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         return Task.FromResult(status);
     }
 
-    public override Task<EnrollmentFacts> GetEnrollment(Empty request, ServerCallContext context)
+    public override Task<EnrollmentFacts> GetEnrollment(GetEnrollmentRequest request, ServerCallContext context)
         => InvokeReadAsync("GetEnrollment", _handlers.GetEnrollmentAsync, context.CancellationToken);
 
     public override Task<RpcdUpdateStatus> GetUpdateStatus(UpdateStatusRequest request, ServerCallContext context)
@@ -66,47 +66,47 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
     // OS-neutral domain reads
     // ------------------------------------------------------------------------
 
-    public override Task<HardwareInventorySnapshot> ReadHardwareInventory(Empty request, ServerCallContext context)
+    public override Task<HardwareInventorySnapshot> ReadHardwareInventory(ReadHardwareInventoryRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadHardwareInventory", _handlers.ReadHardwareInventoryAsync, context.CancellationToken);
 
-    public override Task<DeviceDriversSnapshot> ReadDeviceDrivers(Empty request, ServerCallContext context)
+    public override Task<DeviceDriversSnapshot> ReadDeviceDrivers(ReadDeviceDriversRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadDeviceDrivers", _handlers.ReadDeviceDriversAsync, context.CancellationToken);
 
-    public override Task<ResourceUsageSnapshot> ReadResourceUsage(Empty request, ServerCallContext context)
+    public override Task<ResourceUsageSnapshot> ReadResourceUsage(ReadResourceUsageRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadResourceUsage", _handlers.ReadResourceUsageAsync, context.CancellationToken);
 
-    public override Task<NetworkAdaptersSnapshot> ReadNetworkAdapters(Empty request, ServerCallContext context)
+    public override Task<NetworkAdaptersSnapshot> ReadNetworkAdapters(ReadNetworkAdaptersRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadNetworkAdapters", _handlers.ReadNetworkAdaptersAsync, context.CancellationToken);
 
-    public override Task<SensorSnapshot> ReadSensors(Empty request, ServerCallContext context)
+    public override Task<SensorSnapshot> ReadSensors(ReadSensorsRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadSensors", _handlers.ReadSensorsAsync, context.CancellationToken);
 
-    public override Task<DriveListResponse> ReadDrives(Empty request, ServerCallContext context)
+    public override Task<DriveListResponse> ReadDrives(ReadDrivesRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadDrives", _handlers.ReadDrivesAsync, context.CancellationToken);
 
-    public override Task<CrashInfoSnapshot> ReadCrashInfo(Empty request, ServerCallContext context)
+    public override Task<CrashInfoSnapshot> ReadCrashInfo(ReadCrashInfoRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadCrashInfo", _handlers.ReadCrashInfoAsync, context.CancellationToken);
 
-    public override Task<BatteryInfoSnapshot> ReadBatteryInfo(Empty request, ServerCallContext context)
+    public override Task<BatteryInfoSnapshot> ReadBatteryInfo(ReadBatteryInfoRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadBatteryInfo", _handlers.ReadBatteryInfoAsync, context.CancellationToken);
 
-    public override Task<SecurityPostureSnapshot> ReadSecurityPosture(Empty request, ServerCallContext context)
+    public override Task<SecurityPostureSnapshot> ReadSecurityPosture(ReadSecurityPostureRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadSecurityPosture", _handlers.ReadSecurityPostureAsync, context.CancellationToken);
 
-    public override Task<BiosSettingsSnapshot> ReadBiosSettings(Empty request, ServerCallContext context)
+    public override Task<BiosSettingsSnapshot> ReadBiosSettings(ReadBiosSettingsRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadBiosSettings", _handlers.ReadBiosSettingsAsync, context.CancellationToken);
 
-    public override Task<RestorePointsResponse> ListRestorePoints(Empty request, ServerCallContext context)
+    public override Task<RestorePointsResponse> ListRestorePoints(ListRestorePointsRequest request, ServerCallContext context)
         => InvokeReadAsync("ListRestorePoints", _handlers.ListRestorePointsAsync, context.CancellationToken);
 
-    public override Task<DeviceEncryptionSupport> ReadDeviceEncryptionSupport(Empty request, ServerCallContext context)
+    public override Task<DeviceEncryptionSupport> ReadDeviceEncryptionSupport(ReadDeviceEncryptionSupportRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadDeviceEncryptionSupport", _handlers.ReadDeviceEncryptionSupportAsync, context.CancellationToken);
 
     // ------------------------------------------------------------------------
     // Elevated reads
     // ------------------------------------------------------------------------
 
-    public override Task<DefenderStatus> ReadDefenderStatus(Empty request, ServerCallContext context)
+    public override Task<DefenderStatus> ReadDefenderStatus(ReadDefenderStatusRequest request, ServerCallContext context)
         => InvokeReadAsync("ReadDefenderStatus", _handlers.ReadDefenderStatusAsync, context.CancellationToken);
 
     public override Task<ServiceState> GetServiceState(ServiceStateRequest request, ServerCallContext context)
@@ -152,7 +152,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             ct => handler(request.Name, request.ChangeCase == WriteStateRequest.ChangeOneofCase.Contents ? request.Contents : null, ct)).ConfigureAwait(false);
     }
 
-    public override Task<JournalListResponse> ListJournalEntries(Empty request, ServerCallContext context)
+    public override Task<JournalListResponse> ListJournalEntries(ListJournalEntriesRequest request, ServerCallContext context)
         => InvokeReadAsync("ListJournalEntries", _handlers.ListJournalEntriesAsync, context.CancellationToken);
 
     public override async Task<OperationOutcome> AddJournalEntry(AddJournalEntryRequest request, ServerCallContext context)
@@ -185,7 +185,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             ct => handler(request.ChangeId, ct)).ConfigureAwait(false);
     }
 
-    public override async Task<KeepAwakeSnapshot> GetAwakeStatus(Empty request, ServerCallContext context)
+    public override async Task<KeepAwakeSnapshot> GetAwakeStatus(GetAwakeStatusRequest request, ServerCallContext context)
     {
         var handler = _handlers.GetAwakeStatusAsync ?? throw Unimplemented("GetAwakeStatus");
         return await handler(_callerResolver(context), context.CancellationToken).ConfigureAwait(false);
@@ -213,7 +213,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
     // Operations tracking
     // ------------------------------------------------------------------------
 
-    public override Task<OperationStatus> GetOperationStatus(OperationIdRequest request, ServerCallContext context)
+    public override Task<OperationStatus> GetOperationStatus(GetOperationStatusRequest request, ServerCallContext context)
         => Task.FromResult(_operations.GetStatus(request.OperationId));
 
     public override async Task WatchOperation(
@@ -230,14 +230,14 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         }
     }
 
-    public override Task<CancelOperationResponse> CancelOperation(OperationIdRequest request, ServerCallContext context)
+    public override Task<CancelOperationResponse> CancelOperation(CancelOperationRequest request, ServerCallContext context)
         => Task.FromResult(_operations.CancelOperation(request.OperationId, _callerResolver(context)));
 
     // ------------------------------------------------------------------------
     // Machine setup, settings, tweaks, time and shutdown
     // ------------------------------------------------------------------------
 
-    public override async Task<OperationOutcome> PrepareMachine(OperationRequest request, ServerCallContext context)
+    public override async Task<OperationOutcome> PrepareMachine(PrepareMachineRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
         var handler = _handlers.PrepareMachineAsync ?? throw Unimplemented("PrepareMachine");
@@ -618,7 +618,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         await StreamUpdatesAsync(canonicalOpId, responseStream, context.CancellationToken).ConfigureAwait(false);
     }
 
-    public override async Task<OperationOutcome> EnableFirewall(OperationRequest request, ServerCallContext context)
+    public override async Task<OperationOutcome> EnableFirewall(EnableFirewallRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
         var handler = _handlers.EnableFirewallAsync ?? throw Unimplemented("EnableFirewall");
@@ -707,7 +707,7 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             ct => handler(request.Clone(), ct)).ConfigureAwait(false);
     }
 
-    public override async Task<OperationOutcome> RefreshFirmwareCatalog(OperationRequest request, ServerCallContext context)
+    public override async Task<OperationOutcome> RefreshFirmwareCatalog(RefreshFirmwareCatalogRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
         var handler = _handlers.RefreshFirmwareCatalogAsync ?? throw Unimplemented("RefreshFirmwareCatalog");
