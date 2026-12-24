@@ -80,9 +80,30 @@ public sealed class WindowsRestartTests
     }
 
     [Theory]
-    [InlineData(true, false, true, "Windows is set to sign")]
+    [InlineData(false)]
+    [InlineData(true)] // even the PC's own automatic sign-in waits for OK
+    public void A_sign_in_notice_needs_someone_to_press_OK(bool alreadyAutomatic)
+    {
+        var signIn = new RestartSignInStatus(alreadyAutomatic, true, SignInNotice: true);
+
+        Assert.False(signIn.SignsInBySelf);
+        Assert.StartsWith("Someone must press OK", WindowsRestart.SignInNote(new(new(0, "", ""), true), signIn));
+    }
+
+    [Fact]
+    public void Only_a_filled_in_value_is_a_sign_in_notice()
+    {
+        Assert.True(WindowsRestart.IsNotice("Authorized use only"));
+        Assert.True(WindowsRestart.IsNotice(new[] { "", "Authorized use only" }));
+        Assert.False(WindowsRestart.IsNotice(null));
+        Assert.False(WindowsRestart.IsNotice(""));
+        Assert.False(WindowsRestart.IsNotice(new[] { "" }));
+    }
+
+    [Theory]
+    [InlineData(true, false, true, "Windows was asked to sign")] // asked, not promised
     [InlineData(true, false, false, "Someone must sign in")]
-    [InlineData(true, false, null, "If the PC stops")]
+    [InlineData(true, false, null, "Windows was asked to sign")]
     [InlineData(false, false, true, "Someone must sign in")]
     [InlineData(false, true, null, "Windows is set to sign")] // the PC's own automatic sign-in works after any restart
     public void The_note_says_who_signs_in(bool signsBackIn, bool alreadyAutomatic, bool? restartSignOn, string start) =>

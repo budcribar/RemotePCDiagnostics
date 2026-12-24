@@ -63,9 +63,10 @@ public sealed record WorkflowRestart(string Why, DateTimeOffset RequestedUtc, bo
 /// Windows' "Use my sign-in info to automatically finish setting up after an update" (Automatic Restart Sign-On).
 /// <paramref name="RestartSignOn"/> is null when it can't be told. The workflow never asks for or stores a password.
 /// </summary>
-public sealed record RestartSignInStatus(bool AlreadyAutomatic, bool? RestartSignOn)
+/// <param name="SignInNotice">Windows shows a sign-in notice (LegalNoticeCaption/Text) at startup and signs nobody in until someone presses OK.</param>
+public sealed record RestartSignInStatus(bool AlreadyAutomatic, bool? RestartSignOn, bool SignInNotice = false)
 {
-    public bool SignsInBySelf => AlreadyAutomatic || RestartSignOn == true;
+    public bool SignsInBySelf => !SignInNotice && (AlreadyAutomatic || RestartSignOn == true);
 }
 
 /// <summary>A check finding shown on the Review card with its severity (error vs warning).</summary>

@@ -45,8 +45,10 @@ public static class WindowsRestart
     /// <summary>What to tell people about signing in after an accepted restart.</summary>
     public static string SignInNote(WindowsRestartResult restart, RestartSignInStatus signIn)
     {
-        if (signIn.AlreadyAutomatic || (restart.AsksToSignBackIn && signIn.RestartSignOn == true))
-            return "Windows is set to sign the same user back in by itself after the restart.";
+        if (signIn.SignInNotice)
+            return "Someone must press OK at the PC after the restart: Windows shows a sign-in notice there and signs nobody in until then.";
+        if (signIn.AlreadyAutomatic)
+            return "Windows is set to sign in by itself after every restart.";
         if (!restart.AsksToSignBackIn)
         {
             var code = restart.Refusal is { } refused ? $" (code {refused.ExitCode})" : "";
@@ -54,7 +56,8 @@ public static class WindowsRestart
         }
         return signIn.RestartSignOn == false
             ? "Someone must sign in at the PC after the restart: signing back in after a restart is turned off in Windows."
-            : "If the PC stops at the sign-in screen after the restart, someone must sign in there.";
+            // Never a promise: a PC with every setting right was still left at the sign-in screen after an accepted /g.
+            : "Windows was asked to sign the same user back in. If the PC still stops at the sign-in screen, someone must sign in there.";
     }
 
     /// <summary>
@@ -68,15 +71,26 @@ public static class WindowsRestart
         try
         {
             using var winlogon = Registry.LocalMachine.OpenSubKey(WinlogonKey);
-            return new((winlogon?.GetValue("AutoAdminLogon") as string) == "1", RestartSignOn(winlogon));
+            using var policy = Registry.LocalMachine.OpenSubKey(PolicyKey);
+            return new((winlogon?.GetValue("AutoAdminLogon") as string) == "1", RestartSignOn(winlogon, policy), HasNotice(policy) || HasNotice(winlogon));
         }
         catch (Exception ex) { log?.Invoke("restart sign-on status: " + ex.Message); return new(false, null); }
     }
 
     [SupportedOSPlatform("windows")]
-    private static bool? RestartSignOn(RegistryKey? winlogon)
+    private static bool HasNotice(RegistryKey? key) => IsNotice(key?.GetValue("LegalNoticeCaption")) || IsNotice(key?.GetValue("LegalNoticeText"));
+
+    /// <summary>The value is REG_SZ, or REG_MULTI_SZ when a security policy wrote it. Windows keeps both values, empty, on a PC without a notice.</summary>
+    internal static bool IsNotice(object? value) => value switch
     {
-        using var policy = Registry.LocalMachine.OpenSubKey(PolicyKey);
+        string text => !string.IsNullOrWhiteSpace(text),
+        string[] lines => lines.Any(l => !string.IsNullOrWhiteSpace(l)),
+        _ => false,
+    };
+
+    [SupportedOSPlatform("windows")]
+    private static bool? RestartSignOn(RegistryKey? winlogon, RegistryKey? policy)
+    {
         if (policy?.GetValue("DisableAutomaticRestartSignOn") is int disabled)
             return disabled == 0;
         using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
