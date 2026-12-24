@@ -245,7 +245,7 @@ internal static class Win32Session
 
     /// <summary>
     /// Returns the SID string (<c>S-1-5-21-...</c>) of the active interactive user session so an elevated Session 0
-    /// <see cref="RemotePCDiagnostics.Core.Session.AdminPipeServer"/> can grant that user ReadWrite pipe access.
+    /// <c>AgentControlGrpcRunner</c> can grant that user ReadWrite pipe access.
     /// </summary>
     public static string? GetActiveUserSid()
     {

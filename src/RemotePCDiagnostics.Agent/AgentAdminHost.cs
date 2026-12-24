@@ -92,7 +92,7 @@ internal static class AgentAdminHost
         var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
         var log = CreateFileLogger("RemotePCDiagnostics.Agent.Launcher.log");
 
-        // 4. Start elevated background worker hosting AdminPipeServer
+        // 4. Start elevated background worker hosting AgentControlGrpcRunner
         using var workerCts = new CancellationTokenSource();
         IDisposable? sensorProvider = null;
         Func<CancellationToken, Task<SensorSnapshot?>>? sensorReader = null;

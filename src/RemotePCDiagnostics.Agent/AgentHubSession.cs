@@ -273,7 +273,7 @@ internal sealed class WindowsAgentPlatform(
         var pipeName = $"rpd-admin-{Guid.NewGuid():N}";
         var cmdWithPipe = $"{fullCommandLine} {RemotePCDiagnostics.Core.Session.ElevationService.AdminPipeArgPrefix}{pipeName}";
 
-        // F7: Launch WPF + WebView2 Host un-elevated (asInvoker) and bridge allowlisted elevated repairs/updates over AdminPipeServer.
+        // F7: Launch WPF + WebView2 Host un-elevated (asInvoker) and bridge allowlisted elevated repairs/updates over AgentControlGrpcRunner.
         var (proc, err) = Win32Session.StartInActiveUserSession(
             hostExePath,
             cmdWithPipe,
