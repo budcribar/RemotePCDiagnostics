@@ -63,7 +63,11 @@ public partial class MainWindow : Window
         _group = launch.Group;
         // --no-window: a remote session that runs with its window hidden (copies started again under the session inherit it).
         StartsHidden = NoWindowStart.Applies(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable, mode);
-        if (StartsHidden) Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
+        if (StartsHidden)
+        {
+            Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
+            StartupProfiler.EndUiStartup(); // the Dashboard may first show hours later, when a technician joins
+        }
         else if (NoWindowStart.Requested(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable))
         {
             Logger.Info("No-window start ignored: only a remote session can run without a window.");

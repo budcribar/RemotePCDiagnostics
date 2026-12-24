@@ -10,13 +10,15 @@ namespace RemotePCDiagnostics.Core;
 /// </summary>
 public static class StartupProfiler
 {
-    private static readonly long StartTimestamp = Stopwatch.GetTimestamp();
+    /// <summary>When the process started, not when this class was first used: the runtime and WPF start before App.OnStartup.</summary>
+    private static readonly long StartTimestamp = ProcessStartTimestamp();
     private static readonly List<(string Name, double ElapsedMs, double DeltaMs)> Milestones = [];
     private static readonly Dictionary<string, double> MilestoneElapsed = new(StringComparer.Ordinal);
     private static readonly HashSet<string> EmittedTriggers = new(StringComparer.Ordinal);
     private static readonly object Lock = new();
     private static long _lastTimestamp = StartTimestamp;
     private static bool _completed;
+    private static bool _uiStartupOver;
 
     public static bool IsEnabled { get; set; } =
         string.Equals(Environment.GetEnvironmentVariable("RPD_BENCHMARK_STARTUP"), "1", StringComparison.OrdinalIgnoreCase) ||
@@ -26,6 +28,55 @@ public static class StartupProfiler
         string.Equals(Environment.GetEnvironmentVariable("RPD_BENCHMARK_EXIT"), "1", StringComparison.OrdinalIgnoreCase);
 
     public static Action<string>? LogAction { get; set; }
+
+    private static long ProcessStartTimestamp()
+    {
+        var now = Stopwatch.GetTimestamp();
+        try
+        {
+            using var process = Process.GetCurrentProcess();
+            var age = DateTime.UtcNow - process.StartTime.ToUniversalTime();
+            return age > TimeSpan.Zero ? now - (long)(age.TotalSeconds * Stopwatch.Frequency) : now;
+        }
+        catch { return now; }
+    }
+
+    /// <summary>
+    /// The app isn't starting on the Dashboard (a start without a window, or one that resumes on another page), so the Dashboard's first
+    /// render, whenever it comes, says nothing about startup.
+    /// </summary>
+    public static void EndUiStartup()
+    {
+        lock (Lock) _uiStartupOver = true;
+    }
+
+    /// <summary>
+    /// The Dashboard rendered for the first time on this visit. Records and logs it once, when it is the page the app started on; later
+    /// visits are ignored. Returns the logged line. (With --benchmark-startup it is always recorded, because it ends the run.)
+    /// </summary>
+    public static string? DashboardRendered(string mode)
+    {
+        bool startup;
+        lock (Lock)
+        {
+            startup = !_uiStartupOver;
+            _uiStartupOver = true;
+        }
+        if (startup || IsEnabled) Mark("DashboardFirstRender");
+        return startup ? EmitCompactSummaryOnce("DashboardFirstRender", mode) : null;
+    }
+
+    /// <summary>Tests: starts over, as in a new process.</summary>
+    internal static void ResetForTests()
+    {
+        lock (Lock)
+        {
+            Milestones.Clear();
+            MilestoneElapsed.Clear();
+            EmittedTriggers.Clear();
+            _uiStartupOver = _completed = false;
+        }
+    }
 
     public static void Mark(string milestone)
     {

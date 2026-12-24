@@ -182,7 +182,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
         {
             Parallel.For(0, paths.Count, i =>
             {
-                try { scanned[i] = (ModuleManifest.ReadFromFile(paths[i]).Manifest, null); }
+                try { scanned[i] = (RetryFileRead(() => ModuleManifest.ReadFromFile(paths[i])).Manifest, null); }
                 catch (Exception ex) { scanned[i] = (null, ex); }
             });
         }
@@ -190,7 +190,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
         {
             for (var i = 0; i < paths.Count; i++)
             {
-                try { scanned[i] = (ModuleManifest.ReadFromFile(paths[i]).Manifest, null); }
+                try { scanned[i] = (RetryFileRead(() => ModuleManifest.ReadFromFile(paths[i])).Manifest, null); }
                 catch (Exception ex) { scanned[i] = (null, ex); }
             }
         }
@@ -236,8 +236,8 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
                 NeedsUiOnlyPlugin: runOutOfProcess && manifest is { HasUi: true, PortableUi: false, ResultOnlyUi: true }));
         }
 
-        // Pass 3 (parallel on background threads): load bundled assemblies from disk path (file-backed mmap + R2R, no MemoryStream
-        // Defender/AMSI scan) into each module's ModuleLoadContext and construct IModulePlugin instances concurrently.
+        // Pass 3 (parallel on background threads): load bundled assemblies from disk path (file-backed, so Defender/AMSI doesn't
+        // scan each one again as an in-memory load) into each module's ModuleLoadContext and construct IModulePlugin instances concurrently.
         var instantiated = new (IModulePlugin? Plugin, Exception? Error)[plans.Count];
         if (StartupOptimizations.ParallelPluginScan && plans.Count > 1)
         {
@@ -245,7 +245,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
             {
                 var plan = plans[idx];
                 if (plan.DisabledReason is not null || (!plan.NeedsInProcessPlugin && !plan.NeedsUiOnlyPlugin)) return;
-                try { instantiated[idx] = (InstantiateFromPath(plan.PluginId, plan.Path, plan.Manifest!), null); }
+                try { instantiated[idx] = (RetryFileRead(() => InstantiateFromPath(plan.PluginId, plan.Path, plan.Manifest!)), null); }
                 catch (Exception ex) { instantiated[idx] = (null, ex); }
             });
         }
@@ -255,7 +255,7 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
             {
                 var plan = plans[idx];
                 if (plan.DisabledReason is not null || (!plan.NeedsInProcessPlugin && !plan.NeedsUiOnlyPlugin)) continue;
-                try { instantiated[idx] = (InstantiateFromPath(plan.PluginId, plan.Path, plan.Manifest!), null); }
+                try { instantiated[idx] = (RetryFileRead(() => InstantiateFromPath(plan.PluginId, plan.Path, plan.Manifest!)), null); }
                 catch (Exception ex) { instantiated[idx] = (null, ex); }
             }
         }
@@ -317,6 +317,18 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
             ?? throw new InvalidDataException($"entryType {manifest.EntryType} not found");
         return Activator.CreateInstance(entry) as IModulePlugin
             ?? throw new InvalidDataException($"{manifest.EntryType} does not implement IModulePlugin");
+    }
+
+    /// <summary>Tries once more when the file can't be read (an antivirus scan or an installer may hold it for a moment): a module that
+    /// fails here stays off until the next start.</summary>
+    internal static T RetryFileRead<T>(Func<T> read)
+    {
+        try { return read(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Thread.Sleep(100);
+            return read();
+        }
     }
 
     private static IModulePlugin InstantiateFromPath(string pluginId, string path, ModuleManifest manifest)
