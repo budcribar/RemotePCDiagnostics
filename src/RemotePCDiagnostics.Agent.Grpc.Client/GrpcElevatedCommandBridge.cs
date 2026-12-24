@@ -783,8 +783,18 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
                     StdOut: json);
             }
 
-            var req = GrpcBridgeMappers.TryMapMachineTweakRequest(Guid.NewGuid().ToString("N"), tweak)
-                ?? throw new InvalidOperationException($"Unsupported machine tweak action: '{tweak.Action}'.");
+            var req = GrpcBridgeMappers.TryMapMachineTweakRequest(Guid.NewGuid().ToString("N"), tweak);
+            if (req is null)
+            {
+                var err = $"Unsupported machine tweak action: '{tweak.Action}'.";
+                SetLastError(err);
+                return new AdminPipeResponse(
+                    Ok: false,
+                    Elevated: true,
+                    ExitCode: -1,
+                    Allowed: true,
+                    Error: err);
+            }
 
             var outcome = await _client.ApplyMachineTweakAsync(req, cancellationToken: ct).ConfigureAwait(false);
             var mapped = OperationOutcomeMapper.FromOutcome(outcome);
@@ -1041,7 +1051,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IDisposa
             mapped.Ok,
             detail?.ResultCode ?? mapped.ExitCode ?? (mapped.Ok ? 0 : -1),
             detail?.RebootRequired ?? false,
-            mapped.Ok ? "" : GetBestError(mapped));
+            mapped.Ok ? (mapped.RawOutcome?.Result?.Message ?? "") : GetBestError(mapped));
     }
 
     public void Dispose()
