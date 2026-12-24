@@ -26,12 +26,6 @@ public sealed class GrpcBridgeEndToEndTests
     private static OperationCallerIdentity ElevatedCallerForTest(global::Grpc.Core.ServerCallContext _) =>
         OperationCallerIdentity.Elevated("e2e-elevated-caller");
 
-    private static async Task StopHostQuicklyAsync(AgentControlGrpcHost host)
-    {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-        await host.StopAsync(cts.Token);
-    }
-
     [Fact]
     public async Task BridgeToServer_StateFile_CreateReadDelete_RoundTripsOverIpc()
     {
@@ -89,7 +83,7 @@ public sealed class GrpcBridgeEndToEndTests
         }
         finally
         {
-            await StopHostQuicklyAsync(host);
+            await host.StopAsync();
         }
     }
 
@@ -169,7 +163,7 @@ public sealed class GrpcBridgeEndToEndTests
         }
         finally
         {
-            await StopHostQuicklyAsync(host);
+            await host.StopAsync();
         }
     }
 
@@ -239,7 +233,7 @@ public sealed class GrpcBridgeEndToEndTests
         }
         finally
         {
-            await StopHostQuicklyAsync(host);
+            await host.StopAsync();
         }
     }
 }

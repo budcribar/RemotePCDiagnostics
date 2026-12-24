@@ -207,17 +207,27 @@ internal sealed class StreamConnectionContext : ConnectionContext
         return resolved;
     }
 
+    private int _disposed;
+
     public override void Abort(ConnectionAbortedException abortReason)
     {
-        _aborted.Cancel();
+        try { _aborted.Cancel(); } catch (ObjectDisposedException) { }
+        try { _transport.Input.CancelPendingRead(); } catch { }
+        try { _transport.Output.CancelPendingFlush(); } catch { }
         try { _stream.Dispose(); } catch { }
     }
 
     public override async ValueTask DisposeAsync()
     {
-        await _transport.Input.CompleteAsync().ConfigureAwait(false);
-        await _transport.Output.CompleteAsync().ConfigureAwait(false);
-        await _stream.DisposeAsync().ConfigureAwait(false);
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
+
+        try { _aborted.Cancel(); } catch (ObjectDisposedException) { }
+        try { _transport.Input.CancelPendingRead(); } catch { }
+        try { _transport.Output.CancelPendingFlush(); } catch { }
+        try { await _stream.DisposeAsync().ConfigureAwait(false); } catch { }
+        try { await _transport.Input.CompleteAsync().ConfigureAwait(false); } catch { }
+        try { await _transport.Output.CompleteAsync().ConfigureAwait(false); } catch { }
         _aborted.Dispose();
     }
 
