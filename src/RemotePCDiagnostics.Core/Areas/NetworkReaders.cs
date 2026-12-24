@@ -28,7 +28,7 @@ public sealed record NetworkAdapter(
     internal static string FirstNonEmpty(params string[] s) => s.FirstOrDefault(x => x.Length > 0) ?? "";
     private static bool? Bool(string s) => s switch { "1" or "true" or "True" => true, "0" or "false" or "False" => false, _ => null };
     /// <summary>A real speed: WMI reports long.MaxValue (and osquery 0) when it doesn't know.</summary>
-    internal static long? Positive(long? v) => v is > 0 and < long.MaxValue / 1_000_000 ? v : null;
+    public static long? Positive(long? v) => v is > 0 and < long.MaxValue / 1_000_000 ? v : null;
 
     public bool IsBluetooth =>
         Name.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase)

@@ -203,6 +203,16 @@ public static class CimDateTime
         var offset = TimeSpan.FromMinutes(s[21] == '-' ? -minutes : minutes);
         return new DateTimeOffset(local.AddTicks(micros * 10L), offset);
     }
+
+    /// <summary>The instant as WMI writes it, in this PC's time zone; null for null.</summary>
+    public static string? Format(DateTimeOffset? value)
+    {
+        if (value is not { } v) return null;
+        var local = v.ToLocalTime();
+        var minutes = (int)local.Offset.TotalMinutes;
+        return local.ToString("yyyyMMddHHmmss.ffffff", CultureInfo.InvariantCulture) + (minutes < 0 ? '-' : '+')
+            + Math.Abs(minutes).ToString("000", CultureInfo.InvariantCulture);
+    }
 }
 
 /// <inheritdoc cref="AgentOrFallbackBatteryPowerSource"/>

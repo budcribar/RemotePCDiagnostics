@@ -21,7 +21,7 @@ public readonly record struct CallerPolicyDecision(bool Allowed, bool Restricted
 /// <summary>
 /// Enforces Windows named-pipe caller verification (remote pipe rejection, active console session,
 /// expected PID, expected executable path, Store AppContainer package identity/root, and
-/// split-token admin <c>ReadOnlyOps</c> restriction) matching <c>AdminPipeServer</c>.
+/// split-token admin <c>ReadOnlyOps</c> restriction).
 /// </summary>
 public static class WindowsPipeCallerPolicy
 {

@@ -56,6 +56,8 @@ public sealed class AgentControlGrpcHost : IAsyncDisposable
 
         builder.WebHost.ConfigureKestrel(options =>
         {
+            // An app may ask nothing for minutes, and a helper ends when its app's connection does: never close an idle one.
+            options.Limits.KeepAliveTimeout = TimeSpan.MaxValue;
             options.Listen(endPoint, listenOptions =>
             {
                 listenOptions.Protocols = HttpProtocols.Http2;

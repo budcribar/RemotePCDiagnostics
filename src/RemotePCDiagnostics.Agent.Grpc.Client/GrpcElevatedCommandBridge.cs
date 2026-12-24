@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
 using RemotePCDiagnostics.Agent.Grpc.V1;
 using RemotePCDiagnostics.Core.Areas;
@@ -38,6 +39,8 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     private volatile bool _disposed;
     private volatile bool _disconnected;
     private volatile bool _startedBiosJob;
+    private volatile bool _restricted;
+    private int _callsInFlight;
     private string? _lastError;
 
     public event Action? Disconnected;
@@ -50,7 +53,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         ArgumentNullException.ThrowIfNull(channel);
         _channel = channel;
         _ownsChannel = ownsChannel;
-        _client = new AgentControl.AgentControlClient(channel);
+        _client = new AgentControl.AgentControlClient(channel.Intercept(new ConnectionWatch(this)));
         _domainReads = new GrpcDomainReadSource(new GrpcDomainReadClient(_client), ownsClient: false);
     }
 
@@ -75,6 +78,29 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
 
     public bool StartedBiosJob => _startedBiosJob;
 
+    /// <summary>What the Agent last said about this caller: only reads are served to a standard user on the Agent service.</summary>
+    public bool Restricted => _restricted;
+
+    public bool IsIdle => Volatile.Read(ref _callsInFlight) == 0;
+
+    public async Task<bool> CheckConnectionAsync(CancellationToken ct = default)
+    {
+        if (!IsConnected) return false;
+        try
+        {
+            var status = await _client.GetStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            _restricted = status.Restricted;
+        }
+        catch (RpcException ex)
+        {
+            NoteRpcException(ex);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        return IsConnected;
+    }
+
     public string? LastCommandError => Volatile.Read(ref _lastError);
 
     private void NoteRpcException(RpcException ex)
@@ -83,10 +109,94 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             (ex.StatusCode == StatusCode.Internal &&
              (ex.Status.DebugException is HttpRequestException or IOException ||
               ex.Status.Detail.Contains("Error starting gRPC call", StringComparison.OrdinalIgnoreCase)));
-        if (transportLost && !_disconnected)
+        if (transportLost && !_disconnected && !_disposed)
         {
             _disconnected = true;
             try { Disconnected?.Invoke(); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Watches every call on this connection, whichever method makes it: a transport failure marks the bridge as disconnected,
+    /// and the running calls are counted for <see cref="IsIdle"/>.
+    /// </summary>
+    private sealed class ConnectionWatch(GrpcElevatedCommandBridge bridge) : Interceptor
+    {
+        public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
+            TRequest request,
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
+        {
+            var running = new RunningCall(bridge);
+            AsyncUnaryCall<TResponse> call;
+            try { call = continuation(request, context); }
+            catch { running.End(); throw; }
+            return new AsyncUnaryCall<TResponse>(WatchAsync(call.ResponseAsync, running), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
+        }
+
+        public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(
+            TRequest request,
+            ClientInterceptorContext<TRequest, TResponse> context,
+            AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation)
+        {
+            var running = new RunningCall(bridge);
+            AsyncServerStreamingCall<TResponse> call;
+            try { call = continuation(request, context); }
+            catch { running.End(); throw; }
+            return new AsyncServerStreamingCall<TResponse>(
+                new WatchedStream<TResponse>(call.ResponseStream, running),
+                call.ResponseHeadersAsync,
+                call.GetStatus,
+                call.GetTrailers,
+                () => { running.End(); call.Dispose(); });
+        }
+
+        private static async Task<T> WatchAsync<T>(Task<T> response, RunningCall running)
+        {
+            try { return await response.ConfigureAwait(false); }
+            catch (RpcException ex) { running.Note(ex); throw; }
+            finally { running.End(); }
+        }
+    }
+
+    private sealed class RunningCall
+    {
+        private readonly GrpcElevatedCommandBridge _bridge;
+        private int _ended;
+
+        public RunningCall(GrpcElevatedCommandBridge bridge)
+        {
+            _bridge = bridge;
+            Interlocked.Increment(ref bridge._callsInFlight);
+        }
+
+        public void Note(RpcException ex) => _bridge.NoteRpcException(ex);
+
+        public void End()
+        {
+            if (Interlocked.Exchange(ref _ended, 1) == 0)
+                Interlocked.Decrement(ref _bridge._callsInFlight);
+        }
+    }
+
+    private sealed class WatchedStream<T>(IAsyncStreamReader<T> inner, RunningCall running) : IAsyncStreamReader<T>
+    {
+        public T Current => inner.Current;
+
+        public async Task<bool> MoveNext(CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (await inner.MoveNext(cancellationToken).ConfigureAwait(false)) return true;
+                running.End();
+                return false;
+            }
+            catch (Exception ex)
+            {
+                if (ex is RpcException rpc) running.Note(rpc);
+                running.End();
+                throw;
+            }
         }
     }
 
@@ -108,6 +218,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         try
         {
             var status = await _client.GetStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            _restricted = status.Restricted;
             var result = ContractCompatibility.Check(status, requiredVersion);
             if (!result.IsCompatible)
                 SetLastError(result.Message);
@@ -340,6 +451,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         Action<string>? outputLine = null)
     {
         var opId = Guid.NewGuid().ToString("N");
+        using var cancelOnAgent = CancelOnAgentWith(ct, opId);
         var req = MapToSystemFileRepairRequest(opId, fileName, arguments, timeout);
         if (req is null)
         {
@@ -500,17 +612,17 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         try
         {
             using var call = _client.UpdateRpcd(req, cancellationToken: ct);
-            if (await call.ResponseStream.MoveNext(ct).ConfigureAwait(false))
+            // The stream opens with "accepted" and "running" messages that carry no update status.
+            while (await call.ResponseStream.MoveNext(ct).ConfigureAwait(false))
             {
-                var first = call.ResponseStream.Current;
-                if (first.UpdateStatus is not null)
-                    return GrpcBridgeMappers.ToCoreRpcdUpdateStatus(first.UpdateStatus);
-                if (first.Outcome?.RpcdUpdate is not null)
-                    return GrpcBridgeMappers.ToCoreRpcdUpdateStatus(first.Outcome.RpcdUpdate);
-                if (first.Outcome is not null)
+                var update = call.ResponseStream.Current;
+                if ((update.UpdateStatus ?? update.Outcome?.RpcdUpdate) is { } status)
+                    return GrpcBridgeMappers.ToCoreRpcdUpdateStatus(status);
+                if (update.Outcome is not null)
                 {
-                    var mapped = OperationOutcomeMapper.FromOutcome(first.Outcome);
+                    var mapped = OperationOutcomeMapper.FromOutcome(update.Outcome);
                     if (!mapped.Ok) SetLastError(GetBestError(mapped));
+                    return null;
                 }
             }
 
@@ -615,17 +727,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
 
         var cursor = new WatchOperationCursor(opId);
         var stdout = new List<string>();
-        var cancelSent = 0;
-        Task SendCancelOnceAsync()
-        {
-            if (Interlocked.Exchange(ref cancelSent, 1) != 0)
-                return Task.CompletedTask;
-            return TryCancelOperationAsync(cursor.OperationId);
-        }
-
-        using var cancelRegistration = ct.CanBeCanceled
-            ? ct.Register(() => _ = SendCancelOnceAsync())
-            : default;
+        using var cancelOnAgent = CancelOnAgentWith(ct, opId);
 
         try
         {
@@ -640,16 +742,9 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
         {
-            if (ct.IsCancellationRequested)
-                await SendCancelOnceAsync().ConfigureAwait(false);
             var err = OperationOutcomeMapper.FromRpcException(ex).Error;
             SetLastError(err);
             throw new OperationCanceledException(err, ex, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            await SendCancelOnceAsync().ConfigureAwait(false);
-            throw;
         }
         catch (RpcException ex)
         {
@@ -673,13 +768,26 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         return new SecurityAuditRun(process, detail is not null && !string.IsNullOrEmpty(detail.ReportCsv) ? detail.ReportCsv : null);
     }
 
+    /// <summary>
+    /// The Agent keeps an operation running when its caller goes away, so a cancelled call has to say so. The Agent itself refuses to
+    /// cancel a firmware update.
+    /// </summary>
+    private CancellationTokenRegistration CancelOnAgentWith(CancellationToken ct, string operationId) =>
+        ct.CanBeCanceled ? ct.Register(() => _ = TryCancelOperationAsync(operationId)) : default;
+
     private async Task TryCancelOperationAsync(string operationId)
     {
         try
         {
-            await _client.CancelOperationAsync(
-                new OperationIdRequest { OperationId = operationId },
-                cancellationToken: CancellationToken.None).ConfigureAwait(false);
+            // The call may have been cancelled before the Agent registered the operation: look for it a little longer.
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                if (attempt > 0) await Task.Delay(TimeSpan.FromMilliseconds(100 * attempt)).ConfigureAwait(false);
+                var answer = await _client.CancelOperationAsync(
+                    new OperationIdRequest { OperationId = operationId },
+                    cancellationToken: CancellationToken.None).ConfigureAwait(false);
+                if (answer.Outcome != CancelOutcome.NotFound) return;
+            }
         }
         catch
         {
@@ -907,6 +1015,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         var stdout = new List<string>();
         try
         {
+            using var cancelOnAgent = CancelOnAgentWith(ct, opId);
             using var call = _client.RunAgentScript(req, cancellationToken: ct);
             await foreach (var update in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
             {

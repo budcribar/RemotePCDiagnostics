@@ -32,7 +32,7 @@ public sealed record ContractCompatibilityResult(
 /// </summary>
 public static class ContractCompatibility
 {
-    /// <summary>Contract version matching <c>docs/proposals/agent_control.proto</c> (v1).</summary>
+    /// <summary>Contract version matching <c>Protos/agent_control.proto</c> (v1).</summary>
     public const uint CurrentContractVersion = 1;
 
     /// <summary>

@@ -3,6 +3,7 @@ using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Microsoft.AspNetCore.Connections.Features;
 using RemotePCDiagnostics.Agent.Grpc.Operations;
+using RemotePCDiagnostics.Agent.Grpc.Security;
 using RemotePCDiagnostics.Agent.Grpc.Transport;
 using RemotePCDiagnostics.Agent.Grpc.V1;
 
@@ -34,8 +35,8 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
 
     public override Task<AgentStatus> GetStatus(Empty request, ServerCallContext context)
     {
-        var peer = ResolvePeer(context);
-        var restricted = peer?.IsAdministrator != true;
+        var restricted = ReadOnlyOpsInterceptor.RestrictedDecision(context)
+            ?? ResolvePeer(context)?.IsAdministrator != true;
 
         var status = new AgentStatus
         {
@@ -723,6 +724,8 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         var firmwareKey = FirmwareDeduplicationKey.FromRequest(request);
 
         var handler = _handlers.InstallFirmwareAsync ?? throw Unimplemented("InstallFirmware");
+        if (_handlers.HandlesFirmwareSource?.Invoke(request.SourceCase) == false)
+            throw Unimplemented("InstallFirmware");
         var timeout = OperationTimeouts.ResolveTimeout(
             request.HasTimeoutMs ? request.TimeoutMs : null,
             OperationTimeouts.InstallFirmwareDefaultMs,
