@@ -75,7 +75,7 @@ public sealed class GrpcDomainReadSourceTests
             new V1.BiosSettingsSnapshot
             {
                 Ok = true,
-                Vendor = "Lenovo",
+                Vendor = V1.BiosVendor.Lenovo,
                 Attributes = { new V1.BiosAttribute { Name = "SecureBoot", CurrentValue = "Enabled", PossibleValues = { "Enabled", "Disabled" } } },
             });
         invoker.OnUnary<Empty, V1.RestorePointsResponse>("/rpcd.agent.v1.AgentControl/ListRestorePoints", _ =>
@@ -131,7 +131,7 @@ public sealed class GrpcDomainReadSourceTests
 
         var bios = await iface.ReadBiosSettingsAsync();
         Assert.True(bios.Ok);
-        Assert.Equal("Lenovo", bios.Data!.Vendor);
+        Assert.Equal("lenovo", bios.Data!.Vendor);
         Assert.Equal(["Enabled", "Disabled"], bios.Data.Attributes[0].PossibleValues);
 
         var rp = await iface.ListRestorePointsAsync();

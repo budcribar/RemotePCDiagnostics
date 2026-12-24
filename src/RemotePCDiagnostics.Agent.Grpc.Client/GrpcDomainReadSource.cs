@@ -293,10 +293,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             a.Gateways.ToList(),
             a.DnsServers.ToList(),
             a.DhcpEnabled,
-            a.DriverVersion,
             a.PnpDeviceId,
-            a.HasReceivedBytes ? a.ReceivedBytes : null,
-            a.HasSentBytes ? a.SentBytes : null,
             a.HasReceiveErrors ? a.ReceiveErrors : null,
             a.HasTransmitErrors ? a.TransmitErrors : null,
             a.HasReceiveDiscards ? a.ReceiveDiscards : null,
@@ -410,7 +407,6 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         EncryptedVolumes: s.EncryptedVolumes.Select(v => new VolumeEncryptionFact(
             v.MountPoint,
             v.Protected,
-            v.EncryptionMethod,
             v.HasProtectionStatus ? v.ProtectionStatus : null,
             v.HasConversionStatus ? v.ConversionStatus : null)
         {
@@ -423,14 +419,13 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         LogicalDisks: s.LogicalDisks.Select(MapLogicalDisk).ToList());
 
     private static BiosSettingsData MapBiosSettings(V1.BiosSettingsSnapshot s) => new(
-        Vendor: s.Vendor,
+        Vendor: ContractValues.ToVendorId(s.Vendor),
         Attributes: s.Attributes.Select(MapBiosAttribute).ToList());
 
     private static BiosAttributeFact MapBiosAttribute(V1.BiosAttribute a) => new(
         a.Name,
         a.CurrentValue,
-        a.PossibleValues.ToList(),
-        a.ReadOnly)
+        a.PossibleValues.ToList())
     {
         DisplayName = a.DisplayName,
     };

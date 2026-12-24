@@ -37,9 +37,8 @@ internal static class LinuxServiceSocket
             ? null
             : async (channel, relaunchArgs, token) =>
             {
-                var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
                 var result = await AgentUpdateActivity.TrackSelfUpdateAsync(() =>
-                    updater.SelfUpdateAsync(parsedChannel, relaunchArgs?.ToArray(), stateFolder, token)).ConfigureAwait(false);
+                    updater.SelfUpdateAsync(channel, relaunchArgs?.ToArray(), stateFolder, token)).ConfigureAwait(false);
                 return (result.Ok, result.Restarting, result.Error);
             },
     };

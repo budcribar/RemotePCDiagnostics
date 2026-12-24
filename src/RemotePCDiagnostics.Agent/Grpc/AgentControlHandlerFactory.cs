@@ -22,6 +22,9 @@ using ProtoChangeRecord = RemotePCDiagnostics.Agent.Grpc.V1.ChangeRecord;
 using ProtoChangeKind = RemotePCDiagnostics.Agent.Grpc.V1.ChangeKind;
 using ProtoKeepAwakeSnapshot = RemotePCDiagnostics.Agent.Grpc.V1.KeepAwakeSnapshot;
 using ProtoRpcdUpdateStatus = RemotePCDiagnostics.Agent.Grpc.V1.RpcdUpdateStatus;
+using CoreAppUpdateChannel = RemotePCDiagnostics.Core.Session.AppUpdateChannel;
+using ProtoAppUpdateChannel = RemotePCDiagnostics.Agent.Grpc.V1.AppUpdateChannel;
+using ProtoDelayedStart = RemotePCDiagnostics.Agent.Grpc.V1.ServiceDelayedStart;
 using ProtoRpcdUpdateStage = RemotePCDiagnostics.Agent.Grpc.V1.RpcdUpdateStage;
 
 namespace RemotePCDiagnostics.Agent.Grpc;
@@ -53,7 +56,7 @@ public sealed class AgentControlHandlerDependencies
     public Func<string, CancellationToken, Task<string>>? ModuleHostStarter { get; init; }
     public Func<IReadOnlyList<string>?, Action<int?, string?>, CancellationToken, Task<(bool Ok, string ReportCsv, string? Error)>>? SecurityAuditor { get; init; }
     public Func<IReadOnlyList<string>?, TimeSpan?, Action<int?, string?>, CancellationToken, Task<(bool Ok, string ReportCsv, string? Error)>>? SecurityAuditorWithTimeout { get; init; }
-    public Func<string, IReadOnlyList<string>?, CancellationToken, Task<(bool Ok, bool Restarting, string? Error)>>? SelfUpdater { get; init; }
+    public Func<CoreAppUpdateChannel, IReadOnlyList<string>?, CancellationToken, Task<(bool Ok, bool Restarting, string? Error)>>? SelfUpdater { get; init; }
     public Func<UpdateRpcdRequest, Action<int?, string?, ProtoRpcdUpdateStatus?>, CancellationToken, Task<OperationOutcome>>? RpcdUpdater { get; init; }
     public Func<string?, CancellationToken, Task<CoreRpcdUpdateStatus?>>? UpdateStatusReader { get; init; }
     public Func<ServerCallContext, PeerInfo?>? PeerResolver { get; init; }
@@ -335,7 +338,8 @@ public static class AgentControlHandlerFactory
                 ? null
                 : async (req, ct) =>
                 {
-                    var pipeName = await deps.ModuleHostStarter(req.Module, ct).ConfigureAwait(false);
+                    var pipeName = await deps.ModuleHostStarter(
+                        req.TargetCase == StartModuleHostRequest.TargetOneofCase.Shared ? AgentModuleHost.Shared : req.ModulePath, ct).ConfigureAwait(false);
                     return new StartModuleHostResponse { ModulePipe = pipeName };
                 },
 
@@ -449,7 +453,8 @@ public static class AgentControlHandlerFactory
                 : async (req, ct) =>
                 {
                     var relaunch = req.RelaunchArguments.Count > 0 ? req.RelaunchArguments.ToArray() : null;
-                    var (ok, restarting, error) = await deps.SelfUpdater(req.Channel, relaunch, ct).ConfigureAwait(false);
+                    var (ok, restarting, error) = await deps.SelfUpdater(
+                        req.Channel == ProtoAppUpdateChannel.Prerelease ? CoreAppUpdateChannel.Prerelease : CoreAppUpdateChannel.Stable, relaunch, ct).ConfigureAwait(false);
                     return new OperationOutcome
                     {
                         Result = new OperationResult
@@ -842,7 +847,13 @@ public static class AgentControlHandlerFactory
                 AdminPipeSetting.ServiceValue,
                 Target: req.ServiceName,
                 Name: "DelayedAutostart",
-                Number: req.DelayedStart.HasValue ? req.DelayedStart.Value : null),
+                Number: req.DelayedStart switch
+                {
+                    ProtoDelayedStart.Remove => null,
+                    ProtoDelayedStart.Off => 0,
+                    ProtoDelayedStart.On => 1,
+                    _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported ServiceDelayedStart."))
+                }),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "ManageServiceRequest.action must be set."))
         };
 
@@ -1232,7 +1243,7 @@ public static class AgentControlHandlerFactory
         if (status.OldAgentVersion is not null) proto.OldAgentVersion = status.OldAgentVersion;
         if (status.AgentVersion is not null) proto.AgentVersion = status.AgentVersion;
         if (status.AgentMsiExitCode.HasValue) proto.AgentMsiExitCode = status.AgentMsiExitCode.Value;
-        if (status.Channel is not null) proto.Channel = status.Channel;
+        proto.Channel = ContractValues.ToUpdateChannel(status.Channel);
         if (status.Error is not null) proto.Error = status.Error;
         if (status.ApprovedBy is not null) proto.ApprovedBy = status.ApprovedBy;
         if (status.InstallerExitCode.HasValue) proto.InstallerExitCode = status.InstallerExitCode.Value;

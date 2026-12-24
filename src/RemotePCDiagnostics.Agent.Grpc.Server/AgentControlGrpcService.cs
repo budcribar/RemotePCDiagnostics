@@ -251,6 +251,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
             throw new RpcException(new Status(StatusCode.InvalidArgument, "service_name is required."));
         if (request.ActionCase == ManageServiceRequest.ActionOneofCase.None)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "ManageServiceRequest.action must be set."));
+        if (request.ActionCase == ManageServiceRequest.ActionOneofCase.DelayedStart && !IsNamed(request.DelayedStart))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "ManageServiceRequest.delayed_start must be a known non-unspecified value."));
 
         var handler = _handlers.ManageServiceAsync ?? throw Unimplemented("ManageService");
         return await RunUnaryOperationAsync(
@@ -405,6 +407,9 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
     public override async Task<OperationOutcome> SelfUpdate(SelfUpdateRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
+        if (!IsNamed(request.Channel))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "SelfUpdateRequest.channel must be a known non-unspecified value."));
+
         var handler = _handlers.SelfUpdateAsync ?? throw Unimplemented("SelfUpdate");
         return await RunUnaryOperationAsync(
             request.OperationId,
@@ -421,6 +426,8 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (!request.Approved)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "UpdateRpcdRequest.approved must be true."));
+        if (!IsNamed(request.Channel))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "UpdateRpcdRequest.channel must be a known non-unspecified value."));
 
         var handler = _handlers.UpdateRpcdAsync ?? throw Unimplemented("UpdateRpcd");
         var timeout = OperationTimeouts.ResolveTimeout(null, OperationTimeouts.LinuxPackageActionDefaultMs);
@@ -437,8 +444,9 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
 
     public override async Task<StartModuleHostResponse> StartModuleHost(StartModuleHostRequest request, ServerCallContext context)
     {
-        if (string.IsNullOrWhiteSpace(request.Module))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "module is required."));
+        if (request.TargetCase == StartModuleHostRequest.TargetOneofCase.None
+            || request.TargetCase == StartModuleHostRequest.TargetOneofCase.ModulePath && string.IsNullOrWhiteSpace(request.ModulePath))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "StartModuleHostRequest.target must be shared or a module's path."));
 
         var handler = _handlers.StartModuleHostAsync ?? throw Unimplemented("StartModuleHost");
         return await handler(request, context.CancellationToken).ConfigureAwait(false);

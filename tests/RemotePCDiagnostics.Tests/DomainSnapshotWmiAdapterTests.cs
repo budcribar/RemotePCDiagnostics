@@ -90,7 +90,7 @@ public sealed class DomainSnapshotWmiAdapterTests
 
         public Task<DomainReadSnapshot<NetworkAdaptersData>> ReadNetworkAdaptersAsync(CancellationToken ct = default) =>
             Task.FromResult(new DomainReadSnapshot<NetworkAdaptersData>(true,
-                new NetworkAdaptersData([new NetworkAdapterFact("eth0", "Ethernet", "NIC", "AA:BB", "Up", true, 1_000_000_000, "", ["10.0.0.2"], [], [], true, "1.0", "pnp", null, null, null, null, null, null)], [], []), []));
+                new NetworkAdaptersData([new NetworkAdapterFact("eth0", "Ethernet", "NIC", "AA:BB", "Up", true, 1_000_000_000, "", ["10.0.0.2"], [], [], true, "pnp", null, null, null, null)], [], []), []));
 
         public Task<DomainReadSnapshot<CrashInfoData>> ReadCrashInfoAsync(CancellationToken ct = default) =>
             Task.FromResult(new DomainReadSnapshot<CrashInfoData>(true, new CrashInfoData([], null, [], []), []));

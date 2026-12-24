@@ -357,7 +357,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
                 "SELECT AttributeName, DisplayName, CurrentValue, PossibleValue FROM EnumerationAttribute", r => Attribute(r, "AttributeName", "PossibleValue", r.Str("DisplayName"))).ConfigureAwait(false),
             _ => [],
         };
-        return DomainSnapshotBuilders.BuildBiosSettings(vendor: maker ?? "", attributes: attributes, problems: reads.Problems);
+        return DomainSnapshotBuilders.BuildBiosSettings(vendor: ContractValues.ToBiosVendor(maker), attributes: attributes, problems: reads.Problems);
     }
 
     public async Task<RestorePointsResponse> ListRestorePointsAsync(CancellationToken ct)

@@ -69,7 +69,7 @@ public sealed partial class AgentControlGrpcService
         switch (request.ActionCase)
         {
             case LinuxHardeningRequest.ActionOneofCase.SysctlKey when !string.IsNullOrWhiteSpace(request.SysctlKey):
-            case LinuxHardeningRequest.ActionOneofCase.SshSettingKey when !string.IsNullOrWhiteSpace(request.SshSettingKey):
+            case LinuxHardeningRequest.ActionOneofCase.SshSetting when IsNamed(request.SshSetting):
             case LinuxHardeningRequest.ActionOneofCase.EnableAptAutoUpgrades:
                 break;
             default:

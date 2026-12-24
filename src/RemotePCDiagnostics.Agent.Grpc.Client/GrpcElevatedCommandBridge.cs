@@ -13,6 +13,8 @@ using RemotePCDiagnostics.Core.Session;
 using CoreChangeKind = RemotePCDiagnostics.Core.Changes.ChangeKind;
 using CoreChangeRecord = RemotePCDiagnostics.Core.Changes.ChangeRecord;
 using CoreDeviceEncryptionSupport = RemotePCDiagnostics.Core.Security.DeviceEncryptionSupport;
+using AppUpdateChannel = RemotePCDiagnostics.Core.Session.AppUpdateChannel;
+using ProtoAppUpdateChannel = RemotePCDiagnostics.Agent.Grpc.V1.AppUpdateChannel;
 using CoreDriveHealth = RemotePCDiagnostics.Core.Areas.DriveHealth;
 using CoreKeepAwakeSnapshot = RemotePCDiagnostics.Core.Session.KeepAwakeSnapshot;
 using CoreRpcdUpdateRequest = RemotePCDiagnostics.Core.Session.RpcdUpdateRequest;
@@ -578,7 +580,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             var req = new SelfUpdateRequest
             {
                 OperationId = Guid.NewGuid().ToString("N"),
-                Channel = channel == AppUpdateChannel.Prerelease ? "prerelease" : "stable",
+                Channel = channel == AppUpdateChannel.Prerelease ? ProtoAppUpdateChannel.Prerelease : ProtoAppUpdateChannel.Stable,
             };
             if (relaunchArguments is not null)
                 req.RelaunchArguments.AddRange(relaunchArguments);
@@ -613,8 +615,8 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         {
             OperationId = opId,
             Approved = request.Approved,
+            Channel = ContractValues.ToUpdateChannel(request.Channel),
         };
-        if (request.Channel is not null) req.Channel = request.Channel;
         if (request.Version is not null) req.Version = request.Version;
         if (request.ApprovedBy is not null) req.ApprovedBy = request.ApprovedBy;
         if (request.BusyReason is not null) req.BusyReason = request.BusyReason;
@@ -1155,7 +1157,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         try
         {
             response = await _client.StartModuleHostAsync(
-                new StartModuleHostRequest { Module = module },
+                module == RemotePCDiagnostics.Core.Plugins.AgentModuleHost.Shared ? new StartModuleHostRequest { Shared = new Empty() } : new StartModuleHostRequest { ModulePath = module },
                 cancellationToken: ct).ConfigureAwait(false);
         }
         catch (RpcException ex)

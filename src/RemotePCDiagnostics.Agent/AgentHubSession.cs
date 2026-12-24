@@ -435,11 +435,8 @@ internal sealed class WindowsAgentPlatform(
                 },
                 SelfUpdater = async (channel, relaunchArgs, token) =>
                 {
-                    var parsedChannel = Enum.TryParse<RemotePCDiagnostics.Core.Session.AppUpdateChannel>(channel, ignoreCase: true, out var ch)
-                        ? ch
-                        : RemotePCDiagnostics.Core.Session.AppUpdateChannel.Stable;
                     var r = await AgentUpdateActivity.TrackSelfUpdateAsync(() =>
-                        AgentSelfUpdater.RunAsync(parsedChannel, relaunchArgs?.ToArray(), pipeLog, token, RelaunchAfterSetup)).ConfigureAwait(false);
+                        AgentSelfUpdater.RunAsync(channel, relaunchArgs?.ToArray(), pipeLog, token, RelaunchAfterSetup)).ConfigureAwait(false);
                     return (r.Ok, r.Restarting, r.Error);
                 },
                 Log = pipeLog,

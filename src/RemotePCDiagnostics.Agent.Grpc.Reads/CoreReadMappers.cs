@@ -146,10 +146,10 @@ public static class CoreReadMappers
 
         proto.Name = drive.Name ?? string.Empty;
         proto.Serial = drive.Serial ?? string.Empty;
-        proto.MediaType = drive.MediaType ?? string.Empty;
-        proto.BusType = drive.BusType ?? string.Empty;
-        proto.Health = drive.Health ?? string.Empty;
-        proto.Operational = drive.Operational ?? string.Empty;
+        proto.MediaType = ContractValues.ToDiskMedia(CoreAreas.DriveReader.MediaTypeCode(drive.MediaType ?? string.Empty));
+        proto.BusType = ContractValues.ToDriveBus(CoreAreas.DriveReader.BusTypeCode(drive.BusType ?? string.Empty));
+        proto.Health = ContractValues.ToDriveHealth(CoreAreas.DriveReader.HealthCode(drive.Health ?? string.Empty));
+        proto.Operational.Add(CoreAreas.DriveReader.OperationalCodes(drive.Operational ?? string.Empty).Select(code => (V1.DriveOperationalStatus)code));
         if (drive.SizeBytes.HasValue)
             proto.SizeBytes = drive.SizeBytes.Value;
         if (drive.TemperatureC.HasValue)
@@ -183,10 +183,10 @@ public static class CoreReadMappers
         return new CoreAreas.DriveHealth(
             proto.Name,
             proto.Serial,
-            proto.MediaType,
-            proto.BusType,
-            proto.Health,
-            proto.Operational,
+            CoreAreas.DriveReader.MediaType(ContractValues.ToWindows(proto.MediaType)),
+            CoreAreas.DriveReader.BusType(ContractValues.ToWindows(proto.BusType)),
+            CoreAreas.DriveReader.Health(ContractValues.ToWindows(proto.Health)),
+            string.Join(", ", proto.Operational.Select(status => CoreAreas.DriveReader.OperationalName((long)status))),
             proto.HasSizeBytes ? proto.SizeBytes : null,
             proto.HasTemperatureC ? proto.TemperatureC : null,
             proto.HasWear ? proto.Wear : null,

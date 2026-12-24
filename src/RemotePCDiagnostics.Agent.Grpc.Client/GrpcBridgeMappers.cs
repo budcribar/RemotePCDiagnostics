@@ -1,6 +1,7 @@
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Session;
 using CoreDriveHealth = RemotePCDiagnostics.Core.Areas.DriveHealth;
 using CoreHardwareKind = RemotePCDiagnostics.Core.Sensors.HardwareKind;
@@ -39,10 +40,10 @@ internal static class GrpcBridgeMappers
         new(
             Name: d.Name,
             Serial: d.Serial,
-            MediaType: d.MediaType,
-            BusType: d.BusType,
-            Health: d.Health,
-            Operational: d.Operational,
+            MediaType: DriveReader.MediaType(ContractValues.ToWindows(d.MediaType)),
+            BusType: DriveReader.BusType(ContractValues.ToWindows(d.BusType)),
+            Health: DriveReader.Health(ContractValues.ToWindows(d.Health)),
+            Operational: string.Join(", ", d.Operational.Select(status => DriveReader.OperationalName((long)status))),
             SizeBytes: d.HasSizeBytes ? d.SizeBytes : null,
             TemperatureC: d.HasTemperatureC ? d.TemperatureC : null,
             Wear: d.HasWear ? d.Wear : null,
@@ -78,7 +79,7 @@ internal static class GrpcBridgeMappers
             OldAgentVersion = s.HasOldAgentVersion ? s.OldAgentVersion : null,
             AgentVersion = s.HasAgentVersion ? s.AgentVersion : null,
             AgentMsiExitCode = s.HasAgentMsiExitCode ? s.AgentMsiExitCode : null,
-            Channel = s.HasChannel ? s.Channel : null,
+            Channel = ContractValues.ToChannelName(s.Channel),
             Terminal = s.Terminal,
             Error = s.HasError ? s.Error : null,
             ApprovedBy = s.HasApprovedBy ? s.ApprovedBy : null,
@@ -123,9 +124,7 @@ internal static class GrpcBridgeMappers
             {
                 OperationId = operationId,
                 ServiceName = serviceName,
-                DelayedStart = setting.Number.HasValue
-                    ? new ServiceDelayedStartValue { Value = setting.Number.Value }
-                    : new ServiceDelayedStartValue(),
+                DelayedStart = ContractValues.ToDelayedStart(setting.Number),
             },
             AdminPipeSetting.ServiceStart => new ManageServiceRequest
             {

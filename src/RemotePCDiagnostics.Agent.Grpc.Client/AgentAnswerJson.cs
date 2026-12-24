@@ -77,7 +77,7 @@ internal static class AgentAnswerJson
         Error = d.HasError ? d.Error : null,
         SizeBytes = d.SizeBytes,
         SectorBytes = d.SectorBytes,
-        Media = d.Media,
+        Media = ContractValues.ToWindows(d.Media) is { } media ? DriveReader.MediaType(media) : "",
         SlowMs = d.SlowMs,
         Planned = d.Planned,
         Read = d.Read,
@@ -169,7 +169,7 @@ internal static class AgentAnswerJson
 
     private static AllUsersPackagesPayload Map(AllUsersPackagesDetail d) => new(
         d.Packages.Select(p => new AllUsersPackageEntry(
-            p.Name, p.DisplayName, p.PackageFullName, p.Version, p.Publisher, p.Architecture, p.IsFramework, p.InstallLocation, p.InstalledForUsers)).ToList());
+            p.Name, p.DisplayName, p.PackageFullName, p.Version, p.Publisher, ContractValues.ToName(p.Architecture), p.IsFramework, p.InstallLocation, p.InstalledForUsers)).ToList());
 
     private static ShadowStorageAnswer Map(ShadowStorageDetail d) =>
         new(d.Drive, d.Found, d.BeforeBytes, d.AfterBytes, d.UsedBytes, d.CapacityBytes, d.Changed);

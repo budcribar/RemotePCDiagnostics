@@ -191,12 +191,12 @@ public sealed class DomainSnapshotBuildersTests
     public void BiosSettingsSnapshot_And_RestorePointsResponse_RoundTrip()
     {
         var bios = DomainSnapshotBuilders.BuildBiosSettings(
-            vendor: "Dell",
-            attributes: [new V1.BiosAttribute { Name = "SecureBoot", CurrentValue = "Enabled", ReadOnly = false }, null!]);
+            vendor: V1.BiosVendor.Dell,
+            attributes: [new V1.BiosAttribute { Name = "SecureBoot", CurrentValue = "Enabled" }, null!]);
 
         var biosRt = V1.BiosSettingsSnapshot.Parser.ParseFrom(bios.ToByteArray());
         Assert.True(biosRt.Ok);
-        Assert.Equal("Dell", biosRt.Vendor);
+        Assert.Equal(V1.BiosVendor.Dell, biosRt.Vendor);
         Assert.Single(biosRt.Attributes);
 
         var biosErr = DomainSnapshotBuilders.BiosSettingsError("unsupported");

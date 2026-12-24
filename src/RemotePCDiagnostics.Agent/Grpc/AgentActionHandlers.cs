@@ -35,7 +35,7 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
         var script = req.ActionCase switch
         {
             LinuxHardeningRequest.ActionOneofCase.SysctlKey => AgentScripts.Of(AgentScripts.LinuxSysctl, req.SysctlKey),
-            LinuxHardeningRequest.ActionOneofCase.SshSettingKey => AgentScripts.Of(AgentScripts.LinuxSshSetting, req.SshSettingKey),
+            LinuxHardeningRequest.ActionOneofCase.SshSetting => AgentScripts.Of(AgentScripts.LinuxSshSetting, ContractValues.ToSshKey(req.SshSetting)),
             LinuxHardeningRequest.ActionOneofCase.EnableAptAutoUpgrades => AgentScripts.Of(AgentScripts.LinuxAptAutoUpgrades),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "LinuxHardeningRequest.action must be set.")),
         };

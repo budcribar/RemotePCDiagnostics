@@ -160,6 +160,69 @@ public static class ContractValues
         _ => string.Empty,
     };
 
+    /// <summary>"stable" or "prerelease", as the updater writes it; anything else is no channel.</summary>
+    public static AppUpdateChannel ToUpdateChannel(string? name) => (name ?? "").Trim().ToLowerInvariant() switch
+    {
+        "stable" => AppUpdateChannel.Stable,
+        "prerelease" => AppUpdateChannel.Prerelease,
+        _ => AppUpdateChannel.Unspecified,
+    };
+
+    public static string? ToChannelName(AppUpdateChannel channel) => channel switch
+    {
+        AppUpdateChannel.Stable => "stable",
+        AppUpdateChannel.Prerelease => "prerelease",
+        _ => null,
+    };
+
+    /// <summary>A service's DelayedAutostart: null means there is no value, so undo removes it.</summary>
+    public static ServiceDelayedStart ToDelayedStart(int? value) => value switch
+    {
+        null => ServiceDelayedStart.Remove,
+        0 => ServiceDelayedStart.Off,
+        1 => ServiceDelayedStart.On,
+        _ => ServiceDelayedStart.Unspecified,
+    };
+
+    /// <summary>MSFT_PhysicalDisk.MediaType. The contract has the same numbers.</summary>
+    public static DiskMediaKind ToDiskMedia(long? code) => Known((DiskMediaKind)(code ?? 0));
+
+    public static long? ToWindows(DiskMediaKind media) => Known(media) == DiskMediaKind.Unspecified ? null : (long)media;
+
+    /// <summary>MSFT_PhysicalDisk.BusType. The contract has the same numbers.</summary>
+    public static DriveBusType ToDriveBus(long? code) => Known((DriveBusType)(code ?? 0));
+
+    public static long? ToWindows(DriveBusType bus) => Known(bus) == DriveBusType.Unspecified ? null : (long)bus;
+
+    /// <summary>MSFT_PhysicalDisk.HealthStatus: 0 is Healthy there, so the contract's numbers are one higher.</summary>
+    public static DriveHealthState ToDriveHealth(long? code) => Known((DriveHealthState)((code ?? -1) + 1));
+
+    public static long? ToWindows(DriveHealthState health) => Known(health) == DriveHealthState.Unspecified ? null : (long)health - 1;
+
+    /// <summary>sshd's name for the setting, as LinuxSshFixes has it.</summary>
+    public static LinuxSshSetting ToSshSetting(string? key) => (key ?? "").Trim().ToLowerInvariant() switch
+    {
+        "permitrootlogin" => LinuxSshSetting.PermitRootLogin,
+        "permitemptypasswords" => LinuxSshSetting.PermitEmptyPasswords,
+        "x11forwarding" => LinuxSshSetting.X11Forwarding,
+        _ => LinuxSshSetting.Unspecified,
+    };
+
+    public static string ToSshKey(LinuxSshSetting setting) => setting switch
+    {
+        LinuxSshSetting.PermitRootLogin => "PermitRootLogin",
+        LinuxSshSetting.PermitEmptyPasswords => "PermitEmptyPasswords",
+        LinuxSshSetting.X11Forwarding => "X11Forwarding",
+        _ => string.Empty,
+    };
+
+    /// <summary>The names AllUsersPackagesReader uses.</summary>
+    public static PackageArchitecture ToPackageArchitecture(string? name) =>
+        Enum.TryParse<PackageArchitecture>(name, ignoreCase: true, out var architecture) ? Known(architecture) : PackageArchitecture.Unspecified;
+
+    public static string ToName(PackageArchitecture architecture) =>
+        Known(architecture) == PackageArchitecture.Unspecified ? "Unknown" : architecture.ToString();
+
     /// <summary>A number this version has no name for reads as "not known".</summary>
     private static T Known<T>(T value) where T : struct, Enum => Enum.IsDefined(value) ? value : default;
 }
