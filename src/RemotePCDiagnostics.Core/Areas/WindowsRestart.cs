@@ -45,8 +45,8 @@ public static class WindowsRestart
     /// <summary>What to tell people about signing in after an accepted restart.</summary>
     public static string SignInNote(WindowsRestartResult restart, RestartSignInStatus signIn)
     {
-        if (signIn.AlreadyAutomatic || (restart.AsksToSignBackIn && signIn.RestartSignOn == true))
-            return "Windows is set to sign the same user back in by itself after the restart.";
+        if (signIn.AlreadyAutomatic)
+            return "Windows is set to sign in by itself after every restart.";
         if (!restart.AsksToSignBackIn)
         {
             var code = restart.Refusal is { } refused ? $" (code {refused.ExitCode})" : "";
@@ -54,7 +54,8 @@ public static class WindowsRestart
         }
         return signIn.RestartSignOn == false
             ? "Someone must sign in at the PC after the restart: signing back in after a restart is turned off in Windows."
-            : "If the PC stops at the sign-in screen after the restart, someone must sign in there.";
+            // Never a promise: a PC with every setting right was still left at the sign-in screen after an accepted /g.
+            : "Windows was asked to sign the same user back in. If the PC still stops at the sign-in screen, someone must sign in there.";
     }
 
     /// <summary>

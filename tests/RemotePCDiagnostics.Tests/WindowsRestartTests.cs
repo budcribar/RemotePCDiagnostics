@@ -80,9 +80,9 @@ public sealed class WindowsRestartTests
     }
 
     [Theory]
-    [InlineData(true, false, true, "Windows is set to sign")]
+    [InlineData(true, false, true, "Windows was asked to sign")] // asked, not promised
     [InlineData(true, false, false, "Someone must sign in")]
-    [InlineData(true, false, null, "If the PC stops")]
+    [InlineData(true, false, null, "Windows was asked to sign")]
     [InlineData(false, false, true, "Someone must sign in")]
     [InlineData(false, true, null, "Windows is set to sign")] // the PC's own automatic sign-in works after any restart
     public void The_note_says_who_signs_in(bool signsBackIn, bool alreadyAutomatic, bool? restartSignOn, string start) =>
