@@ -251,7 +251,7 @@ else
                     @(approved == 0 && s.Service is not null ? L("Service.MakeReports") : approved == 1 ? L("Service.FixSingular", approved) : L("Service.FixPlural", approved))</button>
                 @if (approved > 0 || s.Service is null)
                 {
-                    <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { AlreadyAutomatic: true } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
+                    <span class="meta">@L(measures ? "Service.RestartsTwice" : "Service.RestartsOnce") @(_signIn is { AlreadyAutomatic: true, SignInNotice: false } ? L("Service.CarriesOn") : L("Service.SignInAfterRestart"))</span>
                 }
             </div>
             @* Here, not at the top: the list above is long, so the button is usually the only thing in view. *@

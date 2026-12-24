@@ -59,7 +59,7 @@ public sealed class WindowsWorkflowSystem(SystemCommandRunner commands, ISession
     {
         var restart = await WindowsRestart.RequestAsync(commands, (int)delay.TotalSeconds, message, ct).ConfigureAwait(false);
         var signIn = GetRestartSignIn();
-        RestartSignsBackIn = restart.Accepted ? signIn.AlreadyAutomatic || (restart.AsksToSignBackIn && signIn.RestartSignOn == true) : null;
+        RestartSignsBackIn = restart.Accepted ? signIn.SignsInBySelf && (signIn.AlreadyAutomatic || restart.AsksToSignBackIn) : null;
         RestartSignInNote = restart.Accepted ? WindowsRestart.SignInNote(restart, signIn) : null;
         return restart.Accepted;
     }
