@@ -116,7 +116,7 @@ internal static class GrpcBridgeMappers
                 ServiceName = serviceName,
                 StartType = ParseServiceStartType(setting.Text),
             },
-            AdminPipeSetting.ServiceValue => new ManageServiceRequest
+            AdminPipeSetting.ServiceValue when string.Equals(setting.Name, "DelayedAutostart", StringComparison.OrdinalIgnoreCase) => new ManageServiceRequest
             {
                 OperationId = operationId,
                 ServiceName = serviceName,
@@ -156,10 +156,10 @@ internal static class GrpcBridgeMappers
                 OperationId = operationId,
                 DeleteHibernateValue = setting.Name ?? setting.Target ?? "",
             },
-            AdminPipeSetting.FastStartup => new SystemSettingRequest
+            AdminPipeSetting.FastStartup when setting.Number is 0 or 1 => new SystemSettingRequest
             {
                 OperationId = operationId,
-                FastStartup = (setting.Number ?? 0) != 0,
+                FastStartup = setting.Number.Value != 0,
             },
             AdminPipeSetting.AdapterDns => BuildAdapterDnsRequest(operationId, setting),
             _ => null,
@@ -171,7 +171,9 @@ internal static class GrpcBridgeMappers
         switch (tweak.Action)
         {
             case AdminPipeTweak.RegistryWrite:
-                req.RegistryWrite = new RegistryDwordWrite { Target = tweak.Target ?? "", Value = tweak.Number ?? 0 };
+                if (!tweak.Number.HasValue)
+                    return null;
+                req.RegistryWrite = new RegistryDwordWrite { Target = tweak.Target ?? "", Value = tweak.Number.Value };
                 return req;
             case AdminPipeTweak.RegistryDelete:
                 req.RegistryDeleteTarget = tweak.Target ?? "";
@@ -308,8 +310,8 @@ internal static class GrpcBridgeMappers
     private static ServiceStartType ParseServiceStartType(string? value) => (value ?? "").Trim().ToLowerInvariant() switch
     {
         "automatic" or "auto" => ServiceStartType.Automatic,
-        "automaticdelayed" or "automatic_delayed" or "delayed" => ServiceStartType.AutomaticDelayed,
-        "manual" => ServiceStartType.Manual,
+        "automaticdelayed" or "automatic_delayed" or "delayed" or "delayed-auto" => ServiceStartType.AutomaticDelayed,
+        "manual" or "demand" => ServiceStartType.Manual,
         "disabled" => ServiceStartType.Disabled,
         _ => ServiceStartType.Unspecified,
     };

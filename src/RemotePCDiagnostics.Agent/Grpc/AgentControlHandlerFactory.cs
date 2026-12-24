@@ -218,20 +218,6 @@ public static class AgentControlHandlerFactory
                         throw new RpcException(new Status(StatusCode.InvalidArgument, "change_id must be a valid GUID."));
 
                     var journal = journalFactory();
-                    var existed = journal.All.Any(r => r.Id == id);
-                    if (!existed)
-                    {
-                        return Task.FromResult(new OperationOutcome
-                        {
-                            Result = new OperationResult
-                            {
-                                Ok = false,
-                                ErrorCode = ErrorCode.Failed,
-                                Error = $"Journal entry '{changeId}' was not found."
-                            }
-                        });
-                    }
-
                     journal.Remove(id);
                     return Task.FromResult(OkOutcome("Removed journal entry"));
                 },
@@ -812,10 +798,10 @@ public static class AgentControlHandlerFactory
                 Target: req.ServiceName,
                 Text: req.StartType switch
                 {
-                    ServiceStartType.Automatic => "auto",
-                    ServiceStartType.AutomaticDelayed => "delayed-auto",
-                    ServiceStartType.Manual => "demand",
-                    ServiceStartType.Disabled => "disabled",
+                    ServiceStartType.Automatic => "Automatic",
+                    ServiceStartType.AutomaticDelayed => "AutomaticDelayed",
+                    ServiceStartType.Manual => "Manual",
+                    ServiceStartType.Disabled => "Disabled",
                     _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported ServiceStartType."))
                 }),
             ManageServiceRequest.ActionOneofCase.State => new AdminPipeSetting(
