@@ -56,7 +56,7 @@ public sealed record BridgeOutcome
 
 /// <summary>
 /// Unwraps <see cref="OperationOutcome"/> messages and maps gRPC <see cref="Status"/> errors
-/// according to the single error rule in <c>docs/proposals/agent_control.proto</c>.
+/// according to the single error rule in <c>Protos/agent_control.proto</c>.
 /// </summary>
 public static class OperationOutcomeMapper
 {

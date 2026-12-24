@@ -1,283 +1,615 @@
+using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Battery;
 using RemotePCDiagnostics.Core.Session;
 
 namespace RemotePCDiagnostics.Core.DataSources;
 
 /// <summary>
-/// Implements <see cref="IWmiSource"/> over the transport-neutral <see cref="IAgentDomainReadSource"/>
-/// so existing WMI-based checks work over gRPC's 9 OS-neutral domain snapshot RPCs without sending
-/// WQL or namespaces across the wire.
+/// Implements <see cref="IWmiSource"/> over the transport-neutral <see cref="IAgentDomainReadSource"/>, so checks written against WMI rows
+/// work over the Agent's OS-neutral snapshots. No WQL or namespace crosses the wire: the query is read here (<see cref="WqlQuery"/>), and its
+/// WHERE clause is applied to the snapshot's rows. A query the snapshots can't answer in full fails with the reason: it never answers with
+/// rows the query didn't ask for, or leaves out a property without saying so.
 /// </summary>
-public sealed partial class DomainSnapshotWmiAdapter(IAgentDomainReadSource domainReads) : IWmiSource
+/// <param name="readDrives">Where the drives come from; the Agent's own drive read when <paramref name="domainReads"/> is the Agent's bridge.</param>
+public sealed class DomainSnapshotWmiAdapter(
+    IAgentDomainReadSource domainReads,
+    Func<CancellationToken, Task<IReadOnlyList<DriveHealth>?>>? readDrives = null) : IWmiSource
 {
-    private readonly IAgentDomainReadSource _reads = domainReads ?? throw new ArgumentNullException(nameof(domainReads));
+    // A check asks several questions in a row, each answered by the same snapshot. A read is reused for just that long.
+    private static readonly TimeSpan Reuse = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ReuseLive = TimeSpan.FromMilliseconds(500);
 
-    [GeneratedRegex(@"\bFROM\s+([A-Za-z0-9_]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex FromClassRegex();
+    private readonly IAgentDomainReadSource _reads = domainReads ?? throw new ArgumentNullException(nameof(domainReads));
+    private readonly Snapshot<HardwareInventoryData> _hardware = new(domainReads.ReadHardwareInventoryAsync, Reuse);
+    private readonly Snapshot<DeviceDriversData> _drivers = new(domainReads.ReadDeviceDriversAsync, Reuse);
+    private readonly Snapshot<ResourceUsageData> _usage = new(domainReads.ReadResourceUsageAsync, ReuseLive);
+    private readonly Snapshot<NetworkAdaptersData> _network = new(domainReads.ReadNetworkAdaptersAsync, Reuse);
+    private readonly Snapshot<CrashInfoData> _crashes = new(domainReads.ReadCrashInfoAsync, Reuse);
+    private readonly Snapshot<BatteryInfoData> _battery = new(domainReads.ReadBatteryInfoAsync, ReuseLive);
+    private readonly Snapshot<SecurityPostureData> _security = new(domainReads.ReadSecurityPostureAsync, Reuse);
+    private readonly Snapshot<BiosSettingsData> _bios = new(domainReads.ReadBiosSettingsAsync, Reuse);
+    private readonly Snapshot<DriveRows> _drives = new(async ct =>
+    {
+        var read = readDrives ?? (domainReads is IElevatedCommandBridge agent ? agent.ReadDrivesAsync : null);
+        var drives = read is null ? null : await read(ct).ConfigureAwait(false);
+        return drives is null
+            ? new DomainReadSnapshot<DriveRows>(false, null, [], (domainReads as IElevatedCommandBridge)?.LastCommandError ?? "The Agent couldn't read the drives.")
+            : new DomainReadSnapshot<DriveRows>(true, new DriveRows(drives), []);
+    }, Reuse);
+
+    private sealed record DriveRows(IReadOnlyList<DriveHealth> Drives);
 
     public async Task<WmiQueryResult> QueryAsync(string wmiNamespace, string wql, CancellationToken ct = default)
     {
-        var className = ExtractClassName(wql);
-        if (className is null)
-            return WmiQueryResult.Failed(wmiNamespace, wql, "Unable to determine WMI class for domain snapshot dispatch.");
+        WmiQueryResult Fail(string error) => WmiQueryResult.Failed(wmiNamespace, wql, error);
 
-        return className.ToLowerInvariant() switch
+        if (wql.StartsWith("ASSOCIATORS OF {MSFT_PhysicalDisk.", StringComparison.OrdinalIgnoreCase))
         {
-            "win32_computersystem" => await FromHardware(wmiNamespace, wql, "computer", d => d.Computer is null ? [] : [Row(
-                ("Manufacturer", d.Computer.Manufacturer),
-                ("Model", d.Computer.Model),
-                ("TotalPhysicalMemory", d.Computer.TotalPhysicalMemoryBytes),
-                ("Domain", d.Computer.Domain),
-                ("SystemFamily", d.Computer.SystemFamily))], ct).ConfigureAwait(false),
+            var counters = await From(_drives, "drives", d => CounterRows(d.Drives, wql), ct).ConfigureAwait(false);
+            return counters.Rows is { } found ? new WmiQueryResult(wmiNamespace, wql, found) : Fail(counters.Error!);
+        }
+        if (WqlQuery.Parse(wql) is not { } query)
+            return Fail("Unable to read the WMI query for domain snapshot dispatch.");
 
-            "win32_computersystemproduct" => await FromHardware(wmiNamespace, wql, "product", d => d.Product is null ? [] : [Row(
-                ("Name", d.Product.Name),
-                ("Vendor", d.Product.Vendor),
-                ("IdentifyingNumber", d.Product.IdentifyingNumber),
-                ("SKUNumber", d.Product.SkuNumber),
-                ("Version", d.Product.Version))], ct).ConfigureAwait(false),
+        var (rows, error) = await RowsAsync(query, ct).ConfigureAwait(false);
+        if (rows is null) return Fail(error!);
+        if (rows.Count > 0 && query.NamedProperties.FirstOrDefault(p => !rows[0].Values.ContainsKey(p)) is { } missing)
+            return Fail($"The Agent's snapshot of {query.ClassName} doesn't include {missing}.");
 
-            "win32_baseboard" => await FromHardware(wmiNamespace, wql, "baseboard", d => d.Baseboard is null ? [] : [Row(
-                ("Manufacturer", d.Baseboard.Manufacturer),
-                ("Product", d.Baseboard.Product),
-                ("Version", d.Baseboard.Version),
-                ("SerialNumber", d.Baseboard.SerialNumber))], ct).ConfigureAwait(false),
+        var matching = query.Where is { } where ? rows.Where(where.Matches) : rows;
+        return new WmiQueryResult(wmiNamespace, wql, (query.Properties.Count == 0
+            ? matching
+            : matching.Select(r => new WmiRow(query.Properties.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(p => p, p => r.Values[p])))).ToList());
+    }
 
-            "win32_bios" => await FromHardware(wmiNamespace, wql, "bios", d => d.Bios is null ? [] : [Row(
-                ("Manufacturer", d.Bios.Manufacturer),
-                ("Version", d.Bios.Version),
-                ("ReleaseDate", d.Bios.ReleaseDate),
-                ("SerialNumber", d.Bios.SerialNumber),
-                ("SMBIOSBIOSVersion", d.Bios.SmbiosBiosVersion))], ct).ConfigureAwait(false),
+    private readonly record struct Answer(IReadOnlyList<WmiRow>? Rows, string? Error);
 
-            "win32_systemenclosure" => await FromHardware(wmiNamespace, wql, "chassis_types", d => d.ChassisTypes.Count == 0 ? [] : [Row(
-                ("ChassisTypes", d.ChassisTypes.ToArray()))], ct).ConfigureAwait(false),
+    private Task<Answer> RowsAsync(WqlQuery query, CancellationToken ct) => query.ClassName.ToLowerInvariant() switch
+    {
+        "win32_computersystem" => ComputerSystemAsync(query, ct),
 
-            "win32_processor" => await FromHardware(wmiNamespace, wql, "cpus", d => d.Cpus.Select(c => Row(
-                ("Name", c.Name),
-                ("Manufacturer", c.Manufacturer),
-                ("NumberOfCores", c.Cores),
-                ("NumberOfLogicalProcessors", c.LogicalProcessors),
-                ("MaxClockSpeed", c.MaxClockMhz),
-                ("CurrentClockSpeed", c.CurrentClockMhz))).ToList(), ct).ConfigureAwait(false),
+        "win32_computersystemproduct" => From(_hardware, "product", d => d.Product is not { } p ? [] : [Row(
+            ("Name", p.Name),
+            ("Vendor", p.Vendor),
+            ("IdentifyingNumber", p.IdentifyingNumber),
+            ("SKUNumber", p.SkuNumber),
+            ("Version", p.Version),
+            ("UUID", p.Uuid))], ct),
 
-            "win32_physicalmemory" => await FromHardware(wmiNamespace, wql, "memory_modules", d => d.MemoryModules.Select(m => Row(
-                ("Manufacturer", m.Manufacturer),
-                ("PartNumber", m.PartNumber),
-                ("DeviceLocator", m.Locator),
-                ("BankLabel", m.BankLabel),
-                ("Capacity", m.CapacityBytes),
-                ("Speed", m.SpeedMhz),
-                ("ConfiguredClockSpeed", m.ConfiguredClockSpeedMhz),
-                ("FormFactor", m.FormFactor),
-                ("SMBIOSMemoryType", m.SmbiosMemoryType))).ToList(), ct).ConfigureAwait(false),
+        "win32_baseboard" => From(_hardware, "baseboard", d => d.Baseboard is not { } b ? [] : [Row(
+            ("Manufacturer", b.Manufacturer),
+            ("Product", b.Product),
+            ("Version", b.Version),
+            ("SerialNumber", b.SerialNumber))], ct),
 
-            "win32_diskdrive" => await FromHardware(wmiNamespace, wql, "disk_drives", d => d.DiskDrives.Select(dd => Row(
-                ("Model", dd.Model),
-                ("SerialNumber", dd.SerialNumber),
-                ("InterfaceType", dd.InterfaceType),
-                ("MediaType", dd.MediaType),
-                ("Size", dd.SizeBytes),
-                ("Status", dd.Status),
-                ("Index", dd.Index))).ToList(), ct).ConfigureAwait(false),
+        "win32_bios" => From(_hardware, "bios", d => d.Bios is not { } b ? [] : [Row(
+            ("Manufacturer", b.Manufacturer),
+            ("Version", b.Version),
+            ("ReleaseDate", b.ReleaseDate),
+            ("SerialNumber", b.SerialNumber),
+            ("SMBIOSBIOSVersion", b.SmbiosBiosVersion),
+            ("SystemBiosMajorVersion", b.SystemBiosMajor),
+            ("SystemBiosMinorVersion", b.SystemBiosMinor))], ct),
 
-            "win32_logicaldisk" => await FromHardware(wmiNamespace, wql, "logical_disks", d => d.LogicalDisks.Select(ld => Row(
-                ("DeviceID", ld.DeviceId),
-                ("VolumeName", ld.VolumeName),
-                ("FileSystem", ld.FileSystem),
-                ("Size", ld.SizeBytes),
-                ("FreeSpace", ld.FreeSpaceBytes),
-                ("DriveType", ld.DriveType))).ToList(), ct).ConfigureAwait(false),
+        "win32_systemenclosure" => From(_hardware, "chassis_types", d => d.ChassisTypes.Count == 0 ? [] : [Row(
+            ("ChassisTypes", d.ChassisTypes.ToArray()))], ct),
 
-            "win32_videocontroller" => await FromHardware(wmiNamespace, wql, "gpus", d => d.Gpus.Select(g => Row(
-                ("Name", g.Name),
-                ("DriverVersion", g.DriverVersion),
-                ("DriverDate", g.DriverDate),
-                ("AdapterRAM", g.AdapterRamBytes),
-                ("VideoProcessor", g.VideoProcessor),
-                ("Status", g.Status),
-                ("PNPDeviceID", g.PnpDeviceId))).ToList(), ct).ConfigureAwait(false),
+        "win32_processor" => From(_hardware, "cpus", d => d.Cpus.Select(c => Row(
+            ("DeviceID", c.DeviceId),
+            ("Name", c.Name),
+            ("Manufacturer", c.Manufacturer),
+            ("ProcessorType", c.ProcessorType),
+            ("SocketDesignation", c.Socket),
+            ("NumberOfCores", Known(c.Cores)),
+            ("NumberOfLogicalProcessors", Known(c.LogicalProcessors)),
+            ("MaxClockSpeed", Known(c.MaxClockMhz)),
+            ("CurrentClockSpeed", c.CurrentClockMhz),
+            ("LoadPercentage", c.LoadPercent),
+            ("AddressWidth", c.AddressWidth),
+            ("Architecture", c.Architecture))), ct),
 
-            "win32_networkadapter" => await FromHardware(wmiNamespace, wql, "network_adapters", d => d.NetworkAdapters.Select(n => Row(
-                ("Name", n.Name),
-                ("Description", n.Description),
-                ("Manufacturer", n.Manufacturer),
-                ("MACAddress", n.MacAddress),
-                ("PhysicalAdapter", n.PhysicalAdapter),
-                ("NetConnectionID", n.NetConnectionId),
-                ("NetConnectionStatus", n.NetConnectionStatus),
-                ("Speed", n.SpeedBps))).ToList(), ct).ConfigureAwait(false),
+        "win32_physicalmemory" => From(_hardware, "memory_modules", d => d.MemoryModules.Select(m => Row(
+            ("Manufacturer", m.Manufacturer),
+            ("PartNumber", m.PartNumber),
+            ("SerialNumber", m.SerialNumber),
+            ("DeviceLocator", m.Locator),
+            ("BankLabel", m.BankLabel),
+            ("Capacity", Known(m.CapacityBytes)),
+            ("Speed", Known(m.SpeedMhz)),
+            ("ConfiguredClockSpeed", m.ConfiguredClockSpeedMhz),
+            ("FormFactor", m.FormFactor),
+            ("SMBIOSMemoryType", m.SmbiosMemoryType))), ct),
 
-            "win32_operatingsystem" => await FromHardware(wmiNamespace, wql, "os", d => d.Os is null ? [] : [Row(
-                ("Caption", d.Os.Caption),
-                ("Version", d.Os.Version),
-                ("BuildNumber", d.Os.BuildNumber),
-                ("OSArchitecture", d.Os.Architecture),
-                ("OperatingSystemSKU", d.Os.OsSku),
-                ("SystemDrive", d.Os.SystemDrive),
-                ("InstallDate", d.Os.InstallDate?.ToString("O")),
-                ("LastBootUpTime", d.Os.LastBootAt?.ToString("O")))], ct).ConfigureAwait(false),
+        "win32_diskdrive" => From(_hardware, "disk_drives", d => d.DiskDrives.Select(dd => Row(
+            ("DeviceID", dd.DeviceId),
+            ("Name", dd.Name),
+            ("Manufacturer", dd.Manufacturer),
+            ("Description", dd.Description),
+            ("Partitions", dd.Partitions),
+            ("Model", dd.Model),
+            ("SerialNumber", dd.SerialNumber),
+            ("InterfaceType", dd.InterfaceType),
+            ("MediaType", dd.MediaType),
+            ("Size", dd.SizeBytes),
+            ("Status", dd.Status),
+            ("Index", dd.Index))), ct),
 
-            "win32_quickfixengineering" => await FromHardware(wmiNamespace, wql, "installed_updates", d => d.InstalledUpdates.Select(u => Row(
-                ("HotFixID", u.HotFixId),
-                ("Description", u.Description),
-                ("InstalledOn", u.InstalledOn))).ToList(), ct).ConfigureAwait(false),
+        "win32_logicaldisk" => From(_hardware, "logical_disks", d => d.LogicalDisks.Select(ld => Row(
+            ("DeviceID", ld.DeviceId),
+            ("VolumeName", ld.VolumeName),
+            ("FileSystem", ld.FileSystem),
+            ("Size", ld.SizeBytes),
+            ("FreeSpace", ld.FreeSpaceBytes),
+            ("DriveType", ld.DriveType))), ct),
 
-            "win32_service" => await FromHardware(wmiNamespace, wql, "services", d => d.Services.Select(s => Row(
-                ("Name", s.Name),
-                ("DisplayName", s.DisplayName),
-                ("State", s.State),
-                ("StartMode", s.StartMode),
-                ("PathName", s.PathName),
-                ("ExitCode", s.ExitCode),
-                ("ProcessId", s.ProcessId))).ToList(), ct).ConfigureAwait(false),
+        "win32_videocontroller" => From(_hardware, "gpus", d => d.Gpus.Select(g => Row(
+            ("Name", g.Name),
+            ("Caption", g.Name),
+            ("AdapterCompatibility", g.AdapterCompatibility),
+            ("VideoModeDescription", g.VideoModeDescription),
+            ("DriverVersion", g.DriverVersion),
+            ("DriverDate", g.DriverDate),
+            ("AdapterRAM", g.AdapterRamBytes),
+            ("VideoProcessor", g.VideoProcessor),
+            ("Status", g.Status),
+            ("PNPDeviceID", g.PnpDeviceId))), ct),
 
-            "win32_pnpentity" => await FromDrivers(wmiNamespace, wql, d =>
-            {
-                var source = wql.Contains("Sensor", StringComparison.OrdinalIgnoreCase)
-                    ? d.SensorDevices
-                    : d.ProblemDevices;
-                return source.Select(MapDriverRow).ToList();
-            }, wql.Contains("Sensor", StringComparison.OrdinalIgnoreCase) ? "sensor_devices" : "problem_devices", ct).ConfigureAwait(false),
+        "win32_networkadapter" => From(_hardware, "network_adapters", d => d.NetworkAdapters.Select(n => Row(
+            ("DeviceID", null), // an index in WMI, which the contract leaves out: checks only name an adapter by it when it has no other name
+            ("Name", n.Name),
+            ("Description", n.Description),
+            ("Manufacturer", n.Manufacturer),
+            ("AdapterType", n.AdapterType),
+            ("MACAddress", n.MacAddress),
+            ("PhysicalAdapter", n.PhysicalAdapter),
+            ("NetEnabled", n.NetEnabled),
+            ("NetConnectionID", n.NetConnectionId),
+            ("NetConnectionStatus", n.NetConnectionStatus),
+            ("Speed", n.SpeedBps))), ct),
 
-            "win32_pnpsigneddriver" => await FromDrivers(wmiNamespace, wql, d => d.SignedDrivers.Select(MapDriverRow).ToList(), "signed_drivers", ct).ConfigureAwait(false),
+        "win32_operatingsystem" => OperatingSystemAsync(query, ct),
 
-            "win32_sounddevice" => await FromDrivers(wmiNamespace, wql, d => d.SoundDrivers.Select(MapDriverRow).ToList(), "sound_drivers", ct).ConfigureAwait(false),
+        "win32_quickfixengineering" => From(_hardware, "installed_updates", d => d.InstalledUpdates.Select(u => Row(
+            ("HotFixID", u.HotFixId),
+            ("Description", u.Description),
+            ("InstalledOn", u.InstalledOn))), ct),
 
-            "win32_pagefileusage" => await FromResourceUsage(wmiNamespace, wql, "page_files", d => d.PageFiles.Select(p => Row(
-                ("Name", p.Name),
-                ("AllocatedBaseSize", p.AllocatedBaseBytes / (1024L * 1024L)),
-                ("CurrentUsage", p.CurrentUsageBytes / (1024L * 1024L)),
-                ("PeakUsage", p.PeakUsageBytes / (1024L * 1024L)))).ToList(), ct).ConfigureAwait(false),
+        "win32_service" => From(_hardware, "services", d => d.Services.Select(s => Row(
+            ("Name", s.Name),
+            ("DisplayName", s.DisplayName),
+            ("State", s.State),
+            ("StartMode", s.StartMode),
+            ("StartName", s.StartName),
+            ("Description", s.Description),
+            ("PathName", s.PathName),
+            ("ExitCode", s.ExitCode),
+            ("ProcessId", s.ProcessId))), ct),
 
-            "win32_process" => await FromResourceUsage(wmiNamespace, wql, "processes", d => d.Processes.Select(p => Row(
-                ("ProcessId", p.Pid),
-                ("Name", p.Name),
-                ("WorkingSetSize", p.WorkingSetBytes),
-                ("PrivatePageCount", p.PrivatePageBytes),
-                ("KernelModeTime", p.KernelModeTime),
-                ("UserModeTime", p.UserModeTime),
-                ("HandleCount", p.HandleCount),
-                ("ThreadCount", p.ThreadCount))).ToList(), ct).ConfigureAwait(false),
+        "win32_pnpentity" => DevicesAsync(query, ct),
 
-            "win32_networkadapterconfiguration" => await FromNetwork(wmiNamespace, wql, "adapters", d => d.Adapters.Select(a => Row(
-                ("Description", a.Description),
-                ("MACAddress", a.MacAddress),
-                ("IPAddress", a.IpAddresses.ToArray()),
-                ("DefaultIPGateway", a.Gateways.ToArray()),
-                ("DNSServerSearchOrder", a.DnsServers.ToArray()),
-                ("DHCPEnabled", a.DhcpEnabled))).ToList(), ct).ConfigureAwait(false),
+        "win32_pnpsigneddriver" => From(_drivers, "signed_drivers", d => d.SignedDrivers.Select(s => Row(
+            ("DeviceName", s.DeviceName),
+            ("Description", s.Description),
+            ("DeviceID", s.DeviceId),
+            ("HardWareID", s.HardwareIds.FirstOrDefault()), // one ID here, a list in Win32_PnPEntity
+            ("DeviceClass", s.DeviceClass),
+            ("InfName", s.InfName),
+            ("Manufacturer", s.Manufacturer),
+            ("DriverProviderName", s.DriverProvider),
+            ("DriverVersion", s.DriverVersion),
+            ("DriverDate", s.DriverDate),
+            ("IsSigned", s.IsSigned))), ct),
 
-            "win32_battery" => await FromBattery(wmiNamespace, wql, "batteries", d => d.Batteries.Select(b => Row(
-                ("DeviceID", b.InstanceName),
+        "win32_sounddevice" => From(_drivers, "sound_drivers", d => d.SoundDrivers.Select(DeviceRow), ct),
+
+        "win32_pagefileusage" => From(_usage, "page_files", d => d.PageFiles.Select(p => Row(
+            ("Name", p.Name),
+            ("AllocatedBaseSize", p.AllocatedBaseBytes / (1024L * 1024L)),
+            ("CurrentUsage", p.CurrentUsageBytes / (1024L * 1024L)),
+            ("PeakUsage", p.PeakUsageBytes / (1024L * 1024L)))), ct),
+
+        "win32_process" => From(_usage, "processes", d => d.Processes.Select(p => Row(
+            ("ProcessId", p.Pid),
+            ("ParentProcessId", p.ParentPid),
+            ("Name", p.Name),
+            ("CreationDate", CimDateTime.Format(p.StartedAt)),
+            ("WorkingSetSize", p.WorkingSetBytes),
+            ("PrivatePageCount", p.PrivatePageBytes),
+            ("KernelModeTime", p.KernelModeTime),
+            ("UserModeTime", p.UserModeTime),
+            ("ReadTransferCount", p.ReadBytes),
+            ("WriteTransferCount", p.WriteBytes),
+            ("HandleCount", p.HandleCount),
+            ("ThreadCount", p.ThreadCount))), ct),
+
+        "win32_networkadapterconfiguration" => From(_network, "adapters.ip_configuration", d => d.Adapters.Select(a => Row(
+            ("Index", null),
+            ("SettingID", a.InterfaceGuid),
+            ("Description", a.Description),
+            ("MACAddress", a.MacAddress),
+            ("IPEnabled", a.IpAddresses.Count > 0),
+            ("IPAddress", a.IpAddresses.ToArray()),
+            ("DefaultIPGateway", a.Gateways.ToArray()),
+            ("DNSServerSearchOrder", a.DnsServers.ToArray()),
+            ("DHCPEnabled", a.DhcpEnabled))), ct),
+
+        "msft_netadapter" => From(_network, "adapters", d => d.Adapters.Select(NetAdapterRow), ct),
+
+        "msft_netadapterstatisticssettingdata" => From(_network, "adapters.statistics", d => d.Adapters
+            .Where(a => a.ReceivedPackets is not null || a.SentPackets is not null || a.ReceiveErrors is not null)
+            .Select(a => Row(
+                ("Name", a.InterfaceAlias),
+                // The Agent sends each direction's total, which is what checks add the three kinds up to.
+                ("ReceivedUnicastPackets", a.ReceivedPackets),
+                ("ReceivedMulticastPackets", null),
+                ("ReceivedBroadcastPackets", null),
+                ("SentUnicastPackets", a.SentPackets),
+                ("SentMulticastPackets", null),
+                ("SentBroadcastPackets", null),
+                ("ReceivedBytes", a.ReceivedBytes),
+                ("SentBytes", a.SentBytes),
+                ("ReceivedPacketErrors", a.ReceiveErrors),
+                ("OutboundPacketErrors", a.TransmitErrors),
+                ("ReceivedDiscardedPackets", a.ReceiveDiscards),
+                ("OutboundDiscardedPackets", a.TransmitDiscards))), ct),
+
+        "msft_netadapteradvancedpropertysettingdata" => From(_network, "adapters.speed_duplex", d => d.Adapters
+            .Where(a => a.SpeedDuplex.Length > 0 || a.SpeedDuplexRegistryValue.Length > 0)
+            .Select(a => Row(
+                ("Name", a.InterfaceAlias),
+                ("RegistryKeyword", "*SpeedDuplex"),
+                ("RegistryValue", new[] { a.SpeedDuplexRegistryValue }),
+                ("DisplayValue", a.SpeedDuplex),
+                ("ValidRegistryValues", a.SpeedDuplexChoices.Select(c => c.RegistryValue).ToArray()),
+                ("ValidDisplayValues", a.SpeedDuplexChoices.Select(c => c.DisplayValue).ToArray()))), ct),
+
+        "win32_pnpallocatedresource" => From(_network, "device_resources", d => d.DeviceResources
+            .Where(r => r.ResourceType == "irq")
+            .Select(r => Row(
+                ("Antecedent", "Win32_IRQResource.IRQNumber=" + r.ResourceName),
+                ("Dependent", "Win32_PnPEntity.DeviceID=\"" + r.DeviceId.Replace(@"\", @"\\") + "\""))), ct),
+
+        "win32_battery" => From(_battery, "batteries.windows", d => d.Batteries
+            .Where(b => b.WindowsDeviceId.Length > 0 || d.Batteries.All(o => o.WindowsDeviceId.Length == 0))
+            .Select(b => Row(
+                ("DeviceID", b.WindowsDeviceId.Length > 0 ? b.WindowsDeviceId : b.InstanceName),
                 ("Name", b.Name),
                 ("Chemistry", b.Chemistry),
-                ("EstimatedChargeRemaining", b.ChargePercent),
+                ("EstimatedChargeRemaining", b.WindowsChargePercent ?? b.ChargePercent),
+                ("DesignVoltage", b.DesignVoltageMv),
+                ("Status", b.WindowsStatus),
                 ("DesignCapacity", b.DesignCapacityMwh),
-                ("FullChargeCapacity", b.FullChargeCapacityMwh))).ToList(), ct).ConfigureAwait(false),
+                ("FullChargeCapacity", b.FullChargeCapacityMwh))), ct),
 
-            "win32_powerplan" => await FromBattery(wmiNamespace, wql, "active_power_plan", d =>
-                string.IsNullOrEmpty(d.ActivePowerPlanName) && string.IsNullOrEmpty(d.ActivePowerPlanGuid)
-                    ? []
-                    : [Row(("ElementName", d.ActivePowerPlanName), ("InstanceID", d.ActivePowerPlanGuid), ("IsActive", true))], ct).ConfigureAwait(false),
+        "batterystaticdata" => FromDriverBatteries("batteries", b => true, b => Row(
+            ("InstanceName", b.InstanceName),
+            ("Capabilities", b.Capabilities),
+            ("Chemistry", BatteryReader.PackChemistry(b.Chemistry)),
+            ("ManufactureName", b.Manufacturer),
+            ("DeviceName", b.Name),
+            ("SerialNumber", b.SerialNumber),
+            ("ManufactureDate", b.ManufactureDate),
+            ("DesignedCapacity", b.DesignCapacityMwh)), ct),
 
-            "batterystaticdata" => await FromBattery(wmiNamespace, wql, "batteries", d => d.Batteries.Select(b => Row(
+        "batteryfullchargedcapacity" => FromDriverBatteries("batteries.full_charge", b => (b.ReportedFullCharge ?? b.FullChargeCapacityMwh) is not null, b => Row(
+            ("InstanceName", b.InstanceName),
+            ("FullChargedCapacity", b.ReportedFullCharge ?? b.FullChargeCapacityMwh)), ct),
+
+        "batterycyclecount" => FromDriverBatteries("batteries.cycle_count", b => b.CycleCount is not null, b => Row(
+            ("InstanceName", b.InstanceName),
+            ("CycleCount", b.CycleCount)), ct),
+
+        "batterytemperature" => FromDriverBatteries("batteries.temperature", b => b.TemperatureC is not null, b => Row(
+            ("InstanceName", b.InstanceName),
+            ("Temperature", (long)Math.Round((b.TemperatureC!.Value + 273.15) * 10))), ct), // tenths of a kelvin
+
+        "batterystatus" => From(_battery, "batteries.status", d => d.Batteries.Any(b => b.PowerOnline is not null)
+            ? d.Batteries.Where(b => b.PowerOnline is not null).Select(BatteryStatusRow)
+            : d.AcOnline is { } online ? [BatteryStatusRow(new BatteryUnitFact("", "", "", "", "", null, null, null, null, null, null, null, null, null, online, null, null, null))] : [], ct),
+
+        "lenovo_batteryinformation" => From(_battery, "batteries.health_hint", d => d.Batteries.SelectMany(b =>
+            (b.HealthHint ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(setting => Row(
                 ("InstanceName", b.InstanceName),
-                ("ManufactureName", b.Manufacturer),
-                ("DeviceName", b.Name),
-                ("SerialNumber", b.SerialNumber),
-                ("DesignedCapacity", b.DesignCapacityMwh))).ToList(), ct).ConfigureAwait(false),
+                ("CurrentSetting", setting)))), ct),
 
-            "batterystatus" => await FromBattery(wmiNamespace, wql, "ac_online", d => d.AcOnline.HasValue ? [Row(
-                ("PowerOnline", d.AcOnline.Value))] : [], ct).ConfigureAwait(false),
+        "win32_powerplan" => From(_battery, "active_power_plan_name", d => string.IsNullOrEmpty(d.ActivePowerPlanName) && string.IsNullOrEmpty(d.ActivePowerPlanGuid)
+            ? []
+            : [Row(("ElementName", d.ActivePowerPlanName), ("InstanceID", d.ActivePowerPlanGuid), ("IsActive", true))], ct),
 
-            "antivirusproduct" => await FromSecurity(wmiNamespace, wql, "antivirus_products", d => d.AntivirusProducts.Select(a => Row(
-                ("displayName", a.DisplayName),
-                ("productState", a.ProductState))).ToList(), ct).ConfigureAwait(false),
+        "win32_perfformatteddata_counters_processorinformation" => From(_battery, "processor_perf_percent", d =>
+            d.ProcessorPerfPercent is null && d.ProcessorMaxFrequencyPercent is null
+                ? []
+                : [Row(("Name", "_Total"), ("PercentPerformanceLimit", d.ProcessorPerfPercent), ("PercentofMaximumFrequency", d.ProcessorMaxFrequencyPercent))], ct),
 
-            "win32_encryptablevolume" => await FromSecurity(wmiNamespace, wql, "encrypted_volumes", d => d.EncryptedVolumes.Select(v => Row(
-                ("DriveLetter", v.MountPoint),
-                ("ProtectionStatus", v.ProtectionStatus),
-                ("ConversionStatus", v.ConversionStatus))).ToList(), ct).ConfigureAwait(false),
+        "antivirusproduct" => From(_security, "antivirus_products", d => d.AntivirusProducts.Select(a => Row(
+            ("displayName", a.DisplayName),
+            ("productState", a.ProductState))), ct),
 
-            "systemrestore" => await FromRestorePoints(wmiNamespace, wql, ct).ConfigureAwait(false),
+        "win32_encryptablevolume" => From(_security, "encrypted_volumes", d => d.EncryptedVolumes.Select(v => Row(
+            ("DriveLetter", v.MountPoint),
+            ("ProtectionStatus", v.ProtectionStatus),
+            ("ConversionStatus", v.ConversionStatus),
+            ("IsVolumeInitializedForProtection", v.InitializedForProtection))), ct),
 
-            _ => WmiQueryResult.Failed(wmiNamespace, wql, $"WMI class '{className}' is not mapped to an OS-neutral domain read RPC."),
-        };
-    }
+        "msft_mpcomputerstatus" => From(_security, "defender", d => d.Defender is not { } m ? [] : [Row(
+            ("AMRunningMode", m.RunningMode),
+            ("RealTimeProtectionEnabled", m.RealTimeProtection ?? m.On),
+            ("IsTamperProtected", m.TamperProtected))], ct),
 
-    private static string? ExtractClassName(string wql)
+        "msft_mppreference" => From(_security, "defender.preferences", d => d.Defender is not { } m ? [] : [Row(
+            ("PUAProtection", m.PuaProtection),
+            ("EnableNetworkProtection", m.NetworkProtection),
+            ("MAPSReporting", m.CloudProtection),
+            ("AttackSurfaceReductionRules_Ids", m.AsrRules.Select(r => r.Id).ToArray()),
+            ("AttackSurfaceReductionRules_Actions", m.AsrRules.Select(r => r.Action).ToArray()))], ct),
+
+        "msft_netfirewallprofile" => From(_security, "firewall_profiles", d => d.FirewallProfiles.Select(f => Row(
+            ("Name", f.Name),
+            ("Enabled", f.Enabled ? 1 : 0))), ct),
+
+        // The battery settings come with the battery snapshot: the whole BIOS list takes HP's provider several seconds.
+        "hp_biosenumeration" => query.Where?.Leaves.All(c => c is { Property: "Name", Operator: "=" } && HpBatteryCharge.IsSetting(c.Value as string)) == true
+            ? From(_battery, "hp_battery_settings", d => d.HpBatterySettings.Select(HpSettingRow), ct)
+            : From(_bios, "attributes", d => d.Attributes.Select(HpSettingRow), ct),
+
+        "lenovo_biossetting" => From(_bios, "attributes", d => d.Attributes.Select(a => Row(
+            ("CurrentSetting", a.Name + "," + a.CurrentValue))), ct),
+
+        "enumerationattribute" => From(_bios, "attributes", d => d.Attributes.Select(a => Row(
+            ("AttributeName", a.Name),
+            ("DisplayName", a.DisplayName),
+            ("CurrentValue", new[] { a.CurrentValue }),
+            ("PossibleValue", a.PossibleValues.ToArray()))), ct),
+
+        "msft_physicaldisk" => From(_drives, "drives", d => d.Drives.Select((drive, i) => Row(
+            ("ObjectId", DriveObjectId(i)),
+            ("DeviceId", drive.DiskNumber?.ToString(CultureInfo.InvariantCulture)),
+            ("UniqueId", drive.UniqueId),
+            ("FriendlyName", drive.Name),
+            ("SerialNumber", drive.Serial),
+            ("MediaType", DriveReader.MediaTypeCode(drive.MediaType)),
+            ("SpindleSpeed", drive.SpindleSpeedRpm),
+            ("BusType", DriveReader.BusTypeCode(drive.BusType)),
+            ("HealthStatus", DriveReader.HealthCode(drive.Health)),
+            ("OperationalStatus", DriveReader.OperationalCodes(drive.Operational).ToArray()),
+            ("Size", drive.SizeBytes))), ct),
+
+        "msft_partition" => From(_drives, "drives", d => d.Drives.Where(drive => drive.DiskNumber is not null)
+            .SelectMany(drive => drive.Letters.Select(letter => Row(
+                ("DiskNumber", drive.DiskNumber),
+                ("DriveLetter", letter.ToString())))), ct),
+
+        "cim_datafile" => DumpFilesAsync(query, ct),
+        "win32_directory" => DumpFoldersAsync(query, ct),
+
+        "systemrestore" => RestorePointsAsync(ct),
+
+        _ => Task.FromResult(new Answer(null, $"WMI class '{query.ClassName}' is not mapped to an OS-neutral domain read RPC.")),
+    };
+
+    private static async Task<Answer> From<T>(Snapshot<T> snapshot, string field, Func<T, IEnumerable<WmiRow>> map, CancellationToken ct)
+        where T : class => ToAnswer(await snapshot.ReadAsync(ct).ConfigureAwait(false), field, map);
+
+    private static Answer ToAnswer<T>(DomainReadSnapshot<T> read, string field, Func<T, IEnumerable<WmiRow>> map) where T : class
     {
-        if (string.IsNullOrWhiteSpace(wql))
-            return null;
-
-        var m = FromClassRegex().Match(wql);
-        return m.Success ? m.Groups[1].Value : null;
+        if (read.Data is not { } data) return new(null, read.Error ?? "Domain snapshot read failed.");
+        if (read.GetProblemError(field) is { } problem) return new(null, problem);
+        return new(map(data).ToList(), null);
     }
 
-    private async Task<WmiQueryResult> FromHardware(string ns, string wql, string field, Func<HardwareInventoryData, IReadOnlyList<WmiRow>> map, CancellationToken ct) =>
-        ToResult(ns, wql, field, await _reads.ReadHardwareInventoryAsync(ct).ConfigureAwait(false), map);
+    /// <summary>The batteries the battery driver lists (Win32_Battery alone has no instance name).</summary>
+    private Task<Answer> FromDriverBatteries(string field, Func<BatteryUnitFact, bool> has, Func<BatteryUnitFact, WmiRow> map, CancellationToken ct) =>
+        From(_battery, field, d => d.Batteries.Where(b => b.InstanceName.Length > 0 && has(b)).Select(map), ct);
 
-    private async Task<WmiQueryResult> FromDrivers(string ns, string wql, Func<DeviceDriversData, IReadOnlyList<WmiRow>> map, string field, CancellationToken ct) =>
-        ToResult(ns, wql, field, await _reads.ReadDeviceDriversAsync(ct).ConfigureAwait(false), map);
+    private async Task<Answer> ComputerSystemAsync(WqlQuery query, CancellationToken ct)
+    {
+        // The processor count is in the resource usage snapshot; the rest is in the inventory. A check rarely needs both.
+        const string processors = "NumberOfLogicalProcessors";
+        var usesCount = query.Properties.Count == 0 || query.NamedProperties.Contains(processors, StringComparer.OrdinalIgnoreCase);
+        int? count = null;
+        if (usesCount)
+        {
+            var usage = await _usage.ReadAsync(ct).ConfigureAwait(false);
+            if (usage.Data is null) return new(null, usage.Error ?? "Domain snapshot read failed.");
+            count = Known(usage.Data.LogicalProcessorCount);
+            if (query.Properties.Count > 0 && query.NamedProperties.All(p => p.Equals(processors, StringComparison.OrdinalIgnoreCase)))
+                return new([Row((processors, count))], null);
+        }
+        return await From(_hardware, "computer", d => d.Computer is not { } c ? [] : [usesCount ? Row([.. Computer(c), (processors, count)]) : Row(Computer(c))], ct).ConfigureAwait(false);
 
-    private async Task<WmiQueryResult> FromResourceUsage(string ns, string wql, string field, Func<ResourceUsageData, IReadOnlyList<WmiRow>> map, CancellationToken ct) =>
-        ToResult(ns, wql, field, await _reads.ReadResourceUsageAsync(ct).ConfigureAwait(false), map);
+        static (string, object?)[] Computer(ComputerSystemFact c) =>
+        [
+            ("Name", c.Name),
+            ("DNSHostName", c.DnsHostName),
+            ("Manufacturer", c.Manufacturer),
+            ("Model", c.Model),
+            ("SystemSKUNumber", c.SystemSku),
+            ("TotalPhysicalMemory", c.TotalPhysicalMemoryBytes),
+            ("Domain", c.Domain),
+            ("SystemFamily", c.SystemFamily),
+        ];
+    }
 
-    private async Task<WmiQueryResult> FromNetwork(string ns, string wql, string field, Func<NetworkAdaptersData, IReadOnlyList<WmiRow>> map, CancellationToken ct) =>
-        ToResult(ns, wql, field, await _reads.ReadNetworkAdaptersAsync(ct).ConfigureAwait(false), map);
+    private static readonly string[] LiveOsProperties =
+        ["LocalDateTime", "TotalVisibleMemorySize", "FreePhysicalMemory", "TotalVirtualMemorySize", "FreeVirtualMemory"];
 
-    private async Task<WmiQueryResult> FromBattery(string ns, string wql, string field, Func<BatteryInfoData, IReadOnlyList<WmiRow>> map, CancellationToken ct) =>
-        ToResult(ns, wql, field, await _reads.ReadBatteryInfoAsync(ct).ConfigureAwait(false), map);
+    private async Task<Answer> OperatingSystemAsync(WqlQuery query, CancellationToken ct)
+    {
+        // The clock and the memory counters are live values, in the resource usage snapshot.
+        if (!query.NamedProperties.Any(p => LiveOsProperties.Contains(p, StringComparer.OrdinalIgnoreCase)))
+            return await From(_hardware, "os", d => d.Os is not { } os ? [] : [Row(
+                ("Caption", os.Caption),
+                ("Version", os.Version),
+                ("BuildNumber", os.BuildNumber),
+                ("OSArchitecture", os.Architecture),
+                ("OperatingSystemSKU", os.OsSku),
+                ("SystemDrive", os.SystemDrive),
+                ("InstallDate", CimDateTime.Format(os.InstallDate)),
+                ("LastBootUpTime", CimDateTime.Format(os.LastBootAt)))], ct).ConfigureAwait(false);
+        return await From(_usage, "os_memory", d => d.LastBootAt is null && d.TotalVisibleMemoryBytes is null ? [] : [Row(
+            ("LastBootUpTime", CimDateTime.Format(d.LastBootAt)),
+            ("LocalDateTime", CimDateTime.Format(d.CapturedAt)),
+            // Win32_OperatingSystem counts in KB.
+            ("TotalVisibleMemorySize", d.TotalVisibleMemoryBytes / 1024),
+            ("FreePhysicalMemory", d.FreePhysicalMemoryBytes / 1024),
+            ("TotalVirtualMemorySize", d.TotalVirtualMemoryBytes / 1024),
+            ("FreeVirtualMemory", d.FreeVirtualMemoryBytes / 1024))], ct).ConfigureAwait(false);
+    }
 
-    private async Task<WmiQueryResult> FromSecurity(string ns, string wql, string field, Func<SecurityPostureData, IReadOnlyList<WmiRow>> map, CancellationToken ct) =>
-        ToResult(ns, wql, field, await _reads.ReadSecurityPostureAsync(ct).ConfigureAwait(false), map);
+    /// <summary>
+    /// Device Manager's devices. The snapshots hold a few lists of them, each complete for one question; a query that needs devices outside
+    /// those lists fails, as a partial list would read as "this PC has no such device".
+    /// </summary>
+    private Task<Answer> DevicesAsync(WqlQuery query, CancellationToken ct)
+    {
+        bool Needs(string property, string op, object value) => query.Where?.Requires(c => c.Property.Equals(property, StringComparison.OrdinalIgnoreCase)
+            && c.Operator == op && (c.Value is string s && value is string v ? s.Equals(v, StringComparison.OrdinalIgnoreCase) : Equals(c.Value, value))) == true;
 
-    private async Task<WmiQueryResult> FromRestorePoints(string ns, string wql, CancellationToken ct) =>
-        ToResult(ns, wql, "restore_points", await _reads.ListRestorePointsAsync(ct).ConfigureAwait(false), d => d.RestorePoints.Select(r => Row(
+        if (Needs("ConfigManagerErrorCode", "<>", 0m)) return From(_drivers, "problem_devices", d => d.ProblemDevices.Select(DeviceRow), ct);
+        if (Needs("PNPClass", "=", "Net")) return From(_network, "network_devices", d => d.NetworkDevices.Select(DeviceRow), ct);
+        if (Needs("PNPDeviceID", "LIKE", @"ACPI\ACPI0003%")) return From(_battery, "ac_adapter_devices", d => d.AcAdapterDevices.Select(DeviceRow), ct);
+        if (Needs("Name", "LIKE", "%UCSI%")) return From(_battery, "usb_c_power_devices", d => d.UsbCPowerDevices.Select(DeviceRow), ct);
+        // The sensor list also has the sensor hubs and the lid switch (SensorDevices.Sql).
+        if (query.Where?.Leaves.Any(c => c.Property.Equals("PNPClass", StringComparison.OrdinalIgnoreCase) && c.Operator == "="
+                && string.Equals(c.Value as string, "Sensor", StringComparison.OrdinalIgnoreCase)) == true)
+            return From(_drivers, "sensor_devices", d => d.SensorDevices.Select(DeviceRow), ct);
+        return Task.FromResult(new Answer(null, "The Agent's snapshots don't list the devices this Win32_PnPEntity query asks for."));
+    }
+
+    private Task<Answer> DumpFilesAsync(WqlQuery query, CancellationToken ct)
+    {
+        string? Wanted(string property) => query.Where?.Leaves.FirstOrDefault(c => c.Property.Equals(property, StringComparison.OrdinalIgnoreCase) && c.Operator == "=")?.Value as string;
+        var path = Wanted("Path") ?? "";
+        if (path.EndsWith(@"\Minidump\", StringComparison.OrdinalIgnoreCase))
+            return From(_crashes, "minidumps", d => d.Minidumps.Select(DumpRow), ct);
+        if (path.Contains(@"\LiveKernelReports\", StringComparison.OrdinalIgnoreCase))
+            return From(_crashes, "live_kernel_reports", d => d.LiveKernelReports.Select(DumpRow), ct);
+        if (Wanted("Name")?.EndsWith(@"\MEMORY.DMP", StringComparison.OrdinalIgnoreCase) == true)
+            return From(_crashes, "memory_dump", d => d.MemoryDump is { } m ? [DumpRow(m)] : [], ct);
+        return Task.FromResult(new Answer(null, "The Agent's snapshots only list crash dump files."));
+    }
+
+    private Task<Answer> DumpFoldersAsync(WqlQuery query, CancellationToken ct)
+    {
+        string? Wanted(string property) => query.Where?.Leaves.FirstOrDefault(c => c.Property.Equals(property, StringComparison.OrdinalIgnoreCase) && c.Operator == "=")?.Value as string;
+        if (Wanted("Drive") is not { } drive || Wanted("Path") is not { } path || !path.EndsWith(@"\LiveKernelReports\", StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(new Answer(null, "The Agent's snapshots only list the crash report folders."));
+        return From(_crashes, "live_kernel_folders", d => d.LiveKernelFolders.Select(name => Row(
+            ("Name", drive + path + name), ("Drive", drive), ("Path", path))), ct);
+    }
+
+    private async Task<Answer> RestorePointsAsync(CancellationToken ct) =>
+        ToAnswer(await _reads.ListRestorePointsAsync(ct).ConfigureAwait(false), "restore_points", d => d.RestorePoints.Select(r => Row(
             ("SequenceNumber", r.SequenceNumber),
             ("Description", r.Description),
-            ("CreationTime", r.CreatedAt?.ToString("O")),
-            ("RestorePointType", r.RestorePointType))).ToList());
+            ("CreationTime", CimDateTime.Format(r.CreatedAt)),
+            ("RestorePointType", r.RestorePointType))));
 
-    private static WmiQueryResult ToResult<T>(
-        string ns,
-        string wql,
-        string field,
-        DomainReadSnapshot<T> snapshot,
-        Func<T, IReadOnlyList<WmiRow>> map)
-        where T : class
+    private static WmiRow DumpRow(CrashDumpFileFact f)
     {
-        if (snapshot.Data is null)
-            return WmiQueryResult.Failed(ns, wql, snapshot.Error ?? "Domain snapshot read failed.");
-
-        if (snapshot.GetProblemError(field) is { } problemError)
-            return WmiQueryResult.Failed(ns, wql, problemError);
-
-        return new WmiQueryResult(ns, wql, map(snapshot.Data));
+        var folder = f.Folder.TrimEnd('\\');
+        var dot = f.Name.LastIndexOf('.');
+        return Row(
+            ("Name", folder + "\\" + f.Name),
+            ("Drive", folder.Length >= 2 ? folder[..2] : ""),
+            ("Path", (folder.Length >= 2 ? folder[2..] : "") + "\\"),
+            ("Extension", dot < 0 ? "" : f.Name[(dot + 1)..]),
+            ("FileSize", f.SizeBytes),
+            ("LastModified", CimDateTime.Format(f.LastModifiedAt)));
     }
 
-    private static WmiRow MapDriverRow(DeviceDriverFact d) => Row(
+    private static string DriveObjectId(int index) => "rpcd-drive-" + index.ToString(CultureInfo.InvariantCulture);
+
+    private static IEnumerable<WmiRow> CounterRows(IReadOnlyList<DriveHealth> drives, string wql) =>
+        drives.Where((_, i) => DriveReader.CounterSql(DriveObjectId(i)).Equals(wql, StringComparison.OrdinalIgnoreCase))
+            .Where(d => (d.TemperatureC ?? d.Wear ?? d.ReadErrors ?? d.WriteErrors ?? d.PowerOnHours) is not null)
+            .Select(d => Row(
+                ("DeviceId", d.DiskNumber?.ToString(CultureInfo.InvariantCulture)),
+                ("Temperature", d.TemperatureC),
+                ("Wear", d.Wear),
+                ("ReadErrorsUncorrected", d.ReadErrors),
+                ("WriteErrorsUncorrected", d.WriteErrors),
+                ("PowerOnHours", d.PowerOnHours)));
+
+    private static WmiRow NetAdapterRow(NetworkAdapterFact a) => Row(
+        ("Name", a.InterfaceAlias),
+        ("InterfaceDescription", a.Description),
+        ("DeviceID", a.InterfaceGuid),
+        ("PnPDeviceID", a.PnpDeviceId),
+        ("InterfaceOperationalStatus", a.Connected ? 1 : 2), // IF-MIB: up, down
+        ("HardwareInterface", a.PhysicalAdapter),
+        ("Hidden", a.Hidden),
+        ("Virtual", a.Virtual),
+        ("NdisPhysicalMedium", a.Medium switch { NicMedium.Ethernet => 14, NicMedium.WiFi => 9, _ => null }),
+        ("InterfaceType", a.Medium == NicMedium.Ethernet ? 6 : null),
+        ("PermanentAddress", a.PermanentAddress),
+        ("NetworkAddresses", a.MacAddress.Length > 0 ? new[] { a.MacAddress } : Array.Empty<string>()),
+        ("MediaConnectState", a.MediaConnected switch { true => 1, false => 2, null => 0 }),
+        ("MediaDuplexState", a.FullDuplex switch { true => 2, false => 1, null => 0 }),
+        ("ReceiveLinkSpeed", a.ReceiveLinkSpeedBps),
+        ("TransmitLinkSpeed", a.TransmitLinkSpeedBps));
+
+    private static WmiRow BatteryStatusRow(BatteryUnitFact b) => Row(
+        ("InstanceName", b.InstanceName),
+        ("PowerOnline", b.PowerOnline),
+        ("Charging", b.Charging),
+        ("Discharging", b.Discharging),
+        ("RemainingCapacity", b.RemainingCapacityMwh),
+        ("ChargeRate", b.ChargeRateMw),
+        ("DischargeRate", b.DischargeRateMw),
+        ("Voltage", b.VoltageMv),
+        ("Critical", b.Critical));
+
+    private static WmiRow HpSettingRow(BiosAttributeFact a) => Row(
+        ("Name", a.Name),
+        ("CurrentValue", a.CurrentValue),
+        ("PossibleValues", a.PossibleValues.ToArray()));
+
+    private static WmiRow DeviceRow(DeviceDriverFact d) => Row(
         ("Name", d.DeviceName),
-        ("DeviceName", d.DeviceName),
         ("DeviceID", d.DeviceId),
-        ("DeviceClass", d.DeviceClass),
+        ("PNPDeviceID", d.DeviceId),
         ("PNPClass", d.DeviceClass),
+        ("Description", d.Description),
         ("Manufacturer", d.Manufacturer),
-        ("DriverProviderName", d.DriverProvider),
-        ("DriverVersion", d.DriverVersion),
-        ("DriverDate", d.DriverDate),
-        ("IsSigned", d.IsSigned),
         ("Status", d.Status),
         ("ConfigManagerErrorCode", d.ConfigManagerErrorCode),
         ("HardwareID", d.HardwareIds.ToArray()));
+
+    /// <summary>A count, or null for the 0 that stands for "not given".</summary>
+    private static int? Known(int value) => value > 0 ? value : null;
+    private static long? Known(long value) => value > 0 ? value : null;
 
     private static WmiRow Row(params (string Key, object? Value)[] props)
     {
         var dict = new Dictionary<string, JsonElement>(props.Length, StringComparer.OrdinalIgnoreCase);
         foreach (var (key, value) in props)
-            dict[key] = JsonSerializer.SerializeToElement(value);
+            dict[key] = JsonSerializer.SerializeToElement(value is "" ? null : value); // the contract's empty text is WMI's null
         return new WmiRow(dict);
+    }
+
+    /// <summary>One of the Agent's snapshots: questions asked together share one read.</summary>
+    private sealed class Snapshot<T>(Func<CancellationToken, Task<DomainReadSnapshot<T>>> read, TimeSpan reuse) where T : class
+    {
+        private readonly SemaphoreSlim _gate = new(1, 1);
+        private DomainReadSnapshot<T>? _last;
+        private long _readAt;
+
+        public async Task<DomainReadSnapshot<T>> ReadAsync(CancellationToken ct)
+        {
+            await _gate.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                if (_last is { } last && Environment.TickCount64 - _readAt < reuse.TotalMilliseconds) return last;
+                var result = await read(ct).ConfigureAwait(false);
+                // A read that failed is not kept: the next question tries again.
+                _last = result.Data is null ? null : result;
+                _readAt = Environment.TickCount64;
+                return result;
+            }
+            finally { _gate.Release(); }
+        }
     }
 }

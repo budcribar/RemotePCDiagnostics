@@ -90,6 +90,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private readonly Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? _bridgeConnector;
     private readonly bool _canStartHelper;
     private readonly IAgentService? _agentService;
+    private readonly Func<string?> _localServicePipe;
     private readonly SemaphoreSlim _enableGate = new(1, 1);
     private readonly object _stateLock = new();
 
@@ -110,7 +111,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         string? installedAgentExePath = null,
         bool canStartHelper = true,
         IAgentService? agentService = null,
-        Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? bridgeConnector = null)
+        Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? bridgeConnector = null,
+        Func<string?>? localServicePipe = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _canStartHelper = canStartHelper;
@@ -120,7 +122,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         _isProcessElevated = isProcessElevated ?? DetectProcessElevated;
         _customConnector = customConnector;
         _bridgeConnector = bridgeConnector;
-        _agentService = agentService ?? (customConnector is null && bridgeConnector is null && OperatingSystem.IsWindows() ? new WindowsAgentService() : null);
+        _localServicePipe = localServicePipe ?? (() => LocalServicePipeName);
+        _agentService = agentService ?? (customConnector is null && bridgeConnector is not null && OperatingSystem.IsWindows() ? new WindowsAgentService() : null);
 
         var initialPipe = !string.IsNullOrWhiteSpace(initialPipeName)
             ? initialPipeName
@@ -146,7 +149,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 }
             });
         }
-        else if (_customConnector is null && _bridgeConnector is null && LocalServicePipeName is { } servicePipe)
+        else if (_customConnector is null && _bridgeConnector is not null && _localServicePipe() is { } servicePipe)
         {
             // Launched locally (e.g. Desktop icon): connect silently to the persistent Agent service pipe if it is running (zero UAC).
             _ = KeepInitialPipeAsync(servicePipe, quiet: true);
@@ -221,7 +224,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         }
         _log?.Info("[elevation] Started the stopped Agent service.");
         var deadline = Environment.TickCount64 + (long)ServiceStartTimeout.TotalMilliseconds;
-        while (LocalServicePipeName is { } pipe && Environment.TickCount64 < deadline)
+        while (_localServicePipe() is { } pipe && Environment.TickCount64 < deadline)
         {
             if (await TryConnectPipeAsync(pipe, TimeSpan.FromMilliseconds(500), ct, logFailure: false).ConfigureAwait(false))
                 return HasAdminCapabilities
@@ -298,7 +301,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 return new ElevationResult(true, false, "Admin Repair Mode is already active.");
 
             // A standard user's service pipe only reads; fall through to the helper, whose UAC prompt asks for an administrator.
-            if (_customConnector is null && _bridgeConnector is null && LocalServicePipeName is { } servicePipe && !IsAdminHelperConnected)
+            if (_customConnector is null && _bridgeConnector is not null && _localServicePipe() is { } servicePipe && !IsAdminHelperConnected)
             {
                 try
                 {
@@ -365,7 +368,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 
                 try
                 {
-                    client = await ConnectBridgeAsync(pipeName, TimeSpan.FromSeconds(20), requireSystemOwnedPipe: false, ct).ConfigureAwait(false);
+                    client = await ConnectBridgeAsync(pipeName, TimeSpan.FromSeconds(20), ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
@@ -393,8 +396,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 
             if (previous is not null)
                 previous.Disconnected -= OnHelperDisconnected;
-            await DisposeBridgeAsync(previous).ConfigureAwait(false);
-            TryTerminateHelper(previousProc);
+            if (previous is not null || previousProc is not null)
+                _ = CloseHelperWhenIdleAsync(previous, previousProc);
 
             client.Disconnected += OnHelperDisconnected;
             _log.Info($"[elevation] Admin Repair Mode connected via '{pipeName}'.");
@@ -614,10 +617,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private async Task<IElevatedCommandBridge> ConnectBridgeAsync(
         string pipeName,
         TimeSpan timeout,
-        bool requireSystemOwnedPipe,
         CancellationToken ct)
     {
-        _ = requireSystemOwnedPipe;
         if (_bridgeConnector is not null)
             return await _bridgeConnector(pipeName, timeout, ct).ConfigureAwait(false);
 
@@ -658,7 +659,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         if (string.IsNullOrWhiteSpace(pipeName)) return false;
         try
         {
-            var client = await ConnectBridgeAsync(pipeName, timeout, requireSystemOwnedPipe: IsServicePipe(pipeName), ct).ConfigureAwait(false);
+            var client = await ConnectBridgeAsync(pipeName, timeout, ct).ConfigureAwait(false);
             IElevatedCommandBridge? previous;
             lock (_stateLock)
             {
@@ -667,8 +668,10 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 _connectedPipeName = pipeName;
             }
             if (previous is not null)
+            {
                 previous.Disconnected -= OnHelperDisconnected;
-            await DisposeBridgeAsync(previous).ConfigureAwait(false);
+                _ = CloseHelperWhenIdleAsync(previous, helperProc: null);
+            }
             client.Disconnected += OnHelperDisconnected;
             _log?.Info($"[elevation] Connected to initial admin endpoint '{pipeName}' (restricted={client.Restricted}).");
             NotifyChanged();
@@ -736,6 +739,9 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 lastState = state;
                 NotifyChanged();
             }
+            // Nothing may be asked of an idle Agent for minutes, so ask it: a stopped or replaced Agent is noticed here.
+            if (ConnectedOrNull() is { } connected)
+                await CheckConnectionAsync(connected).ConfigureAwait(false);
             if (IsAdminHelperConnected)
             {
                 // Admin Repair Mode took over while this pipe was down (VH1, Nov 28: the app started while an update was replacing
@@ -753,16 +759,16 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                     {
                         if (!quiet)
                             _log?.Info($"[elevation] Connecting to admin pipe '{pipeName}'.");
-                        var connected = await TryConnectPipeAsync(pipeName, connectTimeout, CancellationToken.None,
+                        var answered = await TryConnectPipeAsync(pipeName, connectTimeout, CancellationToken.None,
                             logFailure: !failureLogged).ConfigureAwait(false);
-                        if (connected && quiet)
+                        if (answered && quiet)
                             _log?.Info($"[elevation] Connected to Agent service pipe '{pipeName}'.");
-                        if (!connected && !failureLogged)
+                        if (!answered && !failureLogged)
                         {
                             failureLogged = true;
                             _log?.Info($"[elevation] Admin pipe '{pipeName}' isn't answering; trying again every 2 s without logging each attempt.");
                         }
-                        else if (connected)
+                        else if (answered)
                             failureLogged = false;
                     }
                 }
@@ -784,6 +790,19 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 
     /// <summary>The keep-alive loop runs every 2 s; it looks for the kept pipe again every this many loops while on the helper.</summary>
     internal static int ReturnToPipeEveryLoops { get; set; } = 5;
+
+    /// <summary>How long the Agent may take to answer the connection check. A slow answer (a computer under load) is not a lost connection.</summary>
+    private static readonly TimeSpan ConnectionCheckTimeout = TimeSpan.FromSeconds(5);
+
+    private static async Task CheckConnectionAsync(IElevatedCommandBridge client)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(ConnectionCheckTimeout);
+            await client.CheckConnectionAsync(cts.Token).ConfigureAwait(false);
+        }
+        catch { }
+    }
 
     private int _keptPipeOnlyReads;
 
@@ -816,7 +835,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             IElevatedCommandBridge back;
             try
             {
-                back = await ConnectBridgeAsync(pipeName, TimeSpan.FromMilliseconds(500), requireSystemOwnedPipe: IsServicePipe(pipeName), CancellationToken.None).ConfigureAwait(false);
+                back = await ConnectBridgeAsync(pipeName, TimeSpan.FromMilliseconds(500), CancellationToken.None).ConfigureAwait(false);
             }
             catch { return; } // Still down: try again later, quietly.
 
@@ -862,11 +881,25 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         }
     }
 
-    /// <summary>A call that read the old client just before the switch finishes on it; the helper closes after that.</summary>
-    private static async Task CloseHelperWhenIdleAsync(IElevatedCommandBridge helper, Process? helperProc)
+    /// <summary>How long a call that already holds the old client gets to start on it, and how often running work is looked at.</summary>
+    internal static TimeSpan IdlePollInterval { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// A call that read the old client just before the switch, and any repair still running there, finishes on it; the helper closes
+    /// after that. A helper that started a firmware update is left alone: closing it would end the update. It ends with the app.
+    /// </summary>
+    private static async Task CloseHelperWhenIdleAsync(IElevatedCommandBridge? helper, Process? helperProc)
     {
-        if (helper.StartedBiosJob) return; // Closing would end the flash: the helper ends with the app.
-        try { await DisposeBridgeAsync(helper).ConfigureAwait(false); } catch { }
+        if (helper is not null)
+        {
+            if (helper.IsConnected)
+                await Task.Delay(IdlePollInterval).ConfigureAwait(false);
+            var deadline = DateTime.UtcNow + TimeSpan.FromHours(4);
+            while (!helper.IsIdle && helper.IsConnected && DateTime.UtcNow < deadline)
+                await Task.Delay(IdlePollInterval).ConfigureAwait(false);
+            if (helper.StartedBiosJob) return;
+            try { await DisposeBridgeAsync(helper).ConfigureAwait(false); } catch { }
+        }
         TryTerminateHelper(helperProc);
     }
 

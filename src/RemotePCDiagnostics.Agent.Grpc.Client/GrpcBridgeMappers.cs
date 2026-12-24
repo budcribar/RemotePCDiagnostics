@@ -51,7 +51,10 @@ internal static class GrpcBridgeMappers
             PowerOnHours: d.HasPowerOnHours ? d.PowerOnHours : null,
             Letters: d.Letters,
             UniqueId: d.UniqueId,
-            SpindleSpeedRpm: d.HasSpindleSpeedRpm ? d.SpindleSpeedRpm : null);
+            SpindleSpeedRpm: d.HasSpindleSpeedRpm ? d.SpindleSpeedRpm : null)
+        {
+            DiskNumber = d.HasDiskNumber ? d.DiskNumber : null,
+        };
 
     internal static CoreKeepAwakeSnapshot ToCoreKeepAwakeSnapshot(ProtoKeepAwakeSnapshot s) =>
         new(

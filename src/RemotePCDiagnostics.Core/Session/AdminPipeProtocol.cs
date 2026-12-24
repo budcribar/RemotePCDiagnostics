@@ -29,6 +29,15 @@ public interface IElevatedCommandBridge
     /// <summary><c>true</c> once a firmware/BIOS installation operation has been initiated on this connection.</summary>
     bool StartedBiosJob => false;
 
+    /// <summary><c>false</c> while a call is running on this connection, so closing it would cut the call off.</summary>
+    bool IsIdle => true;
+
+    /// <summary>
+    /// Asks the Agent whether it is still there, and updates <see cref="IsConnected"/> when it isn't. An answer that takes too long
+    /// says nothing about the connection.
+    /// </summary>
+    Task<bool> CheckConnectionAsync(CancellationToken ct = default) => Task.FromResult(IsConnected);
+
     /// <summary>Raised when the underlying connection to the Agent drops.</summary>
     event Action? Disconnected { add { } remove { } }
 

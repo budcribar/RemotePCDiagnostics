@@ -1,3 +1,4 @@
+using RemotePCDiagnostics.Core.Areas;
 using Google.Protobuf.WellKnownTypes;
 using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Session;
@@ -84,13 +85,21 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             s.Computer.Model,
             s.Computer.HasTotalPhysicalMemoryBytes ? s.Computer.TotalPhysicalMemoryBytes : null,
             s.Computer.Domain,
-            s.Computer.SystemFamily),
+            s.Computer.SystemFamily)
+        {
+            Name = s.Computer.Name,
+            DnsHostName = s.Computer.DnsHostName,
+            SystemSku = s.Computer.SystemSku,
+        },
         Product: s.Product is null ? null : new ComputerProductFact(
             s.Product.Name,
             s.Product.Vendor,
             s.Product.IdentifyingNumber,
             s.Product.SkuNumber,
-            s.Product.Version),
+            s.Product.Version)
+        {
+            Uuid = s.Product.Uuid,
+        },
         Baseboard: s.Baseboard is null ? null : new BaseboardFact(
             s.Baseboard.Manufacturer,
             s.Baseboard.Product,
@@ -101,7 +110,11 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             s.Bios.Version,
             s.Bios.ReleaseDate,
             s.Bios.SerialNumber,
-            s.Bios.SmbiosBiosVersion),
+            s.Bios.SmbiosBiosVersion)
+        {
+            SystemBiosMajor = s.Bios.HasSystemBiosMajor ? s.Bios.SystemBiosMajor : null,
+            SystemBiosMinor = s.Bios.HasSystemBiosMinor ? s.Bios.SystemBiosMinor : null,
+        },
         ChassisTypes: s.ChassisTypes.ToList(),
         Cpus: s.Cpus.Select(c => new CpuFact(
             c.Name,
@@ -109,7 +122,15 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             c.Cores,
             c.LogicalProcessors,
             c.MaxClockMhz,
-            c.HasCurrentClockMhz ? c.CurrentClockMhz : null)).ToList(),
+            c.HasCurrentClockMhz ? c.CurrentClockMhz : null)
+        {
+            DeviceId = c.DeviceId,
+            ProcessorType = c.ProcessorType,
+            Socket = c.Socket,
+            LoadPercent = c.HasLoadPercent ? c.LoadPercent : null,
+            AddressWidth = c.HasAddressWidth ? c.AddressWidth : null,
+            Architecture = c.HasArchitecture ? c.Architecture : null,
+        }).ToList(),
         MemoryModules: s.MemoryModules.Select(m => new MemoryModuleFact(
             m.Manufacturer,
             m.PartNumber,
@@ -119,7 +140,10 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             m.SpeedMhz,
             m.HasConfiguredClockSpeedMhz ? m.ConfiguredClockSpeedMhz : null,
             m.FormFactor,
-            m.SmbiosMemoryType)).ToList(),
+            m.SmbiosMemoryType)
+        {
+            SerialNumber = m.SerialNumber,
+        }).ToList(),
         DiskDrives: s.DiskDrives.Select(d => new DiskDriveFact(
             d.Model,
             d.SerialNumber,
@@ -127,7 +151,14 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             d.MediaType,
             d.HasSizeBytes ? d.SizeBytes : null,
             d.Status,
-            d.Index)).ToList(),
+            d.Index)
+        {
+            DeviceId = d.DeviceId,
+            Name = d.Name,
+            Manufacturer = d.Manufacturer,
+            Description = d.Description,
+            Partitions = d.HasPartitions ? d.Partitions : null,
+        }).ToList(),
         LogicalDisks: s.LogicalDisks.Select(MapLogicalDisk).ToList(),
         Gpus: s.Gpus.Select(g => new GpuFact(
             g.Name,
@@ -136,16 +167,24 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             g.HasAdapterRamBytes ? g.AdapterRamBytes : null,
             g.VideoProcessor,
             g.Status,
-            g.PnpDeviceId)).ToList(),
+            g.PnpDeviceId)
+        {
+            AdapterCompatibility = g.AdapterCompatibility,
+            VideoModeDescription = g.VideoModeDescription,
+        }).ToList(),
         NetworkAdapters: s.NetworkAdapters.Select(n => new NetworkAdapterInventoryFact(
             n.Name,
             n.Description,
             n.Manufacturer,
             n.MacAddress,
-            n.PhysicalAdapter,
+            n.HasPhysicalAdapter ? n.PhysicalAdapter : null,
             n.NetConnectionId,
             n.HasNetConnectionStatus ? n.NetConnectionStatus : null,
-            n.HasSpeedBps ? n.SpeedBps : null)).ToList(),
+            n.HasSpeedBps ? n.SpeedBps : null)
+        {
+            AdapterType = n.AdapterType,
+            NetEnabled = n.HasNetEnabled ? n.NetEnabled : null,
+        }).ToList(),
         Os: s.Os is null ? null : new OsFact(
             s.Os.Caption,
             s.Os.Version,
@@ -166,7 +205,11 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             svc.StartMode,
             svc.PathName,
             svc.HasExitCode ? svc.ExitCode : null,
-            svc.HasProcessId ? svc.ProcessId : null)).ToList());
+            svc.HasProcessId ? svc.ProcessId : null)
+        {
+            StartName = svc.StartName,
+            Description = svc.Description,
+        }).ToList());
 
     private static LogicalDiskFact MapLogicalDisk(V1.LogicalDiskInfo d) => new(
         d.DeviceId,
@@ -190,10 +233,14 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         e.DriverProvider,
         e.DriverVersion,
         e.DriverDate,
-        e.IsSigned,
+        e.HasIsSigned ? e.IsSigned : null,
         e.Status,
         e.ConfigManagerErrorCode,
-        e.HardwareIds.ToList());
+        e.HardwareIds.ToList())
+    {
+        Description = e.Description,
+        InfName = e.InfName,
+    };
 
     private static ResourceUsageData MapResourceUsage(V1.ResourceUsageSnapshot s) => new(
         LastBootAt: ToDto(s.LastBootAt),
@@ -214,7 +261,18 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             p.KernelModeTime,
             p.UserModeTime,
             p.HandleCount,
-            p.ThreadCount)).ToList());
+            p.ThreadCount)
+        {
+            ParentPid = p.ParentPid,
+            StartedAt = ToDto(p.StartedAt),
+            ReadBytes = p.ReadBytes,
+            WriteBytes = p.WriteBytes,
+        }).ToList())
+    {
+        CapturedAt = ToDto(s.CapturedAt),
+        TotalVirtualMemoryBytes = s.HasTotalVirtualMemoryBytes ? s.TotalVirtualMemoryBytes : null,
+        FreeVirtualMemoryBytes = s.HasFreeVirtualMemoryBytes ? s.FreeVirtualMemoryBytes : null,
+    };
 
     private static NetworkAdaptersData MapNetworkAdapters(V1.NetworkAdaptersSnapshot s) => new(
         Adapters: s.Adapters.Select(a => new NetworkAdapterFact(
@@ -237,12 +295,40 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             a.HasReceiveErrors ? a.ReceiveErrors : null,
             a.HasTransmitErrors ? a.TransmitErrors : null,
             a.HasReceiveDiscards ? a.ReceiveDiscards : null,
-            a.HasTransmitDiscards ? a.TransmitDiscards : null)).ToList(),
+            a.HasTransmitDiscards ? a.TransmitDiscards : null)
+        {
+            InterfaceGuid = a.InterfaceGuid,
+            Manufacturer = a.Manufacturer,
+            PhysicalAdapter = a.HasPhysicalAdapter ? a.PhysicalAdapter : null,
+            NetEnabled = a.HasNetEnabled ? a.NetEnabled : null,
+            NetConnectionStatus = a.HasNetConnectionStatus ? a.NetConnectionStatus : null,
+            Hidden = a.Hidden,
+            Virtual = a.Virtual,
+            Medium = a.Medium switch
+            {
+                V1.NetworkMedium.Ethernet => NicMedium.Ethernet,
+                V1.NetworkMedium.Wifi => NicMedium.WiFi,
+                V1.NetworkMedium.Other => NicMedium.Other,
+                _ => null,
+            },
+            PermanentAddress = a.PermanentAddress,
+            MediaConnected = a.HasMediaConnected ? a.MediaConnected : null,
+            FullDuplex = a.HasFullDuplex ? a.FullDuplex : null,
+            ReceiveLinkSpeedBps = a.HasReceiveLinkSpeedBps ? a.ReceiveLinkSpeedBps : null,
+            TransmitLinkSpeedBps = a.HasTransmitLinkSpeedBps ? a.TransmitLinkSpeedBps : null,
+            SpeedDuplexRegistryValue = a.SpeedDuplexRegistryValue,
+            SpeedDuplexChoices = a.SpeedDuplexChoices.Select(c => (c.RegistryValue, c.DisplayValue)).ToList(),
+            ReceivedPackets = a.HasReceivedPackets ? a.ReceivedPackets : null,
+            SentPackets = a.HasSentPackets ? a.SentPackets : null,
+        }).ToList(),
         ProblemDevices: s.ProblemDevices.Select(MapDriver).ToList(),
         DeviceResources: s.DeviceResources.Select(r => new NicResourceFact(
             r.DeviceId,
             r.ResourceName,
-            r.ResourceType)).ToList());
+            r.ResourceType)).ToList())
+    {
+        NetworkDevices = s.NetworkDevices.Select(MapDriver).ToList(),
+    };
 
     private static CrashInfoData MapCrashInfo(V1.CrashInfoSnapshot s) => new(
         Minidumps: s.Minidumps.Select(MapDump).ToList(),
@@ -275,7 +361,17 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             b.HasPowerOnline ? b.PowerOnline : null,
             b.HasVoltageMv ? b.VoltageMv : null,
             b.HasTemperatureC ? b.TemperatureC : null,
-            b.HasHealthHint ? b.HealthHint : null)).ToList(),
+            b.HasHealthHint ? b.HealthHint : null)
+        {
+            WindowsChargePercent = b.HasWindowsChargePercent ? b.WindowsChargePercent : null,
+            DesignVoltageMv = b.HasDesignVoltageMv ? b.DesignVoltageMv : null,
+            Critical = b.HasCritical ? b.Critical : null,
+            ManufactureDate = b.ManufactureDate,
+            WindowsStatus = b.WindowsStatus,
+            WindowsDeviceId = b.WindowsDeviceId,
+            Capabilities = b.HasCapabilities ? b.Capabilities : null,
+            ReportedFullCharge = b.HasReportedFullCharge ? b.ReportedFullCharge : null,
+        }).ToList(),
         AcOnline: s.HasAcOnline ? s.AcOnline : null,
         ActivePowerPlanGuid: s.HasActivePowerPlanGuid ? s.ActivePowerPlanGuid : null,
         ActivePowerPlanName: s.HasActivePowerPlanName ? s.ActivePowerPlanName : null,
@@ -297,7 +393,15 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             s.Defender.RunningMode,
             s.Defender.ExclusionsReadable,
             s.Defender.ExcludedFolders.ToList(),
-            s.Defender.ExcludedProcesses.ToList()),
+            s.Defender.ExcludedProcesses.ToList())
+        {
+            RealTimeProtection = s.Defender.HasRealTimeProtection ? s.Defender.RealTimeProtection : null,
+            TamperProtected = s.Defender.HasTamperProtected ? s.Defender.TamperProtected : null,
+            PuaProtection = s.Defender.HasPuaProtection ? s.Defender.PuaProtection : null,
+            NetworkProtection = s.Defender.HasNetworkProtection ? s.Defender.NetworkProtection : null,
+            CloudProtection = s.Defender.HasCloudProtection ? s.Defender.CloudProtection : null,
+            AsrRules = s.Defender.AsrRules.Select(r => (r.Id, r.Action)).ToList(),
+        },
         AntivirusProducts: s.AntivirusProducts.Select(a => new AntivirusProductFact(
             a.DisplayName,
             a.ProductState)).ToList(),
@@ -306,7 +410,10 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             v.Protected,
             v.EncryptionMethod,
             v.HasProtectionStatus ? v.ProtectionStatus : null,
-            v.HasConversionStatus ? v.ConversionStatus : null)).ToList(),
+            v.HasConversionStatus ? v.ConversionStatus : null)
+        {
+            InitializedForProtection = v.HasInitializedForProtection ? v.InitializedForProtection : null,
+        }).ToList(),
         FirewallProfiles: s.FirewallProfiles.Select(f => new FirewallProfileFact(
             f.Name,
             f.Enabled)).ToList(),
@@ -320,7 +427,10 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         a.Name,
         a.CurrentValue,
         a.PossibleValues.ToList(),
-        a.ReadOnly);
+        a.ReadOnly)
+    {
+        DisplayName = a.DisplayName,
+    };
 
     private static RestorePointsData MapRestorePoints(V1.RestorePointsResponse s) => new(
         RestorePoints: s.RestorePoints.Select(r => new RestorePointFact(

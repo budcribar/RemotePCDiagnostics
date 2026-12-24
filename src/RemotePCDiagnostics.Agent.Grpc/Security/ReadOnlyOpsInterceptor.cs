@@ -18,7 +18,7 @@ public sealed class ReadOnlyOpsInterceptor : Interceptor
 
     /// <summary>
     /// Exact standard-user allowlist from the first section of <c>service AgentControl</c> in
-    /// <c>docs/proposals/agent_control.proto</c>.
+    /// <c>Protos/agent_control.proto</c>.
     /// </summary>
     public static FrozenSet<string> AllowedMethods { get; } = new[]
     {
@@ -107,9 +107,20 @@ public sealed class ReadOnlyOpsInterceptor : Interceptor
         return continuation(requestStream, responseStream, context);
     }
 
+    /// <summary>
+    /// Whether this endpoint only serves reads to the caller, as decided for this call, or null when no interceptor ran.
+    /// The endpoint's policy decides, not only who the caller is: a helper started for a standard user serves that user fully.
+    /// </summary>
+    public static bool? RestrictedDecision(ServerCallContext context) =>
+        context.UserState.TryGetValue(RestrictedKey, out var value) && value is bool restricted ? restricted : null;
+
+    private static readonly object RestrictedKey = new();
+
     private void Enforce(ServerCallContext context)
     {
-        if (!_isRestrictedCaller(context))
+        var restricted = _isRestrictedCaller(context);
+        context.UserState[RestrictedKey] = restricted;
+        if (!restricted)
             return;
 
         if (!IsAllowed(context.Method))

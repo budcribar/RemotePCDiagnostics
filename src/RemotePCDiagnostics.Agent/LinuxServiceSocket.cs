@@ -17,6 +17,33 @@ namespace RemotePCDiagnostics.Agent;
 [SupportedOSPlatform("linux")]
 internal static class LinuxServiceSocket
 {
+    /// <summary>
+    /// What the app may ask of the Linux Agent. Keep-awake leases, sensors, machine tweaks and BIOS installers stay out: they are
+    /// Windows' own.
+    /// </summary>
+    internal static AgentControlHandlerDependencies Dependencies(
+        LinuxRpcdUpdater? updater, string stateFolder, RemotePCDiagnostics.Core.Osquery.IProcessLauncher launcher, ILogger? log) => new()
+    {
+        StateFolder = stateFolder,
+        AppFolder = AppContext.BaseDirectory,
+        ProcessLauncher = launcher,
+        Log = log,
+        EnrollmentReader = AgentControlGrpcRunner.TryReadEnrollment,
+        ChangeJournalFactory = () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(
+            Path.Combine(stateFolder, RemotePCDiagnostics.Core.ProtectedState.ChangesFile), log),
+        UpdateStatusReader = updater is null ? null : (requestId, _) => Task.FromResult(updater.Current(requestId)),
+        RpcdUpdater = updater is null ? null : AgentControlGrpcRunner.CreateRpcdUpdater((request, _) => updater.Start(request)),
+        SelfUpdater = updater is null
+            ? null
+            : async (channel, relaunchArgs, token) =>
+            {
+                var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
+                var result = await AgentUpdateActivity.TrackSelfUpdateAsync(() =>
+                    updater.SelfUpdateAsync(parsedChannel, relaunchArgs?.ToArray(), stateFolder, token)).ConfigureAwait(false);
+                return (result.Ok, result.Restarting, result.Error);
+            },
+    };
+
     public static async Task RunAsync(LinuxAgentPlatform linux, LinuxRpcdUpdater? updater, Action<string>? log, CancellationToken ct)
     {
         var pipeLog = RemotePCDiagnostics.Core.Logging.AppLoggerFactory.From(log).CreateLogger("AgentLocalSocket");
@@ -29,21 +56,8 @@ internal static class LinuxServiceSocket
 
         while (!ct.IsCancellationRequested)
         {
-            var handlers = AgentControlHandlerFactory.Create(new AgentControlHandlerDependencies
-            {
-                StateFolder = stateFolder,
-                ProcessLauncher = new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(),
-                Log = pipeLog,
-                SelfUpdater = updater is null
-                    ? null
-                    : async (channel, relaunchArgs, token) =>
-                    {
-                        var parsedChannel = Enum.TryParse<AppUpdateChannel>(channel, ignoreCase: true, out var ch) ? ch : AppUpdateChannel.Stable;
-                        var result = await AgentUpdateActivity.TrackSelfUpdateAsync(() =>
-                            updater.SelfUpdateAsync(parsedChannel, relaunchArgs?.ToArray(), stateFolder, token)).ConfigureAwait(false);
-                        return (result.Ok, result.Restarting, result.Error);
-                    },
-            });
+            var handlers = AgentControlHandlerFactory.Create(Dependencies(
+                updater, stateFolder, new RemotePCDiagnostics.Core.Osquery.SystemProcessLauncher(), pipeLog));
 
             var interceptor = new ReadOnlyOpsInterceptor(ctx =>
             {

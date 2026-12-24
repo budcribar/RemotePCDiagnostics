@@ -7,7 +7,7 @@ namespace RemotePCDiagnostics.Agent.Grpc.Client;
 
 /// <summary>
 /// Maps allowlisted Windows and Linux command invocations passed to <see cref="GrpcElevatedCommandBridge.RunElevatedAsync"/>
-/// onto their typed RPCs in <c>docs/proposals/agent_control.proto</c>.
+/// onto their typed RPCs in <c>Protos/agent_control.proto</c>.
 /// </summary>
 internal static class GrpcElevatedToolRouter
 {
@@ -352,6 +352,9 @@ internal static class GrpcElevatedToolRouter
             return StreamAsync(operationId, client.RunLinuxPackageAction(req, cancellationToken: ct), outputLine, ct);
         }
 
+        if (args is ["is-active", "--", var asked])
+            return ServiceStateAsync(client, asked, ct);
+
         if (args is [var verb, "--", var unit])
         {
             var action = verb switch
@@ -373,6 +376,13 @@ internal static class GrpcElevatedToolRouter
         }
 
         return null;
+    }
+
+    /// <summary>As <c>systemctl is-active</c> answers: the state on its own line, and exit code 3 when the unit isn't active.</summary>
+    private static async Task<ProcessResult> ServiceStateAsync(AgentControl.AgentControlClient client, string unit, CancellationToken ct)
+    {
+        var state = await client.GetServiceStateAsync(new ServiceStateRequest { ServiceName = unit }, cancellationToken: ct).ConfigureAwait(false);
+        return new ProcessResult(state.Active ? 0 : 3, state.State, "");
     }
 
     internal static LinuxPackageActionRequest? TryMapLinuxPackageAction(
@@ -457,10 +467,11 @@ internal static class GrpcElevatedToolRouter
         string? ifArg = null;
         string? bsArg = null;
         string? skipArg = null;
+        var skipCountsBlocks = false; // dd counts skip= in blocks unless iflag=skip_bytes says bytes
 
         if (args is [var a0, "of=/dev/null", var a2, "count=1", var a4])
         {
-            ifArg = a0; bsArg = a2; skipArg = a4;
+            ifArg = a0; bsArg = a2; skipArg = a4; skipCountsBlocks = true;
         }
         else if (args is [var b0, "of=/dev/null", var b2, "count=1", var b4, "iflag=skip_bytes"])
         {
@@ -475,7 +486,8 @@ internal static class GrpcElevatedToolRouter
             || !bsArg.StartsWith("bs=", StringComparison.Ordinal)
             || !skipArg.StartsWith("skip=", StringComparison.Ordinal)
             || !int.TryParse(bsArg[3..], out var bs)
-            || !long.TryParse(skipArg[5..], out var skip))
+            || !long.TryParse(skipArg[5..], out var skip)
+            || bs <= 0 || skip < 0 || (skipCountsBlocks && skip > long.MaxValue / bs))
             return null;
 
         var req = new SurfaceSampleRequest
@@ -483,7 +495,7 @@ internal static class GrpcElevatedToolRouter
             OperationId = operationId,
             DevicePath = ifArg[3..],
             BlockSizeBytes = bs,
-            SkipBytes = skip,
+            SkipBytes = skipCountsBlocks ? skip * bs : skip,
         };
         if (timeoutMs.HasValue) req.TimeoutMs = timeoutMs.Value;
         return req;

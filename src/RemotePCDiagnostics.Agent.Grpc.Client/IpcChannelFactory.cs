@@ -131,6 +131,8 @@ public static class IpcChannelFactory
         return new SocketsHttpHandler
         {
             EnableMultipleHttp2Connections = false,
+            // A helper ends when its app's connection does, so an idle connection stays open.
+            PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
             ConnectCallback = async (_, ct) =>
             {
                 using var timeoutCts = connectTimeout.HasValue
@@ -151,6 +153,8 @@ public static class IpcChannelFactory
                     try
                     {
                         await pipe.ConnectAsync(effectiveCt).ConfigureAwait(false);
+                        if (ServiceEndpointCheck.Problem(endpoint, pipe) is { } problem)
+                            throw new IOException(problem);
                         return pipe;
                     }
                     catch
@@ -164,6 +168,8 @@ public static class IpcChannelFactory
                 try
                 {
                     await socket.ConnectAsync(new UnixDomainSocketEndPoint(endpoint), effectiveCt).ConfigureAwait(false);
+                    if (ServiceEndpointCheck.Problem(endpoint, socket) is { } problem)
+                        throw new IOException(problem);
                     return new NetworkStream(socket, ownsSocket: true);
                 }
                 catch
