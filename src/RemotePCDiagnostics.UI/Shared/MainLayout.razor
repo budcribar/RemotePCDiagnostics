@@ -415,11 +415,13 @@
             if (App.Workflow is { ShouldOpenWorkflowPage: true })
             {
                 _autoOpenedResumedPage = true;
+                StartupProfiler.EndUiStartup();
                 Nav.NavigateTo("workflow", replace: true);
             }
             else if (App.Benchmarks is { ShouldOpenBenchmarkPage: true })
             {
                 _autoOpenedResumedPage = true;
+                StartupProfiler.EndUiStartup();
                 Nav.NavigateTo("benchmark", replace: true);
             }
             else if (ResumedOfflineMemory() is { ShouldOpenMemoryTestPage: true })
@@ -440,6 +442,7 @@
         if (Services.GetService(typeof(ChecksScreenState)) is ChecksScreenState screen)
             screen.SelectedModule = ModuleSlugs.WindowsMemoryTest;
         _autoOpenedResumedPage = true;
+        StartupProfiler.EndUiStartup();
         Nav.NavigateTo("stress", replace: true);
     }
 
