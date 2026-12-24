@@ -338,6 +338,20 @@ public partial class MainWindow : Window
         // Allow browsers to cache static assets (CSS, JS, WASM, images, fonts) instead of MAUI's default no-store.
         RemoteBlazorWebView.StaticContentCacheControlProvider = static req =>
             StaticAssetCachePolicy.CacheControlFor(req.Uri, req.ContentType);
+        // Headless --no-window remote start: connect to the relay and answer typed AppMessages without launching Edge WebView2.
+        // If the person later opens the window (tray icon or second launch), Show() makes the control visible and WebView2 initializes automatically.
+        // A technician's browser gets in only after this window's own page has loaded, so when one is waiting the page is started
+        // off-screen; the person at the PC still sees nothing.
+        if (StartsHidden && remote)
+        {
+            RemoteBlazorWebView.LocalPageNeeded += (_, _) =>
+            {
+                if (!StartsHidden || IsVisible) return;
+                App.Log("No-window start: a remote browser is waiting, so the session's page is started.");
+                ShowOffScreenUntilReady();
+            };
+            RemoteBlazorWebView.DeferLocalWebView = true;
+        }
         // Last: setting HostPage starts the control, and the server, group and id must be set before it (which is why it is not in the XAML).
         RemoteBlazorWebView.HostPage = HostPage;
         StartupProfiler.Mark("HostPageAssigned");
@@ -928,23 +942,32 @@ public partial class MainWindow : Window
     private static readonly TimeSpan NoWindowHideDeadline = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Starts the window without showing it to the person: off-screen, without focus or a taskbar button, then hidden once the
-    /// WebView has started. WPF builds the BlazorWebView (which opens the remote session) only for a window that has been shown,
-    /// so a window that is never shown would never connect. The remote user's page doesn't need this window to be visible.
+    /// Starts the window without showing it to the person: when <see cref="PeakSWC.RemoteBlazorWebView.Wpf.BlazorWebView.DeferLocalWebView"/>
+    /// is active, skips showing an off-screen window and launching Edge WebView2 altogether until the person opens the app from the tray icon
+    /// or a second launch, or a remote browser asks to see the session. Otherwise falls back to an off-screen show until WebView2 initializes.
     /// </summary>
     public void ShowHidden()
     {
         App.Log("No-window start: the session runs with its window hidden.");
-        _hideWhenReady = true;
         ShowInTaskbar = false;
         ShowActivated = false;
+        if (RemoteBlazorWebView.DeferLocalWebView)
+            App.Log("No-window start: local WebView2 deferred until the window is opened or a remote browser is waiting.");
+        else
+            ShowOffScreenUntilReady();
+        try { _tray = new NoWindowTrayIcon(BringToFront); }
+        catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
+    }
+
+    /// <summary>WebView2 starts only in a window that is shown: shows this one off-screen, and hides it once WebView2 has started.</summary>
+    private void ShowOffScreenUntilReady()
+    {
+        _hideWhenReady = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
         WindowState = WindowState.Normal;
         Left = -32000;
         Top = -32000;
         Show();
-        try { _tray = new NoWindowTrayIcon(BringToFront); }
-        catch (Exception ex) { App.Log($"No-window start: the tray icon could not be shown ({ex.Message})."); }
         var deadline = new DispatcherTimer { Interval = NoWindowHideDeadline };
         deadline.Tick += (_, _) => { deadline.Stop(); HideForNoWindow(); };
         deadline.Start();
@@ -1042,6 +1065,7 @@ public partial class MainWindow : Window
         if (enable == _isFullscreen && (!enable || string.Equals(screenId, _fullscreenScreen, StringComparison.OrdinalIgnoreCase))) return;
         if (enable)
         {
+            if (StartsHidden) BringToFront();
             RemotePCDiagnostics.Core.Display.ScreenInfo? screen = null;
             if (screenId is not null)
             {
