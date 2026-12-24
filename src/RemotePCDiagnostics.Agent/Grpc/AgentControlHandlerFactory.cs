@@ -73,7 +73,7 @@ public static class AgentControlHandlerFactory
         var launcher = deps.ProcessLauncher ?? new SystemProcessLauncher();
         var version = typeof(AgentControlHandlerFactory).Assembly.GetName().Version?.ToString() ?? "1.4.0";
 
-        return new AgentControlHandlers
+        return DomainSnapshotReaders.Apply(new AgentControlHandlers
         {
             ContractVersion = AgentControlHandlers.DefaultContractVersion,
             Version = version,
@@ -369,8 +369,8 @@ public static class AgentControlHandlerFactory
                     {
                         case InstallFirmwareRequest.SourceOneofCase.WindowsUpdate:
                         {
-                            if (!Guid.TryParse(req.WindowsUpdate.UpdateId, out var updateId))
-                                throw new RpcException(new Status(StatusCode.InvalidArgument, "WindowsUpdateFirmware.update_id must be a valid GUID."));
+                            if (!Guid.TryParseExact(req.WindowsUpdate.UpdateId, "D", out var updateId))
+                                throw new RpcException(new Status(StatusCode.InvalidArgument, "WindowsUpdateFirmware.update_id must be a GUID in hyphenated 'D' format."));
 
                             var timeout = OperationTimeouts.ResolveTimeout(
                                 req.HasTimeoutMs ? req.TimeoutMs : null,
@@ -469,7 +469,7 @@ public static class AgentControlHandlerFactory
                     }
                 };
             }
-        };
+        });
     }
 
     private static AdminPipeSetting ToAdminPipeSetting(ManageServiceRequest req) =>
