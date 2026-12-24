@@ -203,4 +203,27 @@ public sealed class BundledModulesTests : IDisposable
         Assert.Contains(BuiltInModules.Descriptors, d => d.Id == ModuleIds.Programs);
         Assert.NotNull(new ModuleCatalog().Get(ModuleIds.Programs));
     }
+
+    [Fact]
+    public void All_bundled_modules_load_in_parallel_in_deterministic_order_and_emit_startup_summary()
+    {
+        var files = ModuleDlls().Select(o => (string)o[0]).ToList();
+        foreach (var file in files)
+            File.Copy(Dll(file), Path.Combine(Bundled, file));
+
+        var (_, registrar, services) = Load();
+
+        Assert.Equal(files.Count, registrar.Records.Count);
+        Assert.All(registrar.Records, r => Assert.Equal(PluginState.Loaded, r.State));
+        // Registration order stays deterministic (sorted by DLL filename) despite parallel background loading.
+        var expectedIds = files.Select(f => Path.GetFileNameWithoutExtension(f)!).ToList();
+        Assert.Equal(expectedIds, registrar.Records.Select(r => r.PluginId).ToList());
+
+        var summary = StartupProfiler.FormatCompactSummary("LoadBundled:Done", mode: "Remote", hidden: true);
+        Assert.Contains("startup_profile trigger=LoadBundled:Done mode=Remote hidden=True", summary, StringComparison.Ordinal);
+        Assert.Contains("bundled_scan_ms=", summary, StringComparison.Ordinal);
+        Assert.Contains("bundled_inst_ms=", summary, StringComparison.Ordinal);
+        Assert.Contains("bundled_total_ms=", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("bundled_total_ms=-", summary, StringComparison.Ordinal);
+    }
 }

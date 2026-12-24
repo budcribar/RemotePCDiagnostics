@@ -105,10 +105,23 @@ public sealed record ModuleManifest
             Source = ModuleSource.Plugin, PluginId = pluginId, DependsOn = DependsOn, RunAfter = RunAfter,
         };
 
+    /// <summary>Reads module.json (and strings/*.json) from a DLL on disk without loading or copying the whole file into a managed array.</summary>
+    public static (ModuleManifest Manifest, IReadOnlyDictionary<string, byte[]> Strings) ReadFromFile(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var pe = new PEReader(fs);
+        return ReadFromPe(pe);
+    }
+
     /// <summary>Reads module.json (and strings/*.json) from the DLL's embedded resources without loading or running it.</summary>
     public static (ModuleManifest Manifest, IReadOnlyDictionary<string, byte[]> Strings) ReadFromAssembly(byte[] dll)
     {
         using var pe = new PEReader(new MemoryStream(dll, writable: false));
+        return ReadFromPe(pe);
+    }
+
+    private static (ModuleManifest Manifest, IReadOnlyDictionary<string, byte[]> Strings) ReadFromPe(PEReader pe)
+    {
         if (!pe.HasMetadata) throw new InvalidDataException("not a .NET assembly");
         var md = pe.GetMetadataReader();
         byte[]? manifest = null;

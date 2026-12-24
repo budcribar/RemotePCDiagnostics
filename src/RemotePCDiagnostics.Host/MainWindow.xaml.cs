@@ -63,7 +63,11 @@ public partial class MainWindow : Window
         _group = launch.Group;
         // --no-window: a remote session that runs with its window hidden (copies started again under the session inherit it).
         StartsHidden = NoWindowStart.Applies(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable, mode);
-        if (StartsHidden) Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
+        if (StartsHidden)
+        {
+            Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
+            StartupProfiler.EndUiStartup(); // the Dashboard may first show hours later, when a technician joins
+        }
         else if (NoWindowStart.Requested(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable))
         {
             Logger.Info("No-window start ignored: only a remote session can run without a window.");
@@ -256,6 +260,7 @@ public partial class MainWindow : Window
         }
 
         InitializeComponent();
+        StartupProfiler.Mark("InitializeComponent:Done");
         if (!StartsHidden)
             RestoreWindowPlacement(provider.GetService<PreferencesService>());
         Closing += (_, _) => SaveWindowPlacement(provider.GetService<PreferencesService>());
@@ -396,6 +401,8 @@ public partial class MainWindow : Window
             // handed control from the session bar.
             _remoteUserUrl = RemoteLinkInfo.BuildMirrorUrl(e.Url ?? serverUri, e.Id != Guid.Empty ? e.Id : id);
             Logger.Info($"ReadyToConnect server={ServerOnly(e.Url)} id={ShortId(e.Id)}"); // the link and full id open the session: kept out of the log
+            StartupProfiler.Mark("ReadyToConnect");
+            StartupProfiler.EmitCompactSummaryOnce("ReadyToConnect", mode: SessionMode.Remote.ToString(), hidden: StartsHidden);
             _provider.GetService<RemoteSessionHealth>()?.ReportReady();
             SetRemoteState(RemoteSessionState.Ready);
             _audit.Started(unattended);
