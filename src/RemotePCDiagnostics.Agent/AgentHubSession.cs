@@ -292,13 +292,26 @@ internal sealed class WindowsAgentPlatform(
         var launched = new SystemLaunchedProcess(proc, pipeCts, hostExePath,
             RestartedCopy.SessionIdFrom(fullCommandLine), Log);
 
+        var activeUserSid = Win32Session.GetActiveUserSid();
         _ = Task.Run(async () =>
         {
             try
             {
-                var sessionInterceptor = new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false);
+                var sessionInterceptor = RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
+                    new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
+                    {
+                        ExpectedClientPid = proc.Id,
+                        ExpectedClientExePath = hostExePath,
+                        RestrictStandardUsers = false,
+                    });
                 await RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.RunUntilCancelledAsync(
-                    pipeName, handlers, pipeCts.Token, interceptor: sessionInterceptor).ConfigureAwait(false);
+                    pipeName,
+                    handlers,
+                    pipeCts.Token,
+                    interceptor: sessionInterceptor,
+                    pipeSecurityFactory: OperatingSystem.IsWindows()
+                        ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(allowedClientSid: activeUserSid)
+                        : null).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (pipeCts.IsCancellationRequested) { }
             catch (Exception ex)
@@ -340,6 +353,15 @@ internal sealed class WindowsAgentPlatform(
 
             var workDir = Path.GetDirectoryName(hostExe ?? storeApp!.HostExe) ?? AppContext.BaseDirectory;
             var handlers = CreateGrpcHandlers(workDir, pipeLog, out var sensorProvider);
+            var localPipeInterceptor = RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
+                new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
+                {
+                    ExpectedClientExePath = hostExe,
+                    StorePackageFamilyName = storeApp?.FamilyName,
+                    StoreAppsRoot = storeApp?.AppsRoot,
+                    RequireActiveConsoleSession = true,
+                    RestrictStandardUsers = true,
+                });
             using (sensorProvider)
             {
                 try
@@ -347,7 +369,14 @@ internal sealed class WindowsAgentPlatform(
                     await RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.RunUntilCancelledAsync(
                         RemotePCDiagnostics.Core.Session.ElevationService.ServiceAdminPipeName,
                         handlers,
-                        ct).ConfigureAwait(false);
+                        ct,
+                        interceptor: localPipeInterceptor,
+                        pipeSecurityFactory: () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(
+                            allowInteractiveUsers: true,
+                            storePackageFamilyName: storeApp?.FamilyName),
+                        postCreatePipeHandle: storeApp is null
+                            ? null
+                            : RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.SetLowIntegrityLabel).ConfigureAwait(false);
                     return;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -382,6 +411,8 @@ internal sealed class WindowsAgentPlatform(
                 StateFolder = RemotePCDiagnostics.Core.ProtectedState.Folder(),
                 AppFolder = workDir,
                 ChangeJournalFactory = () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(RemotePCDiagnostics.Core.Changes.FileChangeJournal.DefaultPath(), pipeLog),
+                EnrollmentReader = RemotePCDiagnostics.Agent.Grpc.AgentControlGrpcRunner.TryReadEnrollment,
+                UpdateStatusReader = updater is null ? null : (requestId, _) => Task.FromResult(updater.Current(requestId)),
                 SensorReader = sensorReader,
                 AwakeCoordinator = awake,
                 MachineSetup = new AgentMachineSetup(pipeLog),

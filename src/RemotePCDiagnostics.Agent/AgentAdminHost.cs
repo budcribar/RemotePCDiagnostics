@@ -177,6 +177,8 @@ internal static class AgentAdminHost
                     StateFolder = ProtectedState.Folder(),
                     AppFolder = AppContext.BaseDirectory,
                     ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
+                    EnrollmentReader = AgentControlGrpcRunner.TryReadEnrollment,
+                    UpdateStatusReader = (requestId, _) => Task.FromResult(updater.Current(requestId)),
                     SensorReader = sensorReader,
                     AwakeCoordinator = awake,
                     MachineSetup = new AgentMachineSetup(log),
@@ -202,12 +204,25 @@ internal static class AgentAdminHost
                     Log = log,
                 });
 
-                var perSessionInterceptor = new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false);
+                var perSessionInterceptor = AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
+                    new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
+                    {
+                        ExpectedClientPid = hostProcess.Id,
+                        ExpectedClientExePath = useDotnet ? null : hostExe,
+                        RestrictStandardUsers = false,
+                    });
                 var serverTask = Task.Run(async () =>
                 {
                     try
                     {
-                        await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, workerCts.Token, interceptor: perSessionInterceptor).ConfigureAwait(false);
+                        await AgentControlGrpcRunner.RunUntilCancelledAsync(
+                            pipeName,
+                            handlers,
+                            workerCts.Token,
+                            interceptor: perSessionInterceptor,
+                            pipeSecurityFactory: OperatingSystem.IsWindows()
+                                ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity()
+                                : null).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception ex)
@@ -316,6 +331,8 @@ internal static class AgentAdminHost
                         StateFolder = ProtectedState.Folder(),
                         AppFolder = AppContext.BaseDirectory,
                         ChangeJournalFactory = () => new FileChangeJournal(FileChangeJournal.DefaultPath(), log),
+                        EnrollmentReader = AgentControlGrpcRunner.TryReadEnrollment,
+                        UpdateStatusReader = (requestId, _) => Task.FromResult(updater.Current(requestId)),
                         SensorReader = sensorReader,
                         AwakeCoordinator = awake,
                         MachineSetup = new AgentMachineSetup(log),
@@ -341,8 +358,21 @@ internal static class AgentAdminHost
                         Log = log,
                     });
 
-                    var helperInterceptor = new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false);
-                    await AgentControlGrpcRunner.RunUntilCancelledAsync(pipeName, handlers, cts.Token, interceptor: helperInterceptor).ConfigureAwait(false);
+                    var helperInterceptor = AgentControlGrpcRunner.CreateWindowsPolicyInterceptor(
+                        new RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeCallerPolicyOptions
+                        {
+                            ExpectedClientPid = parentPid,
+                            ExpectedClientExePath = expectedClientExe,
+                            RestrictStandardUsers = false,
+                        });
+                    await AgentControlGrpcRunner.RunUntilCancelledAsync(
+                        pipeName,
+                        handlers,
+                        cts.Token,
+                        interceptor: helperInterceptor,
+                        pipeSecurityFactory: OperatingSystem.IsWindows()
+                            ? () => RemotePCDiagnostics.Agent.Grpc.Security.WindowsPipeSecurity.CreatePipeSecurity(allowedClientSid: clientSid)
+                            : null).ConfigureAwait(false);
                     return ExitOk;
                 }
                 catch (OperationCanceledException)
