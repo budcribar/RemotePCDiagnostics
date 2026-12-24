@@ -579,6 +579,7 @@
   <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} entrée d&apos;hôte personnalisée</value></data>
   <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} entrées d&apos;hôte personnalisées</value></data>
   <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>Protection du système désactivée</value></data>
+  <data name="WinMaint.SummaryRestoreStorageSmall" xml:space="preserve"><value>La limite de stockage des points de restauration est faible</value></data>
   <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>Hors ligne - réseau indisponible</value></data>
   <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS vérification de l&apos;horloge</value></data>
   <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>Dernière synchronisation</value></data>

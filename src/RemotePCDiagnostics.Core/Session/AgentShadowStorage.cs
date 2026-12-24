@@ -25,6 +25,11 @@ public static class ShadowStorageSize
     public const int TargetPercent = 10;
     /// <summary>The smallest limit Windows accepts (vssadmin: 320 MB); an undo never sets less.</summary>
     public const ulong MinimumBytes = 320UL * 1024 * 1024;
+    /// <summary>
+    /// A limit of at least this many bytes is never tight, whatever its share of the drive: Windows caps its own default at about 50 GB,
+    /// which is under 2% of a very large drive.
+    /// </summary>
+    public const ulong ComfortableBytes = 15UL * 1024 * 1024 * 1024;
     /// <summary>Windows' value for "no limit".</summary>
     public const ulong Unbounded = ulong.MaxValue;
 
@@ -32,6 +37,14 @@ public static class ShadowStorageSize
 
     /// <summary>True when the limit is already at least the target (or unbounded): growing changes nothing.</summary>
     public static bool AlreadyLargeEnough(ShadowStorageInfo info) => info.MaxBytes >= TargetBytes(info.CapacityBytes);
+
+    /// <summary>
+    /// True when the limit is small enough to warn about before Windows has thrown any restore point away: below Windows' own default of 2%
+    /// of the drive (1.9% here, so rounding never flags the default itself) and under <see cref="ComfortableBytes"/>. A limit at the default
+    /// that turns out too small is reported from the event log instead (Volsnap 25/35/36).
+    /// </summary>
+    public static bool IsTight(ShadowStorageInfo info) =>
+        info.MaxBytes < Math.Min(ComfortableBytes, info.CapacityBytes / 1000 * 19);
 
     /// <summary>The limit as a person reads it: "5.7 GB (3% of the drive)", or "no limit".</summary>
     public static string Describe(ulong maxBytes, ulong capacityBytes) =>

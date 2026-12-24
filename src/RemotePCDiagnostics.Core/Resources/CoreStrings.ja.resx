@@ -579,6 +579,7 @@
   <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} カスタム ホスト エントリ</value></data>
   <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 個のカスタム ホスト エントリ</value></data>
   <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>システム保護オフ</value></data>
+  <data name="WinMaint.SummaryRestoreStorageSmall" xml:space="preserve"><value>復元ポイントの保存容量の上限が小さい</value></data>
   <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>オフライン - ネットワークが利用できません</value></data>
   <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS クロック チェック</value></data>
   <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>前回の同期</value></data>

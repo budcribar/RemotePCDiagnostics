@@ -579,6 +579,7 @@
   <data name="WinMaint.SummaryOneHostEntry" xml:space="preserve"><value>{0} 自定义主机条目</value></data>
   <data name="WinMaint.SummaryManyHostEntries" xml:space="preserve"><value>{0} 个自定义主机条目</value></data>
   <data name="WinMaint.SummaryProtectionOff" xml:space="preserve"><value>系统保护关闭</value></data>
+  <data name="WinMaint.SummaryRestoreStorageSmall" xml:space="preserve"><value>还原点存储上限较小</value></data>
   <data name="WinMaint.ClockOfflineShort" xml:space="preserve"><value>离线 - 网络不可用</value></data>
   <data name="WinMaint.HttpsClockCheck" xml:space="preserve"><value>HTTPS 时钟检查</value></data>
   <data name="WinMaint.LastTimeSync" xml:space="preserve"><value>上次同步</value></data>
