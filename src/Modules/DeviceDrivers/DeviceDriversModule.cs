@@ -38,6 +38,8 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         try { pending = await pendingRead.ConfigureAwait(false); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { LogWarn($"{Name}: pending driver updates unreadable: {ex.Message}"); }
+        // Asked now, not after the maker's catalog: the answer may come meanwhile, but this check didn't get it.
+        var searching = pending is null && PendingUpdates.IsSearchingOnline;
         VendorDriverScan? scan = null;
         if (vendorRead is not null)
         {
@@ -45,7 +47,7 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { LogWarn($"{Name}: PC maker's driver catalog unreadable: {ex.Message}"); }
         }
-        return WithPendingUpdates(report, pending, scan, vendorInstalls);
+        return WithPendingUpdates(report, pending, scan, vendorInstalls, searching);
     }
 
     /// <summary>Windows Update asked online for driver updates, or its last answer when it can't be asked now.</summary>
@@ -61,11 +63,12 @@ public sealed class DeviceDriversModule(IDeviceDriverSource source, SystemComman
         AreaReport report,
         PendingUpdateList? pending,
         VendorDriverScan? vendor = null,
-        VendorDriverInstallLog? vendorInstalls = null)
+        VendorDriverInstallLog? vendorInstalls = null,
+        bool searching = false)
     {
         if (report.Cards.Count == 0) return report;
         var cards = report.Cards.Select(c => AttachVendorReinstallActions(c, vendor)).ToList();
-        cards.Add(PendingUpdates.Card(pending, drivers: true, vendor, vendorInstalls));
+        cards.Add(PendingUpdates.Card(pending, drivers: true, vendor, vendorInstalls, searching));
         return report with { Cards = cards };
     }
 

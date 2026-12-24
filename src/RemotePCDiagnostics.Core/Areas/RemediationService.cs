@@ -121,6 +121,16 @@ public sealed class RemediationService(
     ILastFixRunStore? lastRunStore = null,
     Func<Workflow.RestartSignInStatus>? readRestartSignIn = null)
 {
+    /// <summary>Called after a change (also a failed or cancelled one, which may have changed something), so the next check reads the PC again
+    /// instead of an answer kept from before it (<see cref="DataSources.IWmiSource.Invalidate"/>).</summary>
+    public Action? ForgetCachedReads { get; init; }
+
+    private void ForgetReads()
+    {
+        try { ForgetCachedReads?.Invoke(); }
+        catch (Exception ex) { LogError($"forgetting cached reads failed: {ex}"); }
+    }
+
     private Func<CancellationToken, Task<Drivers.VendorDriverScan?>>? EffectiveVendorScanner =>
         scanVendorDrivers ?? (vendorDrivers is null ? null : vendorDrivers.ScanAsync);
 
@@ -683,6 +693,10 @@ public sealed class RemediationService(
         {
             LogError($"{action.Kind} failed: {ex}");
             return new(false, $"Couldn't complete '{action.ButtonText}'. " + ElevationService.AdminRepairHint);
+        }
+        finally
+        {
+            if (!IsReadOnly(action.Kind)) ForgetReads();
         }
     }
 
@@ -1673,7 +1687,10 @@ public sealed class RemediationService(
         }
 
         if (outcome.Installed)
+        {
+            PendingUpdates.Invalidate();
             return new(true, outcome.Message, UpdatesInstalled: 1, RestartNeeded: outcome.RebootRequired, Packages: packages);
+        }
         if (outcome.Skipped)
             return new(true, outcome.Message, UpdatesInstalled: 0, RestartNeeded: false, Packages: packages);
         return new(false, outcome.Message, UpdatesInstalled: 0, RestartNeeded: outcome.RebootRequired, Packages: packages);
@@ -1814,6 +1831,7 @@ public sealed class RemediationService(
 
             if (outcome.Installed)
             {
+                PendingUpdates.Invalidate();
                 if (outcome.OutcomeKind == Drivers.VendorDriverOutcomes.Partial)
                 {
                     partialCount++;
@@ -2190,6 +2208,8 @@ public sealed class RemediationService(
         var rescanPr = await RunPnpUtilAsync(["/scan-devices"], "Scanned for hardware changes.", "Couldn't scan for hardware changes.", ct).ConfigureAwait(false);
         pnpCalls.Add(new("/scan-devices", rescanPr.Success ? 0 : 1));
 
+        // The list read before the install may still be kept for reuse; compared with itself it would say nothing changed.
+        ForgetReads();
         IReadOnlyList<Drivers.InstalledDriver>? afterDrivers = null;
         if (driverInventory is not null)
         {

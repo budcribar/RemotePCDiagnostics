@@ -70,6 +70,10 @@ public class RpcdCompositionTests
             Assert.NotNull(provider.GetRequiredService<RemotePCDiagnostics.UI.AppServices>());
             Assert.NotNull(provider.GetRequiredService<RemotePCDiagnostics.Core.Workflow.WorkflowService>());
             Assert.Same(platform, provider.GetRequiredService<IRpcdPlatform>());
+            // Everything that changes the PC lets go of the reads kept from before the change.
+            Assert.NotNull(provider.GetRequiredService<RemediationService>().ForgetCachedReads);
+            Assert.NotNull(provider.GetRequiredService<ServiceActionService>().ForgetCachedReads);
+            Assert.NotNull(provider.GetRequiredService<RemotePCDiagnostics.Core.Changes.UndoService>().ForgetCachedReads);
         }
     }
 

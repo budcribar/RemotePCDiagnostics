@@ -44,10 +44,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup .NET 11 SDK
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 11.0.x
+      # Also packs the RemoteBlazorWebView packages from RbwvSourceCommit while RbwvVersion is not on nuget.org yet.
+      - name: Set up RPCD build
+        uses: ./.github/actions/setup-rpcd
 
       - name: Install SonarScanner and Coverlet
         run: |

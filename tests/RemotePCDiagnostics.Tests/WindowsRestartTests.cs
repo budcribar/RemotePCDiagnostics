@@ -163,6 +163,9 @@ public sealed class WindowsRestartTests
         Assert.False(WindowsRestart.IsNotice(null));
         Assert.False(WindowsRestart.IsNotice(""));
         Assert.False(WindowsRestart.IsNotice(new[] { "" }));
+        Assert.False(WindowsRestart.IsNotice("\0"));
+        Assert.False(WindowsRestart.IsNotice(new[] { "\0" }));
+        Assert.True(WindowsRestart.IsNotice("Authorized use only\0"));
     }
 
     [Theory]

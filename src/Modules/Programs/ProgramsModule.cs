@@ -49,7 +49,7 @@ public sealed class ProgramsModule(IProgramsSource source, Func<DateOnly>? today
         var cards = report.Cards.ToList();
         var at = cards.FindIndex(c => c.Id == "updates");
         var insertAt = at < 0 ? cards.Count : at + 1;
-        cards.Insert(insertAt, PendingUpdates.Card(pending, drivers: false));
+        cards.Insert(insertAt, PendingUpdates.Card(pending, drivers: false, searching: pending is null && PendingUpdates.IsSearchingOnline));
 
         var failedCard = PendingUpdates.FailedCard(pending);
         if (failedCard is null)

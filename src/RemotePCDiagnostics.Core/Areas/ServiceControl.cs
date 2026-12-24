@@ -115,6 +115,16 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
 
     public string Actor => ServiceActor.From(session);
 
+    /// <summary>Called after a change (also a failed or cancelled one, which may have changed something), so the next check reads the PC again
+    /// instead of an answer kept from before it (<see cref="DataSources.IWmiSource.Invalidate"/>).</summary>
+    public Action? ForgetCachedReads { get; init; }
+
+    private void ForgetReads()
+    {
+        try { ForgetCachedReads?.Invoke(); }
+        catch (Exception ex) { LogError($"forgetting cached reads failed: {ex}"); }
+    }
+
     private void Log(string m) => log.Info("[services] " + m);
     private void LogWarn(string m) => log.Warn("[services] " + m);
     private void LogError(string m) => log.Error("[services] " + m);
@@ -162,6 +172,7 @@ public sealed class ServiceActionService(IServiceControlBackend backend, ISessio
             (result, journaledStoppedDeps, journalParentStopped) = await RunAsync(s, action, ct).ConfigureAwait(false);
         }
 
+        ForgetReads();
         RecordJournalEntries(s, action, actor, result.Success, journalParentStopped, journaledStoppedDeps);
         RecordRecentAction(s, action, actor, result);
         return result;
