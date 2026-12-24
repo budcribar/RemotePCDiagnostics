@@ -1,4 +1,5 @@
 using CoreAreas = RemotePCDiagnostics.Core.Areas;
+using CoreChanges = RemotePCDiagnostics.Core.Changes;
 using CoreSecurity = RemotePCDiagnostics.Core.Security;
 using CoreSensors = RemotePCDiagnostics.Core.Sensors;
 using V1 = RemotePCDiagnostics.Agent.Grpc.V1;
@@ -250,6 +251,80 @@ public static class CoreReadMappers
             proto.SupportFlags,
             proto.HasWinReEnabled ? proto.WinReEnabled : null);
     }
+
+    public static V1.ChangeKind ToProtoChangeKind(CoreChanges.ChangeKind kind) => kind switch
+    {
+        CoreChanges.ChangeKind.StartupApp => V1.ChangeKind.StartupApp,
+        CoreChanges.ChangeKind.ServiceStartType => V1.ChangeKind.ServiceStartType,
+        CoreChanges.ChangeKind.ServiceRunning => V1.ChangeKind.ServiceRunning,
+        CoreChanges.ChangeKind.BrowserSettings => V1.ChangeKind.BrowserSettings,
+        CoreChanges.ChangeKind.Transparency => V1.ChangeKind.Transparency,
+        CoreChanges.ChangeKind.FastStartup => V1.ChangeKind.FastStartup,
+        CoreChanges.ChangeKind.PowerPlan => V1.ChangeKind.PowerPlan,
+        CoreChanges.ChangeKind.SystemProxy => V1.ChangeKind.SystemProxy,
+        CoreChanges.ChangeKind.AdapterDns => V1.ChangeKind.AdapterDns,
+        CoreChanges.ChangeKind.PageFile => V1.ChangeKind.PageFile,
+        CoreChanges.ChangeKind.TempFiles => V1.ChangeKind.TempFiles,
+        CoreChanges.ChangeKind.DefenderExclusion => V1.ChangeKind.DefenderExclusion,
+        CoreChanges.ChangeKind.HiberFileType => V1.ChangeKind.HiberFileType,
+        CoreChanges.ChangeKind.RegistryValue => V1.ChangeKind.RegistryValue,
+        CoreChanges.ChangeKind.DefaultPrinter => V1.ChangeKind.DefaultPrinter,
+        CoreChanges.ChangeKind.NotUndoable => V1.ChangeKind.NotUndoable,
+        CoreChanges.ChangeKind.ExtensionBlock => V1.ChangeKind.ExtensionBlock,
+        CoreChanges.ChangeKind.BrowserLocalStateValue => V1.ChangeKind.BrowserLocalStateValue,
+        CoreChanges.ChangeKind.ScheduledTask => V1.ChangeKind.ScheduledTask,
+        CoreChanges.ChangeKind.StoreReinstall => V1.ChangeKind.StoreReinstall,
+        CoreChanges.ChangeKind.SecuritySetting => V1.ChangeKind.SecuritySetting,
+        CoreChanges.ChangeKind.DeviceWake => V1.ChangeKind.DeviceWake,
+        CoreChanges.ChangeKind.WakeTimer => V1.ChangeKind.WakeTimer,
+        CoreChanges.ChangeKind.PowerSetting => V1.ChangeKind.PowerSetting,
+        CoreChanges.ChangeKind.UserEnvironmentVariable => V1.ChangeKind.UserEnvironmentVariable,
+        CoreChanges.ChangeKind.PersistentDevDrive => V1.ChangeKind.PersistentDevDrive,
+        CoreChanges.ChangeKind.AudioEndpoint => V1.ChangeKind.AudioEndpoint,
+        CoreChanges.ChangeKind.AudioSession => V1.ChangeKind.AudioSession,
+        CoreChanges.ChangeKind.CapturePrivacy => V1.ChangeKind.CapturePrivacy,
+        CoreChanges.ChangeKind.HpBiosSetting => V1.ChangeKind.HpBiosSetting,
+        CoreChanges.ChangeKind.SystemProtection => V1.ChangeKind.SystemProtection,
+        CoreChanges.ChangeKind.ShadowStorage => V1.ChangeKind.ShadowStorage,
+        _ => V1.ChangeKind.NotUndoable,
+    };
+
+    public static CoreChanges.ChangeKind ToCoreChangeKind(V1.ChangeKind kind) => kind switch
+    {
+        V1.ChangeKind.StartupApp => CoreChanges.ChangeKind.StartupApp,
+        V1.ChangeKind.ServiceStartType => CoreChanges.ChangeKind.ServiceStartType,
+        V1.ChangeKind.ServiceRunning => CoreChanges.ChangeKind.ServiceRunning,
+        V1.ChangeKind.BrowserSettings => CoreChanges.ChangeKind.BrowserSettings,
+        V1.ChangeKind.Transparency => CoreChanges.ChangeKind.Transparency,
+        V1.ChangeKind.FastStartup => CoreChanges.ChangeKind.FastStartup,
+        V1.ChangeKind.PowerPlan => CoreChanges.ChangeKind.PowerPlan,
+        V1.ChangeKind.SystemProxy => CoreChanges.ChangeKind.SystemProxy,
+        V1.ChangeKind.AdapterDns => CoreChanges.ChangeKind.AdapterDns,
+        V1.ChangeKind.PageFile => CoreChanges.ChangeKind.PageFile,
+        V1.ChangeKind.TempFiles => CoreChanges.ChangeKind.TempFiles,
+        V1.ChangeKind.DefenderExclusion => CoreChanges.ChangeKind.DefenderExclusion,
+        V1.ChangeKind.HiberFileType => CoreChanges.ChangeKind.HiberFileType,
+        V1.ChangeKind.RegistryValue => CoreChanges.ChangeKind.RegistryValue,
+        V1.ChangeKind.DefaultPrinter => CoreChanges.ChangeKind.DefaultPrinter,
+        V1.ChangeKind.NotUndoable => CoreChanges.ChangeKind.NotUndoable,
+        V1.ChangeKind.ExtensionBlock => CoreChanges.ChangeKind.ExtensionBlock,
+        V1.ChangeKind.BrowserLocalStateValue => CoreChanges.ChangeKind.BrowserLocalStateValue,
+        V1.ChangeKind.ScheduledTask => CoreChanges.ChangeKind.ScheduledTask,
+        V1.ChangeKind.StoreReinstall => CoreChanges.ChangeKind.StoreReinstall,
+        V1.ChangeKind.SecuritySetting => CoreChanges.ChangeKind.SecuritySetting,
+        V1.ChangeKind.DeviceWake => CoreChanges.ChangeKind.DeviceWake,
+        V1.ChangeKind.WakeTimer => CoreChanges.ChangeKind.WakeTimer,
+        V1.ChangeKind.PowerSetting => CoreChanges.ChangeKind.PowerSetting,
+        V1.ChangeKind.UserEnvironmentVariable => CoreChanges.ChangeKind.UserEnvironmentVariable,
+        V1.ChangeKind.PersistentDevDrive => CoreChanges.ChangeKind.PersistentDevDrive,
+        V1.ChangeKind.AudioEndpoint => CoreChanges.ChangeKind.AudioEndpoint,
+        V1.ChangeKind.AudioSession => CoreChanges.ChangeKind.AudioSession,
+        V1.ChangeKind.CapturePrivacy => CoreChanges.ChangeKind.CapturePrivacy,
+        V1.ChangeKind.HpBiosSetting => CoreChanges.ChangeKind.HpBiosSetting,
+        V1.ChangeKind.SystemProtection => CoreChanges.ChangeKind.SystemProtection,
+        V1.ChangeKind.ShadowStorage => CoreChanges.ChangeKind.ShadowStorage,
+        _ => CoreChanges.ChangeKind.NotUndoable,
+    };
 
     public static V1.DefenderStatus CreateDefenderStatus(
         bool on,

@@ -1,6 +1,7 @@
 using Google.Protobuf;
 using RemotePCDiagnostics.Agent.Grpc.Reads;
 using CoreAreas = RemotePCDiagnostics.Core.Areas;
+using CoreChanges = RemotePCDiagnostics.Core.Changes;
 using CoreSecurity = RemotePCDiagnostics.Core.Security;
 using CoreSensors = RemotePCDiagnostics.Core.Sensors;
 using V1 = RemotePCDiagnostics.Agent.Grpc.V1;
@@ -192,5 +193,21 @@ public sealed class CoreReadMappersTests
         var custom = CoreReadMappers.CreateServiceState(false, null);
         Assert.False(custom.Active);
         Assert.Equal(string.Empty, custom.State);
+    }
+
+    [Fact]
+    public void ChangeKind_AllValuesRoundTripWithoutOffByOne()
+    {
+        foreach (var kind in Enum.GetValues<CoreChanges.ChangeKind>())
+        {
+            var proto = CoreReadMappers.ToProtoChangeKind(kind);
+            Assert.NotEqual(V1.ChangeKind.Unspecified, proto);
+            var roundTripped = CoreReadMappers.ToCoreChangeKind(proto);
+            Assert.Equal(kind, roundTripped);
+        }
+
+        Assert.Equal(V1.ChangeKind.PowerPlan, CoreReadMappers.ToProtoChangeKind(CoreChanges.ChangeKind.PowerPlan));
+        Assert.Equal(V1.ChangeKind.HiberFileType, CoreReadMappers.ToProtoChangeKind(CoreChanges.ChangeKind.HiberFileType));
+        Assert.Equal(CoreChanges.ChangeKind.NotUndoable, CoreReadMappers.ToCoreChangeKind(V1.ChangeKind.Unspecified));
     }
 }
