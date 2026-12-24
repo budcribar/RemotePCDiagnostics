@@ -53,66 +53,69 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         return Task.FromResult(status);
     }
 
-    public override async Task<EnrollmentFacts> GetEnrollment(Empty request, ServerCallContext context)
-        => await (_handlers.GetEnrollmentAsync ?? throw Unimplemented("GetEnrollment"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<EnrollmentFacts> GetEnrollment(Empty request, ServerCallContext context)
+        => InvokeReadAsync("GetEnrollment", _handlers.GetEnrollmentAsync, context.CancellationToken);
 
-    public override async Task<RpcdUpdateStatus> GetUpdateStatus(UpdateStatusRequest request, ServerCallContext context)
-        => await (_handlers.GetUpdateStatusAsync ?? throw Unimplemented("GetUpdateStatus"))(request, context.CancellationToken).ConfigureAwait(false);
+    public override Task<RpcdUpdateStatus> GetUpdateStatus(UpdateStatusRequest request, ServerCallContext context)
+        => InvokeReadAsync<RpcdUpdateStatus>("GetUpdateStatus",
+            _handlers.GetUpdateStatusAsync is null ? null : ct => _handlers.GetUpdateStatusAsync(request, ct),
+            context.CancellationToken);
 
     // ------------------------------------------------------------------------
     // OS-neutral domain reads
     // ------------------------------------------------------------------------
 
-    public override async Task<HardwareInventorySnapshot> ReadHardwareInventory(Empty request, ServerCallContext context)
-        => await (_handlers.ReadHardwareInventoryAsync ?? throw Unimplemented("ReadHardwareInventory"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<HardwareInventorySnapshot> ReadHardwareInventory(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadHardwareInventory", _handlers.ReadHardwareInventoryAsync, context.CancellationToken);
 
-    public override async Task<DeviceDriversSnapshot> ReadDeviceDrivers(Empty request, ServerCallContext context)
-        => await (_handlers.ReadDeviceDriversAsync ?? throw Unimplemented("ReadDeviceDrivers"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<DeviceDriversSnapshot> ReadDeviceDrivers(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadDeviceDrivers", _handlers.ReadDeviceDriversAsync, context.CancellationToken);
 
-    public override async Task<ResourceUsageSnapshot> ReadResourceUsage(Empty request, ServerCallContext context)
-        => await (_handlers.ReadResourceUsageAsync ?? throw Unimplemented("ReadResourceUsage"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<ResourceUsageSnapshot> ReadResourceUsage(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadResourceUsage", _handlers.ReadResourceUsageAsync, context.CancellationToken);
 
-    public override async Task<NetworkAdaptersSnapshot> ReadNetworkAdapters(Empty request, ServerCallContext context)
-        => await (_handlers.ReadNetworkAdaptersAsync ?? throw Unimplemented("ReadNetworkAdapters"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<NetworkAdaptersSnapshot> ReadNetworkAdapters(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadNetworkAdapters", _handlers.ReadNetworkAdaptersAsync, context.CancellationToken);
 
-    public override async Task<SensorSnapshot> ReadSensors(Empty request, ServerCallContext context)
-        => await (_handlers.ReadSensorsAsync ?? throw Unimplemented("ReadSensors"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<SensorSnapshot> ReadSensors(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadSensors", _handlers.ReadSensorsAsync, context.CancellationToken);
 
-    public override async Task<DriveListResponse> ReadDrives(Empty request, ServerCallContext context)
-        => await (_handlers.ReadDrivesAsync ?? throw Unimplemented("ReadDrives"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<DriveListResponse> ReadDrives(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadDrives", _handlers.ReadDrivesAsync, context.CancellationToken);
 
-    public override async Task<CrashInfoSnapshot> ReadCrashInfo(Empty request, ServerCallContext context)
-        => await (_handlers.ReadCrashInfoAsync ?? throw Unimplemented("ReadCrashInfo"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<CrashInfoSnapshot> ReadCrashInfo(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadCrashInfo", _handlers.ReadCrashInfoAsync, context.CancellationToken);
 
-    public override async Task<BatteryInfoSnapshot> ReadBatteryInfo(Empty request, ServerCallContext context)
-        => await (_handlers.ReadBatteryInfoAsync ?? throw Unimplemented("ReadBatteryInfo"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<BatteryInfoSnapshot> ReadBatteryInfo(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadBatteryInfo", _handlers.ReadBatteryInfoAsync, context.CancellationToken);
 
-    public override async Task<SecurityPostureSnapshot> ReadSecurityPosture(Empty request, ServerCallContext context)
-        => await (_handlers.ReadSecurityPostureAsync ?? throw Unimplemented("ReadSecurityPosture"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<SecurityPostureSnapshot> ReadSecurityPosture(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadSecurityPosture", _handlers.ReadSecurityPostureAsync, context.CancellationToken);
 
-    public override async Task<BiosSettingsSnapshot> ReadBiosSettings(Empty request, ServerCallContext context)
-        => await (_handlers.ReadBiosSettingsAsync ?? throw Unimplemented("ReadBiosSettings"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<BiosSettingsSnapshot> ReadBiosSettings(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadBiosSettings", _handlers.ReadBiosSettingsAsync, context.CancellationToken);
 
-    public override async Task<RestorePointsResponse> ListRestorePoints(Empty request, ServerCallContext context)
-        => await (_handlers.ListRestorePointsAsync ?? throw Unimplemented("ListRestorePoints"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<RestorePointsResponse> ListRestorePoints(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ListRestorePoints", _handlers.ListRestorePointsAsync, context.CancellationToken);
 
-    public override async Task<DeviceEncryptionSupport> ReadDeviceEncryptionSupport(Empty request, ServerCallContext context)
-        => await (_handlers.ReadDeviceEncryptionSupportAsync ?? throw Unimplemented("ReadDeviceEncryptionSupport"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<DeviceEncryptionSupport> ReadDeviceEncryptionSupport(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadDeviceEncryptionSupport", _handlers.ReadDeviceEncryptionSupportAsync, context.CancellationToken);
 
     // ------------------------------------------------------------------------
     // Elevated reads
     // ------------------------------------------------------------------------
 
-    public override async Task<DefenderStatus> ReadDefenderStatus(Empty request, ServerCallContext context)
-        => await (_handlers.ReadDefenderStatusAsync ?? throw Unimplemented("ReadDefenderStatus"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<DefenderStatus> ReadDefenderStatus(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ReadDefenderStatus", _handlers.ReadDefenderStatusAsync, context.CancellationToken);
 
-    public override async Task<ServiceState> GetServiceState(ServiceStateRequest request, ServerCallContext context)
+    public override Task<ServiceState> GetServiceState(ServiceStateRequest request, ServerCallContext context)
     {
         if (string.IsNullOrWhiteSpace(request.ServiceName))
             throw new RpcException(new Status(StatusCode.InvalidArgument, "service_name is required."));
 
-        var handler = _handlers.GetServiceStateAsync ?? throw Unimplemented("GetServiceState");
-        return await handler(request.ServiceName, context.CancellationToken).ConfigureAwait(false);
+        return InvokeReadAsync<ServiceState>("GetServiceState",
+            _handlers.GetServiceStateAsync is null ? null : ct => _handlers.GetServiceStateAsync(request.ServiceName, ct),
+            context.CancellationToken);
     }
 
     // ------------------------------------------------------------------------
@@ -146,8 +149,8 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
             ct => handler(request.Name, request.HasContents ? request.Contents : null, ct)).ConfigureAwait(false);
     }
 
-    public override async Task<JournalListResponse> ListJournalEntries(Empty request, ServerCallContext context)
-        => await (_handlers.ListJournalEntriesAsync ?? throw Unimplemented("ListJournalEntries"))(context.CancellationToken).ConfigureAwait(false);
+    public override Task<JournalListResponse> ListJournalEntries(Empty request, ServerCallContext context)
+        => InvokeReadAsync("ListJournalEntries", _handlers.ListJournalEntriesAsync, context.CancellationToken);
 
     public override async Task<OperationOutcome> AddJournalEntry(AddJournalEntryRequest request, ServerCallContext context)
     {
@@ -993,6 +996,35 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
         return peer?.IsAdministrator == true
             ? OperationCallerIdentity.Elevated(callerId)
             : OperationCallerIdentity.Restricted(callerId);
+    }
+
+    private static async Task<T> InvokeReadAsync<T>(
+        string rpcName,
+        Func<CancellationToken, Task<T>>? handler,
+        CancellationToken cancellationToken)
+    {
+        if (handler is null)
+            throw Unimplemented(rpcName);
+
+        try
+        {
+            var result = await handler(cancellationToken).ConfigureAwait(false);
+            if (result is null)
+                throw new RpcException(new Status(StatusCode.Internal, $"{rpcName} returned no response."));
+            return result;
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new RpcException(new Status(StatusCode.Internal, $"{rpcName} failed: {ex.Message}"));
+        }
     }
 
     private static RpcException Unimplemented(string rpcName) =>
