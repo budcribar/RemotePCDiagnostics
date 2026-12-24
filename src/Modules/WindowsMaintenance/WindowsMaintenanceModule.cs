@@ -280,7 +280,7 @@ public sealed class WindowsMaintenanceModule(
         if (restore.SystemProtectionEnabled == false)
             summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryProtectionOff"));
         else if (restore.SystemProtectionEnabled == true && restore.ShadowStorage is { } ssSummary && ShadowStorageSize.IsTight(ssSummary))
-            summaryParts.Add("Restore point storage limit is small");
+            summaryParts.Add(global::RemotePCDiagnostics.Core.Localization.CoreText.L("WinMaint.SummaryRestoreStorageSmall"));
 
         var status = AreaReport.Worst(cards.Select(c => c.ErrorText is not null ? AreaLevel.Warning : c.Level));
         return new AreaReport(cards, string.Join(" · ", summaryParts), status);
@@ -448,7 +448,7 @@ public sealed class WindowsMaintenanceModule(
         {
             var metaParts = new List<string> { $"System Protection: {protText}" };
             if (latestAge is { } ageForMeta)
-                metaParts.Add($"Created {FormatAge(ageForMeta)}");
+                metaParts.Add($"Last restore point {(ageForMeta < TimeSpan.Zero ? "just now" : FormatAge(ageForMeta))}");
             if (restore.ShadowStorage is { } metaSs)
                 metaParts.Add($"Max storage: {ShadowStorageSize.Describe(metaSs.MaxBytes, metaSs.CapacityBytes)}");
             meta = string.Join(" · ", metaParts);

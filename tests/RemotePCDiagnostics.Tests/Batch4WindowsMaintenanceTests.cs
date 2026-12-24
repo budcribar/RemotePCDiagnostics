@@ -238,7 +238,7 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Equal("Create restore point", checkpointAction.ButtonText);
         Assert.True(FixAccess.NeedsAgent(RemediationKind.CreateRestorePoint));
 
-        // System Protection on with tight shadow storage (< 10% and < 15 GiB) and no restore point -> warns and offers both
+        // System Protection on with tight shadow storage (below Windows' 2% default) and no restore point -> warns and offers both
         const ulong gb = 1024UL * 1024 * 1024;
         var tightReport = WindowsMaintenanceModule.Build(
             healthyClock, hosts, new(true, [], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(5 * gb, 4 * gb, 500 * gb)), dopt, Now);
@@ -260,10 +260,10 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Equal(AreaLevel.Warning, tightWithRecentCard.Level);
         Assert.Contains("storage limit is small", tightWithRecentCard.Headline);
         Assert.Contains("Windows Update", tightWithRecentCard.Headline);
-        Assert.Contains("Created 3 hours ago", tightWithRecentCard.Meta);
+        Assert.Contains("Last restore point 3 hours ago", tightWithRecentCard.Meta);
         Assert.Equal([RemediationKind.EnlargeRestorePointStorage], tightWithRecentCard.Actions!.Select(a => a.Kind).ToArray());
 
-        // Windows' ~2% default (~19.1 GiB) on a 1 TB drive is comfortable (>= 15 GiB) -> Ok, no false warning, and skips CreateRestorePoint when < 24h old
+        // Windows' ~2% default (~19.1 GiB) on a 1 TB drive -> Ok, no false warning, and skips CreateRestorePoint when < 24h old
         var largeDriveRecentReport = WindowsMaintenanceModule.Build(
             healthyClock, hosts,
             new(true, [new(3, "Windows Update", Now.AddHours(-6))], AgentRequired: false, ShadowStorage: new ShadowStorageInfo(19 * gb, 6 * gb, 954 * gb)),
@@ -273,9 +273,15 @@ public sealed class Batch4WindowsMaintenanceTests
         Assert.Equal("Last restore point: Windows Update", largeDriveRecentCard.Headline);
         Assert.Null(largeDriveRecentCard.Actions);
 
-        // Smaller drive (128 GiB) with 5 GiB (4% < 10% and < 15 GiB) still warns
-        Assert.True(ShadowStorageSize.IsTight(new(5 * gb, 2 * gb, 128 * gb)));
-        Assert.False(ShadowStorageSize.IsTight(new(13 * gb, 2 * gb, 128 * gb)));
+        // Windows' 2% default never warns, whatever the drive size; a limit someone set below it does
+        foreach (var capacity in new[] { 119 * gb, 238 * gb, 476 * gb, 954 * gb })
+        {
+            Assert.False(ShadowStorageSize.IsTight(new(capacity / 100 * 2, gb, capacity)));
+            Assert.True(ShadowStorageSize.IsTight(new(capacity / 100, gb, capacity)));
+        }
+        // Windows caps its default at 50 GB, about 1.3% of a 4 TB drive; no limit is never tight
+        Assert.False(ShadowStorageSize.IsTight(new(50_000_000_000, gb, 3725 * gb)));
+        Assert.False(ShadowStorageSize.IsTight(new(ShadowStorageSize.Unbounded, gb, 476 * gb)));
 
         // System Protection on with ample shadow storage and an older restore point (>= 24h) -> Ok, offers CreateRestorePoint only
         var ampleReport = WindowsMaintenanceModule.Build(
