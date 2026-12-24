@@ -33,6 +33,13 @@ public static class AutoRun
     }
 
     /// <summary>
+    /// True when the launch-time hardware inventory auto-read should run right away. A <c>--no-window</c> remote session has no
+    /// visible Dashboard header until the person opens the window or a remote browser connects, so deferring it avoids competing
+    /// with incoming typed MCP checks right after cold start.
+    /// </summary>
+    public static bool ShouldReadHardwareOnLaunch(bool startsHidden) => !startsHidden;
+
+    /// <summary>
     /// Reads the hardware inventory (<see cref="ModuleSlugs.Osquery"/>) in the background, whatever <see cref="EnvironmentVariable"/> says:
     /// the Dashboard header (model, processor, memory) shows it, so it is read when the app starts, when the Agent connects and when a page
     /// that shows it opens, not only when someone runs the checks.

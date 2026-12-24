@@ -41,6 +41,8 @@ public partial class MainWindow : Window
     /// <summary>What this window last wrote to the active session file (Remote, once the relay assigned the id).</summary>
     private volatile ActiveSessionInfo? _activeSession;
     private readonly SystemAwake _awake = new();
+    /// <summary>True once a local window is visible or a remote browser has connected (so the Dashboard header needs hardware details).</summary>
+    private volatile bool _uiVisibleOrConnected;
     public MainWindow()
     {
         StartupProfiler.Mark("MainWindow.ctor:Start");
@@ -63,6 +65,7 @@ public partial class MainWindow : Window
         _group = launch.Group;
         // --no-window: a remote session that runs with its window hidden (copies started again under the session inherit it).
         StartsHidden = NoWindowStart.Applies(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable, mode);
+        _uiVisibleOrConnected = AutoRun.ShouldReadHardwareOnLaunch(StartsHidden);
         if (StartsHidden) Environment.SetEnvironmentVariable(NoWindowStart.Variable, "1");
         else if (NoWindowStart.Requested(Environment.GetCommandLineArgs().Skip(1), Environment.GetEnvironmentVariable))
         {
@@ -143,8 +146,13 @@ public partial class MainWindow : Window
                         try
                         {
                             // Hardware details first: the Dashboard header needs them, and a read made before the Agent connected failed.
-                            await AutoRun.ReadHardwareInventoryAsync(diag, provider.GetRequiredService<ResultStore>(),
-                                App.Loggers.CreateLogger(typeof(AutoRun).FullName!), rereadFailed: true).ConfigureAwait(false);
+                            // On a --no-window session with no UI opened yet, skip until a local window or remote browser connects so
+                            // incoming MCP checks don't contend with an unsolicited hardware scan.
+                            if (_uiVisibleOrConnected)
+                            {
+                                await AutoRun.ReadHardwareInventoryAsync(diag, provider.GetRequiredService<ResultStore>(),
+                                    App.Loggers.CreateLogger(typeof(AutoRun).FullName!), rereadFailed: true).ConfigureAwait(false);
+                            }
                             // Temperatures wait until someone runs the checks (Bud, Nov 28): only a reading someone already asked for is
                             // read again, now with the Agent's rights.
                             // A reading restored from the last app session wasn't asked for in this one.
@@ -202,15 +210,15 @@ public partial class MainWindow : Window
 
         // The hardware inventory is the exception: the Dashboard header (model, processor, memory) shows it, so read it right away
         // instead of leaving the header on "Querying hardware…" until someone runs the checks.
-        // It goes through the Agent, so it waits for the Agent's pipe (up to 30 s) instead of failing before it is up.
-        // The Store edition may have no Agent at all: then it reads without one at once.
-#if RPCD_STORE
-        Func<bool>? noAgent = AgentShopPillState.NoAgent(provider);
-#else
-        Func<bool>? noAgent = null;
-#endif
-        _ = AutoRun.ReadHardwareInventoryAsync(diag, provider.GetRequiredService<ResultStore>(), App.Loggers.CreateLogger(typeof(AutoRun).FullName!),
-            elevation is null ? null : () => elevation.IsAdminHelperConnected, noAgent, TimeSpan.FromSeconds(30));
+        // On a --no-window start there is no visible Dashboard header yet, so defer until the window opens or a remote browser joins.
+        if (AutoRun.ShouldReadHardwareOnLaunch(StartsHidden))
+        {
+            _ = StartHardwareInventoryAutoRead();
+        }
+        else
+        {
+            Logger.Info("No-window start: deferring launch-time hardware inventory read until the window opens or a remote browser connects.");
+        }
 
         // Checks don't run by themselves on launch: they run when the person, a remote user or an AI agent asks. REMOTEPC_AUTORUN=1
         // brings back the old launch-time run (development and demos); StartEnabledChecksAsync returns at once when it is off.
@@ -346,6 +354,7 @@ public partial class MainWindow : Window
         {
             RemoteBlazorWebView.LocalPageNeeded += (_, _) =>
             {
+                EnsureHardwareInventoryAutoReadForUi();
                 if (!StartsHidden || IsVisible) return;
                 App.Log("No-window start: a remote browser is waiting, so the session's page is started.");
                 ShowOffScreenUntilReady();
@@ -419,6 +428,7 @@ public partial class MainWindow : Window
             Logger.Info($"Remote Connected id={ShortId(e.Id)} user={(string.IsNullOrEmpty(e.User) ? "(not signed in)" : "signed in")}");
             _provider.GetService<RemoteSessionHealth>()?.ReportConnected();
             SetRemoteState(RemoteSessionState.RemoteUserConnected);
+            EnsureHardwareInventoryAutoReadForUi();
         });
         RemoteBlazorWebView.Disconnected += (_, e) => Dispatcher.BeginInvoke(() =>
         {
@@ -995,6 +1005,33 @@ public partial class MainWindow : Window
         Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
         Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
         App.Log("No-window start: the person opened the app, so the window is shown.");
+        EnsureHardwareInventoryAutoReadForUi();
+    }
+
+    private void EnsureHardwareInventoryAutoReadForUi()
+    {
+        if (_uiVisibleOrConnected) return;
+        _uiVisibleOrConnected = true;
+        _ = StartHardwareInventoryAutoRead(rereadFailed: true);
+    }
+
+    private Task<DiagnosticResult?> StartHardwareInventoryAutoRead(bool rereadFailed = false)
+    {
+        var diag = _provider.GetRequiredService<DiagnosticsService>();
+        var elevation = _provider.GetService<ElevationService>();
+#if RPCD_STORE
+        Func<bool>? noAgent = AgentShopPillState.NoAgent(_provider);
+#else
+        Func<bool>? noAgent = null;
+#endif
+        return AutoRun.ReadHardwareInventoryAsync(
+            diag,
+            _provider.GetRequiredService<ResultStore>(),
+            App.Loggers.CreateLogger(typeof(AutoRun).FullName!),
+            elevation is null ? null : () => elevation.IsAdminHelperConnected,
+            noAgent,
+            TimeSpan.FromSeconds(30),
+            rereadFailed: rereadFailed);
     }
 
     private void RestoreWindowPlacement(PreferencesService? prefs)

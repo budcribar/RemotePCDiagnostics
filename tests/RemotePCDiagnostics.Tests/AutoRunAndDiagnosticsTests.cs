@@ -186,6 +186,13 @@ public class AutoRunTests
     }
 
     [Fact]
+    public void ShouldReadHardwareOnLaunch_SkipsOnlyWhenHidden()
+    {
+        Assert.True(AutoRun.ShouldReadHardwareOnLaunch(startsHidden: false));
+        Assert.False(AutoRun.ShouldReadHardwareOnLaunch(startsHidden: true));
+    }
+
+    [Fact]
     public void Start_Disabled_DoesNothing()
     {
         var calls = 0;
