@@ -98,7 +98,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         {
             HotFixId = r.Str("HotFixID"),
             Description = r.Str("Description"),
-            InstalledOn = r.Str("InstalledOn"),
+            InstalledOn = ContractValues.ToCalendarDate(OsqueryDates.Parse(r.Str("InstalledOn"))),
         });
         var services = reads.List("services", Cimv2,
             "SELECT Name, DisplayName, State, StartMode, StartName, Description, PathName, ExitCode, ProcessId FROM Win32_Service", Service);
@@ -309,11 +309,15 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
     {
         var reads = new Reads(wmi, ct);
         var antivirus = reads.List("antivirus_products", WmiSecurityEssentialsSource.SecurityCenterNamespace, "SELECT displayName, productState FROM AntiVirusProduct",
-            r => new AntivirusProduct { DisplayName = r.Str("displayName"), ProductState = r.Long("productState") is >= 0 and <= uint.MaxValue and var state ? (uint)state : 0 });
+            r => ContractValues.ToAntivirusProduct(r.Str("displayName"), r.Long("productState")));
         var volumes = reads.List("encrypted_volumes", WmiSecurityEssentialsSource.BitLockerNamespace, WmiSecurityEssentialsSource.EncryptionSql, r =>
         {
-            var volume = new VolumeEncryptionStatus { MountPoint = r.Str("DriveLetter"), Protected = r.Long("ProtectionStatus") == 1 };
-            if (Int(r, "ProtectionStatus") is { } protection) volume.ProtectionStatus = protection;
+            var volume = new VolumeEncryptionStatus { MountPoint = r.Str("DriveLetter") };
+            if (Int(r, "ProtectionStatus") is { } protection)
+            {
+                volume.ProtectionStatus = protection;
+                if (protection is 0 or 1) volume.Protected = protection == 1;
+            }
             if (Int(r, "ConversionStatus") is { } conversion) volume.ConversionStatus = conversion;
             if (r.Bool("IsVolumeInitializedForProtection") is { } initialized) volume.InitializedForProtection = initialized;
             return volume;
@@ -385,7 +389,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
                 DeviceId = r.Str("DeviceID"),
                 VolumeName = r.Str("VolumeName"),
                 FileSystem = r.Str("FileSystem"),
-                DriveType = Int(r, "DriveType") ?? 0,
+                Kind = ContractValues.ToVolumeKind(Int(r, "DriveType")),
             };
             if (r.Long("Size") is { } size) disk.SizeBytes = size;
             if (r.Long("FreeSpace") is { } free) disk.FreeSpaceBytes = free;
@@ -414,7 +418,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         {
             Manufacturer = r.Str("Manufacturer"),
             Version = r.Str("Version"),
-            ReleaseDate = r.Str("ReleaseDate"),
+            ReleaseDate = Day(r, "ReleaseDate"),
             SerialNumber = r.Str("SerialNumber"),
             SmbiosBiosVersion = r.Str("SMBIOSBIOSVersion"),
         };
@@ -432,7 +436,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         if (Int(r, "CurrentClockSpeed") is { } current) info.CurrentClockMhz = current;
         if (Int(r, "LoadPercentage") is { } load) info.LoadPercent = load;
         if (Int(r, "AddressWidth") is { } width) info.AddressWidth = width;
-        if (Int(r, "Architecture") is { } architecture) info.Architecture = architecture;
+        info.Architecture = ContractValues.ToCpuArchitecture(Int(r, "Architecture"));
         return info;
     }
 
@@ -483,7 +487,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             VideoProcessor = r.Str("VideoProcessor"),
             VideoModeDescription = r.Str("VideoModeDescription"),
             DriverVersion = r.Str("DriverVersion"),
-            DriverDate = r.Str("DriverDate"),
+            DriverDate = Day(r, "DriverDate"),
             Status = r.Str("Status"),
             PnpDeviceId = r.Str("PNPDeviceID"),
         };
@@ -504,7 +508,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         };
         if (r.Bool("PhysicalAdapter") is { } physical) info.PhysicalAdapter = physical;
         if (r.Bool("NetEnabled") is { } enabled) info.NetEnabled = enabled;
-        if (Int(r, "NetConnectionStatus") is { } status) info.NetConnectionStatus = status;
+        info.ConnectionState = ContractValues.ToConnectionState(Int(r, "NetConnectionStatus"));
         if (r.Long("Speed") is { } speed) info.SpeedBps = speed;
         return info;
     }
@@ -554,7 +558,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             Manufacturer = r.Str("Manufacturer"),
             DriverProvider = r.Str("DriverProviderName"),
             DriverVersion = r.Str("DriverVersion"),
-            DriverDate = r.Str("DriverDate"),
+            DriverDate = Day(r, "DriverDate"),
         };
         if (r.Bool("IsSigned") is { } isSigned) driver.IsSigned = isSigned;
         driver.HardwareIds.Add(Texts(r, "HardWareID"));
@@ -590,7 +594,6 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             MacAddress = hardware.CurrentAddress.Length > 0 ? hardware.CurrentAddress : win32?.Str("MACAddress") ?? "",
             PermanentAddress = hardware.PermanentAddress,
             Manufacturer = win32?.Str("Manufacturer") ?? "",
-            Status = win32?.Str("NetConnectionStatus") ?? "",
             Connected = r.Long("InterfaceOperationalStatus") == 1,
             Hidden = r.Bool("Hidden") == true,
             Virtual = r.Bool("Virtual") == true,
@@ -598,7 +601,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         };
         if (r.Bool("HardwareInterface") is { } physical) info.PhysicalAdapter = physical;
         if (win32?.Bool("NetEnabled") is { } enabled) info.NetEnabled = enabled;
-        if (Int(win32, "NetConnectionStatus") is { } status) info.NetConnectionStatus = status;
+        info.ConnectionState = ContractValues.ToConnectionState(Int(win32, "NetConnectionStatus"));
         if (hardware.Connected is { } media) info.MediaConnected = media;
         if (hardware.FullDuplex is { } full) info.FullDuplex = full;
         if (hardware.ReceiveBps is { } receive) info.ReceiveLinkSpeedBps = receive;
@@ -607,7 +610,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
 
         if (config is not null)
         {
-            info.DhcpEnabled = config.Bool("DHCPEnabled") == true;
+            if (config.Bool("DHCPEnabled") is { } dhcp) info.DhcpEnabled = dhcp;
             info.IpAddresses.Add(Texts(config, "IPAddress"));
             info.Gateways.Add(Texts(config, "DefaultIPGateway"));
             info.DnsServers.Add(Texts(config, "DNSServerSearchOrder"));
@@ -643,7 +646,7 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             Manufacturer = r.Str("ManufactureName"),
             SerialNumber = r.Str("SerialNumber"),
             Chemistry = BatteryReader.Chemistry(r.Long("Chemistry")),
-            ManufactureDate = r.Str("ManufactureDate"),
+            ManufactureDate = Day(r, "ManufactureDate"),
         };
         if (r.Long("Capabilities") is >= 0 and <= uint.MaxValue and var capabilities) unit.Capabilities = (uint)capabilities;
         if (BatteryReader.Capacity(r.Long("DesignedCapacity")) is { } design) unit.DesignCapacityMwh = (int)design;
@@ -700,10 +703,10 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
         if (status?.Bool("RealTimeProtectionEnabled") is { } realTime) defender.RealTimeProtection = realTime;
         if (status?.Bool("IsTamperProtected") is { } tamper) defender.TamperProtected = tamper;
         if (preferences is null) return defender;
-        if (Int(preferences, "PUAProtection") is { } pua) defender.PuaProtection = pua;
-        if (Int(preferences, "EnableNetworkProtection") is { } network) defender.NetworkProtection = network;
-        if (Int(preferences, "MAPSReporting") is { } cloud) defender.CloudProtection = cloud;
-        defender.AsrRules.Add(WmiSecurityEssentialsSource.Asr(preferences).Select(rule => new AsrRule { Id = rule.Key, Action = rule.Value }));
+        defender.PuaProtection = ContractValues.ToDefenderMode(Int(preferences, "PUAProtection"));
+        defender.NetworkProtection = ContractValues.ToDefenderMode(Int(preferences, "EnableNetworkProtection"));
+        defender.CloudProtection = ContractValues.ToCloudProtection(Int(preferences, "MAPSReporting"));
+        defender.AsrRules.Add(WmiSecurityEssentialsSource.Asr(preferences).Select(rule => new AsrRule { Id = rule.Key, Mode = ContractValues.ToDefenderMode(rule.Value) }));
         return defender;
     }
 
@@ -749,6 +752,8 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
     private static ulong? Count(WmiRow r, string name) => r.Long(name) is >= 0 and var value ? (ulong)value : null;
 
     private static Google.Protobuf.WellKnownTypes.Timestamp? Date(WmiRow r, string name) => DomainSnapshotBuilders.ToTimestamp(CimDateTime.Parse(r.Str(name)));
+
+    private static CalendarDate? Day(WmiRow r, string name) => ContractValues.ToCalendarDate(CimDates.Parse(r.Str(name)));
 
     private static IEnumerable<int> Numbers(WmiRow r, string name) => Items(r, name).Where(v => v.ValueKind == JsonValueKind.Number).Select(v => v.TryGetInt32(out var n) ? n : 0);
 

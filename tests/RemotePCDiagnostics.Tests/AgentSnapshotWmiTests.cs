@@ -296,10 +296,10 @@ public sealed class AgentSnapshotWmiTests
 
     private static string Json<T>(T value) => JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true });
 
-    /// <summary>Rows as text, property by property. To a check (<see cref="WmiRow"/>) empty text is no value, a number as text is the number, and dates are moments.</summary>
+    /// <summary>Rows as text, property by property. To a check (<see cref="WmiRow"/>) empty text is no value, a number as text is the number, and dates are moments (a day without a time, written with asterisks, is its midnight).</summary>
     private static string Text(IReadOnlyList<WmiRow> rows) => string.Join("\n", rows
         .Select(r => string.Join(" | ", r.Values.OrderBy(v => v.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(v => v.Key + "=" + (CimDateTime.Parse(r.Str(v.Key)) is { } date && r.Str(v.Key).Length == 25 ? date.ToUniversalTime().ToString("u")
+            .Select(v => v.Key + "=" + (CimDateTime.Parse(r.Str(v.Key).Replace("******+***", "000000+000")) is { } date && r.Str(v.Key).Length == 25 ? date.ToUniversalTime().ToString("u")
                 : v.Value.ValueKind is JsonValueKind.Null || v.Value.ValueKind == JsonValueKind.String && v.Value.GetString()!.Trim() == "" ? ""
                 : v.Value.ValueKind == JsonValueKind.String ? v.Value.GetString()!.Trim() : v.Value.GetRawText()))))
         .Order(StringComparer.Ordinal));

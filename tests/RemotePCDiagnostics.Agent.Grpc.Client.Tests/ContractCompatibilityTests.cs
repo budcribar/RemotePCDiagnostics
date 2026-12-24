@@ -85,4 +85,19 @@ public sealed class ContractCompatibilityTests
         Assert.False(ContractCompatibility.DidAgentRestart(null, s3));
         Assert.False(ContractCompatibility.DidAgentRestart(new AgentStatus(), s3));
     }
+
+    /// <summary>Connecting asks for the minimum only: an Agent that isn't connected can't be asked to update.</summary>
+    [Fact]
+    public void AnOlderAgentFromTheMinimumOnIsAccepted()
+    {
+        Assert.InRange(ContractCompatibility.MinimumContractVersion, 1u, ContractCompatibility.CurrentContractVersion);
+
+        var oldest = new AgentStatus { ContractVersion = ContractCompatibility.MinimumContractVersion };
+        Assert.True(ContractCompatibility.Check(oldest).IsCompatible);
+        Assert.Equal(ContractCompatibility.MinimumContractVersion, ContractCompatibility.Check(oldest).RequiredVersion);
+
+        foreach (var method in new[] { nameof(GrpcBridgeFactory.ConnectAndVerifyAsync), nameof(GrpcBridgeFactory.VerifyAndWrapAsync) })
+            Assert.Equal(ContractCompatibility.MinimumContractVersion,
+                typeof(GrpcBridgeFactory).GetMethod(method)!.GetParameters().Single(p => p.Name == "requiredVersion").DefaultValue);
+    }
 }

@@ -307,7 +307,7 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
         });
         invoker.OnServerStream<OptimizeVolumesRequest, OperationUpdate>("/rpcd.agent.v1.AgentControl/OptimizeVolumes", req =>
         {
-            Assert.Equal("C", req.DriveLetters);
+            Assert.Equal(["C"], req.DriveLetters);
             return ScriptStream(req.OperationId);
         });
 

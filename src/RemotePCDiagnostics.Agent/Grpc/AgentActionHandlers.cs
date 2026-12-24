@@ -1,10 +1,12 @@
 using System.Globalization;
-using System.Text.Json;
 using Grpc.Core;
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.Battery;
 using RemotePCDiagnostics.Core.Cooling;
 using RemotePCDiagnostics.Core.Osquery;
+using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Session;
+using HpBatterySetting = RemotePCDiagnostics.Agent.Grpc.V1.HpBatterySetting;
 
 namespace RemotePCDiagnostics.Agent.Grpc;
 
@@ -41,14 +43,19 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
     }
 
     public Task<OperationOutcome> OptimizeVolumesAsync(OptimizeVolumesRequest req, Action<int?, string?> report, CancellationToken ct) =>
-        RunActionAsync(AgentScripts.Of(AgentScripts.OptimizeVolume, req.DriveLetters), req.HasTimeoutMs ? req.TimeoutMs : null, report, ct);
+        RunActionAsync(AgentScripts.Of(AgentScripts.OptimizeVolume, string.Concat(req.DriveLetters)), req.HasTimeoutMs ? req.TimeoutMs : null, report, ct);
 
     public Task<OperationOutcome> InstallOsUpdatesAsync(OsUpdateRequest req, Action<int?, string?> report, CancellationToken ct)
     {
         var script = req.TargetCase switch
         {
             OsUpdateRequest.TargetOneofCase.WindowsUpdateId => AgentScripts.Of(AgentScripts.InstallUpdate, req.WindowsUpdateId),
-            OsUpdateRequest.TargetOneofCase.WindowsDriversOnly => AgentScripts.Of(AgentScripts.WindowsUpdate, req.WindowsDriversOnly ? "drivers" : "software"),
+            OsUpdateRequest.TargetOneofCase.AllOfKind => AgentScripts.Of(AgentScripts.WindowsUpdate, req.AllOfKind switch
+            {
+                WindowsUpdateKind.Drivers => "drivers",
+                WindowsUpdateKind.Software => "software",
+                _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported WindowsUpdateKind.")),
+            }),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "OsUpdateRequest.target must be set.")),
         };
         return RunActionAsync(script, req.HasTimeoutMs ? req.TimeoutMs : null, report, ct);
@@ -126,8 +133,8 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
     {
         var script = req.ActionCase switch
         {
-            HpBatteryChargeRequest.ActionOneofCase.ReadSetting => AgentScripts.Of(AgentScripts.HpBatteryRead, req.ReadSetting),
-            HpBatteryChargeRequest.ActionOneofCase.Set => AgentScripts.Of(AgentScripts.HpBatterySet, req.Set.SettingName, req.Set.Value),
+            HpBatteryChargeRequest.ActionOneofCase.ReadSetting => AgentScripts.Of(AgentScripts.HpBatteryRead, ToHpSetting(req.ReadSetting)),
+            HpBatteryChargeRequest.ActionOneofCase.Set => AgentScripts.Of(AgentScripts.HpBatterySet, ToHpSetting(req.Set.Setting), req.Set.Value),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "HpBatteryChargeRequest.action must be set.")),
         };
         return RunActionAsync(script, req.HasTimeoutMs ? req.TimeoutMs : null, report: null, ct);
@@ -249,48 +256,12 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
     public Task<OperationOutcome> RunSleepStudyAsync(SleepStudyRequest req, Action<int?, string?> report, CancellationToken ct) =>
         RunActionAsync(AgentScripts.Of(AgentScripts.SleepStudy), req.HasTimeoutMs ? req.TimeoutMs : null, report, ct);
 
-    public async Task<OperationOutcome> ListAllUsersPackagesAsync(ListAllUsersPackagesRequest req, CancellationToken ct)
-    {
-        var outcome = await RunActionAsync(
+    public Task<OperationOutcome> ListAllUsersPackagesAsync(ListAllUsersPackagesRequest req, CancellationToken ct) =>
+        RunActionAsync(
             AgentScripts.Of(AgentScripts.ListAllUsersPackages, req.IncludeFrameworks ? "true" : "false"),
             req.HasTimeoutMs ? req.TimeoutMs : null,
             report: null,
-            ct).ConfigureAwait(false);
-
-        if (outcome.Result is { Ok: true, ExitCode: 0 } && !string.IsNullOrWhiteSpace(outcome.Result.StdOut))
-        {
-            try
-            {
-                var payload = JsonSerializer.Deserialize<AllUsersPackagesPayload>(outcome.Result.StdOut);
-                if (payload?.Packages is not null)
-                {
-                    var detail = new AllUsersPackagesDetail();
-                    foreach (var p in payload.Packages)
-                    {
-                        detail.Packages.Add(new AllUsersPackage
-                        {
-                            Name = p.Name ?? string.Empty,
-                            DisplayName = p.DisplayName ?? string.Empty,
-                            PackageFullName = p.PackageFullName ?? string.Empty,
-                            Version = p.Version ?? string.Empty,
-                            Publisher = p.Publisher ?? string.Empty,
-                            Architecture = p.Architecture ?? string.Empty,
-                            IsFramework = p.IsFramework,
-                            InstallLocation = p.InstallLocation ?? string.Empty,
-                            InstalledForUsers = p.InstalledForUsers,
-                        });
-                    }
-                    outcome.AllUsersPackages = detail;
-                }
-            }
-            catch (JsonException)
-            {
-                // Preserve StdOut even if a test stub returned minimal JSON.
-            }
-        }
-
-        return outcome;
-    }
+            ct);
 
     public Task<OperationOutcome> ManageVendorDriverAsync(VendorDriverRequest req, Action<int?, string?> report, CancellationToken ct)
     {
@@ -299,12 +270,12 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
             VendorDriverRequest.ActionOneofCase.Stage => AgentScripts.Of(
                 AgentScripts.InstallVendorDriver,
                 "stage",
-                req.Stage.Vendor,
+                ToVendor(req.Stage.Vendor),
                 req.Stage.PackageId,
                 req.Stage.DownloadUrl),
             VendorDriverRequest.ActionOneofCase.Install => req.Install.HasDeviceInstanceId && !string.IsNullOrWhiteSpace(req.Install.DeviceInstanceId)
-                ? AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", req.Install.Vendor, req.Install.PackageId, req.Install.Sha256, req.Install.DeviceInstanceId)
-                : AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", req.Install.Vendor, req.Install.PackageId, req.Install.Sha256),
+                ? AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", ToVendor(req.Install.Vendor), req.Install.PackageId, req.Install.Sha256, req.Install.DeviceInstanceId)
+                : AgentScripts.Of(AgentScripts.InstallVendorDriver, "install", ToVendor(req.Install.Vendor), req.Install.PackageId, req.Install.Sha256),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "VendorDriverRequest.action must be set.")),
         };
         return RunActionAsync(script, req.HasTimeoutMs ? req.TimeoutMs : null, report, ct);
@@ -360,23 +331,51 @@ internal sealed class AgentActionHandlers(AgentControlHandlerDependencies deps, 
         var timeout = OperationTimeouts.ResolveTimeout(requestedTimeoutMs, OperationTimeouts.AgentActionDefaultMs);
         var pr = await AgentNativeRunner.RunAsync(NativeOps, native, timeout, ct).ConfigureAwait(false);
 
-        if (report is not null && !string.IsNullOrWhiteSpace(pr.StdOut))
-            report(100, pr.StdOut);
+        var outcome = ToOutcome(script.Name, pr);
+        AgentAnswerDetails.Fill(script.Name, outcome);
+        if (report is not null && !string.IsNullOrWhiteSpace(outcome.Result.StdOut))
+            report(100, outcome.Result.StdOut);
+        return outcome;
+    }
 
-        var ok = !pr.TimedOut;
+    private static OperationOutcome ToOutcome(string script, ProcessResult pr)
+    {
+        var ok = !pr.TimedOut && pr.ExitCode == 0;
+        var stdErr = pr.StdErr ?? string.Empty;
         return new OperationOutcome
         {
             Result = new OperationResult
             {
                 Ok = ok,
-                ErrorCode = pr.TimedOut ? ErrorCode.TimedOut : ErrorCode.Unspecified,
+                ErrorCode = ok ? ErrorCode.Unspecified
+                    : pr.TimedOut ? ErrorCode.TimedOut
+                    : pr.ExitCode == AgentSecuritySettings.NotKeptExitCode && (script is AgentScripts.SecurityApply or AgentScripts.SecurityRestore) ? ErrorCode.NotKept
+                    : ErrorCode.Failed,
                 ExitCode = pr.ExitCode,
                 StdOut = pr.StdOut ?? string.Empty,
-                StdErr = pr.StdErr ?? string.Empty,
-                Error = pr.TimedOut ? "The change timed out." : string.Empty,
+                StdErr = stdErr,
+                Error = ok ? string.Empty
+                    : pr.TimedOut ? "The change timed out."
+                    : stdErr.Trim() is { Length: > 0 } why ? why
+                    : $"The change failed (exit code {pr.ExitCode}).",
             },
         };
     }
+
+    private static string ToHpSetting(HpBatterySetting setting) => setting switch
+    {
+        HpBatterySetting.HealthManager => HpBatteryCharge.HealthManager,
+        HpBatterySetting.CareFunction => HpBatteryCharge.CareFunction,
+        _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported HpBatterySetting.")),
+    };
+
+    private static string ToVendor(DriverVendor vendor) => vendor switch
+    {
+        DriverVendor.Hp => "HP",
+        DriverVendor.Lenovo => "Lenovo",
+        DriverVendor.Dell => "Dell",
+        _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "Unsupported DriverVendor.")),
+    };
 
     private static string ToResumeTaskKind(ResumeTaskKind kind) => kind switch
     {

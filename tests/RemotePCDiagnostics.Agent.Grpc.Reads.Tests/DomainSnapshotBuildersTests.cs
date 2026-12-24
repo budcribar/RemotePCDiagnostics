@@ -172,7 +172,7 @@ public sealed class DomainSnapshotBuildersTests
             systemDrive: "C:",
             deviceEncryption: enc,
             defender: defender,
-            antivirusProducts: [new V1.AntivirusProduct { DisplayName = "Defender", ProductState = 397568 }],
+            antivirusProducts: [new V1.AntivirusProduct { DisplayName = "Defender", State = V1.AntivirusState.On, SignaturesCurrent = true }],
             encryptedVolumes: [new V1.VolumeEncryptionStatus { MountPoint = "C:", Protected = true }],
             firewallProfiles: [new V1.FirewallProfileStatus { Name = "Domain", Enabled = true }]);
 

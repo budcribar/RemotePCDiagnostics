@@ -204,7 +204,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
     /// </summary>
     public Task<ContractCompatibilityResult> CheckCompatibilityAsync(
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default) =>
         CheckContractCompatibilityAsync(requiredVersion, ct);
 
@@ -212,7 +212,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
     /// </summary>
     public async Task<ContractCompatibilityResult> CheckContractCompatibilityAsync(
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default)
     {
         try
@@ -953,17 +953,14 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             if (!mapped.Ok)
                 SetLastError(GetBestError(mapped));
 
-            var devDrive = OperationOutcomeMapper.GetDetail(mapped.RawOutcome, o => o.DevDrive);
-            var stdOut = !string.IsNullOrEmpty(mapped.StdOut)
-                ? mapped.StdOut
-                : devDrive is not null
-                    ? JsonSerializer.Serialize(new
-                    {
-                        vhdxPath = devDrive.VhdxPath,
-                        driveLetter = devDrive.DriveLetter,
-                        buildFolder = devDrive.BuildFolder,
-                    })
-                    : "";
+            var stdOut = outcome.DetailCase switch
+            {
+                OperationOutcome.DetailOneofCase.DevDrive => new DevDriveMountResult(
+                    true, outcome.DevDrive.VhdxPath, outcome.DevDrive.DriveLetter, outcome.DevDrive.BuildFolder).ToJson(),
+                // What PipeMachineTweaks.DeleteKeyIfEmpty reads.
+                OperationOutcome.DetailOneofCase.RegistryKeyDelete => outcome.RegistryKeyDelete.Deleted ? "deleted" : "kept",
+                _ => mapped.StdOut,
+            };
 
             return new AdminPipeResponse(
                 Ok: mapped.Ok,
@@ -1026,7 +1023,8 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
 
         return new ProcessResult(
             ExitCode: mapped.ExitCode ?? (mapped.Ok ? 0 : SystemCommandRunner.AgentFailedExitCode),
-            StdOut: routed.StreamedLines.Count > 0 ? string.Join(Environment.NewLine, routed.StreamedLines) : mapped.StdOut,
+            StdOut: AgentAnswerJson.From(script, routed.Outcome) is { } answer ? answer
+                : routed.StreamedLines.Count > 0 ? string.Join(Environment.NewLine, routed.StreamedLines) : mapped.StdOut,
             StdErr: !string.IsNullOrEmpty(mapped.StdErr) ? mapped.StdErr : (mapped.Ok ? "" : GetBestError(mapped)),
             TimedOut: mapped.ErrorKind == BridgeErrorKind.OperationTimedOut);
     }

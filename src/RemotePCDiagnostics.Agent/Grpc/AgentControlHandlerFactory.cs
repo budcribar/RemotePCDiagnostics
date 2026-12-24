@@ -328,17 +328,7 @@ public static class AgentControlHandlerFactory
                     }
 
                     var (ok, text) = await MachineTweakRules.ApplyAsync(deps.MachineTweaks, tweak, ct).ConfigureAwait(false);
-                    return new OperationOutcome
-                    {
-                        Result = new OperationResult
-                        {
-                            Ok = ok,
-                            ErrorCode = ok ? ErrorCode.Unspecified : ErrorCode.Failed,
-                            StdOut = text ?? string.Empty,
-                            Message = text ?? string.Empty,
-                            Error = ok ? string.Empty : (text ?? "Machine tweak failed.")
-                        }
-                    };
+                    return ToTweakOutcome(req.TweakCase, ok, text);
                 },
 
             StartModuleHostAsync = deps.ModuleHostStarter is null
@@ -874,6 +864,27 @@ public static class AgentControlHandlerFactory
                 Servers: req.AdapterDns.Servers.ToArray()),
             _ => throw new RpcException(new Status(StatusCode.InvalidArgument, "SystemSettingRequest.setting must be set."))
         };
+
+    /// <summary>The tweaks that answer something have a detail for it; the others' text is a message.</summary>
+    internal static OperationOutcome ToTweakOutcome(MachineTweakRequest.TweakOneofCase tweak, bool ok, string? text)
+    {
+        var outcome = new OperationOutcome { Result = new OperationResult { Ok = ok, ErrorCode = ok ? ErrorCode.Unspecified : ErrorCode.Failed } };
+        if (tweak is MachineTweakRequest.TweakOneofCase.DevdriveCreate or MachineTweakRequest.TweakOneofCase.PersistentDevdriveCreate
+            && DevDriveMountResult.FromJson(text) is { } mounted)
+        {
+            if (ok) outcome.DevDrive = AgentAnswerDetails.Map(mounted);
+            text = mounted.Error;
+        }
+        else if (tweak == MachineTweakRequest.TweakOneofCase.RegistryKeyDelete && ok)
+        {
+            outcome.RegistryKeyDelete = new RegistryKeyDeleteDetail { Deleted = text == "deleted" };
+            text = null;
+        }
+        outcome.Result.StdOut = text ?? string.Empty;
+        outcome.Result.Message = text ?? string.Empty;
+        outcome.Result.Error = ok ? string.Empty : text ?? "Machine tweak failed.";
+        return outcome;
+    }
 
     private static AdminPipeTweak ToAdminPipeTweak(MachineTweakRequest req) =>
         req.TweakCase switch

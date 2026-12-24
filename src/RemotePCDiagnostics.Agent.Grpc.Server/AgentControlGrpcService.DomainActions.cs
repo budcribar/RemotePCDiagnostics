@@ -6,6 +6,9 @@ namespace RemotePCDiagnostics.Agent.Grpc.Server;
 
 public sealed partial class AgentControlGrpcService
 {
+    /// <summary>A value the contract names: not <c>_UNSPECIFIED</c>, and not a number from a newer app.</summary>
+    private static bool IsNamed<T>(T value) where T : struct, Enum => Enum.IsDefined(value) && !EqualityComparer<T>.Default.Equals(value, default);
+
     public override async Task<OperationOutcome> SetTaskWakeToRun(TaskWakeToRunRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
@@ -84,8 +87,8 @@ public sealed partial class AgentControlGrpcService
         ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
-        if (string.IsNullOrWhiteSpace(request.DriveLetters))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "drive_letters is required."));
+        if (request.DriveLetters.Count == 0 || !request.DriveLetters.All(d => d.Length == 1 && char.IsAsciiLetter(d[0])))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "drive_letters needs one letter for each drive."));
 
         var handler = _handlers.OptimizeVolumesAsync ?? throw Unimplemented("OptimizeVolumes");
         var timeout = OperationTimeouts.ResolveTimeout(request.HasTimeoutMs ? request.TimeoutMs : null, OperationTimeouts.AgentActionDefaultMs);
@@ -109,7 +112,7 @@ public sealed partial class AgentControlGrpcService
         switch (request.TargetCase)
         {
             case OsUpdateRequest.TargetOneofCase.WindowsUpdateId when !string.IsNullOrWhiteSpace(request.WindowsUpdateId):
-            case OsUpdateRequest.TargetOneofCase.WindowsDriversOnly:
+            case OsUpdateRequest.TargetOneofCase.AllOfKind when IsNamed(request.AllOfKind):
                 break;
             default:
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "OsUpdateRequest.target must be set."));
@@ -220,11 +223,11 @@ public sealed partial class AgentControlGrpcService
         OperationTracker.ValidateOperationId(request.OperationId);
         switch (request.ActionCase)
         {
-            case HpBatteryChargeRequest.ActionOneofCase.ReadSetting when !string.IsNullOrWhiteSpace(request.ReadSetting):
-            case HpBatteryChargeRequest.ActionOneofCase.Set when !string.IsNullOrWhiteSpace(request.Set.SettingName):
+            case HpBatteryChargeRequest.ActionOneofCase.ReadSetting when IsNamed(request.ReadSetting):
+            case HpBatteryChargeRequest.ActionOneofCase.Set when IsNamed(request.Set.Setting):
                 break;
             default:
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "HpBatteryChargeRequest.action must be set with a non-empty setting name."));
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "HpBatteryChargeRequest.action must be set with a known setting."));
         }
 
         var handler = _handlers.ManageHpBatteryChargeAsync ?? throw Unimplemented("ManageHpBatteryCharge");
@@ -359,11 +362,11 @@ public sealed partial class AgentControlGrpcService
         switch (request.ActionCase)
         {
             case VendorDriverRequest.ActionOneofCase.Stage:
-                if (string.IsNullOrWhiteSpace(request.Stage.Vendor) || string.IsNullOrWhiteSpace(request.Stage.PackageId) || string.IsNullOrWhiteSpace(request.Stage.DownloadUrl))
+                if (!IsNamed(request.Stage.Vendor) || string.IsNullOrWhiteSpace(request.Stage.PackageId) || string.IsNullOrWhiteSpace(request.Stage.DownloadUrl))
                     throw new RpcException(new Status(StatusCode.InvalidArgument, "stage.vendor, stage.package_id, and stage.download_url are required."));
                 break;
             case VendorDriverRequest.ActionOneofCase.Install:
-                if (string.IsNullOrWhiteSpace(request.Install.Vendor) || string.IsNullOrWhiteSpace(request.Install.PackageId) || string.IsNullOrWhiteSpace(request.Install.Sha256))
+                if (!IsNamed(request.Install.Vendor) || string.IsNullOrWhiteSpace(request.Install.PackageId) || string.IsNullOrWhiteSpace(request.Install.Sha256))
                     throw new RpcException(new Status(StatusCode.InvalidArgument, "install.vendor, install.package_id, and install.sha256 are required."));
                 break;
             default:

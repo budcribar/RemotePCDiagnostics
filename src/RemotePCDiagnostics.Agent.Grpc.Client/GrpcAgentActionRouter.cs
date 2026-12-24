@@ -2,8 +2,12 @@ using System.Globalization;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using RemotePCDiagnostics.Agent.Grpc.V1;
+using RemotePCDiagnostics.Core.Areas;
+using RemotePCDiagnostics.Core.Battery;
 using RemotePCDiagnostics.Core.Cooling;
+using RemotePCDiagnostics.Core.Drivers;
 using RemotePCDiagnostics.Core.Session;
+using HpBatterySetting = RemotePCDiagnostics.Agent.Grpc.V1.HpBatterySetting;
 
 namespace RemotePCDiagnostics.Agent.Grpc.Client;
 
@@ -60,11 +64,11 @@ internal static class GrpcAgentActionRouter
                     cancellationToken: ct), outputLine).ConfigureAwait(false);
 
             case AgentScripts.OptimizeVolume:
-                if (args.Count != 1 || string.IsNullOrWhiteSpace(Arg(0)))
+                if (args.Count != 1 || RemediationService.DriveLetters(Arg(0)) is not { Length: > 0 } letters)
                     return Refuse("That isn't a drive letter.");
                 return await StreamAsync(
                     operationId,
-                    client.OptimizeVolumes(WithTimeout(new OptimizeVolumesRequest { OperationId = operationId, DriveLetters = Arg(0)! }, timeoutMs), cancellationToken: ct),
+                    client.OptimizeVolumes(WithTimeout(new OptimizeVolumesRequest { OperationId = operationId, DriveLetters = { letters.Select(c => c.ToString()) } }, timeoutMs), cancellationToken: ct),
                     outputLine,
                     ct).ConfigureAwait(false);
 
@@ -82,7 +86,7 @@ internal static class GrpcAgentActionRouter
                     return Refuse("Only driver or software updates.");
                 return await StreamAsync(
                     operationId,
-                    client.InstallOsUpdates(WithTimeout(new OsUpdateRequest { OperationId = operationId, WindowsDriversOnly = Arg(0) == "drivers" }, timeoutMs), cancellationToken: ct),
+                    client.InstallOsUpdates(WithTimeout(new OsUpdateRequest { OperationId = operationId, AllOfKind = Arg(0) == "drivers" ? WindowsUpdateKind.Drivers : WindowsUpdateKind.Software }, timeoutMs), cancellationToken: ct),
                     outputLine,
                     ct).ConfigureAwait(false);
 
@@ -207,20 +211,20 @@ internal static class GrpcAgentActionRouter
                     ct).ConfigureAwait(false);
 
             case AgentScripts.HpBatteryRead:
-                if (args.Count != 1 || string.IsNullOrWhiteSpace(Arg(0)))
+                if (args.Count != 1 || HpSetting(Arg(0)) is not { } readSetting)
                     return Refuse("That isn't an HP battery setting this app changes.");
                 return await UnaryAsync(client.ManageHpBatteryChargeAsync(
-                    WithTimeout(new HpBatteryChargeRequest { OperationId = operationId, ReadSetting = Arg(0)! }, timeoutMs),
+                    WithTimeout(new HpBatteryChargeRequest { OperationId = operationId, ReadSetting = readSetting }, timeoutMs),
                     cancellationToken: ct), outputLine).ConfigureAwait(false);
 
             case AgentScripts.HpBatterySet:
-                if (args.Count != 2 || string.IsNullOrWhiteSpace(Arg(0)) || Arg(1) is null)
+                if (args.Count != 2 || HpSetting(Arg(0)) is not { } setSetting || Arg(1) is null)
                     return Refuse("That isn't an HP battery setting this app changes.");
                 return await UnaryAsync(client.ManageHpBatteryChargeAsync(
                     WithTimeout(new HpBatteryChargeRequest
                     {
                         OperationId = operationId,
-                        Set = new HpBatteryChargeSet { SettingName = Arg(0)!, Value = Arg(1)! },
+                        Set = new HpBatteryChargeSet { Setting = setSetting, Value = Arg(1)! },
                     }, timeoutMs),
                     cancellationToken: ct), outputLine).ConfigureAwait(false);
 
@@ -392,12 +396,21 @@ internal static class GrpcAgentActionRouter
                 if (args.Count is not (4 or 5))
                     return Refuse("Invalid vendor driver install request.");
                 var phase = Arg(0)?.Trim().ToLowerInvariant();
+                var vendor = VendorDriverInstaller.NormalizeVendor(Arg(1)) switch
+                {
+                    "HP" => DriverVendor.Hp,
+                    "Lenovo" => DriverVendor.Lenovo,
+                    "Dell" => DriverVendor.Dell,
+                    _ => DriverVendor.Unspecified,
+                };
+                if (vendor == DriverVendor.Unspecified)
+                    return Refuse("Unsupported vendor or package identifier.");
                 var req = WithTimeout(new VendorDriverRequest { OperationId = operationId }, timeoutMs);
                 if (phase == "stage" && args.Count == 4)
                 {
                     req.Stage = new VendorDriverStage
                     {
-                        Vendor = Arg(1) ?? string.Empty,
+                        Vendor = vendor,
                         PackageId = Arg(2) ?? string.Empty,
                         DownloadUrl = Arg(3) ?? string.Empty,
                     };
@@ -406,7 +419,7 @@ internal static class GrpcAgentActionRouter
                 {
                     var install = new VendorDriverInstall
                     {
-                        Vendor = Arg(1) ?? string.Empty,
+                        Vendor = vendor,
                         PackageId = Arg(2) ?? string.Empty,
                         Sha256 = Arg(3) ?? string.Empty,
                     };
@@ -469,6 +482,13 @@ internal static class GrpcAgentActionRouter
                 return Refuse($"Unknown agent script: '{script.Name}'.");
         }
     }
+
+    private static HpBatterySetting? HpSetting(string? name) => name switch
+    {
+        HpBatteryCharge.HealthManager => HpBatterySetting.HealthManager,
+        HpBatteryCharge.CareFunction => HpBatterySetting.CareFunction,
+        _ => null,
+    };
 
     private static ResumeTaskKind? ParseResumeTaskKind(string? kind) => kind switch
     {

@@ -7,10 +7,16 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 // ============================================================================
-// Remote PC Diagnostics: local AgentControl gRPC contract (v1, DRAFT)
+// Remote PC Diagnostics: local AgentControl gRPC contract (v1)
 // ============================================================================
-// Not implemented yet. Field numbers may still change until the first build that serves this contract ships; after that, only add
-// fields and reserve the numbers and names of removed ones.
+// Served by the Agent (Windows service, UAC helper, Linux root service) and used by the app; there is no other pipe protocol.
+//
+// CHANGING THIS FILE
+//   - The app and the Agent update separately, so each must work with an older or newer other side. Once a build that serves this
+//     contract is released, only add: never renumber, rename, retype or reuse anything, and reserve what is removed.
+//   - ContractSurfaceTests compares this file with the released contract and fails on any change that isn't an addition.
+//   - AgentStatus.contract_version goes up with each released change. An app accepts every Agent from
+//     ContractCompatibility.MinimumContractVersion on, and checks the version only for a feature that needs a newer one.
 //
 // TRANSPORT
 //   - Windows: ACL-secured named pipe (HTTP/2). Linux: Unix domain socket (HTTP/2, SO_PEERCRED caller check). No TCP listener.
@@ -18,8 +24,9 @@ import "google/protobuf/timestamp.proto";
 //   - MaxReceiveMessageSize and MaxSendMessageSize are 16 MiB on both ends.
 //
 // WHAT THE APP MAY SEND
-//   - Never an executable name, a command line, WQL or script text. WMI is read by domain snapshot RPCs; the Agent owns every query.
-//   - Three requests carry strings the Agent passes on as arguments: RunUninstallerRequest.arguments, ResumeTaskRegisterSpec.launch_arguments,
+//   - Never an executable name, a command line, WQL or script text. What the Agent asks Windows is its own affair:
+//     the app only sees the domain snapshots.
+//   - Four requests carry strings the Agent passes on as arguments: RunUninstallerRequest.arguments, ResumeTaskRegisterSpec.launch_arguments,
 //     and relaunch_arguments in SelfUpdateRequest and UpdateRpcdRequest. The Agent checks each against its own allowlist first.
 //   - Handlers refuse (INVALID_ARGUMENT) an unset oneof, an _UNSPECIFIED enum value and an enum number they don't know, so a request
 //     from a newer app is never taken for something else.
@@ -27,10 +34,13 @@ import "google/protobuf/timestamp.proto";
 // WHAT COMES BACK
 //   - RPCD's own results are typed messages, not JSON in a string. Text that comes from a tool or a file is passed on as it is:
 //     std_out (including smartctl -j and wevtutil XML), the audit's CSV report, and the contents of a managed state file.
+//   - An operation with a detail message puts its answer there and leaves std_out empty.
+//   - Dates are CalendarDate or Timestamp and states are enums. A value Windows adds later arrives as _UNSPECIFIED ("not known"). The
+//     few numbers that are passed on as a standard or Windows defines them name that definition at the field.
 //
 // ERRORS: one rule
 //   - A request the Agent doesn't carry out fails with a gRPC status, and nothing was changed:
-//       INVALID_ARGUMENT     malformed, or not on the Agent's allowlist
+//       INVALID_ARGUMENT     malformed: an ID, enum value, oneof or field that has to be there is missing or not known
 //       PERMISSION_DENIED    this caller may not make this call (a standard user on the service pipe)
 //       FAILED_PRECONDITION  the PC's state rules it out now (for example an update while a check runs)
 //       ABORTED              another change is being made; safe to try again
@@ -38,6 +48,8 @@ import "google/protobuf/timestamp.proto";
 //       NOT_FOUND            the thing named doesn't exist
 //       UNIMPLEMENTED        not available on this operating system, or an RPC this Agent doesn't have
 //       INTERNAL             the Agent couldn't do the read, or failed before starting the work
+//     A well-formed request for something the Agent doesn't allow (a setting, path, process or package that isn't on its allowlist)
+//     ends in an outcome with ERROR_CODE_REFUSED, or in PERMISSION_DENIED; nothing was changed either way.
 //     The status message is English text for the log; the app shows its own localized text.
 //   - Work that started always ends in an OperationOutcome, also when it failed, timed out or was cancelled.
 //   - A snapshot the Agent could read only in part is a normal reply that names the fields it couldn't read: see ReadProblem.
@@ -136,7 +148,7 @@ service AgentControl {
   rpc StartModuleHost(StartModuleHostRequest) returns (StartModuleHostResponse);             // module_host
 
   // --------------------------------------------------------------------------
-  // Elevated domain actions (replaces untyped RunAgentScript)
+  // Elevated actions
   // --------------------------------------------------------------------------
   rpc ManageSecuritySetting(SecuritySettingRequest) returns (OperationOutcome);              // security_read, security_apply, security_restore
   rpc ApplyLinuxHardening(LinuxHardeningRequest) returns (OperationOutcome);                 // linux_sysctl, linux_ssh_setting, linux_apt_auto_upgrades
@@ -223,7 +235,7 @@ enum ErrorCode {
   ERROR_CODE_FAILED = 1;      // the tool or the system reported a failure; exit_code and std_err say more when a tool ran
   ERROR_CODE_TIMED_OUT = 2;
   ERROR_CODE_CANCELLED = 3;
-  ERROR_CODE_REFUSED = 4;     // a safety check made as part of the work stopped it before it changed anything (hash, signature, battery)
+  ERROR_CODE_REFUSED = 4;     // stopped before anything changed: not on the Agent's allowlist, or a safety check (hash, signature, battery)
   ERROR_CODE_NOT_KEPT = 5;    // the change was made, but reading it back showed the old value
   ERROR_CODE_NOT_SUPPORTED = 6; // the PC, drive or firmware turned out not to have this
 }
@@ -254,7 +266,6 @@ message OperationOutcome {
     RegistryKeyDeleteDetail registry_key_delete = 9; // ApplyMachineTweak registry_key_delete
     DevDriveDetail dev_drive = 10;                // ApplyMachineTweak devdrive_create, persistent_devdrive_create
 
-    // Elevated domain action details
     MemoryDiagnosticDetail memory_diagnostic = 20;
     DiskReadScanDetail disk_read_scan = 21;
     DriveSelfTestDetail drive_selftest = 22;
@@ -263,6 +274,12 @@ message OperationOutcome {
     SleepStudyDetail sleep_study = 25;
     AllUsersPackagesDetail all_users_packages = 26;
     ShadowStorageDetail shadow_storage = 27;
+    CleanTempDetail clean_temp = 28;
+    OsUpdatesDetail os_updates = 29;              // InstallOsUpdates
+    DotNetSdkDetail dotnet_sdk = 30;              // InstallDotNetSdk
+    RestorePointDetail restore_point = 31;        // ManageSystemProtection checkpoint
+    VendorDriverStageDetail vendor_driver_stage = 32;
+    VendorDriverInstallDetail vendor_driver_install = 33;
   }
 }
 
@@ -308,8 +325,8 @@ message CancelOperationResponse {
 // ============================================================================
 
 message AgentStatus {
-  // Goes up by one with every change to this file that ships. The app reads it before anything else: an Agent below the version a
-  // feature needs gets "update the Agent", not a failed call.
+  // Goes up by one with every change to this file that ships. The app reads it before anything else. An older Agent stays connected
+  // (it has to, or it couldn't be asked to update); only a feature that needs a newer version says "update the Agent".
   uint32 contract_version = 1;
   repeated string capabilities = 2; // optional parts this Agent has on this PC, for example "firmware.fwupd"
   string version = 3;               // the Agent's build
@@ -408,6 +425,13 @@ message MachineSetupDetail {
 // Something a PC simply doesn't have (no battery, no crash dumps) is an empty field with no problem. Elsewhere, an unset optional field
 // means the PC didn't say.
 
+// A date without a time or a time zone, as a BIOS, driver or update gives it. Unset when the PC gave none that could be read.
+message CalendarDate {
+  int32 year = 1;
+  int32 month = 2; // 1..12
+  int32 day = 3;   // 1..31
+}
+
 message ReadProblem {
   string field = 1; // the snapshot field's name in this file, for example "services"
   string error = 2; // English, for the log and the check's detail, with the system's error code when it gave one
@@ -419,7 +443,7 @@ message HardwareInventorySnapshot {
   ComputerProductInfo product = 3;
   BaseboardInfo baseboard = 4;
   BiosInfo bios = 5;
-  repeated int32 chassis_types = 6;
+  repeated int32 chassis_types = 6; // SMBIOS type 3 chassis types
   repeated CpuInfo cpus = 7;
   repeated MemoryModuleInfo memory_modules = 8;
   repeated DiskDriveInfo disk_drives = 9;
@@ -463,7 +487,7 @@ message BaseboardInfo {
 message BiosInfo {
   string manufacturer = 1;
   string version = 2;
-  string release_date = 3;
+  CalendarDate release_date = 3;
   string serial_number = 4;
   string smbios_bios_version = 5;
   optional int32 system_bios_major = 6;
@@ -478,11 +502,19 @@ message CpuInfo {
   optional int32 max_clock_mhz = 5;
   optional int32 current_clock_mhz = 6;
   string device_id = 7;
-  string processor_type = 8;
+  string processor_type = 8; // Win32_Processor.ProcessorType code ("3" is a central processor)
   string socket = 9;
   optional int32 load_percent = 10;
   optional int32 address_width = 11; // bits
-  optional int32 architecture = 12; // Win32_Processor.Architecture code
+  CpuArchitecture architecture = 12;
+}
+
+enum CpuArchitecture {
+  CPU_ARCHITECTURE_UNSPECIFIED = 0;
+  CPU_ARCHITECTURE_X86 = 1;
+  CPU_ARCHITECTURE_X64 = 2;
+  CPU_ARCHITECTURE_ARM = 3;
+  CPU_ARCHITECTURE_ARM64 = 4;
 }
 
 message MemoryModuleInfo {
@@ -493,8 +525,8 @@ message MemoryModuleInfo {
   optional int64 capacity_bytes = 5;
   optional int32 speed_mhz = 6;
   optional int32 configured_clock_speed_mhz = 7;
-  optional int32 form_factor = 8;
-  optional int32 smbios_memory_type = 9;
+  optional int32 form_factor = 8;        // Win32_PhysicalMemory.FormFactor code (8 DIMM, 12 SODIMM)
+  optional int32 smbios_memory_type = 9; // SMBIOS type 17 memory type (26 DDR4, 34 DDR5)
   string serial_number = 10;
 }
 
@@ -519,13 +551,23 @@ message LogicalDiskInfo {
   string file_system = 3;
   optional int64 size_bytes = 4;
   optional int64 free_space_bytes = 5;
-  int32 drive_type = 6;
+  VolumeKind kind = 6;
+}
+
+enum VolumeKind {
+  VOLUME_KIND_UNSPECIFIED = 0;
+  VOLUME_KIND_NO_ROOT = 1; // a letter with nothing mounted on it
+  VOLUME_KIND_REMOVABLE = 2;
+  VOLUME_KIND_FIXED = 3;
+  VOLUME_KIND_NETWORK = 4;
+  VOLUME_KIND_OPTICAL = 5;
+  VOLUME_KIND_RAM_DISK = 6;
 }
 
 message GpuInfo {
   string name = 1;
   string driver_version = 2;
-  string driver_date = 3;
+  CalendarDate driver_date = 3;
   optional int64 adapter_ram_bytes = 4;
   string video_processor = 5;
   string status = 6;
@@ -541,18 +583,36 @@ message NetworkAdapterInventoryInfo {
   string mac_address = 4;
   optional bool physical_adapter = 5;
   string net_connection_id = 6;
-  optional int32 net_connection_status = 7;
+  NetworkConnectionState connection_state = 7;
   optional int64 speed_bps = 8;
   string adapter_type = 9;
   optional bool net_enabled = 10;
+}
+
+// Win32_NetworkAdapter.NetConnectionStatus, by name.
+enum NetworkConnectionState {
+  NETWORK_CONNECTION_STATE_UNSPECIFIED = 0;
+  NETWORK_CONNECTION_STATE_DISCONNECTED = 1;
+  NETWORK_CONNECTION_STATE_CONNECTING = 2;
+  NETWORK_CONNECTION_STATE_CONNECTED = 3;
+  NETWORK_CONNECTION_STATE_DISCONNECTING = 4;
+  NETWORK_CONNECTION_STATE_HARDWARE_NOT_PRESENT = 5;
+  NETWORK_CONNECTION_STATE_HARDWARE_DISABLED = 6;
+  NETWORK_CONNECTION_STATE_HARDWARE_MALFUNCTION = 7;
+  NETWORK_CONNECTION_STATE_MEDIA_DISCONNECTED = 8; // no cable, or no Wi-Fi network
+  NETWORK_CONNECTION_STATE_AUTHENTICATING = 9;
+  NETWORK_CONNECTION_STATE_AUTHENTICATION_SUCCEEDED = 10;
+  NETWORK_CONNECTION_STATE_AUTHENTICATION_FAILED = 11;
+  NETWORK_CONNECTION_STATE_INVALID_ADDRESS = 12;
+  NETWORK_CONNECTION_STATE_CREDENTIALS_REQUIRED = 13;
 }
 
 message OsInfo {
   string caption = 1;
   string version = 2;
   string build_number = 3;
-  string architecture = 4;
-  string os_sku = 5;
+  string architecture = 4; // as Windows writes it ("64-bit")
+  string os_sku = 5;       // Win32_OperatingSystem.OperatingSystemSKU code ("48" is Pro)
   string system_drive = 6;
   google.protobuf.Timestamp install_date = 7;
   google.protobuf.Timestamp last_boot_at = 8;
@@ -561,7 +621,7 @@ message OsInfo {
 message InstalledUpdateInfo {
   string hot_fix_id = 1;
   string description = 2;
-  string installed_on = 3;
+  CalendarDate installed_on = 3;
 }
 
 message SystemServiceInfo {
@@ -593,10 +653,10 @@ message DeviceDriverEntry {
   string manufacturer = 4;
   string driver_provider = 5;
   string driver_version = 6;
-  string driver_date = 7;
+  CalendarDate driver_date = 7;
   optional bool is_signed = 8;
   string status = 9;
-  int32 config_manager_error_code = 10;
+  int32 config_manager_error_code = 10; // the Code in Device Manager; 0 = working
   repeated string hardware_ids = 11;
   string description = 12;
   string inf_name = 13;
@@ -657,14 +717,15 @@ message NetworkAdapterInfo {
   string interface_alias = 2;
   string description = 3;
   string mac_address = 4;
-  string status = 5;
+  reserved 5; // status: connection_state says it
+  reserved "status";
   bool connected = 6;                     // the interface is up
   optional int64 link_speed_bps = 7;
   string speed_duplex = 8;                // the setting's current value as Windows shows it
   repeated string ip_addresses = 9;
   repeated string gateways = 10;
   repeated string dns_servers = 11;
-  bool dhcp_enabled = 12;
+  optional bool dhcp_enabled = 12;        // unset when the adapter has no IP configuration
   string driver_version = 13;
   string pnp_device_id = 14;
   optional uint64 received_bytes = 15;
@@ -677,7 +738,7 @@ message NetworkAdapterInfo {
   string manufacturer = 22;
   optional bool physical_adapter = 23;
   optional bool net_enabled = 24;
-  optional int32 net_connection_status = 25; // Win32_NetworkAdapter.NetConnectionStatus code
+  NetworkConnectionState connection_state = 25;
   bool hidden = 26;
   bool virtual = 27;
   NetworkMedium medium = 28;
@@ -764,7 +825,7 @@ message BatteryUnit {
   optional int32 windows_charge_percent = 19; // the percentage Windows shows (Win32_Battery)
   optional int32 design_voltage_mv = 20;
   optional bool critical = 21;
-  string manufacture_date = 22; // as the battery gives it
+  CalendarDate manufacture_date = 22;
   string windows_status = 23; // Win32_Battery.Status
   string windows_device_id = 24;
   optional uint32 capabilities = 25; // BatteryStaticData flags: the app leaves out short-term (UPS) batteries
@@ -786,20 +847,29 @@ message SecurityPostureSnapshot {
 
 message AntivirusProduct {
   string display_name = 1;
-  uint32 product_state = 2;
+  AntivirusState state = 2;
+  optional bool signatures_current = 3; // unset when Windows Security didn't say
+}
+
+enum AntivirusState {
+  ANTIVIRUS_STATE_UNSPECIFIED = 0;
+  ANTIVIRUS_STATE_OFF = 1;
+  ANTIVIRUS_STATE_ON = 2;
+  ANTIVIRUS_STATE_SNOOZED = 3;
+  ANTIVIRUS_STATE_EXPIRED = 4;
 }
 
 message VolumeEncryptionStatus {
   string mount_point = 1;
-  bool protected = 2;
+  optional bool protected = 2;          // unset when the drive is locked or Windows didn't say
   string encryption_method = 3;
-  optional int32 protection_status = 4;
-  optional int32 conversion_status = 5;
+  optional int32 protection_status = 4; // Win32_EncryptableVolume.ProtectionStatus: 0 off, 1 on, 2 unknown (locked)
+  optional int32 conversion_status = 5; // Win32_EncryptableVolume.ConversionStatus: 0 decrypted, 1 encrypted, 2 encrypting, 3 decrypting, ...
   optional bool initialized_for_protection = 6; // false: encrypted, but no key protector yet
 }
 
 message FirewallProfileStatus {
-  string name = 1;
+  string name = 1;  // "Domain", "Private" or "Public"; a profile that couldn't be read is left out
   bool enabled = 2;
 }
 
@@ -830,7 +900,7 @@ message RestorePointInfo {
   int32 sequence_number = 1;
   string description = 2;
   google.protobuf.Timestamp created_at = 3;
-  string restore_point_type = 4;
+  string restore_point_type = 4; // SystemRestore.RestorePointType code ("0" app install, "10" driver install, "12" settings change)
 }
 
 // ============================================================================
@@ -881,7 +951,7 @@ message DriveHealth {
   string operational = 6;
   optional int64 size_bytes = 7;
   optional int32 temperature_c = 8;
-  optional int32 wear = 9;
+  optional int32 wear = 9; // percent of the rated life used: 0 is new, 100 or more is past its rating
   optional int64 read_errors = 10;
   optional int64 write_errors = 11;
   optional int64 power_on_hours = 12;
@@ -895,6 +965,7 @@ message DriveListResponse {
   repeated DriveHealth drives = 1;
 }
 
+// FveQueryDeviceEncryptionSupport's own answer; the app words the reasons from the flags.
 message DeviceEncryptionSupport {
   int32 query_result = 1;
   int32 support_status = 2;
@@ -903,7 +974,7 @@ message DeviceEncryptionSupport {
 }
 
 message DefenderStatus {
-  bool on = 1;                          // real-time protection is on and the service runs
+  bool on = 1;                          // real-time protection is on and the service runs; false also when not read (real_time_protection unset)
   string running_mode = 2;              // as Defender names it ("Normal", "Passive Mode")
   // The exclusion lists come only from ReadDefenderStatus (elevated). In a SecurityPostureSnapshot this is false and both are empty.
   bool exclusions_readable = 3;
@@ -911,15 +982,30 @@ message DefenderStatus {
   repeated string excluded_processes = 5;
   optional bool real_time_protection = 6;
   optional bool tamper_protected = 7;
-  optional int32 pua_protection = 8; // this and the next two: MSFT_MpPreference values
-  optional int32 network_protection = 9;
-  optional int32 cloud_protection = 10; // MAPSReporting
+  DefenderFeatureMode pua_protection = 8; // potentially unwanted apps
+  DefenderFeatureMode network_protection = 9;
+  DefenderCloudProtection cloud_protection = 10;
   repeated AsrRule asr_rules = 11;
 }
 
+enum DefenderFeatureMode {
+  DEFENDER_FEATURE_MODE_UNSPECIFIED = 0; // not read, or not configured
+  DEFENDER_FEATURE_MODE_OFF = 1;
+  DEFENDER_FEATURE_MODE_BLOCK = 2;
+  DEFENDER_FEATURE_MODE_AUDIT = 3;       // only logs what it would have blocked
+  DEFENDER_FEATURE_MODE_WARN = 4;        // the person can go on anyway
+}
+
+enum DefenderCloudProtection {
+  DEFENDER_CLOUD_PROTECTION_UNSPECIFIED = 0;
+  DEFENDER_CLOUD_PROTECTION_OFF = 1;
+  DEFENDER_CLOUD_PROTECTION_BASIC = 2;
+  DEFENDER_CLOUD_PROTECTION_ADVANCED = 3;
+}
+
 message AsrRule {
-  string id = 1;    // the rule's GUID, lower case
-  int32 action = 2; // 0 off, 1 block, 2 audit, 6 warn
+  string id = 1; // the rule's GUID, lower case
+  DefenderFeatureMode mode = 2;
 }
 
 // ============================================================================
@@ -1096,7 +1182,7 @@ message RestartSpec {
 }
 
 // ============================================================================
-// System settings, machine tweaks and agent scripts
+// System settings and machine tweaks
 // ============================================================================
 
 message SystemSettingRequest {
@@ -1185,9 +1271,13 @@ message PowerSettingRequest {
 }
 
 // ============================================================================
-// Elevated domain actions (replaces untyped RunAgentScript)
+// Elevated actions
 // ============================================================================
 
+// A key is one of SecurityFixes' names: pua, network-protection, cloud-protection, asr, llmnr, autorun, guest-logons, no-lm-hash,
+// smb-plaintext-password, wdigest, print-nightmare-install, print-nightmare-update, firewall-domain, firewall-domain-inbound,
+// firewall-private, firewall-private-inbound, firewall-public, firewall-public-inbound, vbs, hvci, account-lockout,
+// reversible-encryption, smbv1. What each one sets is the Agent's own, so the app can't choose a value.
 message SecuritySettingRequest {
   string operation_id = 1;
   oneof action {
@@ -1200,14 +1290,14 @@ message SecuritySettingRequest {
 
 message SecuritySettingRestore {
   string key = 1;
-  string previous_value = 2;
+  string previous_value = 2; // exactly what read_key answered in std_out before the change; the Agent parses it, anything else is refused
 }
 
 message LinuxHardeningRequest {
   string operation_id = 1;
   oneof action {
-    string sysctl_key = 2;
-    string ssh_setting_key = 3;
+    string sysctl_key = 2;      // one of LinuxSysctlFixes' keys, for example "kernel.kptr_restrict"; the Agent knows the value
+    string ssh_setting_key = 3; // PermitRootLogin, PermitEmptyPasswords or X11Forwarding (LinuxSshFixes)
     google.protobuf.Empty enable_apt_auto_upgrades = 4;
   }
   optional int32 timeout_ms = 5; // default 600,000
@@ -1215,7 +1305,7 @@ message LinuxHardeningRequest {
 
 message OptimizeVolumesRequest {
   string operation_id = 1;
-  string drive_letters = 2;      // e.g. "C" or "CD"
+  repeated string drive_letters = 2; // one letter each, without a colon
   optional int32 timeout_ms = 3; // default 600,000
 }
 
@@ -1223,9 +1313,15 @@ message OsUpdateRequest {
   string operation_id = 1;
   oneof target {
     string windows_update_id = 2;    // GUID string
-    bool windows_drivers_only = 3;   // true = driver updates, false = software updates
+    WindowsUpdateKind all_of_kind = 3; // every update of this kind that Windows Update offers
   }
   optional int32 timeout_ms = 4;     // default 600,000
+}
+
+enum WindowsUpdateKind {
+  WINDOWS_UPDATE_KIND_UNSPECIFIED = 0;
+  WINDOWS_UPDATE_KIND_SOFTWARE = 1;
+  WINDOWS_UPDATE_KIND_DRIVERS = 2;
 }
 
 message CleanTempRequest {
@@ -1248,7 +1344,9 @@ enum ResumeTaskKind {
 message ResumeTaskRegisterSpec {
   ResumeTaskKind kind = 1;
   string user = 2;                       // DOMAIN\name or local account name
-  repeated string launch_arguments = 3;  // validated against AgentScripts.IsLaunchArgument
+  // How the app starts again, one argument each: --post-reboot, --workflow, --unattended, --voice, --admin, --no-admin, -u=<relay URL>,
+  // -i=<session GUID>, -g=<group>, --requester=<escaped name>. AgentScripts.IsLaunchArgument decides; anything else is refused.
+  repeated string launch_arguments = 3;
 }
 
 message ResumeTaskRequest {
@@ -1311,15 +1409,22 @@ message InstallDotNetSdkRequest {
   optional int32 timeout_ms = 3; // default 600,000
 }
 
+// The BIOS setting HP uses for its charge limit: business PCs have the first, others the second.
+enum HpBatterySetting {
+  HP_BATTERY_SETTING_UNSPECIFIED = 0;
+  HP_BATTERY_SETTING_HEALTH_MANAGER = 1; // "Battery Health Manager"
+  HP_BATTERY_SETTING_CARE_FUNCTION = 2;  // "Battery Care Function"
+}
+
 message HpBatteryChargeSet {
-  string setting_name = 1;
-  string value = 2;
+  HpBatterySetting setting = 1;
+  string value = 2; // one of the values this PC's BIOS lists for the setting (BiosAttribute.possible_values)
 }
 
 message HpBatteryChargeRequest {
   string operation_id = 1;
   oneof action {
-    string read_setting = 2;
+    HpBatterySetting read_setting = 2; // the current value comes back in std_out
     HpBatteryChargeSet set = 3;
   }
   optional int32 timeout_ms = 4; // default 600,000
@@ -1380,7 +1485,7 @@ enum CoolingModeKind {
 
 message CoolingModeSet {
   CoolingModeKind kind = 1;
-  string mode_id = 2;
+  string mode_id = 2; // a CoolingModeOption.id that "list" gave for this kind
 }
 
 message CoolingModesRequest {
@@ -1418,17 +1523,25 @@ message ListAllUsersPackagesRequest {
   optional int32 timeout_ms = 3; // default 600,000
 }
 
+enum DriverVendor {
+  DRIVER_VENDOR_UNSPECIFIED = 0;
+  DRIVER_VENDOR_HP = 1;
+  DRIVER_VENDOR_LENOVO = 2;
+  DRIVER_VENDOR_DELL = 3;
+}
+
+// Downloads the package and keeps it in the Agent's folder; VendorDriverStageDetail.sha256 is what VendorDriverInstall needs.
 message VendorDriverStage {
-  string vendor = 1;
-  string package_id = 2;
-  string download_url = 3;
+  DriverVendor vendor = 1;
+  string package_id = 2;   // the vendor's own ID for the package, for example "sp150000"
+  string download_url = 3; // https, on that vendor's own download host
 }
 
 message VendorDriverInstall {
-  string vendor = 1;
+  DriverVendor vendor = 1;
   string package_id = 2;
-  string sha256 = 3;
-  optional string device_instance_id = 4;
+  string sha256 = 3;       // of the staged package, 64 hex digits
+  optional string device_instance_id = 4; // the device it is for, to check the driver afterwards
 }
 
 message VendorDriverRequest {
@@ -1449,7 +1562,7 @@ message SystemProtectionRequest {
     ACTION_CHECKPOINT = 3;
   }
   Action action = 2;
-  string drive_letter = 3;
+  string drive_letter = 3;       // one letter, without a colon
   optional int32 timeout_ms = 4; // default 600,000
 }
 
@@ -1462,8 +1575,8 @@ message ShadowStorageRequest {
     ACTION_SET = 3;
   }
   Action action = 2;
-  string drive_letter = 3;
-  optional uint64 bytes = 4;     // required when action == ACTION_SET
+  string drive_letter = 3;       // one letter, without a colon
+  optional uint64 bytes = 4;     // required when action == ACTION_SET; at least 320 MiB
   optional int32 timeout_ms = 5; // default 600,000
 }
 
@@ -1502,7 +1615,7 @@ enum DiskScanState {
   DISK_SCAN_STATE_FAILED = 5;
 }
 
-// DiskScanStatus in Core. The scan outlives the script that starts it: ask for "status" to follow it.
+// DiskScanStatus in Core. The scan goes on after the call that starts it: ask for "status" to follow it.
 message DiskReadScanDetail {
   int32 disk = 1;
   DiskScanMode mode = 2;
@@ -1612,7 +1725,7 @@ message CoolingModesDetail {
 }
 
 message CoolingModeGroup {
-  string kind = 1;               // "windows" or "maker"
+  CoolingModeKind kind = 1;
   string title = 2;
   optional string current = 3;
   repeated CoolingModeOption options = 4;
@@ -1675,6 +1788,85 @@ message ShadowStorageDetail {
   uint64 used_bytes = 5;
   uint64 capacity_bytes = 6;
   bool changed = 7;
+}
+
+message CleanTempDetail {
+  int32 removed_files = 1;
+  int64 freed_bytes = 2;
+}
+
+message OsUpdatesDetail {
+  int32 found = 1;                   // updates Windows Update had to offer
+  int32 installed = 2;
+  // Windows Update's OperationResultCode: 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted. Unset when that step didn't run.
+  optional int32 download_result = 3; // windows_update_id only
+  optional int32 install_result = 4;
+  int32 hresult = 5;                 // Windows Update's own error, for example 0x8024402C; 0 = none
+  bool reboot_required = 6;
+  repeated string titles = 7;
+  string error = 8;                  // what Windows said, when it failed
+}
+
+message DotNetSdkDetail {
+  string sdk_version = 1;
+  string install_dir = 2;
+  bool already_installed = 3;
+  optional int32 installer_exit_code = 4; // unset when nothing had to be installed
+}
+
+message RestorePointDetail {
+  bool created = 1; // false when Windows skipped it because one was made in the last 24 hours
+  int32 count = 2;  // restore points there are now
+}
+
+message VendorDriverStageDetail {
+  int64 staged_bytes = 1;
+  string sha256 = 2;
+}
+
+message VendorDriverInstallDetail {
+  int32 installer_exit_code = 1;
+  bool reboot_required = 2;
+  string method = 3;                    // for the log: how it was installed ("vendorInstaller", "pnputil", "forced", ...)
+  string diagnostic = 4;                // for the log
+  bool setup_api_inspected = 5;         // the outcome below was read from Windows' own install log
+  VendorDriverOutcome outcome = 6;
+  string outcome_reason = 7;
+  repeated string reboot_components = 8;
+  repeated DriverInfResult inf_results = 9;
+  repeated PnpUtilCall pnputil_calls = 10;
+}
+
+enum VendorDriverOutcome {
+  VENDOR_DRIVER_OUTCOME_UNSPECIFIED = 0; // not known
+  VENDOR_DRIVER_OUTCOME_UPDATED = 1;
+  VENDOR_DRIVER_OUTCOME_PARTIAL = 2;
+  VENDOR_DRIVER_OUTCOME_ALREADY_CURRENT = 3;
+  VENDOR_DRIVER_OUTCOME_STAGED_NO_DEVICE = 4;
+  VENDOR_DRIVER_OUTCOME_FAILED = 5;
+}
+
+// What Windows did with one INF of the package.
+message DriverInfResult {
+  string inf_name = 1;
+  optional string published_inf = 2;    // "oem12.inf"
+  optional string driver_version = 3;
+  optional string import_outcome = 4;
+  optional int32 exit_code = 5;
+  bool device_updated = 6;
+  bool no_devices_updated = 7;
+  bool reboot_required = 8;
+  optional string device_id = 9;
+  optional string component_label = 10;
+  optional string previous_inf = 11;
+  optional string new_inf = 12;
+  optional string previous_version = 13;
+  optional string new_version = 14;
+}
+
+message PnpUtilCall {
+  string arguments = 1;
+  int32 exit_code = 2;
 }
 
 // ============================================================================
@@ -1966,6 +2158,6 @@ message VendorFirmwareDetail {
 }
 
 message WindowsFirmwareDetail {
-  int32 result_code = 1;        // Windows Update's OperationResultCode
+  int32 result_code = 1;        // Windows Update's OperationResultCode: 2 succeeded, 3 succeeded with errors, 4 failed, 5 aborted
   bool reboot_required = 2;
 }

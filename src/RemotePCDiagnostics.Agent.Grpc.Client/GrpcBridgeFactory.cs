@@ -94,7 +94,7 @@ public static class GrpcBridgeFactory
     public static async Task<GrpcBridgeSession> ConnectAndVerifyAsync(
         string? explicitEndpoint = null,
         IpcChannelOptions? options = null,
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default)
     {
         var endpoint = ResolveEndpoint(explicitEndpoint)
@@ -112,7 +112,7 @@ public static class GrpcBridgeFactory
     public static async Task<GrpcBridgeSession> VerifyAndWrapAsync(
         string endpoint,
         GrpcElevatedCommandBridge bridge,
-        uint requiredVersion = ContractCompatibility.CurrentContractVersion,
+        uint requiredVersion = ContractCompatibility.MinimumContractVersion,
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);

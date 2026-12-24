@@ -36,10 +36,17 @@ public static class ContractCompatibility
     public const uint CurrentContractVersion = 1;
 
     /// <summary>
+    /// The oldest contract this app still talks to: what connecting requires. It stays put when <see cref="CurrentContractVersion"/> goes
+    /// up, because an Agent the app won't connect to can't be asked to update itself. Code that needs a newer Agent checks for that
+    /// version itself (<see cref="Check"/> with a <c>requiredVersion</c>). Raise it only to drop old Agents on purpose.
+    /// </summary>
+    public const uint MinimumContractVersion = 1;
+
+    /// <summary>
     /// Checks whether <paramref name="status"/> satisfies <paramref name="requiredVersion"/>.
     /// Per <c>agent_control.proto</c>, an Agent below the required version gets an "update the Agent" outcome rather than a failed RPC.
     /// </summary>
-    public static ContractCompatibilityResult Check(AgentStatus? status, uint requiredVersion = CurrentContractVersion)
+    public static ContractCompatibilityResult Check(AgentStatus? status, uint requiredVersion = MinimumContractVersion)
     {
         if (requiredVersion == 0)
             throw new ArgumentOutOfRangeException(nameof(requiredVersion), "Required contract version must be >= 1.");

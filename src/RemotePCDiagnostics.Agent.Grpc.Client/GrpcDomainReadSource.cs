@@ -1,3 +1,4 @@
+using System.Globalization;
 using RemotePCDiagnostics.Core.Areas;
 using Google.Protobuf.WellKnownTypes;
 using RemotePCDiagnostics.Core.Security;
@@ -108,7 +109,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         Bios: s.Bios is null ? null : new BiosFact(
             s.Bios.Manufacturer,
             s.Bios.Version,
-            s.Bios.ReleaseDate,
+            CimDate(s.Bios.ReleaseDate),
             s.Bios.SerialNumber,
             s.Bios.SmbiosBiosVersion)
         {
@@ -129,7 +130,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             Socket = c.Socket,
             LoadPercent = c.HasLoadPercent ? c.LoadPercent : null,
             AddressWidth = c.HasAddressWidth ? c.AddressWidth : null,
-            Architecture = c.HasArchitecture ? c.Architecture : null,
+            Architecture = ContractValues.ToWindows(c.Architecture),
         }).ToList(),
         MemoryModules: s.MemoryModules.Select(m => new MemoryModuleFact(
             m.Manufacturer,
@@ -163,7 +164,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         Gpus: s.Gpus.Select(g => new GpuFact(
             g.Name,
             g.DriverVersion,
-            g.DriverDate,
+            CimDate(g.DriverDate),
             g.HasAdapterRamBytes ? g.AdapterRamBytes : null,
             g.VideoProcessor,
             g.Status,
@@ -179,7 +180,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             n.MacAddress,
             n.HasPhysicalAdapter ? n.PhysicalAdapter : null,
             n.NetConnectionId,
-            n.HasNetConnectionStatus ? n.NetConnectionStatus : null,
+            ContractValues.ToWindows(n.ConnectionState),
             n.HasSpeedBps ? n.SpeedBps : null)
         {
             AdapterType = n.AdapterType,
@@ -197,7 +198,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         InstalledUpdates: s.InstalledUpdates.Select(u => new InstalledUpdateFact(
             u.HotFixId,
             u.Description,
-            u.InstalledOn)).ToList(),
+            ContractValues.ToDate(u.InstalledOn)?.ToString("M/d/yyyy", CultureInfo.InvariantCulture) ?? "")).ToList(),
         Services: s.Services.Select(svc => new SystemServiceFact(
             svc.Name,
             svc.DisplayName,
@@ -211,13 +212,17 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             Description = svc.Description,
         }).ToList());
 
+    /// <summary>The date as WMI writes a day without a time, which is what the checks read; empty when the Agent had none.</summary>
+    private static string CimDate(V1.CalendarDate? date) =>
+        ContractValues.ToDate(date) is { } day ? day.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "000000.000000+000" : "";
+
     private static LogicalDiskFact MapLogicalDisk(V1.LogicalDiskInfo d) => new(
         d.DeviceId,
         d.VolumeName,
         d.FileSystem,
         d.HasSizeBytes ? d.SizeBytes : null,
         d.HasFreeSpaceBytes ? d.FreeSpaceBytes : null,
-        d.DriveType);
+        (int)d.Kind);
 
     private static DeviceDriversData MapDeviceDrivers(V1.DeviceDriversSnapshot s) => new(
         ProblemDevices: s.ProblemDevices.Select(MapDriver).ToList(),
@@ -232,7 +237,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         e.Manufacturer,
         e.DriverProvider,
         e.DriverVersion,
-        e.DriverDate,
+        CimDate(e.DriverDate),
         e.HasIsSigned ? e.IsSigned : null,
         e.Status,
         e.ConfigManagerErrorCode,
@@ -280,7 +285,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             a.InterfaceAlias,
             a.Description,
             a.MacAddress,
-            a.Status,
+            ContractValues.ToWindows(a.ConnectionState)?.ToString(CultureInfo.InvariantCulture) ?? "",
             a.Connected,
             a.HasLinkSpeedBps ? a.LinkSpeedBps : null,
             a.SpeedDuplex,
@@ -301,7 +306,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             Manufacturer = a.Manufacturer,
             PhysicalAdapter = a.HasPhysicalAdapter ? a.PhysicalAdapter : null,
             NetEnabled = a.HasNetEnabled ? a.NetEnabled : null,
-            NetConnectionStatus = a.HasNetConnectionStatus ? a.NetConnectionStatus : null,
+            NetConnectionStatus = ContractValues.ToWindows(a.ConnectionState),
             Hidden = a.Hidden,
             Virtual = a.Virtual,
             Medium = a.Medium switch
@@ -366,7 +371,7 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
             WindowsChargePercent = b.HasWindowsChargePercent ? b.WindowsChargePercent : null,
             DesignVoltageMv = b.HasDesignVoltageMv ? b.DesignVoltageMv : null,
             Critical = b.HasCritical ? b.Critical : null,
-            ManufactureDate = b.ManufactureDate,
+            ManufactureDate = CimDate(b.ManufactureDate),
             WindowsStatus = b.WindowsStatus,
             WindowsDeviceId = b.WindowsDeviceId,
             Capabilities = b.HasCapabilities ? b.Capabilities : null,
@@ -397,14 +402,15 @@ public sealed class GrpcDomainReadSource : IAgentDomainReadSource, IDisposable
         {
             RealTimeProtection = s.Defender.HasRealTimeProtection ? s.Defender.RealTimeProtection : null,
             TamperProtected = s.Defender.HasTamperProtected ? s.Defender.TamperProtected : null,
-            PuaProtection = s.Defender.HasPuaProtection ? s.Defender.PuaProtection : null,
-            NetworkProtection = s.Defender.HasNetworkProtection ? s.Defender.NetworkProtection : null,
-            CloudProtection = s.Defender.HasCloudProtection ? s.Defender.CloudProtection : null,
-            AsrRules = s.Defender.AsrRules.Select(r => (r.Id, r.Action)).ToList(),
+            PuaProtection = ContractValues.ToWindows(s.Defender.PuaProtection),
+            NetworkProtection = ContractValues.ToWindows(s.Defender.NetworkProtection),
+            CloudProtection = ContractValues.ToWindows(s.Defender.CloudProtection),
+            AsrRules = s.Defender.AsrRules.Select(r => (r.Id, Action: ContractValues.ToWindows(r.Mode)))
+                .Where(r => r.Action is not null).Select(r => (r.Id, r.Action!.Value)).ToList(),
         },
         AntivirusProducts: s.AntivirusProducts.Select(a => new AntivirusProductFact(
             a.DisplayName,
-            a.ProductState)).ToList(),
+            ContractValues.ToWindows(a))).ToList(),
         EncryptedVolumes: s.EncryptedVolumes.Select(v => new VolumeEncryptionFact(
             v.MountPoint,
             v.Protected,
