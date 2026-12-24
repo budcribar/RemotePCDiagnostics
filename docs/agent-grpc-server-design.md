@@ -9,7 +9,7 @@ This document records the selected direction for the elevated RPCD Agent: expose
 The gRPC transport, contract, server, client adapter, CI workflow, and domain interfaces are **implemented and merged on `main`**:
 
 - **Transport spike (`tools/prototypes/AgentGrpcSpike/`):** validated Kestrel HTTP/2 over Windows named pipes and Linux Unix domain sockets with zero-reflection peer identity.
-- **`agent_control.proto` v1 contract (`docs/proposals/agent_control.proto`, #541/#542/#546/#549):** OS-neutral domain reads (no WQL on the wire), `repeated ReadProblem problems` for partial reads, canonical `OperationTimeouts`, and `ReadOnlyOpsInterceptor` enforcing the exact 21-method standard-user allowlist.
+- **`agent_control.proto` v1 contract (`src/RemotePCDiagnostics.Agent.Grpc/Protos/agent_control.proto`, #541/#542/#546/#549):** OS-neutral domain reads (no WQL on the wire), `repeated ReadProblem problems` for partial reads, canonical `OperationTimeouts`, and `ReadOnlyOpsInterceptor` enforcing the exact 21-method standard-user allowlist.
 - **Zero-reflection IPC transport (`src/RemotePCDiagnostics.Agent.Grpc/Transport/`, #542/#551):** `IpcEndPoint`, `IpcConnectionListenerFactory` (Windows named pipe + Linux UDS `SO_PEERCRED`), `PeerIdentity`, and clean idempotent `StreamConnectionContext` teardown.
 - **Domain read mappers (`src/RemotePCDiagnostics.Agent.Grpc.Reads/`, #543/#549):** `CoreReadMappers` and `DomainSnapshotBuilders` with `ReadProblem` partial-read helpers.
 - **Operation tracking (`src/RemotePCDiagnostics.Agent.Grpc.Operations/`, #544):** `OperationTracker` with `operation_id` idempotency, numbered `OperationUpdate` replay, 1-hour `TimeProvider` TTL retention, firmware package dedup, and caller-scoped cancellation.
@@ -55,7 +55,7 @@ The local service should expose typed operations, not a generic command/shell en
 
 ## The local gRPC contract
 
-The contract is [`docs/proposals/agent_control.proto`](proposals/agent_control.proto) (`rpcd.agent.v1`, a draft that nothing serves yet). It covers every current Admin Pipe operation; each RPC names the operation it replaces. It is separate from `agent.proto`, which is shared with the relay/admin service. The header of the file has the rules in full. In short:
+The contract is [`src/RemotePCDiagnostics.Agent.Grpc/Protos/agent_control.proto`](../src/RemotePCDiagnostics.Agent.Grpc/Protos/agent_control.proto) (`rpcd.agent.v1`). It covers every Agent operation; it is separate from `agent.proto`, which is shared with the relay/admin service. The header of the file has the rules in full. In short:
 
 - **Typed operations only.** No executable names, command lines, WQL or script text from the app. `run_command` becomes one RPC per tool family, covering what `AdminCommandAllowlist` lets through on Windows and Linux. Four requests still carry strings the Agent passes on as arguments (script arguments, uninstaller arguments, and the two updates' relaunch arguments), each checked against the Agent's own allowlist.
 - **One outcome message.** Every operation ends in an `OperationOutcome`: from a unary call, in the last update of a stream, and in `GetOperationStatus`. An app that lost its connection can therefore still get an audit report, a firmware result or the list of apps that stayed installed.

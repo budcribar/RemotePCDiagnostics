@@ -1,6 +1,9 @@
-using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
+using Google.Protobuf;
+using Grpc.Core;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Bios;
 using RemotePCDiagnostics.Core.Osquery;
@@ -967,71 +970,59 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, wuaApiFactory: () => wua);
 
-        var pipeName = $"rpd-bios-raw-{Guid.NewGuid():N}";
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            biosOperations: ops);
+        await using var harness = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        using var rawChannel = IpcChannelFactory.Create(harness.EndPoint.Address);
+        var rawClient = new RemotePCDiagnostics.Agent.Grpc.V1.AgentControl.AgentControlClient(rawChannel);
 
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        await using (var rawPipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous))
+        var badIds = new string[]
         {
-            await rawPipe.ConnectAsync(10_000, cts.Token);
+            "",
+            "   ",
+            "not-a-guid",
+            "00000000-0000-0000-0000-000000000000",
+            "748279c7-4309-452c-8b30-e02ec52e498f;calc.exe",
+        };
 
-            var badIds = new string?[]
+        foreach (var badId in badIds)
+        {
+            using var call = rawClient.InstallFirmware(new RemotePCDiagnostics.Agent.Grpc.V1.InstallFirmwareRequest
             {
-                null,
-                "",
-                "   ",
-                "not-a-guid",
-                "00000000-0000-0000-0000-000000000000",
-                "748279c7-4309-452c-8b30-e02ec52e498f;calc.exe",
-            };
-
-            foreach (var badId in badIds)
+                OperationId = Guid.NewGuid().ToString("N"),
+                WindowsUpdate = new RemotePCDiagnostics.Agent.Grpc.V1.WindowsUpdateFirmware { UpdateId = badId },
+            }, cancellationToken: cts.Token);
+            var rejected = false;
+            try
             {
-                await AdminPipeFraming.WriteFrameAsync(
-                    rawPipe,
-                    new AdminPipeRequest(AdminPipeFraming.OpBiosInstallWua, BiosWuaUpdateId: badId),
-                    cts.Token);
-                var resp = await AdminPipeFraming.ReadFrameAsync<AdminPipeResponse>(rawPipe, cts.Token);
-                Assert.NotNull(resp);
-                Assert.False(resp.Ok);
-                Assert.False(resp.Allowed);
-                Assert.NotNull(resp.BiosWuaOutcome);
-                Assert.False(resp.BiosWuaOutcome.Succeeded);
+                await foreach (var update in call.ResponseStream.ReadAllAsync(cts.Token))
+                {
+                    if (update.Outcome?.Result is { Ok: false })
+                        rejected = true;
+                }
             }
-
-            // Also verify null BiosInstall over raw pipe fails closed.
-            await AdminPipeFraming.WriteFrameAsync(
-                rawPipe,
-                new AdminPipeRequest(AdminPipeFraming.OpBiosRunInstaller, BiosInstall: null),
-                cts.Token);
-            var nullInstallResp = await AdminPipeFraming.ReadFrameAsync<AdminPipeResponse>(rawPipe, cts.Token);
-            Assert.NotNull(nullInstallResp);
-            Assert.False(nullInstallResp.Ok);
-            Assert.False(nullInstallResp.Allowed);
+            catch (RpcException ex) when (ex.StatusCode is StatusCode.InvalidArgument or StatusCode.FailedPrecondition)
+            {
+                rejected = true;
+            }
+            Assert.True(rejected, $"Expected bad UpdateId '{badId}' to be rejected.");
         }
 
-        await serverTask;
-
-        // Also test AdminPipeClient pre-check for Guid.Empty
-        await using var server2 = await StartPipeAsync(agentLauncher, ops, cts.Token);
-        var client2 = server2.Bridge;
+        // Also verify missing firmware target over raw gRPC fails closed.
+        using (var call = rawClient.InstallFirmware(new RemotePCDiagnostics.Agent.Grpc.V1.InstallFirmwareRequest
         {
+            OperationId = Guid.NewGuid().ToString("N"),
+        }, cancellationToken: cts.Token))
+        {
+            var ex = await Assert.ThrowsAsync<RpcException>(async () =>
             {
-                var emptyRes = await client2.InstallBiosWindowsUpdateAsync(Guid.Empty, ct: cts.Token);
-                Assert.False(emptyRes.Succeeded);
-                Assert.Contains("non-empty", emptyRes.Message, StringComparison.OrdinalIgnoreCase);
-            }
-
-
+                await foreach (var _ in call.ResponseStream.ReadAllAsync(cts.Token)) { }
+            });
+            Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
         }
+
+        // Also test GrpcElevatedCommandBridge pre-check for Guid.Empty
+        var emptyRes = await harness.Bridge.InstallBiosWindowsUpdateAsync(Guid.Empty, ct: cts.Token);
+        Assert.False(emptyRes.Succeeded);
+        Assert.Contains("non-empty", emptyRes.Message, StringComparison.OrdinalIgnoreCase);
 
         Assert.Empty(wua.Criteria);
         Assert.Empty(agentLauncher.Calls);
@@ -1360,24 +1351,26 @@ public sealed class BiosAgentElevationTests
             Guid.NewGuid(),
             unattended: false,
             voice: false);
-        AdminPipeServer? activeServer = null;
-        Task? serverTask = null;
+        GrpcTestHarness? activeHarness = null;
 
         using var elevation = new ElevationService(
             session,
             isProcessElevated: () => false,
             customConnector: async (req, token) =>
             {
-                activeServer = new AdminPipeServer(
-                    new AdminPipeServerOptions
+                activeHarness = await GrpcTestHarness.StartAsync(
+                    new AgentControlHandlerDependencies
                     {
-                        PipeName = req.PipeName,
-                        ExpectedClientPid = req.ParentPid,
+                        ProcessLauncher = agentLauncher,
+                        BiosOperations = ops,
                     },
-                    launcher: agentLauncher,
-                    biosOperations: ops);
-                serverTask = activeServer.RunSingleSessionAsync(token);
-                return await AdminPipeClient.ConnectAsync(req.PipeName, TimeSpan.FromSeconds(10), token);
+                    token,
+                    endpointAddress: req.PipeName);
+                var grpcSession = await GrpcBridgeFactory.ConnectAndVerifyAsync(
+                    req.PipeName,
+                    new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(10) },
+                    ct: token);
+                return grpcSession.Bridge;
             });
 
         // Disconnected: all 3 BIOS ops throw AdminRequiredException containing AdminRepairHint.
@@ -1418,9 +1411,8 @@ public sealed class BiosAgentElevationTests
 
         // Disconnect and confirm subsequent calls throw AdminRequiredException again.
         elevation.Dispose();
-        if (serverTask is not null)
-            await serverTask;
-        activeServer?.Dispose();
+        if (activeHarness is not null)
+            await activeHarness.DisposeAsync();
 
         Assert.False(elevation.IsAdminHelperConnected);
         await Assert.ThrowsAsync<AdminRequiredException>(() => elevation.SuspendBitLockerAsync("C:", cts.Token));
@@ -1439,59 +1431,45 @@ public sealed class BiosAgentElevationTests
     }
 
     [Fact]
-    public async Task AdminPipeFraming_BiosRequestsAndResponses_RoundTripJsonCleanly()
+    public void GrpcProto_BiosRequestsAndOutcomes_RoundTripCleanlyWithoutArbitraryCommandOrSerialFields()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var ms = new MemoryStream();
+        var req = new RemotePCDiagnostics.Agent.Grpc.V1.InstallFirmwareRequest
+        {
+            OperationId = "op-bios-1",
+            TimeoutMs = 180_000,
+            VendorInstaller = new RemotePCDiagnostics.Agent.Grpc.V1.VendorBiosInstaller
+            {
+                VendorId = "framework",
+                InstallMode = RemotePCDiagnostics.Agent.Grpc.V1.BiosInstallMode.FrameworkCabCapsule,
+                PackagePath = "/tmp/capsule.cab",
+                ExpectedSha256 = new string('f', 64),
+                AllowReboot = false,
+                InfRelativePath = "firmware.inf",
+            },
+        };
 
-        var installReq = new BiosAgentInstallRequest(
-            VendorId: "framework",
-            InstallMode: BiosAgentInstallModes.FrameworkCabCapsule,
-            PackagePath: "/tmp/capsule.cab",
-            ExpectedSha256: new string('f', 64),
-            AllowReboot: false,
-            InfRelativePath: "firmware.inf",
-            TimeoutMs: 180_000);
+        var outcome = new RemotePCDiagnostics.Agent.Grpc.V1.OperationOutcome
+        {
+            Result = new RemotePCDiagnostics.Agent.Grpc.V1.OperationResult { Ok = true, ExitCode = 3010 },
+            VendorFirmware = new RemotePCDiagnostics.Agent.Grpc.V1.VendorFirmwareDetail { Executed = true, LogTail = "Staged OK" },
+        };
 
-        var pipeReq = new AdminPipeRequest(
-            Op: AdminPipeFraming.OpBiosRunInstaller,
-            TimeoutMs: 180_000,
-            BiosSystemDrive: "C:",
-            BiosInstall: installReq,
-            BiosWuaUpdateId: "748279c7-4309-452c-8b30-e02ec52e498f");
+        var reqBytes = req.ToByteArray();
+        var outcomeBytes = outcome.ToByteArray();
 
-        var pipeResp = new AdminPipeResponse(
-            Ok: true,
-            Allowed: true,
-            Elevated: true,
-            HelperPid: 1234,
-            ExitCode: 3010,
-            BiosBitLocker: new BiosAgentBitLockerResult(true, true, 0, null),
-            BiosInstallResult: new BiosAgentInstallResult(true, true, 3010, false, "Staged OK", null),
-            BiosWuaOutcome: new BiosWuaInstallOutcome(true, 2, true, "Installed firmware."));
+        // Verify descriptor has no serial_number or arbitrary command_line field
+        var fieldNames = RemotePCDiagnostics.Agent.Grpc.V1.InstallFirmwareRequest.Descriptor.Fields.InDeclarationOrder()
+            .Concat(RemotePCDiagnostics.Agent.Grpc.V1.VendorBiosInstaller.Descriptor.Fields.InDeclarationOrder())
+            .Select(f => f.Name)
+            .ToList();
+        Assert.DoesNotContain("serial_number", fieldNames, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("command_line", fieldNames, StringComparer.OrdinalIgnoreCase);
 
-        await AdminPipeFraming.WriteFrameAsync(ms, pipeReq, cts.Token);
-        await AdminPipeFraming.WriteFrameAsync(ms, pipeResp, cts.Token);
+        var decodedReq = RemotePCDiagnostics.Agent.Grpc.V1.InstallFirmwareRequest.Parser.ParseFrom(reqBytes);
+        var decodedOutcome = RemotePCDiagnostics.Agent.Grpc.V1.OperationOutcome.Parser.ParseFrom(outcomeBytes);
 
-        // Verify raw wire JSON has no serialNumber or arbitrary commandLine field
-        var rawWire = Encoding.UTF8.GetString(ms.ToArray());
-        Assert.DoesNotContain("serialNumber", rawWire, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("commandLine", rawWire, StringComparison.OrdinalIgnoreCase);
-
-        ms.Position = 0;
-        var decodedReq = await AdminPipeFraming.ReadFrameAsync<AdminPipeRequest>(ms, cts.Token);
-        var decodedResp = await AdminPipeFraming.ReadFrameAsync<AdminPipeResponse>(ms, cts.Token);
-
-        Assert.NotNull(decodedReq);
-        Assert.Equal(AdminPipeFraming.OpBiosRunInstaller, decodedReq.Op);
-        Assert.Equal("C:", decodedReq.BiosSystemDrive);
-        Assert.Equal(installReq, decodedReq.BiosInstall);
-        Assert.Equal("748279c7-4309-452c-8b30-e02ec52e498f", decodedReq.BiosWuaUpdateId);
-
-        Assert.NotNull(decodedResp);
-        Assert.Equal(pipeResp.BiosBitLocker, decodedResp.BiosBitLocker);
-        Assert.Equal(pipeResp.BiosInstallResult, decodedResp.BiosInstallResult);
-        Assert.Equal(pipeResp.BiosWuaOutcome, decodedResp.BiosWuaOutcome);
+        Assert.Equal(req, decodedReq);
+        Assert.Equal(outcome, decodedOutcome);
     }
 
     // -------------------------------------------------------------------------
@@ -1723,42 +1701,37 @@ public sealed class BiosAgentElevationTests
         var agentLauncher = CreateGuardedLauncher();
         var ops = new AgentBiosOperations(agentLauncher, wuaApiFactory: () => wua);
 
-        var pipeName = $"rpd-bios-guid-{Guid.NewGuid():N}";
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher: agentLauncher,
-            biosOperations: ops);
+        await using var harness = await StartPipeAsync(agentLauncher, ops, cts.Token);
+        using var rawChannel = IpcChannelFactory.Create(harness.EndPoint.Address);
+        var rawClient = new RemotePCDiagnostics.Agent.Grpc.V1.AgentControl.AgentControlClient(rawChannel);
 
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        await using (var rawPipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous))
+        using var call = rawClient.InstallFirmware(new RemotePCDiagnostics.Agent.Grpc.V1.InstallFirmwareRequest
         {
-            await rawPipe.ConnectAsync(10_000, cts.Token);
+            OperationId = Guid.NewGuid().ToString("N"),
+            WindowsUpdate = new RemotePCDiagnostics.Agent.Grpc.V1.WindowsUpdateFirmware { UpdateId = badGuid },
+        }, cancellationToken: cts.Token);
 
-            await AdminPipeFraming.WriteFrameAsync(
-                rawPipe,
-                new AdminPipeRequest(AdminPipeFraming.OpBiosInstallWua, BiosWuaUpdateId: badGuid),
-                cts.Token);
-
-            var resp = await AdminPipeFraming.ReadFrameAsync<AdminPipeResponse>(rawPipe, cts.Token);
-            Assert.NotNull(resp);
-            Assert.False(resp.Ok);
-            Assert.False(resp.Allowed);
-            Assert.NotNull(resp.BiosWuaOutcome);
-            Assert.False(resp.BiosWuaOutcome.Succeeded);
+        var rejected = false;
+        try
+        {
+            await foreach (var update in call.ResponseStream.ReadAllAsync(cts.Token))
+            {
+                if (update.Outcome?.Result is { Ok: false })
+                    rejected = true;
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode is StatusCode.InvalidArgument or StatusCode.FailedPrecondition)
+        {
+            rejected = true;
         }
 
-        await serverTask;
+        Assert.True(rejected);
         Assert.Empty(wua.Criteria);
         Assert.Empty(agentLauncher.Calls);
     }
 
     [Fact]
-    public async Task AdminPipeClient_MidCallCancellation_PropagatesCancellationAndKeepsThePipeInStep()
+    public async Task GrpcBridge_MidCallCancellation_PropagatesCancellationAndKeepsThePipeInStep()
     {
         using var testCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

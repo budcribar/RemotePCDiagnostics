@@ -456,27 +456,29 @@ public sealed class BiosE2eTier1SecurityAndElevationTests
                 violations.Add($"{Path.GetFileName(file)}: '{m.Value}'");
         }
 
-        // Also scan the BIOS dispatch and AdminPipeClient BIOS sections of AdminPipeProtocol.cs
-        var pipePath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Core", "Session", "AdminPipeProtocol.cs");
-        var pipeSource = File.ReadAllText(pipePath);
-
-        var biosHandlerIdx = pipeSource.IndexOf("HandleBiosOperationAsync", StringComparison.Ordinal);
-        Assert.True(biosHandlerIdx > 0, "HandleBiosOperationAsync not found in AdminPipeProtocol.cs.");
-        var biosHandlerEnd = pipeSource.IndexOf("private AdminPipeResponse PrepareMachine", biosHandlerIdx, StringComparison.Ordinal);
-        Assert.True(biosHandlerEnd > biosHandlerIdx, "Could not locate end of HandleBiosOperationAsync.");
-        var biosHandlerCode = StripCSharpComments(pipeSource[biosHandlerIdx..biosHandlerEnd]);
+        // Also scan the gRPC BIOS server dispatch and client bridge sections
+        var handlerPath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Agent", "Grpc", "AgentControlHandlerFactory.cs");
+        var handlerSource = File.ReadAllText(handlerPath);
+        var biosHandlerIdx = handlerSource.IndexOf("SuspendBitLockerAsync =", StringComparison.Ordinal);
+        Assert.True(biosHandlerIdx > 0, "SuspendBitLockerAsync handler not found in AgentControlHandlerFactory.cs.");
+        var biosHandlerEnd = handlerSource.IndexOf("RunSystemFileRepairAsync =", biosHandlerIdx, StringComparison.Ordinal);
+        Assert.True(biosHandlerEnd > biosHandlerIdx, "Could not locate end of BIOS handlers in AgentControlHandlerFactory.cs.");
+        var biosHandlerCode = StripCSharpComments(handlerSource[biosHandlerIdx..biosHandlerEnd]);
+        Assert.Contains("InstallFirmwareAsync", biosHandlerCode, StringComparison.Ordinal);
         foreach (Match m in forbiddenRegex.Matches(biosHandlerCode))
-            violations.Add($"AdminPipeProtocol.cs(HandleBiosOperationAsync): '{m.Value}'");
+            violations.Add($"AgentControlHandlerFactory.cs(BIOS): '{m.Value}'");
 
-        var pipeClientBiosStart = pipeSource.IndexOf("public async Task<BiosAgentBitLockerResult> SuspendBitLockerAsync", StringComparison.Ordinal);
-        Assert.True(pipeClientBiosStart > 0, "AdminPipeClient BIOS methods not found in AdminPipeProtocol.cs.");
-        var pipeClientBiosEnd = pipeSource.IndexOf("private static void ThrowIfRefused", pipeClientBiosStart, StringComparison.Ordinal);
-        Assert.True(pipeClientBiosEnd > pipeClientBiosStart, "Could not locate end of AdminPipeClient BIOS methods.");
-        var pipeClientBiosSlice = pipeSource[pipeClientBiosStart..pipeClientBiosEnd];
-        Assert.Contains("RunBiosInstallerAsync", pipeClientBiosSlice, StringComparison.Ordinal);
-        Assert.Contains("InstallBiosWindowsUpdateAsync", pipeClientBiosSlice, StringComparison.Ordinal);
-        foreach (Match m in forbiddenRegex.Matches(StripCSharpComments(pipeClientBiosSlice)))
-            violations.Add($"AdminPipeProtocol.cs(AdminPipeClient BIOS): '{m.Value}'");
+        var grpcBridgePath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Agent.Grpc.Client", "GrpcElevatedCommandBridge.cs");
+        var grpcBridgeSource = File.ReadAllText(grpcBridgePath);
+        var grpcBiosStart = grpcBridgeSource.IndexOf("public async Task<BiosAgentBitLockerResult> SuspendBitLockerAsync", StringComparison.Ordinal);
+        Assert.True(grpcBiosStart > 0, "GrpcElevatedCommandBridge BIOS methods not found.");
+        var grpcBiosEnd = grpcBridgeSource.IndexOf("public void Dispose()", grpcBiosStart, StringComparison.Ordinal);
+        Assert.True(grpcBiosEnd > grpcBiosStart, "Could not locate end of GrpcElevatedCommandBridge BIOS methods.");
+        var grpcBiosSlice = grpcBridgeSource[grpcBiosStart..grpcBiosEnd];
+        Assert.Contains("RunBiosInstallerAsync", grpcBiosSlice, StringComparison.Ordinal);
+        Assert.Contains("InstallBiosWindowsUpdateAsync", grpcBiosSlice, StringComparison.Ordinal);
+        foreach (Match m in forbiddenRegex.Matches(StripCSharpComments(grpcBiosSlice)))
+            violations.Add($"GrpcElevatedCommandBridge.cs(BIOS): '{m.Value}'");
 
         // Also scan ElevationContext.cs BIOS bridge forwarding methods
         var elevPath = Path.Combine(repoRoot, "src", "RemotePCDiagnostics.Core", "Session", "ElevationContext.cs");

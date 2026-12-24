@@ -252,8 +252,11 @@ public static class PeerIdentity
         return !string.IsNullOrWhiteSpace(name);
     }
 
-    private static string? TryGetProcessExePath(uint pid)
+    public static string? TryGetProcessExePath(uint pid)
     {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
         var hProcess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (hProcess == IntPtr.Zero)
             return null;

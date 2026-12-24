@@ -1,9 +1,10 @@
 using System.Diagnostics;
-using System.IO.Pipes;
 using System.Xml.Linq;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using RemotePCDiagnostics.Agent.Grpc;
 using RemotePCDiagnostics.Agent.Grpc.Client;
+using RemotePCDiagnostics.Agent.Grpc.Security;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Sensors;
@@ -86,35 +87,6 @@ public sealed class AdminHelperAndElevationTests
     }
 
     [Fact]
-    public async Task AdminPipeFraming_RoundTripsJsonAndHandlesEofAndOversizedPayloads()
-    {
-        using var ms = new MemoryStream();
-        var req = new AdminPipeRequest(AdminPipeFraming.OpRunCommand, "sfc.exe", ["/scannow"], 45_000);
-        await AdminPipeFraming.WriteFrameAsync(ms, req, CancellationToken.None);
-
-        ms.Position = 0;
-        var decoded = await AdminPipeFraming.ReadFrameAsync<AdminPipeRequest>(ms, CancellationToken.None);
-        Assert.NotNull(decoded);
-        Assert.Equal(AdminPipeFraming.OpRunCommand, decoded!.Op);
-        Assert.Equal("sfc.exe", decoded.FileName);
-        Assert.Equal(["/scannow"], decoded.Arguments);
-        Assert.Equal(45_000, decoded.TimeoutMs);
-
-        // Clean EOF returns null without throwing.
-        var eof = await AdminPipeFraming.ReadFrameAsync<AdminPipeRequest>(ms, CancellationToken.None);
-        Assert.Null(eof);
-
-        // Oversized length prefix throws InvalidDataException.
-        using var bad = new MemoryStream();
-        var badHeader = new byte[4];
-        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(badHeader, AdminPipeFraming.MaxFrameBytes + 1);
-        bad.Write(badHeader);
-        bad.Position = 0;
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
-            AdminPipeFraming.ReadFrameAsync<AdminPipeRequest>(bad, CancellationToken.None));
-    }
-
-    [Fact]
     public void AdminCommandAllowlist_AllowsSystemRepairToolsAndRejectsSpoofedOrArbitraryBinaries()
     {
         Assert.True(AdminCommandAllowlist.TryResolveSystemTool("sfc.exe", out var sfc));
@@ -140,42 +112,27 @@ public sealed class AdminHelperAndElevationTests
     }
 
     [Fact]
-    public async Task AdminPipeServerAndClient_ExecuteAllowlistedCommandsAndRejectDisallowedOnes()
+    public async Task GrpcServerAndClient_ExecuteAllowlistedCommandsAndRejectDisallowedOnes()
     {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
         var launcher = new RecordingLauncher((exe, args) =>
             new ProcessResult(0, $"ran:{Path.GetFileName(exe)} {string.Join(' ', args)}", ""));
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                ExpectedClientPid = Environment.ProcessId,
-            },
-            launcher);
+        await using var harness = await GrpcTestHarness.StartAsync(
+            new AgentControlHandlerDependencies { ProcessLauncher = launcher },
+            cts.Token);
 
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
+        Assert.True(harness.Bridge.IsConnected);
 
-        await using (var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token))
-        {
-            Assert.True(client.IsConnected);
-            Assert.Equal(Environment.ProcessId, client.HelperPid);
+        var allowed = await harness.Bridge.RunElevatedAsync("ipconfig.exe", ["/flushdns"], TimeSpan.FromSeconds(10), cts.Token);
+        Assert.NotNull(allowed);
+        Assert.Equal(0, allowed.ExitCode);
+        Assert.Contains("ipconfig.exe /flushdns", allowed.StdOut, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(launcher.Calls);
 
-            var allowed = await client.RunCommandAsync("ipconfig.exe", ["/flushdns"], TimeSpan.FromSeconds(10), cts.Token);
-            Assert.True(allowed.Ok);
-            Assert.True(allowed.Allowed);
-            Assert.Equal(0, allowed.ExitCode);
-            Assert.Contains("ipconfig.exe /flushdns", allowed.StdOut, StringComparison.OrdinalIgnoreCase);
-            Assert.Single(launcher.Calls);
-
-            var denied = await client.RunCommandAsync("notepad.exe", [], TimeSpan.FromSeconds(10), cts.Token);
-            Assert.False(denied.Ok);
-            Assert.False(denied.Allowed);
-            Assert.Single(launcher.Calls);
-        }
-
-        await serverTask;
+        var denied = await harness.Bridge.RunElevatedAsync("notepad.exe", [], TimeSpan.FromSeconds(10), cts.Token);
+        Assert.Null(denied);
+        Assert.Single(launcher.Calls);
     }
 
     [Theory]
@@ -183,39 +140,41 @@ public sealed class AdminHelperAndElevationTests
     [InlineData(true)]
     public async Task AgentServicePipe_GivesStandardUsersOnlyReadOps(bool clientIsAdmin)
     {
-        var pipeName = $"rpd-svc-{Guid.NewGuid():N}";
         var launcher = new RecordingLauncher((exe, args) => new ProcessResult(0, "ran", ""));
+        var journalPath = Path.Combine(Path.GetTempPath(), $"rpd-svc-{Guid.NewGuid():N}.json");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                RestrictStandardUsers = true,
-                ClientIsAdministrator = _ => clientIsAdmin,
-            },
-            launcher,
-            changeJournal: () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(Path.Combine(Path.GetTempPath(), $"{pipeName}.json"), null));
-
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        await using (var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token))
+        try
         {
-            Assert.Equal(!clientIsAdmin, client.Restricted);
+            await using var harness = await GrpcTestHarness.StartAsync(
+                new AgentControlHandlerDependencies
+                {
+                    ProcessLauncher = launcher,
+                    ChangeJournalFactory = () => new RemotePCDiagnostics.Core.Changes.FileChangeJournal(journalPath, null),
+                },
+                cts.Token,
+                restricted: !clientIsAdmin);
 
-            var run = await client.RunCommandAsync("ipconfig.exe", ["/flushdns"], TimeSpan.FromSeconds(10), cts.Token);
-            Assert.Equal(clientIsAdmin, run.Ok);
-            Assert.Equal(clientIsAdmin ? 1 : 0, launcher.Calls.Count);
-            if (!clientIsAdmin)
+            var run = await harness.Bridge.RunElevatedAsync("ipconfig.exe", ["/flushdns"], TimeSpan.FromSeconds(10), cts.Token);
+            if (clientIsAdmin)
             {
-                Assert.False(run.Allowed);
-                Assert.Contains("administrator", run.Error, StringComparison.OrdinalIgnoreCase);
+                Assert.NotNull(run);
+                Assert.Equal(0, run.ExitCode);
+                Assert.Single(launcher.Calls);
+            }
+            else
+            {
+                Assert.Null(run);
+                Assert.Empty(launcher.Calls);
+                Assert.Contains("standard-user", harness.Bridge.LastCommandError ?? "", StringComparison.OrdinalIgnoreCase);
             }
 
             // Reads still work for everyone.
-            Assert.NotNull(await client.ReadChangeJournalAsync(cts.Token));
+            Assert.NotNull(await harness.Bridge.ReadChangeJournalAsync(cts.Token));
         }
-
-        await serverTask;
+        finally
+        {
+            try { File.Delete(journalPath); } catch { }
+        }
     }
 
     [Fact]
@@ -223,186 +182,29 @@ public sealed class AdminHelperAndElevationTests
     {
         string[] changing =
         [
-            AdminPipeFraming.OpRunCommand, AdminPipeFraming.OpSelfUpdate, AdminPipeFraming.OpUpdateRpcd, AdminPipeFraming.OpSecurityAudit,
-            AdminPipeFraming.OpModuleHost, AdminPipeFraming.OpPrepareMachine, AdminPipeFraming.OpSystemSetting, AdminPipeFraming.OpRemoveAppx,
-            AdminPipeFraming.OpRunUninstaller, AdminPipeFraming.OpSetScheduledTask, AdminPipeFraming.OpJournalRemove, AdminPipeFraming.OpJournalAdd,
-            AdminPipeFraming.OpMachineTweak, AdminPipeFraming.OpAgentScript, AdminPipeFraming.OpStateWrite, AdminPipeFraming.OpBiosSuspendBitLocker,
-            AdminPipeFraming.OpBiosRunInstaller, AdminPipeFraming.OpBiosInstallWua, AdminPipeFraming.OpBiosJobStatus, AdminPipeFraming.OpCommandJobStatus,
-            AdminPipeFraming.OpCommandJobCancel,
+            "/rpcd.agent.v1.AgentControl/PrepareMachine",
+            "/rpcd.agent.v1.AgentControl/ManageService",
+            "/rpcd.agent.v1.AgentControl/ApplySystemSetting",
+            "/rpcd.agent.v1.AgentControl/ApplyMachineTweak",
+            "/rpcd.agent.v1.AgentControl/SetPowerSetting",
+            "/rpcd.agent.v1.AgentControl/SyncSystemTime",
+            "/rpcd.agent.v1.AgentControl/ManageShutdown",
+            "/rpcd.agent.v1.AgentControl/RemoveAppx",
+            "/rpcd.agent.v1.AgentControl/RunUninstaller",
+            "/rpcd.agent.v1.AgentControl/SetScheduledTask",
+            "/rpcd.agent.v1.AgentControl/RunAgentScript",
+            "/rpcd.agent.v1.AgentControl/RunSecurityAudit",
+            "/rpcd.agent.v1.AgentControl/SelfUpdate",
+            "/rpcd.agent.v1.AgentControl/UpdateRpcd",
+            "/rpcd.agent.v1.AgentControl/StartModuleHost",
+            "/rpcd.agent.v1.AgentControl/WriteState",
+            "/rpcd.agent.v1.AgentControl/AddJournalEntry",
+            "/rpcd.agent.v1.AgentControl/RemoveJournalEntry",
+            "/rpcd.agent.v1.AgentControl/SuspendBitLocker",
+            "/rpcd.agent.v1.AgentControl/InstallFirmware",
         ];
-        foreach (var op in changing)
-            Assert.False(AdminPipeServer.ReadOnlyOps.Contains(op), op);
-
-        // Exhaustive allowlist check so no new op is accidentally added without review.
-        string[] expectedReadOnly =
-        [
-            AdminPipeFraming.OpPing, AdminPipeFraming.OpCancel, AdminPipeFraming.OpReadSensors, AdminPipeFraming.OpReadDrives,
-            AdminPipeFraming.OpWmiQuery, AdminPipeFraming.OpStateRead, AdminPipeFraming.OpJournalList,
-            AdminPipeFraming.OpUpdateRpcdStatus, AdminPipeFraming.OpAgentEnrollment, AdminPipeFraming.OpDeviceEncryptionSupport,
-            AdminPipeFraming.OpAwakeAcquire, AdminPipeFraming.OpAwakeRelease, AdminPipeFraming.OpAwakeStatus,
-        ];
-        Assert.Equal(expectedReadOnly.OrderBy(x => x, StringComparer.OrdinalIgnoreCase),
-            AdminPipeServer.ReadOnlyOps.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
-    }
-
-    [Theory]
-    [InlineData(AdminPipeClient.LocalSystemSidValue, 4200u, 4200u, null, true)]                                   // SYSTEM pipe + matching Agent service PID
-    [InlineData(AdminPipeClient.BuiltinAdministratorsSidValue, 4200u, 4200u, null, true)]                         // Admins pipe + matching Agent service PID
-    [InlineData(AdminPipeClient.LocalSystemSidValue, 4200u, null, AdminPipeClient.LocalSystemSidValue, true)]     // SYSTEM pipe + server process running as LocalSystem
-    [InlineData("S-1-5-21-1000-2000-3000-1001", 4200u, 4200u, AdminPipeClient.LocalSystemSidValue, false)]        // User-owned pipe (squatter)
-    [InlineData(null, 4200u, 4200u, AdminPipeClient.LocalSystemSidValue, false)]                                  // Missing pipe owner
-    [InlineData(AdminPipeClient.LocalSystemSidValue, null, 4200u, null, false)]                                   // Server PID lookup failed
-    [InlineData(AdminPipeClient.LocalSystemSidValue, 0u, 4200u, null, false)]                                     // Zero server PID
-    [InlineData(AdminPipeClient.BuiltinAdministratorsSidValue, 9999u, 4200u, "S-1-5-21-1000-2000-3000-1001", false)] // Non-SYSTEM user process squatting
-    [InlineData(AdminPipeClient.LocalSystemSidValue, 9999u, 4200u, null, false)]                                  // Server PID != service PID and token unreadable (fail closed)
-    public void AdminPipeClient_VerifyPipeServerIdentity_BlocksPipeSquatting(
-        string? ownerSid,
-        uint? serverPid,
-        uint? servicePid,
-        string? serverUserSid,
-        bool expectedAllowed)
-    {
-        var problem = AdminPipeClient.VerifyPipeServerIdentity(
-            ElevationService.ServiceAdminPipeName,
-            ownerSid,
-            serverPid,
-            servicePid,
-            serverUserSid);
-        if (expectedAllowed)
-            Assert.Null(problem);
-        else
-            Assert.NotNull(problem);
-    }
-
-    [Fact]
-    public async Task AdminPipeClient_ConnectAsync_RejectsSquattedSystemPipeBeforePing()
-    {
-        var pipeName = $"rpd-squat-{Guid.NewGuid():N}";
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions { PipeName = pipeName },
-            new RecordingLauncher());
-
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        var ex = await Assert.ThrowsAsync<IOException>(() =>
-            AdminPipeClient.ConnectAsync(
-                pipeName,
-                TimeSpan.FromSeconds(10),
-                cts.Token,
-                requireSystemOwnedPipe: true,
-                pipeServerVerifier: _ => "The pipe is hosted by an untrusted process."));
-        Assert.Contains("untrusted process", ex.Message, StringComparison.OrdinalIgnoreCase);
-
-        await serverTask;
-    }
-
-    [Fact]
-    public async Task AdminPipeClient_ConnectAsync_AcceptsVerifiedSystemPipe()
-    {
-        var pipeName = $"rpd-verified-{Guid.NewGuid():N}";
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions { PipeName = pipeName },
-            new RecordingLauncher());
-
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        await using (var client = await AdminPipeClient.ConnectAsync(
-            pipeName,
-            TimeSpan.FromSeconds(10),
-            cts.Token,
-            requireSystemOwnedPipe: true,
-            pipeServerVerifier: _ => null))
-        {
-            Assert.True(client.IsConnected);
-            Assert.True((await client.PingAsync(cts.Token)).Ok);
-        }
-
-        await serverTask;
-    }
-
-    [Theory]
-    [InlineData(1u, 1u, true)]                                                       // Active console user
-    [InlineData(2u, 2u, true)]                                                       // Switched console user
-    [InlineData(1u, 2u, false)]                                                      // Disconnected / background session
-    [InlineData(1u, AdminPipeServer.NoActiveConsoleSessionId, false)]                // No console user logged on (boot)
-    [InlineData(1u, null, false)]                                                    // Console session unknown
-    [InlineData(0u, 0u, false)]                                                      // Session 0 is never an interactive desktop user
-    [InlineData(null, 1u, false)]                                                    // Client session lookup failed
-    public void AdminPipeServer_VerifyActiveConsoleSession_ChecksSessionMatch(
-        uint? clientSessionId,
-        uint? activeConsoleSessionId,
-        bool expectedAllowed)
-    {
-        var (allowed, reason) = AdminPipeServer.VerifyActiveConsoleSession(clientSessionId, activeConsoleSessionId);
-        Assert.Equal(expectedAllowed, allowed);
-        if (!expectedAllowed)
-            Assert.False(string.IsNullOrWhiteSpace(reason));
-    }
-
-    [Fact]
-    public async Task AdminPipeServer_RequireActiveConsoleSession_BlocksBackgroundSessionsAndHandlesUserSwitch()
-    {
-        var pipeName = $"rpd-session-{Guid.NewGuid():N}";
-        uint clientSession = 1;
-        uint activeConsoleSession = 2; // Initially a background session (1 != 2)
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        await using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                RequireActiveConsoleSession = true,
-                SessionIdProvider = _ => (Volatile.Read(ref clientSession), Volatile.Read(ref activeConsoleSession)),
-            },
-            new RecordingLauncher());
-
-        var serverTask = server.RunUntilCancelledAsync(cts.Token);
-
-        // 1. Background session (1 != 2) is rejected immediately on connect.
-        await Assert.ThrowsAnyAsync<IOException>(() =>
-            AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token));
-
-        // 2. Active console user (session 2 == 2) connects and succeeds.
-        Volatile.Write(ref clientSession, 2u);
-        await using (var activeClient = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token))
-        {
-            Assert.True((await activeClient.PingAsync(cts.Token)).Ok);
-
-            // 3. Console switches to session 3 while session 2 is still connected: next request is dropped.
-            Volatile.Write(ref activeConsoleSession, 3u);
-            await Assert.ThrowsAnyAsync<IOException>(() => activeClient.PingAsync(cts.Token));
-        }
-
-        // 4. New active console user (session 3 == 3) connects cleanly with zero restart.
-        Volatile.Write(ref clientSession, 3u);
-        await using (var switchedClient = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token))
-        {
-            Assert.True((await switchedClient.PingAsync(cts.Token)).Ok);
-        }
-
-        cts.Cancel();
-        await serverTask;
-    }
-
-    [Theory]
-    [InlineData(true, AdminPipeServer.TokenElevationTypeFull, null, true)]      // Elevated admin
-    [InlineData(true, AdminPipeServer.TokenElevationTypeDefault, null, true)]   // Admin with UAC off
-    [InlineData(false, AdminPipeServer.TokenElevationTypeLimited, true, true)]  // Un-elevated UAC split-token admin
-    [InlineData(false, AdminPipeServer.TokenElevationTypeLimited, false, false)] // Split-token non-admin (e.g. Backup Operator)
-    [InlineData(false, AdminPipeServer.TokenElevationTypeFull, null, false)]    // Elevated split-token non-admin
-    [InlineData(false, AdminPipeServer.TokenElevationTypeLimited, null, false)] // Split-token linked lookup failed (fail closed)
-    [InlineData(false, AdminPipeServer.TokenElevationTypeDefault, null, false)] // Standard user
-    [InlineData(false, null, null, false)]                                      // Elevation type query failed (fail closed)
-    public void AdminPipeServer_EvaluateTokenIsAdministrator_HandlesUacSplitTokens(
-        bool currentTokenHasEnabledAdmin,
-        int? elevationType,
-        bool? linkedTokenHasEnabledAdmin,
-        bool expectedIsAdmin)
-    {
-        Assert.Equal(expectedIsAdmin,
-            AdminPipeServer.EvaluateTokenIsAdministrator(currentTokenHasEnabledAdmin, elevationType, linkedTokenHasEnabledAdmin));
+        foreach (var method in changing)
+            Assert.False(ReadOnlyOpsInterceptor.AllowedMethods.Contains(method), method);
     }
 
     [Fact]
@@ -496,27 +298,6 @@ public sealed class AdminHelperAndElevationTests
         service.State = AgentServiceState.NotInstalled;
         Assert.False(elevation.AgentReady);
         Assert.False(elevation.AgentStopped);
-    }
-
-    [Fact]
-    public async Task AdminPipeServer_RejectsUnverifiedClientProcessImmediately()
-    {
-        var pipeName = $"rpd-reject-{Guid.NewGuid():N}";
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var server = new AdminPipeServer(
-            new AdminPipeServerOptions
-            {
-                PipeName = pipeName,
-                CustomClientVerifier = _ => (false, "spoofed client"),
-            },
-            new RecordingLauncher());
-
-        var serverTask = server.RunSingleSessionAsync(cts.Token);
-
-        await Assert.ThrowsAnyAsync<IOException>(() =>
-            AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(5), cts.Token));
-
-        await serverTask;
     }
 
     [Fact]
@@ -616,23 +397,22 @@ public sealed class AdminHelperAndElevationTests
             group: "Acme-PC");
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        AdminPipeServer? activeServer = null;
-        Task? serverTask = null;
+        GrpcTestHarness? activeHarness = null;
 
         using var elevation = new ElevationService(
             session,
             isProcessElevated: () => false,
             customConnector: async (req, token) =>
             {
-                activeServer = new AdminPipeServer(
-                    new AdminPipeServerOptions
-                    {
-                        PipeName = req.PipeName,
-                        ExpectedClientPid = req.ParentPid,
-                    },
-                    new RecordingLauncher());
-                serverTask = activeServer.RunSingleSessionAsync(token);
-                return await AdminPipeClient.ConnectAsync(req.PipeName, TimeSpan.FromSeconds(10), token);
+                activeHarness = await GrpcTestHarness.StartAsync(
+                    new AgentControlHandlerDependencies { ProcessLauncher = new RecordingLauncher() },
+                    token,
+                    endpointAddress: req.PipeName);
+                var grpcSession = await GrpcBridgeFactory.ConnectAndVerifyAsync(
+                    req.PipeName,
+                    new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(10) },
+                    ct: token);
+                return grpcSession.Bridge;
             });
 
         var changedCount = 0;
@@ -650,9 +430,8 @@ public sealed class AdminHelperAndElevationTests
         Assert.True(changedCount >= 1);
 
         elevation.Dispose();
-        if (serverTask is not null)
-            await serverTask;
-        activeServer?.Dispose();
+        if (activeHarness is not null)
+            await activeHarness.DisposeAsync();
     }
 
     [Fact]
@@ -819,28 +598,32 @@ public sealed class AdminHelperAndElevationTests
         Assert.Contains("no custom uninstall action", scriptText);
     }
 
-    // The agent service starts the app with --admin-pipe=<name> on its command line (AgentHubSession.StartHostProcess).
-    // Missing it made every Admin "Start Diagnostics" start the helper with a UAC prompt instead of using the service's pipe.
+    private static async Task<IElevatedCommandBridge> ConnectTestGrpcBridgeAsync(string pipeName, TimeSpan timeout, CancellationToken ct)
+    {
+        var session = await GrpcBridgeFactory.ConnectAndVerifyAsync(
+            pipeName,
+            new IpcChannelOptions { ConnectTimeout = timeout },
+            ct: ct).ConfigureAwait(false);
+        return session.Bridge;
+    }
+
     [Fact]
-    public async Task AdminPipeServer_ListensAgainAfterTheClientDrops()
+    public async Task GrpcServer_ListensAgainAfterTheClientDrops()
     {
         var pipeName = $"rpd-again-{Guid.NewGuid():N}";
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        await using var server = new AdminPipeServer(
-            new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new RecordingLauncher());
-        var serverTask = server.RunUntilCancelledAsync(cts.Token);
+        await using var harness = await GrpcTestHarness.StartAsync(
+            new AgentControlHandlerDependencies { ProcessLauncher = new RecordingLauncher() },
+            cts.Token,
+            endpointAddress: pipeName);
 
-        await using (var first = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token))
+        using (var first = await GrpcBridgeFactory.ConnectAndVerifyAsync(pipeName, new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(10) }, ct: cts.Token))
         {
-            Assert.True((await first.PingAsync(cts.Token)).Ok);
+            Assert.True(first.Compatibility.IsCompatible);
         }
 
-        await using var second = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cts.Token);
-        Assert.True((await second.PingAsync(cts.Token)).Ok);
-
-        cts.Cancel();
-        await serverTask;
+        using var second = await GrpcBridgeFactory.ConnectAndVerifyAsync(pipeName, new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(10) }, ct: cts.Token);
+        Assert.True(second.Compatibility.IsCompatible);
     }
 
     [Fact]
@@ -849,28 +632,26 @@ public sealed class AdminHelperAndElevationTests
         var pipeName = $"rpd-rejoin-{Guid.NewGuid():N}";
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
 
-        await using var firstServer = new AdminPipeServer(
-            new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new RecordingLauncher());
-        var firstTask = firstServer.RunSingleSessionAsync(cts.Token);
+        var firstHarness = await GrpcTestHarness.StartAsync(
+            new AgentControlHandlerDependencies { ProcessLauncher = new RecordingLauncher() },
+            cts.Token,
+            endpointAddress: pipeName);
 
-        using var elevation = new ElevationService(new SessionContext(SessionMode.Local), initialPipeName: pipeName);
+        using var elevation = new ElevationService(
+            new SessionContext(SessionMode.Local),
+            initialPipeName: pipeName,
+            bridgeConnector: ConnectTestGrpcBridgeAsync);
         Assert.True(await WaitUntilAsync(() => elevation.IsAdminHelperConnected, TimeSpan.FromSeconds(10)));
 
-        await firstServer.DisposeAsync();
-        try { await firstTask; } catch { }
+        await firstHarness.DisposeAsync();
         try { await elevation.ReadAgentEnrollmentAsync(cts.Token); } catch { }
         Assert.False(elevation.IsAdminHelperConnected);
 
-        await using var secondServer = new AdminPipeServer(
-            new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new RecordingLauncher());
-        var secondTask = secondServer.RunSingleSessionAsync(CancellationToken.None);
+        await using var secondHarness = await GrpcTestHarness.StartAsync(
+            new AgentControlHandlerDependencies { ProcessLauncher = new RecordingLauncher() },
+            cts.Token,
+            endpointAddress: pipeName);
         Assert.True(await WaitUntilAsync(() => elevation.IsAdminHelperConnected, TimeSpan.FromSeconds(12)));
-
-        cts.Cancel();
-        secondServer.Dispose();
-        try { await secondTask; } catch { }
     }
 
     [Fact]
@@ -880,55 +661,47 @@ public sealed class AdminHelperAndElevationTests
         var keptPipe = $"rpd-back-{Guid.NewGuid():N}";
         var previousEvery = ElevationService.ReturnToPipeEveryLoops;
         ElevationService.ReturnToPipeEveryLoops = 1;
-        AdminPipeServer? helperServer = null;
-        Task? helperTask = null;
+        GrpcTestHarness? helperHarness = null;
+        var helperDisconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
             using var elevation = new ElevationService(
                 new SessionContext(SessionMode.Local),
                 isProcessElevated: () => false,
                 initialPipeName: keptPipe,
+                bridgeConnector: ConnectTestGrpcBridgeAsync,
                 customConnector: async (req, token) =>
                 {
-                    helperServer = new AdminPipeServer(
-                        new AdminPipeServerOptions { PipeName = req.PipeName, ExpectedClientPid = req.ParentPid },
-                        new RecordingLauncher());
-                    helperTask = helperServer.RunSingleSessionAsync(CancellationToken.None);
-                    return await AdminPipeClient.ConnectAsync(req.PipeName, TimeSpan.FromSeconds(10), token);
+                    helperHarness = await GrpcTestHarness.StartAsync(
+                        new AgentControlHandlerDependencies { ProcessLauncher = new RecordingLauncher() },
+                        token,
+                        endpointAddress: req.PipeName,
+                        onClientDisconnected: () => helperDisconnected.TrySetResult());
+                    return await ConnectTestGrpcBridgeAsync(req.PipeName, TimeSpan.FromSeconds(10), token);
                 });
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             Assert.True((await elevation.EnableAdminModeAsync(cts.Token)).Success);
             Assert.StartsWith("rpd-admin-", elevation.ConnectedPipeName);
 
-            await using var agentServer = new AdminPipeServer(
-                new AdminPipeServerOptions { PipeName = keptPipe, ExpectedClientPid = Environment.ProcessId },
-                new RecordingLauncher());
-            var agentTask = agentServer.RunSingleSessionAsync(CancellationToken.None);
+            await using var agentHarness = await GrpcTestHarness.StartAsync(
+                new AgentControlHandlerDependencies { ProcessLauncher = new RecordingLauncher() },
+                cts.Token,
+                endpointAddress: keptPipe);
 
             Assert.True(await WaitUntilAsync(() => elevation.ConnectedPipeName == keptPipe, TimeSpan.FromSeconds(15)));
             Assert.True(elevation.HasAdminCapabilities);
             // The helper's session ends once nothing runs on it, which is what ends a real helper process.
-            Assert.True(await WaitUntilAsync(() => helperTask!.IsCompleted, TimeSpan.FromSeconds(10)));
+            await helperDisconnected.Task.WaitAsync(TimeSpan.FromSeconds(10), cts.Token);
 
             elevation.Dispose();
-            agentServer.Dispose();
-            try { await agentTask; } catch { }
         }
         finally
         {
             ElevationService.ReturnToPipeEveryLoops = previousEvery;
-            helperServer?.Dispose();
+            if (helperHarness is not null)
+                await helperHarness.DisposeAsync();
         }
-    }
-
-    [Fact]
-    public void A_command_that_cannot_start_names_the_windows_error()
-    {
-        var message = AdminPipeServer.LaunchError(@"C:\Windows\System32\wevtutil.exe", new System.ComponentModel.Win32Exception(50));
-        Assert.Contains("Windows error 50", message);
-        Assert.Contains("wevtutil.exe", message);
-        Assert.Equal("boom", AdminPipeServer.LaunchError("x.exe", new InvalidOperationException("boom")));
     }
 
     [Fact]

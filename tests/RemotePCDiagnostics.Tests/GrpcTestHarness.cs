@@ -25,18 +25,30 @@ internal sealed class GrpcTestHarness : IAsyncDisposable
 
     public static async Task<GrpcTestHarness> StartAsync(
         AgentControlHandlerDependencies deps,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? endpointAddress = null,
+        bool restricted = false,
+        Action? onClientDisconnected = null,
+        AgentControlHandlers? customHandlers = null)
     {
         var id = Guid.NewGuid().ToString("N");
-        var endPoint = OperatingSystem.IsWindows()
-            ? new IpcEndPoint($"rpd-grpc-test-{id}", isNamedPipe: true)
-            : new IpcEndPoint(Path.Combine(Path.GetTempPath(), $"rpd-grpc-test-{id}.sock"), isNamedPipe: false);
+        var address = endpointAddress ?? (OperatingSystem.IsWindows()
+            ? $"rpd-grpc-test-{id}"
+            : Path.Combine(Path.GetTempPath(), $"rpd-grpc-test-{id}.sock"));
+        var endPoint = new IpcEndPoint(
+            address,
+            isNamedPipe: OperatingSystem.IsWindows(),
+            unixSocketMode: null,
+            pipeSecurityFactory: null,
+            firstPipeInstance: false,
+            postCreatePipeHandle: null,
+            onClientDisconnected: onClientDisconnected);
 
-        var handlers = AgentControlHandlerFactory.Create(deps);
+        var handlers = customHandlers ?? AgentControlHandlerFactory.Create(deps);
         var host = new AgentControlGrpcHost(
             endPoint,
             handlers,
-            interceptor: new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => false));
+            interceptor: new RemotePCDiagnostics.Agent.Grpc.Security.ReadOnlyOpsInterceptor(_ => restricted));
         await host.StartAsync(ct);
 
         var bridge = GrpcElevatedCommandBridge.Create(endPoint.Address);

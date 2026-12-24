@@ -48,6 +48,7 @@ public sealed class AgentControlHandlerDependencies
     public IProcessLauncher? ProcessLauncher { get; init; }
     public IAdminSettingsBackend? AdminSettings { get; init; }
     public IMachineTweaks? MachineTweaks { get; init; }
+    public DefenderPaths? DefenderPaths { get; init; }
     public IAgentBiosOperations? BiosOperations { get; init; }
     public Func<string, CancellationToken, Task<string>>? ModuleHostStarter { get; init; }
     public Func<IReadOnlyList<string>?, Action<int?, string?>, CancellationToken, Task<(bool Ok, string ReportCsv, string? Error)>>? SecurityAuditor { get; init; }
@@ -64,7 +65,6 @@ public sealed class AgentControlHandlerDependencies
 /// Builds <see cref="AgentControlHandlers"/> backed by the Agent's real state folder,
 /// change journal, enrollment metadata, awake coordinator, machine setup, admin settings,
 /// machine tweaks, BIOS operations, module host, security audit, updaters, sensors, and process launcher.
-/// Keeps <see cref="AdminPipeServer"/> untouched so both transports can coexist until final cutover.
 /// </summary>
 public static class AgentControlHandlerFactory
 {
@@ -311,7 +311,7 @@ public static class AgentControlHandlerFactory
                 : async (req, ct) =>
                 {
                     var tweak = ToAdminPipeTweak(req);
-                    var refusal = MachineTweakRules.Refusal(tweak);
+                    var refusal = MachineTweakRules.Refusal(tweak, deps.DefenderPaths);
                     if (refusal is not null)
                     {
                         return RefusedOutcome(refusal);
@@ -324,6 +324,7 @@ public static class AgentControlHandlerFactory
                         {
                             Ok = ok,
                             ErrorCode = ok ? ErrorCode.Unspecified : ErrorCode.Failed,
+                            StdOut = text ?? string.Empty,
                             Message = text ?? string.Empty,
                             Error = ok ? string.Empty : (text ?? "Machine tweak failed.")
                         }
@@ -911,23 +912,42 @@ public static class AgentControlHandlerFactory
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
-            if (root.TryGetProperty("on", out var on) && on.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            if (root.TryGetProperty("On", out var onStr) && onStr.ValueKind == JsonValueKind.String)
+                status.On = string.Equals(onStr.GetString(), "True", StringComparison.OrdinalIgnoreCase);
+            else if (root.TryGetProperty("on", out var on) && on.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 status.On = on.GetBoolean();
-            if (root.TryGetProperty("runningMode", out var mode) && mode.ValueKind == JsonValueKind.String)
+
+            if (root.TryGetProperty("Mode", out var modeUpper) && modeUpper.ValueKind == JsonValueKind.String)
+                status.RunningMode = modeUpper.GetString() ?? string.Empty;
+            else if (root.TryGetProperty("runningMode", out var mode) && mode.ValueKind == JsonValueKind.String)
                 status.RunningMode = mode.GetString() ?? string.Empty;
+
+            var parsedFolders = new List<string>();
+            if (root.TryGetProperty("Paths", out var pathsUpper))
+                AddStringOrArray(pathsUpper, parsedFolders);
+            else if (root.TryGetProperty("excludedFolders", out var folders))
+                AddStringOrArray(folders, parsedFolders);
+
+            var parsedProcs = new List<string>();
+            if (root.TryGetProperty("Procs", out var procsUpper))
+                AddStringOrArray(procsUpper, parsedProcs);
+            else if (root.TryGetProperty("excludedProcesses", out var procs))
+                AddStringOrArray(procs, parsedProcs);
+
             if (root.TryGetProperty("exclusionsReadable", out var readable) && readable.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
                 status.ExclusionsReadable = readable.GetBoolean();
-            if (root.TryGetProperty("excludedFolders", out var folders) && folders.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in folders.EnumerateArray())
-                    if (item.ValueKind == JsonValueKind.String && item.GetString() is { } s)
-                        status.ExcludedFolders.Add(s);
             }
-            if (root.TryGetProperty("excludedProcesses", out var procs) && procs.ValueKind == JsonValueKind.Array)
+            else
             {
-                foreach (var item in procs.EnumerateArray())
-                    if (item.ValueKind == JsonValueKind.String && item.GetString() is { } s)
-                        status.ExcludedProcesses.Add(s);
+                status.ExclusionsReadable = !parsedFolders.Concat(parsedProcs)
+                    .Any(x => x.StartsWith("N/A", StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (status.ExclusionsReadable)
+            {
+                status.ExcludedFolders.AddRange(parsedFolders);
+                status.ExcludedProcesses.AddRange(parsedProcs);
             }
         }
         catch (JsonException)
@@ -935,6 +955,18 @@ public static class AgentControlHandlerFactory
         }
 
         return status;
+
+        static void AddStringOrArray(JsonElement element, List<string> target)
+        {
+            if (element.ValueKind == JsonValueKind.String && element.GetString() is { Length: > 0 } single)
+                target.Add(single);
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in element.EnumerateArray())
+                    if (item.ValueKind == JsonValueKind.String && item.GetString() is { Length: > 0 } s)
+                        target.Add(s);
+            }
+        }
     }
 
     private static void ValidateStateFileName(string name)

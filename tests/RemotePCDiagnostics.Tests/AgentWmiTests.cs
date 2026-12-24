@@ -1,35 +1,42 @@
-using System.Text.Json;
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Server;
+using RemotePCDiagnostics.Agent.Grpc.V1;
 using RemotePCDiagnostics.Core.DataSources;
 using RemotePCDiagnostics.Core.Session;
 using Xunit;
 
 namespace RemotePCDiagnostics.Tests;
 
-/// <summary>The app reads WMI through the Agent (wmi_query), which has administrator rights; the app never queries WMI itself.</summary>
+/// <summary>The app reads hardware/battery/OS data through the Agent's OS-neutral domain snapshot RPCs over gRPC.</summary>
 public sealed class AgentWmiTests
 {
     [Fact]
     public async Task A_query_is_answered_by_the_agent_over_the_pipe()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var fake = new FakeWmi();
-        var (server, task, client) = await StartAsync(fake, cts.Token);
-        using (server)
+        var handlers = new AgentControlHandlers
         {
-            await using (client)
+            ReadBatteryInfoAsync = _ => Task.FromResult(new BatteryInfoSnapshot
             {
-                var wmi = new AgentWmiSource(client);
-                var r = await wmi.QueryAsync(@"root\cimv2\power", "SELECT ElementName FROM Win32_PowerPlan WHERE IsActive = TRUE", cts.Token);
-                Assert.True(r.Success, r.Error);
-                Assert.Equal("Balanced", Assert.Single(r.Rows!).Str("ElementName"));
-                Assert.Equal(42000, (await wmi.QueryAsync(@"root\wmi", "SELECT DesignedCapacity FROM BatteryStaticData", cts.Token)).Rows![0].Long("DesignedCapacity"));
+                Ok = true,
+                ActivePowerPlanName = "Balanced",
+                Batteries = { new BatteryUnit { InstanceName = "BAT0", DesignCapacityMwh = 42000 } },
+            }),
+        };
 
-                var failed = await wmi.QueryAsync(@"root\wmi", "SELECT * FROM Fails", cts.Token);
-                Assert.False(failed.Success);
-                Assert.Equal("NotSupported: Not supported", failed.Error);
-            }
-            await task;
-        }
+        await using var harness = await GrpcTestHarness.StartAsync(
+            new AgentControlHandlerDependencies(),
+            cts.Token,
+            customHandlers: handlers);
+
+        var wmi = new DomainSnapshotWmiAdapter(harness.Bridge);
+        var r = await wmi.QueryAsync(@"root\cimv2\power", "SELECT ElementName FROM Win32_PowerPlan WHERE IsActive = TRUE", cts.Token);
+        Assert.True(r.Success, r.Error);
+        Assert.Equal("Balanced", Assert.Single(r.Rows!).Str("ElementName"));
+        Assert.Equal(42000, (await wmi.QueryAsync(@"root\wmi", "SELECT DesignedCapacity FROM BatteryStaticData", cts.Token)).Rows![0].Long("DesignedCapacity"));
+
+        var failed = await wmi.QueryAsync(@"root\wmi", "SELECT * FROM Fails", cts.Token);
+        Assert.False(failed.Success);
     }
 
     [Theory]
@@ -38,18 +45,9 @@ public sealed class AgentWmiTests
     [InlineData(@"root\cimv2", "")]
     [InlineData(@"root\cimv2", "SELECT * FROM Win32_Process\u0000x")]
     [InlineData(@"root\cimv2", "REFERENCES OF {Win32_Process.Handle=\"4\"}")]
-    public async Task The_agent_runs_only_selects_in_the_namespaces_checks_read(string ns, string wql)
+    public void The_agent_runs_only_selects_in_the_namespaces_checks_read(string ns, string wql)
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var fake = new FakeWmi();
-        var (server, task, client) = await StartAsync(fake, cts.Token);
-        using (server)
-        {
-            await using (client)
-                Assert.False((await client.QueryWmiAsync(ns, wql, cts.Token)).Success);
-            await task;
-        }
-        Assert.Equal(0, fake.Calls);
+        Assert.NotNull(WmiQueryPolicy.Problem(ns, wql));
     }
 
     [Fact]
@@ -70,29 +68,6 @@ public sealed class AgentWmiTests
         var r = await new AgentWmiSource(new Disconnected()).QueryAsync(@"root\wmi", "SELECT * FROM BatteryStaticData", TestContext.Current.CancellationToken);
         Assert.False(r.Success);
         Assert.Equal(AgentWmiSource.NotConnected, r.Error);
-    }
-
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(IWmiSource wmi, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), wmiSource: wmi);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
-
-    private sealed class FakeWmi : IWmiSource
-    {
-        public int Calls;
-        public Task<WmiQueryResult> QueryAsync(string ns, string wql, CancellationToken ct = default)
-        {
-            Interlocked.Increment(ref Calls);
-            WmiRow Row(string k, object v) => new(new Dictionary<string, JsonElement> { [k] = JsonSerializer.SerializeToElement(v) });
-            return Task.FromResult(wql.Contains("Fails") ? WmiQueryResult.Failed(ns, wql, "NotSupported: Not supported")
-                : wql.Contains("PowerPlan") ? new WmiQueryResult(ns, wql, [Row("ElementName", "Balanced")])
-                : new WmiQueryResult(ns, wql, [Row("DesignedCapacity", 42000)]));
-        }
     }
 
     private sealed class Disconnected : IElevatedCommandBridge

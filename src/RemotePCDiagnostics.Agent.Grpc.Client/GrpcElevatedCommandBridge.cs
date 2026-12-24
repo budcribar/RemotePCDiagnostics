@@ -36,7 +36,11 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     private readonly GrpcChannel? _channel;
     private readonly bool _ownsChannel;
     private volatile bool _disposed;
+    private volatile bool _disconnected;
+    private volatile bool _startedBiosJob;
     private string? _lastError;
+
+    public event Action? Disconnected;
 
     /// <summary>
     /// Creates a bridge over an existing <see cref="GrpcChannel"/>.
@@ -67,9 +71,24 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     public static GrpcElevatedCommandBridge Create(string endpoint, IpcChannelOptions? options = null) =>
         new(IpcChannelFactory.Create(endpoint, options), ownsChannel: true);
 
-    public bool IsConnected => !_disposed;
+    public bool IsConnected => !_disposed && !_disconnected;
+
+    public bool StartedBiosJob => _startedBiosJob;
 
     public string? LastCommandError => Volatile.Read(ref _lastError);
+
+    private void NoteRpcException(RpcException ex)
+    {
+        var transportLost = ex.StatusCode == StatusCode.Unavailable ||
+            (ex.StatusCode == StatusCode.Internal &&
+             (ex.Status.DebugException is HttpRequestException or IOException ||
+              ex.Status.Detail.Contains("Error starting gRPC call", StringComparison.OrdinalIgnoreCase)));
+        if (transportLost && !_disconnected)
+        {
+            _disconnected = true;
+            try { Disconnected?.Invoke(); } catch { }
+        }
+    }
 
     /// <summary>
     /// Queries <c>GetStatus</c> and validates the Agent's <c>contract_version</c>.
@@ -120,6 +139,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         }
         catch (RpcException ex)
         {
+            NoteRpcException(ex);
             SetLastError(OperationOutcomeMapper.FromRpcException(ex).Error);
             return null;
         }
@@ -795,11 +815,10 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
                 var defender = await _client.ReadDefenderStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
                 var json = JsonSerializer.Serialize(new
                 {
-                    on = defender.On,
-                    runningMode = defender.RunningMode,
-                    exclusionsReadable = defender.ExclusionsReadable,
-                    excludedFolders = defender.ExcludedFolders,
-                    excludedProcesses = defender.ExcludedProcesses,
+                    On = defender.On ? "True" : "False",
+                    Mode = defender.RunningMode,
+                    Paths = defender.ExclusionsReadable ? (IReadOnlyList<string>)defender.ExcludedFolders : ["N/A"],
+                    Procs = defender.ExclusionsReadable ? (IReadOnlyList<string>)defender.ExcludedProcesses : [],
                 });
                 return new AdminPipeResponse(
                     Ok: true,
@@ -994,6 +1013,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             req.TimeoutMs = timeoutMs.Value;
 
         var cursor = new WatchOperationCursor(opId);
+        _startedBiosJob = true;
         try
         {
             using var call = _client.InstallFirmware(req, cancellationToken: ct);
@@ -1095,6 +1115,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             req.TimeoutMs = timeoutMs.Value;
 
         var cursor = new WatchOperationCursor(opId);
+        _startedBiosJob = true;
         try
         {
             using var call = _client.InstallFirmware(req, cancellationToken: ct);

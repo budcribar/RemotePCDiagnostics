@@ -714,9 +714,11 @@ public sealed class AgentControlGrpcService : AgentControl.AgentControlBase
     {
         OperationTracker.ValidateOperationId(request.OperationId);
         if (request.SourceCase == InstallFirmwareRequest.SourceOneofCase.WindowsUpdate &&
-            !Guid.TryParseExact(request.WindowsUpdate.UpdateId, "D", out _))
+            (request.WindowsUpdate.UpdateId is not { Length: 36 } updateIdRaw ||
+             !Guid.TryParseExact(updateIdRaw, "D", out var parsedUpdateId) ||
+             parsedUpdateId == Guid.Empty))
         {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "WindowsUpdateFirmware.update_id must be a GUID in hyphenated 'D' format."));
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "WindowsUpdateFirmware.update_id must be a non-empty 36-character GUID in hyphenated 'D' format."));
         }
         var firmwareKey = FirmwareDeduplicationKey.FromRequest(request);
 

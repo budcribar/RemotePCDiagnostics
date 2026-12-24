@@ -116,12 +116,6 @@ internal sealed class RpcdRemoteUpdater : IRpcdHubUpdater, IDisposable
         UpdatedUtc = DateTimeOffset.UtcNow,
     };
 
-    public void Bind(AdminPipeServerOptions options)
-    {
-        options.StartUpdate = (request, relaunch, _) => Task.FromResult(Start(request, relaunch));
-        options.ReadUpdate = requestId => Current(requestId);
-    }
-
     public RpcdUpdateStatus? Current(string? requestId)
     {
         if (_stagingError is not null && !TryPrepareStaging())

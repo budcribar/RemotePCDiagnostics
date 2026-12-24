@@ -6,7 +6,7 @@ namespace RemotePCDiagnostics.Core.Session;
 
 /// <summary>
 /// Checks a staged or installed Host folder. Admin repair mode is hosted by
-/// <c>RemotePCDiagnostics.Agent.exe --mode=helper</c> and speaks <see cref="AdminPipeFraming"/>;
+/// <c>RemotePCDiagnostics.Agent.exe --mode=helper</c> and serves <c>rpcd.agent.v1.AgentControl</c> over gRPC;
 /// there is no separate Admin helper executable.
 /// </summary>
 public static class PackageVerifier
@@ -185,9 +185,10 @@ public static class PackageVerifier
                 stdoutTask = proc.StandardOutput.ReadToEndAsync();
                 stderrTask = proc.StandardError.ReadToEndAsync();
                 using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                var connector = bridgeConnector ?? (static async (name, timeout, ct) =>
-                    await AdminPipeClient.ConnectAsync(name, timeout, ct).ConfigureAwait(false));
-                var connectTask = Task.Run(() => connector(pipeName, TimeSpan.FromSeconds(20), connectCts.Token));
+                if (bridgeConnector is null)
+                    return PackageProbeResult.Fail($"Expected {expected}. Found: no gRPC bridge connector was provided.");
+
+                var connectTask = Task.Run(() => bridgeConnector(pipeName, TimeSpan.FromSeconds(20), connectCts.Token));
                 var deadline = Environment.TickCount64 + 20_000;
                 while (!connectTask.IsCompleted && Environment.TickCount64 < deadline)
                 {
@@ -212,10 +213,9 @@ public static class PackageVerifier
                 var client = connectTask.GetAwaiter().GetResult();
                 try
                 {
-                    if (!client.IsConnected || (client is AdminPipeClient apc && apc.HelperPid != proc.Id))
+                    if (!client.IsConnected)
                     {
-                        var helperPid = client is AdminPipeClient a ? a.HelperPid.ToString(CultureInfo.InvariantCulture) : "(custom)";
-                        return PackageProbeResult.Fail($"Expected {expected}. Found: connected={client.IsConnected}, helperPid={helperPid}, agentPid={proc.Id}.");
+                        return PackageProbeResult.Fail($"Expected {expected}. Found: connected={client.IsConnected}, agentPid={proc.Id}.");
                     }
                 }
                 finally

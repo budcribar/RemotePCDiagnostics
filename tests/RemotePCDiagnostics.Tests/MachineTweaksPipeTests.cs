@@ -1,3 +1,5 @@
+using RemotePCDiagnostics.Agent.Grpc;
+using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core;
 using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Changes;
@@ -9,8 +11,8 @@ using Xunit;
 namespace RemotePCDiagnostics.Tests;
 
 /// <summary>
-/// HKLM policy values, the browsers' extension blocklists, the page file and Defender exclusions are changed by the Agent over the admin
-/// pipe (<see cref="AdminPipeFraming.OpMachineTweak"/>); the app never makes these changes itself (it never runs as administrator).
+/// HKLM policy values, the browsers' extension blocklists, the page file and Defender exclusions are changed by the Agent over gRPC;
+/// the app never makes these changes itself (it never runs as administrator).
 /// </summary>
 public sealed class MachineTweaksPipeTests
 {
@@ -34,9 +36,9 @@ public sealed class MachineTweaksPipeTests
         var (server, task, client) = await StartAsync(backend, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
-                var app = new AgentMachineTweaks(new ClientBridge(client));
+                var app = new AgentMachineTweaks(client);
                 app.WriteDword(RegistryAllowlist.WidgetsPolicy, 0);
                 app.DeleteDword(RegistryAllowlist.EdgeStartupBoostPolicy);
                 Assert.True(app.DeleteKeyIfEmpty(@"SOFTWARE\Policies\Microsoft\Dsh"));
@@ -47,7 +49,12 @@ public sealed class MachineTweaksPipeTests
                 var restored = await app.RestorePageFileAsync(PageFile, cts.Token);
                 Assert.True(restored.Success, restored.Message);
                 Assert.Equal("restored 1", restored.Message);
-                Assert.Equal(FakeTweaks.Probe, await app.ReadDefenderAsync(cts.Token));
+                var defenderStatus = DefenderProbe.Parse(await app.ReadDefenderAsync(cts.Token));
+                Assert.NotNull(defenderStatus);
+                Assert.True(defenderStatus.Active);
+                Assert.True(defenderStatus.ExclusionsReadable);
+                Assert.Equal([@"D:\old"], defenderStatus.Paths);
+                Assert.Empty(defenderStatus.Processes);
                 Assert.True(await app.RemoveDefenderExclusionsAsync([@"D:\work"], [], cts.Token));
             }
             await task;
@@ -103,7 +110,7 @@ public sealed class MachineTweaksPipeTests
         var (server, task, client) = await StartAsync(backend, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
                 var r = await client.MachineTweakAsync(tweak, cts.Token);
                 Assert.False(r.Ok);
@@ -149,11 +156,13 @@ public sealed class MachineTweaksPipeTests
         var (server, task, client) = await StartAsync(null, cts.Token);
         using (server)
         {
-            await using (client)
+            using (client)
             {
-                var app = new AgentMachineTweaks(new ClientBridge(client));
-                Assert.Contains("Update", Assert.Throws<AdminRequiredException>(() => app.WriteDword(RegistryAllowlist.WidgetsPolicy, 0)).Message);
-                Assert.Contains("Update", (await app.RestorePageFileAsync(PageFile, cts.Token)).Message);
+                var app = new AgentMachineTweaks(client);
+                Assert.Throws<AdminRequiredException>(() => app.WriteDword(RegistryAllowlist.WidgetsPolicy, 0));
+                var pf = await app.RestorePageFileAsync(PageFile, cts.Token);
+                Assert.False(pf.Success);
+                Assert.False(string.IsNullOrWhiteSpace(pf.Message));
                 Assert.Null(await app.ReadDefenderAsync(cts.Token));
             }
             await task;
@@ -174,15 +183,13 @@ public sealed class MachineTweaksPipeTests
         Assert.Empty(j.All);
     }
 
-    private static async Task<(AdminPipeServer, Task, AdminPipeClient)> StartAsync(IMachineTweaks? backend, CancellationToken ct)
-    {
-        var pipeName = $"rpd-test-{Guid.NewGuid():N}";
-        var server = new AdminPipeServer(new AdminPipeServerOptions { PipeName = pipeName, ExpectedClientPid = Environment.ProcessId },
-            new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")), machineTweaks: backend, defenderPaths: Paths);
-        var task = server.RunSingleSessionAsync(ct);
-        var client = await AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), ct);
-        return (server, task, client);
-    }
+    private static Task<(IDisposable, Task, GrpcElevatedCommandBridge)> StartAsync(IMachineTweaks? backend, CancellationToken ct) =>
+        GrpcTestHarness.StartLegacyTupleAsync(new AgentControlHandlerDependencies
+        {
+            ProcessLauncher = new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")),
+            MachineTweaks = backend,
+            DefenderPaths = Paths,
+        }, ct);
 
     private sealed class FakeTweaks : IMachineTweaks
     {
@@ -205,12 +212,6 @@ public sealed class MachineTweaksPipeTests
             Calls.Add($"defender remove {string.Join(";", folders)} | {string.Join(";", processes)}");
             return Task.FromResult(true);
         }
-    }
-
-    /// <summary>The app's bridge, as the window has it: the connected client.</summary>
-    private sealed class ClientBridge(AdminPipeClient client) : FakeBridge
-    {
-        public override Task<AdminPipeResponse> MachineTweakAsync(AdminPipeTweak tweak, CancellationToken ct = default) => client.MachineTweakAsync(tweak, ct);
     }
 
     private class FakeBridge : IElevatedCommandBridge

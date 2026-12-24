@@ -86,7 +86,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     private readonly string _baseDirectory;
     private readonly string? _installedAgentExePath;
     private readonly Func<bool> _isProcessElevated;
-    private readonly Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? _customConnector;
+    private readonly Func<AdminHelperStartRequest, CancellationToken, Task<IElevatedCommandBridge>>? _customConnector;
     private readonly Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? _bridgeConnector;
     private readonly bool _canStartHelper;
     private readonly IAgentService? _agentService;
@@ -105,7 +105,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         ILogger? log = null,
         string? baseDirectory = null,
         Func<bool>? isProcessElevated = null,
-        Func<AdminHelperStartRequest, CancellationToken, Task<AdminPipeClient>>? customConnector = null,
+        Func<AdminHelperStartRequest, CancellationToken, Task<IElevatedCommandBridge>>? customConnector = null,
         string? initialPipeName = null,
         string? installedAgentExePath = null,
         bool canStartHelper = true,
@@ -252,7 +252,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
 
     private bool IsRestrictedClient
     {
-        get { lock (_stateLock) return _client is AdminPipeClient apc && apc.Restricted; }
+        get { lock (_stateLock) return _client is { Restricted: true }; }
     }
 
     bool IElevatedCommandBridge.IsConnected => IsAdminHelperConnected;
@@ -387,22 +387,17 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 previous = _client;
                 previousProc = _helperProcess;
                 _client = client;
-                _connectedPipeName = client is AdminPipeClient apc ? apc.PipeName : pipeName;
+                _connectedPipeName = pipeName;
                 _helperProcess = spawned;
             }
 
+            if (previous is not null)
+                previous.Disconnected -= OnHelperDisconnected;
             await DisposeBridgeAsync(previous).ConfigureAwait(false);
             TryTerminateHelper(previousProc);
 
-            if (client is AdminPipeClient pipeClient)
-            {
-                pipeClient.Disconnected += OnHelperDisconnected;
-                _log.Info($"[elevation] Admin Repair Mode connected (helperPid={pipeClient.HelperPid}, elevated={pipeClient.HelperIsElevated}).");
-            }
-            else
-            {
-                _log.Info("[elevation] Admin Repair Mode connected via custom bridge.");
-            }
+            client.Disconnected += OnHelperDisconnected;
+            _log.Info($"[elevation] Admin Repair Mode connected via '{pipeName}'.");
             NotifyChanged();
             return new ElevationResult(true, false, "Admin Repair Mode enabled. Deep system repairs are unlocked.");
         }
@@ -622,11 +617,11 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
         bool requireSystemOwnedPipe,
         CancellationToken ct)
     {
+        _ = requireSystemOwnedPipe;
         if (_bridgeConnector is not null)
             return await _bridgeConnector(pipeName, timeout, ct).ConfigureAwait(false);
 
-        return await AdminPipeClient.ConnectAsync(pipeName, timeout, ct, _log,
-            requireSystemOwnedPipe: requireSystemOwnedPipe).ConfigureAwait(false);
+        throw new InvalidOperationException("No elevated gRPC bridge connector is configured.");
     }
 
     private static async Task DisposeBridgeAsync(IElevatedCommandBridge? bridge)
@@ -669,18 +664,13 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             {
                 previous = _client;
                 _client = client;
-                _connectedPipeName = client is AdminPipeClient apc ? apc.PipeName : pipeName;
+                _connectedPipeName = pipeName;
             }
+            if (previous is not null)
+                previous.Disconnected -= OnHelperDisconnected;
             await DisposeBridgeAsync(previous).ConfigureAwait(false);
-            if (client is AdminPipeClient pipeClient)
-            {
-                pipeClient.Disconnected += OnHelperDisconnected;
-                _log?.Info($"[elevation] Connected to initial admin pipe '{pipeName}' (helperPid={pipeClient.HelperPid}, elevated={pipeClient.HelperIsElevated}, restricted={pipeClient.Restricted}).");
-            }
-            else
-            {
-                _log?.Info($"[elevation] Connected to initial admin endpoint '{pipeName}' via custom bridge.");
-            }
+            client.Disconnected += OnHelperDisconnected;
+            _log?.Info($"[elevation] Connected to initial admin endpoint '{pipeName}' (restricted={client.Restricted}).");
             NotifyChanged();
             return true;
         }
@@ -818,7 +808,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             currentPipeName = _connectedPipeName;
         }
         if (current is null || string.Equals(currentPipeName, pipeName, StringComparison.OrdinalIgnoreCase)
-            || (current is AdminPipeClient curPipe && curPipe.StartedBiosJob))
+            || current.StartedBiosJob)
             return;
         if (!await _enableGate.WaitAsync(0).ConfigureAwait(false)) return;
         try
@@ -830,9 +820,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             }
             catch { return; } // Still down: try again later, quietly.
 
-            var backRestricted = back is AdminPipeClient bp && bp.Restricted;
-            var currentRestricted = current is AdminPipeClient cp && cp.Restricted;
-            if (backRestricted && !currentRestricted)
+            if (back.Restricted && !current.Restricted)
             {
                 Volatile.Write(ref _keptPipeOnlyReads, 1);
                 _log?.Info($"[elevation] Agent pipe '{pipeName}' is back but only serves reads to this user; staying in Admin Repair Mode.");
@@ -851,7 +839,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 else
                 {
                     _client = back;
-                    _connectedPipeName = back is AdminPipeClient apc ? apc.PipeName : pipeName;
+                    _connectedPipeName = pipeName;
                     helperProc = _helperProcess;
                     _helperProcess = null;
                 }
@@ -862,8 +850,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
                 return;
             }
 
-            if (current is AdminPipeClient oldPipe) oldPipe.Disconnected -= OnHelperDisconnected;
-            if (back is AdminPipeClient newPipe) newPipe.Disconnected += OnHelperDisconnected;
+            current.Disconnected -= OnHelperDisconnected;
+            back.Disconnected += OnHelperDisconnected;
             _log?.Info($"[elevation] Agent pipe '{pipeName}' is back; leaving Admin Repair Mode.");
             NotifyChanged();
             _ = CloseHelperWhenIdleAsync(current, helperProc);
@@ -877,14 +865,7 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     /// <summary>A call that read the old client just before the switch finishes on it; the helper closes after that.</summary>
     private static async Task CloseHelperWhenIdleAsync(IElevatedCommandBridge helper, Process? helperProc)
     {
-        if (helper is AdminPipeClient apc)
-        {
-            await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
-            var deadline = DateTime.UtcNow + TimeSpan.FromHours(4);
-            while ((!apc.IsIdle || apc.StartedBiosJob) && apc.IsConnected && DateTime.UtcNow < deadline)
-                await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
-            if (apc.StartedBiosJob) return; // Closing would end the flash: the helper ends with the app.
-        }
+        if (helper.StartedBiosJob) return; // Closing would end the flash: the helper ends with the app.
         try { await DisposeBridgeAsync(helper).ConfigureAwait(false); } catch { }
         TryTerminateHelper(helperProc);
     }
@@ -951,8 +932,8 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
             _helperProcess = null;
         }
 
-        if (client is AdminPipeClient pipeClient)
-            pipeClient.Disconnected -= OnHelperDisconnected;
+        if (client is not null)
+            client.Disconnected -= OnHelperDisconnected;
         if (client is IDisposable disposable)
             disposable.Dispose();
         TryTerminateHelper(proc);

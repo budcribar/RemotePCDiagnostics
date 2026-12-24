@@ -147,7 +147,7 @@ internal static class GrpcBridgeMappers
             AdminPipeSetting.HibernateType => new SystemSettingRequest
             {
                 OperationId = operationId,
-                HibernationFileType = string.Equals(setting.Text, "reduced", StringComparison.OrdinalIgnoreCase)
+                HibernationFileType = (setting.Number == 1 || string.Equals(setting.Text, "reduced", StringComparison.OrdinalIgnoreCase))
                     ? HibernationFileType.Reduced
                     : HibernationFileType.Full,
             },

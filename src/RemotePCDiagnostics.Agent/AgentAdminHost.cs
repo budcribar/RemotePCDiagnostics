@@ -303,7 +303,7 @@ internal static class AgentAdminHost
                 "1",
                 StringComparison.OrdinalIgnoreCase);
             var expectedClientExe = allowTestParent
-                ? AdminPipeServer.TryQueryProcessImagePath((uint)parentPid)
+                ? RemotePCDiagnostics.Agent.Grpc.Transport.PeerIdentity.TryGetProcessExePath((uint)parentPid)
                 : Path.Combine(AppContext.BaseDirectory, "RemotePCDiagnostics.Host.exe");
 #else
             var expectedClientExe = Path.Combine(AppContext.BaseDirectory, "RemotePCDiagnostics.Host.exe");

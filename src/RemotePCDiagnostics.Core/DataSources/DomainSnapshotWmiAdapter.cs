@@ -177,6 +177,18 @@ public sealed partial class DomainSnapshotWmiAdapter(IAgentDomainReadSource doma
                 ("DesignCapacity", b.DesignCapacityMwh),
                 ("FullChargeCapacity", b.FullChargeCapacityMwh))).ToList(), ct).ConfigureAwait(false),
 
+            "win32_powerplan" => await FromBattery(wmiNamespace, wql, "active_power_plan", d =>
+                string.IsNullOrEmpty(d.ActivePowerPlanName) && string.IsNullOrEmpty(d.ActivePowerPlanGuid)
+                    ? []
+                    : [Row(("ElementName", d.ActivePowerPlanName), ("InstanceID", d.ActivePowerPlanGuid), ("IsActive", true))], ct).ConfigureAwait(false),
+
+            "batterystaticdata" => await FromBattery(wmiNamespace, wql, "batteries", d => d.Batteries.Select(b => Row(
+                ("InstanceName", b.InstanceName),
+                ("ManufactureName", b.Manufacturer),
+                ("DeviceName", b.Name),
+                ("SerialNumber", b.SerialNumber),
+                ("DesignedCapacity", b.DesignCapacityMwh))).ToList(), ct).ConfigureAwait(false),
+
             "batterystatus" => await FromBattery(wmiNamespace, wql, "ac_online", d => d.AcOnline.HasValue ? [Row(
                 ("PowerOnline", d.AcOnline.Value))] : [], ct).ConfigureAwait(false),
 

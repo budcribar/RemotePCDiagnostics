@@ -284,8 +284,11 @@ public sealed class GrpcElevatedCommandBridgeCompleteTests
 
         var defender = await bridge.MachineTweakAsync(new AdminPipeTweak(AdminPipeTweak.DefenderRead));
         Assert.True(defender.Ok);
-        Assert.Contains("\"on\":true", defender.StdOut, StringComparison.Ordinal);
-        Assert.Contains("Normal", defender.StdOut, StringComparison.Ordinal);
+        var parsedDefender = RemotePCDiagnostics.Core.Optimizations.DefenderProbe.Parse(defender.StdOut);
+        Assert.NotNull(parsedDefender);
+        Assert.True(parsedDefender.Active);
+        Assert.True(parsedDefender.ExclusionsReadable);
+        Assert.Equal([@"C:\code"], parsedDefender.Paths);
 
         var devDrive = await bridge.MachineTweakAsync(new AdminPipeTweak(AdminPipeTweak.DevDriveCreate, Number: 50, Text: "S-1-5-21"));
         Assert.True(devDrive.Ok);

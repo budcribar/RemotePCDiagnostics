@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="..\..\docs\proposals\agent_control.proto" Link="Protos\agent_control.proto" GrpcServices="Both" />
+    <Protobuf Include="Protos\agent_control.proto" GrpcServices="Both" />
   </ItemGroup>
 
   <ItemGroup>
