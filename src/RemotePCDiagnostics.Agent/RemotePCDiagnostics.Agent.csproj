@@ -38,6 +38,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RemotePCDiagnostics.Agent.Core\RemotePCDiagnostics.Agent.Core.csproj" />
+    <ProjectReference Include="..\RemotePCDiagnostics.Agent.Grpc.Server\RemotePCDiagnostics.Agent.Grpc.Server.csproj" />
     <ProjectReference Include="..\RemotePCDiagnostics.Core\RemotePCDiagnostics.Core.csproj" />
   </ItemGroup>
 
