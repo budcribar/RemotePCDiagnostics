@@ -78,52 +78,52 @@ service AgentControl {
   // --------------------------------------------------------------------------
   // Open to standard users
   // --------------------------------------------------------------------------
-  rpc GetStatus(google.protobuf.Empty) returns (AgentStatus);
-  rpc GetEnrollment(google.protobuf.Empty) returns (EnrollmentFacts);
+  rpc GetStatus(GetStatusRequest) returns (AgentStatus);
+  rpc GetEnrollment(GetEnrollmentRequest) returns (EnrollmentFacts);
   rpc GetUpdateStatus(UpdateStatusRequest) returns (RpcdUpdateStatus);
 
-  rpc ReadHardwareInventory(google.protobuf.Empty) returns (HardwareInventorySnapshot);
-  rpc ReadDeviceDrivers(google.protobuf.Empty) returns (DeviceDriversSnapshot);
-  rpc ReadResourceUsage(google.protobuf.Empty) returns (ResourceUsageSnapshot);
-  rpc ReadNetworkAdapters(google.protobuf.Empty) returns (NetworkAdaptersSnapshot);
-  rpc ReadSensors(google.protobuf.Empty) returns (SensorSnapshot);
-  rpc ReadDrives(google.protobuf.Empty) returns (DriveListResponse);
-  rpc ReadCrashInfo(google.protobuf.Empty) returns (CrashInfoSnapshot);
-  rpc ReadBatteryInfo(google.protobuf.Empty) returns (BatteryInfoSnapshot);
-  rpc ReadSecurityPosture(google.protobuf.Empty) returns (SecurityPostureSnapshot);
-  rpc ReadBiosSettings(google.protobuf.Empty) returns (BiosSettingsSnapshot);
-  rpc ListRestorePoints(google.protobuf.Empty) returns (RestorePointsResponse);
-  rpc ReadDeviceEncryptionSupport(google.protobuf.Empty) returns (DeviceEncryptionSupport);
+  rpc ReadHardwareInventory(ReadHardwareInventoryRequest) returns (HardwareInventorySnapshot);
+  rpc ReadDeviceDrivers(ReadDeviceDriversRequest) returns (DeviceDriversSnapshot);
+  rpc ReadResourceUsage(ReadResourceUsageRequest) returns (ResourceUsageSnapshot);
+  rpc ReadNetworkAdapters(ReadNetworkAdaptersRequest) returns (NetworkAdaptersSnapshot);
+  rpc ReadSensors(ReadSensorsRequest) returns (SensorSnapshot);
+  rpc ReadDrives(ReadDrivesRequest) returns (DriveListResponse);
+  rpc ReadCrashInfo(ReadCrashInfoRequest) returns (CrashInfoSnapshot);
+  rpc ReadBatteryInfo(ReadBatteryInfoRequest) returns (BatteryInfoSnapshot);
+  rpc ReadSecurityPosture(ReadSecurityPostureRequest) returns (SecurityPostureSnapshot);
+  rpc ReadBiosSettings(ReadBiosSettingsRequest) returns (BiosSettingsSnapshot);
+  rpc ListRestorePoints(ListRestorePointsRequest) returns (RestorePointsResponse);
+  rpc ReadDeviceEncryptionSupport(ReadDeviceEncryptionSupportRequest) returns (DeviceEncryptionSupport);
 
   rpc ReadState(ReadStateRequest) returns (ReadStateResponse);
-  rpc ListJournalEntries(google.protobuf.Empty) returns (JournalListResponse);
+  rpc ListJournalEntries(ListJournalEntriesRequest) returns (JournalListResponse);
 
   // Keep-awake leases: the only changes a standard user may make, each to the caller's own leases.
-  rpc GetAwakeStatus(google.protobuf.Empty) returns (KeepAwakeSnapshot);
+  rpc GetAwakeStatus(GetAwakeStatusRequest) returns (KeepAwakeSnapshot);
   rpc AcquireAwakeLease(AwakeLeaseRequest) returns (KeepAwakeSnapshot);
   rpc ReleaseAwakeLease(AwakeReleaseRequest) returns (KeepAwakeSnapshot);
 
   // A standard user may only cancel an operation it started itself.
-  rpc CancelOperation(OperationIdRequest) returns (CancelOperationResponse);
+  rpc CancelOperation(CancelOperationRequest) returns (CancelOperationResponse);
 
   // --------------------------------------------------------------------------
   // Everything below needs an elevated-capable caller.
   // Follow an operation after losing its call
   // --------------------------------------------------------------------------
-  rpc GetOperationStatus(OperationIdRequest) returns (OperationStatus);
+  rpc GetOperationStatus(GetOperationStatusRequest) returns (OperationStatus);
   // Sends the kept updates after after_sequence, then new ones, and ends with the outcome. NOT_FOUND when the operation isn't known.
   rpc WatchOperation(WatchOperationRequest) returns (stream OperationUpdate);
 
   // --------------------------------------------------------------------------
   // Elevated reads
   // --------------------------------------------------------------------------
-  rpc ReadDefenderStatus(google.protobuf.Empty) returns (DefenderStatus);
+  rpc ReadDefenderStatus(ReadDefenderStatusRequest) returns (DefenderStatus);
   rpc GetServiceState(ServiceStateRequest) returns (ServiceState); // Linux: systemctl is-active
 
   // --------------------------------------------------------------------------
   // Machine setup, state, journal and settings
   // --------------------------------------------------------------------------
-  rpc PrepareMachine(OperationRequest) returns (OperationOutcome);
+  rpc PrepareMachine(PrepareMachineRequest) returns (OperationOutcome);
   rpc WriteState(WriteStateRequest) returns (OperationOutcome);
   rpc AddJournalEntry(AddJournalEntryRequest) returns (OperationOutcome);
   rpc RemoveJournalEntry(RemoveJournalEntryRequest) returns (OperationOutcome);
@@ -185,7 +185,7 @@ service AgentControl {
   rpc GetSystemInfoTool(SystemInfoToolRequest) returns (OperationOutcome); // tpmtool, dsregcmd, w32tm /query
   rpc RunDiskCleanup(DiskCleanupRequest) returns (stream OperationUpdate); // cleanmgr
 
-  rpc EnableFirewall(OperationRequest) returns (OperationOutcome); // Linux: ufw --force enable
+  rpc EnableFirewall(EnableFirewallRequest) returns (OperationOutcome); // Linux: ufw --force enable
   rpc RunLinuxPackageAction(LinuxPackageActionRequest) returns (stream OperationUpdate); // apt-get, dnf, pacman, zypper, ...
   rpc RunSmartCtl(SmartCtlRequest) returns (OperationOutcome); // Linux: smartctl
   rpc SampleBlockDeviceSurface(SurfaceSampleRequest) returns (OperationOutcome); // Linux: dd to /dev/null
@@ -194,7 +194,7 @@ service AgentControl {
   // Firmware and BitLocker
   // --------------------------------------------------------------------------
   rpc SuspendBitLocker(SuspendBitLockerRequest) returns (OperationOutcome);
-  rpc RefreshFirmwareCatalog(OperationRequest) returns (OperationOutcome); // Linux: fwupdmgr refresh
+  rpc RefreshFirmwareCatalog(RefreshFirmwareCatalogRequest) returns (OperationOutcome); // Linux: fwupdmgr refresh
   // One install per firmware: a request for firmware that is already being installed (same source and same package hash and path, or same Windows Update ID) joins that install, whatever operation_id it
   // carries. The first update then names the running operation's ID; use that one from there on. A started flash is never interrupted:
   // CancelOperation answers NOT_CANCELLABLE, and at timeout_ms the operation ends as TIMED_OUT but the installer is left running, with
@@ -207,12 +207,11 @@ service AgentControl {
 // Operations
 // ============================================================================
 
-// An operation with nothing to choose.
-message OperationRequest {
+message GetOperationStatusRequest {
   string operation_id = 1;
 }
 
-message OperationIdRequest {
+message CancelOperationRequest {
   string operation_id = 1;
 }
 
@@ -327,6 +326,8 @@ message CancelOperationResponse {
 // Status, enrollment and updates
 // ============================================================================
 
+message GetStatusRequest {}
+
 message AgentStatus {
   // Goes up by one with every change to this file that ships. The app reads it before anything else. An older Agent stays connected
   // (it has to, or it couldn't be asked to update); only a feature that needs a newer version says "update the Agent".
@@ -338,6 +339,8 @@ message AgentStatus {
   int32 helper_pid = 6;
   google.protobuf.Timestamp started_at = 7;
 }
+
+message GetEnrollmentRequest {}
 
 message EnrollmentFacts {
   optional string machine_id = 1;
@@ -415,6 +418,10 @@ message UpdateRpcdRequest {
   repeated string relaunch_arguments = 7; // checked against the arguments the app starts with
 }
 
+message PrepareMachineRequest {
+  string operation_id = 1;
+}
+
 message MachineSetupDetail {
   bool state_folder_secured = 1;
   bool event_source_ready = 2;
@@ -446,6 +453,16 @@ message ReadProblem {
   string field = 1; // the snapshot field's name in this file, for example "services"
   string error = 2; // English, for the log and the check's detail, with the system's error code when it gave one
 }
+
+message ReadHardwareInventoryRequest {}
+message ReadDeviceDriversRequest {}
+message ReadResourceUsageRequest {}
+message ReadNetworkAdaptersRequest {}
+message ReadCrashInfoRequest {}
+message ReadBatteryInfoRequest {}
+message ReadSecurityPostureRequest {}
+message ReadBiosSettingsRequest {}
+message ListRestorePointsRequest {}
 
 message HardwareInventorySnapshot {
   bool ok = 1;
@@ -957,6 +974,8 @@ message SensorReading {
   string unit = 8;
 }
 
+message ReadSensorsRequest {}
+
 message SensorSnapshot {
   repeated SensorReading readings = 1;
   bool is_elevated = 2;
@@ -1043,9 +1062,13 @@ enum DriveOperationalStatus {
   DRIVE_OPERATIONAL_STATUS_IN_MAINTENANCE = 53264;
 }
 
+message ReadDrivesRequest {}
+
 message DriveListResponse {
   repeated DriveHealth drives = 1;
 }
+
+message ReadDeviceEncryptionSupportRequest {}
 
 // FveQueryDeviceEncryptionSupport's own answer; the app words the reasons from the flags.
 message DeviceEncryptionSupport {
@@ -1054,6 +1077,8 @@ message DeviceEncryptionSupport {
   uint32 support_flags = 3;
   optional bool win_re_enabled = 4;
 }
+
+message ReadDefenderStatusRequest {}
 
 message DefenderStatus {
   bool on = 1;                          // real-time protection is on and the service runs; false also when not read (real_time_protection unset)
@@ -1160,6 +1185,8 @@ message ChangeRecord {
   optional string previous_extra = 10;
 }
 
+message ListJournalEntriesRequest {}
+
 message JournalListResponse {
   repeated ChangeRecord records = 1; // a journal that can't be read is an INTERNAL error, never an empty list
 }
@@ -1187,6 +1214,8 @@ message AwakeLeaseRequest {
 message AwakeReleaseRequest {
   string work_id = 1;
 }
+
+message GetAwakeStatusRequest {}
 
 message KeepAwakeSnapshot {
   bool held = 1;
@@ -2184,6 +2213,10 @@ message DiskCleanupRequest {
   optional int32 timeout_ms = 3; // default 1,800,000
 }
 
+message EnableFirewallRequest {
+  string operation_id = 1;
+}
+
 message LinuxPackageActionRequest {
   string operation_id = 1;
   enum Action {
@@ -2248,6 +2281,10 @@ message SurfaceSampleRequest {
 message SuspendBitLockerRequest {
   string operation_id = 1;
   string system_drive = 2; // suspended for one restart
+}
+
+message RefreshFirmwareCatalogRequest {
+  string operation_id = 1;
 }
 
 message InstallFirmwareRequest {

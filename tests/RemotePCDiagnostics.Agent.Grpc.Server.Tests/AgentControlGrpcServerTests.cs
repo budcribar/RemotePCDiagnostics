@@ -109,14 +109,14 @@ public sealed class AgentControlGrpcServerTests
         using var channel = CreateChannel(endPoint);
         var client = new AgentControl.AgentControlClient(channel);
 
-        var elevatedStatus = await client.GetStatusAsync(new Empty(), headers: Headers("elevated", "admin"));
+        var elevatedStatus = await client.GetStatusAsync(new GetStatusRequest(), headers: Headers("elevated", "admin"));
         Assert.Equal(1u, elevatedStatus.ContractVersion);
         Assert.Equal("1.4.0-test", elevatedStatus.Version);
         Assert.True(elevatedStatus.Elevated);
         Assert.False(elevatedStatus.Restricted);
         Assert.Equal(["firmware.fwupd", "sensors"], elevatedStatus.Capabilities);
 
-        var restrictedStatus = await client.GetStatusAsync(new Empty(), headers: Headers("restricted", "user-a"));
+        var restrictedStatus = await client.GetStatusAsync(new GetStatusRequest(), headers: Headers("restricted", "user-a"));
         Assert.Equal(1u, restrictedStatus.ContractVersion);
         Assert.True(restrictedStatus.Restricted);
     }
@@ -150,8 +150,8 @@ public sealed class AgentControlGrpcServerTests
         var restricted = Headers("restricted", "user-a");
 
         // Allowed standard-user reads
-        Assert.True((await client.ReadSensorsAsync(new Empty(), restricted)).IsElevated);
-        Assert.NotNull(await client.ReadDrivesAsync(new Empty(), restricted));
+        Assert.True((await client.ReadSensorsAsync(new ReadSensorsRequest(), restricted)).IsElevated);
+        Assert.NotNull(await client.ReadDrivesAsync(new ReadDrivesRequest(), restricted));
         Assert.Equal("state-value", (await client.ReadStateAsync(new ReadStateRequest { Name = "settings" }, restricted)).Contents);
 
         // Denied elevated-only RPCs
@@ -160,15 +160,15 @@ public sealed class AgentControlGrpcServerTests
         Assert.Equal(StatusCode.PermissionDenied, writeEx.StatusCode);
 
         var defenderEx = await Assert.ThrowsAsync<RpcException>(async () =>
-            await client.ReadDefenderStatusAsync(new Empty(), restricted));
+            await client.ReadDefenderStatusAsync(new ReadDefenderStatusRequest(), restricted));
         Assert.Equal(StatusCode.PermissionDenied, defenderEx.StatusCode);
 
         var statusEx = await Assert.ThrowsAsync<RpcException>(async () =>
-            await client.GetOperationStatusAsync(new OperationIdRequest { OperationId = "op-1" }, restricted));
+            await client.GetOperationStatusAsync(new GetOperationStatusRequest { OperationId = "op-1" }, restricted));
         Assert.Equal(StatusCode.PermissionDenied, statusEx.StatusCode);
 
         // Allowed for elevated caller
-        Assert.True((await client.ReadDefenderStatusAsync(new Empty(), Headers("elevated", "admin"))).On);
+        Assert.True((await client.ReadDefenderStatusAsync(new ReadDefenderStatusRequest(), Headers("elevated", "admin"))).On);
     }
 
     [Fact]
@@ -298,21 +298,21 @@ public sealed class AgentControlGrpcServerTests
 
         // Restricted user-b cannot cancel user-a's operation (receives NotFound).
         var denied = await client.CancelOperationAsync(
-            new OperationIdRequest { OperationId = "op-user-a" },
+            new CancelOperationRequest { OperationId = "op-user-a" },
             headers: Headers("restricted", "user-b"));
         Assert.Equal(CancelOutcome.NotFound, denied.Outcome);
         Assert.False(startA.CancellationToken.IsCancellationRequested);
 
         // Owning user-a can cancel its own operation.
         var own = await client.CancelOperationAsync(
-            new OperationIdRequest { OperationId = "op-user-a" },
+            new CancelOperationRequest { OperationId = "op-user-a" },
             headers: Headers("restricted", "user-a"));
         Assert.Equal(CancelOutcome.Accepted, own.Outcome);
         Assert.True(startA.CancellationToken.IsCancellationRequested);
 
         // Elevated admin can cancel user-b's operation.
         var adminCancel = await client.CancelOperationAsync(
-            new OperationIdRequest { OperationId = "op-user-b" },
+            new CancelOperationRequest { OperationId = "op-user-b" },
             headers: Headers("elevated", "admin"));
         Assert.Equal(CancelOutcome.Accepted, adminCancel.Outcome);
         Assert.True(startB.CancellationToken.IsCancellationRequested);
@@ -377,7 +377,7 @@ public sealed class AgentControlGrpcServerTests
         Assert.True(updates[^1].Outcome.Result.Ok);
         Assert.Equal("No integrity violations found.", updates[^1].Outcome.Result.StdOut);
 
-        var opStatus = await client.GetOperationStatusAsync(new OperationIdRequest { OperationId = "op-sfc-1" }, elevated);
+        var opStatus = await client.GetOperationStatusAsync(new GetOperationStatusRequest { OperationId = "op-sfc-1" }, elevated);
         Assert.True(opStatus.Found);
         Assert.Equal(OperationStage.Completed, opStatus.Stage);
     }

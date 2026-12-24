@@ -62,7 +62,7 @@ public sealed class AgentControlHandlers
     public Func<OperationCallerIdentity, AwakeReleaseRequest, CancellationToken, Task<KeepAwakeSnapshot>>? ReleaseAwakeLeaseAsync { get; init; }
 
     // Machine setup, settings, tweaks, time, shutdown
-    public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? PrepareMachineAsync { get; init; }
+    public Func<PrepareMachineRequest, CancellationToken, Task<OperationOutcome>>? PrepareMachineAsync { get; init; }
     public Func<ManageServiceRequest, CancellationToken, Task<OperationOutcome>>? ManageServiceAsync { get; init; }
     public Func<SystemSettingRequest, CancellationToken, Task<OperationOutcome>>? ApplySystemSettingAsync { get; init; }
     public Func<MachineTweakRequest, CancellationToken, Task<OperationOutcome>>? ApplyMachineTweakAsync { get; init; }
@@ -112,14 +112,14 @@ public sealed class AgentControlHandlers
     public Func<PnpToolRequest, CancellationToken, Task<OperationOutcome>>? RunPnpToolAsync { get; init; }
     public Func<SystemInfoToolRequest, CancellationToken, Task<OperationOutcome>>? GetSystemInfoToolAsync { get; init; }
     public Func<DiskCleanupRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunDiskCleanupAsync { get; init; }
-    public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? EnableFirewallAsync { get; init; }
+    public Func<EnableFirewallRequest, CancellationToken, Task<OperationOutcome>>? EnableFirewallAsync { get; init; }
     public Func<LinuxPackageActionRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? RunLinuxPackageActionAsync { get; init; }
     public Func<SmartCtlRequest, CancellationToken, Task<OperationOutcome>>? RunSmartCtlAsync { get; init; }
     public Func<SurfaceSampleRequest, CancellationToken, Task<OperationOutcome>>? SampleBlockDeviceSurfaceAsync { get; init; }
 
     // Firmware & BitLocker
     public Func<SuspendBitLockerRequest, CancellationToken, Task<OperationOutcome>>? SuspendBitLockerAsync { get; init; }
-    public Func<OperationRequest, CancellationToken, Task<OperationOutcome>>? RefreshFirmwareCatalogAsync { get; init; }
+    public Func<RefreshFirmwareCatalogRequest, CancellationToken, Task<OperationOutcome>>? RefreshFirmwareCatalogAsync { get; init; }
     /// <summary>Whether this Agent can install firmware from the source; null means every source <c>InstallFirmwareAsync</c> knows.</summary>
     public Func<InstallFirmwareRequest.SourceOneofCase, bool>? HandlesFirmwareSource { get; init; }
     public Func<InstallFirmwareRequest, Action<int?, string?>, CancellationToken, Task<OperationOutcome>>? InstallFirmwareAsync { get; init; }

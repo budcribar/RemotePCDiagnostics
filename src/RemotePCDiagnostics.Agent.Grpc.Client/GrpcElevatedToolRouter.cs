@@ -98,7 +98,7 @@ internal static class GrpcElevatedToolRouter
 
             case "ufw":
                 if (args is ["--force", "enable"])
-                    return (true, ToProcessResult(await client.EnableFirewallAsync(new OperationRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.EnableFirewallAsync(new EnableFirewallRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false)), null);
                 return (false, null, "Unsupported ufw arguments.");
 
             case "apt-get":
@@ -125,7 +125,7 @@ internal static class GrpcElevatedToolRouter
 
             case "fwupdmgr":
                 if (args is ["refresh"])
-                    return (true, ToProcessResult(await client.RefreshFirmwareCatalogAsync(new OperationRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false)), null);
+                    return (true, ToProcessResult(await client.RefreshFirmwareCatalogAsync(new RefreshFirmwareCatalogRequest { OperationId = operationId }, cancellationToken: ct).ConfigureAwait(false)), null);
                 if (args.Count >= 1 && args[0] == "update")
                 {
                     var req = new InstallFirmwareRequest

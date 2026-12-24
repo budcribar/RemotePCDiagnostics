@@ -35,7 +35,7 @@ public sealed class GrpcElevatedCommandBridgeParityTests
     public async Task DomainReads_DelegateThroughBridgeClientAndFailFastWhenDisconnected()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Google.Protobuf.WellKnownTypes.Empty, ResourceUsageSnapshot>(
+        invoker.OnUnary<ReadResourceUsageRequest, ResourceUsageSnapshot>(
             "/rpcd.agent.v1.AgentControl/ReadResourceUsage",
             _ => new ResourceUsageSnapshot { Ok = true, LogicalProcessorCount = 12 });
 
@@ -59,7 +59,7 @@ public sealed class GrpcElevatedCommandBridgeParityTests
         string? cancelledOpId = null;
         string? startedOpId = null;
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<OperationIdRequest, CancelOperationResponse>("/rpcd.agent.v1.AgentControl/CancelOperation", req =>
+        invoker.OnUnary<CancelOperationRequest, CancelOperationResponse>("/rpcd.agent.v1.AgentControl/CancelOperation", req =>
         {
             cancelledOpId = req.OperationId;
             return new CancelOperationResponse { Outcome = CancelOutcome.Accepted };

@@ -482,6 +482,7 @@ field rpcd.agent.v1.BiosSettingsSnapshot.5 repeated rpcd.agent.v1.ReadProblem pr
 field rpcd.agent.v1.CalendarDate.1 int32 year
 field rpcd.agent.v1.CalendarDate.2 int32 month
 field rpcd.agent.v1.CalendarDate.3 int32 day
+field rpcd.agent.v1.CancelOperationRequest.1 string operation_id
 field rpcd.agent.v1.CancelOperationResponse.1 rpcd.agent.v1.CancelOutcome outcome
 field rpcd.agent.v1.CapturePrivacyRequest.1 string operation_id
 field rpcd.agent.v1.CapturePrivacyRequest.2 rpcd.agent.v1.CaptureCapability capability
@@ -699,6 +700,7 @@ field rpcd.agent.v1.DriverInfResult.6 bool device_updated
 field rpcd.agent.v1.DriverInfResult.7 bool no_devices_updated
 field rpcd.agent.v1.DriverInfResult.8 bool reboot_required
 field rpcd.agent.v1.DriverInfResult.9 optional string device_id
+field rpcd.agent.v1.EnableFirewallRequest.1 string operation_id
 field rpcd.agent.v1.EnrollmentFacts.1 optional string machine_id
 field rpcd.agent.v1.EnrollmentFacts.2 optional string group
 field rpcd.agent.v1.EventLogQueryRequest.1 string operation_id
@@ -713,6 +715,7 @@ field rpcd.agent.v1.ExtensionBlockChange.2 string value_name
 field rpcd.agent.v1.ExtensionBlockChange.3 string extension_id
 field rpcd.agent.v1.FirewallProfileStatus.1 rpcd.agent.v1.FirewallProfileKind profile
 field rpcd.agent.v1.FirewallProfileStatus.2 bool enabled
+field rpcd.agent.v1.GetOperationStatusRequest.1 string operation_id
 field rpcd.agent.v1.GpuInfo.1 string name
 field rpcd.agent.v1.GpuInfo.2 string driver_version
 field rpcd.agent.v1.GpuInfo.3 rpcd.agent.v1.CalendarDate driver_date
@@ -881,7 +884,6 @@ field rpcd.agent.v1.NetworkToolRequest.3 optional int32 timeout_ms
 field rpcd.agent.v1.NicResourceEntry.1 string device_id
 field rpcd.agent.v1.NicResourceEntry.2 string resource_name
 field rpcd.agent.v1.NicResourceEntry.3 rpcd.agent.v1.NicResourceKind resource_type
-field rpcd.agent.v1.OperationIdRequest.1 string operation_id
 field rpcd.agent.v1.OperationOutcome.1 rpcd.agent.v1.OperationResult result
 field rpcd.agent.v1.OperationOutcome.10 oneof(detail) rpcd.agent.v1.DevDriveDetail dev_drive
 field rpcd.agent.v1.OperationOutcome.2 oneof(detail) rpcd.agent.v1.MachineSetupDetail machine_setup
@@ -908,7 +910,6 @@ field rpcd.agent.v1.OperationOutcome.6 oneof(detail) rpcd.agent.v1.AppRemovalDet
 field rpcd.agent.v1.OperationOutcome.7 oneof(detail) rpcd.agent.v1.VendorFirmwareDetail vendor_firmware
 field rpcd.agent.v1.OperationOutcome.8 oneof(detail) rpcd.agent.v1.WindowsFirmwareDetail windows_firmware
 field rpcd.agent.v1.OperationOutcome.9 oneof(detail) rpcd.agent.v1.RegistryKeyDeleteDetail registry_key_delete
-field rpcd.agent.v1.OperationRequest.1 string operation_id
 field rpcd.agent.v1.OperationResult.1 bool ok
 field rpcd.agent.v1.OperationResult.2 rpcd.agent.v1.ErrorCode error_code
 field rpcd.agent.v1.OperationResult.3 string error
@@ -978,6 +979,7 @@ field rpcd.agent.v1.PowerSettingRequest.2 rpcd.agent.v1.PowerSettingKind setting
 field rpcd.agent.v1.PowerSettingRequest.3 optional int32 value
 field rpcd.agent.v1.PowerSettingRequest.4 optional bool activate_if_active
 field rpcd.agent.v1.PowerSettingRequest.5 optional string scheme_guid
+field rpcd.agent.v1.PrepareMachineRequest.1 string operation_id
 field rpcd.agent.v1.ProcessUsageEntry.1 int32 pid
 field rpcd.agent.v1.ProcessUsageEntry.10 int32 parent_pid
 field rpcd.agent.v1.ProcessUsageEntry.11 google.protobuf.Timestamp started_at
@@ -994,6 +996,7 @@ field rpcd.agent.v1.ReadProblem.1 string field
 field rpcd.agent.v1.ReadProblem.2 string error
 field rpcd.agent.v1.ReadStateRequest.1 string name
 field rpcd.agent.v1.ReadStateResponse.1 optional string contents
+field rpcd.agent.v1.RefreshFirmwareCatalogRequest.1 string operation_id
 field rpcd.agent.v1.RegistryDwordWrite.1 string target
 field rpcd.agent.v1.RegistryDwordWrite.2 optional int32 value
 field rpcd.agent.v1.RegistryKeyDeleteDetail.1 bool deleted
@@ -1283,6 +1286,7 @@ message rpcd.agent.v1.BiosAttribute
 message rpcd.agent.v1.BiosInfo
 message rpcd.agent.v1.BiosSettingsSnapshot
 message rpcd.agent.v1.CalendarDate
+message rpcd.agent.v1.CancelOperationRequest
 message rpcd.agent.v1.CancelOperationResponse
 message rpcd.agent.v1.CapturePrivacyRequest
 message rpcd.agent.v1.ChangeRecord
@@ -1321,10 +1325,15 @@ message rpcd.agent.v1.DriveSelfTestDetail
 message rpcd.agent.v1.DriveSelfTestRequest
 message rpcd.agent.v1.DriveSelfTestStart
 message rpcd.agent.v1.DriverInfResult
+message rpcd.agent.v1.EnableFirewallRequest
 message rpcd.agent.v1.EnrollmentFacts
 message rpcd.agent.v1.EventLogQueryRequest
 message rpcd.agent.v1.ExtensionBlockChange
 message rpcd.agent.v1.FirewallProfileStatus
+message rpcd.agent.v1.GetAwakeStatusRequest
+message rpcd.agent.v1.GetEnrollmentRequest
+message rpcd.agent.v1.GetOperationStatusRequest
+message rpcd.agent.v1.GetStatusRequest
 message rpcd.agent.v1.GpuInfo
 message rpcd.agent.v1.HardwareInventorySnapshot
 message rpcd.agent.v1.HpBatteryChargeRequest
@@ -1338,6 +1347,8 @@ message rpcd.agent.v1.LinuxFwupdUpdate
 message rpcd.agent.v1.LinuxHardeningRequest
 message rpcd.agent.v1.LinuxPackageActionRequest
 message rpcd.agent.v1.ListAllUsersPackagesRequest
+message rpcd.agent.v1.ListJournalEntriesRequest
+message rpcd.agent.v1.ListRestorePointsRequest
 message rpcd.agent.v1.LogicalDiskInfo
 message rpcd.agent.v1.MachineSetupDetail
 message rpcd.agent.v1.MachineTweakRequest
@@ -1350,9 +1361,7 @@ message rpcd.agent.v1.NetworkAdapterInventoryInfo
 message rpcd.agent.v1.NetworkAdaptersSnapshot
 message rpcd.agent.v1.NetworkToolRequest
 message rpcd.agent.v1.NicResourceEntry
-message rpcd.agent.v1.OperationIdRequest
 message rpcd.agent.v1.OperationOutcome
-message rpcd.agent.v1.OperationRequest
 message rpcd.agent.v1.OperationResult
 message rpcd.agent.v1.OperationStatus
 message rpcd.agent.v1.OperationUpdate
@@ -1365,10 +1374,24 @@ message rpcd.agent.v1.PnpToolRequest
 message rpcd.agent.v1.PnpUtilCall
 message rpcd.agent.v1.PowerCfgRequest
 message rpcd.agent.v1.PowerSettingRequest
+message rpcd.agent.v1.PrepareMachineRequest
 message rpcd.agent.v1.ProcessUsageEntry
+message rpcd.agent.v1.ReadBatteryInfoRequest
+message rpcd.agent.v1.ReadBiosSettingsRequest
+message rpcd.agent.v1.ReadCrashInfoRequest
+message rpcd.agent.v1.ReadDefenderStatusRequest
+message rpcd.agent.v1.ReadDeviceDriversRequest
+message rpcd.agent.v1.ReadDeviceEncryptionSupportRequest
+message rpcd.agent.v1.ReadDrivesRequest
+message rpcd.agent.v1.ReadHardwareInventoryRequest
+message rpcd.agent.v1.ReadNetworkAdaptersRequest
 message rpcd.agent.v1.ReadProblem
+message rpcd.agent.v1.ReadResourceUsageRequest
+message rpcd.agent.v1.ReadSecurityPostureRequest
+message rpcd.agent.v1.ReadSensorsRequest
 message rpcd.agent.v1.ReadStateRequest
 message rpcd.agent.v1.ReadStateResponse
+message rpcd.agent.v1.RefreshFirmwareCatalogRequest
 message rpcd.agent.v1.RegistryDwordWrite
 message rpcd.agent.v1.RegistryKeyDeleteDetail
 message rpcd.agent.v1.RemoveAppxRequest
@@ -1441,22 +1464,22 @@ rpc rpcd.agent.v1.AgentControl/AnalyzeCrashDump(rpcd.agent.v1.CrashDumpAnalysisR
 rpc rpcd.agent.v1.AgentControl/ApplyLinuxHardening(rpcd.agent.v1.LinuxHardeningRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ApplyMachineTweak(rpcd.agent.v1.MachineTweakRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ApplySystemSetting(rpcd.agent.v1.SystemSettingRequest) returns (rpcd.agent.v1.OperationOutcome)
-rpc rpcd.agent.v1.AgentControl/CancelOperation(rpcd.agent.v1.OperationIdRequest) returns (rpcd.agent.v1.CancelOperationResponse)
+rpc rpcd.agent.v1.AgentControl/CancelOperation(rpcd.agent.v1.CancelOperationRequest) returns (rpcd.agent.v1.CancelOperationResponse)
 rpc rpcd.agent.v1.AgentControl/CleanTempFiles(rpcd.agent.v1.CleanTempRequest) returns (rpcd.agent.v1.OperationOutcome)
-rpc rpcd.agent.v1.AgentControl/EnableFirewall(rpcd.agent.v1.OperationRequest) returns (rpcd.agent.v1.OperationOutcome)
-rpc rpcd.agent.v1.AgentControl/GetAwakeStatus(google.protobuf.Empty) returns (rpcd.agent.v1.KeepAwakeSnapshot)
-rpc rpcd.agent.v1.AgentControl/GetEnrollment(google.protobuf.Empty) returns (rpcd.agent.v1.EnrollmentFacts)
-rpc rpcd.agent.v1.AgentControl/GetOperationStatus(rpcd.agent.v1.OperationIdRequest) returns (rpcd.agent.v1.OperationStatus)
+rpc rpcd.agent.v1.AgentControl/EnableFirewall(rpcd.agent.v1.EnableFirewallRequest) returns (rpcd.agent.v1.OperationOutcome)
+rpc rpcd.agent.v1.AgentControl/GetAwakeStatus(rpcd.agent.v1.GetAwakeStatusRequest) returns (rpcd.agent.v1.KeepAwakeSnapshot)
+rpc rpcd.agent.v1.AgentControl/GetEnrollment(rpcd.agent.v1.GetEnrollmentRequest) returns (rpcd.agent.v1.EnrollmentFacts)
+rpc rpcd.agent.v1.AgentControl/GetOperationStatus(rpcd.agent.v1.GetOperationStatusRequest) returns (rpcd.agent.v1.OperationStatus)
 rpc rpcd.agent.v1.AgentControl/GetServiceState(rpcd.agent.v1.ServiceStateRequest) returns (rpcd.agent.v1.ServiceState)
-rpc rpcd.agent.v1.AgentControl/GetStatus(google.protobuf.Empty) returns (rpcd.agent.v1.AgentStatus)
+rpc rpcd.agent.v1.AgentControl/GetStatus(rpcd.agent.v1.GetStatusRequest) returns (rpcd.agent.v1.AgentStatus)
 rpc rpcd.agent.v1.AgentControl/GetSystemInfoTool(rpcd.agent.v1.SystemInfoToolRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/GetUpdateStatus(rpcd.agent.v1.UpdateStatusRequest) returns (rpcd.agent.v1.RpcdUpdateStatus)
 rpc rpcd.agent.v1.AgentControl/InstallDotNetSdk(rpcd.agent.v1.InstallDotNetSdkRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/InstallFirmware(rpcd.agent.v1.InstallFirmwareRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/InstallOsUpdates(rpcd.agent.v1.OsUpdateRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/ListAllUsersPackages(rpcd.agent.v1.ListAllUsersPackagesRequest) returns (rpcd.agent.v1.OperationOutcome)
-rpc rpcd.agent.v1.AgentControl/ListJournalEntries(google.protobuf.Empty) returns (rpcd.agent.v1.JournalListResponse)
-rpc rpcd.agent.v1.AgentControl/ListRestorePoints(google.protobuf.Empty) returns (rpcd.agent.v1.RestorePointsResponse)
+rpc rpcd.agent.v1.AgentControl/ListJournalEntries(rpcd.agent.v1.ListJournalEntriesRequest) returns (rpcd.agent.v1.JournalListResponse)
+rpc rpcd.agent.v1.AgentControl/ListRestorePoints(rpcd.agent.v1.ListRestorePointsRequest) returns (rpcd.agent.v1.RestorePointsResponse)
 rpc rpcd.agent.v1.AgentControl/ManageAudioServices(rpcd.agent.v1.AudioServicesRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ManageBatteryDrainPower(rpcd.agent.v1.BatteryDrainPowerRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ManageCoolingModes(rpcd.agent.v1.CoolingModesRequest) returns (rpcd.agent.v1.OperationOutcome)
@@ -1472,22 +1495,22 @@ rpc rpcd.agent.v1.AgentControl/ManageShutdown(rpcd.agent.v1.ShutdownRequest) ret
 rpc rpcd.agent.v1.AgentControl/ManageSystemProtection(rpcd.agent.v1.SystemProtectionRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ManageVendorDriver(rpcd.agent.v1.VendorDriverRequest) returns (stream rpcd.agent.v1.OperationUpdate)
 rpc rpcd.agent.v1.AgentControl/OptimizeVolumes(rpcd.agent.v1.OptimizeVolumesRequest) returns (stream rpcd.agent.v1.OperationUpdate)
-rpc rpcd.agent.v1.AgentControl/PrepareMachine(rpcd.agent.v1.OperationRequest) returns (rpcd.agent.v1.OperationOutcome)
+rpc rpcd.agent.v1.AgentControl/PrepareMachine(rpcd.agent.v1.PrepareMachineRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/QueryEventLog(rpcd.agent.v1.EventLogQueryRequest) returns (rpcd.agent.v1.OperationOutcome)
-rpc rpcd.agent.v1.AgentControl/ReadBatteryInfo(google.protobuf.Empty) returns (rpcd.agent.v1.BatteryInfoSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadBiosSettings(google.protobuf.Empty) returns (rpcd.agent.v1.BiosSettingsSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadCrashInfo(google.protobuf.Empty) returns (rpcd.agent.v1.CrashInfoSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadDefenderStatus(google.protobuf.Empty) returns (rpcd.agent.v1.DefenderStatus)
-rpc rpcd.agent.v1.AgentControl/ReadDeviceDrivers(google.protobuf.Empty) returns (rpcd.agent.v1.DeviceDriversSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadDeviceEncryptionSupport(google.protobuf.Empty) returns (rpcd.agent.v1.DeviceEncryptionSupport)
-rpc rpcd.agent.v1.AgentControl/ReadDrives(google.protobuf.Empty) returns (rpcd.agent.v1.DriveListResponse)
-rpc rpcd.agent.v1.AgentControl/ReadHardwareInventory(google.protobuf.Empty) returns (rpcd.agent.v1.HardwareInventorySnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadNetworkAdapters(google.protobuf.Empty) returns (rpcd.agent.v1.NetworkAdaptersSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadResourceUsage(google.protobuf.Empty) returns (rpcd.agent.v1.ResourceUsageSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadSecurityPosture(google.protobuf.Empty) returns (rpcd.agent.v1.SecurityPostureSnapshot)
-rpc rpcd.agent.v1.AgentControl/ReadSensors(google.protobuf.Empty) returns (rpcd.agent.v1.SensorSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadBatteryInfo(rpcd.agent.v1.ReadBatteryInfoRequest) returns (rpcd.agent.v1.BatteryInfoSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadBiosSettings(rpcd.agent.v1.ReadBiosSettingsRequest) returns (rpcd.agent.v1.BiosSettingsSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadCrashInfo(rpcd.agent.v1.ReadCrashInfoRequest) returns (rpcd.agent.v1.CrashInfoSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadDefenderStatus(rpcd.agent.v1.ReadDefenderStatusRequest) returns (rpcd.agent.v1.DefenderStatus)
+rpc rpcd.agent.v1.AgentControl/ReadDeviceDrivers(rpcd.agent.v1.ReadDeviceDriversRequest) returns (rpcd.agent.v1.DeviceDriversSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadDeviceEncryptionSupport(rpcd.agent.v1.ReadDeviceEncryptionSupportRequest) returns (rpcd.agent.v1.DeviceEncryptionSupport)
+rpc rpcd.agent.v1.AgentControl/ReadDrives(rpcd.agent.v1.ReadDrivesRequest) returns (rpcd.agent.v1.DriveListResponse)
+rpc rpcd.agent.v1.AgentControl/ReadHardwareInventory(rpcd.agent.v1.ReadHardwareInventoryRequest) returns (rpcd.agent.v1.HardwareInventorySnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadNetworkAdapters(rpcd.agent.v1.ReadNetworkAdaptersRequest) returns (rpcd.agent.v1.NetworkAdaptersSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadResourceUsage(rpcd.agent.v1.ReadResourceUsageRequest) returns (rpcd.agent.v1.ResourceUsageSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadSecurityPosture(rpcd.agent.v1.ReadSecurityPostureRequest) returns (rpcd.agent.v1.SecurityPostureSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadSensors(rpcd.agent.v1.ReadSensorsRequest) returns (rpcd.agent.v1.SensorSnapshot)
 rpc rpcd.agent.v1.AgentControl/ReadState(rpcd.agent.v1.ReadStateRequest) returns (rpcd.agent.v1.ReadStateResponse)
-rpc rpcd.agent.v1.AgentControl/RefreshFirmwareCatalog(rpcd.agent.v1.OperationRequest) returns (rpcd.agent.v1.OperationOutcome)
+rpc rpcd.agent.v1.AgentControl/RefreshFirmwareCatalog(rpcd.agent.v1.RefreshFirmwareCatalogRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ReleaseAwakeLease(rpcd.agent.v1.AwakeReleaseRequest) returns (rpcd.agent.v1.KeepAwakeSnapshot)
 rpc rpcd.agent.v1.AgentControl/RemoveAppx(rpcd.agent.v1.RemoveAppxRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/RemoveJournalEntry(rpcd.agent.v1.RemoveJournalEntryRequest) returns (rpcd.agent.v1.OperationOutcome)

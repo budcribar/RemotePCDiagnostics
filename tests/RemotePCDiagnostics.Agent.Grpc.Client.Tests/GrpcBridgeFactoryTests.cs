@@ -90,7 +90,7 @@ public sealed class GrpcBridgeFactoryTests
         Assert.False(bridge.IsConnected);
     }
 
-    private sealed class StatusCallInvoker(Func<Empty, AgentStatus> handler) : CallInvoker
+    private sealed class StatusCallInvoker(Func<GetStatusRequest, AgentStatus> handler) : CallInvoker
     {
         public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
             Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
@@ -100,7 +100,7 @@ public sealed class GrpcBridgeFactoryTests
             {
                 if (method.FullName != "/rpcd.agent.v1.AgentControl/GetStatus")
                     throw new RpcException(new Status(StatusCode.Unimplemented, method.FullName));
-                responseTask = Task.FromResult((TResponse)(object)handler((Empty)(object)request));
+                responseTask = Task.FromResult((TResponse)(object)handler((GetStatusRequest)(object)request));
             }
             catch (Exception ex)
             {

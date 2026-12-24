@@ -35,6 +35,19 @@ public sealed class ContractSurfaceTests
     public void Every_enum_starts_with_an_unspecified_value() =>
         Assert.All(Enums(AgentControlReflection.Descriptor), e => Assert.EndsWith("_UNSPECIFIED", e.FindValueByNumber(0).Name));
 
+    [Fact]
+    public void Every_rpc_has_its_own_request_message()
+    {
+        var methods = AgentControlReflection.Descriptor.Services.SelectMany(s => s.Methods).ToList();
+        Assert.All(methods, m => Assert.NotEqual("google.protobuf.Empty", m.InputType.FullName));
+        var duplicates = methods
+            .GroupBy(m => m.InputType.FullName, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1)
+            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(m => m.Name))}")
+            .ToList();
+        Assert.True(duplicates.Count == 0, "RPCs must not share a request message:\n" + string.Join('\n', duplicates));
+    }
+
     private static List<string> Surface(FileDescriptor file)
     {
         var lines = new List<string>();

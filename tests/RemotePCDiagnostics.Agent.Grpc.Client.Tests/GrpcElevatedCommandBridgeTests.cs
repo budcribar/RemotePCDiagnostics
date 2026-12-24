@@ -14,7 +14,7 @@ public sealed class GrpcElevatedCommandBridgeTests
     public async Task CheckContractCompatibilityAsync_ValidAndTooOld()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, AgentStatus>("/rpcd.agent.v1.AgentControl/GetStatus",
+        invoker.OnUnary<GetStatusRequest, AgentStatus>("/rpcd.agent.v1.AgentControl/GetStatus",
             _ => new AgentStatus { ContractVersion = 1, Version = "1.4.0" });
 
         using var bridge = new GrpcElevatedCommandBridge(new AgentControl.AgentControlClient(invoker));
@@ -89,7 +89,7 @@ public sealed class GrpcElevatedCommandBridgeTests
             return new OperationOutcome { Result = new OperationResult { Ok = true } };
         });
 
-        invoker.OnUnary<Empty, JournalListResponse>("/rpcd.agent.v1.AgentControl/ListJournalEntries", _ =>
+        invoker.OnUnary<ListJournalEntriesRequest, JournalListResponse>("/rpcd.agent.v1.AgentControl/ListJournalEntries", _ =>
         {
             var resp = new JournalListResponse();
             resp.Records.AddRange(records);
@@ -138,9 +138,9 @@ public sealed class GrpcElevatedCommandBridgeTests
     public async Task ReadAgentEnrollmentAndDeviceEncryptionSupport_MapOptionalFields()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, EnrollmentFacts>("/rpcd.agent.v1.AgentControl/GetEnrollment",
+        invoker.OnUnary<GetEnrollmentRequest, EnrollmentFacts>("/rpcd.agent.v1.AgentControl/GetEnrollment",
             _ => new EnrollmentFacts { MachineId = "pc-42", Group = "bench-a" });
-        invoker.OnUnary<Empty, RemotePCDiagnostics.Agent.Grpc.V1.DeviceEncryptionSupport>(
+        invoker.OnUnary<ReadDeviceEncryptionSupportRequest, RemotePCDiagnostics.Agent.Grpc.V1.DeviceEncryptionSupport>(
             "/rpcd.agent.v1.AgentControl/ReadDeviceEncryptionSupport",
             _ => new RemotePCDiagnostics.Agent.Grpc.V1.DeviceEncryptionSupport
             {

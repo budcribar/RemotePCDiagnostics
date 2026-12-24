@@ -11,23 +11,23 @@ public sealed class GrpcDomainReadClientTests
     public async Task AllNineDomainReads_ReturnTypedSnapshotsWhenOk()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory",
+        invoker.OnUnary<ReadHardwareInventoryRequest, HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory",
             _ => new HardwareInventorySnapshot { Ok = true, Computer = new ComputerSystemInfo { Manufacturer = "Dell" } });
-        invoker.OnUnary<Empty, DeviceDriversSnapshot>("/rpcd.agent.v1.AgentControl/ReadDeviceDrivers",
+        invoker.OnUnary<ReadDeviceDriversRequest, DeviceDriversSnapshot>("/rpcd.agent.v1.AgentControl/ReadDeviceDrivers",
             _ => new DeviceDriversSnapshot { Ok = true });
-        invoker.OnUnary<Empty, ResourceUsageSnapshot>("/rpcd.agent.v1.AgentControl/ReadResourceUsage",
+        invoker.OnUnary<ReadResourceUsageRequest, ResourceUsageSnapshot>("/rpcd.agent.v1.AgentControl/ReadResourceUsage",
             _ => new ResourceUsageSnapshot { Ok = true, LogicalProcessorCount = 16 });
-        invoker.OnUnary<Empty, NetworkAdaptersSnapshot>("/rpcd.agent.v1.AgentControl/ReadNetworkAdapters",
+        invoker.OnUnary<ReadNetworkAdaptersRequest, NetworkAdaptersSnapshot>("/rpcd.agent.v1.AgentControl/ReadNetworkAdapters",
             _ => new NetworkAdaptersSnapshot { Ok = true });
-        invoker.OnUnary<Empty, CrashInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadCrashInfo",
+        invoker.OnUnary<ReadCrashInfoRequest, CrashInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadCrashInfo",
             _ => new CrashInfoSnapshot { Ok = true });
-        invoker.OnUnary<Empty, BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo",
+        invoker.OnUnary<ReadBatteryInfoRequest, BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo",
             _ => new BatteryInfoSnapshot { Ok = true, AcOnline = true });
-        invoker.OnUnary<Empty, SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture",
+        invoker.OnUnary<ReadSecurityPostureRequest, SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture",
             _ => new SecurityPostureSnapshot { Ok = true, SystemDrive = "C:" });
-        invoker.OnUnary<Empty, BiosSettingsSnapshot>("/rpcd.agent.v1.AgentControl/ReadBiosSettings",
+        invoker.OnUnary<ReadBiosSettingsRequest, BiosSettingsSnapshot>("/rpcd.agent.v1.AgentControl/ReadBiosSettings",
             _ => new BiosSettingsSnapshot { Ok = true, Vendor = BiosVendor.Lenovo });
-        invoker.OnUnary<Empty, RestorePointsResponse>("/rpcd.agent.v1.AgentControl/ListRestorePoints",
+        invoker.OnUnary<ListRestorePointsRequest, RestorePointsResponse>("/rpcd.agent.v1.AgentControl/ListRestorePoints",
             _ => new RestorePointsResponse { Ok = true });
 
         using var client = new GrpcDomainReadClient(new AgentControl.AgentControlClient(invoker));
@@ -52,7 +52,7 @@ public sealed class GrpcDomainReadClientTests
     public async Task PartialReadWithProblems_PreservesSnapshotAndExposesProblemLookup()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory", _ =>
+        invoker.OnUnary<ReadHardwareInventoryRequest, HardwareInventorySnapshot>("/rpcd.agent.v1.AgentControl/ReadHardwareInventory", _ =>
             new HardwareInventorySnapshot
             {
                 Ok = false,
@@ -81,7 +81,7 @@ public sealed class GrpcDomainReadClientTests
     public async Task RpcFailure_ReturnsFailedResultWithStatusCode()
     {
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture",
+        invoker.OnUnary<ReadSecurityPostureRequest, SecurityPostureSnapshot>("/rpcd.agent.v1.AgentControl/ReadSecurityPosture",
             _ => throw new RpcException(new Status(StatusCode.Internal, "CIM query failed")));
 
         using var client = new GrpcDomainReadClient(new AgentControl.AgentControlClient(invoker));
@@ -103,7 +103,7 @@ public sealed class GrpcDomainReadClientTests
         cts.Cancel();
 
         var invoker = new FakeCallInvoker();
-        invoker.OnUnary<Empty, BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo",
+        invoker.OnUnary<ReadBatteryInfoRequest, BatteryInfoSnapshot>("/rpcd.agent.v1.AgentControl/ReadBatteryInfo",
             _ => throw new RpcException(new Status(StatusCode.Cancelled, "caller cancelled")));
 
         using var client = new GrpcDomainReadClient(new AgentControl.AgentControlClient(invoker));

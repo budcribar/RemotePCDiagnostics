@@ -86,55 +86,55 @@ public sealed class GrpcDomainReadClient : IDisposable
 
     public Task<DomainReadResult<HardwareInventorySnapshot>> ReadHardwareInventoryAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadHardwareInventoryAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadHardwareInventoryAsync(new ReadHardwareInventoryRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<DeviceDriversSnapshot>> ReadDeviceDriversAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadDeviceDriversAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadDeviceDriversAsync(new ReadDeviceDriversRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<ResourceUsageSnapshot>> ReadResourceUsageAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadResourceUsageAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadResourceUsageAsync(new ReadResourceUsageRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<NetworkAdaptersSnapshot>> ReadNetworkAdaptersAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadNetworkAdaptersAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadNetworkAdaptersAsync(new ReadNetworkAdaptersRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<CrashInfoSnapshot>> ReadCrashInfoAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadCrashInfoAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadCrashInfoAsync(new ReadCrashInfoRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<BatteryInfoSnapshot>> ReadBatteryInfoAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadBatteryInfoAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadBatteryInfoAsync(new ReadBatteryInfoRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<SecurityPostureSnapshot>> ReadSecurityPostureAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadSecurityPostureAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadSecurityPostureAsync(new ReadSecurityPostureRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<BiosSettingsSnapshot>> ReadBiosSettingsAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ReadBiosSettingsAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ReadBiosSettingsAsync(new ReadBiosSettingsRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 
     public Task<DomainReadResult<RestorePointsResponse>> ListRestorePointsAsync(CancellationToken ct = default) =>
         InvokeAsync(
-            token => _client.ListRestorePointsAsync(new Empty(), cancellationToken: token).ResponseAsync,
+            token => _client.ListRestorePointsAsync(new ListRestorePointsRequest(), cancellationToken: token).ResponseAsync,
             s => (s.Ok, s.Problems, s.HasError ? s.Error : null),
             ct);
 

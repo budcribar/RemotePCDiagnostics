@@ -90,7 +90,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         if (!IsConnected) return false;
         try
         {
-            var status = await _client.GetStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var status = await _client.GetStatusAsync(new GetStatusRequest(), cancellationToken: ct).ConfigureAwait(false);
             _restricted = status.Restricted;
         }
         catch (RpcException ex)
@@ -219,7 +219,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var status = await _client.GetStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var status = await _client.GetStatusAsync(new GetStatusRequest(), cancellationToken: ct).ConfigureAwait(false);
             _restricted = status.Restricted;
             var result = ContractCompatibility.Check(status, requiredVersion);
             if (!result.IsCompatible)
@@ -245,7 +245,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var resp = await _client.GetEnrollmentAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var resp = await _client.GetEnrollmentAsync(new GetEnrollmentRequest(), cancellationToken: ct).ConfigureAwait(false);
             return new AgentEnrollmentFacts(
                 resp.HasMachineId ? resp.MachineId : null,
                 resp.HasGroup ? resp.Group : null);
@@ -262,7 +262,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var resp = await _client.ReadDeviceEncryptionSupportAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var resp = await _client.ReadDeviceEncryptionSupportAsync(new ReadDeviceEncryptionSupportRequest(), cancellationToken: ct).ConfigureAwait(false);
             return new CoreDeviceEncryptionSupport(
                 resp.QueryResult,
                 resp.SupportStatus,
@@ -294,7 +294,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var resp = await _client.ListJournalEntriesAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var resp = await _client.ListJournalEntriesAsync(new ListJournalEntriesRequest(), cancellationToken: ct).ConfigureAwait(false);
             return resp.Records.Select(ToCoreChangeRecord).ToList();
         }
         catch (RpcException ex)
@@ -548,7 +548,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var resp = await _client.ReadSensorsAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var resp = await _client.ReadSensorsAsync(new ReadSensorsRequest(), cancellationToken: ct).ConfigureAwait(false);
             return GrpcBridgeMappers.ToCoreSensorSnapshot(resp);
         }
         catch (RpcException ex)
@@ -562,7 +562,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var resp = await _client.ReadDrivesAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var resp = await _client.ReadDrivesAsync(new ReadDrivesRequest(), cancellationToken: ct).ConfigureAwait(false);
             return resp.Drives.Select(GrpcBridgeMappers.ToCoreDriveHealth).ToList();
         }
         catch (RpcException ex)
@@ -714,7 +714,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
     {
         try
         {
-            var resp = await _client.GetAwakeStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+            var resp = await _client.GetAwakeStatusAsync(new GetAwakeStatusRequest(), cancellationToken: ct).ConfigureAwait(false);
             return GrpcBridgeMappers.ToCoreKeepAwakeSnapshot(resp);
         }
         catch (RpcException ex)
@@ -799,7 +799,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
             {
                 if (attempt > 0) await Task.Delay(TimeSpan.FromMilliseconds(100 * attempt)).ConfigureAwait(false);
                 var answer = await _client.CancelOperationAsync(
-                    new OperationIdRequest { OperationId = operationId },
+                    new CancelOperationRequest { OperationId = operationId },
                     cancellationToken: CancellationToken.None).ConfigureAwait(false);
                 if (answer.Outcome != CancelOutcome.NotFound) return;
             }
@@ -815,7 +815,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         try
         {
             var outcome = await _client.PrepareMachineAsync(
-                new OperationRequest { OperationId = Guid.NewGuid().ToString("N") },
+                new PrepareMachineRequest { OperationId = Guid.NewGuid().ToString("N") },
                 cancellationToken: ct).ConfigureAwait(false);
             var mapped = OperationOutcomeMapper.FromOutcome(outcome);
             if (!mapped.Ok)
@@ -935,7 +935,7 @@ public sealed class GrpcElevatedCommandBridge : IElevatedCommandBridge, IAgentDo
         {
             if (string.Equals(tweak.Action, AdminPipeTweak.DefenderRead, StringComparison.Ordinal))
             {
-                var defender = await _client.ReadDefenderStatusAsync(new Empty(), cancellationToken: ct).ConfigureAwait(false);
+                var defender = await _client.ReadDefenderStatusAsync(new ReadDefenderStatusRequest(), cancellationToken: ct).ConfigureAwait(false);
                 var json = JsonSerializer.Serialize(new
                 {
                     On = defender.On ? "True" : "False",

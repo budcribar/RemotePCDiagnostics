@@ -529,7 +529,7 @@ public sealed class AdminHelperAndElevationTests
             using (var channel = IpcChannelFactory.Create(pipeName, new IpcChannelOptions { ConnectTimeout = TimeSpan.FromSeconds(15) }))
             {
                 var client = new RemotePCDiagnostics.Agent.Grpc.V1.AgentControl.AgentControlClient(channel);
-                var status = await client.GetStatusAsync(new Empty(), cancellationToken: cts.Token);
+                var status = await client.GetStatusAsync(new RemotePCDiagnostics.Agent.Grpc.V1.GetStatusRequest(), cancellationToken: cts.Token);
                 Assert.True(status.ContractVersion >= ContractCompatibility.CurrentContractVersion);
                 Assert.Equal(helper.Id, status.HelperPid);
             }
@@ -540,7 +540,7 @@ public sealed class AdminHelperAndElevationTests
             {
                 var client = new RemotePCDiagnostics.Agent.Grpc.V1.AgentControl.AgentControlClient(channel);
                 var ex = await Assert.ThrowsAsync<RpcException>(async () =>
-                    await client.GetStatusAsync(new Empty(), cancellationToken: cts.Token));
+                    await client.GetStatusAsync(new RemotePCDiagnostics.Agent.Grpc.V1.GetStatusRequest(), cancellationToken: cts.Token));
                 Assert.Equal(StatusCode.PermissionDenied, ex.StatusCode);
             }
 #endif

@@ -138,7 +138,7 @@ public sealed class ServicePipeConnectionTests
         timeout.CancelAfter(AnswerTimeout);
         try
         {
-            var status = await new AgentControl.AgentControlClient(channel).GetStatusAsync(new Empty(), cancellationToken: timeout.Token);
+            var status = await new AgentControl.AgentControlClient(channel).GetStatusAsync(new GetStatusRequest(), cancellationToken: timeout.Token);
             Assert.Equal("test", status.Version);
         }
         catch (RpcException ex)
