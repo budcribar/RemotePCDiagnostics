@@ -256,6 +256,7 @@ public partial class MainWindow : Window
         }
 
         InitializeComponent();
+        StartupProfiler.Mark("InitializeComponent:Done");
         if (!StartsHidden)
             RestoreWindowPlacement(provider.GetService<PreferencesService>());
         Closing += (_, _) => SaveWindowPlacement(provider.GetService<PreferencesService>());
@@ -396,6 +397,8 @@ public partial class MainWindow : Window
             // handed control from the session bar.
             _remoteUserUrl = RemoteLinkInfo.BuildMirrorUrl(e.Url ?? serverUri, e.Id != Guid.Empty ? e.Id : id);
             Logger.Info($"ReadyToConnect server={ServerOnly(e.Url)} id={ShortId(e.Id)}"); // the link and full id open the session: kept out of the log
+            StartupProfiler.Mark("ReadyToConnect");
+            StartupProfiler.EmitCompactSummaryOnce("ReadyToConnect", mode: SessionMode.Remote.ToString(), hidden: StartsHidden);
             _provider.GetService<RemoteSessionHealth>()?.ReportReady();
             SetRemoteState(RemoteSessionState.Ready);
             _audit.Started(unattended);

@@ -147,6 +147,19 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
         LoadRetired(taken);
     }
 
+    private sealed record BundledPlan(
+        int Index,
+        string Path,
+        string PluginId,
+        ModuleManifest? Manifest,
+        ModuleDescriptor? Descriptor,
+        PluginRecord Record,
+        ModuleHosting? Hosting,
+        bool NeedsInProcessPlugin,
+        bool NeedsUiOnlyPlugin,
+        string? DisabledReason = null,
+        ModuleDescriptor? DisabledDescriptor = null);
+
     /// <summary>
     /// Loads the modules that ship with the app (<see cref="ModuleLoaderOptions.BundledFolder"/>), each into its own load context, with no
     /// signature check: they come with the app's other DLLs. Each must carry the id and slug of a module the app knows
@@ -163,80 +176,131 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
         var loaded = new HashSet<Guid>();
         var paths = Directory.EnumerateFiles(folder, "*.dll", SearchOption.TopDirectoryOnly).Order(StringComparer.OrdinalIgnoreCase).ToList();
 
-        (string Path, string PluginId, byte[] Dll, ModuleManifest Manifest)?[]? preloaded = null;
-        if (StartupOptimizations.ParallelPluginScan)
+        // Pass 1 (parallel on background threads): read module.json from each bundled DLL without copying the entire DLL into a byte[].
+        var scanned = new (ModuleManifest? Manifest, Exception? Error)[paths.Count];
+        if (StartupOptimizations.ParallelPluginScan && paths.Count > 1)
         {
-            preloaded = new (string, string, byte[], ModuleManifest)?[paths.Count];
             Parallel.For(0, paths.Count, i =>
             {
-                try
-                {
-                    var p = paths[i];
-                    var pid = Path.GetFileNameWithoutExtension(p);
-                    var bytes = File.ReadAllBytes(p);
-                    var (man, _) = ModuleManifest.ReadFromAssembly(bytes);
-                    preloaded[i] = (p, pid, bytes, man);
-                }
-                catch { }
+                try { scanned[i] = (ModuleManifest.ReadFromFile(paths[i]).Manifest, null); }
+                catch (Exception ex) { scanned[i] = (null, ex); }
             });
-            StartupProfiler.Mark("LoadBundled:ParallelReadDone");
         }
+        else
+        {
+            for (var i = 0; i < paths.Count; i++)
+            {
+                try { scanned[i] = (ModuleManifest.ReadFromFile(paths[i]).Manifest, null); }
+                catch (Exception ex) { scanned[i] = (null, ex); }
+            }
+        }
+        StartupProfiler.Mark("LoadBundled:ScanDone");
 
+        // Pass 2 (sequential, deterministic): validate manifests, deduplicate IDs, and decide hosting for each module.
+        var plans = new List<BundledPlan>(paths.Count);
         for (var i = 0; i < paths.Count; i++)
         {
             var path = paths[i];
             var pluginId = Path.GetFileNameWithoutExtension(path);
             var record = new PluginRecord(pluginId, ModuleSource.BuiltIn, PluginState.Loaded) { Path = path, Signature = BundledSignature, Version = AppBuildInfo.Release };
+            var (manifest, scanError) = scanned[i];
+            if (scanError is not null || manifest is null)
+            {
+                var ex = scanError ?? new InvalidDataException("module.json unreadable");
+                plans.Add(new BundledPlan(i, path, pluginId, null, null, record, null, false, false, DisabledReason: $"{ex.GetType().Name}: {ex.Message}"));
+                continue;
+            }
+            record = record with { ModuleId = manifest.Id, DisplayName = manifest.DisplayName };
+            if (options.SkipBundledModuleIds?.Contains(manifest.Id) == true) continue;
+            var why = !byId.TryGetValue(manifest.Id, out var d) ? $"id {manifest.Id} is not a module that ships with this app"
+                : !string.Equals(d.Slug, manifest.Slug, StringComparison.Ordinal) ? $"slug {manifest.Slug} should be {d.Slug} for id {manifest.Id}"
+                : !loaded.Add(manifest.Id) ? $"module {manifest.Slug} was already loaded from another DLL"
+                : manifest.Problem(options.HostVersion, vendorSlug: false);
+            if (why is not null)
+            {
+                plans.Add(new BundledPlan(i, path, pluginId, manifest, null, record, null, false, false, DisabledReason: why));
+                continue;
+            }
+            if (IsUserDisabled(manifest.Id, manifest.Slug, pluginId))
+            {
+                plans.Add(new BundledPlan(i, path, pluginId, manifest, d, record, null, false, false, DisabledReason: "Disabled in Settings", DisabledDescriptor: d));
+                continue;
+            }
+            var hosting = ModuleHosting.For(manifest, options.ProcessModes.For(manifest.Slug));
+            var runOutOfProcess = hosting.OutOfProcess && userMode is not null;
+            if (!runOutOfProcess && hosting.OutOfProcess)
+                hosting = hosting with { OutOfProcess = false, Elevated = false };
+            plans.Add(new BundledPlan(
+                i, path, pluginId, manifest, d!, record, hosting,
+                NeedsInProcessPlugin: !runOutOfProcess,
+                NeedsUiOnlyPlugin: runOutOfProcess && manifest is { HasUi: true, PortableUi: false, ResultOnlyUi: true }));
+        }
+
+        // Pass 3 (parallel on background threads): load bundled assemblies from disk path (file-backed mmap + R2R, no MemoryStream
+        // Defender/AMSI scan) into each module's ModuleLoadContext and construct IModulePlugin instances concurrently.
+        var instantiated = new (IModulePlugin? Plugin, Exception? Error)[plans.Count];
+        if (StartupOptimizations.ParallelPluginScan && plans.Count > 1)
+        {
+            Parallel.For(0, plans.Count, idx =>
+            {
+                var plan = plans[idx];
+                if (plan.DisabledReason is not null || (!plan.NeedsInProcessPlugin && !plan.NeedsUiOnlyPlugin)) return;
+                try { instantiated[idx] = (InstantiateFromPath(plan.PluginId, plan.Path, plan.Manifest!), null); }
+                catch (Exception ex) { instantiated[idx] = (null, ex); }
+            });
+        }
+        else
+        {
+            for (var idx = 0; idx < plans.Count; idx++)
+            {
+                var plan = plans[idx];
+                if (plan.DisabledReason is not null || (!plan.NeedsInProcessPlugin && !plan.NeedsUiOnlyPlugin)) continue;
+                try { instantiated[idx] = (InstantiateFromPath(plan.PluginId, plan.Path, plan.Manifest!), null); }
+                catch (Exception ex) { instantiated[idx] = (null, ex); }
+            }
+        }
+        StartupProfiler.Mark("LoadBundled:InstantiateDone");
+
+        // Pass 4 (sequential, deterministic): register loaded and disabled entries into IServiceCollection and PluginRegistrar in sorted order.
+        for (var idx = 0; idx < plans.Count; idx++)
+        {
+            var plan = plans[idx];
+            if (plan.DisabledReason is not null)
+            {
+                registrar.RecordDisabled(plan.Record with { Reason = plan.DisabledReason }, plan.DisabledDescriptor);
+                continue;
+            }
+            var manifest = plan.Manifest!;
+            var hosting = plan.Hosting!;
+            var (plugin, loadError) = instantiated[idx];
             try
             {
-                byte[] dll;
-                ModuleManifest manifest;
-                if (preloaded?[i] is { } ready)
-                {
-                    dll = ready.Dll;
-                    manifest = ready.Manifest;
-                }
-                else
-                {
-                    dll = File.ReadAllBytes(path);
-                    (manifest, _) = ModuleManifest.ReadFromAssembly(dll);
-                }
-                record = record with { ModuleId = manifest.Id, DisplayName = manifest.DisplayName };
-                if (options.SkipBundledModuleIds?.Contains(manifest.Id) == true) continue;
-                var why = !byId.TryGetValue(manifest.Id, out var d) ? $"id {manifest.Id} is not a module that ships with this app"
-                    : !string.Equals(d.Slug, manifest.Slug, StringComparison.Ordinal) ? $"slug {manifest.Slug} should be {d.Slug} for id {manifest.Id}"
-                    : !loaded.Add(manifest.Id) ? $"module {manifest.Slug} was already loaded from another DLL"
-                    : manifest.Problem(options.HostVersion, vendorSlug: false);
-                if (why is not null) { registrar.RecordDisabled(record with { Reason = why }); continue; }
-                if (IsUserDisabled(manifest.Id, manifest.Slug, pluginId)) { registrar.RecordDisabled(record with { Reason = "Disabled in Settings" }, d); continue; }
-                var hosting = ModuleHosting.For(manifest, options.ProcessModes.For(manifest.Slug));
                 if (hosting.OutOfProcess && userMode is not null)
                 {
-                    // Its code never loads into the app: the app holds a stand-in that asks the module host to run it (restricted token, or
-                    // for a module that needs administrator, a module host the Agent runs).
-                    var um = new UserModeModule(path, manifest, d!) { Bundled = true, Elevated = hosting.Elevated };
-                    var outOfProcess = record with { Reason = hosting.Elevated ? "runs out of process, in the Agent" : "runs out of process, in user mode", UserMode = true, Hosting = hosting };
-                    if (registrar.Register(services, new SingleModulePlugin(userMode(um)), pluginId, ModuleSource.BuiltIn, manifest.Id, outOfProcess))
+                    var um = new UserModeModule(plan.Path, manifest, plan.Descriptor!) { Bundled = true, Elevated = hosting.Elevated };
+                    var outOfProcess = plan.Record with { Reason = hosting.Elevated ? "runs out of process, in the Agent" : "runs out of process, in user mode", UserMode = true, Hosting = hosting };
+                    if (registrar.Register(services, new SingleModulePlugin(userMode(um)), plan.PluginId, ModuleSource.BuiltIn, manifest.Id, outOfProcess))
                     {
-                        Log($"built-in {manifest.Slug} ({manifest.Id}) runs out of process{(hosting.Elevated ? " (in the Agent)" : "")} from {path}");
-                        // Its page is the app's own code reading only results: it still renders in the app.
-                        if (manifest is { HasUi: true, PortableUi: false, ResultOnlyUi: true })
-                            registrar.RegisterUiOnly(Instantiate(pluginId, dll, manifest), pluginId, manifest.Id);
+                        Log($"built-in {manifest.Slug} ({manifest.Id}) runs out of process{(hosting.Elevated ? " (in the Agent)" : "")} from {plan.Path}");
+                        if (plan.NeedsUiOnlyPlugin)
+                        {
+                            if (loadError is not null) throw loadError;
+                            if (plugin is not null) registrar.RegisterUiOnly(plugin, plan.PluginId, manifest.Id);
+                        }
                     }
                     continue;
                 }
-                // No module host (tests, tools): a module that ships with the app may always load in process like the others.
-                if (hosting.OutOfProcess) hosting = hosting with { OutOfProcess = false, Elevated = false };
-                else if (hosting.Requested == ModuleProcessMode.OutOfProcess && hosting.InProcessOnly is { } stays)
+
+                if (hosting.Requested == ModuleProcessMode.OutOfProcess && hosting.InProcessOnly is { } stays)
                     Log($"built-in {manifest.Slug} stays in process: {stays}");
-                var plugin = Instantiate(pluginId, dll, manifest);
+                if (loadError is not null) throw loadError;
                 // No manifest descriptor: the app's own descriptor (group, order, RunAfter) stays the one used.
-                if (registrar.Register(services, plugin, pluginId, ModuleSource.BuiltIn, manifest.Id, record with { Hosting = hosting }))
-                    Log($"loaded built-in {manifest.Slug} ({manifest.Id}) from {path}");
+                if (plugin is not null && registrar.Register(services, plugin, plan.PluginId, ModuleSource.BuiltIn, manifest.Id, plan.Record with { Hosting = hosting }))
+                    Log($"loaded built-in {manifest.Slug} ({manifest.Id}) from {plan.Path}");
             }
             catch (Exception ex)
             {
-                registrar.RecordDisabled(record with { Reason = $"{ex.GetType().Name}: {ex.Message}" });
+                registrar.RecordDisabled(plan.Record with { Reason = $"{ex.GetType().Name}: {ex.Message}" });
             }
         }
         StartupProfiler.Mark("LoadBundled:Done");
@@ -249,6 +313,18 @@ public sealed class ModuleLoader(ModuleLoaderOptions options, PluginRegistrar re
     {
         var alc = new ModuleLoadContext(pluginId, dll);
         var asm = alc.LoadFromStream(new MemoryStream(dll, writable: false));
+        var entry = asm.GetType(manifest.EntryType, throwOnError: false)
+            ?? throw new InvalidDataException($"entryType {manifest.EntryType} not found");
+        return Activator.CreateInstance(entry) as IModulePlugin
+            ?? throw new InvalidDataException($"{manifest.EntryType} does not implement IModulePlugin");
+    }
+
+    private static IModulePlugin InstantiateFromPath(string pluginId, string path, ModuleManifest manifest)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var size = (int)Math.Min(int.MaxValue, new FileInfo(fullPath).Length);
+        var alc = new ModuleLoadContext(pluginId, size);
+        var asm = alc.LoadFromAssemblyPath(fullPath);
         var entry = asm.GetType(manifest.EntryType, throwOnError: false)
             ?? throw new InvalidDataException($"entryType {manifest.EntryType} not found");
         return Activator.CreateInstance(entry) as IModulePlugin
@@ -325,9 +401,16 @@ public sealed record UserModeModule(string Path, ModuleManifest Manifest, Module
 /// One load context per module. The contract assembly, DI and logging abstractions and ASP.NET Components come from the host, so types match across
 /// the boundary; the module's own dependencies come from its embedded "lib/&lt;name&gt;.dll" resources.
 /// </summary>
-public sealed class ModuleLoadContext(string name, byte[] moduleBytes) : AssemblyLoadContext($"module:{name}", isCollectible: false)
+public sealed class ModuleLoadContext : AssemblyLoadContext
 {
     private static readonly string[] Shared = ["RemotePCDiagnostics.Abstractions", "Microsoft.Extensions.DependencyInjection.Abstractions", "Microsoft.Extensions.Logging.Abstractions", "Microsoft.AspNetCore.Components", "Microsoft.JSInterop"];
+
+    public ModuleLoadContext(string name, byte[] moduleBytes) : this(name, moduleBytes.Length) { }
+
+    internal ModuleLoadContext(string name, int moduleSize) : base($"module:{name}", isCollectible: false)
+    {
+        ModuleSize = moduleSize;
+    }
 
     protected override Assembly? Load(AssemblyName assemblyName)
     {
@@ -348,6 +431,6 @@ public sealed class ModuleLoadContext(string name, byte[] moduleBytes) : Assembl
         return ms.ToArray();
     }
 
-    /// <summary>The bytes the module was loaded from (kept for diagnostics).</summary>
-    public int ModuleSize => moduleBytes.Length;
+    /// <summary>The size of the module DLL in bytes (kept for diagnostics).</summary>
+    public int ModuleSize { get; }
 }
