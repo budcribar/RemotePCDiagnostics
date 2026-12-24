@@ -2,6 +2,7 @@ using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Agent.Grpc;
 using RemotePCDiagnostics.Agent.Grpc.Client;
 using RemotePCDiagnostics.Core.Changes;
+using RemotePCDiagnostics.Core.Osquery;
 using RemotePCDiagnostics.Core.Session;
 using Xunit;
 
@@ -112,5 +113,21 @@ public sealed class UndoJournalPipeTests
         {
             ProcessLauncher = launcher ?? new ScriptedLauncher((_, _) => ScriptedLauncher.Ok("")),
             ChangeJournalFactory = journal,
+            AdminSettings = launcher is null ? null : new HibernateForwardingSettings(launcher),
         }, ct);
+
+    private sealed class HibernateForwardingSettings(IProcessLauncher launcher) : IAdminSettingsBackend
+    {
+        public void SetStartupApproved(string name, byte[]? value) { }
+        public void SetServiceStartType(string service, string startType) { }
+        public void RestoreServiceValue(string service, string name, int? value) { }
+        public void StartService(string service) { }
+        public void StopService(string service) { }
+        public void SetHibernateType(bool reduced) =>
+            launcher.RunAsync("powercfg.exe", ["/h", "/type", reduced ? "reduced" : "full"], TimeSpan.FromSeconds(10), CancellationToken.None).GetAwaiter().GetResult();
+        public void DeleteHibernateValue(string name) { }
+        public void SetFastStartup(int value) { }
+        public void SetAdapterDns(string alias, IReadOnlyList<string> servers) { }
+        public bool IsDriver(string service) => false;
+    }
 }
