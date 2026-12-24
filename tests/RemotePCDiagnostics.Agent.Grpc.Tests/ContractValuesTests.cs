@@ -56,4 +56,24 @@ public sealed class ContractValuesTests
         Assert.Null(ContractValues.ToDate(new CalendarDate()));
         Assert.Null(ContractValues.ToDate(new CalendarDate { Year = 2025, Month = 2, Day = 29 }));
     }
+
+    [Fact]
+    public void Named_enums_survive_the_round_trip_and_reject_unknown_strings()
+    {
+        foreach (var profile in new[] { "Domain", "Private", "Public" })
+            Assert.Equal(profile, ContractValues.ToWindows(ContractValues.ToFirewallProfile(profile)));
+        Assert.Equal(FirewallProfileKind.Unspecified, ContractValues.ToFirewallProfile("Guest"));
+        Assert.Equal("", ContractValues.ToWindows(FirewallProfileKind.Unspecified));
+
+        foreach (var browser in new[] { "Chrome", "Edge" })
+            Assert.Equal(browser, ContractValues.ToWindows(ContractValues.ToBrowserKind(browser)));
+        Assert.Equal(BrowserKind.Unspecified, ContractValues.ToBrowserKind("Firefox"));
+
+        foreach (var vendor in new[] { "hp", "dell", "lenovo", "microsoft", "framework" })
+            Assert.Equal(vendor, ContractValues.ToVendorId(ContractValues.ToBiosVendor(vendor)));
+        Assert.Equal(BiosVendor.Unspecified, ContractValues.ToBiosVendor("acme"));
+
+        Assert.Equal("irq", ContractValues.ToResourceType(ContractValues.ToNicResourceKind("irq")));
+        Assert.Equal(NicResourceKind.Unspecified, ContractValues.ToNicResourceKind("dma"));
+    }
 }

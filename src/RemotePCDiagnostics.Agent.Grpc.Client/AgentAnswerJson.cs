@@ -31,6 +31,7 @@ internal static class AgentAnswerJson
         OperationOutcome.DetailOneofCase.AllUsersPackages => AgentAnswers.ToJson(Map(outcome.AllUsersPackages)),
         OperationOutcome.DetailOneofCase.ShadowStorage => AgentAnswers.ToJson(Map(outcome.ShadowStorage)),
         OperationOutcome.DetailOneofCase.CleanTemp => AgentAnswers.ToJson(new AgentAnswers.CleanTemp(outcome.CleanTemp.RemovedFiles, outcome.CleanTemp.FreedBytes)),
+        OperationOutcome.DetailOneofCase.StopProcess => AgentAnswers.ToJson(new AgentAnswers.StoppedProcess(outcome.StopProcess.FreedMemoryBytes)),
         OperationOutcome.DetailOneofCase.OsUpdates => script.Name == AgentScripts.InstallUpdate
             ? AgentAnswers.ToJson(One(outcome.OsUpdates))
             : AgentAnswers.ToJson(All(outcome.OsUpdates)),

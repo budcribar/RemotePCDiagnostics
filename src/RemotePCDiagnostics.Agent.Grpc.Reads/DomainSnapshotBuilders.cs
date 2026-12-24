@@ -343,26 +343,6 @@ public static class DomainSnapshotBuilders
 
     public static V1.SecurityPostureSnapshot BuildSecurityPosture(
         string? systemDrive = null,
-        CoreSecurity.DeviceEncryptionSupport? deviceEncryption = null,
-        V1.DefenderStatus? defender = null,
-        IEnumerable<V1.AntivirusProduct>? antivirusProducts = null,
-        IEnumerable<V1.VolumeEncryptionStatus>? encryptedVolumes = null,
-        IEnumerable<V1.FirewallProfileStatus>? firewallProfiles = null,
-        string? error = null,
-        IEnumerable<V1.ReadProblem>? problems = null) =>
-        BuildSecurityPosture(
-            systemDrive,
-            deviceEncryption is null ? null : CoreReadMappers.ToProto(deviceEncryption),
-            defender,
-            antivirusProducts,
-            encryptedVolumes,
-            firewallProfiles,
-            error,
-            problems);
-
-    public static V1.SecurityPostureSnapshot BuildSecurityPosture(
-        string? systemDrive = null,
-        V1.DeviceEncryptionSupport? deviceEncryption = null,
         V1.DefenderStatus? defender = null,
         IEnumerable<V1.AntivirusProduct>? antivirusProducts = null,
         IEnumerable<V1.VolumeEncryptionStatus>? encryptedVolumes = null,
@@ -374,7 +354,6 @@ public static class DomainSnapshotBuilders
         {
             SystemDrive = systemDrive ?? string.Empty,
         };
-        if (deviceEncryption is not null) snapshot.DeviceEncryption = deviceEncryption;
         if (defender is not null) snapshot.Defender = defender;
         AddRangeNonNull(snapshot.AntivirusProducts, antivirusProducts);
         AddRangeNonNull(snapshot.EncryptedVolumes, encryptedVolumes);

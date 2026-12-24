@@ -42,10 +42,10 @@ public static class FirmwareDeduplicationKey
 
     private static string BuildVendorInstallerKey(VendorBiosInstaller vendor)
     {
-        if (vendor is null || string.IsNullOrWhiteSpace(vendor.VendorId))
+        if (vendor is null || vendor.Vendor == BiosVendor.Unspecified || !Enum.IsDefined(vendor.Vendor))
         {
             throw new RpcException(
-                new Status(StatusCode.InvalidArgument, "VendorBiosInstaller.vendor_id is required."));
+                new Status(StatusCode.InvalidArgument, "VendorBiosInstaller.vendor must be a known non-unspecified value."));
         }
 
         if (vendor.InstallMode == BiosInstallMode.Unspecified ||
@@ -63,6 +63,6 @@ public static class FirmwareDeduplicationKey
             ? vendor.PackagePath.Trim().Replace('/', '\\').ToLowerInvariant()
             : string.Empty;
 
-        return $"vendor:{vendor.VendorId.Trim().ToLowerInvariant()}:{(int)vendor.InstallMode}:{normalizedHash}:{normalizedPath}";
+        return $"vendor:{(int)vendor.Vendor}:{(int)vendor.InstallMode}:{normalizedHash}:{normalizedPath}";
     }
 }

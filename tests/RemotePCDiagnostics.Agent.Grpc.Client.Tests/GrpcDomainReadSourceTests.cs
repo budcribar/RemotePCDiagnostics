@@ -67,9 +67,8 @@ public sealed class GrpcDomainReadSourceTests
             {
                 Ok = true,
                 SystemDrive = "C:",
-                DeviceEncryption = new V1.DeviceEncryptionSupport { QueryResult = 0, SupportStatus = 0, SupportFlags = 0xFF, WinReEnabled = true },
                 Defender = new V1.DefenderStatus { On = true, RunningMode = "Normal", ExclusionsReadable = true, ExcludedFolders = { "C:\\Temp" } },
-                FirewallProfiles = { new V1.FirewallProfileStatus { Name = "Domain", Enabled = true } },
+                FirewallProfiles = { new V1.FirewallProfileStatus { Profile = V1.FirewallProfileKind.Domain, Enabled = true } },
                 LogicalDisks = { new V1.LogicalDiskInfo { DeviceId = "C:", FileSystem = "NTFS" } },
             });
         invoker.OnUnary<Empty, V1.BiosSettingsSnapshot>("/rpcd.agent.v1.AgentControl/ReadBiosSettings", _ =>
@@ -83,7 +82,7 @@ public sealed class GrpcDomainReadSourceTests
             new V1.RestorePointsResponse
             {
                 Ok = true,
-                RestorePoints = { new V1.RestorePointInfo { SequenceNumber = 7, Description = "Update", CreatedAt = ts, RestorePointType = "MODIFY_SETTINGS" } },
+                RestorePoints = { new V1.RestorePointInfo { SequenceNumber = 7, Description = "Update", CreatedAt = ts, RestorePointType = 12 } },
             });
 
         using var source = new GrpcDomainReadSource(new GrpcDomainReadClient(new V1.AgentControl.AgentControlClient(invoker)));
@@ -124,9 +123,10 @@ public sealed class GrpcDomainReadSourceTests
 
         var sec = await iface.ReadSecurityPostureAsync();
         Assert.True(sec.Ok);
-        Assert.Equal(new DeviceEncryptionSupport(0, 0, 0xFF, true), sec.Data!.DeviceEncryption);
+        Assert.Null(sec.Data!.DeviceEncryption);
         Assert.True(sec.Data.Defender!.On);
         Assert.Equal(["C:\\Temp"], sec.Data.Defender.ExcludedFolders);
+        Assert.Equal("Domain", sec.Data.FirewallProfiles[0].Name);
         Assert.Equal("NTFS", sec.Data.LogicalDisks[0].FileSystem);
 
         var bios = await iface.ReadBiosSettingsAsync();

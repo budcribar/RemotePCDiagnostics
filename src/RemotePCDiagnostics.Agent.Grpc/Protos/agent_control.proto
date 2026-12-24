@@ -280,6 +280,7 @@ message OperationOutcome {
     RestorePointDetail restore_point = 31;        // ManageSystemProtection checkpoint
     VendorDriverStageDetail vendor_driver_stage = 32;
     VendorDriverInstallDetail vendor_driver_install = 33;
+    StopProcessDetail stop_process = 34;          // StopProcess
   }
 }
 
@@ -502,7 +503,7 @@ message CpuInfo {
   optional int32 max_clock_mhz = 5;
   optional int32 current_clock_mhz = 6;
   string device_id = 7;
-  string processor_type = 8; // Win32_Processor.ProcessorType code ("3" is a central processor)
+  optional int32 processor_type = 8; // Win32_Processor.ProcessorType code (3 is a central processor)
   string socket = 9;
   optional int32 load_percent = 10;
   optional int32 address_width = 11; // bits
@@ -612,7 +613,7 @@ message OsInfo {
   string version = 2;
   string build_number = 3;
   string architecture = 4; // as Windows writes it ("64-bit")
-  string os_sku = 5;       // Win32_OperatingSystem.OperatingSystemSKU code ("48" is Pro)
+  optional int32 os_sku = 5; // Win32_OperatingSystem.OperatingSystemSKU code (48 is Pro)
   string system_drive = 6;
   google.protobuf.Timestamp install_date = 7;
   google.protobuf.Timestamp last_boot_at = 8;
@@ -664,7 +665,7 @@ message DeviceDriverEntry {
 
 message ResourceUsageSnapshot {
   bool ok = 1;
-  optional google.protobuf.Timestamp last_boot_at = 2;
+  google.protobuf.Timestamp last_boot_at = 2;
   optional int64 total_visible_memory_bytes = 3;
   optional int64 free_physical_memory_bytes = 4;
   optional int64 installed_memory_bytes = 5;
@@ -765,10 +766,15 @@ message SpeedDuplexChoice {
   string display_value = 2;
 }
 
+enum NicResourceKind {
+  NIC_RESOURCE_KIND_UNSPECIFIED = 0;
+  NIC_RESOURCE_KIND_IRQ = 1;
+}
+
 message NicResourceEntry {
   string device_id = 1;
   string resource_name = 2;
-  string resource_type = 3; // "irq": an interrupt, with its number in resource_name
+  NicResourceKind resource_type = 3; // IRQ: resource_name is the interrupt number
 }
 
 message CrashInfoSnapshot {
@@ -835,14 +841,13 @@ message BatteryUnit {
 message SecurityPostureSnapshot {
   bool ok = 1;
   string system_drive = 2;
-  DeviceEncryptionSupport device_encryption = 3;
-  DefenderStatus defender = 4;          // without the exclusion lists: see DefenderStatus
-  repeated AntivirusProduct antivirus_products = 5;
-  repeated VolumeEncryptionStatus encrypted_volumes = 6;
-  repeated FirewallProfileStatus firewall_profiles = 7;
-  optional string error = 8;
-  repeated ReadProblem problems = 9;
-  repeated LogicalDiskInfo logical_disks = 10; // which drives should be encrypted
+  DefenderStatus defender = 3;          // without the exclusion lists: see DefenderStatus
+  repeated AntivirusProduct antivirus_products = 4;
+  repeated VolumeEncryptionStatus encrypted_volumes = 5;
+  repeated FirewallProfileStatus firewall_profiles = 6;
+  optional string error = 7;
+  repeated ReadProblem problems = 8;
+  repeated LogicalDiskInfo logical_disks = 9; // which drives should be encrypted
 }
 
 message AntivirusProduct {
@@ -868,8 +873,15 @@ message VolumeEncryptionStatus {
   optional bool initialized_for_protection = 6; // false: encrypted, but no key protector yet
 }
 
+enum FirewallProfileKind {
+  FIREWALL_PROFILE_KIND_UNSPECIFIED = 0;
+  FIREWALL_PROFILE_KIND_DOMAIN = 1;
+  FIREWALL_PROFILE_KIND_PRIVATE = 2;
+  FIREWALL_PROFILE_KIND_PUBLIC = 3;
+}
+
 message FirewallProfileStatus {
-  string name = 1;  // "Domain", "Private" or "Public"; a profile that couldn't be read is left out
+  FirewallProfileKind profile = 1; // a profile that couldn't be read is left out
   bool enabled = 2;
 }
 
@@ -900,7 +912,7 @@ message RestorePointInfo {
   int32 sequence_number = 1;
   string description = 2;
   google.protobuf.Timestamp created_at = 3;
-  string restore_point_type = 4; // SystemRestore.RestorePointType code ("0" app install, "10" driver install, "12" settings change)
+  optional int32 restore_point_type = 4; // SystemRestore.RestorePointType code (0 app install, 10 driver install, 12 settings change)
 }
 
 // ============================================================================
@@ -1241,8 +1253,14 @@ message RegistryKeyDeleteDetail {
   bool deleted = 1; // false when the key still held something, so it was kept
 }
 
+enum BrowserKind {
+  BROWSER_KIND_UNSPECIFIED = 0;
+  BROWSER_KIND_CHROME = 1;
+  BROWSER_KIND_EDGE = 2;
+}
+
 message ExtensionBlockChange {
-  string browser = 1;      // "Chrome" or "Edge"
+  BrowserKind browser = 1;
   string value_name = 2;
   string extension_id = 3;
 }
@@ -1263,11 +1281,17 @@ message DevDriveDetail {
   string build_folder = 3;
 }
 
+enum PowerSettingKind {
+  POWER_SETTING_KIND_UNSPECIFIED = 0;
+  POWER_SETTING_KIND_AC_PROCESSOR_MAX_STATE = 1; // AC PROCTHROTTLEMAX
+}
+
 message PowerSettingRequest {
   string operation_id = 1;
-  string target = 2;                     // AC PROCTHROTTLEMAX only
+  PowerSettingKind setting = 2;
   int32 value = 3;                       // 0..100
   optional bool activate_if_active = 4;  // unset = true
+  optional string scheme_guid = 5;       // unset = active scheme (SCHEME_CURRENT)
 }
 
 // ============================================================================
@@ -1795,6 +1819,10 @@ message CleanTempDetail {
   int64 freed_bytes = 2;
 }
 
+message StopProcessDetail {
+  int64 freed_memory_bytes = 1;
+}
+
 message OsUpdatesDetail {
   int32 found = 1;                   // updates Windows Update had to offer
   int32 installed = 2;
@@ -2143,8 +2171,17 @@ enum BiosInstallMode {
   BIOS_INSTALL_MODE_FRAMEWORK_CAB_CAPSULE = 9;
 }
 
+enum BiosVendor {
+  BIOS_VENDOR_UNSPECIFIED = 0;
+  BIOS_VENDOR_HP = 1;
+  BIOS_VENDOR_DELL = 2;
+  BIOS_VENDOR_LENOVO = 3;
+  BIOS_VENDOR_MICROSOFT = 4;
+  BIOS_VENDOR_FRAMEWORK = 5;
+}
+
 message VendorBiosInstaller {
-  string vendor_id = 1;
+  BiosVendor vendor = 1;
   BiosInstallMode install_mode = 2;
   optional string package_path = 3;
   optional string expected_sha256 = 4;

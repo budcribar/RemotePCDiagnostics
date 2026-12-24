@@ -40,6 +40,9 @@ internal static class AgentAnswerDetails
             case AgentScripts.CleanTemp when AgentAnswers.Parse<AgentAnswers.CleanTemp>(text) is { } a:
                 outcome.CleanTemp = new CleanTempDetail { RemovedFiles = a.RemovedFiles, FreedBytes = a.FreedBytes };
                 return true;
+            case AgentScripts.StopProcess when AgentAnswers.Parse<AgentAnswers.StoppedProcess>(text) is { } a:
+                outcome.StopProcess = new StopProcessDetail { FreedMemoryBytes = a.FreedMemoryBytes };
+                return true;
             case AgentScripts.WindowsUpdate when AgentAnswers.Parse<AgentAnswers.WindowsUpdates>(text) is { } a: outcome.OsUpdates = Map(a); return true;
             case AgentScripts.InstallUpdate when AgentAnswers.Parse<SingleUpdateInstallResult>(text) is { } a: outcome.OsUpdates = Map(a); return true;
             case AgentScripts.InstallDotNetSdk when AgentAnswers.Parse<AgentAnswers.DotNetSdk>(text) is { } a: outcome.DotnetSdk = Map(a); return true;

@@ -185,21 +185,31 @@ internal static class GrpcBridgeMappers
                 req.RegistryKeyDelete = tweak.Target ?? "";
                 return req;
             case AdminPipeTweak.ExtensionBlockAdd:
+            {
+                var browser = ContractValues.ToBrowserKind(tweak.Target);
+                if (browser == BrowserKind.Unspecified)
+                    return null;
                 req.ExtensionBlockAdd = new ExtensionBlockChange
                 {
-                    Browser = tweak.Target ?? "",
+                    Browser = browser,
                     ValueName = tweak.Name ?? "",
                     ExtensionId = tweak.Text ?? "",
                 };
                 return req;
+            }
             case AdminPipeTweak.ExtensionBlockRemove:
+            {
+                var browser = ContractValues.ToBrowserKind(tweak.Target);
+                if (browser == BrowserKind.Unspecified)
+                    return null;
                 req.ExtensionBlockRemove = new ExtensionBlockChange
                 {
-                    Browser = tweak.Target ?? "",
+                    Browser = browser,
                     ValueName = tweak.Name ?? "",
                     ExtensionId = tweak.Text ?? "",
                 };
                 return req;
+            }
             case AdminPipeTweak.PageFileAuto:
                 req.PagefileAuto = new Empty();
                 return req;

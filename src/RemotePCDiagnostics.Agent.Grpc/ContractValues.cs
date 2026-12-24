@@ -98,6 +98,68 @@ public static class ContractValues
         _ => Off,
     }) | (product.HasSignaturesCurrent && !product.SignaturesCurrent ? OutOfDate : 0));
 
+    public static FirewallProfileKind ToFirewallProfile(string? name) => (name ?? "").Trim().ToLowerInvariant() switch
+    {
+        "domain" => FirewallProfileKind.Domain,
+        "private" => FirewallProfileKind.Private,
+        "public" => FirewallProfileKind.Public,
+        _ => FirewallProfileKind.Unspecified,
+    };
+
+    public static string ToWindows(FirewallProfileKind profile) => profile switch
+    {
+        FirewallProfileKind.Domain => "Domain",
+        FirewallProfileKind.Private => "Private",
+        FirewallProfileKind.Public => "Public",
+        _ => string.Empty,
+    };
+
+    public static BrowserKind ToBrowserKind(string? name) => (name ?? "").Trim().ToLowerInvariant() switch
+    {
+        "chrome" => BrowserKind.Chrome,
+        "edge" => BrowserKind.Edge,
+        _ => BrowserKind.Unspecified,
+    };
+
+    public static string ToWindows(BrowserKind browser) => browser switch
+    {
+        BrowserKind.Chrome => "Chrome",
+        BrowserKind.Edge => "Edge",
+        _ => string.Empty,
+    };
+
+    public static BiosVendor ToBiosVendor(string? vendorId) => (vendorId ?? "").Trim().ToLowerInvariant() switch
+    {
+        "hp" => BiosVendor.Hp,
+        "dell" => BiosVendor.Dell,
+        "lenovo" => BiosVendor.Lenovo,
+        "microsoft" => BiosVendor.Microsoft,
+        "framework" => BiosVendor.Framework,
+        _ => BiosVendor.Unspecified,
+    };
+
+    public static string ToVendorId(BiosVendor vendor) => vendor switch
+    {
+        BiosVendor.Hp => "hp",
+        BiosVendor.Dell => "dell",
+        BiosVendor.Lenovo => "lenovo",
+        BiosVendor.Microsoft => "microsoft",
+        BiosVendor.Framework => "framework",
+        _ => string.Empty,
+    };
+
+    public static NicResourceKind ToNicResourceKind(string? type) => (type ?? "").Trim().ToLowerInvariant() switch
+    {
+        "irq" => NicResourceKind.Irq,
+        _ => NicResourceKind.Unspecified,
+    };
+
+    public static string ToResourceType(NicResourceKind kind) => kind switch
+    {
+        NicResourceKind.Irq => "irq",
+        _ => string.Empty,
+    };
+
     /// <summary>A number this version has no name for reads as "not known".</summary>
     private static T Known<T>(T value) where T : struct, Enum => Enum.IsDefined(value) ? value : default;
 }

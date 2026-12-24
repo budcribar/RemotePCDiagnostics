@@ -172,7 +172,7 @@ public sealed class GrpcElevatedCommandBridgeTests
         invoker.OnUnary<PowerSettingRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/SetPowerSetting", req =>
             new OperationOutcome
             {
-                Result = new OperationResult { Ok = true, Message = $"{req.Target}={req.Value}" },
+                Result = new OperationResult { Ok = true, Message = $"{req.Setting}={req.Value}" },
             });
 
         invoker.OnUnary<SetScheduledTaskRequest, OperationOutcome>("/rpcd.agent.v1.AgentControl/SetScheduledTask", _ =>
@@ -186,7 +186,7 @@ public sealed class GrpcElevatedCommandBridgeTests
 
         var (powerOk, powerMsg) = await bridge.SetPowerSettingAsync("PROCTHROTTLEMAX", 85, true);
         Assert.True(powerOk);
-        Assert.Equal("PROCTHROTTLEMAX=85", powerMsg);
+        Assert.Equal("AcProcessorMaxState=85", powerMsg);
 
         var taskRes = await bridge.SetScheduledTaskEnabledAsync(@"\Test\Task", false);
         Assert.True(taskRes.Ok);

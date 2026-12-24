@@ -279,6 +279,12 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
         OperationTracker.ValidateOperationId(request.OperationId);
         if (request.TweakCase == MachineTweakRequest.TweakOneofCase.None)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "MachineTweakRequest.tweak must be set."));
+        if (request.TweakCase == MachineTweakRequest.TweakOneofCase.ExtensionBlockAdd
+            && (request.ExtensionBlockAdd.Browser == BrowserKind.Unspecified || !System.Enum.IsDefined(request.ExtensionBlockAdd.Browser)))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "ExtensionBlockChange.browser must be a known non-unspecified value."));
+        if (request.TweakCase == MachineTweakRequest.TweakOneofCase.ExtensionBlockRemove
+            && (request.ExtensionBlockRemove.Browser == BrowserKind.Unspecified || !System.Enum.IsDefined(request.ExtensionBlockRemove.Browser)))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "ExtensionBlockChange.browser must be a known non-unspecified value."));
 
         var handler = _handlers.ApplyMachineTweakAsync ?? throw Unimplemented("ApplyMachineTweak");
         return await RunUnaryOperationAsync(
@@ -291,8 +297,10 @@ public sealed partial class AgentControlGrpcService : AgentControl.AgentControlB
     public override async Task<OperationOutcome> SetPowerSetting(PowerSettingRequest request, ServerCallContext context)
     {
         OperationTracker.ValidateOperationId(request.OperationId);
-        if (string.IsNullOrWhiteSpace(request.Target))
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "target is required."));
+        if (request.Setting == PowerSettingKind.Unspecified || !System.Enum.IsDefined(request.Setting))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerSettingRequest.setting must be a known non-unspecified value."));
+        if (request.HasSchemeGuid && !Guid.TryParse(request.SchemeGuid, out _))
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "PowerSettingRequest.scheme_guid must be a valid GUID."));
 
         var handler = _handlers.SetPowerSettingAsync ?? throw Unimplemented("SetPowerSetting");
         return await RunUnaryOperationAsync(

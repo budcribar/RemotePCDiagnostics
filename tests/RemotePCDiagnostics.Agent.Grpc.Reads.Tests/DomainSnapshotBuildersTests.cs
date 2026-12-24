@@ -102,7 +102,7 @@ public sealed class DomainSnapshotBuildersTests
     {
         var snapshot = DomainSnapshotBuilders.BuildNetworkAdapters(
             adapters: [new V1.NetworkAdapterInfo { Name = "Ethernet", Connected = true, LinkSpeedBps = 1_000_000_000 }],
-            deviceResources: [null!, new V1.NicResourceEntry { DeviceId = "dev1", ResourceName = "IRQ" }]);
+            deviceResources: [null!, new V1.NicResourceEntry { DeviceId = "dev1", ResourceName = "16", ResourceType = V1.NicResourceKind.Irq }]);
 
         var rt = V1.NetworkAdaptersSnapshot.Parser.ParseFrom(snapshot.ToByteArray());
         Assert.True(rt.Ok);
@@ -163,27 +163,24 @@ public sealed class DomainSnapshotBuildersTests
     }
 
     [Fact]
-    public void SecurityPostureSnapshot_MapsCoreDeviceEncryptionSupport()
+    public void SecurityPostureSnapshot_RoundTrips_AndHandlesErrors()
     {
-        var enc = new CoreSecurity.DeviceEncryptionSupport(0, 0, 0xFF, true);
         var defender = CoreReadMappers.CreateDefenderStatus(true, "Normal", false);
 
         var snapshot = DomainSnapshotBuilders.BuildSecurityPosture(
             systemDrive: "C:",
-            deviceEncryption: enc,
             defender: defender,
             antivirusProducts: [new V1.AntivirusProduct { DisplayName = "Defender", State = V1.AntivirusState.On, SignaturesCurrent = true }],
             encryptedVolumes: [new V1.VolumeEncryptionStatus { MountPoint = "C:", Protected = true }],
-            firewallProfiles: [new V1.FirewallProfileStatus { Name = "Domain", Enabled = true }]);
+            firewallProfiles: [new V1.FirewallProfileStatus { Profile = V1.FirewallProfileKind.Domain, Enabled = true }]);
 
         var rt = V1.SecurityPostureSnapshot.Parser.ParseFrom(snapshot.ToByteArray());
         Assert.True(rt.Ok);
         Assert.Equal("C:", rt.SystemDrive);
-        Assert.Equal(enc, CoreReadMappers.FromProto(rt.DeviceEncryption));
         Assert.True(rt.Defender.On);
         Assert.Single(rt.AntivirusProducts);
         Assert.Single(rt.EncryptedVolumes);
-        Assert.Single(rt.FirewallProfiles);
+        Assert.Equal(V1.FirewallProfileKind.Domain, Assert.Single(rt.FirewallProfiles).Profile);
 
         var err = DomainSnapshotBuilders.SecurityPostureError("denied");
         Assert.False(err.Ok);
@@ -214,7 +211,7 @@ public sealed class DomainSnapshotBuildersTests
                     SequenceNumber = 12,
                     Description = "Windows Update",
                     CreatedAt = DomainSnapshotBuilders.ToTimestamp(SampleTimeUtc),
-                    RestorePointType = "MODIFY_SETTINGS",
+                    RestorePointType = 12,
                 },
                 null!,
             ]);
@@ -264,7 +261,6 @@ public sealed class DomainSnapshotBuildersTests
 
         var explicitErr = DomainSnapshotBuilders.BuildSecurityPosture(
             systemDrive: "C:",
-            deviceEncryption: (V1.DeviceEncryptionSupport?)null,
             error: "Partial security read.",
             problems: [DomainSnapshotBuilders.CreateProblem("defender", "unavailable")]);
         Assert.False(explicitErr.Ok);
