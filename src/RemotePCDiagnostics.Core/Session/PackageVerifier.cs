@@ -22,6 +22,12 @@ public static class PackageVerifier
     public static int Run(string baseDirectory, Action<string> log)
         => Run(baseDirectory, log, new LiveProbes());
 
+    public static int Run(
+        string baseDirectory,
+        Action<string> log,
+        Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? bridgeConnector)
+        => Run(baseDirectory, log, new LiveProbes(bridgeConnector));
+
     public static int Run(string baseDirectory, Action<string> log, IPackageProbes probes)
     {
         var missing = MissingRelativePaths(baseDirectory);
@@ -118,7 +124,8 @@ public static class PackageVerifier
         return flat.Length <= max ? flat : flat[^max..];
     }
 
-    private sealed class LiveProbes : IPackageProbes
+    private sealed class LiveProbes(
+        Func<string, TimeSpan, CancellationToken, Task<IElevatedCommandBridge>>? bridgeConnector = null) : IPackageProbes
     {
         public PackageProbeResult MemTest(string baseDirectory)
         {
@@ -178,7 +185,9 @@ public static class PackageVerifier
                 stdoutTask = proc.StandardOutput.ReadToEndAsync();
                 stderrTask = proc.StandardError.ReadToEndAsync();
                 using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                var connectTask = Task.Run(() => AdminPipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(20), connectCts.Token));
+                var connector = bridgeConnector ?? (static async (name, timeout, ct) =>
+                    await AdminPipeClient.ConnectAsync(name, timeout, ct).ConfigureAwait(false));
+                var connectTask = Task.Run(() => connector(pipeName, TimeSpan.FromSeconds(20), connectCts.Token));
                 var deadline = Environment.TickCount64 + 20_000;
                 while (!connectTask.IsCompleted && Environment.TickCount64 < deadline)
                 {
@@ -200,12 +209,18 @@ public static class PackageVerifier
                     return PackageProbeResult.Fail($"Expected {expected}. Found: {error}. Agent exit={ExitOf(proc)}. stdout: {Tail(Finish(stdoutTask))}. stderr: {Tail(Finish(stderrTask))}.");
                 }
 
-                using (var client = connectTask.GetAwaiter().GetResult())
+                var client = connectTask.GetAwaiter().GetResult();
+                try
                 {
-                    if (!client.IsConnected || client.HelperPid != proc.Id)
+                    if (!client.IsConnected || (client is AdminPipeClient apc && apc.HelperPid != proc.Id))
                     {
-                        return PackageProbeResult.Fail($"Expected {expected}. Found: connected={client.IsConnected}, helperPid={client.HelperPid}, agentPid={proc.Id}.");
+                        var helperPid = client is AdminPipeClient a ? a.HelperPid.ToString(CultureInfo.InvariantCulture) : "(custom)";
+                        return PackageProbeResult.Fail($"Expected {expected}. Found: connected={client.IsConnected}, helperPid={helperPid}, agentPid={proc.Id}.");
                     }
+                }
+                finally
+                {
+                    if (client is IDisposable d) d.Dispose();
                 }
 
                 if (!proc.WaitForExit(10_000))
