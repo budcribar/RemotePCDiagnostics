@@ -168,6 +168,7 @@
   <data name="Module.WindowsMaintenance" xml:space="preserve">
     <value>Maintenance Windows</value>
   </data>
+  <data name="Module.OfficeAddins" xml:space="preserve"><value>Compléments Outlook et Office</value></data>
   <data name="Module.Programs" xml:space="preserve">
     <value>Programmes et mises à jour</value>
   </data>
@@ -490,6 +491,9 @@
   <data name="Failure.DiskSpace" xml:space="preserve"><value>Impossible d&apos;analyser l&apos;espace disque sur ce PC.</value></data>
   <data name="Failure.DriveHealth" xml:space="preserve"><value>Impossible de vérifier l&apos;état du disque sur ce PC.</value></data>
   <data name="Failure.WindowsMaintenance" xml:space="preserve"><value>Impossible de lire les détails de maintenance Windows sur ce PC.</value></data>
+  <data name="Failure.OfficeAddins" xml:space="preserve"><value>Impossible de lire les compléments Office sur ce PC.</value></data>
+  <data name="Progress.OfficeAddins.Addins" xml:space="preserve"><value>Lecture des compléments Office et de leurs temps de chargement…</value></data>
+  <data name="Progress.OfficeAddins.Files" xml:space="preserve"><value>Vérification de la taille des fichiers de données Outlook…</value></data>
   <data name="Failure.DuplicateFiles" xml:space="preserve"><value>Impossible de rechercher les fichiers en double sur ce PC.</value></data>
   <data name="Failure.DeviceDrivers" xml:space="preserve"><value>Impossible de vérifier le Gestionnaire de périphériques et les pilotes sur ce PC.</value></data>
   <data name="Failure.UsbPorts" xml:space="preserve"><value>Impossible de vérifier les ports et périphériques USB sur ce PC.</value></data>

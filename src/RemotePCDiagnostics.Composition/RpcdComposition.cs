@@ -74,6 +74,7 @@ public static class RpcdComposition
             agentState: new AgentStateFile(sp.GetRequiredService<IElevatedCommandBridge>(), ProtectedState.PendingRebootFile, RebootResumeCoordinator.DefaultStateFilePath(), L<RebootResumeCoordinator>())));
         // Large files & folders: this computer's folders (a recording or a simulated PC registers its own in their place).
         services.AddSingleton<ILargeFileScanSource>(_ => new LocalLargeFileScanSource());
+        services.AddSingleton<RemotePCDiagnostics.Core.Office.IOutlookDataFileSource>(_ => new RemotePCDiagnostics.Core.Office.LocalOutlookDataFileSource());
         services.AddSingleton<ILargeFileStore>(_ => new LocalLargeFileStore());
         services.AddSingleton(_ => new RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog(
             RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog.DefaultPath(),

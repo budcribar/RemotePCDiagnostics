@@ -67,6 +67,7 @@ internal static class ReplayServices
     /// <summary>The checks the recordings hold answers for, as the Setup edition (WMI through the Agent) or the Store edition without one runs them.</summary>
     private static IDiagnosticModule[] Checks(ReplayedPc pc, bool store) =>
         [.. Edition(pc, store), .. pc.HasAudio ? [pc.Sound()] : Array.Empty<IDiagnosticModule>(), .. pc.HasUsb ? [pc.UsbPorts()] : Array.Empty<IDiagnosticModule>(), .. pc.HasDisplays ? [pc.Displays()] : Array.Empty<IDiagnosticModule>(),
+            .. pc.HasOfficeAddins ? [pc.OfficeAddins()] : Array.Empty<IDiagnosticModule>(),
             .. pc.HasDeviceSensors ? [pc.DeviceSensorsCheck()] : Array.Empty<IDiagnosticModule>(),
             .. pc.HasSecurityAudit && !store ? [pc.SecurityAudit()] : Array.Empty<IDiagnosticModule>()];
 

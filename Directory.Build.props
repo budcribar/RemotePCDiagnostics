@@ -6,7 +6,7 @@
     <Version>1.4.0</Version>
     <!-- The shared test list packages (RemotePCDiagnostics.TestPlan and .Components) on GitHub Packages, which the Admin portal
          references. Bump it when the test list, presets or picker change, so Admin can move to the new package. -->
-    <TestPlanVersion Condition="'$(TestPlanVersion)' == ''">1.0.6</TestPlanVersion>
+    <TestPlanVersion Condition="'$(TestPlanVersion)' == ''">1.0.7</TestPlanVersion>
     <!-- Bundle only Tier 1 satellite resource assemblies so MSIX and installers don't ship unused NuGet locales. -->
     <NeutralLanguage>en-US</NeutralLanguage>
     <SatelliteResourceLanguages>en;es;de;fr;pt-BR;ja;zh-Hans</SatelliteResourceLanguages>

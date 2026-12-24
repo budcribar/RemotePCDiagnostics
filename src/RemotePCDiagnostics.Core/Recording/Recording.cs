@@ -97,6 +97,8 @@ public sealed record RecordedCall
     public const string UsbKind = "usb";
     /// <summary>The display configuration (<see cref="Display.DisplaySnapshot"/>), kept as JSON in <see cref="StdOut"/>.</summary>
     public const string DisplayKind = "display";
+    /// <summary>Outlook's data files (<see cref="Office.OutlookDataFiles"/>: names, sizes, dates), kept as JSON in <see cref="StdOut"/>.</summary>
+    public const string OutlookFilesKind = "outlookfiles";
     public const string FileKind = "file";
     /// <summary>What the Agent's alerts read (<see cref="Alerts.IAlertReadings"/>): events and levels, kept as rows like WMI.</summary>
     public const string AlertsKind = "alerts";
@@ -185,6 +187,8 @@ public sealed record RecordedCall
     {
         Kind = DiskScanKind, Query = request.Key, StdOut = a.Status?.ToJson(), Error = a.Error, ExitCode = a.NeedsAgent ? 2 : a.Status is null ? 1 : 0,
     };
+
+    public static RecordedCall FromOutlookFiles(Office.OutlookDataFiles f) => new() { Kind = OutlookFilesKind, StdOut = f.ToJson(), Error = f.Error };
 
     public static RecordedCall FromLargeFileScan(Areas.LargeFileScan scan) => new()
     {

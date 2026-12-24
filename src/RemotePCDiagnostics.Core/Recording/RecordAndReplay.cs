@@ -127,6 +127,17 @@ public sealed class RecordingLargeFileScanSource(Areas.ILargeFileScanSource inne
     }
 }
 
+/// <summary>Lists Outlook's data files and records the list (names are scrubbed with the rest).</summary>
+public sealed class RecordingOutlookDataFileSource(Office.IOutlookDataFileSource inner, CallRecorder recorder) : Office.IOutlookDataFileSource
+{
+    public Office.OutlookDataFiles Read(CancellationToken ct = default)
+    {
+        var r = inner.Read(ct);
+        recorder.Add(RecordedCall.FromOutlookFiles(r));
+        return r;
+    }
+}
+
 /// <summary>Passes each cooling test sample and thermal mode request on and records the answer.</summary>
 public sealed class RecordingCoolingSource(Cooling.ICoolingSource inner, CallRecorder recorder) : Cooling.ICoolingSource
 {
@@ -399,6 +410,7 @@ public sealed class RecordingReplay
     public Areas.ILargeFileScanSource LargeFiles => new ReplayLargeFiles(this);
     /// <summary>Whether the recording has a scan of the PC's files (recorder v11 on).</summary>
     public bool HasLargeFileScan => Peek(LargeFilesKey) is not null;
+    public Office.IOutlookDataFileSource OutlookFiles => new ReplayOutlookFiles(this);
     public Storage.IDriveSelfTestSource SelfTest => new ReplaySelfTest(this);
     public GpuMemory.IGpuMemorySource GpuMemorySource => new ReplayGpuMemory(this);
     /// <summary>The cooling test's recorded samples, in order (then the last again), and its thermal mode answers.</summary>
@@ -478,11 +490,13 @@ public sealed class RecordingReplay
         RecordedCall.CoolingKind => CoolingKey(c.Query ?? ""),
         RecordedCall.VideoKind => VideoKey(c.Query ?? ""),
         RecordedCall.LargeFilesKind => LargeFilesKey,
+        RecordedCall.OutlookFilesKind => OutlookFilesKey,
         _ => ProcessKey(c.File ?? "", c.Args ?? []),
     };
 
     public const string PackagesKey = "packages";
     public const string LargeFilesKey = "largefiles";
+    public const string OutlookFilesKey = "outlookfiles";
     public const string AntivirusKey = "antivirus";
     public const string AudioKey = "audio";
     public const string DeviceSensorsKey = "devicesensors";
@@ -601,6 +615,14 @@ public sealed class RecordingReplay
             return Task.FromResult(replay.Answer(SelfTestKey(request), $"selftest {request}")?.ToSelfTestReply()
                                    ?? Storage.SelfTestReply.Failed("Not in the recording."));
         }
+    }
+
+    private sealed class ReplayOutlookFiles(RecordingReplay replay) : Office.IOutlookDataFileSource
+    {
+        public Office.OutlookDataFiles Read(CancellationToken ct = default) =>
+            replay.Answer(OutlookFilesKey, "outlookfiles") is { } c
+                ? Office.OutlookDataFiles.FromJson(c.StdOut) is var f && c.Error is { } e ? f with { Error = e } : f
+                : new([], "Not in the recording.");
     }
 
     private sealed class ReplayLargeFiles(RecordingReplay replay) : Areas.ILargeFileScanSource

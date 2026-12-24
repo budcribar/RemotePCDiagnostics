@@ -59,6 +59,7 @@ public sealed class RecordingScrubber
         // Win32_PnPAllocatedResource links a device by its instance path, which for a USB or Bluetooth device holds its serial.
         : ReferenceNames.Contains(name) && (s.Contains(@"DeviceID=""USB", StringComparison.OrdinalIgnoreCase) || s.Contains(@"DeviceID=""BTH", StringComparison.OrdinalIgnoreCase))
             ? Placeholder("device", s)
+        : name.Equals("DefaultProfile", StringComparison.OrdinalIgnoreCase) ? Placeholder("profile", s)
         : AddressNames.Contains(name) ? Address(s)
         : DeviceIdNames.Contains(name) && IsPersonalDeviceId(s) ? Placeholder("device", s)
         : Text(s);
@@ -361,12 +362,29 @@ public sealed class RecordingScrubber
         return s;
     }
 
+    private const string OutlookProfiles = @"\Outlook\Profiles\";
+
+    /// <summary>An Outlook profile's name in the key of a registry read: people often name one after their mail address. The same placeholder as
+    /// the DefaultProfile value gets, so replay still finds the read.</summary>
+    private string OutlookProfile(string s)
+    {
+        var at = s.IndexOf(OutlookProfiles, StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return s;
+        at += OutlookProfiles.Length;
+        // RegistryRead.Describe puts " (with binary)" or ": " and the value names after the key.
+        var end = s.IndexOf(" (with binary): ", at, StringComparison.Ordinal);
+        if (end < 0) end = s.IndexOf(": ", at, StringComparison.Ordinal);
+        if (end < 0) end = s.Length;
+        return string.Concat(s.AsSpan(0, at), Placeholder("profile", s[at..end]), s.AsSpan(end));
+    }
+
     /// <summary>
     /// Replaces the PC's name and user names where they stand as a whole word (not inside a longer word), and account SIDs
     /// (<c>S-1-5-21-…</c>, which name one user on one PC: the HKEY_USERS subkeys).
     /// </summary>
     public string Text(string s)
     {
+        s = OutlookProfile(s);
         s = Sids(s);
         s = Macs(s);
         foreach (var (value, kind) in _names)

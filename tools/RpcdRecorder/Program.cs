@@ -105,6 +105,8 @@ var checks = new (string Label, IDiagnosticModule Module)[]
     // One tree read (no second read to watch for drops), the System log's USB errors, and the PC maker's BIOS port settings.
     ("USB ports & devices (configuration manager + wevtutil + WMI)", new RemotePCDiagnostics.Modules.UsbPorts.UsbPortsModule(usb, commands, wmi, registry,
         dropWatch: TimeSpan.Zero)),
+    ("Outlook & Office add-ins (registry + file sizes)", new RemotePCDiagnostics.Modules.OfficeAddins.OfficeAddinsModule(registry,
+        new RecordingOutlookDataFileSource(new RemotePCDiagnostics.Core.Office.LocalOutlookDataFileSource(), recorder))),
     ("Displays & video outputs (display configuration + wevtutil + WMI)", new RemotePCDiagnostics.Modules.Displays.DisplaysModule(displays, commands, wmi, registry)),
     ("Motion, light & presence sensors (Sensor API + WMI)", new RemotePCDiagnostics.Modules.DeviceSensors.DeviceSensorsModule(deviceSensors, wmi)),
     // The Windows drive's largest files and folders (a few minutes on a full drive); a simulated PC replays them, and its deletes only

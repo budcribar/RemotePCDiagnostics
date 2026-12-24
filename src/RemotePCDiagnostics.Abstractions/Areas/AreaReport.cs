@@ -146,6 +146,9 @@ public enum RemediationKind
     /// the elevated Agent, after Volsnap logged that it deleted or aborted restore points because the storage couldn't grow. Target = drive
     /// letter (e.g. "C:"). Undo sets the old limit back.</summary>
     EnlargeRestorePointStorage,
+    /// <summary>Stops one COM add-in from loading in one Office app, for this account (HKCU LoadBehavior = 2, what Office's own COM Add-ins
+    /// dialog writes). Target = "{app}|{ProgID}" (<c>OfficeAddins.Target</c>). Undo puts the old value back, or removes it.</summary>
+    DisableOfficeAddin,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>
