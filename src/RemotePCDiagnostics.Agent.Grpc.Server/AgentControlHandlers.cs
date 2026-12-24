@@ -48,6 +48,7 @@ public sealed class AgentControlHandlers
     // Elevated reads
     public Func<CancellationToken, Task<DefenderStatus>>? ReadDefenderStatusAsync { get; init; }
     public Func<string, CancellationToken, Task<ServiceState>>? GetServiceStateAsync { get; init; }
+    public Func<CancellationToken, Task<StartupTasksResponse>>? ReadStartupTasksAsync { get; init; }
 
     // Protected state & undo journal
     public Func<string, CancellationToken, Task<string?>>? ReadStateAsync { get; init; }

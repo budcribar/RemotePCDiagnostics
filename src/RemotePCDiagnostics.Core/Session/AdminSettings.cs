@@ -18,7 +18,7 @@ namespace RemotePCDiagnostics.Core.Session;
 /// </summary>
 public interface IAdminSettingsBackend
 {
-    /// <summary>A machine-wide (HKLM) StartupApproved value: <c>hklm:&lt;name&gt;</c> or <c>hklm32:&lt;name&gt;</c>; null deletes it.</summary>
+    /// <summary>A machine-wide (HKLM) StartupApproved value: <c>hklm:&lt;name&gt;</c>, <c>hklm32:&lt;name&gt;</c> or <c>hklmfolder:&lt;file&gt;</c>; null deletes it.</summary>
     void SetStartupApproved(string name, byte[]? value);
     /// <summary>"Automatic", "AutomaticDelayed", "Manual" or "Disabled".</summary>
     void SetServiceStartType(string service, string startType);
@@ -94,7 +94,8 @@ public static class AdminSettingsRules
             case AdminPipeSetting.StartupApproved:
                 var raw = MachineStartupName(s.Target);
                 if (raw is null) return "Only machine-wide startup apps are changed by the Agent.";
-                if (!IsStartupName(raw)) return "That isn't a startup app's name.";
+                if (!IsStartupName(raw) || (Startup.StartupFolderName.FileOf(s.Target!, Startup.StartupFolderName.AllUsers) is { } file && !Startup.StartupFolderName.IsSafeFile(file)))
+                    return "That isn't a startup app's name.";
                 return IsStartupApprovedValue(s.Bytes) ? null : "That isn't a startup setting.";
 
             case AdminPipeSetting.ServiceStartType:
@@ -138,12 +139,13 @@ public static class AdminSettingsRules
         }
     }
 
-    /// <summary>The value name of a <c>hklm:</c> or <c>hklm32:</c> startup entry, or null for any other.</summary>
+    /// <summary>The value name of a machine-wide startup entry (<c>hklm:</c>, <c>hklm32:</c>, or <c>hklmfolder:</c> for a file in everyone's
+    /// Startup folder), or null for any other.</summary>
     public static string? MachineStartupName(string? name) =>
         name is null ? null
         : name.StartsWith("hklm32:", StringComparison.OrdinalIgnoreCase) ? name[7..]
         : name.StartsWith("hklm:", StringComparison.OrdinalIgnoreCase) ? name[5..]
-        : null;
+        : Startup.StartupFolderName.FileOf(name, Startup.StartupFolderName.AllUsers);
 
     private static string? ServiceRefusal(string? service)
     {
@@ -202,6 +204,7 @@ public sealed class WindowsAdminSettings(ILogger? log = null) : IAdminSettingsBa
     private const string Run32Key = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string Approved32Key = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
+    private const string ApprovedFolderKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
     private const string SessionPowerKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Power";
     private void Log(string m) => log.Info("[admin-settings] " + m);
 
@@ -213,9 +216,15 @@ public sealed class WindowsAdminSettings(ILogger? log = null) : IAdminSettingsBa
         var wow = name.StartsWith("hklm32:", StringComparison.OrdinalIgnoreCase);
         var raw = AdminSettingsRules.MachineStartupName(name) ?? throw new InvalidOperationException("Not a machine startup entry");
         using var lm = Hklm();
-        using (var run = lm.OpenSubKey(wow ? Run32Key : RunKey))
+        var folder = Startup.StartupFolderName.FileOf(name, Startup.StartupFolderName.AllUsers) is not null;
+        if (folder)
+        {
+            if (!Startup.StartupFolderName.IsSafeFile(raw) || !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), raw)))
+                throw new InvalidOperationException("Not in everyone's Startup folder");
+        }
+        else using (var run = lm.OpenSubKey(wow ? Run32Key : RunKey))
             if (run?.GetValue(raw) is null) throw new InvalidOperationException(wow ? "Not a 32-bit machine startup entry" : "Not a machine startup entry");
-        using var k = lm.CreateSubKey(wow ? Approved32Key : ApprovedKey);
+        using var k = lm.CreateSubKey(folder ? ApprovedFolderKey : wow ? Approved32Key : ApprovedKey);
         if (value is null) k.DeleteValue(raw, throwOnMissingValue: false);
         else k.SetValue(raw, value, RegistryValueKind.Binary);
         Log($"Startup app '{name}' {(value is null ? "approval removed" : StartupParsing.IsEnabled(value) ? "enabled" : "disabled")}");

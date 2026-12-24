@@ -86,6 +86,7 @@ runs unchanged over a Linux reader; "Linux version" means a `Linux*Check` with t
 | Error log, Crashes (incl. blue screens), Services, Programs, Device drivers, Security basics, Sleep & wake | Event log, WER, SCM, WMI | Linux version | journal, coredumpctl, systemd, apt/dnf, sysfs |
 | Sound, USB ports, BIOS & firmware, Video playback, GPU memory, Surface scan, Drive self-test | WMI, Media Foundation, vendor tools | Linux version | PipeWire/PulseAudio or ALSA, the USB tree in sysfs, DMI and `fwupdmgr`, VA-API and `ffmpeg`, `/sys/class/drm`, sampled block-device reads, `smartctl` |
 | Displays & video outputs | DisplayConfig, EDID, System log 4101 | Linux version (new) | drm connectors and EDID; GPU hangs/resets from `journalctl --dmesg` as Display 4101 events |
+| Startup apps & bloatware | Run keys, Startup folders, tasks, services | Windows only | |
 | CPU, memory, GPU stress; cooling; network speed | | Shared | |
 | Disk speed | Unbuffered + write-through | Shared (improved) | `O_DIRECT` so the page cache doesn't inflate results; a test folder the user can write on every mount |
 | Disk space, Duplicate files, NPU test | | Shared | |

@@ -33,6 +33,7 @@ public static class LinuxChecks
     {
         ModuleIds.DismScanHealth,
         ModuleIds.SfcVerifyOnly,
+        ModuleIds.StartupItems,
         ModuleIds.WindowsIntegrity,
         ModuleIds.WindowsMaintenance,
         ModuleIds.WindowsMemoryTest,

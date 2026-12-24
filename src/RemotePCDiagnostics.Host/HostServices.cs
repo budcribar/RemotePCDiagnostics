@@ -226,6 +226,8 @@ public sealed class WindowsPlatform : IRpcdPlatform
         services.AddSingleton<RemotePCDiagnostics.Core.Usb.IUsbTreeSource>(_ => new RemotePCDiagnostics.Core.Usb.WindowsUsbTreeSource(L<RemotePCDiagnostics.Core.Usb.WindowsUsbTreeSource>()));
         // The display configuration (QueryDisplayConfig, the monitors' EDID), read in the app: no administrator rights needed.
         services.AddSingleton<RemotePCDiagnostics.Core.Display.IDisplaySource>(_ => new RemotePCDiagnostics.Core.Display.WindowsDisplaySource(L<RemotePCDiagnostics.Core.Display.WindowsDisplaySource>()));
+        // The Startup folders, Store apps' sign-in tasks and who signed the startup programs, read in the app: no administrator rights needed.
+        services.AddSingleton<RemotePCDiagnostics.Core.Startup.IStartupFilesSource>(_ => new RemotePCDiagnostics.Core.Startup.WindowsStartupFilesSource(L<RemotePCDiagnostics.Core.Startup.WindowsStartupFilesSource>()));
         // Motion, light and presence sensors (the Windows Sensor API), read in the app: no administrator rights needed. The Sensor test on
         // the Interactive tests page polls them only while it runs.
         services.AddSingleton<RemotePCDiagnostics.Core.DeviceSensors.IDeviceSensorSource>(_ => new RemotePCDiagnostics.Core.DeviceSensors.WindowsDeviceSensorSource(L<RemotePCDiagnostics.Core.DeviceSensors.WindowsDeviceSensorSource>()));

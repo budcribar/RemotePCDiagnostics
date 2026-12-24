@@ -595,6 +595,9 @@ public sealed class ElevationService : IElevationContext, IElevatedCommandBridge
     public Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default) =>
         ReadDomainAsync(r => r.ListRestorePointsAsync(ct));
 
+    public Task<DomainReadSnapshot<StartupTasksData>> ReadStartupTasksAsync(CancellationToken ct = default) =>
+        ReadDomainAsync(r => r.ReadStartupTasksAsync(ct));
+
     private Task<DomainReadSnapshot<T>> ReadDomainAsync<T>(Func<IAgentDomainReadSource, Task<DomainReadSnapshot<T>>> read)
         where T : class =>
         ConnectedOrNull() is IAgentDomainReadSource domainReads

@@ -135,6 +135,7 @@
   <data name="Module.UsbPorts" xml:space="preserve">
     <value>Portas e dispositivos USB</value>
   </data>
+  <data name="Module.StartupItems" xml:space="preserve"><value>Aplicativos de inicialização e bloatware</value></data>
   <data name="Module.Displays" xml:space="preserve">
     <value>Telas e saídas de vídeo</value>
   </data>
@@ -480,6 +481,7 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>Reiniciando em 60 segundos. O benchmark inicial será executado automaticamente alguns minutos após o PC voltar.</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>Experimento de benchmark cancelado.</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>Interrompido antes da comparação: nenhuma das modificações selecionadas foi bem-sucedida.</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>Não foi possível verificar o que inicia com o Windows neste PC.</value></data>
   <data name="Failure.Displays" xml:space="preserve"><value>Não foi possível verificar as telas deste PC.</value></data>
   <data name="Failure.DeviceSensors" xml:space="preserve"><value>Não foi possível verificar os sensores neste PC.</value></data>
   <data name="Failure.BsodHistory" xml:space="preserve"><value>Não foi possível ler a tela azul e o histórico de desligamento neste PC.</value></data>
@@ -846,6 +848,9 @@ Desfazer alterações requer o Agente, que solicita aprovação de administrador
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>O Admin recusou o link de envio (usado ou expirado). Inicie Gravar as verificações novamente no Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>o envio expirou</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Não foi possível contatar o Admin ({0}). Tentando novamente…</value></data>
+  <data name="Progress.Startup.Keys" xml:space="preserve"><value>Lendo as chaves Run e as tarefas agendadas…</value></data>
+  <data name="Progress.Startup.Programs" xml:space="preserve"><value>Verificando quem criou cada programa de inicialização…</value></data>
+  <data name="Progress.Startup.Memory" xml:space="preserve"><value>Lendo quanta memória eles usam…</value></data>
   <data name="Progress.Displays.Monitors" xml:space="preserve"><value>Lendo monitores e saídas de vídeo…</value></data>
   <data name="Progress.Displays.Resets" xml:space="preserve"><value>Lendo reinicializações do driver de vídeo no log do Sistema…</value></data>
   <data name="Progress.Displays.Bios" xml:space="preserve"><value>Verificando saídas de vídeo desligadas no BIOS…</value></data>

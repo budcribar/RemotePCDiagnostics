@@ -64,6 +64,12 @@ public interface IAgentDomainReadSource
     Task<DomainReadSnapshot<SecurityPostureData>> ReadSecurityPostureAsync(CancellationToken ct = default);
     Task<DomainReadSnapshot<BiosSettingsData>> ReadBiosSettingsAsync(CancellationToken ct = default);
     Task<DomainReadSnapshot<RestorePointsData>> ListRestorePointsAsync(CancellationToken ct = default);
+    /// <summary>What a source without <see cref="ReadStartupTasksAsync"/> (an older Agent) answers.</summary>
+    const string NoStartupTasks = "This Agent can't list scheduled tasks. Update the Agent.";
+
+    /// <summary>The scheduled tasks that start at sign-in or when Windows starts (<see cref="Platform.StartupTaskList"/>). Administrator callers only.</summary>
+    Task<DomainReadSnapshot<StartupTasksData>> ReadStartupTasksAsync(CancellationToken ct = default) =>
+        Task.FromResult(new DomainReadSnapshot<StartupTasksData>(false, null, [], NoStartupTasks));
 }
 
 // ----------------------------------------------------------------------------
@@ -505,3 +511,16 @@ public sealed record RestorePointFact(
     string Description,
     DateTimeOffset? CreatedAt,
     string RestorePointType);
+
+// ----------------------------------------------------------------------------
+// StartupTasksData
+// ----------------------------------------------------------------------------
+
+public sealed record StartupTasksData(IReadOnlyList<StartupTaskFact> Tasks);
+
+/// <summary>A scheduled task with a sign-in or startup trigger that is on.</summary>
+/// <param name="Path">Full Task Scheduler path, such as <c>\Lenovo\LenovoNowTask</c>.</param>
+/// <param name="Command">The program and arguments it runs; empty when it runs a COM handler.</param>
+/// <param name="AtSignIn">Starts when someone signs in.</param>
+/// <param name="AtBoot">Starts when Windows starts.</param>
+public sealed record StartupTaskFact(string Path, string Author, string Command, bool Enabled, bool AtSignIn, bool AtBoot);

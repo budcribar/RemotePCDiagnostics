@@ -119,6 +119,7 @@ service AgentControl {
   // --------------------------------------------------------------------------
   rpc ReadDefenderStatus(ReadDefenderStatusRequest) returns (DefenderStatus);
   rpc GetServiceState(ServiceStateRequest) returns (ServiceState); // Linux: systemctl is-active
+  rpc ReadStartupTasks(ReadStartupTasksRequest) returns (StartupTasksResponse); // Windows: tasks that start at sign-in or at boot
 
   // --------------------------------------------------------------------------
   // Machine setup, state, journal and settings
@@ -1079,6 +1080,25 @@ message DeviceEncryptionSupport {
 }
 
 message ReadDefenderStatusRequest {}
+message ReadStartupTasksRequest {}
+
+// Scheduled tasks with a sign-in or startup trigger that is on. Windows' own (\Microsoft\Windows\) are left out.
+message StartupTasksResponse {
+  bool ok = 1;
+  repeated StartupTaskInfo tasks = 2;
+  optional string error = 3;
+  repeated ReadProblem problems = 4;
+}
+
+message StartupTaskInfo {
+  string path = 1;    // full Task Scheduler path
+  string author = 2;
+  string command = 3; // program and arguments; empty for a COM handler
+  bool enabled = 4;
+  bool at_sign_in = 5;
+  bool at_boot = 6;
+}
+
 
 message DefenderStatus {
   bool on = 1;                          // real-time protection is on and the service runs; false also when not read (real_time_protection unset)

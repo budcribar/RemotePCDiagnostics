@@ -119,7 +119,8 @@ public sealed class RemediationService(
     Func<IReadOnlyList<string>?>? readPendingRestartSignals = null,
     Drivers.IDriverInventory? driverInventory = null,
     ILastFixRunStore? lastRunStore = null,
-    Func<Workflow.RestartSignInStatus>? readRestartSignIn = null)
+    Func<Workflow.RestartSignInStatus>? readRestartSignIn = null,
+    Optimizations.IMemorySystem? memory = null)
 {
     /// <summary>Called after a change (also a failed or cancelled one, which may have changed something), so the next check reads the PC again
     /// instead of an answer kept from before it (<see cref="DataSources.IWmiSource.Invalidate"/>).</summary>
@@ -450,6 +451,7 @@ public sealed class RemediationService(
                 $"Enables System Protection on {spDrive}: through the elevated Agent using Windows' default storage cap. Undo turns System Protection back off on {spDrive}:.",
                 AdminNote("Windows allocates a small percentage of drive space for restore points automatically."), true)
             : new(action, action.ButtonText, "", "That isn't a valid drive letter.", "That isn't a valid drive letter.", Allowed: false),
+        RemediationKind.DisableStartupItem => Startup.StartupFix.Plan(action, label, AdminNote()),
         RemediationKind.EnlargeRestorePointStorage => DriveLetters(action.Target) is { Length: 1 } ssDrive
             ? new(action, $"Give restore points more room on {ssDrive}:?",
                 $"Windows deleted or skipped restore points on {ssDrive}: because the space set aside for them was full. More room keeps them from being thrown away.",
@@ -907,6 +909,8 @@ public sealed class RemediationService(
             : new(false, "That isn't a valid drive letter."),
 
         RemediationKind.CreateRestorePoint => await RunCreateRestorePointAsync(action, ct).ConfigureAwait(false),
+
+        RemediationKind.DisableStartupItem => await Startup.StartupFix.RunAsync(memory, action.Target, StartupLabel(action), ct).ConfigureAwait(false),
 
         RemediationKind.EnlargeRestorePointStorage => await RunEnlargeRestorePointStorageAsync(action, ct).ConfigureAwait(false),
 
@@ -3160,6 +3164,8 @@ public sealed class RemediationService(
                 RemediationKind.EnableSystemProtection => DriveLetters(action.Target) is { Length: 1 } spDrive
                     ? NewChangeRecord(Changes.ChangeKind.SystemProtection, spDrive, "off", $"System Protection turned on for {spDrive}:")
                     : null,
+                RemediationKind.DisableStartupItem => memory is null ? null
+                    : await Startup.StartupFix.CaptureAsync(memory, action.Target, StartupLabel(action), Actor, log ?? commands.Log, ct).ConfigureAwait(false),
                 RemediationKind.EnlargeRestorePointStorage => await CaptureShadowStorageBeforeAsync(action.Target, ct).ConfigureAwait(false),
                 _ => null,
             };
@@ -3170,6 +3176,8 @@ public sealed class RemediationService(
             return null;
         }
     }
+
+    private static string StartupLabel(AreaAction action) => string.IsNullOrWhiteSpace(action.TargetLabel) ? action.Target : action.TargetLabel;
 
     private Changes.ChangeRecord NewChangeRecord(Changes.ChangeKind k, string target, string? prev, string label, bool restart = false) =>
         Changes.ChangeRecord.New(k, target, prev, label, Actor, restart);

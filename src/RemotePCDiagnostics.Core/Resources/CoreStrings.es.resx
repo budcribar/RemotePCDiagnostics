@@ -135,6 +135,7 @@
   <data name="Module.UsbPorts" xml:space="preserve">
     <value>Puertos y dispositivos USB</value>
   </data>
+  <data name="Module.StartupItems" xml:space="preserve"><value>Aplicaciones de inicio y bloatware</value></data>
   <data name="Module.Displays" xml:space="preserve">
     <value>Pantallas y salidas de vídeo</value>
   </data>
@@ -480,6 +481,7 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>Se reiniciará en 60 segundos. La prueba comparativa inicial se ejecutará automáticamente unos minutos después de que vuelva el PC.</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>Experimento de prueba comparativa cancelado.</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>Se detuvo antes de la comparación: ninguna modificación seleccionada se realizó correctamente.</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>No se pudo comprobar qué se inicia con Windows en esta PC.</value></data>
   <data name="Failure.Displays" xml:space="preserve"><value>No se pudieron verificar las pantallas en esta PC.</value></data>
   <data name="Failure.DeviceSensors" xml:space="preserve"><value>No se pudieron verificar los sensores en esta PC.</value></data>
   <data name="Failure.BsodHistory" xml:space="preserve"><value>No se pudo leer la pantalla azul ni el historial de apagados en esta PC.</value></data>
@@ -846,6 +848,9 @@ Deshacer cambios requiere el Agente, que solicita aprobación de administrador a
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin rechazó el enlace de carga (usado o caducado). Vuelva a iniciar Grabar las comprobaciones desde Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>se agotó el tiempo de la carga</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>No se pudo contactar con Admin ({0}). Reintentando…</value></data>
+  <data name="Progress.Startup.Keys" xml:space="preserve"><value>Leyendo las claves Run y las tareas programadas…</value></data>
+  <data name="Progress.Startup.Programs" xml:space="preserve"><value>Comprobando quién creó cada programa de inicio…</value></data>
+  <data name="Progress.Startup.Memory" xml:space="preserve"><value>Leyendo cuánta memoria usan…</value></data>
   <data name="Progress.Displays.Monitors" xml:space="preserve"><value>Leyendo monitores y salidas de vídeo…</value></data>
   <data name="Progress.Displays.Resets" xml:space="preserve"><value>Leyendo reinicios del controlador de pantalla en el registro del sistema…</value></data>
   <data name="Progress.Displays.Bios" xml:space="preserve"><value>Comprobando salidas de vídeo desactivadas en el BIOS…</value></data>

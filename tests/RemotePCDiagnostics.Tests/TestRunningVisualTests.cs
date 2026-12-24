@@ -68,6 +68,7 @@ public class TestRunningVisualTests
         { ModuleSlugs.EventLog, "event-log" },
         { ModuleSlugs.Crashes, "crashes" },
         { ModuleSlugs.Programs, "programs" },
+        { ModuleSlugs.StartupItems, "programs" },
         { ModuleSlugs.DeveloperSetup, "developer-setup" },
         { ModuleSlugs.Webcam, "webcam" },
         { ModuleSlugs.VideoPlayback, "video-playback" },

@@ -30,7 +30,9 @@ public static class FixCatalog
     private static bool OptIn(RemediationKind k) => k is RemediationKind.CleanUpComponentStore or RemediationKind.RepairComponentStoreFromImage
         or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.InstallBiosUpdate or RemediationKind.InstallLinuxFirmware
         // Audio enhancements change how everything sounds: listed for the technician to tick.
-        or RemediationKind.ToggleAudioEnhancements;
+        or RemediationKind.ToggleAudioEnhancements
+        // Someone may use the app at every sign-in: the technician ticks what to turn off.
+        or RemediationKind.DisableStartupItem;
 
     /// <summary>Memory actions that persist across a restart and need nobody at the keyboard.</summary>
     public static readonly IReadOnlySet<MemoryActionType> UnattendedMemoryActions = new HashSet<MemoryActionType>
@@ -54,7 +56,7 @@ public static class FixCatalog
     private static readonly Dictionary<string, string> AreaNames = new(StringComparer.OrdinalIgnoreCase)
     {
         [ModuleSlugs.DeviceDrivers] = "Drivers & devices", [ModuleSlugs.BiosFirmware] = "BIOS & firmware", [ModuleSlugs.Programs] = "Windows updates", [ModuleSlugs.ResourceHogs] = "Performance & power",
-        [ModuleSlugs.BatteryPower] = "Performance & power", [ModuleSlugs.SleepWake] = "Performance & power", [ModuleSlugs.Network] = "Network", [ModuleSlugs.DriveHealth] = "Storage", [ModuleSlugs.Services] = "Services",
+        [ModuleSlugs.BatteryPower] = "Performance & power", [ModuleSlugs.SleepWake] = "Performance & power", [ModuleSlugs.StartupItems] = "Performance & power", [ModuleSlugs.Network] = "Network", [ModuleSlugs.DriveHealth] = "Storage", [ModuleSlugs.Services] = "Services",
         [ModuleSlugs.SecurityEssentials] = "Security",
         [ModuleSlugs.DismScanHealth] = RepairArea, [ModuleSlugs.SfcVerifyOnly] = RepairArea,
         [ModuleSlugs.Sound] = "Sound",
@@ -80,7 +82,7 @@ public static class FixCatalog
     {
         RemediationKind.SetBalancedPowerPlan or RemediationKind.ResetMaxProcessorState or RemediationKind.DisableFastStartup or RemediationKind.DisableSystemProxy
             or RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.SetHpBatteryChargeLimit
-            or RemediationKind.EnableSystemProtection or RemediationKind.EnlargeRestorePointStorage => 10,
+            or RemediationKind.EnableSystemProtection or RemediationKind.EnlargeRestorePointStorage or RemediationKind.DisableStartupItem => 10,
         // Sound, in the order that makes a silent device play: Windows Audio, turn the device on, unmute, volume, format, enhancements.
         RemediationKind.SetAudioServicesAutomatic => 23,
         RemediationKind.EnableAudioEndpoint => 24,
@@ -166,8 +168,8 @@ public static class FixCatalog
                     if (a.Kind == RemediationKind.SetPublicDns)
                         why += $" {a.ButtonText}. {card.Note} Measured during the network scan at {r.Timestamp:O}.";
                     list.Add(new(id, title, why, area, RiskOf(a.Kind), FixSource.Remediation, OrderOf(a.Kind), Remediation: a,
-                        NeedsAdmin: RequiresAdmin(a.Kind) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
-                        Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer)),
+                        NeedsAdmin: RequiresAdmin(a.Kind) || (a.Kind == RemediationKind.DisableStartupItem && Startup.StartupFixTarget.NeedsAdmin(a.Target)) || plan?.Warning?.Contains("administrator", StringComparison.OrdinalIgnoreCase) == true,
+                        Slow: a.Kind is RemediationKind.CheckAndInstallDriverUpdates or RemediationKind.CheckAndInstallWindowsUpdates || (OptIn(a.Kind) && a.Kind is not (RemediationKind.DisableDeviceWake or RemediationKind.DisableWakeTimer or RemediationKind.DisableStartupItem)),
                         Undo: Changes.Undoability.Of(a.Kind), AreaKey: areaKey,
                         DefaultOn: !OptIn(a.Kind) && (a.Kind != RemediationKind.ApplySecuritySetting || Security.SecurityFixes.Find(a.Target)?.DefaultOn != false), Module: r.ModuleName));
                 }
@@ -239,6 +241,7 @@ public static class FixCatalog
                 RemediationKind.SetHpBatteryChargeLimit => HasKind(Changes.ChangeKind.HpBiosSetting),
                 RemediationKind.EnableSystemProtection => Has(Changes.ChangeKind.SystemProtection, RemediationService.DriveLetters(a.Target)),
                 RemediationKind.EnlargeRestorePointStorage => Has(Changes.ChangeKind.ShadowStorage, RemediationService.DriveLetters(a.Target)),
+                RemediationKind.DisableStartupItem => Startup.StartupFixTarget.Parse(a.Target) is { } startup && Has(startup.Kind, startup.Name),
                 RemediationKind.MovePackageCacheToDevDrive => Has(Changes.ChangeKind.UserEnvironmentVariable, DevDrivePackageCaches.TargetEnvVar(a.Target)),
                 RemediationKind.CreatePersistentDevDrive => HasKind(Changes.ChangeKind.PersistentDevDrive),
                 RemediationKind.UnmuteAudioEndpoint => Has(Changes.ChangeKind.AudioEndpoint, $"{a.Target}|{Audio.AudioTargets.Mute}"),

@@ -135,6 +135,7 @@
   <data name="Module.UsbPorts" xml:space="preserve">
     <value>Ports et périphériques USB</value>
   </data>
+  <data name="Module.StartupItems" xml:space="preserve"><value>Applications de démarrage et bloatware</value></data>
   <data name="Module.Displays" xml:space="preserve">
     <value>Écrans et sorties vidéo</value>
   </data>
@@ -480,6 +481,7 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>Redémarrage dans 60 secondes. Le benchmark initial démarrera automatiquement quelques minutes après le retour du PC.</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>Expérience de benchmark annulée.</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>Arrêt avant la comparaison : aucune des modifications sélectionnées n’a abouti.</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>Impossible de vérifier ce qui démarre avec Windows sur ce PC.</value></data>
   <data name="Failure.Displays" xml:space="preserve"><value>Impossible de vérifier les affichages sur ce PC.</value></data>
   <data name="Failure.DeviceSensors" xml:space="preserve"><value>Impossible de vérifier les capteurs sur ce PC.</value></data>
   <data name="Failure.BsodHistory" xml:space="preserve"><value>Impossible de lire l&apos;écran bleu et l&apos;historique des arrêts sur ce PC.</value></data>
@@ -846,6 +848,9 @@ L'annulation nécessite l'Agent, qui demande une approbation administrateur au d
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin a refusé le lien de téléversement (déjà utilisé ou expiré). Relancez « Enregistrer les vérifications » depuis Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>le téléversement a expiré</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Impossible de joindre Admin ({0}). Nouvelle tentative…</value></data>
+  <data name="Progress.Startup.Keys" xml:space="preserve"><value>Lecture des clés Run et des tâches planifiées…</value></data>
+  <data name="Progress.Startup.Programs" xml:space="preserve"><value>Vérification de l&apos;éditeur de chaque programme de démarrage…</value></data>
+  <data name="Progress.Startup.Memory" xml:space="preserve"><value>Lecture de la mémoire utilisée…</value></data>
   <data name="Progress.Displays.Monitors" xml:space="preserve"><value>Lecture des moniteurs et des sorties vidéo…</value></data>
   <data name="Progress.Displays.Resets" xml:space="preserve"><value>Lecture des réinitialisations du pilote d'affichage dans le journal Système…</value></data>
   <data name="Progress.Displays.Bios" xml:space="preserve"><value>Vérification des sorties vidéo désactivées dans le BIOS…</value></data>

@@ -26,6 +26,7 @@ public static class FixAccess
         or RemediationKind.StartAudioServices or RemediationKind.RestartAudioServices or RemediationKind.SetAudioServicesAutomatic
         or RemediationKind.SetHpBatteryChargeLimit
         or RemediationKind.EnableSystemProtection or RemediationKind.CreateRestorePoint or RemediationKind.EnlargeRestorePointStorage
+        or RemediationKind.DisableStartupItem
         or RemediationKind.RestartLinuxService or RemediationKind.ResetFailedLinuxService or RemediationKind.EnableLinuxFirewall or RemediationKind.InstallLinuxDrivers or RemediationKind.InstallLinuxTool or RemediationKind.InstallLinuxFirmware or RemediationKind.InstallLinuxUpdates or RemediationKind.ApplyLinuxSysctl or RemediationKind.RebootToUefiSetup or RemediationKind.EnableLinuxAutoUpdates or RemediationKind.ApplyLinuxSshSetting
         or RemediationKind.SyncSystemClock
         // HKCU registry / user-environment writers: virtualized in MSIX without an unvirtualized Agent, so gated in Store no-Agent mode.

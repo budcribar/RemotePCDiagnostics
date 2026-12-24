@@ -135,6 +135,7 @@
   <data name="Module.UsbPorts" xml:space="preserve">
     <value>USB-Anschlüsse &amp; Geräte</value>
   </data>
+  <data name="Module.StartupItems" xml:space="preserve"><value>Autostart-Apps &amp; Bloatware</value></data>
   <data name="Module.Displays" xml:space="preserve">
     <value>Bildschirme &amp; Videoausgänge</value>
   </data>
@@ -480,6 +481,7 @@
   <data name="Bench.RestartBeforeMessage" xml:space="preserve"><value>Neustart in 60 Sekunden. Der erste Benchmark startet einige Minuten nach dem Hochfahren automatisch.</value></data>
   <data name="Bench.ExperimentCancelled" xml:space="preserve"><value>Benchmark-Experiment abgebrochen.</value></data>
   <data name="Bench.StopBeforeComparison" xml:space="preserve"><value>Vor dem Vergleich gestoppt: Keine der ausgewählten Änderungen war erfolgreich.</value></data>
+  <data name="Failure.StartupItems" xml:space="preserve"><value>Es konnte nicht überprüft werden, was auf diesem PC mit Windows startet.</value></data>
   <data name="Failure.Displays" xml:space="preserve"><value>Die Anzeigen auf diesem PC konnten nicht überprüft werden.</value></data>
   <data name="Failure.DeviceSensors" xml:space="preserve"><value>Die Sensoren auf diesem PC konnten nicht überprüft werden.</value></data>
   <data name="Failure.BsodHistory" xml:space="preserve"><value>Der Bluescreen- und Shutdown-Verlauf konnte auf diesem PC nicht gelesen werden.</value></data>
@@ -846,6 +848,9 @@ Zum Rückgängigmachen ist der Agent erforderlich, der beim Start eine Administr
   <data name="RecordChecks.LinkRefused" xml:space="preserve"><value>Admin hat den Upload-Link abgelehnt (bereits benutzt oder abgelaufen). Starten Sie „Prüfungen aufzeichnen“ erneut in Admin.</value></data>
   <data name="RecordChecks.TimedOut" xml:space="preserve"><value>Zeitüberschreitung beim Hochladen</value></data>
   <data name="RecordChecks.Retrying" xml:space="preserve"><value>Admin nicht erreichbar ({0}). Neuer Versuch…</value></data>
+  <data name="Progress.Startup.Keys" xml:space="preserve"><value>Run-Schlüssel und geplante Aufgaben werden gelesen…</value></data>
+  <data name="Progress.Startup.Programs" xml:space="preserve"><value>Hersteller der Autostart-Programme werden geprüft…</value></data>
+  <data name="Progress.Startup.Memory" xml:space="preserve"><value>Speichernutzung der Programme wird gelesen…</value></data>
   <data name="Progress.Displays.Monitors" xml:space="preserve"><value>Monitore und Videoausgänge werden gelesen…</value></data>
   <data name="Progress.Displays.Resets" xml:space="preserve"><value>Anzeige-Treiberzurücksetzungen im Systemprotokoll werden gelesen…</value></data>
   <data name="Progress.Displays.Bios" xml:space="preserve"><value>Im BIOS deaktivierte Videoausgänge werden geprüft…</value></data>

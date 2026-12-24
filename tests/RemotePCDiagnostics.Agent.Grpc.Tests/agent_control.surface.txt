@@ -1170,6 +1170,16 @@ field rpcd.agent.v1.StartModuleHostResponse.1 string module_pipe
 field rpcd.agent.v1.StartupApprovedSetting.1 string target
 field rpcd.agent.v1.StartupApprovedSetting.2 oneof(change) bytes value
 field rpcd.agent.v1.StartupApprovedSetting.3 oneof(change) google.protobuf.Empty delete
+field rpcd.agent.v1.StartupTaskInfo.1 string path
+field rpcd.agent.v1.StartupTaskInfo.2 string author
+field rpcd.agent.v1.StartupTaskInfo.3 string command
+field rpcd.agent.v1.StartupTaskInfo.4 bool enabled
+field rpcd.agent.v1.StartupTaskInfo.5 bool at_sign_in
+field rpcd.agent.v1.StartupTaskInfo.6 bool at_boot
+field rpcd.agent.v1.StartupTasksResponse.1 bool ok
+field rpcd.agent.v1.StartupTasksResponse.2 repeated rpcd.agent.v1.StartupTaskInfo tasks
+field rpcd.agent.v1.StartupTasksResponse.3 optional string error
+field rpcd.agent.v1.StartupTasksResponse.4 repeated rpcd.agent.v1.ReadProblem problems
 field rpcd.agent.v1.StopProcessDetail.1 int64 freed_memory_bytes
 field rpcd.agent.v1.StopProcessRequest.1 string operation_id
 field rpcd.agent.v1.StopProcessRequest.2 string process_name
@@ -1391,6 +1401,7 @@ message rpcd.agent.v1.ReadProblem
 message rpcd.agent.v1.ReadResourceUsageRequest
 message rpcd.agent.v1.ReadSecurityPostureRequest
 message rpcd.agent.v1.ReadSensorsRequest
+message rpcd.agent.v1.ReadStartupTasksRequest
 message rpcd.agent.v1.ReadStateRequest
 message rpcd.agent.v1.ReadStateResponse
 message rpcd.agent.v1.RefreshFirmwareCatalogRequest
@@ -1435,6 +1446,8 @@ message rpcd.agent.v1.SpeedDuplexChoice
 message rpcd.agent.v1.StartModuleHostRequest
 message rpcd.agent.v1.StartModuleHostResponse
 message rpcd.agent.v1.StartupApprovedSetting
+message rpcd.agent.v1.StartupTaskInfo
+message rpcd.agent.v1.StartupTasksResponse
 message rpcd.agent.v1.StopProcessDetail
 message rpcd.agent.v1.StopProcessRequest
 message rpcd.agent.v1.SurfaceSampleRequest
@@ -1511,6 +1524,7 @@ rpc rpcd.agent.v1.AgentControl/ReadNetworkAdapters(rpcd.agent.v1.ReadNetworkAdap
 rpc rpcd.agent.v1.AgentControl/ReadResourceUsage(rpcd.agent.v1.ReadResourceUsageRequest) returns (rpcd.agent.v1.ResourceUsageSnapshot)
 rpc rpcd.agent.v1.AgentControl/ReadSecurityPosture(rpcd.agent.v1.ReadSecurityPostureRequest) returns (rpcd.agent.v1.SecurityPostureSnapshot)
 rpc rpcd.agent.v1.AgentControl/ReadSensors(rpcd.agent.v1.ReadSensorsRequest) returns (rpcd.agent.v1.SensorSnapshot)
+rpc rpcd.agent.v1.AgentControl/ReadStartupTasks(rpcd.agent.v1.ReadStartupTasksRequest) returns (rpcd.agent.v1.StartupTasksResponse)
 rpc rpcd.agent.v1.AgentControl/ReadState(rpcd.agent.v1.ReadStateRequest) returns (rpcd.agent.v1.ReadStateResponse)
 rpc rpcd.agent.v1.AgentControl/RefreshFirmwareCatalog(rpcd.agent.v1.RefreshFirmwareCatalogRequest) returns (rpcd.agent.v1.OperationOutcome)
 rpc rpcd.agent.v1.AgentControl/ReleaseAwakeLease(rpcd.agent.v1.AwakeReleaseRequest) returns (rpcd.agent.v1.KeepAwakeSnapshot)

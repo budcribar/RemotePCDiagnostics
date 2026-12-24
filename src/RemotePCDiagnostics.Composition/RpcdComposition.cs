@@ -89,7 +89,8 @@ public static class RpcdComposition
             vendorDrivers: sp.GetService<RemotePCDiagnostics.Core.Drivers.VendorDriverUpdates>(),
             vendorInstalls: sp.GetRequiredService<RemotePCDiagnostics.Core.Drivers.VendorDriverInstallLog>(),
             driverInventory: sp.GetService<RemotePCDiagnostics.Core.Drivers.IDriverInventory>(),
-            lastRunStore: sp.GetRequiredService<ILastFixRunStore>())
+            lastRunStore: sp.GetRequiredService<ILastFixRunStore>(),
+            memory: sp.GetRequiredService<IMemorySystem>())
         { ForgetCachedReads = () => sp.GetService<RemotePCDiagnostics.Core.DataSources.IWmiSource>()?.Invalidate() });
         services.AddSingleton(sp => new UndoService(sp.GetRequiredService<IChangeJournal>(), sp.GetRequiredService<SystemCommandRunner>(),
             sp.GetRequiredService<IMemorySystem>(), sp.GetRequiredService<IServiceControlBackend>(),

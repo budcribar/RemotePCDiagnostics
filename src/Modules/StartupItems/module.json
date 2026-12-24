@@ -1,0 +1,12 @@
+{
+  "id": "d2bcf647-87d6-480c-aafb-66be10f4007a",
+  "slug": "StartupItems",
+  "displayName": "Startup apps & bloatware",
+  "contract": "2.0",
+  "entryType": "RemotePCDiagnostics.Modules.StartupItems.StartupItemsPlugin",
+  "needsAdmin": false,
+  // In process: the Startup folders and the programs' signatures are read by the app; tasks, services and processes come from the Agent.
+  "capabilities": [ "wmi.query" ],
+  "hasUi": false,
+  "outOfProcess": false
+}

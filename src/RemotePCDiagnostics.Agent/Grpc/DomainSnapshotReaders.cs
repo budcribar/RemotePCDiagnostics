@@ -49,6 +49,7 @@ public static class DomainSnapshotReaders
 
             ReadDefenderStatusAsync = handlers.ReadDefenderStatusAsync,
             GetServiceStateAsync = handlers.GetServiceStateAsync,
+            ReadStartupTasksAsync = handlers.ReadStartupTasksAsync ?? ReadStartupTasksAsync,
 
             ReadStateAsync = handlers.ReadStateAsync,
             WriteStateAsync = handlers.WriteStateAsync,
@@ -138,6 +139,8 @@ public static class DomainSnapshotReaders
     public static Task<BiosSettingsSnapshot> ReadBiosSettingsAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadBiosSettings), Windows.ReadBiosSettingsAsync, ct);
 
     public static Task<RestorePointsResponse> ListRestorePointsAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ListRestorePoints), Windows.ListRestorePointsAsync, ct);
+
+    public static Task<StartupTasksResponse> ReadStartupTasksAsync(CancellationToken ct) => ReadAsync(nameof(AgentControl.AgentControlBase.ReadStartupTasks), Windows.ReadStartupTasksAsync, ct);
 
     private static Task<T> ReadAsync<T>(string rpcName, Func<CancellationToken, Task<T>> read, CancellationToken ct) =>
         OperatingSystem.IsWindows() ? read(ct) : throw new RpcException(new Status(StatusCode.Unimplemented, $"{rpcName} is not available on this operating system."));

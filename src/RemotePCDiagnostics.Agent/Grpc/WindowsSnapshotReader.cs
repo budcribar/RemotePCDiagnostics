@@ -7,6 +7,7 @@ using RemotePCDiagnostics.Core.Areas;
 using RemotePCDiagnostics.Core.Battery;
 using RemotePCDiagnostics.Core.DataSources;
 using RemotePCDiagnostics.Core.DeviceSensors;
+using RemotePCDiagnostics.Core.Platform;
 using RemotePCDiagnostics.Core.Security;
 using RemotePCDiagnostics.Core.Usb;
 
@@ -405,6 +406,20 @@ public sealed class WindowsSnapshotReader(IWmiSource wmi, string? windowsFolder 
             return info;
         }).ConfigureAwait(false);
         return DomainSnapshotBuilders.BuildRestorePoints(restorePoints: points, problems: reads.Problems);
+    }
+
+    /// <summary>The tasks that start at sign-in or with Windows (Task Scheduler, through <see cref="StartupTaskList"/>).</summary>
+    public async Task<StartupTasksResponse> ReadStartupTasksAsync(CancellationToken ct)
+    {
+        var reads = new Reads(wmi, ct);
+        var tasks = await reads.List("tasks", StartupTaskList.Namespace, StartupTaskList.Query, StartupTaskList.FromRow).ConfigureAwait(false);
+        var response = new StartupTasksResponse { Ok = reads.Problems.Count == 0 };
+        response.Problems.AddRange(reads.Problems);
+        response.Tasks.AddRange(tasks.Select(t => new StartupTaskInfo
+        {
+            Path = t.Path, Author = t.Author, Command = t.Command, Enabled = t.Enabled, AtSignIn = t.AtSignIn, AtBoot = t.AtBoot,
+        }));
+        return response;
     }
 
     // ---- One row each ----

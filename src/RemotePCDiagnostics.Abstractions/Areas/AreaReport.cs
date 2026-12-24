@@ -146,6 +146,10 @@ public enum RemediationKind
     /// the elevated Agent, after Volsnap logged that it deleted or aborted restore points because the storage couldn't grow. Target = drive
     /// letter (e.g. "C:"). Undo sets the old limit back.</summary>
     EnlargeRestorePointStorage,
+    /// <summary>Stops one entry from starting with Windows without deleting anything: its switch in Windows' startup apps list, a known PC
+    /// maker extra's service set to Manual, or an allowlisted task turned off. Target = app:, service: or task: and its name
+    /// (StartupFixTarget). Machine-wide ones go through the elevated Agent. Undo turns it back on.</summary>
+    DisableStartupItem,
 }
 
 /// <summary>A one-click remediation button attached to an <see cref="AreaCard"/> or <see cref="AreaRow"/>.</summary>
